@@ -200,12 +200,19 @@ strong wind, over water, a roof or what is built, nor while the world's time sta
 carried round and along with it by about a cell a second at most, unhurt (`Whirls.push`, `Body.whirl_drift`,
 [body.md](character/body.md)). Drawing: `whirl_air.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
+**A waterfall's rainbow** (`src/shared/game/spray_bow.gd`). By day under a clear sky a small rainbow stands in the spray of
+a waterfall (a drop of `Falls.DROP` 2 levels or more, `src/shared/world/falls.gd`); none at night, under clouds, in rain,
+snow or fog, nor over ice. `SprayBow.strength` tells it from the clock alone, so nothing of it is saved or sent. Who
+stays within `BY` 8 cells of the fall for `STAY` 10 s grows calm as from a tea (`Vitals.calm`, `CALM` 180 s, kept up while
+they stay: sleep rests faster), and a fish comes to a float that near `LURE` 1.15 times as often (`Fishing.step`).
+Drawing: `fall_bow.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
 MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
 **Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`).
+**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`).
 
 **In more detail.** `plan/design/time-seasons.md`.

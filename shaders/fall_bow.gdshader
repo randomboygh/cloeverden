@@ -1,5 +1,5 @@
-// The small rainbow in the spray of a waterfall (FallBow): an upright picture turned to the camera, an arc of six bands a
-// pixel wide each, red outside, its feet in the foam. It shows only where there is spray to show it: drifts of mist run
+// The small rainbow in the spray of a waterfall (FallBow): an upright picture turned to the camera, an arc of six bands, red
+// outside, its feet in the foam. It shows only where there is spray to show it: drifts of mist run
 // through it, so it breathes, thickens and thins by places, and now and then a drop flashes in its colours.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled;
@@ -14,7 +14,7 @@ uniform float light = 1.0;
 uniform float radius = 50.0;
 uniform float sunk = 14.0;
 // How wide each of its bands is, in pixels.
-uniform float band = 1.0;
+uniform float band = 2.0;
 
 varying vec3 world_pos;
 // Pixels from the middle of its foot: across and up.

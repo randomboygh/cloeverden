@@ -42,6 +42,8 @@ var bushes
 var meteor
 ## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
 var whirls := WhirlAir.new()
+## The small rainbow in the spray of the waterfall near (FallBow).
+var fall_bow := FallBow.new()
 ## The hail lying on the land and the stones hopping off it (HailGround).
 var hail_ground
 var hail_hops: CPUParticles3D
@@ -56,6 +58,7 @@ var _blow_given := Vector3.INF
 func _ready() -> void:
 	rng.seed = 99
 	add_child(whirls)
+	add_child(fall_bow)
 	rain = _emitter(420, 0.9, Vector2(PX, 4.0 * PX), 1.2)
 	rain.direction = Vector3(0.15, -1.0, 0.0)
 	rain.spread = 3.0
@@ -305,6 +308,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	whirls.update(delta, view, ground, world, clock, enabled and not indoor)
+	fall_bow.update(delta, PixelView.world_at(view, ground), world, sky, clock, whirls.light, enabled and not indoor)
 	if slow:
 		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
@@ -582,6 +586,12 @@ func hold_meteor(at: Vector3) -> void:
 ## benchmark's case `whirls`), or lets them go when it is Vector3.INF.
 func hold_whirls(at: Vector3) -> void:
 	whirls.held = at
+
+
+## Holds a waterfall's rainbow standing at world point `at` (FallBow.held; the benchmark's case `fall_bow`), or lets it go when
+## it is Vector3.INF.
+func hold_fall_bow(at: Vector3) -> void:
+	fall_bow.held = at
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

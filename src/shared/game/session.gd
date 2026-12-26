@@ -26,6 +26,7 @@ const Fights := preload("res://src/shared/game/fights.gd")
 const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Peace := preload("res://src/shared/game/peace.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const SprayBow := preload("res://src/shared/game/spray_bow.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
@@ -122,6 +123,8 @@ var meteorites := Meteorites.new()
 var wildlife: Wildlife
 ## The fishing lines cast (Fishing).
 var fishing := Fishing.new()
+## The rainbows of waterfalls: the calm they give.
+var spray_bow := SprayBow.new()
 ## The holes cut in the ice (Ice).
 var ice := Ice.new()
 ## The teams of the world's players (Teams).
@@ -676,6 +679,7 @@ func step_players(delta: float) -> void:
 		placed.walk_open(players[i])
 		if not players[i].is_dead():
 			workshops[i].update(d)
+	spray_bow.step(d, players, world, clock)
 	territory.step_walk(players)
 	fights.step(d, players)
 	balls.step(d, players)

@@ -1,10 +1,11 @@
 extends MeshInstance3D
-## The small rainbow in the spray of the nearest waterfall on a sunny day (fall_bow.gdshader). It stands over the foam on the
+## The small rainbow in the spray of the nearest waterfall on a sunny day (SprayBow.strength; fall_bow.gdshader). It stands over the foam on the
 ## side away from the sun and goes along the fall with the one who looks, as a rainbow does; none over an ice-bound river,
 ## under clouds, in rain or fog, nor with the sun down.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Falls := preload("res://src/shared/world/falls.gd")
+const SprayBow := preload("res://src/shared/game/spray_bow.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const BowShader := preload("res://shaders/fall_bow.gdshader")
 
@@ -13,29 +14,30 @@ const PX := 1.0 / 16.0
 ## Its picture in pixels: half its width and its height; it reaches a little under the water's line.
 const HALF := 50
 const HIGH := 37
-## How far (cells) a fall is looked for, and how often (seconds).
+## How far (cells) a fall is looked for, how many rows of cells a frame, and the seconds from one look round to the next.
 const REACH := 22
-const LOOK := 0.7
+const ROWS := 2
+const LOOK := 0.5
 ## How far out from the step it stands, over the spray, and how far off the player's side away from the sun (world units).
 const OUT := 0.7
 const AWAY := 1.0
 ## The feet of the fall that count for its place (world units from the nearest).
-const NEAR := 6.0
+const NEAR := 8.0
 ## How fast it comes and goes (a second), and how fast it follows along the fall.
 const EASE := 0.4
 const FOLLOW := 1.6
-## None from clouds this thick on (all of it under x), and how low the sun may stand.
-const CLOUDS := Vector2(0.35, 0.6)
-## What is left of it at noon.
-const NOON := 0.6
 
 ## How strong it is now, 0..1.
 var level := 0.0
-## Held this strong whatever the weather (the tests, the benchmark), below 0 not.
-var pin := -1.0
+## Held standing at this world point whatever the weather and the land (the benchmark), or INF.
+var held := Vector3.INF
 var _mat := ShaderMaterial.new()
 var _falls: Array = []
 var _look := 0.0
+## The look round going on: about which cell, the row it is at, what it has found.
+var _cell := Vector3i.ZERO
+var _row := REACH + 1
+var _found: Array = []
 var _at := Vector3.INF
 var _goal := Vector3.INF
 
@@ -55,12 +57,19 @@ func _ready() -> void:
 
 ## Steps it for the one at `who` (world units) in `world`; `lit` how lit the open sky is.
 func update(delta: float, who: Vector3, world, sky, clock, lit: float, on: bool) -> void:
-	_look -= delta
-	if _look <= 0.0:
-		_look = LOOK
-		_falls = Falls.near(world, Vector3i((who / CELL).floor()), REACH) if on and _weather(sky, clock) > 0.0 else []
-		_goal = _spot(who, sky)
-	var want := _weather(sky, clock) if _goal.is_finite() and on else 0.0
+	var strong := SprayBow.strength(clock) if on and clock != null else 0.0
+	if held.is_finite():
+		strong = 1.0
+		_goal = held
+	elif strong > 0.0 and world != null:
+		_look_round(delta, who, world, sky)
+	elif level <= 0.0:
+		_falls = []
+		_goal = Vector3.INF
+		_row = REACH + 1
+		visible = false
+		return
+	var want := strong if _goal.is_finite() else 0.0
 	# Another fall: it goes out here first.
 	if _at.is_finite() and _goal.is_finite() and (absf(_goal.y - _at.y) > 0.3 or _goal.distance_to(_at) > 6.0):
 		want = 0.0
@@ -77,15 +86,21 @@ func update(delta: float, who: Vector3, world, sky, clock, lit: float, on: bool)
 	PixelView.give(_mat, &"light", snappedf(lit, 0.02))
 
 
-## How strong the weather lets it be.
-func _weather(sky, clock) -> float:
-	if pin >= 0.0:
-		return pin
-	if clock.ice() > 0.0:
-		return 0.0
-	var h: float = sky.sun_height
-	return smoothstep(0.03, 0.15, h) * lerpf(1.0, NOON, smoothstep(0.4, 1.0, h)) * smoothstep(CLOUDS.y, CLOUDS.x, clock.clouds) \
-		* clampf(1.0 - (clock.rain + clock.hail + clock.snowing) * 4.0, 0.0, 1.0) * clampf(1.0 - clock.fog * 1.5, 0.0, 1.0)
+## Looks for the falls round `who`, some rows a frame, and says where it is to stand once all are looked at.
+func _look_round(delta: float, who: Vector3, world, sky) -> void:
+	if _row > REACH:
+		_look -= delta
+		if _look > 0.0:
+			return
+		_look = LOOK
+		_row = -REACH
+		_cell = Vector3i((who / CELL).floor())
+		_found = []
+	Falls.look(world, _cell, REACH, _row, mini(_row + ROWS, REACH + 1), _found)
+	_row += ROWS
+	if _row > REACH:
+		_falls = _found
+		_goal = _spot(who, sky)
 
 
 ## Where along the falls found it stands: the middle of those nearest the player's side away from the sun (INF for none).
@@ -107,7 +122,7 @@ func _spot(who: Vector3, sky) -> Vector3:
 	var all := 0.0
 	for f: Array in _falls:
 		if is_equal_approx(f[0].y, best[0].y) and f[0].distance_to(best[0]) < NEAR:
-			var share := exp((best_d - Vector2(f[0].x, f[0].z).distance_squared_to(p)) / 8.0)
+			var share := exp((best_d - Vector2(f[0].x, f[0].z).distance_squared_to(p)) / 20.0)
 			sum += f[0] * share
 			out += f[1] * share
 			all += share
