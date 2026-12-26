@@ -904,26 +904,37 @@ func _yield_moon(h: float, delta: float) -> void:
 var _bolide_day := 0.0
 ## How much of the night a meteor's light turns into day for each part of it over the moon's, and the most of it; the sky's
 ## own light turns by BOLIDE_SKY of that, so the shadows stay dark.
-const BOLIDE_DAY := 0.5
+const BOLIDE_DAY := 0.55
 const BOLIDE_DAY_MOST := 0.85
 const BOLIDE_SKY := 0.45
-## Over how much light more than the moon's the one light goes over from the moon's place and colour to the meteor's: the
-## shadows swing round to it and back, with no jump.
-const BOLIDE_BLEND := 0.4
+## From how many times the moon's light, as the eye sees both (_seen), up to how many the one light goes over from the moon's
+## place and colour to the meteor's: the shadows swing round to it and back, with no jump and no dark between.
+const BOLIDE_BLEND := Vector2(0.7, 1.9)
 
 
 ## The meteor's light in place of the sun's or the moon's while it is the brighter (bolide).
 func _light_bolide() -> void:
 	_bolide_day = 0.0
-	if bolide.is_empty() or bolide[2] <= sun.light_energy:
+	if bolide.is_empty():
 		return
-	var over: float = bolide[2] - sun.light_energy
-	var own := smoothstep(0.0, BOLIDE_BLEND, over)
-	_bolide_day = minf(over * BOLIDE_DAY, BOLIDE_DAY_MOST)
-	var to: Vector3 = to_sun.slerp((bolide[0] as Vector3).normalized(), own)
+	var way := (bolide[0] as Vector3).normalized()
+	var ours := sun.light_energy * _seen(to_sun)
+	var its: float = bolide[2] * _seen(way)
+	var own := smoothstep(BOLIDE_BLEND.x, BOLIDE_BLEND.y, its / maxf(ours, 0.03))
+	if own <= 0.0:
+		return
+	_bolide_day = minf(maxf(its - ours, 0.0) * BOLIDE_DAY, BOLIDE_DAY_MOST) * own
+	var to: Vector3 = to_sun.slerp(way, own)
 	_aim_sun(rad_to_deg(atan2(-to.x, to.z)), rad_to_deg(asin(clampf(to.y, -1.0, 1.0))))
 	sun.light_color = sun.light_color.lerp(bolide[1], own)
-	sun.light_energy = bolide[2]
+	sun.light_energy = lerpf(sun.light_energy, bolide[2], own)
+
+
+## How much of a light that comes from `way` the eye sees on the land: that from behind the one who looks lies on the ground
+## and on the sides of things turned to them, that from beyond the picture's top only on the ground.
+static func _seen(way: Vector3) -> float:
+	var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
+	return 0.2 + 0.8 * clampf(way.y * 0.6 + Vector2(way.x, way.z).dot(toward) * 0.6, 0.0, 1.0)
 
 
 ## `moonlight` how bright it shines through the clouds (0 on a moonless night).

@@ -19,5 +19,5 @@
   title: "[resources.items.meteoric_iron]"
   weight: 1.0
   stack: 20
-  model: flint
-  icon: flint
+  model: meteoric_iron
+  icon: meteoric_iron

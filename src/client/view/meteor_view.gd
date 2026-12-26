@@ -23,14 +23,22 @@ const NEAR := 30.0
 const DROP_FROM := 40.0
 const DROP_HIGH := 34.0
 const DROP_SPEED := 24.0
-## Its light at its nearest (the midday sun is 0.85), and how far its light falls by half (world units).
+## Its light at its nearest (the midday sun is 0.85), how far its light falls by half (world units), and how high over the
+## land it shines at the least (up for one aside): lower, the land would lie in the dark under it.
 const LIGHT := 2.1
 const LIGHT_HALF := 23.0
+const LIGHT_LOW := 0.7
 ## Its colours far off, by the horizon, and overhead.
 const FAR_COLOR := Color(1.0, 0.5, 0.26)
 const NEAR_COLOR := Color(0.95, 1.0, 0.93)
 ## The flash from beyond the horizon as it bursts there: its beats [seconds after it is gone, how bright, how long].
-const BURSTS := [[0.0, 1.9, 0.7], [0.5, 1.2, 0.5], [0.85, 2.6, 2.0]]
+const BURSTS := [[0.0, 2.6, 0.6], [0.45, 1.8, 0.5], [0.85, 4.4, 2.3]]
+## Its thunder comes after the last of them, the later the farther off it struck: so many world units a second, between so many
+## seconds; the picture trembles with it (pixels, seconds) and a gust goes over the wood.
+const SOUND_SPEED := 60.0
+const SOUND_LATE := Vector2(1.4, 3.6)
+const FAR_QUAKE := Vector2(3.0, 1.6)
+const FAR_GUST := 1.7
 ## How long the smoke stays (seconds).
 const LASTS := 48.0
 ## How far the dust of the strike runs (pixels).
@@ -139,6 +147,7 @@ func begin(place: Vector3, way: Vector2) -> void:
 	var to := Vector2(place.x - p.x, place.z - p.z)
 	var near := to.length() < NEAR
 	fall = {"place": place, "near": near, "way": way.normalized() if near else to.normalized(), "seconds": 0.0, "struck": -1.0, "eye": p}
+	fall.boom = INF if near else (BEFORE + PAST) / SPEED + BURSTS[-1][0] + clampf(to.length() / SOUND_SPEED, SOUND_LATE.x, SOUND_LATE.y)
 	var mat := _trail.material_override as ShaderMaterial
 	mat.set_shader_parameter(&"lasts", LASTS)
 	mat.set_shader_parameter(&"speed", _speed() / PX)
@@ -192,6 +201,11 @@ func step(delta: float) -> void:
 		fall.struck += delta
 		if fall.struck < WAVE.y / WAVE.x + 1.0:
 			_sweep()
+	if s >= fall.boom:
+		fall.boom = INF
+		if game.settings.value("shake"):
+			game.view.shake(FAR_QUAKE.x, FAR_QUAKE.y)
+		game.sky.blow = -fall.way * FAR_GUST
 	if _blast.visible:
 		var bm := _blast.material_override as ShaderMaterial
 		bm.set_shader_parameter(&"seconds", maxf(fall.struck, 0.0))
@@ -275,10 +289,9 @@ func _light(s: float) -> Array:
 	var gone := SPEED * s - BEFORE
 	if gone < PAST:
 		var at := _at(s)
-		# Lower the farther off it is, so its light comes in low from behind and leaves low.
-		var high := HEIGHT - maxf(0.0, absf(gone) - 6.0) * 0.13
-		var to := Vector3(at.x - eye.x, high, at.z - eye.z)
-		var far := to.length()
+		var aside := Vector2(at.x - eye.x, at.z - eye.z)
+		var far := Vector2(aside.length(), HEIGHT).length()
+		var to := Vector3(aside.x, maxf(HEIGHT, aside.length() * LIGHT_LOW), aside.y)
 		var e := LIGHT / (1.0 + pow(maxf(far - HEIGHT, 0.0) / LIGHT_HALF, 2.0))
 		e *= smoothstep(0.0, 1.1, s) * (1.0 + 0.09 * sin(s * 31.0) * sin(s * 13.0))
 		e *= 1.0 - 0.75 * smoothstep(PAST - 14.0, PAST, gone)
@@ -292,7 +305,7 @@ func _light(s: float) -> Array:
 			e = maxf(e, b[1] * exp(-(after - b[0]) / b[2] * 3.0) * smoothstep(0.0, 0.05, after - b[0]))
 	if e < 0.02:
 		return []
-	return [Vector3(fall.way.x, 0.2, fall.way.y).normalized(), Color(1.0, 0.72, 0.42), e]
+	return [Vector3(fall.way.x, 0.9, fall.way.y).normalized(), Color(1.0, 0.72, 0.42), e]
 
 
 ## The light of one that comes down before the eye: ever brighter till it strikes, then the flash of that.
