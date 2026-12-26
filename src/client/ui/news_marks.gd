@@ -91,6 +91,8 @@ const MARKS := {
 	"worlds/hand": ["new", "2026-12-25"],
 	"worlds/from_file": ["new", "2026-12-25"],
 	"running/access/owner": ["new", "2026-12-25"],
+	# What an option does said under its name, on every tab: the first of them stands for all.
+	"settings/game/real_time": ["better", "2026-12-26"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

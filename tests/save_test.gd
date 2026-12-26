@@ -55,6 +55,7 @@ const Felling := preload("res://src/shared/game/felling.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const ServerWords := preload("res://src/client/ui/server_words.gd")
+const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const ServerCard := preload("res://src/client/ui/server_card.gd")
@@ -1481,6 +1482,40 @@ func _low_windows(main: Node) -> void:
 	await _frames(2)
 
 
+## What an option of «Настройки» does, said under its name (SettingsMenu.ABOUT): every text has its option on a computer or
+## on a touch screen, takes two lines at most in the languages all texts are written in, and is counted in the height
+## the window keeps for the tab.
+func _settings_about(main: Node, menu: Control) -> void:
+	var touch: bool = main.controls.touch
+	var lang: String = Lang.code
+	var met := {}
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		for on: bool in [false, true]:
+			main.controls.touch = on
+			for sec: Array in menu.tabs_of("settings"):
+				for r: Variant in menu.section_rows(sec[0]):
+					if not (r is Array and menu.ABOUT.has(r[0])):
+						continue
+					met[r[0]] = true
+					var wide: float = menu.ROW_WIDTH - (ChoiceRows.TRACK_ROOM + 2 if ChoiceRows.switch_on(r[1]) >= 0 else 0)
+					_check(UiStyle.text_lines(menu.ABOUT[r[0]], wide) <= 2, "%s: over two lines under the name of %s" % [code, r[0]])
+	main.controls.touch = touch
+	Lang.use(lang)
+	for name: String in menu.ABOUT:
+		# The screen's sync has its row where the game has a window.
+		_check(met.has(name) or name == "[vsync]" and not main.settings.can_window_mode(),
+			"an option %s in the settings to say this of" % name)
+	main.hud.open_settings("settings")
+	for sec: Array in menu.tabs_of("settings"):
+		menu.show_section(sec[0])
+		await _frames(2)
+		var told: int = menu._height(menu.section_rows(sec[0]), menu._columns)
+		var stands := int(menu.list.get_combined_minimum_size().y)
+		# A tab with no scroll bar has wider rows, where a text may take a line less.
+		_check(stands <= told and told - stands <= 24, "settings, %s: the window keeps %d for rows standing %d tall" % [sec[0], told, stands])
+
+
 func _every_window(main: Node) -> void:
 	var hud = main.hud
 	hud.toggle_bag()
@@ -1666,14 +1701,16 @@ func _every_window(main: Node) -> void:
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	await _settings_about(main, menu)
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
 	hud.open_settings("settings")
 	menu.show_section("game")
-	var takes: Dictionary = menu.choices.rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	var at: int = menu.choices.rows.map(func(r: Dictionary) -> String: return r.name.text).find("[what_is_lost]")
+	var takes: Dictionary = menu.choices.rows[at]
 	for i: int in [2, 0, 1]:
-		takes.set.call(i)
+		menu.choices.step(at, 1)
 		_check(main.session.rules.death_loss == Rules.DEATH_LOSSES[i] and takes.get.call() == i
-			and menu._noted.death_loss.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]], "what a death takes, picked in the settings: %d" % i)
+			and takes.words.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]], "what a death takes, picked in the settings: %d" % i)
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
 	# keys and all; the policy is the player's.
 	for page: String in ["changes", "privacy"]:
