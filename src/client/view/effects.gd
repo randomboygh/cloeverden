@@ -696,8 +696,8 @@ func _fill_falling() -> void:
 			_filled_air.append(p)
 
 
-## The photo mode holds the screen's glass while `on`: only `glass` is on it ({"drops", "flakes",
-## "frost": 0..1}; empty: clear), not the weather's drops, flakes and frost.
+## The photo mode holds the screen's glass while `on`: only `glass` is on it ({"drops",
+## "frost": 0..1}; empty: clear), not the weather's drops and frost.
 func clear_screen(on: bool, glass := {}) -> void:
 	if air != null:
 		air.screen_clear = on

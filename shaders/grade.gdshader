@@ -72,16 +72,23 @@ uniform vec4 heat_power = vec4(0.0);
 // Each fire's own phase of its waves, from where it stands in the world, so the waves
 // keep their pace while the view moves (a screen position would change it).
 uniform vec4 heat_phase = vec4(0.0);
-// Drops of rain running down the screen's edges in a downpour or after a swim
-// (AirEffects): x their clock (seconds), y how thick they come now (0..1), z when on
-// that clock the screen began to dry (-1 while it does not), w how thick they were then.
-uniform vec4 drop_state = vec4(0.0, 0.0, -1.0, 0.0);
-// Snow on the screen (AirEffects): x its clock (seconds), y how thick flakes stick to
-// the edges while it snows (0..1), z how far frost has crept in from the edges (0..1).
-uniform vec4 frost_state = vec4(0.0);
-// The wind across the screen (AirEffects._glass_wind), -1..1, + to the right: the drops
-// run aslant and the flakes slide aside with it, by up to GLASS_LANES lanes or cells.
-uniform float glass_wind = 0.0;
+// Rain on the screen's glass (AirEffects): glass_drops the drops and the ways they wiped, a pixel of the picture each
+// (GlassDrops says what is in it); drop_state x the clock of those ways (GlassDrops.stamp), y how far the glass is misted
+// from its edges (0..1), z 1 while there is a drop or a way on it.
+uniform sampler2D glass_drops : filter_nearest;
+uniform vec4 drop_state = vec4(0.0);
+// A wiped way (GlassDrops): its clock goes round after so many stamps, a tenth of a second each; the mist comes back
+// over it from the first of these seconds to the second.
+const float WAY_STAMPS = 250.0;
+const vec2 WAY_LASTS = vec2(3.0, 9.0);
+const vec3 MIST = vec3(0.62, 0.7, 0.74);
+// Frost on the screen's glass (AirEffects): x its clock (seconds, the glints go by it), y how far it has crept in from
+// the edges (0..1). glass_frost: its feathers and needles (tools/art/glass/frost.py).
+uniform vec2 frost_state = vec2(0.0);
+uniform sampler2D glass_frost : filter_nearest;
+const vec3 ICE = vec3(0.88, 0.95, 1.0);
+// How far, in pixels, the blur of a misted and a frosted glass reaches.
+const float GLASS_BLUR = 4.5;
 // The rainbow after rain (AirEffects._rainbow): x how strong (0..1), y how far its top
 // stands from the middle of the screen towards its edge (a share of the way there:
 // high with a low sun, low at noon), zw the way across the screen
@@ -95,7 +102,6 @@ uniform vec4 aurora = vec4(0.0);
 // The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
 // come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
 uniform vec4 umbra = vec4(0.0);
-const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
 // The blur is 16 linear taps of crt_view a screen pixel (menu_blurred).
@@ -258,98 +264,18 @@ float heat_shift(vec2 p) {
 	return clamp(s, -1.0, 1.0);
 }
 
-// A drop of rain on the screen at pixel `p` of a picture `size` pixels: xy how far it
-// moves the picture under it (a drop shows what is behind it upside down, shrunk), z its
-// light (a glint at its top, a darker rim below, a wet trail above, negative darker).
-// Lanes along the left and right edges get a drop now and then: it clings, runs down in
-// a slide and dries away. Drops born before the screen began to dry (drop_state.z) run
-// down and shrink away fast instead of vanishing.
-vec3 screen_drop(vec2 p, vec2 size) {
-	const float LANE = 12.0;
-	const float DRY_RUN = 1.6;
-	p -= view_margin;
-	size -= 2.0 * view_margin;
-	float lanes = floor(size.x / LANE);
-	float col = floor(p.x / LANE);
-	if (min(col, lanes - 1.0 - col) > 2.0 + GLASS_LANES) {
-		return vec3(0.0);
+// The drop of rain on the glass at its pixel `p`: xy how far it moves the picture under it (upside down, shrunk), z its
+// light, w how clear the glass is of its mist: 1 in a drop, going back to 0 over a way that one wiped.
+vec4 drops_at(vec2 p) {
+	vec4 t = floor(texelFetch(glass_drops, ivec2(p), 0) * 255.0 + 0.5);
+	if (t.a > 254.0) {
+		return vec4(t.xy - 128.0, (t.z - 128.0) / 127.0, 1.0);
 	}
-	float now = drop_state.x;
-	bool drying = drop_state.z >= 0.0;
-	// The wind blows the drops aside as they run (glass_wind): at most GLASS_LANES lanes
-	// over their run, so a pixel looks at that many lanes upwind of it too.
-	float run_y = size.y * 0.3;
-	float slant = glass_wind * GLASS_LANES * LANE / run_y;
-	vec3 out_d = vec3(0.0);
-	for (int j = -int(GLASS_LANES); j <= int(GLASS_LANES); j++) {
-		float c = col + float(j);
-		float edge = min(c, lanes - 1.0 - c);
-		if (c < 0.0 || edge > 2.0) {
-			continue;
-		}
-		// Two drops a lane, on clocks of their own.
-		for (int k = 0; k < 2; k++) {
-			float seed = c + float(k) * 57.0;
-			float h = crt_hash(vec2(seed, 3.1));
-			float speed = 0.07 + 0.08 * h;
-			float t = now * speed + h * 7.0;
-			float round_n = floor(t);
-			float f = fract(t);
-			// As thick as the drops were when this one came: the ones there before the drying
-			// run off.
-			float born = (round_n - h * 7.0) / speed;
-			bool old = drying && born < drop_state.z;
-			if (crt_hash(vec2(seed, round_n)) > (old ? drop_state.w : drop_state.y) * (0.8 - edge * 0.2)) {
-				continue;
-			}
-			float run = old ? clamp((now - drop_state.z) / DRY_RUN, 0.0, 1.0) : 0.0;
-			f += (1.0 - f) * run;
-			if (run >= 1.0) {
-				continue;
-			}
-			float x0 = c * LANE + 3.0 + floor(crt_hash(vec2(round_n, seed)) * (LANE - 6.0));
-			float y0 = floor(crt_hash(vec2(seed + 9.0, round_n)) * size.y * 0.7);
-			float y = floor(y0 + smoothstep(0.3, 0.9, f) * run_y + run * 14.0);
-			float x = floor(x0 + (y - y0) * slant + 0.5);
-			float r = floor((mix(3.4, 0.8, smoothstep(0.75, 1.0, f)) + crt_hash(vec2(seed, round_n + 0.5)) * 1.4) * (1.0 - run) + 0.5);
-			vec2 d = p - vec2(x, y);
-			// Drawn out up and down, pointed at the top: a drop hanging as it runs.
-			vec2 e = d + 0.5;
-			e.y *= e.y < 0.0 ? 0.55 : 0.85;
-			float dist = length(e);
-			if (r >= 1.0 && dist < r) {
-				// A brighter body over the picture under it, turned over, a darker rim at the
-				// bottom and a glint at the top left.
-				float light = 0.1;
-				vec2 g = vec2(-floor(r * 0.5), -floor(r * 0.9));
-				if (d == g || (r >= 3.0 && d == g + vec2(0.0, 1.0))) {
-					light = 0.55;
-				} else if (dist > r - 1.0 && d.y >= -0.5) {
-					light = -0.2;
-				}
-				return vec3(-d * vec2(1.6, 1.1), light);
-			}
-			// The wet trail it leaves along the way it ran: two pixels wide near the drop,
-			// one further up, bending the picture behind it a pixel toward its middle,
-			// fading as it dries.
-			float above = -d.y;
-			float tx = p.x - floor(x0 + (p.y - y0) * slant + 0.5);
-			float wide = above < 10.0 && r >= 2.0 ? 1.0 : 0.0;
-			if (above > 0.0 && p.y > y0 && f > 0.3 && (tx == 0.0 || (wide > 0.0 && tx == -1.0))) {
-				float fade = (1.0 - smoothstep(0.85, 1.0, f)) * (1.0 - run);
-				out_d = vec3(tx == 0.0 ? -1.0 : 1.0, -1.0, (0.06 - above * 0.0008) * fade);
-			}
-		}
+	if (t.a < 1.0) {
+		return vec4(0.0);
 	}
-	return out_d;
-}
-
-// A pixel `d` from the middle of a snowflake of `r` pixels: on one of its six arms (and
-// the twigs off the ends of a big one: a star, not a cross).
-bool flake_arm(vec2 d, float r) {
-	d = abs(d);
-	bool arm = (d.x == 0.0 && d.y <= r) || (d.y == 0.0 && d.x <= r) || (d.x == d.y && d.x <= r - 1.0);
-	return arm || (r >= 4.0 && ((d.x == r - 1.0 && d.y == 1.0) || (d.y == r - 1.0 && d.x == 1.0)));
+	float age = mod(drop_state.x - (t.a - 1.0) + WAY_STAMPS, WAY_STAMPS) * 0.1;
+	return vec4(0.0, 0.0, 0.03, 1.0 - smoothstep(WAY_LASTS.x, WAY_LASTS.y, age));
 }
 
 // The northern lights at pixel `p` of the screen's own grid (a picture `size` pixels): two
@@ -436,79 +362,80 @@ vec4 rainbow_at(vec2 p, vec2 size) {
 	return out_c;
 }
 
-// Snow on the screen at pixel `p` of the picture (`size` pixels): flakes that land near
-// the edges, lie a while and melt away, each a little six-armed star; and frost growing
-// in from the edges, deeper in the corners, in feathery ridges. xyz the colour, w how much.
-vec4 screen_snow(vec2 p, vec2 size) {
-	p -= view_margin;
-	size -= 2.0 * view_margin;
-	vec2 near2 = min(p, size - 1.0 - p);
-	float near = min(near2.x, near2.y);
-	vec4 out_c = vec4(0.0);
-	if (frost_state.z > 0.0) {
-		// Deeper in a corner: how near the other edge is too.
-		float corner = 1.0 - smoothstep(0.0, 60.0, max(near2.x, near2.y));
-		float reach = frost_state.z * (16.0 + 44.0 * corner);
-		vec2 q = p / 64.0;
-		float n = noise_at(q) * 0.6 + noise_at(q * 3.1 + 0.37) * 0.4;
-		float in_k = near - reach * (0.55 + n);
-		if (in_k < 0.0) {
-			// Feathers: thin ridges of the noise, a solid rim along the edge itself.
-			float ridge = abs(fract(n * 7.0 + noise_at(q * 9.0) * 0.6) - 0.5);
-			float rim = step(near, frost_state.z * 2.5);
-			float a = max(rim * 0.75, step(ridge, 0.2) * 0.6 + 0.2);
-			a *= clamp(-in_k / 4.0, 0.0, 1.0);
-			out_c = vec4(0.86, 0.94, 1.0, a);
-		}
+// How dull the glass is at its pixel `p` of `size`, 0 clear .. 1 at the very edge: grown in by `far` (0..1) from the
+// edges, `wide` pixels along them and more in the corners, by an uneven line.
+float glass_dull(vec2 p, vec2 size, float far, float wide) {
+	vec2 c = min(p, size - 1.0 - p);
+	float near = min(c.x, c.y);
+	float both = 1.0 - smoothstep(0.0, 70.0, length(c));
+	float most = far * (wide + 34.0 * both);
+	if (near > most * 1.55) {
+		return 0.0;
 	}
-	if (frost_state.y > 0.0 && near < 48.0 + GLASS_LANES * 15.0) {
-		// Cells of 15 pixels along the edges, each with a flake now and then; the wind
-		// slides a lying flake aside over its life (glass_wind), so a pixel looks at the
-		// cells upwind of it too.
-		for (int j = -int(GLASS_LANES); j <= int(GLASS_LANES); j++) {
-			vec2 cell = floor(p / 15.0) + vec2(float(j), 0.0);
-			vec2 mid = cell * 15.0 + 7.5;
-			vec2 near_c = min(mid, size - 1.0 - mid);
-			float cell_near = min(near_c.x, near_c.y);
-			if (cell_near >= 48.0 || mid.x < 0.0 || mid.x > size.x) {
-				continue;
-			}
-			float h = crt_hash(cell + 5.3);
-			float t = frost_state.x * (0.05 + 0.04 * h) + h * 9.0;
-			float round_n = floor(t);
-			float f = fract(t);
-			float edge_k = 1.0 - cell_near / 48.0;
-			if (crt_hash(cell + round_n * 1.7) >= frost_state.y * edge_k * 0.6 || f >= 0.85) {
-				continue;
-			}
-			vec2 at = cell * 15.0 + 4.0 + floor(vec2(crt_hash(cell + round_n), crt_hash(cell - round_n)) * 7.0);
-			at.x += floor(glass_wind * GLASS_LANES * 15.0 * f + 0.5);
-			// It lands at once, lies, and melts down to a dot at the end.
-			float r = f < 0.55 ? 4.0 : (f < 0.68 ? 3.0 : (f < 0.78 ? 2.0 : 1.0));
-			if (crt_hash(cell * 1.3 + round_n) < 0.35) {
-				r = min(r, 3.0);
-			}
-			vec2 d = p - at;
-			if (abs(d.x) > 5.0 || abs(d.y) > 5.0) {
-				continue;
-			}
-			float a = 0.0;
-			vec3 col = vec3(0.97, 0.99, 1.0);
-			if (flake_arm(d, r)) {
-				a = d == vec2(0.0) ? 0.95 : 0.82;
-			} else if (flake_arm(d + vec2(1.0, 0.0), r) || flake_arm(d - vec2(1.0, 0.0), r)
-					|| flake_arm(d + vec2(0.0, 1.0), r) || flake_arm(d - vec2(0.0, 1.0), r)) {
-				// A thin bluish shadow round it, so it shows over snow too.
-				a = 0.32;
-				col = vec3(0.42, 0.55, 0.72);
-			}
-			a *= 1.0 - smoothstep(0.7, 0.85, f);
-			if (a > 0.0) {
-				out_c = vec4(mix(out_c.rgb, col, a), max(out_c.a, a));
+	float reach = max(most * (0.45 + 1.1 * (noise_at(p / 420.0) * 0.65 + noise_at(p / 130.0 + 0.4) * 0.35)), 1.0);
+	return clamp((reach - near) / reach, 0.0, 1.0);
+}
+
+// The frost's crystals at pixel `p` of the glass (`size` pixels): x when they grow there, 0..1 (1: never), y how bright.
+// Four strips along the edges, each from another part of the picture's, and a corner in each corner.
+vec2 frost_at(vec2 p, vec2 size) {
+	vec2 far = size - 1.0 - p;
+	vec2 best = vec2(1.0, 0.0);
+	vec4 depth = vec4(p.x, far.x, p.y, far.y);
+	vec4 along = vec4(p.y + 31.0, p.y + 150.0, p.x + 97.0, p.x + 201.0);
+	vec2 c = min(p, far);
+	bool corner = c.x + c.y < 84.0;
+	if (!corner) {
+		for (int i = 0; i < 4; i++) {
+			if (depth[i] < 64.0) {
+				vec2 t = texelFetch(glass_frost, ivec2(int(along[i]) & 255, int(depth[i])), 0).rg;
+				if (t.y > best.y) {
+					best = t;
+				}
 			}
 		}
 	}
-	return out_c;
+	if (c.x < 128.0 && c.y < 128.0) {
+		// The two corners of the picture, turned over so that no two of the screen's are alike.
+		bool left = p.x < far.x;
+		bool top = p.y < far.y;
+		ivec2 q = ivec2(c);
+		if (left != top) {
+			q = q.yx;
+		}
+		q += ivec2(top ? 0 : 128, 64);
+		vec2 t = texelFetch(glass_frost, q, 0).rg;
+		if (t.y > best.y) {
+			best = t;
+		}
+	}
+	return best;
+}
+
+// The picture `c` under the frosted glass at its pixel `p` (`size` pixels), `dull` as glass_dull has it, `light` the
+// light on the ice: whitened in dithered steps with grains in it, and the crystals over that, a bluish shade beside them
+// so they show over snow, a glint on one now and then.
+vec3 frosted(vec3 c, vec2 p, vec2 size, float dull, float dither, vec3 light) {
+	vec3 ice = ICE * light;
+	if (dull > 0.0) {
+		c = mix(c, ice, floor(dull * 5.0 + dither + 0.5) / 5.0 * 0.6);
+		c += step(0.93, crt_hash(p)) * 0.1 * smoothstep(0.1, 0.4, dull) * light;
+	}
+	float grown = frost_state.y * 1.05;
+	vec2 f = frost_at(p, size);
+	if (f.y > 0.0 && grown > f.x) {
+		c = mix(c, ice, f.y * clamp((grown - f.x) * 12.0, 0.35, 1.0) * 0.9);
+		float own = crt_hash(p + 3.0);
+		if (f.y > 0.95 && own > 0.93) {
+			c += 0.5 * pow(max(0.0, sin(frost_state.x * 1.4 + own * 900.0)), 12.0) * light;
+		}
+	} else {
+		vec2 g = frost_at(p - 1.0, size);
+		if (g.y > 0.6 && grown > g.x) {
+			c = mix(c, vec3(0.3, 0.45, 0.7) * light, 0.45);
+		}
+	}
+	return c;
 }
 
 // Brings colour `c` to the retro palette (`retro`), `d` the big pixel's ordered dither
@@ -671,7 +598,8 @@ void fragment() {
 	vec2 sp = (crt_screen.zw + UV * picture) / crt_screen.xy;
 	float edge = 1.0;
 	float band = 0.0;
-	vec3 drop = vec3(0.0);
+	// The drop on the glass here: xy how far it moves the picture, z its light, w how clear it keeps the mist.
+	vec4 drop = vec4(0.0);
 	vec2 glass = vec2(0.0);
 	vec3 src;
 	if (crt_on) {
@@ -706,8 +634,8 @@ void fragment() {
 		if (heat_power != vec4(0.0)) {
 			uv.x += heat_shift(floor(uv / TEXTURE_PIXEL_SIZE)) * TEXTURE_PIXEL_SIZE.x;
 		}
-		if (drop_state.y > 0.0 || drop_state.z >= 0.0) {
-			drop = screen_drop(glass, 1.0 / TEXTURE_PIXEL_SIZE);
+		if (drop_state.z > 0.0) {
+			drop = drops_at(glass - view_margin);
 			uv += drop.xy * TEXTURE_PIXEL_SIZE;
 		}
 		if (retro_px > 1.0) {
@@ -731,8 +659,8 @@ void fragment() {
 		if (heat_power != vec4(0.0)) {
 			uv.x += heat_shift(floor(uv / TEXTURE_PIXEL_SIZE)) * TEXTURE_PIXEL_SIZE.x;
 		}
-		if (drop_state.y > 0.0 || drop_state.z >= 0.0) {
-			drop = screen_drop(glass, 1.0 / TEXTURE_PIXEL_SIZE);
+		if (drop_state.z > 0.0) {
+			drop = drops_at(glass - view_margin);
 			uv += drop.xy * TEXTURE_PIXEL_SIZE;
 		}
 		if (trip > 0.0 || spores.x > 0.0) {
@@ -775,22 +703,35 @@ void fragment() {
 	if (menu_blur > 0.0) {
 		src = mix(src, menu_blurred(uv, TEXTURE_PIXEL_SIZE, mix(1.0, MENU_REACH, menu_blur)), menu_blur);
 	}
-	if (storm_blur > 0.0 && retro == 0) {
+	// The glass dulled by the frost and misted by the rain; a drop is clear, and the way it wiped.
+	vec2 glass_size = 1.0 / TEXTURE_PIXEL_SIZE - 2.0 * view_margin;
+	float ice = 0.0;
+	float mist = 0.0;
+	if (frost_state.y > 0.0) {
+		ice = glass_dull(glass - view_margin, glass_size, frost_state.y, 28.0) * (1.0 - drop.w);
+	}
+	if (drop_state.y > 0.0) {
+		mist = glass_dull(glass - view_margin, glass_size, drop_state.y, 30.0) * (1.0 - drop.w);
+	}
+	float dull = max(ice, mist);
+	if ((storm_blur > 0.0 || dull > 0.0) && retro == 0) {
 		// Before the haze and the colours, which lie over the soft picture as over the sharp one.
+		// One blur for the storm and the dulled glass, as wide as the wider of them.
+		float reach = max(storm_blur > 0.0 ? 3.0 * SPORES_REACH : 0.0, GLASS_BLUR * min(1.0, 0.3 + dull));
 		vec3 blur = vec3(0.0);
 		for (int i = 0; i < 8; i++) {
 			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
-			blur += texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5) * SPORES_REACH).rgb;
+			blur += texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 1.0 : 0.5) * reach).rgb;
 		}
 		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
-		src = mix(src, blur / 8.0, storm_blur * STORM_MOST * r);
+		src = mix(src, blur / 8.0, max(storm_blur * STORM_MOST * r, smoothstep(0.0, 0.25, dull)) * (1.0 - drop.w));
 		if (storm_rain.w > 0.0) {
 			vec2 at = floor(view_origin + uv / TEXTURE_PIXEL_SIZE) + 0.5;
 			float pace = length(storm_rain.xy);
 			vec2 falls = storm_rain.xy / max(pace, 1.0);
 			float line = max(rain_streak(at, falls, storm_rain.z, pace, 3.0, 30.0, 8.0, 0.42 * storm_rain.w),
 				0.8 * rain_streak(at, falls, storm_rain.z, pace, 4.0, 21.0, 6.0, 0.36 * storm_rain.w));
-			src = mix(src, vec3(0.75, 0.85, 1.0) * storm_rain_light, line * 0.55 * smoothstep(0.0, 0.6, storm_blur * r));
+			src = mix(src, vec3(0.75, 0.85, 1.0) * storm_rain_light, line * 0.55 * smoothstep(0.0, 0.6, storm_blur * r) * (1.0 - 0.8 * step(1.0, drop.w)));
 		}
 	}
 	src = clamp(src + drop.z, 0.0, 1.0);
@@ -915,9 +856,13 @@ void fragment() {
 		c *= 1.0 - 0.4 * heart;
 		c = mix(c, c * vec3(1.0, 0.75, 0.75), heart * 0.5);
 	}
-	if (frost_state.y > 0.0 || frost_state.z > 0.0) {
-		vec4 snow = screen_snow(glass, 1.0 / TEXTURE_PIXEL_SIZE);
-		c = mix(c, snow.rgb * max(exposure, 0.35) * tint, snow.a);
+	ivec2 gb = ivec2(mod(glass, 4.0));
+	float glass_dither = (float(m[gb.y * 4 + gb.x]) + 0.5) / 16.0 - 0.5;
+	if (mist > 0.0) {
+		c = mix(c, MIST * max(exposure, 0.35) * tint, floor(mist * 5.0 + glass_dither + 0.5) / 5.0 * 0.38);
+	}
+	if (frost_state.y > 0.0) {
+		c = frosted(c, glass - view_margin, glass_size, ice, glass_dither, max(exposure, 0.35) * tint);
 	}
 	if (retro > 0) {
 		// The dither by big pixels, on the world's grid as they are.

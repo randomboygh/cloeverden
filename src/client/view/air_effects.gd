@@ -2,7 +2,7 @@ extends Node3D
 ## Small effects of the air and the light (the user's pick, 2026-11-15): the air
 ## trembling over burning fires and, in a hot noon, over the open ground (grade.gdshader
 ## `heat_*`); drops of rain on the screen's edges in a downpour and for a while after
-## coming out of water (grade.gdshader `drops`); breath steaming from the player, other
+## coming out of water (GlassDrops, grade.gdshader `glass_drops`), the glass misted by the rain; breath steaming from the player, other
 ## players and the beasts in a frost and on cold mornings (puffs of particles); and the
 ## sun's path glittering on the water from the player towards a low sun at sunrise and
 ## sunset (water.gdshader `sun_path`). Held by Effects (`air`) and stepped by Sky, like
@@ -15,6 +15,8 @@ extends Node3D
 ## times a second and only in the cold.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const GlassDrops := preload("res://src/client/view/glass_drops.gd")
+const GlassFrost := preload("res://assets/glass_frost.png")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
@@ -44,20 +46,22 @@ const HOT_LOOK := 3
 const HOT_STEP := 4
 ## Drops come on the screen in rain this strong (Clock.rain: a downpour or a storm),
 ## come and go thicker and thinner at DROPS_RATE a second; out of the water they stay
-## WET_TIME seconds. When they stop, no more come and the ones on the screen run off
-## within DRY_RUN seconds (grade.gdshader screen_drop).
+## WET_TIME seconds. When they stop, no more come and the ones on the screen dry away
+## (GlassDrops). The rain mists the glass from its edges at MIST_COMES a second, and it clears
+## at MIST_GOES.
 const DROPS_RAIN := 0.7
 const DROPS_RATE := 0.5
-const DRY_RUN := 1.6
+const MIST_COMES := 0.12
+const MIST_GOES := 0.3
+## How long the rain has been on the glass that the photo mode shows, seconds.
+const PHOTO_RAIN := 14.0
 const SWIM_LEFT := 0.6
 const WET_TIME := 5.0
-## Snow on the screen (grade.gdshader frost_state): flakes stick to its edges while it
-## snows outside (thicker by SNOW_RATE a second); frost creeps in from the edges in air
+## Frost on the screen (grade.gdshader frost_state) creeps in from the edges in air
 ## colder than FROST_FROM degrees, full at FROST_FULL, growing at FROST_GROW a second
 ## and thawing at FROST_THAW. Snow settles on the hotbar (hotbar_snow), full after
 ## HOTBAR_FILL seconds of a heavy snowfall, melting in HOTBAR_MELT seconds in the warm
 ## or under a roof.
-const SNOW_RATE := 0.3
 const FROST_FROM := -2.0
 const FROST_FULL := -15.0
 const FROST_GROW := 0.02
@@ -119,14 +123,14 @@ const AURORA_PACE := 1.0
 ## The parts as «Что рисуется» names them (RenderToggles), and the ones hidden there.
 const HEAT := "effects: heat shimmer"
 const DROPS := "effects: drops on the screen"
-const SNOW := "effects: snow and frost on the screen"
+const FROST := "effects: frost on the screen"
 const BREATH := "effects: breath steam"
 const SUN_PATH := "effects: sun path on water"
 const RAINBOW := "effects: rainbow"
 const AURORA := "effects: northern lights"
 var hidden := {}
 ## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the
-## weather: "drops", "flakes", "frost", "rainbow", "aurora", "heat" (each 0..1).
+## weather: "drops", "frost", "rainbow", "aurora", "heat" (each 0..1).
 var held := {}
 ## The settings of each (see Settings.apply).
 var heat_on := true
@@ -160,11 +164,9 @@ var rainbow := 0.0
 var aurora := 0.0
 var aurora_clock := 0.0
 var _drops := 0.0
-## The drops' clock, and when on it the screen began to dry (-1 while it does not) and
-## how thick the drops were then.
-var _drop_clock := 0.0
-var _dry_at := -1.0
-var _dry_was := 0.0
+## The drops themselves (made with the first), and how far the rain has misted the glass, 0..1.
+var _glass: GlassDrops
+var _mist := 0.0
 var _wet := 0.0
 var _was_swimming := false
 ## Seconds since the player was last swimming.
@@ -172,10 +174,9 @@ var _out_for := 100.0
 ## How fast the wind on the screen's glass follows the wind outside, a second.
 const GLASS_WIND_EASE := 0.15
 
-## Snow on the screen: its clock, how thick the flakes come and how far the frost has
-## crept in (0..1), and how deep the snow lies on the hotbar (0..1, the HUD draws it).
-var _snow_clock := 0.0
-var _flakes := 0.0
+## Frost on the screen: its clock and how far it has crept in (0..1), and how deep the snow lies on
+## the hotbar (0..1, the HUD draws it).
+var _frost_clock := 0.0
 var _frost := 0.0
 var hotbar_snow := 0.0
 ## The wind on the screen's glass now (see _glass_wind).
@@ -195,7 +196,7 @@ func _init(g, effects) -> void:
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
 func parts() -> Array:
 	var out := []
-	for name: String in [HEAT, DROPS, SNOW, BREATH, SUN_PATH, RAINBOW, AURORA]:
+	for name: String in [HEAT, DROPS, FROST, BREATH, SUN_PATH, RAINBOW, AURORA]:
 		out.append([name, func(hide: bool) -> void:
 			if hide:
 				hidden[name] = true
@@ -210,9 +211,9 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	if game.player == null:
 		return
 	_heat(heat_on and not hidden.has(HEAT), sky, clock, indoor)
-	_rain_drops(delta, drops_on and not hidden.has(DROPS), clock, indoor)
-	_screen_snow(delta, drops_on and not hidden.has(SNOW), clock, indoor)
 	_glass_wind(delta, clock, indoor)
+	_rain_drops(delta, drops_on and not hidden.has(DROPS), clock, indoor)
+	_screen_frost(delta, drops_on and not hidden.has(FROST), clock, indoor)
 	_rainbow(delta, not hidden.has(RAINBOW), sky, clock, indoor)
 	_aurora(delta, not hidden.has(AURORA), sky, clock, indoor)
 	_path_in -= delta
@@ -418,42 +419,46 @@ func _rain_drops(delta: float, on: bool, clock, indoor: bool) -> void:
 	_was_swimming = swimming
 	_wet = maxf(0.0, _wet - delta)
 	var want := 0.0
+	var mist := 0.0
 	if on and not swimming:
 		if not indoor and clock.rain > DROPS_RAIN:
 			want = clampf((clock.rain - DROPS_RAIN) / (1.0 - DROPS_RAIN) + 0.4, 0.0, 1.0)
+			mist = want
 		if _wet > 0.0:
 			want = maxf(want, 0.8)
 	want = maxf(want, held.get("drops", 0.0))
+	mist = maxf(mist, held.get("drops", 0.0))
+	var at_once := false
 	if screen_clear:
-		# The photo mode's glass, at once: no drops coming thin or running off.
+		# The photo mode's glass, at once: no drops coming thin or drying away.
 		want = glass.get("drops", 0.0)
+		mist = want
+		at_once = want != _drops
 		_drops = want
-		_dry_at = -1.0
-	if want <= 0.0 and _drops > 0.0:
-		# The rain has stopped (or one went under a roof, into the water): no more drops
-		# come, the ones there run off. Those still running off from before keep running.
-		if _dry_at < 0.0:
-			_dry_at = _drop_clock
-			_dry_was = _drops
-		_drops = 0.0
-	elif want > 0.0:
-		# New drops come thin and thicken; the ones running off finish their run.
-		_drops = move_toward(_drops, want, delta * DROPS_RATE)
-	if _dry_at >= 0.0 and _drop_clock - _dry_at > DRY_RUN:
-		_dry_at = -1.0
-	var active := _drops > 0.0 or _dry_at >= 0.0
-	if active:
-		_drop_clock += delta
-	elif _drop_clock > 0.0:
-		_drop_clock = 0.0
-	_give(view.grade_mat, "drop_state", Vector4(_drop_clock, snappedf(_drops, 0.02), _dry_at, _dry_was) if active
-		else Vector4(0.0, 0.0, -1.0, 0.0))
+		_mist = mist
+	_drops = move_toward(_drops, want, delta * DROPS_RATE) if want > 0.0 else 0.0
+	_mist = move_toward(_mist, mist, delta * (MIST_COMES if mist > _mist else MIST_GOES))
+	if _glass == null:
+		if _drops <= 0.0:
+			return
+		_glass = GlassDrops.new()
+	if at_once:
+		_glass.clear()
+	if _drops <= 0.0 and _mist <= 0.0 and not _glass.any():
+		_give(view.grade_mat, "drop_state", Vector4.ZERO)
+		return
+	_glass.fit(view.image_size - Vector2i.ONE * 2 * PixelView.MARGIN)
+	if at_once and want > 0.0:
+		_glass.fill(want, PHOTO_RAIN)
+	_glass.update(delta, _drops, _wind)
+	_give(view.grade_mat, "glass_drops", _glass.texture)
+	_give(view.grade_mat, "drop_state", Vector4(snappedf(_glass.stamp(), 0.5), snappedf(_mist, 0.01), 1.0 if _glass.any() else 0.0, 0.0))
 	_give(view.grade_mat, "view_margin", float(PixelView.MARGIN))
 
 
-## The wind across the screen's glass (grade `glass_wind`, -1..1, + to the right): what
+## The wind across the screen's glass (GlassDrops.update, -1..1, + to the right): what
 ## of the wind blows across the view (PixelView.up turns with the camera), stronger in a
-## storm, none under a roof; eased by GLASS_WIND_EASE a second so the drops and flakes
+## storm, none under a roof; eased by GLASS_WIND_EASE a second so the drops
 ## it carries do not jump when it turns.
 func _glass_wind(delta: float, clock, indoor: bool) -> void:
 	var view = game.view
@@ -462,7 +467,6 @@ func _glass_wind(delta: float, clock, indoor: bool) -> void:
 	var right := Vector2(-PixelView.up.y, PixelView.up.x)
 	var want := 0.0 if indoor else clampf(clock.wind_dir().dot(right) * (0.35 + clock.storm_wind), -1.0, 1.0)
 	_wind = move_toward(_wind, want, delta * GLASS_WIND_EASE)
-	_give(view.grade_mat, "glass_wind", snappedf(_wind, 0.01))
 
 
 ## The sun's path on the water: from the player towards the sun along the ground, while
@@ -495,43 +499,36 @@ func _sun_path(on: bool, sky, clock, indoor: bool) -> void:
 
 
 ## The photo mode holds the screen's glass (Effects.clear_screen): only what it picks (`glass`:
-## "drops", "flakes", "frost", each 0..1) is on it, at once, whatever the weather.
+## "drops", "frost", each 0..1) is on it, at once, whatever the weather.
 var screen_clear := false
 var glass := {}
 
 
-## Snowflakes stuck round the screen's edges while it snows outside, frost creeping in
-## from them in a hard frost, snow settling on the hotbar; all thaw slowly in the warm.
-func _screen_snow(delta: float, on: bool, clock, indoor: bool) -> void:
+## Frost creeping in from the screen's edges in a hard frost, and snow settling on the
+## hotbar while it snows outside; both thaw slowly in the warm.
+func _screen_frost(delta: float, on: bool, clock, indoor: bool) -> void:
 	var view = game.view
 	if view == null:
 		return
 	if screen_clear:
-		_flakes = glass.get("flakes", 0.0)
 		_frost = glass.get("frost", 0.0)
-		var held_on := _flakes > 0.0 or _frost > 0.0
-		_snow_clock = _snow_clock + delta if held_on else 0.0
-		_give(view.grade_mat, "frost_state", Vector4(_snow_clock, _flakes, _frost, 0.0) if held_on else Vector4.ZERO)
-		return
-	var outside: bool = on and not indoor
-	var snowing: float = clock.snowing if outside and clock.snowing > 0.15 else 0.0
-	snowing = maxf(snowing, held.get("flakes", 0.0))
-	_flakes = move_toward(_flakes, clampf(snowing, 0.3, 1.0) if snowing > 0.0 else 0.0, delta * SNOW_RATE)
-	var cold := clampf((FROST_FROM - _air) / (FROST_FROM - FROST_FULL), 0.0, 1.0) if on else 0.0
-	if indoor:
-		cold *= 0.4
-	cold = maxf(cold, held.get("frost", 0.0))
-	_frost = move_toward(_frost, cold, delta * (FROST_GROW if cold > _frost else FROST_THAW))
-	if not on:
-		hotbar_snow = 0.0
-	elif snowing > 0.0:
-		hotbar_snow = minf(1.0, hotbar_snow + delta * snowing / HOTBAR_FILL)
-	elif indoor or _air > 0.0:
-		hotbar_snow = maxf(0.0, hotbar_snow - delta / HOTBAR_MELT)
-	var active := _flakes > 0.0 or _frost > 0.0
-	_snow_clock = _snow_clock + delta if active else 0.0
-	_give(view.grade_mat, "frost_state", Vector4(_snow_clock, snappedf(_flakes, 0.02), snappedf(_frost, 0.01), 0.0)
-		if active else Vector4.ZERO)
+	else:
+		var cold := clampf((FROST_FROM - _air) / (FROST_FROM - FROST_FULL), 0.0, 1.0) if on else 0.0
+		if indoor:
+			cold *= 0.4
+		cold = maxf(cold, held.get("frost", 0.0))
+		_frost = move_toward(_frost, cold, delta * (FROST_GROW if cold > _frost else FROST_THAW))
+		if not on:
+			hotbar_snow = 0.0
+		elif not indoor and clock.snowing > 0.15:
+			hotbar_snow = minf(1.0, hotbar_snow + delta * clock.snowing / HOTBAR_FILL)
+		elif indoor or _air > 0.0:
+			hotbar_snow = maxf(0.0, hotbar_snow - delta / HOTBAR_MELT)
+	_frost_clock = fmod(_frost_clock + delta, 1000.0) if _frost > 0.0 else 0.0
+	if _frost > 0.0:
+		_give(view.grade_mat, "glass_frost", GlassFrost)
+		_give(view.grade_mat, "view_margin", float(PixelView.MARGIN))
+	_give(view.grade_mat, "frost_state", Vector2(_frost_clock, snappedf(_frost, 0.01)) if _frost > 0.0 else Vector2.ZERO)
 
 
 ## How much breath steams now, 0..1, in air `air` (degrees), more on a morning.

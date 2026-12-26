@@ -134,7 +134,7 @@ func scene() -> String:
 	var screen := []
 	var air = game.effects.air if game.effects != null else null
 	if air != null:
-		for e: Array in [["_drops", "drops"], ["_frost", "frost"], ["_flakes", "snow"]]:
+		for e: Array in [["_drops", "drops"], ["_frost", "frost"]]:
 			var v = air.get(e[0])
 			if (v is float or v is int) and v > 0.01:
 				screen.append(e[1])

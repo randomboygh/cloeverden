@@ -3474,7 +3474,7 @@ const SHOTS := {
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
 	"screen-fx": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {}},
 	"screen-fx-weather": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 300, "wait": 3.0,
-		"hold": [["air", "drops", 1.0], ["air", "flakes", 1.0], ["air", "frost", 1.0]]}},
+		"hold": [["air", "drops", 1.0], ["air", "frost", 1.0]]}},
 	"screen-fx-death": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"look": "flowers", "wait": 3.0}},
 	"screen-fx-dream": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 640, "wait": 4.0,
 		"hold": [["view", "dream", 1.0]]}},
