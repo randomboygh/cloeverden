@@ -509,13 +509,40 @@ func _fit_box(n: GeometryInstance3D) -> void:
 		_bases.erase(n.get_instance_id())
 		return
 	if n.has_meta("volume"):
-		# The 3D trees' cards reach past their places (TreeVolumes.CARD_ROOM), their shadows sink behind
-		# their crowns (tree_volume.gdshader CASTER), as far down as the crowns are tall.
+		# The 3D trees' cards reach past their places (TreeVolumes.CARD_ROOM), their shadows from the sun and the moon
+		# sink behind their crowns (tree_volume.gdshader CASTER), as far down as the crowns are tall.
 		box = box.grow(TreeVolumes.CARD_ROOM)
-		if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		if n.layers & PixelView.LAYER_SUN_CASTER != 0:
 			box = box.merge(AABB(box.position - Vector3(0.0, box.size.y, 0.0), box.size))
 	_bases[n.get_instance_id()] = box
 	_set_box(n, PixelView.sheared_box(box, SWAY))
+	if n.layers & PixelView.REACHABLE != 0:
+		part_fitted.emit(n, box)
+		var twin := n.get_node_or_null(^"Caster") as GeometryInstance3D
+		if twin != null:
+			part_fitted.emit(twin, box)
+
+
+## The parts of the chunks in the rectangle of the world from `lo` to `hi` (x and z) that a light with a real shadow
+## lights or casts from (PixelView.REACHABLE), each with the box of what it draws there: [[GeometryInstance3D, AABB], …].
+func standing_in(lo: Vector2, hi: Vector2) -> Array:
+	var out := []
+	var from := Vector2i((lo / (CHUNK * CELL)).floor())
+	var to := Vector2i((hi / (CHUNK * CELL)).floor())
+	for z in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var parts: Array = chunk_nodes.get(Vector2i(x, z), []).duplicate()
+			if cap_nodes.has(Vector2i(x, z)):
+				parts.append(cap_nodes[Vector2i(x, z)])
+			for n: GeometryInstance3D in parts:
+				var box = _bases.get(n.get_instance_id()) if n.layers & PixelView.REACHABLE != 0 else null
+				if box == null:
+					continue
+				out.append([n, box])
+				var twin := n.get_node_or_null(^"Caster") as GeometryInstance3D
+				if twin != null:
+					out.append([twin, box])
+	return out
 
 
 ## The box of what each node draws (by its instance id), as _fit_box found it when it was

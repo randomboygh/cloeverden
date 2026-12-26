@@ -9,6 +9,7 @@ const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const SliceGrid := preload("res://src/client/ui/editor/slice_grid.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
+const WorksWindow := preload("res://src/client/ui/editor/works_window.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Server := preload("res://src/server/server.gd")
@@ -30,6 +31,7 @@ func run() -> void:
 	_test_zips()
 	_test_server_put()
 	_test_works()
+	_test_no_books()
 	# The editor's save reads the mods again as in a game (Mods.rescan(true)): not for the next files.
 	Content.live = live
 
@@ -496,6 +498,26 @@ func _test_works() -> void:
 	_check(Works.list(Works.PICTURES) == before, "a broken file: the works the mods come with")
 	DirAccess.remove_absolute(Works.path)
 	Works.path = Works.PATH
+
+
+## The main menu has the mods of the world last played: with that of the books off the list of books says so and has
+## nothing to open, since a book opened there would have no item it is written in.
+func _test_no_books() -> void:
+	var bundles: Array = Mods.all()
+	var host := Control.new()
+	host.size = Vector2(540, 1122)
+	for off in [false, true]:
+		var problems := Mods.activate(bundles.filter(func(b: String) -> bool: return not off or b != "tools/books"))
+		var list := WorksWindow.new(null, Works.BOOKS)
+		host.add_child(list)
+		list._ready()
+		var words := list._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		_check(problems.is_empty() and list._tiles.is_empty() == off and list._list.find_children("*", "Button", true, false).is_empty() == off
+			and ("[works_books_off]" in words) == off and list._go.disabled,
+			"the mod of the books %s: %d books in the list, which says %s" % ["off" if off else "on", list._tiles.size(), words])
+		list.free()
+	host.free()
+	Mods.activate(bundles)
 
 
 func _store(file: String, text: String) -> void:

@@ -76,11 +76,13 @@ static func _see(list_id: int, row_id: int, left: int) -> void:
 		list.get_tree().process_frame.connect(func() -> void: _see(list_id, row_id, left - 1), CONNECT_ONE_SHOT)
 
 
-## One frame later `list` is put at `y` again, `left` times at most.
+## One frame later `list` is put at `y` again, `left` times at most. Kept by its id: its window may be gone by then.
 static func _again(list: ScrollContainer, y: int, left: int) -> void:
+	var id := list.get_instance_id()
 	list.get_tree().process_frame.connect(func() -> void:
-		if not is_instance_valid(list) or not list.is_inside_tree():
+		var there := instance_from_id(id) as ScrollContainer
+		if there == null or not there.is_inside_tree():
 			return
-		list.scroll_vertical = y
+		there.scroll_vertical = y
 		if left > 1:
-			_again(list, y, left - 1), CONNECT_ONE_SHOT)
+			_again(there, y, left - 1), CONNECT_ONE_SHOT)

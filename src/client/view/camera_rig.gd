@@ -1071,7 +1071,6 @@ func update(delta: float) -> void:
 	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
-	_place_fog_ring(player)
 	player.place_sprite()
 	send_player_pos(player.position)
 
@@ -1095,20 +1094,8 @@ func _first_person_frame(player, delta: float) -> void:
 	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
-	_place_fog_ring(player)
 	player.place_sprite()
 	send_player_pos(player.position)
-
-
-## Centres thick fog's closing ring (grade.gdshader `fog_ring`, Sky.fog_ring) on the player as the picture glides
-## and the phone's interface lifts the view; the eyes in the first-person view.
-func _place_fog_ring(player) -> void:
-	if game.sky == null or game.sky.fog_ring <= 0.0:
-		return
-	var at := Vector2(0.5, 0.5)
-	if not first_person:
-		at = (image_of(player.position + Vector3(0.0, 0.6, 0.0)) / Vector2(image_size)).clamp(Vector2.ZERO, Vector2.ONE)
-	PixelView.give(grade_mat, &"fog_ring_at", at)
 
 
 ## How far back from the point it aims at the perspective view's camera stands: as far as

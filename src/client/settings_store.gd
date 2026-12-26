@@ -58,12 +58,12 @@ func load() -> void:
 	# Before five sizes the interface had three, the normal one first.
 	if not cfg.has_section_key("game", "ui_size") and cfg.has_section_key("game", "ui_scale"):
 		values.ui_size = clampi(int(cfg.get_value("game", "ui_scale", 0)) + 2, 0, 4)
-	# Before the first layers took values below 0 (CaveLayers.FIRSTS from -4) they
+	# Before the first layers took values below 0 (Choices.LAYER_FIRSTS from -4) they
 	# counted from 0 under other keys.
 	for side in ["front", "above"]:
 		var old := "layer_%s_first" % side
 		if not cfg.has_section_key("game", "layer_%s_from" % side) and cfg.has_section_key("game", old):
-			values["layer_%s_from" % side] = clampi(int(cfg.get_value("game", old, 1)) + 4, 0, CaveLayers.FIRSTS.size() - 1)
+			values["layer_%s_from" % side] = clampi(int(cfg.get_value("game", old, 1)) + 4, 0, Choices.LAYER_FIRSTS.size() - 1)
 	# Before five steps the pixel had three, the normal one first, then 1.5 and 2.
 	if not cfg.has_section_key("game", "pixel_scale") and cfg.has_section_key("game", "pixel_size"):
 		values.pixel_scale = 2 if int(cfg.get_value("game", "pixel_size", 0)) == 0 else 4

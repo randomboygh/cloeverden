@@ -3383,6 +3383,7 @@
 "[works_mine]": "My works"
 "[works_none]": "Nothing here yet"
 "[works_none_world]": "Nothing fits here yet. Works are made in the main menu, under “Editors”"
+"[works_books_off]": "No books here: the mod “Books” is off in the world opened last"
 "[works_untitled]": "Untitled"
 "[works_open]": "Open"
 "[works_take]": "Take"
