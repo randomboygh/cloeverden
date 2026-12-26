@@ -252,8 +252,6 @@ func point(at: Vector2) -> void:
 ## The time of the day, 0..1, on this frame: a day passing within the clip, the clock under the hotbar running with it.
 func day(t: float) -> void:
 	main.session.clock.time_of_day = fposmod(t, 1.0)
-	# The client's copy too: the server tells it the time four times a second, and the light would go in steps.
-	main.clock.time_of_day = main.session.clock.time_of_day
 	main.hud._clock_left = 0.0
 	_passing = true
 
