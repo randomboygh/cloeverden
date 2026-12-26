@@ -32,6 +32,9 @@ const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const Config := preload("res://src/server/config.gd")
 const Server := preload("res://src/server/server.gd")
 const OthersScript := preload("res://src/client/view/others.gd")
+const Footfalls := preload("res://src/client/world/footfalls.gd")
+const LandingMark := preload("res://src/client/world/landing_mark.gd")
+const Tracks := preload("res://src/client/world/tracks.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
@@ -135,10 +138,10 @@ func _bot(name: String, device: CryptoKey = null, password := PASSWORD, port := 
 	return b
 
 
-func _input_at(b: Bot, at: Vector3, hands := ["", ""], work := ["", 0.0, 0, Vector3.INF], way := Vector2i(0, 1)) -> void:
+func _input_at(b: Bot, at: Vector3, hands := ["", ""], work := ["", 0.0, 0, Vector3.INF], way := Vector2i(0, 1), ground := true) -> void:
 	var cell := Vector3i((at / WorldData.CELL).floor())
 	var input: Array = [at, cell, way, hands, 0, 0, false, false, false, false,
-		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, work[0], work[1], work[2], work[3], 1.0]
+		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), ground, work[0], work[1], work[2], work[3], 1.0]
 	assert(input.size() == Protocol.INPUT_SIZE, "the bots' INPUT follows Protocol.INPUT")
 	b.socket.net.send(Protocol.INPUT, input)
 
@@ -549,7 +552,7 @@ func _run_game_joins() -> void:
 		var snow_was: float = server.session.clock.snow
 		server.session.clock.snow = 1.0
 		await _until(func() -> bool: return main.clock.snow > 0.9, 5.0)
-		var print_was: Vector3 = main.others.people[2].print_at
+		var print_was: Vector3 = main.others.people[2].feet.at
 		var on: Vector3 = aside
 		for i in 3:
 			on += Vector3(1.5 * WorldData.CELL, 0.0, 0.0)
@@ -564,9 +567,22 @@ func _run_game_joins() -> void:
 				if c.y == row and c.x >= from and c.x < to:
 					return true
 			return false
-		_check(main.others.people[2].print_at.distance_to(print_was) >= OthersScript.STRIDE,
-			"another player walking leaves boot prints (%s -> %s)" % [print_was, main.others.people[2].print_at])
+		_check(main.others.people[2].feet.at.distance_to(print_was) >= Footfalls.STRIDE,
+			"another player walking leaves boot prints (%s -> %s)" % [print_was, main.others.people[2].feet.at])
 		_check(await _until(walked_cols, 5.0), "and his trail in the snow (%s)" % [main.world.trodden.keys()])
+		# He hops on the spot: both his feet leave a mark where he comes down, a hollow in the snow (Tracks.land).
+		await _wait(0.3)
+		var printed: int = main.tracks._living_snow.size()
+		for high: float in [0.6, 1.1, 1.4, 1.2, 0.7, 0.0]:
+			_input_at(borya, on + Vector3(0.0, high * WorldData.CELL, 0.0), ["", ""], ["", 0.0, 0, Vector3.INF], Vector2i(0, 1), high == 0.0)
+			await _wait(0.07)
+		var hollow := func() -> bool:
+			for i in range(printed, main.tracks._living_snow.size()):
+				for packed: int in main.tracks._living_snow[i][2]:
+					if roundi(main.tracks.image.get_pixel(packed % Tracks.MAP, packed / Tracks.MAP).b * 255.0) == Tracks.LAND - 1 + LandingMark.BOWL:
+						return true
+			return false
+		_check(await _until(hollow, 3.0), "another player's jump leaves its mark where he comes down (%d prints before, %d now)" % [printed, main.tracks._living_snow.size()])
 		server.session.clock.snow = snow_was
 		_input_at(borya, aside)
 		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL, 5.0)
