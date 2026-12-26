@@ -126,7 +126,8 @@ const GLASSES := [["[photo_glass_clear]", {}], ["[photo_glass_drops]", {"drops":
 	["[photo_glass_flakes]", {"flakes": 1.0}], ["[photo_glass_frost]", {"frost": 1.0}],
 	["[photo_glass_winter]", {"flakes": 1.0, "frost": 1.0}]]
 ## The screen's effects (Crt, as «Графика → Ретро-экран» has them): the looks, the palettes, the pixel's sizes.
-const CRT_LOOKS := ["[photo_filter_none]", "[photo_crt_soft]", "[photo_crt_old]", "[photo_crt_tape]"]
+const CRT_LOOKS := ["[photo_filter_none]", "[photo_crt_soft]", "[photo_crt_old]", "[photo_crt_tape]", "[photo_crt_lcd]",
+	"[photo_crt_lcd_dark]"]
 const PALETTES := ["[photo_filter_none]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"]
 const PIXEL_NAMES := ["1×", "2×", "4×"]
 ## UI pixels a side of the small pictures of the filters and the sky: as big as the buttons (Kit.framed_button).
@@ -166,6 +167,8 @@ var moon := -1
 var glass := 0
 ## The screen's effects of the photo (indices in Crt.LOOKS, Crt.PALETTES, Crt.PIXELS): the settings' at first.
 var crt_look := 0
+## The picture the filters' strip is made over.
+var _strip_tex: Texture2D
 var palette := 0
 var pixel := 0
 var _after_rain := 0.0
@@ -389,11 +392,7 @@ func enter() -> void:
 	_after_rain = game.sky.after_rain
 	if game.effects != null:
 		game.effects.clear_screen(true)
-	if _strip.get_child_count() == 0:
-		_strip.fill(FILTERS.map(func(f: Array) -> Array:
-			var u := look_uniforms(f[1])
-			u["photo_on"] = not (f[1] as Dictionary).is_empty()
-			return [f[0], u]), view.image_texture())
+	_fill_filters()
 	game.hud.visible = false
 	_freeze_button.visible = alone()
 	_share_button.visible = _can_share and not _last_png.is_empty()
@@ -540,9 +539,21 @@ func _toggle_list(what: String) -> void:
 		_fill_screen()
 
 
+## The filters' strip over the world's picture, made anew only where that is another one (CameraRig.shown_texture).
+func _fill_filters() -> void:
+	var tex: Texture2D = game.view.shown_texture()
+	if _strip.get_child_count() > 0 and _strip_tex == tex:
+		return
+	_strip_tex = tex
+	_strip.fill(FILTERS.map(func(f: Array) -> Array:
+		var u := look_uniforms(f[1])
+		u["photo_on"] = not (f[1] as Dictionary).is_empty()
+		return [f[0], u]), tex)
+
+
 ## The screen's effects' strips, made anew from the world's picture now (PhotoScreenTiles).
 func _fill_screen() -> void:
-	var src := ScreenTiles.base(game.view.image_texture().get_image())
+	var src := ScreenTiles.base(game.view.shown_texture().get_image())
 	_screen_strips[0].fill(range(CRT_LOOKS.size()).map(func(i: int) -> Array:
 		return [CRT_LOOKS[i], ScreenTiles.look(src, i)]), null)
 	_screen_strips[1].fill(range(PALETTES.size()).map(func(i: int) -> Array:
@@ -571,8 +582,11 @@ func _set_pixel(i: int) -> void:
 
 ## The screen's effects picked, on the world's picture (the settings keep theirs: leave puts them back).
 func _apply_screen() -> void:
-	Crt.apply(game.view.grade_mat, crt_look, palette, pixel, game.view.image_texture())
+	game.view.set_look(crt_look, palette, pixel)
 	game.view.crt_held = crt_look != 0
+	if on:
+		_fill_filters()
+		_strip.choose(filter)
 	if not _screen_strips.is_empty():
 		_screen_strips[0].choose(crt_look)
 		_screen_strips[1].choose(palette)

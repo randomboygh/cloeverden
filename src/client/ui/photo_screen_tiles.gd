@@ -7,6 +7,9 @@ extends RefCounted
 const SIZE := 40
 ## The CGA palette's four colours (Crt.RETRO_CGA).
 const CGA := [Color(0, 0, 0), Color(0.33, 1.0, 1.0), Color(1.0, 0.33, 1.0), Color(1, 1, 1)]
+## The LCD look's paper and ink (lcd.gdshader).
+const LCD_PAPER := Color(0.729, 0.765, 0.627)
+const LCD_INK := Color(0.11, 0.129, 0.078)
 ## Ordered dithering's thresholds, 4×4.
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -20,11 +23,14 @@ static func base(world: Image) -> Image:
 	return img
 
 
-## Look `i` of Crt.LOOKS (0 none, 1 a soft tube, 2 an old tube, 3 a tape) over `src`.
+## Look `i` of Crt.LOOKS (0 none, 1 a soft tube, 2 an old tube, 3 a tape, 4 and 5 the LCD, plain
+## and inverted) over `src`.
 static func look(src: Image, i: int) -> Texture2D:
 	var img := src.duplicate()
 	if i == 0:
 		return ImageTexture.create_from_image(img)
+	if i >= 4:
+		return _lcd(src, i == 5)
 	var scan: float = [0.0, 0.15, 0.4, 0.12][i]
 	var vignette: float = [0.0, 0.2, 0.5, 0.35][i]
 	var shift: int = [0, 0, 1, 1][i]
@@ -48,6 +54,20 @@ static func look(src: Image, i: int) -> Texture2D:
 			var d := Vector2(x + 0.5 - SIZE * 0.5, y + 0.5 - SIZE * 0.5).length() / (SIZE * 0.7)
 			c = c.darkened(vignette * smoothstep(0.5, 1.0, d))
 			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+## The LCD look over `src`: two colours, lines where the picture steps and dots in its darks (LCD_PAPER, LCD_INK as
+## lcd.gdshader's).
+static func _lcd(src: Image, inverted: bool) -> Texture2D:
+	var img := src.duplicate()
+	for y in SIZE:
+		for x in SIZE:
+			var l := src.get_pixel(x, y).get_luminance()
+			var step := maxf(absf(src.get_pixel(mini(x + 1, SIZE - 1), y).get_luminance() - l),
+				absf(src.get_pixel(x, mini(y + 1, SIZE - 1)).get_luminance() - l))
+			var ink := step > 0.12 or (l < 0.3 and (x + y) % 2 == 0)
+			img.set_pixel(x, y, LCD_INK if ink != inverted else LCD_PAPER)
 	return ImageTexture.create_from_image(img)
 
 

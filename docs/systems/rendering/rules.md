@@ -15,7 +15,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   2026-12-25). Light blended with `blend_premul_alpha` is multiplied by its alpha after the macro.
 - A 3D shader that draws a thing of the world also draws it for the always-on screen: under the global `aod_flat`
   its fragment() ends with `ALBEDO = 0` and `EMISSION = aod_flat_look(id, normal)`, one flat colour per thing, so
-  the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»).
+  the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»). At `aod_flat` 2 (the LCD looks) it gives its tone
+  in `ALBEDO.r` and `lcd_look` in `EMISSION`; one blended over the picture leaves green and blue alone or is left out
+  ([camera-effects.md](camera-effects.md)).
 - With a turn and a tilt the shear goes up the picture (the globals `view_up`, `view_slope`, `view_squash`);
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);

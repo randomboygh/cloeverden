@@ -55,6 +55,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Not on the LCD looks: blended over, it would mix the colours their outlines are found by (lcd_look).
+	if (aod_flat > 1.5) {
+		discard;
+	}
 	vec2 f = on_glass / glass_size;
 	if (f.x < 0.0 || f.x > 1.0 || f.y < 0.0 || f.y > 1.0) {
 		discard;
