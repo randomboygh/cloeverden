@@ -52,7 +52,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the thing's name, a mouse with its button lit or the key's cap, the word.
   `Controls.update_tip` shows it once the cursor frame (`Cursor.framed`) and the hands stay the same for
   `WORDS_WAIT_MS` (1 s), or at once while the hint key is held (Keys `action_hint`, Alt); the setting «Подсказки
-  действий» (`action_hints`, «Интерфейс → Клавиатура», on by default) off leaves only the key. Not in build or farm
+  действий» (`action_hints`, «Controls → Keyboard», on by default) off leaves only the key. Not in build or farm
   mode, over the HUD, during a stroke, or with the debug hint (`debug_tips`) on.
 - A click with a full bucket (`fills_ponds`) or a live fish at a cell a cell or two away turns the player to it and
   does the action button's pond work there (`Controls.pond_at`, `_pond_click`: the new facing goes to the server by
@@ -68,6 +68,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
   world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and
   takes the list only as strings, at most `PICKUP_SKIP_MAX`, none longer than `PICKUP_SKIP_ID` (`requests_hands.gd`).
+  What the bag has no room for is left lying without a try: `Inventory.room_like` counts only the stacks the thing would
+  join (a stool of one maker does not join those of another). What is too heavy is told once while such a thing lies by the
+  feet (`heavy_told`), not again and again to one standing among their arrows.
   The bag's switch of marks (`BagSwitches`) sets it (struck-through hand, lit while marked; a red cross on the cell,
   `HotbarSlot.skipped`); «Settings → Game → Pickup» lists the marked things with «Pick everything up again».
 - `src/client/game/character.gd` — the character's copy on the client; `who` for what the client reads from the

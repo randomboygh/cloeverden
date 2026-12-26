@@ -93,12 +93,14 @@ const RING := "digging"
 const RING_FILLED := "filling"
 const ACTION := "action button"
 const PIT := "stepping out of the pit"
+const BENCH := "crafting at a workbench"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
-## up with the action button 0.4 to 0.55 (14 runs of the same day). A chunk's work slipping into such a frame still
-## passes this many chunks; cheaper swings, digs and pickups would let the room go.
-const ROOM := {MOWING: 1.5, ACTION: 1.4}
+## up with the action button 0.4 to 0.55 (14 runs of the same day), an axe made at a workbench 0.4, now and then 0.85 (114
+## runs, 2026-12-25). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs and
+## pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -759,8 +761,11 @@ func _run_crafting() -> void:
 			j.left = 0.05
 		# Each thing made may take a frame past the limit: it comes into the bag, teaches
 		# the recipes it is in (the cord a dozen, with their kinds' tabs) and the craft tab
-		# shows them; the start of the craft takes one more.
-		await _scenario("crafting " + id, 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, n)
+		# shows them; the start of the craft takes one more. The one frame every scenario may
+		# have over stays for a stall of the machine. A craft ends by the clock, so the dearer its
+		# frames the fewer they are: some more with the tab open tell a tab dear in every frame.
+		await _scenario("crafting " + id, 100000, func(i: int) -> bool:
+			return (shop.queue.jobs.is_empty() and i >= 30) or clock >= 2.0, n + 1)
 	_check(inv.count("tools:workbench") == 1, "a workbench is made by hand")
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
@@ -779,7 +784,10 @@ func _run_crafting() -> void:
 	_check(shop.start(axe) == 1, "an axe is queued at the workbench")
 	for j in shop.queue.jobs:
 		j.left = 0.05
-	await _scenario("crafting at a workbench", 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, 1)
+	# A few frames in all, and three pieces of one-off work in them: the workbench set down with the start of the craft, the
+	# open tab made anew for the new station, the axe made. The tab mostly falls together with one of the others, once in a
+	# hundred runs between them. None may take a chunk (see the verdict).
+	await _scenario(BENCH, 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, 2)
 	_check(inv.count("tools:stone_axe") == axes + 1, "a stone axe is made at the workbench")
 	main.hud.toggle_bag()
 	var bench: Vector3i = main.session.placed.cell_of("tools:workbench")
@@ -889,6 +897,9 @@ func _run_quality() -> void:
 	_check(preset == 1 and main.settings.quality() == -1, "a quality preset is matched, a change by hand is its own")
 	main.settings.values = graphics
 	main.settings.apply()
+	# Every option of the windows, and «Тестирование» with all its tabs (MainOptions, SettingsMenu.tabs_of).
+	main.settings.set_value("all_settings", true)
+	main.settings.testing_unlocked = true
 	main.hud.open_settings("settings")
 	menu = main.hud.settings_window
 	menu.show_section("graphics")
@@ -922,37 +933,42 @@ func _run_phone_ui() -> void:
 		room.append(main.hud.size.x)
 		room.append(menu.panel.size.x <= main.hud.size.x)
 	# On a tall phone the bar shows only when the rows do not fit (the player's playtest tab is
-	# longer than such a phone since «All survival» and «Invulnerability»).
+	# longer than such a phone since «All survival» and «Invulnerability»), with every option and with the main ones alone.
 	var bars := []
-	for which in ["settings", "test", "changes"]:
-		menu.open(which)
-		for sec in menu.PAGES.get(which, [[""]]):
-			if sec[0] != "":
+	for every: bool in [true, false]:
+		main.settings.set_value("all_settings", every)
+		for which in ["settings", "test", "changes"]:
+			menu.open(which)
+			for sec in menu.tabs_of(which):
 				menu.show_section(sec[0])
-			await process_frame
-			await process_frame
-			if menu.scroll.get_v_scroll_bar().visible \
-					and menu.list.get_combined_minimum_size().y <= menu.scroll.size.y + 1.0:
-				bars.append("%s/%s" % [which, sec[0]])
+				await process_frame
+				await process_frame
+				if menu.scroll.get_v_scroll_bar().visible \
+						and menu.list.get_combined_minimum_size().y <= menu.scroll.size.y + 1.0:
+					bars.append("%s/%s, every option %s" % [which, sec[0], every])
 	_check(bars.is_empty(), "no scroll bar while the rows fit the screen: %s" % [bars])
 	# On a phone held sideways the window is lower than the longest tab: only a tab whose
 	# own rows do not fit scrolls, a short one (sound, the test server) shows no bar.
 	main.hud.fit(Rect2(Vector2.ZERO, Vector2(2608, 1200)), true)
 	var wrong := []
-	var short := 0
-	for which in ["settings", "test"]:
-		menu.open(which)
-		for sec in menu.PAGES[which]:
-			menu.show_section(sec[0])
-			await process_frame
-			await process_frame
-			var over: bool = menu.list.get_combined_minimum_size().y > menu.scroll.size.y + 0.5
-			var shown: bool = menu.scroll.get_v_scroll_bar().visible
-			if shown != over:
-				wrong.append("%s/%s" % [which, sec[0]])
-			if not shown:
-				short += 1
-	_check(wrong.is_empty() and short > 0, "a scroll bar only on a tab whose rows overflow: %s" % [wrong])
+	for every: bool in [true, false]:
+		main.settings.set_value("all_settings", every)
+		var short := 0
+		for which in ["settings", "test"]:
+			menu.open(which)
+			for sec in menu.tabs_of(which):
+				menu.show_section(sec[0])
+				await process_frame
+				await process_frame
+				var over: bool = menu.list.get_combined_minimum_size().y > menu.scroll.size.y + 0.5
+				var shown: bool = menu.scroll.get_v_scroll_bar().visible
+				if shown != over:
+					wrong.append("%s/%s, every option %s" % [which, sec[0], every])
+				if not shown:
+					short += 1
+		_check(short > 0, "a tab short enough for such a screen shows no bar, every option %s" % every)
+	_check(wrong.is_empty(), "a scroll bar only on a tab whose rows overflow: %s" % [wrong])
+	main.settings.testing_unlocked = false
 	menu.open("settings")
 	menu.show_section("game")
 	# The top of a phone held upright: the minimap two buttons square, the level
@@ -1162,12 +1178,14 @@ func _run_benchmark() -> void:
 	bench.settle_ms = 100
 	bench.built_most_ms = 1000
 	bench.place_built_most_ms = 2000
-	# Started from «Другое» (with the consent of «Аналитика»), on a second tap; no tab of it
+	# Started from «Другое» (with the consent of «Аналитика») where every option shows, on a second tap; no tab of it
 	# in «Аналитика» before a run.
-	var run := []
-	for r in log_page.section_rows("other"):
-		if r is Dictionary and r.get("action", "") == "[run_benchmark]":
-			run.append(r)
+	var starts := func() -> Array:
+		return log_page.section_rows("other").filter(func(r: Variant) -> bool: return r is Dictionary and r.get("action", "") == "[run_benchmark]")
+	_check(starts.call().is_empty(), "the benchmark is no main option")
+	s.set_value("all_settings", true)
+	var run: Array = starts.call()
+	s.set_value("all_settings", false)
 	var tab: bool = log_page.tabs_of("analytics").any(func(t: Array) -> bool: return t[0] == "bench")
 	_check(run.size() == 1 and run[0].get("confirm", false) and run[0].get("works", false) and not tab,
 		"«Другое» starts the benchmark on a second tap, «Аналитика» has its tab only after a run")
@@ -1307,9 +1325,10 @@ func _run_ui_size() -> void:
 
 
 func _run_defaults() -> void:
-	# «По умолчанию» asks first, then puts the settings back.
+	# «По умолчанию» asks first, then puts the settings back, but for which of them show (MainOptions).
 	menu.open("settings")
 	menu.show_section("game")
+	main.settings.set_value("all_settings", true)
 	main.settings.set_value("shake", false)
 	menu.defaults_button.pressed.emit()
 	# Asking, the button turns red and keeps its text.
@@ -1318,6 +1337,8 @@ func _run_defaults() -> void:
 	menu.defaults_button.pressed.emit()
 	_check(asked and main.settings.values.shake == true and not menu.defaults_button.has_theme_stylebox_override("normal"),
 		"«По умолчанию» asks (red), then resets the settings")
+	_check(main.settings.values.all_settings and menu.section_rows("game").size() > 20, "every option still shows after it")
+	main.settings.set_value("all_settings", false)
 	# Stepping through a row's values never moves the rows (a long value is cut).
 	menu.open("test")
 	menu.show_section("world")
@@ -1473,7 +1494,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT, BENCH]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [

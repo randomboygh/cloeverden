@@ -601,6 +601,10 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	# The newcomer's lines (NextStep, BookHint) only in a shot that asks for one (`first_day`, `book_hint`: shot_screens.gd),
 	# not saved.
 	main.settings.values.first_steps = shot.has("first_day")
+	# The windows of the settings with every option in its place, `main_options` with the main ones and the strip under
+	# which the rest are folded (MainOptions; `open_part`: open).
+	main.settings.values.all_settings = not shot.get("main_options", false)
+	main.settings.use_marks()
 	main.settings.values.camera_turn = shot.get("turn", 0)
 	main.settings.values.camera_tilt = shot.get("tilt", 0)
 	main.view.look_at_player()

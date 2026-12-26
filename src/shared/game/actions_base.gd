@@ -29,6 +29,7 @@ const CRACKED_SWING := 0.5
 ## The share of the time a cracked cell dug gives its item back (decision 5A: about half).
 const CRACKED_YIELD := 0.5
 const Dice := preload("res://src/shared/game/dice.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 ## Cell `cell` changed (dug, filled, cut down to another material, a tree fell through it,
 ## a bush on it went): what is drawn around it is built again.
 signal cell_changed(cell: Vector3i)
@@ -258,6 +259,17 @@ static func _give_gathered(who, id: String, n: int, q: int) -> bool:
 ## the tool in hand and the skill).
 static func _got(who, role: String) -> int:
 	return Quality.by_hand_of(who, role)
+
+
+## `who` gets one of thing `id` straight out of the world into the bag (an insect netted): of a collection, it is measured
+## (Specimens), and the book keeps the largest of its kind, a fine one's as it comes into the bag (Workshop). How many went
+## in, 0 with no room for it.
+func _come(who, id: String) -> int:
+	var one := Specimens.come(id, Dice.unit())
+	var got: int = who.give(id, 1, 0, Inventory.NORMAL, one[1])
+	if got > 0 and one[0] > 0 and one[1] == "":
+		met.emit(who, "records", id, str(one[0]))
+	return got
 
 
 ## The skill a tree or a bush worked with tool `t` teaches (see gather): an axe fells,

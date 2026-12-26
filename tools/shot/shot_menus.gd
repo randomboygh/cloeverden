@@ -106,6 +106,15 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				list._pick(posmod(int(shot.world_pick), list.worlds.size()))
 			for i in 150:
 				await process_frame
+			if shot.get("hand", false):
+				# «Передать мир» of the world picked.
+				list._hand_over(list.worlds[list.picked])
+				for i in 10:
+					await process_frame
+		if shot.main_menu == "report":
+			main.menu.open_report()
+			for i in 3:
+				await process_frame
 		if shot.get("dev", false):
 			main.settings.testing_unlocked = true
 			for i in 3:
@@ -164,6 +173,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.menu.open_host()
 			if shot.has("host_tab"):
 				main.menu.setup_screen.show_tab(shot.host_tab)
+			if shot.get("open_part", false):
+				# The rest of its settings, under «Дополнительные настройки» (with `main_options`).
+				main.menu.setup_screen._turn_part(true)
+				main.menu.setup_screen._part.finish()
 			if shot.get("host_end", false):
 				# The bottom of the tab.
 				await process_frame
@@ -250,6 +263,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				c[4] = Time.get_ticks_msec() / 1000.0 - 0.5
 		await process_frame
 		await process_frame
+	if shot.get("stats_page", false):
+		# «Статистика игры», which a tap on the statistics opens (StatsWindow), with the numbers of the shots' own run.
+		main.hud.open_stats()
+		for i in 12:
+			await process_frame
 	if shot.get("revive", false):
 		# The key hints come back with the interface; they would hide the sack.
 		main.hud.show_keys(false)

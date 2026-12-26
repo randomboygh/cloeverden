@@ -205,8 +205,8 @@ var _land: Array = []
 var _fight: Array = []
 ## The group work last told (Protocol.CREW).
 var _crew: Array = []
-## The fishing line last told ([float, bite]).
-var _line: Array = [Vector3.INF, false]
+## The fishing line last told (Protocol.LINE).
+var _line: Array = [Vector3.INF, false, 1]
 ## Whether the player's kite was last told up (Protocol.KITE_FLOWN).
 var _kite := false
 var _flow := Vector2.ZERO
@@ -222,6 +222,8 @@ var _phenomena := true
 var _album_all := true
 var _album := {}
 var _album_came := {}
+## The finds since told (Protocol.FINDS): item id -> [the largest size, whether its card is new].
+var _finds := {}
 ## The player's melodies changed since told (Protocol.MELODIES), and the melodies within
 ## Music.HEARD as last told: {player id: the session seconds it started}.
 var _melodies := true
@@ -296,6 +298,7 @@ func _init(s) -> void:
 	who.state_changed.connect(_mark_you)
 	workshop.knowledge.learned.connect(_on_learned)
 	workshop.knowledge.noted.connect(_on_noted)
+	workshop.knowledge.find.connect(_on_find)
 	who.album.changed.connect(_on_album)
 	who.album.reread.connect(_on_album_reread)
 	session.deeds.paid.connect(_on_card_paid)
@@ -446,7 +449,7 @@ func rejoin() -> void:
 	_squares.clear()
 	_land = []
 	_fight = []
-	_line = [Vector3.INF, false]
+	_line = [Vector3.INF, false, 1]
 	_kite = false
 	_flow = Vector2.ZERO
 	_shop = true
@@ -572,6 +575,7 @@ func drop_events() -> void:
 	_fires.clear()
 	_cracks.clear()
 	_squares.clear()
+	_finds.clear()
 
 
 ## The events for the client since the last flush: the state noted as changed first,
@@ -636,8 +640,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if land != _land:
 			_land = land
 			out.append(_event(Protocol.LAND, land))
-	if who.line != _line[0] or who.bite != _line[1]:
-		_line = [who.line, who.bite]
+	var line := [who.line, who.bite, who.line_float]
+	if line != _line:
+		_line = line
 		out.append(_event(Protocol.LINE, _line))
 	if Kites.up(who) != _kite:
 		_kite = who.kite_up
@@ -652,6 +657,11 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
+	if not _finds.is_empty():
+		# (What the bag held as the player came in is no news.)
+		if not _all and _finds.size() <= Protocol.FINDS_MOST:
+			out.append(_event(Protocol.FINDS, _finds.keys().map(func(id: String) -> Array: return [id] + _finds[id])))
+		_finds.clear()
 	if _album_all or not _album.is_empty():
 		out.append(_album_event())
 	if _melodies:
@@ -1216,10 +1226,11 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var kite := Kites.up(p)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
-			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0)
+			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0) \
+			| (Protocol.BITING if p.bite else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
-			Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
+			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)
@@ -1541,13 +1552,13 @@ static func _same_snap(old: Array, a) -> bool:
 ## Whether the body's state differs from the last told (no Array made a frame).
 func _vitals_changed() -> bool:
 	var v = who.vitals
-	return _vitals.size() != 14 or _vitals[13] != ceili(v.sway) or _vitals[10] != ceili(v.visions) or _vitals[11] != v.most or _vitals[12] != v.extra or _vitals[8] != v.energy or _vitals[9] != v.asleep or _vitals[0] != v.health or _vitals[1] != v.satiety or _vitals[2] != v.stamina \
+	return _vitals.size() != 15 or _vitals[14] != ceili(v.spores) or _vitals[13] != ceili(v.sway) or _vitals[10] != ceili(v.visions) or _vitals[11] != v.most or _vitals[12] != v.extra or _vitals[8] != v.energy or _vitals[9] != v.asleep or _vitals[0] != v.health or _vitals[1] != v.satiety or _vitals[2] != v.stamina \
 		or _vitals[3] != v.hunger or _vitals[4] != v.hurt_by or _vitals[5] != v.warmth or _vitals[6] != v.wet or _vitals[7] != v.water
 
 
 func _vitals_now() -> Array:
 	var v = who.vitals
-	return [v.health, v.satiety, v.stamina, v.hunger, v.hurt_by, v.warmth, v.wet, v.water, v.energy, v.asleep, ceili(v.visions), v.most, v.extra, ceili(v.sway)]
+	return [v.health, v.satiety, v.stamina, v.hunger, v.hurt_by, v.warmth, v.wet, v.water, v.energy, v.asleep, ceili(v.visions), v.most, v.extra, ceili(v.sway), ceili(v.spores)]
 
 
 func _push(kind: String, args: Variant) -> void:
@@ -1580,6 +1591,14 @@ func _on_learned(_id: String) -> void:
 
 func _on_noted(_kind: String, _id: String, _fact: String) -> void:
 	_knowledge = true
+
+
+## The player got thing `id` of a collection (Knowledge.find).
+func _on_find(id: String, size: int, new: bool) -> void:
+	var f: Array = _finds.get(id, [0, false])
+	_finds[id] = [maxi(f[0], size), f[1] or new]
+	# The book is told of a kind never had before (no recipe may come of it).
+	_knowledge = _knowledge or new
 
 
 func _on_album(id: String) -> void:

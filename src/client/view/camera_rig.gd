@@ -62,6 +62,11 @@ const SWAY_RATE := 0.25
 ## over the last TRIP_FADE seconds of the visions.
 const TRIP_RATE := 0.4
 const TRIP_FADE := 20.0
+## With a puffball's spores in the eyes (Vitals.spores) the picture swims as hard as visions of as many seconds would make
+## it, with none of their colours, and blurs (grade.gdshader `spores`): the blur comes on in SPORES_IN seconds and goes
+## over the last SPORES_OUT.
+const SPORES_IN := 0.8
+const SPORES_OUT := 3.0
 ## Behind a system menu the picture blurs and darkens (grade.gdshader `menu_blur`) in
 ## MENU_BLUR_IN seconds, and clears again in MENU_BLUR_OUT.
 const MENU_BLUR_IN := 0.5
@@ -94,7 +99,7 @@ var container: SubViewportContainer
 var viewport: SubViewport
 ## The picture graded at its own size (optimization row 20, SHADERS-5A): `graded` draws the 3D view's image with the
 ## grade into it, and the container only scales it up. While an effect that needs the screen's own pixels is on (the
-## tube, the sleepy, dreaming and visions' vignettes, the blur behind a menu, the drops, the snow and the rainbow on
+## tube, the sleepy, dreaming and visions' vignettes, the spores, the blur behind a menu, the drops, the snow and the rainbow on
 ## the glass, which keep to the screen as the picture glides), the grade moves back to the container, run on every
 ## screen pixel as before (see _place_grade).
 var graded_vp: SubViewport
@@ -104,7 +109,7 @@ var grade_whole := false
 ## Kept on the container whatever is on (the benchmark's case, as before row 20).
 var force_whole := false
 ## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body
-## is: "sway", "dream", "trip" (0..1, eased to as the body's own) and "menu_blur" (true).
+## is: "sway", "dream", "trip", "spores" (0..1, eased to as the body's own) and "menu_blur" (true).
 var held := {}
 var world_root: Node3D
 var camera: Camera3D
@@ -239,6 +244,9 @@ const REEL_ROOM_STEP := 0.25
 ## How strong the visions are now, 0..1 (see visions), and the value the shader has.
 var trip := 0.0
 var _trip_set := -1.0
+## The spores in the eyes now: x how hard the picture swims, y how far the blur has come, both 0..1, and what the shader has.
+var spores := Vector2.ZERO
+var _spores_set := Vector2.ZERO
 ## How blurred and dark the picture is behind a system menu now, 0..1 (see
 ## ease_menu_blur), and the value the shader has.
 var menu_blur := 0.0
@@ -709,6 +717,28 @@ func _tire(delta: float) -> void:
 	if grade_mat != null and (absf(trip - _trip_set) > 0.002 or (trip == 0.0 and _trip_set > 0.0)):
 		_trip_set = trip
 		grade_mat.set_shader_parameter("trip", trip)
+	_blur_by_spores(delta)
+
+
+## Holds effect `key` of `held` on at `value`, or lets it go (null).
+func hold(key: String, value: Variant) -> void:
+	if value == null:
+		held.erase(key)
+	else:
+		held[key] = value
+
+
+## Eases the swim and the blur of the spores in the eyes (see SPORES_IN), none asleep.
+func _blur_by_spores(delta: float) -> void:
+	var v = game.character.vitals if game.character != null else null
+	var left: float = v.spores if v != null and not v.asleep else 0.0
+	var held_on: float = held.get("spores", 0.0)
+	spores.x = move_toward(spores.x, maxf(clampf(left / TRIP_FADE, 0.0, 1.0), held_on), delta * TRIP_RATE)
+	var blur := 1.0 if left > SPORES_OUT else held_on
+	spores.y = move_toward(spores.y, blur, delta / (SPORES_IN if blur > spores.y else SPORES_OUT))
+	if grade_mat != null and spores != _spores_set:
+		_spores_set = spores
+		grade_mat.set_shader_parameter("spores", Vector2(spores.x, smoothstep(0.0, 1.0, spores.y)))
 
 
 ## Swings the figure and the camera after strong drink (see `reel`): the figure by
@@ -1068,7 +1098,7 @@ func update(delta: float) -> void:
 		container.position = shift
 	# The drops and snow on the screen keep to the screen, not to the gliding picture.
 	PixelView.give(grade_mat, &"screen_shift", shift / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
+	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -1091,7 +1121,7 @@ func _first_person_frame(player, delta: float) -> void:
 		crosshair.size = game.get_viewport().get_visible_rect().size
 		crosshair.queue_redraw()
 	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or dream > 0.0 or reel > 0.0:
+	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -1138,7 +1168,7 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 func _place_grade() -> void:
 	if grade_mat == null:
 		return
-	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or dream > 0.0 or menu_blur > 0.0 \
+	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 \
 		or grade_mat.get_shader_parameter("crt_on") == true
 	if not whole:
 		var drops = grade_mat.get_shader_parameter("drop_state")

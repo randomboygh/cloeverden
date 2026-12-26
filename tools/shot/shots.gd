@@ -49,6 +49,19 @@ const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 
 const GEM_WORLD := [160866, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1,
 	"climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1,
 	"islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "start": 0}]
+## What was told on the screen (MessageLog) for the shots of the book's «Notices» (`told` in their `book`): how many hours of
+## the world ago; the words, or a template and its values (a thing by its id); for what is no toast its `kind`, `sub`, `pages`.
+const NOTICES := [[40.0, ["+%d %s", 6, "resources:log"]], [40.0, ["+%d %s", 4, "resources:branch"]],
+	[39.0, ["[new_recipe]", "core:campfire"]], [38.0, ["[broke]", "tools:stone_axe"]],
+	[37.0, "[core.guide.night.hint]", {"kind": "article", "sub": "[core.guide.night.advice]", "pages": [["guide", "core:night"]]}],
+	[27.0, ["+%d %s", 9, "resources:fiber"]],
+	[26.0, ["[a_new_level]", "[core.skills.chopping]"], {"kind": "level", "sub": ["[level_of_by]", 3, 10, "[works_faster]", 9]}],
+	[22.0, ["[is_threatening_step_back]", "[animals.creatures.wolf]"]], [4.0, "[summer_has_come]"],
+	[2.0, "[core.cards.deer]", {"kind": "card", "sub": ["[album_part_came]", "2", "4"], "pages": [["card", "core:deer"]]}],
+	[0.8, ["+%d %s", 4, "resources:log"]], [0.7, ["+%d %s", 8, "resources:log"]], [0.7, ["+%d %s", 4, "resources:branch"]],
+	[0.6, ["+%d %s", 3, "resources:stone"]], [0.5, "[the_bag_is_full]"], [0.4, "[the_bag_is_full]"], [0.4, "[the_bag_is_full]"],
+	[0.3, ["[s_joined_the_server_for]", "Mira"], {"kind": "server"}], [0.2, "[too_far]"],
+	[0.1, ["[repaired]", "tools:stone_axe"]]]
 
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
@@ -3083,6 +3096,7 @@ const SHOTS := {
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
 	"ui-touch-stats": {"time": 0.45, "season": 1, "touch": true, "stats": true},
+	"ui-touch-stats-page": {"time": 0.45, "season": 1, "touch": true, "stats": true, "stats_page": true},
 	# The five interface sizes with a mouse («очень мелкий» to «крупный»).
 	"ui-size-0": {"time": 0.45, "season": 1, "ui_size": 0},
 	"ui-size-1": {"time": 0.45, "season": 1, "ui_size": 1},
@@ -3167,6 +3181,10 @@ const SHOTS := {
 	"ui-book-flowers": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:flowers"]}},
 	"ui-book-birch": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:birch"]}},
 	"ui-book-animals-pc": {"time": 0.45, "season": 1, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:perch"]}},
+	# What was told on the screen, by days; the page of a pickup of several things; beside the list.
+	"ui-book-notices": {"time": 0.45, "season": 1, "day": 12, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire"], "creatures": {"animals:wolf": ["seen", "bit"], "animals:deer": ["seen"]}, "events": ["night", "campfire", "skill"], "tab": "messages", "told": NOTICES}},
+	"ui-book-notice-things": {"time": 0.45, "season": 1, "day": 12, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire"], "creatures": {"animals:wolf": ["seen", "bit"], "animals:deer": ["seen"]}, "events": ["night", "campfire", "skill"], "tab": "messages", "told": NOTICES, "card": ["message", "got"]}},
+	"ui-book-notices-pc": {"time": 0.45, "season": 1, "day": 12, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire"], "creatures": {"animals:wolf": ["seen", "bit"], "animals:deer": ["seen"]}, "events": ["night", "campfire", "skill"], "tab": "messages", "told": NOTICES}},
 	# Stage 3: the articles on how the world works, opened by the events lived through.
 	"craft-new": {"time": 0.42, "season": 1, "touch": true, "craft": true, "new_recipes": 3},
 	"ui-book-locked": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "materials:planks", "materials:copper_bar", "tools:anvil"], "known": [], "tab": "items", "card": ["item", "tools:copper_axe"]}},
@@ -3264,15 +3282,28 @@ const SHOTS := {
 	"pickup-skip-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "menu_scroll": 200,
 		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
+	# The main options, the rest folded under their strip, as the game comes: «Настройки», the tab of the controls,
+	# «Тестирование» and a server's; `-open` with the rest open.
+	"ui-main-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "main_options": true},
+	"ui-main-controls": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "controls",
+		"main_options": true},
+	"ui-main-other": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"main_options": true},
+	"ui-main-open": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "interface",
+		"main_options": true, "open_part": true},
+	"ui-main-test": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player", "main_options": true},
+	"ui-main-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "main_options": true},
+	"ui-main-host-open": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "main_options": true,
+		"open_part": true},
 	# The novelty marks (NewsMarks): the pause's way dots, the interface tab's marked rows, «Что нового».
 	"ui-news-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "news_all": true},
 	"ui-news-interface": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
 		"section": "interface", "news_all": true},
 	"ui-news-kinds": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
 		"section": "interface", "news_all": true, "news_table": {
-			"settings/interface/stick_kind": ["new", "2026-12-21"],
-			"settings/interface/windows": ["better", "2026-12-21"],
-			"settings/interface/walk_to_a_tap": ["changed", "2026-12-21"],
+			"settings/interface/interface_size": ["new", "2026-12-21"],
+			"settings/interface/minimap": ["better", "2026-12-21"],
+			"settings/interface/windows": ["changed", "2026-12-21"],
 			"settings/interface/fade_when_idle": ["fix", "2026-12-21"],
 			"settings/interface/news_marks": ["fast", "2026-12-21"],
 			"settings/graphics/quality": ["better", "2026-12-21"],
@@ -3306,12 +3337,12 @@ const SHOTS := {
 			["import_saves", "[not_a_file_of_saves]", [], false]]},
 	"ui-settings-saves-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "other", "saves_file": true},
 	"ui-settings-graphics-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "graphics"},
-	# «Клавиши» (KeysPage): the interface tab's way there, the page, a key waited for, a key taken
+	# «Клавиши» (KeysPage): the page from the controls' tab, a key waited for, a key taken
 	# from another action; the help in the corner as bound.
-	"ui-keys-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface", "key_page": []},
-	"ui-keys-wait-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface",
+	"ui-keys-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "controls", "key_page": []},
+	"ui-keys-wait-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "controls",
 		"key_page": [["jump", 0, 0]]},
-	"ui-keys-taken-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface",
+	"ui-keys-taken-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "controls",
 		"key_page": [["jump", 0, KEY_F]]},
 	"ui-keys-help-pc": {"time": 0.45, "season": 1, "help": true},
 	# Its bottom: the effects by kind, then fog and haze.
@@ -3676,6 +3707,8 @@ const SHOTS := {
 	# The settings over the main menu in the developer mode: «Другое» with its «Отладка».
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},
+	"ui-main-menu-hand": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0, "hand": true},
+	"ui-main-menu-report": {"time": 0.42, "season": 1, "touch": true, "main_menu": "report"},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},
 	# The demo world picked, the last row in the developer mode: its island round its start.
 	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},

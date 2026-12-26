@@ -126,7 +126,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`FactChips._risk`); the book's article opens with the event `ill`. Visions (`visions` of an item, the glowing mushroom of `plants/mushrooms`): `Vitals.see_visions` adds
   its seconds (`visions`, up to `VISIONS_MAX`, in the save; eaten even when full), they run out in real
   seconds and end with death; the client gets their whole seconds as the 11th field of `VITALS` and the
-  picture swims and shifts colour (`CameraRig.visions` → `trip` of `grade.gdshader`). Strong drink (`strong` of an item, cider and beer of `plants/fermenting`, drunk thirsty or not; a drink is what has
+  picture swims and shifts colour (`CameraRig.visions` → `trip` of `grade.gdshader`). A puffball stepped on (a plant's `crush`) puts its spores in the eyes
+  instead: `Vitals.spores_in` adds seconds (`spores`, up to `SPORES_MAX`, in the save; the 15th field of `VITALS`, the state `spores`), and the picture
+  swims and blurs with no colours (`CameraRig.spores`). Strong drink (`strong` of an item, cider and beer of `plants/fermenting`, drunk thirsty or not; a drink is what has
   more `drink` than `food`, its food eaten with it): `Vitals.drink_strong` adds mugs to `drunk` (up to
   `DRUNK_MOST`, in the save), wearing off at `DRUNK_FADE` a second; past `DRUNK_SWAY` one reels for `sway`
   seconds: the client gets the whole seconds as the 14th field of `VITALS`, the figure is drawn aside across the

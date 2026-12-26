@@ -5,7 +5,8 @@ extends RefCounted
 ## where the owner puts them (`add` takes the parent); the owner keeps one ChoiceRows
 ## per page and `clear`s it when the page is made anew. The row in focus has its name
 ## lit amber: up and down move it, left and right step it (`key`). `stepped` tells the
-## owner a row was stepped, after its values are shown again.
+## owner a row was stepped, after its values are shown again. A value too long for its
+## room takes two lines.
 ## A row's options: "other" — the text when the getter gives -1 (none of the values);
 ## "works" — a Callable telling whether it can change now (else faded, arrows off);
 ## "show" — a text standing in for the value; "direct" — the arrows go straight to the
@@ -52,6 +53,8 @@ signal stepped(index: int)
 ## left and right (the arrows or null), row (the box, with what is said under the name), words
 ## (the Label of "about" or null), and the options above.
 var rows: Array[Dictionary] = []
+## The rows of a part that is folded (`fold`): they take no focus and are not refreshed meanwhile.
+var folded: Array[Dictionary] = []
 ## The row in focus, -1 for none.
 var focus := -1
 var name_width := 112.0
@@ -105,7 +108,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 			row.add_child(said)
 			label.add_theme_stylebox_override("normal", _room(ABOUT_PAD, 0))
 			said.add_child(label)
-			words = _about(opts.about, label.custom_minimum_size.x, 0, ABOUT_PAD)
+			words = about_label(opts.about, label.custom_minimum_size.x, 0, ABOUT_PAD)
 			said.add_child(words)
 		else:
 			row.add_child(label)
@@ -128,7 +131,9 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 	value.custom_minimum_size = Vector2(value_width, arrow)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	value.clip_text = true
+	# Two lines at most: they stand no taller than the arrows.
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value.max_lines_visible = 2
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	value.add_theme_stylebox_override("normal", value_shade())
 	row.add_child(value)
@@ -142,7 +147,7 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		box.add_child(row)
-		words = _about(opts.about, width(), ABOUT_OVER, ABOUT_UNDER)
+		words = about_label(opts.about, width())
 		box.add_child(words)
 	parent.add_child(box)
 	var r := {"name": label, "values": values, "get": getter, "set": setter, "label": value, "left": left,
@@ -213,7 +218,23 @@ func boxes() -> Array:
 ## Forgets the rows (the owner frees their boxes).
 func clear() -> void:
 	rows.clear()
+	folded.clear()
 	focus = -1
+
+
+## The rows from `first` on are folded away with their part (FoldPart): the focus goes no further than the row before.
+func fold(first: int) -> void:
+	folded = rows.slice(first) + folded
+	rows.resize(first)
+	if focus >= first:
+		set_focus(first - 1)
+
+
+## The rows folded away are back, their values as they are now.
+func unfold() -> void:
+	rows.append_array(folded)
+	folded.clear()
+	refresh()
 
 
 ## Shows every row's value from its getter, fades the rows that cannot change now;
@@ -347,8 +368,9 @@ func _name(name: String, opts: Dictionary) -> Label:
 	return label
 
 
-## What is said under a name (the option "about"), `wide` UI pixels wide at least, with room `over` and `under` it.
-func _about(about: Variant, wide: float, over: int, under: int) -> Label:
+## What is said under a name (the option "about") or under a wide button of the same page (the settings'): `wide` UI pixels
+## wide at least, with room `over` and `under` it.
+static func about_label(about: Variant, wide: float, over := ABOUT_OVER, under := ABOUT_UNDER) -> Label:
 	var l := Kit.note(about[0] if about is Array else about, wide)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_stylebox_override("normal", _room(over, under))
@@ -356,6 +378,17 @@ func _about(about: Variant, wide: float, over: int, under: int) -> Label:
 		# The room of the longest, so the rows below stand still as the value changes.
 		l.custom_minimum_size.y = UiStyle.text_tall(about, wide) + over + under
 	return l
+
+
+## Control `c`, as wide as the rows (`wide`: a button, a field), with what it does (`about`) said under it as under a row
+## with arrows: the column of the two.
+static func told(c: Control, about: String, wide: float) -> BoxContainer:
+	var box := Kit.column(0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	box.add_child(c)
+	box.add_child(about_label(about, wide))
+	return box
 
 
 ## Room `over` and `under` a label's words, made once and shared.

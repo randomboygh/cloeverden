@@ -334,6 +334,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 			held_back.remove_at(i)
 	if mode == PICKUP_NONE:
 		return
+	var too_heavy := false
 	var home := WorldData.chunk_key(floori(feet.x / CELL), floori(feet.z / CELL))
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -353,11 +354,14 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
 					# A written note is left for whoever comes (backlog 2о item 4): taken only by a tap.
-					if who.inventory.room_for(id) == 0 or not _wanted(who.inventory, id, mode) or skip.has(id) or Notes.is_note(id):
+					if who.inventory.room_like(stack_of(d)) == 0 or not _wanted(who.inventory, id, mode) or skip.has(id) or Notes.is_note(id):
 						continue
 					most = -1 if past_limit else _light_enough(who.inventory, id)
 					if most == 0:
-						who.nag("heavy", "[the_bag_is_heavy_things]")
+						too_heavy = true
+						if not who.heavy_told:
+							who.nag("heavy", "[the_bag_is_heavy_things]")
+							who.heavy_told = true
 						continue
 				world.take_drop(key, i)
 				var rest := _take(who, d, most, false)
@@ -369,6 +373,9 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				list = world.drops.get(key, [])
 			if took:
 				drops_changed.emit(key)
+	# Said once while such a thing lies near, not all the while one stands by it (user 2026-12-26).
+	if not too_heavy:
+		who.heavy_told = false
 
 
 ## Whether `who` may take death's sack `d` (backlog 2р item 2): its owner and their team
@@ -398,7 +405,7 @@ static func _sack_fits(who, d: Array) -> bool:
 	var worn := _worn_in(who, d)
 	for t: Array in d[3]:
 		var id := str(t[0])
-		if who.inventory.room_for(id) > 0 or worn.has(id) and not who.inventory.gear.has(Items.wear_on(id)):
+		if who.inventory.room_like([id] + t.slice(1)) > 0 or worn.has(id) and not who.inventory.gear.has(Items.wear_on(id)):
 			return true
 	return false
 
@@ -569,11 +576,12 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 				if p != who:
 					_forget_sack(p, d[1])
 		return [] if rest.is_empty() else [d[0], d[1], d[2], rest] + d.slice(4)
-	var n := count(d)
-	var worn: int = d[3].get("worn", 0) if d.size() > 3 and d[3] is Dictionary else 0
-	var q: int = clampi(int(d[3].get("q", Inventory.NORMAL)), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY) if d.size() > 3 and d[3] is Dictionary else Inventory.NORMAL
-	var text: String = str(d[3].get("text", "")).left(Inventory.TEXT_MOST) if d.size() > 3 and d[3] is Dictionary else ""
-	var id: String = Items.get_item(d[0]).get("id", d[0])
+	var lies := stack_of(d)
+	var id: String = lies[0]
+	var n: int = lies[1]
+	var worn := Inventory._worn(lies)
+	var q := Inventory.quality(lies)
+	var text := Inventory.text_of(lies)
 	var got: int = who.give(id, n if most < 0 else mini(n, most), worn, q, text)
 	if got > 0 and washed(d) and float(Items.get_item(id).get("washes_up", 0.0)) > 0.0:
 		# A gift of the sea picked up on the shore.
@@ -584,6 +592,15 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 		# Nothing taken: it lies as it lay (a beast's body stays one, ActionsFight._wound).
 		return d
 	return [d[0], d[1], d[2], Inventory.drop_data(Inventory.stack(id, n - got, worn, null, q, text))]
+
+
+## What drop `d` (no sack) is as a stack of the bag (Inventory.stack).
+static func stack_of(d: Array) -> Array:
+	var id: String = Items.get_item(d[0]).get("id", d[0])
+	if d.size() < 4 or not d[3] is Dictionary:
+		return Inventory.stack(id, count(d))
+	return Inventory.stack(id, count(d), int(d[3].get("worn", 0)), null, int(d[3].get("q", Inventory.NORMAL)),
+			str(d[3].get("text", "")).left(Inventory.TEXT_MOST))
 
 
 ## Whether drop `d` is a beast's body: a carcass naming the beast that lies there
@@ -881,7 +898,8 @@ func wash_up(id: String, at: Vector3, angle: float, most: int) -> bool:
 	if lying >= most:
 		return false
 	var until: float = clock.now() + float(Items.get_item(id).get("washed_days", 3.0))
-	if world.add_drop(id, at, angle, 1, until).is_empty():
+	var text: String = Specimens.come(id, Dice.unit())[1]
+	if world.add_drop(id, at, angle, 1 if text == "" else {"n": 1, "text": text}, until).is_empty():
 		return false
 	drops_changed.emit(key)
 	return true

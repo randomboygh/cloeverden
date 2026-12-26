@@ -38,6 +38,8 @@ const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 const ThingLink := preload("res://src/client/ui/thing_link.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const MainOptions := preload("res://src/client/ui/main_options.gd")
+const HostScreen := preload("res://src/client/ui/host_screen.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -48,6 +50,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -1067,8 +1070,7 @@ func _sign_window(main: Node) -> void:
 	await _frames(3)
 	var w: Control = main.hud.sign_window
 	var field: LineEdit = w.line_edits[0]
-	var buttons: Array = w.find_children("*", "Button", true, false)
-	var shut: Button = buttons[buttons.size() - 1]
+	var shut: Button = w.cross
 	var at := field.get_global_rect().get_center()
 	var shut_at := shut.get_global_rect().get_center()
 	# The keyboard coming up moves the window: the finger lifts over a button.
@@ -1204,7 +1206,7 @@ func _bag_under_windows(main: Node) -> void:
 	_check(await _tap(hud.menu_panel.buttons["settings"]), "bag: the pause opens the settings")
 	await _frames(3)
 	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
-	_check(await _tap(_button_in(hud.settings_window, "[back]")), "bag: the settings' «Назад» takes a tap")
+	_check(await _tap(_button_in(hud.settings_window, "[close]")), "bag: the settings' cross takes a tap")
 	await _frames(3)
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "bag: «Продолжить» takes a tap")
 	await _frames(2)
@@ -1250,7 +1252,7 @@ func _walk_windows(main: Node) -> void:
 	await _frames(2)
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
-	for way: Array in [["settings", "[back]"], ["test", "[back]"]]:
+	for way: Array in [["settings", "[close]"], ["test", "[close]"]]:
 		_check(await _tap(hud.menu_panel.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
@@ -1295,7 +1297,7 @@ func _walk_windows(main: Node) -> void:
 	_check(close_gallery != null and await _tap(close_gallery), "walk: the gallery's «Закрыть» takes a tap")
 	await _frames(3)
 	_check(_top_system(hud) == hud.settings_window, "walk: «Тестирование» is back after the gallery")
-	_check(await _tap(_button_in(hud.settings_window, "[back]")), "walk: «Тестирование»'s «Назад» takes a tap")
+	_check(await _tap(_button_in(hud.settings_window, "[close]")), "walk: «Тестирование»'s cross takes a tap")
 	await _frames(3)
 	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
@@ -1306,8 +1308,15 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
 	await _frames(2)
 	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
-	var out := _button_in(hud.book_window, "[back]")
-	_check(out != null and await _tap(out), "walk: the book's «Назад» takes a tap")
+	# Another tab, back by the arrow in the head's corner, there only while there is a screen to go back to; then the cross.
+	_check(not hud.book_window.arrow.visible, "walk: the book opens with no arrow back")
+	hud.book_window.go_tab("plants")
+	await _frames(2)
+	_check(hud.book_window.arrow.visible and await _tap(hud.book_window.arrow), "walk: the book's «Назад» takes a tap")
+	await _frames(3)
+	_check(hud.book_open() and hud.book_window.tab == "items" and not hud.book_window.arrow.visible, "walk: the first tab is back, the arrow gone")
+	var out := _button_in(hud.book_window, "[close]")
+	_check(out != null and await _tap(out), "walk: the book's cross takes a tap")
 	await _frames(3)
 	_check(_top_system(hud) == null and not main.get_tree().paused, "walk: the game goes on after the book")
 	settings_script.testing_unlocked = was
@@ -1483,9 +1492,9 @@ func _low_windows(main: Node) -> void:
 	await _frames(2)
 
 
-## What an option of «Настройки» does, said under its name (SettingsMenu.ABOUT): every text has its option on a computer or
-## on a touch screen, takes two lines at most in the languages all texts are written in, and is counted in the height
-## the window keeps for the tab.
+## What an option of «Настройки» or «Тестирование» does, said under its name or its button (SettingsMenu.ABOUT): every
+## text has its option on a computer or on a touch screen, takes two lines at most in the languages all texts are written
+## in, and is counted in the height the window keeps for the tab.
 func _settings_about(main: Node, menu: Control) -> void:
 	var touch: bool = main.controls.touch
 	var lang: String = Lang.code
@@ -1494,27 +1503,263 @@ func _settings_about(main: Node, menu: Control) -> void:
 		Lang.use(code)
 		for on: bool in [false, true]:
 			main.controls.touch = on
-			for sec: Array in menu.tabs_of("settings"):
-				for r: Variant in menu.section_rows(sec[0]):
-					if not (r is Array and menu.ABOUT.has(r[0])):
-						continue
-					met[r[0]] = true
-					var wide: float = menu.ROW_WIDTH - (ChoiceRows.TRACK_ROOM + 2 if ChoiceRows.switch_on(r[1]) >= 0 else 0)
-					_check(UiStyle.text_lines(menu.ABOUT[r[0]], wide) <= 2, "%s: over two lines under the name of %s" % [code, r[0]])
+			for page: String in ["settings", "test"]:
+				for sec: Array in menu.tabs_of(page):
+					for r: Variant in menu.section_rows(sec[0]):
+						var name: String = r[0] if r is Array else r.get("action", "") if r is Dictionary else ""
+						if r is Array and ChoiceRows.switch_on(r[1]) < 0:
+							var long: Array = r[1].filter(func(v: Variant) -> bool: return UiStyle.text_lines(str(v), menu.VALUE_WIDTH) > 2)
+							_check(long.is_empty(), "%s: values of %s over two lines: %s" % [code, name, long])
+						if not menu.ABOUT.has(name):
+							continue
+						met[name] = true
+						var wide: float = menu.ROW_WIDTH - (ChoiceRows.TRACK_ROOM + 2 if r is Array and ChoiceRows.switch_on(r[1]) >= 0 else 0)
+						_check(UiStyle.text_lines(menu.ABOUT[name], wide) <= 2, "%s: over two lines under the name of %s" % [code, name])
 	main.controls.touch = touch
 	Lang.use(lang)
 	for name: String in menu.ABOUT:
 		# The screen's sync has its row where the game has a window.
 		_check(met.has(name) or name == "[vsync]" and not main.settings.can_window_mode(),
 			"an option %s in the settings to say this of" % name)
+	for page: String in ["settings", "test"]:
+		main.hud.open_settings(page)
+		for sec: Array in menu.tabs_of(page):
+			menu.show_section(sec[0])
+			await _frames(2)
+			var told: int = menu._height(menu.section_rows(sec[0]), menu._columns)
+			var stands := int(menu.list.get_combined_minimum_size().y)
+			# A tab with no scroll bar has wider rows, where a text may take a line less.
+			_check(stands <= told and told - stands <= 24, "%s, %s: the window keeps %d for rows standing %d tall" % [page, sec[0], told, stands])
+
+
+## The main options (MainOptions) with «Показать все настройки» off, as the game comes: a tab of «Настройки» and
+## «Тестирование» begins with these, a strip at its end opens the rest under them and folds it again; a tab of none is not
+## there. The switch of «Другое» puts each option in its place, with no strip. The dots lead to a folded one by its strip.
+func _main_options(main: Node, menu: Control) -> void:
+	var s = main.settings
+	var hud = main.hud
+	# Every main option is a row of its tab, on a computer or on a touch screen.
+	var touch: bool = main.controls.touch
+	var consents := [s.analytics, s.improve]
+	s.analytics = true
+	s.improve = true
+	SavesFile.everywhere = true
+	var lost := []
+	for way: String in MainOptions.MAIN:
+		if way.begins_with("host/"):
+			continue
+		var there := {}
+		for on: bool in [not touch, touch]:
+			main.controls.touch = on
+			for r: Variant in menu._all_rows(way.get_file()):
+				there[menu.key_of(r)] = true
+		# The screen's mode has its row where the game has a window or a page to fill the screen.
+		lost.append_array(MainOptions.MAIN[way].filter(func(key: String) -> bool:
+			return not there.has(key) and not key in ["screen_mode", "full_screen"]).map(func(key: String) -> String: return way.path_join(key)))
+	_check(lost.is_empty(), "every main option is a row of its tab: %s" % [lost])
+	s.set_value("all_settings", false)
+	_ways_told(menu)
+	SavesFile.everywhere = false
+	s.analytics = consents[0]
+	s.improve = consents[1]
+	var named := func() -> Array: return menu.choices.rows.map(func(r: Dictionary) -> String: return MainOptions.bare(r.name.text))
+	for page: String in ["settings", "test"]:
+		hud.open_settings(page)
+		var tabs: Array = menu.PAGES[page].map(func(t: Array) -> String: return t[0])
+		var some: Array = tabs.filter(func(t: String) -> bool: return MainOptions.MAIN.get("%s/%s" % [page, t], ["whole"]) != [])
+		_check(menu.tab_buttons.keys() == some and (page == "settings") == (some == tabs), "%s: the tabs with a main option alone: %s" % [page, some])
+		for sec: Array in menu.tabs_of(page):
+			menu.show_section(sec[0])
+			await _sweep("%s, %s, the main ones" % [page, sec[0]])
+			var way := "%s/%s" % [page, sec[0]]
+			if not MainOptions.MAIN.has(way):
+				_check(menu._more.is_empty(), "%s shows whole, with no strip" % way)
+				continue
+			var part: Control = menu._more.part
+			var ones: Array = named.call()
+			_check(ones.size() > 1 and ones.back() == "more_settings" and ones.slice(0, -1).all(func(key: String) -> bool: return key in MainOptions.MAIN[way]),
+				"%s: the main options, then the strip: %s" % [way, ones])
+			_check(not part.open and part.size.y == 0.0, "%s: the rest is folded" % way)
+			_stands_as_told(menu, page, sec[0], "folded")
+			part.strip.pressed.emit()
+			part.finish()
+			await _sweep("%s, %s, the rest open" % [page, sec[0]])
+			var rows: Array = menu._all_rows(sec[0])
+			var every: Array = rows.filter(func(r: Variant) -> bool: return r is Array).map(func(r: Array) -> String: return MainOptions.bare(r[0]))
+			var open: Array = named.call()
+			_check(part.open and open.slice(0, ones.size()) == ones and every.all(func(key: String) -> bool: return open.count(key) == every.count(key)),
+				"%s: the strip opens the rest under it: %s of %s" % [way, open, every])
+			# What a tab of detailed options alone has comes with the switch, told where the player looks for it.
+			_check(open.back() == "show_all_settings" if page == "test" else open.size() == every.size() + 1, "%s: and nothing else: %s" % [way, open])
+			var left: int = rows.filter(func(r: Variant) -> bool: return not menu.key_of(r) in MainOptions.MAIN[way] + [""]).size()
+			_check(left > 0 and part.strip._words.text == str(left), "%s: the strip tells how many there are: %s of %d" % [way, part.strip._words.text, left])
+			_stands_as_told(menu, page, sec[0], "open")
+			part.strip.pressed.emit()
+			part.finish()
+			await _frames(2)
+			_check(named.call() == ones and part.size.y == 0.0, "%s: a second tap folds it: %s" % [way, named.call()])
+	s.testing_unlocked = false
+	_check(menu.key_of(menu.section_rows("world").back().fold.back()) != "show_all_settings", "who cheats on a server alone is told of no tabs they have not")
+	s.testing_unlocked = true
+	await _part_unfolds(main, menu)
+	hud.close_windows()
+	# The dots lead to an option in the part by its strip, and it is seen once the part was open.
+	_news({"settings/interface/news_marks": "new"})
+	hud.paint_news()
+	await _frames(1)
+	_check(Dot.shown(hud.menu_panel.buttons["settings"] if hud.pause_open() else hud.menu_button) == ["new"], "a dot leads to an option in a folded part too")
+	hud.open_settings("settings")
+	menu.show_section("sound")
+	_check(Dot.shown(menu.tab_buttons.interface) == ["new"] and Dot.shown(menu._more.part.strip).is_empty(), "by its tab")
+	menu.show_section("interface")
+	var strip: Button = menu._more.part.strip
+	await _wait_ms(400)
+	menu.show_section("sound")
+	_check(Dot.shown(strip) == ["new"] and Dot.shown(menu.tab_buttons.interface) == ["new"], "and by the strip of the part, which nobody opened yet")
+	menu.show_section("interface")
+	var lit := func() -> bool: return menu.choices.rows.any(func(r: Dictionary) -> bool:
+		return r.name.text == "[news_marks]" and r.row.get_meta("news", "") == "new")
+	menu._turn_part(true)
+	menu._more.part.finish()
+	_check(lit.call() and Dot.shown(strip).is_empty(), "the part open, the row itself is lit, the strip has no dot")
+	await _frames(2)
+	menu.scroll.ensure_control_visible(menu.choices.rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[news_marks]")[0].row)
+	await _wait_ms(400)
+	menu._turn_part(false)
+	menu._more.part.finish()
+	_check(NewsMarks.kind("settings/interface/news_marks") == "" and Dot.shown(strip).is_empty(), "folded once it was on the screen, it is seen")
+	_news({})
+	# «Показать все настройки» of «Другое».
+	menu.show_section("interface")
+	var short: Array = named.call()
+	menu.show_section("other")
+	_check(named.call()[0] == "show_all_settings" and menu.choices.rows[0].get.call() == 0, "«Другое» starts with the switch, off")
+	menu.choices.step(0, 1)
+	await _frames(2)
+	_check(s.values.all_settings and menu.sections.settings == "other" and menu._more.is_empty(), "turned on, the tab has no strip")
+	menu.show_section("interface")
+	_check(menu._more.is_empty() and named.call().size() > short.size() and short.slice(0, -1).all(func(key: String) -> bool: return key in named.call()),
+		"nor has another, every option in its place: %s" % [named.call()])
+	menu.show_section("other")
+	menu.choices.step(0, -1)
+	await _frames(2)
+	_check(not s.values.all_settings and not menu._more.is_empty() and not menu._more.part.open, "turned off there, the detailed ones are folded again")
+	menu.show_section("interface")
+	_check(named.call() == short, "on every tab: %s" % [named.call()])
+	menu.close()
+	s.set_value("all_settings", true)
+
+
+## The rows of tab `key` of `page` stand as tall as the window counts (SettingsMenu._height), its part `how` it is.
+func _stands_as_told(menu: Control, page: String, key: String, how: String) -> void:
+	var rows: Array = menu.section_rows(key)
+	if menu._opened.has("%s/%s" % [page, key]):
+		rows.back().open = true
+	var told: int = menu._height(rows, menu._columns)
+	var stands := int(menu.list.get_combined_minimum_size().y)
+	_check(stands <= told and told - stands <= 24, "%s, %s, %s: the window keeps %d for rows standing %d tall" % [page, key, how, told, stands])
+
+
+## The strip of a tab tapped (FoldPart): the part opens under it with a movement, the rows one after another, the window
+## and its list along with it; a tap meanwhile turns it back; another tab ends it. The keyboard opens it too, and it is
+## left as it stands while the game runs.
+func _part_unfolds(main: Node, menu: Control) -> void:
+	var at := "at %s" % root.size
 	main.hud.open_settings("settings")
-	for sec: Array in menu.tabs_of("settings"):
-		menu.show_section(sec[0])
-		await _frames(2)
-		var told: int = menu._height(menu.section_rows(sec[0]), menu._columns)
-		var stands := int(menu.list.get_combined_minimum_size().y)
-		# A tab with no scroll bar has wider rows, where a text may take a line less.
-		_check(stands <= told and told - stands <= 24, "settings, %s: the window keeps %d for rows standing %d tall" % [sec[0], told, stands])
+	menu.show_section("game")
+	await _frames(3)
+	var part: Control = menu._more.part
+	var strip: Button = part.strip
+	menu.scroll.ensure_control_visible(strip)
+	await _frames(2)
+	var stood := func() -> Array: return [menu.panel.size, menu.scroll.size.y, menu.scroll.scroll_vertical, menu.choices.rows.size()]
+	var folded: Array = stood.call()
+	_check(await _tap(strip) and part.moving() and part.open, "a tap on the strip sets the part on its way %s" % at)
+	var tall := []
+	var tops := []
+	var turns := []
+	var after := true
+	while part.moving():
+		tall.append(part.size.y)
+		tops.append(strip.get_global_rect().position.y)
+		turns.append(strip._arrow.rotation)
+		var seen: Array = part._rows.map(func(r: Array) -> float: return r[0].modulate.a / r[3])
+		after = after and range(1, seen.size()).all(func(i: int) -> bool: return seen[i] <= seen[i - 1])
+		await process_frame
+	var grows := range(1, tall.size()).all(func(i: int) -> bool: return tall[i] >= tall[i - 1] and tops[i] <= tops[i - 1] + 1.0 and turns[i] >= turns[i - 1])
+	_check(tall.size() > 3 and grows and after, "the room grows, the strip only goes up, its arrow turns down, the rows come one after another %s: %s %s" % [at, tall, tops])
+	await _frames(4)
+	var open: Array = stood.call()
+	_check(part.size.y == part.column.get_combined_minimum_size().y and strip._arrow.rotation == 0.0 and part._rows.is_empty()
+		and part.column.get_children().all(func(c: Control) -> bool: return c.modulate.a > 0.9), "then it stands whole %s" % at)
+	var view: Rect2 = menu.scroll.get_global_rect()
+	_check(view.encloses(strip.get_global_rect()) and open[3] > folded[3] and open[1] >= folded[1], "the strip still in sight, the window as tall as it may %s: %s" % [at, open])
+	# Turned round on its way: folded, then open again, as it was.
+	menu._turn_part(false)
+	await _wait_ms(120)
+	_check(part.moving() and part.size.y > 0.0, "it folds with a movement too %s" % at)
+	menu._turn_part(true)
+	_check(part.moving() and part.open, "a tap meanwhile turns it round %s" % at)
+	await _until(func() -> bool: return not part.moving())
+	await _frames(4)
+	_check(stood.call() == open, "open again, all stands as it did %s: %s, was %s" % [at, stood.call(), open])
+	# Another tab ends the movement; back on the first, its part is as it was left.
+	menu._turn_part(false)
+	await _frames(2)
+	menu._turn_part(true)
+	menu.show_section("sound")
+	_check(not part.moving() and not menu.rides, "another tab ends the movement %s" % at)
+	menu.show_section("game")
+	await _frames(4)
+	_check(menu._more.part == part and part.open and menu.choices.rows.size() == open[3], "back on the tab, its part is open as it was left %s" % at)
+	menu.close()
+	main.hud.open_settings("settings")
+	await _frames(3)
+	_check(menu._more.part.open and menu.panel.size == open[0], "the window opened anew too %s: %s" % [at, menu.panel.size])
+	# By the keyboard: the strip takes the focus between the main rows and the rest.
+	var at_strip: int = menu._more.main - 1
+	menu.choices.set_focus(at_strip + 1)
+	await _key(KEY_UP)
+	_check(menu.choices.focus == at_strip, "up from the first of the rest is the strip %s" % at)
+	await _key(KEY_ENTER)
+	_check(not part.open and menu.choices.focus == at_strip and menu.choices.rows.size() == folded[3], "Enter on it folds the part %s" % at)
+	await _until(func() -> bool: return not part.moving())
+	await _frames(4)
+	_check(menu.panel.size == folded[0] and menu.scroll.size.y == folded[1], "folded, the window stands as it did at first %s: %s, was %s" % [at, stood.call(), folded])
+	menu.close()
+
+
+## The ways the game's texts name (the tips, the book, the notices: «Settings → Game → Auto pickup») lead where they say: to
+## a tab of «Settings», then to a strip, an option or a button of it, and by «More settings» to one of the folded part alone.
+func _ways_told(menu: Control) -> void:
+	var lang: String = Lang.code
+	var titles := func(rows: Array) -> Array: return rows.map(func(r: Variant) -> String:
+		return Lang.t(str(r[0]) if r is Array else str(r.get("title", r.get("action", ""))) if r is Dictionary else ""))
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		var ways := RegEx.create_from_string("[“«]%s[”»]?(?: → [“«]?[^“”«»→.,:;\\n]*[^“”«»→.,:;\\n ][”»]?)+" % Lang.t("[settings]"))
+		var phrases := Lang.phrases(code)
+		var met := 0
+		var wrong := []
+		for key: String in phrases:
+			for m in ways.search_all(str(phrases[key])):
+				met += 1
+				var steps := Array(m.get_string().split("→")).map(func(step: String) -> String: return step.lstrip(" “«").rstrip(" ”»"))
+				var tab: Array = menu.PAGES.settings.filter(func(t: Array) -> bool: return Lang.t(t[1]) == steps[1])
+				if tab.is_empty():
+					wrong.append([key, m.get_string()])
+					continue
+				var way := "settings/%s" % tab[0][0]
+				var parts: Array = menu.split_rows(way, menu._all_rows(tab[0][0]))
+				var ends: Array = steps.slice(2)
+				# By the strip that opens the rest of the tab.
+				var rest: bool = not ends.is_empty() and ends[0] == Lang.t("[more_settings]")
+				var shown: Array = titles.call(parts[1 if rest else 0])
+				ends = ends.slice(1 if rest else 0)
+				if not ends.all(func(t: String) -> bool: return t in shown):
+					wrong.append([key, m.get_string()])
+		_check(met > 8 and wrong.is_empty(), "%s: %d ways to a setting named in texts lead there: %s" % [code, met, wrong])
+	Lang.use(lang)
 
 
 func _every_window(main: Node) -> void:
@@ -1687,6 +1932,8 @@ func _every_window(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(2)
 	main.settings.testing_unlocked = true
+	# Every option, not the main ones alone (_main_options has those).
+	main.settings.set_value("all_settings", true)
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
 		hud.open_settings(page)
@@ -1700,9 +1947,17 @@ func _every_window(main: Node) -> void:
 			_check(hud.debug_rects().season.has_area() == season, "%s, %s: F3 tells where the season's arrow is, if it is there" % [page, sec[0]])
 		for key: String in (["[privacy_policy]"] if page == "settings" else ["[what_is_drawn]", "[shader_probe]", "[whats_new]"]):
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
-		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
+		for key: String in ["[ui_gallery]", "[screen_effects]", "[close]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	# A page opened from another has the arrow back to it beside the cross, which closes the window from there.
+	hud.open_settings("settings")
+	_check(not menu.arrow.visible and menu.cross.is_visible_in_tree(), "settings: the first page has the cross alone")
+	menu.open("keys", "settings")
+	_check(menu.arrow.visible and menu.cross.is_visible_in_tree(), "settings: a page under it has the arrow back too")
+	menu.arrow.pressed.emit()
+	_check(menu.visible and menu.page == "settings" and not menu.arrow.visible, "settings: the arrow goes back to the page it was opened from")
 	await _settings_about(main, menu)
+	await _main_options(main, menu)
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
 	hud.open_settings("settings")
 	menu.show_section("game")
@@ -1773,9 +2028,10 @@ func _every_window(main: Node) -> void:
 	_check(host.settings().rules.death_loss == "bag", "a death on a new server takes the bag")
 	for i in Rules.DEATH_LOSSES.size():
 		at_death.set.call(i)
+		host._rows[host.SETUP_SETTINGS].refresh()
 		await _sweep("«Смерть» of a new server, " + Rules.DEATH_LOSSES[i])
 		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
-			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
+			and at_death.words.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
 			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
 	# «Земля»: how long a home is guarded and how many claims there are (decision 245), 0 said in words of its own.
 	var on_land := func(name: String) -> Dictionary:
@@ -1790,9 +2046,10 @@ func _every_window(main: Node) -> void:
 		_check(host.settings().rules[one[1]] == 0 and row.values[0] == one[4], "%s set to none is «%s»" % [one[0], Lang.t(row.values[0])])
 	host._defaults()
 	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
-		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
+		and at_death.words.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
 	_check(host.settings().rules.territory_home_days == 14 and host.settings().rules.territory_claims == 3
 		and host.settings().rules.territory_claim_levels == 10, "and those of the land")
+	host = await _host_options(mm, host)
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1837,13 +2094,88 @@ func _every_window(main: Node) -> void:
 	await _frames(2)
 
 
+## «Настройки» of the server's window `host`, made anew by the menu `mm`: what a setting does is said under its name in two
+## lines at most (what a death takes in three); the main ones first (MainOptions), then a strip that opens the rest under it,
+## the server getting every setting whatever shows. Returns the window as it is then.
+func _host_options(mm: Control, host: Control) -> Control:
+	var s = mm.game.settings
+	var rows_of := func(h: Control) -> Array: return h._rows[h.SETUP_SETTINGS].rows
+	var names_of := func(h: Control) -> Array: return rows_of.call(h).map(func(r: Dictionary) -> String: return r.name.text)
+	var every: Array = names_of.call(host)
+	for name: String in HostScreen.ABOUT:
+		_check(name in every or name == "[world_waits]" and mm.game.link.apart() == null, "a setting %s of a server to say this of" % name)
+	var main_ones: Array = MainOptions.MAIN["host/settings"]
+	_check(main_ones.all(func(key: String) -> bool: return key in every.map(MainOptions.bare)), "every main setting of a server is a row: %s" % [main_ones])
+	var lang: String = Lang.code
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		for r: Dictionary in rows_of.call(host):
+			if r.label != null:
+				_check(UiStyle.text_lines(r.name.text, HostScreen.SET_NAME) <= 2 and r["values"].all(func(v: Variant) -> bool:
+					return UiStyle.text_lines(str(v), HostScreen.SET_VALUE) <= 2), "%s: %s and its values in two lines at most" % [code, r.name.text])
+			if r.get("words") == null:
+				continue
+			var most := 3 if r.name.text == "[what_is_lost]" else 2
+			for text: String in (r.about if r.about is Array else [r.about]):
+				_check(UiStyle.text_lines(text, r.words.custom_minimum_size.x) <= most, "%s: over %d lines under the name of %s" % [code, most, r.name.text])
+	Lang.use(lang)
+	var all: Dictionary = host.settings()
+	mm.close_setup()
+	s.set_value("all_settings", false)
+	mm.open_host()
+	host = mm.setup_screen
+	host.show_tab(host.SETUP_SETTINGS)
+	await _sweep("the main settings of a server")
+	var ones: Array = names_of.call(host)
+	_check(ones.map(MainOptions.bare) == main_ones + ["more_settings"], "the main settings of a server, then the strip: %s" % [ones])
+	_check(host.settings() == all and host._port != null, "a server gets every setting all the same: %s" % [host.settings()])
+	var page: Control = host._pages[host.SETUP_SETTINGS]
+	var part: Control = host._part
+	var strip: Button = part.strip
+	var said := func(box: Control) -> Array:
+		var out := []
+		for c: Node in box.get_children():
+			out.append_array([] if c == part else _texts_of(c))
+		return out
+	_check(said.call(page).has(Lang.t("[fights]")) and not said.call(page).has(Lang.t("[land]")) and not said.call(page).has(Lang.t("[abandoned]")),
+		"a strip with none of them under it is not there: %s" % [said.call(page)])
+	_check(["[fights]", "[land]", "[abandoned]"].all(func(k: String) -> bool: return said.call(part.column).has(Lang.t(k))), "it is in the part: %s" % [said.call(part.column)])
+	_check(not part.open and part.size.y == 0.0 and strip._words.text == str(every.size() - main_ones.size()), "the strip tells of the %d folded" % (every.size() - main_ones.size()))
+	var stood: Array = [host.panel.size, host._scroll.size.y]
+	strip.pressed.emit()
+	_check(part.moving(), "a tap on it opens them with a movement")
+	await _until(func() -> bool: return not part.moving())
+	await _sweep("every setting of a server")
+	var now: Array = names_of.call(host)
+	_check(part.open and now.slice(0, ones.size()) == ones and now.size() == every.size() + 1 and every.all(func(n: String) -> bool: return n in now) and host.settings() == all,
+		"every setting is there under it: %s" % [now])
+	_check(host._scroll.get_global_rect().encloses(strip.get_global_rect()), "the strip still in sight")
+	strip.pressed.emit()
+	host.show_tab(host.SETUP_SERVER)
+	_check(not part.moving() and not host.rides, "another tab ends the movement")
+	host.show_tab(host.SETUP_SETTINGS)
+	await _frames(4)
+	_check(names_of.call(host) == ones and [host.panel.size, host._scroll.size.y] == stood, "folded, the window stands as it did: %s, was %s" % [[host.panel.size, host._scroll.size.y], stood])
+	# A port no server can have: the window opens where it is given.
+	var port: String = host._port.text
+	host._port.text = "12"
+	host.show_tab(host.SETUP_SERVER)
+	host._start()
+	await _frames(4)
+	_check(part.open and host._port.has_focus() and host._scroll.get_global_rect().encloses(host._port.get_global_rect()), "a wrong port, folded away, opens and is in sight")
+	host._port.text = port
+	host._port.release_focus()
+	s.set_value("all_settings", true)
+	return host
+
+
 ## The main menu's dots: a newer build's on «Что нового», out once that page was opened; the way to a new row of «Новый
 ## мир» by «Одиночная игра», «Новая игра» and the tab «Мир», out once the row was on the screen.
 func _menu_dots(mm: Control) -> void:
 	var kept := [Updates.path, Updates.latest, Updates.seen]
 	Updates.path = "user://test_versions.cfg"
 	Updates.latest = {"version": "9.9.9", "merged": "2999-01-01T00:00:00Z", "changes": []}
-	_news({"settings/interface/controls_card": "new", "new/start": "new"})
+	_news({"settings/controls/controls_card": "new", "new/start": "new"})
 	mm.close_setup()
 	mm.fill_page("top")
 	_check(Dot.shown(mm.buttons["settings"]).is_empty(), "no dot leads from the main menu to what the settings show only in a world")
@@ -2320,8 +2652,8 @@ func _character_code(main: Node) -> void:
 		w._field.text = code
 		w._field.text_changed.emit(code)
 		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
-		w._back.pressed.emit()
-		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "«Назад» goes back to the menu's page")
+		w.cross.pressed.emit()
+		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "the cross goes back to the menu's page")
 	_forget_player()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	PlayerKey.path = was[0]
@@ -2597,6 +2929,81 @@ func _left_corner(main: Node) -> void:
 	await _frames(3)
 
 
+## «Статистика игры» (StatsWindow): a tap on the statistics opens it over the game, which goes on, and it shows the game's
+## own numbers; Escape, its button, all that closes the game's windows and the statistics hidden shut it.
+func _game_stats(main: Node) -> void:
+	var hud = main.hud
+	var perf = main.perf
+	_check(not perf.visible and hud.stats_window == null, "the statistics are hidden till they are asked for")
+	hud.toggle_stats()
+	await _wait_ms(1300)
+	_check(hud.covers(perf.get_global_rect().get_center()), "a tap on the statistics is none on the world under them")
+	await _tap(perf)
+	var w = hud.stats_window
+	_check(w != null and w.is_visible_in_tree() and hud.window_open() and not paused, "a tap on the statistics opens the page, the game goes on")
+	if w == null:
+		return
+	await _wait_ms(1200)
+	var t: Dictionary = w.told()
+	var parts: float = t.work.values().reduce(func(sum: float, ms: float) -> float: return sum + ms, t.engine + t.drawing + t.wait)
+	_check(t.fps > 0.0 and absf(parts - t.ms) < 0.1 * t.ms + 0.5, "the parts of an ordinary frame make it up: %.2f of %.2f ms" % [parts, t.ms])
+	_check(t.graph.size() >= 2 and t.rules.has("wildlife") and t.work.has("server players") and t.work.has("hud"), "the seconds and the world's rules are told: %s" % [t])
+	_check(t.chunks == main.world.chunks.size() and t.animals == main.wildlife.animals.size() and t.things == main.placed.things.size() and t.chunks > 0,
+		"and what the game holds: %s" % [t])
+	_check(w._page._state.text != "[load_measuring]" and w._page._values.chunks[1].text == str(main.world.chunks.size()), "the page shows them: %s" % w._page._state.text)
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
+	await _frames(2)
+	_check(hud.stats_window == null and not hud.menu_panel.visible and perf.visible, "Escape closes the page alone")
+	# The pause (the app put away while the page is looked at) stands over it, as over every window of the game, and goes first.
+	await _tap(perf)
+	hud.toggle_menu()
+	await _frames(2)
+	_check(hud.menu_panel.visible and hud.stats_window != null and hud.stats_window.get_index() < hud._shade.get_index(), "the pause stands over the page")
+	root.push_input(esc)
+	await _frames(2)
+	_check(not hud.menu_panel.visible and hud.stats_window != null, "Escape closes the pause, not the page under it")
+	hud.stats_window.back()
+	await _frames(2)
+	for how: Array in [["its button", func() -> void: await _tap(_button_in(hud.stats_window, "[close]"))],
+			["what closes every window", hud.close_windows], ["hiding the statistics", hud.toggle_stats]]:
+		await _tap(perf)
+		_check(hud.stats_window != null, "the page opens again, to be closed by %s" % how[0])
+		await how[1].call()
+		await _frames(2)
+		_check(hud.stats_window == null, "%s closes it" % how[0])
+	_check(not perf.visible, "the statistics are hidden again")
+	await _on_screens(main, _stats_here.bind(main))
+
+
+## The page whole on the screen and of one size whatever it tells, in two columns where there is room, no name cut.
+func _stats_here(at: String, main: Node) -> void:
+	var hud = main.hud
+	hud.open_stats()
+	var w = hud.stats_window
+	w.set_process(false)
+	var t: Dictionary = w.told()
+	t.merge({"fps": 42.0, "ms": 23.8, "most": 1234.0, "average": 48.0, "triangles": 1264000, "video": 1023 << 20,
+		"memory": 1500 << 20, "save": {"count": 1234, "failed": 12, "ago": 3500.0, "ms": 1350}}, true)
+	var sizes := {}
+	for language: String in ["en", "ru"]:
+		Lang.use(language)
+		for n: int in [0, 1, 7]:
+			t.freezes = range(n).map(func(i: int) -> Dictionary: return {"at": 1000 * i, "ms": 1234.0, "more": 99, "parts": ["animals", "hud", "drawing"]})
+			w._page.show_load(t)
+			await _sweep("the statistics' page")
+			sizes[w.panel.size] = true
+		var cut: Array = w._page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.is_visible_in_tree() and not w._page._freezes.is_ancestor_of(l) and UiStyle.text_width(l.text) > l.size.x + 1.0)
+		_check(cut.is_empty(), "no words of it cut in %s, %s: %s" % [language, at, cut.map(func(l: Label) -> String: return Lang.t(l.text))])
+	_check(sizes.size() == 1, "it keeps its size whatever it tells: %s, %s" % [at, sizes.keys()])
+	_check(w._page._halves.vertical == at.contains("(1200, 2608)") or at.begins_with("4"), "in two columns on a wide screen: %s" % at)
+	w.back()
+	await _frames(1)
+
+
 ## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
 ## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
 ## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
@@ -2795,10 +3202,10 @@ func _controls_card(main: Node) -> void:
 	# From the settings, over the world: the pause and the settings go.
 	hud.toggle_menu()
 	hud.open_settings("settings")
-	hud.settings_menu().show_section("interface")
+	hud.settings_menu().show_section("controls")
 	await _frames(2)
 	var row := _button_in(hud.settings_menu(), "[controls_card]")
-	_check(row != null, "the settings' «Интерфейс» has the controls card")
+	_check(row != null, "the settings' «Управление» has the controls card")
 	if row != null:
 		row.pressed.emit()
 	await _card_open(hud)
@@ -3326,6 +3733,9 @@ func _scroll_memory(main: Node) -> void:
 	root.size = Vector2i(360, 800)
 	await _frames(2)
 	main.settings.testing_unlocked = true
+	# With every option: the main ones alone are few enough to stand without a scroll bar.
+	var was_all: bool = main.settings.values.all_settings
+	main.settings.set_value("all_settings", true)
 	hud.open_settings("test")
 	var menu: Control = hud.settings_window
 	await _frames(3)
@@ -3344,6 +3754,7 @@ func _scroll_memory(main: Node) -> void:
 	_check(menu.visible and menu.scroll.scroll_vertical == at,
 		"and so after «Витрина интерфейса» (%d, was %d)" % [menu.scroll.scroll_vertical, at])
 	menu.close()
+	main.settings.set_value("all_settings", was_all)
 	hud.open_settings("test")
 	await _frames(3)
 	_check(menu.scroll.scroll_vertical == 0, "opened anew, it starts from its top (%d)" % menu.scroll.scroll_vertical)
@@ -3591,6 +4002,134 @@ func _craft_names_book(main: Node) -> void:
 	await _frames(2)
 
 
+## What was told on the screen is on the knowledge book's tab «Уведомления» (MessageLog, MessageList): what the server
+## said of a find and of the recipes it opened, all of them though it names two. A row leads to the page of what it names,
+## one that names several to a page with a row for each. Scrolled down, the rows in the view stay as more is told.
+func _told_in_book(main: Node) -> void:
+	var hud = main.hud
+	var log = hud.messages
+	var knows = main.host.workshop.knowledge
+	var was: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	# The logs open nothing any more; the find opens a few.
+	main.host.player.give("resources:log", 1)
+	await _wait_ms(300)
+	var find := ""
+	for id: String in Items.IDS:
+		var seen: Dictionary = knows.seen.merged({id: true})
+		if not knows.seen.has(id) and Crafting.ALL.filter(func(r: Dictionary) -> bool:
+				return Crafting.is_known(r, seen, knows.skills) and not Crafting.is_known(r, knows.seen, knows.skills)).size() > 2:
+			find = id
+			break
+	log.list.clear()
+	var before: int = main.workshop.knowledge.recipes().size()
+	main.host.player.give(find, 1)
+	main.host.player.give("resources:log", 2)
+	var of := func(kind: String) -> Dictionary:
+		var all: Array = log.list.filter(func(e: Dictionary) -> bool: return e.kind == kind)
+		return all[0] if all.size() == 1 else {}
+	var until := Time.get_ticks_msec() + 10000
+	while of.call("recipes").get("pages", []).is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	var got: Dictionary = of.call("got")
+	var learned: Dictionary = of.call("recipes")
+	_check(got.get("got", {}) == {Items.title(find): 1, Items.title("resources:log"): 2}, "a find and a pickup are kept as one line: %s" % [log.list])
+	_check(learned.get("pages", []).size() > 2 and learned.pages.size() == main.workshop.knowledge.recipes().size() - before,
+		"the recipes it opened are kept, each of them: %s" % [log.list])
+	if got.is_empty() or learned.is_empty():
+		root.size = was
+		return
+	var book: Control = hud.open_book()
+	book.go_tab("messages")
+	await _frames(3)
+	var page: Control = book._messages
+	_check(page.is_visible_in_tree() and not book._list_row.is_visible_in_tree() and page._rows.has(got.no) and page._rows.has(learned.no),
+		"the tab shows them in the list's place")
+	for e: Array in [[got, 2], [learned, learned.pages.size()]]:
+		page._rows[e[0].no].pressed.emit()
+		await _frames(2)
+		var rows: Array = book.card_box.find_children("*", "Button", false, false)
+		_check(book.card == ["message", str(e[0].no)] and rows.size() == e[1] and not page.is_visible_in_tree(),
+			"a tap opens the page of it all: %d rows of %d" % [rows.size(), e[1]])
+		await _sweep("the page of what was told at once")
+		rows[-1].pressed.emit()
+		await _frames(2)
+		_check(book.card.size() == 2 and book.card[0] == "item", "a row there leads to the thing's page: %s" % [book.card])
+		book.back()
+		book.back()
+		await _frames(2)
+		_check(book.card.is_empty() and page.is_visible_in_tree(), "«Назад» leads back to the list")
+	# A fine find leads to its card on a shelf of the album.
+	var fine := "animals:stag_beetle"
+	hud.find_note(fine, Specimens.least(fine, 1))
+	await _frames(2)
+	_check(log.list[-1].kind == "card" and Lang.t(log.list[-1].sub).begins_with(Lang.t(Items.title(fine)) + ", "), "a fine find is kept: %s" % [log.list[-1]])
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", fine] and book.thing_page.is_visible_in_tree() and not page.visible,
+		"its row leads to its card: %s, %s" % [book.tab, book.card])
+	book.back()
+	await _frames(2)
+	log.list.pop_back()
+	# A collectible card has its page in the album alone: a tap leads there, and wide it does not stand beside the list.
+	hud.card_note("core:deer", 2)
+	await _frames(2)
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", "core:deer"] and book.card_page.is_visible_in_tree() and not page.visible,
+		"a card's row leads to its page in the album: %s, %s" % [book.tab, book.card])
+	book.back()
+	await _frames(2)
+	_check(book.tab == "messages" and book.card.is_empty() and page.is_visible_in_tree(), "and «Назад» to the list")
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	book.go_tab("messages")
+	await _frames(2)
+	_check(page.is_visible_in_tree() and book.card == ["message", str(log.list[-2].no)] and book.card_box.is_visible_in_tree(),
+		"wide, the page of the message under it stands beside the list: %s" % [book.card])
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", "core:deer"] and book.card_page.is_visible_in_tree(), "a card's row leads to the album there too")
+	book.back()
+	root.size = Vector2i(360, 800)
+	await _frames(3)
+	book.go_tab("messages")
+	await _frames(2)
+	# More than the view holds, told by day after day.
+	for i in 40:
+		log.tell("said", "message %d" % i)
+	await _frames(4)
+	_check(page.list.scroll_vertical == 0 and page._laid[1][2].text == "message 39", "at the top the last told shows")
+	_check(_scrolled_down(page.list) > 0, "the list scrolls")
+	await _frames(2)
+	var no: int = page._laid.filter(func(l: Array) -> bool: return l[2] != null and l[0] > page.list.scroll_vertical)[0][2].no
+	var stands: float = page._rows[no].global_position.y
+	for i in 3:
+		log.tell("said", "more %d" % i)
+		await _frames(5)
+	_check(absf(page._rows[no].global_position.y - stands) < 1.5, "scrolled down, the rows stay under the eye: %.1f, was %.1f" % [page._rows[no].global_position.y, stands])
+	book.close()
+	book = hud.open_book()
+	book.go_tab("messages")
+	await _frames(3)
+	_check(page.list.scroll_vertical == 0, "opened anew, the list is at its top")
+	# A mouse does not pull: its wheel turned up there brings the search out, of a long list too.
+	var turn := InputEventMouseButton.new()
+	turn.button_index = MOUSE_BUTTON_WHEEL_UP
+	turn.pressed = true
+	turn.position = page.list.get_global_transform() * (page.list.size * 0.5)
+	turn.global_position = turn.position
+	root.push_input(turn)
+	await _wait_ms(400)
+	_check(page._search.open and page._search.visible, "the wheel turned up at the top brings the search out")
+	book.close()
+	log.list = log.list.filter(func(e: Dictionary) -> bool: return e.kind != "said")
+	hud.toasts.clear()
+	root.size = was
+	await _frames(2)
+
+
 ## The album of collectible cards by hand (KnowledgeBook's tab «Карточки», AlbumCard, CardViewer): a card put together by
 ## its button, looked at on the whole screen, taken out into the bag and put into the album again from there.
 func _album_by_hand(main: Node) -> void:
@@ -3606,6 +4145,7 @@ func _album_by_hand(main: Node) -> void:
 	var other: String = Cards.CATEGORIES[1]
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
+	_news({"book/album/insect": "new"})
 	var book: Control = hud.open_book()
 	# Its tab picked while the list before it stands scrolled down, which took the game off a phone's screen (0.6.1767).
 	book.show_tab("world")
@@ -3618,12 +4158,24 @@ func _album_by_hand(main: Node) -> void:
 	# The list whose place the album has taken is as large as the window lets it, turned too.
 	book._list.resized.emit()
 	var shelves = book._album._shelves
+	var newer := Dot.of(shelves._buttons["insect"], false)
+	_check(newer != null and newer.lit == "new" and NewsMarks.under("book").is_empty(),
+		"a shelf new in this build is lit the first time the album shows")
+	_news({})
 	var dotted := func() -> Array: return shelves._buttons.keys().filter(func(k: String) -> bool: return not Dot.shown(shelves._buttons[k]).is_empty())
 	_check(dotted.call() == [other], "a new card on another shelf: its shelf has a dot: %s" % [dotted.call()])
 	shelves.pick(other)
 	await _wait_ms(400)
 	shelves.pick(Cards.get_record(id).category)
 	_check(dotted.call().is_empty(), "both new cards were in sight, no shelf has a dot: %s" % [dotted.call()])
+	# Were the cards wider with no bar beside them, they would be taller and bring it back, over and over in one frame.
+	var laid := []
+	for mode in [ScrollContainer.SCROLL_MODE_SHOW_ALWAYS, ScrollContainer.SCROLL_MODE_SHOW_NEVER]:
+		book._album.list.vertical_scroll_mode = mode
+		await _frames(3)
+		laid.append([book._album._wide, book._album._field.custom_minimum_size.y])
+	book._album.list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_check(laid[0] == laid[1] and laid[0][0] > 0.0, "the album's cards are as large with the list's bar as without: %s" % [laid])
 	book.open_card("card", id)
 	await _frames(2)
 	var page: Control = book.card_page
@@ -3704,6 +4256,102 @@ func _album_by_hand(main: Node) -> void:
 	hud.toggle_bag()
 	mine.from_dict({})
 	main.host.session.deeds._wait = 0.0
+	await _frames(2)
+
+
+## A thing of a collection by hand (FindShows, Gathering, ThingCard, InventoryWindow): got for the first time it comes as its
+## card over the whole screen, whatever the fingers held, and flies into the bag; one more is only told of. In a case a tap on
+## it opens its card, and the card of what can be done with the case takes it off.
+func _finds_by_hand(main: Node) -> void:
+	const BEETLE := "animals:stag_beetle"
+	var hud = main.hud
+	var who = main.host.player
+	for shop in [main.host.workshop, main.workshop]:
+		shop.knowledge.seen.erase(BEETLE)
+		shop.knowledge.records.erase(BEETLE)
+	who.inventory.remove(BEETLE, 99)
+	await _wait_ms(200)
+	var get_one := func(size: int) -> void:
+		who.give(BEETLE, 1, 0, Inventory.NORMAL, "%d|" % size)
+	hud.finds.on = true
+	var finger := InputEventScreenTouch.new()
+	finger.pressed = true
+	hud.stick.take(finger, Vector2.ZERO)
+	get_one.call(Specimens.least(BEETLE, 3))
+	await _until(func() -> bool: return hud.card_window != null, 5000)
+	var show: Control = hud.card_window
+	_check(show != null and show._made == 1 and show._grade == 3 and show._told == Specimens.told(BEETLE, Specimens.least(BEETLE, 3)),
+		"a thing of a collection got for the first time comes as its card")
+	if show == null:
+		hud.finds.on = false
+		return
+	_check(paused and not hud.stick.held() and hud.stick_value() == Vector2.ZERO, "the world waits, and the stick is let go of")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	var t: float = show._making._t
+	show._age = 0.1
+	show._gui_input(press)
+	_check(show._making._t == t, "a press as it comes does nothing")
+	show._age = 5.0
+	show._gui_input(press)
+	_check(show._making._t > t, "a later one hurries it")
+	show._making.hurry()
+	await _until(func() -> bool: return not show._making.going(), 5000)
+	_check(await _flies_to(show, hud.place_in_bag(BEETLE)), "put away it flies into the bag")
+	_check(await _is_freed(show) and not paused, "and the world goes on")
+	get_one.call(Specimens.least(BEETLE, 1))
+	await _wait_ms(900)
+	_check(hud.card_window == null and who.inventory.count(BEETLE) == 2, "a poorer one is only told of")
+	hud.finds.on = false
+	# In the bag its name leads to its page in the book, a double tap opens its card.
+	hud.toggle_bag()
+	await _frames(2)
+	var i := Specimens.finest(main.character.inventory.slots, BEETLE)
+	hud.bag.tap_slot(i)
+	await _frames(2)
+	await _tap(hud.bag._link.picture)
+	_check(hud.card_window == null and hud.book_open() and hud.book_window.card == ["item", BEETLE],
+		"its name in the bag opens its page in the book: %s" % [hud.book_window.card if hud.book_open() else []])
+	if hud.book_open():
+		hud.book_window.close()
+	hud.bag._book(i, -1)
+	_check(hud.card_window != null and hud.card_window._grade == 3, "a double tap opens its card")
+	if hud.card_window != null:
+		show = hud.card_window
+		show.close(true)
+		await _is_freed(show)
+	hud.toggle_bag()
+	await _frames(2)
+	# Into a case on a wall, looked at there and taken off again.
+	var placed = main.host.session.placed
+	var at: Vector3i = main.controls.feet() + Vector3i(1, 0, -1)
+	placed.put("animals:insect_case", at, {"turn": 0})
+	await _wait_ms(300)
+	var case_there: Dictionary = main.placed.at(at)
+	main.controls.hands[main.controls.active] = BEETLE
+	await _wait_ms(100)
+	_check(not case_there.is_empty() and main.gathering.act_of({"prop": case_there, "pin": -1})[1] == "[pin_insect_n2]"
+		and main.gathering.gather({"prop": case_there, "pin": -1}), "a tap with it in the hand pins it")
+	await _wait_ms(200)
+	case_there = main.placed.at(at)
+	main.controls.hands[main.controls.active] = ""
+	var spot: Dictionary = main.gathering.target_at(main.view.screen_of(main.props.pin_point(case_there, 0)))
+	_check(is_same(spot.get("prop"), case_there) and spot.get("pin", -1) == 0 and main.gathering.act_of(spot)[1] == "[look_at_the_card]",
+		"a finger on it points at it: %s" % [spot.get("pin")])
+	_check(main.gathering.gather({"prop": case_there, "pin": 0}) and hud.card_window != null and hud.card_window._grade == 3,
+		"a tap with an empty hand opens its card")
+	if hud.card_window != null:
+		_check(await _flies_to(hud.card_window, hud.card_window.home.call()), "which flies back to the wall")
+	hud.show_thing({"prop": case_there, "pin": 0, "at": main.placed.center(case_there)}, Vector2(root.size) * 0.5)
+	await _frames(2)
+	var card: Control = hud.thing
+	_check(card.visible and card._made_for.has("off"), "the case's card can take it off: %s" % [card._made_for])
+	card._press("off")
+	await _wait_ms(400)
+	_check(main.placed.at(at).top[0] == "" and who.inventory.count(BEETLE) == 2, "and does: %s" % [main.placed.at(at).top])
+	placed.take_away(placed.at(at))
+	who.inventory.remove(BEETLE, 99)
 	await _frames(2)
 
 
@@ -4434,6 +5082,11 @@ func _book_one_size(main: Node) -> void:
 				other.append([t, book.panel.size])
 			# Not every card of a thing (~10 ms each): their parts are of the same few kinds.
 			var ids: Array = book.ids_of(t)
+			if t == "messages":
+				# Told, not known: those with a page of their own.
+				ids = hud.messages.list.filter(func(e: Dictionary) -> bool: return e.kind in ["got", "recipes"] and e.pages.size() + e.got.size() > 1).map(
+					func(e: Dictionary) -> int: return e.no)
+				_check(not ids.is_empty(), "something told has a page of its own")
 			for i: int in range(0, ids.size(), 8 if t == "items" else 2):
 				book.open_card(book.CARD_OF[t], str(ids[i]))
 				if book.card_box.get_combined_minimum_size().x > book._card_room():
@@ -4641,6 +5294,7 @@ func _dots_lead(main: Node) -> void:
 	root.size = Vector2i(600, 1304)
 	await _frames(2)
 	var menu: Control = hud.settings_menu()
+	main.settings.set_value("all_settings", true)
 	# The first and the last row of a tab longer than the screen are new, and one of another tab.
 	hud.open_settings("settings")
 	menu.show_section("interface")
@@ -4705,6 +5359,7 @@ func _dots_lead(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(1)
 	_check(Dot.shown(hud.menu_button).is_empty(), "nor does the menu button")
+	main.settings.set_value("all_settings", false)
 	_news({})
 	# Two recipes not seen, of different kinds: one at the top of «Все», one at its end, out of sight.
 	var knows = main.workshop.knowledge
@@ -6024,6 +6679,19 @@ func _thing_links(main: Node) -> void:
 			if takes.x > room or lines > UiStyle.text_lines(title, room - 42) or lines <= 3 and takes.y > 32:
 				bad.append([id, room, takes, lines])
 	_check(bad.is_empty(), "every thing's name fits its room: %s" % str(bad.slice(0, 5)))
+	# A fine find with its size and who got it: as much of that as three lines hold, the name alone at the worst.
+	for room: int in [191, 138]:
+		for id: String in Cards.OF:
+			for who: String in ["", "Anna", "Constantine Petrov"]:
+				var said: Array[String] = main.hud.bag.names_of_find(id, Specimens.text_of(Specimens.sizes(id)[2], who))
+				link.fit_first(said, room, true, true)
+				if link.get_combined_minimum_size().x > room or link.words.get_line_count() > ThingLink.LINES and link.words.text != said[-1]:
+					bad.append([id, who, room, link.words.get_line_count()])
+	_check(bad.is_empty(), "and that of every find with its size: %s" % str(bad.slice(0, 5)))
+	var beetle: Array[String] = main.hud.bag.names_of_find("animals:stag_beetle", Specimens.text_of(870, "Anna"))
+	link.fit_first(beetle, 191, true, true)
+	_check(link.words.text == beetle[0] and link.words.get_line_count() == 2, "a size and a name that fit stand on the line under it: %s" %
+		[link.words.get_line_count()])
 	link.words.text = "Axe"
 	# What stands on it, and how wide it is.
 	var shown := func(pictured: bool, opens: bool, unread: bool) -> Array:
@@ -7980,6 +8648,8 @@ var fell: Vector3
 var place: Dictionary
 var ghost: Array
 var melodies: Array
+## The last of what was told on the screen before the save (MessageLog).
+var told_last: Dictionary
 
 
 ## The whole test, or one of its two parts (`-- --part story`, `-- --part windows`): tests/run_all.sh plays them side by
@@ -8470,7 +9140,7 @@ func _world_given(main: Node) -> void:
 	_check(handed.call(), "nothing is written over it any more")
 	await _sweep("a world given")
 	await _has_room(main, window, "a world given")
-	window._buttons.get_child(0).pressed.emit()
+	window.cross.pressed.emit()
 	main = await _main_after(main)
 	list = main.menu.setup_screen
 	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
@@ -8869,7 +9539,7 @@ func _run_freeze() -> void:
 	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
 	main.perf.stalled.emit(6)
 	await _stall_card(false)
-	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Lang.t(l.text))
 	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
 	hud.toggle_menu()
 	await _frames(2)
@@ -8925,6 +9595,9 @@ func _try_report() -> void:
 	var hud = main.hud
 	var unlocked: bool = main.settings.testing_unlocked
 	main.settings.testing_unlocked = true
+	# The tab is one of the detailed ones.
+	var was_all: bool = main.settings.values.all_settings
+	main.settings.set_value("all_settings", true)
 	main.settings.keep("freeze_quiet", false)
 	hud.toggle_menu()
 	hud.open_settings("test")
@@ -8932,6 +9605,7 @@ func _try_report() -> void:
 	await _frames(2)
 	var button := _button_in(hud.settings_window, Lang.f("[try_the_report]", [6]))
 	main.settings.testing_unlocked = unlocked
+	main.settings.set_value("all_settings", was_all)
 	_check(button != null, "«Debug» has the button that tries the report")
 	if button == null:
 		return
@@ -9167,6 +9841,9 @@ func _run_save() -> void:
 		_check(threaded == (not inline and SaveWriter.can_thread()) and (not inline or frames >= 2),
 			"a worker thread writes it only where there are threads, else it goes over frames of its own (%d)" % frames)
 	main.save.no_thread = false
+	# What was told on the screen goes with the map.
+	main.hud.messages.tell("card", "[the_bag_is_full]", "told before the save", [["card", "core:bear"]])
+	told_last = main.hud.messages.list[-1].duplicate(true)
 	# current.json once a session: it names this world already.
 	var current := WorldStore.root + "/current.json"
 	DirAccess.remove_absolute(current)
@@ -9276,6 +9953,8 @@ func _run_server_store() -> void:
 	for id: int in rafts:
 		main.session.actions.vessels.remove(id)
 	_check(main.session.clock.day == 5 and absf(main.session.clock.time_of_day - 0.6) < 0.01, "the clock goes on from the save")
+	_check(main.hud.messages.list.any(func(e: Dictionary) -> bool: return e.sub == told_last.sub and e.at == told_last.at and e.pages == told_last.pages),
+		"what was told on the screen comes back: %d messages" % main.hud.messages.list.size())
 	_check(str(main.session.placed.to_list()) == str(props), "the props stand where they stood")
 	_check(main.session.placed.cell_of("tools:workbench") != null and main.session.placed.chest_items.count("resources:log") == 2,
 		"the workbench placed and what the chest holds come back")
@@ -9569,6 +10248,8 @@ func _run_clear_data() -> void:
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
+	await _finds_by_hand(main)
+	await _told_in_book(main)
 	await _tip_by_hold(main)
 	await _slot_lists(main)
 	await _person_told(main)
@@ -9636,6 +10317,7 @@ func _run_windows() -> void:
 	await _mode_bar(main)
 	await _notices_aside(main)
 	await _left_corner(main)
+	await _game_stats(main)
 	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)

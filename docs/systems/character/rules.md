@@ -103,7 +103,7 @@ standing keeps its look; in the sack's cell or the nearest
   the nearest death's sack (one with the sixth, `grave_of`) within `SignLabels.SACK_READ` (8 cells: the feet take a
   sack within `ActionsGather.PICKUP`, farther than `SIGN_READ`) in the client's `WorldData.drops`
   each look, and one panel shows `grave_text` over it (the nearest of the signs, crosses and that sack only). The
-  setting «Who died here» (`death_words`, tab «Interface», on by default) hides the words over crosses and sacks;
+  setting «Who died here» (`death_words`, tab «Game», on by default) hides the words over crosses and sacks;
   on the maps the crosses are their own kind «Graves» (`Minimap.kind_of_mark`). A cross is not written on; one removed in build mode (`take_up`) vanishes,
   nothing goes into the bag. A death with an empty bag leaves no sack: the cross stands at once (`die`), beside
   the body. Fall damage (`_fall` in `update`): the height is counted from the level where the feet last stood

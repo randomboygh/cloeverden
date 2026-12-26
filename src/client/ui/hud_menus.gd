@@ -36,6 +36,8 @@ const SYSTEM_MENU := "system_menu"
 const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
+## The page of the statistics, loaded when first asked for.
+const STATS_WINDOW := "res://src/client/ui/stats_window.gd"
 ## Seconds the card of a long freeze waits for an answer.
 const STALL_CARD_TIME := 20.0
 ## Seconds between two looks for a system window while nothing is blurred.
@@ -77,6 +79,8 @@ var _shown_count := 0
 var photo: Control = null
 ## The cards over the game that open one at a time when the screen is free: the controls card, a server's rules.
 var cards: EntryCards
+## The shows of the collections' things as they are got (FindShows).
+var finds
 ## The server joined has greeted the player (greet).
 var _greeted := false
 ## The server's card was asked for by the player: it comes whole (open_server_card).
@@ -490,11 +494,23 @@ func _on_lived() -> void:
 
 func toggle_stats() -> void:
 	perf.visible = not perf.visible
+	if stats_window != null:
+		stats_window.back()
 	stats_button.modulate = UiStyle.ACCENT if perf.visible else Color.WHITE
 	if perf.visible:
 		perf.refresh()
 	_place_top()
 	_update_menu()
+
+
+## «Статистика игры» over the running game: a tap on the statistics (PerfPanel.opened).
+func open_stats() -> void:
+	if stats_window != null:
+		return
+	close_cards()
+	stats_window = load(STATS_WINDOW).new(game)
+	stats_window.closed.connect(func() -> void: stats_window = null)
+	add_child(stats_window)
 
 
 ## Whether the settings are open (any page, «Графика» too).
@@ -580,7 +596,7 @@ func pause_open() -> bool:
 ## wheel of gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they
 ## open, the knowledge book).
 func window_open(but: Control = null) -> bool:
-	for c: Control in [bag, map_view, sign_window, music_window, trade_window, gesture_wheel, person]:
+	for c: Control in [bag, map_view, sign_window, music_window, trade_window, stats_window, gesture_wheel, person]:
 		if c != null and is_instance_valid(c) and c != but and c.visible:
 			return true
 	return pause_open() or settings_open() or system_menu_open() or chat != null and chat.typing
@@ -638,7 +654,7 @@ func entered_world() -> void:
 	greet()
 
 
-## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Интерфейс», its key.
+## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Управление», its key.
 func open_controls() -> void:
 	close_windows()
 	cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read, true)
@@ -650,7 +666,7 @@ func _controls_read() -> void:
 		return
 	game.settings.keep("controls_due", false)
 	var key := Keys.names("help")
-	toast(Lang.f("[controls_card_again_key]", [key]) if not touch and key != "" else "[controls_card_again]")
+	toast(Lang.line("[controls_card_again_key]", [key]) if not touch and key != "" else "[controls_card_again]")
 
 
 ## The key of the controls (H): puts the list of keys in the corner away while it shows, else opens the card.
@@ -707,7 +723,7 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 
 ## The player set their bed down and the land they stand on has become their home: how long it is guarded now.
 func _on_settled(claim: Dictionary) -> void:
-	toast(Lang.f("[home_is_here_now]", [LandPage.time_words(game.land.hours_of(claim))]))
+	toast(Lang.line("[home_is_here_now]", [LandPage.time_words(game.land.hours_of(claim))]))
 
 
 ## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how
@@ -795,6 +811,8 @@ func close_windows() -> void:
 		sign_window.close()
 	if gesture_wheel != null:
 		gesture_wheel.close()
+	if stats_window != null:
+		stats_window.back()
 	close_cards()
 	if chat != null:
 		chat.close()
@@ -845,17 +863,53 @@ func open_book() -> Control:
 ## many of it were put together just now, which is shown first (CardMaking); `home` gives the rectangle of the canvas
 ## where it lies (Rect2() while it is not in sight): put away, it flies there.
 func show_card(id: String, grade: int, made := 0, home := Callable()) -> Control:
+	return _show_card(Cards.get_record(id), grade, made, home)
+
+
+## The same for the thing `item` of a collection (Cards.OF): what it looks like as a card, `told` the line about this very one.
+## `made` 1: it was got just now.
+func show_specimen(item: String, grade: int, told := "", made := 0, home := Callable()) -> Control:
+	return _show_card(Cards.of_item(item), grade, made, home, told)
+
+
+## The same for the thing `item` of text `text` (a stack's, a case's: Specimens), looked at; whether it is one of a collection.
+func show_find(item: String, text: String, home := Callable()) -> bool:
+	var grade := Specimens.grade_of(item, text)
+	if grade >= 0:
+		show_specimen(item, grade, Specimens.line(item, text), 0, home)
+	return grade >= 0
+
+
+## Where the thing `item` lies in the bag, for its card to fly there: its slot of the hotbar where that is in sight, else the
+## bag's button.
+func place_in_bag(item: String) -> Rect2:
+	var bag = game.character.inventory
+	var i := Specimens.finest(bag.slots, item)
+	var at := Kit.place_of(hotbar_slots[i]) if i >= 0 and i < hotbar_slots.size() else Rect2()
+	return at if at.has_area() and hotbar.get_global_rect().encloses(at) else Kit.place_of(_bag_button)
+
+
+func _show_card(card: Dictionary, grade: int, made: int, home: Callable, told := "") -> Control:
 	if card_window != null and is_instance_valid(card_window):
 		card_window.close(true)
+	_let_go()
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
-	card_window = load(CARD_VIEWER).new(id, grade, made, game)
+	card_window = load(CARD_VIEWER).new(card, grade, made, game, told)
 	card_window.home = home
 	card_window.add_to_group(SYSTEM_MENU)
 	card_window.closed.connect(_card_closed)
 	add_child(card_window)
 	return card_window
+
+
+## The fingers on the stick, the buttons and the world are let go of. What stands still under a card never hears of their
+## lifts: the player would walk on by themselves after it.
+func _let_go() -> void:
+	for held: Control in [stick, action_button, _jump]:
+		held.let_go()
+	game.controls.let_go()
 
 
 ## The same for the card that text `text` of a thing tells of (CardThings); whether it tells of one.
@@ -994,7 +1048,7 @@ func offer_report(seconds: int) -> void:
 	froze = maxi(froze, seconds)
 	_update_menu()
 	if game.settings.value("freeze_quiet"):
-		toast(Lang.f("[froze_toast]", [seconds]))
+		toast(Lang.line("[froze_toast]", [seconds]))
 	else:
 		_stall = seconds
 
@@ -1171,7 +1225,7 @@ func covers(screen_pos: Vector2) -> bool:
 	if sign_window != null or cards != null and cards.card != null:
 		return true
 	var room := SAFE_ZONE * scale.x
-	for c: Control in top_row.get_children() + [level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
+	for c: Control in top_row.get_children() + [perf, level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
 	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):

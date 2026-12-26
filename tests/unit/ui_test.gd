@@ -32,6 +32,7 @@ const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
 const GlintLines := preload("res://src/client/common/glint_lines.gd")
@@ -59,6 +60,8 @@ const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const MainOptions := preload("res://src/client/ui/main_options.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
@@ -91,6 +94,7 @@ func run() -> void:
 	_test_dots()
 	_test_throbber()
 	_test_news_marks()
+	_test_main_options()
 	_test_tips()
 	_test_two_tap()
 	_test_world_ago()
@@ -177,9 +181,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 700 of the game's 210 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 25 500 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 25500
+const START_LINES := 26000
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -1229,6 +1233,34 @@ func _test_throbber() -> void:
 	_check(is_equal_approx(turned, TAU) and least > 0.0, "its light runs round once, clockwise, further at every step (%.2f, the least %.2f)" % [turned, least])
 
 
+## The main options (MainOptions): the rows of a page in two, those named there under their strips and the rest under
+## strips of its own; a page of none has no tab, one not named is not parted, nor is any while every option is asked for.
+func _test_main_options() -> void:
+	var was := MainOptions.all
+	var weather := {"section": "sun_cloud", "title": "[weather]"}
+	var time := {"section": "clock", "title": "[time]"}
+	var land := {"section": "flag", "title": "[land]"}
+	var rows := [{"note": "[a_note]", "main": true}, weather, {"note": "[a_note]"}, ["[moon]", [], Callable(), Callable()], time,
+		["[season]", [], Callable(), Callable()], ["[hour]", [], Callable(), Callable()], null, land, {"action": "[clear_territory]"}]
+	MainOptions.all = false
+	var parts: Array = SettingsMenu.split_rows("test/world", rows)
+	_check(parts[0] == [rows[0], time, rows[5]], "the main options under their strips, a strip of none left out with its notes: %s" % [parts[0]])
+	_check(parts[1] == [weather, rows[2], rows[3], time, rows[6], null, land, rows[9]] and SettingsMenu.options_of(parts[1]) == 3,
+		"the rest under strips of its own, its options counted: %s" % [parts[1]])
+	_check(SettingsMenu.split_rows("test/world", [time, rows[5], null, rows[6], null]) == [[time, rows[5]], [time, rows[6], null]],
+		"a gap parts only what has something before it")
+	_check(SettingsMenu.split_rows("test/marks", rows) == [rows, []], "a page not named is main as a whole")
+	_check(MainOptions.shows("test/world", "season") and not MainOptions.shows("test/world", "moon") and MainOptions.shows("person", "duel"),
+		"an option stands in its place if it is a main one or its page is not named")
+	_check(MainOptions.has_page("test/world") and MainOptions.has_page("test/marks") and not MainOptions.has_page("test/caves"), "a page of none has no tab")
+	MainOptions.all = true
+	_check(SettingsMenu.split_rows("test/world", rows) == [rows, []] and MainOptions.has_page("test/caves") and MainOptions.shows("test/world", "moon"),
+		"with all of them asked for each stands in its place")
+	_check(MainOptions.MAIN.values().all(func(keys: Array) -> bool: return keys.size() < 10 and keys.all(func(k: String) -> bool: return k == MainOptions.bare(k))),
+		"few to a page, their keys without brackets")
+	MainOptions.all = was
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -1267,6 +1299,26 @@ func _test_news_marks() -> void:
 	NewsMarks.enabled = false
 	_check(NewsMarks.kind("z/top") == "" and NewsMarks.under("").is_empty(), "«Новинки» not «все»: no marks")
 	NewsMarks.enabled = true
+	# A page with a part folded under a strip: the strip has the dots of what is new in it, which waits there unseen; a mark
+	# with no row on the page at all is seen at once.
+	NewsMarks.marks = {"z/top": ["changed", today], "p/in_sight": ["new", today], "p/folded": ["fix", today], "p/not_here": ["better", today]}
+	var list := ScrollContainer.new()
+	var sight := ListSight.new(list)
+	var strip := FoldStrip.new("sliders", "More")
+	var first := HBoxContainer.new()
+	first.set_meta("news_id", "p/in_sight")
+	NewsMarks.lead(strip, ["p/folded"])
+	NewsMarks.paint_page([first], "p", sight, ["p/folded"])
+	_check(Dot.shown(strip) == ["fix"] and first.get_meta("news") == "new" and NewsMarks.under("p") == ["new", "fix"],
+		"the strip leads to what is folded, a mark with no row is seen: %s" % [NewsMarks.under("p")])
+	sight._seen = {"p/in_sight": true, "p/folded": true}
+	NewsMarks.saw(sight, ["p/folded"])
+	_check(NewsMarks.kinds(["p/in_sight", "p/folded"]) == ["new"] and sight._seen.keys() == ["p/in_sight"], "the part folded again, what was seen of it is, the page's rows wait")
+	NewsMarks.saw(sight)
+	NewsMarks.lead(strip, ["p/folded"])
+	_check(NewsMarks.under("p").is_empty() and Dot.shown(strip).is_empty(), "the page left, they are seen too")
+	for c: Node in [list, strip, first]:
+		c.free()
 	# A fresh install: no build before, nothing marked.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
 	NewsMarks.forget()
@@ -1336,6 +1388,15 @@ func _test_choice_rows() -> void:
 	ev.pressed = true
 	ev.physical_keycode = KEY_LEFT
 	_check(rows.key(ev) and v.d == 0 and stepped[0] == 3, "left steps the row in focus and tells it")
+	# The last two in a part that folds: the focus goes round the rest, and their values wait for it to open.
+	rows.fold(2)
+	_check(rows.rows.size() == 2 and rows.folded.size() == 2 and rows.focus == 1, "the rows of a folded part leave, the focus goes to the last of the rest: %d" % rows.focus)
+	rows.set_focus(2)
+	_check(rows.focus == 0, "it goes round without them")
+	v.d = 1
+	rows.refresh()
+	rows.unfold()
+	_check(rows.rows.size() == 4 and rows.folded.is_empty() and rows.rows[3].name.text == "D" and rows.rows[3].label.text == "on", "open again they are back in their places, their values as they are now")
 	box.free()
 	_test_switch_rows()
 	_test_about_rows()
@@ -1956,6 +2017,24 @@ func _test_fold_strip() -> void:
 	var b := f.add_button("take", "take it", func() -> void: did[0] += 1)
 	b.pressed.emit()
 	_check(did[0] == 1 and asked.size() == 2 and b.custom_minimum_size.y == f.custom_minimum_size.y, "a button at its end does its own thing, as tall as the strip")
+	f.lean(0.0)
+	var right: float = f._arrow.rotation
+	f.lean(1.0)
+	_check(is_equal_approx(right, -PI * 0.5) and f._arrow.rotation == 0.0, "its arrow turns from the right down")
+	f.lean(0.4)
+	f.show_open(false)
+	_check(f._arrow.rotation == 0.0 and f._arrow.texture == UiStyle.icon("next"), "and stands straight once the part does")
+	# Its part (FoldPart), opened and folded at once; the movement is tried in the game (save_test, _part_unfolds).
+	var part := FoldPart.new(f)
+	var row := Control.new()
+	row.custom_minimum_size = Vector2(120, 40)
+	part.column.add_child(row)
+	_check(not part.open and not f.open and part.get_minimum_size() == Vector2(120, 0), "a part starts folded, no taller than its strip, as wide as its rows")
+	part.put(true)
+	_check(part.open and f.open and part.get_minimum_size() == Vector2(120, 40) and not part.moving(), "put open, it is as tall as its rows, the strip's arrow down")
+	part.put(false)
+	_check(not part.open and not f.open and part.get_minimum_size().y == 0.0, "put away, it is folded again")
+	part.free()
 	f.free()
 	# Out of the tree a strip is measured once: one for each width.
 	var wide := {}
@@ -3426,6 +3505,9 @@ func _test_pull_search() -> void:
 	var room: MarginContainer = rows.get_parent()
 	_check(field.open and told[0] == 1 and room.get_theme_constant("margin_top") == PullSearch.ROOM,
 		"a pull brings it out, the rows make room under it (%d)" % told[0])
+	# Turned up by a wheel nothing was stretched: the rows stay where they were, the list just past the field.
+	field._scrolled()
+	_check(field.open and list.scroll_vertical == PullSearch.ROOM, "and it is not put away on its way out (%d)" % list.scroll_vertical)
 	field.text = " AXE "
 	_check(field.matches("Stone axe") and field.matches("Axe handle") and not field.matches("Bone needle"),
 		"it matches a name anywhere, regardless of case and spaces")

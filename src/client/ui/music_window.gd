@@ -207,7 +207,6 @@ var _strip_side: Array[Button] = []
 ## The keys' arrows: [button, its piano, the row, the way it scrolls].
 var _arrows: Array = []
 var _shrink: Button
-var _cross: Button
 ## The window's parts in a frame of their own, and under it the frame of the line telling
 ## what plays (`_bottom_row`), as two windows (`_split`).
 var _main: PanelContainer
@@ -280,23 +279,12 @@ func show_tab(i: int) -> void:
 ## corner, as the inventory's) and as much room on the left; the tabs joined under it.
 func _head() -> VBoxContainer:
 	var head := Kit.column(GAP)
-	var top := Kit.row(4)
-	var room := Control.new()
-	room.custom_minimum_size = Vector2(ROW_H if whole else 2 * ROW_H + 4, ROW_H)
-	top.add_child(room)
-	var title := Kit.title(heading if heading != "" else str(TRACK_NAMES.get(instrument, "")))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(title)
-	_shrink = TabRow.icon_button(UiStyle.icon("down"), "[play_compact]", set_compact.bind(true))
-	_shrink.custom_minimum_size = Vector2(ROW_H, ROW_H)
+	_shrink = Kit.head_button("down", "[play_compact]", set_compact.bind(true))
 	_shrink.visible = not whole
-	top.add_child(_shrink)
-	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(_cross)
-	head.add_child(top)
+	var folds: Array[Button] = []
+	if not whole:
+		folds.append(_shrink)
+	head.add_child(make_head(heading if heading != "" else str(TRACK_NAMES.get(instrument, "")), back, folds))
 	var parts := []
 	for i in TABS.size():
 		parts.append([TABS[i], "", show_tab.bind(i)])

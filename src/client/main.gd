@@ -281,14 +281,9 @@ func _process(delta: float) -> void:
 		shader_queue.step()
 	_note_slack()
 	if host != null:
-		# The server's loop ran before this frame: its steps go to the statistics as parts.
-		var took: Dictionary = host.runner.took_us
-		perf.add("sky", took.get("clock", 0))
-		perf.add("server players", took.get("players", 0))
-		perf.add("animals", took.get("wildlife", 0))
-		perf.add("wind and tracks", took.get("storms", 0))
-		# The world made round the players: within the chunks' budgets (see _world_made).
-		perf.add("world", took.get("world", 0))
+		# The server's loop ran before this frame: its steps go to the statistics as parts, the world made round the players
+		# too (within the chunks' budgets, see _world_made).
+		perf.add_server(host.runner.took_us)
 	else:
 		t = perf.note("net", t)
 	chunks.paused = false
@@ -387,6 +382,7 @@ func _process(delta: float) -> void:
 		player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
 		player.line_at = character.line
 		player.line_bite = character.bite
+		player.line_float = character.line_float
 		player.kite_up = character.kite_up
 		player.kite_dye = hands.held_dye()
 		player.feel_wind(clock, world, sky.sky_light, sky.sun_light)

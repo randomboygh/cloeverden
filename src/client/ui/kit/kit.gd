@@ -15,6 +15,7 @@ extends RefCounted
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -228,6 +229,13 @@ static func icon_button(icon: Variant, tip: String, action := Callable(), side :
 	b.icon = UiStyle.icon(icon) if icon is String else icon
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.tooltip_text = tip
+	return b
+
+
+## A button in the corner of a window's or a menu's head: the arrow «Назад» on the left, the cross on the right.
+static func head_button(icon: String, tip: String, action := Callable()) -> Button:
+	var b := TabRow.icon_button(UiStyle.icon(icon), tip, action)
+	b.custom_minimum_size = Vector2(BUTTON_H, BUTTON_H)
 	return b
 
 

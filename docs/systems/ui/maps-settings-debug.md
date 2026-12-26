@@ -84,9 +84,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded
   at the next start, «Defaults» there puts them back and forgets them; «All survival» turns the `SURVIVAL` ones
-  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Saves» on top: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Death» (what a death takes in the worlds of this device, `death_loss`, and what that means; on a server its rule, faded: `_death_rows`), then «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); then «Work by itself» (`_work_rows`: the lock on the action button and what goes on by itself, `Settings.WORKS`, a switch each and one for all, `set_works`, [../interaction/work-lock.md](../interaction/work-lock.md)); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — cut and legs (a figure drawn on uneven ground cuts
-  into a slope and stands on legs out of it) or as it lies (`build_level`, [../interaction/plans.md](../interaction/plans.md), «On a slope») (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); an option whose name does not say what it does has it said under the name, in a line or two (`SettingsMenu.ABOUT`, or the row's own text, one for each value where it differs with it: `_about_of`; a new option of such a name gets its line too), and the heights below count those lines (`_cell_height`, kept in `_cells`); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
-  `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
+  at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Controls» (`_controls_rows`: the controls card, the stick and the buttons of a touch screen or a computer's keys, what turns the camera), «Interface» (the look, the hints, the buttons shown, what the maps show), «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Show all settings» first, below; «Saves»: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Death» (what a death takes in the worlds of this device, `death_loss`, and what that means; on a server its rule, faded: `_death_rows`), then «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); then «Work by itself» (`_work_rows`: the lock on the action button and what goes on by itself, `Settings.WORKS`, a switch each and one for all, `set_works`, [../interaction/work-lock.md](../interaction/work-lock.md)); then the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — cut and legs (a figure drawn on uneven ground cuts
+  into a slope and stands on legs out of it) or as it lies (`build_level`, [../interaction/plans.md](../interaction/plans.md), «On a slope») (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`), and ends with «Other players» (whose invitations come, where asks stand, the chat and the gestures, who died where); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); an option whose name does not say what it does has it said under the name, in a line or two (`SettingsMenu.ABOUT`, or the row's own text, one for each value where it differs with it: `_about_of`; a new option of such a name gets its line too), a button too (`_add_action`), and the heights below count those lines (`_cell_height`, kept in `_cells`); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
+  `build_info.json`: also opened from the main menu, the cross goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
   under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: one week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md) at a time, its days between arrows to the older and the newer week (`week_at`, the newest again each time the page opens), and under them the strip of its group as in «All changes» (`week_groups`: a week only the newer build's latest.json has comes with the update, a week ending after the build run before is new since it, the rest «Earlier», dimmed), parts under strips with their icons; written each Sunday by a scheduled thread, with the week's videos the README shows, which the game leaves out) and «All changes» (the list above, its legend of kinds); beside «Back» are
@@ -104,6 +104,23 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   (`Hud.world_covered`), `Hud._ahead` makes the settings' window, then a section of «Settings» a frame
   (`build_ahead`), once a session (optimization row 18: the window's script alone took ~110 ms to compile on a PC at the
   first tap).
+- The main options (`src/client/ui/main_options.gd`, `MainOptions`, the owner's ask of 2026-12-26): a tab of «Settings»
+  and «Testing» and the tab «Settings» of the server's window begin with the options of `MainOptions.MAIN`, those most
+  players look for or change more than once, about a quarter of the rows. The rest wait under the strip «More settings»
+  at the tab's end, which tells how many they are and opens them under it with a movement (`FoldStrip`, `FoldPart`,
+  [kit.md](kit.md)), under section strips of their own (`SettingsMenu.split_rows`, `_add_part`, `HostScreen._shows`,
+  `_turn_part`). A row that is no option stands among the main ones where it says so (`"main": true`), a tab with a main
+  option on it alone (`SettingsMenu.tabs_of`: «Testing» is left with «World», «Player» and «Markers»). The settings keep a
+  part as the player left it while the game runs (`_opened`), its rows built a row a frame while the tab is looked at
+  (`_build_more`), so that it opens at once; the window's height counts the open ones (`_page_height`), its columns do
+  not. «Show all settings» (`all_settings`, off as the game comes, the first row of «Settings» → «Other» and the last of
+  a part of «Testing») puts every option in its place, with no strip, and shows the rest of «Testing»'s tabs. An option folded goes
+  on working as it is set, a server gets every setting, «Defaults» puts them all back but for this switch, and the
+  novelty dots lead to it by the strip. A way named in a text says the strip: «Settings → Game → More settings →
+  Resow when harvesting». **A new option is a detailed one until it is named in `MAIN`**; name it there only if a
+  newcomer looks for it. The benchmark opens the tabs with every option in its place. Tests: `ui_test._test_main_options`,
+  `save_test._main_options`, `_part_unfolds`, `_ways_told`, `_host_options`; shots `ui-main-*` (shot key `main_options`,
+  the other shots show every option).
 - Keys (audit UI-10): `src/client/input/keys.gd` is the one table of the game's keys (`Keys.ACTIONS`: action, group,
   name, default keys, physical keycodes). Every game key handler asks it (`Keys.action_of`, `hit`, `held`, `slot_of`)
   instead of naming a keycode: `controls.gd` (walking, a slow quiet walk while `sneak` is held, the hands, the camera, the build mode, the playtest keys),
@@ -114,7 +131,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `settings_store.gd`), apart from the settings so «Defaults» of the settings leaves them. Every hint naming a key
   follows the bindings: the help in the corner (`Keys.help`, `Hud.keys_changed`), the hotbar's numbers, and the
   buttons' tips set with `Keys.tip(control, "[chat_key]", "chat")` (a template with `%s`, filled by `ButtonTips`).
-  The page «Interface» → «Keyboard» → «Keys» (on a computer; `keys_page.gd`, the sub-page `keys` of
+  The page «Controls» → «Keyboard» → «Keys» (on a computer; `keys_page.gd`, the sub-page `keys` of
   `settings_menu.gd`): a strip a group, a row an action with two key buttons; a tap waits for the next key (lit),
   Backspace / Delete empties the place, Esc gives up, «Defaults» puts every key back; the testing group only in
   developer mode. While a text field has the keys (the chat, a sign, a search over a list), they do not walk, jump or work
@@ -200,13 +217,32 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
   heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops, snowflakes and frost
   on the glass, rainbow, northern lights, fog, blizzard and sand haze, heat haze over sand, hot air over a fire), states (drowsiness,
-  dream, visions) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
+  dream, visions, strong drink, spores) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
   and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
   the game. A switch holds an effect on through its owner's `held` dictionary (`CameraRig`, `AirEffects`, `Sky`,
   `BodyFeedback`), which the owner takes as the least its effect is, whatever the body or the weather; a button
   plays one once. «All off» and closing let every effect go; nothing is changed in the game. A new full-screen
   effect gets a row there (and `held` on its owner if it follows a state). The shots `screen-fx`, `screen-fx-<name>`
   (key `screen_fx`) in `tools/shot/shots.gd`.
+- «Game statistics» (decision 315): a tap on the statistics (`PerfPanel.opened`, an amber arrow at its right end; the
+  panel takes the tap, `Hud.covers`) opens `stats_window.gd` (`StatsWindow`, loaded when first asked for) over the game,
+  which goes on, with a page in the look of the server's «Server load» ([screens.md](screens.md)): both are made of the
+  parts of `load_sheet.gd` (`LoadSheet`: the lamp with its verdict, the graph of 5 minutes, the lines, the bars, the list
+  of what took long, the saves). `stats_page.gd` (`StatsPage`): green from 90 % of the frames the game should draw a
+  second (60, or the player's own limit), amber from half of them, red under it; the graph is a column a second as tall as
+  its average frame (the top is 50 ms, lines at 30 and 60 FPS), paler over it its longest one, a red dot over a freeze;
+  what an ordinary frame of the last 10 s goes on, by `PARTS`: the parts of the statistics gathered into rows with plain
+  names, a part no row names counted in «Everything else» (a new part a player should see goes into `PARTS`), what of the
+  drawing waited for the GPU and the screen (on a phone most of it) with the wait, so «Processor busy» is the processor's:
+  the renderer tells its own work (`PerfPanel.rendered`) some frames late, so it is set against the drawing of all the 10
+  s, never of one frame; the last freezes, those within `PerfPanel.GATHER` 30 s of each other as one; the picture, the
+  memory, the world held. In single player also the world's rules by step (`RULES`), new land and the saves
+  (`SaveGame.told`); in another's world, whose server does those, the connection: the ping (`ServerTime`), the bytes sent
+  and got. The numbers are `frame_load.gd`'s (`FrameLoad`, `PerfPanel.meter`: the seconds are always kept, what a frame
+  goes on is added up only while the statistics are shown; the paused game is not counted), asked every second. On a wide
+  screen the page stands in two columns (`StatsPage.set_double`); its window has room for as many freezes as may be told
+  (`tall`), so it keeps its size. Shots `ui-touch-stats`, `ui-touch-stats-page`; tests `game_stats_test`, save_test
+  `_game_stats`.
 - Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives

@@ -3,10 +3,10 @@ extends "res://src/client/ui/tap_card.gd"
 ## one set down, a raft or a boat, or what lies on the ground. In its head its picture and name (with its maker's), under it how
 ## full it is, then a button across the card for everything that can be done with it (`rows`): first what a tap does
 ## (Gathering.act_of); then of a chest the bag spread over the chests near, of a fire its fuel and putting it out, of a boat
-## its cargo, of one's own post the page of its land; then, for a thing set down, moving it in the build mode; and last, for
-## all that goes there (Placed.goes_into_bag; the user's ask of 2026-12-25), taking it into the bag. One's own post there
-## frees its land, so its button asks for a second press. What the land keeps from the player is not offered. A thing far off
-## is walked up to first (Controls.do_at).
+## its cargo, of one's own post the page of its land, of a case or a trophy board taking off the insect or the fish under the
+## finger; then, for a thing set down, moving it in the build mode; and last, for all that goes there (Placed.goes_into_bag;
+## the user's ask of 2026-12-25), taking it into the bag. One's own post there frees its land, so its button asks for a second
+## press. What the land keeps from the player is not offered. A thing far off is walked up to first (Controls.do_at).
 ## It is written anew as the thing changes, and closes by itself after SHOW_TIME seconds, by its buttons, by the next tap on
 ## the world, as a mode or a window opens, or when the thing is gone.
 
@@ -92,7 +92,7 @@ func _write() -> void:
 
 ## The thing's name, with its maker's; how many of them lie there. Of a table the table's, whatever stands on it.
 func title() -> String:
-	return game.gathering.act_of({"prop": target.prop} if target.has("top") else target)[0]
+	return game.gathering.act_of({"prop": target.prop} if target.has("top") or target.has("pin") else target)[0]
 
 
 ## Its picture as in the bag: in the colours of its dye.
@@ -195,6 +195,8 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 			out.append(["feed", "[add_fuel]", _has_fuel(e) and item.fuel_max - e.fuel >= Placed.FUEL_ROOM])
 		if e.lit and builds:
 			out.append(["put_out", "[put_out_the_fire]", true])
+	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
+		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) else "[unpin_insect_n2]"), true])
 	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
 	if not Placed.goes_into_bag(e):
@@ -244,6 +246,8 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 				game.net.request(Protocol.GATHER, [{"drop": thing.drop}])
 			else:
 				game.net.request(Protocol.PROP_TAKE, [thing.prop.cell, id])
+		"off":
+			game.net.request(Protocol.PIN_TAP, [thing.prop.cell, thing.pin])
 		"feed", "light", "put_out":
 			game.net.request(Protocol.PROP_FIRE, [thing.prop.cell, what != "put_out"])
 		"apart":

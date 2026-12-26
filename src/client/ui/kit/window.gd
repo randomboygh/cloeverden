@@ -3,8 +3,9 @@ extends Control
 ## behind, its panel in the middle, or at the top when the panel is taller than the
 ## screen (the phone's keyboard is up). A window extends this script, calls `build` in
 ## its `_ready` with its title, adds its parts to `box` and calls `show_fitted` last;
-## it lays its parts out for the screen in `layout` and does in `back` what its «Назад»
-## does (Escape too). The parent is the screen: its size, in UI pixels, is the window's.
+## it lays its parts out for the screen in `layout`. Its head (`make_head`) has the cross in the
+## right corner, which closes it (`close`), and in the left one the arrow «Назад» while there is a screen of its own
+## to go back to (`show_arrow`): what `back` does, Escape too. The parent is the screen: its size, in UI pixels, is the window's.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -37,6 +38,17 @@ var full := false
 var fills := false
 ## The shade behind the panel; null where `backdrop` is none.
 var shade: Shade
+## The head's buttons (Kit.head_button) and the room between the head's parts.
+const HEAD_SIDE := Kit.BUTTON_H
+const HEAD_GAP := 4
+
+## A window without the cross (set before `build`): one that asks a question, its «Отмена» beside the answer, and one
+## with nothing to close (the pause's «Продолжить»).
+var closes := true
+## The head's title, the arrow back and the cross (`make_head`); null without a head.
+var head_title: Label
+var arrow: Button
+var cross: Button
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
@@ -46,6 +58,9 @@ var drawn := 1.0
 ## The room another panel of the window's takes beside this one (x) or over it (y), as large as this one is drawn (set in
 ## `layout`): the panel is drawn smaller for the two to fit the screen. The window puts the other in its place (`place`).
 var beside := Vector2.ZERO
+## A part of the window is on the move and sizes the window's list frame by frame (FoldPart): meanwhile the window only
+## follows its parts' size, its layout not asked.
+var rides := false
 ## The panel's least size when it was last fitted: a part that asks for more or less
 ## room after it (a wrapped text measured anew at its width, a row added) fits it again.
 var _fitted := Vector2(-1, -1)
@@ -77,8 +92,53 @@ func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	panel.add_child(box)
 	panel.minimum_size_changed.connect(_ask_refit)
 	if heading != "":
-		box.add_child(Kit.title(heading))
+		box.add_child(make_head(heading) if closes else Kit.title(heading))
 	return box
+
+
+## The head of a window: `text` in the middle, the cross in the right corner (it does `on_close`, `close` unless said),
+## the buttons `parts` left of it, and in the left corner the room of the arrow «Назад», shown by `show_arrow`.
+func make_head(text: String, on_close := Callable(), parts: Array[Button] = []) -> HBoxContainer:
+	var head := Kit.row(HEAD_GAP)
+	var left := Control.new()
+	# As much room as on the right, so the title stands in the middle of the window.
+	left.custom_minimum_size = Vector2(HEAD_SIDE + parts.size() * (HEAD_SIDE + HEAD_GAP), HEAD_SIDE)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(left)
+	arrow = Kit.head_button("prev", "[back]", func() -> void: back())
+	arrow.visible = false
+	arrow.size = arrow.custom_minimum_size
+	left.add_child(arrow)
+	head_title = Kit.title(text)
+	head_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if full or fills or box.custom_minimum_size.x > 0.0:
+		# A long name is cut, it does not widen the window.
+		head_title.clip_text = true
+		head_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		head_title.resized.connect(_fit_title)
+	head.add_child(head_title)
+	for b in parts:
+		b.custom_minimum_size = Vector2(HEAD_SIDE, HEAD_SIDE)
+		head.add_child(b)
+	cross = Kit.head_button("close", "[close]", on_close if on_close.is_valid() else func() -> void: close())
+	head.add_child(cross)
+	return head
+
+
+## A title too long for its room between the head's buttons is written in the usual letters instead of the big ones.
+func _fit_title() -> void:
+	if head_title == null or not head_title.clip_text or head_title.size.x <= 0.0:
+		return
+	var big := UiStyle.text_width(head_title.text, UiStyle.FONT_SIZE_BIG) <= head_title.size.x
+	var letters := UiStyle.FONT_SIZE_BIG if big else UiStyle.FONT_SIZE
+	if head_title.get_theme_font_size("font_size") != letters:
+		head_title.add_theme_font_size_override("font_size", letters)
+
+
+## Shows the arrow «Назад» in the head's left corner (`on`): there is a screen of the window's own to go back to.
+func show_arrow(on: bool) -> void:
+	arrow.visible = on
 
 
 func _pad_texts() -> void:
@@ -122,7 +182,12 @@ func _refit() -> void:
 
 ## Fits the window to the screen, over every other one.
 func fit() -> void:
+	if rides:
+		panel.reset_size()
+		stand()
+		return
 	_lay()
+	_fit_title()
 	move_to_front()
 
 
@@ -220,9 +285,14 @@ static func full_width(screen: Vector2) -> float:
 	return full_size(screen).x - UiStyle.PAD.x - UiStyle.PAD.z
 
 
-## What «Назад» and Escape do.
+## What the arrow «Назад» and Escape do: a screen of the window's own back, from its first one the window closes.
 func back() -> void:
 	pass
+
+
+## What the cross does: closes the window from wherever it is. A window whose `back` always closes it needs none of its own.
+func close() -> void:
+	back()
 
 
 func _unhandled_input(event: InputEvent) -> void:

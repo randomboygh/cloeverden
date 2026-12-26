@@ -6,6 +6,8 @@ extends RefCounted
 ## mode builds its blueprint's blocks from one too (Plans.stock_of), and a fire is lit and fed
 ## from one (Placed.light, feed).
 
+const Inventory := preload("res://src/shared/game/inventory.gd")
+
 ## How far from the character the chests it takes from may stand, in world units: as far
 ## as one opens (WorldActions.within_hand: HAND_REACH 5 and REACH_SLACK 1.5).
 const REACH := 6.5
@@ -31,20 +33,20 @@ static func of(who, placed):
 	return new(who.inventory, placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), REACH, who) if placed != null else [])
 
 
-## How many of item `id` the bag and the chests hold.
-func count(id: String) -> int:
-	var n: int = bag.count(id)
+## How many of item `id` the bag and the chests hold (`which` stacks, Inventory.count).
+func count(id: String, which := Inventory.ANY) -> int:
+	var n: int = bag.count(id, which)
 	for c in chests:
-		n += c.count(id)
+		n += c.count(id, which)
 	return n
 
 
-## Takes up to `n` of item `id`, from the bag first, then the chests (Inventory.remove,
-## noting the stacks in `took`); returns how many were taken.
+## Takes up to `n` of item `id`, from the bag first, then the chests (Inventory.remove, noting the stacks in `took`), the
+## fine finds of all of them (Specimens) only after everything else; returns how many were taken.
 func remove(id: String, n: int, took: Variant = null) -> int:
-	var got: int = bag.remove(id, n, took)
-	for c in chests:
-		if got >= n:
-			break
-		got += c.remove(id, n - got, took)
+	var got := 0
+	for which: int in [Inventory.PLAIN, Inventory.FINE]:
+		for b in [bag] + chests:
+			if got < n:
+				got += b.remove(id, n - got, took, which)
 	return got

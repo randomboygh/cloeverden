@@ -16,21 +16,21 @@ The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, i
 tilt above and below, turn at the sides (held, a smooth turn), the view in the middle (a tap puts the turn, tilt and
 zoom back), the photo mode over the right turn. By default it is folded into one button showing the turn
 (`camera_fold`); a tap opens the cross for `CROSS_OPEN` 4 s, each press inside or a held turn keeps it open
-(`open_cross`, `_fold_cross`). «Interface → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
+(`open_cross`, `_fold_cross`). «Controls → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
 `Hud.set_cross`, `Settings.set_camera_cross`). Folded, the photo mode's button (`photo_side`) stands right of the folded
 button, its right edge on the map's (left to right: camera, photo; user 2026-12-21), and alone there with the camera
 buttons off; open, it is in the cross's corner (`photo_cross`, hidden it turns see-through and takes no tap, so the corner keeps its room).
 «Interface → Photo mode button»: hidden, shown (`photo_button`, `Hud.show_photo_button`). The level column beside the
-minimap folds the same way (user 2026-12-21): «Interface → Level and cut»: off, folded, open (`level_buttons`,
+minimap folds the same way (user 2026-12-21): «Controls → Level and cut»: off, folded, open (`level_buttons`,
 `level_folded`, `Settings.set_level_column`, `Hud.set_level_fold`); folded, one button showing the level (`level_fold`)
 opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`); folded by default (user 2026-12-21).
 
-The touch controls for the left hand (queue 2м item 3): «Interface → Controls for» left hand puts the stick in
+The touch controls for the left hand (queue 2м item 3): «Controls → Controls for» left hand puts the stick in
 the bottom right corner and the action button in the bottom left with the jump beside it, the right-handed layout
 mirrored (`left_handed`, `Hud.set_left_handed`, `Hud._place`); the hotbar, the mode bars and the music keys take
 the room between them (`Hud._controls_gap`, `bottom_bar_rect`), the chat stands over the buttons then.
 
-The floating stick (queue 2м item 4): «Interface → Stick» floating makes a finger pressed anywhere in the strip under
+The floating stick (queue 2м item 4): «Controls → Stick» floating makes a finger pressed anywhere in the strip under
 the hotbar on the stick's side (up to the middle of the free span before the buttons) bring the stick under itself,
 whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.set_floating_stick`,
 `Hud._place_stick_zone`, `stick_home`). The strip is a `StickZone` (`src/client/input/stick_zone.gd`) under every
@@ -45,7 +45,7 @@ button of the mouse, the jump and the action before the character, the parts of 
 now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
 the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who
 never ran the game enters their first world (`controls_due`: on from a start that finds no settings,
-`SettingsStore.load`; who played before is not shown it), and again from «Interface → Controls card» or by the key H
+`SettingsStore.load`; who played before is not shown it), and again from «Controls → Controls card» or by the key H
 (`Hud.open_controls`). The key first puts away the list of keys in the corner while that shows (`Hud.toggle_help`): a
 newcomer has the list off (`show_help`), who played before the card came keeps it as it was. The game goes on under
 the card; any key of the game closes it and does its work.
@@ -101,13 +101,13 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   field has the cursor, keys do not move the character, `Controls._typing`; a line said nearby (another's or one's own) is seen over
   the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/others.gd`; quick phrases, backlog 2ж item 2: the bubble button left of the field opens a column of 12 phrases (`ChatBox.PHRASES`, `Kit.glass_button`) at the left edge over it, a tap says one at once to whom the «Рядом»/«Команде» button chooses; a phrase goes as its key in an ordinary chat line, and every client reads it in its own language (`Lang.written`); on a touch screen the chat button opens the field without the keyboard, a tap in the field brings it), `gesture_wheel.gd` (the gesture circle, decision 183: a
   button with a palm in the top row next to the chat, the key C; in single player chat and gestures are hidden
-  until the setting «Interface» → «Chat and gestures» is «always», `Hud.show_social`, the gestures also once the player has an animal of their own to whistle to, `Hud.watch`; nine round buttons with
+  until the setting «Game» → «Chat and gestures» is «always», `Hud.show_social`, the gestures also once the player has an animal of their own to whistle to, `Hud.watch`; nine round buttons with
   an icon and a word, the digits 1–8 and J for the whistle, a touch outside or Escape closes; only the circle under the icons is
   darkened (the edge dissolves by dithering over 4 pixels of the world, as large as the game draws them and on its grid), the world around is seen as it is; the icons have
   no buttons under them, the word under an icon lights under the cursor; the icons on the circle's buttons are
   at a whole number of screen pixels per icon pixel at any (even fractional) interface scale; the gesture
   icons are a fill with a dark one-pixel outline on all sides; [character.md](../character.md)), `sign_window.gd`
-  (the sign's window on a touch, decision 183: line fields, «Save», «Turn», «Close»; while a field has the
+  (the sign's window on a touch, decision 183: line fields, «Save», «Turn», the cross; while a field has the
   cursor, keys do not move the character; in detail — [crafting.md](../crafting.md)), `music_window.gd` (the window «Играть» of an instrument in the hand, decision 210, opened by `Hud.open_music`: opens folded into a strip of keys two hotbars high over the hotbar, the world seen and played round it (▲ opens it whole, ✕ closes it); whole, its head holds its title (the instrument), ▼ (fold into the strip), ✕ and the tabs, it stands one size on every tab (`KitWindow.full`, user 2026-12-15), and the line of what plays stands under it in a frame of its own, as if another window (the window's own frame taken off, `_split`); tabs «Вживую» (`piano_keys.gd`: two rows of piano keys, the upper on top, the black ones playing sharps, a C with its octave; each row scrolls a white key at a time over the instrument's keys (`note_lowest`..`note_highest`) by its arrows (the hotbar's) or by a finger slid onto its edge key or past it and kept there (as a window's scroll goes on with the finger outside), which plays a scale; a key sounds while held, up to 10 fingers, a finger slid along strikes each; dim and silent while the player plays along with another's melody; keys 1–8 the lower row's and with Shift the upper's on a PC, taken in `_input` before the hotbar's), «Мелодии» (the player's melodies, up to `Melody.MOST_MELODIES`: a ▶ two buttons wide before the name, turned into a joined ⏸ | ■ while the melody plays and ▶ | ■ while it is paused (■ stops it back to the start), ✎ change, 🗑 delete on a second tap; «+ Новая мелодия» and «Вставить» under them), «Редактор» (the same ▶ before the name, heard from the page shown, the grid back on the first page once it has played to its end; after the name a new melody, ↶ | ↷ and clear (every note); the tune's and each instrument's track, then a square button of the sign the notes written get (♮, ♯, ♭ in turn, lit while ♯ or ♭; user 2026-12-15); `note_grid.gd`: the grid fills its room, square cells 10–24 px, as many rows of white keys out of C3–C7 as fit (at least 8), a press anywhere beside the table (the notes' names, the margins) or the wheel scrolls the rows, a mark at the names' top or bottom for notes beyond; a finger led along a row draws one long note, up or down a column a note of each row, from a note it erases the same way (a tap on a note of another sign gives it the button's sign instead); a sharp or a flat drawn on the note's head; the note under the finger heard while held; pages of 16 steps; undo and redo (Ctrl+Z, Ctrl+Y; up to 100 changes of the notes, the pace and the length, forgotten when another melody opens); the pages, the length and the pace as steppers on one line, each value over a shade (one under another across the narrow side by the grid when wide); then copy | paste joined and share (`share.gd`) of the melody as ABC notation (`melody_abc.gd`; a pasted tune opens as a new melody, the clipboard read by `clipboard.gd`'s `ask_paste`, else a field the text is pasted into; what did not fit told on the line of what plays) before «Сохранить», which turns green once the server's melodies (Protocol.MELODIES, `Instruments.mine_changed`) hold the one saved and amber again at the next change; clear, and a new or pasted melody over unsaved changes, ask a second tap); the line of what plays with the same play box before the name: the melody played or paused here last, one heard but begun elsewhere (played along with) only stopped, else «Ничего не играет» with its ▶ off; it also tells what the copying or pasting did; while the player's own melody plays the action button reads «Закончить» (`Instruments.mine_playing`); [audio.md](../audio.md)), `inventory_window.gd` and
   `craft_panel.gd` (the inventory window: character, bag, chest, station, crafting), `station_work.gd` (what lies in the
   furnaces and racks near, under the recipe), `pinned_recipe.gd` (the recipe
@@ -337,6 +337,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   notices to its host (`Hud.server_note`, the event `noted`: who joined for the first time or came back, lost
   the connection, left, was disconnected or banned by a host, was not let in and why): cool-tinted panels with
   the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them.
+  What both told is read again in the knowledge book («What was told on the screen» below).
   Beside a window they wrap short of it; where it leaves them less than `TOAST_LEAST` under the state (the bag of a phone on
   its side, its tabs lay under them), they stand in the corner of the stick, short of the hotbar (`Hud._place_toasts`,
   `toasts_low`), on a computer over the chat's lines there.
@@ -472,9 +473,9 @@ all through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
 while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
-of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
-and card, that of the settings, its lists taking the room its head, tabs and «Back» leave (the user, 2026-12-22;
-`save_test.gd` `_book_one_size`). Seven joined tabs,
+of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the right corner that closes the book from any screen; the arrow «Back» in the left one, there while there is a screen to go back to, goes one back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
+and card, that of the settings, its lists taking the room its head and tabs leave (the user, 2026-12-22;
+`save_test.gd` `_book_one_size`). Eight joined tabs,
 pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe nearly known makes,
@@ -492,8 +493,9 @@ the skill's record: its `grows` text, the character's level and what it does now
 (`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest) and
 «Tips» (the loading screen's tips by topics, open from the start: a topic is a `guide` record of the section `tips`, its card a
 row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
-`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), and «Cards», the album of
-collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search; the server notes them (`src/shared/game/notice.gd`: once a
+`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), «Cards», the album of
+collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search, and
+«Notices», what was told on the screen (below); the server notes what is met (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -600,6 +602,32 @@ The row of a nearest step tells the same after its «?», as fully as it has roo
 names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in
 `book_missing_test.gd` (no thing a recipe may lack is left without words) and `save_test.gd` (`_book_missing`); review shots
 `ui-book-missing`, `ui-book-missing-two`.
+
+**What was told on the screen** (the user, 2026-12-25): a message is gone from the screen in seconds; the book's last tab,
+«Notices», keeps the last `MOST` (200) of each world.
+- `MessageLog` (`src/client/game/message_log.gd`, `Hud.messages`) hears each as it is shown: the toasts (`Hud.toast`), a
+  skill's level (`notice`), a part of a card (`card_note`), a fine find (`find_note`), the server's word to its host
+  (`server_note`), the article needed now (`BookHint.told`). It keeps keys and lines, not words, so the list speaks the
+  language of now. **Give a toast a key or a `Lang.line`:** words made by `Lang.f` (what a weather vane, a sundial and a clock
+  read) stay in the language they were told in and name no page.
+- What is told again within an hour of the world counts on in the entry that is there and brings it to the top: the pickups
+  of a job are one line («+12 Log, +4 Branch»), a refusal is «The bag is full · ×4».
+- It is kept on the device with the player's map of the world, `map/notices.bin` (`MapKeeper`,
+  [saving.md](../saving.md)), never on a server.
+- The tab is `MessageList` (`message_list.gd`): the last on top, under a strip for each day; a row is a picture, the words
+  whole, when it was told and how many times. At its left a column of kinds («All», «Gathered», «New», «Server», «The
+  rest»: those there are, none for a single one), over it the search of every list of the book. Rows are measured
+  (`_lay_on`) and made only as the view comes near them, the rest taken to stand as high (a full log measured whole took
+  ~0.1 s on a PC at the tab's first showing, 2026-12-25); what is told while the list is open comes in on top, and the rows
+  in the view stay where they are.
+- A message that names a page the book holds has its picture and leads there: who tells it says the page, or its title is
+  among the line's values (`KnowledgeBook.pages`). One that names several, a pickup or recipes, leads to a page of its own
+  with a row for each (`_message_card`). A line of recipes names two at most; the rest are those the last knowledge brought
+  just before it (`RemoteWorkshop.learned`). One that names none has the icon of its key (`MessageList.PICTURES`: a new
+  message may get one there), else its kind's, else a faded balloon.
+- Nothing in it is new: no red dots. Tested in `message_log_test.gd` and `save_test.gd` (`_told_in_book`: from a pickup and a
+  find to the list, its pages, the save); review shots `ui-book-notices`, `ui-book-notice-things`, `ui-book-notices-pc`
+  (key `told`).
 
 **The first day** (decision 242, backlog 2ш item 1; the user's picks of 2026-12-22): the milestones of a newcomer's first day,
 told in two places. They are data, the `steps` of the `guide` record `core:first_day` (branches, a campfire, a workbench, a

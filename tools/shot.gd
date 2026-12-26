@@ -262,7 +262,6 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	RenderingServer.render_loop_enabled = not look
 	if look and main.warmup != null:
-		main.warmup.queue_free()
 		main.warmup = null
 		main.hud.set_loading("")
 	if shot.get("warm", false):
@@ -765,6 +764,8 @@ func _clear_after(shot: Dictionary) -> void:
 	main.settings.set_bag_switch("auto", 1)
 	if main.hud.sign_window != null:
 		main.hud.sign_window.close()
+	if main.hud.stats_window != null:
+		main.hud.stats_window.back()
 	if main.hud.gesture_wheel != null:
 		main.hud.gesture_wheel.close()
 	main.player.set_gesture("")

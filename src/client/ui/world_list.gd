@@ -107,12 +107,8 @@ func _ready() -> void:
 	box.add_child(_told)
 	if SavesFile.can_use():
 		box.add_child(_file_buttons())
-	var buttons := Kit.row(6)
-	box.add_child(buttons)
-	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
 	_play = Kit.accent_button("[play]", play, 0, ROW_H)
-	_play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(_play)
+	box.add_child(_play)
 	_fill()
 	show_fitted()
 

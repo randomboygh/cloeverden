@@ -14,6 +14,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
@@ -672,6 +673,9 @@ static func sign_text(item: String, text: String) -> String:
 		var fish := Items.canon(text.left(cut)) if cut > 0 else ""
 		var kept := Fishing.clean_trophy(fish, text.substr(cut + 1)) if Items.has(fish) else ""
 		return Items.get_item(fish).id + "|" + kept if kept != "" else ""
+	if not Specimens.sizes(item).is_empty():
+		# A find set down (a fossil) keeps its size and its finder.
+		return Specimens.clean(item, text)
 	if Items.dyeable(item):
 		# A thing dyed keeps its dye's id ("" its own colours; a dye gone from the game too).
 		return Items.get_item(Items.canon(text)).id if text != "" and Items.is_dye(Items.canon(text)) else ""
@@ -735,14 +739,14 @@ static func _slot_text(s) -> String:
 
 ## What a tap holding `held` with bag `inv` does on trophy board `e`: "hang" (the heaviest trophy of the fish in
 ## the hand onto it, the one there back into the bag), "lighter" (that trophy is no heavier than the one there),
-## "take" (an empty hand takes the one there back) or "" (nothing).
+## "look" (at the card of the one there: no trophy in the hand) or "" (nothing: an empty board).
 static func trophy_action(e: Dictionary, held: String, inv) -> String:
 	var on := trophy_of(e)
 	var i := best_trophy(inv, held) if held != "" and inv != null else -1
 	if i >= 0:
 		var g := Fishing.trophy_grams(_slot_text(inv.slots[i]))
 		return "hang" if on.is_empty() or g > int(on.grams) else "lighter"
-	return "take" if held == "" and not on.is_empty() else ""
+	return "" if on.is_empty() else "look"
 
 
 ## True for a cross (an item with `grave`): it tells who died there (see put_grave).

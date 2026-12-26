@@ -153,7 +153,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
 	["camera", "Camera", "{at}, by day, a step every quarter of a second, as the buttons are tapped: the world turned a step one way (pressed, let go), back, the other way, back, and the camera put back as it was. With what each step cost (a phone's browser stood 50-90 ms after the turn buttons let go, 2026-12-15)."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
-	["code", "Game code", "{at}, by day: the server inside the game (single player) stepped every frame and its animals put where each snapshot says, as before optimization row 22 (now 20 steps a second, the animals gliding between): compare the parts server players, animals, sky, wind and tracks with the base's. In the weather's run the sky's slow part (its light, grade, the season's tints, the weather's wants) worked out every frame, as before optimization row 21 (now 10 times a second): compare the part sky."],
+	["code", "Game code", "{at}, by day: the server inside the game (single player) stepped every frame and its animals put where each snapshot says, as before optimization row 22 (now 20 steps a second, the animals gliding between): compare the parts server players, server animals, server clock, server storms and animals with the base's. In the weather's run the sky's slow part (its light, grade, the season's tints, the weather's wants) worked out every frame, as before optimization row 21 (now 10 times a second): compare the part sky."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with a figure walking round it, on its own layer and lit by the real shadow as before optimization row 24, with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
@@ -881,6 +881,9 @@ func _apply(c: Dictionary) -> bool:
 	for k: String in c.get("held", {}):
 		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
 		game.effects.hold_air(k, c.held[k])
+	for k: String in c.get("view_held", {}):
+		# An effect of the picture held on (CameraRig.held).
+		game.view.hold(k, c.view_held[k])
 	if c.has("hoar"):
 		# The morning's hoarfrost held on (Sky.hoar_pin): grass, bushes, fences and roofs white-rimmed.
 		game.sky.hoar_pin = c.hoar
@@ -917,8 +920,9 @@ func _apply(c: Dictionary) -> bool:
 		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
 	if c.has("card") and not Cards.ALL.is_empty():
 		# A collectible card of the richest grade alive over the whole screen (CardViewer); `made`: put together just now,
-		# in silence.
-		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
+		# in silence; `find`: a thing of a collection instead, got just now.
+		var record: Dictionary = Cards.ALL[0] if not c.get("find", false) or Cards.OF.is_empty() else Cards.OF.values()[0]
+		_card = CardViewer.new(record, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
 		game.hud.add_child(_card)
 	if c.get("glow", false):
 		# The glow of the storages a search finds (FoundGlow) round every thing of the place, their pins over them.
@@ -1099,6 +1103,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.every_frame = false
 	for k: String in c.get("held", {}):
 		game.effects.hold_air(k, -1.0)
+	for k: String in c.get("view_held", {}):
+		game.view.hold(k, null)
 	if c.has("hoar"):
 		game.sky.hoar_pin = -1.0
 		game.sky.slow_now = true
@@ -1196,6 +1202,8 @@ func _remember() -> void:
 	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
 	_base_values.vsync = 0
 	_base_values.auto_quality = false
+	# The settings' tabs are opened with every row, whatever the player's windows show (MainOptions).
+	_base_values.all_settings = true
 	if _cheats:
 		_base_values.real_time = false
 		_base_values.real_weather = false
@@ -1343,17 +1351,17 @@ func _window_step() -> bool:
 				hud.refresh_bag()
 		3:
 			hud.open_settings("settings")
-		4, 5, 6, 7, 8:
+		4, 5, 6, 7, 8, 9:
 			hud.settings_window.show_section(WINDOW_SECTIONS[step - 4])
-		9:
-			hud.settings_window.close()
 		10:
+			hud.settings_window.close()
+		11:
 			hud.open_book()
 			# Timed over the running game, as the other windows.
 			get_tree().paused = false
-		11:
-			hud.book_window.go_tab("creatures")
 		12:
+			hud.book_window.go_tab("creatures")
+		13:
 			hud.book_window.close()
 	return true
 

@@ -153,14 +153,17 @@ var pace := 1.0
 ## Where things were thrown away: those are not taken by themselves until the
 ## character has walked off (see WorldActions.pick_up_near).
 var held_back: Array[Vector3] = []
+## Whether they were told of a thing by their feet too heavy for the bag (WorldActions.pick_up_near), till none lies near.
+var heavy_told := false
 ## Where the sacks of this character's deaths lie, in world units, until they are
 ## taken back whole: the maps mark them.
 var sacks: Array[Vector3] = []
 ## Where the float of the character's fishing line lies on the water, in world units,
-## INF while none is cast; `bite` while a fish bites at it (Fishing sets both on the
-## server; the client's copy is told them, Protocol.LINE).
+## INF while none is cast; `bite` while a fish bites at it; which float it is, the rod's own
+## (1..Fishing.FLOATS). Fishing sets them on the server; the client's copy is told them, Protocol.LINE.
 var line := Vector3.INF
 var bite := false
+var line_float := 1
 ## The vessel the character sits in afloat (Vessels): its item (one with `vessel`) and
 ## id ("" and 0 on foot), and the seat (0 rows it, 1 is carried). Kept in the save.
 var riding := ""
@@ -205,7 +208,7 @@ var flow := Vector2.ZERO
 ## felt parts of the last warmth step (_warm: air, fire, clothes, roof, felt in all, in
 ## degrees, swimming), [] before the first; how far walking into the weather holds the body
 ## back (0..1, Vitals.step's toil); and the thing that gave each timed effect of food or
-## drink (Vitals: "gold", "warm", "vigor", "calm", "visions", "mend", "drunk" -> its id, "" for no
+## drink (Vitals: "gold", "warm", "vigor", "calm", "visions", "mend", "drunk", and "spores" in the eyes -> its id, "" for no
 ## thing: golden health asleep by a fire). Not saved: a loaded world shows plain pictures.
 var felt: Array = []
 var walk_toil := 0.0

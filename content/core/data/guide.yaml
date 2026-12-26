@@ -166,7 +166,7 @@
   opens: start
   icon: sleep
   section: body
-  states: [sleep, rested, calm, visions]
+  states: [sleep, rested, calm, visions, spores]
   hint_at: tired
   hint: "[core.guide.sleep.hint]"
   advice: "[core.guide.sleep.advice]"
@@ -628,6 +628,8 @@
       icon: cards
     - description: "[core.tips.card_wall]"
       item: card
+    - description: "[core.tips.card_finds]"
+      item: animals:stag_beetle
 - id: tips_travel
   title: "[core.guide.tips_travel]"
   order: 11

@@ -661,6 +661,10 @@ func _obtain_more(id: String, n: int) -> bool:
 	while inv.count(id) < n:
 		if swings > MAX_SWINGS:
 			return _fail("out of swings while getting %s" % Items.title(id))
+		# A full bag takes nothing up: the four needles of a bar had filled its last slots, and the sand dug for the next
+		# crucible stayed on the ground (#1840's run, 2026-12-26).
+		if inv.room_for(id) == 0:
+			_make_room({"makes": id, "count": 1}, 1)
 		# Made by a recipe if there is one (planks lie in the world only where someone
 		# built with them), else got from the world.
 		var r := _recipe_for(id)

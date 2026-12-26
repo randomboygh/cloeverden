@@ -26,6 +26,7 @@ const HotbarSnow := preload("res://src/client/ui/hotbar_snow.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LevelUp := preload("res://src/client/ui/level_up.gd")
+const FindShows := preload("res://src/client/ui/find_shows.gd")
 const Haptics := preload("res://src/client/ui/haptics.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
@@ -58,10 +59,13 @@ func _ready() -> void:
 	theme = UiStyle.theme()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	messages = MessageLog.new(game)
 	# Under the rest of the interface.
 	feedback = BodyFeedback.new(game)
 	add_child(feedback)
 	add_child(LevelUp.new(game))
+	finds = FindShows.new(game)
+	add_child(finds)
 	add_child(Haptics.new(game))
 	# Under every button and window: a tap on them does not wake the sleeper (SleepScreen).
 	sleep = SleepScreen.new(game)
@@ -157,6 +161,7 @@ func _build_left() -> void:
 	add_child(perf)
 	perf.resized.connect(_place_top)
 	perf.stalled.connect(offer_report)
+	perf.opened.connect(open_stats)
 	# The toasts in a list of their own over the room the column keeps for them under the state (the list
 	# closes up as the oldest fades away), and the server's notices to its host under them in the same room.
 	var area := Control.new()
@@ -397,7 +402,7 @@ func _on_places() -> void:
 	if places.size() == _places_told:
 		return
 	for i in range(_places_told, places.size()):
-		toast(Lang.f("[place_discovered]", [Lang.t(Places.title(places[i][0]))]))
+		toast(Lang.line("[place_discovered]", [Places.title(places[i][0])]))
 	game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
 	_places_told = places.size()
 	minimap.redraw()
@@ -432,7 +437,7 @@ func _tell_phenomena() -> void:
 				or not fell and not Phenomena.lands_of(r).is_empty() and minimap.knowledge.lands_of(r).is_empty():
 			continue
 		_phenomena_told[p[0]] = true
-		toast(Lang.f(r.news, [Lang.t(_side_of(Vector2(p[2], p[3]), r.circle))]) if fell else Lang.t(r.news))
+		toast(Lang.line(r.news, [_side_of(Vector2(p[2], p[3]), r.circle)]) if fell else r.news)
 		game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
 		minimap.redraw()
 		map_view.redraw()
@@ -592,6 +597,7 @@ func _build_windows() -> void:
 	book_hint.waits = _hint_waits
 	add_child(book_hint)
 	book_hint.opened.connect(func(id: String) -> void: open_book_at("guide", id))
+	book_hint.told.connect(func(r: Dictionary) -> void: messages.tell(MessageLog.ARTICLE, r.hint, r.advice, [["guide", r.id]]))
 	book_hint.visibility_changed.connect(_on_book_hint)
 	chat = ChatBox.new(game)
 	add_child(chat)

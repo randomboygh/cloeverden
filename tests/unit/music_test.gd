@@ -11,6 +11,8 @@ const PianoKeys := preload("res://src/client/ui/piano_keys.gd")
 const MusicWindow := preload("res://src/client/ui/music_window.gd")
 const Instruments := preload("res://src/client/audio/instruments.gd")
 const ServerTime := preload("res://src/client/net/server_time.gd")
+const Connection := preload("res://src/client/net/connection.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const SeaTune := preload("res://src/shared/game/sea_tune.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const TuneWindow := preload("res://src/client/ui/tune_window.gd")
@@ -56,6 +58,15 @@ class Game:
 class Link:
 	func my_id(_none: int) -> int:
 		return 1
+
+
+## A connection that keeps what is asked over it.
+class AskedNet:
+	var asked := []
+
+	func request(kind: String, args: Array) -> Connection.Reply:
+		asked.append([kind, args])
+		return Connection.Reply.new()
 
 
 ## The fires set down, as Music asks of Placed.
@@ -146,6 +157,20 @@ func _test_server_time() -> void:
 		"only the last %d answers are kept: %s" % [ServerTime.KEEP, c.offset()])
 	c.take(5.0, 4.0, 1.0)
 	_check(c.samples.size() == ServerTime.KEEP and is_equal_approx(c.offset(), 100.05), "an answer before its question is none")
+	# The ping: the middle of the last three, so one answer held up on its way changes nothing; told with the next question.
+	var net := AskedNet.new()
+	var d := ServerTime.new()
+	_check(d.ping() == 0.0, "no ping before an answer")
+	d.update(net)
+	d.take(1.0, 1.05, 100.0)
+	_check(is_equal_approx(d.ping(), 0.05), "the first answer's: %s" % d.ping())
+	d.take(2.0, 2.9, 101.0)
+	d.take(3.0, 3.07, 102.0)
+	d._waiting = false
+	d._asked_at = -INF
+	d.update(net)
+	_check(is_equal_approx(d.ping(), 0.07) and net.asked == [[Protocol.TIME, []], [Protocol.TIME, [d.ping()]]],
+		"the middle one of the last three goes to the server with the next question: %s" % [net.asked])
 
 
 ## Two clients hear a melody and one joined to it at the same step whatever their delay:

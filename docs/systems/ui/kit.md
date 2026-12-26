@@ -8,7 +8,7 @@ window is made from the kit too, and a new shared part is added to the kit and t
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
 `accent_button` («Save», «Play», «Agree», «Accept», «Update») or, where none is amber, the one the window is opened
-for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
+for — always stands on the right, the last in the row; the helpers («Cancel», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
 «dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
@@ -16,7 +16,18 @@ light's «place»), the helpers and the stations left of them. Buttons that say 
 (`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
 in the gallery's «Buttons».
 
-**The arrow** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
+**Back and close** (the owner's rule, 2026-12-26). They stand in the window's head, never in a row at the bottom. The
+cross in the right corner closes the window from wherever it is. The arrow «Back» in the left corner goes to the screen
+before inside the same window (a page of the settings under its own, a record of the content editor, a mod of «New
+game», the knowledge book's history) and shows only while there is one; Escape does the same, and closes the window from
+its first screen. The main menu's pages have the arrow alone. `KitWindow.build(title)` makes the head; a window that
+builds it itself calls `make_head(text, on_close, parts)` (`parts`: more buttons left of the cross); `show_arrow(on)`
+shows the arrow, `back()` is what it does, `close()` what the cross does (`back()` unless the window says otherwise). A
+title too long for its room is written in the usual letters. A window that asks a question keeps «Cancel» beside its
+answer and has no cross (`closes = false`: a consent, a trade, the mirror, leaving a server), nor has the pause, whose
+way out is «Continue».
+
+**The arrow of a way on** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
 has an arrow «>» at its right end: `Kit.leads(button)`. In the main menu they are «Single player», «Multiplayer» and «Editors»; in
 the settings the wide buttons that open one of the window's own pages (`SUB_PAGES`: «Keys», «Privacy policy»,
 «Analytics», a row with `"leads": true`) and «What's new» of «Testing». A button that opens a window has none («Settings»,
@@ -148,7 +159,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   muted (`about`, the owner's ask of 2026-12-24): beside the switch, where it is a part of its button, or under the whole
   of a row with arrows. Only where the name does not say it, and shortly: a line, two at most; a text for each value
   (what a death takes) is said as the value is, in the room of the longest. `tall(values, about)` tells the height of
-  such a row before it is built. The value between the arrows stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A
+  such a row before it is built; `told(button, about, wide)` puts such a line under a button or a field. The value between the arrows stands on a light shade (`VALUE_SHADE`, user 2026-12-15); one too long for its
+  room takes two lines, no taller than the arrows (never more, `_settings_about` in `save_test`). A
   row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
@@ -168,7 +180,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   holders); `shown()` — the holders not going. Out of the tree nothing moves (the tests). The toasts, the chat's
   lines and the server's notices to its host are such lists.
 - `slot_strip.gd` — a strip of big cells between arrows: the hotbar (hands on the left, outside the strip; on a
-  touch screen held upright only the left hand, and one more cell, unless «Interface» → «Second hand in portrait»
+  touch screen held upright only the left hand, and one more cell, unless «Controls» → «Second hand in portrait»
   shows it: `Hud.one_hand`), the
   build and farm palettes; the owner puts cells in `cells` and says how many things and cells there are
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
@@ -213,6 +225,17 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
   and calls `show_open`; `light` marks one of several amber; `show_button` hides one of its buttons and shows it again.
   The bag and the storages near. A strip nothing folds under is `Kit.section`.
+- `fold_part.gd` — `FoldPart`, what a strip folds, opening and folding under it with a movement (the owner's ask
+  2026-12-26): room opens under the strip, its arrow turning (`FoldStrip.lean`), and the rows come into it one after
+  another from the top, 0.3 to 0.5 s in all; folding, they go from the last. The window grows along as far as it may and
+  its list scrolls for as much of the part to be in sight as there is room for, the strip still there. A tap meanwhile
+  turns it round, a finger on the list takes the scroll. The list may as well fill its window (`KitWindow.full`): then it
+  only scrolls. `FoldPart.new(strip, gap)` goes into the list after its strip,
+  the rows into `column`; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement
+  before something else shows in its place (another tab, the window closed). Meanwhile `KitWindow.rides`: the window only
+  follows its parts' size. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens. Its
+  rows of choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the
+  server window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)).
 - `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
   frames' lighter colour, its name bright, so that those under it read as its parts. `show_folded(icons)` puts small pale
   pictures of what lies folded under it after its words (those there is no room for are left out, never the name),
@@ -313,7 +336,7 @@ How it is made; nothing else draws a dot:
   a control, `Kit.throbber()` gives one for a line of text, no taller than it.
 - `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
-  not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
+  not), `take()` gives them back as the list is left, `take(among)` those of a part that folds. A list whose rows can be new has one, and the window marks what
   it took as seen (`KnowledgeBook._saw_rows`, `CraftPanel._saw_cells`, `NewsMarks.saw`).
 - What was seen is kept on the device: `BookMarks` (the knowledge book and the craft tab, a section per world and
   character), `NewsMarks` (the interface), `Updates.seen` (the newest build whose changes were looked at); the asks
@@ -351,7 +374,9 @@ How it is made; nothing else draws a dot:
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
-  there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
+  there whose part this device does not show is seen at once. Those of a folded part (`FoldPart`) are given apart
+  (`folded`): they wait, their dots on the strip (`lead(strip, ids)`), and are seen as the part folds again
+  (`saw(sight, ids)`) or the page is left. Kept in `user://news.cfg`.
 - `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row or a
   button on its tab. Shots: `ui-gallery-dots`, `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`,
   `news_table`).

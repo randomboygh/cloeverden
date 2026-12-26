@@ -18,6 +18,7 @@ const RemoteActions := preload("res://src/client/net/remote_actions.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const BeastWay := preload("res://src/shared/game/beast_way.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 
 
@@ -60,6 +61,7 @@ func _test_requests() -> void:
 	_test_requests_dig()
 	_test_requests_craft()
 	_test_requests_album()
+	_test_requests_finds()
 	_test_requests_flush()
 	_test_requests_chest()
 	_test_requests_chest_moved()
@@ -277,6 +279,44 @@ func _test_requests_album() -> void:
 		"a request about the album that does not fit is answered null")
 
 
+## The things of the collections a player got are told together, one line a kind, a richer card marked as new; a bag filled at
+## once is no find.
+func _test_requests_finds() -> void:
+	const LADYBIRD := "animals:ladybird"
+	var told := func() -> Array:
+		host.flush(net)
+		var out := events.filter(func(e: Array) -> bool: return e[0] == Protocol.FINDS).map(func(e: Array) -> Array: return e[1])
+		events.clear()
+		return out
+	told.call()
+	var called: String = a.player_name
+	a.player_name = "Ann"
+	a.inventory.add(LADYBIRD, 2)
+	var first: Array = told.call()
+	_check(first == [[[LADYBIRD, 0, true]]], "the first thing of a collection is told of: %s" % [first])
+	a.inventory.add(LADYBIRD, 1)
+	_check(told.call().is_empty(), "the next ordinary one is not")
+	var n: int = Specimens.least(LADYBIRD, 2)
+	for size: int in [n + 1, n]:
+		a.inventory.add(LADYBIRD, 1, 0, null, Inventory.NORMAL, "%d|" % size)
+	var fine: Array = told.call()
+	_check(fine == [[[LADYBIRD, n + 1, true]]], "two fine ones at once are one line, the largest, new by its grade: %s" % [fine])
+	_check(a.inventory.slots.any(func(x) -> bool: return x != null and Inventory.text_of(x) == "%d|Ann" % n),
+		"and they are the player's own by then")
+	a.inventory.add(LADYBIRD, 1, 0, null, Inventory.NORMAL, "%d|" % n)
+	fine = told.call()
+	_check(fine == [[[LADYBIRD, n, false]]], "one no richer than those before is told of as no new card: %s" % [fine])
+	var many := ["animals:stag_beetle", "animals:dragonfly", "animals:grasshopper", "animals:rose_chafer", "materials:seashell",
+		"materials:murex", "materials:feather"]
+	for id: String in many:
+		a.inventory.add(id, 1)
+	_check(told.call().is_empty(), "a bag filled with them is no find")
+	for id: String in many + [LADYBIRD]:
+		a.inventory.remove(id, 99)
+	a.player_name = called
+	host.flush(net)
+
+
 func _test_requests_craft() -> void:
 	events.clear()
 	a.inventory.add("resources:fiber", 3)
@@ -315,6 +355,13 @@ func _test_requests_flush() -> void:
 	host.flush(net)
 	_check(events.is_empty(), "less than a second of visions gone sends nothing")
 	a.vitals.visions = 0.0
+	host.flush(net)
+	events.clear()
+	a.vitals.spores_in(7.4)
+	host.flush(net)
+	_check(events.size() == 1 and events[0][0] == Protocol.VITALS and events[0][1][14] == 8,
+		"spores in the eyes go out in whole seconds left")
+	a.vitals.spores = 0.0
 	host.flush(net)
 
 

@@ -30,7 +30,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   second image, darkening edges). After a glowing mushroom (`Vitals.visions`) it swims harder still
   (`visions` → `trip`: stronger waves and rings from the middle, the picture breathing, red and blue split
   apart, a colour-turned second image, colours running round the wheel, teal and violet edges; fades over
-  the last `TRIP_FADE` seconds).
+  the last `TRIP_FADE` seconds). A puffball's spores in the eyes (`Vitals.spores`) move it by the same waves,
+  rings and breathing (`CameraRig.spores.x`) with no colours, under the soft glow's blur at full strength,
+  `SPORES_REACH` times wider (`spores.y`: on in `SPORES_IN` seconds, off over the last `SPORES_OUT`).
 - The first-person view (the test setting «Вид от первого лица» in «Тестирование → Отладка»,
   `Settings.first_person`, acted on in `CameraRig.update` → `set_first_person`): a perspective camera at the
   eyes (`EYE` 1.6 above the feet, `FOV` 70°, `FAR` 60), turned by `look_by` (yaw `look_yaw`, pitch `look_pitch`
@@ -165,7 +167,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   hard-stepped gradients), shown in share by `_show_share`; `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
   lamps (`fog_glow` in `common.gdshaderinc`, added by `veil`): the light's colour as bright as it burns now (dim by
   day), falling off smoothly to `FOG_GLOW_REACH` of its range, `FOG_GLOW` times the fog there; `FireShadows` writes
-  the nearest lights (`light_spots`' third row, `fog_glows` of them) whenever there is a fog (`Sky.ground_fog`), none
+  the nearest lights (`light_spots`' third row, `fog_glows` of them) in any weather (`fishing_line.gdshader` lights its cords by them), none
   for a light under a roof (its fog would be outside the walls), and the fog's own colour gives way to it there (a thick
   fog by a torch turned pink). Stepped by a dither it showed as stripes under Vulkan.
 - `src/client/world/fog_ways.gd`, `shaders/fog_ways.gdshaderinc` — the ground fog parted behind everyone who goes through

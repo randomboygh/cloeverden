@@ -2519,6 +2519,20 @@ const ICONS := {
 		"...mmmmm...",
 		"....www....",
 	],
+	# A bell: what was told on the screen.
+	"bell": [
+		".....w.....",
+		"...aaaaa...",
+		"..ayyaaaa..",
+		"..ayaaaaa..",
+		"..ayaaaaa..",
+		"..aaaaaaa..",
+		".ayaaaaaaa.",
+		".aaaaaaaaa.",
+		"wwwwwwwwwww",
+		"...........",
+		"....www....",
+	],
 	# Two cards one over the other: the album of collectible cards.
 	"cards": [
 		"wwwwww...",
@@ -2653,6 +2667,39 @@ const ICONS := {
 		"..w.w.w..",
 		"...www...",
 		"....w....",
+	],
+	# The shelves of the collections (Cards.COLLECTIONS): a fish, a butterfly, an ammonite.
+	"card_trophy": [
+		"....wwww....",
+		"..wwwwwww..w",
+		".wwwwwwww.ww",
+		"ww.wwwwwwwww",
+		"wwwwwwwwwwww",
+		".wwwwwwww.ww",
+		"..wwwwwww..w",
+		"....wwww....",
+	],
+	"card_insect": [
+		"ww......ww",
+		"www.ww.www",
+		"wwwwwwwwww",
+		"wwwwwwwwww",
+		".wwwwwwww.",
+		"..wwwwww..",
+		".www..www.",
+		".ww....ww.",
+	],
+	"card_curio": [
+		"..wwwwww..",
+		".wwwwwwww.",
+		"www....www",
+		"ww..ww..ww",
+		"ww.wwww.ww",
+		"ww..www.ww",
+		"wwww....ww",
+		".wwwwwwww.",
+		"......www.",
+		".......ww.",
 	],
 	# A brush with paint on it (the tab «Земля»: the colour of one's land).
 	"brush": [

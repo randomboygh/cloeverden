@@ -439,7 +439,9 @@ func _landed(who, r: Dictionary) -> void:
 	who.note("fished")
 	_learn_each(who, "fish")
 	if int(r.grams) > 0:
-		who.say(Lang.line("[caught_trophy_fish]" if r.trophy else "[caught_fish_weighs]", [Items.title(r.caught), r.grams / 1000.0]))
+		if not r.trophy or Specimens.unit(r.caught) == "":
+			# (A trophy of a kind with a card is told of by that: Protocol.FINDS.)
+			who.say(Lang.line("[caught_trophy_fish]" if r.trophy else "[caught_fish_weighs]", [Items.title(r.caught), r.grams / 1000.0]))
 		met.emit(who, "records", r.caught, str(r.grams))
 	if _extra(who, "fish"):
 		Inventory.give_or_lay(who, r.caught, 1)

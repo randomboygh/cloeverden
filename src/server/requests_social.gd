@@ -130,6 +130,9 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.TIME:
 			if args.is_empty():
 				return _now()
+			if _fit(args, [TYPE_FLOAT]) and args[0] >= 0.0:
+				ping = minf(args[0], Protocol.PING_MOST)
+				return _now()
 		Protocol.KITE:
 			return Kites.toggle(who)
 		Protocol.CREW_JOIN:

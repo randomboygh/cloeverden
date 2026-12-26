@@ -85,7 +85,7 @@ func _ready() -> void:
 	backdrop = Color(0, 0, 0, 0)
 	full = true
 	build("", 4)
-	box.add_child(_head())
+	box.add_child(make_head("[works_mine]" if taking else TITLES[kind], back))
 	if kind == Works.PICTURES and not taking:
 		var parts := []
 		for g: Array in GROUPS:
@@ -104,22 +104,6 @@ func _ready() -> void:
 	box.add_child(_bottom())
 	show_group(group)
 	show_fitted()
-
-
-func _head() -> HBoxContainer:
-	var top := Kit.row(4)
-	var room := Control.new()
-	room.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(room)
-	var title := Kit.title("[works_mine]" if taking else TITLES[kind])
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(title)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(cross)
-	return top
 
 
 ## The bin and the copy on the left, the main button on the right of them (Kit's rule).

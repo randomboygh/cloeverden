@@ -248,7 +248,7 @@ func _tap_bag(i: int) -> void:
 	if game.trade.offered(i) == 0:
 		var t: Dictionary = game.trade.trade
 		if t.get("mine", []).size() >= Trades.MOST:
-			game.hud.toast(Lang.f("[trade_at_most]", [Trades.MOST]))
+			game.hud.toast(Lang.line("[trade_at_most]", [Trades.MOST]))
 			return
 		_offering = i
 		game.trade.put(i, int(bag.slots[i][1]))
@@ -264,12 +264,18 @@ func _tap_mine(k: int) -> void:
 		refresh()
 
 
-## What the other gives is only looked at: a collectible card on the whole screen.
+## What the other gives is only looked at: a collectible card, that of a thing of a collection on the whole screen.
 func _tap_theirs(k: int) -> void:
 	var t: Dictionary = game.trade.trade
 	var theirs: Array = t.get("theirs", [])
-	if k < theirs.size() and CardThings.is_card(theirs[k][0]):
-		game.hud.show_card_of(Inventory.text_of(theirs[k]), Kit.place_of.bind(_theirs_cells[k]))
+	if k >= theirs.size():
+		return
+	var text := Inventory.text_of(theirs[k])
+	var home := Kit.place_of.bind(_theirs_cells[k])
+	if CardThings.is_card(theirs[k][0]):
+		game.hud.show_card_of(text, home)
+	else:
+		game.hud.show_find(theirs[k][0], text, home)
 
 
 ## How many of the stack picked go: `by` more (fewer below 0), at least one.

@@ -15,6 +15,7 @@ extends RefCounted
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const RemoteGen := preload("res://src/client/net/remote_gen.gd")
@@ -140,7 +141,7 @@ func _known_as(was: int, id: int) -> void:
 func take_moves(list: Array) -> Array:
 	var out := []
 	for m: Variant in list:
-		if m is Array and m.size() == 14 and m[0] is int and m[5] is int:
+		if m is Array and m.size() == 15 and m[0] is int and m[5] is int:
 			_moves[m[0]] = m
 			if _persons.has(m[0]):
 				out.append(_entry(m))
@@ -155,7 +156,7 @@ func _entry(m: Array) -> Array:
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
-		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0]
+		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14]]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -313,8 +314,13 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 4 and args[0] is bool and args[1] is Dictionary and args[2] is int and args[3] is Array:
 				who.album.take(args[0], args[1], args[2])
 				for c: Variant in args[3]:
-					if c is Array and c.size() == 2 and c[0] is String and c[1] is int and c[1] > 0:
+					if c is Array and c.size() == 2 and c[0] is String and (c[0] == "" or Cards.has(c[0])) and c[1] is int and c[1] > 0:
 						who.album.came.emit(c[0], c[1])
+		Protocol.FINDS:
+			var knows = game.workshop.knowledge
+			for f: Variant in args.slice(0, Protocol.FINDS_MOST) if args is Array else []:
+				if f is Array and f.size() == 3 and f[0] is String and Cards.OF.has(f[0]) and f[1] is int and f[1] >= 0 and f[2] is bool:
+					knows.find.emit(f[0], f[1], f[2])
 		Protocol.MELODIES:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
 				game.instruments.take_mine(args[0])
@@ -346,9 +352,10 @@ func _on_event(kind: String, args: Variant) -> void:
 				# The action button's label follows the kite.
 				who.state_changed.emit()
 		Protocol.LINE:
-			if args is Array and args.size() == 2 and args[0] is Vector3:
+			if args is Array and args.size() == 3 and args[0] is Vector3 and args[2] is int:
 				who.line = args[0]
 				who.bite = bool(args[1])
+				who.line_float = args[2]
 				# The action button and its label follow the line.
 				who.state_changed.emit()
 		Protocol.FLOW:

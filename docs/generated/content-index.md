@@ -118,12 +118,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:water_lily_seeds` | Water lily seeds | Planting | Sow them on shallow still water, a pond or a lake; they need no watering. | `plants/water_lily` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
-| `resources:crystal` | Rock crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 5 | ok |
-| `resources:amethyst` | Amethyst | Blocks |  | `resources/caves` | 5. Iron | 1 / 2 | ok |
-| `resources:emerald` | Emerald | Blocks |  | `resources/caves` | 5. Iron | 1 / 2 | ok |
-| `resources:topaz` | Topaz | Blocks |  | `resources/caves` | 5. Iron | 1 / 2 | ok |
-| `resources:ruby` | Ruby | Blocks |  | `resources/caves` | 6. Steel | 1 / 2 | ok |
-| `resources:turquoise` | Turquoise | Blocks |  | `resources/caves` | 5. Iron | 1 / 2 | ok |
+| `resources:crystal` | Rock crystal | Blocks | Clear rock crystal from the walls of a crystal cave. It glows softly in the dark. | `resources/caves` | 1. Primitive tools | 1 / 6 | ok |
+| `resources:amethyst` | Amethyst | Blocks | Violet quartz that grows in whole brushes in the amethyst caves. | `resources/caves` | 5. Iron | 1 / 3 | ok |
+| `resources:emerald` | Emerald | Blocks | A deep green stone, the dearer the clearer it is. | `resources/caves` | 5. Iron | 1 / 3 | ok |
+| `resources:topaz` | Topaz | Blocks | A golden stone, as warm as a candle in the dark of its cave. | `resources/caves` | 5. Iron | 1 / 3 | ok |
+| `resources:ruby` | Ruby | Blocks | A crimson stone that glows like an ember. | `resources/caves` | 6. Steel | 1 / 3 | ok |
+| `resources:turquoise` | Turquoise | Blocks | A sky-blue stone in a net of dark veins. | `resources/caves` | 5. Iron | 1 / 3 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 65 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 136 | ok |
 | `materials:coral` | Piece of coral | Materials | A branch of coral broken off a reef round a far island. Strung into beads or set on a table. | `materials/coral` | 0. Survival without tools | 0 / 5 | ok |
@@ -138,7 +138,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 10 | ok |
 | `resources:snow` | Snow | Blocks | A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin. | `resources/snow` | 0. Survival without tools | 1 / 3 | ok |
 | `resources:ice` | Ice | Blocks | Blue ice of a glacier. A knife cuts a lantern and sculptures out of it, and berries are frozen in it. In the bag and set down it does not melt. | `resources/snow` | 1. Primitive tools | 1 / 7 | ok |
-| `resources:mammoth_tusk` | Mammoth tusk | Materials | It lay in the frozen ground for thousands of years. Makes handles for steel tools, a flute, figurines and an arch. An iron pickaxe frees it from the ground of the tundra and the ice waste, a steel one from the ice of a glacier. | `resources/snow` | 5. Iron | 1 / 12 | ok |
+| `resources:mammoth_tusk` | Mammoth tusk | Materials | It lay in the frozen ground for thousands of years. Makes handles for steel tools, a flute, figurines and an arch. An iron pickaxe frees it from the ground of the tundra and the ice waste, a steel one from the ice of a glacier. | `resources/snow` | 5. Iron | 1 / 13 | ok |
 | `resources:soapstone` | Soapstone | Materials | A soft greenish stone, smooth to the touch, that takes the heat in and is slow to give it back: good for a stove and a lamp. Lies in the stony tundra; an iron pickaxe or a better one breaks it. | `resources/snow` | 5. Iron | 0 / 3 | ok |
 | `resources:golden_root` | Golden root | Materials | Its tea drives sleep off. Grows in the stony tundra from spring to autumn; dug out with an iron shovel or a better one. It does not take at home. | `resources/snow` | 5. Iron | 0 / 2 | ok |
 | `resources:cloudberry` | Cloudberry | Food | Keeps fresh for thirty days, longer than any other berry: good for a long way. | `resources/snow` | 0. Survival without tools | 1 / 3 | ok |
@@ -146,17 +146,17 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:dirt` | Land | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 12 | ok |
 | `resources:sand` | Sand | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 7 | ok |
 | `resources:clay` | Clay | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 15 | ok |
-| `materials:ammonite` | Ammonite | Decor | A shell turned to stone long ago. Found now and then deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
-| `materials:fossil_bone` | Fossil bone | Decor | The bone of a beast that lived long before people, turned to stone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
-| `materials:leaf_fossil` | Leaf imprint | Decor | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
-| `materials:lodestone` | Lodestone | Materials | A heavy black stone that iron sticks to, found now and then digging stone. A sliver of it floating on water turns to the north. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
-| `materials:geode` | Geode | Decor | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
-| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 6 | ok |
-| `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 4 | ok |
-| `materials:feather` | Feather | Materials | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 0. Survival without tools | 0 / 7 | ok |
+| `materials:ammonite` | Ammonite | Decor | A shell turned to stone long ago. Found now and then deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 4 | ok |
+| `materials:fossil_bone` | Fossil bone | Decor | The bone of a beast that lived long before people, turned to stone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
+| `materials:leaf_fossil` | Leaf imprint | Decor | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
+| `materials:lodestone` | Lodestone | Materials | A heavy black stone that iron sticks to, found now and then digging stone. A sliver of it floating on water turns to the north. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
+| `materials:geode` | Geode | Decor | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
+| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 7 | ok |
+| `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 5 | ok |
+| `materials:feather` | Feather | Materials | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 0. Survival without tools | 0 / 8 | ok |
 | `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 3 | ok |
 | `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
-| `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 2 | ok |
+| `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 3 | ok |
 | `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 21 | ok |
 | `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 27 | ok |
 | `resources:obsidian` | Obsidian | Decor | Volcanic glass, its edge keener than any metal. Lies on the slopes of a volcano and in the walls of a lava cave; only a steel pickaxe breaks it off. | `resources/volcanic` | 6. Steel | 1 / 7 | ok |
@@ -235,37 +235,37 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:whetstone` | Whetstone | Tools | Sharpens blades and points anywhere, with no workbench. A little of the tool is ground away each time; only a workbench makes it whole again. | `tools/whetstone` | 0. Survival without tools | 1 / 2 | ok |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 177 | ok |
-| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
-| `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
-| `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | warnings: 1 |
-| `animals:spawning_sockeye` | Sockeye in spawning dress | Food | A male of the salmon run in the mountain rivers: red, with a green head and a hooked jaw. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
-| `animals:roe_sockeye` | Sockeye with roe | Food | A female sockeye, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:spawning_atlantic` | Atlantic salmon in spawning dress | Food | A male of the salmon run in the rivers of the taiga: brown with dark and red spots, the biggest of the salmon. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:roe_atlantic` | Atlantic salmon with roe | Food | A female Atlantic salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:spawning_pink` | Pink salmon in spawning dress | Food | A male of the salmon run in the rivers of the tundra, the peat bogs and the birch groves: small, with a high hump and pink sides. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | warnings: 1 |
-| `animals:roe_pink` | Pink salmon with roe | Food | A female pink salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
+| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 5 | ok |
+| `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
+| `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | warnings: 1 |
+| `animals:spawning_sockeye` | Sockeye in spawning dress | Food | A male of the salmon run in the mountain rivers: red, with a green head and a hooked jaw. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
+| `animals:roe_sockeye` | Sockeye with roe | Food | A female sockeye, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:spawning_atlantic` | Atlantic salmon in spawning dress | Food | A male of the salmon run in the rivers of the taiga: brown with dark and red spots, the biggest of the salmon. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:roe_atlantic` | Atlantic salmon with roe | Food | A female Atlantic salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:spawning_pink` | Pink salmon in spawning dress | Food | A male of the salmon run in the rivers of the tundra, the peat bogs and the birch groves: small, with a high hump and pink sides. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | warnings: 1 |
+| `animals:roe_pink` | Pink salmon with roe | Food | A female pink salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
 | `animals:salmon_roe` | Red roe | Food | The roe of a salmon caught on its run. Fresh, it spoils as soon as the fish does: salt it or make bait of it. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
-| `animals:cod` | Cod | Food | A sea fish of the cold coast. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:parrotfish` | Parrotfish | Food | A bright fish of the warm sea. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:catfish` | Catfish | Food | A big fish of warm swamps and rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
-| `animals:burbot` | Burbot | Food | A cold-water fish of the north that bites on winter nights. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:tench` | Tench | Food | A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:perch` | Perch | Food | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
+| `animals:cod` | Cod | Food | A sea fish of the cold coast. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:parrotfish` | Parrotfish | Food | A bright fish of the warm sea. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:catfish` | Catfish | Food | A big fish of warm swamps and rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
+| `animals:burbot` | Burbot | Food | A cold-water fish of the north that bites on winter nights. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:tench` | Tench | Food | A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:perch` | Perch | Food | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 5 | ok |
 | `animals:roasted_fish` | Roast fish | Food | Fish roasted on a campfire. Filling. | `animals/fish` | 1. Primitive tools | 1 / 1 | ok |
-| `animals:trophy_board` | Trophy board | Decor | A wooden shield for the wall, for the pride of an angler. Tap it with a fish in hand whose trophy is in your bag to hang the heaviest one; a heavier one takes its place. An empty hand takes it down. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
+| `animals:trophy_board` | Trophy board | Decor | A wooden shield for the wall, for the pride of an angler. Tap it with a fish in hand whose trophy is in your bag to hang the heaviest one; a heavier one takes its place. Tap it with an empty hand to see its card, hold it to take it down. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:cord_net` | Insect net | Tools | A light bag of cord on a hoop. Swing it at a butterfly to catch it; swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly. | `animals/insects` | 1. Primitive tools | 2 / 2 | ok |
-| `animals:butterfly_white` | Cabbage white | Materials | A white butterfly with black wingtips, common over meadows and gardens. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
-| `animals:butterfly_yellow` | Brimstone | Materials | A lemon-yellow butterfly, one of the first in spring. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
-| `animals:butterfly_orange` | Small tortoiseshell | Materials | An orange butterfly with black blotches, fond of nettles and flowers. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 2 | warnings: 1 |
-| `animals:butterfly_blue` | Common blue | Materials | A small sky-blue butterfly of sunny meadows. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
-| `animals:butterfly_purple` | Purple emperor | Materials | A large dark purple butterfly with a white band, a rare find. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
-| `animals:ladybird` | Ladybird | Materials | A little red beetle with black spots, found in the grass from spring to autumn. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
-| `animals:stag_beetle` | Stag beetle | Materials | A big beetle with antlers like a stag's. Rarely found in the grass in summer, by day or night. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
-| `animals:rose_chafer` | Rose chafer | Materials | A shining green beetle that sits on flowers in spring and summer. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
-| `animals:grasshopper` | Grasshopper | Materials | A green jumper of the tall grass, chirping in summer and autumn. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
-| `animals:dragonfly` | Dragonfly | Materials | A quick blue flier over the water on summer days. | `animals/insects` | 1. Primitive tools | 1 / 0 | warnings: 1 |
-| `animals:insect_case` | Insect case | Decor | A case for a wall with six places. Tap it with an insect in hand to pin it; tap with anything else to take the last one back. | `animals/insects` | 1. Primitive tools | 1 / 1 | ok |
-| `animals:insect_frame` | Insect frame | Decor | A small frame for a wall with one place. Tap it with an insect in hand to pin it; tap again to take it back. | `animals/insects` | 1. Primitive tools | 1 / 1 | ok |
+| `animals:butterfly_white` | Cabbage white | Materials | A white butterfly with black wingtips, common over meadows and gardens. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 2 | warnings: 1 |
+| `animals:butterfly_yellow` | Brimstone | Materials | A lemon-yellow butterfly, one of the first in spring. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 2 | warnings: 1 |
+| `animals:butterfly_orange` | Small tortoiseshell | Materials | An orange butterfly with black blotches, fond of nettles and flowers. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 3 | warnings: 1 |
+| `animals:butterfly_blue` | Common blue | Materials | A small sky-blue butterfly of sunny meadows. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 2 | warnings: 1 |
+| `animals:butterfly_purple` | Purple emperor | Materials | A large dark purple butterfly with a white band, a rare find. Let it go, or pin it in a case. | `animals/insects` | 1. Primitive tools | 1 / 2 | warnings: 1 |
+| `animals:ladybird` | Ladybird | Materials | A little red beetle with black spots, found in the grass from spring to autumn. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
+| `animals:stag_beetle` | Stag beetle | Materials | A big beetle with antlers like a stag's. Rarely found in the grass in summer, by day or night. | `animals/insects` | 1. Primitive tools | 1 / 2 | warnings: 1 |
+| `animals:rose_chafer` | Rose chafer | Materials | A shining green beetle that sits on flowers in spring and summer. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
+| `animals:grasshopper` | Grasshopper | Materials | A green jumper of the tall grass, chirping in summer and autumn. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
+| `animals:dragonfly` | Dragonfly | Materials | A quick blue flier over the water on summer days. | `animals/insects` | 1. Primitive tools | 1 / 1 | warnings: 1 |
+| `animals:insect_case` | Insect case | Decor | A case for a wall with six places. Tap it with an insect in hand to pin it; tap a pinned one to see its card, hold it to take it back. | `animals/insects` | 1. Primitive tools | 1 / 1 | ok |
+| `animals:insect_frame` | Insect frame | Decor | A small frame for a wall with one place. Tap it with an insect in hand to pin it; tap again to see its card, hold it to take it back. | `animals/insects` | 1. Primitive tools | 1 / 1 | ok |
 | `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 9 | ok |
 | `materials:paving` | Setts | Blocks | Small blocks of cut stone. Laid into the ground they make a paved road: walking on it is a quarter faster, and it never grows over. | `materials/cut_stone` | 1. Primitive tools | 1 / 3 | ok |
 | `materials:whitewash` | Whitewashed stone | Blocks | Cut stone washed white with chalk: the walls of a lighthouse that is seen from afar. | `materials/cut_stone` | 1. Primitive tools | 1 / 2 | ok |
@@ -660,7 +660,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:mussel` | Pearl mussel | Food | A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
 | `animals:baked_clams` | Baked shellfish | Food | Clams or mussels baked in their shells over the coals. | `animals/shellfish` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:clam_chowder` | Shellfish chowder | Food | Shellfish boiled with a carrot into a thick soup. Fills you up, and a hot bowl warms you for a while. | `animals/shellfish` | 3. Pottery and early metalworking | 1 / 3 | ok |
-| `animals:pearl` | Pearl | Materials | A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring. | `animals/shellfish` | 0. Survival without tools | 0 / 6 | ok |
+| `animals:pearl` | Pearl | Materials | A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring. | `animals/shellfish` | 0. Survival without tools | 0 / 7 | ok |
 | `animals:pearl_necklace` | Pearl necklace | Clothes and bags | Six pearls on a cord. Worn for its looks. | `animals/shellfish` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:pearl_ring` | Pearl ring | Clothes and bags | A silver ring with a pearl. Worn for its looks. | `animals/shellfish` | 5. Iron | 0 / 1 | warnings: 1 |
 | `animals:meat_stew` | Meat stew | Food | Meat boiled with a turnip or an onion and a carrot. Fills more than roast meat, heals a little and warms you for a long while. | `animals/stew` | 3. Pottery and early metalworking | 1 / 3 | ok |
@@ -1834,7 +1834,7 @@ Sit down by a burning fire (on a seat or with the «Sit» gesture): you warm up 
 Felling needs an axe in your hand, digging a shovel or a pickaxe. You spend your own stamina and your tool wears; you learn the skill of the work, and what it gives goes as usual. Press it again to stop. | `core` | 1 / 0 | ok |
 | `core:cellar` | Cellar |  | Food keeps longer in a chest under a roof, and longer still in the cold of the ground: dig a pit, set a chest at its bottom and close it with a hatch. The deeper, the colder, up to five times longer at six cells down. A cave keeps food too; in winter everything keeps longer. | `core` | 1 / 0 | ok |
 | `core:tools` | Tools |  | A tap on what the tool in your hand cannot work, a tree with a pickaxe, stone with a shovel, ore too hard for the pickaxe, takes the best tool for it from the bag; so does the action button when the hand has nothing to do in front. A tool that breaks is replaced by the best of its kind from the bag.
-Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → Take the right tool».
+Weapons, a fishing rod and the farming tools stay in the hand. Turn it off in «Settings → Game → More settings → Take the right tool».
 The strip under a tool shows how many strokes it has left; with a tenth of them left it blinks at every stroke. A tool is mended with a button in the bag: near a workbench for materials, far from one with a whetstone, if it lies in the bag. The stone grinds away a fifth of what it gives back (the grey end of the strip), and a workbench brings that back too. | `core` | 1 / 0 | ok |
 | `core:pickup` | What not to pick up |  | Things lying near your feet fly into the bag by themselves; «Settings → Game → Auto pickup» says which: everything, what the bag already has, food or nothing.
 What you never want, earth and stone from a pit, for one, mark in the bag: choose it and press the struck-through hand, «Don't pick up». A small red cross shows on its cell, and the pickup leaves it lying in every mode; a tap on it still takes it. Press again to take the mark off; the marked things are also listed under «Auto pickup», with a button that takes every mark off. | `core` | 1 / 0 | ok |
@@ -1852,7 +1852,7 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `core:tips_fishing` | Fishing and water |  |  | `core` | 11 / 0 | ok |
 | `core:tips_hunting` | Hunting and animals |  |  | `core` | 10 / 0 | ok |
 | `core:tips_building` | Building |  |  | `core` | 4 / 0 | ok |
-| `core:tips_home` | Home and rest |  |  | `core` | 11 / 0 | ok |
+| `core:tips_home` | Home and rest |  |  | `core` | 12 / 0 | ok |
 | `core:tips_travel` | Travel and the map |  |  | `core` | 8 / 0 | ok |
 | `core:tips_together` | Together |  |  | `core` | 3 / 0 | ok |
 | `core:tips_controls` | Controls and settings |  |  | `core` | 3 / 0 | ok |
@@ -1864,7 +1864,7 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `materials:ore_flowers` | Flowers over ore |  | Some plants grow only where a vein of ore lies close under the grass. Copperwort, a low tuft of blue-green leaves with small violet flowers, grows over copper; rustwort, rust-red stems with small yellow heads, over iron; tinwort, slender grey-blue blades with white stars, over tin; silverweed, a low rosette of silver leaves, over silver; goldbloom, a bush of deep gold flowers, over gold. Where you see a patch of them, dig down through the earth: the ore lies in the stone a few cells under it. Their seeds grow anywhere, so only a wild patch tells of ore. Each of them boils into its own dye: blue-green, rust, slate, silver and gold. | `materials/copper` | 1 / 0 | ok |
 | `plants:crossing` | Crossing flowers |  | Wild flowers give seeds of yellow flowers, of white ones on mountain meadows, in birch groves and on river floodplains, of red ones in the steppe. Sow two colours side by side on beds: in bloom, watered or rained on, now and then they give a sprout of a new shade on a free bed next to them. Red and yellow give orange, red and white pink, pink and orange violet, violet and white the rarest, blue. | `plants/grass` | 1 / 0 | ok |
 | `plants:resow` | Resowing |  | A bed you reap by hand, with a sickle or in the farming mode is sown again at once with seeds of the same crop: from the bag, or one of the seeds the bed just gave. The fertiliser of the bed stays. Not in winter outside a greenhouse.
-Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip` | 1 / 0 | ok |
+Turn it off in «Settings → Game → More settings → Resow when harvesting». | `plants/turnip` | 1 / 0 | ok |
 | `plants:winter_berries` | Berries after the frost |  | Rowan, guelder rose and rose hips keep some of their berries on the bare twigs through the winter, and cranberries wait under the snow by the water. Once the mornings turn frosty they grow sweeter: picked then, they are more filling and keep longer, and they serve wherever the autumn ones do. Where the winter stays warm they never sweeten. | `plants/viburnum` | 1 / 0 | ok |
 | `materials:far_islands` | Far islands |  | Far out in the open sea, out of sight of the coast, small islands lie by ones, twos and threes. On a warm sea palms grow there and a reef of corals lies round them; in the cold they are bare and rocky. In the rock in the middle of an island gold, silver and platinum are found more often. Corals are broken off by hand from a boat or swimming over them. | `materials/coral` | 1 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
@@ -1872,7 +1872,7 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `animals:fish_hours` | Fish bite in their hours |  | Each fish bites in its own hours: some at dawn and at dusk, some by day, the catfish and the burbot at night. Out of its hours a fish bites five times more seldom. Some are about only in their season: the salmon in summer and autumn, the tench in summer, the burbot in autumn and winter. A fish's card in the book tells its hours and season once you have caught it. | `animals/fish` | 1 / 0 | ok |
 | `animals:fish_pond` | A fish pond |  | Dig a closed pit and fill it with water from a full bucket: a level of the pit fills at once when as many buckets are poured as it has cells. Soon after the catch, while the fish is still alive (about a minute), hold it in your hand and let it out over the water with the action button: it swims there as yours and bites at any hour; a net scoops it out. River and lake fish go into fresh water, sea fish only into the sea; a trophy is not let go. In spring and summer a pair of one kind has young every three days while there is room: one fish to four cells of water. Dig the pond two cells deep: in water frozen shallower the fish die in winter. | `animals/fish` | 1 / 0 | ok |
 | `animals:salmon_run` | The salmon run |  | At the start of every autumn the salmon come up the northern rivers from the sea to spawn, leaping over the rapids and the falls. In the mountains it is the red sockeye, in the taiga and the pines the spotted Atlantic salmon, the biggest of them, in the tundra, the peat bogs and the birch groves the pink salmon. It lasts five days, then those that are left go down the river again. In these days they bite at any hour and swim into fish traps, and in the shallows and in a leap a fish spear takes them: it does not reach far, so wade in knee-deep where they pass and strike the one that has come close and is outlined. The male in his spawning dress is a fine one for a trophy board. The female is cut up with a knife: her roe is salted, spread on a flatbread or cut up for bait, and the fish stays. However many you catch, the river has no fewer of its own fish. | `animals/fish` | 2 / 0 | ok |
-| `animals:insects` | Insects |  | A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand. | `animals/insects` | 1 / 0 | ok |
+| `animals:insects` | Insects |  | A net catches a butterfly with a swing at it. Swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly: each lives in its own place and season, some only by day. Hold an insect and press the action button to let it go. Pin insects in a case or a frame on a wall: tap it with the insect in hand. The larger an insect, the richer its card. | `animals/insects` | 1 / 0 | ok |
 | `animals:flight` | The flight of the birds |  | In spring wedges of birds go north to nest, in autumn south for the winter. It lasts five days, with up to two flocks a day over you, some of them by moonlight. Geese fly over every land, swans over the woods and the tundra, cranes over meadows, steppes and swamps. Some flocks come down to rest: geese and swans on water, cranes on open grass. Walk up close and the whole flock rises at once. Where geese rested their down is left on the shore, so look there once they are gone. A bird call brings a flock down: blow it while a wedge is overhead, and it turns round and lands near you, but each flock only once. A whole goose is roasted with apples over a campfire and feeds four, and the down is sewn into a jacket as warm as a fur coat at a third of its weight, though it soaks through fast. | `animals/flocks` | 3 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |
 | `animals:manure` | Manure |  | Well kept hens leave droppings at night: they pile up beside the coop, never among the eggs. Put them on a bed, and the crop grows a quarter faster until it is reaped. Better still, put them with cut grass into the compost bin: compost makes a crop grow half as fast again, and it may go on a bed over manure. Left lying, manure is gone in eight days. | `animals/manure` | 1 / 0 | ok |
@@ -1939,7 +1939,7 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `tools:rain` | Rain |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:round_dance` | Round Dance |  |  | `tools/instruments` | 0 / 0 | ok |
 
-## Collectible cards (`cards`, 134)
+## Collectible cards (`cards`, 176)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2077,6 +2077,48 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `core:concert` | Concert |  | Nobody rehearsed, and it came out well. | `core` | 0 / 0 | ok |
 | `core:helpers` | Helping hands |  | Two people do the work of three. | `core` | 0 / 0 | ok |
 | `core:barter` | A fair trade |  | Both went home pleased. | `core` | 0 / 0 | ok |
+| `resources:crystal` | Rock crystal |  | Clear rock crystal from the walls of a crystal cave. It glows softly in the dark. | `resources/caves` | 1 / 0 | ok |
+| `resources:amethyst` | Amethyst |  | Violet quartz that grows in whole brushes in the amethyst caves. | `resources/caves` | 1 / 0 | ok |
+| `resources:emerald` | Emerald |  | A deep green stone, the dearer the clearer it is. | `resources/caves` | 1 / 0 | ok |
+| `resources:topaz` | Topaz |  | A golden stone, as warm as a candle in the dark of its cave. | `resources/caves` | 1 / 0 | ok |
+| `resources:ruby` | Ruby |  | A crimson stone that glows like an ember. | `resources/caves` | 1 / 0 | ok |
+| `resources:turquoise` | Turquoise |  | A sky-blue stone in a net of dark veins. | `resources/caves` | 1 / 0 | ok |
+| `resources:mammoth_tusk` | Mammoth tusk |  | It lay in the frozen ground for thousands of years. Makes handles for steel tools, a flute, figurines and an arch. An iron pickaxe frees it from the ground of the tundra and the ice waste, a steel one from the ice of a glacier. | `resources/snow` | 1 / 0 | ok |
+| `materials:ammonite` | Ammonite |  | A shell turned to stone long ago. Found now and then deep in rock. | `materials/finds` | 1 / 0 | ok |
+| `materials:fossil_bone` | Fossil bone |  | The bone of a beast that lived long before people, turned to stone. Found only deep in rock. | `materials/finds` | 1 / 0 | ok |
+| `materials:leaf_fossil` | Leaf imprint |  | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1 / 0 | ok |
+| `materials:lodestone` | Lodestone |  | A heavy black stone that iron sticks to, found now and then digging stone. A sliver of it floating on water turns to the north. | `materials/finds` | 1 / 0 | ok |
+| `materials:geode` | Geode |  | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1 / 0 | ok |
+| `materials:amber` | Amber |  | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 1 / 0 | ok |
+| `materials:seashell` | Seashell |  | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 1 / 0 | ok |
+| `materials:murex` | Murex snail |  | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 1 / 0 | ok |
+| `materials:feather` | Feather |  | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 1 / 0 | ok |
+| `animals:roach` | Roach |  | A small river fish. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:perch` | Perch |  | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:tench` | Tench |  | A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:burbot` | Burbot |  | A cold-water fish of the north that bites on winter nights. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:pike` | Pike |  | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:catfish` | Catfish |  | A big fish of warm swamps and rivers. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:salmon` | Salmon |  | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:cod` | Cod |  | A sea fish of the cold coast. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:parrotfish` | Parrotfish |  | A bright fish of the warm sea. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:spawning_sockeye` | Sockeye in spawning dress |  | A male of the salmon run in the mountain rivers: red, with a green head and a hooked jaw. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:roe_sockeye` | Sockeye with roe |  | A female sockeye, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1 / 0 | ok |
+| `animals:spawning_atlantic` | Atlantic salmon in spawning dress |  | A male of the salmon run in the rivers of the taiga: brown with dark and red spots, the biggest of the salmon. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:roe_atlantic` | Atlantic salmon with roe |  | A female Atlantic salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1 / 0 | ok |
+| `animals:spawning_pink` | Pink salmon in spawning dress |  | A male of the salmon run in the rivers of the tundra, the peat bogs and the birch groves: small, with a high hump and pink sides. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1 / 0 | ok |
+| `animals:roe_pink` | Pink salmon with roe |  | A female pink salmon, full of red roe. Cut it up with a knife to take the roe out: the fish stays. | `animals/fish` | 1 / 0 | ok |
+| `animals:butterfly_white` | Cabbage white |  | A white butterfly with black wingtips, common over meadows and gardens. Let it go, or pin it in a case. | `animals/insects` | 1 / 0 | ok |
+| `animals:butterfly_yellow` | Brimstone |  | A lemon-yellow butterfly, one of the first in spring. Let it go, or pin it in a case. | `animals/insects` | 1 / 0 | ok |
+| `animals:butterfly_orange` | Small tortoiseshell |  | An orange butterfly with black blotches, fond of nettles and flowers. Let it go, or pin it in a case. | `animals/insects` | 1 / 0 | ok |
+| `animals:butterfly_blue` | Common blue |  | A small sky-blue butterfly of sunny meadows. Let it go, or pin it in a case. | `animals/insects` | 1 / 0 | ok |
+| `animals:butterfly_purple` | Purple emperor |  | A large dark purple butterfly with a white band, a rare find. Let it go, or pin it in a case. | `animals/insects` | 1 / 0 | ok |
+| `animals:ladybird` | Ladybird |  | A little red beetle with black spots, found in the grass from spring to autumn. | `animals/insects` | 1 / 0 | ok |
+| `animals:stag_beetle` | Stag beetle |  | A big beetle with antlers like a stag's. Rarely found in the grass in summer, by day or night. | `animals/insects` | 1 / 0 | ok |
+| `animals:rose_chafer` | Rose chafer |  | A shining green beetle that sits on flowers in spring and summer. | `animals/insects` | 1 / 0 | ok |
+| `animals:grasshopper` | Grasshopper |  | A green jumper of the tall grass, chirping in summer and autumn. | `animals/insects` | 1 / 0 | ok |
+| `animals:dragonfly` | Dragonfly |  | A quick blue flier over the water on summer days. | `animals/insects` | 1 / 0 | ok |
+| `animals:pearl` | Pearl |  | A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring. | `animals/shellfish` | 1 / 0 | ok |
 
 ## illnesses (`illnesses`, 4)
 

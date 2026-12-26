@@ -46,13 +46,13 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out whose changes were not looked at, `_update_dot`, `Updates.unseen`, shot `ui-main-menu-update`; a
   throbber there while one is still asked for, `Updates.busy`, shot `ui-main-menu-asks`),
-  after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
+  after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game) and «Multiplayer» (Join,
   Create a server — PC only, on a phone a touch explains, «Character code»; on a server first «Back to the server»,
   «Disconnect»; while the server made in the game runs, «Single player», «Join» and «Disconnect» are closed: other
   bundles would load under the server; one apart from the game closes nothing, is named under «Multiplayer» with its players,
   puts «Join your own server» first there, and «Continue» says «on the server» when the chosen world is on it,
   [../network/apart.md](../network/apart.md)), «Editors» (every editor of the game, below); the buttons that open a page have
-  the kit's arrow, `Kit.leads`; the pale word at a button's right end, what it waits for or where it works, goes under the
+  the kit's arrow, `Kit.leads`, and each page has the arrow back in the left corner of its head; the pale word at a button's right end, what it waits for or where it works, goes under the
   name where the two have no room on a line; `main.restart()` reloads the scene; the world of a server one has
   joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — the row of the server in the address field (a tap
   goes to it), `character_page.gd`, the name, under it «Character code» («Have a character already? Enter the code» on a device that has none), opened first while no name is kept, Enter in the name goes on to «Server»; «Server» — address, under it what that server tells of itself
@@ -61,7 +61,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   when: [server-facts.md](../network/server-facts.md)), each group under a section strip with an icon (`Kit.section`); in
   two halves side by side where the window is double (`Kit.double_fits`: a phone on its side, a PC); made as «Create a server»: the pages
   in one scroll inset as the settings' rows (the bar only when they do not fit), the window as tall as its longest tab (`Kit.window_tall`
-  at most), the buttons flush under the scroll, so a phone on its side keeps «Connect» and «Back» on the screen; with the keyboard up
+  at most), «Connect» flush under the scroll, so a phone on its side keeps it on the screen; with the keyboard up
   the panel goes to the top; the link `?server=` opens it with the address, a failed login — again with the
   reason), `host_screen.gd` («Create a server» on PC, four tabs `TabRow.tabs`: «Character» — the host's `character_page.gd`, in a world played before the
   character the host goes in as («Who goes on?» below); «World» — «New world…» (opens
@@ -72,16 +72,22 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», «Death» — what is lost: nothing, the bag or
-  everything, with a line on what that means (`_build_death`, its words `ServerWords.LOSSES`; until a server was first set up the host's own
+  everything, with a line on what that means (`ServerWords.LOSSES`, `LOSSES_MEAN`; until a server was first set up the host's own
   setting), PvP, damage in
-  combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, when
-  abandoned, the step and kind of decay; how long a home stands, how many posts a newcomer may set and how many skill levels give one
-  more), «Defaults» (two touches); the values from `user://server.cfg`
+  combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, how many posts a newcomer may set and how many skill levels give one
+  more), «Abandoned» (when land without its owners weakens, the step and kind of its decay, how long a home stands, the decay of
+  buildings), «Defaults» (two touches); what a setting does is said under its name where the name does not say it
+  (`HostScreen.ABOUT`); it begins with the main ones, the rest open under the strip «More settings» (`MainOptions`, `_shows`, [maps-settings-debug.md](maps-settings-debug.md)); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
   lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →
   `ServerLink.host_server`, or `host_apart`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
-  «Server», «Settings», «Access» and «Fights»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
+  «Server», «Settings», «Access» and «Fights»; «Server»: the line «Load 12% · ping up to 187 ms» (`load_row.gd`, `LoadRow`: a square
+  green, amber from a load of 60 % or under 25 ticks a second, red from 90 % or under 15), which opens the page «Server load»
+  (`load_page.gd`, `LoadPage`, of the parts of `load_sheet.gd`, as the game's own statistics are) in place of the tabs and of the buttons, the arrow «Back» in the head, the window as large as it was: the last 5 minutes
+  second by second with a red dot over a tick longer than 50 ms, what the time goes on, the long ticks with what took them, each
+  player's ping, traffic and cost, the traffic, the memory and the world held, the saves ([server.md](../network/server.md), «the
+  load»); «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
@@ -94,7 +100,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the newest first: the weapon's picture between the two names, the time, which in a row in the accent colour, with what, on
   whose land and where (X, Y); «Show more» adds rows; from the server's journal
   ([respawn-pvp.md](../territory/respawn-pvp.md)), looked at again with the rest of the window; under all
-  «Play», «Stop the server» (two touches), «Back»; the same window is the «Server» item in the pause menu, and that of a server
+  «Play», «Stop the server» (two touches); the same window is the «Server» item in the pause menu, and that of a server
   apart from the game, whose first line says so and for how long it runs, and whether the world waits; one of another version of the
   game has «Start it again» for «Play»;
   taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`
@@ -154,7 +160,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   looks and clothes, turned as everywhere, its button and what tells the two apart: skills, days lived, the bag, when it was
   played (words with no room beside their caption go on under it, `SavedCharacter.rows`). The one played last is lit; a tap
   lights one, a second tap, Enter or «Continue» goes on as it: `OwnPlayer.choose`, then the scene starts again and the world
-  opens with its record. «Back» changes nothing. Upright a card's figure stands over its words, on a wide screen beside them.
+  opens with its record. The cross changes nothing. Upright a card's figure stands over its words, on a wide screen beside them.
   A world asked for in the menu's own scene asks once the rest of the game is loaded. A folder that came from another device
   may hold somebody else's character: the note says so.
 - «Character code» (`code_window.gd`, `CodeWindow`; decision 245, [../network/identity.md](../network/identity.md)): from

@@ -99,11 +99,11 @@ const WALK_MS := 30000
 ## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
 const DIGS := 10
 ## The windows' cases (optimization row 18): one step each SWITCH_MS (Benchmark._window_step) through WINDOW_ROUNDS
-## rounds of WINDOW_STEPS: the bag opened, a thing into it, closed, the settings opened, their five sections, closed,
+## rounds of WINDOW_STEPS: the bag opened, a thing into it, closed, the settings opened, their six sections, closed,
 ## «Книга знаний» opened, its animals' tab, closed.
-const WINDOW_STEPS := 13
+const WINDOW_STEPS := 14
 const WINDOW_ROUNDS := 2
-const WINDOW_SECTIONS := ["interface", "graphics", "sound", "other", "game"]
+const WINDOW_SECTIONS := ["controls", "interface", "graphics", "sound", "other", "game"]
 const WHOLE_MOST_MS := 20000
 ## How long the forest fire's flames, sparks and smoke take to die out after its case (ms): its smoke lives 3.5 s
 ## (effects_wildfire.gd `_smoke`), and the next case would time what is left of it.
@@ -122,6 +122,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# A puffball's spores in the eyes (CameraRig.held): the picture swims and blurs, on every pixel of the screen.
+	["novelties, day: spores in the eyes held", {"view_held": {"spores": 1.0}}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
@@ -143,7 +145,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
 	["novelties, day: a gem card on the screen", {"card": true}],
 	# How a gem card is put together (CardMaking): three cards going round, the burst, the new one coming out of it.
-	["novelties, day: a gem card put together", {"card": true, "made": true}]]
+	["novelties, day: a gem card put together", {"card": true, "made": true}],
+	# A thing of a collection got (FindShows): itself, a whole body, turning in the light before its gem card comes.
+	["novelties, day: a find's gem card got", {"card": true, "made": true, "find": true}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 ## How far out of the peaceful circle laid for its case the player stands, in cells.
@@ -311,8 +315,8 @@ func _all() -> Array:
 	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true}))
 	if game.get("host") != null:
 		# The server inside the game stepped every frame, its animals put where each snapshot says, as before
-		# optimization row 22 (CPU-3B: now 20 times a second, the animals gliding between): its parts «server
-		# players», «animals», «sky», «wind and tracks» against the base's.
+		# optimization row 22 (CPU-3B: now 20 times a second, the animals gliding between): its parts «server …»
+		# (PerfPanel.SERVER_PARTS) and the client's «animals» against the base's.
 		out.append(_case("world", "code", "server stepped every frame, as before", here, {"tick_every_frame": true}))
 	if _cheats:
 		for h: Array in OTHER_HOURS:

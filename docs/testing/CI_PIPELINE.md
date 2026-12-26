@@ -245,13 +245,14 @@ limit, look at the seconds each file prints before moving files or making a thir
 The save test in two parts (2026-12-25). `save_test` played its 100 scenes one after another, alone on the machine:
 146–197 s of its 300 s on the day's runs before #1799, 194–251 s since, and nearly every PR of the interface adds a
 scene. Cut in the middle of its time (`--part`, `_run` in `tests/save_test.gd`), it plays the same scenes with the same
-checks (seven more are of the second world's start and of the parts themselves):
+checks (seven more are of the second world's start and of the parts themselves). CI's times are those of its first run in
+two parts, with 1009 and 3217 checks by then:
 
-| part | checks | locally, 4 cores | locally, 2 cores |
-|---|---|---|---|
-| before: all in one | 4131 | 251 s (194–251 s on CI) | |
-| `story`: the menus, a world played, saved, read again and died in, the walks, the hints, the knowledge book | 987 | 121 s | 129 s |
-| `windows`: every window at three sizes of screen, the build mode, the stations, the animals, the taps on far things | 3151 | 148 s | 152 s |
+| part | checks | CI | locally, 4 cores | locally, 2 cores |
+|---|---|---|---|---|
+| before: all in one | 4131 | 194–251 s | 251 s | |
+| `story`: the menus, a world played, saved, read again and died in, the walks, the hints, the knowledge book | 987 | 111 s | 121 s | 129 s |
+| `windows`: every window at three sizes of screen, the build mode, the stations, the animals, the taps on far things | 3151 | 133 s | 148 s | 152 s |
 
 `windows` begins in a world of its own (`_start_settled`) by day, its player no newcomer, with the things of `HAD` known. A
 new scene goes into the list of the part whose world it needs, else into the shorter one's, and takes away what it set

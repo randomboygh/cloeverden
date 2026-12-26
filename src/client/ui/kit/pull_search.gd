@@ -170,10 +170,11 @@ func _close(keep_rows: bool) -> void:
 	_place()
 
 
-## The list scrolled: an empty field scrolled wholly past the top edge is put away, the rows
-## staying where they are.
+## The list scrolled: an empty field scrolled past the top edge is put away, the rows staying
+## where they are. Just past it, it is only coming out: a wheel turned up at the top of a long
+## list begins there (reveal).
 func _scrolled() -> void:
-	if open and not pinned() and _list.scroll_vertical >= ROOM:
+	if open and not pinned() and _list.scroll_vertical > ROOM:
 		_close(true)
 		changed.emit()
 	_place()

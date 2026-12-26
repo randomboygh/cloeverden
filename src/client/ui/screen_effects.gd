@@ -35,7 +35,8 @@ const GROUPS := [
 		["hold", "[sfx_fire_heat]", ["air", "fire", 1.0]]]],
 	["sleep", "[sfx_states]", [
 		["hold", "[sfx_drowsy]", ["view", "sway", 1.0]], ["hold", "[sfx_dream]", ["view", "dream", 1.0]],
-		["hold", "[sfx_visions]", ["view", "trip", 1.0]], ["hold", "[sfx_drunk]", ["view", "reel", 1.0]]]],
+		["hold", "[sfx_visions]", ["view", "trip", 1.0]], ["hold", "[sfx_drunk]", ["view", "reel", 1.0]],
+		["hold", "[sfx_spores]", ["view", "spores", 1.0]]]],
 	["menu", "[sfx_interface]", [
 		["once", "[sfx_level_up]", "_level_up"], ["once", "[sfx_shake]", "_shake"],
 		["hold", "[sfx_menu_blur]", ["view", "menu_blur", true]],
@@ -96,12 +97,7 @@ func _ready() -> void:
 					s.toggled.connect(_hold.bind(e[2]))
 					_switches[e[2]] = s
 					_list.add_child(s)
-	var bottom := Kit.row(4)
-	# «Закрыть» left, the action right (Kit's rule: the main button on the right).
-	for b: Button in [Kit.button("[close]", close), Kit.button("[sfx_all_off]", all_off)]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bottom.add_child(b)
-	box.add_child(bottom)
+	box.add_child(Kit.button("[sfx_all_off]", all_off))
 	show_fitted()
 
 

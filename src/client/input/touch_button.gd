@@ -63,7 +63,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() and _finger != NONE:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		let_go()
+
+
+## Its finger is let go of, though it may be down still: it presses again to hold the button (Hud._let_go).
+func let_go() -> void:
+	if _finger != NONE:
 		_set_held(NONE)
 
 

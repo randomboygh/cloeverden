@@ -18,6 +18,7 @@ func _init(h) -> void:
 
 func _ready() -> void:
 	backdrop = Color.TRANSPARENT
+	closes = false
 	build("[pause]")
 	_add("resume", "[continue]", back)
 	# Only after a long freeze (HudMenus.offer_report).

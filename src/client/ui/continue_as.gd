@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (decision 245) holds two of them. Asked once, before the world or its server starts (MenuPages.play,
 ## HostScreen): a card each, side by side, with the figure in its looks and clothes, turned by a drag
 ## (SavedCharacter), its button (lit: the one picked; the one played last at first) and what tells it from the
-## other. «Продолжить» (Enter, or a second tap on the one picked) says `chosen`, «Назад» or Escape `cancelled`,
+## other. «Продолжить» (Enter, or a second tap on the one picked) says `chosen`, the cross or Escape `cancelled`,
 ## with nothing changed. Upright a card's figure stands over its words, on a wide screen beside them. In a folder that
 ## came from another device the one played alone may be somebody else's (its record says by whose key): so it is told.
 
@@ -36,7 +36,7 @@ var _row: HBoxContainer
 
 
 ## Asks over the main menu (MenuPages.play): the world called for from its page `from` holds two characters of the
-## player's (`characters`: SaveGame.two_characters). The one chosen goes into it, by the scene started again; «Назад» is
+## player's (`characters`: SaveGame.two_characters). The one chosen goes into it, by the scene started again; the cross is
 ## back on that page. Here and not in the menu, whose own scene does without what only an old world asks for.
 static func ask(menu, characters: Dictionary, from: String) -> void:
 	menu.back_to = from
@@ -65,12 +65,7 @@ func _ready() -> void:
 	for which: String in NAMES:
 		_row.add_child(_card(which))
 	box.add_child(Kit.note("[the_other_one_stays]" if from_elsewhere else "[the_other_character_stays]"))
-	var buttons := Kit.row(6)
-	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
-	var go := Kit.accent_button("[continue]", _go, 0, ROW_H)
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(go)
-	box.add_child(buttons)
+	box.add_child(Kit.accent_button("[continue]", _go, 0, ROW_H))
 	pick("server" if _played("server") > _played("single") else "single")
 	show_fitted()
 

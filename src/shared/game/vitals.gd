@@ -88,6 +88,8 @@ const FALL_PER_LEVEL := 8.0
 ## Visions (an item with `visions`, a glowing mushroom) last at most this many seconds,
 ## however many are eaten.
 const VISIONS_MAX := 300.0
+## A puffball's spores in the eyes last at most this many seconds, however many are stepped on.
+const SPORES_MAX := 60.0
 ## Calm (an item with `calm`, a tea): asleep in it, sleep rests CALM_SLEEP times faster;
 ## drunk again, it adds up to CALM_MAX seconds.
 const CALM_SLEEP := 1.5
@@ -166,6 +168,8 @@ var mend_rate := 0.0
 ## Seconds of visions still to come (see see_visions): the client's picture swims and
 ## shifts colour while there are any.
 var visions := 0.0
+## Seconds of a puffball's spores in the eyes still to come (see spores_in): the client's picture swims and blurs.
+var spores := 0.0
 ## Seconds of calm still left (see calm_down).
 var calm := 0.0
 ## A warming tea (see tea_warm): degrees the air feels warmer, and seconds it still lasts.
@@ -264,6 +268,8 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		health = minf(most, health + HEAL_PER_DAY * days * (2.0 if asleep else 1.0))
 	if visions > 0.0:
 		visions = maxf(0.0, visions - delta)
+	if spores > 0.0:
+		spores = maxf(0.0, spores - delta)
 	if calm > 0.0:
 		calm = maxf(0.0, calm - delta)
 	if tea_heat_time > 0.0:
@@ -526,6 +532,11 @@ func see_visions(seconds: float) -> void:
 	visions = clampf(visions + seconds, 0.0, VISIONS_MAX)
 
 
+## Spores got into the eyes for `seconds` more, up to SPORES_MAX.
+func spores_in(seconds: float) -> void:
+	spores = clampf(spores + seconds, 0.0, SPORES_MAX)
+
+
 ## Hungry, thirsty, cold or sleepy: stamina comes back slower and has a lower most,
 ## unless a tea gives strength (vigor).
 func _weak() -> bool:
@@ -717,6 +728,7 @@ func revive(share: float) -> void:
 	wet = 0.0
 	mending = 0.0
 	visions = 0.0
+	spores = 0.0
 	calm = 0.0
 	tea_heat = 0.0
 	tea_heat_time = 0.0
@@ -736,7 +748,7 @@ func revive(share: float) -> void:
 
 func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
-		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
+		"mending": mending, "mend_rate": mend_rate, "visions": visions, "spores": spores, "calm": calm, "extra": extra, "extra_time": extra_time,
 		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
 		"rested": rested, "slept_well": slept_well, "dishes": dishes.duplicate(),
 		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "cold_illness": cold_illness, "cold_sick": cold_sick, "sick_chill": sick_chill, "damp": damp, "drunk": drunk}
@@ -754,6 +766,7 @@ func from_dict(d: Dictionary) -> void:
 	mending = clampf(float(d.get("mending", 0.0)), 0.0, MAX)
 	mend_rate = maxf(0.0, float(d.get("mend_rate", 0.0)))
 	visions = clampf(float(d.get("visions", 0.0)), 0.0, VISIONS_MAX)
+	spores = clampf(float(d.get("spores", 0.0)), 0.0, SPORES_MAX)
 	calm = clampf(float(d.get("calm", 0.0)), 0.0, CALM_MAX)
 	tea_heat = clampf(float(d.get("tea_heat", 0.0)), 0.0, TEA_MOST)
 	tea_heat_time = clampf(float(d.get("tea_heat_time", 0.0)), 0.0, TEA_TIME_MOST)

@@ -518,7 +518,7 @@ if (runs('upright')) {
   const shown = await waitFor('join screen shown', 'the link to a server opening «Присоединиться»');
   if (shown) {
     // No name kept yet: it opens on «Персонаж» (the name), the address on «Сервер».
-    for (const key of ['name', 'go', 'back']) {
+    for (const key of ['name', 'go', 'close']) {
       const r = (rectOf(shown, key).match(/-?[\d.]+/g) || []).map(Number);
       if (r.length !== 4 || r[0] < 0 || r[1] < 0 || (r[0] + r[2]) / dpr > 390 || (r[1] + r[3]) / dpr > 844) {
         errors.push(`upright: «Присоединиться»'s ${key} is not on the screen: ${rectOf(shown, key)}`);

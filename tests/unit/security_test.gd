@@ -938,7 +938,16 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.PIN_TAP, [far_case.cell]) == false and req._rule(Protocol.PIN_TAP, ["x"]) == null
 		and req._rule(Protocol.PIN_TAP, []) == null and a.inventory.count("animals:ladybird") == 1,
 		"a case out of reach pins nothing, a tap with no cell is refused")
-	_check(req._rule(Protocol.PIN_TAP, [sign.cell]) == false, "a sign is no case")
+	_check(req._rule(Protocol.PIN_TAP, [sign.cell]) == false and req._rule(Protocol.PIN_TAP, [sign.cell, 0]) == false, "a sign is no case")
+	# Taking an insect off its place in a case: only a place there is, only a case in reach.
+	var near_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(6, 2, 9), {"top": ["animals:dragonfly"]})
+	p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 24), {"top": ["animals:dragonfly"]})
+	_check(req._rule(Protocol.PIN_TAP, [Vector3i(28, 2, 24), 0]) == false and req._rule(Protocol.PIN_TAP, [near_case.cell, "0"]) == null
+		and req._rule(Protocol.PIN_TAP, [near_case.cell, 0, 0]) == null and req._rule(Protocol.PIN_TAP, [near_case.cell, -1]) == false
+		and req._rule(Protocol.PIN_TAP, [near_case.cell, 1 << 40]) == false and a.inventory.count("animals:dragonfly") == 0,
+		"nothing is taken off out of reach, nor from a place there is not")
+	_check(req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == false
+		and a.inventory.count("animals:dragonfly") == 1, "and once from one there is")
 	_check(req.PACED.has(Protocol.PIN_TAP), "pinning an insect takes the hands' time")
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
@@ -1415,7 +1424,10 @@ func _test_requests_music() -> void:
 	var told: Variant = req._rule(Protocol.TIME, [])
 	_check(told is float and absf(float(told) - Time.get_ticks_msec() / 1000.0) < 0.1,
 		"the server's clock is told, as its melodies are timed: %s" % [told])
-	_check(req._rule(Protocol.TIME, [1.0]) == null, "but not to a question that does not fit")
+	_check(req.ping == -1.0 and [["0.1"], [1], [-0.1], [NAN], [0.1, 0.1], [[0.1]], [null]].all(func(args: Array) -> bool:
+		return req._rule(Protocol.TIME, args) == null) and req.ping == -1.0, "but not to a question that does not fit")
+	_check(req._rule(Protocol.TIME, [0.12]) is float and req.ping == 0.12 and req._rule(Protocol.TIME, [INF]) is float and req.ping == Protocol.PING_MOST,
+		"the ping a game says with it is kept for the host, at most %d s of it: %s" % [Protocol.PING_MOST, req.ping])
 	_check(req.WHILE_DEAD.has(Protocol.TIME) and not req.SPARING.has(Protocol.TIME) and not req.PACED.has(Protocol.TIME),
 		"the clock is told to the dead too, and costs no hands' time")
 	a.inventory.remove("tools:pipe", 1)
@@ -2559,6 +2571,9 @@ func _test_commands() -> void:
 	_check(net.command("op кто-то", Server.ROLE_HOST).contains("owner"), "nor give others the commands")
 	_check(net.command("owner", Server.ROLE_HOST) == net.refusal("owner", "", Server.ROLE_HOST) and net.command("owner") == "owner: the terminal only"
 		and net.command("owner кто-то").contains("no such player") and not net.access.owner_named, "nor hand the owner's role over, which nobody gets who is not here")
+	net.load_words = func() -> PackedStringArray: return PackedStringArray(["load: 1%", "by step"])
+	_check(net.command("load", Server.ROLE_PLAYER).contains("owner") and net.command("load", Server.ROLE_HOST) == "load: 1%\nby step",
+		"how the server keeps up is for a host")
 	_check(net.command("who", Server.ROLE_PLAYER).contains("owner") and net.command("who", Server.ROLE_HOST).begins_with("Players"),
 		"a player gives none; a host gives theirs")
 	_check(net.command("nothing at all").begins_with("unknown"), "an unknown command is named as such")
