@@ -64,16 +64,16 @@ const LEAF_CURVE := 0.8
 const LEAF_EMITTERS := 3
 ## A leaf off the axe is drawn LEAF_PX pixels across in the tree's own leaf colours (the
 ## user's ask, 2026-11-26: bigger, the tree's own leaves), turning over as it falls: a frame
-## of LEAF_SHAPES each (a row a kind: broad leaves, needles; `#` the leaf, `v` its midrib or
+## of LEAF_SHAPES each (a row a kind: broad leaves, 3 by 3 as those lying on the ground, world.gdshader, needles; `#` the leaf, `v` its midrib or
 ## shaded half, `o` its lit edge), LEAF_FLIPS frames over its flight.
 const LEAF_PX := 5
 const LEAF_FLIPS := 9.0
 const LEAF_SHAPES := [
 	[
-		[".....", ".oo#.", "o###v", ".##v.", "....."],
 		[".....", "..o#.", ".o#v.", ".#v..", "....."],
-		[".....", ".....", ".o##v", ".....", "....."],
-		[".....", ".##v.", "#vvv.", ".vv#.", "....."],
+		[".....", ".....", ".o#v.", ".....", "....."],
+		[".....", ".o#..", ".##v.", "..#v.", "....."],
+		[".....", "..o..", "..#..", "..v..", "....."],
 	],
 	[
 		[".....", ".....", ".##v.", ".....", "....."],
@@ -549,14 +549,14 @@ func _drop_leaves(col: Vector2i, species: int, more := 1.0) -> void:
 		if leaves & (1 << k) != 0:
 			high = k
 	var p := _leaf_emitter(look, maxi(1, roundi(look.n * more)))
-	# Off the lower half of the crown at its edge toward the camera, drifting out toward
-	# it, so they are seen falling, not hidden behind the leaves.
-	var toward := -PixelView.up
+	# Off the lower half of the crown, by the trunk, drawn nearer the camera than its edge there (particle.gdshader
+	# `behind`), so they are seen falling and not hidden behind the leaves.
 	var mid := Vector3(col.x + (x0 + x1) * 0.5, low + (high + 1 - low) * 0.35, col.y + (z0 + z1) * 0.5) * CELL
-	var near := toward * (z1 - z0) * 0.5 * CELL
-	p.position = mid + Vector3(near.x, 0.0, near.y)
+	# Out of the trunk's own column, whose ground is the trunk's top to the shader.
+	p.position = mid - Vector3(PixelView.up.x, 0.0, PixelView.up.y) * CELL
 	p.emission_box_extents = Vector3((x1 - x0) * 0.35, (high + 1 - low) * 0.2, 0.1) * CELL
-	p.direction = Vector3(toward.x, -0.5, toward.y)
+	p.direction = Vector3.DOWN
+	(p.mesh as QuadMesh).material.set_shader_parameter("behind", -(maxf(x1 - x0, z1 - z0) * 0.5 * CELL + 1.0))
 	p.restart()
 
 
@@ -595,8 +595,7 @@ func _leaf_look(col: Vector2i, species: int) -> Dictionary:
 		var c: Color = tints[hash(col) % tints.size()]
 		colours = [c.darkened(0.2), c, c.lightened(0.2)]
 	for i in colours.size():
-		var c: Color = colours[i]
-		colours[i] = Color(c.r * f.x, c.g * f.y, c.b * f.z)
+		colours[i] = Trees.leaf_now(species, colours[i], f)
 	return {"n": n, "colours": colours, "needles": needles or looks.leaves == Trees.NEEDLES}
 
 
@@ -690,6 +689,7 @@ func _land_dust(f: Array) -> void:
 	var half := maxf((length - crown) * 0.5, 0.3)
 	lp.emission_box_extents = Vector3(absf(along.x) * half + 0.3, 0.2, absf(along.z) * half + 0.3)
 	lp.direction = Vector3(0.0, 1.0, 0.0)
+	(lp.mesh as QuadMesh).material.set_shader_parameter("behind", 0.0)
 	lp.restart()
 
 
