@@ -136,6 +136,12 @@ func fill_page(page: String) -> void:
 			var resume: bool = _entered and settled
 			if resume:
 				_add_button(_box, "resume", "[continue]", close)
+				if game.hud.froze > 0:
+					# A long freeze of this run (HudMenus.offer_report).
+					_add_button(_box, "froze", "[send_report]", game.hud.open_report)
+				if game.link.mine() != null:
+					# The window of the server made here, a touch away.
+					_add_button(_box, "own", "[server_name]", open_host)
 			if game.link.hosted != null:
 				# Its bundles are the server's while it runs.
 				_add_button(_box, "single", "[single_player]", Callable(), "[server]")
@@ -149,6 +155,8 @@ func fill_page(page: String) -> void:
 			if LastLog.crashed:
 				_add_button(_box, "report", "[send_report]", open_report, "[after_a_crash]")
 			_add_button(_box, "settings", "[settings]", open_settings)
+			if resume and game.settings.testing_here():
+				_add_button(_box, "test", "[testing]", open_settings.bind("test"))
 			_paint_news()
 			if OS.has_feature("web"):
 				_add_button(_box, "quit", "[quit]", Callable(), "[tab]")
@@ -455,6 +463,13 @@ func close() -> void:
 	closed.emit()
 
 
+## Made over a world entered without it (Main.menu_ready): no landscape, and the way back in is there from the first.
+func enter_at_once() -> void:
+	_backdrop.visible = false
+	settled = true
+	_entered = true
+
+
 ## The painted landscape covers the whole window (see _draw_sky): nothing of the world
 ## shows.
 func hides_world() -> bool:
@@ -691,9 +706,26 @@ func close_setup() -> void:
 	_fit()
 
 
-func open_settings() -> void:
+## Settings page `which`: over a game stopped under the menu the interface's own window, the menu stepping aside
+## (HudMenus.open_settings), so what is changed is seen in the world and on the interface at once.
+func open_settings(which := "settings") -> void:
+	if _entered and settled and get_tree().paused:
+		game.hud.open_settings(which)
+		return
 	_column.visible = false
-	settings_menu().open("settings")
+	settings_menu().open(which)
+
+
+## The menu over a stopped game gives its place to a window of the interface (`away`), or takes it back.
+func step_aside(away: bool) -> void:
+	is_open = not away
+	NewsMarks.in_world = away
+	_screen.visible = not away
+	visible = not away or _backdrop.visible
+	game.hud.visible = away
+	if not away:
+		fill_page("top")
+		_fit()
 
 
 ## «Что нового» over the menu; the cross closes it.
