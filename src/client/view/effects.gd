@@ -12,6 +12,8 @@ extends "res://src/client/view/effects_wildfire.gd"
 ## sparkles) <- effects_wildfire.gd (the forest fire, lightning where it struck) <- effects.gd (_ready, update and the child modules); each part calls only
 ## itself and the parts before it, and callers preload this one.
 
+const HailGround := preload("res://src/client/view/hail_ground.gd")
+
 ## The pools of light round the glowing mushrooms (GlowLights).
 var glows: Node3D
 ## The pools of light round the cells that cast light: lava, crystals (GlowLights `lit`).
@@ -42,6 +44,9 @@ var meteor
 var splashes
 ## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
 var whirls := WhirlAir.new()
+## The hail lying on the land and the stones hopping off it (HailGround).
+var hail_ground
+var hail_hops: CPUParticles3D
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
@@ -250,6 +255,10 @@ func _make_petals() -> void:
 	petals_lying.extra_cull_margin = 64.0
 	petals_lying.visible = false
 	add_child(petals_lying)
+	hail_hops = _emitter(HailGround.HOPS, 0.36, Vector2(PX, PX), 1.0)
+	weather_emitters.append(hail_hops)
+	hail_ground = HailGround.new(hail_hops)
+	add_child(hail_ground)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -329,6 +338,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_show_share(diamond, sky.diamond_dust)
 		_slow_light(sky)
 		_fill_falling()
+	hail_ground.world = world
+	hail_ground.fires = fires
+	hail_ground.update(delta, view, ground, clock, _light_given, enabled, outside)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:

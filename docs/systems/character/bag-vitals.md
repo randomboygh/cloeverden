@@ -200,7 +200,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (0.5 s) with the days gone since.
 - `src/shared/game/warmth.gd` — how many degrees where the body stands: `air` (the middle of the biome's
   `warmth` window between `COLDEST` and `WARMEST`, the season `SEASON`, the hour `daily` (warmest at `WARMEST_AT` of the sun's time, about 15:00, coldest at sunrise,
-  `DAY_SWING` degrees apart, less under clouds), rain/snow/wind without a
+  `DAY_SWING` degrees apart, less under clouds), rain/snow/wind and the hail lying on the ground (`HAIL_CHILL`) without a
   roof; «Testing» → «World» → «Temperature» pins `Clock.air_pin` in place of the biome and season, the same
   everywhere, still cooled by night and weather, on the server's
   clock: `Settings.AIR_TEMPS`, cheat `air_temp`; «Wind strength» and «Wind direction» next to it pin `Clock.wind_pin` and `Clock.wind_dir_pin` the same way, cheats `wind`, `wind_dir`), `fire_heat` (a burning campfire within `FIRE_REACH`, weaker as the fuel runs out, `strength`; a stove whose stone took the heat in, `Placed.stone_warmth`, after its fire is out: `STONE_HEAT` of a fire's), `lamp_heat` (a lamp set down that warms a little, its item's `heats` degrees at the flame, nothing `LAMP_REACH` off: the greater of it and the fire's counts, but a lamp is no fireside), `clothes` (the sum

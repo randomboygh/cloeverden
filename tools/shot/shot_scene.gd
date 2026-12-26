@@ -711,6 +711,7 @@ func _settle(shot: Dictionary) -> void:
 		if shot.has("aurora") and main.effects.air != null:
 			main.effects.air.held["aurora"] = shot.aurora
 		main.session.clock.puddles = shot.get("puddles", 0.0)
+		main.session.clock.hail_lies = shot.get("hail_lies", 0.0)
 		# Ice on the puddles after a frosty night (Sky.puddle_ice), pinned.
 		main.sky.ice_pin = shot.get("ice", -1.0)
 		# The morning's hoarfrost (Sky.hoarfrost), pinned.
