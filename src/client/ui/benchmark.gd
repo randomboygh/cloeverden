@@ -1019,6 +1019,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("whirls"):
 		# Dust devils and whirls of leaves going round the player (Effects.hold_whirls).
 		game.effects.hold_whirls(game.player.position)
+	if c.has("fall_bow"):
+		# A waterfall's rainbow standing before the player (Effects.hold_fall_bow).
+		game.effects.hold_fall_bow(game.player.position + Vector3(0.0, 0.0, -1.0))
 	if c.has("way_back"):
 		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
 		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
@@ -1030,6 +1033,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_ash(true)
 	if c.get("blown", false):
 		game.effects.hold_blown(true)
+	if c.get("snow_deep", false):
+		game.effects.hold_snow(true)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
 	if c.get("near", false):
@@ -1258,6 +1263,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_meteor(Vector3.INF)
 	if c.has("whirls"):
 		game.effects.hold_whirls(Vector3.INF)
+	if c.has("fall_bow"):
+		game.effects.hold_fall_bow(Vector3.INF)
 	if c.has("way_back"):
 		game.sky.hold_way_back(Vector3.INF)
 	if c.has("dust"):
@@ -1267,6 +1274,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_ash(false)
 	if c.get("blown", false):
 		game.effects.hold_blown(false)
+	if c.get("snow_deep", false):
+		game.effects.hold_snow(false)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
 	if c.get("near", false):

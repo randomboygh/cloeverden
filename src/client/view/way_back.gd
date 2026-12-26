@@ -12,7 +12,7 @@ const FADE := 30.0
 const REACH := 5.5
 const ENERGY := 0.75
 const TINT := Color(1.0, 0.8, 0.52)
-## The sparks lead no nearer to the sack than this (world units), and only where it is darker than this (Sky.lamp_gain).
+## The sparks lead no nearer to the sack than this (world units), and only where it is darker than this (Sky.darkness).
 const NEAR := 4.0
 const DARK := 0.5
 
@@ -29,7 +29,7 @@ func _init(g) -> void:
 	game = g
 
 
-## A frame of play, `dark` how dark it is round the player (Sky.lamp_gain). Returns how strong the light is, 0..1.
+## A frame of play, `dark` how dark it is round the player (Sky.darkness). Returns how strong the light is, 0..1.
 func step(delta: float, dark: float) -> float:
 	var c = game.character
 	if c == null:

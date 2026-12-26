@@ -19,6 +19,8 @@ const AshFall := preload("res://src/client/view/ash_fall.gd")
 var glows: Node3D
 ## The pools of light round the cells that cast light: lava, crystals (GlowLights `lit`).
 var lit: Node3D
+## The light they cast on the ground and the walls, without lamps (GlowSkin).
+var skin: Node3D
 ## The will-o'-the-wisps over the swamps at night (Wisps, moved by Sky).
 var wisps: Node3D
 ## The sparks and black smoke over a crater's lava (LavaVents), and the blue fires round it by night (CraterFires).
@@ -56,11 +58,14 @@ var whirls := WhirlAir.new()
 var _lean_given := Vector2.INF
 ## The wind (its way and Clock.storm_wind) the weather's emitters were last pointed along.
 var _blow_given := Vector3.INF
+## The small rainbow in the spray of the waterfall near (FallBow).
+var fall_bow := FallBow.new()
 
 
 func _ready() -> void:
 	rng.seed = 99
 	add_child(whirls)
+	add_child(fall_bow)
 	rain = _emitter(420, 0.9, Vector2(PX, 4.0 * PX), 1.2)
 	rain.direction = Vector3(0.15, -1.0, 0.0)
 	rain.spread = 3.0
@@ -108,14 +113,8 @@ func _ready() -> void:
 	sand.emission_box_extents = Vector3(30.0, 2.0, 30.0)
 	sand.color_initial_ramp = _ramp([Color(0.85, 0.66, 0.4, 0.9), Color(0.72, 0.52, 0.3, 0.9), Color(0.93, 0.78, 0.52, 0.8)])
 
-	snowfall = _emitter(320, 9.0, Vector2(PX, PX), 1.0)
-	snowfall.direction = Vector3(0.2, -1.0, 0.0)
-	snowfall.spread = 25.0
-	snowfall.initial_velocity_min = 0.8
-	snowfall.initial_velocity_max = 1.4
-	snowfall.gravity = Vector3(0.0, -0.3, 0.0)
-	snowfall.color = Color(0.95, 0.97, 1.0, 0.95)
-	snowfall.emission_box_extents = Vector3(22.0, 0.5, 26.0)
+	snowfall = Snowfall.new()
+	add_child(snowfall)
 
 	fireflies = _emitter(40, 5.0, Vector2(PX, PX), 1.6)
 	fireflies.direction = Vector3(0.0, 1.0, 0.0)
@@ -167,7 +166,7 @@ func _ready() -> void:
 	for p: CPUParticles3D in [torn, petals]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
 		(p.mesh as QuadMesh).material.set_shader_parameter("behind", -PETAL_FRONT if p == petals else -TORN_FRONT)
-	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, gale, torn, petals]
+	weather_emitters = [rain, downpour, hail, blizzard, sand, gale, torn, petals]
 
 	bolt_mesh = ImmediateMesh.new()
 	bolt = MeshInstance3D.new()
@@ -196,6 +195,8 @@ func _ready() -> void:
 	lit = GlowLights.new()
 	lit.lit = true
 	add_child(lit)
+	skin = GlowSkin.new()
+	add_child(skin)
 	wisps = Wisps.new()
 	add_child(wisps)
 	vents = LavaVents.new()
@@ -217,6 +218,27 @@ func _leafy(p: CPUParticles3D) -> void:
 	mat.set_shader_parameter("frames", TreeHits.LEAF_SHAPES[0].size())
 	mat.set_shader_parameter("rows", TreeHits.LEAF_SHAPES.size())
 	mat.set_shader_parameter("flips", TreeHits.LEAF_FLIPS)
+
+
+## What lights the falling snow round the view (Snowfall.light_up): the torch in the player's hand, the fires and the lamps
+## set down, the nearest Snowfall.LAMPS of them, how bright each is as a share of a campfire.
+func _snow_lamps(view: Vector2, sky) -> Array:
+	var out := []
+	var player = sky.game.player
+	if player != null and player.torch_lit:
+		out.append([player.position + Vector3(0.0, 1.0, 0.0), 0.6])
+	for f in fires:
+		out.append([f.at + Vector3(0.0, 0.6, 0.0), minf(fire_energy(f, sky) / FIRE_ENERGY, 1.0)])
+	for rec: Dictionary in _near_lamps(view):
+		out.append([rec.at, 0.6])
+	var far := func(l: Array) -> float: return PixelView.screen_plane(l[0]).distance_squared_to(view)
+	out.sort_custom(func(a: Array, b: Array) -> bool: return far.call(a) < far.call(b))
+	return out.slice(0, Snowfall.LAMPS)
+
+
+## The benchmark holds a snowfall whatever the weather (Snowfall.held).
+func hold_snow(on: bool) -> void:
+	snowfall.held = on
 
 
 ## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
@@ -269,22 +291,21 @@ func _make_petals() -> void:
 	ash_fall = AshFall.new(ash_fine, ash_large)
 	add_child(ash_fall)
 
+
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
 ## centre; `ground` the height the player stands on. The emitters follow the view every frame; with `slow` (Sky.update,
 ## SLOW_STEP seconds apart) they are also turned on and off and lit, and the fires fanned and their shadows dimmed.
 func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool, slow := true) -> void:
 	var top := ground + 7.0
-	# A point at height h shows at screen-plane y = z - h, so emitters sit further south.
-	rain.position = Vector3(view.x, top, view.y + top)
+	rain.position = PixelView.world_at(view, top)
 	downpour.position = rain.position
 	hail.position = rain.position
-	snowfall.position = rain.position
 	# Storms blow low over the ground, so they start upwind of the view.
 	var dir: Vector2 = clock.wind_dir()
 	var wind: float = clock.storm_wind
 	var low := ground + 1.5
-	blizzard.position = Vector3(view.x - dir.x * 10.0, low, view.y + low - dir.y * 10.0)
+	blizzard.position = PixelView.world_at(view, low) - Vector3(dir.x, 0.0, dir.y) * 10.0
 	sand.position = blizzard.position
 	gale.position = blizzard.position
 	# A strong wind drives the rain far sideways, the streaks leaning with it; the
@@ -305,7 +326,6 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		if leaning:
 			((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("lean", lean)
 	if blowing:
-		_blow(snowfall, dir, 0.15 + 0.2 * wind, -1.0)
 		_blow(blizzard, dir, 1.0, -0.25)
 		_blow(sand, dir, 1.0, 0.05)
 		_blow(gale, dir, 1.0, -0.1)
@@ -316,6 +336,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	whirls.update(delta, view, ground, world, clock, enabled and not indoor)
+	fall_bow.update(delta, PixelView.world_at(view, ground), world, sky, clock, whirls.light, enabled and not indoor)
 	if slow:
 		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
@@ -327,9 +348,10 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 			_burst_wait.remove_at(i)
 	if not _tuft_wait.is_empty():
 		_tufts_step(delta)
-	pollen.position = Vector3(view.x, ground + 1.5, view.y + ground + 1.5)
-	diamond.position = Vector3(view.x, ground + 2.0, view.y + ground + 2.0)
+	pollen.position = PixelView.world_at(view, ground + 1.5)
+	diamond.position = PixelView.world_at(view, ground + 2.0)
 	var outside := enabled and not indoor
+	snowfall.update(delta, clock.snowing if outside else 0.0, view, ground, clock.wind_dir() * wind, sky.game.view)
 	var season: int = clock.season
 	var daylight: float = sky.daylight
 	var calm: bool = clock.rain < 0.15 and clock.snowing < 0.15 and clock.sand < 0.3 and clock.storm_wind < 1.5
@@ -337,7 +359,6 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		rain.emitting = outside and clock.rain > 0.15
 		downpour.emitting = outside and clock.rain > 0.7
 		hail.emitting = outside and clock.hail > 0.3
-		snowfall.emitting = outside and clock.snowing > 0.15
 		blizzard.emitting = outside and clock.snowing > 0.8
 		sand.emitting = outside and clock.sand > 0.3
 		gale.emitting = outside and season == 2 and wind > 0.8 and sky.leaf_amount > 0.57
@@ -345,7 +366,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
 		diamond.emitting = outside and sky.diamond_dust > 0.0
 		_show_share(diamond, sky.diamond_dust)
-		_slow_light(sky)
+		_slow_light(view, sky)
 		_fill_falling()
 	hail_ground.world = world
 	hail_ground.fires = fires
@@ -385,6 +406,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		for f in fires:
 			var energy := fire_energy(f, sky) * rng.randf_range(0.8, 1.1)
 			f.light.light_energy = energy
+			f.light.light_color = FIRE_COLOR.lerp(SNOW_FLAME, over_snow)
 			if f.light.shadow_enabled:
 				# The twin lights the rest as a fire without a shadow does.
 				PixelView.twin_follow(f.light, energy / shadow_energy)
@@ -398,6 +420,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	glows.most = mini(GlowLights.LIGHTS, room - lit.most - mini(crater_fires.spots.size(), crater_fires.glow.most))
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
+	skin.update(view, sky.daylight)
 	if world != null:
 		vents.update(delta, view, world)
 		crater_fires.update(delta, view, vents, world, sky, clock)
@@ -449,7 +472,7 @@ func _make_diamond_dust() -> void:
 	diamond.color_ramp = flashes
 
 
-func _slow_light(sky) -> void:
+func _slow_light(view: Vector2, sky) -> void:
 	# Particles are unshaded: on a dark night rain shows only near the torch light.
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
 	if light != _light_given:
@@ -458,6 +481,8 @@ func _slow_light(sky) -> void:
 			var m: ShaderMaterial = (p.mesh as QuadMesh).material
 			m.set_shader_parameter("light", light)
 		whirls.light = light
+	if snowfall.visible:
+		snowfall.light_up(light, _snow_lamps(view, sky))
 		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
 	dark = sky.sun_light < SHADOW_SKY
@@ -503,6 +528,7 @@ func set_glows(key: Vector2i, at: PackedVector3Array) -> void:
 ## The cells of chunk `key` that cast light, of materials `mats` (ChunkStreamer.lights_found).
 func set_lights(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray) -> void:
 	lit.set_spots(key, at, mats)
+	skin.set_spots(key, at, mats)
 	vents.set_spots(key, at, mats)
 	if meteor != null:
 		meteor.set_spots(key, at, mats)
@@ -635,6 +661,12 @@ func hold_whirls(at: Vector3) -> void:
 	whirls.held = at
 
 
+## Holds a waterfall's rainbow standing at world point `at` (FallBow.held; the benchmark's case `fall_bow`), or lets it go when
+## it is Vector3.INF.
+func hold_fall_bow(at: Vector3) -> void:
+	fall_bow.held = at
+
+
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while
 ## (the photo mode's sky, PhotoMode): snow takes seconds to come down from the top of the view.
 var fill_next := false
@@ -649,7 +681,7 @@ func _fill_falling() -> void:
 	if not fill_next:
 		return
 	fill_next = false
-	for p: CPUParticles3D in [rain, downpour, hail, snowfall, blizzard, sand]:
+	for p: CPUParticles3D in [rain, downpour, hail, blizzard, sand]:
 		if p != null and p.emitting:
 			p.preprocess = p.lifetime
 			p.restart()

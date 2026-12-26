@@ -239,7 +239,7 @@ func _pick_flames(view: Vector2) -> void:
 	for col: Vector2i in wildfire:
 		var f: Dictionary = wildfire[col]
 		var at: Vector3 = f.at
-		f.near = Vector2(at.x - view.x, at.z - at.y - view.y).length_squared()
+		f.near = PixelView.screen_plane(at).distance_squared_to(view)
 		if f.kind == 0:
 			trees.append([f.near, col])
 			continue

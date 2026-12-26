@@ -498,6 +498,12 @@ func _keep(key: Vector2i, jm: ChunkMesher.Job, jp: Foliage.Job) -> void:
 	ChunkMesher.keep(jm)
 	kept[key] = [jm, jp]
 	keep_queue.erase(key)
+	ground_kept.emit(key)
+
+
+## The buffers (MeshBuffers, in cells) of the ground of chunk `key` as it is drawn, null where they are not kept (KEEP_CHUNKS).
+func ground_of(key: Vector2i) -> RefCounted:
+	return kept[key][0].solid if kept.has(key) and is_shown(key) else null
 
 
 ## The chunks of columns in `lands` (biome index -> true) get their plants built again, a chunk at a time while there is

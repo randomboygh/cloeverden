@@ -111,7 +111,8 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   polynomial `srgb_to_linear`), so a simple division by `sea_bright` does not return the brightness:
   `sea_undo` counts the multiplier through the same polynomial. There is no tick below the feet any more. A
   torch in the hand, campfires and placed fires burn the brighter the darker it is around (`Sky.lamp_gain`):
-  the light around is `sky_light` multiplied by `Sky._sea_bright` in linear form (the power 2.2, as the colour
+  the light around is `sky_light` (over snow by night `lamp_sky`, `lamps_sky`: the moon the snow gives back does not put
+  the fires out; how dark it is to the eye is `Sky.darkness`) multiplied by `Sky._sea_bright` in linear form (the power 2.2, as the colour
   darkens); by day there is no torch, and campfires and fires at `Effects.DAY_LAMP`, towards dusk
   (`DUSK_LIGHT` → `FULL_LIGHT`) full strength, towards full darkness (a moonless night, the depth of a cave)
   up to `DARK_GAIN` times brighter; under a roof no less than at dusk, so with depth the light only grows.

@@ -227,7 +227,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	var fluffy: bool = outside and not hidden.has(FLUFF_PART) and summer and calm and sky.daylight > 0.6
 	# Followed only while it gives fluff: what it gave flies on in the world (local_coords off).
 	if fluffy or fluff.emitting:
-		fluff.position = Vector3(view.x, ground + 1.2, view.y + ground + 1.2)
+		fluff.position = PixelView.world_at(view, ground + 1.2)
 		fx._blow(fluff, clock.wind_dir(), 1.0, 0.15)
 		_emit(fluff, fluffy)
 	# The air is looked at twice a second.
@@ -286,8 +286,9 @@ func _find_spots(view: Vector2, ground: float) -> void:
 	if water == null:
 		return
 	for i in SPOTS_TRIES:
-		var x := floori((view.x + randf_range(-12.0, 12.0)) / CELL)
-		var z := floori((view.y + ground + randf_range(-8.0, 8.0)) / CELL)
+		var at := PixelView.world_at(view + Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, 8.0)), ground)
+		var x := floori(at.x / CELL)
+		var z := floori(at.z / CELL)
 		var top: float = water.water_top(x, z)
 		if top != -INF:
 			_spots.append(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL))

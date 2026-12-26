@@ -6,7 +6,8 @@ extends Node3D
 ## are (night_glow), under the sea's surface by day too (in a cave the dark is always
 ## there, as grass.gdshader's dark_glow), and gone under the snow; and the cells that
 ## cast light (`lit`: lava, crystals, Mat.lights, where ChunkMesher finds them showing to
-## the air), lit always, each in its material's colour. Spots closer than APART share
+## the air), lit always, each in its material's colour, on people, animals and things alone: the light round them on the
+## ground is GlowSkin's. Spots closer than APART share
 ## a light.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -81,6 +82,9 @@ func _ready() -> void:
 		light.light_color = COLOR
 		light.light_energy = 0.0
 		light.visible = false
+		if lit:
+			# What these cells throw on the ground is drawn without lamps, round all of them (GlowSkin).
+			light.light_cull_mask = PixelView.LIT_BY_FIRES & ~PixelView.LAYER_GROUND | PixelView.LAYER_DRIFTS
 		add_child(light)
 		lights.append(light)
 		places.append(Vector3.INF)
@@ -160,9 +164,8 @@ func _pick(view: Vector2, night: float) -> void:
 	var near: Array = []
 	var span := WorldData.CHUNK * WorldData.CELL
 	for key: Vector2i in spots:
-		# Chunks far off east or west are passed over (north and south the height
-		# shifts the screen plane).
-		if absf((key.x + 0.5) * span - view.x) > NEAR + span:
+		# Chunks far off to the sides of the picture are passed over (up and down it the height shifts the screen plane).
+		if absf(((Vector2(key) + Vector2(0.5, 0.5)) * span).dot(PixelView.right) - view.x) > NEAR + span:
 			continue
 		var at: PackedVector3Array = spots[key]
 		var of: PackedByteArray = mats[key]

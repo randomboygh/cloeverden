@@ -394,12 +394,21 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - `src/client/view/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
   pick 2026-12-26, decision 323) — what the wind carries right before the lens, out of focus: a leaf in autumn wind or a summer
   gale (in the colours of the crowns round the view, `Effects.torn`; none in a land without trees) or a petal while trees are in
-  blossom, one in `GAP` 10–20 s; a big soft flake in a snowfall every `FLAKE_GAP`; from the wind `STORM` on gusts of them every
-  `GUST_GAP`, and clouds of sand with grains in a sand storm. Leaves, petals and flakes keep off the middle of the picture
+  blossom, a few together at different depths (`DEEP`: the farther from the lens the smaller, the sharper and the slower) in `GAP`
+  10–20 s; from the wind `STORM` on gusts of them, and of snowflakes in a blizzard, every `GUST_GAP`, and clouds of sand with grains in a sand storm. Leaves, petals and flakes keep off the middle of the picture
   (`CLEAR`), and all pass by faster than the ground when the camera moves (`NEAR_PACE`). Only a picture: nothing goes over the
   net. Drawn as canvas pictures blurred beforehand (`_paint`, `ROWS` rows a frame), at most `MOST` 24, with no shader of its own;
   drawn in the 3D viewport, the grade and the screen effects take it as the land. None in the perspective views nor under a
   roof; the setting «Жизнь в воздухе»; the part «effects: things before the lens».
+- `src/client/view/snowfall.gd` + `shaders/snowfall.gdshader` (held and stepped by `Effects`, `snowfall`; the user's picks
+  2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
+  (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster
+  (pictures `assets/snowflakes.png`, drawn by `tools/art/snowflakes/`). One MultiMesh whose shader works each flake out from the
+  snow's clocks and the way the wind has carried it; the CPU sets some uniforms a frame. The box they fill (`box_of`) covers the
+  view at the camera's nearest step, so the flakes drawn go with the picture's size (`THICK`, at most `MOST`); their share and pace
+  with `Clock.snowing` (`look_of`: a light snow, a snowfall). `light_up` gives the sky's light and the nearest fires, lamps and
+  torch, which warm the flakes at night. Drawn after the trees (`render_priority` 1), which are transparent things too. `held` is
+  the benchmark's (case key `snow_deep`).
 - A storm's blur (`Sky.storm_blur` → `CameraRig.blur_by_storm` → `storm_blur` of `grade.gdshader`; the user's pick 2026-12-26):
   in hail, a downpour, a thunderstorm, a blizzard and a sand storm (the wind from `STORM_BLUR`) the picture blurs towards its
   edges, as wide as by a puffball's spores but with no swimming, the middle with the player sharp; in full in a gust, `LULL_BLUR`
@@ -411,6 +420,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   the start, so the shaders' warm-up finds them; all the motion is in `shaders/whirl.gdshader`: the ground's dust is
   stirred first, then the column rises (`grown`), and at its end it widens and thins from the ground up (`gone`). The
   colour is the ground's under it. `hold_whirls` holds them round a place for the benchmark (case key `whirls`).
+- `src/client/view/fall_bow.gd` (`Effects.fall_bow`) — the small rainbow in a waterfall's spray, when `SprayBow` of the
+  shared rules lets it be ([time-weather.md](../time-weather.md)): one upright quad (`shaders/fall_bow.gdshader`), six bands
+  broken by drifting mist. It stands at the foot of the nearest fall on the player's side away from the sun and glides
+  along it as the player walks; the falls round are looked for a few rows of cells a frame. `hold_fall_bow` holds it for
+  the benchmark (case key `fall_bow`).
 - `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked
@@ -446,11 +460,24 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   set, `Effects.lit` (`lit` true), lights the cells that cast light (materials with `light`: lava, crystals)
   always, each light in its material's colour (`Mat.lights`), `LIT_REACH` 3.2, `LIT_ENERGY`, `LIT_APART`: the
   mesher notes such cells that show to the air (`ChunkMesher.Job.glows`/`glow_mats`, kept through a patch) and
-  `ChunkStreamer._apply_lit` hands them over. Both sets give way to the fires: Android's renderer lights a mesh
+  `ChunkStreamer._apply_lit` hands them over. These lamps light people, animals, things and snowdrifts alone, not the
+  ground (`light_cull_mask` without `LAYER_GROUND`, with `LAYER_DRIFTS`): the light there is `GlowSkin`'s. Both sets give way to the fires: Android's renderer lights a mesh
   by `PixelView.MOBILE_LIGHTS` (8) point lights at most, so each frame `Effects` lets them have only what the
   fires and lights set down near the view (within `WARM_NEAR`) and the player's light leave (`Effects.warm_lights`,
   `most`; the cells that cast light first, then a crater's fires, then the mushrooms); lights of no energy (the player's light by day, the lightning's between flashes) are
   hidden, as they take a place too.
+- `src/client/view/glow_skin.gd` (held by `Effects.skin`, `shaders/glow_skin.gdshader`) — the light that all the cells
+  which cast light (lava, crystals) throw on the ground, the walls and the grass, however many there are, without a lamp
+  (decision 328, item 4; before, only the four spots nearest the view lit the ground). Over a chunk with such cells near, the faces of
+  its ground that the light comes to are drawn once more, adding the light: each corner carries it in the vertex colour (1 is
+  `FULL` = `GLOW_FULL`), the shader looks up the ground's own texel, moss and snow, and fades it in dithered steps.
+  `world.gdshader` is untouched (it has no registers to spare on a phone). The light spreads through open cells
+  (`Lay._spread`), each lit by the source that lights it best, so none comes through a wall; a crystal reaches `REACH` 6 cells at `BRIGHT` 0.88,
+  a molten material `REACH_MOLTEN` 9 at `BRIGHT_MOLTEN` 2.04 (the user's pick, 2026-12-26); under the open sky by day `BY_DAY` (half) of it is
+  left (the global `glow_open`, 0 with none near). The plants look up their column in the picture `glow_map` (256 columns
+  round, the level in alpha; `grass.gdshader`). A chunk is worked out from its kept mesh buffers
+  (`ChunkStreamer.ground_of`, `ground_kept`; `KEEP_CHUNKS` round the player), `BUDGET_US` a frame, the nearest to the view first, 5–12 ms a chunk on a
+  desktop; anew when its ground is built, its light changes or a cell changes within 9 cells (`on_cell_changed`).
 - `src/client/view/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
   smoke over a crater's lava: `Effects.set_lights` hands it the same cells as `lit`; the molten ones (a material
   with `molten`, `Mat.MOLTEN`) of a chunk showing at least `VENT_MIN` are a pool, pools within `CRATER` (24 units)
