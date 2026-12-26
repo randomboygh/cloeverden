@@ -2502,6 +2502,8 @@
 "[field.biomes.grass_back.about]": "Chance a year bare ground grows over"
 "[field.biomes.sandstorms]": "Sandstorms"
 "[field.biomes.sandstorms.about]": "Sandstorms blow here"
+"[field.biomes.whirl]": "Whirls of wind"
+"[field.biomes.whirl.about]": "What the wind whirls up here on a clear dry day: dust on a hot one, or fallen leaves in autumn; empty: nothing"
 "[field.biomes.snowless_peaks]": "Snowless heights"
 "[field.biomes.snowless_peaks.about]": "No snow on the hills all year where it is this warm"
 "[field.biomes.by_water]": "By water"

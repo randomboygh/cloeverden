@@ -1261,6 +1261,8 @@ const SCHEMAS := {
 		# How many tumbleweeds at most roll with the wind round one who stands here (the
 		# client's Tumbleweeds, a picture only); 0 none.
 		"tumbleweeds": {"type": "int", "min": 0, "max": 8, "default": 0},
+		# What the whirls of wind that wander here are of (Whirls): dust on a hot day, fallen leaves in autumn; "" none.
+		"whirl": {"type": "enum", "values": ["", "dust", "leaves"], "default": ""},
 		"trees": {"type": "shares", "of": "ref:trees", "soft": true, "default": {}, "rel": "spawns"},
 		"tree_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"groves": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},

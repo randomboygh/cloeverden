@@ -33,3 +33,5 @@
   picture: picture.png
   color: "#a3ae5a"
   spring_chance: 0.08
+  # Whirls of wind wander here: they spin fallen leaves in autumn (Whirls).
+  whirl: leaves

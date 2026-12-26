@@ -128,6 +128,9 @@ func update(delta: float) -> void:
 	var fx = game.get("effects")
 	var spring: Vector3 = fx.water.springs.near if fx != null and fx.water != null and fx.water.springs != null else Vector3.INF
 	sound.spot("spring", spring, 1.0 if spring.is_finite() else 0.0)
+	# A whirl of wind near rustles with its dust or its leaves (WhirlAir).
+	var whirls = fx.whirls if fx != null else null
+	sound.spot("whirl", whirls.near if whirls != null else Vector3.INF, whirls.near_level if whirls != null else 0.0)
 	_fire(sound)
 	var daylight: float = clock.daylight()
 	# Spring and summer.

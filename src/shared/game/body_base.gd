@@ -7,6 +7,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
+const Whirls := preload("res://src/shared/game/whirls.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
@@ -138,6 +139,10 @@ const WEATHER_FLOOR := 0.5
 ## A full wind carries a body in the air this many cells a second along it (a jump in
 ## a blizzard lands about a cell downwind).
 const AIR_DRIFT := 2.5
+## How often the whirls of wind round the body are looked for (seconds), and how near they must be able to come (world
+## units): what they do is Whirls.push.
+const WHIRLS_EVERY := 0.5
+const WHIRLS_REACH := 4.0
 ## Afloat on a vessel (see `vessel`) the feet are this far under the water surface (the
 ## deck), and a hull no item measures (see `hull`) reaches this far round the middle
 ## (cells): all of it on water. The hull is looked at in points at most HULL_STEP apart.
@@ -178,6 +183,9 @@ const PART_MOST := 10.0
 var world
 ## The weather the body walks in (Clock), null for none.
 var clock
+## The whirls of wind that may come near (Whirls.candidates), and the seconds till they are looked for again.
+var _whirls := []
+var _whirls_left := 0.0
 ## How big the snowdrifts are (Drifts.size_for the clock's snow), set each step: the
 ## body stands and walks on them (_drift), none without a clock.
 var drift_size := 0.0
