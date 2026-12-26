@@ -38,7 +38,7 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var snow := 0.0
 	if not roofed and clock != null:
 		var w: Dictionary = clock.felt_at(world, p)
-		rain = w.get("rain", 0.0) + w.get("hail", 0.0) * 0.5
+		rain = w.get("rain", 0.0) * RainFront.rain_share(clock, p) + w.get("hail", 0.0) * 0.5
 		rain = maxf(rain * _crown_share(p), _drips(p))
 		snow = w.get("snow", 0.0)
 		var guard := 1.0 - rain_guard()
@@ -93,7 +93,7 @@ func sun_guard() -> float:
 func _rain_into_bag(p: Vector3, seconds: float) -> void:
 	if clock == null or _roofed(p):
 		return
-	var rain: float = clock.felt_at(world, p).get("rain", 0.0) * _crown_share(p)
+	var rain: float = clock.felt_at(world, p).get("rain", 0.0) * RainFront.rain_share(clock, p) * _crown_share(p)
 	if rain <= 0.0:
 		return
 	_bag_rain += BAG_RAIN * rain * seconds

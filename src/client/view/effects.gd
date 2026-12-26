@@ -222,6 +222,11 @@ func hold_near(on: bool) -> void:
 	near.held = on
 
 
+## The benchmark holds the front of a downpour crossing the view (RainWall.held).
+func hold_wall(on: bool) -> void:
+	wall.held = on
+
+
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see
 ## _place_petals).
 func _make_petals() -> void:

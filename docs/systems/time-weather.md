@@ -191,6 +191,19 @@ device's time, the season by the calendar and real weather.
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.
 
+**The front of a downpour** (`src/shared/game/rain_front.gd`, decision 323, item 7). A downpour and a thunderstorm (the
+weathers with `front`) do not begin everywhere at once: when the weather changes to one out of a dry one (not in winter, not
+with nobody in the world), a line sets out `LEAD` world units upwind of the first of the players and goes with the wind at
+`PACE`, a little slower than one runs; there is a line every `APART`, so those far apart wait two minutes at most. Before the
+line `Clock.felt_at` gives the weather as it was (`front_was`), so nobody gets wet or cold of the rain, and the world's `rain`,
+`haze`, `wet` and `puddles` wait till the first line has come (`waits`); right behind it, for ten seconds (`THICK`), the rain
+wets a body, fills a barrel and puts out a fire in the open `THICK_RAIN` times as fast (`rain_share`). The wind does not turn
+while a front is on its way. The clock carries it in its snapshot (`front_gone`, `front_from`, `front_way`, `front_was`) and
+does not save it: a world loaded has the rain everywhere. A client's copy (`RemoteClock.FRONT_HOLDS`) keeps the rain and the
+wet of the ground as they were till the line is past its player; the front is heard from `Nature.FRONT_HEARD` world units off.
+Weather set at once (`settle_weather`: photos, the benchmark) has none. Drawing: `rain_wall.gd`
+([camera-effects.md](rendering/camera-effects.md)).
+
 **Whirls of wind** (`src/shared/game/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
 the deserts spring and autumn too), and in autumn whirls of fallen leaves through the woods. Nothing of them is saved
 or sent: the land is laid out in tiles of `TILE`, every `PERIOD` seconds of play a tile may give one, and its place, size
@@ -206,6 +219,6 @@ MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome'
 **Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`).
+**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `rain_front_test.gd` (`rain_front`).
 
 **In more detail.** `plan/design/time-seasons.md`.

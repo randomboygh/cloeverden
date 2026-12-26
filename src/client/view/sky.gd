@@ -17,6 +17,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const CharacterLights := preload("res://src/shared/game/character_lights.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
+const RainWall := preload("res://src/client/view/rain_wall.gd")
 const WayBack := preload("res://src/client/view/way_back.gd")
 
 const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
@@ -269,6 +270,8 @@ var fog_on := true
 var ground_fog := 0.0
 ## How far the fog's banks have drifted with the wind.
 var fog_drift := Vector2.ZERO
+## The seconds the rain drawn over a storm's blur runs by (_rain_over_blur).
+var _rain_clock := 0.0
 ## How far the haze's banks over the picture have drifted (grade.gdshader haze_offset):
 ## summed from their speed each frame, so a change of the wind changes how fast they go,
 ## never where they are (as cloud_pos times the wind did, jerking them in storms). Kept
@@ -1348,6 +1351,8 @@ func _update_wind(delta: float) -> void:
 		var fx = game.effects
 		var out: bool = not game.chunks.indoor and fx != null and fx.near.on
 		game.view.blur_by_storm(delta, storm_blur(storm_wind, gust, clock.WEATHERS[clock.weather]) if out else 0.0)
+		if game.view.storm_blur > 0.0:
+			_rain_over_blur(delta, dir, storm_wind, fx.wall.everywhere(clock) if out and fx.wall != null else 0.0)
 	# The ground fog's banks drift only while there is fog (the slow part sets ground_fog).
 	if ground_fog > 0.0:
 		fog_drift -= dir * delta * (0.15 + 0.3 * storm_wind)
@@ -1360,6 +1365,16 @@ func _update_wind(delta: float) -> void:
 	_global(&"wave_rough", wave_rough)
 	update_surf(delta, storm_wind)
 	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
+
+
+## Gives the grade the rain to draw over the edges a storm blurs (grade.gdshader `storm_rain`): the blur washes out the streaks,
+## a pixel wide, and the rain seemed to stop with each gust.
+func _rain_over_blur(delta: float, dir: Vector2, wind: float, rain: float) -> void:
+	_rain_clock = fposmod(_rain_clock + delta, 600.0)
+	var falls := RainWall.falls(dir, wind)
+	var mat: ShaderMaterial = game.view.grade_mat
+	give(mat, &"storm_rain", Vector4(falls.x, falls.y, _rain_clock, smoothstep(0.15, 0.9, rain)))
+	give(mat, &"storm_rain_light", clampf(maxf(sky_light, flash), 0.12, 1.0))
 
 
 ## The clock was set by hand (the photo mode's sky, PhotoMode): the season's colours, the leaves, the snow

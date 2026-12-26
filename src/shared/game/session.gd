@@ -42,6 +42,7 @@ const BeastWays := preload("res://src/shared/game/beast_ways.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
+const RainFront := preload("res://src/shared/game/rain_front.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -656,6 +657,7 @@ func tick(delta: float) -> void:
 ## Time and the world's one weather (a desert feels its own: Clock.felt).
 func step_clock(delta: float) -> void:
 	clock.step(delta)
+	RainFront.step(clock, delta, players)
 	world.build_day = clock.day
 
 

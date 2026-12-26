@@ -53,7 +53,8 @@ extends RefCounted
 ## 32: a player is known by the code of their character (ENTER, CharacterCode), so they may come in from another device.
 ## 33: the eclipse in the clock's snapshot (Clock.eclipse_at).
 ## 34: KNOWLEDGE has only the parts of what is known that changed.
-const VERSION := 34
+## 35: the front of a downpour in the clock's snapshot (Clock.front_gone).
+const VERSION := 35
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
