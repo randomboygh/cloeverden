@@ -20,6 +20,8 @@ const CharacterLights := preload("res://src/shared/game/character_lights.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const RainWall := preload("res://src/client/view/rain_wall.gd")
 const WayBack := preload("res://src/client/view/way_back.gd")
+const HeatFlashes := preload("res://src/client/view/heat_flashes.gd")
+const HeatLightning := preload("res://src/shared/game/heat_lightning.gd")
 
 const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
 const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
@@ -213,6 +215,8 @@ const ASH_DIMS := 0.85
 ## Brightness of a lightning flash, 0 most of the time.
 var flash := 0.0
 var flash_clock := 6.0
+## The flashes of a thunderstorm still far off, at the picture's edge.
+var heat: HeatFlashes
 ## The light of a meteor over the land (MeteorView): [the way to it, its colour, how bright it is]; empty for none. While it
 ## outshines the sun or the moon it is the one light that casts, so the shadows run round the trees as it flies by.
 var bolide := []
@@ -419,6 +423,7 @@ static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
 func _init(g) -> void:
 	game = g
 	way_back = WayBack.new(g)
+	heat = HeatFlashes.new(g)
 
 
 ## Puts the environment and the sun into the scene, on the renderer `method`
@@ -1355,7 +1360,10 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 	var clock = game.clock
 	var season: int = clock.season
 	var w: Dictionary = Clock.WEATHERS[clock.weather]
-	_update_lightning(delta, w.get("lightning", 0.0) > 0.0 and season != Clock.WINTER)
+	# (A thunderstorm whose front has not come here yet only flashes from afar.)
+	_update_lightning(delta, w.get("lightning", 0.0) > 0.0 and season != Clock.WINTER
+		and not (game.player != null and HeatLightning.waits(clock, game.player.position)))
+	heat.step(delta, clock, daylight)
 	_update_wind(delta)
 	if slow:
 		_slow_weather(slow_delta)
