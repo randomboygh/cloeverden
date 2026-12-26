@@ -292,7 +292,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
   number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
-  the arguments (`--autosave <seconds>`, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
+  the arguments (`--autosave <seconds>`, `--backup-every`, `--backup-keep`, `--restore` — «the copies of the world» below —, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
   `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `lan` — `--no-lan`: not found by the games of the home network,
   [lan.md](lan.md); `real_weather` — `--real-weather`, `--no-real-weather`:
   the weather from outside where the server is, `src/server/real_weather.gd`,
@@ -335,6 +335,24 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the game page `PAGE` with `?server=`; `failed` — why not (not found, did not start, stopped with no address);
   `stop()` — `OS.kill`. A quick tunnel with no account: the address is new on every start; how to switch it
   on — the README, «Your own server».
+- `src/server/world_backups.gd` (`WorldBackups`, `ServerStore.backups`) — **the copies of the world** (backlog 2п item 3,
+  decision 227): a folder a copy in the world's own `backups/`, named by when it was made (UTC), with `world.json`, the
+  changed chunks, the players' records and `access.json` as they lie on the disk, and `backup.json` (when, why, the day of
+  the world, `Clock.ran`, the bytes). The explored map is left out: it is a player's memory, not the world. A folder and not
+  a zip: Godot's `ZIPReader` looks for each file from the zip's start (30 s for 5,000 chunks), and a host can put the files back by hand.
+  When: `backup_every` (24 h by default; `--backup-every off|start|<hours>`) once the newest is that old, asked every 5 s and as the server
+  starts, or at each start (not within 10 minutes of the newest: a server that crashes again and again would push the good
+  ones out), never when the world has not been played since (`Clock.ran`), or at the host's ask; `backup_keep` (7,
+  `--backup-keep N`) of them stay, the oldest go once the new one is whole. The one at a start is of the files as the last run
+  left them; any other comes right after a save. A worker thread copies, no save is written meanwhile (`ServerStore.update`),
+  and one that must be (a stop) cuts the copying off (`settle`, `stop`), to be made anew. Commands (the owner's): `backup`, `backups`,
+  `restore <number or name>`; the window's page «World backups» (`src/client/ui/backups_page.gd`, told by
+  `ServerMain.backups_told`, of a server apart by `HostDoor`).
+  Going back (`ServerMain.restore`): the players are put out with `CLOSE_RENEW` as by `renew`, the world is saved and copied
+  («before»), the copy is laid out in `restoring/` and takes its place (`WorldStore.mend`: chunks and players whole, `world.json`
+  last, `summary.json` and `world.json.bak` gone; a stop in the middle is ended by whoever opens the world next), and the
+  world is opened again; the bans and the lists stay those of now. `--server --restore <number or name>` does it without starting
+  the server, for a world whose save cannot be read, and ends (code 0, so the start scripts do not run it again).
 - `src/server/server_load.gd` (`ServerLoad`, `ServerMain.meter`) — **the load** (backlog 2п item 5, decision 227): how the
   server keeps up. The scene tells it of each tick (`note`) with `Runner.took_us`, to which it adds three steps of its own,
   `requests` (`server.poll`), `sending` (`server.flush`) and `saving` (`saves.update`); all are in `STEPS`. The load is what

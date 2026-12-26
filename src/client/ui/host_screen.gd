@@ -62,6 +62,7 @@ const PlayerKey := preload("res://src/client/net/player_key.gd")
 const FightsPage := preload("res://src/client/ui/fights_page.gd")
 const LoadRow := preload("res://src/client/ui/load_row.gd")
 const LoadPage := preload("res://src/client/ui/load_page.gd")
+const BackupsPage := preload("res://src/client/ui/backups_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
@@ -96,6 +97,9 @@ const SET_VALUE := WIDTH - SET_NAME - 2 * ARROW - 3 * 2
 ## holds, the land (Rules: territory_*), hours before abandoned land decays and between
 ## its stages, how it decays.
 const SAVE_SECONDS := [10.0, 30.0, 60.0, 300.0]
+## Hours between two copies of the world (Config.backup_every: -1 none, 0 one at each start) and how many are kept.
+const BACKUP_HOURS := [-1.0, 0.0, 1.0, 3.0, 6.0, 12.0, 24.0]
+const BACKUPS_KEPT := [3, 7, 14, 30]
 const DAY_MINUTES := [4.0, 8.0, 20.0, 40.0, 80.0, 120.0, 240.0, 1440.0]
 ## Days of a season offered (Config.season_days).
 const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
@@ -132,6 +136,8 @@ const ABOUT := {
 	"[port]": "[port_about]",
 	"[players_max]": "[players_max_about]",
 	"[save_every]": "[save_every_about]",
+	"[backup_every]": "[backup_every_about]",
+	"[backup_keep]": "[backup_keep_about]",
 	"[world_waits]": "[world_waits_about]",
 	"[real_time]": "[real_time_about]",
 	"[real_season]": "[real_season_about]",
@@ -254,7 +260,12 @@ var _resets := TwoTap.new(4.0)
 ## opens (null while it is shut) and what gives way to that page.
 var _load_row: LoadRow = null
 var _load: LoadPage = null
+## «Копии мира»: its line there (null where there is none: a server of another version, a world not saved) and its page.
+var _backups_row: Button = null
+var _backups: BackupsPage = null
 var _covered: Array[Control] = []
+## The page shown over the tabs now (_show_over), null for none.
+var _over: Control = null
 
 
 func _init(g) -> void:
@@ -284,9 +295,9 @@ func _ready() -> void:
 
 
 func back() -> void:
-	if _load != null:
+	if _over != null:
 		NewsMarks.saw(_sight)
-		_show_load_page(false)
+		_show_over("", null)
 		return
 	close()
 
@@ -577,6 +588,8 @@ func _add_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 			_port.tooltip_text = "[port_after_restart]"
 	_pick(page, rows, "[players_max]", "max_players", PLAYER_COUNTS, _count)
 	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
+	_pick(page, rows, "[backup_every]", "backup_every", BACKUP_HOURS, BackupsPage.how_often)
+	_pick(page, rows, "[backup_keep]", "backup_keep", BACKUPS_KEPT, _count)
 	if running() and _main_now:
 		_build_motd(page)
 	_build_cheats(page, rows)
@@ -793,7 +806,7 @@ func _check(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String,
 ## the world, the name, the password, the message of the day and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
-	for k in ["max_players", "autosave", "day_minutes", "season_days", "wait_empty", "real_time", "real_season", "real_weather"]:
+	for k in ["max_players", "autosave", "backup_every", "backup_keep", "day_minutes", "season_days", "wait_empty", "real_time", "real_season", "real_weather"]:
 		_set[k] = d[k]
 	_set.rules = d.rules
 	if not running():
@@ -851,6 +864,8 @@ func _paint_news() -> void:
 	if running():
 		if _load_row != null:
 			NewsMarks.paint(_tabs.get_child(0), "running/load", "dot")
+		if _backups_row != null:
+			NewsMarks.paint(_tabs.get_child(0), "running/backups", "dot")
 		_paint_tab(2, "running/access", [_owner_strip])
 	else:
 		_paint_tab(SETUP_SERVER, "host/server", [_apart])
@@ -1060,8 +1075,11 @@ func _build_running() -> void:
 		p.add_child(Kit.note(game.link.version_note(node.told) if newer else Lang.f("[server_of_another_version]", [node.told.build]),
 			0.0, UiStyle.DANGER))
 	else:
-		_load_row = LoadRow.new(_show_load_page.bind(true))
+		_load_row = LoadRow.new(_show_load_page)
 		p.add_child(NewsMarks.watch(_load_row, "running/load"))
+		if node.saves != null:
+			_backups_row = Kit.leads(Kit.button("", _show_backups_page, WIDTH))
+			p.add_child(NewsMarks.watch(_backups_row, "running/backups"))
 	p.add_child(Kit.caption("[address_for_friends_on_the]"))
 	var addresses := addresses_of(node.config.port)
 	for a: String in addresses:
@@ -1277,6 +1295,11 @@ func _refresh() -> void:
 		_load_row.show_load(load_told)
 		if _load != null:
 			_load.show_load(load_told)
+	if _backups_row != null:
+		var copies: Dictionary = node.backups_told()
+		_backups_row.text = BackupsPage.row_text(copies)
+		if _backups != null:
+			_backups.show_backups(copies)
 	# The command `motd` writes it too.
 	_motd.show_text(node.config.motd)
 	if _tunnel_label != null:
@@ -1342,24 +1365,39 @@ func _refresh() -> void:
 		_to_newest.call_deferred()
 
 
-## Opens the page «Нагрузка сервера» in place of the tabs and of the buttons under them; the arrow «Назад» brings them back
-## (`on` false) as they were.
-func _show_load_page(on: bool) -> void:
-	head_title.text = "[load_title]" if on else "[server_running]"
+## Opens the page «Нагрузка сервера» in place of the tabs and of the buttons under them (_show_over).
+func _show_load_page() -> void:
+	_load = LoadPage.new()
+	_show_over("[load_title]", _load)
+
+
+## The same of the page «Копии мира».
+func _show_backups_page() -> void:
+	_backups = BackupsPage.new(_run)
+	_show_over("[backups_title]", _backups)
+
+
+## Puts `page`, titled `title`, in place of the tabs and of the buttons under them; with null (the arrow «Назад») it goes and
+## they are as they were.
+func _show_over(title: String, page: Control) -> void:
+	var on := page != null
+	head_title.text = title if on else "[server_running]"
 	show_arrow(on)
 	if on:
 		_covered.assign(box.get_children().filter(func(c: Control) -> bool:
 			return c.visible and c != head_title.get_parent() and c != _scroll))
 		# The tabs are the widest of what the window holds: it stays as wide without them.
 		box.custom_minimum_size.x = box.size.x
-		_load = LoadPage.new()
-		_box.add_child(_load)
+		_over = page
+		_box.add_child(page)
 		_pages[_tab].visible = false
 		_scroll.scroll_vertical = 0
 	else:
-		_load.queue_free()
-		_box.remove_child(_load)
+		_over.queue_free()
+		_box.remove_child(_over)
+		_over = null
 		_load = null
+		_backups = null
 		box.custom_minimum_size.x = 0.0
 		_pages[_tab].visible = true
 	for c in _covered:
