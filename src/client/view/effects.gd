@@ -30,6 +30,8 @@ var windows := WindowGlow.new()
 var air
 var water
 var nature
+## What flies by right before the lens (NearAir).
+var near
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
 var trees
 ## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
@@ -200,6 +202,11 @@ func _ready() -> void:
 	crater_fires.setup(self)
 	windows.fire_full = FIRE_ENERGY
 
+
+
+## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
+func hold_near(on: bool) -> void:
+	near.held = on
 
 
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see
@@ -541,6 +548,11 @@ func hold_steam(value: float) -> void:
 ## (the benchmark's case `crater`), or lets them go when it is Vector3.INF.
 func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
+
+
+## The ground blizzard blowing at its fullest whatever the weather, or no longer (the benchmark's novelty).
+func hold_blown(on: bool) -> void:
+	nature.blown.held = on
 
 
 ## Has a stone from the sky come down at world point `at` again and again, its hot stone smoking there (MeteorView.hold; the

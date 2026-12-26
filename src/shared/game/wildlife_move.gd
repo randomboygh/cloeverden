@@ -277,7 +277,7 @@ func snow_pace(at: Vector3, mass: float) -> float:
 	if depth <= Body.SNOW_DEEP.x or world.roof_level(x, z) >= floori(c.y + 0.01):
 		return 1.0
 	var deep: float = smoothstep(Body.SNOW_DEEP.x, Body.SNOW_DEEP.y, depth)
-	var life: float = Body.TRAIL_DAYS * (1.0 - 0.75 * clock.snowing)
+	var life: float = Body.TRAIL_DAYS * (1.0 - 0.75 * clock.snow_fills())
 	var sink: float = SNOW_SINK * clampf(mass / SNOW_HEAVY, SNOW_LIGHT, 1.0)
 	return 1.0 - sink * deep * (1.0 - Body.TRAIL_EASE * world.trail(x, z, clock.now(), life))
 

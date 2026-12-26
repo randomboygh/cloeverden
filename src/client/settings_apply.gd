@@ -224,6 +224,7 @@ func apply() -> void:
 			fx.water.level = values.water_fx
 		if fx.nature != null:
 			fx.nature.on = values.nature_fx
+			fx.near.on = values.nature_fx
 			fx.nature.dust_on = values.body_fx
 		game.effects.shadows = fires_cast()
 		game.effects.real_all = shadows >= SHADOWS_HIGH

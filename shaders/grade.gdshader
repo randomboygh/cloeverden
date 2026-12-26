@@ -38,6 +38,10 @@ uniform float trip = 0.0;
 uniform vec2 spores = vec2(0.0);
 // How much wider than the soft glow the spores' blur reaches (the owner's pick 2026-12-26).
 const float SPORES_REACH = 1.6;
+// A storm's blur (CameraRig.storm_blur), 0..1: as wide as the spores', none in the middle, where the player is, and more
+// towards the edges (the owner's pick 2026-12-26).
+uniform float storm_blur = 0.0;
+const float STORM_MOST = 0.9;
 // A heartbeat at low health (BodyFeedback._dark_picture), 0..1: the picture goes darker
 // and harsher for the moment of the beat.
 uniform float heart = 0.0;
@@ -750,6 +754,16 @@ void fragment() {
 	}
 	if (menu_blur > 0.0) {
 		src = mix(src, menu_blurred(uv, TEXTURE_PIXEL_SIZE, MENU_REACH * menu_blur), menu_blur);
+	}
+	if (storm_blur > 0.0 && retro == 0) {
+		// Before the haze and the colours, which lie over the soft picture as over the sharp one.
+		vec3 blur = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
+			blur += texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5) * SPORES_REACH).rgb;
+		}
+		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
+		src = mix(src, blur / 8.0, storm_blur * STORM_MOST * r);
 	}
 	src = clamp(src + drop.z, 0.0, 1.0);
 	vec3 c = src * exposure;

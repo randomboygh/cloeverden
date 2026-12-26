@@ -2,7 +2,7 @@
 `top_large` of level ground, `wall_small` and `wall_large` of walls, each drawing its picture number `i`."""
 import math
 
-from art import (Art, GREY, WOOD, blob, crack, cushion, gravel, hole, leaf, pebble, root, specks, stain, stone, streak,
+from art import (Art, GREY, WOOD, blob, crack, cushion, gravel, hole, leaf, net, pebble, root, specks, stain, stone, streak,
                  wander)
 
 
@@ -319,16 +319,18 @@ def peat_top_small(i, r):
 def peat_top_large(i, r):
     a = Art(32)
     if i == 0:
-        cushion(a, r, 11, 12, 7.5, 5, SPHAGNUM_GREEN)
-        cushion(a, r, 21, 18, 5.5, 3.8, SPHAGNUM_RED)
-        cushion(a, r, 22, 9, 3, 2.2, SPHAGNUM_OCHRE)
+        # A carpet of sphagnum, its colours running into each other.
+        cushion(a, r, 11, 13, 9, 6, SPHAGNUM_GREEN)
+        cushion(a, r, 21, 18, 6.5, 4.4, SPHAGNUM_RED)
+        cushion(a, r, 20, 9, 5, 3.2, SPHAGNUM_OCHRE)
     elif i == 1:
         pool(a, r, 16, 15, 11.5, 6.4)
         cushion(a, r, 6, 21, 3.4, 2.4, SPHAGNUM_GREEN)
+        cushion(a, r, 26, 10, 2.8, 2.0, SPHAGNUM_RED)
     elif i == 2:
-        cushion(a, r, 9, 19, 5.4, 3.4, SPHAGNUM_GREEN)
-        cushion(a, r, 19, 10, 6.4, 4, SPHAGNUM_OCHRE)
-        pool(a, r, 22, 21, 6, 3.6)
+        # Peat that has dried: plates, a lit edge each, dust on them.
+        stain(a, r, 16, 15, 14, 10, (1.14, 1.12, 1.08))
+        net(a, r, 16, 15, 14, 9, (0.6, 0.6, 0.62), lit=1.12, tone=0.05)
     else:
         root(a, r, 2, 9, 0.4, 28, WOOD, side=4)
     return a

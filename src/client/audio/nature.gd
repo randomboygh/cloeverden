@@ -65,6 +65,8 @@ const STRUCK_DUCK := 0.3
 const DUCK_SECONDS := 2.5
 ## Seconds from a lightning flash to its thunder: near and far.
 const THUNDER_DELAY := Vector2(0.4, 3.0)
+## How loud the blown snow of a ground blizzard hisses, as the share of a blizzard's roar.
+const BLOWN_HISS := 0.25
 
 var game
 var rng := RandomNumberGenerator.new()
@@ -112,7 +114,9 @@ func update(delta: float) -> void:
 	sound.loop("wind", open * clampf(0.12 + 0.3 * wind, 0.0, 1.0))
 	sound.loop("rain", open * (0.0 if winter else clampf(clock.rain, 0.0, 1.0)))
 	sound.loop("hail", open * clampf(clock.hail, 0.0, 1.0))
-	sound.loop("blizzard", open * clampf(maxf(clock.snowing, clock.sand * 0.6) * (wind - 0.8) / 1.7, 0.0, 1.0))
+	# The blown snow of a ground blizzard hisses softly.
+	sound.loop("blizzard", open * maxf(BLOWN_HISS * clock.blown_snow(),
+		clampf(maxf(clock.snowing, clock.sand * 0.6) * (wind - 0.8) / 1.7, 0.0, 1.0)))
 	# Water heard from where most of it is; ice and snow on it keep it quiet.
 	var w := clampf(water / WATER_FULL, 0.0, 1.0)
 	if w > 0.0:

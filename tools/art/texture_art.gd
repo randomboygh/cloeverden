@@ -126,21 +126,24 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			# Muted toward the grass and earth round it, its texels close in tone (the user's pick 2026-12-05).
 			return Color(0.29, 0.37, 0.2) * (0.92 + 0.16 * rng.randf())
 		"peat":
-			# Dark brown with fibres of old moss and a few reddish sphagnum tips on top.
+			# Dark brown, calm: soft tufts of old moss, a stem of sedge here and there, a reddish tip now and then.
 			var r := rng.randf()
-			if kind == 0 and r < 0.14:
-				return _vary(Color(0.55, 0.32, 0.24), rng, 0.05)
-			if kind == 0 and r < 0.3:
-				return _vary(Color(0.44, 0.42, 0.24), rng, 0.05)
+			if kind == 0:
+				var tuft := sin((px + 2 * sin(py * TAU / TILE)) * TAU / TILE * 2.0) * cos(py * TAU / TILE * 3.0)
+				if r < 0.03:
+					return _vary(Color(0.46, 0.29, 0.21), rng, 0.05)
+				if tuft > 0.5 and r < 0.45:
+					return _vary(Color(0.37, 0.3, 0.18), rng, 0.03)
+				return _vary(Color(0.35, 0.26, 0.17) * (1.09 if r > 0.9 else (0.92 if r < 0.2 else 1.0)), rng, 0.03)
 			var fibre := (px * 2 + py * 5) % 9 == 0
 			return _vary(Color(0.34, 0.25, 0.16) * (1.2 if fibre else (0.9 if r < 0.45 else 1.0)), rng, 0.04)
 		"salt":
-			# A white crust cracked into plates, the cracks a shade of grey-brown; the sides
-			# show the crust over damp grey mud.
+			# A white crust of fine grains, a duller one now and then (its cracks and ridges are marks, tools/art/ground_marks);
+			# the sides show the crust over damp grey mud.
 			if kind == 1 and py > 2:
 				return _vary(Color(0.5, 0.48, 0.44), rng, 0.04)
-			var crack := (px + py * 2) % 7 == 0 and py % 5 != 2 or (py * 3 + px) % 11 == 0
-			return _vary(Color(0.82, 0.8, 0.73) * (0.78 if crack else (0.96 if rng.randf() < 0.3 else 1.0)), rng, 0.02)
+			var r := rng.randf()
+			return _vary(Color(0.71, 0.69, 0.635) * (0.93 if r < 0.1 else (1.07 if r > 0.93 else 1.0)), rng, 0.015)
 		"ice":
 			# Pale blue ice with darker streaks and a few white bubbles.
 			var r := rng.randf()
