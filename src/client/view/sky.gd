@@ -5,6 +5,7 @@ extends RefCounted
 ## on the ground, puddles after rain, how strong the sunlight among the trees is (SunRays) and the fog on the ground. Everything the shaders need goes out as global shader parameters.
 ## `game` is the Main node that owns the scene.
 
+const DewRule := preload("res://src/shared/game/dew.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -55,6 +56,8 @@ const RED_TINT := Vector3(1.16, 0.88, 0.9)
 const WITHER_AUTUMN := 0.45
 const WITHER_WINTER := 0.15
 const WITHER_SPRING := 0.4
+## The share of autumn by which the leaves fallen under the crowns lie as thick as the trees are bare.
+const LITTER_FULL := 0.5
 const LEAF_AMOUNT := [1.0, 1.0, 0.8, 0.55]
 ## Share of the berries ripe on bushes.
 const BERRY_AMOUNT := Bushes.BERRY_AMOUNT
@@ -96,6 +99,10 @@ const TWO_TORCHES := CharacterLights.TWO_TORCHES
 ## DARK_GAIN times that in full darkness (a moonless night, the depths of a cave).
 const DUSK_LIGHT := 0.55
 const FULL_LIGHT := 0.3
+## What of a lamp's light shows under the open sky by day (`lamp_open` of the shaders: a window's light out of a room dark
+## enough for a full fire lay yellow on a sunny meadow), and the sky's light between which it goes down to that.
+const LAMP_OPEN_DAY := 0.15
+const LAMP_OPEN := Vector2(0.42, 0.6)
 const DARK_GAIN := 2.0
 ## A torch or a light set down burns down dimmer as it burns out: a nearly burned one at
 ## this share of a new one's light (see charge_gain).
@@ -281,6 +288,10 @@ var ice_pin := -1.0
 ## a value pinned >= 0 by `hoar_pin` (shots, tests) wins.
 var hoarfrost := 0.0
 var hoar_pin := -1.0
+## How much dew lies round the player, 0 none .. 1 a wet morning (the shader global `dew`, with the
+## sun's light: grass.gdshader's drops; Dew's webs and glints); `dew_pin` 0 or more holds it.
+var dew := 0.0
+var dew_pin := -1.0
 ## How much diamond dust glitters in the air round the player, 0 none .. 1 a hard frost's
 ## sunny calm day (see DUST_FROM); a value pinned >= 0 by `dust_pin` (shots, tests) wins.
 var diamond_dust := 0.0
@@ -569,6 +580,19 @@ func _grow_hoarfrost(delta: float) -> void:
 	hoarfrost = move_toward(hoarfrost, hoarfrost_target(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
 
 
+## Eases the dew toward what lies by the rule (Dew.lies) over `delta` seconds.
+func _grow_dew(delta: float) -> void:
+	if dew_pin >= 0.0:
+		dew = dew_pin
+		return
+	if game.player == null:
+		dew = 0.0
+		return
+	var clock = game.clock
+	var air: float = Warmth.air(game.world, clock, game.player.position)
+	dew = move_toward(dew, DewRule.lies(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
+
+
 ## How much diamond dust should glitter now by `clock`, with the air `air` round the player
 ## and the sun's light `sun` (sun_light; see DUST_FROM).
 static func diamond_dust_target(clock, air: float, sun: float) -> float:
@@ -611,6 +635,7 @@ func update(delta: float) -> void:
 		_slow_time = 0.0
 		_slow_key = _switches()
 	_update_light(slow_delta, slow)
+	_run_umbra()
 	_update_weather(delta, slow, slow_delta)
 
 
@@ -690,6 +715,10 @@ func _update_light(delta: float, slow := true) -> void:
 		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, sun_red)
 		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
 		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
+		if clock.eclipse > 0.0:
+			# A thin sun lights whiter and colder, and no warm haze is left in it.
+			sun.light_color = sun.light_color.lerp(ECLIPSE_SUN, 0.8 * smoothstep(0.2, 0.9, clock.eclipse))
+			sun.light_energy *= eclipse_sun(clock.eclipse)
 		_update_rays(rise, golden, sun_red)
 	else:
 		_update_rays(0.0, 0.0)
@@ -724,6 +753,8 @@ func _update_light(delta: float, slow := true) -> void:
 	# The environment's colours and light are written only when they change: each write goes to
 	# the renderer, and by day and by night they stay as they are.
 	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, sun_red * 0.5)
+	var hidden_sun: float = smoothstep(0.93, 1.0, clock.eclipse) if h > 0.0 else 0.0
+	ambient_color = ambient_color.lerp(ECLIPSE_AMBIENT, hidden_sun)
 	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
 	if env.ambient_light_color != ambient_color:
 		env.ambient_light_color = ambient_color
@@ -743,6 +774,7 @@ func _update_light(delta: float, slow := true) -> void:
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global(&"snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
 	sky_light = clock.sky_light(moon)
+	_global(&"lamp_open", lamp_open(sky_light))
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
@@ -764,6 +796,46 @@ func _update_light(delta: float, slow := true) -> void:
 		_update_torch(delta)
 	_update_grade(golden, (1.0 - daylight) * (1.0 - _bolide_day), minf(moonlight, 1.0))
 	_update_fog(golden, minf(moonlight, 1.0), delta)
+
+
+## The light of a sun nearly covered by the moon, and the sky's own light once it is covered whole.
+const ECLIPSE_SUN := Color(0.86, 0.93, 1.0)
+const ECLIPSE_AMBIENT := Color(0.3, 0.34, 0.58)
+
+
+## The share of its own light the sun keeps with `covered` of it behind the moon: next to none at the whole of it,
+## but some, so that it is never put out (hide_dark) and the night's shaders are not asked for by day.
+static func eclipse_sun(covered: float) -> float:
+	return 1.0 - 0.45 * smoothstep(0.15, 0.93, covered) - 0.52 * smoothstep(0.93, 0.995, covered)
+
+
+## The edge of the moon's shadow crosses the picture while so much of the sun is covered, from and to; past it, between
+## these, the dark is the whole land's (the light's own) and the shadow goes out of the grade.
+const UMBRA_RUNS := Vector2(0.93, 0.955)
+const UMBRA_OUT := Vector2(0.955, 0.985)
+## Which way over the land it runs (x east, z south), and how far past the picture's middle it begins, a share of the picture's
+## longer side.
+const UMBRA_WAY := Vector2(0.96, 0.29)
+const UMBRA_HALF := 0.62
+var _umbra := Vector4.ZERO
+
+
+## The moon's shadow runs over the land as the last of the sun goes, and off it as the first comes back (grade.gdshader
+## umbra), by the share covered now alone: nothing of it under a roof or a cut, or seen from the eyes.
+func _run_umbra() -> void:
+	var e: float = game.clock.eclipse
+	var u := Vector4.ZERO
+	if e > UMBRA_RUNS.x and e < UMBRA_OUT.y and not game.chunks.indoor and not game.view.perspective:
+		var way := Vector2(UMBRA_WAY.dot(PixelView.right), -UMBRA_WAY.dot(PixelView.up)).normalized()
+		var half: float = maxf(game.view.image_size.x, game.view.image_size.y) * UMBRA_HALF
+		var edge := lerpf(-half, half, clampf(inverse_lerp(UMBRA_RUNS.x, UMBRA_RUNS.y, e), 0.0, 1.0))
+		if game.clock.eclipse_passing():
+			way = -way
+		u = Vector4(way.x, way.y, edge, 1.0 - smoothstep(UMBRA_OUT.x, UMBRA_OUT.y, e))
+	if u != _umbra:
+		_umbra = u
+		var grade: ShaderMaterial = game.view.grade_mat
+		grade.set_shader_parameter("umbra", u)
 
 
 ## The light round the player in the dark (Player.torch): a torch held (an item with
@@ -1040,13 +1112,22 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	var height := rad_to_deg(asin(clampf(to_sun.y, -1.0, 1.0)))
 	var high := smoothstep(RAYS_SUN.x, RAYS_SUN.y, height) * (1.0 - smoothstep(RAYS_SUN.z, RAYS_SUN.w, height))
 	var falling: float = clock.rain + clock.snowing + clock.hail + clock.sand
-	var amount := rise * smoothstep(0.0, 1.0, clear) * high * 0.9
+	if clock.eclipse > 0.0:
+		high = maxf(high, smoothstep(0.1, 0.4, clock.eclipse))
+	var amount := rise * smoothstep(0.0, 1.0, clear) * high * 0.9 * (1.0 - smoothstep(0.95, 1.0, clock.eclipse))
 	amount *= clampf(1.0 - falling * 4.0, 0.0, 1.0) * clampf(1.0 - clock.fog * 1.5, 0.0, 1.0)
 	if not rays_on or game.chunks.indoor:
 		amount = 0.0
 	rays.amount = amount * RAYS_BRIGHTNESS
-	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red)
+	rays.eclipse = clock.eclipse
+	rays.passing = clock.eclipse_passing()
+	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red).lerp(ECLIPSE_SUN, 0.7 * clock.eclipse)
 	rays.to_sun = to_sun
+
+
+## What of a lamp's light shows under the open sky while the sky lights the land by `light` (see LAMP_OPEN_DAY).
+static func lamp_open(light: float) -> float:
+	return lerpf(1.0, LAMP_OPEN_DAY, smoothstep(LAMP_OPEN.x, LAMP_OPEN.y, light))
 
 
 ## Eases `mist` toward the mist of the biome under the player, looked up every second, and
@@ -1236,6 +1317,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 			fx.water.update(delta, self, clock, indoor)
 		if fx.nature != null:
 			fx.nature.update(delta, self, clock, indoor)
+		if fx.splashes != null:
+			fx.splashes.update(delta, clock, indoor)
 		if fx.near != null:
 			fx.near.update(delta, self, clock, indoor)
 
@@ -1342,6 +1425,8 @@ func _slow_weather(delta: float) -> void:
 	_freeze_puddles(delta)
 	_grow_hoarfrost(delta)
 	_global(&"hoarfrost", hoarfrost)
+	_grow_dew(delta)
+	_global(&"dew", Vector2(dew, sun_light))
 	_grow_diamond_dust(delta)
 	_global(&"puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
 	_global(&"foliage_tint", foliage)
@@ -1350,7 +1435,11 @@ func _slow_weather(delta: float) -> void:
 	_global(&"leaf_amount", leaf_amount)
 	# Fallen leaves lie under the crowns as the trees lose them, under the snow in
 	# winter, and are gone as the trees leaf out again.
-	_global(&"leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
+	var litter := clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0)
+	if season == Clock.AUTUMN:
+		# They gather as they fall: hardly any on its first days (LeafFall drops them one by one).
+		litter *= lerpf(0.1, 1.0, smoothstep(0.0, LITTER_FULL, clock.season_part()))
+	_global(&"leaf_litter", litter)
 	_global(&"berry_amount", berry_amount)
 	_global(&"blossom_amount", blossom_amount)
 	_global(&"fruit_ripe", fruit_ripe)

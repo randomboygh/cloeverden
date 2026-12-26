@@ -84,6 +84,10 @@ var _cap := 160
 ## Called after a refresh changed what the tab shows, to fit the window round it.
 var on_layout := Callable()
 
+## The row of the kinds and the cells, and the room over the line of buttons that takes what a tall column beside it leaves.
+var _middle: HBoxContainer
+var _details_gap: Control
+
 ## The buttons of the station the tab was opened at, put in the window's head.
 var station_buttons: HBoxContainer
 var _take_up: Button
@@ -295,6 +299,7 @@ func _ready() -> void:
 	_split.add_theme_constant_override("separation", 6)
 	add_child(_split)
 	var middle := HBoxContainer.new()
+	_middle = middle
 	middle.add_theme_constant_override("separation", 4)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_split.add_child(middle)
@@ -388,6 +393,10 @@ func _ready() -> void:
 	# thirds of its width and each of them a third); what is laid into a station has «×N»
 	# of a full stack for «×5». A thing whose parts are short but can be made gets «>|» (a
 	# third, amber) after a faded «сделать».
+	_details_gap = Control.new()
+	_details_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details_gap.visible = false
+	box.add_child(_details_gap)
 	_make = HBoxContainer.new()
 	_make.add_theme_constant_override("separation", 4)
 	box.add_child(_make)
@@ -508,6 +517,9 @@ func _ready() -> void:
 ## screen low for them under the cells), or under the cells as wide as the tab.
 func set_side(on: bool, w: int) -> void:
 	_split.vertical = not on
+	# Beside the cells the recipe reaches the window's foot, its buttons at the bottom, as the bag's panel.
+	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
+	_details_gap.visible = on
 	_bottom.custom_minimum_size.x = w if on else 0
 	fit_width(w)
 
@@ -526,6 +538,7 @@ func fit_title() -> void:
 func fit_width(w: int) -> void:
 	_title_room = w - 2 * UiStyle.WELL_PAD
 	fit_title()
+	_facts.most = _title_room
 	closed_label.custom_minimum_size.x = w - 2 * UiStyle.WELL_PAD - 17
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
 	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
@@ -1538,6 +1551,14 @@ func shrink_list(px: float) -> void:
 		_wear_tabs.get_combined_minimum_size().y))
 	_cap = maxi(slot, int(row_h - ceilf(px)))
 	_fit_list()
+
+
+## The cells and the kinds beside them take `spare` UI pixels more: the window is taller than what the tab asks for.
+func fill(spare: float) -> void:
+	var h := (_middle if _split.vertical else _split).get_combined_minimum_size().y + spare
+	_scroll.custom_minimum_size.y = h
+	for tabs: IconTabs in [_tabs, _wear_tabs]:
+		tabs.fit_height(h, Items.CATEGORIES.size() + 2, true)
 
 
 ## The cells as tall as their rows, up to the limit; true when that changed the height.

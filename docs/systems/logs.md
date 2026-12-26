@@ -24,7 +24,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
   shaders' failures, with the script's frames (`push_error` names the GDScript line, not `variant_utility.cpp`).
   The user's folders are cut out of their texts and of every entry (`Journal.scrub`, `~`), and of an anonymous one also
   the folders that name a world or a player (`saves/…`, `maps/…`) and the servers' addresses (`wss://…`): the anonymous
-  part goes into a report everyone can read (below). It may be called from any thread: it only appends, under a mutex.
+  part goes into a report everyone can read (below). The unseen mark that begins a phrase with values (`Lang.LINE`,
+  U+001E) goes too: an app the report is pasted into warns of hidden characters. It may be called from any thread: it only appends, under a mutex.
 - Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
@@ -130,8 +131,10 @@ language.
 «Share» (`Share.file`, `src/client/common/share.gd`) gives the text of «Copy all» as the file
 `cloeverden-<benchmark|analytics|full-report>-<version>-<date>-<time>.txt` (`DiagReport.file_name`): another app may keep
 only the beginning of a long message (a benchmark copied on a phone on 2026-12-24 came as its first 4096 bytes). In a
-browser it goes through `navigator.share`, and one that shares no files saves it; in the Android app through the
-system chooser, the file lent from the game's own folder ([android.md](android.md) «Files of the shared storage»).
+browser it goes through `navigator.share`, and one that shares no files saves it; where there is no sharing at all (the
+browser Xiaomi puts on its phones, 2026-12-26; Firefox on a PC) the button is «Download report» and saves it
+(`Share.takes_file`). In the Android app it goes through the system chooser, the file lent from the game's own folder
+([android.md](android.md) «Files of the shared storage»).
 
 ### The report after a crash or a long freeze
 
@@ -167,8 +170,9 @@ with «a test of the report»), and under «Danger» the probe from its start an
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
 `src/client/ui/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
-2026-12-13): a switch for each run (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
-on time and about how long on a phone, `BenchPlans.estimate`), and «Run the benchmark», on a
+2026-12-13): the button «Quick check» (`bench_quick.gd`, below: one run of two or three minutes with what matters most),
+a switch for each other run (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
+on time and about how long on a phone, `BenchPlans.estimate`) and «Run the benchmark». Either button, on a
 second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
 `WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run
 and never saved, `SaveGame.bench_next`; not on a server, whose world it would leave). Once that world is in play the
@@ -281,7 +285,7 @@ together now). The runs:
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
-  and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
+  and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`), a morning's dew (`dew`, `Sky.dew_pin`) and the diamond dust of a hard frost held
   (case key `dust`, `Sky.dust_pin`), with a ground blizzard's trickles of snow held (case key `blown`, `BlownSnow.held`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with eight kites flown round the player in a storm (case key `kites`, `BenchKites`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), with whirls of dust and of leaves held round the player (case key `whirls`, `Effects.hold_whirls`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade), in a thick fog that one running round the player keeps parted (case key `fog_ways`, `FogWays.held`) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
@@ -295,7 +299,7 @@ together now). The runs:
   soft shadows, timed once three of its birds are near; then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
+  (case key `crater`, `Effects.hold_crater`), the crescents of an eclipse by day (case key `eclipse`: the share of the sun covered, the cheat of that name), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
   and the player's shadows from the fires near drawn every frame, as for one walking (case key `follow`), against their
   night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
@@ -312,6 +316,31 @@ together now). The runs:
   knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
   same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
   `Hud.keep_book`; the cells' setters still draw only what changed).
+
+**The quick check** (`BenchQuick`, the user's ask 2026-12-26: «only the most critical, in two or three minutes, with the
+most covered») goes by itself, not with the runs above. Over half of a long run goes on the trips between its places, the
+world built round each and the shaders built for a case, not on timing, so the quick check has none of it: it comes into the
+world in the forest (`BenchLand.come_to`), walks to its second place, a case of its own, and has no case that needs shaders of
+its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the night 2.5) and timed for 2:
+
+- the forest by day, the cases marked `quick` in `BenchPlans._all`, under the names they have in their runs, so the numbers
+  stand side by side: the base, the trees and their shadows hidden, the pause menu (it tells the screen's rate), an autosave,
+  the world turned, ten tops dug; and the windows opened, one round, the bag as the player has it (grown to one of every thing
+  it stood still for seconds before the case);
+- a walk of 10 s through new land to the camp;
+- the camp (place and block `camp`, group «Camp by the lake»): a lake's beach by a wood with a campfire, a lantern and the last
+  things of the `novelties` list, so whatever a feature thread adds there comes here by itself, all in a phone's upright
+  picture. Its day against the forest's, a storm, a blizzard (the first snow of the run), its night with a torch in hand; then
+  against that night, where a frame is the dearest, the small lights, the trees, the water and the things hidden in turn, a
+  storm, a pixel a step larger.
+
+A device too slow for all of it leaves out cases marked `spare`, those of the larger number first, so as to be back with the
+report 165 s after the tap (`BenchQuick.is_late`, told in the report); what a place has not built within 30 s is let be
+for all its cases (`Benchmark._let_be`). The report begins with «In short» (`BenchQuick.summary`): the frames a second of each
+scene, how much shorter the forest's frame and the camp's at night are without each part, the stops of 150 ms or more in the
+cases and between them (`Benchmark._note_stop`: the first snow, the night laid out, a menu made; not the building the run waits
+for, nor the benchmark's own work), how long its world took to be in play and the chunks round both places to be built. Then the
+same groups as any run's.
 
 The base is timed again before a case once 8 were set against it since it was last timed (`BenchPlans._with_agains`),
 and a case is set against the last one before it: what changes as the run goes on (the device heating up, the world still

@@ -9,6 +9,7 @@ const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const WaterLeaves := preload("res://src/client/view/water_leaves.gd")
 const NatureEffects := preload("res://src/client/view/nature_effects.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
+const HailGround := preload("res://src/client/view/hail_ground.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
@@ -343,6 +344,7 @@ func run() -> void:
 	_test_moths()
 	_test_glow_lights()
 	_test_window_glow()
+	_test_lamp_open()
 	_test_two_faced_and_cut()
 	_test_layer_marks()
 	_test_flight_box()
@@ -354,6 +356,7 @@ func run() -> void:
 	_test_clam_bubbles()
 	_test_sea_bottles()
 	_test_petals()
+	_test_hail_ground()
 	_test_wind_share()
 	_test_hot_ground()
 	_test_rays_dissolve()
@@ -995,6 +998,49 @@ func _test_petals() -> void:
 	e.free()
 
 
+## The hail on the ground (HailGround): clumps on open land, the same each time, none where the surf runs nor
+## by a burning fire, and nothing kept once it has melted.
+func _test_hail_ground() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var hops := CPUParticles3D.new()
+	var g = HailGround.new(hops)
+	g._ready()
+	g.world = w
+	var strewn := func() -> PackedFloat32Array:
+		g._buf = PackedFloat32Array()
+		for z in range(8, 40):
+			for x in range(8, 40):
+				g._strew(x, z)
+		return g._buf
+	var open: PackedFloat32Array = strewn.call()
+	_check(open.size() / 20 > 300, "hail lies on open land (%d clumps)" % (open.size() / 20))
+	_check(strewn.call() == open, "the same clumps each time")
+	g.fires = [{"at": Vector3(24, 1, 24) * WorldData.CELL}]
+	var by_fire: PackedFloat32Array = strewn.call()
+	var near := 0
+	for k in range(0, by_fire.size(), 20):
+		if Vector2(by_fire[k + 3], by_fire[k + 11]).distance_to(Vector2(24, 24) * WorldData.CELL) < (HailGround.WARM - 1.5) * WorldData.CELL:
+			near += 1
+	_check(near == 0 and by_fire.size() < open.size(), "none by a burning fire (%d)" % near)
+	g.fires = []
+	w.sea_level = 0
+	w.set_cell(24, 0, 24, Mat.WATER)
+	_check(g._washed(27, 1, 24) and not g._washed(27, 2, 24) and not g._washed(45, 1, 40), "the surf's strip is by the sea, level with it")
+	var clock := Clock.new()
+	clock.hail_lies = 0.5
+	g.budget = 1000000
+	g.update(0.1, Vector2(12, 12), 0.5, clock, 1.0, true, true)
+	_check(g.visible and not g._laid.is_empty(), "the chunks round the view are strewn")
+	clock.hail_lies = 0.0
+	g.update(0.1, Vector2(12, 12), 0.5, clock, 1.0, true, true)
+	_check(not g.visible and g._laid.is_empty(), "nothing is kept once it has melted")
+	g.free()
+	hops.free()
+
+
 func _test_fire_shadows_blank() -> void:
 	var f = FireShadows.new()
 	f._ready()
@@ -1339,6 +1385,14 @@ func _test_lights_inside() -> void:
 			over.append(p)
 	over.sort()
 	_check(over == [Vector3i(0, 5, 0), Vector3i(0, 6, 0), Vector3i(0, 7, 0)], "a chain alone holds a light under the ceiling: %s" % [over])
+
+
+## A room's lamp shows out in the open at full from dusk on and a little by day, less and less as the sky lights up.
+func _test_lamp_open() -> void:
+	_check(SkyScript.lamp_open(0.0) == 1.0 and SkyScript.lamp_open(0.4) == 1.0, "a lamp lights the street by night and at dusk")
+	_check(is_equal_approx(SkyScript.lamp_open(1.0), SkyScript.LAMP_OPEN_DAY), "a window lays no yellow on a sunny meadow")
+	var mid: float = SkyScript.lamp_open(0.5)
+	_check(mid < 1.0 and mid > SkyScript.LAMP_OPEN_DAY, "between the two it goes down smoothly (%.2f)" % mid)
 
 
 ## A window glows at night with a light lit under the roof of its room, from the side

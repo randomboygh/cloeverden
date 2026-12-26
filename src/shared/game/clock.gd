@@ -21,6 +21,11 @@ const REAL_DAY := 86400.0
 const DAYS_PER_SEASON := 14.0
 ## Snow falling harder than this lies on the ground (`snow`).
 const SNOW_FALLS := 0.15
+## Hail harder than HAIL_FALLS gathers on the ground (`hail_lies`), all of it in HAIL_LIES seconds of the hardest, and
+## melts in HAIL_MELTS seconds after it (the user's pick, 2026-12-26: about a minute).
+const HAIL_FALLS := 0.3
+const HAIL_LIES := 25.0
+const HAIL_MELTS := 60.0
 ## How fast falling snow covers the ground: `snow` a day grows by this times the snowfall
 ## squared, so a snowfall (0.6) whitens the ground (about 0.6, see snow_cover in
 ## common.gdshaderinc) in a quarter of a day and a blizzard (1.0) in about a tenth.
@@ -92,6 +97,8 @@ const MORNING_FOG_LOOK := [Vector2.ZERO, Vector2(0.55, 0.7), Vector2(0.9, 4.8)]
 ## over this many days of the game, sooner in the summer sun, slower in the cold.
 const PUDDLE_FILL := 0.04
 const PUDDLE_DAYS := 0.3
+const SOAKS := 12.0
+const DRIPS_ON := 140.0
 ## Mushrooms that come up after rain (Plants `after_rain`, a puffball): rain soaks the
 ## ground for SOAK_DAYS; once it stops they grow on the soaked ground, all of them in
 ## SHROOM_GROW days, and wither over SHROOM_FADE days once it has dried.
@@ -186,6 +193,14 @@ var weather_auto := true
 ## The moonlight the playtest page pins (0 new moon .. 1 full moon), -1 for the phase of
 ## the moon; on the server's clock, so every player sees the same (Sky).
 var moon_pin := -1.0
+## The eclipse that comes or goes on (Eclipses): the day of the game (now) the moon first touches the sun, -1 for none;
+## the days it is over the sun in all, and those of them the sun is covered whole. The clients count how far it is by their own
+## clock (eclipse).
+var eclipse_at := -1.0
+var eclipse_days := 0.1
+var eclipse_dark := 0.04
+## How much of the sun is held covered (0..1, the benchmark's and the shots'), -1 for what the hour says.
+var eclipse_pin := -1.0
 ## The air the playtest page pins, degrees: the warmest of a clear day, the same everywhere whatever
 ## the biome and season, cooler at night and in rain, snow and wind (Warmth.air), or FREE_AIR: the air is the world's own. On the
 ## server's clock, so every player feels and sees the same.
@@ -230,9 +245,14 @@ var clouds := 0.3
 ## Snow lying on the ground and how wet it is, 0..1.
 var snow := 0.0
 var wet := 0.0
+## Hail lying on the ground, 0..1 (HAIL_LIES, HAIL_MELTS); none in a land of sand storms (hail_on).
+var hail_lies := 0.0
 ## How much water stands in puddles after rain, 0..1: they fill in rain and dry out
 ## slowly after it (PUDDLE_DAYS).
 var puddles := 0.0
+## How much water runs off roofs and tree crowns, 0..1: in full after SOAKS seconds of a downpour, dripping on for
+## DRIPS_ON seconds after the rain (RainSplashes draws it; Placed, Character: who and what stands under it).
+var dripping := 0.0
 ## Days the ground stays soaked after the last rain, and how far the mushrooms that come
 ## up after rain have grown, 0..1 (see SOAK_DAYS, shroom_size).
 var soak := 0.0
@@ -269,6 +289,11 @@ func look_at_calendar() -> void:
 ## (dry weather or a sand storm), elsewhere the world's own.
 func felt(b: int) -> Dictionary:
 	return WEATHERS[felt_index(b)]
+
+
+## The hail lying on the ground of biome `b`: none where the world's hail comes as a sand storm.
+func hail_on(b: int) -> float:
+	return 0.0 if Biomes.sandstorms(b) else hail_lies
 
 
 ## The index in WEATHERS of the weather felt in biome `b` (see felt).
@@ -388,7 +413,35 @@ func frost_soon() -> bool:
 ## How much of the day's light there is now, 0 at night and 1 by day (dawn and dusk
 ## between).
 func daylight() -> float:
-	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0)
+	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0) * eclipse_left()
+
+
+## How much of the sun the moon covers now, 0 (none) .. 1 (all of it: a total eclipse): it goes over the sun from
+## eclipse_at on, for eclipse_days, and covers it whole for eclipse_dark in the middle.
+var eclipse: float:
+	get:
+		if eclipse_pin >= 0.0:
+			return eclipse_pin
+		if eclipse_at < 0.0:
+			return 0.0
+		var gone := now() - eclipse_at
+		if gone <= 0.0 or gone >= eclipse_days:
+			return 0.0
+		return clampf(minf(gone, eclipse_days - gone) / maxf((eclipse_days - eclipse_dark) * 0.5, 0.0001), 0.0, 1.0)
+## What is left of the day's light with the whole sun covered: a deep dusk, not a night.
+const ECLIPSE_LIGHT := 0.1
+## With so much of the sun covered the fish take it for the dusk (day_part).
+const ECLIPSE_DUSK := 0.9
+
+
+## The share of the day's light an eclipse leaves (eclipse): hardly less at first, the last of it goes at once.
+func eclipse_left() -> float:
+	return 1.0 if eclipse <= 0.0 else 1.0 - 0.4 * smoothstep(0.15, 0.93, eclipse) - (0.6 - ECLIPSE_LIGHT) * smoothstep(0.93, 1.0, eclipse)
+
+
+## Whether an eclipse that goes on is past its middle: the light comes back (the birds greet it as the morning's).
+func eclipse_passing() -> bool:
+	return eclipse_at >= 0.0 and eclipse_pin < 0.0 and eclipse > 0.0 and now() - eclipse_at > eclipse_days * 0.5
 
 
 ## Daylight under which the fireflies come out (fireflies_out).
@@ -437,8 +490,13 @@ func day_share() -> float:
 ## 0.25 and sets at 0.75 of it in any season, while noon and midnight stay where they
 ## are. The sky, the light and the daylight run on it.
 func sun_time() -> float:
+	return sun_time_at(time_of_day)
+
+
+## The sun's time (sun_time) of today at `time` of the day (0..1).
+func sun_time_at(time: float) -> float:
 	var half := day_share() * 0.5
-	var t := wrapf(time_of_day - 0.5, -0.5, 0.5)
+	var t := wrapf(time - 0.5, -0.5, 0.5)
 	if absf(t) <= half:
 		return 0.5 + t * 0.25 / half
 	var night := 0.5 - half
@@ -453,7 +511,7 @@ const DAWN_DUSK := 0.07
 
 ## The part of the day (DAY_PARTS) now.
 func day_part() -> String:
-	return part_at(sun_time())
+	return "dusk" if eclipse >= ECLIPSE_DUSK else part_at(sun_time())
 
 
 ## The part of the day (DAY_PARTS) at sun time `sun`.
@@ -750,7 +808,12 @@ func _change_weather(delta: float) -> void:
 		snow = minf(1.0, snow + days(delta) * SNOW_LAYS * snowing * snowing)
 	elif not winter:
 		snow = move_toward(snow, 0.0, days(delta) * SNOW_MELT)
+	hail_lies = minf(1.0, hail_lies + delta * hail / HAIL_LIES) if hail > HAIL_FALLS else move_toward(hail_lies, 0.0, delta / HAIL_MELTS)
 	wet = move_toward(wet, 1.0 if rain > 0.2 else 0.0, delta * (0.15 * rain if rain > 0.2 else 0.03))
+	if rain > 0.15:
+		dripping = minf(1.0, dripping + delta * rain / SOAKS)
+	else:
+		dripping = maxf(0.0, dripping - delta / DRIPS_ON)
 	if rain > 0.2:
 		puddles = minf(1.0, puddles + delta * PUDDLE_FILL * rain)
 	else:
@@ -771,7 +834,7 @@ func freeze_water() -> void:
 ## What a playtest may put back of the weather and what it left (Cheats «weather_state»,
 ## the benchmark undoing its weathers): each field and its most.
 const STATE_MOST := {"rain": 1.0, "snowing": 1.0, "hail": 1.0, "sand": 1.0, "fog": 1.0, "clouds": 1.0, "snow": 1.0,
-	"wet": 1.0, "puddles": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
+	"wet": 1.0, "hail_lies": 1.0, "puddles": 1.0, "dripping": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
 
 
 ## Sets the fields of STATE_MOST that `d` gives as numbers, each clamped; the rest stay.
@@ -845,7 +908,7 @@ func to_dict() -> Dictionary:
 	return {"ran": snappedf(ran, 0.01), "day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
 		"warm_days": warm_days, "springs": springs, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
 		"weather_left": weather_left, "rain": rain, "snowing": snowing, "hail": hail, "sand": sand, "fog": fog,
-		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles,
+		"clouds": clouds, "snow": snow, "wet": wet, "hail_lies": hail_lies, "puddles": puddles, "dripping": dripping,
 		"ahead": ahead.map(func(a: Array) -> Array: return [WEATHERS[int(a[0])].id, a[1]])}
 
 
@@ -866,7 +929,7 @@ func from_dict(d: Dictionary) -> void:
 	if d.has("weather"):
 		weather = maxi(0, WEATHERS.map(func(w: Dictionary) -> String: return w.id).find(str(d.weather)))
 		weather_left = clampf(float(d.get("weather_left", weather_left)), 0.01, WEATHER_DAYS.y)
-		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles"]:
+		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "hail_lies", "puddles", "dripping"]:
 			set(k, clampf(float(d.get(k, get(k))), 0.0, 1.0))
 	ahead.clear()
 	var ids: Array = WEATHERS.map(func(w: Dictionary) -> String: return w.id)
@@ -883,8 +946,9 @@ func from_dict(d: Dictionary) -> void:
 const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"real_time", &"real_season",
 	&"season", &"season_clock", &"season_days", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
-	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
-	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind"]
+	&"leaf_fall", &"clouds", &"snow", &"wet", &"hail_lies", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
+	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind",
+	&"eclipse_at", &"eclipse_days", &"eclipse_dark", &"eclipse_pin", &"dripping"]
 
 
 ## All the clock shows (the time, the season, the weather and what it leaves on the

@@ -118,6 +118,7 @@ func _copies(land: String) -> void:
 func _late(land: String) -> void:
 	var from := land.find("\tsnow = anew(snow);", land.find("void fragment() {"))
 	var late := land.substr(from, land.find("\n}\n", from) - from)
+	_check(land.contains("if (anew(leafy) > 0) {"), "whether leaves may lie is asked anew")
 	_check(from > 0 and late.contains("if (puddles.x > 0.0 && anew(floods) > 0) {"), "the puddles' place is asked anew")
 	var held := RegEx.create_from_string("\\b(snowed|snowy|lined)\\b").search(late)
 	_check(held == null, "after its loops the ground asks for `%s`, found out before them" % [held.get_string() if held != null else ""])

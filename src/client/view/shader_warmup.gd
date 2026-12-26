@@ -1010,14 +1010,15 @@ func next_mix(night: bool) -> Array:
 	return []
 
 
-## Whether the night is near: from EVENING (the sun's time) till MORNING. True without a clock (tests, tools: every
+## Whether the night is near: from EVENING (the sun's time) till MORNING, and an eclipse told of (fires cast in its
+## dark). True without a clock (tests, tools: every
 ## mix ahead, as before) or before the server's first snapshot set it (RemoteClock.synced).
 func night_near() -> bool:
 	var clock = game.get("clock")
 	if clock == null or not clock.has_method("sun_time") or (clock.has_method("synced") and not clock.synced()):
 		return true
 	var t: float = clock.sun_time()
-	return t >= EVENING or t < MORNING
+	return t >= EVENING or t < MORNING or clock.eclipse_at >= 0.0
 
 
 ## Whether the night's mixes may be built in the game now: a menu or the settings open (`hurry`), the benchmark

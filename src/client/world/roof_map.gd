@@ -21,6 +21,8 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 ## Columns the map covers each way before it repeats (a multiple of the chunk size).
 const WRAP := 512
@@ -42,10 +44,18 @@ const TINT_MATERIALS := 64
 const TINT_BIOMES := 256
 ## No tint: the factor 1, kept over 4 (factors up to 4 whiten dark sand).
 const NO_TINT := 0.25
-## The roof map's g: CROWN under a tree's crown (over half, so the filtered map gives
-## the crowns' cover as before), plus NO_PUDDLE where the top keeps no puddle and SLOPED
+## The roof map's g: under the crown of a tree that sheds its leaves in autumn CROWN times the kind of leaves that lie
+## there, 1 for red ones to KINDS for yellow (_litter, world.gdshader), 0 elsewhere and under a tree that keeps
+## them (a conifer, a palm); plus NO_PUDDLE where the top keeps no puddle and SLOPED
 ## where it slopes (top_bits).
-const CROWN := 252
+const CROWN := 4
+const KINDS := 63
+## The hues (degrees) of the reddest and the yellowest leaves; a tree with no colour of its own has KIND_SHARED.
+const HUES := Vector2(-5.0, 52.0)
+const KIND_SHARED := 36
+## The side of the squares of columns that have their leaves of one tree, the nearest to their middle, and how far off (cells).
+const LITTER_CELLS := 2
+const LITTER_REACH := 9
 const NO_PUDDLE := 1
 const SLOPED := 2
 ## Water's own colour where shallow (`shallow` in water.gdshader), which its tint is
@@ -179,12 +189,13 @@ func fill_chunk(w, key: Vector2i) -> void:
 		var cells: PackedByteArray = c.cells
 		var all: int = w.all_bits
 		var covered := not covers.is_empty()
+		var fallen := _litter(w, key, leaf)
 		for col in n * n:
 			var top: int = w.top_level(~(air[col] | leaf[col]) & all)
 			data[col * 4] = w.top_level(~(air[col] | water[col] | leaf[col]) & all) + 1
 			if covered:
 				data[col * 4] = maxi(data[col * 4], covers.get(Vector2i(key.x * n + col % n, key.y * n + col / n), 0))
-			data[col * 4 + 1] = (CROWN if leaf[col] != 0 else 0) | (top_bits(cells[(top << WorldData.LAYER_SHIFT) | col], sloped[col], top) if top >= 0 else 0)
+			data[col * 4 + 1] = fallen[col] * CROWN | (top_bits(cells[(top << WorldData.LAYER_SHIFT) | col], sloped[col], top) if top >= 0 else 0)
 			data[col * 4 + 2] = top + 1
 			if top >= 0 and Mat.shader_bits[cells[(top << WorldData.LAYER_SHIFT) | col]] >> Mat.GLOW_SHIFT & 15 != 0:
 				hot.append(col)
@@ -283,7 +294,66 @@ func _fill_biomes(w, key: Vector2i) -> void:
 	biomes_dirty = true
 
 
-## The bits of the roof map's g under the crown's (CROWN) for the column whose top is
+## The trees round chunk `key` whose crowns can reach it, packed: x, z, the kind of leaves (0: it keeps them).
+static func _shedders(w, key: Vector2i) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n: int = w.CHUNK
+	var land := Rect2i(key * n, Vector2i(n, n)).grow(LITTER_REACH)
+	for z in range(key.y - 1, key.y + 2):
+		for x in range(key.x - 1, key.x + 2):
+			for col: Vector2i in w.tree_chunks.get(Vector2i(x, z), {}):
+				var species: int = w.trees.get(col, -1)
+				if species >= 0 and species < Trees.SPECIES.size() and land.has_point(col):
+					out.append(Vector3(col.x, col.y, _kind_of(species, col)))
+	return out
+
+
+## The kind of leaves the tree of `species` at `col` drops in autumn, 1..KINDS from red to yellow; 0: none.
+static func _kind_of(species: int, col: Vector2i) -> int:
+	var year := TreeVolumes.year_of(species, col)
+	if year != TreeVolumes.YEAR_BARE and year != TreeVolumes.YEAR_DRY:
+		return 0
+	var own = Trees.autumn_colour(species)
+	if not own is Color:
+		return KIND_SHARED
+	var hue: float = own.h * 360.0
+	return 1 + roundi(clampf(inverse_lerp(HUES.x, HUES.y, hue - 360.0 if hue > 180.0 else hue), 0.0, 1.0) * (KINDS - 1))
+
+
+## The kind of leaves at `at` (cells) of the nearest of `trees` (_shedders); of the season's shared colour with none near.
+static func _kind_at(trees: PackedVector3Array, at: Vector2) -> int:
+	var best := INF
+	var kind := KIND_SHARED
+	for t in trees:
+		var d := (t.x - at.x) * (t.x - at.x) + (t.y - at.y) * (t.y - at.y)
+		if d < best:
+			best = d
+			kind = int(t.z)
+	return kind
+
+
+## The kind of leaves lying in autumn on each column of chunk `key` (`leaf` its columns' crowns), 0 for none.
+static func _litter(w, key: Vector2i, leaf: PackedInt64Array) -> PackedByteArray:
+	var n: int = w.CHUNK
+	var out := PackedByteArray()
+	out.resize(n * n)
+	if leaf.count(0) == n * n:
+		return out
+	var trees := _shedders(w, key)
+	for z0 in range(0, n, LITTER_CELLS):
+		for x0 in range(0, n, LITTER_CELLS):
+			var kind := -1
+			for z in range(z0, z0 + LITTER_CELLS):
+				for x in range(x0, x0 + LITTER_CELLS):
+					if leaf[z * n + x] == 0:
+						continue
+					if kind < 0:
+						kind = _kind_at(trees, Vector2(key * n) + Vector2(x0, z0) + Vector2.ONE * (LITTER_CELLS - 1) * 0.5)
+					out[z * n + x] = kind
+	return out
+
+
+## The bits of the roof map's g under the crown's (CROWN, _litter) for the column whose top is
 ## material `m` at level `top`, `sloped` its slope mask: NO_PUDDLE where no puddle
 ## stands on it after rain (a material that drains, a sloping top), as world.gdshader
 ## leaves it dry; SLOPED where the top slopes, as a shore's does down under water flush
@@ -328,7 +398,9 @@ func touch(w, cell: Vector3i) -> void:
 	if image == null or not owns(WorldData.chunk_key(cell.x, cell.z)):
 		return
 	var top: int = w.top_level(~(w.air_col(cell.x, cell.z) | w.leaf_col(cell.x, cell.z)) & w.all_bits)
-	var bits := CROWN if w.leaf_col(cell.x, cell.z) != 0 else 0
+	var bits := 0
+	if w.leaf_col(cell.x, cell.z) != 0:
+		bits = _kind_at(_shedders(w, WorldData.chunk_key(cell.x, cell.z)), Vector2(cell.x, cell.z)) * CROWN
 	var c = w.chunk_at(cell.x, cell.z)
 	if top >= 0 and c != null:
 		bits |= top_bits(w.get_cell(cell.x, top, cell.z), c.sloped[((cell.z & w.MASK) << w.SHIFT) | (cell.x & w.MASK)], top)

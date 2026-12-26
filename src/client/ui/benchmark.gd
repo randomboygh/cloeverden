@@ -42,6 +42,11 @@ extends "res://src/client/ui/bench_plans.gd"
 ## the trip to its world; there without the right to cheat (a server without «Читы»), the
 ## cases of the clock and the weather are left out.
 ##
+## The quick check (BenchQuick, the user's ask 2026-12-26) goes the same way with waits of its own (_hasten), so as to be
+## through in two or three minutes: it comes into the world in the forest, where its first cases are, walks from there to
+## its camp (_stand), leaves out what there is no time for (_late), and tells also what came between the cases: their
+## stops (_note_stop) and the world built (_places_built), in a few lines at the report's top.
+##
 ## The report (`lines`) is internal text, in English (decision 186): a tab of «Аналитика»
 ## after the run (DiagReport.tabs, opened at its end) shows a short line a case and copies
 ## the whole, «Скопировать всё» with the device's lines; it is written to the journal too.
@@ -81,6 +86,8 @@ const MEASURE_MS := 3000
 const PLACE_BUILT_MOST_MS := 150000
 const CASE_BUILT_MOST_MS := 60000
 const TRIP_MOST_MS := 40000
+## The player stands at a place already when within so many cells of it (_remember).
+const STAND_NEAR := 4.0
 ## Frames in a row with nothing left to build before a case is timed (_built): what is within
 ## reach is listed again a frame or more after a setting changed the picture's size, and the
 ## user saw cases timed with the world not whole (2026-12-13).
@@ -93,8 +100,6 @@ const COME_MOST_MS := 30000
 const COME_NEAR := 8.0
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
-## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
-const SWITCH_MS := 500
 ## After each switch (or tap), the slowest of this many frames from it on is what it cost (_after).
 const SWITCH_FRAMES := 4
 ## The longest wait for the shaders a case's settings need, built before it is timed (_warm).
@@ -165,6 +170,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 		+ "row 20; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
 		+ "casting themselves, as before optimization row 16, set against the town's day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
+	["camp", "Camp by the lake", "The quick check's camp: a lake's beach by a wood with a campfire, a lantern and the latest things of the game (content/core/bench_world.yaml `camp`), so the trees, the water, the things and the lights are all in one picture. Its day against the forest's day, its weathers and its night (a torch in hand) against its day; at night its parts hidden in turn, a storm and a larger pixel, against that night."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."],
 	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`): all of them left out, then each kind of thing left out in turn (what it gains is what it costs), by day in a storm's wind, against their day; at night each light left out in turn and the northern lights held on, against their night. Their day is set against the forest's day, their night against their day."]]
@@ -173,10 +179,10 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 const SAFE := {"no_hunger": true, "no_thirst": true, "no_illness": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
 	"invulnerable": true, "animal_attacks": false, "noclip": false}
 ## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
-const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",
+const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "hail_lies", "puddles", "soak", "shrooms",
 	"leaf_fall"]
 ## ...and of those, what lies on the ground: put back after each weather.
-const GROUND_STATE := ["snow", "wet", "puddles", "soak", "shrooms", "leaf_fall"]
+const GROUND_STATE := ["snow", "wet", "hail_lies", "puddles", "soak", "shrooms", "leaf_fall"]
 
 ## A run is under way.
 var running := false
@@ -195,6 +201,8 @@ static var _queued := false
 static var _back_in := false
 ## The run ended in its world: its report is opened where it was started, once that is up.
 static var _show_report := false
+## When the run was asked for (msec): its trip to its world counts in the quick check's time.
+static var _asked_at := 0
 var measure_ms := MEASURE_MS
 var settle_ms := SETTLE_MS
 var built_most_ms := CASE_BUILT_MOST_MS
@@ -241,6 +249,19 @@ var _rows: Array = []
 var _budgets := [0, 0]
 ## How long the run waited for shaders before its cases (_warm), ms.
 var _warm_ms := 0
+## The quick check's: how long its world took to be in play (ms from _asked_at), the cases left out for time (_late), the
+## stops between its cases, [case, ms, biggest part] each (_note_stop), the world built round its places, [place, chunks, ms]
+## each, and what was left to build when the last wait for it ran out, let be from then on (_built).
+var _came_ms := 0
+var _left_out: Array = []
+var _stops: Array = []
+var _places_built: Array = []
+var _let_be := 0
+## The case a stop of the frame under way is told by (_note_stop), "" while the benchmark itself hides or changes a part of
+## the picture, and the frame till which the frames build the world or shaders with the run waiting for it: no stops of the game's.
+var _stop_case := ""
+var _own_doing := false
+var _building_till := 0
 ## The cases timed while the game was sent to the background (Away, _measure): they went on once it was back.
 var _cut := 0
 var _layer: CanvasLayer
@@ -330,11 +351,12 @@ func can_start() -> bool:
 	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
 
 
-## Starts a run of the kinds `kinds` (BenchPlans.KINDS, any of them together) from the menu.
+## Starts a run of the kinds `kinds` (BenchPlans.KINDS, any of them together; or the quick check alone, Quick.KIND) from
+## the menu.
 func run(kinds: Array) -> void:
 	if running or _queued:
 		return
-	_kinds = KINDS.filter(func(k: String) -> bool: return k in kinds)
+	_kinds = [Quick.KIND] if Quick.KIND in kinds else KINDS.filter(func(k: String) -> bool: return k in kinds)
 	if _kinds.is_empty():
 		return
 	start()
@@ -377,6 +399,13 @@ func start() -> void:
 	_first = {}
 	_anchor = {}
 	_started = Time.get_ticks_msec()
+	_came_ms = _started - _asked_at if _asked_at > 0 else 0
+	_left_out = []
+	_stops = []
+	_places_built = []
+	_let_be = 0
+	# The frame the world came into play in was still building it.
+	_building_till = Engine.get_process_frames() + 1
 	_started_at = Time.get_datetime_string_from_system(false, true)
 	game.hud.close_windows()
 	_cheats = game.settings.may_cheat()
@@ -389,12 +418,18 @@ func start() -> void:
 	Journal.info("perf", "benchmark started, %d cases" % steps)
 	game.perf.on_frame = _on_frame
 	_measure_drawing(true)
+	var waits := _hasten()
 	await _run()
 	_measure_drawing(false)
 	game.perf.on_frame = Callable()
 	_collect = false
 	await _restore()
 	_make_report()
+	settle_ms = waits[0]
+	measure_ms = waits[1]
+	place_built_most_ms = waits[2]
+	built_most_ms = waits[3]
+	_asked_at = 0
 	Journal.info("perf", "benchmark\n" + text())
 	running = false
 	_hide_line()
@@ -408,6 +443,18 @@ func start() -> void:
 	# The report on its tab of «Аналитика», over the world as it was.
 	if _in_world():
 		_open_report()
+
+
+## Sets the quick check's waits (BenchQuick) where they are shorter than the run's, returning those: [settling, timing, the
+## world built round a new place, before another case].
+func _hasten() -> Array:
+	var was := [settle_ms, measure_ms, place_built_most_ms, built_most_ms]
+	if _quick():
+		settle_ms = mini(settle_ms, Quick.SETTLE_MS)
+		measure_ms = mini(measure_ms, Quick.MEASURE_MS)
+		place_built_most_ms = mini(place_built_most_ms, Quick.PLACE_BUILT_MOST_MS)
+		built_most_ms = mini(built_most_ms, Quick.BUILT_MOST_MS)
+	return was
 
 
 ## Times the drawing of the screen and of the 3D view on the CPU and the GPU while the run lasts (PLATFORM-2A: what
@@ -436,6 +483,8 @@ func _to_bench_world() -> void:
 	_queued = true
 	set_process(true)
 	_show_report = false
+	_asked_at = Time.get_ticks_msec()
+	BenchLand.come_to = "forest" if _quick() else "spawn"
 	if _back_in:
 		game.save.flush()
 	game.save.get_script().bench_next = true
@@ -487,7 +536,12 @@ func _run() -> void:
 			_notes.append("Stopped by the player after %d of %d cases." % [step, steps])
 			return
 		step += 1
-		case_name = c.name if c.group in ["places", "base"] else "%s: %s" % [c.group, c.name]
+		var called: String = c.name if c.group in ["places", "base"] else "%s: %s" % [c.group, c.name]
+		if _late(at):
+			_left_out.append(called)
+			continue
+		case_name = called
+		_own_doing = c.has("hide") or c.has("leave_out") or c.has("values")
 		_show_line()
 		changed.emit()
 		if c.place != _place:
@@ -509,6 +563,10 @@ func _run() -> void:
 				_leave_out(c, "The world round the player was built already: its building not timed.")
 				continue
 		else:
+			if _quick() and _new_place:
+				# The shaders first, the world built as in play meanwhile: they are built only while the game goes on.
+				game.chunks.hold = false
+				await _warm()
 			await _built(place_built_most_ms if _new_place else built_most_ms)
 			_new_place = false
 		await _warm()
@@ -516,10 +574,11 @@ func _run() -> void:
 		# A shader changed (recode) is built again in the frames that first draw it; the forest fire's smoke takes as
 		# long to rise in full (it lives 3.5 s).
 		var longer: bool = hour_changed or c.has("recode") or c.has("wildfire")
-		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
+		await _wait(settle_ms * int(c.settle) / Quick.SETTLE_MS if c.has("settle")
+			else settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
 		if c.has("comes"):
 			await _come(c.phenomenon, c.comes)
-		if not c.get("stream", false) and _left_to_build() > 0 and _in_world():
+		if not c.get("stream", false) and _left_to_build() > _let_be and _in_world():
 			# What the settling brought to build (the weather's ground, the trees painted again, an edit) is built
 			# before the case is timed, not left out of the picture by the world held.
 			await _built(built_most_ms)
@@ -556,12 +615,14 @@ func _run() -> void:
 		if walk:
 			game.chunks.hold = false
 			var way := -WALK_WAY if c.get("back", false) else WALK_WAY
-			walked = await _walk(Vector2(way.y, way.x) if c.get("side", false) else way)
+			if c.has("to"):
+				way = _way_to(c.to)
+			walked = await _walk(Vector2(way.y, way.x) if c.get("side", false) else way, c.get("ms", WALK_MS))
 			r = walked[0]
 		elif c.get("windows", false):
 			_window_at = 0
 			_window_last = 0
-			r = await _measure("", false, WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS, _window_step)
+			r = await _measure("", false, c.get("ms", WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS), _window_step)
 			if not r.get("switches", {}).is_empty():
 				r.switches.what = "window steps"
 		elif c.get("turning", false):
@@ -592,9 +653,12 @@ func _run() -> void:
 		if walk:
 			r.name = "%s (%d cells%s, a hole on the screen in %d %% of the frames, the screen whole %s after%s)" % [c.name,
 				roundi(walked[1]), " through everything" if _cheats else "", roundi(100.0 * _holes / maxi(1, r.frames)),
-				"%.1f s" % (walked[2] / 1000.0) if walked[2] >= 0 else "not %d s" % (WHOLE_MOST_MS / 1000), budget]
-			# Far from the place: the next case goes there again.
-			_place = ""
+				"%.1f s" % (walked[2] / 1000.0) if walked[2] >= 0 else "not %d s" % (_whole_most() / 1000), budget]
+			# Far from the place: the next case goes there again. By the place walked to: the last cells at once.
+			_place = c.get("to", "")
+			if _place != "" and _in_world():
+				_new_place = true
+				_stand(_place)
 		elif c.get("stream", false):
 			r.name = "%s (%d left to build at the start%s)" % [c.name, left, budget]
 		elif rebuild:
@@ -610,6 +674,10 @@ func _run() -> void:
 			gen.threads = true
 		r.group = c.group
 		r.base = c.get("base", false)
+		r.case = case_name
+		# How the quick check's summary calls the case (Quick.summary).
+		r.scene = c.get("scene", "the forest by day" if r.base else "")
+		r.part = c.get("part", "without " + c.name if c.group == "hidden" else "")
 		# What it is set against: the base timed last before it (the forest's base for the
 		# places), so what changes over the run (heat, the world) is not a case's.
 		r.ref = _first if c.get("ref", "") == "first" else _anchor
@@ -623,7 +691,10 @@ func _run() -> void:
 		if r.base or c.get("anchor", false):
 			_anchor = r
 		_results.append(r)
-		_undo(c)
+		_undo(c, _plan_list[at + 1] if at + 1 < _plan_list.size() else {})
+		if _quick():
+			# In a frame of its own, so that a stop of it is told by this case, not by the next one's (_note_stop).
+			await get_tree().process_frame
 		if c.has("wildfire"):
 			# The fire put out, its flames, sparks and smoke die out before the next case settles.
 			await _wait(FIRE_FADES_MS)
@@ -631,6 +702,13 @@ func _run() -> void:
 			# The shaders as they were built again before the next case settles (the next one changing them too
 			# settles longer itself).
 			await _wait(settle_ms)
+
+
+## Whether case `at` is left out for the quick check to be through in time (Quick.is_late): the way back to a world played
+## takes as long as the way in did; the time the game spent in the background is not counted.
+func _late(at: int) -> bool:
+	return _quick() and Quick.is_late(_plan_list, at, Time.get_ticks_msec() - _started + _came_ms - _time_away(),
+		_came_ms if _back_in else Quick.BACK_MS)
 
 
 ## Leaves case `c` out, the report saying why (`note`, once for all it is true of).
@@ -688,6 +766,7 @@ func _warm() -> void:
 		# Said over the screen: on a PC's first start after an update a kind took 15 s, the picture standing (Windows:
 		# «not responding»), and the run was taken for hung (2026-12-16).
 		_show_line(-1, shaders.left())
+		_building_till = Engine.get_process_frames() + 1
 		await get_tree().process_frame
 	shaders.rush = false
 	_show_line()
@@ -727,14 +806,33 @@ func _go(place: String) -> bool:
 	await get_tree().process_frame
 	while (game.trip.going() or c.arriving != null) and Time.get_ticks_msec() - from < TRIP_MOST_MS and not _stop:
 		await get_tree().process_frame
+	if place == Quick.CAMP and _in_world():
+		_stand(place)
 	return true
+
+
+## Puts the player on the very column of place `place`: a trip comes down on the nearest grass (WorldGen.find_spawn), eight
+## cells from the camp's sand.
+func _stand(place: String) -> void:
+	var cell: Vector2i = game.gen.place(place)
+	var at := Vector3(cell.x + 0.5, game.gen.ground_at(cell.x, cell.y) + 1, cell.y + 0.5) * WorldData.CELL
+	game.character.teleport(at)
+	game.settings.send_cheats({"at": at})
+
+
+## The way on the screen from where the player is to place `place` (as WALK_WAY).
+func _way_to(place: String) -> Vector2:
+	var at: Vector3 = game.player.position / WorldData.CELL
+	var cell: Vector2i = game.gen.place(place)
+	return PixelView.screen_dir((Vector2(cell) + Vector2(0.5, 0.5) - Vector2(at.x, at.z)).normalized())
 
 
 ## Builds the chunks within reach (or waits `most` ms), the game paused meanwhile: they are
 ## built then on the loading budget, as behind the menu. Done once nothing was left to build
 ## for BUILT_STEADY_FRAMES frames in a row and the screen has no hole (ChunkStreamer.lagging);
 ## what was still left when `most` ran out is told in the case's line (_unbuilt). Then holds
-## the world as it is (ChunkStreamer.hold) for the case to be timed.
+## the world as it is (ChunkStreamer.hold) for the case to be timed. The quick check waits for a place once: what a slow
+## device had not built by then is let be for the other cases there (_let_be), the screen's holes not.
 func _built(most: int) -> void:
 	var chunks = game.chunks
 	var tree := get_tree()
@@ -745,17 +843,21 @@ func _built(most: int) -> void:
 	var gone := _time_away()
 	var steady := 0
 	var shown := -1
+	var least := 0 if _new_place else _let_be
+	var most_left := 0
 	while steady < BUILT_STEADY_FRAMES and not _stop and _in_world():
 		# A frame of building first: what is within reach is listed anew (a smaller pixel).
 		await tree.process_frame
 		var left := _left_to_build()
-		if left == 0 and not chunks.lagging:
+		most_left = maxi(most_left, chunks.left_to_build())
+		if left <= least and not chunks.lagging:
 			steady += 1
 			continue
 		steady = 0
 		if Time.get_ticks_msec() - from - (_time_away() - gone) >= most:
 			_unbuilt = Vector2i(chunks.left_to_build(), chunks.paints_left())
 			break
+		_building_till = Engine.get_process_frames() + 1
 		tree.paused = true
 		if left != shown:
 			shown = left
@@ -763,9 +865,14 @@ func _built(most: int) -> void:
 	tree.paused = was
 	if shown >= 0:
 		_show_line()
-	if _in_world():
-		chunks.drop_beyond_reach()
-		chunks.hold = true
+	if not _in_world():
+		return
+	if _quick():
+		_let_be = _left_to_build()
+		if _new_place:
+			_places_built.append([_place, most_left - chunks.left_to_build(), Time.get_ticks_msec() - from - (_time_away() - gone)])
+	chunks.drop_beyond_reach()
+	chunks.hold = true
 
 
 ## What is left to build before a case is timed: the chunks within reach not built yet,
@@ -824,7 +931,7 @@ func _apply(c: Dictionary) -> bool:
 		var weather: String = c.get("weather", BASE_WEATHER)
 		if weather != _weather:
 			_weather = weather
-			s.send_cheats({"weather": _weather_index(weather), "weather_now": true})
+			s.send_cheats({"weather": _weather_index(weather), "weather_now": true, "weather_state": c.get("ground", {})})
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})
@@ -832,6 +939,8 @@ func _apply(c: Dictionary) -> bool:
 			# A rare phenomenon held at its height: its plants are built into the chunks round before the case is timed
 			# (ChunkStreamer.regrow counts as left to build).
 			s.set_phenomenon(c.phenomenon)
+		if c.has("eclipse"):
+			s.send_cheats({"eclipse": c.eclipse})
 	if c.get("walk", false) and _cheats:
 		# Nothing stops a walk (Body.noclip): it goes as far each run, not held by the trunks it met (the user's ask,
 		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
@@ -894,6 +1003,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("hoar"):
 		# The morning's hoarfrost held on (Sky.hoar_pin): grass, bushes, fences and roofs white-rimmed.
 		game.sky.hoar_pin = c.hoar
+		game.sky.slow_now = true
+	if c.has("dew"):
+		game.sky.dew_pin = c.dew
 		game.sky.slow_now = true
 	if c.has("steam"):
 		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
@@ -969,7 +1081,7 @@ func _apply(c: Dictionary) -> bool:
 	if c.get("tap", false):
 		game.hud.open_person()
 	if c.get("windows", false):
-		await _windows_ready(c.get("whole", false))
+		await _windows_ready(c.get("whole", false), not c.get("as_is", false))
 	if c.get("menu", false):
 		game.hud.draw_behind_menu = c.get("drawn", false)
 		if not game.hud.pause_open():
@@ -978,14 +1090,14 @@ func _apply(c: Dictionary) -> bool:
 	return hour_changed
 
 
-## The windows' case set up: the bag grown to one of every thing where the switches allow it (the playtest's
+## The windows' case set up: with `grow` the bag grown to one of every thing where the switches allow it (the playtest's
 ## «Бесплатные предметы», Protocol.GIVE_ALL), waited for; the settings made; with `whole` every window built whole each
 ## time, as before optimization row 18. The light the cases after it hold goes into the bag first: the bag back to its own
 ## slots (Workshop.take_back_all) keeps them full, so a torch asked for later found no room and its cases were left out (a
 ## phone's browser, 2026-12-24).
-func _windows_ready(whole: bool) -> void:
+func _windows_ready(whole: bool, grow := true) -> void:
 	var s = game.settings
-	if _cheats and not s.free_items:
+	if grow and _cheats and not s.free_items:
 		if not stay and _give(HELD_LIGHT):
 			await _given(HELD_LIGHT)
 		_window_grew = true
@@ -1046,11 +1158,13 @@ func _give(id: String) -> bool:
 
 
 ## Puts `id` in the left hand, the hand in use, and nothing in the right one when the bag has it; the hands as they
-## were kept for _undo.
+## were kept for _undo. Already there from the case before (_undo): the hands are as they should be.
 func _take(id: String) -> void:
 	if game.character.count(id) < 1:
 		return
 	var hands = game.controls
+	if not _saved_hands.is_empty() and hands.hands[0] == id:
+		return
 	if _saved_hands.is_empty():
 		_saved_hands = [hands.hands[0], hands.hands[1], hands.active]
 	hands.put_in_hand("", 1, false)
@@ -1059,8 +1173,9 @@ func _take(id: String) -> void:
 
 ## Takes case `c` back to the base (the hour stays: the next case sets its own). A weather
 ## goes back to the base's at once, with what it left on the ground as it was; the forest
-## fire is put out.
-func _undo(c: Dictionary) -> void:
+## fire is put out. The light held stays in the hand where case `next` holds the same (each change of the hands builds the
+## figure's sheet anew, _dressed).
+func _undo(c: Dictionary, next := {}) -> void:
 	var s = game.settings
 	if s.noclip:
 		s.noclip = false
@@ -1082,6 +1197,8 @@ func _undo(c: Dictionary) -> void:
 		s.send_cheats({"wildfire": false})
 	if c.has("phenomenon") and _cheats:
 		s.set_phenomenon("")
+	if c.has("eclipse") and _cheats:
+		s.send_cheats({"eclipse": -1.0})
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
@@ -1127,6 +1244,9 @@ func _undo(c: Dictionary) -> void:
 		game.view.hold(k, null)
 	if c.has("hoar"):
 		game.sky.hoar_pin = -1.0
+		game.sky.slow_now = true
+	if c.has("dew"):
+		game.sky.dew_pin = -1.0
 		game.sky.slow_now = true
 	if c.has("steam"):
 		game.effects.hold_steam(-1.0)
@@ -1179,7 +1299,7 @@ func _undo(c: Dictionary) -> void:
 		game.hud.draw_behind_menu = false
 		if game.hud.pause_open():
 			game.hud.toggle_menu()
-	if not _saved_hands.is_empty():
+	if not _saved_hands.is_empty() and (not c.has("hold") or c.hold != next.get("hold", "")):
 		var hands = game.controls
 		hands.hands[0] = _saved_hands[0]
 		hands.hands[1] = _saved_hands[1]
@@ -1219,6 +1339,11 @@ func _remember() -> void:
 		_saved_clock[k] = clock.get(k)
 	_saved_at = game.player.position
 	_place = "here"
+	if _quick() and not stay and game.gen.has_method("place"):
+		# It comes into its world where its first cases are (BenchLand.come_to): no trip there.
+		var there: Vector2 = Vector2(game.gen.place(_here())) + Vector2(0.5, 0.5)
+		if there.distance_to(Vector2(_saved_at.x, _saved_at.z) / WorldData.CELL) < STAND_NEAR:
+			_place = _here()
 	_new_place = true
 	game.chunks.steady = true
 	_hour = -1.0
@@ -1295,27 +1420,32 @@ func _restore() -> void:
 
 # --- Timing ----------------------------------------------------------------------------
 
-## The walk through new land (WORLD-1, -8): the player walks up the screen (north, as the camera looks on arriving)
-## for WALK_MS, as with the keys held, the world built as in play, through everything where the server takes cheats
+## The walk through new land (WORLD-1, -8): the player walks `way` on the screen (up: north, as the camera looks on arriving)
+## for `ms`, as with the keys held, the world built as in play, through everything where the server takes cheats
 ## (Body.noclip, set by _apply), else a step aside where something stops them (_steer: and where land not made yet
 ## holds them); the frames timed meanwhile, those with a hole on the screen counted (_holes). Then waits for the
-## screen to be whole (WHOLE_MOST_MS at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
-func _walk(way: Vector2) -> Array:
+## screen to be whole (_whole_most at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
+func _walk(way: Vector2, ms: int) -> Array:
 	var player = game.player
 	var from: Vector3 = player.position
 	_stuck = [Time.get_ticks_msec(), from, 0, 1.0]
 	_way = way
 	game.controls.bench_move = way
-	var r: Dictionary = await _measure("", false, WALK_MS, _steer)
+	var r: Dictionary = await _measure("", false, ms, _steer)
 	game.controls.bench_move = Vector2.ZERO
 	var cells: float = Vector2(player.position.x - from.x, player.position.z - from.z).length() / game.CELL \
 		if _in_world() else 0.0
 	var stopped := Time.get_ticks_msec()
 	await get_tree().process_frame
-	while game.chunks.lagging and Time.get_ticks_msec() - stopped < WHOLE_MOST_MS and _in_world() and not _stop:
+	while game.chunks.lagging and Time.get_ticks_msec() - stopped < _whole_most() and _in_world() and not _stop:
 		await get_tree().process_frame
 	var took := Time.get_ticks_msec() - stopped
 	return [r, cells, took if not game.chunks.lagging else -1]
+
+
+## The longest wait after a walk for the screen to be whole (ms).
+func _whole_most() -> int:
+	return built_most_ms if _quick() else WHOLE_MOST_MS
 
 
 ## Each frame of the walk: where the player has hardly moved for STUCK_MS (land not made yet; without the walk through
@@ -1642,8 +1772,21 @@ static func _summed(rows: Array) -> Dictionary:
 		"uneven": float(uneven) / maxi(sorted.size(), 1), "quick": sorted[sorted.size() / 10] if not sorted.is_empty() else 0.0}
 
 
-## A frame from the statistics (PerfPanel.on_frame), while a case is timed.
+## A frame between the quick check's cases (one set or undone, its picture settling) that held the game for Quick.STOP_MS or
+## more, as the player would feel it: the first snow, the night laid out, a menu made. Not one that built the world or the
+## shaders while the run waited for them (_building_till: a frame is told in the next one), nor the benchmark's own work.
+func _note_stop(ms: float) -> void:
+	if _quick() and _stop_case != "" and ms >= Quick.STOP_MS and Engine.get_process_frames() > _building_till and not _away():
+		var f: Array = game.perf.last_freeze
+		_stops.append([_stop_case, ms, f[1][0][0] if f.size() > 1 and not f[1].is_empty() else ""])
+
+
+## A frame from the statistics (PerfPanel.on_frame), told as the next one begins, while a case is timed; between them only a
+## stop is noted.
 func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
+	if not _collect:
+		_note_stop(ms)
+	_stop_case = "" if _own_doing else case_name
 	if not _collect or _away():
 		return
 	_budgets[0] += game.chunks.stream_budget()
@@ -1694,6 +1837,11 @@ func _make_report() -> void:
 			+ "real draws than the calls shown). The case «stencil marks off» times them.", "muted")
 	for n: String in _notes:
 		_add(n, "accent")
+	if _quick():
+		_add("The quick check: a case settles %.1f s (a weather and the night longer) and is timed for %.1f s, in the other runs %.1f and %.1f." % [
+			Quick.SETTLE_MS / 1000.0, Quick.MEASURE_MS / 1000.0, SETTLE_MS / 1000.0, MEASURE_MS / 1000.0], "muted")
+	if not _left_out.is_empty():
+		_add("Left out to be through in %d s from the tap: %s." % [Quick.MOST_MS / 1000, ", ".join(_left_out)], "accent")
 	if _cut > 0:
 		_add("The game was sent to the background while %d cases were timed: each went on once it was back, the time "
 			% _cut + "away and its frames left out.", "accent")
@@ -1783,6 +1931,13 @@ func _make_report() -> void:
 				if not r.get("switches", {}).is_empty():
 					_add(_switch_line(r), "muted")
 	_freeze_summary()
+	if _quick():
+		# The whole at a glance, under the run's own two lines.
+		var short: Array = [["In short", "strip", ""]]
+		for l: Array in Quick.summary(_results, _stops, rate, _came_ms, _places_built):
+			short.append([l[0], l[1], ""])
+		short.append(["The base and how to read it", "strip", ""])
+		lines = lines.slice(0, 2) + short + lines.slice(2)
 
 
 ## Whether the GPU timed case `r`'s drawing (desktop GL: Viewport's measured render time; phones and browsers do not).

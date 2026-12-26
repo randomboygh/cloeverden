@@ -88,11 +88,13 @@ uniform vec4 rainbow = vec4(0.0);
 // has turned (radians), so the curtains move across the sky as it turns, w the night's own
 // salt, so each night's curtains hang differently.
 uniform vec4 aurora = vec4(0.0);
+// The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
+// come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
+uniform vec4 umbra = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
-// The blur is two rings of linear taps of crt_view on the low-res picture: a few
-// hundred thousand reads a frame even on a phone.
+// The blur is 16 linear taps of crt_view a screen pixel (menu_blurred).
 uniform float menu_blur = 0.0;
 // The «always on display» screen of a game left alone (HudFade, IdleScreen), 0..1: the picture goes black over the
 // first half, and the world's outlines in grey come over the second (aod_line); the world is drawn in flat colours
@@ -104,8 +106,8 @@ const float AOD_FACE_INK = 0.35;
 // Two flat colours part by more than this in a channel (they step by a fifteenth, aod_flat_look).
 const float AOD_PART = 0.03;
 const float MENU_DARK = 0.3;
-// How far the inner ring of the blur reaches, in picture pixels (the outer one twice as far).
-const float MENU_REACH = 2.8;
+// How far the blur reaches, in picture pixels: menu_blurred's taps cover no more than 4 (the owner's pick 2026-12-26).
+const float MENU_REACH = 4.0;
 // The pixels of the picture round its edges left off the screen (PixelView.MARGIN).
 uniform float view_margin = 0.0;
 // How far the picture is moved on the screen, in its pixels (CameraRig: the margin and
@@ -166,19 +168,35 @@ vec3 cga(int i) {
 	return CGA[i];
 }
 
-// The picture around `uv` blurred (crt_view: linear, so each tap averages four pixels):
-// the middle, a ring of six taps `reach` picture pixels away and one of six twice as far,
-// turned by 30°, weighted like a bell.
+// The picture around `uv` blurred: a bell `reach` picture pixels to each side (at most MENU_REACH), over every pixel in
+// it, so no lone pixel slips between the taps and shows as a ripple. A linear tap of crt_view reads two pixels along
+// each axis at once, set between them by their weights: 4 x 4 taps for 8 x 8 pixels.
 vec3 menu_blurred(vec2 uv, vec2 texel, float reach) {
-	vec3 sum = texture(crt_view, uv).rgb * 0.16;
-	for (int i = 0; i < 6; i++) {
-		float a = float(i) * 1.0471976;
-		vec2 d = vec2(cos(a), sin(a));
-		sum += texture(crt_view, uv + d * reach * texel).rgb * 0.09;
-		vec2 e = vec2(d.x * 0.8660254 - d.y * 0.5, d.x * 0.5 + d.y * 0.8660254);
-		sum += texture(crt_view, uv + e * reach * 2.1 * texel).rgb * 0.05;
+	vec2 p = uv / texel - 0.5;
+	vec2 base = floor(p);
+	vec2 at[4];
+	vec2 weight[4];
+	vec2 total = vec2(0.0);
+	for (int i = 0; i < 4; i++) {
+		// The pair's first pixel, from `base`: -3, -1, 1, 3.
+		float first = float(2 * i - 3);
+		vec2 d = (base + first - p) / reach;
+		vec2 e = (base + first + 1.0 - p) / reach;
+		vec2 a = max(1.0 - d * d, 0.0);
+		vec2 b = max(1.0 - e * e, 0.0);
+		a *= a;
+		b *= b;
+		weight[i] = a + b;
+		at[i] = (base + 0.5 + first + b / max(weight[i], 0.0001)) * texel;
+		total += weight[i];
 	}
-	return sum;
+	vec3 sum = vec3(0.0);
+	for (int y = 0; y < 4; y++) {
+		for (int x = 0; x < 4; x++) {
+			sum += texture(crt_view, vec2(at[x].x, at[y].y)).rgb * weight[x].x * weight[y].y;
+		}
+	}
+	return sum / (total.x * total.y);
 }
 
 // How far, in picture pixels, the waves of a sleepy eye move the pixel at screen point
@@ -750,7 +768,7 @@ void fragment() {
 		src = mix(src, hue_turn(texture(TEXTURE, uv - off).rgb, 2.1), trip * (0.18 + 0.07 * sin(TIME * 1.1)));
 	}
 	if (menu_blur > 0.0) {
-		src = mix(src, menu_blurred(uv, TEXTURE_PIXEL_SIZE, MENU_REACH * menu_blur), menu_blur);
+		src = mix(src, menu_blurred(uv, TEXTURE_PIXEL_SIZE, mix(1.0, MENU_REACH, menu_blur)), menu_blur);
 	}
 	if (storm_blur > 0.0 && retro == 0) {
 		// Before the haze and the colours, which lie over the soft picture as over the sharp one.
@@ -773,6 +791,13 @@ void fragment() {
 	ivec2 b = ivec2(mod(px, 4.0));
 	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	float dither = (float(m[b.y * 4 + b.x]) + 0.5) / 16.0 - 0.5;
+	if (umbra.w > 0.0) {
+		// Behind the edge the land is darker, in three dithered steps on the world's own pixels; lights keep theirs.
+		float run = dot(px - view_origin - 0.5 / TEXTURE_PIXEL_SIZE, umbra.xy) - umbra.z;
+		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
+		k = floor(k * 3.0 + dither + 0.5) / 3.0;
+		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
+	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.
 		vec4 bow = rainbow_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);
