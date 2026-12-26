@@ -5948,7 +5948,7 @@
 "[fx_exhausted_does]": "Steps %d%% slower until you sleep"
 "[fx_sleepy]": "Sleepy"
 "[fx_sleepy_does]": "Stamina up to %d%%, rest is slower"
-"[fx_breath]": "Out of breath"
+"[fx_breath]": "Breathless"
 "[fx_breath_does]": "Steps %d%% slower until stamina comes back"
 "[fx_heavy]": "Overloaded"
 "[fx_heavy_does]": "%d of %d kg: steps %d%% slower, rest is slower"

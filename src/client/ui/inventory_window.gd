@@ -1266,6 +1266,11 @@ func layout(screen: Vector2) -> void:
 	if _at_bottom(screen):
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
+	if _told != "" and _body.vertical:
+		_fit_told()
+	elif _told != "":
+		# Beside the page they get what it leaves them, known below.
+		_state_words.text = ""
 	# Beside the page there is room for the third line some things have (a cooked dish), so the window keeps its height.
 	_keep_lines((2 if _body.vertical else 3) if _bag_page.visible else 1)
 	var row := slot + 4
@@ -1320,6 +1325,8 @@ func layout(screen: Vector2) -> void:
 		var rows := clampi(floori((scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
 		scroll.custom_minimum_size.y = rows * row - 4
 		panel.reset_size()
+	if _told != "" and not _body.vertical:
+		_fit_told()
 
 
 ## The name pressed: opens what a double tap on the chosen stack does, the card of what is worn or held in the slot of the
@@ -2359,11 +2366,18 @@ func _show_told() -> void:
 	_aside.visible = _aside.text != ""
 	_facts.visible = not _hint.groups.is_empty()
 	_facts.show_groups(_hint.groups)
+	_fit_told()
+
+
+## As many words of what is told of as the panel has room for now: a screen turned since has room for others.
+func _fit_told() -> void:
 	var wide := float(_details_width - 2 * UiStyle.WELL_PAD)
 	var line := UiStyle.text_tall(["1\n1"], wide) - UiStyle.text_tall(["1"], wide)
 	_state_words.text = PersonHints.words(_hint, wide, floori((_told_tall(wide) + 3.0) / line))
 	_state_words.visible = _state_words.text != ""
 	_state_words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# At once, or the window is measured by the lines they took in the width before.
+	_state_words.size.x = wide
 
 
 ## The room the words of what is told have under its wells, `wide` across: with them as much as the facts of a thing and

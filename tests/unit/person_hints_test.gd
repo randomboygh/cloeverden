@@ -20,6 +20,8 @@ const TapWell := preload("res://src/client/ui/kit/tap_well.gd")
 ## The lines of words the panel has upright: with no wells (a state), and under one line of them (most skills).
 const LINES_ALONE := 5
 const LINES_UNDER := 2
+## The room for a chip beside the figure on a phone's side, less the bar of its list.
+const COLUMN := 110.0
 
 
 ## What of the game the hints look at.
@@ -283,6 +285,17 @@ func _test_chips() -> void:
 	strip.chosen = ""
 	_check(edge.call("food") != strip._lit, "let go, it is not")
 	strip.free()
+	# None is wider than its column on a phone's side: a longer word would widen the window the moment that state comes.
+	var few := Survivor.new()
+	few.vitals.satiety = 10.0
+	few.vitals.water = 10.0
+	few.vitals.energy = 10.0
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		for who in _states() + [few]:
+			for s: Dictionary in BodyState.list(who):
+				var wide := 2.0 * PersonEffects.PAD + PersonEffects.ICON + 3.0 + UiStyle.text_width(s.letters)
+				_check(wide <= COLUMN, "%s: the chip «%s» fits: %s" % [code, s.letters, wide])
 
 
 ## A well that answers a tap: as the finger lifts over it, not one that lifts elsewhere, was forgotten, or is another's.

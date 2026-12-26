@@ -4113,7 +4113,8 @@ func _finger_tap(c: Control) -> void:
 
 
 ## The same on the phone's side, where the state and the skills scroll by the figure: a finger that scrolls them picks
-## nothing, a tap on skill's bar `bar` tells of it beside them.
+## nothing, a tap on skill's bar `bar` tells of it beside them, and the phone turned with it told leaves as many words as
+## there is room for now.
 func _told_on_side(main: Node, bar: Control) -> void:
 	var bag = main.hud.bag
 	root.size = Vector2i(2608, 1200)
@@ -4140,6 +4141,18 @@ func _told_on_side(main: Node, bar: Control) -> void:
 	await _finger_tap(bar)
 	_check(bag._told.begins_with(bag.person.SKILL) and bag._facts.is_visible_in_tree() and [bag.panel.size, bag._bottom.size] == before,
 		"a tap on a bar tells of it beside the figure, the window as it was: %s, %s, %s" % [bag._told, bag.panel.size, before])
+	var told: String = bag._told
+	var beside: String = bag._state_words.text
+	var look := func() -> Array: return [bag.panel.size, bag._bottom.size, bag._state_words.text]
+	root.size = Vector2i(1200, 2608)
+	await _frames(5)
+	var turned: Array = look.call()
+	bag.refresh()
+	await _frames(3)
+	_check(bag._told == told and turned == look.call() and turned[2] != beside, "turned upright, the panel is as if told of there: %s, %s" % [turned, look.call()])
+	root.size = Vector2i(2608, 1200)
+	await _frames(5)
+	_check(bag._told == told and look.call() == before + [beside], "and turned back as before: %s, %s" % [look.call(), before])
 
 
 ## A mouse's hint naming a key goes when that key is pressed, as on a click: what the key opened may stand over the

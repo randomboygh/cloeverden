@@ -545,9 +545,9 @@ right after it: three lines are as tall as the panel's first line, which the swi
 skill's bar, on a mastery's cell or on a state's chip (each a `TapWell`, lit amber while told of: `PersonPanel.asked`,
 `told`) makes the panel at the bottom tell of it in place of a thing, in the same room: the window and the panel keep their
 size whatever is told (`InventoryWindow._show_told`, `_told_tall`; the words take the room of the buttons, of which there is
-none to press). The next tap lets it go, as with a stack, and two in a row open its page in the book; so does a tap on its
-name, a `ThingLink` with «?» till that page was opened once (`BookMarks.page`). A slot of the figure chosen, another tab and a
-state that is over end it.
+none to press), a phone turned meanwhile too (`layout` fits the words anew, `_fit_told`). The next tap lets it go, as with a
+stack, and two in a row open its page in the book; so does a tap on its name, a `ThingLink` with «?» till that page was opened
+once (`BookMarks.page`). A slot of the figure chosen, another tab and a state that is over end it.
 - What it tells is a hint of `PersonHints` (`person_hints.gd`): the picture and the name; in the corner at its right the
   skill's level and the way to the next («faded, was 5» for one that faded), or the time a state has left, which runs on;
   for a skill what its level gives as the wells of numbers a thing has (`SkillEffects.groups`, `FactChips.show_groups`);
@@ -558,7 +558,8 @@ state that is over end it.
   hint and of the skill's card in the book, and the wells here, so the numbers can't differ.
 - A state is a dictionary of `BodyState.state`: its `key`, the letters of its chip, its name, what it does by lines and the time
   left; the chip's hint is all of that. A state new to the game gets a key in `BodyState.KEYS`, the texts `[fx_<key>]` and
-  `[fx_<key>_does]`, and an article that names it.
+  `[fx_<key>_does]`, and an article that names it. A name that is its chip's letters too stays short, some eleven letters: a
+  longer one widens the window on a phone's side as the state comes.
 - Its page is the card of the thing that gave it, once that was had, else the last article open that names the state in its
   `states` (a `guide` record's field, the same keys). The articles stand from the broad to the narrow: once the player made a
   fire, its warmth leads to the article on the campfire and no longer to the one on the cold. With neither the name is a
