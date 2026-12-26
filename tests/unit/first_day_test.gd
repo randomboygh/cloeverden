@@ -70,6 +70,7 @@ class Hour extends RefCounted:
 	var day := 10.0
 	var time_of_day := 0.5
 	var light := 1.0
+	var eclipse := 0.0
 
 	func now() -> float:
 		return day + time_of_day

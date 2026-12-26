@@ -226,7 +226,7 @@ func _sky(who, clock, world, biome: int, now: float, at: Vector3i, fires: Dictio
 		if clock.calendar.wave(r[0], clock) < COME:
 			continue
 		var record := Phenomena.get_record(r[0])
-		if not Phenomena.kinds_of(record).is_empty() or Phenomena.waits(record) > 0.0:
+		if not Phenomena.kinds_of(record).is_empty() or Phenomena.falls(record):
 			# Met by seeing one of those it brings (_beasts) or the stone itself (look), not by being where they come.
 			continue
 		var lands := Phenomena.lands_of(record)
@@ -282,7 +282,7 @@ func _way(who, clock, world, at: Vector3i, under: bool, roofed: bool, now: float
 		_went(who, s, "under", flat, now)
 	if roofed:
 		return
-	if clock.daylight() < NIGHT:
+	if clock.daylight() < NIGHT and clock.eclipse <= 0.0:
 		_went(who, s, "night", flat, now)
 	if clock.felt_at(world, who.position).get("rain", 0.0) > 0.0:
 		_went(who, s, "rain", flat, now)

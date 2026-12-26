@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Calendar := preload("res://src/shared/game/calendar.gd")
+const Eclipses := preload("res://src/shared/game/eclipses.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Cheats := preload("res://src/server/cheats.gd")
@@ -167,7 +168,7 @@ func _test_calendar() -> void:
 	slow.look_at_calendar()
 	_check(slow.calendar.runs(id) and absf(slow.calendar.bloom(slow) - 0.5) < 0.01, "a phenomenon stretches with the world's season")
 	# The playtest page's pick, over the time of the year; another mod's id is none.
-	var session := {"clock": c, "rules": Rules.new()}
+	var session := {"clock": c, "rules": Rules.new(), "eclipses": Eclipses.new()}
 	Cheats.apply(session, null, {"phenomenon": BLOOMS[2]})
 	c.look_at_calendar()
 	_check(c.calendar.runs(BLOOMS[2]) and c.calendar.bloom(c) == 1.0 and not c.calendar.going(BLOOMS[2], c), "the playtest page holds one in full bloom")
