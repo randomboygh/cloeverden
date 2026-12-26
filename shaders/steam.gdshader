@@ -28,12 +28,14 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	foot = origin;
 	float high = length(MODEL_MATRIX[1].xyz);
-	vec3 p = face_view(VERTEX, origin);
+	// It stands upright along its edge, so on a slanting one its foot goes along with the edge.
+	vec3 p = VERTEX;
+	vec3 under = origin + MODEL_MATRIX[0].xyz * (UV.x - 0.5);
 	at = vec4(dot(p.xz, vec2(-view_up.y, view_up.x)), (1.0 - UV.y) * high, mix(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y, UV.x), UV.x * 2.0 - 1.0);
 	at.z *= mix(0.55, 1.0, cloud_light(origin));
 	own = vec2(high, INSTANCE_CUSTOM.z);
-	p.xz += lean * (p.y - origin.y);
-	VERTEX = shear(stand_tall(p, origin));
+	p.xz += lean * (p.y - under.y);
+	VERTEX = shear(stand_tall(p, under));
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(VERTEX, 1.0));
 	if (share <= 0.01) {
 		POSITION = vec4(0.0, 0.0, 2.0, 1.0);

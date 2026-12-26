@@ -17,7 +17,7 @@ const GOES := 0.35
 ## The share of the distance from which an animal notices a person in the thickest of it.
 const HIDES := 0.75
 ## The share of their growth the mushrooms make up while it steams: the rest takes half of SHROOM_GROW.
-const SHROOMS := 0.5
+const SHROOMS := 0.6
 
 
 ## How much steam there is at the time and in the weather of `clock`, 0..1.
@@ -28,7 +28,12 @@ static func strength(clock) -> float:
 		* smoothstep(WIND.y, WIND.x, clock.storm_wind) * clampf(1.0 - (clock.rain + clock.hail) * 6.0, 0.0, 1.0)
 
 
-## The same at world point `p` of `world`.
+## How much more of their growth the mushrooms make in `delta` seconds of it (SHROOMS over the whole of a steam).
+static func grows(clock, delta: float) -> float:
+	return strength(clock) * delta / clock.DRIPS_ON * SHROOMS
+
+
+## How much there is (strength) at world point `p` of `world`.
 static func at(clock, world, p: Vector3) -> float:
 	var s := strength(clock)
 	if s > 0.0 and Biomes.sandstorms(world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))):
