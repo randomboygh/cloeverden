@@ -1261,6 +1261,8 @@ const SCHEMAS := {
 		# How many tumbleweeds at most roll with the wind round one who stands here (the
 		# client's Tumbleweeds, a picture only); 0 none.
 		"tumbleweeds": {"type": "int", "min": 0, "max": 8, "default": 0},
+		# What the whirls of wind that wander here are of (Whirls): dust on a hot day, fallen leaves in autumn; "" none.
+		"whirl": {"type": "enum", "values": ["", "dust", "leaves"], "default": ""},
 		"trees": {"type": "shares", "of": "ref:trees", "soft": true, "default": {}, "rel": "spawns"},
 		"tree_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"groves": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -1503,6 +1505,9 @@ const SCHEMAS := {
 	# for everyone, `falls`[0]..[1] cells from them; in this share of its years (`before_eyes`), if they stand in such a land
 	# themselves, right before them. Its `days` begin as it is down: for so long its news are told and both maps show, in
 	# place of a mark on each land of it, a circle of `circle` cells round, the place somewhere in it.
+	# Or the moon goes over the sun (Eclipses): one that `darkens` [the hours of the game in all, those of them the sun is
+	# covered whole]. It `waits` so for a clear day and somebody awake; its news are told a little before. Fields of days
+	# (`days`, `rise`, `fall`) say nothing of it.
 	"phenomena": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		# `any`: another season each year, the one before the last year's, so that it is never twice in one.
@@ -1526,6 +1531,7 @@ const SCHEMAS := {
 		"flocks_a_day": {"type": "list", "of": "int", "len": 2, "min": 0, "max": 24, "default": [0, 2]},
 		"flock_lands": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"waits": {"type": "float", "min": 0.0, "max": 14.0, "default": 0.0},
+		"darkens": {"type": "list", "of": "float", "max": 12.0, "min": 0.0, "default": []},
 		"falls": {"type": "list", "of": "int", "len": 2, "min": 100, "max": 4000, "default": [500, 1200]},
 		"before_eyes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"circle": {"type": "int", "min": 40, "max": 400, "default": 110},

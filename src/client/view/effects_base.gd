@@ -16,6 +16,7 @@ const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const Wisps := preload("res://src/client/view/wisps.gd")
 const LavaVents := preload("res://src/client/view/lava_vents.gd")
 const CraterFires := preload("res://src/client/view/crater_fires.gd")
+const WhirlAir := preload("res://src/client/view/whirl_air.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 
 const PX := 1.0 / 16.0

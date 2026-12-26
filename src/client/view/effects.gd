@@ -12,6 +12,8 @@ extends "res://src/client/view/effects_wildfire.gd"
 ## sparkles) <- effects_wildfire.gd (the forest fire, lightning where it struck) <- effects.gd (_ready, update and the child modules); each part calls only
 ## itself and the parts before it, and callers preload this one.
 
+const HailGround := preload("res://src/client/view/hail_ground.gd")
+
 ## The pools of light round the glowing mushrooms (GlowLights).
 var glows: Node3D
 ## The pools of light round the cells that cast light: lava, crystals (GlowLights `lit`).
@@ -38,6 +40,13 @@ var trees
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
+var splashes
+## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
+var whirls := WhirlAir.new()
+## The hail lying on the land and the stones hopping off it (HailGround).
+var hail_ground
+var hail_hops: CPUParticles3D
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
@@ -48,6 +57,7 @@ var _blow_given := Vector3.INF
 
 func _ready() -> void:
 	rng.seed = 99
+	add_child(whirls)
 	rain = _emitter(420, 0.9, Vector2(PX, 4.0 * PX), 1.2)
 	rain.direction = Vector3(0.15, -1.0, 0.0)
 	rain.spread = 3.0
@@ -114,19 +124,10 @@ func _ready() -> void:
 	fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	fireflies.color_ramp = _ramp([Color(0.8, 1.0, 0.45, 0.0), Color(0.85, 1.0, 0.5, 1.0), Color(0.85, 1.0, 0.5, 1.0), Color(0.8, 1.0, 0.45, 0.0)])
 
-	leaves = _emitter(LEAVES_MOST, 7.0, Vector2(PX, PX), 1.0)
-	leaves.direction = Vector3(1.0, -0.4, 0.2)
-	leaves.spread = 30.0
-	leaves.initial_velocity_min = 0.4
-	leaves.initial_velocity_max = 0.9
-	leaves.gravity = Vector3(0.0, -0.25, 0.0)
-	# Off the crowns of the trees losing their leaves, in their own colours (_place_torn).
-	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-	leaves.lifetime_randomness = 0.3
-	leaves.scale_amount_min = 1.0
-	leaves.scale_amount_max = 2.0
+	leaves = LeafFall.new()
+	add_child(leaves)
 
-	gale = _emitter(80, 3.0, Vector2(PX, PX), 1.0)
+	gale = _emitter(80, 3.0, LEAF_QUAD, 1.0)
 	gale.direction = Vector3(1.0, -0.1, 0.1)
 	gale.spread = 15.0
 	gale.initial_velocity_min = 4.0
@@ -134,8 +135,7 @@ func _ready() -> void:
 	gale.gravity = Vector3(0.0, -0.4, 0.0)
 	gale.emission_box_extents = Vector3(26.0, 2.5, 28.0)
 	gale.color_initial_ramp = _ramp([Color(0.85, 0.55, 0.2), Color(0.8, 0.35, 0.15), Color(0.9, 0.75, 0.3)])
-	gale.scale_amount_min = 1.0
-	gale.scale_amount_max = 2.0
+	_leafy(gale)
 
 	pollen = _emitter(24, 6.0, Vector2(PX, PX), 1.0)
 	pollen.direction = Vector3(1.0, 0.2, 0.0)
@@ -146,7 +146,7 @@ func _ready() -> void:
 	pollen.emission_box_extents = Vector3(18.0, 1.5, 12.0)
 	pollen.color_ramp = _ramp([Color(1, 1, 0.85, 0.0), Color(1, 1, 0.85, 0.7), Color(1, 1, 0.85, 0.0)])
 	_make_diamond_dust()
-	torn = _emitter(120, 3.5, Vector2(3.0 * PX, 3.0 * PX), 1.0)
+	torn = _emitter(120, 3.5, LEAF_QUAD, 1.0)
 	torn.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	torn.spread = 25.0
 	torn.initial_velocity_min = 2.0
@@ -157,14 +157,14 @@ func _ready() -> void:
 	torn.tangential_accel_min = -1.0
 	torn.tangential_accel_max = 1.0
 	torn.lifetime_randomness = 0.4
-	torn.scale_amount_min = 0.6
-	torn.scale_amount_max = 1.0
+	_leafy(torn)
 	_make_petals()
 	_make_dew()
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
-	for p: CPUParticles3D in [torn, petals, leaves]:
+	for p: CPUParticles3D in [torn, petals]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
-	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, leaves, gale, torn, petals]
+		(p.mesh as QuadMesh).material.set_shader_parameter("behind", -PETAL_FRONT if p == petals else -TORN_FRONT)
+	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, gale, torn, petals]
 
 	bolt_mesh = ImmediateMesh.new()
 	bolt = MeshInstance3D.new()
@@ -203,6 +203,17 @@ func _ready() -> void:
 	crater_fires.setup(self)
 	windows.fire_full = FIRE_ENERGY
 
+
+
+## Dresses emitter `p` in the leaves the axe strikes off (TreeHits.LEAF_SHAPES), turning over as they fly.
+func _leafy(p: CPUParticles3D) -> void:
+	p.anim_offset_min = 0.0
+	p.anim_offset_max = 1.0
+	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("shape", TreeHits.leaf_shapes())
+	mat.set_shader_parameter("frames", TreeHits.LEAF_SHAPES[0].size())
+	mat.set_shader_parameter("rows", TreeHits.LEAF_SHAPES.size())
+	mat.set_shader_parameter("flips", TreeHits.LEAF_FLIPS)
 
 
 ## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
@@ -245,6 +256,10 @@ func _make_petals() -> void:
 	petals_lying.extra_cull_margin = 64.0
 	petals_lying.visible = false
 	add_child(petals_lying)
+	hail_hops = _emitter(HailGround.HOPS, 0.36, Vector2(PX, PX), 1.0)
+	weather_emitters.append(hail_hops)
+	hail_ground = HailGround.new(hail_hops)
+	add_child(hail_ground)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -288,11 +303,11 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(gale, dir, 1.0, -0.1)
 		# Pushed down enough that none flies up over the crown it left (spread 25 and 30 degrees).
 		_blow(torn, dir, 1.0, -0.5)
-		_blow(leaves, dir, 1.0, -0.6)
 		_blow(pollen, dir, 1.0, 0.2)
 		_blow(diamond, dir, 1.0, -0.3)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
+	whirls.update(delta, view, ground, world, clock, enabled and not indoor)
 	if slow:
 		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
@@ -324,6 +339,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_show_share(diamond, sky.diamond_dust)
 		_slow_light(sky)
 		_fill_falling()
+	hail_ground.world = world
+	hail_ground.fires = fires
+	hail_ground.update(delta, view, ground, clock, _light_given, enabled, outside)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:
@@ -331,10 +349,10 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	if tearing:
 		torn.speed_scale = 0.6 + 0.4 * clampf((wind - TORN_WIND) / (TORN_FULL - TORN_WIND), 0.0, 1.0)
 	_show_share(torn, wind_share(wind, TORN_SHARE))
-	_show_share(leaves, wind_share(wind, LEAVES_WIND))
 	_show_share(gale, wind_share(wind, GALE_WIND))
 	torn.emitting = tearing and not torn.emission_points.is_empty()
-	leaves.emitting = shedding and not leaves.emission_points.is_empty()
+	leaves.world = world
+	leaves.step(shadow_refresh.time, wind_share(wind, LEAVES_WIND) if shedding else 0.0, dir * wind, maxf(_light_given, 0.0), view)
 	_update_petals(view, sky, clock, outside)
 	dew.world = world
 	dew.clock = clock
@@ -428,6 +446,7 @@ func _slow_light(sky) -> void:
 		for p in weather_emitters:
 			var m: ShaderMaterial = (p.mesh as QuadMesh).material
 			m.set_shader_parameter("light", light)
+		whirls.light = light
 		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
 	dark = sky.sun_light < SHADOW_SKY
@@ -582,6 +601,12 @@ func hold_blown(on: bool) -> void:
 ## benchmark's case `meteor`), or lets it go when it is Vector3.INF.
 func hold_meteor(at: Vector3) -> void:
 	meteor.hold(at)
+
+
+## Holds whirls of dust and of leaves going round world point `at` whatever the weather and the land (WhirlAir.held; the
+## benchmark's case `whirls`), or lets them go when it is Vector3.INF.
+func hold_whirls(at: Vector3) -> void:
+	whirls.held = at
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

@@ -257,7 +257,8 @@ func _test_requests_album() -> void:
 	_check(told.size() == 1 and told[0][1][1].get("core:bear", [0])[0] == 2 and ["core:bear", 2] in told[0][1][3],
 		"a deed's parts are told with the card and how many came: %s" % [told])
 	a.album.add_parts("core:bear", 11, 0)
-	a.album.add_wild()
+	# One, whether or not the deed brought one by luck (CardDeeds.WILD).
+	a.album.wild = 1
 	events.clear()
 	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 0]).value == 3 and a.album.count("core:bear", 0) == 3,
 		"all the sketches there are parts for are put together at once")

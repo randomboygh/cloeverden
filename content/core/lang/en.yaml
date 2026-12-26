@@ -312,6 +312,10 @@
 "[core.materials.stone]": "Stone"
 "[core.materials.water]": "Water"
 
+# content/core/data/phenomena.yaml
+"[core.phenomena.eclipse]": "Solar eclipse"
+"[core.phenomena.eclipse.news]": "The moon is coming up to the sun: an eclipse is about to begin"
+
 # content/core/data/skills.yaml
 "[core.skills.gathering]": "Forage"
 "[core.skills.gathering.about]": "Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. Levels open woven things: the wicker bag, bracelet and door wreath at 1, the grass cape and bast shoes at 2, the vase and flower frame at 3."
@@ -2499,6 +2503,8 @@
 "[field.biomes.grass_back.about]": "Chance a year bare ground grows over"
 "[field.biomes.sandstorms]": "Sandstorms"
 "[field.biomes.sandstorms.about]": "Sandstorms blow here"
+"[field.biomes.whirl]": "Whirls of wind"
+"[field.biomes.whirl.about]": "What the wind whirls up here on a clear dry day: dust on a hot one, or fallen leaves in autumn; empty: nothing"
 "[field.biomes.snowless_peaks]": "Snowless heights"
 "[field.biomes.snowless_peaks.about]": "No snow on the hills all year where it is this warm"
 "[field.biomes.by_water]": "By water"
@@ -3264,7 +3270,9 @@
 "[field.phenomena.flock_lands]": "Come down"
 "[field.phenomena.flock_lands.about]": "The share of the flocks that come down to rest"
 "[field.phenomena.waits]": "Waits"
-"[field.phenomena.waits.about]": "For so many days from its beginning it waits for a clear night and somebody under the open sky, then a stone falls from the sky; 0 comes at its time"
+"[field.phenomena.waits.about]": "For so many days from its beginning it waits for a clear night and somebody under the open sky, then a stone falls from the sky; an eclipse waits so for a clear day; 0 comes at its time"
+"[field.phenomena.darkens]": "Eclipse, hours"
+"[field.phenomena.darkens.about]": "The moon goes over the sun: the hours of the game in all, then those of them the sun is covered whole. It needs «Waits» too"
 "[field.phenomena.falls]": "Falls"
 "[field.phenomena.falls.about]": "How far from those who see it the stone comes down, in cells, from and to"
 "[field.phenomena.before_eyes]": "Before the eyes"
@@ -4528,6 +4536,7 @@
 "[copy_all]": "Copy all"
 "[copy]": "Copy"
 "[share]": "Share"
+"[download_report]": "Download report"
 "[clear_the_tab]": "Clear tab"
 "[update]": "Update"
 "[soon_n2]": "Soon"
@@ -6029,6 +6038,8 @@
 "[core.guide.night.about]": "At night it is dark and some beasts go hunting. A campfire or a torch gives light and keeps the animals off. When every player sleeps, the night passes faster."
 "[core.guide.night.hint]": "Night"
 "[core.guide.night.advice]": "Fire keeps animals off"
+"[core.guide.eclipse]": "Solar eclipse"
+"[core.guide.eclipse.about]": "Once in three years, on a clear day, the moon goes over the sun, and each time in another season. A little before it a line on the screen says so.\nFirst the light thins, and the sun's spots in the shade of the trees turn into crescents. Then the moon's shadow runs over the land, and for a short while it is dark. It gets about eight degrees colder, so in the cold months have something warm on or a fire at hand.\nThe animals take it for the evening: the birds fall silent, the hens settle down to sleep, owls and wolves wake up. The fish bite as at dusk. When the light comes back, the birds greet it as they do the morning."
 "[core.guide.hunger]": "Satiety"
 "[core.guide.hunger.about]": "Satiety is the bar under the loaf, 100 at most. It drops by 60 a game day, so a full stomach lasts about a day and a half.\nBelow 25 you are hungry: stamina fills only to 60 and comes back half as fast. Wounds heal only while satiety is over 50. At zero you lose 100 health a game day.\nEat berries, mushrooms, fish and meat: the card of a food shows how much it fills, and better quality fills more. A hearty meal also gives golden health.\nA varied table: three different dishes (cooked, dried, salted, a jam, a bread; the card of such food shows a steaming bowl) eaten within a game day make a hearty table while it holds: stamina comes back a quarter faster, and as it begins you get a cell of golden health. Eating the same every day is no harm."
 "[core.guide.hunger.hint]": "Hunger"

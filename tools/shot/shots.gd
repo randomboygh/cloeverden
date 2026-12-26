@@ -193,6 +193,12 @@ const SHOTS := {
 	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
 		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
 		"card": ["creature", "animals:goose"]}},
+	# An eclipse of the sun: its crescents in the shade of the trees, the edge of the moon's shadow, the dark, the book's article.
+	"eclipse-crescents": {"time": 0.45, "season": 1, "weather": "clear", "place": "forest", "eclipse": 0.75, "hud": false},
+	"eclipse-edge": {"time": 0.45, "season": 1, "weather": "clear", "place": "forest", "eclipse": 0.943, "hud": false},
+	"eclipse-dark": {"time": 0.45, "season": 1, "weather": "clear", "place": "forest", "eclipse": 1.0, "hud": false},
+	"eclipse-book": {"time": 0.42, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "events": ["core:eclipse"],
+		"tab": "world", "card": ["guide", "core:eclipse"]}},
 	# The meteorite (decision 239): on its way down, as it strikes, its crater with the hot stone, the things of its iron by night
 	# and the knowledge book's article. `meteor`: the seconds after it is first seen (it strikes at 1.7). Each fall has a place of its
 	# own: none comes down near another.
@@ -562,6 +568,7 @@ const SHOTS := {
 	"storm": {"time": 0.6, "season": 1, "weather": "storm"},
 	"storm-quake": {"time": 0.6, "season": 1, "weather": "storm", "quake": 2.5, "frames_every": 22, "frames_ms": 100},
 	"hail": {"time": 0.45, "season": 0, "weather": "hail"},
+	"hail-ground": {"time": 0.45, "season": 1, "weather": "hail", "hail_lies": 1.0, "forest": true, "cabin": true, "settle": true, "hud": false},
 	"blizzard": {"time": 0.45, "season": 3, "weather": "blizzard"},
 	"sandstorm": {"time": 0.45, "season": 1, "weather": "sandstorm"},
 	# The wind: its side, the autumn gale stripping the
