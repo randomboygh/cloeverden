@@ -1433,14 +1433,14 @@ void fragment() {
 		discard;
 	}
 	// The trunk of a tree nearer the viewer than the player clears round them (see
-	// trunk_through), but for its foot: its first cell stays whole and the
+	// see_through), but for its foot: its first cell stays whole and the
 	// TRUNK_RISE cells above it clear more and more from the bottom up. The vertex
 	// alpha of a trunk's faces says which cell of it they are, in eighths (see
 	// TrunkMesher.trunk_faces): 1 the foot, 2 the next, up to 5.
 	if (!IN_SHADOW_PASS && bark && COLOR.a < 0.9) {
 		float level = floor(COLOR.a * 8.0 + 0.5) - 1.0;
 		float rise = clamp((level - 1.0 + fract(world_pos.y / CELL)) / TRUNK_RISE, 0.0, 1.0);
-		if (dither < trunk_through(pixel, world_pos) * rise) {
+		if (dither < see_through(pixel, world_pos) * rise) {
 			discard;
 		}
 	}

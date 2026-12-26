@@ -1295,6 +1295,11 @@ func _test_others_safe() -> void:
 	var marks := AimMarks.new()
 	marks.outline(figure.sprite)
 	_check(marks.outlined() == figure.sprite, "the one aimed at is outlined")
+	marks.show_wedge(Vector3.ZERO, Vector2.RIGHT, 5.0, 0.3, 0.5)
+	marks.show_arc(Vector3.ZERO, Vector2.RIGHT, 2.0, 0.6, 0.5)
+	for given: Array in [[marks._wedge_material, "color"], [marks._arc_material, "color"]]:
+		_check(given[0].get_shader_parameter(given[1]) is Vector4,
+			"its %s is given as a vector: Android makes a Color linear twice" % given[1])
 	figure.free()
 	marks._process(0.02)
 	_check(marks.outlined() == null, "gone, no more")

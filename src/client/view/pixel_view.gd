@@ -155,7 +155,7 @@ static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
 	mat.set_shader_parameter(name, value)
 
 
-## Colour `c` as a 3D shader's `SRGB` uniform takes it, a vec4 or (`rgb`) a vec3: never as a Color, which Android's
+## Colour `c` as a 3D shader's `SRGB` uniform takes it, a vec4 (paint3: a vec3): never as a Color, which Android's
 ## renderer makes linear on the way and the shader's COMPAT_ALBEDO once more (darker and redder there than on a PC).
 static func paint4(c: Color) -> Vector4:
 	return Vector4(c.r, c.g, c.b, c.a)
