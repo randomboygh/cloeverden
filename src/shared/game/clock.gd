@@ -21,6 +21,11 @@ const REAL_DAY := 86400.0
 const DAYS_PER_SEASON := 14.0
 ## Snow falling harder than this lies on the ground (`snow`).
 const SNOW_FALLS := 0.15
+## Hail harder than HAIL_FALLS gathers on the ground (`hail_lies`), all of it in HAIL_LIES seconds of the hardest, and
+## melts in HAIL_MELTS seconds after it (the user's pick, 2026-12-26: about a minute).
+const HAIL_FALLS := 0.3
+const HAIL_LIES := 25.0
+const HAIL_MELTS := 60.0
 ## How fast falling snow covers the ground: `snow` a day grows by this times the snowfall
 ## squared, so a snowfall (0.6) whitens the ground (about 0.6, see snow_cover in
 ## common.gdshaderinc) in a quarter of a day and a blizzard (1.0) in about a tenth.
@@ -230,6 +235,8 @@ var clouds := 0.3
 ## Snow lying on the ground and how wet it is, 0..1.
 var snow := 0.0
 var wet := 0.0
+## Hail lying on the ground, 0..1 (HAIL_LIES, HAIL_MELTS); none in a land of sand storms (hail_on).
+var hail_lies := 0.0
 ## How much water stands in puddles after rain, 0..1: they fill in rain and dry out
 ## slowly after it (PUDDLE_DAYS).
 var puddles := 0.0
@@ -269,6 +276,11 @@ func look_at_calendar() -> void:
 ## (dry weather or a sand storm), elsewhere the world's own.
 func felt(b: int) -> Dictionary:
 	return WEATHERS[felt_index(b)]
+
+
+## The hail lying on the ground of biome `b`: none where the world's hail comes as a sand storm.
+func hail_on(b: int) -> float:
+	return 0.0 if Biomes.sandstorms(b) else hail_lies
 
 
 ## The index in WEATHERS of the weather felt in biome `b` (see felt).
@@ -750,6 +762,7 @@ func _change_weather(delta: float) -> void:
 		snow = minf(1.0, snow + days(delta) * SNOW_LAYS * snowing * snowing)
 	elif not winter:
 		snow = move_toward(snow, 0.0, days(delta) * SNOW_MELT)
+	hail_lies = minf(1.0, hail_lies + delta * hail / HAIL_LIES) if hail > HAIL_FALLS else move_toward(hail_lies, 0.0, delta / HAIL_MELTS)
 	wet = move_toward(wet, 1.0 if rain > 0.2 else 0.0, delta * (0.15 * rain if rain > 0.2 else 0.03))
 	if rain > 0.2:
 		puddles = minf(1.0, puddles + delta * PUDDLE_FILL * rain)
@@ -771,7 +784,7 @@ func freeze_water() -> void:
 ## What a playtest may put back of the weather and what it left (Cheats «weather_state»,
 ## the benchmark undoing its weathers): each field and its most.
 const STATE_MOST := {"rain": 1.0, "snowing": 1.0, "hail": 1.0, "sand": 1.0, "fog": 1.0, "clouds": 1.0, "snow": 1.0,
-	"wet": 1.0, "puddles": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
+	"wet": 1.0, "hail_lies": 1.0, "puddles": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
 
 
 ## Sets the fields of STATE_MOST that `d` gives as numbers, each clamped; the rest stay.
@@ -845,7 +858,7 @@ func to_dict() -> Dictionary:
 	return {"ran": snappedf(ran, 0.01), "day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
 		"warm_days": warm_days, "springs": springs, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
 		"weather_left": weather_left, "rain": rain, "snowing": snowing, "hail": hail, "sand": sand, "fog": fog,
-		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles,
+		"clouds": clouds, "snow": snow, "wet": wet, "hail_lies": hail_lies, "puddles": puddles,
 		"ahead": ahead.map(func(a: Array) -> Array: return [WEATHERS[int(a[0])].id, a[1]])}
 
 
@@ -866,7 +879,7 @@ func from_dict(d: Dictionary) -> void:
 	if d.has("weather"):
 		weather = maxi(0, WEATHERS.map(func(w: Dictionary) -> String: return w.id).find(str(d.weather)))
 		weather_left = clampf(float(d.get("weather_left", weather_left)), 0.01, WEATHER_DAYS.y)
-		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles"]:
+		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "hail_lies", "puddles"]:
 			set(k, clampf(float(d.get(k, get(k))), 0.0, 1.0))
 	ahead.clear()
 	var ids: Array = WEATHERS.map(func(w: Dictionary) -> String: return w.id)
@@ -883,7 +896,7 @@ func from_dict(d: Dictionary) -> void:
 const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"real_time", &"real_season",
 	&"season", &"season_clock", &"season_days", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
-	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
+	&"leaf_fall", &"clouds", &"snow", &"wet", &"hail_lies", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
 	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind"]
 
 
