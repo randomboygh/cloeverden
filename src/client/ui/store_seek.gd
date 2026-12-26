@@ -5,6 +5,7 @@ extends RefCounted
 ## them. One of them opened by a tap meanwhile opens with the same search (HudMenus.open_prop).
 
 const Items := preload("res://src/shared/content/items.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 
 ## Milliseconds it goes on with the bag shut, and at least so many from now on the way to a storage found (`hold`).
@@ -20,6 +21,8 @@ var kind := ""
 var _until := 0
 ## Whether it looks for a thing, by the thing's id.
 var _fits := {}
+## What `in_book` said, by how many things had been had by then.
+var _told := {}
 
 
 func on() -> bool:
@@ -35,6 +38,7 @@ func follow(what: Array) -> bool:
 	words = what[1]
 	kind = what[2]
 	_fits.clear()
+	_told.clear()
 	return true
 
 
@@ -62,6 +66,24 @@ func finds(id: String) -> bool:
 ## The slots of `slots` (Inventory.slots) with what it looks for.
 func found_in(slots: Array) -> Array:
 	return slots.filter(func(s: Variant) -> bool: return s != null and finds(s[0]))
+
+
+## Whether «Книга знаний» lists a thing named by the words (KnowledgeBook._things), of any kind, as the book's own search
+## looks for it: one had, or made by a recipe it shows. `knows`: what the player knows (Knowledge).
+func in_book(knows) -> bool:
+	var had: int = knows.seen.size()
+	if not _told.has(had):
+		_told = {had: _listed(knows)}
+	return _told[had]
+
+
+func _listed(knows) -> bool:
+	var named := func(id: String) -> bool: return Items.has(id) and fits(id, words, "")
+	if knows.seen.keys().any(named):
+		return true
+	var near: Dictionary = knows.almost()
+	near.merge(knows.locked())
+	return Crafting.RECIPES.any(func(r: Dictionary) -> bool: return (knows.knows(r) or near.has(r.id)) and named.call(r.makes))
 
 
 ## Whether item `id` is of kind `of_kind` ("" any) and its name holds the words `by_words` (PullSearch.haystack).
