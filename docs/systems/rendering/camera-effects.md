@@ -350,6 +350,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   strength), turning as they roll, hopping now and then and up a rise of a cell, resting against a higher one up to
   `STUCK_MOST` s, gone past the screen, off the kept chunks or over water. A picture of the client only, each player
   sees their own; the part `effects: tumbleweeds`; the shot `tumbleweeds` (`scatter`).
+- `src/client/view/whirl_air.gd` (`Effects.whirls`) — whirls of wind: dust devils and whirls of autumn leaves, where
+  `Whirls` of the shared rules says one is now ([time-weather.md](../time-weather.md)), so all players see the same ones.
+  Its pool of `DustDevil` (`src/client/view/dust_devil.gd`, two of dust and two of leaves, one MultiMesh each) is made at
+  the start, so the shaders' warm-up finds them; all the motion is in `shaders/whirl.gdshader`: the ground's dust is
+  stirred first, then the column rises (`grown`), and at its end it widens and thins from the ground up (`gone`). The
+  colour is the ground's under it. `hold_whirls` holds them round a place for the benchmark (case key `whirls`).
 - `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked

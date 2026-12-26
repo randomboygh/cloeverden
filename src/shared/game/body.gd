@@ -304,7 +304,7 @@ func _move_flat(p: Vector3, delta: float, jump: bool, reach: float) -> Vector3:
 	var before := p
 	p = _try_move(p, Vector3(glide.x * delta, 0.0, 0.0), reach)
 	p = _try_move(p, Vector3(0.0, 0.0, glide.y * delta), reach)
-	var drift := air_drift(p)
+	var drift := air_drift(p) + whirl_drift(p, delta)
 	if flow != Vector2.ZERO and water_depth > 0.0 and not _ankle_deep():
 		drift += flow * clampf(water_depth / SWIM_DEPTH, 0.0, 1.0)
 	if drift != Vector2.ZERO:
@@ -434,6 +434,26 @@ func air_drift(p: Vector3) -> Vector2:
 	if wind <= 0.0 or world.roof_level(floori(p.x), floori(p.z)) >= floori(p.y + 0.01):
 		return Vector2.ZERO
 	return clock.wind_dir() * (AIR_DRIFT * wind)
+
+
+## How a whirl of wind (Whirls) the body at `p` (in cells) is in carries it, in cells a second: round it and along with it,
+## none under a roof, in water or over a drop. The whirls round are looked for every WHIRLS_EVERY seconds.
+func whirl_drift(p: Vector3, delta: float) -> Vector2:
+	if clock == null or water_depth > 0.0 or vessel > 0.0:
+		return Vector2.ZERO
+	_whirls_left -= delta
+	if _whirls_left <= 0.0:
+		_whirls_left = WHIRLS_EVERY
+		_whirls = Whirls.candidates(clock, p * CELL, WHIRLS_REACH)
+	if _whirls.is_empty():
+		return Vector2.ZERO
+	var push := Whirls.push(_whirls, world, clock, p * CELL)
+	if push == Vector2.ZERO or world.roof_level(floori(p.x), floori(p.z)) >= floori(p.y + 0.01):
+		return Vector2.ZERO
+	var ahead := Vector2(p.x, p.z) + push.normalized() * 0.8
+	if world.surface_y(floori(ahead.x), floori(ahead.y)) < floori(p.y + 0.01) - Whirls.DROP:
+		return Vector2.ZERO
+	return push
 
 
 ## Walking off a column of snow leaves a trail in it (see WorldData.trodden).

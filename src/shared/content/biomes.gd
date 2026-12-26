@@ -433,6 +433,11 @@ static func sandstorms(b: int) -> bool:
 	return of(b).get("sandstorms", false)
 
 
+## What the whirls of wind of biome `b` are of (Whirls): "dust", "leaves" or "" where there are none.
+static func whirl(b: int) -> String:
+	return of(b).get("whirl", "")
+
+
 ## Whether the player may start in biome `b`: a biome that says `spawn`, or any climate
 ## biome when none does.
 static func spawn_ok(b: int) -> bool:
