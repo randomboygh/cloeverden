@@ -201,44 +201,58 @@ SALT_STONE = [(228, 224, 210), (206, 200, 184), (176, 169, 152), (142, 135, 120)
 SEAM = (1.0, 0.95, 0.88)  # a crack's own shade in the salt
 
 
+RIDGE = (1.24, 1.25, 1.27)  # the white rim salt grows along the edges of its plates
+
+
 def salt_top_small(i, r):
     a = Art(16)
     if i == 0:
-        star(a, r, 8, 8, 3, 8, dark=1.16, light=0.92, tint=(1.0, 1.01, 1.02))
+        # A low swell of the crust.
+        stain(a, r, 8, 7, 6, 2.6, (1.12, 1.13, 1.15))
+        stain(a, r, 9, 10, 5.4, 1.4, (0.84, 0.83, 0.84))
     elif i == 1:
         # Crystals.
         for x, y in [(5, 6), (9, 8), (7, 11), (12, 5)]:
-            a.put(x, y, (246, 244, 236))
-            a.put(x + 1, y, (226, 222, 208))
-            a.put(x, y + 1, (206, 200, 184))
-            a.put(x + 1, y + 1, (168, 161, 146))
+            a.mul(x, y, 1.26)
+            a.mul(x + 1, y, 1.16)
+            a.mul(x, y + 1, 0.92)
+            a.mul(x + 1, y + 1, 0.76)
     elif i == 2:
-        stain(a, r, 8, 8, 6.5, 4.2, (0.86, 0.83, 0.8))
+        stain(a, r, 8, 8, 6.5, 4.2, (0.87, 0.85, 0.83))
     elif i == 3:
         crack(a, r, 3, 5, 0.5, 13, dark=0.72, tint=SEAM)
     elif i == 4:
-        hole(a, r, 8, 8, 2.4, 1.8, 0.62, [(5, 7, 1.14), (11, 8, 1.12), (6, 11, 1.12), (10, 5, 1.12)])
+        # Where a spring of brine came up: a damp eye in a white rim.
+        dried(a, r, [(8, 8, 4.6, 3.2)], RIDGE)
+        stain(a, r, 8, 8, 3.2, 2.0, (0.66, 0.66, 0.66))
     elif i == 5:
-        stone(a, r, 8, 8, 7, 5, SALT_STONE)
+        # Damp come through in spots.
+        for x, y, w in [(4, 6, 2.6), (10, 5, 1.8), (9, 11, 3.0)]:
+            stain(a, r, x, y, w, w * 0.6, (0.88, 0.85, 0.84))
     elif i == 6:
         crack(a, r, 12, 3, 2.3, 13, dark=0.72, tint=SEAM)
     else:
-        stain(a, r, 8, 8, 6, 4, (1.1, 1.11, 1.13))
+        stain(a, r, 8, 8, 6, 4, (1.17, 1.18, 1.2))
     return a
 
 
 def salt_top_large(i, r):
     a = Art(32)
     if i == 0:
-        net(a, r, 16, 15, 16, 10, (1.17, 1.18, 1.2), lit=0.92)
+        # Plates with raised white rims.
+        net(a, r, 16, 15, 16, 9, RIDGE, lit=0.84, tone=0.04)
     elif i == 1:
-        dried(a, r, [(12, 13, 9, 5.5), (21, 18, 8, 4.5)], (0.88, 0.87, 0.86), (1.12, 1.13, 1.14), 0.6)
-        specks(a, r, 16, 15, 9, 6, 7, [1.2])
+        # A pan the brine stood in, rosy still, its shore white.
+        dried(a, r, [(12, 13, 10, 6), (21, 18, 9, 5)], RIDGE)
+        dried(a, r, [(12, 13, 8.6, 4.8), (21, 18, 7.6, 3.8)], (0.94, 0.87, 0.89))
+        stain(a, r, 13, 14, 6, 3, (0.95, 0.91, 0.93))
     elif i == 2:
-        crack(a, r, 4, 9, 0.45, 27, dark=0.72, branches=3, tint=SEAM)
+        net(a, r, 16, 16, 15, 12, (0.76, 0.72, 0.67), lit=1.09, tone=0.03)
     else:
-        for cx, cy in [(10, 11), (20, 18), (22, 9), (9, 21), (15, 15)]:
-            stone(a, r, cx, cy, r.choice([4, 5, 6]), r.choice([3, 4]), SALT_STONE)
+        # A swell of the crust pushed up from below, broken along its top.
+        stain(a, r, 16, 13, 12, 5.5, (1.13, 1.14, 1.16))
+        stain(a, r, 17, 20, 11, 2.6, (0.86, 0.85, 0.86))
+        crack(a, r, 5, 12, 0.12, 22, dark=0.68, branches=3, tint=SEAM)
     return a
 
 

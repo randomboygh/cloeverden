@@ -404,16 +404,18 @@ func weather_pace(p: Vector3, dir: Vector2) -> float:
 	var k := 1.0
 	# A desert feels its own weather (Clock.felt): no snow falling, sand for the world's.
 	var snowing: float = clock.snowing
+	var fills: float = clock.snow_fills()
 	var sand: float = clock.sand
 	var gust: float = clock.storm_wind
 	if clock.dry_in(world.biome_at(x, z)):
 		snowing = 0.0
+		fills = 0.0
 		sand = clock.dry_sand()
 		gust = clock.dry_wind()
 	if on_ground and water_depth <= 0.0:
 		var deep: float = smoothstep(SNOW_DEEP.x, SNOW_DEEP.y, maxf(clock.snow, world.peak_snow(p.y, x, z)))
 		if deep > 0.0:
-			var life: float = TRAIL_DAYS * (1.0 - 0.75 * snowing)
+			var life: float = TRAIL_DAYS * (1.0 - 0.75 * fills)
 			k -= SNOW_SLOW * deep * (1.0 - TRAIL_EASE * world.trail(x, z, clock.now(), life)) * (1.0 - snow_grip)
 	var wind: float = clampf((gust - WIND_FELT) / (WIND_FULL - WIND_FELT), 0.0, 1.0)
 	if wind > 0.0 and dir != Vector2.ZERO:

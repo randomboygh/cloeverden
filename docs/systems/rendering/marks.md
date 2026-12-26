@@ -105,7 +105,16 @@ its bark: `BARK_THICK` px in radius, `RELIEF_LOW` for the pine's trunk and the b
 tube), which plain were bare white strips. On wood that thin keep the moss low (the birch's 0.1): it lies on the bark in patches
 as wide as the trunk and breaks its outline up.
 
+**Salt and peat.** Their tiles are calm grains, and what tells one place from another is marks: a busy tile hid them (the
+user's pick of 2026-12-26). Salt has rosy brine pans in white rims, plates with raised white edges, swells and cracks; its
+tile is kept below white (0.71), or the sun burns the marks out. Peat has wet hollows, carpets of sphagnum in three colours,
+dried plates and roots.
+
 **Water**
+- Clear water (lakes, rivers, the sea; `water_stretch` in `water.gdshader`) differs by the stretch, by slow noises of the place:
+  glassy stretches with next to no ripple lines, more of them on lakes than at sea; soft bands of a darker and a lighter tone;
+  and meadows of water weed over a bed down to `WEED_DEEP` cells, their blades swaying a texel. How much weed there is, is the
+  user's pick («half of what was shown», 2026-12-26: 1–5 % of a picture with water). None of it in murky water or under ice.
 - Duckweed (`duckweed` in `water.gdshader`) lies in rafts on the pools of swamps and, thinner, of bogs, much here and none there
   by the stretch of water; none on lakes, ponds, rivers and the sea (the user's pick): the murk in COLOR.b (`WaterMesher.kind`)
   says where. It comes with the leaves in spring, thins out in autumn, sways a texel and parts before a swimmer or a boat
