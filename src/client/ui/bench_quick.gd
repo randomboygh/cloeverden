@@ -32,9 +32,11 @@ const NIGHT_SETTLE_MS := 2500
 const MEASURE_MS := 2000
 const WALK_MS := 10000
 ## A case that goes by turns (by_turns): how many in all (an odd number: both sides' frames lie round the same moment, so a
-## device slowing down evenly changes both alike), how long each, and how much of it its picture settles for (the lights'
-## shadows laid anew, the renderer's times of the frames before told).
+## device slowing down evenly changes both alike), more at night, whose dear frames wait for the screen now one of its beats,
+## now two; how long each, and how much of it its picture settles for (the lights' shadows laid anew, the renderer's times of
+## the frames before told).
 const TURNS := 9
+const NIGHT_TURNS := 13
 const TURN_MS := 500
 const TURN_HEAD_MS := 150
 ## The longest wait for the chunks within reach round a new place, and before another case there.
@@ -44,9 +46,10 @@ const BUILT_MOST_MS := 10000
 const AGAIN_AFTER := 4
 ## The most it takes from the tap to the report, for which cases are left out (is_late).
 const MOST_MS := 165000
-## What it is counted at besides its cases' settling and timing (ms, a phone's): its world made and the forest built, a
-## case set, the camp built, the figure's sheet with the torch, the way back to the main menu.
-const START_MS := 35000
+## What it is counted at besides its cases' settling and timing (ms, a phone's): its world made (8 to 9 s, 17 at a version's
+## first start: a phone's browser, 2026-12-26) and the forest built (10), a case set, the camp built, the figure's sheet with
+## the torch, the way back to the main menu.
+const START_MS := 27000
 const SET_MS := 700
 const CAMP_MS := 8000
 const TORCH_MS := 3000
@@ -58,6 +61,9 @@ const STOPS_TOLD := 6
 const TREES := ["chunks: trees", "chunks: tree shadows"]
 const WATER := ["chunks: water", "effects: sun path on water", "effects: reflections in water",
 	"effects: lights glittering on water", "effects: waves on water", "effects: rings and splashes"]
+## The step of «Качество теней» (Settings `shadow_quality`) from which every light near casts a real shadow, not the nearest
+## alone: there what those after the nearest cost is timed too (Effects.nearest_alone).
+const MANY_SHADOWS_FROM := 3
 
 
 ## Its own cases, timed after the forest's (`here`, its place): the walk, the camp by day set against the forest's day,
@@ -77,6 +83,9 @@ static func cases(here: String, s, cheats: bool, light: String) -> Array:
 	var night := {"hour": 0.0, "hold": light}
 	out.append(_camp("night, torch in hand", {"anchor": true, "settle": NIGHT_SETTLE_MS, "scene": "the camp at night with a torch"}, night))
 	out.append(_camp("night, small lights hidden", {"hide": ["light: fires and torches"], "part": "without small lights"}, night))
+	if s.values.shadow_quality >= MANY_SHADOWS_FROM:
+		out.append(_camp("night, the nearest light's real shadow alone", {"one_shadow": true,
+			"part": "with the nearest light's real shadow alone", "spare": 1}, night))
 	out.append(_camp("night, trees hidden", {"hide": TREES, "part": "without trees", "spare": 2}, night))
 	out.append(_camp("night, water hidden", {"hide": WATER, "part": "without water", "spare": 2}, night))
 	var ids := []
@@ -102,12 +111,17 @@ static func _camp(name: String, more: Dictionary, also := {}) -> Dictionary:
 ## Whether case `c` goes without a part of the picture, or with the picture's settings changed, by turns: set against its own
 ## frames with the part shown and the settings as they are.
 static func by_turns(c: Dictionary) -> bool:
-	return c.has("hide") or c.has("leave_out") or c.has("values")
+	return c.has("hide") or c.has("leave_out") or c.has("values") or c.has("one_shadow")
+
+
+## How many turns case `c` goes by.
+static func turns_of(c: Dictionary) -> int:
+	return NIGHT_TURNS if c.has("hour") else TURNS
 
 
 ## How long case `c` takes a phone (ms): set, settled and timed, a new place built after the walk.
 static func ms_of(c: Dictionary) -> int:
-	return SET_MS + maxi(SETTLE_MS, c.get("settle", 0)) + (TURNS * TURN_MS if by_turns(c) else int(c.get("ms", MEASURE_MS))) \
+	return SET_MS + maxi(SETTLE_MS, c.get("settle", 0)) + (turns_of(c) * TURN_MS if by_turns(c) else int(c.get("ms", MEASURE_MS))) \
 		+ (CAMP_MS if c.has("to") else 0) + (TORCH_MS if c.has("hold") and c.get("anchor", false) else 0)
 
 
@@ -178,6 +192,14 @@ static func summary(results: Array, least: float, stops: Array, rate: float, cam
 static func change(r: Dictionary) -> String:
 	var asks: Array = r.get("asks", [0.0, -1.0])
 	return _give(Pace.longer(r), r.change.frame[1]) + " ms" + (" (the processor's %s)" % _give(asks[0], asks[1]) if asks[1] >= 0.0 else "")
+
+
+## The ms a frame of each turn of case `r`, those left out (BenchPace) in brackets: "its turns, without it first, ms:
+## 12.3 16.4 12.1 (28.4)".
+static func turns_told(r: Dictionary) -> String:
+	var ms: Array = r.change.turns
+	return "its turns, with%s it first, ms: %s" % ["out" if r.change.bare else "", " ".join(range(ms.size()).map(
+		func(i: int) -> String: return "?" if is_nan(ms[i]) else ("(%.1f)" if r.change.slowed.has(i) else "%.1f") % ms[i]))]
 
 
 ## A difference of `ms` that is off by `off` (-1: not known): "≈ -0.3 ±0.4".
