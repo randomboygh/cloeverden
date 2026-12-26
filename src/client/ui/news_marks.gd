@@ -89,11 +89,14 @@ const MARKS := {
 	"settings/game/torch_in_the_dark": ["new", "2026-12-25"],
 	"settings/game/bandage_by_itself": ["new", "2026-12-25"],
 	"settings/game/follow_a_player": ["new", "2026-12-25"],
+	"figure/hints": ["new", "2026-12-26"],
 	"person/follow": ["new", "2026-12-25"],
 	"figure/slots": ["new", "2026-12-25"],
 	"worlds/hand": ["new", "2026-12-25"],
 	"worlds/from_file": ["new", "2026-12-25"],
 	"running/access/owner": ["new", "2026-12-25"],
+	# What an option does said under its name, on every tab: the first of them stands for all.
+	"settings/game/real_time": ["better", "2026-12-26"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

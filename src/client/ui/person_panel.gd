@@ -20,7 +20,8 @@ extends PanelContainer
 ## stamina, one more now and then, a harder blow, longer-lasting things) and which held
 ## tool the skill paces. A tap on a slot says which with `picked` as the finger lifts
 ## (the tab may scroll, InventoryWindow): a slot of Inventory.WEAR_SLOTS, or "hand0" /
-## "hand1".
+## "hand1". A tap on a bar, a mastery's cell or a state asks for its hint with `asked` (SKILL and the skill's id, STATE
+## and the state's key), which the panel at the window's foot tells (`hint`, PersonHints); the one `told` is lit.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
@@ -41,9 +42,17 @@ const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
-const Crafting := preload("res://src/shared/content/crafting.gd")
+const PersonHints := preload("res://src/client/ui/person_hints.gd")
+const TapWell := preload("res://src/client/ui/kit/tap_well.gd")
 
 signal picked(slot: String)
+signal asked(what: String)
+## The state told of changed: its time runs, or it is over.
+signal told_changed
+
+## What `asked` begins with.
+const SKILL := "skill:"
+const STATE := "state:"
 
 ## The slots left of the figure, from the top (as high as they are on it), and right of it.
 const LEFT := ["head", "body", "legs", "feet", "hand0"]
@@ -55,8 +64,6 @@ const TITLES := {
 }
 ## Room between the slots of a column (the column fits the window of a phone on its side,
 ## TARGET_SIDE tall), and between the columns and the figure.
-## The most recipes a skill's tooltip names that its next level opens.
-const NEXT_NAMES := 4
 const GAP_Y := 3
 const GAP_X := 6
 ## The groups of skills (a skill's `group`), each under its section strip: the group, the
@@ -79,13 +86,6 @@ const HAND_CELL_TALL := 31
 const BAR_FILL := Color("#6b4a2f")
 const NEXT_FILL := Color("#d9b45a")
 
-## A skill's bar or a mastery's cell: does nothing by a tap, tells itself in words to a held finger (ButtonTips shows a
-## hint only over what can forget the press).
-class Bar extends Control:
-	func cancel_tap() -> void:
-		pass
-
-
 var game
 var slot := 40
 ## The slot chosen in the window ("" for none), lit.
@@ -93,6 +93,16 @@ var chosen := "":
 	set(v):
 		chosen = v
 		refresh()
+## The skill or the state the window tells about (as `asked` gives it, "" for none), lit.
+var told := "":
+	set(v):
+		if v == told:
+			return
+		told = v
+		if effects != null:
+			effects.chosen = v.trim_prefix(STATE) if v.begins_with(STATE) else ""
+		for bar: Control in _bars:
+			bar.queue_redraw()
 var preview: FigurePreview
 var _stage: FigureStage
 var _layout: BoxContainer
@@ -104,7 +114,10 @@ var _side: VBoxContainer
 ## still and only the state and the skills scroll, in the figure's height (the user's
 ## pick, 2026-12-13); on a tall one it does not scroll (the tab does, InventoryWindow).
 var _side_scroll: ScrollContainer
+var _side_drag: DragScroll
 var effects: PersonEffects
+## The section strips over the state and the skills, lit while their hints are new.
+var _strips: Array[Control] = []
 var _grids := {}
 ## The groups' parts (a section strip and a well of bars), by group, each shown once a skill stands in it.
 var _parts := {}
@@ -145,19 +158,25 @@ func _ready() -> void:
 	_side_scroll = ScrollContainer.new()
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_layout.add_child(_side_scroll)
-	DragScroll.attach(_side_scroll)
+	_side_drag = DragScroll.attach(_side_scroll)
 	_side = VBoxContainer.new()
 	_side.add_theme_constant_override("separation", SEP)
 	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_side_scroll.add_child(_side)
 	effects = PersonEffects.new(game)
+	effects.picked.connect(func(key: String) -> void: _ask(STATE + key))
+	effects.changed.connect(func() -> void:
+		if told.begins_with(STATE):
+			told_changed.emit())
 	_side.add_child(effects)
+	_strips.append(effects.strip)
 	var well := _padded(UiStyle.well(), 3)
 	for group: Array in GROUPS:
 		var part := VBoxContainer.new()
 		part.add_theme_constant_override("separation", 2)
 		_side.add_child(part)
-		part.add_child(Kit.section(group[1], group[2], group[2]))
+		_strips.append(Kit.section(group[1], group[2], group[2]))
+		part.add_child(_strips[-1])
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", well)
 		part.add_child(box)
@@ -182,9 +201,10 @@ func _ready() -> void:
 	# The bars and the masteries' cells in the skills' order (so `_bars[i]` is `Skills.ALL[i]`), each in its group.
 	for sk: Dictionary in Skills.ALL:
 		var hand := Skills.is_hand(sk)
-		var bar := Bar.new()
+		var bar := TapWell.new()
+		bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.mouse_filter = Control.MOUSE_FILTER_PASS
+		bar.tapped.connect(_ask.bind(SKILL + str(sk.id)))
 		bar.draw.connect((_draw_hand if hand else _draw_bar).bind(bar, sk))
 		(_hands if hand else _grids[sk.group]).add_child(bar)
 		_parts["make" if hand else sk.group].visible = true
@@ -194,6 +214,24 @@ func _ready() -> void:
 	skills.changed.connect(_on_skills)
 	set_wide(false)
 	set_slot(slot)
+
+
+## A tap on a bar or a state: not one that scrolled the column beside the figure (the window asks its own scroll).
+func _ask(what: String) -> void:
+	if _side_drag == null or _side_drag.take_tap():
+		asked.emit(what)
+
+
+## Whether what the window tells about is still there: a skill always is, a state passes.
+func lasts() -> bool:
+	return told.begins_with(SKILL) or not effects.state(told.trim_prefix(STATE)).is_empty()
+
+
+## What the window tells about `told` while it `lasts` (PersonHints).
+func hint() -> Dictionary:
+	if told.begins_with(SKILL):
+		return PersonHints.skill(game, Skills.BY_ID[told.trim_prefix(SKILL)])
+	return PersonHints.state(game, effects.state(told.trim_prefix(STATE)))
 
 
 ## A copy of `box` (shared, UiStyle.well) with `pad` inside.
@@ -227,7 +265,7 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	var segments: int = sk.levels
 	var r := Rect2(Vector2.ZERO, bar.size)
 	var inner := r.grow(-1)
-	bar.draw_rect(r, UiStyle.EDGE)
+	bar.draw_rect(r, UiStyle.ACCENT if told == SKILL + str(sk.id) else UiStyle.EDGE)
 	bar.draw_rect(inner, UiStyle.WELL)
 	var step := inner.size.x / segments
 	for i in mini(level, segments):
@@ -260,7 +298,7 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 	var level: int = skills.level(sk.id)
 	var r := Rect2(Vector2.ZERO, cell.size)
 	var inner := r.grow(-1)
-	cell.draw_rect(r, UiStyle.EDGE)
+	cell.draw_rect(r, UiStyle.ACCENT if told == SKILL + str(sk.id) else UiStyle.EDGE)
 	cell.draw_rect(inner, UiStyle.WELL)
 	# Side by side, or in a cell higher than wide one over the other.
 	var side := 12.0
@@ -365,6 +403,8 @@ func refresh() -> void:
 	preview.dress(Figure.dressed(inv.gear, looks))
 	_hold()
 	preview.paint(looks, inv.gear, inv.gear_dye)
+	for s: Control in _strips:
+		NewsMarks.paint(s, "figure/hints", "fill")
 	# The slots are lit while the lists they open when held are new.
 	var news := NewsMarks.kind("figure/slots")
 	for k: String in TITLES:
@@ -417,11 +457,12 @@ func refresh() -> void:
 func _on_skills() -> void:
 	if _layout != null and is_inside_tree():
 		_show_skills(game.character.inventory)
+		if told.begins_with(SKILL):
+			told_changed.emit()
 
 
-## The bars drawn again, each with its level, the way to the next and what the level does
-## to the work (SkillSet: pace, effort, extra, blow, quality_most), and the tool in hand
-## the skill paces, named.
+## The bars drawn again, each with a short hint of its own: the level and the way to the next, what the level does to the
+## work (SkillEffects), the tool in hand that the skill paces, named, and that it fades. The window tells more (`hint`).
 func _show_skills(inv) -> void:
 	_tool.clear()
 	for id: String in [game.controls.hands[0], game.controls.hands[1]]:
@@ -431,8 +472,6 @@ func _show_skills(inv) -> void:
 		if role != "" and not _tool.has(role):
 			_tool[role] = id
 	var skills = game.character.skills
-	var knows = game.workshop.knowledge
-	var locked: Dictionary = knows.locked()
 	for i in mini(_bars.size(), Skills.ALL.size()):
 		var sk: Dictionary = Skills.ALL[i]
 		var level: int = skills.level(sk.id)
@@ -443,39 +482,10 @@ func _show_skills(inv) -> void:
 		if level < sk.levels:
 			text += Lang.f("[to_the_next]", [floori(skills.progress(sk.id) * 100.0)])
 		text += SkillEffects.lines(sk, level)
-		text += _next_opens(sk, skills.best_level(sk.id) + 1, locked)
 		if _tool.has(sk.role):
 			text += Lang.f("[in_hand]", [Lang.t(Items.title(_tool[sk.role]))])
-		# Fading unused (decision 202): the best level it will come back to.
-		if skills.best_level(sk.id) > level:
-			text += Lang.f("[best_level_n]", [skills.best_level(sk.id)])
-		elif skills.points_of(sk.id) > 0.0 and float(skills.idle.get(sk.id, 0.0)) > float(sk.fade_after):
-			text += Lang.t("[fading_unused]")
-		if sk.get("description", "") != "":
-			text += "\n" + Lang.t(sk.description)
+		var fades := PersonHints.fading(skills, sk)
+		if fades != "":
+			text += "\n" + fades
 		_bars[i].tooltip_text = text
 		_bars[i].queue_redraw()
-
-
-## What level `next` of skill `sk` opens, a line of the tooltip: the recipes the items seen
-## would open at it (Knowledge.locked, `locked`) by name, NEXT_NAMES at most, and how many
-## more it opens (of things not seen yet too); "" when it opens none.
-func _next_opens(sk: Dictionary, next: int, locked: Dictionary) -> String:
-	if next > int(sk.levels):
-		return ""
-	var names := []
-	var all := 0
-	for r: Dictionary in Crafting.RECIPES:
-		if int(r.get("level", 0)) != next or Crafting.skill_role(r) != sk.role or not Crafting.possible(r):
-			continue
-		all += 1
-		if locked.has(r.id) and names.size() < NEXT_NAMES:
-			names.append(Lang.t(r.title))
-	if all == 0:
-		return ""
-	if names.is_empty():
-		return Lang.f("[next_level_opens_n]", [all])
-	var text := Lang.f("[next_level_opens]", [", ".join(names)])
-	if all > names.size():
-		text += Lang.f("[and_n_more]", [all - names.size()])
-	return text

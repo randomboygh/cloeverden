@@ -7,8 +7,8 @@ extends RefCounted
 ## cell in the craft tab) was on the screen (ListSight), in one window for all of them. A
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row. An article that is needed now is new again, read or
-## not (`renew`, BookHint). Apart from the dots: the things whose card was opened (`visited`), an old character's none yet;
-## the name of any other in the bag and the craft tab carries «?» (ThingLink).
+## not (`renew`, BookHint). Apart from the dots: the pages opened (`visited`, `page`: a thing's card, an article, a skill's
+## page), an old character's none yet; the name that leads to any other in the bag's window carries «?» (ThingLink).
 
 const Content := preload("res://src/shared/content/content.gd")
 
@@ -24,7 +24,7 @@ static var _kept := {}
 
 var _section := ""
 ## The marks of this world and character (_kept): `read` the keys seen, `opened` whether it was marked before, `renewed` the
-## keys made new again and not seen since, `turns` how many times one was, `visited` the things whose card was opened.
+## keys made new again and not seen since, `turns` how many times one was, `visited` the pages opened (`page`).
 var _data: Dictionary
 ## The book was opened in this world before, or its marks started (`start`): only then is anything new.
 var opened: bool:
@@ -100,20 +100,26 @@ func new_articles(knows) -> Array:
 	return out.map(func(r: Dictionary) -> String: return r.id)
 
 
-## Whether the card of thing `id` was opened, in this world by this character.
+## The page of `what` `id` as `visited` names it: a thing's by its id, an article's or a skill's (Hud.open_book_at) apart
+## from them; "" for one that no name leads to.
+static func page(what: String, id: String) -> String:
+	return id if what == "item" else "g:" + id if what == "guide" else ""
+
+
+## Whether page `id` (`page`) was opened, in this world by this character.
 func visited(id: String) -> bool:
 	return _data.visited.has(id)
 
 
-## Marks every one of `keys` seen, and the card of `thing` opened, if given, and keeps them, with what another game of
-## this device marked meanwhile.
-func read_all(keys: PackedStringArray, thing := "") -> void:
+## Marks every one of `keys` seen, and `opens`, the page opened (`page`), if given, and keeps them, with what another game
+## of this device marked meanwhile.
+func read_all(keys: PackedStringArray, opens := "") -> void:
 	var cfg := _take_file()
 	for k in keys:
 		_data.read[k] = true
 		_data.renewed.erase(k)
-	if thing != "":
-		_data.visited[thing] = true
+	if opens != "":
+		_data.visited[opens] = true
 	_data.opened = true
 	_keep(cfg)
 

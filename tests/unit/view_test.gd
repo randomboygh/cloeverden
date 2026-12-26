@@ -21,6 +21,7 @@ const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const WorldAhead := preload("res://src/client/view/world_ahead.gd")
+const Calm := preload("res://src/client/common/calm.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
@@ -125,12 +126,25 @@ class FakePage:
 	var held := 0.0
 	var weight := 0.0
 	var done := 0.0
+	var kept := 0
+	var early := 0
+	var used := 0
+	var others := 0
+	## What it was told: how often a loading began and a world was there, and whether the game has more to do behind the menu.
+	var begins := 0
+	var keeps := 0
+	var works := false
 
 	func begin() -> void:
 		most = -1
+		begins += 1
 
-	func behind(ms: int) -> void:
+	func behind(ms: int, also := false) -> void:
 		most = ms
+		works = also
+
+	func keep() -> void:
+		keeps += 1
 
 	func left() -> int:
 		return asked - built
@@ -1722,8 +1736,11 @@ func _test_shader_queue() -> void:
 	_check(asker.drawn.is_empty() and not page.on and queue.progress() == 0.0, "the first frame draws the windows' shaders, which are not put off")
 	queue.made_frame -= 1
 	for i in 6:
+		page.unseen = i > 3
 		queue.step()
-		_check(page.on and page.asking and not queue.done(), "what a frame asks for is put off, and nothing is drawn with it")
+		_check(page.on and page.asking and not queue.done() and RenderingServer.render_loop_enabled and not g.chunks.unseen,
+			"what a frame asks for is put off, and nothing is drawn with it; seen or not, it asks by drawing")
+	page.unseen = false
 	_check(asker.drawn == [["day", 0, 12], ["day", 12, 12], ["day", 24, 12], ["night", 0, 12], ["night", 12, 12], ["night", 24, 12]],
 		"a few kinds a frame, every mix, the day's first: %s" % [asker.drawn])
 	page.build(15)
@@ -1746,9 +1763,17 @@ func _test_shader_queue() -> void:
 	_check(not queue.warmed() and warmup.started.size() == 1, "and waited for")
 	page.build(6)
 	_check(not queue.warmed() and warmup.started[-1] is String, "then it draws once more")
-	_check(not queue.warmed() and queue.warmed(), "and the loading is over")
+	_check(not queue.warmed() and page.keeps == 0 and queue.warmed() and page.keeps == 1, "and the loading is over: what it asked for is kept for the next start")
 	queue.close()
-	_check(page.most == 0 and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs"), ShaderQueue.summary)
+	_check(page.most == 0 and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs")
+		and not ShaderQueue.summary.contains("the last start"), ShaderQueue.summary)
+	page.kept = 40
+	page.early = 12
+	page.used = 39
+	page.others = 2
+	queue.close()
+	_check(ShaderQueue.summary.ends_with("of the last start's 40 programs 12 were given to the browser before the menu, 39 were asked for, and 2 others"),
+		ShaderQueue.summary)
 	ShaderQueue.summary = ""
 	# A loading left on its way.
 	var other := FakePage.new()
@@ -1759,8 +1784,8 @@ func _test_shader_queue() -> void:
 	other.unseen = true
 	queue.step()
 	queue.close()
-	_check(asker.gone and other.most == 0 and not other.on and not other.asking and RenderingServer.render_loop_enabled and not g.chunks.unseen,
-		"a loading left lets the view go and the menu be drawn")
+	_check(asker.gone and other.most == 0 and not other.on and not other.asking and RenderingServer.render_loop_enabled and not g.chunks.unseen
+		and other.keeps == 0, "a loading left lets the view go and the menu be drawn, and nothing is kept of it")
 	_check(ShaderQueue.summary.contains("programs built, the loading was left after"), ShaderQueue.summary)
 	ShaderQueue.summary = ""
 
@@ -1768,8 +1793,8 @@ func _test_shader_queue() -> void:
 ## Behind the menu let be, what every world needs is made a part a frame (WorldAhead): the materials, then in the browser the
 ## shaders they bring, under every mix the settings need; a world asked for leaves the rest to its loading.
 func _test_world_ahead() -> void:
-	_check(WorldAhead.patience(100) == 0 and WorldAhead.patience(300) == 150 and WorldAhead.patience(5000) == 1500
-		and WorldAhead.patience(60000) >= 5000, "the longer the menu is let be, the more a program may take")
+	_check(Calm.patience(100) == 0 and Calm.patience(300) == 150 and Calm.patience(5000) == 1500
+		and Calm.patience(60000) >= 5000, "the longer the menu is let be, the more a program may take")
 	WorldAhead.asked.clear()
 	var g := FakeMenuGame.new()
 	g.parts = 3

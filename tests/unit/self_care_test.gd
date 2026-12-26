@@ -281,6 +281,14 @@ func _test_follow() -> void:
 	var far := _led(g, g.others, along, 4.0, 7.0)
 	var off := _off(g.player.position, g.others.at[2])
 	_check(far < FollowWalk.AWAY + 2.0 and off > 1.0 and off < FollowWalk.AWAY + 0.1, "behind them all the way (%.1f at the most), and it stands by them: %.1f" % [far, off])
+	# Stopped on the way and begun again, it has nothing of the way of before (it went on with that one's end: an error a frame).
+	along = [Vector3(40.5, TOP, 30.5)]
+	_led(g, g.others, along, 4.0, 2.0)
+	_check(walk._next > 0 and walk._grows, "on its way after them again: point %d of %d" % [walk._next, walk._way.size()])
+	walk.stop()
+	walk.follow(2, "Боря")
+	_led(g, g.others, none, 0.0, 0.2)
+	_check(walk._way.is_empty() and not walk.jump(), "begun anew, it stands by them: %d points" % walk._way.size())
 	g.player.free()
 	# Round a wall.
 	g = _with_leader(Vector3(24.5, TOP, 20.5))

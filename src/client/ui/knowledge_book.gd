@@ -1505,14 +1505,14 @@ func _to_next_step() -> void:
 		_card_scroll.scroll_vertical = floori(top / k)
 
 
-## The card of `what` `id` was opened: what it holds is no longer new, and a thing's, `picked` by the player, has no «?»
-## by its name elsewhere (BookMarks.visited).
+## The card of `what` `id` was opened: what it holds is no longer new, and one `picked` by the player has no «?» by the
+## name that leads to it elsewhere (BookMarks.visited).
 func _read(what: String, id: String, picked := true) -> void:
 	var keys := keys_of(tab_of(what, id), id)
 	var fresh := marks.any_new(keys)
-	var thing := id if picked and what == "item" and not marks.visited(id) else ""
-	if fresh or thing != "":
-		marks.read_all(keys, thing)
+	var page := BookMarks.page(what, id) if picked else ""
+	if fresh or page != "" and not marks.visited(page):
+		marks.read_all(keys, page)
 	if fresh:
 		_mark_new()
 
