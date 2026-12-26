@@ -350,6 +350,12 @@ func _on_struck(at: Vector3) -> void:
 		sky.struck(at)
 
 
+## A stone flies over the world (Protocol.METEOR) and comes down at `at`: there, `near` by, or far off on that side.
+func meteor_falls(at: Vector3, near: bool) -> void:
+	if effects != null and player != null:
+		effects.meteor.begin(at, near)
+
+
 ## A bell rang at `at` (Protocol.RANG): its peal heard as far as `reach` (world units), a mark at the
 ## screen's edge when it is off the screen, and its mark on the maps for `call` seconds when the
 ## player or a teammate rang it.

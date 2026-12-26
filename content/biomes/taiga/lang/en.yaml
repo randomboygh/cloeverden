@@ -6,3 +6,11 @@
 
 # content/biomes/taiga/data/biomes.yaml
 "[biomes.biomes.taiga]": "Taiga"
+
+# content/biomes/taiga/data/phenomena.yaml
+"[biomes.phenomena.meteorite]": "Meteorite"
+"[biomes.phenomena.meteorite.news]": "A stone from the sky fell in the taiga, %s. The circle on the map shows where to look"
+
+# content/biomes/taiga/data/guide.yaml
+"[biomes.guide.meteorite]": "A stone from the sky"
+"[biomes.guide.meteorite.about]": "Once a year, on a clear night, a stone falls from the sky over the taiga, and each year in another season. It flies over with a glow and a roar, and where it comes down a crater is left with the wood lying round it. For five days a circle on the map shows where to look: the crater is somewhere in it. Go by the smoke and the fallen trees. Until the next sunrise the stone is hot and burns whoever comes close; a bucket of water cools it at once. An iron pickaxe breaks it, and its iron makes a knife, a lamp, a singing bowl and a keepsake."

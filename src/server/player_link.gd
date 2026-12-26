@@ -4,7 +4,7 @@ extends RefCounted
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
-## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard, BALL, a ball kicked), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
+## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard, BALL, a ball kicked; METEOR, a stone from the sky), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK, PHENOMENA) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP, TAME). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
@@ -317,6 +317,7 @@ func _init(s) -> void:
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
+	session.meteorites.flew.connect(_on_meteor)
 	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
 	session.music.noted.connect(_on_music_note)
@@ -375,6 +376,7 @@ func leave() -> void:
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
+	session.meteorites.flew.disconnect(_on_meteor)
 	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
@@ -1943,6 +1945,14 @@ func _on_rang(e: Dictionary, by: int) -> void:
 	if Vector2(at.x - who.position.x, at.z - who.position.z).length() > reach:
 		return
 	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0])
+
+
+## A stone flies over the world (Meteorites.flew): where it comes down is told to one who sees it strike, else on which side.
+func _on_meteor(f: Dictionary) -> void:
+	var near: bool = session.meteorites.strikes_by(f, who)
+	var col: Vector2i = f.at if near else f.circle
+	var y: float = (f.level + 1) * WorldData.CELL if near else who.position.y
+	_push(Protocol.METEOR, [Vector3((col.x + 0.5) * WorldData.CELL, y, (col.y + 0.5) * WorldData.CELL), near])
 
 
 ## A ball rolls (Placed.kicked): seen where the client holds the chunk it lay in; only what is drawn, its record stays.

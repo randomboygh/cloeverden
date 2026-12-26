@@ -601,6 +601,7 @@ func update(delta: float) -> void:
 	# The shaders' clock, in place of TIME (ShadowRefresh).
 	if game.effects != null:
 		game.effects.tick_clock(delta)
+		game.effects.step_meteor(delta)
 	_slow_time += delta
 	_slow_in -= delta
 	var slow := _slow_in <= 0.0 or slow_due()

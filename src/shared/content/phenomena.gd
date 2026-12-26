@@ -21,7 +21,8 @@ static var ALL: Array = []
 static var BY_ID := {}
 ## Those that take turns (their `group`), a phenomenon with no group alone: lists of records in the order of ALL.
 static var GROUPS: Array = []
-## The biomes some phenomenon comes to: index -> true (Places: the lands a character remembers having been in).
+## The biomes some phenomenon comes to, but one that falls from the sky (waits): index -> true (Places: the lands a character
+## remembers having been in).
 static var LANDS := {}
 ## The creatures some phenomena bring (kinds_of): kind -> the ids of the phenomena, in the order of ALL.
 static var BROUGHT := {}
@@ -42,7 +43,8 @@ static func refresh() -> void:
 	var groups := {}
 	for r: Dictionary in ALL:
 		BY_ID[r.id] = r
-		LANDS.merge(lands_of(r))
+		if waits(r) == 0.0:
+			LANDS.merge(lands_of(r))
 		for kind: String in kinds_of(r):
 			BROUGHT[kind] = BROUGHT.get(kind, []) + [r.id]
 		var name: String = r.get("group", "")

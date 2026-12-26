@@ -1,8 +1,9 @@
-// A meteor over the land (MeteorView), on one quad in the picture's own pixels, soft all through, as all that passes close
-// before the eye is. In flight (`blast` 0) the quad lies along its way on the screen: the white-hot head, the burning tail
-// behind it and the train of smoke it leaves, which spreads and thins out by its own age. Where it comes down before the eye
-// (`blast` 1) the quad lies on the ground: the flash, the ring of dust that runs out over the land and the cloud over the
-// crater. Over the hot stone in the crater (`blast` 2) it stands: the smoke that rises from there and leans with the wind.
+// A meteor over the land (MeteorView), on one quad, all in whole pixels of the picture and a few flat tones, as the game's
+// fires are drawn; what thins out goes speck by speck. In flight (`blast` 0) the quad lies along its way on the screen: the
+// burning stone (a picture that turns), the tongues of flame behind it, its sparks and the train of smoke it leaves, which
+// spreads and thins out by its own age. Where it comes down before the eye (`blast` 1) the quad lies on the ground: the
+// burst, the ring of dust that runs out over the land and the cloud over the crater. Over the hot stone in the crater
+// (`blast` 2) it stands: the smoke that rises from there and leans with the wind.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
 
@@ -36,17 +37,25 @@ uniform float lean = 0.2;
 
 const int STONE = 44;
 const int TURNS = 12;
-// The stone: its rim, three faces from the dark one to the light, the crust beside a crack, the crack and its middle; and
-// the first four where the fire before it heats them.
-const vec3 CRUST[7] = { vec3(0.137, 0.094, 0.133), vec3(0.231, 0.165, 0.188), vec3(0.353, 0.251, 0.267), vec3(0.494, 0.361, 0.337),
-	vec3(0.549, 0.188, 0.094), vec3(0.941, 0.439, 0.118), vec3(1.0, 0.847, 0.376) };
-const vec3 HEATED[4] = { vec3(0.353, 0.125, 0.110), vec3(0.478, 0.173, 0.110), vec3(0.659, 0.267, 0.118), vec3(0.816, 0.392, 0.157) };
-// The flame from its heart to its rags, and how hot each of its colours begins.
-const vec3 FLAME[6] = { vec3(1.0, 0.984, 0.886), vec3(1.0, 0.886, 0.478), vec3(1.0, 0.690, 0.235), vec3(0.957, 0.439, 0.122),
-	vec3(0.753, 0.227, 0.110), vec3(0.431, 0.125, 0.141) };
-const float FLAME_FROM[6] = { 0.80, 0.62, 0.46, 0.31, 0.19, 0.10 };
-// Each tongue's own luck: its length, its beat, its swing.
-const float LUCK[7] = { 0.13, 0.71, 0.38, 0.94, 0.52, 0.27, 0.83 };
+// The stone: its rim, three faces from the dark one to the light, the crust beside a crack, the crack and its middle (0..6).
+vec3 crust(int i) {
+	const vec3 CRUST[7] = { vec3(0.137, 0.094, 0.133), vec3(0.231, 0.165, 0.188), vec3(0.353, 0.251, 0.267), vec3(0.494, 0.361, 0.337),
+		vec3(0.549, 0.188, 0.094), vec3(0.941, 0.439, 0.118), vec3(1.0, 0.847, 0.376) };
+	return CRUST[i];
+}
+
+// The first four of those where the fire before the stone heats them; smoke and dust lit from below take them too.
+vec3 heated(int i) {
+	const vec3 HEATED[4] = { vec3(0.353, 0.125, 0.110), vec3(0.478, 0.173, 0.110), vec3(0.659, 0.267, 0.118), vec3(0.816, 0.392, 0.157) };
+	return HEATED[i];
+}
+
+// The flame from its heart to its rags (0..5).
+vec3 flame(int i) {
+	const vec3 FLAME[6] = { vec3(1.0, 0.984, 0.886), vec3(1.0, 0.886, 0.478), vec3(1.0, 0.690, 0.235), vec3(0.957, 0.439, 0.122),
+		vec3(0.753, 0.227, 0.110), vec3(0.431, 0.125, 0.141) };
+	return FLAME[i];
+}
 
 // The point on the screen from the quad's own point (pixels: x right, y up), or on the ground from the crater's middle.
 varying vec2 px;
@@ -85,9 +94,11 @@ float rough(vec2 at) {
 
 // The colour of flame as hot as `t`, one of six flat ones, as all the game's fire is drawn; below the last it is none.
 vec4 flame_color(float t) {
+	// How hot each of the colours begins.
+	const float FROM[6] = { 0.80, 0.62, 0.46, 0.31, 0.19, 0.10 };
 	for (int i = 0; i < 6; i++) {
-		if (t > FLAME_FROM[i]) {
-			return vec4(FLAME[i], 1.0);
+		if (t > FROM[i]) {
+			return vec4(flame(i), 1.0);
 		}
 	}
 	return vec4(0.0);
@@ -96,6 +107,8 @@ vec4 flame_color(float t) {
 // How hot the flame is `behind` the stone's middle and `across` from it (pixels): tongues that begin beside the stone, each
 // as long as its own beat has it now, swinging as the air tears at them and ending in points, and the rags torn off them.
 float tongues(float behind, float across) {
+	// Each tongue's own luck: its length, its beat, its swing.
+	const float LUCK[7] = { 0.13, 0.71, 0.38, 0.94, 0.52, 0.27, 0.83 };
 	float t = 0.0;
 	float beat = floor(seconds * 15.0);
 	for (int i = 0; i < 7; i++) {
@@ -154,13 +167,13 @@ vec4 burning_stone(vec2 q) {
 		return vec4(0.0, 0.0, 0.0, of.g * 255.0 / 20.0);
 	}
 	float front = dot(q, way) / head;
-	vec3 c = CRUST[tone - 1];
+	vec3 c = crust(tone - 1);
 	if (front > 0.62) {
-		c = FLAME[tone >= 4 ? 0 : 1];
+		c = flame(tone >= 4 ? 0 : 1);
 	} else if (front > 0.34) {
-		c = FLAME[tone >= 5 ? 1 : (tone >= 3 ? 2 : 3)];
+		c = flame(tone >= 5 ? 1 : (tone >= 3 ? 2 : 3));
 	} else if (front > 0.08 && tone <= 4) {
-		c = HEATED[tone - 1];
+		c = heated(tone - 1);
 	}
 	return vec4(c, 0.0);
 }
@@ -194,7 +207,7 @@ void flight(vec2 p, out vec3 color, out float solid) {
 			* clamp((behind - 30.0) / 60.0, 0.0, 1.0) * exp(-age * 7.0 / lasts);
 		if (speck(thick, p)) {
 			vec3 c = clotted(smoke, vec2(at, across));
-			color = age < 0.45 ? HEATED[1] : (age < 0.75 ? mix(c, HEATED[1], 0.45) : c);
+			color = age < 0.45 ? heated(1) : (age < 0.75 ? mix(c, heated(1), 0.45) : c);
 			solid = 1.0;
 		}
 	}
@@ -217,7 +230,7 @@ void flight(vec2 p, out vec3 color, out float solid) {
 	vec4 fire = flame_color(t);
 	float left = spark(at, across, behind);
 	if (left > 0.0) {
-		fire = vec4(FLAME[left > 0.66 ? 1 : (left > 0.33 ? 2 : 4)], 1.0);
+		fire = vec4(flame(left > 0.66 ? 1 : (left > 0.33 ? 2 : 4)), 1.0);
 	}
 	if (body.a == 0.0) {
 		fire = vec4(body.rgb, 1.0);
@@ -243,7 +256,7 @@ void strike(vec2 p, out vec3 color, out float solid) {
 		float glow = exp(-r / 90.0) * exp(-seconds * 0.9) * 1.6 + (rough(p * 0.07 + 17.0) - 0.5) * 0.36 + (bayer4(p) - 0.5) * 0.1;
 		// The clots of it swell as it runs out.
 		vec3 c = clotted(smoke * vec3(1.05, 0.93, 0.80), p * mix(1.3, 0.6, 1.0 - exp(-seconds * 1.4)));
-		color = glow > 0.62 ? HEATED[3] : (glow > 0.42 ? HEATED[2] : (glow > 0.27 ? mix(c, HEATED[2], 0.5) : c));
+		color = glow > 0.62 ? heated(3) : (glow > 0.42 ? heated(2) : (glow > 0.27 ? mix(c, heated(2), 0.5) : c));
 		solid = 1.0;
 	}
 	// The fire of it: a ball that bursts out white and is torn to red rags.
@@ -275,7 +288,7 @@ void plume(vec2 p, out vec3 color, out float solid) {
 	if (speck(thick, vec2(p.x, p.y - up))) {
 		vec3 c = clotted(smoke, vec2(p.x - bend, p.y - up));
 		float red = p.y + (rough(vec2(p.x, p.y - up) * 0.3) - 0.5) * 34.0;
-		color = red < 9.0 ? HEATED[2] : (red < 24.0 ? mix(c, HEATED[1], 0.6) : c);
+		color = red < 9.0 ? heated(2) : (red < 24.0 ? mix(c, heated(1), 0.6) : c);
 		solid = 1.0;
 	}
 }

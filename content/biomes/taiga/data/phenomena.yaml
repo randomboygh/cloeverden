@@ -16,3 +16,4 @@
   fall: 1
   biomes: [biomes:taiga]
   news: "[biomes.phenomena.meteorite.news]"
+  mark: meteor

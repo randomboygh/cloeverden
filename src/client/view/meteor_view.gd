@@ -1,12 +1,16 @@
 extends Node3D
-## A meteor falls (Meteor): what is seen and heard of it from where the player stands. The view looks down on the land and
-## shows no sky, so it passes between the eye and the ground, out of focus, toward the place where it comes down; its light
-## takes over the moon's (Sky.bolide), and the shadows run round the trees as it flies by. Far off it goes over the edge of
-## the picture and lights the land once more from beyond it, the thunder comes after. Where the place itself is on the
-## picture it strikes there: a flash, a ring of dust, earth thrown up.
+## A stone falls from the sky (Meteorites, Protocol.METEOR): what is seen and heard of it from where the player stands. The
+## view looks down on the land and shows no sky, so it passes between the eye and the ground, toward the place where it comes
+## down; its light takes over the moon's (Sky.bolide), and the shadows run round the trees as it flies by. Far off it goes
+## over the edge of the picture and lights the land once more from beyond it, the thunder comes after. Told that it strikes
+## near by, it comes down there: a flash, a ring of dust, earth thrown up, the wood going down in a wave. The hot stone in
+## its crater, wherever a chunk that shows it is drawn (set_spots, as GlowLights `lit`), smokes and glows till it is cold.
+## Held by Effects (`meteor`), moved by Sky before it works out the light.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const MeteorShader := preload("res://shaders/meteor.gdshader")
 ## The burning stone as it turns (tools/art/meteor/meteor.py).
 const Stone := preload("res://assets/meteor.png")
@@ -20,11 +24,12 @@ const PAST := 58.0
 ## How far aside of the player it passes, and how high over the land there (world units).
 const ASIDE := -3.2
 const HEIGHT := 13.0
-## Nearer than this (world units) the place is on the picture: it comes down there before the eye, from so far and so high.
-const NEAR := 30.0
+## One that strikes near by comes from so far and so high (world units), as fast as the server counts (Meteorites.DROPS): from
+## behind the player, turned so much aside (radians), so that it goes over their picture from edge to edge before it strikes.
 const DROP_FROM := 40.0
-const DROP_HIGH := 34.0
+const DROP_HIGH := 14.0
 const DROP_SPEED := 24.0
+const ASLANT := 0.4
 ## Its light at its nearest (the midday sun is 0.85), how far its light falls by half (world units), and how high over the
 ## land it shines at the least (up for one aside): lower, the land would lie in the dark under it.
 const LIGHT := 2.1
@@ -52,19 +57,42 @@ const EMBERS := [90, 1.7, Vector2(5.0, 14.0), 6.5]
 ## How the picture trembles as it strikes before the eye (pixels, seconds), and the blow of air it sends over the land.
 const QUAKE := Vector2(7.0, 1.1)
 const GUST := 3.2
+## The light, the noise and the trembling of the strike fall by half so far off (world units).
+const STRIKE_HALF := 26.0
 ## How fast the blow goes over the wood round the strike and how far (world units a second, world units; Meteor.WAVE,
-## SPARED), how many chunks of it are looked over a frame and how often each (seconds).
+## SPARED), how many chunks of it are looked over a frame, how often each and for how long after the blow reached it
+## (seconds): the server may take longer over the trees, and the word of them comes later still.
 const WAVE := Vector2(17.0, 23.0)
 const WOOD_A_FRAME := 3
 const WOOD_AGAIN := 0.15
+const WOOD_LATE := 2.5
 ## The hot stone's light on the crater: its colour, how bright and how far (world units); how high over its foot it hangs.
 const GLOW := Color(1.0, 0.5, 0.2)
 const GLOW_ENERGY := 2.0
 const GLOW_REACH := 6.5
 const GLOW_HIGH := 1.4
+## The hot cells within so far of each other are one stone (world units); so many of them give all its smoke and light, fewer
+## less. One farther than this from the middle of the picture shows none. It kindles and dies down in so many seconds.
+const STONE := 2.0
+const WHOLE := 4.0
+const STONE_NEAR := 26.0
+const KINDLES := 2.0
+## Its sounds: how loud it flies over, how far into that sound it starts where it strikes near by (the roar is loudest as it
+## strikes), how loud the far thunder is; how much of them comes through a roof, and how far the rest is held down and for how
+## long under the thunder. The iron ticks as it cools, so often (seconds), so loud, heard so near (world units).
+const FLY_LOUD := 0.75
+const FLY_PEAK := 3.6
+const BOOM_LOUD := 0.9
+const MUFFLED := 0.4
+const DUCK := Vector2(0.35, 2.5)
+const TICK_EVERY := Vector2(0.35, 1.5)
+const TICK_LOUD := Vector2(0.18, 0.36)
+const TICK_NEAR := 9.0
 
 var game
-## The flight going on: {place, from (where it is at 0), way (ground, a unit), near, seconds, struck (seconds since, -1)}.
+var _fx
+## The flight going on: {place, way (over the ground, a unit), near, eye (where the player stood), seconds, struck (seconds since
+## the strike, below 0 before it), boom (when its thunder is heard)}; {} for none.
 var fall := {}
 var _trail: MeshInstance3D
 var _blast: MeshInstance3D
@@ -76,26 +104,36 @@ var _rising: CPUParticles3D
 ## The chunks of the wood the blow goes over: [how far their nearest and their farthest point lie from the strike, the
 ## chunk's key, when it was last looked over], the nearest first.
 var _wood: Array = []
+## The hot cells each chunk shows (set_spots), the stone nearest the picture's middle: its foot (INF for none), how many
+## cells it has, how hot it is drawn now; the clock of its smoke, and seconds till the next tick of its iron.
+var _hot := {}
+var _stone_at := Vector3.INF
+var _stone_cells := 0
+var _shown := 0.0
+var _smoked := 0.0
+var _tick_in := 0.0
+var _hot_mat: int = Mat.BY_ROLE.get("meteorite_hot", -1)
 
 
-func setup(g) -> void:
+## `fx` (Effects) makes the emitters.
+func _init(g, fx) -> void:
 	game = g
+	_fx = fx
 	_trail = _quad(100)
 	_blast = _quad(101)
 	(_blast.material_override as ShaderMaterial).set_shader_parameter(&"blast", 1.0)
 	(_blast.material_override as ShaderMaterial).set_shader_parameter(&"head", BLAST_REACH)
 	_plume = _quad(20)
 	(_plume.material_override as ShaderMaterial).set_shader_parameter(&"blast", 2.0)
-	var fx = game.effects
 	_clods = _thrown(CLODS, 3.0)
-	_clods.color_ramp = fx._ramp([Color(0.42, 0.27, 0.17, 1.0), Color(0.34, 0.22, 0.15, 1.0), Color(0.24, 0.16, 0.13, 1.0),
+	_clods.color_ramp = _fx._ramp([Color(0.42, 0.27, 0.17, 1.0), Color(0.34, 0.22, 0.15, 1.0), Color(0.24, 0.16, 0.13, 1.0),
 		Color(0.2, 0.14, 0.12, 0.0)])
 	_glow = OmniLight3D.new()
 	_glow.light_color = GLOW
 	_glow.visible = false
 	add_child(_glow)
 	# Embers that rise off the hot stone.
-	_rising = fx._emitter(16, 2.6, Vector2(2.0, 2.0) * PX, 1.0)
+	_rising = _fx._emitter(16, 2.6, Vector2(2.0, 2.0) * PX, 1.0)
 	_rising.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_rising.emission_sphere_radius = 0.8
 	_rising.direction = Vector3.UP
@@ -103,15 +141,15 @@ func setup(g) -> void:
 	_rising.initial_velocity_min = 0.5
 	_rising.initial_velocity_max = 1.4
 	_rising.gravity = Vector3(0.1, 0.25, 0.0)
-	_rising.color_ramp = fx._ramp([Color(1.0, 0.9, 0.5, 1.0), Color(1.0, 0.6, 0.2, 1.0), Color(0.95, 0.3, 0.08, 0.9), Color(0.6, 0.12, 0.05, 0.0)])
+	_rising.color_ramp = _fx._ramp([Color(1.0, 0.9, 0.5, 1.0), Color(1.0, 0.6, 0.2, 1.0), Color(0.95, 0.3, 0.08, 0.9), Color(0.6, 0.12, 0.05, 0.0)])
 	_embers = _thrown(EMBERS, 2.0)
-	_embers.color_ramp = fx._ramp([Color(1.0, 1.0, 0.85, 1.0), Color(1.0, 0.82, 0.32, 1.0), Color(1.0, 0.45, 0.12, 1.0),
+	_embers.color_ramp = _fx._ramp([Color(1.0, 1.0, 0.85, 1.0), Color(1.0, 0.82, 0.32, 1.0), Color(1.0, 0.45, 0.12, 1.0),
 		Color(0.7, 0.16, 0.06, 0.0)])
 
 
 ## An emitter of what is thrown up at once as `what` says (CLODS), specks of `px` pixels.
 func _thrown(what: Array, px: float) -> CPUParticles3D:
-	var p: CPUParticles3D = game.effects._emitter(what[0], what[1], Vector2(px, px) * PX, 1.0)
+	var p: CPUParticles3D = _fx._emitter(what[0], what[1], Vector2(px, px) * PX, 1.0)
 	p.one_shot = true
 	p.explosiveness = 0.94
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -144,18 +182,32 @@ func _quad(priority: int) -> MeshInstance3D:
 	return m
 
 
-## A meteor comes down at world point `place`, flying over the ground the way `way` (x east, y south) where that is near.
-func begin(place: Vector3, way: Vector2) -> void:
+## One comes down at world point `place`: there, `near` by, or far off on that side.
+func begin(place: Vector3, near: bool) -> void:
 	var p: Vector3 = game.player.position
 	var to := Vector2(place.x - p.x, place.z - p.z)
-	var near := to.length() < NEAR
-	fall = {"place": place, "near": near, "way": way.normalized() if near else to.normalized(), "seconds": 0.0, "struck": -1.0, "eye": p}
+	var way := to.normalized() if to.length() > 0.01 else Vector2.UP
+	if near:
+		way = way.rotated(ASLANT if posmod(hash(place), 2) == 0 else -ASLANT)
+	fall = {"place": place, "near": near, "way": way, "seconds": 0.0, "struck": -1.0, "eye": p}
 	fall.boom = INF if near else (BEFORE + PAST) / SPEED + BURSTS[-1][0] + clampf(to.length() / SOUND_SPEED, SOUND_LATE.x, SOUND_LATE.y)
 	var mat := _trail.material_override as ShaderMaterial
 	mat.set_shader_parameter(&"lasts", LASTS)
 	mat.set_shader_parameter(&"speed", _speed() / PX)
 	_trail.visible = true
 	_blast.visible = false
+	_sound("meteor_fly", FLY_LOUD, FLY_PEAK - DROP_FROM / DROP_SPEED if near else 0.0)
+
+
+## Sound `id` of it from all round, `loud`, from the second `from` of it; less under a roof.
+func _sound(id: String, loud: float, from := 0.0) -> Dictionary:
+	if game.get("sound") == null:
+		return {}
+	return game.sound.play(id, Vector3.INF, loud * (MUFFLED if _indoors() else 1.0), 1.0, "Nature", -1, from)
+
+
+func _indoors() -> bool:
+	return game.get("chunks") != null and game.chunks.indoor
 
 
 func _speed() -> float:
@@ -173,10 +225,17 @@ func _at(s: float) -> Vector3:
 	return Vector3(g.x, fall.eye.y, g.y)
 
 
-## Runs it on for `delta` seconds and draws it.
+## Goes on for `delta` seconds: the flight and the hot stone.
 func step(delta: float) -> void:
-	if fall.is_empty():
+	if game.get("player") == null:
 		return
+	if not fall.is_empty():
+		_fly(delta)
+	_smoke(delta)
+
+
+## Runs the flight on and draws it.
+func _fly(delta: float) -> void:
 	fall.seconds += delta
 	var s: float = fall.seconds
 	var mat := _trail.material_override as ShaderMaterial
@@ -202,13 +261,14 @@ func step(delta: float) -> void:
 		_hit()
 	elif fall.struck >= 0.0:
 		fall.struck += delta
-		if fall.struck < WAVE.y / WAVE.x + 1.0:
+		if not _wood.is_empty():
 			_sweep()
 	if s >= fall.boom:
 		fall.boom = INF
-		if game.settings.value("shake"):
-			game.view.shake(FAR_QUAKE.x, FAR_QUAKE.y)
+		_felt(FAR_QUAKE, 1.0)
 		game.sky.blow = -fall.way * FAR_GUST
+		if not _sound("meteor_boom", BOOM_LOUD).is_empty():
+			game.sound.duck(DUCK.x, DUCK.y)
 	if _blast.visible:
 		var bm := _blast.material_override as ShaderMaterial
 		bm.set_shader_parameter(&"seconds", maxf(fall.struck, 0.0))
@@ -220,17 +280,32 @@ func step(delta: float) -> void:
 		_trail.visible = false
 
 
-## It strikes before the eye: earth and embers fly, the picture trembles, the trees bow away from it.
+## The picture trembles as `quake` says (pixels, seconds), `part` of it, unless the settings keep it still.
+func _felt(quake: Vector2, part: float) -> void:
+	if game.settings.value("shake") and quake.x * part >= 0.5:
+		game.view.shake(quake.x * part, quake.y)
+
+
+## How much of the strike comes as far as the player, 0..1.
+func _reached() -> float:
+	var d := Vector2(fall.place.x - game.player.position.x, fall.place.z - game.player.position.z).length()
+	return 1.0 / (1.0 + pow(d / STRIKE_HALF, 2.0))
+
+
+## It strikes near by: earth and embers fly, the picture trembles, the trees bow away from it and go down.
 func _hit() -> void:
 	for p: CPUParticles3D in [_clods, _embers]:
 		p.position = fall.place + Vector3(0.0, 0.3, 0.0)
 		p.restart()
 		p.emitting = true
-	if game.settings.value("shake"):
-		game.view.shake(QUAKE.x, QUAKE.y)
+	var part := _reached()
+	_felt(QUAKE, part)
+	Vibration.play(game, "strike", 0.0, part)
+	if not _sound("meteor_strike", sqrt(part)).is_empty():
+		game.sound.duck(DUCK.x, DUCK.y)
 	var away := Vector2(game.player.position.x - fall.place.x, game.player.position.z - fall.place.z)
-	game.sky.blow = away.normalized() * GUST
-	game.effects.trees.blown_from(fall.place)
+	game.sky.blow = away.normalized() * GUST * part
+	_fx.blown_from(fall.place)
 	_wood = []
 	var at := Vector2(fall.place.x, fall.place.z) / CELL
 	var far := WAVE.y / CELL
@@ -241,22 +316,89 @@ func _hit() -> void:
 			var near := (at.clamp(low, high) - at).length() * CELL
 			if near < WAVE.y:
 				var most := Vector2(maxf(absf(low.x - at.x), absf(high.x - at.x)), maxf(absf(low.y - at.y), absf(high.y - at.y)))
-				_wood.append([near, most.length() * CELL, Vector2i(x, z), -1.0])
+				_wood.append([near, minf(most.length() * CELL, WAVE.y), Vector2i(x, z), -1.0])
 	_wood.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 ## The wood goes down as the blow goes over it: the trees the server felled fall at once, their chunks are drawn again after.
 func _sweep() -> void:
-	var reach: float = minf(fall.struck * WAVE.x, WAVE.y)
 	var left := WOOD_A_FRAME
+	var over := true
 	for e: Array in _wood:
-		if e[0] > reach or left == 0:
-			return
-		if fall.struck - e[3] < WOOD_AGAIN or e[3] >= 0.0 and reach > e[1] + 4.0:
+		if fall.struck > e[1] / WAVE.x + WOOD_LATE:
 			continue
-		e[3] = fall.struck
-		game.chunks.fell_trees(e[2])
-		left -= 1
+		over = false
+		if e[0] > fall.struck * WAVE.x or left == 0:
+			break
+		if e[3] < 0.0 or fall.struck - e[3] >= WOOD_AGAIN:
+			e[3] = fall.struck
+			game.chunks.fell_trees(e[2])
+			left -= 1
+	if over:
+		_wood = []
+
+
+## The cells of chunk `key` that cast light, of materials `mats` (Effects.set_lights): the hot stone's are kept.
+func set_spots(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray) -> void:
+	var mine := PackedVector3Array()
+	if _hot_mat >= 0 and mats.has(_hot_mat):
+		for i in at.size():
+			if mats[i] == _hot_mat:
+				mine.append(at[i])
+	if not mine.is_empty():
+		_hot[key] = mine
+	elif not _hot.erase(key):
+		return
+	_find_stone()
+
+
+## Finds the hot stone nearest the player among the cells known.
+func _find_stone() -> void:
+	var first := Vector3.INF
+	var eye: Vector3 = game.player.position if game.get("player") != null else Vector3.ZERO
+	for at: PackedVector3Array in _hot.values():
+		for p in at:
+			if first == Vector3.INF or p.distance_squared_to(eye) < first.distance_squared_to(eye):
+				first = p
+	_stone_cells = 0
+	if first == Vector3.INF:
+		# Where it was it dies down (_smoke).
+		return
+	var middle := Vector3.ZERO
+	var low := INF
+	for at: PackedVector3Array in _hot.values():
+		for p in at:
+			if p.distance_to(first) < STONE:
+				middle += p
+				low = minf(low, p.y)
+				_stone_cells += 1
+	middle /= _stone_cells
+	_stone_at = Vector3(middle.x, low + 0.1, middle.z - 0.1)
+
+
+## The hot stone smokes and glows, ever less as it dies down, and ticks.
+func _smoke(delta: float) -> void:
+	if _stone_at == Vector3.INF:
+		return
+	var eye: Vector3 = game.player.position
+	var hot := minf(_stone_cells / WHOLE, 1.0)
+	_shown = move_toward(_shown, hot, delta / KINDLES)
+	_smoked += delta
+	var d := _stone_at.distance_to(eye)
+	show_stone(_stone_at, _shown if d < STONE_NEAR else 0.0, _smoked)
+	if _shown <= 0.0 and _stone_cells == 0:
+		_stone_at = Vector3.INF
+		return
+	_tick_in -= delta
+	if _tick_in <= 0.0:
+		_tick_in = randf_range(TICK_EVERY.x, TICK_EVERY.y)
+		if d < TICK_NEAR and hot > 0.0 and game.get("sound") != null:
+			game.sound.play("meteor_tick", _stone_at, randf_range(TICK_LOUD.x, TICK_LOUD.y))
+
+
+## Whether the hot stone's light is on the picture round screen-plane point `view` (Effects shares out the lights a phone has).
+func shines(view: Vector2) -> bool:
+	return _glow.visible and PixelView.screen_plane(_stone_at).distance_to(view) < STONE_NEAR
 
 
 ## The hot stone at `foot` (world units), as hot as `hot` (0..1): its smoke, its light on the crater and the embers off it.
@@ -272,7 +414,8 @@ func show_stone(foot: Vector3, hot: float, seconds: float) -> void:
 	mat.set_shader_parameter(&"seconds", seconds)
 	mat.set_shader_parameter(&"power", hot)
 	mat.set_shader_parameter(&"smoke", smoke_color())
-	mat.set_shader_parameter(&"lean", clampf(game.sky.wind_now.dot(PixelView.right) * 0.16, -0.7, 0.7))
+	var wind: Vector2 = game.sky.wind_now
+	mat.set_shader_parameter(&"lean", clampf(wind.dot(PixelView.right) * 0.16, -0.7, 0.7))
 	_glow.position = PixelView.shear(foot + Vector3(0.0, GLOW_HIGH, 0.0))
 	PixelView.set_light_range(_glow, PixelView.light_range(GLOW_REACH))
 	_glow.light_energy = GLOW_ENERGY * hot * (0.9 + 0.07 * sin(seconds * 1.9) + 0.03 * sin(seconds * 7.3))
@@ -280,7 +423,8 @@ func show_stone(foot: Vector3, hot: float, seconds: float) -> void:
 
 ## The smoke's colour: as the sky lights it now, pale by the moon, and the meteor while it burns.
 func smoke_color() -> Color:
-	var lit: float = game.sky.bolide[2] if not game.sky.bolide.is_empty() else 0.0
+	var light: Array = game.sky.bolide
+	var lit: float = light[2] if not light.is_empty() else 0.0
 	return Color(0.27, 0.31, 0.44).lerp(Color(0.74, 0.73, 0.71), clampf(maxf(game.sky.sky_light, lit * 0.45), 0.0, 1.0))
 
 
@@ -318,9 +462,9 @@ func _drop_light(s: float, eye: Vector3) -> Array:
 		var to := at - eye
 		to.y = maxf(to.y, 3.0)
 		var k := clampf(s * DROP_SPEED / DROP_FROM, 0.0, 1.0)
-		var e := lerpf(0.5, LIGHT, k * k) * smoothstep(0.0, 0.25, s)
+		var e := lerpf(0.5, LIGHT, k * k) * smoothstep(0.0, 0.25, s) * lerpf(1.0, _reached(), k)
 		return [to.normalized(), FAR_COLOR.lerp(NEAR_COLOR, k), e]
-	var e: float = 3.4 * exp(-fall.struck * 2.6)
+	var e: float = 3.4 * exp(-fall.struck * 2.6) * minf(_reached() * 1.1, 1.0)
 	if e < 0.05:
 		return []
 	var to: Vector3 = fall.place - eye

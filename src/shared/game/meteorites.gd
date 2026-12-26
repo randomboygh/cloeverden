@@ -47,9 +47,11 @@ const REST := 0.06
 ## No more of the way to it than this lies over the sea in the first tries: one walks there (looked at so many cells apart).
 const SEA := 0.3
 const WAY_STEP := 48
-## No one is so near a far place (cells), and nobody has changed the land or set anything down so near any.
-const APART := 90
+## No one is so near a far place (cells), and nobody has changed the land or set anything down so near any. One that strikes
+## before somebody's eyes is told of as it is to all so near it, for its wood falls on their pictures (PlayerLink).
+const APART := 120
 const UNTOUCHED := 48
+const WITNESS := 120
 ## Before somebody's eyes: how far off north or south of them, and at most how far aside (cells), so that it is on an upright
 ## phone's picture too; nobody stands so near its middle.
 const NEAR := Vector2i(14, 17)
@@ -97,6 +99,8 @@ var _told_in := -1.0
 var _look_in := 0.0
 ## The day of the game (Clock.now) till which the sky waits after a search in vain.
 var _rests_till := -1.0
+## Who was awake as the last of `falls` flew over: player's id -> true (met).
+var _saw := {}
 var _meteor: Meteor
 ## The rows of the land that may have the biomes looked for (StartSieve), and for which phenomenon.
 var _sieve: StartSieve
@@ -189,7 +193,7 @@ func _seen_by(part: float) -> Variant:
 ## of its own (by default in the share of the years its record says).
 func look_for(id: String, who, near: Variant = null) -> void:
 	var r := Phenomena.get_record(id)
-	if r.is_empty() or gen == null or not gen.has_method("lay_out_apart"):
+	if r.is_empty() or _strikes_in >= 0.0 or _told_in >= 0.0 or gen == null or not gen.has_method("lay_out_apart"):
 		return
 	var p: Vector3 = who.position / CELL
 	_search = {"id": id, "who": who, "from": Vector2i(floori(p.x), floori(p.z)), "tries": 0,
@@ -330,8 +334,10 @@ func _place_near(r: Dictionary) -> Variant:
 ## Whether blocks people built stand round column `col` (WorldData.built), or a tame animal is there.
 func _built_near(col: Vector2i) -> bool:
 	for key in Meteor.chunks_round(col, Meteor.DOWN):
-		if not world.built.get(key, {}).is_empty():
-			return true
+		for cell: Vector3i in world.built.get(key, {}):
+			# A tree that grew there and a trunk that lies have a day of their own too.
+			if world.tree_at(Vector2i(cell.x, cell.z)) < 0:
+				return true
 	return wildlife != null and wildlife.animals.any(func(a) -> bool:
 		return a.owner >= 0 and Vector2(a.pos.x / CELL - col.x, a.pos.z / CELL - col.y).length() < HARMLESS)
 
@@ -346,11 +352,22 @@ func _fly(col: Vector2i, near: bool) -> void:
 	if falls.size() > MOST:
 		falls.pop_front()
 	_search = {}
+	_saw = {}
+	for who in players:
+		if awake(who):
+			_saw[who.id] = true
 	_strikes_in = DROPS if near else FLIES
 	if near:
 		_meteor.begin(falls[-1])
+		# Its first row, and with it the level of the land there.
+		_meteor.shape()
 	Journal.info("game", "a stone falls from the sky at %s, %s" % [col, "before somebody's eyes" if near else "far off"], true)
 	flew.emit(falls[-1])
+
+
+## Whether the stone `f` strikes near `who`, so that they see it.
+func strikes_by(f: Dictionary, who) -> bool:
+	return f.near and Vector2(who.position.x / CELL - f.at.x, who.position.z / CELL - f.at.y).length() < WITNESS
 
 
 ## The next sunrise after day `t` of the game (Clock.now).
@@ -421,10 +438,16 @@ func cool(f: Dictionary) -> bool:
 	return true
 
 
-## Whether `who` stands by the crater of phenomenon `id` (Notice: they have met it).
-func found(who, id: String) -> bool:
-	return falls.any(func(f: Dictionary) -> bool:
-		return f.id == id and f.dug and Vector2(who.position.x / CELL - f.at.x, who.position.z / CELL - f.at.y).length() < SEEN)
+## The phenomena `who` has met by now (Notice, CardDeeds): they were awake as the last one flew over, once the news of it are
+## out, or stand by where one lies.
+func met(who) -> Array[String]:
+	var out: Array[String] = []
+	for i in falls.size():
+		var f: Dictionary = falls[i]
+		if f.told and i == falls.size() - 1 and _saw.has(who.id) \
+				or f.dug and Vector2(who.position.x / CELL - f.at.x, who.position.z / CELL - f.at.y).length() < SEEN:
+			out.append(f.id)
+	return out
 
 
 ## What fell and in which year each came, for world.json (Session.to_saved).
