@@ -3,8 +3,8 @@ extends RefCounted
 ## once a year or more rarely and lasts some days, the same for every player (the steppe in bloom). When each comes is
 ## worked out from the world's seed and the year alone (`plan`), so nothing of it is saved; which run now the server's
 ## Calendar holds, and what each brings is asked by its rules: the plants by Grass, the place on the map by PlaceMarks. For
-## one that `waits` (a meteorite) this is only when its time begins: the hour and the place are Meteorites', saved with the
-## world.
+## one that `waits` (a meteorite, an eclipse) this is only when its time begins: the hour and the place are Meteorites' and
+## Eclipses', saved with the world.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
@@ -45,7 +45,7 @@ static func refresh() -> void:
 	var groups := {}
 	for r: Dictionary in ALL:
 		BY_ID[r.id] = r
-		if waits(r) == 0.0:
+		if not falls(r):
 			LANDS.merge(lands_of(r))
 		for kind: String in kinds_of(r):
 			BROUGHT[kind] = BROUGHT.get(kind, []) + [r.id]
@@ -77,6 +77,16 @@ static func length(r: Dictionary) -> float:
 ## The share of its season phenomenon `r` waits for its hour (its `waits`), 0 for one that comes at its time.
 static func waits(r: Dictionary) -> float:
 	return clampf(float(r.get("waits", 0.0)) / SEASON_DAYS, 0.0, 1.0)
+
+
+## Whether phenomenon `r` is an eclipse (its `darkens`, Eclipses).
+static func darkens(r: Dictionary) -> bool:
+	return not r.get("darkens", []).is_empty()
+
+
+## Whether phenomenon `r` falls from the sky (Meteorites): it `waits` for its hour and is no eclipse.
+static func falls(r: Dictionary) -> bool:
+	return waits(r) > 0.0 and not darkens(r)
 
 
 ## The place in SEASONS of the season phenomenon `r` comes in, in year `year` of the world of `seed_value`: its own, or for
@@ -169,10 +179,12 @@ static func check() -> PackedStringArray:
 			out.append("phenomena: `%s` begins from %s to %s of its season" % [r.id, r.get("from"), r.get("to")])
 		if float(r.get("to", 0.0)) + (waits(r) if waits(r) > 0.0 else length(r)) > 1.0001:
 			out.append("phenomena: `%s` begun at `to` %s would last past the end of its season" % [r.id, r.get("to")])
-		var falls: Array = r.get("falls", [500, 1200])
-		if falls[0] > falls[1]:
-			out.append("phenomena: `%s` falls from %d to %d cells away" % [r.id, falls[0], falls[1]])
-		if waits(r) > 0.0 and r.get("biomes", []).is_empty():
+		var away: Array = r.get("falls", [500, 1200])
+		if away[0] > away[1]:
+			out.append("phenomena: `%s` falls from %d to %d cells away" % [r.id, away[0], away[1]])
+		if darkens(r) and (r.darkens.size() != 2 or r.darkens[1] >= r.darkens[0] or waits(r) <= 0.0):
+			out.append("phenomena: `%s` darkens for %s: the hours in all, then the fewer dark ones, with `waits`" % [r.id, r.darkens])
+		if falls(r) and r.get("biomes", []).is_empty():
 			out.append("phenomena: `%s` falls from the sky (`waits`) but names no biomes to come down in" % r.id)
 		if float(r.get("rise", 1.0)) + float(r.get("fall", 1.0)) > float(r.get("days", 5.0)):
 			out.append("phenomena: `%s` takes longer to come and go (`rise`, `fall`) than its `days`" % r.id)

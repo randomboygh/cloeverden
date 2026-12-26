@@ -832,6 +832,8 @@ func _apply(c: Dictionary) -> bool:
 			# A rare phenomenon held at its height: its plants are built into the chunks round before the case is timed
 			# (ChunkStreamer.regrow counts as left to build).
 			s.set_phenomenon(c.phenomenon)
+		if c.has("eclipse"):
+			s.send_cheats({"eclipse": c.eclipse})
 	if c.get("walk", false) and _cheats:
 		# Nothing stops a walk (Body.noclip): it goes as far each run, not held by the trunks it met (the user's ask,
 		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
@@ -1082,6 +1084,8 @@ func _undo(c: Dictionary) -> void:
 		s.send_cheats({"wildfire": false})
 	if c.has("phenomenon") and _cheats:
 		s.set_phenomenon("")
+	if c.has("eclipse") and _cheats:
+		s.send_cheats({"eclipse": -1.0})
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []

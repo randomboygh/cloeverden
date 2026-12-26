@@ -20,6 +20,9 @@ var waiting: Array = []
 var fallen: Array = []
 ## The day of the game (Clock.day) the last stone fell from the sky, -1 for none yet; put here by the server's Meteorites.
 var last_fall := -1
+## The eclipse that comes or goes on: its id, "" for none; put here by the server's Eclipses (its hour is Clock.eclipse_at).
+## It runs from its news, a while before the moon touches the sun.
+var eclipse := ""
 ## The phenomenon the playtest page holds (Cheats), "" for none.
 var pin := ""
 
@@ -55,6 +58,8 @@ func step(clock, seed_value: int) -> void:
 	waiting = open
 	if pin != "" and Phenomena.BY_ID.has(pin):
 		now.append([pin, PINNED])
+	if eclipse != "" and Phenomena.BY_ID.has(eclipse):
+		now.append([eclipse, 0.0])
 	for p: Array in fallen:
 		if _wave(p, clock) > 0.0:
 			now.append(p)
@@ -103,6 +108,8 @@ func going(id: String, clock) -> bool:
 	for p: Array in running:
 		if p[0] == id and float(p[1]) >= 0.0:
 			var r := Phenomena.get_record(id)
+			if Phenomena.darkens(r):
+				return clock.eclipse_passing()
 			return (_began(p, clock) + Phenomena.length(r) - clock.season_part()) * Phenomena.SEASON_DAYS <= float(r.get("fall", 1.0))
 	return false
 
@@ -118,6 +125,8 @@ func bloom(clock) -> float:
 
 
 static func _wave(p: Array, clock) -> float:
+	if Phenomena.darkens(Phenomena.get_record(p[0])):
+		return clock.eclipse
 	return 1.0 if float(p[1]) < 0.0 else Phenomena.wave(Phenomena.get_record(p[0]), _began(p, clock), clock.season_part())
 
 

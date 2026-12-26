@@ -80,6 +80,10 @@ const AUTUMN := 2
 const WINTER := 3
 
 
+## How many degrees colder it is while the moon covers the sun whole (Clock.eclipse).
+const ECLIPSE_CHILL := 9.0
+
+
 ## The air at world point `p` (world units), by its column's biome in `world`, the
 ## season, the hour (daily) and the weather of `clock`, under the open sky; `roofed`
 ## keeps the weather off. The air the playtest page pins (Clock.air_pin) takes the place
@@ -100,7 +104,7 @@ static func air(world, clock, p: Vector3, roofed := false) -> float:
 			out = clock.air_pin
 		else:
 			out += SEASON[clampi(clock.season, 0, 3)]
-		out -= daily(clock)
+		out -= daily(clock) + ECLIPSE_CHILL * (1.0 - clock.eclipse_left())
 		if not roofed:
 			var w: Dictionary = clock.felt(b)
 			out -= RAIN_CHILL * w.get("rain", 0.0) + SNOW_CHILL * w.get("snow", 0.0) + WIND_CHILL * w.get("wind", 0.0) + HAIL_CHILL * clock.hail_on(b)

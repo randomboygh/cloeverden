@@ -193,6 +193,14 @@ var weather_auto := true
 ## The moonlight the playtest page pins (0 new moon .. 1 full moon), -1 for the phase of
 ## the moon; on the server's clock, so every player sees the same (Sky).
 var moon_pin := -1.0
+## The eclipse that comes or goes on (Eclipses): the day of the game (now) the moon first touches the sun, -1 for none;
+## the days it is over the sun in all, and those of them the sun is covered whole. The clients count how far it is by their own
+## clock (eclipse).
+var eclipse_at := -1.0
+var eclipse_days := 0.1
+var eclipse_dark := 0.04
+## How much of the sun is held covered (0..1, the benchmark's and the shots'), -1 for what the hour says.
+var eclipse_pin := -1.0
 ## The air the playtest page pins, degrees: the warmest of a clear day, the same everywhere whatever
 ## the biome and season, cooler at night and in rain, snow and wind (Warmth.air), or FREE_AIR: the air is the world's own. On the
 ## server's clock, so every player feels and sees the same.
@@ -405,7 +413,35 @@ func frost_soon() -> bool:
 ## How much of the day's light there is now, 0 at night and 1 by day (dawn and dusk
 ## between).
 func daylight() -> float:
-	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0)
+	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0) * eclipse_left()
+
+
+## How much of the sun the moon covers now, 0 (none) .. 1 (all of it: a total eclipse): it goes over the sun from
+## eclipse_at on, for eclipse_days, and covers it whole for eclipse_dark in the middle.
+var eclipse: float:
+	get:
+		if eclipse_pin >= 0.0:
+			return eclipse_pin
+		if eclipse_at < 0.0:
+			return 0.0
+		var gone := now() - eclipse_at
+		if gone <= 0.0 or gone >= eclipse_days:
+			return 0.0
+		return clampf(minf(gone, eclipse_days - gone) / maxf((eclipse_days - eclipse_dark) * 0.5, 0.0001), 0.0, 1.0)
+## What is left of the day's light with the whole sun covered: a deep dusk, not a night.
+const ECLIPSE_LIGHT := 0.1
+## With so much of the sun covered the fish take it for the dusk (day_part).
+const ECLIPSE_DUSK := 0.9
+
+
+## The share of the day's light an eclipse leaves (eclipse): hardly less at first, the last of it goes at once.
+func eclipse_left() -> float:
+	return 1.0 if eclipse <= 0.0 else 1.0 - 0.4 * smoothstep(0.15, 0.93, eclipse) - (0.6 - ECLIPSE_LIGHT) * smoothstep(0.93, 1.0, eclipse)
+
+
+## Whether an eclipse that goes on is past its middle: the light comes back (the birds greet it as the morning's).
+func eclipse_passing() -> bool:
+	return eclipse_at >= 0.0 and eclipse_pin < 0.0 and eclipse > 0.0 and now() - eclipse_at > eclipse_days * 0.5
 
 
 ## Daylight under which the fireflies come out (fireflies_out).
@@ -454,8 +490,13 @@ func day_share() -> float:
 ## 0.25 and sets at 0.75 of it in any season, while noon and midnight stay where they
 ## are. The sky, the light and the daylight run on it.
 func sun_time() -> float:
+	return sun_time_at(time_of_day)
+
+
+## The sun's time (sun_time) of today at `time` of the day (0..1).
+func sun_time_at(time: float) -> float:
 	var half := day_share() * 0.5
-	var t := wrapf(time_of_day - 0.5, -0.5, 0.5)
+	var t := wrapf(time - 0.5, -0.5, 0.5)
 	if absf(t) <= half:
 		return 0.5 + t * 0.25 / half
 	var night := 0.5 - half
@@ -470,7 +511,7 @@ const DAWN_DUSK := 0.07
 
 ## The part of the day (DAY_PARTS) now.
 func day_part() -> String:
-	return part_at(sun_time())
+	return "dusk" if eclipse >= ECLIPSE_DUSK else part_at(sun_time())
 
 
 ## The part of the day (DAY_PARTS) at sun time `sun`.
@@ -906,7 +947,8 @@ const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"re
 	&"season", &"season_clock", &"season_days", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
 	&"leaf_fall", &"clouds", &"snow", &"wet", &"hail_lies", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
-	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind", &"dripping"]
+	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind",
+	&"eclipse_at", &"eclipse_days", &"eclipse_dark", &"eclipse_pin", &"dripping"]
 
 
 ## All the clock shows (the time, the season, the weather and what it leaves on the
