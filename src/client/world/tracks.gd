@@ -320,6 +320,19 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	_fresh = true
 
 
+## The fog on the ground now (Sky): how thick it is, how far its banks have drifted, the side the light comes from.
+func set_fog(thick: float, drift: Vector2, side: Vector2) -> void:
+	if trample != null:
+		trample.fog.fog = thick
+		trample.fog.drift = drift
+		trample.fog.side = side
+
+
+## For the benchmark: someone runs through it round the player without end (FogWays.held).
+func hold_fog(on: bool) -> void:
+	trample.fog.held = on
+
+
 ## Someone's feet pushed the ground at the world point `feet` (the middle of the body), both at once: they came down there
 ## out of a jump or a fall of `fall` cells, or jump off (0). `way` (x east, y south) is where they are turned, `running`
 ## with one foot ahead, the `left` or the right. The grass is laid aside all round; the ground takes the mark of

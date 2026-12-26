@@ -497,8 +497,12 @@ const SHOTS := {
 	"fog-dense-forest": {"time": 0.33, "season": 2, "weather": "dense_fog", "forest": true},
 	"fog-dense-river": {"time": 0.33, "season": 2, "weather": "dense_fog", "place": "river"},
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
-	# Thick fog closing in round the player (Sky.fog_ring) at night, and the chromatic aberration setting.
+	# Thick fog at night, and the chromatic aberration setting.
 	"fog-dense-night": {"time": 0.9, "season": 2, "weather": "dense_fog", "forest": true, "moon": 0.5},
+	# Someone runs through thick fog and round a corner, stops, and jumps: the way they went parted behind them and closing
+	# from its far end, a ring blown clear where they came down (FogWays). With --fixed-fps 30.
+	"fog-ways": {"time": 0.33, "season": 2, "weather": "dense_fog", "find": "meadow", "hud": false, "walk": 1.0, "walk_way": [1, 1],
+		"walk_turns": [[60, 1, -1]], "walk_stop": 105, "acts": [[118, 121, "jump"]], "frames_every": 150, "frames_ms": 0, "frames_only": [50, 104, 149]},
 	"fx-chroma": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true}},
 	"fx-soft-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"soft_glow": 2}},
 	"fx-chroma-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true, "soft_glow": 2}},

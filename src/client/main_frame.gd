@@ -172,7 +172,7 @@ func _leave_footprints(delta: float) -> void:
 	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
 	if player.riding != "" or player.water_depth() > 0.0:
-		footfalls.rest(player.position)
+		footfalls.rest(player.position, player.riding != "")
 	else:
 		footfalls.go(player.feet(), player.body.on_ground and not player.leaping(), player.skating(), player.steering(), delta)
 

@@ -17,3 +17,12 @@ float noise_at(vec2 uv) {
 	vec2 across = mix(v.rb, v.ga, p.x);
 	return mix(across.x, across.y, p.y);
 }
+
+// The same (x) and how it rises toward `way`, over a texel of the noise (y).
+vec2 noise_slope(vec2 uv, vec2 way) {
+	vec2 p = uv * float(NOISE_SIZE) - 0.5;
+	vec4 v = texelFetch(cloud_noise, ivec2(floor(p)) & ivec2(NOISE_SIZE - 1), 0);
+	p = fract(p);
+	vec2 across = mix(v.rb, v.ga, p.x);
+	return vec2(mix(across.x, across.y, p.y), dot(vec2(mix(v.g - v.r, v.a - v.b, p.y), across.y - across.x), way));
+}
