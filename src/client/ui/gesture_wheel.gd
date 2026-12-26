@@ -104,7 +104,8 @@ func _size_pics() -> void:
 			var img := UiStyle.image_of(UiStyle.icon("g_" + Gestures.LIST[i].name))
 			img.resize(img.get_width() * px, img.get_height() * px, Image.INTERPOLATE_NEAREST)
 			pic.texture = ImageTexture.create_from_image(img)
-			_drawn[i] = img.get_used_rect()
+			# As a Rect2: a list of them takes no Rect2i, and the icon would stand off the middle.
+			_drawn[i] = Rect2(img.get_used_rect())
 		pic.scale = Vector2(1.0 / s, 1.0 / s)
 		pic.size = pic.texture.get_size()
 		# The drawn pixels in the middle (an odd icon has a clear column or row).

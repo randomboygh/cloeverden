@@ -142,7 +142,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -296,6 +296,11 @@ func person_at(origin: Vector3, dir: Vector3) -> Array:
 			best = best_here
 			out = [id, people[id].label.text]
 	return out
+
+
+## The figures of the others shown now, those going out of sight too, for their shadows from the fires (Effects.follow_figures).
+func sprites() -> Array:
+	return (people.values() + _leaving).map(func(one: Dictionary) -> Node3D: return one.figure.sprite)
 
 
 func _make(at: Vector3) -> Dictionary:
@@ -595,8 +600,10 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 		f.body.skate = float(Items.get_item(str(e[13].get("feet", ""))).get("skate", 0.0))
 		f.dress(Figure.dressed(e[13], looks))
 		f.paint(looks, e[13], dyes)
-	# Their fishing line in the water, its float where the server says.
+	# Their fishing line in the water, its float where the server says, dipping while a fish bites.
 	f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
+	f.line_bite = e.size() > 27 and e[27] is bool and e[27]
+	f.line_float = e[28] if e.size() > 28 and e[28] is int else 1
 	# Their kite, up or reeled in, in the wind where they stand, of its dye.
 	f.kite_up = e.size() > 20 and e[20] is bool and e[20]
 	f.kite_dye = str(e[21]) if e.size() > 21 else ""

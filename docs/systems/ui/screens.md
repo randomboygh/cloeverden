@@ -17,10 +17,10 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   opens on the page it came from (`MainMenu.back_to`). Only the first cancel counts (`Main.cancelled`) and the
   scene restarts once (`Main.restarting`): taps queued behind a long loading frame come together (save_test `_cancel_twice`). The bar goes evenly: the parts of loading (the steps of
   `start_world`, the near chunks, the shader warm-up, the first frames) take the share they took by time last
-  time (`StartTimes.part_shares`, `user://load_parts.cfg`); in the browser the shaders not built behind the menu (`WorldAhead`) are built
-  beside the near chunks (`ShaderQueue`), and that part goes by whichever is behind. A loading that builds the shaders anew (the first on the
+  time (`StartTimes.part_shares`, `user://load_parts.cfg`); in the browser the shaders not built yet, by the page before the engine came or
+  behind the menu (`WorldAhead`), are built beside the near chunks (`ShaderQueue`), and that part goes by whichever is behind. A loading that builds the shaders anew (the first on the
   device or after the shaders or the driver changed, `StartTimes.shaders_anew`; never in the browser, which keeps
-  none) has shares of its own, and while its shaders warm up a line stands in the tip's place (`_say_anew`): it takes
+  none built) has shares of its own, and while its shaders warm up a line stands in the tip's place (`_say_anew`): it takes
   longer, the picture may freeze for a second or two, the game has not hung. While shaders warm up, the world is not drawn, and
   the loading screen does not leave until the warm-up ends and the calm first frames pass
   (`MainMenu._settle`). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
@@ -81,7 +81,12 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
   lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →
   `ServerLink.host_server`, or `host_apart`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
-  «Server», «Settings», «Access» and «Fights»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
+  «Server», «Settings», «Access» and «Fights»; «Server»: the line «Load 12% · ping up to 187 ms» (`load_row.gd`, `LoadRow`: a square
+  green, amber from a load of 60 % or under 25 ticks a second, red from 90 % or under 15), which opens the page «Server load»
+  (`load_page.gd`, `LoadPage`) in place of the tabs and of the buttons but «Back», the window as large as it was: the last 5 minutes
+  second by second with a red dot over a tick longer than 50 ms, what the time goes on, the long ticks with what took them, each
+  player's ping, traffic and cost, the traffic, the memory and the world held, the saves ([server.md](../network/server.md), «the
+  load»); «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
@@ -187,12 +192,13 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   - «Paintings, rugs, banners» and «Books» — `works_window.gd` (`WorksWindow`): the blank canvases and the works made, in
     tiles; a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
     `PaintWindow.free_dyes`; the line under the palette tells how many dyes the picture takes in a world) or
-    `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»).
+    `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»). The menu has the mods of the world opened
+    last: with that of the books off, the list of books is a line that says so.
   - «Character» — `looks_window.gd` (`LooksWindow`): `character_page.gd` on its own.
   - The works lie on the device, apart from every world: `works.gd` (`Works`, `user://works.json`, a list a kind; until one
     of a kind is kept, what the mods come with; at most `MOST`). In a world the painter, a book of one's own and the
     music window have the button «My works on this device»: the same window `taking` over them, only with what fits
     (pictures of as many points), gives a work to the grid, the book or the melodies, or keeps the one open there. The
     server is asked as for one painted by hand: a dye that is not in the bag is told and the canvas stays as it was. Shots `editors*`, `editor-*`, `works-*`
-    (shot keys `desk`, `editor`, `works`); tests `editor_test.gd` `_test_works`, save_test `_editors_page`,
+    (shot keys `desk`, `editor`, `works`); tests `editor_test.gd` `_test_works`, `_test_no_books`, save_test `_editors_page`,
     `_works_in_the_world`.

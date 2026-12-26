@@ -37,8 +37,9 @@ const LAYER_TREE_CASTER := 128
 ## the shaders built ahead (2026-11-06, see ShaderWarmup).
 const LAYER_UNLIT := 16
 ## The layers the fires and torches light: not the unshaded things, nor the shadow
-## discs under crowns (unshaded too, which cast only from the sun).
-const LIT_BY_FIRES := 0xFFFFF & ~(LAYER_UNLIT | LAYER_SUN_CASTER)
+## discs under crowns (unshaded too, which cast only from the sun). What is on a light's own layer (LAYERS_REACH) they
+## light by its other one.
+const LIT_BY_FIRES := 0xFFFFF & ~(LAYER_UNLIT | LAYER_SUN_CASTER | LAYERS_REACH)
 ## The ground and the walls of the world (the chunks' meshes and the caps of the view in
 ## layers) and the grass on it: all a fire or a torch with a real shadow lights itself, the rest it lights
 ## through its twin, a light without a shadow in the same place (see real_shadow). A light
@@ -78,6 +79,13 @@ const LAYER_MOVING := 2048
 ## What cooks at a fire (Cooking) hangs round its very light: in the fire's real shadow a pot over the flames left the
 ## whole camp dark. The fires throw none from it (Effects.FIRE_CASTERS), the sun, the moon and a torch do.
 const LAYER_COOKING := 4096
+## The layers of the lights with a real shadow that keep to what they reach in the world (ReachLayers), one each:
+## REACH_LIGHTS of them from REACH_FIRST on.
+const REACH_FIRST := 8192
+const REACH_LIGHTS := 7
+const LAYERS_REACH := ((1 << REACH_LIGHTS) - 1) * REACH_FIRST
+## What such a light lights and casts from by its own layer alone (within): what there is much of round it.
+const REACHABLE := LAYER_GROUND | LAYER_THINGS | LAYER_TREE_CASTER | LAYER_PLANT_CASTER
 ## The benchmark's «as before» (BenchWalker): a real shadow lights LAYER_MOVING too, as it lit the animals on
 ## LAYER_THINGS before optimization row 24.
 static var moving_lit := false
@@ -500,26 +508,42 @@ static var _unshaded := {}
 ## those out (LIT_BY_FIRES), as each enters the tree (SceneTree.node_added). Only what
 ## is on the first layer alone and casts no shadow moves: the layers also pick which
 ## light a thing casts its shadow from (shadow_caster_mask), and a light leaves out the
-## shadows of what it does not light.
+## shadows of what it does not light. What is REACHABLE is put on every light's own layer (LAYERS_REACH), so that none
+## that keeps to its own passes it by; ReachLayers takes it off those of the lights that do not reach it.
 static func unlit(node: Node) -> void:
 	if node is OmniLight3D:
 		# Only a light that does not pick its layers yet (see real_shadow).
 		if (node as OmniLight3D).light_cull_mask == 0xFFFFFFFF:
 			(node as OmniLight3D).light_cull_mask = LIT_BY_FIRES
+	elif node is GeometryInstance3D and (node as GeometryInstance3D).layers & REACHABLE != 0:
+		reach_by(node, LAYERS_REACH)
 	elif node is GeometryInstance3D and (node as GeometryInstance3D).layers == 1 \
 			and (node as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF \
 			and _drawn_unshaded(node):
 		(node as GeometryInstance3D).layers = LAYER_UNLIT
 
 
+## Puts `g` on the lights' own layers `reach` (of LAYERS_REACH) beside its own, off the others. The renderer alone is
+## told: `layers` stays what the node was made with, by which its kind is known.
+static func reach_by(g: GeometryInstance3D, reach: int) -> void:
+	RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers | reach)
+
+
+## The layers `mask` (what a light lights or casts from) of a light that keeps to its own layer `own` for what is
+## REACHABLE; `mask` as it is with none (0).
+static func within(mask: int, own: int) -> int:
+	return mask if own == 0 else (mask & ~REACHABLE) | own
+
+
 ## Gives `light` (a fire's or a torch's) a real shadow or takes it away. With one it lights
 ## the ground alone (and the things with shadow_on_things, see lit_by_shadow) and its twin,
 ## a child light without a shadow, the rest; twin_follow keeps the twin as bright and as far-reaching.
-static func real_shadow(light: OmniLight3D, on: bool) -> void:
+## `own`: the layer of its own the light keeps to (ReachLayers), 0 for none.
+static func real_shadow(light: OmniLight3D, on: bool, own := 0) -> void:
 	if light.shadow_enabled != on:
 		light.shadow_enabled = on
 	var lit := lit_by_shadow(shadow_on_things)
-	var mask := lit if on else LIT_BY_FIRES
+	var mask := within(lit, own) if on else LIT_BY_FIRES
 	if light.light_cull_mask != mask:
 		light.light_cull_mask = mask
 	var twin := light.get_node_or_null(^"Twin") as OmniLight3D

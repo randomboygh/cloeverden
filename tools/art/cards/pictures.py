@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 from scipy.cluster.vq import kmeans2
+from model import Thing
 
 ORIGIN = (20, 30)       # the part of the card's canvas (kit.py) a picture covers: all that can be seen through a window
 AREA = (184, 220)
@@ -328,6 +329,85 @@ def picture(folder, name, at, k, how=None, colours=COLOURS, over='', fish='', fi
             a[m] = np.maximum(front[m], 1)
         a[0, 0] = a[0, 1]
         full = np.hstack([a, np.where(apart[..., None] & (a != b).any(2)[..., None], b, 0), np.repeat(high[..., None], 3, 2), np.repeat(ink[..., None], 3, 2)])
+        if len(np.unique(full.reshape(-1, 3), axis=0)) <= 256:
+            return np.uint8(full)
+        colours -= 4
+
+
+def laid(under, thing, mask, soft=None):
+    """`thing` over `under` where `mask` holds; `soft`: how much of what is behind comes through it."""
+    k = mask[..., None] * (1.0 if soft is None else 1.0 - soft[..., None])
+    return under + (thing - under) * k
+
+
+def shaded(a, mask, x, y, by, blur=1.2):
+    """The shade that `mask` throws on what is `x`, `y` farther."""
+    m = np.zeros(mask.shape)
+    m[max(y, 0):, max(x, 0):] = mask[:mask.shape[0] - max(y, 0), :mask.shape[1] - max(x, 0)]
+    m = np.round(ndi.gaussian_filter(m, blur) * 3) / 3
+    return a * (1 - m[..., None] * (np.array((.44, .46, .36)) * by))
+
+
+def still(folder, name, at, k, thing, under=None, over=None, soft=2.0, light=1.0, vivid=1.0, glow=None, wet=None, shade=(5, 9, .8), colours=176):
+    """The four panels of a card of a collection: `thing` (a Thing of model.py), as large as life, before the scene of a shot, which
+    lies far behind it and out of focus (`soft` pixels). `under`, `over`: what draws the props that lie beneath it and before it
+    (props.py) into a Thing (`over` is told the thing); `wet`: what is done to the water under it; `glow`: [the colour of the light it gives, how far, how strongly]."""
+    a, d = cut(shot(folder, name), at, k).astype(float), relief(cut(depth(folder, name), at, k), k)
+    if k > 1:
+        a, d = twice(a) if k == 2 else a.repeat(k, 0).repeat(k, 1), d.repeat(k, 0).repeat(k, 1)
+    if soft:
+        # A lens blurs light, not numbers: the bright spots stay bright.
+        a = np.stack([ndi.gaussian_filter((a[..., c] / 255) ** 2.2, soft) for c in range(3)], -1) ** (1 / 2.2) * 255
+        a = np.round(a / 7) * 7
+    if light != 1.0 or vivid != 1.0:
+        g = lum(a)[..., None] * 255
+        a = np.clip((g + (a - g) * vivid) * light, 0, 255)
+    if wet:
+        a = wet(a, thing)
+    rel = np.clip(d, -HIGH, HIGH) * .6
+    if under:
+        u = Thing()
+        under(u)
+        c, m = u.seen()
+        a = laid(shaded(a, m, 3, 5, .8), c, m, u.soft)
+        rel = np.where(m, np.clip(4 + u.z * .5, 0, 16), rel)
+    c, m = thing.seen()
+    if glow:
+        colour, far, by = glow
+        near = np.exp(-ndi.distance_transform_edt(~m) / far)[..., None]
+        near = np.round(near * 14) / 14
+        a = 255 - (255 - np.clip(a * (.72 + near * .5), 0, 255)) * (1 - near * by * np.array(colour) / 255 * .52)
+    x, y, by = shade
+    back = shaded(a, m, x, y, by) if by else a
+    front = laid(back, c, m, thing.soft)
+    z = thing.z
+    if over:
+        o = Thing()
+        over(o, thing)
+        c, n = o.seen()
+        front = laid(shaded(front, n, 2, 4, .6), c, n, o.soft)
+        z = np.where(n, np.maximum(z, 6) + o.z * .6, z)
+        m = m | n
+    front, back = [np.clip(np.round(v), 0, 255).astype(int) for v in (front, back)]
+    h, w = m.shape
+    box = np.s_[6:212, 6:178]
+    ink, dark = np.zeros((h, w), int), np.full((h, w), 5)
+    ink[box] = lines(front[box].astype(float), .84)
+    rough = ndi.zoom(np.random.default_rng(9).random((43, 36)), 5, order=1)[:206, :172]
+    dark[box] = np.digitize(tones(front[box].astype(float)) + (rough - .5) * .12, [.035, .07, .16, .3, .52])
+    ink = ink + 16 * dark
+    lift = np.clip(.46 / max(float(np.quantile(lum(ndi.median_filter(front, (3, 3, 1))), .8)), .08), 1.0, 2.1)
+    ink[0, 0] = int(round((lift - 1.0) * 200))
+    # How high the thing itself is, in steps of two: with it the light moves over it and it has a thickness.
+    own = np.round(np.clip(ndi.gaussian_filter(np.where(m, z, 0), .8), 0, HIGH) / 2) * 2
+    out = np.minimum(np.round(ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]), 3).astype(int)
+    high = np.where(m, own, np.round(np.clip(rel, -HIGH, HIGH) / 2) * 2).astype(int) + HIGH + (2 * HIGH + 1) * out
+    apart = grow(m, 2.5)
+    while True:
+        both = few(np.hstack([front, np.where(apart[..., None], back, front)]), colours)
+        p, q = np.maximum(both[:, :w], 1), np.maximum(both[:, w:], 1)
+        p[0, 0] = p[0, 1]
+        full = np.hstack([p, np.where(apart[..., None], q, 0), np.repeat(high[..., None], 3, 2), np.repeat(ink[..., None], 3, 2)])
         if len(np.unique(full.reshape(-1, 3), axis=0)) <= 256:
             return np.uint8(full)
         colours -= 4

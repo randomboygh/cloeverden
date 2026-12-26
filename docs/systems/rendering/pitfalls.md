@@ -112,7 +112,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`grade`, `sun_rays`) may. The swaying plants in a kept shadow are caught up every `ShadowRefresh.REFRESH`
   (0.1 s) by nudging the light's normal bias (`Effects.refresh_shadows`, each light at its own moment). A
   dirty light costs two frames (a pass culled to the view, then a full one), so a torch carried moves every
-  frame: moving it 20 times a second cost as much and stepped its light. A material
+  frame: moving it 20 times a second cost as much and stepped its light. The players' figures do not move the shadows
+  they stand in (the twin lights them, below), so those are marked by hand in every frame a figure has moved or changed
+  its frame in (`ShadowRefresh.follow`; `Main` asks right after the camera has placed the figure,
+  `Effects.follow_figures`; user 2026-12-25: at 0.1 s the shadow stood for up to six frames while the feet went on):
+  the two nearest lights, and one of the others in turn. Marked frame after frame a light costs its first pass alone,
+  the full one comes once the marks stop, so every second frame would cost no less. A material
   written every frame re-links the instance and redraws every shadow it is in: write `material_override` only on
   a change (`Creatures._show`). Measure with `viewport_get_render_info(…, TYPE_SHADOW, PRIMITIVES_IN_FRAME)`.
 - No more than `rendering/limits/opengl/max_lights_per_object` (32) point fires per object; a chunk's mesh is
@@ -138,6 +143,19 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   cloud by a campfire with the kept shadows held +62..93k primitives, +100 draws a frame). Casting is picked by the
   light's `shadow_caster_mask` alone, so they still cast, caught up by `ShadowRefresh`; the fire's real shadows (a
   wall's, the player's) no longer fall on them.
+- A light's range is `PixelView.light_reach` (1.6) times as far as it lights in the world, every way, as the world is
+  drawn sheared, and the engine goes by the range: a fire with a real shadow lit in its pass of its own, every frame, and
+  drew into its cube, at every redrawing, about three times what its light touches. So each fire and light set down with a
+  real shadow has a layer of its own (`src/client/view/reach_layers.gd`, `PixelView.LAYERS_REACH`, 7 of them) and lights
+  and casts from the ground, the things and the trees by that alone (`PixelView.within`): what stands round it is put on
+  it or off it by its box in the world as the light gets its shadow (`ChunkStreamer.standing_in`, `Props.standing_in`), a
+  chunk's part built anew by itself (`part_fitted`). By a campfire and two lanterns among a base's things a frame of a
+  phone's picture took 491 draw calls instead of 562, a redrawing of the campfire's cube 154 instead of 215, the picture
+  the same (2026-12-25). The renderer alone is told of these layers (`PixelView.reach_by`); a node is on all of them from
+  when it enters the tree (`PixelView.unlit`), so what nobody tells of is only drawn needlessly. Hence: give a node its
+  `layers` before it enters the tree (written after, they take it off every light's own layer, and no fire lights it), and
+  one that is carried off goes back on all of them (`Props.hold_at`). The 20 layers a camera sees are all given out now: a
+  new one is taken from the lights' (`PixelView.REACH_LIGHTS`).
 - The first drawing of a material under a new combination of fires compiles shaders: on a phone 100 ms and
   more, in software GL 10 s. `shader_warmup.gd` draws one of each kind under the combinations of fires
   (without fire, fire without a shadow, and fire with a shadow — by the setting of fire shadows, with the
@@ -340,12 +358,14 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   was kept. The world is ready once the land and the last program are; the warm-up then draws every kind under every mix
   (the day's alone where the browser draws without a graphics card), as many a frame as it takes (`FEW` at first), its
   programs found, and what the things of a saved world brought is put off in the same frames and drawn once more.
-  A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
-  new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
+  A question to WebGL, or a program built outright, on the way waits for the programs given before (about a second of
+  them, `AT_ONCE`): keep new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
   gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
   (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A frame that only asks draws nothing, not even
-  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. A kind of thing the loading does not know of is
-  built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
+  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. The interface's
+  programs are never put off, as the loading screen draws with them. The loading's first frame asks for the windows'
+  (`ShaderQueue.made_frame`), so it is drawn even where the browser will not show it. A kind of thing the loading does not
+  know of is built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
   world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
   for WebGL.
 - Behind the main menu let be, the same goes gently (`WorldAhead`, 2026-12-25): the ground's, the water's, the grass's, the
@@ -356,6 +376,27 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   another copy of a shader. A page that died while one was built leaves a mark in the browser's store
   (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →
   «System») tells what was made.
+- The last start's programs are built from the page's first seconds on, before the engine is there (`tools/web_texts.js`,
+  `tools/web_programs.js`, 2026-12-26): the browser lets go of them with the page, so who pressed «Play» at once waited for
+  all of them, some 25 s on a phone. A start asks for the same ones until an update changes a shader or the player a
+  setting. So the texts of what the engine asked for up to the first world stay in the browser's IndexedDB
+  (`cloeverden_shaders`: 95 programs, 11.7 million characters, 1.2 with each line kept once), what only play asked for
+  marked apart (`times` 0). The next page asks for the context of the engine's canvas itself, in its first animation frame
+  and with the attributes the engine will ask for (`WANTED`: a canvas has one context for good; an engine that would have
+  another is told of as a SHADER ERROR), and has the programs built there: what the time left of the download allows, none
+  over 150 ms while the engine starts (`LIGHT`), one at a time behind the menu by its patience (told by `Rest`, then by
+  `WorldAhead`), as many as the browser takes behind the loading screen while the rest of the game is compiled. The
+  engine links a program with the same texts (told by a hash of each): the finished one gets its number (`twin`,
+  `LINK_TWIN` in `web_patch.py`). So a shader's text must be the same at every start: with a number in it that changes, a
+  time or a count, its program is built twice.
+  The loading waits for what the last one asked for. A program of the world's that was not kept ends that (`same`: an
+  update, another setting): it then waits for what the engine asks alone, and what is left over is let go of; one that no
+  start asked for goes after two of them (`IDLE`). While programs are under way the page answers `checkFramebufferStatus`
+  itself: each answer waited for them, 3 s a loading. The mark of a page that died over a program counts here too, and a
+  context lost before the engine came leaves it a new canvas. Software drawing with one program at a time, as a phone's,
+  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; the
+  first start is as it was. The line «Shaders beside the world» tells how many of the last start's were given to the
+  browser before the menu, how many were asked for, and how many others.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the

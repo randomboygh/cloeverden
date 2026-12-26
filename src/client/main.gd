@@ -284,7 +284,7 @@ func _process(delta: float) -> void:
 		# The server's loop ran before this frame: its steps go to the statistics as parts.
 		var took: Dictionary = host.runner.took_us
 		perf.add("sky", took.get("clock", 0))
-		perf.add("server players", took.get("players", 0))
+		perf.add("server players", took.get("players", 0) + took.get("things", 0))
 		perf.add("animals", took.get("wildlife", 0))
 		perf.add("wind and tracks", took.get("storms", 0))
 		# The world made round the players: within the chunks' budgets (see _world_made).
@@ -387,6 +387,7 @@ func _process(delta: float) -> void:
 		player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
 		player.line_at = character.line
 		player.line_bite = character.bite
+		player.line_float = character.line_float
 		player.kite_up = character.kite_up
 		player.kite_dye = hands.held_dye()
 		player.feel_wind(clock, world, sky.sky_light, sky.sun_light)
@@ -451,6 +452,8 @@ func _process(delta: float) -> void:
 	view.update(delta)
 	# The light follows the view the camera has just set (the sky aimed it with last frame's).
 	sky.follow_view()
+	# The figures stand where this frame shows them: the fires' kept shadows of them go along.
+	effects.follow_figures(player, others)
 	# While the world is built behind the loading screen's painted sky it is not drawn: in a slow
 	# browser drawing the chunks already built took most of each frame of the loading. Nor
 	# while the shaders are built ahead: the warm-up's frames are its own (on a phone the

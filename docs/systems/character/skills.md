@@ -8,8 +8,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   picture of what goes there, `slot_<place>`, an empty hand bare, `hand_left` / `hand`; under it, beside it on a wide screen, the section «State» and then the section «Skills», each
   under a `Kit.section` strip, in a column of its own scroll: on a wide screen the figure and its slots stand still and only
   that column scrolls, as tall as the window allows, `PersonPanel.side_height`, `InventoryWindow._place`); «State» is `src/client/ui/person_effects.gd`: what acts on the character now as small wells of a
-  picture and a few letters, edged green for what helps and red for what hinders, a tooltip each saying where it comes from and
-  what it does, looked at every 0.5 s while shown; the list is `src/client/ui/body_state.gd` (`BodyState.list`): the timed effects
+  picture and a few letters, edged green for what helps and red for what hinders, a hint each naming it, what it does and how
+  long it lasts, told in the window's panel on a tap ([ui/hud.md](../ui/hud.md) «A skill and a state in the panel»), looked at
+  every 0.5 s while shown; the list is `src/client/ui/body_state.gd` (`BodyState.list`): the timed effects
   of food and drink (golden health, a poultice, a warming tea or stew, a tea of strength, calm, visions, each with the time left and
   the picture of the thing that gave it, `Character.sources`), the body (fed and healing, hungry, starving, thirsty, parched,
   sleepy, exhausted, out of breath, overloaded, asleep with the sleep's pace) and the weather (the felt temperature with the air's,
@@ -112,7 +113,8 @@ as the part `skills` of the player's save; the server sends the client `Protocol
 The tab «Character» of the inventory window (`person_panel.gd`) draws a strip per skill: a division per level (only the skill: a
 tool's strength is in the item's chips, not on the scale), a thin line shows the way to the next; the hint —
 the level, what it gives now (faster, cheaper in strength, an extra piece, a blow, the durability of things,
-care), the tool in the hand that the skill leads, the description. The time in the crafting window is with the
+care), the tool in the hand that the skill leads, that it fades. A tap on the strip tells all of it in the window's panel,
+with what the next level opens and the description ([ui/hud.md](../ui/hud.md) «A skill and a state in the panel»). The time in the crafting window is with the
 skill (`Workshop.time_of`). A new level (`src/client/ui/level_up.gd`, choice 7А with a notice in the corner):
 the screen's edges briefly glow gold (`BodyFeedback.glow`), golden stars rise round the player
 (`Effects.level_sparks`), `level_up` sounds (`sounds/ui`), in the list of notices at the top left — «★
@@ -127,7 +129,7 @@ wire or in the save; but their points are things made, not seconds (`first` 5, `
 things in turn), their five levels are the hallmarks, and they do one thing, `quality`: 20 at the last level. They make no work faster, never fade, add no land
 and open no recipes. A save from before them starts with none: what was made then was not counted. On the tab
 «Character» they are a row of cells under the skills' bars (`PersonPanel._hands`, `_draw_hand`): the kind's picture, a strip to the next hallmark
-and the hallmark's coin, its name and what it gives in the hint (`SkillEffects`), by a held finger too (`PersonPanel.Bar.cancel_tap`: the hints
+and the hallmark's coin, its name and what it gives in the hint (`SkillEffects`), by a held finger too (`TapWell.cancel_tap`: the hints
 show over what can be let go of, `ButtonTips`). A new hallmark is told as a new level is (`level_up.gd`), with its
 coin and by how much new things are better; the knowledge book has a card for each after the skills', and the article «Hallmarks and masterpieces».
 

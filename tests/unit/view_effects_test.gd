@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The view's effects: fire shadows, glow and window lights, two-faced cut walls, small effects,
 ## hot ground and the sun rays.
 
+const ScriptErrors := preload("res://tests/script_errors.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const AirEffects := preload("res://src/client/view/air_effects.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
@@ -21,6 +22,7 @@ const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const BushBrush := preload("res://src/client/view/bush_brush.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
+const ReachLayers := preload("res://src/client/view/reach_layers.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
@@ -326,6 +328,9 @@ func run() -> void:
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
 	_test_shadow_refresh()
+	_test_shadow_follow()
+	_test_reach_layers()
+	_test_own_layers()
 	_test_light_ranges()
 	_test_flames_indoors()
 	_test_hearth_light()
@@ -434,6 +439,142 @@ func _test_shadow_refresh() -> void:
 	_check(r.time < 0.02, "the shaders' clock goes round as TIME does")
 	lit.free()
 	plain.free()
+
+
+## A player's figure that moves or changes its frame has the shadows it stands in drawn again that very frame
+## (ShadowRefresh.follow; user 2026-12-25), one that stands does not.
+func _test_shadow_follow() -> void:
+	var r := ShadowRefresh.new()
+	var figure := MeshInstance3D.new()
+	figure.layers = PixelView.LAYER_PLAYER
+	figure.material_override = ShaderMaterial.new()
+	var lights: Array = []
+	# Lights that reach 4 units of the world, the last two farther than that.
+	for x: float in [1.0, -2.0, 3.0, -4.0, 9.0, 40.0]:
+		var light := OmniLight3D.new()
+		light.shadow_enabled = true
+		light.shadow_caster_mask = Effects.PLAYER_CASTERS
+		PixelView.set_light_range(light, PixelView.light_range(4.0))
+		light.position = PixelView.shear(Vector3(x, 0.5, 0.0))
+		lights.append(light)
+	# How often each light's shadow was drawn again in so many calls, the figure going `step` between them.
+	var drawn := func(calls: int, step: Vector3) -> Array:
+		var times := lights.map(func(_l: OmniLight3D) -> int: return 0)
+		for i in calls:
+			var was := lights.map(func(l: OmniLight3D) -> float: return l.shadow_normal_bias)
+			figure.position += step * (1.0 if i % 2 == 0 else -1.0)
+			r.follow(lights, [figure])
+			for k in lights.size():
+				times[k] += int(lights[k].shadow_normal_bias != was[k])
+		return times
+	drawn.call(1, Vector3.ZERO)
+	_check(drawn.call(10, Vector3.ZERO) == [0, 0, 0, 0, 0, 0], "one that stands leaves them kept")
+	var walking: Array = drawn.call(10, Vector3(0.1, 0.0, 0.0))
+	_check(walking == [10, 10, 5, 5, 0, 0],
+		"one that walks has the two nearest drawn every frame, the others it stands in by turns, those out of reach never: %s" % [walking])
+	figure.material_override.shader = Shader.new()
+	figure.material_override.shader.code = "shader_type spatial;\nuniform vec4 frame_uv;"
+	drawn.call(1, Vector3.ZERO)
+	figure.material_override.set_shader_parameter(&"frame_uv", Vector4(0.5, 0.0, 0.5, 1.0))
+	var framed: Array = drawn.call(5, Vector3.ZERO)
+	_check(framed[0] == 1, "a new frame of its animation is drawn once: %s" % [framed])
+	figure.visible = false
+	var gone: Array = drawn.call(5, Vector3(0.1, 0.0, 0.0))
+	_check(gone[0] == 1, "one gone out of sight takes its shadow away, then moves unseen: %s" % [gone])
+	figure.visible = true
+	lights[0].shadow_caster_mask = PixelView.LAYER_OTHERS
+	lights[1].shadow_enabled = false
+	var left: Array = drawn.call(10, Vector3(0.1, 0.0, 0.0))
+	_check(left == [0, 0, 10, 10, 0, 0], "a light that casts from others alone, or from nothing, is left out: %s" % [left])
+	r.always = true
+	_check(drawn.call(4, Vector3.ZERO)[2] == 4, "for the benchmark one that stands is followed as one that walks")
+	r.held = true
+	_check(drawn.call(4, Vector3(0.1, 0.0, 0.0)) == [0, 0, 0, 0, 0, 0], "and none is drawn again while they are held")
+	for light: OmniLight3D in lights:
+		light.free()
+	figure.free()
+
+
+## A light with a real shadow gets a layer of its own, on which only what its light reaches in the world stays
+## (ReachLayers): one more light a look, each layer free again once its light throws none.
+func _test_reach_layers() -> void:
+	var layers := ReachLayers.new()
+	var lights: Array = range(10).map(func(_k: int) -> OmniLight3D: return OmniLight3D.new())
+	layers.begin()
+	_check(layers.take(lights[0], Vector3.ZERO, 4.0) == 0, "with none to tell what stands round it a light gets no layer")
+	var asked := []
+	layers.standing.assign([func(lo: Vector2, hi: Vector2) -> Array:
+		asked.append([lo, hi])
+		return []])
+	var first: int = layers.take(lights[0], Vector3.ZERO, 4.0)
+	_check(first == PixelView.REACH_FIRST and asked.size() == 1 and asked[0][1].x >= PixelView.light_range(4.0),
+		"else its own, once all in the light's drawn range is looked over: %s" % [asked])
+	_check(layers.take(lights[1], Vector3(20.0, 0.0, 0.0), 4.0) == 0 and layers.take(lights[0], Vector3(0.1, 0.0, 0.0), 4.0) == first
+		and asked.size() == 1, "one light a look, and one that stands keeps its layer with no look round")
+	layers.begin()
+	var second: int = layers.take(lights[1], Vector3(20.0, 0.0, 0.0), 4.0)
+	_check(second == PixelView.REACH_FIRST << 1, "the other at the next look")
+	var free := PixelView.LAYERS_REACH & ~(first | second)
+	var by_first := AABB(Vector3(2.0, -1.0, 2.0), Vector3.ONE)
+	_check(layers.reach_of(by_first) == free | first, "what the first alone reaches is on its layer and on those no light has")
+	_check(layers.reach_of(AABB(Vector3(-8.0, -1.0, -8.0), Vector3(40.0, 1.0, 16.0))) == PixelView.LAYERS_REACH,
+		"the ground under both is on both")
+	_check(layers.reach_of(AABB(Vector3(10.0, 0.0, 0.0), Vector3.ONE)) == free, "what neither reaches is on neither")
+	layers.drop(lights[0])
+	layers.begin()
+	_check(layers.take(lights[2], Vector3(-20.0, 0.0, 0.0), 4.0) == first and layers.reach_of(by_first) == free,
+		"a light that throws no shadow any more leaves its layer to the next")
+	layers.begin()
+	layers.take(lights[1], Vector3(30.0, 0.0, 0.0), 4.0)
+	_check(layers.reach_of(AABB(Vector3(20.0, 0.0, 0.0), Vector3.ONE)) == free
+		and layers.reach_of(AABB(Vector3(30.0, 0.0, 0.0), Vector3.ONE)) == free | second, "one moved looks round itself again")
+	lights[2].free()
+	for k in range(3, 10):
+		layers.begin()
+		layers.take(lights[k], Vector3(0.0, 0.0, 20.0 * k), 4.0)
+	_check(layers._kept.size() == PixelView.REACH_LIGHTS and layers._kept.has(lights[8]) and not layers._kept.has(lights[9]),
+		"a freed light's layer is given too, and past the last one a light gets none: %d" % layers._kept.size())
+	for light in lights:
+		if is_instance_valid(light):
+			light.free()
+
+
+## A fire or a light set down with a real shadow lights and casts from its own layer (Effects._own_layer) where it lights the
+## things too; one without a real shadow lights all in its range again.
+func _test_own_layers() -> void:
+	var things_were: bool = PixelView.shadow_on_things
+	PixelView.shadow_on_things = true
+	var e = Effects.new()
+	e.shadows = true
+	e.dark = true
+	e.real_all = true
+	e.reach_layers.standing.assign([func(_lo: Vector2, _hi: Vector2) -> Array: return []])
+	var near: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
+	var next: Dictionary = e.add_lamp(Vector3(-3.0, 0.5, 0.0), 4.0, {"cell": Vector3i(-6, 1, 0), "item": "tools:lantern"})
+	e.pick_shadow_fires(Vector2.ZERO)
+	e.pick_shadow_fires(Vector2.ZERO)
+	var lit := PixelView.lit_by_shadow(true)
+	var own: int = near.light.light_cull_mask & PixelView.LAYERS_REACH
+	var other: int = next.light.light_cull_mask & PixelView.LAYERS_REACH
+	_check(own != 0 and other != 0 and own != other, "each has a layer of its own: %x, %x" % [own, other])
+	_check(near.light.light_cull_mask == PixelView.within(lit, own) and near.light.light_cull_mask & PixelView.REACHABLE == 0
+		and near.light.shadow_caster_mask == PixelView.within(Effects.LAMP_CASTERS | PixelView.plant_casters, own)
+		and near.light.shadow_caster_mask & PixelView.LAYER_PLAYER != 0,
+		"it lights and casts from the ground, the things and the trees by that alone, from the player as before")
+	_check(next.light.shadow_caster_mask == Effects.PLAYER_CASTERS and next.light.light_cull_mask == PixelView.within(lit, other),
+		"one that casts the player's alone lights by its own")
+	var twin := near.light.get_node(^"Twin") as OmniLight3D
+	_check(twin.light_cull_mask == PixelView.LIT_BY_FIRES & ~lit, "its twin lights the rest, as before")
+	PixelView.shadow_on_things = false
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(near.light.light_cull_mask == PixelView.lit_by_shadow(false), "where its twin lights the things it has none")
+	PixelView.shadow_on_things = true
+	e.dark = false
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(not near.light.shadow_enabled and near.light.light_cull_mask == PixelView.LIT_BY_FIRES and e.reach_layers._kept.is_empty(),
+		"by day it throws none and lights all in its range, its layer free")
+	e.free()
+	PixelView.shadow_on_things = things_were
 
 
 func _test_shadow_lights() -> void:
@@ -1091,6 +1232,13 @@ func _test_two_faced_and_cut() -> void:
 		if v.r < 0.2 and v.g < 0.2:
 			dark += 1
 	_check(dark > 0, "the caps are darker than the wood")
+	# Of one that hangs over the cut nothing is left.
+	var heard := ScriptErrors.new()
+	OS.add_logger(heard)
+	var none: Array = [door.cut_below(0).build_merged_mesh(), door.cut_below(0).build_mesh()]
+	OS.remove_logger(heard)
+	_check(none.all(func(m: ArrayMesh) -> bool: return m.get_surface_count() == 0) and heard.engine.is_empty(),
+		"a thing wholly over the cut is a mesh with nothing in it, and no error of the engine's: %s" % [heard.engine])
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,

@@ -914,8 +914,9 @@ func _apply(c: Dictionary) -> bool:
 		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
 	if c.has("card") and not Cards.ALL.is_empty():
 		# A collectible card of the richest grade alive over the whole screen (CardViewer); `made`: put together just now,
-		# in silence.
-		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
+		# in silence; `find`: a thing of a collection instead, got just now.
+		var record: Dictionary = Cards.ALL[0] if not c.get("find", false) or Cards.OF.is_empty() else Cards.OF.values()[0]
+		_card = CardViewer.new(record, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
 		game.hud.add_child(_card)
 	if c.get("glow", false):
 		# The glow of the storages a search finds (FoundGlow) round every thing of the place, their pins over them.
@@ -940,6 +941,8 @@ func _apply(c: Dictionary) -> bool:
 		await _hold(c.get("hold", c.get("switch", "")))
 	if c.get("still", false):
 		game.effects.hold_shadows(true)
+	if c.get("follow", false):
+		game.effects.follow_always(true)
 	if c.get("tap", false):
 		game.hud.open_person()
 	if c.get("windows", false):
@@ -1126,6 +1129,8 @@ func _undo(c: Dictionary) -> void:
 		_vsync = -1
 	if c.get("still", false):
 		game.effects.hold_shadows(false)
+	if c.get("follow", false):
+		game.effects.follow_always(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
 	if c.get("autosave", false):

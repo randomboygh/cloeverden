@@ -93,12 +93,14 @@ const RING := "digging"
 const RING_FILLED := "filling"
 const ACTION := "action button"
 const PIT := "stepping out of the pit"
+const BENCH := "crafting at a workbench"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
-## up with the action button 0.4 to 0.55 (14 runs of the same day). A chunk's work slipping into such a frame still
-## passes this many chunks; cheaper swings, digs and pickups would let the room go.
-const ROOM := {MOWING: 1.5, ACTION: 1.4}
+## up with the action button 0.4 to 0.55 (14 runs of the same day), an axe made at a workbench 0.4, now and then 0.85 (114
+## runs, 2026-12-25). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs and
+## pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -759,8 +761,11 @@ func _run_crafting() -> void:
 			j.left = 0.05
 		# Each thing made may take a frame past the limit: it comes into the bag, teaches
 		# the recipes it is in (the cord a dozen, with their kinds' tabs) and the craft tab
-		# shows them; the start of the craft takes one more.
-		await _scenario("crafting " + id, 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, n)
+		# shows them; the start of the craft takes one more. The one frame every scenario may
+		# have over stays for a stall of the machine. A craft ends by the clock, so the dearer its
+		# frames the fewer they are: some more with the tab open tell a tab dear in every frame.
+		await _scenario("crafting " + id, 100000, func(i: int) -> bool:
+			return (shop.queue.jobs.is_empty() and i >= 30) or clock >= 2.0, n + 1)
 	_check(inv.count("tools:workbench") == 1, "a workbench is made by hand")
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
@@ -779,7 +784,10 @@ func _run_crafting() -> void:
 	_check(shop.start(axe) == 1, "an axe is queued at the workbench")
 	for j in shop.queue.jobs:
 		j.left = 0.05
-	await _scenario("crafting at a workbench", 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, 1)
+	# A few frames in all, and three pieces of one-off work in them: the workbench set down with the start of the craft, the
+	# open tab made anew for the new station, the axe made. The tab mostly falls together with one of the others, once in a
+	# hundred runs between them. None may take a chunk (see the verdict).
+	await _scenario(BENCH, 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, 2)
 	_check(inv.count("tools:stone_axe") == axes + 1, "a stone axe is made at the workbench")
 	main.hud.toggle_bag()
 	var bench: Vector3i = main.session.placed.cell_of("tools:workbench")
@@ -847,15 +855,35 @@ func _run_medium_shadows() -> void:
 	main.settings.apply()
 	await create_timer(0.3).timeout
 	var real_fires: Array = main.effects.fires.filter(func(f: Dictionary) -> bool: return f.light.shadow_enabled)
-	_check(real_fires.size() == 1 and real_fires[0].light.shadow_caster_mask == main.effects.FIRE_CASTERS
+	var light: OmniLight3D = real_fires[0].light if real_fires.size() == 1 else null
+	var own: int = light.shadow_caster_mask & PixelView.LAYERS_REACH if light != null else 0
+	_check(own != 0 and light.shadow_caster_mask == PixelView.within(main.effects.FIRE_CASTERS, own)
 		and main.fire_shadows.enabled and not main.player.torch.shadow_enabled,
-		"medium shadows: the fire's real shadow falls from everything, the rest drawn")
+		"medium shadows: the fire's real shadow falls from everything it reaches, the rest drawn")
+	if light != null:
+		await _walk_by_fire(light)
 	var kept_at := Time.get_ticks_msec()
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_at < 20000:
 		await process_frame
 	await _light_scenario(NIGHT)
 	main.settings.values.shadow_quality = shadows_setting
 	main.settings.apply()
+
+
+## The player's shadow from the fire `light` is drawn again every frame they walk in it, some 10 times a second while they
+## stand (ShadowRefresh.follow, step).
+func _walk_by_fire(light: OmniLight3D) -> void:
+	var at: Vector3 = main.player.position
+	var drawn := [0, 0]
+	for walks in 2:
+		await process_frame
+		for i in 12:
+			var was := light.shadow_normal_bias
+			main.player.position = at + Vector3(0.2 * (i % 2) * walks, 0.0, 0.0)
+			await process_frame
+			drawn[walks] += int(light.shadow_normal_bias != was)
+	main.player.position = at
+	_check(drawn[1] >= 9 and drawn[0] <= 6, "walking by the fire the shadow is drawn every frame, standing now and then: %s of 12" % [drawn])
 
 
 func _run_quality() -> void:
@@ -1453,7 +1481,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT, BENCH]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [

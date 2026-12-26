@@ -116,6 +116,12 @@ func input(event: InputEvent) -> bool:
 	return false
 
 
+## The fingers are heard elsewhere from now on (Controls.let_go): no gesture goes on, no press waits.
+func forget() -> void:
+	_held = {}
+	_stop()
+
+
 func _start() -> void:
 	_on = true
 	_angle = _way().angle()

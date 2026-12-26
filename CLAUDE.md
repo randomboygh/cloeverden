@@ -128,10 +128,10 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
 progress_other server_test frame_test frame_browser shaders_android shaders_gl]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
 one line per check, failures with context, full logs in `logs/` (`LOGS=dir`; `VERBOSE=1` prints them whole). One
-by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.gd 2>&1 | tail -30` (always
-`timeout`: a runtime error in an awaiting script leaves Godot running; `progress_test -- --part hunting|metal|other`
-1500 s; `--check-only --script res://x.gd` parses one script; `git config core.hooksPath tools/hooks` runs lint
-and doc_index before each commit). Tests, CI, flaky checks: `docs/testing/`.
+by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.gd -- --part story 2>&1 | tail -30` (always
+`timeout`: a runtime error in an awaiting script leaves Godot running; `save_test -- --part story|windows`;
+`progress_test -- --part hunting|metal|other` 1500 s; `--check-only --script res://x.gd` parses one script;
+`git config core.hooksPath tools/hooks` runs lint and doc_index before each commit). Tests, CI, flaky checks: `docs/testing/`.
 
 ## Performance of a feature
 
@@ -154,7 +154,7 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
 - Big scripts are chains of parts (`world_actions.gd` ← `actions_*.gd`, `hud_*`): a part calls only itself and
   earlier parts; callers preload the last.
 - GDScript traps: a lambda using `self` connected to a signal makes a cycle (connect a method); `var i := expr`
-  with a Variant is a parse error; `typed_array = expr if c else []` aborts silently; a self-typed return
+  with a Variant is a parse error; `typed_array = expr if c else []`, a `return` of it too, aborts silently; a self-typed return
   without `class_name` hangs the `make_*` tools (`--check-only` first).
 - A player's text is a key `"[bag_is_full]"` with English and Russian in `lang/en.yaml`, `ru.yaml`
   (`python3 tools/lang_check.py --write en|ru`); logs and debug texts are plain English; never `template % values`
@@ -164,10 +164,12 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
   library; a picture or sound finished by hand is named in its bundle's `hand` list, which the generators skip.
 - Never use -1 as "none" for world coordinates. Tests of time wait by `Time.get_ticks_msec`, not frames.
 - Material numbers follow the load order: a world's bundle set must not change (`Mat.remap`).
-- Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio and puts in the page's script that
-  builds the shaders beside the world (`web_programs.js`), `tools/android_patch.py` the engine's shaders in the APK,
-  `Pictures.imported` reads the files the engine's imports make: re-check them on an engine upgrade.
+- Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio and puts in the page's scripts that
+  build the shaders beside the world and keep them for the next start (`web_programs.js`, `web_texts.js`),
+  `tools/android_patch.py` the engine's shaders in the APK, `Pictures.imported` reads the files the engine's imports make:
+  re-check them on an engine upgrade.
 - Web: a JS snippet from GDScript must be strict and not touch `arguments`; touch also arrives as mouse motion.
 - `tools/shot.gd` and `tools/profile.gd` save `user://settings.cfg`; scene tests use `user://test_settings.cfg`.
-- A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`).
+- A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`). In
+  a build for players it is often a crash with no word in any log; `tests/hands_test.gd` (hands at random, every night) looks for them.
 - Rendering (shaders, lights, MultiMesh, atlas, phone GPUs, stencil, particles): `docs/systems/rendering/pitfalls.md`.

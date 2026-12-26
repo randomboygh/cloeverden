@@ -44,7 +44,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
-[cards.md](../cards.md); a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
+[cards.md](../cards.md); the things of the collections got, `finds` [[item, its size, whether its card is new to them], …], and a thing taken off a case or
+a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md](../cards.md) «Collections»; a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
 [crafting/workshop.md](../crafting/workshop.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
@@ -90,8 +91,9 @@ length up to `CHAT_MAX` 160.
   rules of play the server runs, after the welcome and whenever they change: a game joined over a socket shows
   by them the craft tab's «get» and free building, never by its own «Testing» switches). The event `bye` — the client
   leaves on its own, `ping` [] — it is still there (after `PING_EVERY` 5 s of its silence; protocol version 3),
-  the request `time` [] — the server's clock in seconds, answered at once (protocol version 5: the client times
-  melodies by it, `ServerTime`, [audio.md](../audio.md)),
+  the request `time` [] or [seconds] — the server's clock in seconds, answered at once (protocol version 5: the client times
+  melodies by it, `ServerTime`, [audio.md](../audio.md)); with it the game says its ping once it knows it, for the host's
+  window alone (at most `PING_MOST` 10 s; [server.md](server.md), «the load»),
   `kick` [why] — the server put it out. Close codes the game joins again after: `CLOSE_SILENT` 4004 (nothing heard
   for `DEAD_AFTER` 20 s), `CLOSE_SLOW` 4005 (a frame the link could not take), `CLOSE_SEAL` 4006 (a message without the right tag), `CLOSE_RENEW` 4010. Builds of different versions do not play together
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in

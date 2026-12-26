@@ -81,17 +81,21 @@ func start_hit(pos: Vector2, hit: Dictionary) -> Dictionary:
 		return hit
 	return game.controls.pick_planned(pos)
 
-## The cells stroke `s` covers now: the shape, or the box the ghost goes off.
+## The cells stroke `s` covers now: the shape, or the box the ghost goes off; none for a shape too big or not one of
+## those what is chosen is drawn by.
 func stroke_cells(s: Dictionary) -> Array[Vector3i]:
 	var p: Vector3 = game.player.position
 	if erasing or replacing:
 		return Plans.erase_box(s.plan, s.first, s.last, stroke_height(), Vector2(p.x, p.z), thick, levels() and not replacing)
-	if Plans.is_road(chosen()):
+	var road := Plans.is_road(chosen())
+	if road and s.plan not in Plans.ROADS or Plans.is_fence(chosen()) and s.plan not in FENCE_SHAPES:
+		return []
+	if road:
 		# A road: one level, laid into the ground under it (Plans.road_cells).
-		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), thick) if s.plan in Plans.ROADS else []
+		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), thick)
 	if Plans.is_fence(chosen()):
 		# A fence: one segment high and thick (Plans.draw).
-		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), 1) if s.plan in ["line", "square"] else []
+		return Plans.shape(s.plan, s.first, s.last, 1, Vector2(p.x, p.z), 1)
 	return Plans.shape(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick, form_of(s.first, s.last))
 
 ## Shows what stroke `s` would do: the cells the ghost goes on light, those it cannot and

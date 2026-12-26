@@ -377,6 +377,14 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			print("person sheet built in %d frames" % waited)
 			for i in 5:
 				await process_frame
+			if shot.has("told"):
+				# The panel at the bottom telling of a skill ("skill:<its role>") or of a state ("state:<its key>").
+				var told: String = shot.told
+				if told.begins_with("skill:"):
+					told = "skill:" + str(main.hud.bag.person.Skills.of_role(told.trim_prefix("skill:")).id)
+				main.hud.bag._tell_of(told)
+				for i in 3:
+					await process_frame
 			if shot.has("slot_list"):
 				# Slot `slot_list` of the figure ("body", "hand0") held: its list (WearList, HandTools), `list_lit` as above.
 				main.hud.bag.person.cell(shot.slot_list).held.emit()

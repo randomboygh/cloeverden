@@ -62,7 +62,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
+const RunReport := preload("res://src/client/ui/run_report.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
@@ -177,9 +177,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 700 of the game's 210 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 25 500 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 25500
+const START_LINES := 26000
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -766,16 +766,16 @@ func _test_bench_shaders() -> void:
 	root.free()
 
 
-## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, a
-## torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps of «Качество
-## теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
+## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, the player's
+## drawn every frame, a torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps
+## of «Качество теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
 func _test_bench_fire() -> void:
 	var g := _BenchGame.new()
 	var bench = Benchmark.new(g)
 	bench._cheats = true
 	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	var fire := ["fire, night: kept shadows not redrawn", "fire, night: torch in hand switched",
-		"fire, night: hand tapped in the bag"]
+	var fire := ["fire, night: kept shadows not redrawn", "fire, night: shadows drawn every frame, as for one walking",
+		"fire, night: torch in hand switched", "fire, night: hand tapped in the bag"]
 	bench._kinds = ["shadows"]
 	for plan: Array in [bench._plan(), (func() -> Array:
 			bench._kinds = Benchmark.KINDS
@@ -783,10 +783,11 @@ func _test_bench_fire() -> void:
 		var at: int = names.call(plan).find(fire[0])
 		var alike := func(c: Dictionary) -> bool:
 			return c.place == "fire" and c.hour == 0.0 and c.group == "shadows" and not c.has("anchor")
-		_check(at > 0 and names.call(plan).slice(at, at + 3) == fire and plan[at - 1].name == "fire, night: shadows very high"
-			and plan.slice(at, at + 3).all(alike) and plan[at].still and plan[at + 1].switch == Benchmark.HELD_LIGHT
-			and plan[at + 2].tap,
-			"the campfire's night has its kept shadows, a torch switched and a hand tapped: %s" % [names.call(plan)])
+		_check(at > 0 and names.call(plan).slice(at, at + 4) == fire and plan[at - 1].name == "fire, night: shadows very high"
+			and plan.slice(at, at + 4).all(alike) and plan[at].still and plan[at + 1].follow
+			and plan[at + 2].switch == Benchmark.HELD_LIGHT and plan[at + 3].tap,
+			"the campfire's night has its kept shadows, the player's drawn every frame, a torch switched and a hand tapped: %s" % [
+				names.call(plan)])
 	bench.stay = true
 	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
 		"but not where the player stands")
@@ -799,15 +800,21 @@ func _test_bench_fire() -> void:
 		and off.ref_name == "fire, night: shadows high" and off.still
 		and not Benchmark._fire_cases("fire", Benchmark.KEPT_FROM)[0].has("values"),
 		"below «среднее» the kept shadows are timed at «высокое», against it: %s" % [off])
+	var walked: Dictionary = Benchmark._fire_cases("fire", 0)[1]
+	_check(walked.name == "fire, night: shadows high, drawn every frame, as for one walking" and walked.follow
+		and walked.values == off.values and walked.ref_name == off.ref_name, "and so are those of one walking: %s" % [walked])
 	var high := {"name": "fire, night: shadows high", "ms": 80.0}
 	var night := {"name": "fire, night", "ms": 60.0}
 	bench._results = [high, {"name": "fire, night: shadows very high", "ms": 90.0}]
 	_check(bench._named(off.ref_name, night) == high and bench._named("fire, day", night) == night,
 		"and found by its name among the cases timed")
 	g.effects.hold_shadows(true)
+	g.effects.follow_always(true)
 	g.hud.open = true
 	bench._undo({"still": true, "tap": true})
-	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
+	bench._undo({"follow": true})
+	_check(not g.effects.held and not g.effects.always and not g.hud.open,
+		"the shadows are drawn as before and the bag shut after")
 	bench.free()
 
 
@@ -1331,6 +1338,37 @@ func _test_choice_rows() -> void:
 	_check(rows.key(ev) and v.d == 0 and stepped[0] == 3, "left steps the row in focus and tells it")
 	box.free()
 	_test_switch_rows()
+	_test_about_rows()
+
+
+## What an option does, said under its name (the option "about"): a part of a switch's button, and as the value is where
+## each has a text of its own.
+func _test_about_rows() -> void:
+	var rows := ChoiceRows.new()
+	var box := VBoxContainer.new()
+	var v := {"on": 0, "kind": 2, "dead": 0}
+	rows.add(box, "On", ["[off]", "[on]"], func() -> int: return v.on, func(i: int) -> void: v.on = i, {"about": "Does this"})
+	rows.add(box, "Kind", ["x", "y", "z"], func() -> int: return v.kind, func(i: int) -> void: v.kind = i,
+		{"about": ["Is x", "Is y", "Is z"]})
+	rows.add(box, "Dead", ["[off]", "[on]"], func() -> int: return v.dead, func(i: int) -> void: v.dead = i,
+		{"about": "Does that", "works": func() -> bool: return false})
+	rows.add(box, "Plain", ["x", "y"], func() -> int: return 0, func(_i: int) -> void: pass)
+	rows.refresh()
+	_check(rows.rows[0].words.text == "Does this" and rows.rows[1].words.text == "Is z" and rows.rows[3].words == null,
+		"what an option does stands under its name, none where none is given")
+	rows.step(1, 1)
+	_check(v.kind == 0 and rows.rows[1].words.text == "Is x", "a text for each value follows the value")
+	for i in 3:
+		_check(rows.boxes()[i].is_ancestor_of(rows.rows[i].words) and rows.boxes()[i].is_ancestor_of(rows.rows[i].name),
+			"a row's box holds its words with its name: a novelty mark lights both (%d)" % i)
+		rows.rows[i].words.size = Vector2(100, 20)
+	_tap_name(rows.rows[0].words, Vector2(10, 10), Vector2(12, 10))
+	_check(v.on == 1 and rows.rows[0].switch.button_pressed, "a tap on the words under a switch's name turns it")
+	_tap_name(rows.rows[0].words, Vector2(10, 10), Vector2(10, 40))
+	_check(v.on == 1, "a finger dragged from them turns nothing")
+	_tap_name(rows.rows[2].words, Vector2(10, 10), Vector2(10, 10))
+	_check(v.dead == 0, "nor does a tap on those of a switch that cannot change")
+	box.free()
 
 
 ## A row of only off and on is a switch; a row that stops at its ends has the arrow
@@ -3699,7 +3737,7 @@ func _test_typed_coords() -> void:
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines
-## (LastLog.errors): each once, with the engine's "at:" line under it, at most ERRORS.
+## (RunReport.engine_errors): each once, with the engine's "at:" line under it, at most ENGINE_ERRORS.
 func _test_last_log_errors() -> void:
 	var lines := PackedStringArray(["Godot Engine v4.5.1.stable.official",
 		"Vulkan 1.4.295 - Forward Mobile - Using Device #0: Qualcomm - Adreno (TM) 840",
@@ -3710,14 +3748,14 @@ func _test_last_log_errors() -> void:
 		"   at: render_pipeline_create (drivers/vulkan/rendering_device_driver_vulkan.cpp:5000)",
 		"SHADER ERROR: Unknown identifier in expression: 'tile'.",
 		"fps 61"])
-	var found := LastLog.errors(lines)
+	var found := RunReport.engine_errors(lines)
 	_check(found.size() == 3 and found[0].begins_with("ERROR: vkCreateGraphicsPipelines") and found[1].strip_edges().begins_with("at:")
 		and found[2].begins_with("SHADER ERROR:"), "the last run's errors come once each, with where they were: %s" % [found])
 	var many := PackedStringArray()
-	for i in LastLog.ERRORS + 5:
+	for i in RunReport.ENGINE_ERRORS + 5:
 		many.append("ERROR: error %d" % i)
-	_check(LastLog.errors(many).size() == LastLog.ERRORS, "at most ERRORS of the last run's errors are shown")
-	_check(LastLog.errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
+	_check(RunReport.engine_errors(many).size() == RunReport.ENGINE_ERRORS, "at most ENGINE_ERRORS of the last run's errors are shown")
+	_check(RunReport.engine_errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
 
 
 ## A button that removes itself at a tap (a page rebuilt) is still the GUI's control of
@@ -4079,9 +4117,13 @@ class _BenchSky:
 
 class _BenchEffects:
 	var held := false
+	var always := false
 
 	func hold_shadows(on: bool) -> void:
 		held = on
+
+	func follow_always(on: bool) -> void:
+		always = on
 
 
 class _BenchSettings:

@@ -51,10 +51,11 @@ const sixteenUnits = () => {
 // Opens the page, goes into the world from the main menu and waits until it is built:
 // the phone taps «Одиночная игра», "Новый мир" and then "Создать мир" on the setup
 // screen (the same world, so the menu goes straight in), the desktop presses Enter on
-// «Одиночная игра» and on "Играть".
-async function open(name, options, init, tapDpr, url = URL) {
-  const context = await browser.newContext(options);
-  await context.addInitScript(sixteenUnits);
+// «Одиночная игра» and on "Играть". In a browser that played already (`last`, its context) the phone
+// taps "Играть" as soon as it can.
+async function open(name, options, init, tapDpr, url = URL, last = null) {
+  const context = last || await browser.newContext(options);
+  if (!last) await context.addInitScript(sixteenUnits);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const log = [];
@@ -89,7 +90,11 @@ async function open(name, options, init, tapDpr, url = URL) {
   const menu = await waitFor('main menu shown', 'the main menu');
   // The shaders built behind the menu, those a loading would else build.
   let early = 0;
-  if (menu && tapDpr) {
+  if (menu && last) {
+    await tap(rectOf(menu, 'single'));
+    const single = await waitFor('menu page single', 'the page «Одиночная игра»');
+    if (single) await tap(rectOf(single, 'play'));
+  } else if (menu && tapDpr) {
     // The easter egg: ten taps on the sparrow of the name blow it up and bring out the
     // «Тестирование» buttons (the flask is tapped in the game below).
     const sparrow = rectOf(menu, 'sparrow');
@@ -137,8 +142,13 @@ async function open(name, options, init, tapDpr, url = URL) {
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
     // The others were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
-    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, behind: undefined, loop: undefined });
+    const ahead = await page.evaluate(() => {
+      const all = window.cloeverden_ahead;
+      return all && { ...Object.fromEntries(Object.entries(all).filter(([, value]) => typeof value !== 'function')), left: all.left() };
+    });
     if (!ahead || ahead.asked < (early ? 5 : 20) || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world, ${early} there before: ${JSON.stringify(ahead)}`);
+    // The second start needs those of the first, which its page began by itself; what stands round the player may bring a few.
+    if (last && !(ahead && ahead.kept >= 20 && ahead.others <= 3 && ahead.used >= ahead.asked)) errors.push(`${name}: the last start's shaders: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a
@@ -345,6 +355,12 @@ if (runs('phone')) {
     await page.waitForTimeout(500);
   }
   await screenshot('phone', page);
+  // The game opened again, once the shaders it asked for are kept: a few are written between two of its frames, which take a
+  // second each here.
+  const until = Date.now() + 120000;
+  while (!(await page.evaluate(() => window.cloeverden_texts.written)) && Date.now() < until) await page.waitForTimeout(500);
+  await page.close();
+  await open('phone again', null, null, dpr, LIGHT, context);
   await context.close();
 }
 
@@ -427,6 +443,7 @@ async function reportAfterCrash(context, page, dpr) {
   if (!whole.includes('What happened: Stood by the fire') || !whole.includes('## The last run') || !whole.includes('join screen shown')) {
     errors.push('report: the clipboard has not the whole of it');
   }
+  if (!/Pressed last \(seconds from the start\):\n\d+\.\d{3} (press|lift|key) /.test(whole)) errors.push('report: what was pressed last is not in it');
   // The joining was refused, the menu stood there since: no loading hung.
   if (/stopped loading|did not end/.test(`${link} ${whole}`)) errors.push('report: it tells of a loading that ended long before');
   for (const secret of ['Тест', '127.0.0.1']) {

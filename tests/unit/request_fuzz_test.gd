@@ -31,6 +31,7 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const ScriptErrors := preload("res://tests/script_errors.gd")
 
@@ -122,7 +123,7 @@ const MEANT := {
 	Protocol.PROP_RING: ["", "thing:bell_reach"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
 	Protocol.PROP_PLUCK: ["", "thing:target taps"],
-	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board"],
+	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board", "0..2?"],
 	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror", "looks"],
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
@@ -1247,7 +1248,9 @@ func _census() -> Dictionary:
 		_count(out, e.item, 1)
 		_count(out, e.get("wreath", ""), 1)
 		for id: String in e.get("top", []) + e.get("stuck", []):
-			_count(out, id, 1)
+			# (A case's line has the insect's size and finder after its id.)
+			_count(out, Specimens.parted(id)[0], 1)
+		_count(out, Placed.trophy_of(e).get("fish", ""), 1)
 		_count(out, written, e.get("books", []).size())
 		_count_bag(out, e.get("items"))
 	for v: Dictionary in s.actions.vessels.list.values():

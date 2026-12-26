@@ -91,6 +91,9 @@ PLAIN_CHOICE = re.compile(r"\?\s*[-+]?[\w.]+\s*:\s*[-+]?[\w.]+\s*(?=[,)\]])")
 # untyped side aborts the function silently in the game (CLAUDE.md gotchas; 2026-11-30 it
 # made every placed thing untouchable in the build mode).
 TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
+# The same of `return x if c else []` in a function that returns an Array[T] (a road drawn as a room, 2026-12-26).
+FUNCTION = re.compile(r"\t*(?:static )?func \w+\(")
+RETURN = re.compile(r"\s*return\s(.*)")
 
 
 # `node.get_meta("x", null)`: a null default is none to Godot, so it errors each time the meta is not set (one set to
@@ -214,21 +217,34 @@ def shader_name_clashes(path: pathlib.Path) -> list:
             if name in uniforms and function in called]
 
 
-def typed_ternary(line: str) -> bool:
-    """Whether `line` sets a typed array from a top-level `x if c else y` (TYPED_TERNARY)."""
-    m = TYPED_TERNARY.search(line)
-    if not m:
-        return False
+def ternary_sides(text: str) -> list[str]:
+    """What a top-level `x if c else y` chooses between, nothing for any other expression."""
     depth = 0
-    rest = m.group(1).split("#")[0]
-    for i, ch in enumerate(rest):
+    text = text.split("#")[0]
+    sides: list[str] = []
+    for i, ch in enumerate(text):
         if ch in "([{":
             depth += 1
         elif ch in ")]}":
             depth -= 1
-        elif depth == 0 and rest.startswith(" if ", i):
-            return True
-    return False
+        elif depth == 0 and not sides and text.startswith(" if ", i):
+            sides.append(text[:i].strip())
+        elif depth == 0 and sides and text.startswith(" else ", i):
+            sides.append(text[i + len(" else "):].strip())
+    return sides
+
+
+def typed_ternary(line: str) -> bool:
+    """Whether `line` sets a typed array from a top-level `x if c else y` (TYPED_TERNARY)."""
+    m = TYPED_TERNARY.search(line)
+    return m is not None and bool(ternary_sides(m.group(1)))
+
+
+def untyped_return(line: str) -> bool:
+    """Whether `line` returns a top-level `x if c else y` one side of which is a bare `[...]`."""
+    m = RETURN.match(line)
+    return m is not None and any(side.startswith("[") for side in ternary_sides(m.group(1)))
+
 
 def tracked() -> list[pathlib.Path]:
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, check=True).stdout
@@ -253,6 +269,7 @@ def main() -> int:
         text = data.decode("utf-8", errors="replace")
         rules = path.suffix == ".gd" and path.parent == ROOT / "src/shared/game" and path.name != "dice.gd"
         lines = text.split("\n")
+        returns_typed = False
         for n, line in enumerate(lines, 1):
             if rules and not line.lstrip().startswith("#"):
                 if GLOBAL_ROLL.search(line):
@@ -272,6 +289,10 @@ def main() -> int:
                     bad(path, n, "prints by hand: the journal (src/shared/log/journal.gd) keeps and prints the game's lines")
                 if typed_ternary(line) and not line.lstrip().startswith("#"):
                     bad(path, n, "a typed array set from `x if c else y`: an untyped side aborts the function at run time; set it, then change it under `if`")
+                if FUNCTION.match(line):
+                    returns_typed = "-> Array[" in line
+                elif returns_typed and untyped_return(line):
+                    bad(path, n, "an Array[T] returned from `x if c else []`: the untyped side aborts the function at run time; return it under `if`")
                 if NULL_META.search(line) and not line.lstrip().startswith("#"):
                     bad(path, n, "a null default is none to get_meta: it errors when the meta is not set; ask has_meta first")
                 if CONTENT_ROOT.search(line) and "src/shared/content/" not in path.as_posix() and not line.lstrip().startswith("#"):

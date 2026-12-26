@@ -60,7 +60,9 @@ listens ~4 s after the start and takes 350 MB of memory and 1 % of a core with n
 `src/shared/world/server_note.gd` is the note `user://server_run.json` beside the settings file: which world the server
 plays, or why it did not start. A server started by the release's scripts leaves it as well, so the game finds that one
 too. One started with a settings file outside the game's folder leaves none and is found at the door of its world.
-A note whose server is no more (killed, crashed) the game takes away.
+A note whose server is no more (killed, crashed) the game takes away. Asked for a server again while one is on its way
+(the window left and opened anew), the game waits for that one (`starting`): a second process would find the world taken,
+and its note would take the place of the first one's.
 
 `src/client/net/apart_server.gd` is that server as the game sees it, one a run of the game (`ApartServer.one`, under the
 tree's root, over the scenes; the menu's own scene has it too):
@@ -77,7 +79,7 @@ tree's root, over the scenes; the menu's own scene has it too):
 
 | Ask | What it does |
 |---|---|
-| `look` (`all`, `stamp`) | how the server stands; the journal of the fights only when its stamp is another |
+| `look` (`all`, `stamp`) | how the server stands, with `all` its load too (`ServerLoad.told`); the journal of the fights only when its stamp is another |
 | `run` (`line`) | a command of the host's, as in the terminal, written into the log with its answer |
 | `set` (`values`) | other settings while it runs (`ServerMain.apply_settings`) |
 | `keys` (`keys`) | by which keys the player of this computer goes: whose the world's own character is (below); they go into `owner` of the settings |
@@ -123,7 +125,7 @@ computer alone: a phone's server runs in its host's game and is alone only while
 `tests/unit/door_test.gd`: the word, strangers, a door that is silent, marks of every kind, what the server answers and
 what it refuses. `tests/server_test.gd`, with a real process: `_apart` (started, joined, its window, found again, left,
 joined through «Continue», by a new code and by another character's, stopped), `_handed_over` (the game closed while its server runs; a server of another version),
-`_apart_falls` (the port taken, the process killed). `tests/save_test.gd` `_held_world`: a world held is not opened,
+`_apart_falls` (the port taken, the process killed; it goes beside other parts, as it mostly waits). `tests/save_test.gd` `_held_world`: a world held is not opened,
 deleted or replaced, and is read anew when it was played meanwhile. `tests/unit/security_test.gd` `_test_owned_by`: to whom
 the world's own character goes. A test points `ServerNote.path` away from the
 player's note.

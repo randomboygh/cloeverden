@@ -20,6 +20,7 @@ extends "res://src/shared/game/yard_base.gd"
 ## (`herd`), such a one carries its next `young` (Animal.bears) in spring, and in any other season after a night under a
 ## roof (Animal.rough); after `bears_days` of such days it is born beside its mother, of a breed as those hatched.
 
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 
 ## How many times a day a hen sits down on a clutch left in its nest.
@@ -149,7 +150,7 @@ func _leave(at: Vector3, id: String, n: int) -> bool:
 	if not _known(at):
 		return false
 	var until: float = actions.lies_until(id) if actions != null else -1.0
-	world.heap_drop(id, at, n, Dice.angle(), Items.NORMAL_QUALITY, until)
+	Specimens.lay(world, id, at, n, Items.NORMAL_QUALITY, until)
 	dropped.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return true
 

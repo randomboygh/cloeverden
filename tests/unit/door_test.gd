@@ -279,6 +279,9 @@ class Main extends RefCounted:
 		owner = keys
 		saves.own.key = keys[0]
 
+	func load_told() -> Dictionary:
+		return {"ticks": 60.0}
+
 
 class Saves extends RefCounted:
 	var own := {"key": "h:mine"}
@@ -412,7 +415,8 @@ func _test_apart() -> void:
 		and a.server.access.has("banned_keys"), "its window has what the one made in the game has")
 	_check(a.server.players().size() == 2 and a.server.players()[0].peer == null and a.server.players()[1].peer != null
 		and a.server.is_host("h:b") and not a.server.is_host("h:a"), "its players too")
-	_check(a.session.stamp == 4 and a.tunnel == null and a.saves != null, "and its fights")
+	_check(a.session.stamp == 4 and a.tunnel == null and a.saves != null and a.load_told() == {"ticks": 60.0}, "and its fights, and how it keeps up")
+	_check(not HostDoor.new(m).answer({"ask": Door.LOOK}).has("load"), "which the short look leaves out")
 	a._heard(HostDoor.new(m).answer({"ask": Door.LOOK, "all": true, "stamp": 4}))
 	_check(changes[0] == 1 and a.session.stamp == 4, "nothing new, nothing told")
 	a._forget()

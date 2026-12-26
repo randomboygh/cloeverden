@@ -26,7 +26,7 @@ const FADE_IN := 0.25
 ## The light behind a card of each shelf.
 const GLOW := {"place": Color("12806e"), "sky": Color("3d49c0"), "beast": Color("8c4a18"), "craft": Color("5a6b80"),
 	"fight": Color("a32440"), "road": Color("17729c"), "build": Color("9c3a22"), "food": Color("4f8f24"),
-	"find": Color("7437ab"), "crew": Color("a33a7e")}
+	"find": Color("7437ab"), "crew": Color("a33a7e"), "trophy": Color("a8741c"), "insect": Color("7d8a1f"), "curio": Color("0f7a8a")}
 ## The most of the screen the card takes, across and down: rocking it comes to the screen's sides and no further; the
 ## room under it for what is said, and how wide that is at most.
 const SHARE := Vector2(0.97, 0.94)
@@ -51,6 +51,7 @@ var _grade := 0
 var _made := 0
 var _making: CardMaking
 var _game
+var _told := ""
 var _glow: TextureRect
 var _said: PanelContainer
 var _about: Label
@@ -63,6 +64,8 @@ var _shade := Shade.new(SHADE)
 var home := Callable()
 ## It has flown home (told by `closed`): it is not just gone.
 var landed := false
+## Seconds from its coming in which a press does nothing: of one that came by itself, the finger may have been at work.
+var guard := 0.0
 ## Seconds since it began to leave, none below 0; where its middle was then and how large it was, and where it goes.
 var _off := -1.0
 var _from := Vector2.ZERO
@@ -70,10 +73,11 @@ var _from_zoom := 1.0
 var _goal := Rect2()
 
 
-## Card `id` in grade `grade`; `made`: how many of it were put together just now, which is shown first (`game`: whose
-## sounds and buzzes it has).
-func _init(id: String, grade: int, made := 0, game = null) -> void:
-	_card = Cards.get_record(id)
+## Card `card` (a record) in grade `grade`; `made`: how many of it were put together, or got, just now, which is shown first
+## (`game`: whose sounds and buzzes it has); `told`: a line of its own about this very thing.
+func _init(card: Dictionary, grade: int, made := 0, game = null, told := "") -> void:
+	_card = card
+	_told = told
 	_grade = clampi(grade, 0, Cards.GRADES.size() - 1)
 	_made = made
 	_game = game
@@ -121,6 +125,10 @@ func _ready() -> void:
 		line.text = Lang.t(line.text) + " ×%d" % _made
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lines.add_child(line)
+	if _told != "":
+		var own := UiStyle.label(_told, UiStyle.INK)
+		own.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(own)
 	_about = Kit.note(_card.get("description", ""), SAID, UiStyle.INK)
 	_about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lines.add_child(_about)
@@ -297,6 +305,8 @@ func _feel(id: String, strength: float, later := 0.0) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
+		if _age < guard:
+			return
 		if leaving():
 			if event.pressed:
 				close()
@@ -311,6 +321,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not _gone:
 		get_viewport().set_input_as_handled()
+		if event.physical_keycode != KEY_ESCAPE and _age < guard:
+			return
 		if event.physical_keycode != KEY_ESCAPE and _made > 0 and _making.going():
 			_making.hurry()
 		else:

@@ -203,10 +203,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `banners-gale`, `banners-west`, `banners-south`, `banner-sizes`, `banner-sizes-north`, `banner-wave`, `banner-map`.
 - Cases for insects (backlog 2г item 12, the bundle `animals/insects`: a case of 6 places, 3 in a row, and a frame
   of one) — things with `pins` (and `pins_across`) hung on a wall like a canvas (`wall`). The insects pinned are
-  the record's `top`, a place an item with `insect` or "" (`_set_top` keeps only insects there, the case's `pins`
-  places). A tap (request `PIN_TAP` [cell], paced, `Placed.tap_pin`, where the land lets the tapper build) with an
-  insect in the hand pins it in the first empty place, else gives the last one pinned back into the bag
-  (`pin_action`: "pin", "unpin", ""); taken down, it gives them all back as a table does. `src/client/view/insect_case.gd`
+  the record's `top`, a place an item with `insect` or "", a fine one with its size and finder: "<id>|<size>|<finder>"
+  (`Specimens.joined`; `_set_top` keeps only insects there, the case's `pins` places). A tap with an insect in the hand pins
+  the finest of its kind in the bag in the first empty place (request `PIN_TAP` [cell], paced, `Placed.tap_pin`, where the land
+  lets the tapper build); any other tap opens the card of the insect under the finger ([cards.md](../cards.md) «Collections»;
+  `pin_action`: "pin", "look", ""; `Gathering._pin_near`). It is taken off by «[unpin_insect_n2]» in the case's own card (a held
+  finger): `PIN_TAP` [cell, place], `Placed.take_off`; taken down, the case gives them all back as a table does. A fine one's
+  cork, and the frame of a case of one, are of its grade's metal. `src/client/view/insect_case.gd`
   stands each insect's flat model (its `model`, lying, head north) up on the cork back (`tools/art/voxel_insect_art.gd`
   `insect_case`: places `SLOT` voxels each and a voxel over them, from `CASE_AT`), head up (no labels, user's pick 2026-12-17), and
   puts a dark frame a voxel round and out, a glint of glass in a case's corner; `Props._model` keeps a model a set
@@ -216,9 +219,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `trophy` weight and a whole number of grams; `trophy_of` reads it). A tap (request `PIN_TAP` [cell], the same as a
   case's, paced, `Placed.tap_trophy`, where the land lets the tapper build) holding a fish whose trophy is in the bag
   hangs the heaviest of them (`best_trophy`), the one there going back into the bag, but not a lighter one
-  (`trophy_action`: "hang", "lighter", "take", ""); an empty hand takes it back; taken down, the board gives its fish
-  back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
-  (`tools/art/voxel_art.gd` `trophy_board`) in the colours of its own model; `SignLabels` tells its fish, weight and
+  (`trophy_action`: "hang", "lighter", "look", ""); an empty hand opens its card; the board's own card takes it off (`PIN_TAP`
+  [cell, 0]); taken down, the board gives its fish back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
+  (`tools/art/voxel_art.gd` `trophy_board`), its rim and plate of the metal of the trophy's grade, in the colours of its own model; `SignLabels` tells its fish, weight and
   angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
 - Mirrors (the bundle `tools/mirrors`: bronze, an oval, and silver from two bars by a smith, glass from glass and planks,
   all at the workbench; user's picks 1А 2Б 3Г 4Б 5А, 2026-12-20) — an item with `mirror` [left, bottom, width, height] of

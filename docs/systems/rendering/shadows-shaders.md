@@ -27,6 +27,10 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   buffer data, so laying out copies whole trees whose box shows in the picture; at a player's step by `MOVE`
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
+- `src/client/view/shadow_refresh.gd` (held by `Effects`) — when the kept real shadows of the lights are drawn again: every
+  0.1 s for the swaying plants, in every frame a player's figure moves in them (`follow`); it runs the shaders' clock too.
+  `src/client/view/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only
+  from what it reaches in the world. Both in [pitfalls.md](pitfalls.md).
 - `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
   materials after the real ones, the marks under them ([marks.md](marks.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
@@ -123,7 +127,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
 - `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
-  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `world_ahead.gd` — the materials
+  making of the world begins and built beside it (the page's part: `tools/web_programs.js`; `tools/web_texts.js` keeps
+  them for the next start, whose page builds them before the engine is there); `world_ahead.gd` — the materials
   and, in the browser, the shaders they bring made behind the main menu; `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;

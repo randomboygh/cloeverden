@@ -14,7 +14,8 @@ extends RefCounted
 ## too, CAST_POINTS a second up to CAST_MOST seconds a cast, paid when it comes out (a catch
 ## gives the skill's `each` besides). A fish pulled out weighs what roll_weight gives (its item's
 ## `catch_weight`); one of its `trophy` weight or more comes out apart as a trophy, its weight and its
-## angler's name its text (trophy_text, backlog 2г item 16). A step of the session (Session.step_things).
+## angler's name its text (trophy_text, backlog 2г item 16). Every rod has a float of its own, one of FLOATS by
+## chance, from its first cast on (float_of; the user's ask of 2026-12-26). A step of the session (Session.step_things).
 ## A leister takes a fish out of shallow water with no line at all (WorldActions.thrust): leister_fish says which one,
 ## leister_chance how surely.
 
@@ -25,6 +26,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 const CELL := WorldData.CELL
@@ -35,6 +37,8 @@ const LURE_BAIT := 0.3
 const LURE_BARE := 0.04
 ## How far from the float a fish sees it, in world units.
 const LURE_REACH := 5.0
+## How many floats there are (their looks: FishingFloat): a rod has one of 1..FLOATS.
+const FLOATS := 4
 ## A fish this near the float (world units, over the ground) bites; one that has not got
 ## there in COME_MAX seconds swims off.
 const BITE_NEAR := 0.3
@@ -111,7 +115,32 @@ func cast(who, at: Vector3, bait: String, lure := 1.0) -> void:
 	line.wait = rng.randf() * LURE_EVERY
 	lines[who] = line
 	who.line = at
+	who.line_float = _float_for(who)
 	who.bite = false
+
+
+## The float of rod stack `s` (a slot's array, or null): 1..FLOATS, 0 for a rod never cast yet and for anything else. It
+## is the rod's own text (Marks.own), so it goes with the rod into a chest, a trade and a save.
+static func float_of(s) -> int:
+	if s == null or not Tools.can_fish(Items.get_item(s[0])):
+		return 0
+	var own := Marks.own(Inventory.text_of(s))
+	var look := own.to_int() if own.is_valid_int() else 0
+	return look if look >= 1 and look <= FLOATS else 0
+
+
+## The float of the rod `who` casts, the one in use of those in the bag (Inventory.next_of): one that has none yet gets one
+## by chance, for good.
+static func _float_for(who) -> int:
+	var id: String = who.held()
+	var at: int = who.inventory.next_of(id) if id != "" else -1
+	var look := float_of(who.inventory.slots[at]) if at >= 0 else 0
+	if look > 0:
+		return look
+	look = 1 + Dice.below(FLOATS)
+	if at >= 0:
+		who.inventory.set_own(at, str(look))
+	return look
 
 
 ## Pulls the line of `who` out of the water: {"from": the float, "caught": the item of

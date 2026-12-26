@@ -227,6 +227,11 @@ func command(line: String) -> String:
 	return ""
 
 
+## How it keeps up (ServerLoad.told), as told last; {} while only the short look came (`watched`).
+func load_told() -> Dictionary:
+	return told.get("load", {})
+
+
 ## A line for its log: it writes the commands and their answers into it itself.
 func say(_text: String) -> void:
 	pass

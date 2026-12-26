@@ -11,6 +11,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
 signal picked(key: String)
 
@@ -76,6 +77,13 @@ func set_tabs(keys: Array, icons: Dictionary, tips: Dictionary) -> bool:
 func mark(keys: Dictionary) -> void:
 	for k in _buttons:
 		Dot.mark(_buttons[k], keys.has(k))
+	_column.refresh()
+
+
+## Lights the tabs that are new in this build, the mark of each under the path `way` (NewsMarks).
+func paint_news(way: String) -> void:
+	for k in _buttons:
+		NewsMarks.paint(_buttons[k], "%s/%s" % [way, k])
 	_column.refresh()
 
 

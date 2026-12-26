@@ -13,8 +13,8 @@ extends Node
 ##   stencil marks, the trees' shaders, BenchShaders; vsync), rain and fog, the light preset, a pixel one step larger,
 ##   the night and a torch in hand there;
 ## - shadows: the other steps of «Качество теней» in the forest by day and with the torch at night, by the campfire
-##   at night (its kept shadows, a torch switched in hand, _fire_cases) and in the ears by a fire (the user's asks
-##   2026-12-10/11);
+##   at night (its kept shadows, the player's drawn every frame, a torch switched in hand, _fire_cases) and in the ears by a
+##   fire (the user's asks 2026-12-10/11);
 ## - graphics: the sun's shadow map, the switches that show in a forest by day, a few parts of the picture hidden
 ##   (the small ones together), the other presets and a pixel one step smaller;
 ## - weather: the heavier weathers, a forest fire at its most round the player, the morning and the evening;
@@ -143,7 +143,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
 	["novelties, day: a gem card on the screen", {"card": true}],
 	# How a gem card is put together (CardMaking): three cards going round, the burst, the new one coming out of it.
-	["novelties, day: a gem card put together", {"card": true, "made": true}]]
+	["novelties, day: a gem card put together", {"card": true, "made": true}],
+	# A thing of a collection got (FindShows): itself, a whole body, turning in the light before its gem card comes.
+	["novelties, day: a find's gem card got", {"card": true, "made": true, "find": true}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 ## How far out of the peaceful circle laid for its case the player stands, in cells.
@@ -152,7 +154,9 @@ const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.
 	# The blue fires round a volcano's crater (CraterFires): as many as may burn at once, with their lights.
 	["novelties, night: crater's fires held", {"hour": 0.0, "crater": true}],
 	# The first minutes after a death (WayBack): the player's light grown wide, the sparks towards the sack.
-	["novelties, night: light and sparks after a death", {"hour": 0.0, "way_back": true}]]
+	["novelties, night: light and sparks after a death", {"hour": 0.0, "way_back": true}],
+	# The player's shadow from the fires near drawn again every frame, as for one walking (ShadowRefresh.follow).
+	["novelties, night: shadows drawn every frame, as for one walking", {"hour": 0.0, "follow": true}]]
 ## What «Другое» counts a run at (ms, a phone's): the start in the benchmark's world and the world built on arriving,
 ## a case (settling and timing), a change of the hour or of the shaders (longer settling), a trip to a place.
 const START_EST_MS := 60000
@@ -585,19 +589,23 @@ static func _water_night_cases(v: Dictionary) -> Array:
 
 
 ## By the campfire (`place`) at night: the kept real shadows of the lights not drawn again (`still`: what their
-## redrawing for the swaying plants costs, ShadowRefresh), set against the night there at the player's own step of
-## «Качество теней» (`own`), or at KEPT_AT against that step's case when the player's keeps none (below KEPT_FROM:
-## at «выкл» a phone's run timed nothing kept, 2026-12-12); then, set against the night there, a torch put in the
-## hand and taken out of it every Benchmark.SWITCH_MS (`switch`: the stops of a switch), and the same by a press and a
-## lift of the mouse on the right hand of the figure in the bag's window, as the player taps it (`tap`).
+## redrawing for the swaying plants costs, ShadowRefresh), then those the player stands in drawn again every frame, as for
+## one walking (`follow`), set against the night there at the player's own step of «Качество теней» (`own`), or at KEPT_AT
+## against that step's case when the player's keeps none (below KEPT_FROM: at «выкл» a phone's run timed nothing kept,
+## 2026-12-12); then, set against the night there, a torch put in the hand and taken out of it every Benchmark.SWITCH_MS
+## (`switch`: the stops of a switch), and the same by a press and a lift of the mouse on the right hand of the figure in the
+## bag's window, as the player taps it (`tap`).
 static func _fire_cases(place: String, own: int) -> Array:
-	var still := {"group": "shadows", "name": "%s, night: kept shadows not redrawn" % place, "place": place,
-		"hour": 0.0, "still": true}
-	if own < KEPT_FROM:
-		still.name = "%s, night: shadows %s, kept ones not redrawn" % [place, SHADOW_LEVELS[KEPT_AT]]
-		still.values = {"shadow_quality": KEPT_AT}
-		still.ref_name = "%s, night: shadows %s" % [place, SHADOW_LEVELS[KEPT_AT]]
-	return [still,
+	var kept: Array = [["kept shadows not redrawn", "kept ones not redrawn", {"still": true}],
+		["shadows drawn every frame, as for one walking", "drawn every frame, as for one walking", {"follow": true}]].map(
+		func(k: Array) -> Dictionary:
+			var c := {"group": "shadows", "name": "%s, night: %s" % [place, k[0]], "place": place, "hour": 0.0}
+			if own < KEPT_FROM:
+				c.name = "%s, night: shadows %s, %s" % [place, SHADOW_LEVELS[KEPT_AT], k[1]]
+				c.values = {"shadow_quality": KEPT_AT}
+				c.ref_name = "%s, night: shadows %s" % [place, SHADOW_LEVELS[KEPT_AT]]
+			return c.merged(k[2]))
+	return kept + [
 		{"group": "shadows", "name": "%s, night: torch in hand switched" % place, "place": place, "hour": 0.0,
 			"switch": HELD_LIGHT},
 		{"group": "shadows", "name": "%s, night: hand tapped in the bag" % place, "place": place, "hour": 0.0,

@@ -1405,6 +1405,14 @@ func cancel_stroke() -> void:
 		game.cursor.show_cells([], true)
 
 
+## The fingers on the world are let go of with what they do: a card has come over the game and hears of their lifts from now
+## on (Hud._let_go).
+func let_go() -> void:
+	fingers.clear()
+	gestures.forget()
+	cancel_stroke()
+
+
 ## The build mode's action button, down: builds one ghost cell near the player (the
 ## server picks it, Plans.build), at the pace of the hands.
 func build_step() -> void:
@@ -1756,7 +1764,8 @@ const BEAST_MIDDLE := 0.3
 ## The animal tapped at screen point `pos`, of those `may` (a call of one) lets through: the one whose middle is drawn
 ## nearest, null for none and where a thing to take or open is drawn nearer the point.
 func _beast_at(pos: Vector2, may: Callable):
-	if game.wildlife == null or game.player == null:
+	# A server's animals are there before play begins, their pictures only from then on (Creatures.watch).
+	if game.wildlife == null or game.player == null or not game.ready_to_play:
 		return null
 	var view = game.view
 	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
