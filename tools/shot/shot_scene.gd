@@ -6,6 +6,8 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
+## Shot key `litter`: the fallen leaves of the trees taken away stay on the ground.
+var _litter := false
 
 
 ## The clock, the weather and the settings a shot sets.
@@ -451,6 +453,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.world.set_cell(x, y, z, Mat.STONE)
 				main.world.set_natural(x, y, z, false)
 				main.actions.cell_changed.emit(Vector3i(x, y, z))
+	_litter = shot.get("litter", false)
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).
@@ -1138,6 +1141,8 @@ func _clear_trees(box: Array) -> void:
 ## The roof map filled again over the box [west, north, east, south] cells off the player and a crown's reach round it:
 ## under the crowns taken away the snow kept bare patches with their fallen leaves.
 func _renew_roofs(box: Array) -> void:
+	if _litter:
+		return
 	var at := Vector3i((main.player.position / CELL).floor())
 	var first := WorldData.chunk_key(at.x + int(box[0]) - 8, at.z + int(box[1]) - 8)
 	var last := WorldData.chunk_key(at.x + int(box[2]) + 8, at.z + int(box[3]) + 8)
@@ -1171,7 +1176,9 @@ func _level(box: Array) -> void:
 	main.chunks.build_around()
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
-	var top: int = w.surface_y(at.x, at.z) - 1 + (int(box[4]) if box.size() > 4 else 0)
+	# Under a roof (shot key `home`) it is the floor they stand on, not what is over them.
+	var indoors: bool = Mat.is_roof(w.get_cell(at.x, w.surface_y(at.x, at.z) - 1, at.z))
+	var top: int = (at.y if indoors else w.surface_y(at.x, at.z)) - 1 + (int(box[4]) if box.size() > 4 else 0)
 	var bank := [Mat.WATER, Mat.index("resources:sand"), Mat.index("resources:clay")]
 	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
 		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
@@ -1184,7 +1191,8 @@ func _level(box: Array) -> void:
 				for y in range(top - 3, top):
 					w.set_cell(x, y, z, Mat.DIRT)
 			main.chunks.on_cell_changed(Vector3i(x, top, z))
-	main.player.position.y = w.surface_y(at.x, at.z) * CELL
+	if not indoors:
+		main.player.position.y = w.surface_y(at.x, at.z) * CELL
 
 
 ## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
