@@ -96,6 +96,10 @@ hoarfrost={
 "type": "float",
 "value": 0.0
 }
+dew={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 wetness={
 "type": "float",
 "value": 0.0

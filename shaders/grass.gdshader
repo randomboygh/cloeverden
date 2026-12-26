@@ -81,6 +81,13 @@ const vec3 GLOW_COLOR = vec3(0.35, 0.95, 0.8);
 const float SPORE_TIME = 9.0;
 const float SPORE_RISE = 1.1;
 
+// The morning's dew (Sky.dew): how much of it lies, 0..1, and how bright the sun in it is, 0..1.
+global uniform vec2 dew;
+const vec3 DEW_COLOR = vec3(0.84, 0.94, 1.0);
+// The share of the blades' tips with a drop on them, and how much paler the wet grass is.
+const float DEW_DROPS = 0.5;
+const float DEW_SHEEN = 0.26;
+
 varying vec3 root;
 // Phone GPUs have few varyings (MAX_VARYINGS in tools/lint.py), each a slot however small,
 // so the plant's small ones share vec4s, named by the defines below (REND-106).
@@ -340,7 +347,10 @@ void vertex() {
 		bool over_snow = snowy > 0.25 && !crop;
 		float sink = kind == REED || crop ? 0.3 : (kind == EAR || over_snow ? 0.5 : 0.9);
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - snow_here * sink);
-		life = 0.0;
+		// The dew on it (in `life`, a spore's alone otherwise): none under a roof or by a fire, and shaken off where
+		// someone has just walked.
+		life = dew.x > 0.0 && (kind < MUSHROOM || kind == CUSTOM || kind >= CARPET)
+			? dew.x * sky * (1.0 - warm_spot(root, custom.z)) * (1.0 - smoothstep(0.02, 0.3, length(trod))) : 0.0;
 		if (kind == SPORE) {
 			// A spore drifts up from its mushroom, wavering, and starts again from it.
 			life = fract(game_time / SPORE_TIME + custom.z * 7.3);
@@ -587,6 +597,20 @@ void fragment() {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * h), 0.9);
 		}
 	}
+	// Dew on a clear morning: the plant goes silvery, and a drop hangs on many a tip; each catches the sun now and then,
+	// as it sways and as one walks by.
+	vec3 spark = vec3(0.0);
+	if (life > 0.0 && kind != SPORE) {
+		float h = hash12(vec2(px) + root.xz * 53.0);
+		col = mix(col, DEW_COLOR * (0.35 + 0.65 * dot(col, vec3(0.6))), life * DEW_SHEEN * (1.0 - UV.y * 0.5));
+		if (!lying && h < life * DEW_DROPS && (px.y < 1 || texelFetch(plant_texture, corner + px - ivec2(0, 1), 0).a < 0.5)) {
+			float own = fract(h * 91.7 + custom.z);
+			float turn = game_time * (0.5 + 0.9 * own) + own * 40.0 + dot(root.xz - player_pos.xz, vec2(1.3, 0.8));
+			float flash = smoothstep(0.88, 1.0, sin(turn));
+			col = mix(col, DEW_COLOR, 0.28);
+			spark = mix(vec3(1.0, 0.93, 0.78), vec3(0.8, 0.93, 1.0), step(0.5, own)) * (0.04 + 1.1 * flash) * dew.y;
+		}
+	}
 	col *= 1.0 - 0.3 * sky * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));
 	// Blades bent by a gust catch the light, the more toward the tip (wind_wave).
 	col *= 1.0 + GUST_LIGHT * gust * (1.0 - 0.5 * UV.y);
@@ -621,6 +645,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(root);
+	EMISSION += spark * clouds * (1.0 - veiled.a);
 	// The LCD looks (lcd_look): a plant is a mark of ink on its ground, and of the plain grass only a tuft here and there.
 	if (aod_flat > 1.5) {
 		bool plain = kind == GRASS || kind == LOW || kind == TALL || kind == MOSS || kind == CARPET;
