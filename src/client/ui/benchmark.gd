@@ -44,8 +44,12 @@ extends "res://src/client/ui/bench_plans.gd"
 ##
 ## The quick check (BenchQuick, the user's ask 2026-12-26) goes the same way with waits of its own (_hasten), so as to be
 ## through in two or three minutes: it comes into the world in the forest, where its first cases are, walks from there to
-## its camp (_stand), leaves out what there is no time for (_late), and tells also what came between the cases: their
-## stops (_note_stop) and the world built (_places_built), in a few lines at the report's top.
+## its camp (_stand), hides a part of the picture by turns (_by_turns), leaves out what there is no time for (_late), and
+## tells also what came between the cases: their stops (_note_stop) and the world built (_places_built), in a few lines at
+## the report's top.
+##
+## Beside the frames of every case a fixed piece of work is timed (BenchPace, _take_yardstick): how fast the processor went
+## meanwhile, which a phone changes as it likes, is said in the case's line.
 ##
 ## The report (`lines`) is internal text, in English (decision 186): a tab of «Аналитика»
 ## after the run (DiagReport.tabs, opened at its end) shows a short line a case and copies
@@ -62,6 +66,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Pace := preload("res://src/client/ui/bench_pace.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
@@ -133,6 +138,8 @@ const RENDER_LAG := 6
 const DIFFERENT_MS := 0.3
 ## A case taking this many ms more of the GPU than its base is shown as a big drop (By the GPU).
 const BIG_GPU_MS := 4.0
+## The processor's speeds of a case and of its base so far apart (shares of its best) are told with their difference (_delta).
+const UNEVEN := 0.08
 ## A drop of this many frames a second is shown red.
 const BIG_DROP := 10.0
 ## A case whose game's code takes this much longer than its base's (ms a frame) gets a line of
@@ -170,7 +177,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 		+ "row 20; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
 		+ "casting themselves, as before optimization row 16, set against the town's day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
-	["camp", "Camp by the lake", "The quick check's camp: a lake's beach by a wood with a campfire, a lantern and the latest things of the game (content/core/bench_world.yaml `camp`), so the trees, the water, the things and the lights are all in one picture. Its day against the forest's day, its weathers and its night (a torch in hand) against its day; at night its parts hidden in turn, a storm and a larger pixel, against that night."],
+	["camp", "Camp by the lake", "The quick check's camp: a lake's beach by a wood with a campfire, a lantern and the latest things of the game (content/core/bench_world.yaml `camp`), so the trees, the water, the things and the lights are all in one picture. Its day against the forest's day, its weathers and its night (a torch in hand) against its day; at night a storm against that night, and each part of it hidden, or the pixel larger, by turns against the same case's own frames without that."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."],
 	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`): all of them left out, then each kind of thing left out in turn (what it gains is what it costs), by day in a storm's wind, against their day; at night each light left out in turn and the northern lights held on, against their night. Their day is set against the forest's day, their night against their day."]]
@@ -242,15 +249,19 @@ var _first := {}
 var _anchor := {}
 ## The frames being collected (see _on_frame), each [ms, its six parts, the game's code by part (µs), calls,
 ## objects, prims, its biggest part and what came before it (PerfPanel's, for a frame over FREEZE_MS), the drawing's
-## CPU and GPU ms, its marks (PerfPanel.marks_now: name -> what it says)].
+## CPU and GPU ms, its marks (PerfPanel.marks_now: name -> what it says), the yardstick's us (0 in a frame without it)].
 var _collect := false
 var _rows: Array = []
+## The case that goes by turns (_by_turns), its turns so far (BenchPace.sides) and when the last one began (msec).
+var _turned := {}
+var _turns: Array = []
+var _turned_at := 0
 ## The far chunks' budget over the frames timed: [sum of microseconds, frames].
 var _budgets := [0, 0]
 ## How long the run waited for shaders before its cases (_warm), ms.
 var _warm_ms := 0
 ## The quick check's: how long its world took to be in play (ms from _asked_at), the cases left out for time (_late), the
-## stops between its cases, [case, ms, biggest part] each (_note_stop), the world built round its places, [place, chunks, ms]
+## stops between its cases, [case, ms, biggest part, what came before it] each (_note_stop), the world built round its places, [place, chunks, ms]
 ## each, and what was left to build when the last wait for it ran out, let be from then on (_built).
 var _came_ms := 0
 var _left_out: Array = []
@@ -547,7 +558,8 @@ func _run() -> void:
 		if c.place != _place:
 			if not await _go(c.place):
 				continue
-		var hour_changed := await _apply(c)
+		var by_turns: bool = _quick() and Quick.by_turns(c)
+		var hour_changed := await _apply(_whole(c) if by_turns else c)
 		var held: String = c.get("hold", c.get("switch", ""))
 		if held != "" and not held in game.character.lights_held():
 			_leave_out(c, "No %s could be put in the hand: its cases left out." % held)
@@ -639,6 +651,8 @@ func _run() -> void:
 			r = await _measure("", false, -1, _dig)
 			game.chunks.plants_all_round = false
 			_fill_dug()
+		elif by_turns:
+			r = await _by_turns(c)
 		else:
 			if c.get("autosave", false):
 				game.save.bench_start(SAVE_DIR, c.get("inline", false))
@@ -683,6 +697,10 @@ func _run() -> void:
 		r.ref = _first if c.get("ref", "") == "first" else _anchor
 		if c.has("ref_name"):
 			r.ref = _named(c.ref_name, r.ref)
+		if r.has("shown"):
+			# By turns: against its own frames with the part shown.
+			r.ref = r.ref.merged(r.shown, true)
+			r.erase("shown")
 		if c.get("pace", false) and not r.ref.is_empty():
 			r.name = "%s (held to %s, uneven frames %d %% against %d %%)" % [c.name,
 				"none" if Engine.max_fps == 0 else str(Engine.max_fps), roundi(r.uneven * 100.0), roundi(r.ref.uneven * 100.0)]
@@ -1041,6 +1059,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_near(true)
 	if c.get("wall", false):
 		game.effects.hold_wall(true)
+	if c.get("heat", false):
+		game.sky.hold_heat(true)
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -1284,6 +1304,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_near(false)
 	if c.get("wall", false):
 		game.effects.hold_wall(false)
+	if c.get("heat", false):
+		game.sky.hold_heat(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
 	if c.has("look"):
@@ -1602,7 +1624,7 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	var switched := from
 	var pressed := false
 	var marks := []
-	while Time.get_ticks_msec() - from - (_time_away() - gone) < timed and not _stop and _in_world():
+	while (Time.get_ticks_msec() - from - (_time_away() - gone) < timed or _turns_short()) and not _stop and _in_world():
 		# Sent to the background (another window, the app put away; Away opens no menu over a run), the case stands:
 		# neither its frames (_on_frame) nor its clock count till the game is back, and it goes on from there.
 		if _away():
@@ -1622,6 +1644,7 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 			game.controls.put_in_hand("" if game.controls.hands[0] == switch else switch, 0, false)
 			marks.append(_rows.size())
 		await get_tree().process_frame
+		_take_yardstick()
 	# The frames of the last switch.
 	for i in SWITCH_FRAMES if not marks.is_empty() else 0:
 		await get_tree().process_frame
@@ -1629,7 +1652,11 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	game.render_toggles.still = false
 	if cut:
 		_cut += 1
-	var r := _summed(_rows)
+	var sides := Pace.sides(_rows, _turns)
+	var r := _summed(sides[0] if not sides[0].is_empty() else _rows)
+	if not sides[1].is_empty():
+		r.shown = _summed(sides[1])
+		r.change = Pace.change(_rows, _turns, maxf(r.freeze_at, r.shown.freeze_at))
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		# The system says the screen's rate now (a browser does not).
@@ -1638,6 +1665,75 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 		r.switches = _after(_rows, marks)
 		r.switches.what = "taps" if tap else "switches"
 	return r
+
+
+## The yardstick (BenchPace.work) in one of every few frames timed, by turns in each: a turn has few. _on_frame takes it out
+## of the game's code.
+func _take_yardstick() -> void:
+	if not _turns.is_empty() or Engine.get_process_frames() % Pace.EVERY == 0:
+		var from := Time.get_ticks_usec()
+		Pace.work()
+		game.perf.note(Pace.YARDSTICK, from)
+
+
+## Times case `c` by turns: the part it goes without hidden and shown again (_turn), its frames without it set against those
+## with it (`shown` of the result, `change` what the part changes; BenchPace).
+func _by_turns(c: Dictionary) -> Dictionary:
+	_turned = c
+	_turns = [[0, not c.has("values"), -1]]
+	_turned_at = Time.get_ticks_msec()
+	var r := await _measure("", false, Quick.TURNS * _turn_ms(Quick.TURN_MS), _turn)
+	if not _turns.back()[1]:
+		# As _undo expects it.
+		_hide_part(c, true)
+	_turns = []
+	return r
+
+
+## The case `c` that goes by turns as it is set: the picture's settings as they are, for the world to be built for both
+## pictures; what it hides hidden, which takes a search of the world.
+static func _whole(c: Dictionary) -> Dictionary:
+	var out := c.duplicate()
+	out.erase("values")
+	return out
+
+
+## The next turn, once the last one has lasted (Quick.TURN_MS): the part hidden or shown the other way. A turn's first
+## frames settle its picture and are not told: the renderer's times come some frames late, the things come back a few a frame.
+func _turn() -> void:
+	var turn: Array = _turns.back()
+	var gone := Time.get_ticks_msec() - _turned_at
+	if turn[2] < 0:
+		if gone >= _turn_ms(Quick.TURN_HEAD_MS) and _rows.size() - turn[0] >= RENDER_LAG \
+				and (not game.props.redressing() or gone >= GIVEN_MOST_MS):
+			turn[2] = _rows.size()
+	elif gone >= _turn_ms(Quick.TURN_MS) and _rows.size() - turn[2] >= Pace.TURN_LEAST:
+		_hide_part(_turned, not turn[1])
+		_turns.append([_rows.size(), not turn[1], -1])
+		_turned_at = Time.get_ticks_msec()
+
+
+## `ms` of a turn, less where a case is timed for less than the quick check's (a test).
+func _turn_ms(ms: int) -> int:
+	return ms * measure_ms / Quick.MEASURE_MS
+
+
+## The case's turns are too few yet to set one side against the other: a slow device goes on past its time.
+func _turns_short() -> bool:
+	return not _turns.is_empty() and (_turns.size() < 2 or _turns[1][2] < 0 or _rows.size() - _turns[1][2] < Pace.TURN_LEAST)
+
+
+## Hides what case `c` goes without, or shows it again, in one frame: nodes known already (RenderToggles.let_through), the
+## things left out, the picture's settings.
+func _hide_part(c: Dictionary, hide: bool) -> void:
+	if c.has("hide"):
+		game.render_toggles.let_through(not hide)
+	if c.has("leave_out"):
+		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, hide)
+	if c.has("values"):
+		var s = game.settings
+		s.values.merge(c.values if hide else _base_values, true)
+		s.apply()
 
 
 ## What each switch of a case cost: after each (the index of `rows`, the case's frames, when it was made, `at_frames`),
@@ -1721,7 +1817,7 @@ static func _click(cell: Control, down: bool) -> void:
 ## parts (avg ms of each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects, prims (avg a
 ## frame), draw_cpu, draw_gpu (the drawing timed on the CPU and the GPU, avg ms, 0 where not timed), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames,
 ## uneven (the share of frames off the median by more than a quarter), quick (a tenth of the frames were no longer:
-## where frames wait for the screen, its own interval, however dear the case)}. A frame over
+## where frames wait for the screen, its own interval, however dear the case), yard (the yardstick's us, BenchPace.yard)}. A frame over
 ## freeze_at (FREEZE_MS, or FREEZE_TIMES the usual frame where that is longer) is a freeze, counted apart: the
 ## averages are of the other frames (a freeze of a second would swell the mean of 3 s of frames by ~20 ms,
 ## 2026-12-02), so at least half of them.
@@ -1786,7 +1882,8 @@ static func _summed(rows: Array) -> Dictionary:
 		"calls": counts[0] / n, "objects": counts[1] / n, "prims": counts[2] / n, "draw_cpu": drawn[0] / maxi(drawn[2], 1),
 		"draw_gpu": drawn[1] / maxi(drawn[2], 1), "freezes": freezes.size(),
 		"freeze_ms": freeze_total, "freeze_list": freezes, "freeze_at": freeze_at, "frames": sorted.size(),
-		"uneven": float(uneven) / maxi(sorted.size(), 1), "quick": sorted[sorted.size() / 10] if not sorted.is_empty() else 0.0}
+		"uneven": float(uneven) / maxi(sorted.size(), 1), "quick": sorted[sorted.size() / 10] if not sorted.is_empty() else 0.0,
+		"yard": Pace.yard(rows)}
 
 
 ## A frame between the quick check's cases (one set or undone, its picture settling) that held the game for Quick.STOP_MS or
@@ -1795,7 +1892,8 @@ static func _summed(rows: Array) -> Dictionary:
 func _note_stop(ms: float) -> void:
 	if _quick() and _stop_case != "" and ms >= Quick.STOP_MS and Engine.get_process_frames() > _building_till and not _away():
 		var f: Array = game.perf.last_freeze
-		_stops.append([_stop_case, ms, f[1][0][0] if f.size() > 1 and not f[1].is_empty() else ""])
+		_stops.append([_stop_case, ms, f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "",
+			_said(f[2], game.perf.marks_now()) if f.size() > 2 else []])
 
 
 ## A frame from the statistics (PerfPanel.on_frame), told as the next one begins, while a case is timed; between them only a
@@ -1813,16 +1911,25 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 	# The drawing's time on the CPU and on the GPU (the frame before's: the GPU's comes later), 0 where not timed.
 	var cpu := 0.0
 	var gpu := 0.0
+	var on_gpu := times_gpu(RenderingServer.get_current_rendering_driver_name(), OS.has_feature("web") or OS.has_feature("mobile"))
 	for rid in _drawn:
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
-		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		if on_gpu:
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
 	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
-	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+	# The yardstick is the benchmark's, not the game's: what it took is the frame's rest.
+	var own: int = work.get(Pace.YARDSTICK, 0)
+	var p := parts.duplicate()
+	p[0] -= own / 1000.0
+	p[4] += own / 1000.0
+	var code := work.duplicate()
+	code.erase(Pace.YARDSTICK)
+	_rows.append([ms, p, code, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "", f[2] if f.size() > 2 else [], cpu, gpu,
-		game.perf.marks_now()])
+		game.perf.marks_now(), own])
 
 
 # --- The report ------------------------------------------------------------------------
@@ -1852,11 +1959,21 @@ func _make_report() -> void:
 		_add("GL: the opaque shaders mark the stencil, so the engine draws every opaque thing once more, depth only, "
 			+ "before the picture; no count has those draws (measured 2026-12-12: +32-39 % primitives, about a third more "
 			+ "real draws than the calls shown). The case «stencil marks off» times them.", "muted")
+	var least := _even_out()
+	if least > 0.0:
+		_add(("The processor's speed: a fixed piece of work (the yardstick, in the frame's rest) is timed in one of every %d "
+			+ "frames, %.2f ms at its quickest; 'processor 62 %%' is a case it took so much longer in, and what the case asked "
+			+ "of the processor (game, engine, the drawing's CPU) at one speed is as it would have been at the quickest. A phone "
+			+ "changes its processor's speed as it likes: cases timed at speeds far apart are set against each other by that.") % [
+			Pace.EVERY, least / 1000.0], "muted")
 	for n: String in _notes:
 		_add(n, "accent")
 	if _quick():
 		_add("The quick check: a case settles %.1f s (a weather and the night longer) and is timed for %.1f s, in the other runs %.1f and %.1f." % [
 			Quick.SETTLE_MS / 1000.0, Quick.MEASURE_MS / 1000.0, SETTLE_MS / 1000.0, MEASURE_MS / 1000.0], "muted")
+		_add(("A part hidden goes by turns, %.1f s without it and %.1f s with it, %d in all: it is set against its own frames with it, and "
+			+ "± is how far their difference is off (twice the standard error over the turns).") % [Quick.TURN_MS / 1000.0,
+			Quick.TURN_MS / 1000.0, Quick.TURNS], "muted")
 	if not _left_out.is_empty():
 		_add("Left out to be through in %d s from the tap: %s." % [Quick.MOST_MS / 1000, ", ".join(_left_out)], "accent")
 	if _cut > 0:
@@ -1889,9 +2006,11 @@ func _make_report() -> void:
 			if fmod(fell.from, fell.to) == 0.0 else "", 1000.0 / fell.ms], "accent")
 	if not again.is_empty():
 		var slower: bool = again.fps < base.fps - 3.0
+		var why := "heat?" if again.speed <= 0.0 else "its processor at %d %% of its best speed, at %d %% the first time" % [
+			roundi(again.speed * 100.0), roundi(base.speed * 100.0)]
 		_add("Base timed last (%s): %.0f fps (%+.0f), %.1f ms (%+.1f), %d calls (%+d)%s" % [again.name, again.fps,
 			again.fps - base.fps, again.ms, again.ms - base.ms, roundi(again.calls), roundi(again.calls - base.calls),
-			": the device slowed down as it ran (heat?), the later cases are slower for it too" if slower else ""],
+			": the device slowed down as it ran (%s), the later cases are slower for it too" % why if slower else ""],
 			"accent" if slower else "muted")
 	# How much the base itself moves over the run: a case nearer its base than half of it
 	# is within the noise. One timed since the screen fell waited for it, whatever it cost.
@@ -1910,16 +2029,16 @@ func _make_report() -> void:
 	# The bases are not cases; the world being built draws another world (less of it
 	# built): not set against a base.
 	var others := _results.filter(_is_case)
-	var drops := others.filter(func(r: Dictionary) -> bool: return r.ms - r.ref.ms > DIFFERENT_MS)
-	drops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms - a.ref.ms > b.ms - b.ref.ms)
+	var drops := others.filter(func(r: Dictionary) -> bool: return Pace.longer(r) > DIFFERENT_MS)
+	drops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Pace.longer(a) > Pace.longer(b))
 	_add("Drops", "strip")
 	_add("Where the frames drop most against their base, the most first.", "muted")
 	if drops.is_empty():
 		_add("Nothing slower than its base.", "muted")
 	for r: Dictionary in drops.slice(0, TOP):
 		_add("%s · %s" % [r.group, _delta(r, r.ref)], _look(r, r.ref))
-	var gains := others.filter(func(r: Dictionary) -> bool: return r.ref.ms - r.ms > DIFFERENT_MS)
-	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ref.ms - a.ms > b.ref.ms - b.ms)
+	var gains := others.filter(func(r: Dictionary) -> bool: return Pace.longer(r) < -DIFFERENT_MS)
+	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Pace.longer(a) < Pace.longer(b))
 	_add("Gains", "strip")
 	_add("What frees the most frame time against its base, the most first.", "muted")
 	if gains.is_empty():
@@ -1947,14 +2066,37 @@ func _make_report() -> void:
 					_add("The game's code against its base, ms a frame: " + grew, "muted")
 				if not r.get("switches", {}).is_empty():
 					_add(_switch_line(r), "muted")
+				if r.has("change"):
+					_add("By turns, against its frames with it: %s" % Quick.change(r), "muted")
 	_freeze_summary()
 	if _quick():
 		# The whole at a glance, under the run's own two lines.
 		var short: Array = [["In short", "strip", ""]]
-		for l: Array in Quick.summary(_results, _stops, rate, _came_ms, _places_built):
+		for l: Array in Quick.summary(_results, least, _stops, rate, _came_ms, _places_built):
 			short.append([l[0], l[1], ""])
 		short.append(["The base and how to read it", "strip", ""])
 		lines = lines.slice(0, 2) + short + lines.slice(2)
+
+
+## How fast the processor went in every case and in what it is set against (`speed`, 1 the run's best, 0 not timed) and what
+## the case asked of it at that best speed (`even`, ms a frame; BenchPace); returns the yardstick at the best, us, 0 for none.
+func _even_out() -> float:
+	var all: Array = _results + _results.map(func(r: Dictionary) -> Dictionary: return r.ref).filter(
+		func(r: Dictionary) -> bool: return not r.is_empty())
+	var least: float = Pace.best(all)
+	for r: Dictionary in all:
+		r.speed = least / r.yard if r.yard > 0.0 else 0.0
+		r.even = Pace.even(r, least)
+		if r.has("change"):
+			r.asks = r.change.work.map(func(yards: float) -> float: return yards * least / 1000.0)
+	return least
+
+
+## Whether the engine times the drawing on the GPU with the rendering driver `driver`: not with the GL of a browser or a
+## phone (`gles`), which leaves the times as the memory was, 0 in one build and 6148914675712 ms in the next (4.5.1,
+## GLES3's Utilities::capture_timestamps_begin).
+static func times_gpu(driver: String, gles: bool) -> bool:
+	return driver in ["vulkan", "d3d12", "metal"] or driver == "opengl3" and not gles
 
 
 ## Whether the GPU timed case `r`'s drawing (desktop GL: Viewport's measured render time; phones and browsers do not).
@@ -2120,7 +2262,7 @@ static func _line(r: Dictionary, base: Dictionary) -> String:
 	var out := "%.0f fps%s%s · 1%% low %.0f · %.1f ms: game %.1f%s, engine %.1f, draw %.1f%s, rest %.1f · %d calls, %d objects, %dk prims" % [
 		r.fps, delta, " (all %.0f)" % r.all_fps if r.freezes > 0 else "", r.low, r.ms, p[0], _budgeted(r), p[1], p[2],
 		_drawn_line(r), p[3] + p[4] + p[5], roundi(r.calls), roundi(r.objects), roundi(r.prims / 1000.0)]
-	return out + _marks(r)
+	return out + (" · processor %d %%" % roundi(r.speed * 100.0) if r.get("speed", 0.0) > 0.0 else "") + _marks(r)
 
 
 ## What of case `r`'s game code is the world's making and building, held to their budgets (CPU-7A: a fast device
@@ -2150,11 +2292,18 @@ static func _short(r: Dictionary, base: Dictionary) -> String:
 		" · %d freezes" % r.freezes if r.freezes > 0 else ""]
 
 
-## A case of the lists of drops and gains: its name, frames and the change.
+## A case of the lists of drops and gains: its name, frames and the change (one within the noise marked ≈: the turns' own
+## where it went by them), and what the processor's speed made of it where that was another than its base's.
 func _delta(r: Dictionary, base: Dictionary) -> String:
+	if r.has("change"):
+		return "%s: %.0f fps (%+.0f), %.1f ms, by turns %s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, Quick.change(r), _marks(r)]
 	var near := " ≈" if absf(r.ms - base.ms) < _noise else ""
-	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f)%s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms, near,
-		_marks(r)]
+	var uneven := ""
+	if r.get("speed", 0.0) > 0.0 and base.get("speed", 0.0) > 0.0 and absf(r.speed - base.speed) >= UNEVEN:
+		uneven = " · the processor at %d %% against %d %%, its part %+.1f ms at one speed" % [roundi(r.speed * 100.0),
+			roundi(base.speed * 100.0), r.even - base.even]
+	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f)%s%s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms, near,
+		uneven, _marks(r)]
 
 
 ## The freezes timed, if any: how many, how long in all, and the longest few, each with

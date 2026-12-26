@@ -113,10 +113,11 @@ func behind() -> void:
 		# Drawn, it would only lengthen what the browser's graphics process has to do.
 		RenderingServer.render_loop_enabled = false
 		(Engine.get_main_loop() as SceneTree).process_frame.connect(RenderingServer.set_render_loop_enabled.bind(true), CONNECT_ONE_SHOT)
-	if not by_one() or built and (_start != null or not left()):
+	if not by_one() or built and _start == null and not left():
 		return
+	# Made whole and waiting for the menu to go over too: the birds would set off then, and hold what follows for their 11 s.
 	Calm.work(page != null and page.building)
-	if in_use() or Calm.moving():
+	if built and _start != null or in_use() or Calm.moving():
 		return
 	if done():
 		let_go()
