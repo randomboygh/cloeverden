@@ -203,6 +203,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   alike ones) it never is. `turned(k)` asks for a state, the owner shows it by `show_state`; `set_off` while there is
   nothing to turn; `back` is the state a tap in the last one turns to, the first unless the owner says another (the bag's
   sorting, turned off, comes back in the order it had). The bag's switches (`BagSwitches`).
+- `tap_well.gd` — `TapWell`, a part of a page that answers a tap though it is no button by its look (the owner's pick
+  2026-12-25): the chips of the character's state, the skills' bars, the wells of a thing's numbers. `tapped` comes as the
+  finger or the mouse lifts over it, so its owner first asks the list whether that touch scrolled (`DragScroll.take_tap`);
+  a finger held on it shows its hint (`ButtonTips`, `cancel_tap`), and that lift does nothing. It answers `REACH` past its
+  edges, so that a finger between two of them hits one. The wheel goes on to the list. Shown in the gallery's «Slots» (a tap lights a chip).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
@@ -334,7 +339,8 @@ How it is made; nothing else draws a dot:
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
-  «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
+  «Bag»), `figure/<what>` for what the bag's tab «Character» can do (`PersonPanel`: the lists of its slots, the hints of the
+  skills and the states; its way is the bag's button and that tab, and all of it is seen as the tab is left), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
