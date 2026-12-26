@@ -123,8 +123,7 @@ const MOONS := [["[photo_moon_new]", 0.0], ["[photo_moon_crescent]", 0.25], ["[p
 const NIGHT_MOON := 0.85
 ## The screen's glass (AirEffects.glass): clear first.
 const GLASSES := [["[photo_glass_clear]", {}], ["[photo_glass_drops]", {"drops": 1.0}],
-	["[photo_glass_flakes]", {"flakes": 1.0}], ["[photo_glass_frost]", {"frost": 1.0}],
-	["[photo_glass_winter]", {"flakes": 1.0, "frost": 1.0}]]
+	["[photo_glass_frost]", {"frost": 1.0}]]
 ## The screen's effects (Crt, as «Графика → Ретро-экран» has them): the looks, the palettes, the pixel's sizes.
 const CRT_LOOKS := ["[photo_filter_none]", "[photo_crt_soft]", "[photo_crt_old]", "[photo_crt_tape]", "[photo_crt_lcd]",
 	"[photo_crt_lcd_dark]"]

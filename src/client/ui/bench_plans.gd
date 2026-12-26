@@ -145,6 +145,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: crescents of an eclipse", {"eclipse": 0.7}],
 	# A storm at its hardest gust (CameraRig.blur_by_storm): the edges blurred, on every pixel of the screen.
 	["novelties, day: a storm's blur held", {"view_held": {"storm": 1.0}}],
+	# The screen's glass (AirEffects.held): misted by rain with drops running over it, and frozen over, both blurred at the
+	# edges and drawn a pixel of the screen at a time.
+	["novelties, day: rain on the glass held", {"held": {"drops": 1.0}}],
+	["novelties, day: frost on the glass held", {"held": {"frost": 1.0}}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],

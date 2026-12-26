@@ -152,7 +152,7 @@ static func moon(light: float) -> Texture2D:
 	return _keep(key, img)
 
 
-## The picture of the screen's glass `g` (PhotoMode.GLASSES: "drops", "flakes", "frost") over a meadow.
+## The picture of the screen's glass `g` (PhotoMode.GLASSES: "drops", "frost") over a meadow.
 static func glass(g: Dictionary) -> Texture2D:
 	var key: String = "glass" + ",".join(g.keys())
 	if _made.has(key):
@@ -170,12 +170,6 @@ static func glass(g: Dictionary) -> Texture2D:
 				var reach := 2 + (12 - corner) / 3
 				if near < reach and (x * 7 + y * 3) % 5 != 0:
 					img.set_pixel(x, y, img.get_pixel(x, y).lerp(Color(0.88, 0.94, 1.0), 0.85 if near < reach - 1 else 0.5))
-	if g.has("flakes"):
-		for p: Vector2i in [Vector2i(2, 3), Vector2i(18, 2), Vector2i(4, 17), Vector2i(17, 18), Vector2i(10, 1),
-				Vector2i(1, 10), Vector2i(20, 11), Vector2i(12, 20)]:
-			for d: Vector2i in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var q := (p + d).clamp(Vector2i.ZERO, Vector2i(SIZE - 1, SIZE - 1))
-				img.set_pixelv(q, SNOW)
 	if g.has("drops"):
 		for p: Vector2i in [Vector2i(4, 4), Vector2i(15, 6), Vector2i(8, 13), Vector2i(17, 15), Vector2i(3, 18)]:
 			_disc(img, Vector2(p) + Vector2(0.5, 0.5), 1.8, img.get_pixelv(p).lightened(0.25))

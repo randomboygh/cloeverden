@@ -459,7 +459,7 @@ Telegram's, HyperOS gallery's — made of `photo_look.gdshaderinc`'s `photo_*`: 
 contrast, gamma, shadow and light tints, gain, matte, vignette; no LUT texture, the web's texture limit): each picture is
 the middle of the live world image through `photo_thumb.gdshader` (one tiny draw each). The sky (`_fill_sky`, five
 strips): the hour (`SUNS`, by sun time), the season, the weather (`WEATHER_IDS`), the moon's phase (`MOONS`,
-`Clock.moon_pin`), each with «As is» first, and the screen's glass (`GLASSES`: clear, drops, flakes, frost;
+`Clock.moon_pin`), each with «As is» first, and the screen's glass (`GLASSES`: clear, drops, frost;
 `Effects.clear_screen` holds `AirEffects` to it whatever the weather, clear by default); pictures drawn in
 `photo_sky_tiles.gd`, as a real picture of each would need the world drawn once for each (the user's pick). The sky is this
 screen's only: `RemoteClock.set_look` lays its fields over every snapshot and frame (the server's clock untouched, also in

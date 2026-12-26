@@ -221,7 +221,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   «Screen effects» (`screen_effects.gd`, «Testing» → «Debug» → «Tools», loaded only on opening) lists every effect
   laid over the whole screen, by group (`ScreenEffects.GROUPS`): death (the twelve looks of `DeathFx.LOOKS`, shown
   over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
-  heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops, snowflakes and frost
+  heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops and frost
   on the glass, rainbow, northern lights, fog, blizzard and sand haze, heat haze over sand, hot air over a fire), states (drowsiness,
   dream, visions, strong drink, spores) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
   and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
