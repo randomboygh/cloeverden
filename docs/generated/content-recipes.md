@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 341 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 345 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -213,6 +213,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Feather bed `tools:feather_bed` | Feather bed ×1 | Kapok ×12, Cloth ×4 | hands | bone needle (wear 2) | 10 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
 | Kapok pillow `tools:pillow_from_kapok` | Pillow ×1 | Cloth ×1, Kapok ×4 | hands | bone needle | 6 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | Pillow `tools:pillow` |
 | Swimming vest `tools:swim_vest` | Swimming vest ×1 | Kapok ×10, Cloth ×2, Cord ×1 | hands | bone needle | 8 s | Craftsmanship 5 | 7 | 2. Wood, bone and leather | — |
+| Sky iron knife `tools:sky_knife` | Sky iron knife ×1 | Meteoric iron ×3, Planks ×1 | Anvil | — | 8 s | Smithing 7 | 15 | 5. Iron | — |
+| Pallasite lamp `tools:pallasite_lamp` | Pallasite lamp ×1 | Meteoric iron ×2, Glass ×1, Tallow candle ×1 | Anvil | — | 10 s | Smithing 7 | 15 | 5. Iron | — |
+| Singing bowl `tools:singing_bowl` | Singing bowl ×1 | Meteoric iron ×4, Cloth ×1 | Anvil | — | 12 s | Smithing 7 | 15 | 5. Iron | — |
+| Piece of the sky `tools:sky_shard` | Piece of the sky ×1 | Meteoric iron ×1, Planks ×1 | Anvil | — | 6 s | Smithing 7 | 15 | 5. Iron | — |
 | Blank notes `tools:blank_note` | Blank note ×2 | Paper ×1, Charcoal ×1 | hands | — | 1 s | — | 5 | 3. Pottery and early metalworking | — |
 | Obsidian knife `tools:obsidian_knife` | Obsidian knife ×1 | Obsidian ×1, Branch ×1, Cord ×1 | Workbench | — | 5 s | Craftsmanship 4 | 15 | 6. Steel | — |
 | Obsidian sword `tools:obsidian_sword` | Obsidian sword ×1 | Obsidian ×4, Planks ×1, Cord ×1 | Workbench | — | 6 s | Craftsmanship 4 | 15 | 6. Steel | — |

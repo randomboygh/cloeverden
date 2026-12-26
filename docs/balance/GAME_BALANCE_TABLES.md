@@ -58,6 +58,7 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Knives | Iron knife | 4 | 0.30 | 1 | 4 | 2400 | 5 | 0.3 |
 | Knives | Steel knife | 5 | 0.30 | 1 | 4 | 3600 | 6 | 0.3 |
 | Knives | Ivory-handled knife | 5 | 0.30 | 1 | 4 | 7200 | 6 | 0.3 |
+| Knives | Sky iron knife | 5 | 0.30 | 1 | 4 | 7200 | 5 | 0.3 |
 | Knives | Obsidian knife | 7 | 0.30 | 1 | 4 | 240 | 6 | 0.3 |
 | Spears | Flint spear | 4 | 0.70 | 1 | 4 (throw 14) | 120 | 1 | 1.5 |
 | Spears | Bronze spear | 6 | 0.70 | 1 | 4 (throw 14) | 360 | 4 | 1.5 |
@@ -160,6 +161,8 @@ the power, or not the class). Hands dig soft ground 2.0 times slower than their 
 | Topaz | 5 | 3 | — | — | — | — | 0.36 / 0.18 | 0.32 / 0.16 |
 | Ruby | 6 | 4 | — | — | — | — | — | 0.32 / 0.16 |
 | Turquoise | 5 | 3 | — | — | — | — | 0.36 / 0.18 | 0.32 / 0.16 |
+| Hot meteorite | 5 | 4 | — | — | — | — | 0.36 / 0.18 | 0.32 / 0.16 |
+| Meteorite | 5 | 4 | — | — | — | — | 0.36 / 0.18 | 0.32 / 0.16 |
 
 ### With a shovel and the hands
 
@@ -291,7 +294,7 @@ the skill of the work (down to 20%). Counted here for things made in turn, none 
 
 | Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |
 |---|---|---|---|---|---|
-| Tools | tools | 56 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
+| Tools | tools | 57 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
 | Weapons | arms | 15 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
 | Clothes | clothes | 38 | 0–7 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 10 / 16 / 27 |
 | Ornaments | ornaments | 20 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
@@ -390,6 +393,7 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Iron knife | Iron ingot ×1, Planks ×1 | Anvil | 5 | 14 | 2400 | 1200 | Iron ingot ×1 |
 | Steel knife | Steel ingot ×1, Planks ×1 | Anvil | 5 | 14 | 3600 | 1800 | Steel ingot ×1 |
 | Ivory-handled knife | Steel ingot ×1, Mammoth tusk ×1 | Anvil | 5 | 15 | 7200 | 3600 | Steel ingot ×1 |
+| Sky iron knife | Meteoric iron ×3, Planks ×1 | Anvil | 8 | 15 | 7200 | 1800 | Meteoric iron ×1 |
 | Obsidian knife | Obsidian ×1, Branch ×1, Cord ×1 | Workbench | 5 | 15 | 240 | 80 | Obsidian ×1 |
 | Flint spear | Branch ×2, Flint ×1, Cord ×1 | hands | 5 | 2 | 120 | 30 | Flint ×1 |
 | Bronze spear | Bronze ingot ×1, Planks ×1 | Workbench | 5 | 10 | 360 | 180 | Bronze ingot ×1 |
