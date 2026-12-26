@@ -38,6 +38,9 @@ signal cell_changed(cell: Vector3i)
 signal chunk_shown(key: Vector2i)
 signal chunk_freed(key: Vector2i)
 signal boxes_refit
+## ...and a chunk's part that the fires light or cast from built anew, with the box of what it draws in the world
+## (ReachLayers.fit_part).
+signal part_fitted(n: GeometryInstance3D, box: AABB)
 
 
 ## Chunk size in cells.

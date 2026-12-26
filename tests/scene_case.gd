@@ -101,6 +101,13 @@ func _process(_delta: float) -> bool:
 	return false
 
 
+## The engine is at its end: before _finish() only when the game quit under the test, with all that was still to check.
+func _finalize() -> void:
+	if not _finished:
+		printerr("FAIL: the game quit before the test had come to its end")
+		quit(1)
+
+
 ## Prints the counts and quits, 1 if a check failed or a script hit a runtime error.
 func _finish(label := "") -> void:
 	if _finished:

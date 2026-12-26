@@ -298,6 +298,11 @@ func person_at(origin: Vector3, dir: Vector3) -> Array:
 	return out
 
 
+## The figures of the others shown now, those going out of sight too, for their shadows from the fires (Effects.follow_figures).
+func sprites() -> Array:
+	return (people.values() + _leaving).map(func(one: Dictionary) -> Node3D: return one.figure.sprite)
+
+
 func _make(at: Vector3) -> Dictionary:
 	var f = PlayerScript.new()
 	# Others are gone at death: their sheets need no falls (Figure.falls).
@@ -710,7 +715,7 @@ static func _down(a: Array, b: Array, at: Vector3) -> bool:
 func _leave_prints(one: Dictionary, at: Vector3, afoot: bool, ground: bool, pushing: bool, delta: float) -> void:
 	var col := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
 	if not afoot:
-		one.feet.rest(at)
+		one.feet.rest(at, one.figure.riding != "")
 	if not afoot or not one.feet.go(at, ground, one.figure.skating(), pushing, delta):
 		one.col = col
 		return

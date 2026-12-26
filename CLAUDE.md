@@ -154,7 +154,7 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
 - Big scripts are chains of parts (`world_actions.gd` ← `actions_*.gd`, `hud_*`): a part calls only itself and
   earlier parts; callers preload the last.
 - GDScript traps: a lambda using `self` connected to a signal makes a cycle (connect a method); `var i := expr`
-  with a Variant is a parse error; `typed_array = expr if c else []` aborts silently; a self-typed return
+  with a Variant is a parse error; `typed_array = expr if c else []`, a `return` of it too, aborts silently; a self-typed return
   without `class_name` hangs the `make_*` tools (`--check-only` first).
 - A player's text is a key `"[bag_is_full]"` with English and Russian in `lang/en.yaml`, `ru.yaml`
   (`python3 tools/lang_check.py --write en|ru`); logs and debug texts are plain English; never `template % values`
@@ -169,5 +169,6 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
   `Pictures.imported` reads the files the engine's imports make: re-check them on an engine upgrade.
 - Web: a JS snippet from GDScript must be strict and not touch `arguments`; touch also arrives as mouse motion.
 - `tools/shot.gd` and `tools/profile.gd` save `user://settings.cfg`; scene tests use `user://test_settings.cfg`.
-- A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`).
+- A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`). In
+  a build for players it is often a crash with no word in any log; `tests/hands_test.gd` (hands at random, every night) looks for them.
 - Rendering (shaders, lights, MultiMesh, atlas, phone GPUs, stencil, particles): `docs/systems/rendering/pitfalls.md`.

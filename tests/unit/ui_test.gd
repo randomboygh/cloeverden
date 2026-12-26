@@ -62,7 +62,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
+const RunReport := preload("res://src/client/ui/run_report.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
@@ -135,6 +135,7 @@ func run() -> void:
 	_test_simple_mode_before_works()
 	_test_floating_stick()
 	_test_hud_fade()
+	_test_ui_light()
 	_test_menu_sparrow()
 	_test_menu_sky()
 	_test_menu_glint()
@@ -765,16 +766,16 @@ func _test_bench_shaders() -> void:
 	root.free()
 
 
-## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, a
-## torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps of «Качество
-## теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
+## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, the player's
+## drawn every frame, a torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps
+## of «Качество теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
 func _test_bench_fire() -> void:
 	var g := _BenchGame.new()
 	var bench = Benchmark.new(g)
 	bench._cheats = true
 	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	var fire := ["fire, night: kept shadows not redrawn", "fire, night: torch in hand switched",
-		"fire, night: hand tapped in the bag"]
+	var fire := ["fire, night: kept shadows not redrawn", "fire, night: shadows drawn every frame, as for one walking",
+		"fire, night: torch in hand switched", "fire, night: hand tapped in the bag"]
 	bench._kinds = ["shadows"]
 	for plan: Array in [bench._plan(), (func() -> Array:
 			bench._kinds = Benchmark.KINDS
@@ -782,10 +783,11 @@ func _test_bench_fire() -> void:
 		var at: int = names.call(plan).find(fire[0])
 		var alike := func(c: Dictionary) -> bool:
 			return c.place == "fire" and c.hour == 0.0 and c.group == "shadows" and not c.has("anchor")
-		_check(at > 0 and names.call(plan).slice(at, at + 3) == fire and plan[at - 1].name == "fire, night: shadows very high"
-			and plan.slice(at, at + 3).all(alike) and plan[at].still and plan[at + 1].switch == Benchmark.HELD_LIGHT
-			and plan[at + 2].tap,
-			"the campfire's night has its kept shadows, a torch switched and a hand tapped: %s" % [names.call(plan)])
+		_check(at > 0 and names.call(plan).slice(at, at + 4) == fire and plan[at - 1].name == "fire, night: shadows very high"
+			and plan.slice(at, at + 4).all(alike) and plan[at].still and plan[at + 1].follow
+			and plan[at + 2].switch == Benchmark.HELD_LIGHT and plan[at + 3].tap,
+			"the campfire's night has its kept shadows, the player's drawn every frame, a torch switched and a hand tapped: %s" % [
+				names.call(plan)])
 	bench.stay = true
 	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
 		"but not where the player stands")
@@ -798,15 +800,21 @@ func _test_bench_fire() -> void:
 		and off.ref_name == "fire, night: shadows high" and off.still
 		and not Benchmark._fire_cases("fire", Benchmark.KEPT_FROM)[0].has("values"),
 		"below «среднее» the kept shadows are timed at «высокое», against it: %s" % [off])
+	var walked: Dictionary = Benchmark._fire_cases("fire", 0)[1]
+	_check(walked.name == "fire, night: shadows high, drawn every frame, as for one walking" and walked.follow
+		and walked.values == off.values and walked.ref_name == off.ref_name, "and so are those of one walking: %s" % [walked])
 	var high := {"name": "fire, night: shadows high", "ms": 80.0}
 	var night := {"name": "fire, night", "ms": 60.0}
 	bench._results = [high, {"name": "fire, night: shadows very high", "ms": 90.0}]
 	_check(bench._named(off.ref_name, night) == high and bench._named("fire, day", night) == night,
 		"and found by its name among the cases timed")
 	g.effects.hold_shadows(true)
+	g.effects.follow_always(true)
 	g.hud.open = true
 	bench._undo({"still": true, "tap": true})
-	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
+	bench._undo({"follow": true})
+	_check(not g.effects.held and not g.effects.always and not g.hud.open,
+		"the shadows are drawn as before and the bag shut after")
 	bench.free()
 
 
@@ -3456,7 +3464,7 @@ func _test_craft_search() -> void:
 				elif not makes.has(id) and (r.needs.has(id) or CraftPanel.search_names(r).any(
 						func(t: String) -> bool: return Lang.t(t).to_lower().contains(words))):
 					ok = true
-			if not ok and (makes.has(id) or takes.has(id) or not CraftPanel.search_any_item(words)):
+			if not ok and (makes.has(id) or takes.has(id)):
 				lost.append("%s «%s»" % [id, words])
 		_check(lost.is_empty(), "%s: every thing is found by its name in the craft tab: %s" % [code, ", ".join(lost.slice(0, 12))])
 	Lang.use("ru")
@@ -3698,7 +3706,7 @@ func _test_typed_coords() -> void:
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines
-## (LastLog.errors): each once, with the engine's "at:" line under it, at most ERRORS.
+## (RunReport.engine_errors): each once, with the engine's "at:" line under it, at most ENGINE_ERRORS.
 func _test_last_log_errors() -> void:
 	var lines := PackedStringArray(["Godot Engine v4.5.1.stable.official",
 		"Vulkan 1.4.295 - Forward Mobile - Using Device #0: Qualcomm - Adreno (TM) 840",
@@ -3709,14 +3717,14 @@ func _test_last_log_errors() -> void:
 		"   at: render_pipeline_create (drivers/vulkan/rendering_device_driver_vulkan.cpp:5000)",
 		"SHADER ERROR: Unknown identifier in expression: 'tile'.",
 		"fps 61"])
-	var found := LastLog.errors(lines)
+	var found := RunReport.engine_errors(lines)
 	_check(found.size() == 3 and found[0].begins_with("ERROR: vkCreateGraphicsPipelines") and found[1].strip_edges().begins_with("at:")
 		and found[2].begins_with("SHADER ERROR:"), "the last run's errors come once each, with where they were: %s" % [found])
 	var many := PackedStringArray()
-	for i in LastLog.ERRORS + 5:
+	for i in RunReport.ENGINE_ERRORS + 5:
 		many.append("ERROR: error %d" % i)
-	_check(LastLog.errors(many).size() == LastLog.ERRORS, "at most ERRORS of the last run's errors are shown")
-	_check(LastLog.errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
+	_check(RunReport.engine_errors(many).size() == RunReport.ENGINE_ERRORS, "at most ENGINE_ERRORS of the last run's errors are shown")
+	_check(RunReport.engine_errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
 
 
 ## A button that removes itself at a tap (a page rebuilt) is still the GUI's control of
@@ -4078,9 +4086,13 @@ class _BenchSky:
 
 class _BenchEffects:
 	var held := false
+	var always := false
 
 	func hold_shadows(on: bool) -> void:
 		held = on
+
+	func follow_always(on: bool) -> void:
+		always = on
 
 
 class _BenchSettings:
@@ -4300,9 +4312,14 @@ class _FadeView:
 		idle = 0.0
 
 
+class _FadeBody:
+	var visible := true
+	var sheet = null
+
+
 class _FadeGame:
 	var view := _FadeView.new()
-	var player = null
+	var player := _FadeBody.new()
 	var render_toggles = null
 
 
@@ -4347,6 +4364,44 @@ class _FadeHud extends Control:
 		return false
 
 
+## The light on the interface's frames (UiLight): the game takes it by steps, so the interface is not drawn anew each
+## frame; in a film (`smooth`) its strength, its colour and what is lit or not go over smoothly.
+func _test_ui_light() -> void:
+	var was := [UiLight.side, UiLight.place, UiLight.rise, UiLight.strength, UiLight.kind, UiLight.version, UiLight.spark_ms]
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var step := UiLight.side * UiLight.STEPS
+	_check(is_equal_approx(step, roundf(step)), "the light stands at one of its steps")
+	var drawn := UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.version == drawn, "the sun a little on: the same step, nothing to draw")
+	UiLight.smooth = true
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var before := UiLight.side
+	drawn = UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.side != before and absf(UiLight.side - before) < 0.01 and is_equal_approx(UiLight.strength, 0.91)
+		and UiLight.version > drawn, "in a film it goes with the sun")
+	for smooth: bool in [false, true]:
+		UiLight.smooth = smooth
+		var most := 0.0
+		var last := []
+		for k in 201:
+			UiLight.side = k / 200.0
+			var now := [UiLight.aside(), UiLight.turned()]
+			for i in last.size():
+				most = maxf(most, absf(now[i] - last[i]))
+			last = now
+		_check(most < 0.1 if smooth else most == 1.0, "the lit sides and a streak's tail turn at once, in a film by and by")
+	UiLight.smooth = false
+	UiLight.side = was[0]
+	UiLight.place = was[1]
+	UiLight.rise = was[2]
+	UiLight.strength = was[3]
+	UiLight.kind = was[4]
+	UiLight.version = was[5]
+	UiLight.spark_ms = was[6]
+
+
 ## The interface left alone (backlog 2м item 8): after 30 s the buttons fade, the minimap with them; after a
 ## minute, with the always-on screen chosen, the screen goes dark, the minimap goes and the world turns to flat
 ## colours for the outlines; a window open counts as not left alone; a tap wakes it all back.
@@ -4373,9 +4428,13 @@ func _test_hud_fade() -> void:
 	_check(fade.idle() == 0.0, "with the bag open the game is not left alone")
 	hud.bag_shown = false
 	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 9:
+		fade._process(0.1)
+	_check(hud.game.player.visible and hud.minimap.modulate.a > 0.0, "going dark: nothing vanishes before the picture is black")
 	for i in 30:
 		fade._process(0.1)
 	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
+	_check(not hud.game.player.visible, "the figure is gone, its outline stands for it")
 	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
 	_check(fade._flat == 1.0, "the world is drawn in flat colours")
 	fade.wake()
@@ -4383,6 +4442,7 @@ func _test_hud_fade() -> void:
 	for i in 20:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	_check(hud.game.player.visible and hud.minimap.modulate.a == 1.0, "the figure and the minimap too")
 	fade.set_mode(1)
 	view.idle = HudFade.AOD_AFTER + 1.0
 	for i in 40:

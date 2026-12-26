@@ -34,6 +34,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
+const ThingLink := preload("res://src/client/ui/thing_link.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -1484,6 +1486,7 @@ func _every_window(main: Node) -> void:
 	hud.map_view.close()
 	hud.toggle_gestures()
 	await _sweep("the gestures")
+	_check(hud.gesture_wheel._drawn.all(func(r: Rect2) -> bool: return r.has_area()), "each gesture's picture is measured, to stand in the middle of its button")
 	hud.toggle_gestures()
 	hud.chat.open()
 	# A bot's line is a key: each reader's game puts it into its own language.
@@ -1645,6 +1648,9 @@ func _every_window(main: Node) -> void:
 			menu.show_section(sec[0])
 			await _sweep("%s, %s" % [page, sec[0]])
 			leads.append_array(_arrows(menu))
+			# What F3 asks of the window, whatever its rows are: one with a switch has no arrows.
+			var season: bool = menu.shown_rows.any(func(r: Dictionary) -> bool: return r.name.text == "[season]")
+			_check(hud.debug_rects().season.has_area() == season, "%s, %s: F3 tells where the season's arrow is, if it is there" % [page, sec[0]])
 		for key: String in (["[privacy_policy]"] if page == "settings" else ["[what_is_drawn]", "[shader_probe]", "[whats_new]"]):
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
@@ -1663,6 +1669,9 @@ func _every_window(main: Node) -> void:
 		menu.open(page)
 		await _sweep(page)
 		_check(menu._feedback.visible == (page == "changes"), "«Идеи и отзывы» stands under «Что нового» alone (%s)" % page)
+	for i in 2:
+		await _key(KEY_F3)
+	_check(LastLog.pressed_now[-1].ends_with(" key stats"), "a key of the game is kept for a crash's report: %s" % [LastLog.pressed_now])
 	menu.close()
 	if hud.menu_panel.visible:
 		hud.toggle_menu()
@@ -1999,6 +2008,17 @@ func _start_biome(setup: Control) -> void:
 	setup._pick_start(beach)
 	settings.values.world_mods_off = "biomes/beach"
 	_check(settings.world_options().start == 0 and settings.values.world_start == beach, "a biome of a mod switched off is no start")
+	# «Создать мир» stands under this page too, where the seed's field is not.
+	await _frames(2)
+	var made := []
+	var next: Callable = setup.done.get_connections()[0].callable
+	setup.done.disconnect(next)
+	var heard := func(fresh: bool) -> void: made.append(fresh)
+	setup.done.connect(heard)
+	setup._start_button.pressed.emit()
+	_check(made == [false], "a world is made from the page of its starts: %s" % [made])
+	setup.done.disconnect(heard)
+	setup.done.connect(next)
 	setup.back()
 	await _frames(2)
 	_check(setup._page == "world" and setup._starts == null, "back to the world's rows")
@@ -3315,6 +3335,14 @@ func _scroll_memory(main: Node) -> void:
 	book.close()
 	root.size = was_size
 	await _frames(2)
+	# A list put back whose window is gone before the next frame.
+	var gone := ScrollContainer.new()
+	hud.add_child(gone)
+	var from := _errors.engine.size()
+	menu.ScrollKeep.put(gone, 100)
+	gone.free()
+	await _frames(2)
+	_check(_errors.engine.size() == from, "a list gone since is let be: %s" % [_errors.engine.slice(from)])
 
 
 ## Scrolls `list` halfway down once laid out; where it stands then (0: it does not scroll).
@@ -3350,7 +3378,167 @@ func _book_by_double_tap(main: Node) -> void:
 	await _frames(2)
 	books = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
 	_check(books.is_empty() and hud.bag.taken_from == null, "two slow taps choose and let go, no card")
+	await _book_by_name(main, i)
+	await _search_in_book(main, i)
+	await _craft_names_book(main)
 	hud.toggle_bag()
+	await _frames(2)
+
+
+## The picture and name of what is chosen (ThingLink) open its card: of the stack in slot `i` of the bag (one
+## of a chest: _bag_line), of what the figure wears, of what a recipe makes. With nothing chosen, or an empty slot of the
+## figure, it is no button. «?» on it goes for good once the player opened that card, by it or in the book itself.
+func _book_by_name(main: Node, i: int) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var marks := _no_card_opened(main)
+	var card := func() -> Array: return hud.book_window.card if hud.book_open() else []
+	# Whether a name is a button, and whether «?» is by it.
+	var is_at := func(link: Control) -> Array: return [link.button.is_visible_in_tree(), link._mark.is_visible_in_tree()]
+	var id: String = inv.slots[i][0]
+	bag.refresh()
+	await _frames(2)
+	_check(is_at.call(bag._link) == [false, false] and bag._info.is_visible_in_tree(), "nothing chosen in the bag: only words: %s" % [is_at.call(bag._link)])
+	bag.tap_slot(i)
+	await _frames(2)
+	_check(is_at.call(bag._link) == [true, true], "a thing never read of is a button with «?»: %s" % [is_at.call(bag._link)])
+	await _tap(bag._link.picture)
+	_check(card.call() == ["item", id] and bag.taken_from != null, "a tap on its picture opens the thing's card, and that stays chosen: %s" % [card.call()])
+	hud.book_window.close()
+	_check(is_at.call(bag._link) == [true, false] and marks.visited(id), "back from the card «?» is gone, the button stays: %s" % [is_at.call(bag._link)])
+	var kept: Dictionary = BookMarks._kept
+	BookMarks.forget()
+	var anew := BookMarks.new(main)
+	_check(anew.visited(id) and anew._data.visited.size() == 1, "and it is kept on the device: %s" % [anew._data.visited])
+	BookMarks._kept = kept
+	var gear: Dictionary = inv.gear
+	var had: Variant = gear.get("back")
+	gear.back = "tools:wicker_bag"
+	gear.erase("neck")
+	inv.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.gear.get("back") == gear.back)
+	bag.show_tab("person")
+	bag._tap_person("neck")
+	await _frames(2)
+	_check(is_at.call(bag._link) == [false, false], "an empty slot of the figure chosen: only words: %s" % [is_at.call(bag._link)])
+	bag._tap_person("back")
+	await _frames(2)
+	_check(is_at.call(bag._link) == [true, true], "what the figure wears has a button of its own: %s" % [is_at.call(bag._link)])
+	await _tap(bag._info)
+	_check(card.call() == ["item", gear.back], "a tap on the name opens its card: %s" % [card.call()])
+	hud.book_window.close()
+	if had == null:
+		gear.erase("back")
+	else:
+		gear.back = had
+	inv.changed.emit()
+	await _name_of_recipe(main, is_at)
+
+
+## The same in the craft tab; and «?» of a thing whose card was opened in the book's own list goes too, but not that
+## of the first one's, which stands beside the list by itself on a wide screen.
+func _name_of_recipe(main: Node, is_at: Callable) -> void:
+	var hud = main.hud
+	var craft = hud.bag.craft
+	var marks := BookMarks.new(main)
+	var made: Array = main.workshop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return not marks.visited(r.makes))
+	hud.bag.show_tab("craft")
+	craft.choose_recipe(made[0].id)
+	await _frames(2)
+	_check(is_at.call(craft._link) == [true, true], "in the craft tab what the recipe makes is a button with «?»: %s" % [is_at.call(craft._link)])
+	await _tap(craft._link.button)
+	_check(hud.book_open() and hud.book_window.card == ["item", made[0].makes], "to that thing's card: %s" % [hud.book_window.card])
+	hud.book_window.close()
+	_check(is_at.call(craft._link) == [true, false], "«?» is gone there as well: %s" % [is_at.call(craft._link)])
+	var other: String = made.filter(func(r: Dictionary) -> bool: return r.makes != made[0].makes)[0].makes
+	var was: Vector2i = root.size
+	root.size = Vector2i(1280, 720)
+	await _frames(2)
+	var book = hud.open_book_at("item", other)
+	_check(not book._portrait and marks.visited(other) and marks._data.visited.size() == 4, "wide, a card asked for is the only one opened: %s" % [marks._data.visited.keys()])
+	_no_card_opened(main)
+	book.show_tab("items")
+	var first: Array = book.card.duplicate()
+	_check(first.size() == 2 and first[0] == "item" and not marks.visited(first[1]), "the first one's, shown by itself, is not opened: %s" % [first])
+	book.go_card("item", other)
+	_check(marks.visited(other), "one tapped in the list is")
+	book.close()
+	root.size = was
+	hud.bag.show_tab("bag")
+	await _frames(2)
+
+
+## The search in the bag that finds nothing, there nor near, says so in the panel, and where such a thing comes from is in
+## the knowledge book: the words are a button that opens it with the same search. A thing the book does not list yet is
+## only not found.
+func _search_in_book(main: Node, i: int) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var id := "resources:clay"
+	var typed := Lang.t(Items.title(id))
+	var seen: Dictionary = main.workshop.knowledge.seen
+	var had := seen.has(id)
+	seen[id] = true
+	var look := func(words: String) -> void:
+		bag.look_for(words)
+		bag.refresh()
+	var says := func() -> Array: return [bag._info.text, bag._state_words.text if bag._state_words.visible else "-", bag._link.button.visible]
+	bag.tap_slot(i)
+	look.call(typed)
+	await _frames(2)
+	_check(says.call() == ["[nothing_found]", "[not_near_see_book]", true] and bag.taken_from == null,
+		"not here, but in the book: the panel says it in place of what was chosen, as a button: %s" % [says.call()])
+	await _tap(bag._link.button)
+	var book = hud.book_window
+	_check(hud.book_open() and book.tab == "items" and book._search.words() == typed.to_lower() and book._laid_of.items.any(
+		func(row: Array) -> bool: return row[1] == id), "it opens the book's list of what the bag had not: «%s»" % [book._search.text])
+	_check(book._portrait or book.card.size() == 2 and book.card[1] == book._laid_of.items[0][1], "wide, the first one's card beside it: %s" % [book.card])
+	book.close()
+	await _frames(2)
+	_check(bag._search.text == typed and not bag._search.has_focus(), "the bag under it keeps its search")
+	look.call("zxqv")
+	await _frames(2)
+	_check(says.call() == ["[nothing_found]", "", false], "what the book does not list is only not found: %s" % [says.call()])
+	bag.tap_slot(i)
+	await _frames(2)
+	_check(says.call()[0] != "[nothing_found]" and says.call()[2] and bag.taken_from != null, "a stack tapped then shows as ever: %s" % [says.call()])
+	bag.let_go()
+	bag.show_tab("person")
+	await _frames(2)
+	_check(says.call()[0] != "[nothing_found]" and not says.call()[2], "and the figure's tab knows nothing of the search: %s" % [says.call()])
+	bag.show_tab("bag")
+	bag._search.put_away()
+	await _frames(2)
+	_check(says.call()[0] == "[pick_an_item]" and not says.call()[2], "the search over, the panel is as it was: %s" % [says.call()])
+	if not had:
+		seen.erase(id)
+
+
+## The craft tab's search that finds no recipe names the knowledge book by the same rule: only for a thing it lists.
+func _craft_names_book(main: Node) -> void:
+	var craft = main.hud.bag.craft
+	var knows = main.workshop.knowledge
+	var typed := func(id: String) -> String: return Lang.t(Items.title(id)).to_lower()
+	var seek := StoreSeek.new()
+	var strange := ""
+	for id: String in Items.IDS:
+		seek.follow([typed.call(id), typed.call(id), ""])
+		if craft.search_hits(knows.recipes(), typed.call(id)).is_empty() and not seek.in_book(knows):
+			strange = id
+			break
+	main.hud.bag.show_tab("craft")
+	craft.search.text = typed.call(strange)
+	craft.search.reveal()
+	await _frames(2)
+	_check(craft._empty.visible and craft._empty.text == "[nothing_found]", "never had, «%s» is only not found: %s" % [craft.search.text, craft._empty.text])
+	knows.seen[strange] = true
+	craft.refresh_now()
+	await _frames(2)
+	_check(craft._empty.visible and craft._empty.text == "[nothing_found_see_book]", "once had, the book tells of it: %s" % craft._empty.text)
+	knows.seen.erase(strange)
+	craft.search.put_away()
+	main.hud.bag.show_tab("bag")
 	await _frames(2)
 
 
@@ -3370,7 +3558,13 @@ func _album_by_hand(main: Node) -> void:
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
 	var book: Control = hud.open_book()
-	book.show_tab("album")
+	# Its tab picked while the list before it stands scrolled down, which took the game off a phone's screen (0.6.1767).
+	book.show_tab("world")
+	await _wait_ms(200)
+	book._list.scroll_vertical = 10000
+	_check(book._list.scroll_vertical > 0, "the list of articles is longer than its window")
+	book.go_tab("album")
+	_check(book._list.scroll_vertical == 0 and book._album.visible, "the album opens over a list scrolled down")
 	await _wait_ms(400)
 	# The list whose place the album has taken is as large as the window lets it, turned too.
 	book._list.resized.emit()
@@ -4599,11 +4793,17 @@ func _hint_clear(hud: Node, at: String) -> void:
 	_check(not on.call(hud.chat).intersects(line), "and the chat of it, %s: %s, %s" % [at, on.call(hud.chat), line])
 
 
-## The book's marks of this world and character with `keys` alone seen, whatever a test before left. (Out of the file
-## too: what it holds as seen is seen again with the next mark.)
+## The book's marks as they are, but as if no thing's card had been opened yet.
+func _no_card_opened(main: Node) -> BookMarks:
+	return _marks_anew(main, PackedStringArray(BookMarks.new(main)._data.read.keys()))
+
+
+## The book's marks of this world and character with `keys` alone seen, whatever a test before left, and no card opened.
+## (Out of the file too: what it holds as seen is seen again with the next mark.)
 func _marks_anew(main: Node, keys: PackedStringArray) -> BookMarks:
 	var marks := BookMarks.new(main)
 	marks._data.read.clear()
+	marks._data.visited.clear()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BookMarks.path))
 	marks.read_all(keys)
 	return marks
@@ -4877,6 +5077,7 @@ func _bag_panel(main: Node) -> void:
 	await _bag_order_kept(main)
 	await _bag_by_hand(main)
 	await _bag_height(main)
+	_thing_links(main)
 	await _bag_news(main)
 	for what: String in ["lock", "manual", "sort", "auto", "put"]:
 		main.settings.set_bag_switch(what, main.settings.DEFAULTS["bag_" + what])
@@ -5093,6 +5294,10 @@ func _bag_line(main: Node, chest: Dictionary) -> void:
 	await _frames(2)
 	_check(bag._use.tooltip_text == "[take_from_the_chest]" and bag._drop.disabled and not bag._all_out.disabled and stand.call() == at,
 		"there the main button takes it out, and nothing throws it away: %s" % bag._use.tooltip_text)
+	await _tap(bag._link.button)
+	_check(main.hud.book_open() and main.hud.book_window.card == ["item", branch], "the name of what lies in the chest opens its card too")
+	main.hud.book_window.close()
+	await _frames(2)
 	await _tap(bag._use)
 	await _until(func() -> bool: return bag.taken_from == null)
 	_check(inv.count(branch) == 6 and chest.items.is_empty() and bag.taken_from == null,
@@ -5543,17 +5748,21 @@ func _bag_by_hand(main: Node) -> void:
 func _bag_height(main: Node) -> void:
 	var bag = main.hud.bag
 	var row: int = main.host.player.inventory.HOTBAR
-	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: ["plants:apple", 3]})
+	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: ["plants:apple", 3], row + 1: ["animals:spawning_sockeye", 12]})
 	bag.let_go()
 	bag.refresh()
 	await _frames(2)
 	var tall: float = bag.panel.size.y
-	var talls := []
-	for i in [0, row]:
+	var talls := {}
+	for i in [0, row + 1, row, row + 1]:
 		bag.tap_slot(i)
-		await _frames(2)
-		talls.append(bag.panel.size.y)
-	_check(talls == [tall, tall], "the window is as tall with a tool or food chosen as with nothing: %s of %.0f" % [talls, tall])
+		# In no frame on the way either.
+		for f in 3:
+			await _frames(1)
+			talls[bag.panel.size.y] = bag._info.text
+	_check(talls.keys() == [tall], "the window is as tall with a tool, food or a thing of a long name chosen as with nothing: %s of %.0f" % [talls, tall])
+	_check(bag._link.get_global_rect().end.x <= bag.switches.global_position.x - 6 and bag._link.get_global_rect().encloses(bag._info.get_global_rect()),
+		"that name wraps before the switches: %s, %s" % [bag._link.get_global_rect(), bag._info.get_global_rect()])
 	var panel: Control = bag._bottom
 	var cut: Vector2 = panel.get_theme_stylebox("panel").notch
 	_check(cut == bag.switches.size + Vector2(6, 6) and bag.switches.global_position.y == panel.global_position.y
@@ -5582,6 +5791,38 @@ func _bag_height(main: Node) -> void:
 		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.panel.size.y, bag.panel.get_combined_minimum_size().y])
 
 
+## The chosen thing's link (ThingLink) with the name of every item in the room the bag gives it, on a phone upright and
+## on its side: no wider than that, its label breaking the name into no more lines than were counted, and up to three of
+## them as tall as the first line of the panel. A button, «?» and the arrow only with a card to open.
+func _thing_links(main: Node) -> void:
+	var link := ThingLink.new("[knowledge_book]", func() -> void: pass)
+	main.hud.add_child(link)
+	link.picture.texture = UiStyle.icon("book")
+	var bad := []
+	for room: int in [191, 138]:
+		for id: String in Items.IDS:
+			var title := "%s ×12" % Lang.t(Items.title(id))
+			link.words.text = title
+			link.fit(room, true, true)
+			var takes := link.get_combined_minimum_size()
+			var lines := link.words.get_line_count()
+			if takes.x > room or lines > UiStyle.text_lines(title, room - 42) or lines <= 3 and takes.y > 32:
+				bad.append([id, room, takes, lines])
+	_check(bad.is_empty(), "every thing's name fits its room: %s" % str(bad.slice(0, 5)))
+	link.words.text = "Axe"
+	# What stands on it, and how wide it is.
+	var shown := func(pictured: bool, opens: bool, unread: bool) -> Array:
+		link.picture.texture = UiStyle.icon("book") if pictured else null
+		link.fit(138, opens, unread)
+		return [link.button, link.picture, link._mark, link._arrow].map(func(c: Control) -> bool: return c.visible) \
+			+ [link.get_combined_minimum_size().x - UiStyle.text_width("Axe")]
+	_check(shown.call(true, true, true) == [true, true, true, true, 42.0], "a thing whose card was never opened: %s" % [shown.call(true, true, true)])
+	_check(shown.call(true, true, false) == [true, true, false, true, 42.0], "one whose was: no «?», and as wide: %s" % [shown.call(true, true, false)])
+	_check(shown.call(false, true, true) == [true, true, true, true, 42.0], "words alone that lead to the book: «?» in the place of a picture: %s" % [shown.call(false, true, true)])
+	_check(shown.call(false, false, true) == [false, false, false, false, 0.0], "nothing to open: only words: %s" % [shown.call(false, false, true)])
+	link.free()
+
+
 ## What is new about the switches (NewsMarks «bag/…»): a dot of each kind on the bag's button, on the tab «Сумка» while
 ## another is shown, the switches lit where the way ends. One turned is seen at once, the rest as the bag is shut.
 func _bag_news(main: Node) -> void:
@@ -5605,6 +5846,24 @@ func _bag_news(main: Node) -> void:
 	_check(lit.call() == ["", "", "", "new", ""], "one turned is seen, the other keeps its light under the player's eyes: %s" % [lit.call()])
 	hud.toggle_bag()
 	_check(NewsMarks.kind("bag/put") == "" and Dot.shown(hud._bag_button).is_empty(), "the bag shut, it was seen too, and nothing leads there")
+	# The link of what is chosen is there only at times: it is lit in either tab till pressed, and nothing leads to it.
+	_news({"named/book": "new"})
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button).is_empty(), "the chosen thing's link new: no dot, which would lead to nothing")
+	hud.toggle_bag()
+	await _in_bag(main, {0: ["tools:stone_axe", 1, 40]})
+	var links := func() -> Array: return [bag._link, bag.craft._link].map(func(l: Control) -> String: return l.button.get_meta("news", ""))
+	bag.let_go()
+	bag.tap_slot(0)
+	bag.show_tab("craft")
+	bag.craft.refresh_now()
+	bag.show_tab("bag")
+	await _frames(2)
+	_check(links.call() == ["new", "new"], "but it is lit where it stands: %s" % [links.call()])
+	await _tap(bag._link.button)
+	hud.book_window.close()
+	_check(links.call() == ["", ""], "till pressed in one of them: %s" % [links.call()])
+	hud.toggle_bag()
 	_news({})
 	hud.paint_news()
 	hud.toggle_bag()
@@ -6405,6 +6664,16 @@ func _pointer_hint(main: Node) -> void:
 	_check(not main.hud.action_tip.visible, "with «Подсказки действий» off the hint shows only by its key")
 	c.action_hints = true
 	c.mouse_pos = Vector2(-1, -1)
+	# As tall as its words take at once, whatever the words before them took: it does not jump over the hotbar.
+	var tip = main.hud.action_tip
+	var wide := "wide ".repeat(40)
+	for n: int in [1, 3, 1, 2]:
+		words = {"title": "", "rows": [["lmb", wide, true], ["rmb", wide, true], ["act", wide, true]].slice(0, n)}
+		main.hud.show_action_tip(words)
+		var tall: float = tip.size.y
+		await _frames(2)
+		main.hud.show_action_tip(words)
+		_check(tall == tip.size.y and tall > n * 10.0, "a hint of %d lines stands at its height at once (%.0f, then %.0f)" % [n, tall, tip.size.y])
 	main.hud.show_action_tip({})
 	# A full bucket clicked on a one-cell pit beside the player pours into it: a side where the pit's floor shows
 	# (nothing taller nearer the camera hides it).

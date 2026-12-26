@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 
 const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
 const StoreSeek := preload("res://src/client/ui/store_seek.gd")
+const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -119,6 +121,7 @@ func run() -> void:
 	_test_none()
 	_test_apart()
 	_test_seek()
+	_test_in_book()
 	_test_found()
 	_test_found_hidden()
 	_test_found_after()
@@ -300,6 +303,34 @@ func _test_seek() -> void:
 	seek.ends(100000)
 	seek.follow(["log", "log", ""])
 	_check(not seek.ends(200000) and seek.on(), "the bag opened again counts anew")
+
+
+## The search that finds nothing sends to «Книга знаний» for what the book lists (KnowledgeBook._things), of any kind, and
+## for nothing else: things had, those a known recipe makes, those nearly known.
+func _test_in_book() -> void:
+	var knows := Knowledge.new()
+	knows.from_dict({"seen": [LOG, STONE, "resources:branch", "resources:fiber"]})
+	var book := KnowledgeBook.new(null)
+	book._knows = knows
+	for r: Dictionary in knows.recipes():
+		book._known[r.id] = true
+	book._almost = knows.almost()
+	book._locked = knows.locked()
+	book._gather_recipes()
+	var names: Array = book._things().map(func(id: String) -> String: return PullSearch.haystack(Items.title(id)))
+	var seek := StoreSeek.new()
+	var asked := {true: 0, false: 0}
+	var wrong := []
+	for i in range(0, Items.IDS.size(), 7):
+		var words := Lang.t(Items.title(Items.IDS[i])).to_lower()
+		seek.follow([words, words, "food"])
+		var told: bool = seek.in_book(knows)
+		asked[told] += 1
+		if told != names.any(func(n: String) -> bool: return n.contains(words)):
+			wrong.append(words)
+	_check(wrong.is_empty() and asked[true] > 0 and asked[false] > 0, "the book lists what the search says it does: %s, not for %s" % [asked, wrong])
+	_check(knows.seen.size() == 4 and knows.almost().size() == book._almost.size(), "asking changes nothing of what is known")
+	book.free()
 
 
 ## With a search in the open bag: the storages on the screen that hold it have an amber pin with what is found and how many

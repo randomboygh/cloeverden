@@ -239,7 +239,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   Where the light is: `common/ui_light.gd` (`UiLight`, aimed by `Sky._aim_ui` by the light's bearing on the screen, so a
   turn of the camera moves it). It goes evenly from the right edge at sunrise over the middle at noon to the left edge at
   sunset, the moon the same by night: `place` and `rise` (its height) to the pixel for the streaks, `side` in whole steps
-  for the lit edges, which bump `version`. `Hud.catch_light` redraws the shown parts of the game's layers when `version`
+  for the lit edges, which bump `version`; in a film (`tools/shot/film.gd`), where a day passes in seconds, `smooth` leaves
+  the steps out. `Hud.catch_light` redraws the shown parts of the game's layers when `version`
   changes (~50 controls, ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part
   is shown or hidden.
 - Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the icons the menu's own scene draws, and reads all others from `common/ui_icons_later.gd` (`LATER`); panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
