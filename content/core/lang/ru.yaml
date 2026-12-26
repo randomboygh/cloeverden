@@ -2078,6 +2078,8 @@
 "[field.items.kite_low.about]": "Угол шнура змея над землёй при слабом ветре, градусы"
 "[field.items.kite_high]": "Высокий угол змея"
 "[field.items.kite_high.about]": "Угол шнура змея над землёй при сильном ветре, градусы"
+"[field.items.kite_gale]": "Угол змея в бурю"
+"[field.items.kite_gale.about]": "Угол, к которому буря прижимает шнур змея, градусы"
 "[field.items.rope]": "Длина верёвки"
 "[field.items.rope.about]": "Верёвка с крюком: сколько клеток она висит с края обрыва (0: не верёвка)"
 "[field.items.rope_reach]": "Дальность броска верёвки"
