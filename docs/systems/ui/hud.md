@@ -89,7 +89,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
   (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
   stays, and the control forgets that press, so the lift presses nothing (a BaseButton by `disabled` on and off,
-  a HotbarSlot by `cancel_tap`); a control that does something of its own on a hold (`holds`, a `held` signal,
+  a HotbarSlot or a `TapWell` by `cancel_tap`); a control that does something of its own on a hold (`holds`, a `held` signal,
   a press-mode button or one with `button_down` connected, meta `ButtonTips.OWN_HOLD`) or whose press can't be
   taken back shows none (test save_test `_tip_by_hold`, shots `hold-tip-*`, shot key `hold_tip`); the hint over the ground on PC — only with «Debug hints»; the mouse wheel over a window or
   button does not scroll the item panel, `Hud.wheel_taken`), `chat_box.gd` (chat on a server, С6: the last
@@ -127,7 +127,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   only: a tool's strength is in the item's chips, `FactChips.power_hint` explains it by an example), with no
   heading; a thin line is the way to the next level; the hint — what the level gives and which tool in the
   hand the skill leads (`Tools.ROLE_OF`; in detail — [character.md](../character.md), «Skills», the model —
-  `docs/balance/GAME_BALANCE_DESIGN.md`); a touch of a hand is like a touch of a hand on the panel
+  `docs/balance/GAME_BALANCE_DESIGN.md`); a tap on a skill or a state tells of it in the panel at the bottom
+  («A skill and a state in the panel» below); a touch of a hand is like a touch of a hand on the panel
   (`Hud.tap_hand`: the active hand, then the next tool), a touch of a clothes or bag slot takes off what is
   worn or puts on a fitting one from the bag (the one chosen on «Bag» first), `InventoryWindow._tap_person`; any slot
   held is chosen and opens its list (`slot_list.gd` below);
@@ -539,6 +540,34 @@ one opened: `KnowledgeBook.open_card`, `picked`; the owners ask anew as the book
 collectible card opens itself and has no «?». With nothing chosen, or an empty slot of the figure, the words are a plain
 line. `ThingLink.fit` breaks the name into as few lines as its room holds, all of about one length, so that the arrow stands
 right after it: three lines are as tall as the panel's first line, which the switches' cut sets.
+
+**A skill and a state in the panel** (decision 311, the user's pick of 2026-12-25). On the tab «Character» a tap on a
+skill's bar, on a mastery's cell or on a state's chip (each a `TapWell`, lit amber while told of: `PersonPanel.asked`,
+`told`) makes the panel at the bottom tell of it in place of a thing, in the same room: the window and the panel keep their
+size whatever is told (`InventoryWindow._show_told`, `_told_tall`; the words take the room of the buttons, of which there is
+none to press), a phone turned meanwhile too (`layout` fits the words anew, `_fit_told`). The next tap lets it go, as with a
+stack, and two in a row open its page in the book; so does a tap on its name, a `ThingLink` with «?» till that page was opened
+once (`BookMarks.page`). A slot of the figure chosen, another tab and a state that is over end it.
+- What it tells is a hint of `PersonHints` (`person_hints.gd`): the picture and the name; in the corner at its right the
+  skill's level and the way to the next («faded, was 5» for one that faded), or the time a state has left, which runs on;
+  for a skill what its level gives as the wells of numbers a thing has (`SkillEffects.groups`, `FactChips.show_groups`);
+  under them words. Of the words what matters most is told first and the rest as the room goes (`PersonHints.words`): the
+  hallmark a mastery puts, that a skill is fading, what the next level opens (by name what the things seen would open and the
+  ready blueprints, fewer names with less room, the rest by number), and the description, whole or its first sentence.
+- `SkillEffects.facts` is the one place that says what a skill gives at a level: the same facts are the lines of the bar's
+  hint and of the skill's card in the book, and the wells here, so the numbers can't differ.
+- A state is a dictionary of `BodyState.state`: its `key`, the letters of its chip, its name, what it does by lines and the time
+  left; the chip's hint is all of that. A state new to the game gets a key in `BodyState.KEYS`, the texts `[fx_<key>]` and
+  `[fx_<key>_does]`, and an article that names it. A name that is its chip's letters too stays short, some eleven letters: a
+  longer one widens the window on a phone's side as the state comes.
+- Its page is the card of the thing that gave it, once that was had, else the last article open that names the state in its
+  `states` (a `guide` record's field, the same keys). The articles stand from the broad to the narrow: once the player made a
+  fire, its warmth leads to the article on the campfire and no longer to the one on the cold. With neither the name is a
+  plain line.
+- The strips over the states and the skills are lit while all this is new (`figure/hints`), and seen as the tab is left.
+
+Tested in `person_hints_test.gd` (every skill at every level, every state in English and Russian, whether the words fit) and
+`save_test.gd` (`_person_told`, by a finger); review shots `bag-person-skill`, `bag-person-told` (the key `told`).
 
 **The book's nearest steps** (decision 237, backlog 2ф item 2; the look and what counts as a step are the user's picks of
 2026-12-22): over the list of «Things» up to three things never had that are one link short, those that open the most

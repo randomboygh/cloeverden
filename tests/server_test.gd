@@ -72,6 +72,8 @@ const WAIT := 15.0
 var server: Node
 ## The sockets polled every frame.
 var sockets: Array = []
+## _apart_falls is over.
+var fallen := false
 
 
 ## A player over a socket: what the server sent it, their device's key pair and who it makes them to servers
@@ -146,6 +148,18 @@ func _input_at(b: Bot, at: Vector3, hands := ["", ""], work := ["", 0.0, 0, Vect
 	b.socket.net.send(Protocol.INPUT, input)
 
 
+## Боря walks to `to` and is seen there, at six cells a second: the server has a body of its own go after what he tells, at a
+## body's pace, and refuses a place too far ahead of it (Player._take_claim).
+func _walks(to: Vector3) -> void:
+	var who = server.session.players[1]
+	for i in 200:
+		_input_at(borya, who.position.move_toward(to, 0.3 * WorldData.CELL))
+		await _wait(0.05)
+		if main.others.people[2].figure.position.distance_to(to) < 0.5 * WorldData.CELL:
+			return
+	_check(false, "Боря walks to %s: he is at %s" % [to, who.position])
+
+
 ## Polls the sockets for `seconds`.
 func _wait(seconds: float) -> void:
 	var t0 := Time.get_ticks_msec()
@@ -187,6 +201,8 @@ func _run() -> void:
 	await _run_late_events()
 	await _run_rejoin()
 	await _run_rejoin_copy()
+	# Beside the parts after it, till `fallen`: it only waits for processes to start.
+	_apart_falls()
 	await _run_slow_and_silent()
 	await _run_game_joins()
 	await _run_game_cheats()
@@ -584,8 +600,7 @@ func _run_game_joins() -> void:
 			return false
 		_check(await _until(hollow, 3.0), "another player's jump leaves its mark where he comes down (%d prints before, %d now)" % [printed, main.tracks._living_snow.size()])
 		server.session.clock.snow = snow_was
-		_input_at(borya, aside)
-		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL, 5.0)
+		await _walks(aside)
 		# A torch in his hand burns there and lights round him on the game's screen too.
 		server.session.players[1].inventory.add("tools:torch", 1)
 		_input_at(borya, aside, ["tools:torch", ""])
@@ -779,7 +794,7 @@ func _run_hidden() -> void:
 	said = borya.socket.net.request(Protocol.CHAT, ["три слова"])
 	_check(await _until(func() -> bool: return said.done and heard.call("три слова") == 1 and not him.hush.visible) and ink.call().is_equal_approx(Color.WHITE),
 		"and he is heard as before")
-	await _until(func() -> bool: return main.team.invites.is_empty())
+	_check(await _until(func() -> bool: return main.team.invites.is_empty()), "the invitation turned down is off his list at once")
 
 
 ## «Идти следом» on the card of another player (FollowWalk): Боря goes off from `aside`, the game's body goes after him by
@@ -797,24 +812,15 @@ func _run_follow(aside: Vector3) -> void:
 	_check(walk.following() and hud.walk_panel.visible and hud.walk_panel._title.text == Lang.f("[following_s]", ["Боря"]),
 		"it is begun, and the panel says after whom: %s" % hud.walk_panel._title.text)
 	var from: Vector3 = main.player.position
-	var on := aside
-	for i in 6:
-		on += Vector3(1.5 * WorldData.CELL, 0.0, 0.0)
-		_input_at(borya, on)
-		var there := on
-		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(there) < 0.5 * WorldData.CELL, 5.0)
+	var on := aside + Vector3(9.0 * WorldData.CELL, 0.0, 0.0)
+	await _walks(on)
 	var behind := func() -> float: return Vector2(main.player.position.x - on.x, main.player.position.z - on.z).length() / WorldData.CELL
 	_check(await _until(func() -> bool: return behind.call() < walk.AWAY + 0.2) and main.player.position.distance_to(from) > 3.0 * WorldData.CELL,
 		"the body went after him by itself: %.1f cells behind, %.1f gone" % [behind.call(), main.player.position.distance_to(from) / WorldData.CELL])
 	hud.walk_panel._stop()
 	_check(not walk.following() and not hud.walk_panel.visible, "the cross ends it")
-	# Back to where they stood, for the parts after this one.
-	for i in range(5, -1, -1):
-		var there := aside + Vector3(1.5 * WorldData.CELL * i, 0.0, 0.0)
-		_input_at(borya, there)
-		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(there) < 0.5 * WorldData.CELL, 5.0)
-	walk.start(from + Vector3(0.0, 0.5 * WorldData.CELL, 0.0), 0.5 * WorldData.CELL, Vector3i((from / WorldData.CELL).floor()) + Vector3i.DOWN, Callable(), true)
-	await _until(func() -> bool: return not walk.walking(), 6.0)
+	# Back to where he stood, for the parts after this one; the game's body stays by where he turned.
+	await _walks(aside)
 
 
 ## The window of a server made in the game (HostScreen), as if this one were: its tab «Бои» has the journal of the fights
@@ -1327,9 +1333,12 @@ func _run_goodbye() -> void:
 	# That world is the one chosen in the menu from here on.
 	WorldStore.erase_dir(dir)
 	DirAccess.rename_absolute(dir + "-own", dir)
+	_check(await _until(func() -> bool: return fallen, 90.0), "the servers that fail have failed by now (_apart_falls)")
 	await _apart(dir)
 	await _handed_over(dir)
-	await _apart_falls(dir)
+	root.remove_child(ApartServer.one)
+	ApartServer.one.free()
+	ApartServer.one = null
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()
@@ -1854,16 +1863,30 @@ func _give_apart(window: HostScreen, device: CryptoKey) -> void:
 
 
 ## A server of its own that fails: it cannot listen, and says why; it is killed, and keeps nobody out of its world (`own`).
-func _apart_falls(own: String) -> void:
-	var apart: ApartServer = ApartServer.one
-	var port := TCPServer.new()
-	port.listen(HOME)
-	apart.launch({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false}, [])
-	_check(await _until(func() -> bool: return not apart.starting, 60.0) and not apart.up() and apart.failed == Lang.line("[port_is_taken]", [HOME]),
+## Nearly all of it is waiting for two processes to start, so it goes beside other parts (_run): `own` is the world of the
+## test's server with none of its chunks, and the settings, the note and the watcher (ApartServer) are its own too.
+func _apart_falls() -> void:
+	var own := ROOT + "_falls/world"
+	WorldStore.erase_dir(own)
+	var meta := [{}]
+	_check(await _until(func() -> bool:
+		meta[0] = server.store.read_json(WorldStore.WORLD)
+		return not meta[0].is_empty()), "the world of the test's server is read for another one")
+	WorldStore.write_json_at(own.path_join(WorldStore.WORLD), meta[0])
+	var settings := "user://test_falls.cfg"
+	ServerNote.path = ServerNote.beside(settings)
+	var apart := ApartServer.new()
+	root.add_child(apart)
+	var launch := func(values: Dictionary) -> void:
+		var file := Config.file
+		Config.file = settings
+		apart.launch(values, [])
+		Config.file = file
+	launch.call({"title": "Дача", "port": PORT, "password": "", "world": own, "lan": false})
+	_check(await _until(func() -> bool: return not apart.starting, 60.0) and not apart.up() and apart.failed == Lang.line("[port_is_taken]", [PORT]),
 		"a server whose port is taken says so: %s" % apart.failed)
-	port.stop()
 	_check(not WorldHold.taken(own), "and lets the world go")
-	apart.launch({"port": HOME}, [])
+	launch.call({"port": HOME})
 	_check(await _until(func() -> bool: return apart.up(), 60.0) and WorldHold.taken(own), "started again it is up")
 	OS.kill(apart.pid)
 	_check(await _until(func() -> bool: return not apart.up()) and not apart.stopping, "killed, it is gone")
@@ -1871,7 +1894,9 @@ func _apart_falls(own: String) -> void:
 	_check(await _until(func() -> bool: return ServerNote.read().is_empty()) and not apart.up(), "the game takes its note away")
 	root.remove_child(apart)
 	apart.free()
-	ApartServer.one = null
+	WorldStore.erase_dir(own.get_base_dir())
+	DirAccess.remove_absolute(settings)
+	fallen = true
 
 
 ## The mods copied to a folder of the test's with the wolf's mass changed to `mass`: a

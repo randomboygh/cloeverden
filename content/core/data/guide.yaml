@@ -15,6 +15,9 @@
 # hint_at — the event at which the article is needed: the first time it comes in a character's life a quiet line on the
 # screen (BookHint) says what it is (hint, a word) and what to do at once (advice, short: a line of 26 letters goes beside the
 # weight's tab upright), and a tap opens the article; its picture is the icon (the book shows the item before the icon).
+# states — which of the character's states it explains (the chips on the «Character» tab, BodyState.KEYS): the panel that
+# tells of a state leads to the card of the thing that gave it, or to the last article open that names it (a narrower one
+# stands below, a mod's after core's).
 - id: first_day
   title: "[core.guide.first_day]"
   description: "[core.guide.first_day.about]"
@@ -82,6 +85,7 @@
   opens: start
   icon: food
   section: body
+  states: [food, table]
   hint_at: hungry
   hint: "[core.guide.hunger.hint]"
   advice: "[core.guide.hunger.advice]"
@@ -92,6 +96,7 @@
   opens: start
   icon: water
   section: body
+  states: [water]
   hint_at: thirsty
   hint: "[core.guide.thirst.hint]"
   advice: "[core.guide.thirst.advice]"
@@ -102,6 +107,7 @@
   opens: start
   icon: thermo
   section: body
+  states: [feel, warm, clothes, fire, fireside, roof]
   hint_at: cold
   hint: "[core.guide.cold.hint]"
   advice: "[core.guide.cold.advice]"
@@ -112,6 +118,7 @@
   opens: ill
   icon: sick
   section: body
+  states: [ill, cold]
   hint_at: ill
   hint: "[core.guide.illness.hint]"
   advice: "[core.guide.illness.advice]"
@@ -122,6 +129,7 @@
   opens: start
   icon: drop
   section: body
+  states: [wet, chilled, swimming]
   hint_at: wet
   hint: "[core.guide.wet.hint]"
   advice: "[core.guide.wet.advice]"
@@ -147,6 +155,7 @@
   opens: start
   icon: heart
   section: body
+  states: [gold, mend]
   hint_at: hurt
   hint: "[core.guide.wounds.hint]"
   advice: "[core.guide.wounds.advice]"
@@ -157,6 +166,7 @@
   opens: start
   icon: sleep
   section: body
+  states: [sleep, rested, calm, visions]
   hint_at: tired
   hint: "[core.guide.sleep.hint]"
   advice: "[core.guide.sleep.advice]"
@@ -172,6 +182,7 @@
   order: 4
   opens: start
   section: body
+  states: [breath, vigor, drunk, toil]
   icon: bolt
 - id: load
   title: "[core.guide.load]"
@@ -179,6 +190,7 @@
   order: 7
   opens: start
   section: body
+  states: [load]
   icon: weight
 - id: campfire
   title: "[core.guide.campfire]"
@@ -186,6 +198,7 @@
   order: 11
   opens: campfire
   item: campfire
+  states: [fire, fireside]
 - id: stations
   title: "[core.guide.stations]"
   description: "[core.guide.stations.about]"

@@ -358,12 +358,14 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   was kept. The world is ready once the land and the last program are; the warm-up then draws every kind under every mix
   (the day's alone where the browser draws without a graphics card), as many a frame as it takes (`FEW` at first), its
   programs found, and what the things of a saved world brought is put off in the same frames and drawn once more.
-  A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
-  new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
+  A question to WebGL, or a program built outright, on the way waits for the programs given before (about a second of
+  them, `AT_ONCE`): keep new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
   gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
   (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A frame that only asks draws nothing, not even
-  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. A kind of thing the loading does not know of is
-  built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
+  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. The interface's
+  programs are never put off, as the loading screen draws with them. The loading's first frame asks for the windows'
+  (`ShaderQueue.made_frame`), so it is drawn even where the browser will not show it. A kind of thing the loading does not
+  know of is built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
   world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
   for WebGL.
 - Behind the main menu let be, the same goes gently (`WorldAhead`, 2026-12-25): the ground's, the water's, the grass's, the
@@ -374,6 +376,27 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   another copy of a shader. A page that died while one was built leaves a mark in the browser's store
   (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →
   «System») tells what was made.
+- The last start's programs are built from the page's first seconds on, before the engine is there (`tools/web_texts.js`,
+  `tools/web_programs.js`, 2026-12-26): the browser lets go of them with the page, so who pressed «Play» at once waited for
+  all of them, some 25 s on a phone. A start asks for the same ones until an update changes a shader or the player a
+  setting. So the texts of what the engine asked for up to the first world stay in the browser's IndexedDB
+  (`cloeverden_shaders`: 95 programs, 11.7 million characters, 1.2 with each line kept once), what only play asked for
+  marked apart (`times` 0). The next page asks for the context of the engine's canvas itself, in its first animation frame
+  and with the attributes the engine will ask for (`WANTED`: a canvas has one context for good; an engine that would have
+  another is told of as a SHADER ERROR), and has the programs built there: what the time left of the download allows, none
+  over 150 ms while the engine starts (`LIGHT`), one at a time behind the menu by its patience (told by `Rest`, then by
+  `WorldAhead`), as many as the browser takes behind the loading screen while the rest of the game is compiled. The
+  engine links a program with the same texts (told by a hash of each): the finished one gets its number (`twin`,
+  `LINK_TWIN` in `web_patch.py`). So a shader's text must be the same at every start: with a number in it that changes, a
+  time or a count, its program is built twice.
+  The loading waits for what the last one asked for. A program of the world's that was not kept ends that (`same`: an
+  update, another setting): it then waits for what the engine asks alone, and what is left over is let go of; one that no
+  start asked for goes after two of them (`IDLE`). While programs are under way the page answers `checkFramebufferStatus`
+  itself: each answer waited for them, 3 s a loading. The mark of a page that died over a program counts here too, and a
+  context lost before the engine came leaves it a new canvas. Software drawing with one program at a time, as a phone's,
+  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; the
+  first start is as it was. The line «Shaders beside the world» tells how many of the last start's were given to the
+  browser before the menu, how many were asked for, and how many others.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the

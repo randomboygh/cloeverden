@@ -125,7 +125,7 @@ computer alone: a phone's server runs in its host's game and is alone only while
 `tests/unit/door_test.gd`: the word, strangers, a door that is silent, marks of every kind, what the server answers and
 what it refuses. `tests/server_test.gd`, with a real process: `_apart` (started, joined, its window, found again, left,
 joined through «Continue», by a new code and by another character's, stopped), `_handed_over` (the game closed while its server runs; a server of another version),
-`_apart_falls` (the port taken, the process killed). `tests/save_test.gd` `_held_world`: a world held is not opened,
+`_apart_falls` (the port taken, the process killed; it goes beside other parts, as it mostly waits). `tests/save_test.gd` `_held_world`: a world held is not opened,
 deleted or replaced, and is read anew when it was played meanwhile. `tests/unit/security_test.gd` `_test_owned_by`: to whom
 the world's own character goes. A test points `ServerNote.path` away from the
 player's note.

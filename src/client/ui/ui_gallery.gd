@@ -33,6 +33,7 @@ const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
@@ -362,6 +363,11 @@ func _rows_page() -> void:
 	_choice_row("[volume]", ["[off]", "25%", "50%", "75%", "100%"], 4, {"stop": true})
 	# One that cannot change now: faded, its arrows off.
 	_choice_row("[weather]", ["[by_itself]", "[clear_n2]", "[rain_n2]"], 0, {"works": func() -> bool: return false})
+	_caption("[what_it_does_under_its_name]")
+	_choice_row("[real_weather]", ["[off]", "[on]"], 1, {"about": "[real_weather_about]"})
+	_choice_row("[over_the_load]", ["[dont_take]", "[take]"], 0, {"about": "[over_the_load_about]"})
+	# A text for each value, said as the value is.
+	_choice_row("[what_is_lost]", ServerWords.LOSSES.values(), 1, {"about": ServerWords.LOSSES_MEAN.values()})
 	_choices.refresh()
 	_choices.set_focus(0)
 	_caption("[a_switch_with_its_name]")
@@ -458,6 +464,7 @@ func _slots_page() -> void:
 	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Given before it is in the tree: it never looks at a character.
 	state.show_list(_sample_state())
+	state.picked.connect(func(key: String) -> void: state.chosen = "" if state.chosen == key else key)
 	_list.add_child(state)
 	_caption("[bag_weight_red_when_overloaded]")
 	row = _flow()
@@ -1025,18 +1032,18 @@ func _figure_slots(row: Node) -> void:
 	hand.key = "•"
 
 
-## A sample of the «Состояние» chips (BodyState's entries): what helps edged green, what
-## hinders red, a plain one in the window's edge; a tap shows the tooltip on a PC.
+## A sample of the «Состояние» chips (BodyState.state): what helps edged green, what hinders red, a plain one in the
+## window's edge; a tap lights one, the pointer or a finger held on it shows its hint.
 func _sample_state() -> Array:
 	var out := []
 	var tea := Items.first_with("warms")
 	if tea != "":
-		out.append([ItemIcons.of_item(tea), "4:30", BodyState.GOOD, Lang.f("[fx_warm]", [5, "4:30"])])
-	out.append([ItemIcons.picture("food"), Lang.t("[fx_fed_word]"), BodyState.GOOD, Lang.t("[fx_fed]")])
-	out.append([UiStyle.icon("roof"), "+4°", BodyState.GOOD, Lang.f("[fx_roof]", [4])])
-	out.append([UiStyle.icon("sun"), "18°", BodyState.PLAIN, Lang.f("[fx_feel]", [18, 10, 26])])
-	out.append([UiStyle.icon("rain"), "40%", BodyState.BAD, Lang.f("[fx_wet]", [40, 3])])
-	out.append([ItemIcons.picture("food"), Lang.t("[fx_hungry_word]"), BodyState.BAD, Lang.f("[fx_hungry]", [60])])
+		out.append(BodyState.state("warm", BodyState.GOOD, ItemIcons.of_item(tea), "+5°", "[fx_warm]", [Lang.f("[fx_warm_does]", [5])], 270.0))
+	out.append(BodyState.state("food", BodyState.GOOD, ItemIcons.picture("food"), Lang.t("[fx_fed]"), "[fx_fed]", [Lang.t("[fx_fed_does]")]))
+	out.append(BodyState.state("roof", BodyState.GOOD, UiStyle.icon("roof"), "+4°", "[fx_roof]", [Lang.f("[fx_roof_does]", [4])]))
+	out.append(BodyState.state("feel", BodyState.PLAIN, UiStyle.icon("sun"), "18°", "[fx_feel]", [Lang.f("[fx_feel_does]", [18, 10, 26])]))
+	out.append(BodyState.state("wet", BodyState.BAD, UiStyle.icon("rain"), "40%", "[fx_wet]", [Lang.f("[fx_wet_does]", [3])]))
+	out.append(BodyState.state("water", BodyState.BAD, ItemIcons.picture("water"), Lang.t("[fx_thirsty]"), "[fx_thirsty]", [Lang.f("[fx_thirsty_does]", [60])]))
 	return out
 
 
