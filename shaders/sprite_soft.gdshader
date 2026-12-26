@@ -55,6 +55,10 @@ void fragment() {
 	if (aod_flat > 0.0) {
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
+		if (aod_flat > 1.5) {
+			ALBEDO = vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114)) > 0.34 ? 1.0 : 0.1, 0.0, 0.0);
+			EMISSION = lcd_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
+		}
 		ALPHA = step(0.5, c.a);
 	}
 	COMPAT_COLORS

@@ -324,6 +324,18 @@ vec3 aod_flat_look(float id, vec3 n) {
 	return vec3(floor(hash12(vec2(id, 1.7)) * 16.0) / 15.0, floor(hash12(vec2(id, 5.3)) * 16.0) / 15.0, way / 5.0);
 }
 
+// The LCD look (aod_flat 2): the outline's id in green and blue alone, the red left for the light on the thing's tone.
+vec3 lcd_look(float id, vec3 n) {
+	vec3 a = abs(n);
+	float way = a.y >= a.x && a.y >= a.z ? (n.y > 0.0 ? 0.0 : 1.0) : (a.x >= a.z ? (n.x > 0.0 ? 2.0 : 3.0) : (n.z > 0.0 ? 4.0 : 5.0));
+	float k = id * 6.0 + way;
+	return vec3(0.0, floor(hash12(vec2(k, 1.7)) * 15.0) / 15.0, floor(hash12(vec2(k, 5.3)) * 16.0) / 15.0);
+}
+
+float lcd_ground(float y) {
+	return 3000.0 + floor(y / CELL + 0.01);
+}
+
 // Share of its leaves a tree still has, by what it does over the year (the alpha of
 // its leaf cards' colour, see Foliage): a bare one (0.8) drops them all once winter
 // comes, one that keeps them (1) holds most of its dry leaves, evergreens (0.6) keep

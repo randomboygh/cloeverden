@@ -2056,7 +2056,14 @@ void fragment() {
 		bool wild = tile != NONE && !built;
 		float id = tile == NONE ? 100.0 + floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (wild ? 0.0 : float(tile / 3));
 		EMISSION = aod_flat_look(id, wild ? vec3(0.0, 1.0, 0.0) : world_normal);
-		clouds = 0.0;
+		if (aod_flat > 1.5) {
+			float up = abs(world_normal.y);
+			float tone = tile == NONE ? 0.35 + 0.3 * floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (up > 0.7 ? 1.0 : 0.62);
+			ALBEDO = vec3(tone, 0.0, 0.0);
+			EMISSION = lcd_look(tile == NONE ? 100.0 : (wild ? (up > 0.7 ? lcd_ground(world_pos.y) : 2999.0) + 1000.0 * float(tile / 3) : id), up > 0.7 ? vec3(0.0, 1.0, 0.0) : world_normal);
+		} else {
+			clouds = 0.0;
+		}
 	}
 	COMPAT_COLORS
 	}

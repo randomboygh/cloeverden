@@ -321,6 +321,10 @@ void fragment() {
 	if (aod_flat > 0.0) {
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(400.0, vec3(0.0, 1.0, 0.0));
+		if (aod_flat > 1.5) {
+			ALBEDO = vec3(0.5 + 0.4 * clamp(dot(n, normalize(vec3(-0.5, 0.7, -0.3))), 0.0, 1.0), 0.0, 0.0);
+			EMISSION = lcd_look(400.0, vec3(0.0, 1.0, 0.0));
+		}
 	}
 	COMPAT_COLORS
 }

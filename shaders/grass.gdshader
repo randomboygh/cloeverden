@@ -619,6 +619,13 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(root);
+	if (aod_flat > 1.5) {
+		if ((kind == GRASS || kind == LOW || kind == TALL || kind == MOSS || kind == CARPET) && fract(custom.z * 37.0) > 0.06) {
+			discard;
+		}
+		ALBEDO = vec3(0.1, 0.0, 0.0);
+		EMISSION = lcd_look(lcd_ground(root.y), vec3(0.0, 1.0, 0.0));
+	}
 	COMPAT_COLORS
 }
 

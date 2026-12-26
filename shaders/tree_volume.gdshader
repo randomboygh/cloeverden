@@ -2395,6 +2395,10 @@ void fragment() {
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(hash13(floor(foot_pos * 2.0)) * 977.0 + (wood ? 300.0 : 400.0), vec3(0.0, 1.0, 0.0));
 		shaded = vec3(-1.0);
+		if (aod_flat > 1.5) {
+			ALBEDO = vec3(wood ? 0.35 : 0.45 + 0.5 * clamp(dot(lamp_n, normalize(vec3(-0.5, 0.7, -0.3))), 0.0, 1.0), 0.0, 0.0);
+			EMISSION = lcd_look(hash13(floor(foot_pos * 2.0)) * 977.0 + (wood ? 300.0 : 400.0), vec3(0.0, 1.0, 0.0));
+		}
 	}
 	COMPAT_COLORS
 #endif
