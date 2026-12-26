@@ -1248,8 +1248,11 @@ const LULL_BLUR := 0.15
 const GUST_MOST := 0.65
 
 
-## How much a storm of `wind` blurs the picture's edges at this moment of its `gust`, 0..1.
-static func storm_blur(wind: float, gust: float) -> float:
+## How much a storm of `wind` blurs the picture's edges at this moment of its `gust`, 0..1; not at all in a `weather`
+## (Clock.WEATHERS) whose air stays clear.
+static func storm_blur(wind: float, gust: float, weather := {}) -> float:
+	if weather.get("clear_air", false):
+		return 0.0
 	return smoothstep(STORM_BLUR.x, STORM_BLUR.y, wind) * lerpf(LULL_BLUR, 1.0, smoothstep(0.1, 0.8, gust / GUST_MOST))
 
 
@@ -1277,7 +1280,7 @@ func _update_wind(delta: float) -> void:
 		# None under a roof, in a cave or without the life in the air.
 		var fx = game.effects
 		var out: bool = not game.chunks.indoor and fx != null and fx.near.on
-		game.view.blur_by_storm(delta, storm_blur(storm_wind, gust) if out else 0.0)
+		game.view.blur_by_storm(delta, storm_blur(storm_wind, gust, clock.WEATHERS[clock.weather]) if out else 0.0)
 	# The ground fog's banks drift only while there is fog (the slow part sets ground_fog).
 	if ground_fog > 0.0:
 		fog_drift -= dir * delta * (0.15 + 0.3 * storm_wind)
@@ -1368,7 +1371,7 @@ func _slow_weather(delta: float) -> void:
 	if game.tracks != null:
 		game.tracks.snow = clock.snow
 		game.tracks.wet = clock.wet
-		game.tracks.snowing = clock.snowing
+		game.tracks.snowing = clock.snow_fills()
 		game.tracks.days = clock.day + clock.time_of_day
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).

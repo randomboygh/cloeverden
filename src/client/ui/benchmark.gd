@@ -1018,6 +1018,8 @@ func _apply(c: Dictionary) -> bool:
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
 		game.sky.slow_now = true
+	if c.get("blown", false):
+		game.effects.hold_blown(true)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
 	if c.get("near", false):
@@ -1244,6 +1246,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
+	if c.get("blown", false):
+		game.effects.hold_blown(false)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
 	if c.get("near", false):
