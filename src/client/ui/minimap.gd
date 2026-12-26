@@ -86,6 +86,8 @@ const NO_TOP := -1000
 const TOPS_SIDE := SHADOW_REACH + CHUNK_PX + 1
 ## The night on the maps goes in steps of this (set_night).
 const NIGHT_STEP := 0.05
+## A chunk explored for the first time comes up out of the stars in this many milliseconds (_fresh).
+const FADE_MS := 700
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := MapFrame.UNSEEN
@@ -131,6 +133,9 @@ var unsaved := {}
 var stamps := {}
 ## Grows as a chunk is explored for the first time (explored).
 var explored_stamp := 0
+## The chunks just explored that still come up out of the stars: {chunk: since when, in ms; -1 until its pixels are at
+## the renderer (flush)}.
+var _fresh := {}
 ## How dark the night is, 0 to 1 (set_night): the sky of the maps is darker then.
 var night := 0.0
 ## The player's markers (set by Hud), or null.
@@ -326,6 +331,7 @@ func setup(gen: WorldGen) -> void:
 	unsaved.clear()
 	stamps.clear()
 	explored_stamp += 1
+	_fresh.clear()
 	caves.clear()
 	underground = false
 	redraw()
@@ -357,27 +363,69 @@ func region(key: Vector2i) -> Dictionary:
 	return regions[key]
 
 
-## The chunks of `rect` as a picture, a pixel each: opaque where the chunk is on the map (its first pixel has land). A
-## region's own (its "seen") is made when first asked for and kept by paint_chunk, or made anew (forget_explored).
+## The chunks of `rect` as a picture, a pixel each: opaque where the chunk is on the map, less where it still comes up.
 func explored(rect: Rect2i) -> Image:
 	var out := Image.create_empty(rect.size.x, rect.size.y, false, Image.FORMAT_RGBA8)
 	for rz in range(rect.position.y >> REGION_SHIFT, ((rect.end.y - 1) >> REGION_SHIFT) + 1):
 		for rx in range(rect.position.x >> REGION_SHIFT, ((rect.end.x - 1) >> REGION_SHIFT) + 1):
 			var r: Dictionary = regions.get(Vector2i(rx, rz), {})
-			if r.is_empty():
-				continue
-			if r.get("seen") == null:
-				var all: Image = r.image.duplicate()
-				all.resize(REGION, REGION, Image.INTERPOLATE_NEAREST)
-				r.seen = all
-			out.blit_rect(r.seen, Rect2i(0, 0, REGION, REGION), Vector2i(rx, rz) * REGION - rect.position)
+			if not r.is_empty():
+				out.blit_rect(_seen_of(r), Rect2i(0, 0, REGION, REGION), Vector2i(rx, rz) * REGION - rect.position)
+	var now := Time.get_ticks_msec()
+	for key: Vector2i in _fresh:
+		if rect.has_point(key):
+			var since: int = _fresh[key]
+			var up := 0.0 if since < 0 else smoothstep(0.0, 1.0, float(now - since) / FADE_MS)
+			out.set_pixelv(key - rect.position, Color(1.0, 1.0, 1.0, up))
 	return out
 
 
-## The pixels of region `r` were changed past paint_chunk (MapShare.take).
-func forget_explored(r: Dictionary) -> void:
-	r.seen = null
-	explored_stamp += 1
+## Whether a chunk of `rect` still comes up out of the stars, so that the sky is to be drawn again; those that are up
+## are forgotten.
+func fading(rect: Rect2i) -> bool:
+	var now := Time.get_ticks_msec()
+	var any := false
+	for key: Vector2i in _fresh.keys():
+		if _fresh[key] >= 0 and now - _fresh[key] >= FADE_MS:
+			_fresh.erase(key)
+			explored_stamp += 1
+		elif rect.has_point(key):
+			any = true
+	return any
+
+
+## The chunks of region `r` on the map, a pixel each, opaque where the chunk's first pixel has land: made when first
+## asked for, kept by _explore.
+func _seen_of(r: Dictionary) -> Image:
+	if r.get("seen") == null:
+		var all: Image = r.image.duplicate()
+		all.resize(REGION, REGION, Image.INTERPOLATE_NEAREST)
+		r.seen = all
+	return r.seen
+
+
+## Chunk `key` of region `r` is on the map from now on.
+func _explore(r: Dictionary, key: Vector2i) -> void:
+	var at := Vector2i(key.x & (REGION - 1), key.y & (REGION - 1))
+	var all := _seen_of(r)
+	if all.get_pixelv(at).a <= 0.5:
+		all.set_pixelv(at, Color.WHITE)
+		_fresh[key] = -1
+		explored_stamp += 1
+
+
+## Lays `pixels` (PIECE_PX a side) over piece `piece` of the map: what a teammate saw is in it (MapShare.take).
+func lay_piece(piece: Vector2i, pixels: Image) -> void:
+	var rk := Vector2i(piece.x >> (REGION_SHIFT - PIECE_SHIFT), piece.y >> (REGION_SHIFT - PIECE_SHIFT))
+	var r := region(rk)
+	_seen_of(r)
+	r.image.blit_rect(pixels, Rect2i(0, 0, PIECE_PX, PIECE_PX), (piece * PIECE - rk * REGION) * CHUNK_PX)
+	for z in PIECE:
+		for x in PIECE:
+			if pixels.get_pixel(x * CHUNK_PX, z * CHUNK_PX).a > 0.5:
+				_explore(r, piece * PIECE + Vector2i(x, z))
+	r.dirty = true
+	unsaved[rk] = true
 
 
 ## Draws the columns of a chunk (every STEP cells): once it is planted, and again once
@@ -402,6 +450,8 @@ func paint_chunk(w: WorldData, key: Vector2i, leaves_only := false) -> void:
 				if ch.leaf[WorldData.col_of(x, z)] != 0:
 					img.set_pixel(px0 + (x - x0) / STEP, pz0 + (z - z0) / STEP, _color(w, x, z))
 	else:
+		# What was seen before this chunk, for _explore.
+		_seen_of(r)
 		var data := PackedByteArray()
 		data.resize(CHUNK_PX * CHUNK_PX * 4)
 		var i := 0
@@ -418,13 +468,7 @@ func paint_chunk(w: WorldData, key: Vector2i, leaves_only := false) -> void:
 				i += 4
 		img.blit_rect(Image.create_from_data(CHUNK_PX, CHUNK_PX, false, Image.FORMAT_RGBA8, data),
 			Rect2i(0, 0, CHUNK_PX, CHUNK_PX), Vector2i(px0, pz0))
-		var in_region := Vector2i(key.x & (REGION - 1), key.y & (REGION - 1))
-		var seen_map: Image = r.get("seen")
-		if seen_map == null:
-			explored_stamp += 1
-		elif seen_map.get_pixelv(in_region).a < 1.0:
-			seen_map.set_pixelv(in_region, Color.WHITE)
-			explored_stamp += 1
+		_explore(r, key)
 	r.dirty = true
 	unsaved[rk] = true
 	bump(Vector2i(key.x >> PIECE_SHIFT, key.y >> PIECE_SHIFT))
@@ -578,6 +622,9 @@ func flush() -> bool:
 			else:
 				r.texture.update(r.image)
 	if changed:
+		for key: Vector2i in _fresh:
+			if _fresh[key] < 0:
+				_fresh[key] = Time.get_ticks_msec()
 		redraw()
 		painted.emit()
 	return changed

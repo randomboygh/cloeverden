@@ -252,10 +252,7 @@ func take(from: int, p: Variant, data: PackedByteArray) -> bool:
 	if not changed:
 		return false
 	theirs = Image.create_from_data(px, px, false, Image.FORMAT_RGBA8, own)
-	img.blit_rect(theirs, Rect2i(0, 0, px, px), at)
-	minimap.forget_explored(r)
-	r.dirty = true
-	minimap.unsaved[rk] = true
+	minimap.lay_piece(p, theirs)
 	var stamp: int = minimap.stamps.get(p, 0)
 	minimap.bump(p)
 	_got(from, p, stamp)

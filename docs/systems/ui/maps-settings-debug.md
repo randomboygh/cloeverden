@@ -34,7 +34,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `shaders/map_ground.gdshader`, which tints the green land by the season's `grass_tint` and whitens the land but water and hot sand by `snow_amount`; the relief is painted into the map's own pixels, lit from the
   north-west — `_lit`, `_tops`; land kept from before it gets it as it is walked again; round the explored land lies a starry
   sky, `MapFrame.Stars` over the ground with `shaders/map_sky.gdshader`: it asks `Minimap.explored` for a pixel a chunk and
-  draws the stars, a ragged edge biting into the land and a faint glow, darker by night — `set_night`; the whole map, `wide`,
+  draws the stars, a ragged edge biting into the land and a faint glow, darker by night — `set_night`; a chunk just explored
+  comes up out of the stars in `FADE_MS` — `_fresh`, `fading`; the whole map, `wide`,
   has frost along its frame while snow lies and its land by night as if by a candle), `map_view.gd` (a window of the kit as large as the screen, `KitWindow.fills`; the ground, the trail and the marks are
   layers in its sunken `well`, which takes the presses; a pinch moves the map after the middle of the
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is

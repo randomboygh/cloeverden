@@ -46,6 +46,13 @@ class Stars extends Layer:
 		m.set_shader_parameter("radius", float(radius))
 		m.set_shader_parameter("wide", wide)
 		material = m
+		set_process(false)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	## Awake only while a chunk comes up out of the stars.
+	func _process(_delta: float) -> void:
+		set_process(false)
+		queue_redraw()
 
 	## Draws the sky of `map` (a Minimap) over the whole layer, the ground under it drawn by Minimap.draw_ground for the
 	## same `centre` and `zoom`; none under the ground.
@@ -57,8 +64,10 @@ class Stars extends Layer:
 		var home: Vector2 = (size * 0.5 - centre / map.STEP * zoom).floor()
 		var from := Vector2i((-home / chunk).floor()) - Vector2i(ROOM, ROOM)
 		var many := Vector2i((size / chunk).ceil()) + Vector2i(2 * ROOM + 1, 2 * ROOM + 1)
+		var fades: bool = map.fading(Rect2i(from, many))
+		set_process(fades)
 		var asked := [from, many, map.get_instance_id(), map.explored_stamp]
-		if asked != _asked:
+		if fades or asked != _asked:
 			_asked = asked
 			var img: Image = map.explored(Rect2i(from, many))
 			if _explored != null and Vector2i(_explored.get_size()) == many:

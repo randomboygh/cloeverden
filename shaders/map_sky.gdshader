@@ -15,6 +15,8 @@ const float GLOW_SKY = 0.42;
 const float GLOW_LAND = 0.26;
 const float REACH_SKY = 8.0;
 const float REACH_LAND = 4.0;
+// So many map pixels away a chunk of the other kind no longer shows (the bite and the glow's reach).
+const float AWAY = 12.0;
 // The sky, from its darkest to its lightest, and how much of it is left by night.
 const vec3 SKY_DEEP = vec3(0.045, 0.06, 0.13);
 const vec3 SKY_PALE = vec3(0.15, 0.15, 0.31);
@@ -32,7 +34,7 @@ uniform vec4 clip = vec4(0.0, 0.0, 100000.0, 100000.0);
 uniform float radius = 0.0;
 uniform float turn = 0.0;
 uniform vec2 pivot = vec2(0.0);
-// The chunks explored, a pixel each (alpha over a half).
+// The chunks explored, a pixel each: alpha 1, and from 0 up while one just explored comes up out of the stars.
 uniform sampler2D explored : filter_nearest, repeat_disable;
 // The layer's corner counted from the corner of `explored`, in UI pixels, and the UI pixels per map pixel.
 uniform vec2 start = vec2(0.0);
@@ -77,8 +79,8 @@ float steps(float v, float dither) {
 	return clamp(floor(v * 6.0 + 0.5 + dither * 0.8) / 6.0, 0.0, 1.0);
 }
 
-bool seen(ivec2 c, ivec2 size) {
-	return c.x >= 0 && c.y >= 0 && c.x < size.x && c.y < size.y && texelFetch(explored, c, 0).a > 0.5;
+float seen(ivec2 c, ivec2 size) {
+	return c.x >= 0 && c.y >= 0 && c.x < size.x && c.y < size.y ? texelFetch(explored, c, 0).a : 0.0;
 }
 
 vec3 sky(vec2 fine, float dither) {
@@ -112,6 +114,34 @@ vec3 frosted(vec3 c, vec2 at, vec2 edge, float dither) {
 	return mix(c, vec3(0.93, 0.97, 1.0), (ice * 0.55 + needles * ice * ice * 0.3) * lies);
 }
 
+// How far away what gave the sum `s` is, in map pixels (fragment()).
+float far(float s) {
+	return s > 0.0 ? max(-log(s) / 0.7, 0.0) : 100.0;
+}
+
+// What lies over the ground `past` map pixels past the ragged edge, on the land over 0, on the sky under it: its colour
+// times its alpha, and the alpha.
+vec4 over(float past, vec2 fine, vec2 at, vec2 edge) {
+	float dither = hash(fine + 5.0) - 0.5;
+	if (past < 0.0) {
+		float near = clamp(1.0 + past / REACH_SKY, 0.0, 1.0);
+		vec3 c = mix(sky(fine, dither), GLOW * mix(1.0, 0.7, night), near * near * GLOW_SKY);
+		if (wide && snow_amount > 0.0) {
+			c = mix(c, frosted(c, at, edge, dither), mix(1.0, 0.55, night));
+		}
+		return vec4(c, 1.0);
+	}
+	float glow = (1.0 - smoothstep(0.0, REACH_LAND, past)) * GLOW_LAND;
+	if (!wide || night <= 0.0) {
+		return vec4(GLOW * glow, glow);
+	}
+	vec2 d = (at - clip.zw * vec2(0.5, 0.52)) / (0.62 * max(clip.z, clip.w * 0.62));
+	vec3 warm = mix(CANDLE_FAR, CANDLE_NEAR, steps(1.0 - smoothstep(0.15, 1.15, length(d)), dither));
+	float dim = (1.0 - dot(warm, vec3(0.4, 0.4, 0.2))) * CANDLE * night;
+	float a = 1.0 - (1.0 - glow) * (1.0 - dim);
+	return vec4(mix(vec3(0.10, 0.06, 0.05), GLOW * warm, glow / max(a, 0.001)) * a, a);
+}
+
 void fragment() {
 	vec2 upright = local;
 	if (turn != 0.0) {
@@ -126,51 +156,41 @@ void fragment() {
 	// The UI pixel and the map pixel here, from the corner of `explored`.
 	vec2 here = floor(local) + start;
 	vec2 px = floor((here + 0.5) / zoom) + 0.5;
-	// How far the nearest chunk of the other kind (explored or not) is, its corners rounded (a smooth least).
+	// How far the nearest land and the nearest sky round this chunk are, corners rounded (a smooth least); a chunk that
+	// comes up counts as both, the land coming nearer and the sky going away, so the edges beside it move as it does.
 	ivec2 size = textureSize(explored, 0);
 	ivec2 mine = ivec2(floor(px / CHUNK));
-	bool land = seen(mine, size);
-	float sum = 0.0;
+	float up = seen(mine, size);
+	float to_land = 0.0;
+	float to_sky = 0.0;
 	for (int j = -1; j <= 1; j++) {
 		for (int i = -1; i <= 1; i++) {
-			ivec2 c = mine + ivec2(i, j);
-			if (seen(c, size) != land) {
+			if (i != 0 || j != 0) {
+				ivec2 c = mine + ivec2(i, j);
 				vec2 low = vec2(c) * CHUNK;
-				sum += exp(-0.7 * length(max(max(low - px, px - low - CHUNK), 0.0)));
+				float by = exp(-0.7 * length(max(max(low - px, px - low - CHUNK), 0.0)));
+				float share = seen(c, size);
+				to_land += share > 0.0 ? by * exp(-0.7 * AWAY * (1.0 - share)) : 0.0;
+				to_sky += share < 1.0 ? by * exp(-0.7 * AWAY * share) : 0.0;
 			}
 		}
 	}
 	bool candle = wide && night > 0.0;
-	if (land && sum == 0.0 && !candle) {
+	if (up == 1.0 && to_sky == 0.0 && !candle) {
 		discard;
 	}
-	// How far past the ragged edge the pixel is: on the land over 0, on the sky under it.
-	float past = land ? 100.0 : -100.0;
-	if (sum > 0.0) {
-		float far = max(-log(sum) / 0.7, 0.0);
-		vec2 world = mod(px + world_corner, WRAP);
-		float rag = noise(world * 0.07) * 0.5 + noise(world * 0.19 + 23.0) * 0.32 + noise(world * 0.6 + 40.0) * 0.18;
-		past = (land ? far : -far) - BITE - RAGGED * smoothstep(0.2, 0.8, rag);
-	}
+	// How far in the land's edge is moved here.
+	vec2 world = mod(px + world_corner, WRAP);
+	float rag = noise(world * 0.07) * 0.5 + noise(world * 0.19 + 23.0) * 0.32 + noise(world * 0.6 + 40.0) * 0.18;
+	float bite = BITE + RAGGED * smoothstep(0.2, 0.8, rag);
 	vec2 fine = mod(here + fine_corner, WRAP);
-	float dither = hash(fine + 5.0) - 0.5;
-	if (past < 0.0) {
-		float near = clamp(1.0 + past / REACH_SKY, 0.0, 1.0);
-		vec3 c = mix(sky(fine, dither), GLOW * mix(1.0, 0.7, night), near * near * GLOW_SKY);
-		if (wide && snow_amount > 0.0) {
-			c = mix(c, frosted(c, at, edge, dither), mix(1.0, 0.55, night));
-		}
-		COLOR = vec4(c, shown);
-	} else {
-		float glow = (1.0 - smoothstep(0.0, REACH_LAND, past)) * GLOW_LAND;
-		COLOR = vec4(GLOW, glow);
-		if (candle) {
-			vec2 d = (at - clip.zw * vec2(0.5, 0.52)) / (0.62 * max(clip.z, clip.w * 0.62));
-			vec3 warm = mix(CANDLE_FAR, CANDLE_NEAR, steps(1.0 - smoothstep(0.15, 1.15, length(d)), dither));
-			float dim = (1.0 - dot(warm, vec3(0.4, 0.4, 0.2))) * CANDLE * night;
-			float a = 1.0 - (1.0 - glow) * (1.0 - dim);
-			COLOR = vec4(mix(vec3(0.10, 0.06, 0.05), GLOW * warm, glow / max(a, 0.001)), a);
-		}
-		COLOR.a *= shown;
+	// The picture of a chunk not explored and of one that is, mixed for one that comes up; colours times their alpha.
+	vec4 c = vec4(0.0);
+	if (up < 1.0) {
+		c = over(-far(to_land) - bite, fine, at, edge) * (1.0 - up);
 	}
+	if (up > 0.0) {
+		c += over(far(to_sky) - bite, fine, at, edge) * up;
+	}
+	COLOR = vec4(c.rgb / max(c.a, 0.001), c.a * shown);
 }
