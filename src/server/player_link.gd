@@ -215,6 +215,8 @@ var _flow := Vector2.ZERO
 const FLOW_TOLD := 0.05
 var _shop := true
 var _knowledge := true
+## The knowledge as last told (Knowledge.to_dict): only the parts that changed go again.
+var _knows := {}
 ## The rare phenomena that run are to be told (Protocol.PHENOMENA).
 var _phenomena := true
 ## The player's album since told (Protocol.ALBUM): whether all of it is due, the cards that changed ("" the parts that fit
@@ -454,6 +456,7 @@ func rejoin() -> void:
 	_flow = Vector2.ZERO
 	_shop = true
 	_knowledge = true
+	_knows = {}
 	_phenomena = true
 	_melodies = true
 	_album_all = true
@@ -656,7 +659,14 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		out.append(_event(Protocol.FIGHT, fight))
 	if _knowledge:
 		_knowledge = false
-		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
+		var knows: Dictionary = workshop.knowledge.to_dict()
+		var fresh := {}
+		for part: String in knows:
+			if _knows.get(part) != knows[part]:
+				fresh[part] = knows[part]
+		_knows = knows
+		if not fresh.is_empty():
+			out.append(_event(Protocol.KNOWLEDGE, [fresh]))
 	if not _finds.is_empty():
 		# (What the bag held as the player came in is no news.)
 		if not _all and _finds.size() <= Protocol.FINDS_MOST:
