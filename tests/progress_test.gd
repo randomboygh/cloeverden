@@ -60,6 +60,9 @@ const PLACE_ROUNDS := 8
 const ALL_TRIPS := 128
 ## Slots of the bag here (see _run).
 const BAG := 24
+## Of them the ones _tidy leaves free: what a recipe makes takes up to five at once (a carcass cut up; four needles), and
+## what is got next one more.
+const ROOM := 6
 ## The parts the recipes can be made in, side by side (see _part).
 const PARTS := ["hunting", "metal", "other"]
 ## Frames a wait by the clock lasts at least: a loaded runner's frame can take seconds.
@@ -605,13 +608,16 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 		frames += 1
 	# What found the bag full lies in a chest near or, with no room there, at the player's feet
 	# (Workshop._receive; on the client a frame or two later): by-products, or the thing itself.
+	# What `r` is made of is spent by now, so it makes way for them.
 	if not r.also.is_empty() or inv.count(r.makes) - before < r.count * times:
 		seeking[r.makes] = seeking.get(r.makes, 0) + 1
+		crafting.pop_back()
 		_tidy()
 		_take_made(r)
 		for i in 3:
 			await process_frame
 		await _pick_up(main.player.position, 2)
+		crafting.append(r)
 		seeking[r.makes] -= 1
 		if seeking[r.makes] == 0:
 			seeking.erase(r.makes)
@@ -911,27 +917,45 @@ func _placed_count(id: String) -> int:
 ## Throws away what is no longer wanted, so the bag keeps room. What only a recipe ahead
 ## needs (not the one being made, nor what is being got) keeps one stack: the wolves
 ## hunted for hides left six stacks of meat kept for a stew four recipes on, and the bag
-## had no room for flint (2026-12-12).
+## had no room for flint (2026-12-12). Then stacks of what is needed only further down the
+## way of the one being made go too, but for one of each, until ROOM slots are free: the logs
+## of the kapok trees felled for their pods lay where the next tree fell, 16 stacks were taken
+## up for the charcoal of later bars, and four needles found three slots (main twice, 2026-12-25
+## and 26).
 func _tidy() -> void:
 	var inv = main.host.player.inventory
-	var kept := {}
+	var stacks := {}
 	for i in inv.slots.size():
 		var s = inv.slots[i]
 		if s == null:
 			continue
-		if not _wanted(s[0]) or (kept.has(s[0]) and _only_ahead(s[0])):
+		if not _wanted(s[0]) or (stacks.has(s[0]) and _only_ahead(s[0])):
 			main.host.player.throw_away(i, s[1])
-		kept[s[0]] = true
+		else:
+			stacks[s[0]] = stacks.get(s[0], 0) + 1
+	var free: int = inv.slots.count(null)
+	for i in range(inv.slots.size() - 1, -1, -1):
+		if free >= ROOM:
+			break
+		var s = inv.slots[i]
+		if s != null and stacks.get(s[0], 0) > 1 and _only_ahead(s[0], false):
+			main.host.player.throw_away(i, s[1])
+			stacks[s[0]] -= 1
+			free += 1
 
 
 ## Whether item `id` is wanted only by a recipe ahead: not being got, not needed by a
-## recipe being made, not a thing to set down or a tool.
-func _only_ahead(id: String) -> bool:
+## recipe being made (with `whole_way` false: not one of the things it is made of), not a
+## thing to set down or a tool.
+func _only_ahead(id: String, whole_way := true) -> bool:
 	if seeking.has(id) or Items.get_item(id).get("prop", "none") != "none" or Items.get_item(id).get("tool", "none") != "none":
 		return false
 	var needed := {}
 	for r: Dictionary in crafting:
-		_needs_of(r, needed)
+		if whole_way:
+			_needs_of(r, needed)
+		else:
+			needed.merge(_materials(r))
 	return not needed.has(id) and not needed.keys().any(func(n: String) -> bool: return _vessel_of(n) == id)
 
 
