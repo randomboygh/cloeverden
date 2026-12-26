@@ -74,25 +74,14 @@ var _given := Vector3(-1.0, -1.0, -1.0)
 var _lie := FastNoiseLite.new()
 
 
-## `emitter` the hops' particles (Effects.hail_hops).
+## `emitter` the hops' particles (Effects.hail_hops), null for what does not hop (AshFall).
 func _init(emitter: CPUParticles3D) -> void:
 	hops = emitter
 
 
 func _ready() -> void:
 	_lie.frequency = 0.045
-	_material = ShaderMaterial.new()
-	_material.shader = ParticleShader
-	_material.set_shader_parameter("shape", _picture())
-	_material.set_shader_parameter("frames", CLUMPS * MELT_STEPS)
-	_material.set_shader_parameter("sky_only", 1.0)
-	_material.set_shader_parameter("shown", 0.0)
-	_material.set_shader_parameter("fogged", 1.0)
-	_material.set_shader_parameter("brightness", 1.35)
-	_quad = QuadMesh.new()
-	_quad.size = Vector2(SIZE) * PX
-	_quad.center_offset = Vector3(0.0, SIZE.y * 0.5 * PX, 0.0)
-	_quad.material = _material
+	_draw_with(_picture(), CLUMPS * MELT_STEPS, SIZE, 1.35)
 	hops.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	hops.direction = Vector3.UP
 	hops.spread = 35.0
@@ -100,6 +89,22 @@ func _ready() -> void:
 	hops.initial_velocity_max = 3.2
 	hops.gravity = Vector3(0.0, -16.0, 0.0)
 	hops.color = Color(0.94, 0.97, 1.0)
+
+
+## Makes what every clump is drawn with: `picture` of `frames` pictures `size` pixels each side by side.
+func _draw_with(picture: ImageTexture, frames: int, size: Vector2i, brightness: float) -> void:
+	_material = ShaderMaterial.new()
+	_material.shader = ParticleShader
+	_material.set_shader_parameter("shape", picture)
+	_material.set_shader_parameter("frames", frames)
+	_material.set_shader_parameter("sky_only", 1.0)
+	_material.set_shader_parameter("shown", 0.0)
+	_material.set_shader_parameter("fogged", 1.0)
+	_material.set_shader_parameter("brightness", brightness)
+	_quad = QuadMesh.new()
+	_quad.size = Vector2(size) * PX
+	_quad.center_offset = Vector3(0.0, size.y * 0.5 * PX, 0.0)
+	_quad.material = _material
 
 
 static func _picture() -> ImageTexture:
@@ -187,7 +192,8 @@ func _clear() -> void:
 	_col = -1
 	_home = Vector2i.MAX
 	_melt = 0.0
-	hops.emission_points = PackedVector3Array()
+	if hops != null:
+		hops.emission_points = PackedVector3Array()
 
 
 ## Which chunks round `at` are still to be strewn, or strewn anew as their cells have changed.
@@ -327,6 +333,8 @@ func _strew(x: int, z: int) -> void:
 
 ## The stones hop where clumps lie, one in HOP_FROM of them, in all the chunks laid.
 func _hop_from_laid() -> void:
+	if hops == null:
+		return
 	var points := PackedVector3Array()
 	for n: Node in _laid.values():
 		points.append_array(n.get_meta(&"hops"))

@@ -13,6 +13,7 @@ extends "res://src/client/view/effects_wildfire.gd"
 ## itself and the parts before it, and callers preload this one.
 
 const HailGround := preload("res://src/client/view/hail_ground.gd")
+const AshFall := preload("res://src/client/view/ash_fall.gd")
 
 ## The pools of light round the glowing mushrooms (GlowLights).
 var glows: Node3D
@@ -42,11 +43,13 @@ var bushes
 var meteor
 ## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
 var splashes
-## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
-var whirls := WhirlAir.new()
 ## The hail lying on the land and the stones hopping off it (HailGround).
 var hail_ground
 var hail_hops: CPUParticles3D
+## The ash falling and lying by a volcano (AshFall).
+var ash_fall
+## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
+var whirls := WhirlAir.new()
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
@@ -260,6 +263,11 @@ func _make_petals() -> void:
 	weather_emitters.append(hail_hops)
 	hail_ground = HailGround.new(hail_hops)
 	add_child(hail_ground)
+	var ash_fine := _emitter(AshFall.FINE, AshFall.FINE_LIFE, Vector2(AshFall.FINE_SIZE) * PX, 1.45)
+	var ash_large := _emitter(AshFall.LARGE, AshFall.LARGE_LIFE, Vector2(AshFall.FLAKE_SIZE) * PX, 1.45)
+	weather_emitters.append_array([ash_fine, ash_large])
+	ash_fall = AshFall.new(ash_fine, ash_large)
+	add_child(ash_fall)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -342,6 +350,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	hail_ground.world = world
 	hail_ground.fires = fires
 	hail_ground.update(delta, view, ground, clock, _light_given, enabled, outside)
+	ash_fall.world = world
+	ash_fall.fires = fires
+	ash_fall.update(delta, view, ground, clock, _light_given, enabled, outside)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:
@@ -590,6 +601,21 @@ func hold_steam(value: float) -> void:
 ## (the benchmark's case `crater`), or lets them go when it is Vector3.INF.
 func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
+
+
+## How hard ash falls where the view is, 0..1 (Sky dims the day by it).
+func ash_now() -> float:
+	return ash_fall.ash
+
+
+## How much ash lies on the trees in the view, 0..1 (the shaders' global `ash_lies`).
+func ash_on_trees() -> float:
+	return ash_fall.on_trees()
+
+
+## Ash falling and lying at its fullest on any land, or no longer (the benchmark's case `ash`, a shot).
+func hold_ash(on: bool) -> void:
+	ash_fall.held = on
 
 
 ## The ground blizzard blowing at its fullest whatever the weather, or no longer (the benchmark's novelty).
