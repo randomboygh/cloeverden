@@ -165,9 +165,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   hard-stepped gradients), shown in share by `_show_share`; `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
   lamps (`fog_glow` in `common.gdshaderinc`, added by `veil`): the light's colour as bright as it burns now (dim by
   day), falling off smoothly to `FOG_GLOW_REACH` of its range, `FOG_GLOW` times the fog there; `FireShadows` writes
-  the nearest lights (`light_spots`' third row, `fog_glows` of them) whenever there is a fog (`Sky.ground_fog`), none
-  for a light under a roof (its fog would be outside the walls), and the fog's own colour gives way to it there (a thick
-  fog by a torch turned pink). Stepped by a dither it showed as stripes under Vulkan.
+  the nearest lights (`light_spots`' third row, `fog_glows` of them) in any weather, by day too (a fishing line and a
+  kite's string are lit by them, `fishing_line.gdshader`), none for a light under a roof (its fog would be outside the
+  walls), and the fog's own colour gives way to it there (a thick fog by a torch turned pink). Stepped by a dither it
+  showed as stripes under Vulkan.
 - `src/client/world/fog_ways.gd`, `shaders/fog_ways.gdshaderinc` — the ground fog parted behind everyone who goes through
   it, on foot, on skates, swimming or in a vessel, and blown aside round where one comes down from a jump or a fall
   (`FogWays.part`, `blow`: `LAND` world units out, `LAND_HARD` from a fall that hurts), told by the feet of the player and of

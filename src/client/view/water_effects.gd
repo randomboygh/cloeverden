@@ -431,8 +431,13 @@ func _drops_emitter(amount: int) -> CPUParticles3D:
 
 
 func _light() -> float:
+	return maxf(_sky(), 0.25)
+
+
+## How lit the open sky is, a flash of lightning too: 0 a night with no moon .. 1 the day.
+func _sky() -> float:
 	var sky = game.sky
-	return 1.0 if sky == null else clampf(maxf(sky.sky_light, sky.flash), 0.25, 1.0)
+	return 1.0 if sky == null else clampf(maxf(sky.sky_light, sky.flash), 0.0, 1.0)
 
 
 ## The float of the line figure `fig` has in the water: lit as the water's own rings are, a ring round it as it bobs at a
@@ -440,6 +445,7 @@ func _light() -> float:
 func _watch_float(fig) -> void:
 	var bob = fig.fishing_line.bob
 	bob.light = _light()
+	fig.fishing_line.light = _sky()
 	if bob.made == FishingFloat.PLUNGE:
 		fish.add(FishSplashes.DIP, fig.line_at)
 	elif bob.made == FishingFloat.RING:

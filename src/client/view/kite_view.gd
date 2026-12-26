@@ -291,8 +291,7 @@ func _tug(now: float, wind: float, gale: float, up: float) -> Vector2:
 ## The cord from the hand to the kite, slack the weaker the wind, and the tail of bows
 ## under the kite, waving.
 func _draw_cords(hand: Vector3, tie: Vector3, bottom: Vector3, wind: float, now: float) -> void:
-	var dim := clampf(light, 0.12, 1.0)
-	var cord := Color(CORD.r * dim, CORD.g * dim, CORD.b * dim)
+	PixelView.give(_cords.material_override, &"sky", Vector3.ONE * clampf(light, 0.12, 1.0))
 	_lines.clear_surfaces()
 	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
 	var sag := lerpf(0.6, 0.15, wind) if _rise > 0.05 else 0.0
@@ -302,9 +301,9 @@ func _draw_cords(hand: Vector3, tie: Vector3, bottom: Vector3, wind: float, now:
 		var p := hand.lerp(tie, k) - Vector3(0.0, sag * 4.0 * k * (1.0 - k), 0.0)
 		p.y = maxf(p.y, minf(hand.y, tie.y) - 0.6)
 		var s := p
-		_lines.surface_set_color(cord)
+		_lines.surface_set_color(CORD)
 		_lines.surface_add_vertex(prev)
-		_lines.surface_set_color(cord)
+		_lines.surface_set_color(CORD)
 		_lines.surface_add_vertex(s)
 		prev = s
 	# The tail: hanging back from the kite's foot along the wind, waving across it; lying
@@ -322,14 +321,13 @@ func _draw_cords(hand: Vector3, tie: Vector3, bottom: Vector3, wind: float, now:
 			p += across * sin(now * (2.2 + 1.8 * wind) - k * 0.7) * 0.02 * k
 		p.y = maxf(p.y, bottom.y - 1.2)
 		var s := p
-		_lines.surface_set_color(cord)
+		_lines.surface_set_color(CORD)
 		_lines.surface_add_vertex(prev)
-		_lines.surface_set_color(cord)
+		_lines.surface_set_color(CORD)
 		_lines.surface_add_vertex(s)
 		if i % 2 == 0:
 			# A bow: a short stroke across the tail in the kite's colours.
 			var c: Color = _cloth[0 if i % 4 == 0 else 1]
-			c = Color(c.r * dim, c.g * dim, c.b * dim)
 			var side := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px * 1.5
 			_lines.surface_set_color(c)
 			_lines.surface_add_vertex(p - side)
