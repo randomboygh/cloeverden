@@ -517,6 +517,12 @@ float roof_cover(vec2 xz, float y) {
 	return mix(r.x, r.y, f.y);
 }
 
+// How much roof (roof_cover) keeps the ground at xz dry in the rain: from right at the roof's edge to nearly half a cell in
+// under it, in lobes with a texel here and there on its own (`jitter` a random number of the texel).
+float wet_edge(vec2 xz, float jitter) {
+	return 0.52 + 0.43 * clamp(noise_at(floor(xz * TEXELS) / TEXELS * 3.0) * 1.4 - 0.35 + 0.3 * jitter, 0.0, 1.0);
+}
+
 // True where point xz at height y, open to the sky itself, lies in the rim along the edge of
 // a roof, an overhang or a cave ceiling where no snow lies: up to half a cell wide on the open
 // side, dithered texel by texel (`jitter` a random number of the texel) as round a fire

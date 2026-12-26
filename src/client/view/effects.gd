@@ -163,6 +163,7 @@ func _ready() -> void:
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
 	for p: CPUParticles3D in [torn, petals, leaves]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
+		(p.mesh as QuadMesh).material.set_shader_parameter("behind", -PETAL_FRONT if p == petals else -TORN_FRONT)
 	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, leaves, gale, torn, petals]
 
 	bolt_mesh = ImmediateMesh.new()

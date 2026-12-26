@@ -24,10 +24,12 @@ const TORN_TREES := 40
 const TORN_MOVE := 4.0
 const TORN_REACH := Vector2i(40, 56)
 const TORN_ROWS := 8
-## How far in front of its trunk (toward the camera) a crown's leaves start, as much higher
-## as keeps them where the crown is on the screen (world units), so the trees' pictures in
-## front of it do not hide them (see _place_torn).
+## How much nearer the camera than they are a crown's leaves are drawn, in depth alone (world units; particle.gdshader
+## `behind`), so the crown does not hide them: they fall by their own tree. (Moved there and as much higher, they fell
+## past the trunk's foot and landed that far before the tree: the player's report, 2026-12-26.)
 const TORN_FRONT := 5.0
+## How far before its trunk they come off it (world units): out of the trunk's own column, whose top is the trunk's.
+const TRUNK_CLEAR := 0.5
 ## How far sideways of its trunk (world units, along the screen) and how high in its crown (share
 ## of its levels, from the lowest to the top of the highest) a crown's leaves start.
 const TORN_SIDE := 1.0
@@ -35,14 +37,14 @@ const TORN_HIGH := Vector2(0.25, 0.85)
 ## The blossoming trees whose petals fall and lie round the view: up to PETAL_TREES of them,
 ## the nearest, from columns PETAL_REACH cells round it, looked for again when the view has moved
 ## PETAL_MOVE (see _place_petals). Each drops its petals from PETALS_FALLING points on its crown's
-## front (PETAL_FRONT nearer the camera, as TORN_FRONT, but less: they fall slowly by the crown)
+## front (drawn PETAL_FRONT nearer the camera, as TORN_FRONT)
 ## and has PETALS_LYING lying under it, within PETAL_SPREAD world units of a spot PETAL_AHEAD
 ## nearer the camera than its trunk.
 const PETAL_TREES := 24
 const PETAL_REACH := Vector2i(40, 56)
 const PETAL_ROWS := 8
 const PETAL_MOVE := 4.0
-const PETAL_FRONT := 1.5
+const PETAL_FRONT := 4.0
 const PETAL_SPREAD := 2.6
 const PETAL_AHEAD := 0.8
 const PETALS_FALLING := 3
@@ -304,8 +306,6 @@ func _place_torn(view: Vector2, sky) -> void:
 	var at := Vector3(_torn_search.home.x, 0.0, _torn_search.home.y)
 	torn.position = at
 	leaves.position = at
-	var toward: Vector2 = _torn_up * TORN_FRONT
-	var rise := TORN_FRONT * PixelView.squash / maxf(PixelView.slope, 0.1)
 	for col: Vector2i in found:
 		# Felled or gone since it was found (the search runs over several frames).
 		var sp: int = world.trees.get(col, -1)
@@ -318,14 +318,10 @@ func _place_torn(view: Vector2, sky) -> void:
 		var year: int = TreeVolumes.year_of(sp, col)
 		var sheds := year == TreeVolumes.YEAR_BARE or year == TreeVolumes.YEAR_DRY
 		for i in 2:
-			# Where the crown shows on the screen, but nearer the camera, as high over the crowns
-			# in front of it as the shear lifts that (toward the camera by TORN_FRONT, up by
-			# `rise`): the depth test takes the trees' upright pictures as standing at their
-			# trunks, so leaves at the crown's own place would be hidden by the trees in front.
 			# Inside the crown's outline on the screen (TORN_SIDE, TORN_HIGH), never over its top.
-			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - toward
+			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - PixelView.up * TRUNK_CLEAR
 			var p := Vector3((col.x + 0.5) * CELL + side.x,
-				(span.x + rng.randf_range(TORN_HIGH.x, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL + rise, (col.y + 0.5) * CELL + side.y)
+				(span.x + rng.randf_range(TORN_HIGH.x, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL, (col.y + 0.5) * CELL + side.y)
 			var c := Color(leaf.r * tint.x, leaf.g * tint.y, leaf.b * tint.z).lightened(rng.randf_range(0.0, 0.2))
 			points.append(p - at)
 			colours.append(c)
@@ -399,8 +395,6 @@ func _place_petals(view: Vector2) -> void:
 	var colours := PackedColorArray()
 	var at := Vector3(_petal_search.home.x, 0.0, _petal_search.home.y)
 	petals.position = at
-	var toward: Vector2 = _petal_up * PETAL_FRONT
-	var rise := PETAL_FRONT * PixelView.squash / maxf(PixelView.slope, 0.1)
 	for col: Vector2i in found:
 		var span := _crown_span(col)
 		if span.y < 0:
@@ -408,9 +402,9 @@ func _place_petals(view: Vector2) -> void:
 		var bloom: Color = Trees.SPECIES[world.trees[col]].blossom
 		for i in PETALS_FALLING:
 			# Inside the crown's outline on the screen, as the torn leaves (TORN_SIDE, TORN_HIGH).
-			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - toward
+			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - PixelView.up * TRUNK_CLEAR
 			var p := Vector3((col.x + 0.5) * CELL + side.x,
-				(span.x + rng.randf_range(0.2, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL + rise, (col.y + 0.5) * CELL + side.y)
+				(span.x + rng.randf_range(0.2, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL, (col.y + 0.5) * CELL + side.y)
 			points.append(p - at)
 			colours.append(bloom.lightened(rng.randf_range(0.0, 0.25)))
 	petals.emission_points = points

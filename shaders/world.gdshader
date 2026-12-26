@@ -2108,7 +2108,13 @@ void fragment() {
 		drift_lean = vec3(steep > 0.001 ? facet.x / steep * slope_k : 0.0, 1.0, steep > 0.001 ? facet.z / steep * slope_k : 0.0);
 		col *= snow_shade(COLOR.a * 2.0 * foot * relief, snow_sun);
 	}
-	col *= 1.0 - 0.3 * (roof || snow > SNOW_AT_FOOT ? 0.0 : wetness * (1.0 - 0.7 * warm));
+	// The rain comes in a little under the edge of a roof, so the dry ground ends there raggedly (wet_edge), not along the
+	// line between the columns.
+	float dry = float(roof);
+	if (top && wetness > 0.0) {
+		dry = step(wet_edge(world_pos.xz, h), roof_cover(probe.xz, probe.y));
+	}
+	col *= 1.0 - 0.3 * (snow > SNOW_AT_FOOT ? 0.0 : (1.0 - dry) * wetness * (1.0 - 0.7 * warm));
 	// Footprints darken the ground itself and wood chips lie on it (Tracks), so the light
 	// and the fog fall on them as on the ground round them.
 	if (top && !cap) {

@@ -14,7 +14,8 @@ uniform float sky_only = 0.0;
 // How lit the open sky is: weather is unshaded, so it dims with the night.
 uniform float light = 1.0;
 // World units this is drawn farther from the camera in depth alone (the flames of a light
-// a hand holds behind the body, Effects.flame_behind, so the body hides them).
+// a hand holds behind the body, Effects.flame_behind, so the body hides them). Below 0 nearer, for what comes off a crown
+// (leaves, petals): it falls by its own tree, not hidden by the crown's front, and ends on the ground under it.
 uniform float behind = 0.0;
 // How much the fog on the ground veils this, 0..1: smoke fully, a fire's or a torch's
 // flames and sparks half (they burn inside the fog, but their own light shines through
@@ -127,6 +128,10 @@ void vertex() {
 
 void fragment() {
 	if (gone_above(foot_cut > 0.5 ? foot : world_pos) || COLOR.a < 0.02) {
+		discard;
+	}
+	if (behind < 0.0 && world_pos.y < column(floor(world_pos.xz / CELL)).b * 255.0 * CELL - 0.01) {
+		// Drawn nearer than it is, the ground does not hide it once it has fallen.
 		discard;
 	}
 	if (sky_only > 0.5 && roofed(world_pos.xz, world_pos.y)) {

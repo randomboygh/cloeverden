@@ -10,7 +10,6 @@ extends Node3D
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Trees := preload("res://src/shared/content/trees.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
@@ -31,7 +30,10 @@ const UNDER_CROWN := 0.25
 ## Drops to a cell of a roof's edge, and to a tree; the seconds from one to the next for the busiest and the laziest place.
 const EAVE_DROPS := 6
 const CROWN_DROPS := 20
-const CROWN_REACH := 3
+## The drops off a crown fall beside its trunk: this share of its width to either side, and this far (cells) behind the
+## trunk and before it; the crown's front hides them till they come out from under it.
+const CROWN_WIDE := 0.8
+const CROWN_DEEP := Vector2(-0.5, 1.2)
 const DRIP_EVERY := Vector2(0.75, 3.6)
 ## A splash on a crown is drawn this much nearer the camera (world units, as much higher as keeps its place on the
 ## screen): the crown's drawn clumps stand out of its cells and would hide it.
@@ -340,6 +342,9 @@ func _eave(buf: PackedFloat32Array, x: int, z: int, top: int) -> void:
 		var ez := 0.5 + d.y * 0.5
 		if f != WorldData.FORM_CUBE and WorldData.form_top(f, ex, ex, ez, ez) > 0.3:
 			continue
+		if f == WorldData.FORM_CUBE and (_slopes(x + d.y, top, z + d.x) or _slopes(x - d.y, top, z - d.x)):
+			# The end of a ridge: the water runs down the slopes beside it, not over the gable.
+			continue
 		var under: int = w.surface_y(x + d.x, z + d.y)
 		var land := under
 		if under < 0:
@@ -350,13 +355,19 @@ func _eave(buf: PackedFloat32Array, x: int, z: int, top: int) -> void:
 			continue
 		var h := hash(Vector3i(x, top, z)) ^ hash(d)
 		var m: int = w.get_cell(x + d.x, land - 1, z + d.y)
-		var from := (top if f != WorldData.FORM_CUBE else top + 1) * CELL - PX
+		var from := (top if f != WorldData.FORM_CUBE else top + 1) * CELL
 		for i in EAVE_DROPS:
 			h = hash(h + i)
 			var along := (i + 0.5) / EAVE_DROPS - 0.5
-			# A pixel off the edge, so the wall does not hide it.
+			# A pixel off the edge, so the wall does not hide it: seen right under the roof's last row of pixels.
 			var at := Vector2(x + 0.5 + d.x * 0.5 + absf(d.y) * along, z + 0.5 + d.y * 0.5 + absf(d.x) * along) * CELL + Vector2(d) * PX
 			_drip(buf, h, at, from, land * CELL + 0.02, _soft_at(m))
+
+
+## Whether the block of column (`x`, `z`) at level `y` or under it is a ramp of a roof.
+func _slopes(x: int, y: int, z: int) -> bool:
+	var w = game.world
+	return w.form_at(x, y, z) != WorldData.FORM_CUBE or w.form_at(x, y - 1, z) != WorldData.FORM_CUBE
 
 
 ## Whether column (`x`, `z`) has its highest solid cell at or just under level `most` and air under what it stands on.
@@ -378,26 +389,32 @@ func _drip(buf: PackedFloat32Array, h: int, at: Vector2, from: float, land: floa
 	_put(buf, at.x, from, at.y, drips.get_meta(&"tone"), every, (h >> 18 & 1023) / 1024.0 + soft, rank * 0.999, from - land)
 
 
-## The drops under the crown of the tree at `col`: from the lowest leaves of a few columns round the trunk to the
-## ground, those on the camera's side of it, as the crown itself hides the rest.
+## The drops under the crown of the tree at `col`, from its underside as it is drawn (TreeVolumes.crown_rings) to the
+## ground beside its trunk (CROWN_WIDE, CROWN_DEEP).
 func _crown(col: Vector2i) -> void:
 	var w = game.world
-	var sp: int = w.trees.get(col, -1)
-	if sp < 0 or sp >= Trees.SPECIES.size() or Trees.SPECIES[sp].dead:
+	var rings: PackedFloat32Array = TreeVolumes.crown_rings(w, col)
+	var logs: int = w.log_col(col.x, col.y)
+	if rings.size() < 3 or logs == 0:
 		return
-	if game.sky.leaf_amount < 0.3 and TreeVolumes.year_of(sp, col) in [TreeVolumes.YEAR_BARE, TreeVolumes.YEAR_DRY]:
-		return
+	var foot := WorldData.level_of(logs & -logs) * CELL
+	var wide := 0.0
+	for i in range(2, rings.size()):
+		wide = maxf(wide, rings[i])
 	var h := hash(col)
 	for i in CROWN_DROPS:
 		h = hash(h + i)
-		var x := col.x + (h & 255) % (2 * CROWN_REACH + 1) - CROWN_REACH
-		var z := col.y + (h >> 8 & 255) % (2 * CROWN_REACH + 1) - CROWN_REACH
-		var bits: int = w.leaf_col(x, z)
-		if bits == 0 or Vector2(x - col.x, z - col.y).dot(PixelView.up) > 0.5:
-			continue
+		var side := ((h & 255) / 255.0 * 2.0 - 1.0) * wide * CROWN_WIDE
+		var deep := lerpf(CROWN_DEEP.x, CROWN_DEEP.y, (h >> 8 & 255) / 255.0) * CELL
+		var at := (Vector2(col) + Vector2(0.5, 0.5)) * CELL + PixelView.right * side - PixelView.up * deep
+		# The lowest ring that reaches so far out.
+		var ring := 2
+		while rings[ring] < absf(side):
+			ring += 1
+		var from := foot + rings[0] + (ring - 2) * rings[1]
+		var x := floori(at.x / CELL)
+		var z := floori(at.y / CELL)
 		var land: int = w.surface_y(x, z)
-		var low: int = w.level_of(bits & -bits)
-		if land <= 0 or low - land < 1:
+		if land <= 0 or w.log_col(x, z) != 0 or from - land * CELL < CELL:
 			continue
-		var at := Vector2(x + 0.2 + 0.6 * (h >> 16 & 15) / 15.0, z + 0.2 + 0.6 * (h >> 20 & 15) / 15.0) * CELL
-		_drip(_drip_buf, hash(h), at, low * CELL, land * CELL + 0.02, _soft_at(w.get_cell(x, land - 1, z)))
+		_drip(_drip_buf, hash(h), at, from, land * CELL + 0.02, _soft_at(w.get_cell(x, land - 1, z)))
