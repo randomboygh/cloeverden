@@ -11,8 +11,8 @@ const BowShader := preload("res://shaders/fall_bow.gdshader")
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0
 ## Its picture in pixels: half its width and its height; it reaches a little under the water's line.
-const HALF := 33
-const HIGH := 28
+const HALF := 50
+const HIGH := 37
 ## How far (cells) a fall is looked for, and how often (seconds).
 const REACH := 22
 const LOOK := 0.7

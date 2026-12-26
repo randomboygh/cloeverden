@@ -11,8 +11,10 @@ render_mode world_vertex_coords, unshaded, cull_disabled, blend_mix, depth_draw_
 uniform float strength = 0.0;
 uniform float light = 1.0;
 // The outer edge's radius and how deep under the water its middle lies, in pixels.
-uniform float radius = 32.0;
-uniform float sunk = 5.0;
+uniform float radius = 50.0;
+uniform float sunk = 14.0;
+// How wide each of its bands is, in pixels.
+uniform float band = 1.0;
 
 varying vec3 world_pos;
 // Pixels from the middle of its foot: across and up.
@@ -33,7 +35,7 @@ void fragment() {
 	vec2 q = floor(px);
 	float far = length(q + vec2(0.5, 0.5 + sunk));
 	float t = radius - far;
-	float bands = 6.0;
+	float bands = 6.0 * band;
 	if (t < 0.0) {
 		discard;
 	}
@@ -47,17 +49,17 @@ void fragment() {
 	if (t < bands) {
 		vec3 tones[6] = vec3[](vec3(0.98, 0.25, 0.27), vec3(1.0, 0.58, 0.18), vec3(1.0, 0.93, 0.32),
 			vec3(0.32, 0.88, 0.38), vec3(0.25, 0.55, 1.0), vec3(0.62, 0.36, 0.95));
-		col = tones[int(t)];
-		a = (0.16 + 0.5 * mist) * (1.0 - 0.2 * up) * smoothstep(-1.0, 7.0, q.y);
+		col = tones[int(t / band)];
+		a = (0.1 + 0.32 * mist) * (1.0 - 0.2 * up) * smoothstep(-1.0, 7.0, q.y);
 		// A drop flashing: a pixel for a fifth of a second.
 		float flash = hash12(q + floor(game_time * 5.0 + hash12(q) * 5.0) * 7.0);
 		if (flash > 0.985) {
 			col = mix(col, vec3(1.0), 0.45);
-			a = 0.95;
+			a = 0.7;
 		}
 	} else {
 		// The spray inside the bow, a little lighter than outside it.
-		a = 0.32 * mist * (1.0 - smoothstep(bands, bands + 16.0, t));
+		a = 0.2 * mist * (1.0 - smoothstep(bands, bands + 16.0, t));
 	}
 	a *= strength;
 	// In steps of an eighth, dithered by whole pixels.
