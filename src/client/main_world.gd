@@ -388,15 +388,17 @@ func call_point(cell: Vector2i) -> Vector3:
 	return Vector3((cell.x + 0.5) * WorldData.CELL, h, (cell.y + 0.5) * WorldData.CELL)
 
 
+## The main menu, made now where the world was entered without one (tests, tools).
+func menu_ready() -> Node:
+	if menu == null:
+		_make_menu()
+		menu.enter_at_once()
+	return menu
+
+
 ## The main menu in a layer over the interface, open from the start.
 func _build_menu() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 2
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(layer)
-	menu = MainMenu.new(self)
-	layer.add_child(menu)
-	_watch_menu()
+	_make_menu()
 	ahead = WorldAhead.of(self)
 	menu.open()
 	if play_at_once:
@@ -415,11 +417,26 @@ func _build_menu() -> void:
 		menu.go_back()
 
 
+## One made before goes (a test or a shot opens it anew).
+func _make_menu() -> void:
+	if menu != null:
+		var old: Node = menu.get_parent()
+		remove_child(old)
+		old.queue_free()
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	menu = MainMenu.new(self)
+	layer.add_child(menu)
+	_watch_menu()
+
+
 func _watch_menu() -> void:
 	menu.opened.connect(save.flush)
 	menu.opened.connect(map_keeper.flush)
 	menu.closed.connect(save.begin)
-	menu.closed.connect(hud.entered_world)
+	menu.closed.connect(hud.menu_closed)
 
 
 ## The main menu's own scene `start` (start.gd) gives way to this one, made behind it: its menu goes on here as it stands,

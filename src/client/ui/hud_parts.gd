@@ -29,7 +29,6 @@ const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const SleepScreen := preload("res://src/client/ui/sleep_screen.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
-const PauseMenu := preload("res://src/client/ui/pause_menu.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const BodyFeedback := preload("res://src/client/ui/body_feedback.gd")
 const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
@@ -269,9 +268,10 @@ var stroke_size: StrokeSize
 var _tip_label: Label
 var _loading: PanelContainer
 var _loading_label: Label
-var menu_panel: PauseMenu
 var settings_window: Control = null
-## Keeps taps from the game behind the pause and the windows it opens.
+## Where the statistics stand among the interface's children, kept while the menu has them (HudMenus._stats_on_menu).
+var _stats_at := 0
+## Keeps taps from the game behind the pause and the windows it opens; shown from the pause's start to its end.
 var _shade: Control
 
 

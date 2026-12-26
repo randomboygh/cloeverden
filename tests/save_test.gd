@@ -1124,7 +1124,7 @@ func _sleep_under_buttons(main: Node) -> void:
 	var hud: Control = main.hud
 	var at: int = hud.sleep.get_index()
 	for name in ["top_row", "level_box", "level_fold", "minimap", "camera_box", "camera_fold", "photo_side", "hotbar", "_bag_meter", "clock_panel", "quick",
-			"vitals", "stick", "action_button", "_jump", "map_view", "bag", "chat", "menu_panel"]:
+			"vitals", "stick", "action_button", "_jump", "map_view", "bag", "chat", "_shade"]:
 		var c = hud.get(name)
 		while c != null and c.get_parent() != hud:
 			c = c.get_parent()
@@ -1204,12 +1204,12 @@ func _bag_under_windows(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(2)
 	_check(hud.pause_open() and not await _bag_grabs(hud), "bag: under the pause its list keeps still")
-	_check(await _tap(hud.menu_panel.buttons["settings"]), "bag: the pause opens the settings")
+	_check(await _tap(main.menu.buttons["settings"]), "bag: the pause opens the settings")
 	await _frames(3)
 	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
 	_check(await _tap(_button_in(hud.settings_window, "[close]")), "bag: the settings' cross takes a tap")
 	await _frames(3)
-	_check(await _tap(hud.menu_panel.buttons["resume"]), "bag: «Продолжить» takes a tap")
+	_check(await _tap(main.menu.buttons["resume"]), "bag: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(hud.bag.visible and await _bag_grabs(hud), "bag: its list takes a finger again once they close")
 	hud.toggle_bag()
@@ -1254,17 +1254,17 @@ func _walk_windows(main: Node) -> void:
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
 	for way: Array in [["settings", "[close]"], ["test", "[close]"]]:
-		_check(await _tap(hud.menu_panel.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
+		_check(await _tap(main.menu.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
-		_check(top != null and top != hud.menu_panel and not hud.menu_panel.visible,
+		_check(top != null and not hud.pause_open(),
 			"walk: %s stands in place of the pause" % way[0])
 		var back := _button_in(top, way[1]) if top != null else null
 		_check(back != null and await _tap(back), "walk: %s's %s takes a tap" % [way[0], way[1]])
 		await _frames(3)
-		_check(hud.menu_panel.visible and _top_system(hud) == hud.menu_panel, "walk: the pause is back over all after %s" % way[0])
+		_check(hud.pause_open() and _top_system(hud) == null, "walk: the pause is back over all after %s" % way[0])
 	# The deepest: «Тестирование» → «Витрина интерфейса» → «Окна» → each sample window, then back up.
-	_check(await _tap(hud.menu_panel.buttons["test"]), "walk: the pause opens «Тестирование»")
+	_check(await _tap(main.menu.buttons["test"]), "walk: the pause opens «Тестирование»")
 	await _frames(2)
 	var gallery: Control = hud.settings_window.open_gallery()
 	await _frames(2)
@@ -1300,8 +1300,8 @@ func _walk_windows(main: Node) -> void:
 	_check(_top_system(hud) == hud.settings_window, "walk: «Тестирование» is back after the gallery")
 	_check(await _tap(_button_in(hud.settings_window, "[close]")), "walk: «Тестирование»'s cross takes a tap")
 	await _frames(3)
-	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
-	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
+	_check(hud.pause_open(), "walk: the pause is back at the end")
+	_check(await _tap(main.menu.buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
 	# With an article new in the book its button opens that one, and «Назад» leads to the list first: here none is.
@@ -1608,7 +1608,7 @@ func _main_options(main: Node, menu: Control) -> void:
 	_news({"settings/interface/news_marks": "new"})
 	hud.paint_news()
 	await _frames(1)
-	_check(Dot.shown(hud.menu_panel.buttons["settings"] if hud.pause_open() else hud.menu_button) == ["new"], "a dot leads to an option in a folded part too")
+	_check(Dot.shown(main.menu.buttons["settings"] if hud.pause_open() else hud.menu_button) == ["new"], "a dot leads to an option in a folded part too")
 	hud.open_settings("settings")
 	menu.show_section("sound")
 	_check(Dot.shown(menu.tab_buttons.interface) == ["new"] and Dot.shown(menu._more.part.strip).is_empty(), "by its tab")
@@ -1806,8 +1806,7 @@ func _every_window(main: Node) -> void:
 	hud.cards.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
-	var arrows := _arrows(hud.menu_panel)
-	_check(arrows.is_empty(), "the pause: no arrow on what opens a window: %s" % [arrows])
+	_check(main.menu.buttons.has("resume") and not hud.visible, "the pause is the main menu, the way back into the game first")
 	# Behind the pause menu, its blur whole, the world is not drawn, and drawn again once the game goes on
 	# (optimization row 8, Main._still_behind_menu).
 	var view_port: SubViewport = main.view.viewport
@@ -1829,13 +1828,13 @@ func _every_window(main: Node) -> void:
 	hud.bag.move_to_front()
 	await _frames(1)
 	var last: int = hud.get_child_count() - 1
-	_check(hud.menu_panel.get_index() == last and hud._shade.get_index() == last - 1,
-		"the pause menu stays over the bag lifted after it: %d %d of %d" % [hud._shade.get_index(), hud.menu_panel.get_index(), last])
+	_check(hud._shade.get_index() == last and not hud.bag.is_visible_in_tree(),
+		"the pause's shade stays over the bag lifted after it, the interface hidden: %d of %d" % [hud._shade.get_index(), last])
 	var esc := InputEventKey.new()
 	esc.physical_keycode = KEY_ESCAPE
 	esc.pressed = true
 	hud._unhandled_input(esc)
-	_check(not hud.menu_panel.visible and hud.bag.visible, "Esc under the pause closes the pause, not the bag under it")
+	_check(not hud.pause_open() and hud.bag.visible, "Esc under the pause closes the pause, not the bag under it")
 	hud.toggle_bag()
 	# A system window opened before the pause (the gallery over «Тестирование», then the game sent away)
 	# lifting itself as it refits stays under the pause opened after it.
@@ -1845,9 +1844,7 @@ func _every_window(main: Node) -> void:
 	await _frames(1)
 	gallery.move_to_front()
 	await _frames(1)
-	last = hud.get_child_count() - 1
-	_check(hud.menu_panel.get_index() == last and gallery.get_index() < hud.menu_panel.get_index(),
-		"the pause stays over the gallery opened before it: %d %d of %d" % [gallery.get_index(), hud.menu_panel.get_index(), last])
+	_check(hud.pause_open() and not gallery.is_visible_in_tree(), "the pause stands in the place of the gallery opened before it")
 	hud.toggle_menu()
 	gallery.close()
 	hud.settings_window.close()
@@ -1995,11 +1992,11 @@ func _every_window(main: Node) -> void:
 		await _key(KEY_F3)
 	_check(LastLog.pressed_now[-1].ends_with(" key stats"), "a key of the game is kept for a crash's report: %s" % [LastLog.pressed_now])
 	menu.close()
-	if hud.menu_panel.visible:
+	if hud.pause_open():
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
-	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
+	_check(mm.closed.is_connected(hud.menu_closed), "the main menu closing, play beginning, is when a server greets its player")
 	main.perf.stalled.emit(30)
 	_check(mm.is_open and hud.froze == 0, "the world's first frames behind the menu stand still by themselves: no report is offered")
 	await _behind_loading(main)
@@ -2009,7 +2006,7 @@ func _every_window(main: Node) -> void:
 	for page: String in ["top", "single", "multi", "editors"]:
 		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
-		arrows = _arrows(mm._box)
+		var arrows := _arrows(mm._box)
 		_check(arrows == (["[single_player]", "[multiplayer]", "[editors]"] if page == "top" else []),
 			"the main menu's page %s: the arrow on what opens a page of the menu only: %s" % [page, arrows])
 		if page in ["top", "multi"]:
@@ -2570,12 +2567,12 @@ func _code_reminder() -> void:
 		card.answered.emit(true)
 	await _frames(3)
 	var windows: Array = hud.get_children().filter(func(c: Node) -> bool: return c is CodeWindow)
-	_check(windows.size() == 1 and windows[0].is_visible_in_tree() and main.get_tree().paused and not hud.menu_panel.visible,
+	_check(windows.size() == 1 and windows[0].is_visible_in_tree() and main.get_tree().paused and not hud.pause_open(),
 		"its button opens the code over the paused game")
 	if windows.size() == 1:
 		windows[0].back()
 	await _frames(3)
-	_check(not main.get_tree().paused and not hud.menu_panel.visible and not hud.get_children().any(func(c: Node) -> bool: return c is CodeWindow),
+	_check(not main.get_tree().paused and not hud.pause_open() and not hud.get_children().any(func(c: Node) -> bool: return c is CodeWindow),
 		"closed, the game goes on")
 	r = made.call()
 	await _frames(1)
@@ -2755,7 +2752,7 @@ func _large_interface(main: Node) -> void:
 			_inside("the book, %s" % at, [book.panel])
 			book.close()
 			await _frames(1)
-			if hud.menu_panel.visible:
+			if hud.pause_open():
 				hud.toggle_menu()
 	main.settings.set_value("ui_size", 2)
 	main.view.turning = turns
@@ -2974,15 +2971,15 @@ func _game_stats(main: Node) -> void:
 	esc.pressed = true
 	root.push_input(esc)
 	await _frames(2)
-	_check(hud.stats_window == null and not hud.menu_panel.visible and perf.visible, "Escape closes the page alone")
+	_check(hud.stats_window == null and not hud.pause_open() and perf.visible, "Escape closes the page alone")
 	# The pause (the app put away while the page is looked at) stands over it, as over every window of the game, and goes first.
 	await _tap(perf)
 	hud.toggle_menu()
 	await _frames(2)
-	_check(hud.menu_panel.visible and hud.stats_window != null and hud.stats_window.get_index() < hud._shade.get_index(), "the pause stands over the page")
+	_check(hud.pause_open() and hud.stats_window != null and hud.stats_window.get_index() < hud._shade.get_index(), "the pause stands over the page")
 	root.push_input(esc)
 	await _frames(2)
-	_check(not hud.menu_panel.visible and hud.stats_window != null, "Escape closes the pause, not the page under it")
+	_check(not hud.pause_open() and hud.stats_window != null, "Escape closes the pause, not the page under it")
 	hud.stats_window.back()
 	await _frames(2)
 	for how: Array in [["its button", func() -> void: await _tap(_button_in(hud.stats_window, "[close]"))],
@@ -3346,15 +3343,13 @@ func _whole_music(main: Node) -> void:
 	await _frames(3)
 
 
-## «Редакторы» of the main menu (MenuPages.EDITORS), the menu open over a running world as from the pause, which has
-## no editor any more: every editor opens over the page whole and at its full scale, on a phone upright and on its
+## «Редакторы» of the main menu (MenuPages.EDITORS), the menu open over a running world as the pause: every editor opens over the page whole and at its full scale, on a phone upright and on its
 ## side and on a computer, its texts in words, and gives the page back; what is made there is kept on the device
 ## (Works), and what is not saved is not lost at one tap of the cross.
 func _editors_page(main: Node) -> void:
 	var hud = main.hud
 	var was: Vector2i = root.size
 	var turns: bool = main.view.turning
-	_check(not hud.menu_panel.buttons.has("editor"), "the pause has no editor")
 	Works.path = ROOT.get_base_dir().path_join("works.json")
 	DirAccess.remove_absolute(Works.path)
 	main._build_menu()
@@ -4951,8 +4946,7 @@ func _book_beside_bag(main: Node) -> void:
 	root.size = Vector2i(600, 1304)
 	await _frames(3)
 	var row: Array = hud.top_row._buttons
-	_check(row.find(button) == row.find(hud._bag_button) - 1 and button.get_global_rect().end.x < hud._bag_button.get_global_rect().position.x
-		and not hud.menu_panel.buttons.has("book"), "the book's button stands left of the bag's, the pause menu has none")
+	_check(row.find(button) == row.find(hud._bag_button) - 1 and button.get_global_rect().end.x < hud._bag_button.get_global_rect().position.x, "the book's button stands left of the bag's")
 	_check(not lit.call(), "all of the book read, its button carries no dot")
 	_check(await _tap(button) and hud.book_open(), "a tap on the button opens the book over the game")
 	var book = hud.book_window
@@ -4969,7 +4963,7 @@ func _book_beside_bag(main: Node) -> void:
 	main.link.join_url = ""
 	hud.toggle_menu()
 	hud.open_book().close()
-	_check(paused and hud.menu_panel.visible, "closed over the pause menu, the pause stays")
+	_check(paused and hud.pause_open(), "closed over the pause menu, the pause stays")
 	hud.toggle_menu()
 	hud.toggle_bag()
 	button.pressed.emit()
@@ -5061,7 +5055,7 @@ func _book_beside_bag(main: Node) -> void:
 	hud.toggle_bag()
 	hud.toggle_menu()
 	await _key(KEY_K)
-	_check(not hud.book_open() and hud.menu_panel.visible, "K does nothing under the pause")
+	_check(not hud.book_open() and hud.pause_open(), "K does nothing under the pause")
 	hud.toggle_menu()
 	main.workshop.take_knowledge(kept)
 	root.size = was
@@ -5348,7 +5342,7 @@ func _dots_lead(main: Node) -> void:
 	_check(Dot.shown(hud.menu_button) == kinds, "they are there again once another window of the system closed")
 	hud.toggle_menu()
 	await _frames(2)
-	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud.menu_panel.buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
+	_check(Dot.shown(main.menu.buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
 	menu.sections["settings"] = "interface"
 	hud.open_settings("settings")
 	await _frames(2)
@@ -5374,7 +5368,7 @@ func _dots_lead(main: Node) -> void:
 	await _frames(1)
 	hud.toggle_menu()
 	await _frames(1)
-	_check(Dot.shown(hud.menu_panel.buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
+	_check(Dot.shown(main.menu.buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
 	hud.toggle_menu()
 	await _frames(1)
 	_check(Dot.shown(hud.menu_button).is_empty(), "nor does the menu button")
@@ -9545,7 +9539,7 @@ func _run_stats_paused() -> void:
 	perf.text_label.text = ""
 	await _wait_ms(int(perf.REFRESH * 1000.0) + 200)
 	await _frames(2)
-	_check(main.get_tree().paused and perf.visible and perf._recent().size() > 1 and perf.text_label.text != "",
+	_check(main.get_tree().paused and perf.is_visible_in_tree() and perf._recent().size() > 1 and perf.text_label.text != "",
 		"under the pause menu the statistics count the frames and draw the numbers anew: %d frames, \"%s\"" % [
 			perf._recent().size(), perf.text_label.text])
 	OS.delay_msec(int(perf.BIG_FREEZE_MS))
@@ -9558,6 +9552,7 @@ func _run_stats_paused() -> void:
 	hud.toggle_menu()
 	await _frames(3)
 	_check(perf._total_frames > played, "the menu closed, the game's own frames are averaged again")
+	_check(perf.get_parent() == hud, "and the statistics stand in the interface again")
 	hud.toggle_stats()
 
 
@@ -9567,10 +9562,10 @@ func _run_stats_paused() -> void:
 func _run_away() -> void:
 	var hud = main.hud
 	var away = main.away
-	_check(not main.get_tree().paused and not hud.menu_panel.visible, "the game runs before it goes to the background")
+	_check(not main.get_tree().paused and not hud.pause_open(), "the game runs before it goes to the background")
 	away.set_away(true)
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
-	_check(main.get_tree().paused and hud.menu_panel.visible, "in the background a game here stops under its pause menu")
+	_check(main.get_tree().paused and hud.pause_open(), "in the background a game here stops under its pause menu")
 	# Seconds away: the first frame back under the pause menu does not build the world
 	# over them (an Android app stayed black a second, 2026-12-07), nor is it a freeze of
 	# the statistics, which go on under that menu.
@@ -9579,22 +9574,22 @@ func _run_away() -> void:
 	var freezes: int = main.perf._freezes
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
-	_check(main.get_tree().paused and hud.menu_panel.visible, "and the pause menu waits for the player")
+	_check(main.get_tree().paused and hud.pause_open(), "and the pause menu waits for the player")
 	await main.get_tree().process_frame
 	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
 		"the first frame back does not build the world over the time away")
 	_check(main.perf._freezes == freezes, "nor is the time away a freeze: %s" % [main.perf.last_freeze])
 	away.set_away(true)
-	_check(hud.menu_panel.visible, "going away again over the open menu leaves it open")
+	_check(hud.pause_open(), "going away again over the open menu leaves it open")
 	away.set_away(false)
 	hud.toggle_menu()
-	_check(not main.get_tree().paused and not hud.menu_panel.visible, "the menu closed, the game goes on")
+	_check(not main.get_tree().paused and not hud.pause_open(), "the menu closed, the game goes on")
 	# Not over a benchmark run: under the menu its shaders' warm-up stood, waiting for the game's frames (a PC's first
 	# start after an update, 2026-12-16); it leaves the time away out of its cases itself (Away.time_away).
 	var was: int = away.time_away()
 	main.benchmark.running = true
 	away.set_away(true)
-	var stopped: bool = main.get_tree().paused or hud.menu_panel.visible
+	var stopped: bool = main.get_tree().paused or hud.pause_open()
 	var gone := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - gone < 30:
 		await main.get_tree().process_frame
@@ -9613,6 +9608,10 @@ func _run_freeze() -> void:
 	var s = main.settings
 	var kept: bool = s.value("freeze_quiet")
 	s.keep("freeze_quiet", false)
+	# The headless window starts 64 pixels wide: the menu's buttons would scroll in it.
+	var was_size: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(3)
 	# While the shaders are made ready the game stands still by itself: nothing is told till then.
 	var until := Time.get_ticks_msec() + 30000
 	while main.warmup != null and Time.get_ticks_msec() < until:
@@ -9625,7 +9624,7 @@ func _run_freeze() -> void:
 	hud.toggle_menu()
 	main.perf.stalled.emit(7)
 	await _wait_ms(300)
-	_check(hud.menu_panel.buttons.report.visible and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
+	_check(main.menu.buttons.has("froze") and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
 	hud.toggle_menu()
 	var card = await _stall_card(true)
 	_check(card != null and card.head().text == Lang.f("[froze_card]", [7]) and s.value("freeze_quiet"),
@@ -9641,10 +9640,10 @@ func _run_freeze() -> void:
 	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
 	hud.toggle_menu()
 	await _frames(2)
-	_check(await _tap(hud.menu_panel.buttons.report), "the pause's button takes a tap")
+	_check(await _tap(main.menu.buttons.froze), "the pause's button takes a tap")
 	await _frames(2)
 	var window = _report_window(hud)
-	_check(window != null and not hud.menu_panel.visible and window._shown.text.contains("froze for 7 s"),
+	_check(window != null and not hud.pause_open() and window._shown.text.contains("froze for 7 s"),
 		"it opens the report of the longest freeze")
 	if window == null:
 		return
@@ -9665,7 +9664,7 @@ func _run_freeze() -> void:
 	_check(window._whole.contains("What happened: Копал"), "the player's words go with it")
 	_check(await _tap(_button_in(window, "[close]")), "«Закрыть» takes a tap")
 	await _frames(3)
-	_check(hud.menu_panel.visible and not hud.menu_panel.buttons.report.visible, "the pause is back without the button")
+	_check(hud.pause_open() and not main.menu.buttons.has("froze"), "the pause is back without the button")
 	hud.toggle_menu()
 	main.perf.stalled.emit(9)
 	card = await _stall_card(true)
@@ -9678,13 +9677,15 @@ func _run_freeze() -> void:
 	if window != null:
 		window.back()
 	await _frames(2)
-	_check(hud.menu_panel.visible and hud.menu_panel.buttons.report.visible and s.value("freeze_quiet"), "not sent: the pause keeps the button")
+	_check(hud.pause_open() and main.menu.buttons.has("froze") and s.value("freeze_quiet"), "not sent: the pause keeps the button")
 	await _line_aside()
 	hud.toggle_menu()
 	hud.froze = 0
 	await _try_report()
 	hud.froze = 0
 	s.keep("freeze_quiet", kept)
+	root.size = was_size
+	await _frames(2)
 
 
 ## «Try the report» of «Debug» (PerfPanel.try_stall): the settings and the pause close, the game really stands still, the
@@ -9741,8 +9742,11 @@ func _line_aside() -> void:
 	_check(alone.intersects(window.panel.get_global_rect()) and not line.call().intersects(window.panel.get_global_rect()),
 		"the line is beside the report's window: %s, before it %s, the window %s" % [line.call(), alone, window.panel.get_global_rect()])
 	window.back()
+	# The menu is back, the interface hidden under it: it is laid out as it shows again.
+	hud.toggle_menu()
 	await _frames(2)
 	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	hud.toggle_menu()
 	hud.toasts.clear()
 	main.controls.set_touch(touch)
 	main.view.turning = turns
@@ -10203,7 +10207,7 @@ func _run_falls() -> void:
 	main.away.set_away(true)
 	main.away.set_away(false)
 	main.hud.toggle_menu()
-	_check(not main.get_tree().paused and not main.hud.menu_panel.visible and main.death_screen.visible,
+	_check(not main.get_tree().paused and not main.hud.pause_open() and main.death_screen.visible,
 		"no pause menu over the death screen, the app sent to the background and back")
 	main.settings.revive_at_death = true
 	main.death_screen.fill()
