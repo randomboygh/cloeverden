@@ -709,7 +709,7 @@ func _pull_plants(cell: Vector3i, ids: Array) -> void:
 
 ## Crushes what gives way underfoot (a plant with `crush`, a puffball) on the grass cell
 ## `who` stands on, once as they step onto it (Session.step_players): it is gone, and
-## its spores make the picture swim for its `crush` seconds (Vitals.see_visions).
+## its spores make the picture swim and blur for its `crush` seconds (Vitals.spores_in).
 func tread(who) -> void:
 	if who.body == null or who.body.world == null or who.is_dead() or who.riding != "":
 		return
@@ -731,7 +731,9 @@ func tread(who) -> void:
 	if crushed.is_empty():
 		return
 	_pull_plants(cell, crushed)
-	who.vitals.see_visions(seconds)
+	who.vitals.spores_in(seconds)
+	var gives: Dictionary = Plants.BY_ID[crushed[0]].get("gives", {})
+	who.sources.spores = "" if gives.is_empty() else gives.keys()[0]
 	who.nag("spores", "[spores_in_the_eyes]")
 
 

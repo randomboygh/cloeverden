@@ -166,7 +166,7 @@
   opens: start
   icon: sleep
   section: body
-  states: [sleep, rested, calm, visions]
+  states: [sleep, rested, calm, visions, spores]
   hint_at: tired
   hint: "[core.guide.sleep.hint]"
   advice: "[core.guide.sleep.advice]"

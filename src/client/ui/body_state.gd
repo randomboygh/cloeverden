@@ -2,7 +2,7 @@ extends RefCounted
 ## What acts on the character now, for the «Состояние» strip of the person tab
 ## (person_effects.gd) and the panel under it, which tells of the one chosen (person_hints.gd): the timed effects of food and
 ## drink (golden health, a poultice, a warming tea or stew, a tea of strength, a rested morning, a hearty table (or the
-## dishes towards one), calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
+## dishes towards one), calm, visions, spores in the eyes, a swaying walk after strong drink, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
 ## it feels, cold or hot, the clothes, a campfire and sitting by it, a roof, wet, walking into the weather).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
@@ -22,7 +22,7 @@ const GOOD := 1
 const BAD := -1
 const PLAIN := 0
 ## The keys a state may have; an article of «Книга знаний» names those it explains (`states` of a `guide` record).
-const KEYS := ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "visions", "drunk", "ill", "cold", "chilled",
+const KEYS := ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "visions", "spores", "drunk", "ill", "cold", "chilled",
 	"sleep", "food", "water", "breath", "load", "feel", "swimming", "clothes", "fire", "fireside", "roof", "wet", "toil"]
 ## Degrees a part of the weather must give to be shown on its own.
 const SHOWN_DEGREES := 1
@@ -93,6 +93,9 @@ static func _timed(who, v, out: Array) -> void:
 	if v.visions > 0.0:
 		out.append(state("visions", PLAIN, _picture(who, "visions", "sleep"), "", "[fx_visions]", [Lang.t("[fx_visions_does]")],
 			v.visions, _source(who, "visions")))
+	if v.spores > 0.0:
+		out.append(state("spores", PLAIN, _picture(who, "spores", "sleep"), "", "[fx_spores]", [Lang.t("[fx_spores_does]")],
+			v.spores, _source(who, "spores")))
 	if v.sway > 0.0:
 		out.append(state("drunk", PLAIN, _picture(who, "drunk", "sleep"), "", "[fx_drunk]", [Lang.t("[fx_drunk_does]")],
 			v.sway, _source(who, "drunk")))
@@ -212,7 +215,7 @@ static func _illness(ill: Dictionary) -> Texture2D:
 ## thing that gives it, else the interface's picture `fallback`.
 static func _picture(who, effect: String, fallback: String) -> Texture2D:
 	var id: String = who.sources.get(effect, "")
-	if id == "" and not who.sources.has(effect):
+	if id == "" and FIELDS.has(effect) and not who.sources.has(effect):
 		id = Items.first_with(FIELDS[effect])
 	var tex: Texture2D = ItemIcons.of_item(id) if id != "" and Items.has(id) else null
 	return tex if tex != null else ItemIcons.picture(fallback)
