@@ -159,7 +159,7 @@ func _open_screens(shot: Dictionary) -> void:
 			# "?": the first recipe nearly known.
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
-			book.open_card(b.card[0], id)
+			book.go_card(b.card[0], id)
 		if b.has("shelf"):
 			book._album.open(b.shelf)
 		if b.has("viewer"):

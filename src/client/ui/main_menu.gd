@@ -5,7 +5,7 @@ extends "res://src/client/ui/menu_pages.gd"
 ## loaded only once the player picks one. Its first page: «Продолжить» (only over a
 ## running world: closes the menu, back into it), «Одиночная игра»,
 ## «Мультиплеер», «Редакторы», «Что нового», «Настройки», «Выход»; the first three open pages of their
-## own in the same panel, with «Назад» at the bottom.
+## own in the same panel, with the arrow «Назад» in its left corner.
 ## «Одиночная игра»: "Играть" ("Продолжить" once the world has a save) loads the world
 ## played last, "Новый мир" opens WorldSetup over the menu and loads the world asked for,
 ## "Загрузить мир" lists the saved worlds to load one or delete it (WorldList); a world other than
@@ -24,7 +24,7 @@ extends "res://src/client/ui/menu_pages.gd"
 ## (ModelDesk), music (MusicDesk), paintings, rugs and banners, books (WorksWindow), the character (LooksWindow).
 ## What the player makes in the last ones is kept on the device (Works) and taken from there into a world.
 ## «Что нового» opens the list of the recent changes of the build (SettingsMenu's
-## "changes" page, «Назад» back to the menu). «Настройки» opens the settings page. "Выход" is disabled in the browser.
+## "changes" page, the cross back to the menu). «Настройки» opens the settings page. "Выход" is disabled in the browser.
 ## The loading screen takes the place of the menu while the world loads: the map around
 ## the start painted in as its chunks are made, the seed over it, a tip under it, and at
 ## the bottom how far the loading has gone, in two lines (what is being done, the seconds

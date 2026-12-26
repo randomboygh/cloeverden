@@ -6,7 +6,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## green once the bag holds it, and it is signed by itself. Anyone else reads its words and who signed them. A note
 ## on the ground is taken into the bag by «Взять» (on the right, Protocol.GATHER of the drop: a written note is
 ## never picked up by the feet); one hung up is taken down by «Снять» (on the left, Protocol.PROP_TAKE) by its
-## writer or whoever may build there. «Закрыть» or Escape closes it. `game` is the Main node; it stands in
+## writer or whoever may build there. the cross or Escape closes it. `game` is the Main node; it stands in
 ## Hud.sign_window.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -94,7 +94,9 @@ func _ready() -> void:
 		_writing()
 	else:
 		_reading()
-	box.add_child(_bottom())
+	var bottom := _bottom()
+	if bottom != null:
+		box.add_child(bottom)
 	if slot >= 0:
 		game.character.state_changed.connect(_bag_changed)
 	show_fitted()
@@ -150,30 +152,17 @@ func _writing() -> void:
 	box.add_child(row)
 
 
-## The buttons: the main one on the right, a helper on the left (user's rule for a window's row).
-func _bottom() -> Control:
-	var line := Kit.row(8)
-	var left: Button = null
-	var right: Button
+## What can be done with the note, null for nothing: «Сохранить», «Взять» or «Снять».
+func _bottom() -> Button:
 	if writes:
-		left = Kit.button("[close]", close, 0.0, ROW_H)
 		_save = Kit.accent_button("[save]", save, 0.0, ROW_H)
-		right = _save
-	elif not drop.is_empty():
-		left = Kit.button("[close]", close, 0.0, ROW_H)
-		right = Kit.accent_button("[note_take]", take, 0.0, ROW_H)
-	else:
-		if slot < 0 and _may_take_down():
-			left = Kit.button("[note_take_down]", take_down, 0.0, ROW_H)
-		right = Kit.button("[close]", close, 0.0, ROW_H)
-	if left != null:
-		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(left)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(right)
-	if writes:
 		_changed()
-	return line
+		return _save
+	if not drop.is_empty():
+		return Kit.accent_button("[note_take]", take, 0.0, ROW_H)
+	if slot < 0 and _may_take_down():
+		return Kit.button("[note_take_down]", take_down, 0.0, ROW_H)
+	return null
 
 
 ## Whether the player may take the hung note down: its writer, or whoever may build where it hangs (the

@@ -85,7 +85,7 @@ func answer(ok: bool) -> void:
 
 
 func back() -> void:
-	if _map == null and changed() and not _ask.ask(_cross):
+	if _map == null and changed() and not _ask.ask(cross):
 		say("[editor_unsaved_close]")
 		return
 	super.back()

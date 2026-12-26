@@ -5,7 +5,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
 ## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
 ## StateButton, FoldStrip, FoldPart, HeadStrip, NotchPanel. Opened from «Тестирование» →
-## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
+## «Отладка» (SettingsMenu), over a shade of the screen; the cross or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
 ## `game` is the Main node.
@@ -98,7 +98,6 @@ var _tab_buttons := {}
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _said: Label
-var _close: Button
 ## The settings' rows of the «Строки» tab: the index chosen of each, by name, and the rows.
 var _picked := {}
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
@@ -139,8 +138,6 @@ func _ready() -> void:
 	_said.clip_text = true
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_said)
-	_close = Kit.button("[close]", close)
-	box.add_child(_close)
 	_choices.stepped.connect(_stepped)
 	get_parent().resized.connect(fit)
 	show_section(section)
@@ -755,7 +752,7 @@ func open_sample(whole: bool) -> Control:
 
 ## Opens a sample of the words at the controls (Callouts) over the gallery, saying what its tabs and its button are.
 func open_callouts() -> Control:
-	var c := SampleCallouts.new(_tab_buttons.values(), _close)
+	var c := SampleCallouts.new(_tab_buttons.values(), cross)
 	c.add_to_group("system_menu")
 	_samples.append(c)
 	c.closed.connect(say.bind("[got_it]"))
@@ -1126,7 +1123,7 @@ class SampleCallouts extends "res://src/client/ui/kit/callouts.gd":
 		say("close", func(n: int) -> Control: return Kit.paper([Kit.key_cap("Esc"), "[close]"], n), _close_button, ["up", "down"])
 
 
-## A sample window of the «Окна» page: a title, a line and «Закрыть»; `whole`: a `full` one.
+## A sample window of the «Окна» page: a title and a line; `whole`: a `full` one.
 class SampleWindow extends "res://src/client/ui/kit/window.gd":
 	signal closed
 	var _whole := false
@@ -1144,7 +1141,6 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 		if _whole:
 			box.add_child(Kit.gap())
 			box.get_child(box.get_child_count() - 1).size_flags_vertical = Control.SIZE_EXPAND_FILL
-		box.add_child(Kit.button("[close]", back))
 		show_fitted()
 
 	## The full one as large as the gallery that opens it (UiGallery.layout): as tall as the windows
@@ -1306,7 +1302,6 @@ class LightWindow extends "res://src/client/ui/kit/window.gd":
 			c.size_flags_horizontal = Control.SIZE_SHRINK_END
 			box.add_child(c)
 			wide -= 0.3
-		box.add_child(Kit.button("[close]", back))
 		show_fitted()
 
 	func _row() -> HBoxContainer:

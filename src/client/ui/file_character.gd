@@ -20,6 +20,7 @@ func _init(there: String, here: String) -> void:
 
 
 func _ready() -> void:
+	closes = false
 	build("[two_characters]", 8, Kit.WIDTH)
 	box.add_child(Kit.note("[another_character_in_the_file]"))
 	box.add_child(_choice("[play_the_file_s]", _there, true))

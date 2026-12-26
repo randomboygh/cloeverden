@@ -2,7 +2,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## The window «Читать» opens for a thing with words in the bag (Treasure.reads): a
 ## traveller's note out of a bottle, its words (the slot's text, a key of the note's
 ## `notes`); a piece of a map, how far and which way from the player its cross lies
-## (Treasure.spot_of). «Закрыть» or Escape closes it. Opened by Hud.open_note; it stands
+## (Treasure.spot_of). the cross or Escape closes it. Opened by Hud.open_note; it stands
 ## in the place of the sign's window (Hud.sign_window), which it is read like.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -37,7 +37,6 @@ func _ready() -> void:
 	read.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	read.custom_minimum_size.x = WIDTH
 	box.add_child(read)
-	box.add_child(Kit.button("[close]", close, WIDTH, ROW_H))
 	show_fitted()
 
 

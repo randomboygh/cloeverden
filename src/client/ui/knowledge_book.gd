@@ -68,9 +68,6 @@ const WayWords := preload("res://src/client/ui/way_words.gd")
 
 signal closed
 
-## The head's height: the cross is a square this side.
-const HEAD_H := 30
-
 ## The tabs, in order, and their names.
 const TABS := ["items", "stations", "creatures", "plants", "world", "tips", "album"]
 const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
@@ -115,7 +112,7 @@ const WIDTH := Kit.WIDTH
 const ROW_H := 30
 ## The room between the rows of a list.
 const GAP := 4
-## The room between the window's parts: the head, the tabs, the lists, «Назад».
+## The room between the window's parts: the head, the tabs, the lists.
 const PARTS_GAP := 6
 ## The least height of the list and of the card: with less left of a low screen the window is drawn smaller.
 const LEAST := 120.0
@@ -190,7 +187,6 @@ var _new_kinds := {}
 var _card_side: VBoxContainer
 var card_box: VBoxContainer
 var _card_scroll: ScrollContainer
-var _back: Button
 var _portrait := true
 ## The width of the list and of the card now (layout).
 var _side := float(WIDTH)
@@ -283,7 +279,8 @@ func _ready() -> void:
 	# the room its other parts leave, and nothing shown asks for more than its column (_card_room).
 	full = true
 	build("", PARTS_GAP)
-	_build_head()
+	# The cross closes the book from wherever it is, the arrow goes one screen back.
+	box.add_child(make_head("[knowledge_book]"))
 	var parts := []
 	for k: String in TABS:
 		parts.append([TAB_NAMES[k], "", go_tab.bind(k)])
@@ -327,8 +324,6 @@ func _ready() -> void:
 	_card_side.add_child(_card_scroll)
 	for list: ScrollContainer in [_list, _card_scroll]:
 		list.custom_minimum_size.y = LEAST
-	_back = Kit.button("[back]", back, 0, ROW_H)
-	box.add_child(_back)
 	_mark_new()
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
@@ -363,24 +358,6 @@ static func tab_of(what: String, id: String) -> String:
 		"card":
 			return "album"
 	return "stations" if Items.is_station(id) else "items"
-
-
-## The head: the title in the middle, the cross in the corner (as the editor's); the cross
-## closes the book from wherever it is, «Назад» goes one screen back.
-func _build_head() -> void:
-	var head := Kit.row(0)
-	var room := Control.new()
-	room.custom_minimum_size.x = HEAD_H
-	head.add_child(room)
-	var heading := Kit.title("[knowledge_book]")
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# A language's long name is cut, it does not widen the window.
-	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(heading)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
-	cross.custom_minimum_size = Vector2(HEAD_H, HEAD_H)
-	head.add_child(cross)
-	box.add_child(head)
 
 
 ## Upright: the list, or the card in its place; wide: the card beside the list. The lists as tall as
@@ -434,6 +411,7 @@ func back() -> void:
 		close()
 		return
 	var was: Array = _history.pop_back()
+	show_arrow(not _history.is_empty())
 	if was[0] != tab or was[4] != shown_kind:
 		_saw_rows()
 	tab = was[0]
@@ -456,6 +434,7 @@ func _remember() -> void:
 	var now := [tab, card.duplicate(), _list.scroll_vertical, _card_scroll.scroll_vertical, shown_kind]
 	if _history.is_empty() or _history[-1] != now:
 		_history.append(now)
+	show_arrow(true)
 
 
 ## A tab picked: the screen before is remembered.
@@ -513,6 +492,7 @@ func reopen(start: Array) -> bool:
 		return false
 	visible = true
 	_history = []
+	show_arrow(false)
 	_words = ""
 	_search.put_away(true)
 	tab = "items"

@@ -2,7 +2,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## «Мир из файла» (decision 245, backlog 2ю item 6): the world a file given by another player holds (WorldFile), shown before
 ## anything of it is written: which one, its characters side by side with the player's own first, if there is one, and, where
 ## that world or another of the same seed stands here already, the two next to each other: the one here gives its place only
-## on a second tap. «Взять мир» takes it in a few files a frame (the button says how far) and says `taken`; «Назад» or Escape
+## on a second tap. «Взять мир» takes it in a few files a frame (the button says how far) and says `taken`; the cross or Escape
 ## leaves it, `cancelled`. Opened from «Загрузить игру» (WorldList) and «Создать сервер» → «Мир» (HostScreen) by WorldFromFile.
 
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -69,12 +69,8 @@ func _ready() -> void:
 	_error = Kit.note("", 0.0, UiStyle.DANGER)
 	_error.visible = false
 	box.add_child(_error)
-	var buttons := Kit.row(6)
-	box.add_child(buttons)
-	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
 	_take = Kit.accent_button("[replace_the_one_here]" if file.asks() else "[take_the_world]", Callable(), 0, ROW_H)
-	_take.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(_take)
+	box.add_child(_take)
 	if file.asks():
 		_asks.paint = func(b: Button, on: bool) -> void:
 			UiStyle.arm(b, on)

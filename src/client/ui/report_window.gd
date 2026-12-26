@@ -66,7 +66,7 @@ func _ready() -> void:
 	_said.add_child(_well)
 	copy = Kit.button("[copy]", _copy_only)
 	send = Kit.accent_button("[report_send]", _send)
-	_fill_foot([Kit.button("[back]", back), copy, send])
+	_fill_foot([copy, send])
 	box.add_child(_foot)
 	_show_report("")
 	show_fitted()
@@ -128,7 +128,7 @@ func _send() -> void:
 	Kit.clear(_said)
 	became = _say("", UiStyle.GOOD)
 	_say("[report_steps]", UiStyle.INK)
-	_fill_foot([Kit.button("[report_open_again]", _hand_over), Kit.accent_button("[close]", back)])
+	_fill_foot([Kit.button("[report_open_again]", _hand_over)])
 	_hand_over()
 
 
