@@ -28,7 +28,7 @@
   icon: pallasite_lamp
   model: pallasite_lamp
   light: 5.0
-  cold_light: "#e6dc6a"
+  cold_light: "#ffd45e"
 # A bowl of it on a cushion: touched, it sings long and clear.
 - id: singing_bowl
   title: "[tools.items.singing_bowl]"
@@ -38,6 +38,7 @@
   stack: 1
   icon: singing_bowl
   model: singing_bowl
+  on_table: true
 # A cut and etched piece on a stand, its plate says when it fell and who found it.
 - id: sky_shard
   title: "[tools.items.sky_shard]"
@@ -47,3 +48,4 @@
   stack: 1
   icon: sky_shard
   model: sky_shard
+  on_table: true

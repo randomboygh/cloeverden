@@ -205,10 +205,11 @@ static func clear(w, cut: Vector3i) -> Array[Vector3i]:
 	var others: Array[Vector2i] = []
 	for tz in range((cut.z - 2 * reach) | 1, cut.z + 2 * reach + 1, 2):
 		for tx in range((cut.x - 2 * reach) | 1, cut.x + 2 * reach + 1, 2):
-			# A stump left (Growth.stump_look) holds no crown: its leaves were taken with it.
-			if w.trees.has(Vector2i(tx, tz)) and Vector2i(tx, tz) != at and w.log_col(tx, tz) != 0 \
-					and Growth.stump_look(w, Vector2i(tx, tz)) < 0:
-				others.append(Vector2i(tx, tz))
+			# A stump left (Growth.stump_look) and a trunk lying on the ground (piece_look) hold no crown: the leaves over
+			# them are of the trees standing round.
+			var o := Vector2i(tx, tz)
+			if w.trees.has(o) and o != at and w.log_col(tx, tz) != 0 and Growth.stump_look(w, o) < 0 and Growth.piece_look(w, o) < 0:
+				others.append(o)
 	var above: int = w.all_bits & ~((1 << cut.y) - 1)
 	for z in range(cut.z - reach, cut.z + reach + 1):
 		for x in range(cut.x - reach, cut.x + reach + 1):
