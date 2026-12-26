@@ -38,6 +38,12 @@ const PART := "effects: steam after rain"
 ## How far the wind carries its top (world units a unit of height in a wind of 1).
 const LEAN := 0.2
 
+## Seconds in which it comes out of the ground in full, and in which it goes when the camera turns.
+const COMES := 7.0
+const GOES := 0.6
+## And in which it is back after that.
+const BACK := 2.5
+
 var hidden := false
 ## The benchmark's: the thickest steam whatever the weather.
 var held := false
@@ -51,8 +57,12 @@ var _since := 0.0
 ## The search under way: the chunks still to look over, the one being looked over, the column it has come to and what is
 ## found in it, and all the floats of the MultiMesh so far.
 var _busy := false
-## Whether the MultiMesh holds all of a search, not the first chunks of the first one.
+## Whether the MultiMesh holds what a search has found, and which way the camera looked in it.
 var _whole := false
+var _laid_up := Vector2.ZERO
+## How much of it is seen now, 0..1: it follows how much there is, slowly.
+var _shown := 0.0
+var _back := false
 var _todo: Array[Vector2i] = []
 var _key := Vector2i.ZERO
 var _col := -1
@@ -101,21 +111,38 @@ func parts() -> Array:
 func update(delta: float, clock, indoor: bool) -> void:
 	var on: bool = fx.enabled and not hidden and not indoor and game.world != null
 	var rises := (1.0 if held else SummerSteam.at(clock, game.world, game.player.position)) if on else 0.0
-	wisps.visible = rises > 0.01
-	if not wisps.visible:
+	# Its places are looked for while the rain still falls, so all of it grows out of the ground together.
+	if not on or rises <= 0.0 and _shown <= 0.0 and not SummerSteam.may_come(clock):
+		wisps.visible = false
+		_shown = 0.0
+		_back = false
 		if _home != Vector3.INF:
 			_busy = false
 			_whole = false
-			wisps.multimesh.instance_count = 0
 			_home = Vector3.INF
 			_kept.clear()
 		return
-	material.set_shader_parameter("share", snappedf(rises, 0.005))
+	_find(delta)
+	# Seen from another side it goes, and comes again on the edges of that side.
+	var turned := not _whole or _laid_up != PixelView.up
+	if turned and _shown > 0.0:
+		_back = true
+	elif not turned and _shown >= rises:
+		_back = false
+	_shown = move_toward(_shown, 0.0 if turned else rises, delta / (GOES if turned else (BACK if _back else COMES)))
+	wisps.visible = _shown > 0.0
+	if not wisps.visible:
+		return
+	material.set_shader_parameter("share", smoothstep(0.0, 1.0, _shown))
 	# A low sun warms it.
 	var golden := clampf(1.0 + cos(clock.sun_time() * TAU) * 3.0, 0.0, 1.0)
 	var warm := Color.WHITE.lerp(Color(1.0, 0.88, 0.72), golden) * maxf(fx._light_given, 0.12)
 	material.set_shader_parameter("tone", Vector3(warm.r, warm.g, warm.b))
 	material.set_shader_parameter("lean", clock.wind_dir() * minf(clock.storm_wind, 1.0) * LEAN)
+
+
+## The search for the places: begun anew as the view moves, BUDGET_US of it a frame.
+func _find(delta: float) -> void:
 	_since += delta
 	if not _busy:
 		var at := PixelView.world_at(game.view.cam_target, game.player.position.y)
@@ -198,22 +225,20 @@ func _look() -> void:
 		_col = -1
 		_kept[_key][1] = _found
 		_buf.append_array(_found)
-		if not _whole:
-			# The first look round: shown as it goes.
-			_lay()
 
 
 func _give() -> void:
+	if _shown > 0.0 and _laid_up != _up:
+		# Those of the side seen before are still going: these wait for it.
+		return
 	_busy = false
 	_whole = true
-	_lay()
-
-
-func _lay() -> void:
+	_laid_up = _up
 	var count := mini(_buf.size() / 16, MOST)
+	_buf.resize(count * 16)
 	wisps.multimesh.instance_count = count
 	if count > 0:
-		wisps.multimesh.buffer = _buf.slice(0, count * 16)
+		wisps.multimesh.buffer = _buf
 
 
 ## What the far side `d` of column (`x`, `z`) is the edge of: ROOF, LEDGE, PATH, or nothing (zero).

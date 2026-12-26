@@ -54,7 +54,7 @@ void fragment() {
 	// How high it stands here now: slow swells that run along it, tongues on them.
 	float tall = 0.52 + 0.17 * sin(u * 0.75 + t * 0.55 + salt) + 0.2 * sin(u * 2.3 - t * 0.85 + salt)
 			+ 0.6 * (noise_at(vec2(u * 0.05 + t * 0.004 + salt, t * 0.009)) - 0.5);
-	tall = clamp(tall, 0.25, 1.0) * own.x * mix(0.45, 1.0, share);
+	tall = clamp(tall, 0.25, 1.0) * own.x * mix(0.1, 1.0, share);
 	float up = clamp(1.0 - h / tall, 0.0, 1.0);
 	float a = up * mix(up, 1.0, 0.35);
 	// Thinner and thicker places that go up with it.

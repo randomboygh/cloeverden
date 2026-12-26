@@ -28,6 +28,11 @@ static func strength(clock) -> float:
 		* smoothstep(WIND.y, WIND.x, clock.storm_wind) * clampf(1.0 - (clock.rain + clock.hail) * 6.0, 0.0, 1.0)
 
 
+## Whether some may come soon or goes on: water runs off the roofs in summer.
+static func may_come(clock) -> bool:
+	return clock.season == SUMMER and clock.dripping > 0.0
+
+
 ## How much more of their growth the mushrooms make in `delta` seconds of it (SHROOMS over the whole of a steam).
 static func grows(clock, delta: float) -> float:
 	return strength(clock) * delta / clock.DRIPS_ON * SHROOMS

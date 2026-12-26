@@ -429,7 +429,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   sway and swell. They stand on the far edges of roofs (their near ones too), of steps of the land and of paths, a quad a cell's
   side, and here and there by themselves on open ground (`OPEN`), one MultiMesh of at most `MOST`. The height and the sway go by the
   place along the picture, so neighbouring quads make one veil; all the movement is the shader's. The edges are looked for
-  `BUDGET_US` a frame and kept by the chunk till its cells or the camera's turn change. The part «effects: steam after rain»;
+  `BUDGET_US` a frame and kept by the chunk till its cells or the camera's turn change. The search begins while it still rains, so the steam
+  grows out of the ground as a whole in `COMES` s; when the camera turns it goes and comes again on that side's edges. The part «effects: steam after rain»;
   `held` for the benchmark (case key `land_steam`).
 - `src/client/view/heat_flashes.gd` (`Sky.heat`) — heat lightning before a thunderstorm ([time-weather.md](../time-weather.md)):
   flashes of 2 to `FLICKERS` flickers, a pause of `REST` seconds between them, shorter and the flashes brighter as the storm nears.

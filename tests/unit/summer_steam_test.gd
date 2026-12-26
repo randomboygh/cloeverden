@@ -98,10 +98,21 @@ func _test_veils() -> void:
 	_check(steam._edge(8, 7, far) == Vector2.ZERO, "none in the middle of it")
 	_check(steam._edge(8, 12, far) == Vector2.ZERO, "none on level grass")
 	var clock := _after_rain()
-	for i in 200:
+	# Looked for while it still rains; then it grows out of the ground, never all at once.
+	clock.rain = 0.8
+	for i in 100:
 		steam.update(0.02, clock, false)
+	_check(not steam.wisps.visible, "none while it rains")
+	clock.rain = 0.0
+	var most := 0.0
+	for i in 400:
+		var was: float = steam._shown
+		steam.update(0.02, clock, false)
+		most = maxf(most, absf(steam._shown - was))
+	_check(most < 0.01 and steam._shown > 0.9, "it comes softly: %.3f a step, %.2f in the end" % [most, steam._shown])
 	_check(steam.wisps.visible and steam.wisps.multimesh.instance_count >= 8, "the veils are laid: %d" % steam.wisps.multimesh.instance_count)
 	clock.dripping = 0.0
-	steam.update(0.02, clock, false)
+	for i in 400:
+		steam.update(0.02, clock, false)
 	_check(not steam.wisps.visible, "gone as the land is dry")
 	steam.free()
