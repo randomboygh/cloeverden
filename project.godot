@@ -64,6 +64,14 @@ gl_compatibility/item_buffer_size.web=2048
 
 [shader_globals]
 
+glow_map={
+"type": "sampler2D",
+"value": ""
+}
+glow_open={
+"type": "float",
+"value": 0.0
+}
 aod_flat={
 "type": "float",
 "value": 0.0

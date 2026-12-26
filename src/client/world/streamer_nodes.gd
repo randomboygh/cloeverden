@@ -217,7 +217,7 @@ func make_parts() -> Array:
 	drifts.material_override = game.low_mat
 	# A fire's or a lamp's real shadow falls on the drifts as on the ground under them (lit by its shadowless twin,
 	# a drift showed lit over a tree's shadow on the ground).
-	drifts.layers = PixelView.LAYER_GROUND
+	drifts.layers = PixelView.LAYER_GROUND | PixelView.LAYER_DRIFTS
 	# The trees drawn in 3D (TreeVolumes) and their shadows, after the parts of PARTS.
 	# Its surfaces' own materials (TreeVolumes.build: the crowns', the wood's).
 	var volumes := MeshInstance3D.new()

@@ -73,7 +73,7 @@ deserts and savanna, emerald under jungle and hot shores, amethyst under taiga a
 lower tier under any land (`tests/unit/gem_caves_test.gd`). Lava (`burns`) burns a body that stands
 on it or walks into it and throws it back (`Character._touch_hot`), and a thing dropped on it burns up
 (`WorldCells.add_drop`, a death's sack stays); lava and crystals (`light`) light the cave round them
-(`GlowLights`, `Effects.lit`). Water is still, so nothing yet turns lava under water to stone; with the
+(`GlowSkin`, and `GlowLights` for people and things). Water is still, so nothing yet turns lava under water to stone; with the
   setting `relief` 1 (new worlds; 0 — old ones) ridges, gorges and outliers where it is cool and damp, mesas
   with striped walls and canyons where it is hot and dry (`_ranges_and_mesas`); with the setting `climate` 1
   (new worlds; 0 — old ones) warmth goes by climate zones: the slow noise of a zone (`n_zone`, `ZONE_SLOWER`

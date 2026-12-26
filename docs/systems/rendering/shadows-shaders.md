@@ -164,6 +164,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   turned to face the fire), `sprite_water`, `sprite_xray`,
   `particle`, `blown_snow` (a ground blizzard's trickles), `snowfall` (the falling snow), `track`, `fire_shadow`, `sun_rays`, `grade` (colour correction), `map_ground` (the map), `map_sky` (the stars round its explored land),
   `cursor` (and the blueprint's ghost), `land` (the plots' borders), `floor_shade` (the shade on the floor round a thing).
+  And `glow_skin` (the light of lava and crystals on the ground).
 - `project.godot`, the section `[shader_globals]`: the global parameters the code changes (`cut_height`,
   `snow_amount`, `wind`, `view_up`, `view_slope`, `rest_view`, `view_squash`, `light_side`, `wrap_size` and
   others). A global texture is set by `PixelTextures.set_global`, which keeps the one it replaces while
