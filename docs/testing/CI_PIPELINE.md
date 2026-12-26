@@ -31,7 +31,7 @@ publishing, which waits for everything). The fast ones fail first.
 |---|---|---|---|
 | `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index and of the README's news, no video a week does not show), `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) , `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs) and `tests/web_programs_test.mjs` (the page's script that builds the shaders beside the world, with a stand-in for WebGL); without Godot | ~10 s | yes |
 | `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`). Then every shader drawn once (`tools/shader_check.gd`), on Mesa's drivers that draw on the processor: `shaders_android` on Android's renderer (Vulkan) with the engine's shaders as the APK gets them (`tools/android_patch.py`), the programs they are built into looked over by Vulkan's rules as well (`spirv-val`), `shaders_gl` on the browser's and the PC's; on a PR only when it touches what the check in a browser looks at (`changes`, `smoke`) | ~1 min, ~2 with the shaders | yes |
-| `tests` | `run_tests` (the unit tests in two parts, `run_tests_world` and `run_tests_game`, each in a copy of the tree) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); a part of the unit tests is killed at 750 s, the other two at 450 s ([Time](#time)) | ~5–8 min | yes |
+| `tests` | `run_tests` (the unit tests in two parts, `run_tests_world` and `run_tests_game`, each in a copy of the tree) and `server_test` side by side, then the two parts of `save_test`, `save_test_story` and `save_test_windows` (it plays frame by frame and failed under load beside the others); a part of the unit tests is killed at 750 s, `server_test` at 450 s, a part of `save_test` at 300 s ([Time](#time)) | ~5–8 min | yes |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
 | `frames` | `frame_test` alone on a machine (it measures frames), then once more without worker threads (`frame_browser`: `-- --no-threads`, `TableLock.threads`), as in the browser, whose build has none: the land, the meshes, the saves and the log are then all made in the frames | ~3 min | yes |
 | `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, every script of the game compiled, the start from the scene made to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (the middle one, 95th percentile), a frame of a walk through new land without worker threads (the average, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~7 min | no |
@@ -241,6 +241,22 @@ A new file is in `game` until it is named in `WORLD`. Each part has a copy of th
 `tests/run_all.sh`, a second or two): the content tests write mods into `content/`, which `server_test` beside them
 would count among the server's files, and a run of unit tests removes those of another. If a part passes 3/4 of its
 limit, look at the seconds each file prints before moving files or making a third part.
+
+The save test in two parts (2026-12-25). `save_test` played its 100 scenes one after another, alone on the machine:
+146–197 s of its 300 s on the day's runs before #1799, 194–251 s since, and nearly every PR of the interface adds a
+scene. Cut in the middle of its time (`--part`, `_run` in `tests/save_test.gd`), it plays the same scenes with the same
+checks (seven more are of the second world's start and of the parts themselves):
+
+| part | checks | locally, 4 cores | locally, 2 cores |
+|---|---|---|---|
+| before: all in one | 4131 | 251 s (194–251 s on CI) | |
+| `story`: the menus, a world played, saved, read again and died in, the walks, the hints, the knowledge book | 987 | 121 s | 129 s |
+| `windows`: every window at three sizes of screen, the build mode, the stations, the animals, the taps on far things | 3151 | 148 s | 152 s |
+
+`windows` begins in a world of its own (`_start_settled`) by day, its player no newcomer, with the things of `HAD` known. A
+new scene goes into the list of the part whose world it needs, else into the shorter one's, and takes away what it set
+down. If a part passes 3/4 of its limit, look first at `_every_window` (31 s), `_far_taps`, `_far_works` and `_thing_cards`
+(15 s each) in `windows`, at `_run_falls` and `_marker_walk` (11 s each) in `story`.
 
 ## What to do when CI is red
 
