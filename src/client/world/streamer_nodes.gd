@@ -428,6 +428,29 @@ func repaint_trees(key: Vector2i) -> void:
 		_queue_paint(Vector3i(key.x, key.y, 3))
 
 
+## How far under the picture's bottom a tree may stand whose crown is still on it (world units).
+const CROWNS := 6.0
+
+
+## Whether something of chunk `key` or of its trees is on the picture.
+func in_view(key: Vector2i) -> bool:
+	return _in_view(key, _at(), _screen_half() + Vector2(0.0, CROWNS))
+
+
+## A meteor's blow goes over chunk `key` (MeteorView): its trees that went down since the last time fall now, long before the
+## chunk itself is built again. True if any did. On the picture the others are drawn without them at once: TreeHits lets only so
+## many fall at a time, and one that fell would stand there again till its chunk's turn in the queue comes.
+func fell_trees(key: Vector2i) -> bool:
+	if not chunk_nodes.has(key) or not _standing.has(key) \
+			or TreeVolumes.standing(world, key.x * CHUNK, key.y * CHUNK).size() == _standing[key].size():
+		return false
+	_apply_trees(key)
+	if in_view(key):
+		paint_queue.erase(Vector3i(key.x, key.y, 3))
+		_apply_volumes(key)
+	return true
+
+
 ## How many paints wait (paint_queue): the benchmark lets them end before it times a case.
 func paints_left() -> int:
 	return paint_queue.size()

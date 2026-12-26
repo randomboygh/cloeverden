@@ -57,8 +57,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   socket) — the link keeps the copy of the client's world: `_sent` — the chunks the client has; in every
   `flush` (`_world_events`) — `cells` by edits (`actions.cell_changed`, `actions.cells_set` — all cells of a
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
-  berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
-  minimap time `bell_call` only for the ringer and their team, `Placed.rang`, `_on_rang`; `ball` — a ball kicked, to who
+  berries, a bush; or much of it changed at once, `chunk_changed`: a wood blown down — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
+  minimap time `bell_call` only for the ringer and their team and its `bell_sound`, `Placed.rang`, `_on_rang`; `meteor` — a stone from the
+  sky, its place told only to who sees it strike, `Meteorites.flew`, `_on_meteor`; `ball` — a ball kicked, to who
   holds the chunk it lay in: its cell, from where and how fast it goes, `Placed.kicked`, `_on_kicked`; it rolls by itself on
   each side, and where it came to rest goes as `prop_gone` and `prop`), then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than

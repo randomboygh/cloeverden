@@ -193,6 +193,8 @@ func look(who, session) -> void:
 	if not roofed:
 		_sky(who, clock, world, biome, now, at, session.wildfire.burning)
 	_beasts(who, session.wildlife, now)
+	for id: String in session.meteorites.met(who):
+		deed(who, "phenomenon", id, now)
 	_way(who, clock, world, at, under, roofed, now)
 	_together(who, session, now)
 
@@ -224,8 +226,8 @@ func _sky(who, clock, world, biome: int, now: float, at: Vector3i, fires: Dictio
 		if clock.calendar.wave(r[0], clock) < COME:
 			continue
 		var record := Phenomena.get_record(r[0])
-		if not Phenomena.kinds_of(record).is_empty():
-			# Met by seeing one of those it brings (_beasts), not by being where they come.
+		if not Phenomena.kinds_of(record).is_empty() or Phenomena.waits(record) > 0.0:
+			# Met by seeing one of those it brings (_beasts) or the stone itself (look), not by being where they come.
 			continue
 		var lands := Phenomena.lands_of(record)
 		if lands.is_empty() or lands.has(biome):

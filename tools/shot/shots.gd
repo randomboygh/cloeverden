@@ -193,6 +193,17 @@ const SHOTS := {
 	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
 		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
 		"card": ["creature", "animals:goose"]}},
+	# The meteorite (decision 239): on its way down, as it strikes, its crater with the hot stone, the things of its iron by night
+	# and the knowledge book's article. `meteor`: the seconds after it is first seen (it strikes at 1.7). Each fall has a place of its
+	# own: none comes down near another.
+	"meteor-falls": {"time": 0.95, "moon": 0.6, "season": 1, "place": "taiga", "weather": "clear", "beasts": [], "hide": ["chunks: grass"], "hud": false, "meteor": 1.3},
+	"meteor-strikes": {"time": 0.95, "moon": 0.6, "season": 1, "at": [2750, 1553], "weather": "clear", "beasts": [], "hide": ["chunks: grass"], "hud": false, "meteor": 2.0},
+	"meteor-crater": {"time": 0.95, "moon": 0.6, "season": 1, "at": [2530, 1553], "weather": "clear", "beasts": [], "hide": ["chunks: grass"], "hud": false, "meteor": 10.0},
+	"meteor-things": {"time": 0.95, "moon": 0.6, "season": 1, "place": "taiga", "weather": "clear", "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "clear_trees": [-10, -10, 10, 8], "put": [["tools:table", [-1.0, -3.0], {"top": ["tools:singing_bowl",
+			"tools:sky_shard", "", "tools:table_cups"]}], ["tools:pallasite_lamp", [3.0, -1.0]]], "drops": ["resources:meteoric_iron", "tools:sky_knife"]},
+	"meteor-article": {"time": 0.42, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone",
+		"resources:meteoric_iron"], "events": ["biomes:meteorite"], "tab": "world", "card": ["guide", "biomes:meteorite"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},

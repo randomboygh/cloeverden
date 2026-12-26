@@ -68,7 +68,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `Props._drop_from`; ripe past
   `Trees.FRUIT_FALL_FROM` a species' `fruit_drop` a day falls by itself to lie under it, `drop_fruit` from `Storms`), the spring regrowth. Signals: `cell_changed`, `cells_set` (all cells of a felled tree:
   `cell_changed` goes only for the lowest one in a column, but the clients' copies of the world need all of
-  them), `looks_changed`, `drops_changed`, `taken`. One script, split by topic as a chain of inheritance
+  them), `chunk_changed` (much of a chunk at once, a wood blown down: it is drawn and sent whole, instead of by cells),
+  `looks_changed`, `drops_changed`, `taken`. One script, split by topic as a chain of inheritance
   (decision 168, like 145): each part extends the previous one and calls only itself and the earlier ones;
   outside, only `world_actions.gd` is known:
   `actions_base.gd` (state, the signal `cell_changed`, reach, `skilled`, `build_cell`, what the land's owner

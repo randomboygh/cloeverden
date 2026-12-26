@@ -10,7 +10,7 @@ saved world and to convert the saves of old versions.
 - `src/shared/world/world_store.gd` — the world's files under `user://saves` (in a browser — IndexedDB): a
   folder per world (`world_dir(seed, options)`), `world.json` (the world's own number `id`, the seed, settings, mods, levels, the clock,
   things, plots `territory`, blueprints `plans`, nature's light layer `nature` — what lies its time and what was
-  gathered this spring on the chunks nobody changed, `WorldData.lights_to_list`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
+  gathered this spring on the chunks nobody changed, `WorldData.lights_to_list`, what fell from the sky `meteorites`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts; `local.json` is the world's own character, the same record alone
   and on a server, [network/identity.md](network/identity.md)), `chunks/<cx>_<cz>.bin` (a changed chunk:
   `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `map/cave_<rx>_<band>_<rz>.bin` (a region of the map of the caves, `CaveMap`, the same way; `WorldStore.read_caves`, `SaveWriter.cave`), `map/marks.json` and more of the map (`MapKeeper` below), `current.json` (which world

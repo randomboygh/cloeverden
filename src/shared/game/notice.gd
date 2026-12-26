@@ -107,6 +107,10 @@ func step(seconds: float, session) -> void:
 		_events(who, knows, session.clock)
 		Places.look(who, knows, session.world, session.gen)
 		_phenomena(who, knows, session.world, session.clock)
+		var meteorites = session.get("meteorites")
+		for id: String in meteorites.met(who) if meteorites != null else []:
+			if not knows.events.has(id):
+				knows.note("events", id, "seen")
 		if not knows.events.has("thin_ice") and session.ice.on_thin(who):
 			knows.note("events", "thin_ice", "seen")
 		if not knows.events.has("path") and _on_path(who, session.world):
@@ -128,7 +132,8 @@ func step(seconds: float, session) -> void:
 
 ## The rare phenomena that run (Calendar) and have come far enough are met by `who` in their biomes (anywhere for one
 ## that names none), under the open sky; one that brings animals (Phenomena.kinds_of) by seeing one of them (_animals),
-## not by being where they come. Noted once each by their id, which opens the article that names them.
+## not by being where they come, and one that falls from the sky by seeing it fly or finding it (Meteorites.met). Noted once
+## each by their id, which opens the article that names them.
 static func _phenomena(who, knows, world, clock) -> void:
 	if clock == null or clock.calendar.running.is_empty():
 		return
@@ -138,7 +143,7 @@ static func _phenomena(who, knows, world, clock) -> void:
 		if knows.events.has(r[0]) or clock.calendar.wave(r[0], clock) < COME:
 			continue
 		var rec := Phenomena.get_record(r[0])
-		if not Phenomena.kinds_of(rec).is_empty():
+		if not Phenomena.kinds_of(rec).is_empty() or Phenomena.waits(rec) > 0.0:
 			continue
 		var lands := Phenomena.lands_of(rec)
 		if (lands.is_empty() or lands.has(world.biome_at(at.x, at.z))) and not Places.roofed(world, at):

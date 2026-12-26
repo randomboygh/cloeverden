@@ -283,6 +283,8 @@ func _build_scene() -> void:
 	effects.add_child(effects.trees)
 	effects.bushes = BushBrushScript.new(self, effects)
 	effects.add_child(effects.bushes)
+	effects.meteor = MeteorView.new(self, effects)
+	effects.add_child(effects.meteor)
 	tracks.strode.connect(effects.bushes.stride)
 	creatures.effects = effects
 	creatures.sky = sky

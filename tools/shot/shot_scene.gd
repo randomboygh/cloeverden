@@ -1098,7 +1098,7 @@ func _settle(shot: Dictionary) -> void:
 	# Bells a teammate rang ([east, south] cells off): marked on the minimap, kept at its edge (Main.bell_rang) for ten
 	# minutes, longer than the shot takes.
 	for r: Array in shot.get("rang", []):
-		main.bell_rang(main.player.position + Vector3(r[0], 0.0, r[1]) * main.CELL, 128.0, 600.0)
+		main.bell_rang(main.player.position + Vector3(r[0], 0.0, r[1]) * main.CELL, 128.0, 600.0, "bell_ring")
 
 
 ## No trees nor bushes in the box [west, north, east, south] cells off the player (shot key `clear_trees`: a glade to

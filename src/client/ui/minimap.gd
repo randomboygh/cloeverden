@@ -79,6 +79,8 @@ const TRAIL_OLDEST := 0.3
 const TRAIL_BARE := 60.0
 ## The cross of a piece of a map (draw_treasure).
 const TREASURE := Color("#e0483a")
+## The dashes of the ring something that fell from the sky lies in (_draw_circle): so many dots of so many.
+const RING_DASH := Vector2i(5, 8)
 ## The plate of a sign's text on the whole map (draw_signs): the wood of a sign, darkened.
 const SIGN_PLATE := Color("#5a3f26")
 ## The wind rose a compass shows in the top right corner (see rose_image): its side in pixels,
@@ -1179,6 +1181,35 @@ func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, 
 		canvas.draw_texture(tex, box.position)
 		if pins and zoom >= names:
 			_draw_name(canvas, rect, Lang.t(m[0].title), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
+	for c: Array in PlaceMarks.circles(calendar):
+		_draw_circle(canvas, rect, centre, zoom, c, pins, turn, taken)
+
+
+## The dashed ring of `circle` (PlaceMarks.circles), what fell from the sky lying somewhere in it: its picture in the middle,
+## kept at the edge of the minimap while it is beyond it, on the whole map (`pins`) with its name under it.
+func _draw_circle(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, circle: Array, pins: bool, turn: float, taken: Array) -> void:
+	var r: Dictionary = circle[0]
+	var points := maxi(24, ceili(TAU * r.circle / STEP * zoom * 0.8))
+	var dots := PackedVector2Array()
+	for i in points:
+		if i % RING_DASH.y < RING_DASH.x:
+			var p := to_screen(circle[1] + Vector2.from_angle(TAU * i / points) * r.circle, rect, centre, zoom, turn)
+			if rect.has_point(p) and (dots.is_empty() or dots[-1] != p):
+				dots.append(p)
+	for p in dots:
+		canvas.draw_rect(Rect2(p - Vector2.ONE, Vector2(4, 4)).intersection(rect), Color(UiStyle.DARK_INK, 0.55))
+	for p in dots:
+		canvas.draw_rect(Rect2(p, Vector2(2, 2)).intersection(rect), PlaceMarks.LIVE)
+	var tex := PlaceMarks.live_image(r.get("mark", ""), false)
+	var mid := to_screen(circle[1], rect, centre, zoom, turn)
+	var box := Rect2(mid - (tex.get_size() * 0.5).floor(), tex.get_size())
+	if not pins:
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+	elif not rect.encloses(box):
+		return
+	canvas.draw_texture(tex, box.position)
+	if pins:
+		_draw_name(canvas, rect, Lang.t(r.title), Vector2(mid.x, box.end.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
 
 
 ## The name of place `pl` ([kind, x, z]): the one the player gave it, else its own.

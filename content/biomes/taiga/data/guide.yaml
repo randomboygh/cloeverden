@@ -1,0 +1,9 @@
+# The knowledge book's article on the meteorite (phenomena.yaml beside it): it opens when the character has seen one fly over, or
+# stands by its crater (Meteorites.met; fields as for the core's guide.yaml).
+- id: meteorite
+  title: "[biomes.guide.meteorite]"
+  description: "[biomes.guide.meteorite.about]"
+  order: 61
+  opens: phenomenon
+  phenomena: [meteorite]
+  item: resources:meteoric_iron

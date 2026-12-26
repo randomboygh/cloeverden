@@ -33,6 +33,19 @@ func on_cell_changed(cell: Vector3i) -> void:
 	cell_changed.emit(cell)
 
 
+## Much of chunk `key` changed at once (WorldActions.chunk_changed: a wood went down, a crater was struck): it is built again
+## whole and painted into the roof map and the minimap anew, instead of column by column.
+func on_chunk_changed(key: Vector2i) -> void:
+	hidden_at.y = -1000
+	for z in CHUNK:
+		for x in CHUNK:
+			solid.touch(world, Vector3i(key.x * CHUNK + x, 0, key.y * CHUNK + z))
+	remesh_chunk(key)
+	edited[key] = true
+	for part in 2:
+		_queue_paint(Vector3i(key.x, key.y, part))
+
+
 ## Draws the cells of `cells` (cell -> true) as air in the build mode though they are
 ## solid (ChunkMesher.holes): the openings of the doors and windows to be cut into walls
 ## (PlanThings). The columns round the ones that changed are built again.

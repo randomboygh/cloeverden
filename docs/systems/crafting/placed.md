@@ -13,7 +13,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   walls, ghosts of the blueprint, a light's cell) ← `placed_build.gd` (set down, take up, move, openings cut
   into walls) ← `placed_fires.gd` (fires and fuel, rain, rain catchers, melting, spoiling, `step`) ←
   `placed.gd` (doors, bells — `ring`: a touch where the land lets one open doors, not again within `BELL_GAP`, told by
-  `rang` to the server, which tells the players within the item's `bell_reach` — signs, crosses, beds, seats).
+  `rang` to the server, which tells the players within the item's `bell_reach` which `bell_sound` it is — signs, crosses, beds, seats).
 - The index (`placed_store.gd`, GAME-2): the north-west cell → its things (`at`, `light_at`), the chunk of
   `INDEX_CHUNK` cells → its things (`near(lo, hi)`: those whose square may cover the columns, by `widest`), and
   the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), of the lights those

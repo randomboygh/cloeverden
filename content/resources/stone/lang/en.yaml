@@ -7,6 +7,9 @@
 # content/resources/stone/data/items.yaml
 "[resources.items.stone]": "Stone"
 "[resources.items.flint]": "Flint"
+"[resources.items.meteoric_iron]": "Meteoric iron"
 
 # content/resources/stone/data/materials.yaml
 "[resources.materials.scree]": "Scree"
+"[resources.materials.meteorite]": "Meteorite"
+"[resources.materials.meteorite_hot]": "Hot meteorite"
