@@ -1,12 +1,13 @@
 extends RefCounted
 ## What acts on the character now, for the «Состояние» strip of the person tab
-## (person_effects.gd): the timed effects of food and drink (golden health, a poultice, a
-## warming tea or stew, a tea of strength, a rested morning, a hearty table (or the dishes towards one), calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
+## (person_effects.gd) and the panel under it, which tells of the one chosen (person_hints.gd): the timed effects of food and
+## drink (golden health, a poultice, a warming tea or stew, a tea of strength, a rested morning, a hearty table (or the
+## dishes towards one), calm, visions, a swaying walk after strong drink, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
 ## it feels, cold or hot, the clothes, a campfire and sitting by it, a roof, wet, walking into the weather).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
 ## the felt parts of its warmth (Character.felt), what gave each timed effect
-## (Character.sources). Each entry: [picture, short letters, kind (GOOD, BAD, PLAIN), tooltip].
+## (Character.sources). Each is a dictionary (`state`).
 
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
@@ -20,6 +21,9 @@ const CharacterBase := preload("res://src/shared/game/character_base.gd")
 const GOOD := 1
 const BAD := -1
 const PLAIN := 0
+## The keys a state may have; an article of «Книга знаний» names those it explains (`states` of a `guide` record).
+const KEYS := ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "visions", "drunk", "ill", "cold", "chilled",
+	"sleep", "food", "water", "breath", "load", "feel", "swimming", "clothes", "fire", "fireside", "roof", "wet", "toil"]
 ## Degrees a part of the weather must give to be shown on its own.
 const SHOWN_DEGREES := 1
 ## Wetter than this is shown (as VitalsPanel.WET_SHOWN).
@@ -28,7 +32,7 @@ const WET_SHOWN := 0.05
 const FIELDS := {"gold": "fortify", "warm": "warms", "vigor": "vigor", "calm": "calm", "visions": "visions", "mend": "heal_time", "drunk": "strong"}
 
 
-## The entries for character `who` (the client's copy), in a fixed order: timed effects,
+## The states of character `who` (the client's copy), in a fixed order: timed effects,
 ## the body, the weather.
 static func list(who) -> Array:
 	var out := []
@@ -41,93 +45,106 @@ static func list(who) -> Array:
 	return out
 
 
+## One state: its `key` (KEYS; the same while it lasts, whatever its numbers), `kind` (GOOD, BAD, PLAIN), `picture`, the
+## short `letters` of its well (with the time left, for one that has `seconds`), its `name` (a key), what it `does` (lines,
+## the most needed first), the time `left` in words ("" for none), the thing it came `from` ("" for none known) and `tip`,
+## all of it in words for a hint.
+static func state(key: String, kind: int, picture: Texture2D, letters: String, name: String, does: Array,
+		seconds := 0.0, from := "") -> Dictionary:
+	var left := ""
+	if seconds > 0.0:
+		letters = (letters + " " + _clock(seconds)).strip_edges()
+		left = Lang.f("[time_left_s]" if kind == GOOD else "[passes_in_s]", [_clock(seconds)])
+	return {"key": key, "kind": kind, "picture": picture, "letters": letters, "name": name, "does": does, "left": left,
+		"from": from, "tip": "\n".join([Lang.t(name)] + does + ([left] if left != "" else []))}
+
+
 static func _timed(who, v, out: Array) -> void:
 	if v.extra > 0.0:
-		var left := _clock(v.extra_time)
-		out.append([_picture(who, "gold", "heart_gold"), "+%d %s" % [roundi(v.extra), left], GOOD,
-			Lang.f("[fx_gold]", [roundi(v.extra), left])])
+		var n := roundi(v.extra)
+		out.append(state("gold", GOOD, _picture(who, "gold", "heart_gold"), "+%d" % n, "[fx_gold]", [Lang.f("[fx_gold_does]", [n])],
+			v.extra_time, _source(who, "gold")))
 	if v.mending > 0.0:
-		var left := _clock(v.mending / v.mend_rate if v.mend_rate > 0.0 else 0.0)
-		out.append([_picture(who, "mend", "heart"), "+%d %s" % [roundi(v.mending), left], GOOD,
-			Lang.f("[fx_mend]", [roundi(v.mending), left])])
+		var n := roundi(v.mending)
+		out.append(state("mend", GOOD, _picture(who, "mend", "heart"), "+%d" % n, "[fx_mend]", [Lang.f("[fx_mend_does]", [n])],
+			v.mending / v.mend_rate if v.mend_rate > 0.0 else 0.0, _source(who, "mend")))
 	if v.tea_heat_time > 0.0:
-		var left := _clock(v.tea_heat_time)
-		out.append([_picture(who, "warm", "thermo"), "+%d° %s" % [roundi(v.tea_heat), left], GOOD,
-			Lang.f("[fx_warm]", [roundi(v.tea_heat), left])])
+		var n := roundi(v.tea_heat)
+		out.append(state("warm", GOOD, _picture(who, "warm", "thermo"), "+%d°" % n, "[fx_warm]", [Lang.f("[fx_warm_does]", [n])],
+			v.tea_heat_time, _source(who, "warm")))
 	if v.vigor_time > 0.0:
-		var left := _clock(v.vigor_time)
-		out.append([_picture(who, "vigor", "bolt"), "-%d%% %s" % [roundi(v.vigor * 100.0), left], GOOD,
-			Lang.f("[fx_vigor]", [roundi(v.vigor * 100.0), left])])
+		var n := roundi(v.vigor * 100.0)
+		out.append(state("vigor", GOOD, _picture(who, "vigor", "bolt"), "-%d%%" % n, "[fx_vigor]", [Lang.f("[fx_vigor_does]", [n])],
+			v.vigor_time, _source(who, "vigor")))
 	if v.rested > 0.0:
-		var left := _clock(v.rested)
-		out.append([ItemIcons.picture("rested"), "-%d%% %s" % [roundi(Vitals.RESTED_SHARE * 100.0), left], GOOD,
-			Lang.f("[fx_rested]", [roundi(Vitals.RESTED_SHARE * 100.0), left])])
+		var n := roundi(Vitals.RESTED_SHARE * 100.0)
+		out.append(state("rested", GOOD, ItemIcons.picture("rested"), "-%d%%" % n, "[fx_rested]", [Lang.f("[fx_rested_does]", [n])],
+			v.rested))
 	if v.table > 0.0:
-		var left := _clock(v.table)
 		var faster := roundi((Vitals.TABLE_REST - 1.0) * 100.0)
-		out.append([ItemIcons.picture("hearty"), "+%d%% %s" % [faster, left], GOOD,
-			Lang.f("[fx_table]", [v.table_dishes, faster, roundi(Vitals.TABLE_GOLD), left])])
+		out.append(state("table", GOOD, ItemIcons.picture("hearty"), "+%d%%" % faster, "[fx_table]",
+			[Lang.f("[fx_table_does]", [v.table_dishes, faster, roundi(Vitals.TABLE_GOLD)])], v.table))
 	elif v.table_dishes > 0:
-		out.append([ItemIcons.picture("hearty"), "%d/%d" % [v.table_dishes, Vitals.TABLE_DISHES], PLAIN,
-			Lang.f("[fx_table_count]", [v.table_dishes, Vitals.TABLE_DISHES])])
+		var had := [v.table_dishes, Vitals.TABLE_DISHES]
+		out.append(state("table", PLAIN, ItemIcons.picture("hearty"), "%d/%d" % had, "[fx_dishes]", [Lang.f("[fx_dishes_does]", had)]))
 	if v.calm > 0.0:
-		var left := _clock(v.calm)
-		out.append([_picture(who, "calm", "sleep"), left, GOOD, Lang.f("[fx_calm]", [str(Vitals.CALM_SLEEP), left])])
+		out.append(state("calm", GOOD, _picture(who, "calm", "sleep"), "", "[fx_calm]", [Lang.f("[fx_calm_does]", [str(Vitals.CALM_SLEEP)])],
+			v.calm, _source(who, "calm")))
 	if v.visions > 0.0:
-		var left := _clock(v.visions)
-		out.append([_picture(who, "visions", "sleep"), left, PLAIN, Lang.f("[fx_visions]", [left])])
+		out.append(state("visions", PLAIN, _picture(who, "visions", "sleep"), "", "[fx_visions]", [Lang.t("[fx_visions_does]")],
+			v.visions, _source(who, "visions")))
 	if v.sway > 0.0:
-		var left := _clock(v.sway)
-		out.append([_picture(who, "drunk", "sleep"), left, PLAIN, Lang.f("[fx_drunk]", [left])])
+		out.append(state("drunk", PLAIN, _picture(who, "drunk", "sleep"), "", "[fx_drunk]", [Lang.t("[fx_drunk_does]")],
+			v.sway, _source(who, "drunk")))
 	if v.sick > 0.0:
-		var left := _clock(v.sick)
 		var ill := Illnesses.get_record(v.illness)
-		var name: String = Lang.t(ill.get("title", "[fx_ill_word]"))
-		var tip := Lang.f("[fx_ill]", [name, roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0), left])
-		out.append([ItemIcons.picture(ill.get("icon", "sick") if ill.get("icon", "") != "" else "sick"), left, BAD, tip])
+		out.append(state("ill", BAD, _illness(ill), "", ill.get("title", "[fx_ill]"),
+			[Lang.f("[fx_ill_does]", [roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0)])], v.sick))
 	# A cold, held beside the other (Vitals.cold_sick): the air colder.
 	if v.cold_sick > 0.0:
-		var left := _clock(v.cold_sick)
 		var ill := Illnesses.get_record(v.cold_illness)
-		var name: String = Lang.t(ill.get("title", "[fx_ill_word]"))
-		out.append([ItemIcons.picture(ill.get("icon", "sick") if ill.get("icon", "") != "" else "sick"), left, BAD,
-			Lang.f("[fx_ill_chill]", [name, roundi(v.sick_chill), left])])
+		out.append(state("cold", BAD, _illness(ill), "", ill.get("title", "[fx_ill]"),
+			[Lang.f("[fx_ill_chill_does]", [roundi(v.sick_chill)])], v.cold_sick))
 	# Taking a chill, wet in the cold: how far towards a cold (Vitals.damp, its `damp_time`).
 	var damp := Illnesses.of_damp()
 	if not damp.is_empty() and v.damp > 0.0 and v.cold_sick <= 0.0:
 		var share := roundi(clampf(v.damp / float(damp.damp_time), 0.0, 1.0) * 100.0)
-		out.append([ItemIcons.picture("chilled"), "%d%%" % share, BAD, Lang.f("[fx_chilled]", [share])])
+		out.append(state("chilled", BAD, ItemIcons.picture("chilled"), "%d%%" % share, "[fx_chilled]", [Lang.f("[fx_chilled_does]", [share])]))
 
 
 static func _body(who, v, out: Array) -> void:
 	var cap := roundi(Vitals.HUNGRY_CAP)
+	var slower := roundi((1.0 - Vitals.TIRED_PACE) * 100.0)
 	if v.asleep:
-		out.append([ItemIcons.picture("sleep"), "x%s" % str(snappedf(v.sleep_rate, 0.1)), GOOD,
-			Lang.f("[fx_asleep]", [str(snappedf(v.sleep_rate, 0.1))])])
+		var pace := str(snappedf(v.sleep_rate, 0.1))
+		out.append(state("sleep", GOOD, ItemIcons.picture("sleep"), "x%s" % pace, "[fx_asleep]", [Lang.f("[fx_asleep_does]", [pace])]))
 	if v.satiety <= 0.0:
-		out.append([ItemIcons.picture("food"), Lang.t("[fx_starving_word]"), BAD, Lang.t("[fx_starving]")])
+		out.append(_need("food", BAD, "[fx_starving]", Lang.t("[fx_starving_does]")))
 	elif v.satiety < Vitals.HUNGRY:
-		out.append([ItemIcons.picture("food"), Lang.t("[fx_hungry_word]"), BAD, Lang.f("[fx_hungry]", [cap])])
+		out.append(_need("food", BAD, "[fx_hungry]", Lang.f("[fx_hungry_does]", [cap])))
 	elif v.satiety > Vitals.WELL_FED and v.water >= Vitals.THIRSTY and v.warmth >= Vitals.COLD:
-		out.append([ItemIcons.picture("food"), Lang.t("[fx_fed_word]"), GOOD, Lang.t("[fx_fed]")])
+		out.append(_need("food", GOOD, "[fx_fed]", Lang.t("[fx_fed_does]")))
 	if v.water <= 0.0:
-		out.append([ItemIcons.picture("water"), Lang.t("[fx_parched_word]"), BAD, Lang.t("[fx_parched]")])
+		out.append(_need("water", BAD, "[fx_parched]", Lang.t("[fx_parched_does]")))
 	elif v.water < Vitals.THIRSTY:
-		out.append([ItemIcons.picture("water"), Lang.t("[fx_thirsty_word]"), BAD, Lang.f("[fx_thirsty]", [cap])])
+		out.append(_need("water", BAD, "[fx_thirsty]", Lang.f("[fx_thirsty_does]", [cap])))
 	if not v.asleep:
 		if v.energy <= 0.0:
-			out.append([ItemIcons.picture("sleep"), Lang.t("[fx_exhausted_word]"), BAD,
-				Lang.f("[fx_exhausted]", [roundi((1.0 - Vitals.TIRED_PACE) * 100.0)])])
+			out.append(_need("sleep", BAD, "[fx_exhausted]", Lang.f("[fx_exhausted_does]", [slower])))
 		elif v.energy < Vitals.SLEEPY:
-			out.append([ItemIcons.picture("sleep"), Lang.t("[fx_sleepy_word]"), BAD, Lang.f("[fx_sleepy]", [cap])])
+			out.append(_need("sleep", BAD, "[fx_sleepy]", Lang.f("[fx_sleepy_does]", [cap])))
 	if v.stamina < Vitals.TIRED:
-		out.append([ItemIcons.picture("bolt"), Lang.t("[fx_breath_word]"), BAD,
-			Lang.f("[fx_breath]", [roundi((1.0 - Vitals.TIRED_PACE) * 100.0)])])
+		out.append(_need("breath", BAD, "[fx_breath]", Lang.f("[fx_breath_does]", [slower]), "bolt"))
 	var inv = who.inventory
 	if inv.overloaded():
-		var slower := roundi((1.0 - inv.speed_factor()) * 100.0)
-		out.append([ItemIcons.picture("weight"), "-%d%%" % slower, BAD,
-			Lang.f("[fx_heavy]", [roundi(inv.weight()), roundi(inv.weight_limit), slower])])
+		var less := roundi((1.0 - inv.speed_factor()) * 100.0)
+		out.append(state("load", BAD, ItemIcons.picture("weight"), "-%d%%" % less, "[fx_heavy]",
+			[Lang.f("[fx_heavy_does]", [roundi(inv.weight()), roundi(inv.weight_limit), less])]))
+
+
+## A need of the body: its letters are its name, its picture (ItemIcons.picture) is named as its key, or `picture`.
+static func _need(key: String, kind: int, name: String, does: String, picture := "") -> Dictionary:
+	return state(key, kind, ItemIcons.picture(picture if picture != "" else key), Lang.t(name), name, [does])
 
 
 static func _weather(who, v, out: Array) -> void:
@@ -135,45 +152,60 @@ static func _weather(who, v, out: Array) -> void:
 	if felt.size() == 6:
 		var feel := int(felt[4])
 		var kind := PLAIN
-		var tip := Lang.f("[fx_feel]", [feel, roundi(Vitals.COMFY_LOW), roundi(Vitals.COMFY_HIGH)])
-		tip += "\n" + Lang.f("[fx_air]", [int(felt[0])])
+		var says := [Lang.f("[fx_feel_does]", [feel, roundi(Vitals.COMFY_LOW), roundi(Vitals.COMFY_HIGH)])]
 		if v.warmth < Vitals.FREEZING:
 			kind = BAD
-			tip += "\n" + Lang.t("[fx_freezing]")
+			says.append(Lang.t("[fx_freezing]"))
 		elif v.warmth < Vitals.COLD:
 			kind = BAD
-			tip += "\n" + Lang.f("[fx_cold]", [roundi(Vitals.HUNGRY_CAP)])
+			says.append(Lang.f("[fx_cold]", [roundi(Vitals.HUNGRY_CAP)]))
 		elif v.warmth > Vitals.HOT:
 			kind = BAD
-			tip += "\n" + Lang.f("[fx_hot]", [roundi(Vitals.HOT_CAP)])
+			says.append(Lang.f("[fx_hot]", [roundi(Vitals.HOT_CAP)]))
 		elif feel >= Vitals.COMFY_LOW and feel <= Vitals.COMFY_HIGH:
 			kind = GOOD
-			tip += "\n" + Lang.t("[fx_comfy]")
-		out.append([ItemIcons.picture("thermo"), "%d°" % feel, kind, tip])
+			says.append(Lang.t("[fx_comfy]"))
+		says.append(Lang.f("[fx_air]", [int(felt[0])]))
+		out.append(state("feel", kind, ItemIcons.picture("thermo"), "%d°" % feel, "[fx_feel]", says))
 		if bool(felt[5]):
-			out.append([UiStyle.icon("drizzle"), "", BAD, Lang.t("[fx_swimming]")])
+			out.append(state("swimming", BAD, UiStyle.icon("drizzle"), "", "[fx_swimming]", [Lang.t("[fx_swimming_does]")]))
 		var clothes := int(felt[2])
 		if clothes >= SHOWN_DEGREES and not bool(felt[5]):
-			out.append([_warmest(who), "+%d°" % clothes, GOOD, Lang.f("[fx_clothes]", [clothes])])
+			out.append(state("clothes", GOOD, _warmest(who), "+%d°" % clothes, "[fx_clothes]", [Lang.f("[fx_clothes_does]", [clothes])]))
 		var fire := int(felt[1])
 		if fire >= SHOWN_DEGREES:
-			out.append([ItemIcons.of_item(Items.with_prop("campfire")), "+%d°" % fire, GOOD, Lang.f("[fx_fire]", [fire])])
+			out.append(state("fire", GOOD, ItemIcons.of_item(Items.with_prop("campfire")), "+%d°" % fire, "[fx_fire]",
+				[Lang.f("[fx_fire_does]", [fire])]))
 			if who.sources.has("fireside"):
-				out.append([ItemIcons.picture("heart_gold"), "x%d" % roundi(Vitals.FIRESIDE_PACE), GOOD,
-					Lang.f("[fx_fireside]", [roundi(Vitals.FIRESIDE_PACE), roundi(CharacterBase.FIRE_SLEEP_GOLD)])])
+				var pace := roundi(Vitals.FIRESIDE_PACE)
+				out.append(state("fireside", GOOD, ItemIcons.picture("heart_gold"), "x%d" % pace, "[fx_fireside]",
+					[Lang.f("[fx_fireside_does]", [pace, roundi(CharacterBase.FIRE_SLEEP_GOLD)])]))
 		if bool(felt[3]):
-			out.append([UiStyle.icon("roof"), "+%d°" % roundi(Warmth.ROOF), GOOD, Lang.f("[fx_roof]", [roundi(Warmth.ROOF)])])
+			var roof := roundi(Warmth.ROOF)
+			out.append(state("roof", GOOD, UiStyle.icon("roof"), "+%d°" % roof, "[fx_roof]", [Lang.f("[fx_roof_does]", [roof])]))
 	if v.wet > WET_SHOWN:
-		out.append([ItemIcons.picture("drop"), "%d%%" % roundi(v.wet * 100.0), BAD,
-			Lang.f("[fx_wet]", [roundi(v.wet * 100.0), roundi(Warmth.WET_CHILL * v.wet)])])
+		out.append(state("wet", BAD, ItemIcons.picture("drop"), "%d%%" % roundi(v.wet * 100.0), "[fx_wet]",
+			[Lang.f("[fx_wet_does]", [roundi(Warmth.WET_CHILL * v.wet)])]))
 	if who.walk_toil > 0.05:
-		out.append([UiStyle.icon("wind"), "-%d%%" % roundi(who.walk_toil * 100.0), BAD, Lang.t("[fx_toil]")])
+		out.append(state("toil", BAD, UiStyle.icon("wind"), "-%d%%" % roundi(who.walk_toil * 100.0), "[fx_toil]", [Lang.t("[fx_toil_does]")]))
 
 
 ## Whole seconds as minutes and seconds, «8:05».
 static func _clock(seconds: float) -> String:
 	var s := ceili(seconds)
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## The thing that gave timed effect `effect` (Character.sources), "" for none known.
+static func _source(who, effect: String) -> String:
+	var id: String = who.sources.get(effect, "")
+	return id if Items.has(id) else ""
+
+
+## The picture of illness `ill` (its record).
+static func _illness(ill: Dictionary) -> Texture2D:
+	var icon: String = ill.get("icon", "")
+	return ItemIcons.picture(icon if icon != "" else "sick")
 
 
 ## The picture of what gave timed effect `effect` (Character.sources), else of the first

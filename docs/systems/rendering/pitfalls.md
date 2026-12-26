@@ -362,8 +362,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   them, `AT_ONCE`): keep new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
   gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
   (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A frame that only asks draws nothing, not even
-  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. A kind of thing the loading does not know of is
-  built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
+  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. The interface's
+  programs are never put off, as the loading screen draws with them. The loading's first frame asks for the windows'
+  (`ShaderQueue.made_frame`), so it is drawn even where the browser will not show it. A kind of thing the loading does not
+  know of is built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
   world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
   for WebGL.
 - Behind the main menu let be, the same goes gently (`WorldAhead`, 2026-12-25): the ground's, the water's, the grass's, the
