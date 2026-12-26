@@ -1070,8 +1070,7 @@ func _sign_window(main: Node) -> void:
 	await _frames(3)
 	var w: Control = main.hud.sign_window
 	var field: LineEdit = w.line_edits[0]
-	var buttons: Array = w.find_children("*", "Button", true, false)
-	var shut: Button = buttons[buttons.size() - 1]
+	var shut: Button = w.cross
 	var at := field.get_global_rect().get_center()
 	var shut_at := shut.get_global_rect().get_center()
 	# The keyboard coming up moves the window: the finger lifts over a button.
@@ -8931,7 +8930,7 @@ func _world_given(main: Node) -> void:
 	_check(handed.call(), "nothing is written over it any more")
 	await _sweep("a world given")
 	await _has_room(main, window, "a world given")
-	window._buttons.get_child(0).pressed.emit()
+	window.cross.pressed.emit()
 	main = await _main_after(main)
 	list = main.menu.setup_screen
 	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
