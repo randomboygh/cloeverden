@@ -9,6 +9,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const GradeShader := preload("res://shaders/grade.gdshader")
 const LcdInkShader := preload("res://shaders/lcd_ink.gdshader")
 const LcdShader := preload("res://shaders/lcd.gdshader")
+const TiltShift := preload("res://src/client/view/tilt_shift.gd")
 const Crt := preload("res://src/client/view/crt.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
@@ -151,6 +152,11 @@ var lcd := 0
 var lcd_ink_mat: ShaderMaterial
 var lcd_mat: ShaderMaterial
 var _lcd_inverted := false
+## The tilt shift's passes, and the level the settings ask for (TiltShift.LEVELS): not drawn with an LCD look or on the
+## always-on screen, which find their lines by the picture's own colours.
+var tilt_shift := TiltShift.new()
+var tilt_level := 0
+var _tilt_melts := true
 ## The always-on screen stands (HudFade), the picture black or its outlines over it.
 var aod_shown := false
 var _real_at := 0
@@ -308,8 +314,9 @@ func build(parent: Node) -> void:
 	container.add_child(graded_vp)
 	viewport = SubViewport.new()
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
-	# Under the graded picture's viewport, so it is drawn before it, and not by the container.
-	graded_vp.add_child(viewport)
+	# Under the graded picture's viewport, so it is drawn before it, and not by the container (the tilt shift's passes
+	# between them).
+	tilt_shift.build(graded_vp, viewport)
 	graded = TextureRect.new()
 	graded.texture = viewport.get_texture()
 	graded.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -998,6 +1005,7 @@ func on_screen_resized() -> void:
 	view_scale = scale
 	viewport.size = image_size
 	graded_vp.size = image_size
+	tilt_shift.resize(image_size)
 	graded.size = Vector2(image_size)
 	container.size = Vector2(image_size)
 	container.scale = Vector2(scale, scale)
@@ -1179,7 +1187,7 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 		return k
 	if _menu_blur_set == 0.0:
 		# The linear-filtered picture the blur reads (Crt.apply binds it too).
-		grade_mat.set_shader_parameter("crt_view", viewport.get_texture())
+		grade_mat.set_shader_parameter("crt_view", image_texture())
 	_menu_blur_set = menu_blur
 	set_grade("menu_blur", k)
 	_place_grade()
@@ -1199,14 +1207,14 @@ func _place_grade() -> void:
 		var bow = grade_mat.get_shader_parameter("rainbow")
 		whole = (drops is Vector4 and (drops.y > 0.0 or drops.z >= 0.0)) \
 			or (frost is Vector4 and (frost.y > 0.0 or frost.z > 0.0)) or (bow is Vector4 and bow.x > 0.0)
-	var on_glass := grade_mat if whole else null
+	var on_glass := grade_mat if whole else (tilt_shift.glass_mat if tilt_shift.level > 0 else null)
 	var on_picture := null if whole else grade_mat
 	# The always-on screen's own half is the grade's, over the flat colours it draws the world in (HudFade).
 	if lcd > 0 and not aod_shown:
 		_turn_lcd()
 		on_glass = lcd_mat
 		on_picture = lcd_ink_mat
-	grade_whole = on_glass != null
+	grade_whole = on_glass != null and on_glass != tilt_shift.glass_mat
 	if container.material != on_glass:
 		container.material = on_glass
 	if graded.material != on_picture:
@@ -1216,6 +1224,8 @@ func _place_grade() -> void:
 ## Shows look `i` (Crt.LOOKS), palette `palette` and pixel size `pixel` on the world's picture.
 func set_look(i: int, palette: int, pixel: int) -> void:
 	lcd = i if Crt.is_lcd(i) else 0
+	_tilt_melts = palette == 0 and pixel == 0
+	_place_tilt()
 	Crt.apply(grade_mat, i, palette, pixel, image_texture())
 	if lcd > 0 and lcd_mat == null:
 		lcd_ink_mat = ShaderMaterial.new()
@@ -1232,6 +1242,22 @@ func set_look(i: int, palette: int, pixel: int) -> void:
 	_place_grade()
 
 
+## Sets the tilt shift `i` (an index into TiltShift.LEVELS).
+func set_tilt(i: int) -> void:
+	tilt_level = i
+	_place_tilt()
+	_place_grade()
+
+
+## Draws the tilt shift where it has a part, and gives the grade the picture to read.
+func _place_tilt() -> void:
+	tilt_shift.show(tilt_level if lcd == 0 and not aod_shown else 0, _tilt_melts, grade_mat)
+	var tex := image_texture()
+	if graded.texture != tex:
+		graded.texture = tex
+		grade_mat.set_shader_parameter("crt_view", tex)
+
+
 ## Tells the 3D shaders how to draw: as ever, in flat tones for an LCD look, or in flat colours for the always-on
 ## screen (the global `aod_flat`).
 func send_flat() -> void:
@@ -1241,6 +1267,7 @@ func send_flat() -> void:
 ## The always-on screen's black half is come (`on`) or gone (HudFade): the world in flat colours meanwhile.
 func show_aod(on: bool) -> void:
 	aod_shown = on
+	_place_tilt()
 	send_flat()
 	_place_grade()
 
@@ -1291,9 +1318,9 @@ func msaa() -> Viewport.MSAA:
 	return viewport.msaa_3d
 
 
-## The world's image as a texture (for the CRT filter).
+## The world's image before the grade as a texture (for the grade and the CRT filter): with the tilt shift, if it is on.
 func image_texture() -> Texture2D:
-	return viewport.get_texture()
+	return tilt_shift.down.get_texture() if tilt_shift.level > 0 else viewport.get_texture()
 
 
 ## The world's picture for the photo mode's small pictures: with an LCD look the ink's, the 3D view's own being flat
