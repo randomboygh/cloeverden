@@ -23,6 +23,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const Eaves := preload("res://src/client/world/eaves.gd")
 
 ## Columns the map covers each way before it repeats (a multiple of the chunk size).
 const WRAP := 512
@@ -98,6 +99,13 @@ var covers := {}
 ## _check_roof). Before it the base kept that place's roofs, caves and crowns: no snow on
 ## its land, fallen leaves on a house's floor (player's report 2026-12-22).
 var owners := {}
+## The chunks with room under their tops that were filled while a chunk beside them was not there yet, each with its
+## rooms and solid cells (Eaves.open_aside): their columns under eaves are worked out again once all are (_fill_eaves).
+var eaves_wait := {}
+## The chunks with columns under eaves the outside comes in through: the eaves may go on into a chunk beside.
+var eaves_in := {}
+## Whether a window or a shut door stands in a cell (Vector3i), which keeps the fog out of a room (Props).
+var shut := Callable()
 
 
 ## An empty map, to be filled chunk by chunk.
@@ -113,6 +121,8 @@ func prepare(_w = null) -> void:
 	biome_image.fill(Color(1, 1, 0))
 	hot_cols.clear()
 	owners.clear()
+	eaves_wait.clear()
+	eaves_in.clear()
 	biome_texture = ImageTexture.create_from_image(biome_image)
 	PixelTextures.set_global("biome_map", biome_texture)
 	tints_texture = ImageTexture.create_from_image(tints())
@@ -181,6 +191,8 @@ func fill_chunk(w, key: Vector2i) -> void:
 	data.resize(n * n * 4)
 	var c = w.chunks.get(key)
 	var hot := PackedInt32Array()
+	var rooms := PackedInt64Array()
+	var solid := PackedInt64Array()
 	if c != null:
 		var air: PackedInt64Array = c.air
 		var water: PackedInt64Array = c.water
@@ -190,8 +202,14 @@ func fill_chunk(w, key: Vector2i) -> void:
 		var all: int = w.all_bits
 		var covered := not covers.is_empty()
 		var fallen := _litter(w, key, leaf)
+		rooms.resize(n * n)
+		solid.resize(n * n)
 		for col in n * n:
-			var top: int = w.top_level(~(air[col] | leaf[col]) & all)
+			solid[col] = ~(air[col] | leaf[col]) & all
+			# (No room in a column solid from its top down, as most are.)
+			if solid[col] & (solid[col] + 1) != 0:
+				rooms[col] = Eaves.room(air[col] | leaf[col], all)
+			var top: int = w.top_level(solid[col])
 			data[col * 4] = w.top_level(~(air[col] | water[col] | leaf[col]) & all) + 1
 			if covered:
 				data[col * 4] = maxi(data[col * 4], covers.get(Vector2i(key.x * n + col % n, key.y * n + col / n), 0))
@@ -203,6 +221,7 @@ func fill_chunk(w, key: Vector2i) -> void:
 	image.blit_rect(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, data),
 		Rect2i(0, 0, n, n), Vector2i((key.x * n) & MASK, (key.y * n) & MASK))
 	dirty = true
+	_fill_eaves(w, key, rooms, solid)
 	var lows := PackedByteArray()
 	var m := n / LOW
 	lows.resize(m * m * 4)
@@ -228,6 +247,71 @@ func fill_chunk(w, key: Vector2i) -> void:
 				for dx in range(-1, 2):
 					if (dx != 0 or dz != 0) and w.chunks.has(key + Vector2i(dx, dz)):
 						_fill_biomes(w, key + Vector2i(dx, dz))
+
+
+## The codes of the columns under eaves (Eaves) in chunk `key`, just filled (`rooms` and `solid` its columns' for
+## Eaves.open_aside), and in the chunks beside it that waited for it.
+func _fill_eaves(w, key: Vector2i, rooms: PackedInt64Array, solid: PackedInt64Array) -> void:
+	eaves_wait.erase(key)
+	eaves_in.erase(key)
+	if rooms.count(0) < rooms.size():
+		_eaves_of(w, key, rooms, solid)
+		if not _all_beside(w, key):
+			eaves_wait[key] = [rooms, solid]
+	if eaves_wait.is_empty():
+		return
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var by := key + Vector2i(dx, dz)
+			if by != key and eaves_wait.has(by) and _all_beside(w, by):
+				var kept: Array = eaves_wait[by]
+				eaves_wait.erase(by)
+				if owns(by):
+					_eaves_of(w, by, kept[0], kept[1])
+
+
+## Works out the eaves of chunk `key`: the outside comes in here, or in a chunk beside and on into this one.
+func _eaves_of(w, key: Vector2i, rooms: PackedInt64Array, solid: PackedInt64Array) -> void:
+	var land := Rect2i(key * w.CHUNK, Vector2i.ONE * w.CHUNK)
+	if Eaves.open_aside(w, key, rooms, solid):
+		eaves_in[key] = true
+		_put_eaves(w, land.grow(Eaves.REACH))
+		return
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if eaves_in.has(key + Vector2i(dx, dz)):
+				_put_eaves(w, land)
+				return
+
+
+static func _all_beside(w, key: Vector2i) -> bool:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if not w.chunks.has(key + Vector2i(dx, dz)):
+				return false
+	return true
+
+
+## A door or a window in columns `cols` of world `w` came, went or swung: the fog goes in there now, or no more
+## (`closed`: the `shut` to ask from now on).
+func let_air(w, closed: Callable, cols: Rect2i) -> void:
+	shut = closed
+	if image != null:
+		_put_eaves(w, cols.grow(Eaves.REACH))
+
+
+## Puts the codes of the columns under eaves in `area` (cells) into the map's a, where no water nor shore holds it.
+func _put_eaves(w, area: Rect2i) -> void:
+	var found := Eaves.codes(w, area, shut)
+	for at: Vector2i in found:
+		if not owns(WorldData.chunk_key(at.x, at.y)):
+			continue
+		var px := image.get_pixel(at.x & MASK, at.y & MASK)
+		if px.a8 == 0 or Eaves.is_code(px.a8):
+			if px.a8 != found[at]:
+				px.a8 = found[at]
+				image.set_pixel(at.x & MASK, at.y & MASK, px)
+				dirty = true
 
 
 ## How far round molten rock (cells) the snow melts: all of it a cell round, thinning out
@@ -372,7 +456,8 @@ static func top_bits(m: int, sloped: int, top: int) -> int:
 ## The roof map's a: WATER (255) over water; on land, where the top slopes on down a level into the cell below at some
 ## corner (a shore's slope under water a level lower, WorldData._update_deep), 1 + the sum of (h + 1) * 3^k over its
 ## corners k (NW, NE, SE, SW; h 1 high, 0 low, -1 going on down, as WorldData.corner_heights), at most 81, so the
-## figures' mirrors know where the water lies over it (sprite_mirror.gdshader, deep_shore); 0 elsewhere. Anything
+## figures' mirrors know where the water lies over it (sprite_mirror.gdshader, deep_shore); under the edge of a roof the
+## fog comes in under, Eaves' code; 0 elsewhere. Anything
 ## under WATER / 2 is land to the shaders.
 const WATER := 255
 
@@ -411,6 +496,7 @@ func touch(w, cell: Vector3i) -> void:
 	image.set_pixel(cell.x & MASK, cell.z & MASK, Color(r / 255.0, crown,
 		(top + 1) / 255.0, water))
 	dirty = true
+	_put_eaves(w, Rect2i(cell.x, cell.z, 1, 1).grow(Eaves.REACH))
 	var lx := (cell.x & MASK) / LOW
 	var lz := (cell.z & MASK) / LOW
 	var tops := PackedInt32Array()
