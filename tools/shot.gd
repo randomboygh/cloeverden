@@ -238,7 +238,7 @@ func _run() -> void:
 ## The pictures saved: the shot itself, its sweep and its frames.
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	var company := _has_company(shot) and not keys_only
-	# `clear_glass`: no flakes and no frost over the screen, however hard the frost (as the photo mode clears it).
+	# `clear_glass`: no frost over the screen, however hard the frost (as the photo mode clears it).
 	main.effects.clear_screen(shot.get("clear_glass", false))
 	_company_begin(shot)
 	if company:

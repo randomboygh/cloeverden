@@ -50,6 +50,8 @@ const SNOW := Color(0.88, 0.94, 1.0)
 const SAND := [Color(0.60, 0.40, 0.22), Color(0.70, 0.49, 0.28), Color(1.0, 0.88, 0.66)]
 
 var on := true
+## The snow and the sand before the lens too (Effects.set_deep).
+var deep := true
 ## The benchmark's: as many flakes at once as there may be, whatever the weather.
 var held := false
 var put_out := {}
@@ -178,10 +180,10 @@ func _bring(delta: float, sky, clock) -> void:
 ## What flies in this weather: "leaf", "petal", "flake", "sand", or "" for nothing.
 func _kind(wind: float, sky, clock) -> String:
 	if clock.sand > 0.3:
-		return "sand"
+		return "sand" if deep else ""
 	# A quiet snow has its own near flakes (Snowfall).
 	if clock.snowing > 0.15 and clock.storm_wind >= STORM:
-		return "flake"
+		return "flake" if deep else ""
 	if clock.season == 0 and sky.blossom_amount > 0.05 and not fx.blossoming().is_empty():
 		return "petal"
 	# (The crowns round the view that leaves blow off: none in a land without trees.)

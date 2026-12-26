@@ -130,6 +130,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: ground blizzard held", {"blown": true}],
 	# A snowfall held (Snowfall.held): a few thousand flakes worked out by their shader, the big soft ones before the lens.
 	["novelties, day: snowfall in depth held", {"snow_deep": true}],
+	# The rain, the hail, the sand and the ash before the viewer all held at once (NearFall.held).
+	["novelties, day: rain, hail, sand and ash in depth held", {"fall_deep": true}],
 	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
@@ -143,6 +145,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: crescents of an eclipse", {"eclipse": 0.7}],
 	# A storm at its hardest gust (CameraRig.blur_by_storm): the edges blurred, on every pixel of the screen.
 	["novelties, day: a storm's blur held", {"view_held": {"storm": 1.0}}],
+	# The screen's glass (AirEffects.held): misted by rain with drops running over it, and frozen over, both blurred at the
+	# edges and drawn a pixel of the screen at a time.
+	["novelties, day: rain on the glass held", {"held": {"drops": 1.0}}],
+	["novelties, day: frost on the glass held", {"held": {"frost": 1.0}}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],

@@ -136,7 +136,7 @@ Shot keys the weekly shots added:
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
 | `film` f | the clip played by a function of the shots' script, `f(film, frame)`, called before each frame (`tools/shot/film.gd`): the interface laid out as on a phone, finger taps and holds with their marks, the stick, led along a line of points where asked (`towards`), a PC's pointer, clicks and keys, a day passing in seconds (its light without the bands' flicker, the clock running), the fog's thickness and depth, the glint on the interface's frames without the game's steps and its sparks on the clip's clock, the screen with the clock |
 | `film_lead` N | the frames `film` plays before the kept ones (24): the stage is set in the first |
-| `clear_glass` | no flakes and no frost over the screen, however hard the frost (as the photo mode clears it) |
+| `clear_glass` | no frost over the screen, however hard the frost (as the photo mode clears it) |
 | `garden` {fence, wicket, open, yard, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays |
 | `garden` {..., "gaps": [[x, z], ...]} | no fence on those cells (a ditch or a path goes through) |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |

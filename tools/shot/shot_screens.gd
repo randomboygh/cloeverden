@@ -484,9 +484,8 @@ func _open_screens(shot: Dictionary) -> void:
 		for i in 3:
 			await process_frame
 	if shot.has("screen_snow"):
-		# Snow on the screen as after a while of it: flakes, frost, snow on the hotbar.
+		# The glass as after a while in the frost: [not used, frost, snow on the hotbar].
 		var air = main.effects.air
-		air._flakes = shot.screen_snow[0]
 		air._frost = shot.screen_snow[1]
 		air.hotbar_snow = shot.screen_snow[2]
 		# The cold's frame at once, not eased in.
@@ -494,7 +493,7 @@ func _open_screens(shot: Dictionary) -> void:
 		for i in 4:
 			await process_frame
 	if shot.has("glass_wind"):
-		# The wind across the screen at once, not eased in: drops aslant, flakes aside.
+		# The wind across the screen at once, not eased in: drops aslant.
 		main.effects.air._wind = shot.glass_wind
 		for i in 4:
 			await process_frame

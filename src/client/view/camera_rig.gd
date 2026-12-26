@@ -1127,7 +1127,7 @@ func update(delta: float) -> void:
 	var shift := ((-Vector2.ONE * PixelView.MARGIN - frac) * view_scale).round()
 	if container.position != shift:
 		container.position = shift
-	# The drops and snow on the screen keep to the screen, not to the gliding picture.
+	# The drops and the frost on the screen keep to the screen, not to the gliding picture.
 	PixelView.give(grade_mat, &"screen_shift", shift / view_scale + Vector2.ONE * PixelView.MARGIN)
 	if game.settings.value("crt") != 0 or crt_held or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or reel > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
@@ -1205,8 +1205,8 @@ func _place_grade() -> void:
 		var drops = grade_mat.get_shader_parameter("drop_state")
 		var frost = grade_mat.get_shader_parameter("frost_state")
 		var bow = grade_mat.get_shader_parameter("rainbow")
-		whole = (drops is Vector4 and (drops.y > 0.0 or drops.z >= 0.0)) \
-			or (frost is Vector4 and (frost.y > 0.0 or frost.z > 0.0)) or (bow is Vector4 and bow.x > 0.0)
+		whole = (drops is Vector4 and (drops.y > 0.0 or drops.z > 0.0)) \
+			or (frost is Vector2 and frost.y > 0.0) or (bow is Vector4 and bow.x > 0.0)
 	var on_glass := grade_mat if whole else (tilt_shift.glass_mat if tilt_shift.level > 0 else null)
 	var on_picture := null if whole else grade_mat
 	# The always-on screen's own half is the grade's, over the flat colours it draws the world in (HudFade).

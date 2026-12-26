@@ -124,6 +124,9 @@ const DEFAULTS := {
 	"shadow_quality": 3,
 	# The weather's particles, the fires' sparks and smoke, the fireflies and the pollen.
 	"effects": true,
+	# «Объёмные осадки»: the rain, snow, hail, sand and ash near the viewer, big and soft (Effects.set_deep); in no preset, on
+	# till it is switched off (user 2026-12-26).
+	"deep_fall": true,
 	# The small effects (the user's ask 2026-11-15, «Эффекты» in the settings): on the
 	# water 0 none, 1 rings, splashes, steam, glints and the sun's path, 2 those and the
 	# figures mirrored (WaterEffects, AirEffects.path_on); the fluff, midges and dragonflies

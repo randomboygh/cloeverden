@@ -33,6 +33,8 @@ const LAMP_POWER := 2.2
 
 ## Falling as in a snowfall whatever the weather (the benchmark's novelties).
 var held := false
+## The near flakes fall too (Effects.set_deep).
+var deep := true
 var _now := 0.0
 var _fallen := 0.0
 var _carried := Vector2.ZERO
@@ -129,7 +131,7 @@ func update(delta: float, snowing: float, screen: Vector2, ground: float, wind: 
 	_mat.set_shader_parameter("near_gone", _near_gone)
 	_mat.set_shader_parameter("near_box", seen + Vector2(PAST, PAST))
 	_mat.set_shader_parameter("screen_middle", view)
-	_mat.set_shader_parameter("near_share", clampf(snowing / STRONG.y, 0.0, 1.0) if not held else 1.0)
+	_mat.set_shader_parameter("near_share", 1.0 if held else (clampf(snowing / STRONG.y, 0.0, 1.0) if deep else 0.0))
 
 
 ## Lights the snow (Effects, now and then): `light` of the open sky, `lamps` the places of the burning fires and lights near
