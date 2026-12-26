@@ -794,9 +794,10 @@ func _test_trophy_fish(w: WorldData) -> void:
 	again.from_list([saved])
 	_check(Placed.trophy_of(again.at(cell)).grams == 11000, "a save keeps the board's trophy")
 	who.item = ""
-	_check(Placed.trophy_action(placed.at(cell), "", who.inventory) == "take" and placed.tap_trophy(who, placed.at(cell))
-		and Placed.trophy_of(placed.at(cell)).is_empty() and who.inventory.count("animals:pike") == 5,
-		"an empty hand takes it down")
+	_check(Placed.trophy_action(placed.at(cell), "", who.inventory) == "look" and not placed.tap_trophy(who, placed.at(cell))
+		and Placed.trophy_of(placed.at(cell)).grams == 11000, "an empty hand only looks at it")
+	_check(placed.take_off(who, placed.at(cell), 0) and Placed.trophy_of(placed.at(cell)).is_empty()
+		and who.inventory.count("animals:pike") == 5 and not placed.take_off(who, placed.at(cell), 0), "it is taken down by its card's button")
 	who.item = "animals:pike"
 	placed.tap_trophy(who, placed.at(cell))
 	var taken := placed.take_up(who, placed.at(cell))
@@ -1882,9 +1883,9 @@ func _test_net(w: WorldData) -> void:
 	_check(placed.tap_pin(who, e), "a tap with the insect pins it")
 	e = placed.at(Vector3i(60, 8, 30))
 	_check(e.top == ["animals:ladybird"] and who.inventory.count("animals:ladybird") == 1
-		and Placed.pin_action(e, "animals:ladybird") == "unpin", "the frame holds it, and a full one gives it back at a tap")
-	_check(placed.tap_pin(who, e) and who.inventory.count("animals:ladybird") == 2 and placed.at(Vector3i(60, 8, 30)).top == [""],
-		"the last pinned goes back into the bag")
+		and Placed.pin_action(e, "animals:ladybird") == "look" and not placed.tap_pin(who, e), "the frame holds it, and a full one is looked at")
+	_check(placed.take_off(who, e, 0) and who.inventory.count("animals:ladybird") == 2 and placed.at(Vector3i(60, 8, 30)).top == [""],
+		"what is taken off goes back into the bag")
 	var c := placed.put("animals:insect_case", Vector3i(50, 8, 30), {"turn": 0, "top": ["animals:dragonfly", "tools:stone_axe", "animals:ladybird"]})
 	_check(c.top.size() == 6 and c.top[0] == "animals:dragonfly" and c.top[1] == "" and c.top[2] == "animals:ladybird",
 		"a case keeps only insects in its six places")

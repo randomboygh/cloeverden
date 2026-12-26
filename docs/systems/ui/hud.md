@@ -606,10 +606,10 @@ names past the first). A new way of the world needs its text in `WayWords.TEXTS`
 **What was told on the screen** (the user, 2026-12-25): a message is gone from the screen in seconds; the book's last tab,
 «Notices», keeps the last `MOST` (200) of each world.
 - `MessageLog` (`src/client/game/message_log.gd`, `Hud.messages`) hears each as it is shown: the toasts (`Hud.toast`), a
-  skill's level (`notice`), a part of a card (`card_note`), the server's word to its host (`server_note`), the article needed
-  now (`BookHint.told`). It keeps keys and lines, not words, so the list speaks the language of now. **Give a toast a key or a
-  `Lang.line`:** words made by `Lang.f` (what a weather vane, a sundial and a clock read) stay in the language they were told
-  in and name no page.
+  skill's level (`notice`), a part of a card (`card_note`), a fine find (`find_note`), the server's word to its host
+  (`server_note`), the article needed now (`BookHint.told`). It keeps keys and lines, not words, so the list speaks the
+  language of now. **Give a toast a key or a `Lang.line`:** words made by `Lang.f` (what a weather vane, a sundial and a clock
+  read) stay in the language they were told in and name no page.
 - What is told again within an hour of the world counts on in the entry that is there and brings it to the top: the pickups
   of a job are one line («+12 Log, +4 Branch»), a refusal is «The bag is full · ×4».
 - It is kept on the device with the player's map of the world, `map/notices.bin` (`MapKeeper`,

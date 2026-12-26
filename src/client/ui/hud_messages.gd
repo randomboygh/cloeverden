@@ -6,6 +6,8 @@ extends "res://src/client/ui/hud_parts.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const LateNotices := preload("res://src/client/ui/late_notices.gd")
 
@@ -106,27 +108,43 @@ func notice(title: String, sub: String) -> void:
 ## A part of collectible card `id` came for something done (Album.came), `parts` of it are there now: its sketch as far as
 ## it is got by its name and the count, in the list of toasts. "": a part that fits any card.
 func card_note(id: String, parts: int) -> void:
-	var lines := ["[album_wild_came]", "[album_wild_fits]"]
+	Journal.debug("ui", "card: %s, %d parts" % [id, parts], true)
+	if id == "":
+		messages.tell(MessageLog.CARD, "[album_wild_came]", "[album_wild_fits]")
+		_picture_note(UiStyle.icon("card_any"), ["[album_wild_came]", "[album_wild_fits]"])
+		return
+	var lines := [Cards.get_record(id).title,
+		"[album_can_make]" if parts >= Cards.PARTS else Lang.line("[album_part_came]", [str(parts), str(Cards.PARTS)])]
+	messages.tell(MessageLog.CARD, lines[0], lines[1], [["card", id]])
+	_picture_note(ImageTexture.create_from_image(CardMini.front(id, 0, clampi(parts, 1, Cards.PARTS))), lines)
+
+
+## A fine thing `item` of a collection, `size` its size (Specimens), was got: its small card by its name and size, in the list
+## of toasts.
+func find_note(item: String, size: int) -> void:
+	var grade := Specimens.grade(item, size)
+	Journal.debug("ui", "find: %s, %d, grade %d" % [item, size, grade], true)
+	var lines := ["[got_a_trophy]" if Items.get_item(item).get("trophy", 0.0) > 0.0 else "[got_a_fine_one]",
+		Lang.line("%s, %s", [Items.title(item), Specimens.told(item, size)]) if size > 0 else Items.title(item)]
+	messages.tell(MessageLog.CARD, lines[0], lines[1], [["card", item]])
+	_picture_note(ImageTexture.create_from_image(CardMini.front(Cards.of_item(item).id, grade)), lines)
+
+
+## The lines `lines` with picture `picture` beside them at the end of the list of toasts.
+func _picture_note(picture: Texture2D, lines: Array) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", SERVER_MARK_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mark := TextureRect.new()
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	if id == "":
-		mark.texture = UiStyle.icon("card_any")
-	else:
-		var ready := parts >= Cards.PARTS
-		lines = [Cards.get_record(id).title, "[album_can_make]" if ready else Lang.line("[album_part_came]", [str(parts), str(Cards.PARTS)])]
-		mark.texture = ImageTexture.create_from_image(CardMini.front(id, 0, clampi(parts, 1, Cards.PARTS)))
+	mark.texture = picture
 	row.add_child(mark)
 	var label := UiStyle.label("\n".join(lines.map(func(l: String) -> String: return Lang.t(l))))
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
-	Journal.debug("ui", "card: %s, %d parts" % [id, parts], true)
-	messages.tell(MessageLog.CARD, lines[0], lines[1], [["card", id]] if id != "" else [])
 	_show_toast(row)
 
 

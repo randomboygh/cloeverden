@@ -1,0 +1,108 @@
+# The cards of this bundle's collection (Cards.COLLECTIONS, docs/systems/cards.md): what the thing `of` looks like on the
+# whole screen, on a wall and in the book. The pictures (cards/<id>.png) are drawn by tools/art/cards/make_cards.py things.
+- id: ammonite
+  title: "[materials.items.ammonite]"
+  description: "[materials.items.ammonite.about]"
+  category: curio
+  order: 10
+  of: materials:ammonite
+  size: [3.0, 40.0]
+  unit: cm
+  picture: cards/ammonite.png
+  mini: "#5a4731a9aea4c7844b5c8e42f7cc58626a77919691768d78424b58823e23281e29b08570a56b34e79c42b3b8bfbfca62:33366565778761e15566667316885eee167368611eee166785604db6eeee77502d4dbe5617800c94d088788550ac44aa75effdd91d0374f92c2c4d9374c6c22cd40384962d282ca384c5ddcdd2a38cdbc2f42a8355c2ff2caa87bbaa00a88533bbd68a588575b2b886571666"
+  gloss: 0.4
+  sheen: 0.8
+- id: fossil_bone
+  title: "[materials.items.fossil_bone]"
+  description: "[materials.items.fossil_bone.about]"
+  category: curio
+  order: 20
+  of: materials:fossil_bone
+  size: [6.0, 90.0]
+  unit: cm
+  picture: cards/fossil_bone.png
+  mini: "#766a62edf1f5160b26517a1ad7c39e849a4c6f4632f9fcfe92867a564e523c313c422b19281d307ead2cf6dea3c6a977:066997711149536994777774d3b6a0471177dd3660880417dd388080ef87d5888999e4f1d0988994eff050980944aca9800004fc98098008f429880009984c088099000ea088900a99efc088009c0fea908088acee4a00880a668fe0000096ff0b929cca90e4f6b8060ff8f0"
+  gloss: 0.1
+- id: leaf_fossil
+  title: "[materials.items.leaf_fossil]"
+  description: "[materials.items.leaf_fossil.about]"
+  category: curio
+  order: 30
+  of: materials:leaf_fossil
+  size: [4.0, 32.0]
+  unit: cm
+  picture: cards/leaf_fossil.png
+  mini: "#848288142e249c9ba94c7846786c7459ac2d735b51a17e4f61526cbde37d342e3c83cc4190919e2c6e196a4526795c35:488884b55777bb5dd30997ffbbbd3cc99d55555804222555d5046e60085520246e6f60d32206fe6ef4824204f6fef0800206f6ee6c044c46feef02ca0c0efef42c01ccc6eefc22010226ee42cc8d32c4efcc00add0cce4c2c4a51a42422c8a13ef184008a113dfd111111333"
+  gloss: 0.1
+- id: lodestone
+  title: "[materials.items.lodestone]"
+  description: "[materials.items.lodestone.about]"
+  category: curio
+  order: 40
+  of: materials:lodestone
+  size: [0.2, 5.0]
+  unit: kg
+  picture: cards/lodestone.png
+  mini: "#0e102592b57794a84ca46c4031344162646b5ab153fabfddb4aaa47ac74c51742c87c93983807ba2998d4c4c51c0df8c:bb66699671aa33332b9969aa33332ff99923888832fb983388882219b3338d8dac5ee2b2dcc50cce445bbecc8e4e404a9555455d500e5e4e4c5544051ceeeeee544cf5454445e0e8f5044e0044581ee5e404eaacfc55d8da48aaff428dccceaafffdd55e4ea4ff51ff8a4a5c"
+  gloss: 0.5
+  sheen: 0.1
+- id: geode
+  title: "[materials.items.geode]"
+  description: "[materials.items.geode.about]"
+  category: curio
+  order: 50
+  of: materials:geode
+  size: [4.0, 35.0]
+  unit: cm
+  picture: cards/geode.png
+  mini: "#d0dffeaba0977e85973d641b565676420c84443f478b673a9669cc779d58aaa1d483796e7930beedb5677246a9c0c6f3:7711119336197b11111bb119b2111111111933b1b11111193337bbbb1113b3b0000fbb191b0fa88f0abdbff8cc58af29b0a58ec8c80310e5ea5c58f2afece5c4cc014f8ca5ca5806bff8cc858ff3160f8e88a043116a000f04691b26622266116426b6666bb2911b111b61b1"
+  gloss: 0.7
+  sheen: 0.4
+- id: amber
+  title: "[materials.items.amber]"
+  description: "[materials.items.amber.about]"
+  category: curio
+  order: 60
+  of: materials:amber
+  size: [2.0, 320.0]
+  unit: g
+  picture: cards/amber.png
+  mini: "#d16205aa877096754df8d696fa8f0b3e3b28a68e5d75883de87d08dbb77ebf9d74d48633b45e10ca761be49b4b6c441f:76a1167779337111939993397a933333333f69333333333a933339bb93339339dc00083333e9ec0dd8b339d3900eb8093bb0dfce080a90000c5880d6980088c888d19884844f8d29948444488c233e444448c2a3624488b22133f5abdd22293a519a221a62a6933333391975"
+  gloss: 0.7
+  sheen: 0.1
+- id: seashell
+  title: "[materials.items.seashell]"
+  description: "[materials.items.seashell.about]"
+  category: curio
+  order: 70
+  of: materials:seashell
+  size: [2.0, 14.0]
+  unit: cm
+  picture: cards/seashell.png
+  mini: "#f9b893d58a6c85a68fefc4b45f5a61b8553fc384603c752cec7e36f8f4c4d5a78db1b0aa422e25ac807b868485703337:66661666666661161161166161161161666166666661666666166161666116666aa667666659aa0d3a116a311331d0daa30a330adb04313311166dd013a8a0ad16ac0a1a1555114ecd1a555554eb6cc45555f4bb961d6f1f446290aaf44447880a65e9b22588a4ae93e4ae45"
+  gloss: 0.5
+  sheen: 0.3
+- id: murex
+  title: "[materials.items.murex]"
+  description: "[materials.items.murex.about]"
+  category: curio
+  order: 80
+  of: materials:murex
+  size: [4.0, 19.0]
+  unit: cm
+  picture: cards/murex.png
+  mini: "#c4b085447d38bf9e6ce4dcd6901aa7968068bebda5faeea5f8f9ee058013a19293008a09150036594947765f65ecc482:2aa666a3877fb1a6a633885a99160a86887e93a653a22602b63ae62f25a71180e25ffeafaa36ff050e5f38eff0025e52636f026a50023eef20c4ad5283622543d5553a552eaeda55886adedd507783302de68a008362ea8860518025e388772f55eea88367ffa6a38883e2ff"
+  gloss: 0.5
+  sheen: 0.3
+- id: feather
+  title: "[materials.items.feather]"
+  description: "[materials.items.feather.about]"
+  category: curio
+  order: 100
+  of: materials:feather
+  size: [6.0, 45.0]
+  unit: cm
+  picture: cards/feather.png
+  mini: "#91d6309360ea8c8481a4b987af6940f0d95e444b24b4a8b45b8c1d82bf3890913e7ac21e97c13d6da82ff2e5f0cdc0c4:b0bb389b999cb772bddc390a7111db97e2a47141db37224491118df776c40d8b82ef760c99908ff27800990062f7280cad00a27e6b095d90f7326008c9dbf77680949c83f7269094098fe2689084098ef2aa90829ddef6ccab2e9d926a000b8e98f8044a0b2e98ad0444cb62"
+  gloss: 0.1
+  sheen: 0.1

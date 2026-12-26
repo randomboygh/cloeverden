@@ -8,7 +8,9 @@ are filmed by the game itself.
 | `python3 tools/art/cards/make_cards.py frames` | `assets/ui/card_frame_*.png`, `assets/ui/card_palette.png` |
 | `xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 480x420 --audio-driver Dummy --script res://tools/art/cards/shot_depth.gd -- <shots> --shots res://tools/art/cards/shots.gd <scene> …` | the shots of the scenes named into the folder `<shots>` (about a minute a scene) |
 | `python3 tools/art/cards/make_cards.py pictures <shots> [card …]` | `content/core/cards/<card>.png` of every card whose shot is there |
-| `python3 tools/art/cards/make_cards.py minis` | the `mini` of each card in `content/core/data/cards.yaml` |
+| `python3 tools/art/cards/make_cards.py things <shots> [card …]` | `<bundle>/cards/<card>.png` of the things of the collections, before the scenes of the shots |
+| `python3 tools/art/cards/make_cards.py fits [card …]` | nothing: tells how each of them goes whole into the frames' windows, for `things.py` `FITS` |
+| `python3 tools/art/cards/make_cards.py minis` | the `mini` of each card in every `data/cards.yaml` of `content/` |
 
 After the pictures: `godot --headless --path . --import`.
 
@@ -25,6 +27,10 @@ After the pictures: `godot --headless --path . --import`.
 - `pictures.py` — cuts a card's picture: the scene, what is behind the thing that stands out, the heights, the sketch; the rain, snow,
   sand and lightning of the weather cards, the fish of the fishing ones and the finds and dishes (their own icons, four times as
   large, lying on the land of the shot) are put in here.
+- `things.py` — what each card of the collections shows: the thing, the scene behind it, what lies beside it, how large and how turned
+  it stands (`FITS`). `insects.py`, `fishes.py`, `finds.py` draw the things and `props.py` what is beside them, as reliefs put together of
+  pieces by `model.py`: each a mask with its height, colours and gloss. `fits.py` finds the largest a thing may be with none of it cut
+  off by the window of a copper, silver or gold frame.
 
 A new card: its record in `content/core/data/cards.yaml` with its texts in `lang/en.yaml` and `ru.yaml`, a scene in `shots.gd`, a line in
 `looks.py`, then the commands above. A mod's card needs none of it: a plain PNG of 184×220 beside its record will do.

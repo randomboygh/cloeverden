@@ -16,8 +16,8 @@ extends RefCounted
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
-## The kinds of entries: what came into the bag, recipes learned, a skill's level, a part of a card, an article of the
-## book, the server's word to its host, and the rest of what is said.
+## The kinds of entries: what came into the bag, recipes learned, a skill's level, a part of a card or a fine find (its
+## card's page), an article of the book, the server's word to its host, and the rest of what is said.
 const GOT := "got"
 const RECIPES := "recipes"
 const LEVEL := "level"

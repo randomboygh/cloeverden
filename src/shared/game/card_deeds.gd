@@ -133,6 +133,9 @@ func met(who, kind: String, id: String, fact: String) -> void:
 			if fact == "gathered":
 				deed(who, "gathered", id)
 		"records":
+			if Items.get_item(id).get("trophy", 0.0) <= 0.0:
+				# The size of another find (Specimens): its own deed is "caught" or "found".
+				return
 			deed(who, "fished", id)
 			if fact.is_valid_int() and Fishing.is_trophy(id, int(fact)):
 				deed(who, "fished", "trophy")
