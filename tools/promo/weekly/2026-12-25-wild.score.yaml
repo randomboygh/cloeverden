@@ -1,0 +1,101 @@
+# The music of the video «Wild lands» (2026-12-25-wild.json), written out note by note and played with the game's own
+# notes by tools/music_preview.gd --score. A section a scene, 8 steps a second, the end card over the last section.
+#  1 the steppe in bloom: a wide flute tune over a light trot of the gusli, C major
+#  2 the salmon run: the kalimba leaps higher each time like the fish, a pluck as the leister strikes
+#  3 blue fires: low drum and choir in A minor, small bells flicker like the flames
+#  4 the jungle: a paddling groove, kalimba over the drum, F major
+#  5 tusks and ice: a pipe in D dorian, glassy bells for the blue ice
+#  6 the wolves: three howls of the flute one over another as each raises its muzzle, then all settles on A
+step: 0.125
+key: 0
+lead: 0.0
+tail: 3.0
+echo: [0.375, 0.24]
+sections: [40, 40, 40, 40, 40, 64]
+tracks:
+  - sound: note_flute
+    loud: 0.55
+    cut: true
+    notes:
+      - "7:4 9:2 11:2 12:6 11:2 9:4 7:4 8:2 9:2 7:4 4:8"
+      - "-:28 9?:4 8?:4 7?:4"
+      - "-:16 5?:8 4?:4 3?:4 2?:8"
+      - "-:16 10:4 9:2 7:2 8:4 7:2 5:2 7:8"
+      - "-:40"
+      - "-:7 7:1 9!:12 8:2 7:2 4:4 7:1 9:9 8:2 5:8 4?:4 2?:4 5?:8"
+  - sound: pipe_note
+    octave: -1
+    cut: true
+    loud: 0.42
+    notes:
+      - "-:40"
+      - "-:40"
+      - "-:40"
+      - "-:40"
+      - "8:4 10:2 11:2 12:6 11:2 10:4 8:4 9:2 8:2 6:4 8:8"
+      - "-:15 9:1 11:10 10:2 9:4 -:4 9:1 12?:9 11?:2 9?:8 -:8"
+  - sound: note_kalimba
+    loud: 0.5
+    notes:
+      - "-:4 4?:2 7?:2 -:4 5?:2 9?:2 -:4 4?:2 7?:2 -:4 6?:2 8?:2 -:4 4?:2 7?:2"
+      - "0:1 2:1 4:1 7:3 -:2 2:1 4:1 6:1 9:3 -:2 4:1 6:1 8:1 11:3 -:2 5:1 7:1 9:1 12:3 -:2 14!:2 12:1 11:1 9:1 7:1 5:1 4:1"
+      - "-:40"
+      - "3:2 5:1 7:1 5:2 10:2 3:2 5:1 7:1 5:2 9:2 1:2 3:1 5:1 3:2 8:2 4:2 6:1 8:1 6:2 11:2 3:2 5:1 7:1 5:2 10:2"
+      - "1?:4 5?:4 1?:4 5?:4 3?:4 7?:4 4?:4 8?:4 1?:4 5?:4"
+      - "-:40 5?:2 7?:2 9?:2 12?:2 5?:2 7?:2 9?:2 12?:2 5?:8"
+  - sound: note_bell
+    loud: 0.42
+    notes:
+      - "-:40"
+      - "-:40"
+      - "12:2 -:2 14:1 -:2 11:1 -:3 16:1 -:2 12:2 -:3 13:1 -:2 9:2 -:1 14:1 -:3 11:2 -:2 12:7"
+      - "-:40"
+      - "-:4 15:2 12:2 -:4 17:2 15:2 -:4 14:2 12:2 -:4 15:2 13:2 -:4 15:4"
+      - "-:36 12:4 14:8 9:16"
+  - sound: gusli_note
+    loud: 0.36
+    notes:
+      - "0+2+4:2 4:2 7:2 4:2 3+5+7:2 5:2 7:2 5:2 0+2+4:2 4:2 7:2 4:2 4+6+8:2 6:2 8:2 6:2 0+2+4:8"
+      - "0+4:8 2+6:8 4+8:8 5+9:8 -:8"
+      - "-2+0+2:8 -:8 -4+-2+0:8 -:8 -3+-1+1:8"
+      - "3+5+7:4 3+7:4 3+5+7:4 3+7:4 1+3+5:4 1+5:4 4+6+8:4 4+8:4 3+5+7:8"
+      - "1+3+5:8 1+3+5:8 3+5+7:8 4+6+8:8 1+3+5:8"
+      - "-2+0+2:16 3+5+7:16 1+3+5:8 2+4+6:8 -2+0+2+5:16"
+  - sound: note_pluck
+    loud: 0.45
+    notes:
+      - "-:40"
+      - "-:22 14!:6 -:12"
+      - "-:40"
+      - "-:40"
+      - "-:40"
+      - "-:64"
+  - sound: drum_boom
+    loud: 0.5
+    bend: 0.333
+    notes:
+      - "0?:8 0?:8 0?:8 0?:8 0?:8"
+      - "0:8 0:8 0:8 0:8 0:8"
+      - "0!:3 0?:5 0:8 0!:3 0?:5 0:8 0!:3 0?:5"
+      - "0:3 0?:3 0:2 0:3 0?:3 0:2 0:3 0?:3 0:2 0:3 0?:3 0:2 0:3 0?:3 0:2"
+      - "0?:16 0?:16 0?:8"
+      - "0:16 0?:16 0?:16 0:16"
+  - sound: pad
+    held: true
+    loud: 0.2
+    notes:
+      - "0+4:16 3+7:8 4+8:8 0+4:8"
+      - "0+4:8 2+6:8 4+8:8 5+9:16"
+      - "-2+2:16 -4+0:16 -3+1:8"
+      - "3+7:16 1+5:8 4+8:8 3+7:8"
+      - "1+5:16 3+7:8 4+8:8 1+5:8"
+      - "-2+2:16 3+7:16 1+5:8 2+6:8 -2+2:16"
+  - sound: note_choir
+    loud: 0.3
+    notes:
+      - "-:40"
+      - "-:40"
+      - "5+7+9:16 3+5+7:16 4+6+8:8"
+      - "-:40"
+      - "8+10+12?:16 -:8 8+11?:16"
+      - "5+7+9:16 3+7+10?:16 5+8+10?:8 6+8+11?:8 5+7+9:16"
