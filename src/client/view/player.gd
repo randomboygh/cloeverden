@@ -348,8 +348,8 @@ var kite_to := Vector2.ZERO
 var kite_up := false
 var kite_dye := ""
 var kite_view: Node3D
-## How high the hand that flies a kite is over the feet, in world units.
-const KITE_HAND := 0.95
+## How high the hand that flies a kite is over the feet, in world units, where the frame does not tell (_reel_at).
+const KITE_HAND := 0.6
 ## The column of the `slash` work the rod is held out in (the last: standing, the rod held
 ## out and down where the swing left it), and where its tip is from the feet: so far ahead
 ## towards the float and so high, in world units.
@@ -1167,10 +1167,10 @@ func _show_line() -> void:
 
 ## Feels the wind for the kite in the hand in use (kite_air, kite_to) on `clock` where the
 ## figure stands in `world`, how lit the sky is (`sky_light`, Sky.sky_light) and how much sun there is (`sun_light`,
-## Sky.sun_light), and finds the ground under the kite for its shadow.
+## Sky.sun_light), and gives the kite the world for the ground and the walls round it.
 func feel_wind(clock, world, sky_light: float, sun_light: float) -> void:
 	var hand: Dictionary = held.get(held.active, {})
-	if not kite_up or hand.get("kite", {}).is_empty():
+	if not kite_up and not kite_view.visible or hand.get("kite", {}).is_empty():
 		return
 	kite_air = KiteView.air_at(clock, world, position)
 	kite_to = clock.wind_dir()
@@ -1182,15 +1182,28 @@ func feel_wind(clock, world, sky_light: float, sun_light: float) -> void:
 ## The kite in the hand in use, flown in the wind where the figure stands (see kite_air).
 func _show_kite() -> void:
 	var hand: Dictionary = held.get(held.active, {})
-	var kite: Dictionary = hand.get("kite", {}) if kite_up else {}
-	if kite.is_empty() and not kite_view.visible:
+	var kite: Dictionary = hand.get("kite", {})
+	if (kite.is_empty() or not kite_up) and not kite_view.visible:
 		return
 	if not kite.is_empty() and kite_dye != "":
 		kite = kite.duplicate()
 		kite.dye = kite_dye
-	var to := kite_to if kite_to != Vector2.ZERO else Vector2(0.0, -1.0)
-	var at := position + Vector3(to.x * 0.15, KITE_HAND, to.y * 0.15)
-	kite_view.fly(kite, at, position, kite_air, to)
+	kite_view.fly(kite, _reel_at(), position, kite_air, kite_to, kite_up)
+
+
+## Where the reel of the kite's cord is, in world units: its pixel in the frame shown (SpriteSheet.grips), else a
+## guess at the middle of the body.
+func _reel_at() -> Vector3:
+	var f := sheet.frame_at(drawn_facing(), anim, anim_time)
+	var grip: Variant = sheet.grips.get(Vector2i(f.x, f.y))
+	if grip == null:
+		return position + Vector3(0.0, KITE_HAND, 0.0)
+	var size := sheet.frame_size
+	var px := 1.0 / PixelView.PIXELS_PER_UNIT
+	var x: int = size.x - 1 - grip.x if f.z == 1 else grip.x
+	var across: float = (x + 0.5 - floorf(size.x / 2.0)) * px
+	var up: float = (size.y - grip.y - 0.5) * px / PixelView.slope
+	return sprite.global_position + Vector3(PixelView.right.x * across, up, PixelView.right.y * across)
 
 
 ## Where the tip of the rod held out is, in world units: its pixel in the frame shown
