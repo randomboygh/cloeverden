@@ -8,7 +8,7 @@ render_mode world_vertex_coords, unshaded, cull_disabled, blend_mix, depth_draw_
 
 // What it is: 0 rain, 1 hail, 2 sand, 3 ash (NearFall.KINDS in their order).
 uniform int kind = 0;
-// The ash and the hailstones (NearFall.PICTURES across, 4 blurs down; red how solid, green how light).
+// The ash and the hailstones (5 flakes and 3 stones across, 4 blurs down; red how solid, green how light).
 uniform sampler2D pictures : filter_linear_mipmap, repeat_disable;
 // The way they go on the picture (across it, down it; of length 1), and the sides of the box along that way and across it
 // that they fill (world units).

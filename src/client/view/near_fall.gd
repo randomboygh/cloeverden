@@ -8,7 +8,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const NearFallShader := preload("res://shaders/near_fall.gdshader")
 const Pictures := preload("res://assets/near_fall.png")
 
-## Each kind: how many at most, and its look (the uniforms of near_fall.gdshader).
+## Each kind: how many at most, and its look (the uniforms of near_fall.gdshader); those with a `blur` are drawn by a picture.
 const KINDS := {
 	"rain": {"most": 90, "size": Vector4(1.6, 5.5, 9.0, 74.0), "solid": Vector2(0.55, 0.3), "paces": Vector2(9.0, 22.0), "bright": 1.2,
 		"tones": [Color(0.75, 0.85, 1.0), Color(0.7, 0.8, 0.95), Color(0.82, 0.9, 1.0)]},
@@ -42,9 +42,11 @@ func _init(what: String) -> void:
 	_mat.shader = NearFallShader
 	# After the trees, drawn among the transparent things too (Snowfall).
 	_mat.render_priority = 1
-	var img := Pictures.get_image()
-	img.generate_mipmaps()
-	_mat.set_shader_parameter("pictures", ImageTexture.create_from_image(img))
+	if k.has("blur"):
+		# Drawn far smaller than it is, the picture needs its mipmaps.
+		var img := Pictures.get_image()
+		img.generate_mipmaps()
+		_mat.set_shader_parameter("pictures", ImageTexture.create_from_image(img))
 	_mat.set_shader_parameter("kind", KINDS.keys().find(kind))
 	for key: String in ["size", "solid", "paces", "sways"]:
 		_mat.set_shader_parameter(key, k.get(key, Vector2.ZERO))

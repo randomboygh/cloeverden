@@ -270,6 +270,12 @@ func hold_snow(on: bool) -> void:
 	snowfall.held = on
 
 
+## The benchmark holds the rain, the hail, the sand and the ash before the viewer all at once (NearFall.held).
+func hold_falls(on: bool) -> void:
+	for kind: String in near_falls:
+		near_falls[kind].held = on
+
+
 ## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
 func hold_near(on: bool) -> void:
 	near.held = on
