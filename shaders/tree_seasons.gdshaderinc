@@ -87,6 +87,21 @@ const float TWIG_WIDE = 0.85;
 // A ball of snow (bare23.SNOWK): a pad its height this part of its width, lit this much more.
 const float BALL_FLAT = 0.92;
 const float BALL_LIT = 0.25;
+// TRY: 0 balls, 1 thin line, 2 thick uneven, 3 thick + pads
+global uniform int SNOW_LOOK;
+#define BSNOW_T (SNOW_LOOK == 1 ? 1.0 : 1.9)
+const float BSNOW_ROOM = 5.0;
+float bsnow_noise(float x) {
+	float i = floor(x);
+	float f = x - i;
+	return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), f * f * (3.0 - 2.0 * f));
+}
+// thickness along a twig
+float bsnow_t(float along, float flatness) {
+	float n = bsnow_noise(along * 0.22);
+	float t = SNOW_LOOK == 1 ? BSNOW_T * (n < 0.2 ? 0.0 : 1.0) : BSNOW_T * (0.25 + 1.3 * n);
+	return t * flatness;
+}
 
 // How much of the trees' snow has come (0..1).
 float snow_grown() {

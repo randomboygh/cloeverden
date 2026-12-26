@@ -614,6 +614,10 @@ void vertex() {
 		season_gone = card_fallen(rank, left);
 	} else if (snowball) {
 		season_gone = year == YEAR_HOT || snow_grown() <= 0.0;
+		if (SNOW_LOOK > 0 && !bush) {
+			season_gone = season_gone || SNOW_LOOK < 3 || fract(cu.z) > 0.5;
+			cu.y = max(cu.y * 0.72, 2.0);
+		}
 	} else if (cushion) {
 		season_gone = !stump_winter(year);
 	} else if (k == KIND_TUBE && mod(floor(bits / WINTER_BIT), 2.0) > 0.5) {
@@ -637,6 +641,11 @@ void vertex() {
 		// A piece of wood's layer of snow (logs23.snow_pass): the wood as much thicker where it lies.
 		vec3 nw = normalize(NORMAL);
 		p += nw * (layer_t(nw.y, cu.y * own) / TEXELS);
+	}
+	if (SNOW_LOOK > 1 && k == KIND_TUBE && !bush && mod(floor(bits / RIBBON_BIT), 2.0) < 0.5 && mod(floor(bits / PIECE_BIT), 2.0) < 0.5
+			&& (year == YEAR_BARE || year == YEAR_DEAD)) {
+		float q = clamp((normalize(NORMAL).y - 0.3) / 0.7, 0.0, 1.0);
+		p.y += 0.6 * BSNOW_T * sqrt(q) * snow_grown() / TEXELS;
 	}
 	if (k == KIND_CORE || k == KIND_FLAT_CORE) {
 		p = cmid + shift + (p - cmid - shift) * (one_deep ? one_deep_core(left) : core_left(left));
@@ -705,6 +714,11 @@ void vertex() {
 	// as the mockup draws it, a pixel narrower where the outline pass draws its last pixel (as a tube); `side` gives its
 	// normal across it (the fragment rounds it).
 	vec3 side = vec3(0.0);
+	float rib_up = 0.0;
+	float rib_level = 0.0;
+	float rib_side = 0.0;
+	float rib_across = 0.0;
+	float rib_hw = 1.0;
 	if (ribbon) {
 #ifdef CASTER
 		vec3 face = toward_light(p, INV_VIEW_MATRIX, PROJECTION_MATRIX);
@@ -722,7 +736,18 @@ void vertex() {
 		}
 #endif
 #endif
-		at = p + side * (UV.x * hw / TEXELS);
+		float across = UV.x * hw;
+#ifndef CASTER
+		if (SNOW_LOOK > 0 && !bush && year != YEAR_HOT && snow_grown() > 0.0) {
+			rib_up = side.y >= 0.0 ? 1.0 : -1.0;
+			across += UV.x * rib_up > 0.0 ? rib_up * BSNOW_ROOM : 0.0;
+			rib_level = length(normalize(dir_n).xz);
+			rib_side = clamp(abs(side.y) / max(rib_level, 0.05) * 1.3, 0.0, 1.0);
+		}
+		rib_across = across;
+		rib_hw = hw;
+#endif
+		at = p + side * (across / TEXELS);
 	}
 	// A tube's drawing is its species' bark map, a face's too (its drawing is under it in `codes`); a palm's leaf
 	// keeps its words. A tube's radius, an oak clump's curvature (a broadleaf's: below; a sapling's leaf none) and a
@@ -750,7 +775,11 @@ void vertex() {
 #ifndef CASTER
 	// (A cut's face: its tree's own random, as its wood's lit_data.w, and its turn.)
 	lit_data = vec4(cu.z, k == KIND_FACE ? hash12(foot.xz * 0.37 + 11.0) : leaf_light(CUSTOM1.w), -1.0, k == KIND_FACE ? turn : 0.0);
-	nrm = ribbon ? side * UV.x : dir_n;
+	nrm = ribbon ? side * (rib_across / rib_hw) : dir_n;
+	if (ribbon && rib_up != 0.0) {
+		card.x = rib_across * rib_up;
+		lit_data = vec4(smoothstep(0.35, 0.75, rib_level), rib_side, 1.0, 0.0);
+	}
 #ifdef TUBES
 	if (k == KIND_TUBE && !ribbon && mod(floor(bits / 16.0), 2.0) < 0.5) {
 		// The round wood (the fragment's round_normal): its normal times how far the corner stands off the tube's middle
@@ -1612,7 +1641,7 @@ void fragment() {
 		}
 		vec2 e = round(card);
 		float rb = kind.w;
-		float fl = lit_data.z > 0.5 || rb <= 2.2 ? 1.0 : BALL_FLAT;
+		float fl = SNOW_LOOK == 3 ? 0.6 : (lit_data.z > 0.5 || rb <= 2.2 ? 1.0 : BALL_FLAT);
 		vec3 to = toward_camera();
 		vec3 rt = vec3(right2.x, 0.0, right2.y);
 		vec3 su = normalize(cross(to, rt));
@@ -1634,6 +1663,11 @@ void fragment() {
 				|| !ball_shown(e - vec2(1.0, 0.0), rb, fl, up_k, th) || !ball_shown(e + vec2(0.0, 1.0), rb, fl, up_k, th)
 				|| !ball_shown(e - vec2(0.0, 1.0), rb, fl, up_k, th))) {
 			discard;
+		}
+		if (SNOW_LOOK == 3 && whole_wood && (!ball_shown(e + vec2(1.0, 0.0), rb, fl, up_k, th)
+				|| !ball_shown(e - vec2(1.0, 0.0), rb, fl, up_k, th) || !ball_shown(e + vec2(0.0, 1.0), rb, fl, up_k, th)
+				|| !ball_shown(e - vec2(0.0, 1.0), rb, fl, up_k, th))) {
+			st = 3.0;
 		}
 		col = snow_tone(st);
 		shade = snow_tone(max(st - 1.0, 1.0));
@@ -1683,6 +1717,30 @@ void fragment() {
 		float r = kind.w;
 		int map = int(di);
 		vec3 to = toward_camera();
+		float rib_snow = -1.0;
+		if (SNOW_LOOK > 0 && mod(floor(kind.y / RIBBON_BIT), 2.0) > 0.5 && lit_data.z > 0.5) {
+			float wr = sqrt(r * r + TWIG_KEEP);
+			float t = bsnow_t(src.y, lit_data.x) * snow_grown();
+			float from = wr * (1.0 - 2.0 * mix(0.75, SNOW_LOOK == 1 ? 0.3 : 0.45, lit_data.y));
+			float to_top = wr + t * lit_data.y;
+#ifdef OUTLINE
+			bool ringed = t > 0.4;
+#else
+			bool ringed = whole_wood && t > 0.4;
+#endif
+			to_top += ringed ? 1.0 : 0.0;
+			if (card.x > max(to_top, wr)) {
+				discard;
+			}
+			bool ring = ringed && card.x > to_top - 1.0 && card.x > wr;
+			if (ring && t > 0.4) {
+				rib_snow = 2.0;
+			} else if (t > 0.4 && card.x > from) {
+				rib_snow = card.x > from + 1.0 || t < 1.2 ? 1.0 : 0.0;
+			} else if (card.x > wr) {
+				discard;
+			}
+		}
 		bool bare = bush_bare(row, year);
 		// A palm's wood (bits 16), its spikes and root nubs (and 4): all of a spike in the outline's pass, off the trunk.
 		bool palm = mod(floor(kind.y / 16.0), 2.0) > 0.5;
@@ -1830,6 +1888,18 @@ void fragment() {
 					|| layer_t(normalize(nr + dny).y, r) <= 0.0 || layer_t(normalize(nr - dny).y, r) <= 0.0;
 				col = snow_tone(edge ? sb + 5.0 : sb);
 				shade = snow_tone(edge ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
+			}
+		} else if (rib_snow >= 0.0) {
+			float sb = snow_band(dot(normalize(vec3(0.0, 1.0, 0.0) + to * 0.4), L) + 0.3);
+			sb = max(sb - max(1.0 - rib_snow, 0.0), 1.0);
+			sb = rib_snow > 1.5 ? (SNOW_LOOK == 1 ? 3.0 : 2.0) : sb;
+			col = snow_tone(sb);
+			shade = snow_tone(sb > 5.5 ? max(sb - 1.0, 6.0) : max(sb - 1.0, 1.0));
+		} else if (SNOW_LOOK > 0 && !bare && (year == YEAR_BARE || year == YEAR_DEAD) && mod(floor(kind.y / RIBBON_BIT), 2.0) < 0.5) {
+			if (grown > 0.0 && nn.y > 1.0 - (SNOW_LOOK == 1 ? 0.5 : 0.52) * grown) {
+				float sb = snow_band(dot(nn, L) + 0.25);
+				col = snow_tone(line ? sb + 5.0 : sb);
+				shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
 			}
 		} else if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown && mod(floor(kind.y / 4.0), 2.0) < 0.5
 				&& !(bare && r < BUSH_THICK)) {
