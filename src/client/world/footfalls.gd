@@ -3,9 +3,11 @@ extends RefCounted
 ## goes from frame to frame (`go`). Walking, a boot's print every STRIDE, left and right in turn; on skates the blades'
 ## lines. A jump leaves both its ends: where they pushed off (the foot they ran on, or both when they stood) and where
 ## they came down (Tracks.land), the harder the higher they fell from. A drop off a low ledge is taken on one foot.
-## Nothing is left where they swim, wade, sit in a vessel or are carried (`rest`), nor over a move at once (LEAP).
+## Nothing is left where they swim, wade, sit in a vessel or are carried (`rest`), nor over a move at once (LEAP). The fog
+## on the ground parts behind them all the same, and is blown aside where they come down (FogWays).
 
 const Tracks := preload("res://src/client/world/tracks.gd")
+const FogWays := preload("res://src/client/world/fog_ways.gd")
 
 const CELL := Tracks.CELL
 ## World units walked from one print to the next.
@@ -24,6 +26,9 @@ const RUN := 1.0
 const NEAR := 0.25
 ## How far each way the blades cut in where one on skates comes down (world units).
 const CUT := 0.16
+## The fog on the ground parts behind them every so many world units, by a vessel over a way this many times as wide.
+const FOG_STEP := 0.35
+const FOG_ABOARD := 1.4
 
 ## The map of the prints (Tracks).
 var tracks
@@ -38,6 +43,8 @@ var gait := [0.0, false]
 var _was := Vector3.INF
 var _speed := 0.0
 var _way := Vector2(0.0, 1.0)
+## Where they went lately through the fog, the last place at the end, no farther back than it parts wholly.
+var _trail := PackedVector3Array()
 ## Where they last stood and whether on skates; INF when they pushed off already, or came out of the water.
 var _stood := Vector3.INF
 var _skated := false
@@ -54,8 +61,9 @@ func _init(prints) -> void:
 	tracks = prints
 
 
-## They are at `to` and leave nothing: afloat, carried, or moved there at once.
-func rest(to: Vector3) -> void:
+## They are at `to` and leave nothing on the ground: afloat, `aboard` a vessel, carried, or moved there at once.
+func rest(to: Vector3, aboard := false) -> void:
+	_part_fog(to, FOG_ABOARD if aboard else 1.0)
 	at = to
 	_was = to
 	_stood = Vector3.INF
@@ -74,8 +82,14 @@ func go(to: Vector3, ground: bool, skates: bool, pushing: bool, delta: float) ->
 		_way = step
 	if not ground:
 		_fly(to, speed)
+		if _jumped:
+			# (Nothing parts the fog in a jump: the way breaks off there.)
+			_trail.clear()
+		else:
+			_part_fog(to)
 		_was = to
 		return false
+	_part_fog(to)
 	if _up:
 		_come_down(to, speed, skates)
 	if skates:
@@ -92,9 +106,32 @@ func go(to: Vector3, ground: bool, skates: bool, pushing: bool, delta: float) ->
 	return true
 
 
+## The fog on the ground parts behind them as they come to `to`, over a way `wide` times a walker's.
+func _part_fog(to: Vector3, wide := 1.0) -> void:
+	var step := _apart(_trail[-1], to) if not _trail.is_empty() else INF
+	if step < FOG_STEP:
+		return
+	if step > LEAP:
+		_trail.clear()
+	_trail.append(to)
+	var back := _trail.size() - 1
+	var gone := 0.0
+	while back > 0 and gone < FogWays.BEHIND * wide:
+		back -= 1
+		gone += _apart(_trail[back], _trail[back + 1])
+	_trail = _trail.slice(back)
+	if gone > 0.0 and tracks is Tracks:
+		tracks.trample.fog.part(to, _trail[0], gone, wide)
+
+
 ## How far `to` is from the last print over the ground, in world units.
 func _far(to: Vector3) -> float:
-	return Vector2(to.x - at.x, to.z - at.z).length()
+	return _apart(at, to)
+
+
+## How far `a` is from `b` over the ground, in world units.
+static func _apart(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## The next foot's print at `to`.
@@ -150,6 +187,8 @@ func _come_down(to: Vector3, speed: float, skates: bool) -> void:
 	var fall := (_top - to.y) / CELL
 	if not _jumped and fall < DROP:
 		return
+	if tracks is Tracks and (_jumped or fall >= FALL):
+		tracks.trample.fog.blow(to, fall)
 	if skates:
 		var cut := Vector3(_way.x, 0.0, _way.y).normalized() * CUT
 		tracks.skate(to - cut, to + cut, false, gait)

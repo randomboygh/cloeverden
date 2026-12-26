@@ -710,7 +710,7 @@ static func _down(a: Array, b: Array, at: Vector3) -> bool:
 func _leave_prints(one: Dictionary, at: Vector3, afoot: bool, ground: bool, pushing: bool, delta: float) -> void:
 	var col := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
 	if not afoot:
-		one.feet.rest(at)
+		one.feet.rest(at, one.figure.riding != "")
 	if not afoot or not one.feet.go(at, ground, one.figure.skating(), pushing, delta):
 		one.col = col
 		return
