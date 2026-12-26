@@ -32,6 +32,9 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Duels := preload("res://src/shared/game/duels.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
+const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
@@ -42,6 +45,8 @@ const Footfalls := preload("res://src/client/world/footfalls.gd")
 const CELL := WorldData.CELL
 ## Seconds behind the server's snapshots the figures are drawn.
 const DELAY := 0.1
+## The shortest flight of another's shot drawn (world units).
+const SHOT_LEAST := 0.9
 ## Snapshots kept of each: the two round the time drawn, and a couple after.
 const KEPT := 4
 ## The name's height in world pixels (for the gesture's icon over it), and how high over
@@ -156,8 +161,8 @@ func take_people(list: Array) -> void:
 			one.snaps.pop_front()
 		# One who is but a shape now keeps the name they had while it goes (_place_label).
 		one.known = str(e[1]) != ""
-		if one.known and one.label.text != str(e[1]):
-			one.label.text = str(e[1])
+		if one.known and one.label.text != Duels.called(str(e[1])):
+			one.label.text = Duels.called(str(e[1]))
 		one.mate = e.size() > 14 and e[14] == true
 		# One of the team is never hit by the player anyway.
 		one.safe = not one.mate and e.size() > 26 and e[26] == true
@@ -637,7 +642,13 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 			# Their bottle thrown into the sea: in their hand, then flying to the water as one's own does.
 			game.props.cast(f, e[12])
 		elif str(e[9]) != "":
-			f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
+			var flies := _shot_of(e, at)
+			f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF, 0.0 if flies.is_empty() else TreeHits.STRIKE)
+			if not flies.is_empty():
+				# Their arrow, stone or spear on its way to where it lands, loosed at once as one's own drawn shot.
+				game.props.fly_shot(flies)
+				if game.sound != null:
+					game.sound.play("bow_loose" if str(e[9]) == "aim" else "swish", at)
 			# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's
 			# blow does not turn the way it falls: the server fells it away from the lead.
 			if str(e[9]) == "chop" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
@@ -677,6 +688,16 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	if one.gone == INF:
 		_leave_prints(one, at, not f.body.swimming and f.riding == "", _down(a[1], e, at), bool(e[6]), delta)
 	one.head = at + Vector3(0.0, head, 0.0)
+
+
+## The flight (Props.fly_shot) of what the player of snapshot `e` standing at `at` shot in the work it tells: [what, from,
+## to, seconds], [] when the weapon in their hand shoots nothing, or the work ends right by them.
+static func _shot_of(e: Array, at: Vector3) -> Array:
+	var item := Tools.weapon(str(e[4][0 if e[5] == 0 else 1]))
+	if not Tools.shoots(item) or not e[12] is Vector3 or not e[12].is_finite() or e[12].distance_to(at) < SHOT_LEAST:
+		return []
+	var from := at + Vector3(0.0, 0.6, 0.0)
+	return [item.ammo if item.ammo != "" else item.id, from, e[12], from.distance_to(e[12]) / WorldActions.SHOT_SPEED]
 
 
 ## Keeps the blue line round the figure of `one` while nobody may hit them.

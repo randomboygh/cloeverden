@@ -154,6 +154,8 @@ var crews := Crews.new()
 var trades := Trades.new()
 ## Duels by consent between two players (Duels, queue 2ж item 8).
 var duels := Duels.new()
+## The rivals the server plays in duels (src/server/duel_bots.gd), null until one is called (Requests).
+var duel_bots
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
 ## The cups hung on the trunks of rubber trees, the sap running into them (Taps).
@@ -347,7 +349,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# What the players do gives them parts of collectible cards.
 	actions.did.connect(_on_did)
 	trades.swapped.connect(_on_swapped)
-	duels.over.connect(_on_duel_over)
+	duels.fought.connect(_on_duel_fought)
 	crews.helped.connect(_on_helped)
 	plans.ready_laid.connect(deeds.laid)
 	plans.changed.connect(_on_plans_changed)
@@ -549,6 +551,9 @@ func remove_player(who) -> void:
 ## the players are let go. A character holds parts of the session (Wildfire, whose actions see
 ## the same players as people), a cycle of references nothing would free.
 func close() -> void:
+	if duel_bots != null:
+		duel_bots.close()
+		duel_bots = null
 	for i in players.size():
 		deeds.leave(players[i], workshops[i])
 	players.clear()
@@ -617,10 +622,9 @@ func _on_swapped(ids: Array) -> void:
 		deeds.deed(person(id), "trade")
 
 
-## A duel of player `id` ended (Duels.over): one fought to its end is a deed, won or lost.
-func _on_duel_over(id: int, outcome: String) -> void:
-	if outcome != "off":
-		deeds.deed(person(id), "duel")
+## Player `id` fought a duel to its end (Duels.fought): a deed, won or lost.
+func _on_duel_fought(id: int) -> void:
+	deeds.deed(person(id), "duel")
 
 
 ## Player `id` helped at another's work (Crews.helped).
@@ -694,6 +698,8 @@ func step_players(delta: float) -> void:
 	music.step(players, Time.get_ticks_msec() / 1000.0, placed)
 	crews.step(players, workshops, placed, Time.get_ticks_msec() / 1000.0, d)
 	trades.step(players, Time.get_ticks_msec() / 1000.0)
+	if duel_bots != null:
+		duel_bots.step(d)
 	duels.step(players, Time.get_ticks_msec() / 1000.0)
 
 

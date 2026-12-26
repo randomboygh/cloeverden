@@ -38,6 +38,12 @@ signal changed(ids: Array)
 signal ended(how: String, names: Array, ids: Array, at: Vector3)
 ## A duel of player `id` ended for them: "won", "lost", "draw" (its time ran out) or "off" (broken off).
 signal over(id: int, outcome: String)
+## Player `id` fought a duel with another player to its end (not broken off, nor with a rival the server plays).
+signal fought(id: int)
+
+## The rivals the server plays (src/server/duel_bots.gd), the easiest first: their names, which each game puts into
+## its own language (called).
+const BOTS := ["[duel_novice]", "[duel_fighter]", "[duel_master]"]
 
 ## The rules (Rules.duels).
 var rules
@@ -49,6 +55,8 @@ var declined := {}
 ## "start": session seconds of the first blow, "until": of its end, "at": its middle (world point),
 ## "kept": {id: [health, golden health] at the start}, "told": the last report}.
 var duels := {}
+## The numbers of the rivals the server plays now: id → true.
+var bots := {}
 
 
 ## Whether the server lets players duel.
@@ -143,6 +151,21 @@ func fighting(a: int, b: int, now: float) -> bool:
 func counting(a: int, b: int, now: float) -> bool:
 	var d: Dictionary = duels.get(a, {})
 	return not d.is_empty() and _other(d, a) == b and now < float(d.start)
+
+
+## `name` of a duellist as it is read: a rival's of the server (BOTS) in the language in use, a player's as it is.
+static func called(name: String) -> String:
+	return Lang.t(name) if name in BOTS else name
+
+
+## The duel of player `id` stood still for `seconds` (the game was paused): all its times come as much later.
+func wait_out(id: int, seconds: float) -> void:
+	var d: Dictionary = duels.get(id, {})
+	if d.is_empty():
+		return
+	for k: String in ["start", "until", "told"]:
+		d[k] = float(d[k]) + seconds
+	changed.emit(d.ids)
 
 
 ## Whether player `id` is in a duel.
@@ -266,6 +289,8 @@ func _end(d: Dictionary, players: Array, how: String, names: Array, winner := 0)
 			p.say(line)
 		var outcome := "off" if names.is_empty() else ("draw" if winner == 0 else ("won" if id == winner else "lost"))
 		over.emit(id, outcome)
+		if outcome != "off" and not d.ids.any(func(i: int) -> bool: return bots.has(i)):
+			fought.emit(id)
 	changed.emit(d.ids)
 	if not names.is_empty():
 		ended.emit(how, names, d.ids, d.at)

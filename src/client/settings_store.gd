@@ -52,6 +52,10 @@ func load() -> void:
 	var liked: Array = values.favourites.filter(func(id: Variant) -> bool: return id is String)
 	values.favourites = liked.slice(0, RuleChoices.FAVOURITES_MAX)
 	values.bag_types_folded = values.bag_types_folded.filter(func(type: Variant) -> bool: return type is String)
+	for k: String in ["duel_bot_fought", "duel_bot_won"]:
+		var counts: Array = values[k]
+		if counts.size() != DEFAULTS[k].size() or not counts.all(func(n: Variant) -> bool: return n is int and n >= 0):
+			values[k] = DEFAULTS[k].duplicate()
 	# Before the kinds of pickup it was on or off.
 	if not cfg.has_section_key("game", "pickup") and cfg.get_value("game", "auto_pickup", true) == false:
 		values.pickup = 3
