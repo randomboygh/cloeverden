@@ -36,6 +36,7 @@ const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const CardShader := preload("res://shaders/card.gdshader")
 const MapShader := preload("res://shaders/map_ground.gdshader")
+const MapSkyShader := preload("res://shaders/map_sky.gdshader")
 const FigureShader := preload("res://shaders/figure_preview.gdshader")
 const GradeShader := preload("res://shaders/grade.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
@@ -249,13 +250,13 @@ func start(software := false, anew := false, built := false) -> void:
 
 ## For the programs built while the world is made (ShaderQueue): the hidden view with the kinds known before any chunk is
 ## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
-## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame; behind the menu (`apart`,
+## night's too. The windows' shaders, the map's ground and its sky with them, are drawn in the first frame; behind the menu (`apart`,
 ## WorldAhead) one a frame that asks for it (ask_window), and the last pass over the picture with them.
 func ask(apart := false) -> Array:
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build(true)
 	all_at_once = not apart
-	_make_windows([[MapShader, false]] + ([[GradeShader, false]] if apart else []))
+	_make_windows([[MapShader, false], [MapSkyShader, false]] + ([[GradeShader, false]] if apart else []))
 	if not apart:
 		_next_window()
 	return wanted()

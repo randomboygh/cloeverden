@@ -16,7 +16,8 @@ extends Control
 ## kept at the edge for a while (call_at). With a compass in the bag (an
 ## item's `compass`) the nearest of the player's own beds, fires, chests and stations and
 ## their own land are kept at the edge too, and a wind rose shows the north (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
-## the explored land and of the frame are rounded. The regions are kept in the save
+## the explored land and of the frame are rounded; round it lies a starry sky (MapFrame.Stars, shaders/map_sky.gdshader).
+## The regions are kept in the save
 ## (see save_region, load_regions), so the explored map comes back with the world. A teammate standing near is
 ## passed it a piece at a time and lays theirs under it (MapShare, `stamps`).
 
@@ -68,6 +69,23 @@ var view_up := Vector2(0.0, -1.0)
 ## texture, a shade brighter (filled as the materials are met, see ground_color).
 var colors: Dictionary = {}
 const LEAVES := Color(0.18, 0.38, 0.16)
+## The relief (_lit), lit from the north-west: levels a crown stands over its ground, how much lighter or darker a level's
+## step up or down towards the light is and at most, the same (less) for the step on its far side, and the shadow of what
+## stands SHADOW_RISE levels higher for each pixel it is away, up to SHADOW_REACH of them.
+const CROWN_LEVELS := 2
+const RISE_LIGHT := 0.12
+const RISE_MOST := 0.26
+const FAR_LIGHT := 0.04
+const FAR_MOST := 0.08
+const SHADOW := 0.16
+const SHADOW_RISE := 2
+const SHADOW_REACH := 5
+## A height not known (_tops).
+const NO_TOP := -1000
+## The heights a chunk's relief is made of (_tops), in a row: its pixels, SHADOW_REACH before them and one after.
+const TOPS_SIDE := SHADOW_REACH + CHUNK_PX + 1
+## The night on the maps goes in steps of this (set_night).
+const NIGHT_STEP := 0.05
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := MapFrame.UNSEEN
@@ -111,6 +129,10 @@ var unsaved := {}
 ## How often each piece of the map (PIECE by PIECE chunks, MapShare) was painted: {piece: count}, none
 ## for 0 (as it came from the save). A teammate near is passed a piece again once this grows.
 var stamps := {}
+## Grows as a chunk is explored for the first time (explored).
+var explored_stamp := 0
+## How dark the night is, 0 to 1 (set_night): the sky of the maps is darker then.
+var night := 0.0
 ## The player's markers (set by Hud), or null.
 var markers: Markers
 ## What the player knows (Knowledge, set by Hud), or null: the places discovered are drawn
@@ -177,6 +199,7 @@ var side: int = SIDES[1]
 var _frame := UiStyle.panel()
 ## The ground in the sunken map, through the shader, and the marks and the player over it.
 var _ground: MapFrame.Layer
+var _sky: MapFrame.Stars
 var _land: MapFrame.Layer
 var _top: MapFrame.Layer
 ## A press began on the minimap and has not come up yet.
@@ -214,9 +237,8 @@ func _init() -> void:
 	_ground = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
 	add_child(_ground)
-	_paper = MapFrame.paper_layer(func(l: Control) -> void:
-		draw_paper(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
-	add_child(_paper)
+	_sky = MapFrame.Stars.new(func(l: MapFrame.Stars) -> void: l.show_sky(self, Vector2(player_cell), 1.0), CORNER)
+	add_child(_sky)
 	_land = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
 		draw_peace(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
@@ -259,7 +281,7 @@ func set_side(px: int) -> void:
 
 ## Turns the ground and the land claimed so that the way the camera looks is up (turn).
 func _place_layers() -> void:
-	for l: MapFrame.Layer in [_ground, _paper, _land]:
+	for l: MapFrame.Layer in [_ground, _sky, _land]:
 		place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
 		l.queue_redraw()
 
@@ -274,7 +296,7 @@ func turn() -> float:
 func redraw() -> void:
 	queue_redraw()
 	_ground.queue_redraw()
-	_paper.queue_redraw()
+	_sky.queue_redraw()
 	_land.queue_redraw()
 	_top.queue_redraw()
 
@@ -303,6 +325,7 @@ func setup(gen: WorldGen) -> void:
 	regions.clear()
 	unsaved.clear()
 	stamps.clear()
+	explored_stamp += 1
 	caves.clear()
 	underground = false
 	redraw()
@@ -316,6 +339,7 @@ func load_regions(saved: Dictionary) -> void:
 			continue
 		regions[key] = {"image": Image.create_from_data(REGION_PX, REGION_PX, false, Image.FORMAT_RGBA8, data),
 			"texture": null, "dirty": true}
+	explored_stamp += 1
 
 
 ## The pixels of region `key` for the save, and it is no longer unsaved.
@@ -331,6 +355,29 @@ func region(key: Vector2i) -> Dictionary:
 		img.fill(Color(0, 0, 0, 0))
 		regions[key] = {"image": img, "texture": null, "dirty": true}
 	return regions[key]
+
+
+## The chunks of `rect` as a picture, a pixel each: opaque where the chunk is on the map (its first pixel has land). A
+## region's own (its "seen") is made when first asked for and kept by paint_chunk, or made anew (forget_explored).
+func explored(rect: Rect2i) -> Image:
+	var out := Image.create_empty(rect.size.x, rect.size.y, false, Image.FORMAT_RGBA8)
+	for rz in range(rect.position.y >> REGION_SHIFT, ((rect.end.y - 1) >> REGION_SHIFT) + 1):
+		for rx in range(rect.position.x >> REGION_SHIFT, ((rect.end.x - 1) >> REGION_SHIFT) + 1):
+			var r: Dictionary = regions.get(Vector2i(rx, rz), {})
+			if r.is_empty():
+				continue
+			if r.get("seen") == null:
+				var all: Image = r.image.duplicate()
+				all.resize(REGION, REGION, Image.INTERPOLATE_NEAREST)
+				r.seen = all
+			out.blit_rect(r.seen, Rect2i(0, 0, REGION, REGION), Vector2i(rx, rz) * REGION - rect.position)
+	return out
+
+
+## The pixels of region `r` were changed past paint_chunk (MapShare.take).
+func forget_explored(r: Dictionary) -> void:
+	r.seen = null
+	explored_stamp += 1
 
 
 ## Draws the columns of a chunk (every STEP cells): once it is planted, and again once
@@ -358,9 +405,12 @@ func paint_chunk(w: WorldData, key: Vector2i, leaves_only := false) -> void:
 		var data := PackedByteArray()
 		data.resize(CHUNK_PX * CHUNK_PX * 4)
 		var i := 0
+		var tops := _tops(w, x0, z0)
 		for z in range(z0, z0 + WorldData.CHUNK, STEP):
+			var t := ((z - z0) / STEP + SHADOW_REACH) * TOPS_SIDE + SHADOW_REACH
 			for x in range(x0, x0 + WorldData.CHUNK, STEP):
-				var c := _color(w, x, z)
+				var c := _flat_color(w, x, z, tops[t]) * _lit(tops, t)
+				t += 1
 				data[i] = c.r8
 				data[i + 1] = c.g8
 				data[i + 2] = c.b8
@@ -368,6 +418,13 @@ func paint_chunk(w: WorldData, key: Vector2i, leaves_only := false) -> void:
 				i += 4
 		img.blit_rect(Image.create_from_data(CHUNK_PX, CHUNK_PX, false, Image.FORMAT_RGBA8, data),
 			Rect2i(0, 0, CHUNK_PX, CHUNK_PX), Vector2i(px0, pz0))
+		var in_region := Vector2i(key.x & (REGION - 1), key.y & (REGION - 1))
+		var seen_map: Image = r.get("seen")
+		if seen_map == null:
+			explored_stamp += 1
+		elif seen_map.get_pixelv(in_region).a < 1.0:
+			seen_map.set_pixelv(in_region, Color.WHITE)
+			explored_stamp += 1
 	r.dirty = true
 	unsaved[rk] = true
 	bump(Vector2i(key.x >> PIECE_SHIFT, key.y >> PIECE_SHIFT))
@@ -382,8 +439,14 @@ func has_chunk(key: Vector2i) -> bool:
 	return img.get_pixel((key.x & (REGION - 1)) * CHUNK_PX, (key.y & (REGION - 1)) * CHUNK_PX).a > 0.0
 
 
-## Repaints the column of a changed cell.
+## Repaints the column of a changed cell and those beside it on the way of the light, whose relief it changes (_lit).
 func touch(w: WorldData, cell: Vector3i) -> void:
+	for i in [0, -1, 1, 2]:
+		_touch_column(w, Vector3i(cell.x + i * STEP, cell.y, cell.z + i * STEP), i == 0)
+
+
+## Repaints the column of `cell`; one that is not the changed one (`own`) only where the map shows it already.
+func _touch_column(w: WorldData, cell: Vector3i, own: bool) -> void:
 	var key := WorldData.chunk_key(cell.x, cell.z)
 	var rk := Vector2i(key.x >> REGION_SHIFT, key.y >> REGION_SHIFT)
 	if not regions.has(rk):
@@ -393,7 +456,10 @@ func touch(w: WorldData, cell: Vector3i) -> void:
 	var span := REGION * WorldData.CHUNK
 	var r: Dictionary = regions[rk]
 	var img: Image = r.image
-	img.set_pixel((x & (span - 1)) / STEP, (z & (span - 1)) / STEP, _color(w, x, z))
+	var at := Vector2i((x & (span - 1)) / STEP, (z & (span - 1)) / STEP)
+	if not own and (w.chunk_at(x, z) == null or img.get_pixelv(at).a < 1.0):
+		return
+	img.set_pixelv(at, _color(w, x, z))
 	r.dirty = true
 	unsaved[rk] = true
 	bump(Vector2i(key.x >> PIECE_SHIFT, key.y >> PIECE_SHIFT))
@@ -404,9 +470,76 @@ func bump(piece: Vector2i) -> void:
 	stamps[piece] = int(stamps.get(piece, 0)) + 1
 
 
-## Colour of a column from above: water by depth, else the top shaded by its height,
-## dark green under a crown.
+## Colour of a column from above in the relief round it (_lit).
 func _color(w: WorldData, x: int, z: int) -> Color:
+	var h := _top_of(w, x, z, 0)
+	var tops := PackedInt32Array()
+	# Only the diagonal of the light is looked at.
+	for i in range(-SHADOW_REACH, 2):
+		tops.append(_top_of(w, x + i * STEP, z + i * STEP, h))
+	return _flat_color(w, x, z) * _lit(tops, SHADOW_REACH, 1)
+
+
+## The heights round the chunk whose first column is (x0, z0), a number for every pixel of the map (TOPS_SIDE a row):
+## what the relief of its pixels is made of; NO_TOP where no chunk is.
+func _tops(w: WorldData, x0: int, z0: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(TOPS_SIDE * TOPS_SIDE)
+	out.fill(NO_TOP)
+	var all: int = w.all_bits
+	var i := 0
+	for z in range(z0 - SHADOW_REACH * STEP, z0 + (CHUNK_PX + 1) * STEP, STEP):
+		var ch: WorldData.Chunk
+		for px in range(-SHADOW_REACH, CHUNK_PX + 1):
+			var x := x0 + px * STEP
+			# The chunk before, this one and the one after.
+			if px == -SHADOW_REACH or px == 0 or px == CHUNK_PX:
+				ch = w.chunk_at(x, z)
+			if ch != null:
+				var col := WorldData.col_of(x, z)
+				var leaf: int = ch.leaf[col]
+				var y := WorldData.top_level(~(ch.air[col] | leaf | ch.logs[col]) & all)
+				if y >= 0:
+					out[i] = y + (CROWN_LEVELS if leaf != 0 else 0)
+			i += 1
+	return out
+
+
+## The level of the top of column (x, z) as the relief has it, a crown's over its ground; `none` where there is none.
+func _top_of(w: WorldData, x: int, z: int, none: int) -> int:
+	var ch: WorldData.Chunk = w.chunk_at(x, z)
+	if ch == null:
+		return none
+	var col := WorldData.col_of(x, z)
+	var leaf: int = ch.leaf[col]
+	var y := WorldData.top_level(~(ch.air[col] | leaf | ch.logs[col]) & w.all_bits)
+	return none if y < 0 else y + (CROWN_LEVELS if leaf != 0 else 0)
+
+
+## How the light of the maps, from the north-west, falls on the column at `at` of `tops`, its neighbour to the
+## south-east `step` further: a Color to multiply its own by, over 1 where the land rises towards the light, under 1
+## where it falls away and in the shadow of what stands higher.
+func _lit(tops: PackedInt32Array, at: int, step := TOPS_SIDE + 1) -> Color:
+	var h := tops[at]
+	if h == NO_TOP:
+		return Color.WHITE
+	var before := tops[at - step]
+	var after := tops[at + step]
+	var k := 1.0
+	if before != NO_TOP:
+		k += clampf((h - before) * RISE_LIGHT, -RISE_MOST, RISE_MOST)
+	if after != NO_TOP:
+		k += clampf((h - after) * FAR_LIGHT, -FAR_MOST, FAR_MOST)
+	for i in range(1, SHADOW_REACH + 1):
+		if tops[at - step * i] - h >= i * SHADOW_RISE:
+			k -= SHADOW
+			break
+	return Color(k, k, k)
+
+
+## Colour of a column from above without its relief: water by depth, else the top shaded by its height,
+## dark green under a crown. `lit_top`: its height in the relief (_tops), if it is known.
+func _flat_color(w: WorldData, x: int, z: int, lit_top := NO_TOP) -> Color:
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	if ch == null:
 		return UNSEEN
@@ -414,7 +547,9 @@ func _color(w: WorldData, x: int, z: int) -> Color:
 	var air: int = ch.air[col]
 	var water: int = ch.water[col]
 	var leaf: int = ch.leaf[col]
-	var y := WorldData.top_level(~(air | leaf | ch.logs[col]) & w.all_bits)
+	var y := lit_top - (CROWN_LEVELS if leaf != 0 else 0)
+	if lit_top == NO_TOP:
+		y = WorldData.top_level(~(air | leaf | ch.logs[col]) & w.all_bits)
 	if y < 0:
 		return UNSEEN
 	if water & (1 << y):
@@ -425,74 +560,8 @@ func _color(w: WorldData, x: int, z: int) -> Color:
 	c = c * (0.7 + 0.6 * clampf((y - sea) / float(top - sea), 0.0, 1.0))
 	if leaf != 0:
 		c = c.lerp(LEAVES, 0.75)
-	if RELIEF > 0.0:
-		c = c * _relief(w, x, z, y, leaf != 0)
 	c.a = 1.0
 	return c
-
-
-## PROTOTYPE
-static var RELIEF := 1.0
-var paper_look := {}
-var _mask: ImageTexture
-var _paper: MapFrame.Layer
-
-
-## How the sun of the maps, in the north-west, lights a column whose top is at `y`: over 1 where the land rises
-## towards it, under 1 where it falls away and in the shadow of what stands higher.
-func _relief(w: WorldData, x: int, z: int, y: int, crown: bool) -> float:
-	var h := y + (CROWN if crown else 0)
-	var near := _high(w, x - STEP, z - STEP, h)
-	var over := _high(w, x + STEP, z + STEP, h)
-	var k := 1.0 + clampf((h - near) * 0.12, -0.26, 0.26) + clampf((over - h) * -0.04, -0.08, 0.1)
-	for i in range(1, 6):
-		if _high(w, x - STEP * i, z - STEP * i, h) - h >= i * 2:
-			k -= 0.16
-			break
-	return lerpf(1.0, k, RELIEF)
-
-
-const CROWN := 2
-
-
-func _high(w: WorldData, x: int, z: int, none: int) -> int:
-	var ch: WorldData.Chunk = w.chunk_at(x, z)
-	if ch == null:
-		return none
-	var col := WorldData.col_of(x, z)
-	var y := WorldData.top_level(~(ch.air[col] | ch.leaf[col] | ch.logs[col]) & w.all_bits)
-	return none if y < 0 else y + (CROWN if ch.leaf[col] != 0 else 0)
-
-
-func draw_paper(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
-	if paper_look.is_empty() or underground:
-		return
-	var half := rect.size * 0.5 / zoom * STEP
-	var from := Vector2i(((centre - half) / WorldData.CHUNK).floor()) - Vector2i(2, 2)
-	var to := Vector2i(((centre + half) / WorldData.CHUNK).floor()) + Vector2i(3, 3)
-	var img := Image.create_empty(to.x - from.x, to.y - from.y, false, Image.FORMAT_R8)
-	for rz in range(from.y >> REGION_SHIFT, (to.y >> REGION_SHIFT) + 1):
-		for rx in range(from.x >> REGION_SHIFT, (to.x >> REGION_SHIFT) + 1):
-			var r: Dictionary = regions.get(Vector2i(rx, rz), {})
-			if r.is_empty():
-				continue
-			if not r.has("mask"):
-				var bits := Image.create_empty(REGION, REGION, false, Image.FORMAT_R8)
-				for z in REGION:
-					for x in REGION:
-						if (r.image as Image).get_pixel(x * CHUNK_PX, z * CHUNK_PX).a > 0.0:
-							bits.set_pixel(x, z, Color.WHITE)
-				r.mask = bits
-			img.blit_rect(r.mask, Rect2i(0, 0, REGION, REGION), Vector2i(rx, rz) * REGION - from)
-	var m := canvas.material as ShaderMaterial
-	m.set_shader_parameter("explored", ImageTexture.create_from_image(img))
-	var corner := Vector2(from * CHUNK_PX)
-	m.set_shader_parameter("corner", corner)
-	m.set_shader_parameter("origin", centre / STEP - rect.size * 0.5 / zoom - corner)
-	m.set_shader_parameter("zoom", zoom)
-	for k: String in paper_look:
-		m.set_shader_parameter(k, paper_look[k])
-	canvas.draw_rect(rect, Color.WHITE)
 
 
 ## Sends the changed regions to the renderer; true when it did.
@@ -575,6 +644,15 @@ static func home_kind(id: String) -> String:
 	if Items.is_station(id):
 		return "station"
 	return ""
+
+
+## How dark the night is (Sky.daylight's other side), 0 to 1: both maps are drawn again as it changes by a step.
+func set_night(dark: float) -> void:
+	var now := snappedf(dark, NIGHT_STEP)
+	if now != night:
+		night = now
+		_sky.queue_redraw()
+		painted.emit()
 
 
 ## Turns on or off what a compass in the bag shows (see draw_homes): the kinds of COMPASS_KINDS it keeps at the
@@ -890,7 +968,7 @@ func set_view_up(up: Vector2) -> void:
 		view_up = up
 		# The ground round the player is drawn as wide as the map's diagonal: turned, it
 		# needs no new drawing, only the marks over it.
-		for l: MapFrame.Layer in [_ground, _paper, _land]:
+		for l: MapFrame.Layer in [_ground, _sky, _land]:
 			place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
 		_top.queue_redraw()
 

@@ -4,12 +4,13 @@ extends RefCounted
 ## loading screen belongs to the main menu, whose scene loads no more of the maps (src/client/start.gd).
 
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
+const SKY_SHADER := preload("res://shaders/map_sky.gdshader")
 ## The panel's frame round the map: its outline and highlight (UiStyle.panel, 4 px, its glint on
 ## them), then a sunken edge of one pixel.
 const FRAME := 5
 ## The radius of the map's rounded corners, in UI pixels.
 const CORNER := 4
-## Land not seen yet.
+## What a map lies on: seen round the caves, and round the land under its stars (Stars) before they are drawn.
 const UNSEEN := Color(0.1, 0.1, 0.12)
 
 
@@ -25,6 +26,59 @@ class Layer extends Control:
 		paint.call(self)
 
 
+## The starry sky laid over the ground wherever nothing is explored (shaders/map_sky.gdshader), its ragged edge over the
+## land. `paint` calls show_sky.
+class Stars extends Layer:
+	## The stars and the edge's noise repeat after so many pixels (WRAP in the shader).
+	const WRAP := 65536
+	## Chunks of the map known round what is shown, for the edge's distance.
+	const ROOM := 2
+
+	## The chunks explored round what is shown (Minimap.explored), what they were taken for, and their texture.
+	var _asked := []
+	var _explored: ImageTexture
+
+	## `wide`: the whole map, with frost along its frame and a candle by night.
+	func _init(p: Callable, radius: int, wide := false) -> void:
+		super(p)
+		var m := ShaderMaterial.new()
+		m.shader = SKY_SHADER
+		m.set_shader_parameter("radius", float(radius))
+		m.set_shader_parameter("wide", wide)
+		material = m
+
+	## Draws the sky of `map` (a Minimap) over the whole layer, the ground under it drawn by Minimap.draw_ground for the
+	## same `centre` and `zoom`; none under the ground.
+	func show_sky(map: Control, centre: Vector2, zoom: float) -> void:
+		if map.underground:
+			return
+		var chunk: float = map.CHUNK_PX * zoom
+		# Where the world's column (0, 0) is drawn, from the layer's corner, on the pixel draw_ground puts it on.
+		var home: Vector2 = (size * 0.5 - centre / map.STEP * zoom).floor()
+		var from := Vector2i((-home / chunk).floor()) - Vector2i(ROOM, ROOM)
+		var many := Vector2i((size / chunk).ceil()) + Vector2i(2 * ROOM + 1, 2 * ROOM + 1)
+		var asked := [from, many, map.get_instance_id(), map.explored_stamp]
+		if asked != _asked:
+			_asked = asked
+			var img: Image = map.explored(Rect2i(from, many))
+			if _explored != null and Vector2i(_explored.get_size()) == many:
+				_explored.update(img)
+			else:
+				_explored = ImageTexture.create_from_image(img)
+		var m := material as ShaderMaterial
+		m.set_shader_parameter("explored", _explored)
+		m.set_shader_parameter("start", -home - Vector2(from) * chunk)
+		m.set_shader_parameter("zoom", zoom)
+		m.set_shader_parameter("world_corner", Vector2(_wrapped(from.x * map.CHUNK_PX), _wrapped(from.y * map.CHUNK_PX)))
+		m.set_shader_parameter("fine_corner", Vector2(_wrapped(roundi(from.x * chunk)), _wrapped(roundi(from.y * chunk))))
+		m.set_shader_parameter("night", map.night)
+		draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
+
+	## `v` pixels from the start of the world as the shader has them: the seam of the pattern lies far from it.
+	static func _wrapped(v: int) -> float:
+		return float(posmod(v + WRAP / 2, WRAP))
+
+
 ## A layer for the ground of the map, its shader clipping to its own rectangle with
 ## corners of `radius` (see place_ground); `plain` for one whose colours are drawn as
 ## they are (the land claimed).
@@ -35,12 +89,6 @@ static func ground_layer(p: Callable, radius: int, plain := false) -> Layer:
 	m.set_shader_parameter("radius", float(radius))
 	m.set_shader_parameter("plain", plain)
 	l.material = m
-	return l
-
-
-static func paper_layer(p: Callable, radius: int) -> Layer:
-	var l := ground_layer(p, radius)
-	(l.material as ShaderMaterial).shader = preload("res://shaders/map_paper.gdshader")
 	return l
 
 

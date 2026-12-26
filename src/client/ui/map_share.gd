@@ -253,6 +253,7 @@ func take(from: int, p: Variant, data: PackedByteArray) -> bool:
 		return false
 	theirs = Image.create_from_data(px, px, false, Image.FORMAT_RGBA8, own)
 	img.blit_rect(theirs, Rect2i(0, 0, px, px), at)
+	minimap.forget_explored(r)
 	r.dirty = true
 	minimap.unsaved[rk] = true
 	var stamp: int = minimap.stamps.get(p, 0)

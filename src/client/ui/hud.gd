@@ -948,6 +948,7 @@ func update_state(all := false) -> void:
 	if bag.visible:
 		bag.refresh_state()
 	var cell := Vector2i(floori(game.player.position.x / game.CELL), floori(game.player.position.z / game.CELL))
+	minimap.set_night(1.0 - game.sky.daylight)
 	minimap.set_player(cell)
 	minimap.set_level(game.world, cell, game.player.level())
 	if game.trail != null:
