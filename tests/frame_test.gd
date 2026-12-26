@@ -766,8 +766,8 @@ func _run_crafting() -> void:
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
 	main.host.place(main.player.position)
 	# Other stations and chests are near there: the open tab is made anew for them, twice (4 to 9 ms of a PC, a campfire the
-	# dearest), and the player looks round once a second (Notice, 4 to 8 ms). On a slow machine each of the four frames may
-	# take longer than the limit, so three more are allowed, but none a whole chunk (see the verdict).
+	# dearest). On a slow machine those frames and a stall beside them may take longer than the limit, so three more are
+	# allowed, but none a whole chunk (see the verdict).
 	await _scenario(PIT, 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 3)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
