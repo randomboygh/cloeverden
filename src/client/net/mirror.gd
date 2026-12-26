@@ -140,7 +140,7 @@ func _known_as(was: int, id: int) -> void:
 func take_moves(list: Array) -> Array:
 	var out := []
 	for m: Variant in list:
-		if m is Array and m.size() == 14 and m[0] is int and m[5] is int:
+		if m is Array and m.size() == 15 and m[0] is int and m[5] is int:
 			_moves[m[0]] = m
 			if _persons.has(m[0]):
 				out.append(_entry(m))
@@ -155,7 +155,7 @@ func _entry(m: Array) -> Array:
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
-		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0]
+		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14]]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -343,9 +343,10 @@ func _on_event(kind: String, args: Variant) -> void:
 				# The action button's label follows the kite.
 				who.state_changed.emit()
 		Protocol.LINE:
-			if args is Array and args.size() == 2 and args[0] is Vector3:
+			if args is Array and args.size() == 3 and args[0] is Vector3 and args[2] is int:
 				who.line = args[0]
 				who.bite = bool(args[1])
+				who.line_float = args[2]
 				# The action button and its label follow the line.
 				who.state_changed.emit()
 		Protocol.FLOW:

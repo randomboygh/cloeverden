@@ -1395,11 +1395,17 @@ func tool_maker(id: String) -> String:
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":
 ## its own colours again).
 func set_dye(i: int, dye: String) -> void:
+	if slots[i] != null and Items.dyeable(slots[i][0]):
+		set_own(i, dye)
+
+
+## The thing in slot `i` says `text` of its own (Marks.own) from now on: its dye, a rod's float; who made it and what is
+## ground off it stay.
+func set_own(i: int, text: String) -> void:
 	var s = slots[i]
-	if s == null or not Items.dyeable(s[0]):
-		return
-	slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), Marks.join(s[0], dye, maker_of(s)))
-	changed.emit()
+	if s != null:
+		slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), Marks.join(s[0], text, maker_of(s), ground_of(s)))
+		changed.emit()
 
 
 ## The tool in slot `i` is as good as new: what was ground off it comes back too.

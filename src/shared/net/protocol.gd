@@ -561,7 +561,9 @@ const MEND := "mend"
 ## cells themselves come as CELLS, the things as PROP_GONE.
 const CRUMBLED := "crumbled"
 ## The player's fishing line, when it changed: [where its float lies (INF: none in the
-## water), a fish bites at it] (Character.line, bite; Fishing).
+## water), a fish bites at it, which float it is (1..Fishing.FLOATS)] (Character.line, bite, line_float; Fishing). The
+## last, and what PEOPLE says of the others' floats, came without a version of its own: builds are told apart by
+## code_version.
 const LINE := "line"
 ## The player's kite, when it was launched or reeled in: [up] (Kites.up).
 const KITE_FLOWN := "kite_flown"
@@ -664,9 +666,10 @@ const PERSON := "person"
 ## SWIMMING, ON_GROUND), work kind, work length, work count, work at, where the float of
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
-## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
+## is up (flag KITE_UP), which float is on their line (1..Fishing.FLOATS); flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
-## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe)], …].
+## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe); flag BITING: a fish
+## bites at their float], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -675,6 +678,7 @@ const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
 const SAFE := 64
+const BITING := 128
 ## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
