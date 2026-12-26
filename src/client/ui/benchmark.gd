@@ -881,6 +881,9 @@ func _apply(c: Dictionary) -> bool:
 	for k: String in c.get("held", {}):
 		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
 		game.effects.hold_air(k, c.held[k])
+	for k: String in c.get("view_held", {}):
+		# An effect of the picture held on (CameraRig.held).
+		game.view.hold(k, c.view_held[k])
 	if c.has("hoar"):
 		# The morning's hoarfrost held on (Sky.hoar_pin): grass, bushes, fences and roofs white-rimmed.
 		game.sky.hoar_pin = c.hoar
@@ -1097,6 +1100,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.every_frame = false
 	for k: String in c.get("held", {}):
 		game.effects.hold_air(k, -1.0)
+	for k: String in c.get("view_held", {}):
+		game.view.hold(k, null)
 	if c.has("hoar"):
 		game.sky.hoar_pin = -1.0
 		game.sky.slow_now = true

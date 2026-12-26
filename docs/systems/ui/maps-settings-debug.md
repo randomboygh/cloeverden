@@ -217,7 +217,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
   heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops, snowflakes and frost
   on the glass, rainbow, northern lights, fog, blizzard and sand haze, heat haze over sand, hot air over a fire), states (drowsiness,
-  dream, visions) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
+  dream, visions, strong drink, spores) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
   and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
   the game. A switch holds an effect on through its owner's `held` dictionary (`CameraRig`, `AirEffects`, `Sky`,
   `BodyFeedback`), which the owner takes as the least its effect is, whatever the body or the weather; a button
