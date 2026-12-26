@@ -309,39 +309,57 @@ func reads(r: Dictionary) -> bool:
 ## Fills the knowledge from to_dict() data; unknown items are left out, and the
 ## recipes known then are not announced again.
 func from_dict(d: Dictionary) -> void:
-	seen = {}
-	for id in d.seen if d.get("seen") is Array or d.get("seen") is PackedStringArray else []:
-		if id is String and Items.has(Items.canon(id)):
-			seen[Items.canon(id)] = true
-	_known = {}
+	var whole := {"seen": [], "known": [], "creatures": {}, "plants": {}, "events": [], "records": {}, "places": [], "lands": []}
+	take(whole.merged(d, true))
 	# What was known stays known (a faded skill keeps its recipes); a save from before the
 	# levels (no "known") keeps every recipe its items opened.
-	var was: Variant = d.get("known")
-	if was is Array:
-		for id: Variant in was:
-			if id is String and Crafting.BY_ID.has(Crafting.canon(id)):
-				_known[Crafting.canon(id)] = true
+	var levels = skills if d.get("known") is Array else null
 	for r in Crafting.ALL:
-		if Crafting.is_known(r, seen, skills if was is Array else null):
+		if Crafting.is_known(r, seen, levels):
 			_known[r.id] = true
-	creatures = _facts_from(d.get("creatures"), CREATURE_FACTS, func(id: String) -> String:
-		var c := Content.canon("creatures", id)
-		return c if c != AiRules.HUMAN and AiRules.SPECIES.has(c) else "")
-	plants = _facts_from(d.get("plants"), PLANT_FACTS, plant_canon)
-	records = {}
-	var best: Variant = d.get("records")
-	if best is Dictionary:
-		for id: Variant in best:
+
+
+## Takes the parts of to_dict() data that `d` has, the rest stays as it is: what a client is told when something new is
+## known (Protocol.KNOWLEDGE). The recipes known are those told, none is looked for here: going over them all took 3-5 ms
+## of a PC's frame, once a second of a walk past new plants. The recipes not known before, in the order told.
+func take(d: Dictionary) -> PackedStringArray:
+	var fresh: PackedStringArray = []
+	if d.has("seen"):
+		seen = {}
+		for id in d.seen if d.seen is Array or d.seen is PackedStringArray else []:
+			if id is String and Items.has(Items.canon(id)):
+				seen[Items.canon(id)] = true
+	if d.has("known"):
+		var was := _known
+		_known = {}
+		for id: Variant in d.known if d.known is Array else []:
+			var now: String = Crafting.canon(id) if id is String else ""
+			if Crafting.BY_ID.has(now) and not _known.has(now):
+				_known[now] = true
+				if not was.has(now):
+					fresh.append(now)
+	if d.has("creatures"):
+		creatures = _facts_from(d.creatures, CREATURE_FACTS, func(id: String) -> String:
+			var c := Content.canon("creatures", id)
+			return c if c != AiRules.HUMAN and AiRules.SPECIES.has(c) else "")
+	if d.has("plants"):
+		plants = _facts_from(d.plants, PLANT_FACTS, plant_canon)
+	if d.has("records"):
+		records = {}
+		var best: Variant = d.records
+		for id: Variant in best if best is Dictionary else {}:
 			if id is String and Items.has(Items.canon(id)) and (best[id] is int or best[id] is float) and int(best[id]) > 0:
 				records[Items.get_item(Items.canon(id)).id] = int(best[id])
-	events = {}
-	var lived: Variant = d.get("events")
-	if lived is Array:
-		for e: Variant in lived:
+	if d.has("events"):
+		events = {}
+		for e: Variant in d.events if d.events is Array else []:
 			if e is String and (e in EVENTS or Phenomena.BY_ID.has(Content.canon("phenomena", e))):
 				events[e if e in EVENTS else Content.canon("phenomena", e)] = true
-	places = _spots_from(d.get("places"), Places.known, PLACES_MOST)
-	lands = _spots_from(d.get("lands"), Places.rare_land, LANDS_MOST)
+	if d.has("places"):
+		places = _spots_from(d.places, Places.known, PLACES_MOST)
+	if d.has("lands"):
+		lands = _spots_from(d.lands, Places.rare_land, LANDS_MOST)
+	return fresh
 
 
 ## The places or lands of saved or sent data `found` ([id, x, z] each) whose id `known` takes, at most `most`.

@@ -98,6 +98,10 @@ const TWO_TORCHES := CharacterLights.TWO_TORCHES
 ## DARK_GAIN times that in full darkness (a moonless night, the depths of a cave).
 const DUSK_LIGHT := 0.55
 const FULL_LIGHT := 0.3
+## What of a lamp's light shows under the open sky by day (`lamp_open` of the shaders: a window's light out of a room dark
+## enough for a full fire lay yellow on a sunny meadow), and the sky's light between which it goes down to that.
+const LAMP_OPEN_DAY := 0.15
+const LAMP_OPEN := Vector2(0.42, 0.6)
 const DARK_GAIN := 2.0
 ## A torch or a light set down burns down dimmer as it burns out: a nearly burned one at
 ## this share of a new one's light (see charge_gain).
@@ -752,6 +756,7 @@ func _update_light(delta: float, slow := true) -> void:
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global(&"snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
 	sky_light = clock.sky_light(moon)
+	_global(&"lamp_open", lamp_open(sky_light))
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
@@ -1100,6 +1105,11 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	rays.passing = clock.eclipse_passing()
 	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red).lerp(ECLIPSE_SUN, 0.7 * clock.eclipse)
 	rays.to_sun = to_sun
+
+
+## What of a lamp's light shows under the open sky while the sky lights the land by `light` (see LAMP_OPEN_DAY).
+static func lamp_open(light: float) -> float:
+	return lerpf(1.0, LAMP_OPEN_DAY, smoothstep(LAMP_OPEN.x, LAMP_OPEN.y, light))
 
 
 ## Eases `mist` toward the mist of the biome under the player, looked up every second, and
