@@ -408,6 +408,9 @@ const DEFAULTS := {
 	# New worlds have rare springs of clean water in the woods (WorldGen springs 1); worlds made
 	# before keep their land (0).
 	"world_springs": 1,
+	# New worlds have no posts nor slits a column or two wide on their cliffs, and clay in long patches in the
+	# sand (WorldGen smooth 1); worlds made before keep their land (0).
+	"world_smooth": 1,
 	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow. Read by KnownBiomes.start.
 	"world_start": 0,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
@@ -755,7 +758,7 @@ func world_mods() -> Array:
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
 ## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands, banks,
-## swamps, drylands, springs, start.
+## swamps, drylands, springs, smooth, start.
 func world_options() -> Dictionary:
 	var out := {}
 	for k in WorldOptions.SETTING_KEYS:
