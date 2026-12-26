@@ -9,6 +9,7 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const Placed := preload("res://src/shared/game/placed_kinds.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
+const ReachLayers := preload("res://src/client/view/reach_layers.gd")
 
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
@@ -28,7 +29,8 @@ const MAX_REAL := 8
 const PLAYER_CASTERS := PixelView.LAYER_PLAYER
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
-const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_COOKING)
+const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_COOKING
+	| PixelView.LAYERS_REACH)
 ## What a light set down's real shadow falls from: not the lights set down (PixelView.LAYER_LAMP).
 const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
 ## What a light in another player's hand throws a real shadow of (from «высокое»): all but the other players'
@@ -106,6 +108,8 @@ var other_torches: Array = []
 var _others_real: Array = []
 ## The shaders' clock and the kept real shadows of the lights (ShadowRefresh; refresh_shadows).
 var shadow_refresh := ShadowRefresh.new()
+## The fires and the lights set down with a real shadow light and cast from what they reach alone (ReachLayers).
+var reach_layers := ReachLayers.new()
 ## The light round the player (Player.torch), its kept shadow refreshed with the rest (set by Sky).
 var own_torch: OmniLight3D
 ## What a fire or the torch with shadows burns at, as a share (see SHADOW_ENERGY).
@@ -821,6 +825,7 @@ func walled(p: Vector3, flame: Vector3) -> bool:
 ## (all_real, user 2026-12-11) all those near cast theirs from everything, as the nearest does; below «высокое» the
 ## others' are drawn.
 func pick_shadow_fires(view: Vector2) -> void:
+	reach_layers.begin()
 	var real := {}
 	var others := []
 	var fire_real := false
@@ -899,6 +904,12 @@ func hold_shadows(on: bool) -> void:
 	shadow_refresh.held = on
 
 
+## Draws the shadows the players' figures stand in again every frame though nobody walks (`on`), or only as one moves, as
+## before (the benchmark's case of what following them costs).
+func follow_always(on: bool) -> void:
+	shadow_refresh.always = on
+
+
 ## Moves the shaders' clock (game_time) on by `delta` seconds (ShadowRefresh.tick).
 func tick_clock(delta: float) -> void:
 	shadow_refresh.tick(delta)
@@ -907,15 +918,32 @@ func tick_clock(delta: float) -> void:
 ## Draws the kept real shadows of the fires, the lights set down and the torches again, each every
 ## ShadowRefresh.REFRESH seconds, so the plants in them sway (their shaders read game_time, not TIME).
 func refresh_shadows(delta: float) -> void:
+	shadow_refresh.step(delta, _real_lights())
+
+
+## Draws the kept real shadows that `player` or one of the `others` (Others) stands in again this very frame, when the
+## figure has moved or changed its frame (ShadowRefresh.follow): Main asks once the camera has placed the player's figure.
+func follow_figures(player, others) -> void:
+	if not casting(player):
+		return
+	var figures: Array = others.sprites() if others != null else []
+	if player != null:
+		figures.append(player.sprite)
+	shadow_refresh.follow(_real_lights(), figures)
+
+
+## The lights that may cast a real shadow now: the fires, the lights set down and those in the players' hands.
+func _real_lights() -> Array:
 	var lights: Array = _others_real.duplicate()
 	for f in fires:
-		lights.append(f.light)
+		if f.light.shadow_enabled:
+			lights.append(f.light)
 	for rec: Dictionary in lamps:
 		if rec.light.shadow_enabled:
 			lights.append(rec.light)
 	if own_torch != null:
 		lights.append(own_torch)
-	shadow_refresh.step(delta, lights)
+	return lights
 
 
 ## True when the view stands in `light`'s light, `d2` the square of its screen-plane distance from it: within the
@@ -927,16 +955,31 @@ static func lights_view(light: OmniLight3D, d2: float) -> bool:
 
 ## Gives `light` a real shadow or takes it away, falling from `casters` and the grass on «очень высокое»
 ## (PixelView.plant_casters; see pick_shadow_fires); `player` (the lights after the nearest on «высокое»): from the
-## player alone (PLAYER_CASTERS).
+## player alone (PLAYER_CASTERS). One that stands keeps to what it reaches (_own_layer).
 func _set_real(light: OmniLight3D, on: bool, casters: int, player: bool) -> void:
-	if light.shadow_enabled != on:
-		if on and perf != null:
-			perf.mark("fire shadow")
-		PixelView.real_shadow(light, on)
+	var own := 0
+	if not on:
+		reach_layers.drop(light)
+	elif casters != OTHERS_TORCH_CASTERS:
+		own = _own_layer(light)
+	if on and not light.shadow_enabled and perf != null:
+		perf.mark("fire shadow")
+	if light.shadow_enabled != on \
+			or (on and light.light_cull_mask != PixelView.within(PixelView.lit_by_shadow(PixelView.shadow_on_things), own)):
+		PixelView.real_shadow(light, on, own)
 	if on:
-		var mask: int = PLAYER_CASTERS if player else casters | PixelView.plant_casters
+		var mask: int = PLAYER_CASTERS if player else PixelView.within(casters | PixelView.plant_casters, own)
 		if light.shadow_caster_mask != mask:
 			light.shadow_caster_mask = mask
+
+
+## The layer of its own that the anchored `light` lights and casts from (ReachLayers), 0 while it has none and where a real
+## shadow leaves the things to the twin.
+func _own_layer(light: OmniLight3D) -> int:
+	if not PixelView.shadow_on_things or not light.has_meta(&"anchor"):
+		return 0
+	var a: Array = light.get_meta(&"anchor")
+	return reach_layers.take(light, _stand(a), a[2])
 
 
 ## The stones and logs of a campfire with glowing embers, or `lit` false cold with ash
