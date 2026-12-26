@@ -667,7 +667,7 @@ func _on_phenomena() -> void:
 	world.phenomena = clock.calendar.planted()
 
 
-## Every character's state, what gives way under their feet (WorldActions.tread) and
+## Every character's state, what gives way under their feet (WorldActions.tread), the webs they walk through (brush_webs) and
 ## their workshop's queue (not while dead); the sack of one who died now is looked after at once
 ## (Sacks.fell). The seconds the world has run are counted here, with nobody in it too (Clock.ran): those the
 ## hands get, for the queues of those away.
@@ -682,6 +682,7 @@ func step_players(delta: float) -> void:
 			fight_log.fell(players[i])
 		actions.tread(players[i])
 		placed.walk_open(players[i])
+		actions.brush_webs(players[i])
 		if not players[i].is_dead():
 			workshops[i].update(d)
 	spray_bow.step(d, players, world, clock)

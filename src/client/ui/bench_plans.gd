@@ -123,6 +123,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}],
 	["novelties, day: LCD look", {"look": 4}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
+	# A morning's dew held (Sky.dew_pin): the drops on every blade, the webs, the glints.
+	["novelties, day: dew held", {"dew": 1.0}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# A ground blizzard held (BlownSnow.held): the trickles' ways laid one after another, their ribbons drawn over the ground.
 	["novelties, day: ground blizzard held", {"blown": true}],

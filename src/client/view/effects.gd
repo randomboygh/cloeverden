@@ -162,6 +162,7 @@ func _ready() -> void:
 	torn.lifetime_randomness = 0.4
 	_leafy(torn)
 	_make_petals()
+	_make_dew()
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
 	for p: CPUParticles3D in [torn, petals]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
@@ -357,6 +358,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	leaves.world = world
 	leaves.step(shadow_refresh.time, wind_share(wind, LEAVES_WIND) if shedding else 0.0, dir * wind, maxf(_light_given, 0.0), view)
 	_update_petals(view, sky, clock, outside)
+	dew.world = world
+	dew.clock = clock
+	dew.update(delta, sky.dew, sky.sun_light, PixelView.world_at(view, ground), enabled)
 	step_moths(delta, view, sky, clock, enabled and calm)
 	bolt_time -= delta
 	if bolt_time <= 0.0 and bolt.visible:
@@ -395,6 +399,25 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 
 ## The light of the sky (sky.gd) on the weather's particles and on the shadows of the fires and the lights set down
 ## (update, with its slow part).
+## The dew's webs and glints (Dew): few and slow stars, each at a point of the grass it is given.
+func _make_dew() -> void:
+	var stars := _emitter(Dew.GLINTS, 1.1, Vector2(5.0 * PX, 5.0 * PX), 1.5)
+	stars.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	stars.gravity = Vector3.ZERO
+	stars.initial_velocity_min = 0.0
+	stars.initial_velocity_max = 0.0
+	stars.lifetime_randomness = 0.5
+	stars.color_ramp = _ramp([Color(1.0, 0.97, 0.88, 0.0), Color(1.0, 0.97, 0.88, 1.0), Color(0.9, 0.96, 1.0, 0.0)])
+	(stars.mesh as QuadMesh).material.set_shader_parameter("shape", _star())
+	dew = Dew.new(stars)
+	add_child(dew)
+
+
+## The spiders' webs seen now (Dew.webs), for a tap on one.
+func webs_shown() -> Array:
+	return dew.webs
+
+
 ## The diamond dust's emitter (see `diamond`): 1 px specks drifting slowly down and with the
 ## breeze, each flashing on and off a few times over its life (a ramp of hard steps) in one of
 ## DUST_COLORS, brighter than the snow under it.
