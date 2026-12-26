@@ -161,7 +161,7 @@ func _borders(land: String) -> void:
 	_pair(land, "BORDER_HIGH", Mat.BORDER_HIGH, "the fourth bit of its look of borders")
 	_pair(land, "BORDER_WAVES", Mat.BORDERS.find("waves"), "the borders of a path")
 	_pair(land, "BORDER_LAID", Mat.BORDERS.find("laid"), "the borders of what is laid by hand")
-	_check(land.contains("const vec4 BORDERS[%d] = " % Mat.BORDERS.size()), "the shader's table has every look of borders")
+	_check(land.contains("const int BORDERS[%d] = " % Mat.BORDERS.size()), "the shader's table has every look of borders")
 	_check(_number(land, "BORDER_STEP") > _number(land, "NO_MATERIAL"), "a step of priority is over every material's number")
 	for look in Mat.BORDERS.size():
 		var bits := Mat._border_bits(look)
