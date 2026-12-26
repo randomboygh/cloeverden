@@ -1,7 +1,7 @@
 // Sunlight among the trees (sun_rays.gd): mode 0 a shaft of light from the instance's
 // origin (on its tree's middle plane) down along the light to the ground (COLOR: width,
-// height over the ground, phase, strength), drawn as a band across the view that fades
-// away as it nears the ground; mode 1 the fleck of sun where a shaft meets the ground,
+// height over the ground, phase, strength), drawn as a band across the view that pales
+// as it nears the ground and ends at its fleck; mode 1 the fleck of sun where a shaft meets the ground,
 // in its crown's shadow (COLOR: the shaft's width, -, phase, strength), stretched along
 // the light as a slanting shaft's patch is, and breathing with its shaft. Light added to
 // the picture, in a few dithered steps like the rest of the light, the dither held to the
@@ -33,6 +33,11 @@ uniform float moon_side = 1.0;
 varying vec2 band;
 // A fleck's size to its shaft's width.
 const float FLECK_SIZE = 0.7;
+// The least a fleck measures, in world units (5 pixels), and the least of its strength, so a thin pale shaft ends in one too.
+const float FLECK_LEAST = 0.32;
+const float FLECK_PALE = 0.8;
+// How far over its shaft's end it lies, in world units: the end is found a 16th of a unit under the ground.
+const float FLECK_OVER = 0.09;
 
 varying float phase;
 varying float strength;
@@ -78,9 +83,9 @@ void vertex() {
 		float t = game_time + phase * 37.0;
 		float widen = 0.8 + 0.2 * sin(t * 0.37) + 0.08 * sin(t * 0.61 + 1.7);
 		float shift = 0.5 * (0.06 * sin(t * 0.29 + 0.6) + 0.03 * sin(t * 0.53));
-		float size = mode == 2 ? COLOR.r : COLOR.r * widen * FLECK_SIZE;
+		float size = mode == 2 ? COLOR.r : max(COLOR.r * FLECK_SIZE, FLECK_LEAST) * widen;
 		vec2 at = side_way * (q.x * size + shift) + run * ((q.y - 0.5) * size * stretch);
-		world_pos = o + vec3(at.x, 0.02, at.y);
+		world_pos = o + vec3(at.x, FLECK_OVER, at.y);
 		VERTEX = shear(world_pos);
 		sheared_xz = VERTEX.xz;
 	}
@@ -101,11 +106,11 @@ void fragment() {
 	float dither = bayer4(texel);
 	float k;
 	if (mode == 0) {
-		// Soft at the sides, faded in over its first unit inside the crown and away over
-		// its lower part, gone as it meets the ground (its fleck lights the ground there);
+		// Soft at the sides, faded in over its first unit inside the crown, paler over
+		// its lower part, down to its fleck on the ground;
 		// each shaft grows paler and brighter, slowly, as the leaves move.
 		float side = 1.0 - abs(band.x * 2.0 - 1.0);
-		float along = smoothstep(0.0, 1.0, band.y * span) * (1.0 - smoothstep(0.3, 0.95, band.y));
+		float along = smoothstep(0.0, 1.0, band.y * span) * (1.0 - 0.6 * smoothstep(0.3, 0.9, band.y));
 		float t = game_time + phase * 37.0;
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
 		// Low contrast: mostly the soft part, a little brighter in the middle.
@@ -120,7 +125,7 @@ void fragment() {
 		float d = length(v) * (1.0 + 0.22 * sin(3.0 * a + phase * 6.28) + 0.13 * sin(5.0 * a + phase * 17.0));
 		float t = game_time + phase * 37.0;
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
-		k = (step(d, 0.8) * 0.65 + step(d, 0.45) * 0.35) * breathe * strength * amount * 0.85;
+		k = (step(d, 0.8) * 0.65 + step(d, 0.45) * 0.35) * (0.5 + 0.5 * breathe) * max(strength, FLECK_PALE) * amount * 0.6;
 		float bitten = smoothstep(0.02, 0.2, eclipse);
 		if (mode == 2) {
 			float moon = length(v - vec2(0.94, 0.34) * moon_side * 1.9 * (1.0 - eclipse));
@@ -128,7 +133,8 @@ void fragment() {
 		} else {
 			k *= 1.0 - bitten;
 		}
-		k = floor(k * 8.0 + 0.5) / 8.0;
+		float steps = mode == 2 ? 8.0 : 12.0;
+		k = floor(k * steps + 0.5) / steps;
 	}
 	if (k <= 0.0) {
 		discard;

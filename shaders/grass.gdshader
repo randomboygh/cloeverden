@@ -664,6 +664,9 @@ void light() {
 		if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, root + vec3(0.0, 0.1, 0.0))) {
 			lit = vec3(0.0);
 		}
+		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0)) {
+			lit *= lamp_seen(root, vec3(0.0, 1.0, 0.0));
+		}
 		DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
 	}
 }
