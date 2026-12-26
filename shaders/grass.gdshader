@@ -458,7 +458,7 @@ void fragment() {
 		discard;
 	}
 	float patch = ground_patch(root.xz, 0.0);
-	bool bare = bare_ground(root.xz) > 0.5;
+	bool bare = bare_at(root.xz, patch);
 	vec3 col;
 	if (kind == GRASS || kind == LOW || kind == TALL) {
 		// No tufts on bare spots, except that a tall meadow grows over them. The
