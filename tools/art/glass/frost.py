@@ -126,6 +126,9 @@ def plume(glass, part, rnd, x, y, way, length, bend=None, spread=0.8):
             py += math.sin(a) * 0.7
             s += 0.7
     rnd.shuffle(streaks)
+    # The sun burns on one fan in three: on all of them there were too many groups of glints (the user, 2026-12-27).
+    if who % 3 != 1:
+        return
     taken = []
     for sx, sy, a, long in streaks:
         if len(taken) < length / 7 and all(math.hypot(sx - tx, sy - ty) > 8 for tx, ty in taken):
