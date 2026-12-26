@@ -18,7 +18,7 @@ const BUDGET_US := 350
 ## Seconds after which the chunks laid are looked over for what was dug or built in them.
 const LOOK_AGAIN := 3.0
 ## Clumps to a cell of open ground, and the share of them left under a crown: it holds most of the stones.
-const DENSE := 3.4
+const DENSE := 4.0
 const UNDER_CROWN := 0.35
 ## The share of them on a bare place against a drift, where the stones have rolled together; what a steep roof holds
 ## of them; and how many more lie at the foot of a step or a wall.
@@ -27,18 +27,19 @@ const STEEP := 0.35
 const FOOT := 1.6
 ## No hail lies this near a burning fire (cells).
 const WARM := 3.6
-## The pictures of a clump, 8 by 5 pixels, its foot in the middle below, each in MELT_STEPS stages of melting side by
-## side: x a stone, o its shaded side, . nothing.
+## The pictures of a clump, SIZE pixels, its foot in the middle below: CLUMPS of them, made by numbers (_picture), each in
+## MELT_STEPS stages of melting side by side; an instance may show its own mirrored.
+const SIZE := Vector2i(12, 8)
+const CLUMPS := 40
 const MELT_STEPS := 4
-const CLUMPS := [
-	[["........", ".xx.....", ".xo..x..", ".....o..", "..x....."], ["........", "..x.....", "..o..x..", "........", "..x....."],
-		["........", "..o.....", ".....x..", "........", "........"], ["........", "........", ".....o..", "........", "........"]],
-	[["......x.", "........", "..xx....", "..xo..x.", "........"], ["........", "........", "..x.....", "..o...x.", "........"],
-		["........", "........", "..x.....", "......o.", "........"], ["........", "........", "..o.....", "........", "........"]],
-	[["..x.....", "......x.", "...x....", ".x.o..x.", "....x..."], ["..x.....", "........", "...x....", "......x.", "....o..."],
-		["........", "........", "...x....", "......o.", "........"], ["........", "........", "........", "......o.", "........"]],
-	[["........", ".x..xx..", "....xo..", "........", "..x..x.."], ["........", ".x..x...", "....o...", "........", ".....x.."],
-		["........", "....x...", "........", "........", ".....o.."], ["........", "....o...", "........", "........", "........"]],
+## A stone's pictures from the largest to the smallest (x lit, h its light, o its shaded foot), each melting into the next.
+const STONES := [
+	["hxx", "xxx", ".oo"],
+	["hx", "xx", "oo"],
+	["xx", "oo"],
+	["x", "o"],
+	["x"],
+	["o"],
 ]
 ## Hopping stones at once in the hardest hail.
 const HOPS := 90
@@ -65,6 +66,8 @@ var _since := 0.0
 var _melt := 0.0
 var _given := Vector3(-1.0, -1.0, -1.0)
 var _hop_home := Vector2i.MAX
+## Where the stones lie thick and where thin: no two places alike.
+var _lie := FastNoiseLite.new()
 
 
 ## `emitter` makes the hops' particles (Effects._emitter).
@@ -73,17 +76,18 @@ func _init(emitter: CPUParticles3D) -> void:
 
 
 func _ready() -> void:
+	_lie.frequency = 0.045
 	_material = ShaderMaterial.new()
 	_material.shader = ParticleShader
 	_material.set_shader_parameter("shape", _picture())
-	_material.set_shader_parameter("frames", CLUMPS.size() * MELT_STEPS)
+	_material.set_shader_parameter("frames", CLUMPS * MELT_STEPS)
 	_material.set_shader_parameter("sky_only", 1.0)
 	_material.set_shader_parameter("shown", 0.0)
 	_material.set_shader_parameter("fogged", 1.0)
-	_material.set_shader_parameter("brightness", 1.25)
+	_material.set_shader_parameter("brightness", 1.35)
 	_quad = QuadMesh.new()
-	_quad.size = Vector2(8.0, 5.0) * PX
-	_quad.center_offset = Vector3(0.0, 2.5 * PX, 0.0)
+	_quad.size = Vector2(SIZE) * PX
+	_quad.center_offset = Vector3(0.0, SIZE.y * 0.5 * PX, 0.0)
 	_quad.material = _material
 	hops.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	hops.direction = Vector3.UP
@@ -95,18 +99,43 @@ func _ready() -> void:
 
 
 static func _picture() -> ImageTexture:
-	var img := Image.create_empty(8 * CLUMPS.size() * MELT_STEPS, 5, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(SIZE.x * CLUMPS * MELT_STEPS, SIZE.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for c in CLUMPS.size():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for c in CLUMPS:
+		# A lone stone, a few strewn wide, or a heap close together.
+		var n: int = [1, 2, 2, 3, 4, 4, 5, 7][c % 8]
+		var spread := rng.randf_range(0.28, 0.5) if n > 3 else rng.randf_range(0.3, 0.5)
+		var stones := []
+		for i in n:
+			var kind: int = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5][rng.randi() % 20]
+			var at := Vector2(SIZE) * 0.5 + Vector2(rng.randf_range(-1.0, 1.0) * SIZE.x, rng.randf_range(-1.0, 1.0) * SIZE.y) * spread
+			stones.append([Vector2i(at), kind, rng.randf_range(0.7, 1.5)])
+		# The nearer ones over the farther.
+		stones.sort_custom(func(p: Array, q: Array) -> bool: return p[0].y < q[0].y)
 		for s in MELT_STEPS:
-			for y in 5:
-				for x in 8:
-					match CLUMPS[c][s][y][x]:
-						"x":
-							img.set_pixel((c * MELT_STEPS + s) * 8 + x, y, Color(1, 1, 1))
-						"o":
-							img.set_pixel((c * MELT_STEPS + s) * 8 + x, y, Color(0.68, 0.76, 0.86))
+			for one: Array in stones:
+				var kind: int = one[1] + roundi(s * float(one[2]))
+				if kind < STONES.size():
+					_stone(img, Rect2i((c * MELT_STEPS + s) * SIZE.x, 0, SIZE.x, SIZE.y), one[0], STONES[kind])
 	return ImageTexture.create_from_image(img)
+
+
+## Draws `stone` (a picture of STONES) with its foot at `at` in part `part` of `img`.
+static func _stone(img: Image, part: Rect2i, at: Vector2i, stone: Array) -> void:
+	for y in stone.size():
+		for x in str(stone[y]).length():
+			var p := part.position + at + Vector2i(x, y - stone.size() + 1)
+			if not part.has_point(p):
+				continue
+			match stone[y][x]:
+				"h":
+					img.set_pixelv(p, Color(1, 1, 1))
+				"x":
+					img.set_pixelv(p, Color(0.94, 0.96, 0.99))
+				"o":
+					img.set_pixelv(p, Color(0.68, 0.75, 0.86))
 
 
 ## `view` the screen-plane centre, `ground` the height the player stands on, `light` the open sky's (Effects).
@@ -229,9 +258,10 @@ func _strew(x: int, z: int) -> void:
 		return
 	var h := hash(Vector2i(x, z))
 	# Thicker in some places than in others, a few cells across.
-	var drift := 0.5 + 0.25 * (sin(x * 0.31 + sin(z * 0.23) * 1.7) + sin(z * 0.37 + sin(x * 0.19) * 1.9))
-	drift = smoothstep(0.35, 0.95, drift + ((h >> 10 & 255) / 255.0 - 0.5) * 0.35)
-	var want := DENSE * lerpf(THIN, 1.0, drift)
+	var drift := 0.5 + 0.9 * _lie.get_noise_2d(x, z) + 0.6 * _lie.get_noise_2d(x * 3.7 + 500.0, z * 3.7)
+	# Cell by cell now none, now many: an even number each would show the cells.
+	var luck := (h >> 10 & 255) / 255.0
+	var want := DENSE * lerpf(THIN, 1.0, smoothstep(0.25, 0.95, drift)) * 2.2 * luck * luck
 	if world.form_at(x, y - 1, z) != WorldData.FORM_CUBE:
 		want *= STEEP
 	for d: Vector2i in WorldData.SIDES:
@@ -260,10 +290,10 @@ func _strew(x: int, z: int) -> void:
 		if not flat and world.ground_height(fx - PixelView.up.x * 0.4, fz - PixelView.up.y * 0.4) * CELL > high + 0.1:
 			# A slope that falls away from the eye: seen edge on, its clumps would stand in a white line over its ridge.
 			continue
-		var tone := 0.9 + 0.1 * (h >> 16 & 15) / 15.0
-		_buf.append_array([1.0, 0.0, 0.0, fx * CELL, 0.0, 1.0, 0.0, high + 0.02, 0.0, 0.0, 1.0, fz * CELL,
+		var tone := 0.8 + 0.2 * (h >> 16 & 15) / 15.0
+		_buf.append_array([1.0 if h & 1 else -1.0, 0.0, 0.0, fx * CELL, 0.0, 1.0, 0.0, high + 0.02, 0.0, 0.0, 1.0, fz * CELL,
 			tone * 0.97, tone, minf(1.0, tone * 1.04), 1.0,
-			(h >> 20 & 1023) / 1024.0, 0.55 + 0.45 * (hash(h) & 255) / 255.0, (h >> 5 & 3) / 4.0 + 0.001, 0.0])
+			(h >> 20 & 1023) / 1024.0, 0.55 + 0.45 * (hash(h) & 255) / 255.0, ((hash(h + 7) & 0xffff) % CLUMPS + 0.02) / CLUMPS, 0.0])
 
 
 ## The stones hop where grains lie, in the chunks round `mid`.
