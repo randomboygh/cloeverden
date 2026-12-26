@@ -21,7 +21,7 @@ const SHADERS := "res://shaders/"
 var game
 ## The names of the parts hidden.
 var hidden := {}
-## The nodes hidden here (node: true), shown again when their part is.
+## The nodes hidden here (node: whether the game would show it), shown again when their part is.
 var _nodes := {}
 ## The parts that are no nodes, hidden: name: the Callable that shows them again.
 var _undo := {}
@@ -29,6 +29,8 @@ var _rescan := 0.0
 ## The search for new nodes left off: the benchmark, while it times a case (the world held,
 ## nothing new comes in, and the search walks the whole world, timed with the frames).
 var still := false
+## The parts hidden are shown for a while all the same (let_through).
+var _through := false
 
 
 func _init(g) -> void:
@@ -137,6 +139,19 @@ func set_hidden(name: String, hide: bool) -> void:
 	_apply()
 
 
+## Shows the parts hidden for a while (`on`), then hides them again: the nodes found for them, without a search. The
+## benchmark hides a part so by turns, several times a second.
+func let_through(on: bool) -> void:
+	if on == _through:
+		return
+	_through = on
+	for n in _nodes:
+		if is_instance_valid(n):
+			n.visible = on and _nodes[n]
+	for key: String in _undo:
+		(_undo[key] as Callable).call(not on)
+
+
 ## Shows every part again.
 func show_all() -> void:
 	hidden.clear()
@@ -155,7 +170,8 @@ func _process(delta: float) -> void:
 	for n in _nodes.keys():
 		if not is_instance_valid(n):
 			_nodes.erase(n)
-		elif n.visible:
+		elif n.visible and not _through:
+			_nodes[n] = true
 			n.visible = false
 	_rescan -= delta
 	if _rescan <= 0.0 and not still:
@@ -181,13 +197,13 @@ func _apply() -> void:
 			if is_instance_valid(n):
 				keep[n] = true
 				if not _nodes.has(n):
-					_nodes[n] = true
+					_nodes[n] = n.visible
 				n.visible = false
 	for n in _nodes.keys():
 		if not keep.has(n):
-			_nodes.erase(n)
 			if is_instance_valid(n):
-				n.visible = true
+				n.visible = _nodes[n]
+			_nodes.erase(n)
 	for key in _undo.keys():
 		if not hidden.has(key):
 			(_undo[key] as Callable).call(false)

@@ -12,7 +12,9 @@ extends RefCounted
 ## - the walk through new land to the camp;
 ## - the camp (BenchLand `camp`): a lake's beach by a wood, with a campfire, a lantern and the latest things of the game, so
 ##   what a frame goes on is all in one picture. By day, in a storm, in a blizzard, at night with a torch in hand, and
-##   there, where a frame is the dearest, its parts hidden in turn (cases).
+##   there, where a frame is the dearest, its parts hidden one after another (cases).
+## A part is hidden and shown again by turns within its case (by_turns): what it costs is less than what a phone's
+## processor changes its speed by from one case to the next (BenchPace).
 ## What comes between the cases tells as much, so it is told too: the stops of setting a weather or the night, the world
 ## made and built. The whole is in a few lines at the report's top (summary). A slow device leaves cases out to be through
 ## in time (is_late).
@@ -28,6 +30,12 @@ const WEATHER_SETTLE_MS := 1500
 const NIGHT_SETTLE_MS := 2500
 const MEASURE_MS := 2000
 const WALK_MS := 10000
+## A case that goes by turns (by_turns): how many in all (an odd number: both sides' frames lie round the same moment, so a
+## device slowing down evenly changes both alike), how long each, and how much of it its picture settles for (the lights'
+## shadows laid anew, the renderer's times of the frames before told).
+const TURNS := 9
+const TURN_MS := 500
+const TURN_HEAD_MS := 150
 ## The longest wait for the chunks within reach round a new place, and before another case there.
 const PLACE_BUILT_MOST_MS := 30000
 const BUILT_MOST_MS := 10000
@@ -68,8 +76,8 @@ static func cases(here: String, s, cheats: bool, light: String) -> Array:
 	var night := {"hour": 0.0, "hold": light}
 	out.append(_camp("night, torch in hand", {"anchor": true, "settle": NIGHT_SETTLE_MS, "scene": "the camp at night with a torch"}, night))
 	out.append(_camp("night, small lights hidden", {"hide": ["light: fires and torches"], "part": "without small lights"}, night))
-	out.append(_camp("night, trees hidden", {"hide": TREES, "part": "without trees", "spare": 1}, night))
-	out.append(_camp("night, water hidden", {"hide": WATER, "part": "without water", "spare": 1}, night))
+	out.append(_camp("night, trees hidden", {"hide": TREES, "part": "without trees", "spare": 2}, night))
+	out.append(_camp("night, water hidden", {"hide": WATER, "part": "without water", "spare": 2}, night))
 	var ids := []
 	for t: Array in BenchLand.things_of(CAMP):
 		if not t[0] in ids:
@@ -90,9 +98,15 @@ static func _camp(name: String, more: Dictionary, also := {}) -> Dictionary:
 	return {"of": KIND, "group": "camp", "name": name, "place": CAMP}.merged(more).merged(also)
 
 
+## Whether case `c` goes without a part of the picture, or with the picture's settings changed, by turns: set against its own
+## frames with the part shown and the settings as they are.
+static func by_turns(c: Dictionary) -> bool:
+	return c.has("hide") or c.has("leave_out") or c.has("values")
+
+
 ## How long case `c` takes a phone (ms): set, settled and timed, a new place built after the walk.
 static func ms_of(c: Dictionary) -> int:
-	return SET_MS + maxi(SETTLE_MS, c.get("settle", 0)) + int(c.get("ms", MEASURE_MS)) \
+	return SET_MS + maxi(SETTLE_MS, c.get("settle", 0)) + (TURNS * TURN_MS if by_turns(c) else int(c.get("ms", MEASURE_MS))) \
 		+ (CAMP_MS if c.has("to") else 0) + (TORCH_MS if c.has("hold") and c.get("anchor", false) else 0)
 
 
@@ -112,31 +126,38 @@ static func is_late(plan: Array, at: int, gone: int, back: int) -> bool:
 	return spare > 0 and end > MOST_MS
 
 
-## The whole run in a few lines, [text, look] each, for the report's top: the frames a second of its scenes, how much
-## shorter a scene's frame is without each part hidden (longer, with a plus: noise, or what the part hid costs more), the
-## longest stops, the world made and built. `results`: Benchmark's; `stops`: the stops between the cases, [case, ms, biggest
-## part] each; `rate`: the most frames the screen shows a second, 0 unknown; `came`: ms from the tap till its world was in
-## play; `built`: the world built round its places, [place, chunks, ms] each.
-static func summary(results: Array, stops: Array, rate: float, came: int, built: Array) -> Array:
+## The whole run in a few lines, [text, look] each, for the report's top: the frames a second of its scenes, what they ask
+## of the processor at one speed, how much shorter a scene's frame is without each part hidden (longer, with a plus: noise,
+## or what the part hid costs more), the longest stops, the world made and built. `results`: Benchmark's; `least`: the
+## yardstick at the processor's best speed, us (BenchPace), 0 where not timed; `stops`: the stops between the cases, [case,
+## ms, biggest part, what came before it] each; `rate`: the most frames the screen shows a second, 0 unknown; `came`: ms
+## from the tap till its world was in play; `built`: the world built round its places, [place, chunks, ms] each.
+static func summary(results: Array, least: float, stops: Array, rate: float, came: int, built: Array) -> Array:
 	var scenes := results.filter(func(r: Dictionary) -> bool: return r.scene != "")
 	var out := [["Frames a second: " + ", ".join(scenes.map(func(r: Dictionary) -> String:
 		return "%s %d" % [r.scene, roundi(r.all_fps)])) + ".", "accent"]]
+	if least > 0.0:
+		var slowest: Dictionary = results.filter(func(r: Dictionary) -> bool: return r.speed > 0.0).reduce(
+			func(a: Dictionary, b: Dictionary) -> Dictionary: return b if b.speed < a.speed else a)
+		out.append(["The processor's part of a frame (game, engine, draw) had it gone at its best speed all along, ms: %s. It went at %d-100 %% of that speed (the yardstick %.2f ms at the best), the slowest in «%s»." % [
+			", ".join(scenes.map(func(r: Dictionary) -> String: return "%s %.1f" % [r.scene, r.even])),
+			roundi(slowest.speed * 100.0), least / 1000.0, slowest.case], "ink"])
 	for of: Dictionary in scenes:
 		var parts := results.filter(func(r: Dictionary) -> bool: return r.part != "" and r.ref.get("name", "") == of.name)
 		if parts.is_empty():
 			continue
-		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms < b.ms)
+		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms - a.ref.ms < b.ms - b.ref.ms)
 		var p: Array = of.parts
-		out.append(["%s: %.1f ms a frame (game %.1f, engine %.1f, draw %.1f, rest %.1f); %s%s." % [
+		out.append(["%s: %.1f ms a frame (game %.1f, engine %.1f, draw %.1f, rest %.1f); by turns %s%s." % [
 			of.scene.left(1).to_upper() + of.scene.substr(1), of.ms, p[0], p[1], p[2], p[3] + p[4] + p[5],
-			", ".join(parts.map(func(r: Dictionary) -> String: return "%+.1f ms %s" % [r.ms - of.ms, r.part])),
-			" (it runs at the screen's rate, so they cost more than it shows)" if rate > 0.0 and of.fps >= rate * 0.92 else ""],
+			", ".join(parts.map(func(r: Dictionary) -> String: return "%s %s" % [r.part, change(r)])),
+			" (it runs at the screen's rate: the processor's part tells what they cost)" if rate > 0.0 and of.fps >= rate * 0.92 else ""],
 			"ink"])
 	var all := stops.duplicate()
 	for r: Dictionary in results:
 		for f: Array in r.freeze_list:
 			if f[0] >= STOP_MS:
-				all.append([r.case, f[0], f[1]])
+				all.append([r.case, f[0], f[1], f[3] if f.size() > 3 else f[2]])
 	all.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	if all.is_empty():
 		out.append(["No stop of %d ms or more, neither in a case nor as one was set." % STOP_MS, "ink"])
@@ -144,7 +165,17 @@ static func summary(results: Array, stops: Array, rate: float, came: int, built:
 		out.append(["Stops of %d ms or more, in a case and as one was set: %d, %.1f s in all; the longest: %s." % [STOP_MS,
 			all.size(), all.reduce(func(ms: float, f: Array) -> float: return ms + f[1], 0.0) / 1000.0,
 			", ".join(all.slice(0, STOPS_TOLD).map(func(f: Array) -> String:
-				return "%d ms «%s» (%s)" % [roundi(f[1]), f[0], f[2] if f[2] != "" else "?"]))], "ink"])
+				return "%d ms «%s» (%s%s)" % [roundi(f[1]), f[0], f[2] if f[2] != "" else "?",
+					" after " + ", ".join(f[3]) if not f[3].is_empty() else ""]))], "ink"])
 	out.append(["Its world was in play %.1f s after the tap%s." % [came / 1000.0, "".join(built.map(func(b: Array) -> String:
 		return "; round the %s %d chunks built in %.1f s" % [b[0], b[1], b[2] / 1000.0]))], "ink"])
 	return out
+
+
+## What the part a case hid by turns changes, ms a frame: "-2.4 ±0.5 ms (the processor's -1.9)", ≈ where the difference is
+## no more than it is off; without the ± where the turns were too few to tell, without the processor where not timed.
+static func change(r: Dictionary) -> String:
+	var d: float = r.ms - r.ref.ms
+	var off: float = r.get("off", -1.0)
+	var out := "%s%+.1f%s ms" % ["≈ " if absf(d) < off else "", d, " ±%.1f" % off if off >= 0.0 else ""]
+	return out + (" (the processor's %+.1f)" % (r.even - r.ref.even) if r.get("even", 0.0) > 0.0 and r.ref.get("even", 0.0) > 0.0 else "")

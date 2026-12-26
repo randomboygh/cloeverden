@@ -331,16 +331,31 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
 - the camp (place and block `camp`, group «Camp by the lake»): a lake's beach by a wood with a campfire, a lantern and the last
   things of the `novelties` list, so whatever a feature thread adds there comes here by itself, all in a phone's upright
   picture. Its day against the forest's, a storm, a blizzard (the first snow of the run), its night with a torch in hand; then
-  against that night, where a frame is the dearest, the small lights, the trees, the water and the things hidden in turn, a
-  storm, a pixel a step larger.
+  that night, where a frame is the dearest, without the small lights, the trees, the water and the things, in a storm, with a
+  pixel a step larger.
+
+What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,
+eight turns of half a second, the first 0.15 s of each left out while the picture settles, and the frames without it are set
+against the case's own frames with it. The report says how far the difference is off (± twice the standard error over the
+turns, `BenchPace.spread`; ≈ no more than that). Timed one case after another, as in the long runs, the parts came out as the
+opposite of what they cost: on the first phone (its browser, 0.6.1885, 2026-12-26) the night was 1.6 ms a frame dearer without
+its small lights than with them, as the processor changed its speed within seconds (the same code of the game 6.1 to 10.3 ms).
 
 A device too slow for all of it leaves out cases marked `spare`, those of the larger number first, so as to be back with the
 report 165 s after the tap (`BenchQuick.is_late`, told in the report); what a place has not built within 30 s is let be
 for all its cases (`Benchmark._let_be`). The report begins with «In short» (`BenchQuick.summary`): the frames a second of each
-scene, how much shorter the forest's frame and the camp's at night are without each part, the stops of 150 ms or more in the
-cases and between them (`Benchmark._note_stop`: the first snow, the night laid out, a menu made; not the building the run waits
-for, nor the benchmark's own work), how long its world took to be in play and the chunks round both places to be built. Then the
-same groups as any run's.
+scene and what it asks of the processor at one speed (below), how much shorter the forest's frame and the camp's at night are
+without each part, the stops of 150 ms or more in the cases and between them with what came before each
+(`Benchmark._note_stop`: the first snow, the night laid out, a menu made; not the building the run waits for, nor the
+benchmark's own work), how long its world took to be in play and the chunks round both places to be built. Then the same groups
+as any run's.
+
+**The processor's speed** (`BenchPace`, every run): a phone changes it as it likes, to keep cool, to save its battery or for want
+of work, so beside the frames of a case a fixed piece of the game's kind of code, the yardstick, is timed in every other one
+(`Benchmark._take_yardstick`; it counts in the frame's rest). A case's line says at what share of the run's best speed it was
+timed («processor 62 %»); a drop or a gain whose base was timed at another speed says both and what the processor's part of
+the frame (the game, the engine, the drawing's CPU) differs by at one speed; «In short» has that part of each scene as at the
+best speed, with the yardstick's ms there, so that two versions can be set side by side on a phone that ran them at two speeds.
 
 The base is timed again before a case once 8 were set against it since it was last timed (`BenchPlans._with_agains`),
 and a case is set against the last one before it: what changes as the run goes on (the device heating up, the world still
