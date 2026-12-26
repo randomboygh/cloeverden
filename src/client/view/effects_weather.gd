@@ -8,6 +8,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const LeafFall := preload("res://src/client/view/leaf_fall.gd")
+const Snowfall := preload("res://src/client/view/snowfall.gd")
 
 ## A leaf's picture in the wind (TreeHits.LEAF_SHAPES).
 const LEAF_QUAD := Vector2(TreeHits.LEAF_PX, TreeHits.LEAF_PX) / 16.0
@@ -85,7 +86,8 @@ var rain: CPUParticles3D
 ## More rain on top of `rain` in a downpour or a storm.
 var downpour: CPUParticles3D
 var hail: CPUParticles3D
-var snowfall: CPUParticles3D
+## The falling snow, in depth (Snowfall).
+var snowfall: Snowfall
 ## Snow driven sideways by the wind of a blizzard.
 var blizzard: CPUParticles3D
 var sand: CPUParticles3D
@@ -179,9 +181,7 @@ func _blow(p: CPUParticles3D, dir: Vector2, side: float, down: float) -> void:
 func strike(view: Vector2, ground: float, power: float) -> void:
 	if not enabled:
 		return
-	var x := view.x + rng.randf_range(-10.0, 10.0)
-	var z := view.y + ground + rng.randf_range(-4.0, 6.0)
-	bolt_down(Vector3(x, ground, z), power)
+	bolt_down(PixelView.over(view + Vector2(rng.randf_range(-10.0, 10.0), rng.randf_range(-4.0, 6.0)), ground), power)
 
 
 ## A lightning bolt from the sky down to world point `p`, lighting round it, `power` 0..1.
@@ -223,12 +223,12 @@ func _bolt_line(a: Vector3, b: Vector3) -> void:
 ## once it has moved: over grass, a bush or under a crown, a little above the ground.
 func _place_fireflies(view: Vector2, ground: float) -> void:
 	if world == null:
-		fireflies.position = Vector3(view.x, ground + 1.0, view.y + ground + 1.0)
+		fireflies.position = PixelView.over(view, ground + 1.0)
 		return
 	if _firefly_home.distance_to(view) < FIREFLY_MOVE:
 		return
 	_firefly_home = view
-	var at := Vector3(view.x, ground + 1.0, view.y + ground + 1.0)
+	var at := PixelView.over(view, ground + 1.0)
 	fireflies.position = at
 	var spots := PackedVector3Array()
 	var ext := fireflies.emission_box_extents

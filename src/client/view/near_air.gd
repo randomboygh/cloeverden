@@ -1,7 +1,7 @@
 extends Node2D
 ## What the wind carries right before the lens, out of focus while the eye rests on the ground (the user's pick,
 ## 2026-12-26, decision 323): now and then a leaf in autumn or in a strong wind and a petal while the trees round are in
-## blossom, one in GAP seconds; big soft flakes in a snowfall, flurries of them in a blizzard; and clouds of sand with a few
+## blossom, one in GAP seconds; flurries of big soft flakes in a blizzard (a quiet snow is Snowfall's); and clouds of sand with a few
 ## grains in a sand storm. Drawn over the 3D view inside its own viewport, so the colour grade, the screen effects and the
 ## picture's pixels take it as all else, by pictures blurred beforehand (_soft): no shader and no texture taps of its own.
 ## Whatever is close passes by faster than the ground as the camera moves (NEAR_PACE), and keeps off the middle of the picture,
@@ -11,9 +11,8 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 ## The part's name in «Что рисуется» (parts).
 const PART := "effects: things before the lens"
-## Seconds between two leaves or petals, and between two flakes of a quiet snowfall.
+## Seconds between two leaves or petals.
 const GAP := Vector2(10.0, 20.0)
-const FLAKE_GAP := Vector2(5.0, 9.0)
 ## In a storm (Clock.storm_wind from STORM) things come in gusts: seconds between them, how many each brings and over how long.
 const STORM := 1.5
 const GUST_GAP := Vector2(3.5, 7.0)
@@ -36,7 +35,7 @@ const MOST := 24
 const SIDE := 96
 ## Rows of a picture painted a frame (_paint).
 const ROWS := 2
-const KINDS := {"leaf": 13, "maple": 15, "petal": 8, "flake": 9, "sand": 9, "grain": 9}
+const KINDS := {"leaf": 13, "maple": 15, "petal": 8, "flake": 12, "sand": 9, "grain": 9}
 ## Leaves and petals come in depth: each kind is blurred so many times softer the nearer it is to the lens (its picture
 ## `kind` + the number of the blur, 0 the sharpest), the farthest being FAR_SIZE of the nearest's size and FAR_PACE of its pace.
 const DEEP := {"leaf": [44, 24, 14], "maple": [44, 26, 16], "petal": [30, 16, 9]}
@@ -161,7 +160,7 @@ func _bring(delta: float, sky, clock) -> void:
 		_next = 2.0
 		return
 	if not storm:
-		_next = _rng.randf_range(FLAKE_GAP.x, FLAKE_GAP.y) if kind == "flake" else _rng.randf_range(GAP.x, GAP.y)
+		_next = _rng.randf_range(GAP.x, GAP.y)
 		_add(kind, sky, clock)
 		if DEEP.has(kind):
 			for i in _rng.randi_range(TOGETHER.x, TOGETHER.y) - 1:
@@ -180,7 +179,8 @@ func _bring(delta: float, sky, clock) -> void:
 func _kind(wind: float, sky, clock) -> String:
 	if clock.sand > 0.3:
 		return "sand"
-	if clock.snowing > 0.15:
+	# A quiet snow has its own near flakes (Snowfall).
+	if clock.snowing > 0.15 and clock.storm_wind >= STORM:
 		return "flake"
 	if clock.season == 0 and sky.blossom_amount > 0.05 and not fx.blossoming().is_empty():
 		return "petal"
@@ -382,5 +382,7 @@ static func _outline(kind: String, p: Vector2) -> float:
 		"sand":
 			return clampf(1.25 - p.length(), 0.0, 1.0)
 		"flake":
-			return clampf((1.05 - p.length()) * 2.2, 0.0, 1.0)
+			# Six arms round a middle, as the near flakes of a quiet snow.
+			var arm := absf(fposmod(p.angle() + TAU / 12.0, TAU / 6.0) - TAU / 12.0) * p.length()
+			return 1.0 if p.length() < 0.42 or (p.length() < 1.0 and arm < 0.17) else 0.0
 	return 1.0 if p.length() < 0.9 else 0.0

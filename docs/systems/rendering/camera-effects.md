@@ -389,12 +389,21 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - `src/client/view/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
   pick 2026-12-26, decision 323) — what the wind carries right before the lens, out of focus: a leaf in autumn wind or a summer
   gale (in the colours of the crowns round the view, `Effects.torn`; none in a land without trees) or a petal while trees are in
-  blossom, one in `GAP` 10–20 s; a big soft flake in a snowfall every `FLAKE_GAP`; from the wind `STORM` on gusts of them every
-  `GUST_GAP`, and clouds of sand with grains in a sand storm. Leaves, petals and flakes keep off the middle of the picture
+  blossom, a few together at different depths (`DEEP`: the farther from the lens the smaller, the sharper and the slower) in `GAP`
+  10–20 s; from the wind `STORM` on gusts of them, and of snowflakes in a blizzard, every `GUST_GAP`, and clouds of sand with grains in a sand storm. Leaves, petals and flakes keep off the middle of the picture
   (`CLEAR`), and all pass by faster than the ground when the camera moves (`NEAR_PACE`). Only a picture: nothing goes over the
   net. Drawn as canvas pictures blurred beforehand (`_paint`, `ROWS` rows a frame), at most `MOST` 24, with no shader of its own;
   drawn in the 3D viewport, the grade and the screen effects take it as the land. None in the perspective views nor under a
   roof; the setting «Жизнь в воздухе»; the part «effects: things before the lens».
+- `src/client/view/snowfall.gd` + `shaders/snowfall.gdshader` (held and stepped by `Effects`, `snowfall`; the user's picks
+  2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
+  (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster
+  (pictures `assets/snowflakes.png`, drawn by `tools/art/snowflakes/`). One MultiMesh whose shader works each flake out from the
+  snow's clocks and the way the wind has carried it; the CPU sets some uniforms a frame. The box they fill (`box_of`) covers the
+  view at the camera's nearest step, so the flakes drawn go with the picture's size (`THICK`, at most `MOST`); their share and pace
+  with `Clock.snowing` (`look_of`: a light snow, a snowfall). `light_up` gives the sky's light and the nearest fires, lamps and
+  torch, which warm the flakes at night. Drawn after the trees (`render_priority` 1), which are transparent things too. `held` is
+  the benchmark's (case key `snow_deep`).
 - A storm's blur (`Sky.storm_blur` → `CameraRig.blur_by_storm` → `storm_blur` of `grade.gdshader`; the user's pick 2026-12-26):
   in hail, a downpour, a thunderstorm, a blizzard and a sand storm (the wind from `STORM_BLUR`) the picture blurs towards its
   edges, as wide as by a puffball's spores but with no swimming, the middle with the player sharp; in full in a gust, `LULL_BLUR`
