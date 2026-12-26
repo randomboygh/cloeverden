@@ -25,6 +25,15 @@ uniform float wash = 0.0;
 // How far into the explored land the ragged edge bites, in map pixels.
 uniform float bite = 6.0;
 
+// PROTOTYPE decor, 0 or 1 each.
+uniform float clouds = 0.0;
+uniform float rhumbs = 0.0;
+uniform float folds = 0.0;
+uniform float hatch = 0.0;
+uniform float night = 0.0;
+uniform float frost = 0.0;
+const float NODE = 230.0;
+
 varying vec2 local;
 varying float shown;
 
@@ -59,6 +68,20 @@ float steps(float v, float dither) {
 bool seen(ivec2 c) {
 	ivec2 s = textureSize(explored, 0);
 	return c.x >= 0 && c.y >= 0 && c.x < s.x && c.y < s.y && texelFetch(explored, c, 0).r > 0.5;
+}
+
+// Puffs of cloud: how high the round tops over `p` stand, 0 to 1.
+float puffs(vec2 p) {
+	vec2 i = floor(p);
+	float best = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = i + vec2(float(x), float(y));
+			vec2 at = c + 0.2 + 0.6 * vec2(hash(c), hash(c + 71.0));
+			best = max(best, 1.0 - length(p - at) / (0.65 + 0.5 * hash(c + 13.0)));
+		}
+	}
+	return best;
 }
 
 void fragment() {
@@ -105,6 +128,38 @@ void fragment() {
 	float rim = min(edge.x, edge.y) + noise(at * 0.12) * 10.0 - 5.0;
 	float worn = steps(1.0 - smoothstep(0.0, min(16.0, clip.z * 0.12), rim), dither);
 	sheet = mix(sheet, stain * 0.75, worn * 0.6);
+	// The creases of a sheet folded in squares, a light and a dark side.
+	if (folds > 0.0) {
+		vec2 f = mod(fine, 96.0);
+		if (f.x < 1.0 || f.y < 1.0) {
+			sheet *= 0.80;
+		} else if (f.x < 2.0 || f.y < 2.0) {
+			sheet = min(sheet * 1.13, vec3(1.0));
+		} else {
+			vec2 g = floor(fine / 96.0);
+			sheet *= mod(g.x + g.y, 2.0) < 0.5 ? 1.03 : 0.95;
+		}
+	}
+	// Rhumb lines: sixteen ways out of each rose.
+	if (rhumbs > 0.0) {
+		vec2 g = floor(fine / NODE - vec2(0.11, 0.24) + 0.5);
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 d = fine - (g + vec2(float(i), float(j)) + vec2(0.11, 0.24)) * NODE;
+				float r = length(d);
+				float a = atan(d.y, d.x) / (PI / 8.0);
+				if (r > 15.0 && r < NODE * 1.42 && abs(a - round(a)) * (PI / 8.0) * r < 0.55) {
+					sheet = mix(sheet, mod(round(a) + 16.0, 2.0) < 0.5 ? vec3(0.55, 0.22, 0.14) : vec3(0.27, 0.36, 0.30), 0.5 * (1.0 - smoothstep(NODE * 0.5, NODE * 1.4, r)));
+				}
+			}
+		}
+	}
+	if (frost > 0.0) {
+		float ice = 1.0 - smoothstep(0.0, 60.0, min(edge.x, edge.y) + noise(at * 0.06) * 46.0 - 16.0);
+		float needles = step(0.72, noise(vec2(at.x + at.y, at.x - at.y) * vec2(0.09, 0.5))) + step(0.72, noise(vec2(at.x + at.y, at.x - at.y) * vec2(0.5, 0.09) + 7.0));
+		sheet = mix(sheet, vec3(0.80, 0.86, 0.90), 0.38);
+		sheet = mix(sheet, vec3(0.93, 0.97, 1.0), steps(ice, dither) * 0.55 + min(needles, 1.0) * steps(ice * ice, dither) * 0.3);
+	}
 	if (e < 0.0) {
 		// Unexplored: the sheet, shaded by the edge it is drawn up to.
 		float near = land ? 1.0 : steps(1.0 - smoothstep(0.0, 9.0, far), dither);
@@ -116,6 +171,45 @@ void fragment() {
 		float w = max(wash, worn * 0.25);
 		float a = 1.0 - (1.0 - burn) * (1.0 - w);
 		COLOR = vec4(mix(sheet, stain * 0.8, a > 0.0 ? burn / a : 0.0), a);
+	}
+	if (hatch > 0.0 && land && e >= 0.0) {
+		// Not coloured in yet: the paint thins towards the edge and the pencil's strokes are left.
+		float bare = 1.0 - smoothstep(1.0, 9.0, e + 4.0 * noise(world * 0.3) + (hash(vec2(floor((world.x + world.y) / 2.0), 3.0)) - 0.5) * 4.0);
+		float thin = floor(bare * 3.0 + 0.5) / 3.0;
+		COLOR = vec4(mix(sheet, COLOR.rgb, COLOR.a * (1.0 - thin)), max(COLOR.a, thin * 0.94));
+		if (thin > 0.3 && mod(fine.x + fine.y, 5.0) < 1.0 && noise(fine * 0.11) > 0.35) {
+			COLOR = vec4(mix(COLOR.rgb, ink, 0.55), max(COLOR.a, 0.6));
+		}
+		if (e < 1.4) {
+			COLOR = vec4(sheet * 0.72, 1.0);
+		}
+	}
+	if (clouds > 0.0) {
+		// Clouds over what is not known, thinning over the land they meet.
+		vec2 q = (fine + 9.0 * vec2(noise(fine * 0.05), noise(fine * 0.05 + 31.0))) * 0.034;
+		float h = max(puffs(q), puffs(q * 1.9 + 11.0) * 0.8);
+		float lift = max(puffs(q + vec2(0.0, 0.12)), puffs((q + vec2(0.0, 0.12)) * 1.9 + 11.0) * 0.8);
+		float over = land ? 1.0 - far / 9.0 : 1.0 + min(far / 9.0, 1.0);
+		float body = h + over * 0.75 - 0.75;
+		if (body > 0.12) {
+			float lit = clamp(0.62 + (h - lift) * 1.5 + (h - 0.45) * 0.55, 0.0, 1.0);
+			vec3 c = mix(vec3(0.52, 0.58, 0.68), vec3(0.95, 0.95, 0.92), steps(lit, dither * 0.5));
+			COLOR = vec4(mix(COLOR.rgb, c, body > 0.24 ? 1.0 : 0.6), body > 0.24 ? 1.0 : max(COLOR.a, 0.6));
+		} else if (e < 1.4) {
+			COLOR = vec4(0.38, 0.44, 0.55, 0.75 * min(1.0, over));
+		} else {
+			COLOR.a *= 0.4;
+		}
+	}
+	if (night > 0.0) {
+		// By a candle: warm in the middle, the corners in the dark.
+		vec2 d = (at - clip.zw * vec2(0.5, 0.52)) / (0.62 * max(clip.z, clip.w * 0.62));
+		float glow = steps(1.0 - smoothstep(0.15, 1.15, length(d)), dither);
+		vec3 warm = mix(vec3(0.34, 0.27, 0.27), vec3(0.98, 0.84, 0.62), glow);
+		float cover = COLOR.a;
+		float dim = 1.0 - dot(warm, vec3(0.4, 0.4, 0.2));
+		COLOR.a = 1.0 - (1.0 - cover) * (1.0 - dim * 0.62);
+		COLOR.rgb = mix(vec3(0.10, 0.06, 0.05), COLOR.rgb * warm, cover / COLOR.a);
 	}
 	COLOR.a *= shown;
 }
