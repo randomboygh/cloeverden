@@ -39,6 +39,9 @@ const STONE_TAKES := 2.0
 ## of it runs in before it is told (water_changed). Drawn from it: a gulp of an empty
 ## hand (WorldActions.DRINK), a vessel's `drink` (CATCH_FILL for one that is no drink).
 const RAIN_CATCH := 1.0
+## One set under the edge of a roof (Eaves) gathers as much again off it, and this share of it while the roof still
+## drips after the rain (Clock.dripping).
+const EAVE_AFTER := 0.3
 const WATER_TELL := 5.0
 const CATCH_GULP := 25.0
 const CATCH_FILL := 60.0
@@ -259,7 +262,7 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 			_burn_fire(e, delta, rain, wind)
 		elif e.get("warm", 0.0) > 0.0:
 			_cool_stone(e, delta)
-	if rain > 0.0:
+	if rain > 0.0 or clock != null and clock.dripping > 0.0:
 		for e: Dictionary in catchers.duplicate():
 			if not (e.lit and e.has("fuel")):
 				_catch_rain(e, delta, rain)
@@ -459,14 +462,29 @@ func cellar_depth(c: Vector3i) -> int:
 	return maxi(world.earth_above(c.x, c.z, c.y, most), sides[2])
 
 
+## Whether water off a roof's edge falls on thing `e` (Eaves), in a land it rains in.
+func _under_eave(e: Dictionary) -> bool:
+	if Biomes.sandstorms(world.biome_at(e.cell.x, e.cell.z)):
+		return false
+	for k: Vector3i in cells_of(e):
+		if Eaves.over(world, k.x, k.y, k.z):
+			return true
+	return false
+
+
 ## Rain catcher `e` gathers `delta` seconds of a rain of strength `rain` under the open
-## sky (RAIN_CATCH), up to its item's `rain_water`.
+## sky (RAIN_CATCH) and off the roof whose edge it stands under, up to its item's `rain_water`.
 func _catch_rain(e: Dictionary, delta: float, rain: float) -> void:
 	var most: float = Items.get_item(e.item).rain_water
 	var was: float = e.water
 	if was >= most or not _in_rain(e):
 		return
-	e.water = minf(most, was + RAIN_CATCH * rain * delta)
+	var falls := rain
+	if clock != null and clock.dripping > 0.0 and _under_eave(e):
+		falls += clock.dripping * maxf(rain, EAVE_AFTER)
+	if falls <= 0.0:
+		return
+	e.water = minf(most, was + RAIN_CATCH * falls * delta)
 	if floori(e.water / WATER_TELL) != floori(was / WATER_TELL) or e.water >= most:
 		water_changed.emit(e)
 

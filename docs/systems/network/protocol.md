@@ -44,10 +44,10 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
-that is the place itself] as it flies over: came right after version 32); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
+that is the place itself] as it flies over: came right after version 32), the eclipse in the clock's snapshot (`Clock.eclipse_at`): version 33; the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
 [cards.md](../cards.md); the things of the collections got, `finds` [[item, its size, whether its card is new to them], …], and a thing taken off a case or
 a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md](../cards.md) «Collections»; a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
-[crafting/workshop.md](../crafting/workshop.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
+[crafting/workshop.md](../crafting/workshop.md); `knowledge` with only the parts of it that changed: version 34; what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,

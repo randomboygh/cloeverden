@@ -22,6 +22,7 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const SunRaysShader := preload("res://shaders/sun_rays.gdshader")
+const EclipseSuns := preload("res://src/client/view/eclipse_suns.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
 const CELL := WorldData.CELL
@@ -69,6 +70,9 @@ const OUTLINE_GAP := 2
 const OUT_STEP := 0.25
 const OUT_GAP := 1.0
 const OUT_MOST := 16.0
+## A shaft is drawn from this far (world units) back in the crown, up to where the light began: the crown drawn is
+## narrower than its rings here and there, and a shaft from the ring's edge hung in the air beside the leaves.
+const BACK_IN := 1.5
 ## Crowns (and the light of trees) remembered before the memory is cleared.
 const MAX_CROWNS := 4096
 ## Microseconds a frame spends on the shafts on average while the trees' light is worked
@@ -91,6 +95,12 @@ var game
 var amount := 0.0
 var color := Color(1.0, 0.95, 0.8)
 var to_sun := Vector3.UP
+## How much of the sun the moon covers (Clock.eclipse): the flecks turn into its crescents.
+var eclipse := 0.0
+## The moon is on its way out (Clock.eclipse_passing).
+var passing := false
+## The suns under the trees while an eclipse lasts, made with the first one.
+var suns: EclipseSuns
 ## Two sets of shafts and flecks (see FADE): the light shown now is in set _front.
 var shafts: Array[MultiMeshInstance3D] = []
 var flecks: Array[MultiMeshInstance3D] = []
@@ -233,16 +243,24 @@ func _process(delta: float) -> void:
 	if motes.emitting != on:
 		motes.emitting = on
 	if not on:
+		if suns != null:
+			suns.visible = false
 		return
+	if eclipse > 0.0 and suns == null:
+		suns = EclipseSuns.new(self)
+		add_child(suns)
+	if suns != null:
+		suns.update(eclipse, passing)
 	var t := Time.get_ticks_usec()
 	var down := _shaft_way()
-	var given := [roundi(amount * 512.0), color.to_rgba32(), down]
+	var given := [roundi(amount * 512.0), color.to_rgba32(), down, roundi(eclipse * 256.0)]
 	if given != _given:
 		_given = given
 		for m in _mats:
 			m.set_shader_parameter("amount", amount)
-			m.set_shader_parameter("light_color", color)
+			m.set_shader_parameter("light_color", PixelView.paint3(color))
 			m.set_shader_parameter("light_down", down)
+			m.set_shader_parameter("eclipse", eclipse)
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
 	var view := _view()
@@ -537,7 +555,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 	job.next += 1
 	var top: Vector3 = shaft[0]
 	if not job.rings.is_empty():
-		top = _out_of_crown(w, job, top)
+		var out := _out_of_crown(w, job, top)
+		top = out - _down * minf(BACK_IN, out.distance_to(top))
 	var length := _length(w, top, job.foot)
 	# Only where it shows in the picture: the ground it falls on (a glade) or its
 	# middle, and a few (HIDDEN_KEPT) where crowns nearer the camera hide it (a thick wood).
@@ -558,8 +577,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 			var side := (fposmod(motes_at.y + k * 0.383, 1.0) - 0.5) * look.r
 			job.dust.append(top + _down * (along * length) + Vector3(_across.x, 0.0, _across.y) * side)
 		# Its fleck where it meets the ground, in the crown's shadow (the shaft came
-		# through the crown), where that shows: none for a shaft that met no ground.
-		if end_seen:
+		# through the crown); a crown in front of it hides it. None for a shaft that met no ground.
+		if length < LONGEST:
 			_put(job.fleck_data, top + _down * length, Color(look.r, 0.0, look.b, look.a))
 	return job.next >= job.shafts.size()
 
@@ -723,25 +742,25 @@ func _out_of_crown(w, job: TreeJob, top: Vector3) -> Vector3:
 	return top + _down * last
 
 
-## How far a shaft from `top` runs along the light before it meets the ground (or
+## How far a shaft from `top` runs along the light (`way`) before it meets the ground (or
 ## water), LONGEST at most. Until it comes down near the height of the tree's foot
 ## `foot` only a hill can stop it, so it is looked at every COARSE units there and a
 ## unit at a time below; then halved down to a 16th of a unit, so the shaft ends on
 ## the ground. (A unit at a time all the way was 20-40 looks at the ground a shaft, up
 ## to a millisecond a tree on a PC: a phone's frame of 5-11 ms, 2026-11-15.)
-func _length(w, top: Vector3, foot: float) -> float:
-	var drop := -_down.y
+func _length(w, top: Vector3, foot: float, way := _down) -> float:
+	var drop := -way.y
 	var level := (top.y - foot) / drop if drop > 0.01 else LONGEST
 	var above := 0.0
 	var length := 1.0
-	while not _under(w, top + _down * length):
+	while not _under(w, top + way * length):
 		above = length
 		length += COARSE if length + COARSE < level - 1.0 else 1.0
 		if length >= LONGEST:
 			return LONGEST
 	while length - above > 1.0 / 16.0:
 		var half := (above + length) * 0.5
-		if _under(w, top + _down * half):
+		if _under(w, top + way * half):
 			length = half
 		else:
 			above = half

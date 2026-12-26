@@ -14,7 +14,7 @@ device's time, the season by the calendar and real weather.
   `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
-  catchers, the events noticed), `daylight()`, `day_share()`,
+  catchers, the events noticed), `daylight()` (what an eclipse leaves of it, `eclipse`: [phenomena.md](phenomena.md)), `day_share()`,
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
   bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
   `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,
@@ -37,7 +37,7 @@ device's time, the season by the calendar and real weather.
   world's clock, not on a copy; `springs` counts the springs begun, the world takes it as `WorldData.spring` and
   `WorldActions.step_spring` clears the chunks held behind it `SPRING_CHUNKS` a step, a chunk away when it comes
   back: `unpack_chunk` by the chunk's saved `spring`, `put_light` by the light layer's; audit DATA-101, SIM-104); `warm_days` — how many days of non-winter have begun (nature grows by them,
-  `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `autumn_wave(season, part)` — autumn's wave of the plants with `autumn` (honey fungus, porcini, chanterelles, fly agaric): it rises over the first `AUTUMN_UP` of autumn and goes over its last `AUTUMN_DOWN`, read by `shroom_size` as `shrooms` is (`Sky` sets the global `autumn_shrooms`); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
+  `WorldActions.step_nature`); `dripping` — how much water runs off roofs and crowns, full after `SOAKS` s of a downpour, going on for `DRIPS_ON` s after it (`Eaves` says where: barrels fill, who stands there gets wet, `RainSplashes` draws it); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `autumn_wave(season, part)` — autumn's wave of the plants with `autumn` (honey fungus, porcini, chanterelles, fly agaric): it rises over the first `AUTUMN_UP` of autumn and goes over its last `AUTUMN_DOWN`, read by `shroom_size` as `shrooms` is (`Sky` sets the global `autumn_shrooms`); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
 - Ash by a volcano (decision 323, item 14; `src/shared/game/ashfall.gd`): once in `PERIOD` seconds of play (a game day of the
   default length) grey flakes fall for `FALLS` seconds and lie `GOES` more, on the volcanic land and ever less as far as `FAR`
@@ -50,6 +50,15 @@ device's time, the season by the calendar and real weather.
   the shader (the global `ash_lies`, `AshFall.on_trees`; `ash_over` of `tree_seasons.gdshaderinc`): flecks on what of a crown and
   of the wood faces up, some clumps with more than others, off again sooner than off the ground.
   `Effects.hold_ash` holds it on any land (the benchmark, the shot `volcano-ash`).
+- Dew and spiders' webs (`src/shared/game/dew.gd`, decision 323): after a clear still mild night dew lies from the evening
+  till the sun dries it by mid-morning (`Dew.lies`: the clock and the air, the same on the server and the clients; none in
+  winter, frost, rain, wind, under clouds). Bare feet walking on dewy grass get up to `WETS` (a quarter) wet
+  (`Character._wade_dew`), anything worn on the feet keeps them dry. A web hangs between two bushes each the nearest to the
+  other, for `SHARE` of such pairs by a chance of their cells (`webs_of`, nothing sent): one walking through tears it
+  (`WorldActions.brush_webs`, a step of the session), a tap with a gathering hand takes it for a fibre (`GATHER` with
+  `{"web": bush's cell}`); the torn ones are a light mark of the bush, `WorldCells.web_torn` (the morning it was torn), and
+  are whole on the next dewy morning. Drawing: [rendering/camera-effects.md](rendering/camera-effects.md). Tests:
+  `dew_test.gd`.
 - The ground blizzard (`ground_blizzard`, winter only): a clear sky, no snowfall and a strong wind that drives the snow
   lying there. `blown_snow()` — how hard, 0..1, by the wind (`BLOWN_WIND`) and the snow on the ground, so in a blizzard
   too; `snow_fills()` — how fast the snow fills prints and trodden paths: the falling snow or `BLOWN_FILLS` of the blown,

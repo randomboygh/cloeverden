@@ -60,6 +60,7 @@ func _test_requests() -> void:
 	_test_requests_input_layout()
 	_test_requests_dig()
 	_test_requests_craft()
+	_test_requests_knowledge()
 	_test_requests_album()
 	_test_requests_finds()
 	_test_requests_flush()
@@ -257,7 +258,8 @@ func _test_requests_album() -> void:
 	_check(told.size() == 1 and told[0][1][1].get("core:bear", [0])[0] == 2 and ["core:bear", 2] in told[0][1][3],
 		"a deed's parts are told with the card and how many came: %s" % [told])
 	a.album.add_parts("core:bear", 11, 0)
-	a.album.add_wild()
+	# One, whether or not the deed brought one by luck (CardDeeds.WILD).
+	a.album.wild = 1
 	events.clear()
 	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 0]).value == 3 and a.album.count("core:bear", 0) == 3,
 		"all the sketches there are parts for are put together at once")
@@ -326,7 +328,7 @@ func _test_requests_craft() -> void:
 	_check(craft.value == 1 and shop.queue.jobs.size() == 1, "a recipe is started by its id")
 	_check(order.has(Protocol.YOU) and order.has(Protocol.SHOP) and order.back() == "reply",
 		"the state changed comes before the reply: %s" % [order])
-	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.KNOWLEDGE and e[1][0].seen.has("resources:fiber"))
+	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.KNOWLEDGE and e[1][0].get("seen", []).has("resources:fiber"))
 		and not events.any(func(e: Array) -> bool: return e[0] == Protocol.YOU and e[1].has("knowledge")),
 		"what is known goes out as its own event when it is learned, not with the bag")
 	events.clear()
@@ -335,6 +337,38 @@ func _test_requests_craft() -> void:
 	_check(a.inventory.count("materials:cord") == 1 and events.any(func(e: Array) -> bool: return e[0] == Protocol.MADE and e[1] == ["materials:cord"])
 		and events.any(func(e: Array) -> bool: return e[0] == Protocol.YOU and e[1].inventory == a.inventory.to_dict()),
 		"the job started by the request is made by the tick, and the flush tells it")
+
+
+## Only the parts of what is known that changed go to the client, and its copy comes out the server's.
+func _test_requests_knowledge() -> void:
+	host.flush(net)
+	var kept: Dictionary = shop.knowledge.to_dict()
+	var theirs := Knowledge.new()
+	theirs.take(shop.knowledge.to_dict())
+	events.clear()
+	shop.knowledge.events.erase("rain")
+	shop.knowledge.note("events", "rain", "seen")
+	host.flush(net)
+	var told := events.filter(func(e: Array) -> bool: return e[0] == Protocol.KNOWLEDGE)
+	_check(told.size() == 1 and told[0][1][0].keys() == ["events"], "an event lived through goes alone: %s" % [told])
+	_check(theirs.take(told[0][1][0]).is_empty() and theirs.to_dict() == shop.knowledge.to_dict(), "and the rest of the copy stays")
+	events.clear()
+	shop.knowledge.noted.emit("events", "rain", "seen")
+	host.flush(net)
+	_check(not events.any(func(e: Array) -> bool: return e[0] == Protocol.KNOWLEDGE), "nothing new, nothing told")
+	var known: Array = shop.knowledge.to_dict().known
+	for id: String in Items.IDS:
+		shop.knowledge.seen[id] = true
+	shop.knowledge.learn()
+	host.flush(net)
+	told = events.filter(func(e: Array) -> bool: return e[0] == Protocol.KNOWLEDGE)
+	_check(told.size() == 1 and told[0][1][0].keys() == ["seen", "known"], "things had go with the recipes they open")
+	var fresh := theirs.take(told[0][1][0])
+	_check(not fresh.is_empty() and fresh.size() == shop.knowledge.to_dict().known.size() - known.size() and theirs.to_dict() == shop.knowledge.to_dict(),
+		"and the copy says which recipes are new (%d)" % fresh.size())
+	shop.knowledge.from_dict(kept)
+	shop.knowledge.noted.emit("events", "rain", "seen")
+	host.flush(net)
 
 
 func _test_requests_flush() -> void:
@@ -723,6 +757,7 @@ func _test_requests_reach() -> void:
 	w.drops.erase(far_key)
 	_check(net.request(Protocol.GATHER, [{"drop": [Vector2i(0, 0), 99]}]).value == false
 		and net.request(Protocol.GATHER, [{"drop": "x"}]).value == false and net.request(Protocol.GATHER, [{"bush": "x"}]).value == false
+		and net.request(Protocol.GATHER, [{"web": "x"}]).value == false and net.request(Protocol.GATHER, [{"web": Vector3i(9, 9, 9)}]).value == false
 		and net.request(Protocol.GATHER, [{"tree": Vector2i(1, 1)}]).value == false and net.request(Protocol.GATHER, [{"tree": 3}]).value == false,
 		"a target of another shape, or a tree that is not there, is refused")
 

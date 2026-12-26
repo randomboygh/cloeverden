@@ -1646,7 +1646,7 @@ void fragment() {
 		// A cushion of snow on a stump's cut (stump23.snow_layer): its pixel covered by the nearest of its columns
 		// (cushion_hit), lit by that one's normal; its pixels with one of their four next ones outside it its soft
 		// outline (all of it in this pass: the wood's outline pass does not ring it).
-		if (dither < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
+		if (dither < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		float rc = kind.w;
@@ -1677,7 +1677,7 @@ void fragment() {
 #ifndef TUBES
 		discard;
 #else
-		if (dither < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
+		if (dither < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		float r = kind.w;
@@ -1847,7 +1847,7 @@ void fragment() {
 #else
 		// A cut's face: its texel's role and facing (turned with its tree, falling too), the face a band darker by its
 		// turn from the sun (stump23's face light).
-		if (dither < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
+		if (dither < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		vec4 g = texelFetch(codes, ivec2(floor(src)), 0);

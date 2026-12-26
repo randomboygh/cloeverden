@@ -32,7 +32,7 @@ func follow(sprite: MeshInstance3D, color: Color) -> void:
 		# A fish in the water: its scale along y tells how deep it swims (Creatures._sink), its picture is as tall as ever.
 		at.basis.y = at.basis.y.normalized()
 	global_transform = at
-	PixelView.give(material_override, &"outline", color)
+	PixelView.give(material_override, &"outline", PixelView.paint4(color))
 	for what: StringName in [&"sprite_texture", &"frame_uv", &"depth_lift", &"water_line"]:
 		var value: Variant = m.get_shader_parameter(what)
 		if value != null:

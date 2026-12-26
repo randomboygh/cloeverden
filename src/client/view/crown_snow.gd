@@ -281,10 +281,10 @@ func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float, spre
 	var b: Vector3 = box[1]
 	var mid := (a + b) * 0.5
 	var size := b - a
-	# Moved toward the camera and as much up: drawn where it was (the ground under it with it).
+	# Drawn nearer the camera in depth alone (particle.gdshader `behind`): it falls by its tree, to the ground there. A cell
+	# before the trunk, out of its own column, whose ground is the trunk's top to the shader.
 	var front := maxf(FRONT, size.z * 0.5 + 0.5)
-	var near: Vector2 = -PixelView.up * front
-	var rise := front * PixelView.squash / maxf(PixelView.slope, 0.1)
+	var near: Vector2 = -PixelView.up * CELL
 	var top := clampf(depth, 0.1, 1.0)
 	var high := b.y - PX * SHAPE_PX
 	var low := maxf(high - size.y * top, ground + PX * SHAPE_PX)
@@ -292,8 +292,8 @@ func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float, spre
 		return
 	var p := _emitter()
 	p.amount = n
-	p.position = Vector3(mid.x + near.x, (high + low) * 0.5 + rise, mid.z + near.y)
-	p.emission_box_extents = Vector3(size.x * 0.3, (high - low) * 0.5, size.z * 0.15)
+	p.position = Vector3(mid.x + near.x, (high + low) * 0.5, mid.z + near.y)
+	p.emission_box_extents = Vector3(size.x * 0.3, (high - low) * 0.5, minf(size.z * 0.15, CELL * 0.4))
 	p.direction = push.normalized() if push.length() > 0.01 else Vector3.DOWN
 	p.spread = spread
 	p.initial_velocity_min = push.length() * 0.5
@@ -307,6 +307,7 @@ func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float, spre
 	var sky = game.get("sky")
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0) if sky != null else 1.0
 	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("light", light)
+	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("behind", -front)
 	p.restart()
 
 

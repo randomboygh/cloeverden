@@ -9,6 +9,8 @@ const Vitals := preload("res://src/shared/game/vitals.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Eaves := preload("res://src/shared/world/eaves.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Ashfall := preload("res://src/shared/game/ashfall.gd")
@@ -168,6 +170,8 @@ var line_float := 1
 ## The vessel the character sits in afloat (Vessels): its item (one with `vessel`) and
 ## id ("" and 0 on foot), and the seat (0 rows it, 1 is carried). Kept in the save.
 var riding := ""
+## Where it was when last looked at for the spiders' webs it walks through (WorldActions.brush_webs), INF before.
+var webs_from := Vector3.INF
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0

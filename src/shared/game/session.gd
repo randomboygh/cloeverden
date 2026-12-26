@@ -18,6 +18,7 @@ const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Storms := preload("res://src/shared/game/storms.gd")
 const Wildfire := preload("res://src/shared/game/wildfire.gd")
 const Meteorites := preload("res://src/shared/game/meteorites.gd")
+const Eclipses := preload("res://src/shared/game/eclipses.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -119,6 +120,7 @@ var storms: Storms
 var wildfire: Wildfire
 ## The stones that fall from the sky: when, where, and their craters.
 var meteorites := Meteorites.new()
+var eclipses := Eclipses.new()
 var wildlife: Wildlife
 ## The fishing lines cast (Fishing).
 var fishing := Fishing.new()
@@ -334,6 +336,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	sight.players = players
 	actions.attacked.connect(sight.reveal)
 	meteorites.setup(self)
+	eclipses.setup(self)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
@@ -384,6 +387,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 		"meteorites": meteorites.to_saved(),
+		"eclipses": eclipses.to_saved(),
 	}
 	var start: Array = gen.start_to_saved()
 	if not start.is_empty():
@@ -441,6 +445,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
 	meteorites.from_saved(meta.get("meteorites"))
+	eclipses.from_saved(meta.get("eclipses"))
 	world.lights_from_list(meta.get("nature"))
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)
@@ -659,7 +664,7 @@ func _on_phenomena() -> void:
 	world.phenomena = clock.calendar.planted()
 
 
-## Every character's state, what gives way under their feet (WorldActions.tread) and
+## Every character's state, what gives way under their feet (WorldActions.tread), the webs they walk through (brush_webs) and
 ## their workshop's queue (not while dead); the sack of one who died now is looked after at once
 ## (Sacks.fell). The seconds the world has run are counted here, with nobody in it too (Clock.ran): those the
 ## hands get, for the queues of those away.
@@ -674,6 +679,7 @@ func step_players(delta: float) -> void:
 			fight_log.fell(players[i])
 		actions.tread(players[i])
 		placed.walk_open(players[i])
+		actions.brush_webs(players[i])
 		if not players[i].is_dead():
 			workshops[i].update(d)
 	territory.step_walk(players)
@@ -780,9 +786,11 @@ func step_wildlife(delta: float) -> void:
 
 
 ## The wind around the players, one of them a tick (Storms.step_around), the bottles players sent by sea
-## washed up in a storm now and then (SeaPost.step), and what falls from the sky (Meteorites.step).
+## washed up in a storm now and then (SeaPost.step), and what falls from the sky (Meteorites.step)
+## and the eclipses (Eclipses.step).
 func step_storms(delta: float) -> void:
 	meteorites.step(delta)
+	eclipses.step(delta)
 	var around: Array = []
 	for who in players:
 		around.append(who.position)

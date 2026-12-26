@@ -193,6 +193,12 @@ const SHOTS := {
 	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
 		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
 		"card": ["creature", "animals:goose"]}},
+	# An eclipse of the sun: its crescents in the shade of the trees, the edge of the moon's shadow, the dark, the book's article.
+	"eclipse-crescents": {"time": 0.45, "season": 1, "weather": "clear", "place": "forest", "eclipse": 0.75, "hud": false},
+	"eclipse-edge": {"time": 0.45, "season": 1, "weather": "clear", "place": "forest", "eclipse": 0.943, "hud": false},
+	"eclipse-dark": {"time": 0.45, "season": 1, "weather": "clear", "place": "forest", "eclipse": 1.0, "hud": false},
+	"eclipse-book": {"time": 0.42, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "events": ["core:eclipse"],
+		"tab": "world", "card": ["guide", "core:eclipse"]}},
 	# The meteorite (decision 239): on its way down, as it strikes, its crater with the hot stone, the things of its iron by night
 	# and the knowledge book's article. `meteor`: the seconds after it is first seen (it strikes at 1.7). Each fall has a place of its
 	# own: none comes down near another.
@@ -244,6 +250,7 @@ const SHOTS := {
 	"ore-flowers-pair": {"time": 0.4, "season": 1, "weather": "clear", "find": "lawn", "clear_trees": [-14, -12, 14, 8], "ore_under": [["materials:tin_ore", -9, -6, -3, 2], ["materials:silver_ore", 3, -6, 9, 2]], "hud": false, "settings": {"pixel_scale": 4}},
 	"ore-flowers-silverweed": {"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:silverweed", "hud": false, "settings": {"pixel_scale": 4}},
 	"ore-flowers-goldbloom": {"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:goldbloom", "hud": false, "settings": {"pixel_scale": 4}},
+	"dew": {"time": 0.29, "season": 1, "weather": "clear", "dew": 1.0, "at": [604, -861], "xray": false, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost-fences": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "fences": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost-off": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 0.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4}},
@@ -1192,6 +1199,8 @@ const SHOTS := {
 	"bench-field-evening": {"at": [768, 294], "time": 0.79, "season": 1, "weather": "clear", "world": [-3, {}]},
 	"bench-field-night": {"at": [768, 294], "time": 0.0, "season": 1, "moon": 0.5, "weather": "clear", "world": [-3, {}]},
 	"bench-town": {"at": [1080, 262], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-camp": {"at": [854, -42], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-camp-night": {"at": [854, -42], "time": 0.0, "season": 1, "moon": 0.5, "weather": "clear", "world": [-3, {}]},
 	"red-rocks": {"time": 0.42, "season": 1, "place": "red_rocks"},
 	"alpine-meadow": {"time": 0.42, "season": 1, "place": "alpine_meadow"},
 	"glacier": {"time": 0.42, "season": 1, "place": "glacier"},
