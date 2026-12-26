@@ -351,7 +351,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   What a player costs is `Account.sent` and `Account.spent` (what they asked for and what was sent to them); a player's ping
   is measured by their own game and comes with the request `time` ([protocol.md](protocol.md)): no rule goes by it. The
   memory is `VmRSS` of `/proc/self/status`, opened by way of `user://` (the Android app opens every other path through its
-  storage, which has no such file); on Windows, which does not tell it, the computer's free memory is shown.
+  storage, which has no such file); on Windows, which does not tell it, the computer's free memory is shown. Every
+  night `tools/long_server.py` asks for `load` with 4, 8 and 16 players in the world ([the nightly
+  run](../../testing/CI_PIPELINE.md#the-nightly-run)).
 - `src/server/console.gd` — the terminal: a thread reads stdin (`OS.read_buffer_from_stdin`: reading blocks;
   an empty buffer is the end of input, and not an empty line — in `read_string_from_stdin` they cannot be told
   apart), a byte at a time but on Windows: elsewhere a read ends only when it has all it asked for, so with room for 4096

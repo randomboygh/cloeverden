@@ -25,6 +25,7 @@ nearest script loading it that a test does name, or «no test reaches it».
 | End-to-end | the web build in Chrome as PC, phone (twice in one browser), upright phone | `tests/browser_smoke.mjs` (CI) |
 | The page's scripts | which shader programs the browser builds and when, and which it keeps for the next start, with a stand-in for WebGL | `tests/web_programs_test.mjs` |
 | A long game | half an hour of walking in Chrome: the memory, the objects, the frames | `tools/long_session.mjs` (every night, `nightly.yml`) |
+| A server with many players | 4, 8 and 16 light players over sockets, each in land of its own: a tick's work by step, long ticks, pings, traffic, memory | `tools/long_server.py`, `tools/server_bots.gd` (every night, `nightly.yml`) |
 | Hands at random | whatever a finger, the mouse, the keys or «back» can do in the game's windows and its menu, by chance, for a script's error | `tests/hands_test.gd` (every night, `nightly.yml`) |
 
 ## Systems, tests and goals
