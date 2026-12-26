@@ -164,8 +164,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   hard-stepped gradients), shown in share by `_show_share`; `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
   lamps (`fog_glow` in `common.gdshaderinc`, added by `veil`): the light's colour as bright as it burns now (dim by
   day), falling off smoothly to `FOG_GLOW_REACH` of its range, `FOG_GLOW` times the fog there; `FireShadows` writes
-  the nearest lights (`light_spots`' third row, `fog_glows` of them) whenever there is a fog (`Sky.ground_fog`), none
-  for a light under a roof (its fog would be outside the walls). Stepped by a dither it showed as stripes under
+  the nearest lights (`light_spots`' third row, `fog_glows` of them) in any weather, by day too (`fishing_line.gdshader` lights the
+  cords by them with no fog), none for a light under a roof (its fog would be outside the walls). Stepped by a dither it showed as stripes under
   Vulkan.
 - `src/client/view/effects.gd` — particles, campfires, the torch (an item with `light` in the hand, otherwise
   a weak glow). It is a chain of parts, each calling only itself and the parts before it (callers preload

@@ -14,6 +14,9 @@ const CORD := Color(1.0, 1.0, 1.0, 1.0)
 ## The dark edge round the line, a pixel off it on one side (right and below), a little see-through, so it reads over water of any
 ## colour: pale shallows by day, dark water at night.
 const EDGE := Color(0.1, 0.09, 0.13, 0.22)
+## What a night with no moon leaves of these colours (the user's ask of 2026-12-26: not so white at night); by a torch or a
+## fire the shader gives them back.
+const NIGHT := Vector3(0.3, 0.34, 0.44)
 ## How far the line sags at its middle, in world units: calm, while a fish bites, and with the float pulled TAUT_FROM rows
 ## under; how fast that changes, units a second. The pieces the line is drawn in.
 const SAG := 0.12
@@ -25,6 +28,8 @@ const PIECES := 8
 
 ## The float at its end.
 var bob := FishingFloat.new()
+## How lit the sky is over it, 0 a night with no moon .. 1 the day (WaterEffects sets it).
+var light := 1.0
 var _lines := ImmediateMesh.new()
 var _sag := SAG
 ## What the line was last laid by (_lay).
@@ -55,6 +60,7 @@ func show_line(tip: Vector3, at: Vector3, bite: bool, look: int) -> void:
 	var delta := get_process_delta_time()
 	bob.look = look
 	bob.step(delta, bite)
+	PixelView.give(material_override, &"sky", NIGHT.lerp(Vector3.ONE, light))
 	_sag = move_toward(_sag, SAG_TAUT if bob.pose[0] >= TAUT_FROM else SAG_BITE if bite else SAG, SAG_PACE * delta)
 	_lay(tip, bob.lay(at))
 
