@@ -653,7 +653,7 @@ var _back_at := -BACK_AGAIN
 
 
 func _back_waits(event: InputEvent) -> bool:
-	if not event.has_meta("back") or menu_panel.visible or (settings_window != null and settings_window.visible):
+	if not event.has_meta("back") or _shade.visible or (settings_window != null and settings_window.visible):
 		return false
 	var now := Time.get_ticks_msec()
 	if now - _back_at <= BACK_AGAIN:

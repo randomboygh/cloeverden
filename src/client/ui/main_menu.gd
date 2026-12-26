@@ -33,8 +33,8 @@ extends "res://src/client/ui/menu_pages.gd"
 ## loading (start_world's steps, the chunks, the shaders built ahead, the first frames)
 ## takes the share of the strip it took of the time the last load (StartTimes.part_shares).
 ## Once the world's first frames are calm the painted landscape fades out and the game
-## shows. Reopened over a running world (the pause menu, the death screen) the menu has
-## no landscape and «Продолжить» goes straight back in. The game's interface is hidden
+## shows. Reopened over a world (it is the pause of the game too, HudMenus.toggle_menu, and the way out of the death
+## screen) the menu has no landscape and «Продолжить» goes straight back in. The game's interface is hidden
 ## while the menu is open; the menu takes the scale and the safe rect the interface was
 ## fitted to. In the developer mode (the easter egg: Settings.testing_unlocked) the build's
 ## number is written small under the name, by its right edge. `game` is the Main node.
@@ -197,9 +197,10 @@ func _process(delta: float) -> void:
 
 ## Up and down pick a button, Enter presses it, Escape goes back a page, from the first
 ## one back into the world; on the loading screen Escape cancels it. Every key stops
-## here while the menu is open, so the game behind it gets none.
+## here while the menu is open, so the game behind it gets none; over a stopped game the
+## statistics' key alone goes on to it.
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open or not (event is InputEventKey):
+	if not is_open or not (event is InputEventKey) or over_game() and game.hud.stats_key(event):
 		return
 	get_viewport().set_input_as_handled()
 	if not event.pressed or event.echo:
