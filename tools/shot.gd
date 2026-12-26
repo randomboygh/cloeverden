@@ -1116,7 +1116,7 @@ func _fall(seconds: float) -> void:
 	# The one of the shot before may still hang in the air.
 	var last: Dictionary = main.effects.meteor.fall
 	for r: Dictionary in load("res://src/shared/content/phenomena.gd").ALL:
-		if float(r.get("waits", 0.0)) > 0.0:
+		if r.get("waits", 0.0) > 0.0 and r.get("darkens", []).is_empty():
 			stones.look_for(r.id, main.host.player, true)
 	RenderingServer.render_loop_enabled = false
 	for i in FALL_FRAMES:
