@@ -216,6 +216,8 @@ const DEFAULTS := {
 	# The touch stick floats (Hud.set_floating_stick): a finger in its part of the screen
 	# brings it under itself; off by default, it stands in its place (the user's pick).
 	"floating_stick": false,
+	# The dash (Dash.by): 0 by the stick or a walking key pushed twice, 1 by a button that shows with an enemy near.
+	"dash_by": 0,
 	# A tap beyond the reach on a tree, a bush, a thing or a cell walks the body there and does what the tap
 	# does (TapWalk; backlog 2м item 7, on by default).
 	"tap_walk": true,

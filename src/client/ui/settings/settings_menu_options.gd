@@ -245,6 +245,9 @@ func _controls_rows() -> Array:
 			["[second_hand_upright]", ["[hidden]", "[shown]"],
 				func() -> int: return int(s.values.second_hand),
 				func(i: int) -> void: s.set_value("second_hand", i == 1)],
+			["[dash_way]", ["[dash_by_stick]", "[dash_by_button]"],
+				func() -> int: return clampi(int(s.values.dash_by), 0, 1),
+				func(i: int) -> void: s.set_value("dash_by", i)],
 			# Faded and «нет» where the browser or the device cannot buzz (Safari, some phones' own browsers).
 			# The steps of Vibration: off, only the important, the usual, all.
 			["[vibration]", ["[off]", "[vibration_important]", "[vibration_usual]", "[everything]"],
@@ -255,6 +258,9 @@ func _controls_rows() -> Array:
 		rows += [
 			_section("keyboard", "[keyboard]"),
 			{"action": "[keys_title]", "leads": true, "do": func() -> void: open("keys", "settings")},
+			["[dash_way]", ["[dash_by_keys]", "[dash_by_key]"],
+				func() -> int: return clampi(int(s.values.dash_by), 0, 1),
+				func(i: int) -> void: s.set_value("dash_by", i)],
 			["[action_hints]", ["[off]", "[on]"],
 				func() -> int: return int(s.values.action_hints),
 				func(i: int) -> void: s.set_value("action_hints", i == 1)],

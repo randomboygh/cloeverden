@@ -1993,6 +1993,18 @@ const ICONS := {
 		".aoa....aoa.",
 		"ao.o....o.oa",
 	],
+	"dash": [
+		".....ww.....",
+		"......www...",
+		"mmmm...www..",
+		"........www.",
+		".mmmmm...www",
+		".mmmmm...wwm",
+		"........wwm.",
+		"mmmm...wwm..",
+		"......wwm...",
+		".....wm.....",
+	],
 	"shield": [
 		"gggggggggggd",
 		"gwwwwwwwwwwd",

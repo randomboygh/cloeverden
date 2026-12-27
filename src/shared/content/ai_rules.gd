@@ -173,6 +173,11 @@ static func is_active(kind: String, daylight: float) -> bool:
 	return true
 
 
+## The states of a beast at somebody: warning them off, at them, round them (`circle`, `stalk`), making ready to strike
+## (`windup`), striking (`rush`, `bite`) and out of breath after it (`spent`).
+const ATTACKS := ["warn", "charge", "circle", "stalk", "windup", "rush", "bite", "spent"]
+
+
 ## Whether animal `a` (the client's copy too) makes ready to attack a person or attacks one now.
 static func attacks(a) -> bool:
-	return a.state in ["warn", "charge", "bite"]
+	return a.state in ATTACKS

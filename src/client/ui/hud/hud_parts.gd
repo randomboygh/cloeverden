@@ -273,6 +273,8 @@ var lock_mark: LockMark
 var _jump: Button
 ## Holds the shield up (Shield), over the jump button, with an enemy near only.
 var shield_button: Button
+## The button of the dash (Dash), over the shield's place, beside it where both show.
+var dash_button: Button
 var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).

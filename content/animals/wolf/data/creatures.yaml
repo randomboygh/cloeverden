@@ -51,3 +51,6 @@
   raid_fenced: true
   carcass: carcass
   bite: 7
+  strike: leap
+  windup: 0.55
+  rears: 2

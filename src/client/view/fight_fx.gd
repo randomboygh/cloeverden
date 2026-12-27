@@ -486,6 +486,13 @@ func parried(at: Vector3, from: Vector3, mine: bool) -> void:
 	_sparkle(at, way, 0.5)
 
 
+## The body dashes along `way` (Dash): dust off the ground where it stood.
+func dashed(way: Vector2) -> void:
+	var at: Vector3 = game.player.position
+	_ground_dust(at)
+	_ground_dust(at - Vector3(way.x, 0.0, way.y).normalized() * 0.2)
+
+
 func _ahead(to: Vector3) -> Vector3:
 	var d := Vector3(to.x - game.player.position.x, 0.0, to.z - game.player.position.z)
 	return d.normalized() if d.length() > 0.01 else Vector3.ZERO

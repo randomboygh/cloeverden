@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_fight.gd"
+extends "res://src/shared/game/wildlife_strikes.gd"
 ## Wildlife, the bodies of beasts and who eats them (plan/design/creatures-ai.md,
 ## «Сценарии взаимодействия» 2): a hunter that kills prey too big to swallow at once leaves
 ## its body where it fell and eats it a while; a hungry meat eater that sees a body goes

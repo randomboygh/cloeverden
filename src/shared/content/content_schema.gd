@@ -1091,6 +1091,12 @@ const SCHEMAS := {
 		# who come near be: it goes for no one but who hit it, and warns them first (a bull).
 		"bite": {"type": "float", "min": 0.0, "default": 0.0},
 		"patient": {"type": "bool", "default": false},
+		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
+		# the ring it goes round them at, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
+		# of its `attack` that show it (the rest are the blow).
+		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap"], "default": ""},
+		"windup": {"type": "float", "min": 0.1, "max": 3.0, "default": 0.5},
+		"rears": {"type": "int", "min": 1, "default": 1},
 		# Seconds of a hard run (fleeing or hunting) before it tires and slows (Wildlife.STAMINA,
 		# TIRED; 0: the engine's): a wolf's or a fox's long chase runs a deer or a rabbit down.
 		"stamina": {"type": "float", "min": 0.0, "default": 0.0},

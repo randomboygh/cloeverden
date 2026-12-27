@@ -109,6 +109,9 @@
   track: hoof
   carcass: carcass
   bite: 14
+  strike: rush
+  windup: 0.9
+  rears: 2
   tame_food: [resources:fiber, plants:grain]
   sex: male
   tame_feeds: 8

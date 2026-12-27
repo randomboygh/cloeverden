@@ -29,6 +29,7 @@ const WaterAim := preload("res://src/client/input/water_aim.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
 const FollowWalk := preload("res://src/client/input/follow_walk.gd")
 const Shield := preload("res://src/client/input/shield.gd")
+const Dash := preload("res://src/client/input/dash.gd")
 const Guards := preload("res://src/shared/game/guards.gd")
 const SelfCare := preload("res://src/client/input/self_care.gd")
 const Autopilot := preload("res://src/client/input/autopilot.gd")
@@ -76,6 +77,8 @@ var gestures: CameraGestures
 var aim: WeaponAim
 ## The shield in a hand raised and lowered (Shield).
 var shield: Shield
+## The dash out of a blow's way (Dash).
+var dash: Dash
 ## The fish a leister in the hand would be thrust at, outlined (FishAim).
 var fish_aim: FishAim
 ## The water under the finger that a tap drinks from, fills a vessel or washes a pan at (WaterAim).
@@ -102,6 +105,7 @@ func _init(g) -> void:
 	tap_walk = FollowWalk.new(g)
 	aim = WeaponAim.new(g)
 	shield = Shield.new(g)
+	dash = Dash.new(g)
 	fish_aim = FishAim.new(g)
 	water_aim = WaterAim.new(g)
 	far_tap = FarTap.new(g)

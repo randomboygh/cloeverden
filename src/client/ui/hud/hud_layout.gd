@@ -218,7 +218,7 @@ func _place() -> void:
 	var bottom := h - MARGIN
 	# The controls' own size setting, whatever the interface's: undo the latter.
 	var k: float = CONTROL_SIZES[control_size] * _screen_scale / scale.x
-	for c: Control in [stick, action_button, _jump, shield_button]:
+	for c: Control in [stick, action_button, _jump, shield_button, dash_button]:
 		c.scale = Vector2(k, k)
 	var stick_size: Vector2 = stick.size * k
 	action_button.size = action_button.custom_minimum_size
@@ -239,6 +239,10 @@ func _place() -> void:
 	shield_button.size = shield_button.custom_minimum_size
 	shield_button.position = Vector2(_jump.position.x if left_handed else _jump.position.x + jump_w - shield_button.size.x * k,
 		_jump.position.y - 6 - shield_button.size.y * k)
+	# The dash's at the shield's place, or past it while both show.
+	dash_button.size = dash_button.custom_minimum_size
+	var past: float = shield_button.size.x * k + 6 if shield_button.visible else 0.0
+	dash_button.position = shield_button.position + Vector2(past if left_handed else -past, 0.0)
 	# A floating stick held stays under its finger.
 	if not stick.held():
 		stick.position = stick_home
@@ -383,7 +387,7 @@ func cards_top(from: float, to: float) -> float:
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
 	for c: Control in [vitals, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
-			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button]:
+			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button, dash_button]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)
 	return out

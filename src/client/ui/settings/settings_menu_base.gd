@@ -92,6 +92,7 @@ const ABOUT := {
 	"[map_shows_land]": "[map_shows_land_about]",
 	"[level_and_cut]": "[level_and_cut_about]",
 	"[stats_button]": "[stats_button_about]",
+	"[dash_way]": "[dash_way_about]",
 	"[second_hand_upright]": "[second_hand_upright_about]",
 	"[two_finger_camera]": "[two_finger_camera_about]",
 	"[key_hints]": "[key_hints_about]",

@@ -39,3 +39,6 @@
   track: boar
   carcass: carcass
   bite: 10
+  strike: rush
+  windup: 0.75
+  rears: 3

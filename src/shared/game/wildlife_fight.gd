@@ -39,11 +39,6 @@ const HUNT_RAGE := 15.0
 const CALM := 20.0
 ## Bites one that defends lands before it is done.
 const DEFEND_BITES := 2
-## The jaws: seconds from the leap to the bite (its `attack` frames), seconds between
-## two bites, and how far past both bodies it reaches (world units).
-const BITE_TIME := 0.4
-const BITE_EVERY := 1.4
-const BITE_REACH := 0.35
 ## A person's body for the bites: its radius and how far up or down a bite reaches it
 ## (world units).
 const PERSON_RADIUS := 0.25
@@ -55,6 +50,10 @@ const KNOCK_HOP := 1.0
 ## and hands), at full health; a wounded one has PERSON_WEAK of it plus the rest by
 ## the health left; a weapon in hand adds ARMED. A flock is WINTER_BOLD stronger in winter.
 const PERSON_WITS := 2.0
+## So many of a flock near together in winter go for anybody (WildlifePack).
+const PACK_LEAST := 3
+## The states of a blow of its own under way (WildlifeStrikes): it thinks of nothing else till it is done.
+const STRIKES := ["windup", "rush", "bite", "spent"]
 
 
 ## The animal a blow from `at` toward `dir` (over the ground, x east and y south)
@@ -143,7 +142,7 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 		a.idle = 0.0
 		if not spec.get("patient", false):
 			a.warn = 0.0
-			if a.state != "bite":
+			if not a.state in STRIKES:
 				a.state = "charge"
 		elif roused:
 			# A patient one paws the ground first (see _fights), from when the blow meets it, whatever hits it by then: its
@@ -184,63 +183,6 @@ func _fighter(a: Animal, spec: Dictionary) -> bool:
 	return float(spec.get("bite", 0.0)) > 0.0 and a.owner < 0 and _attacks_on()
 
 
-## Animal `a`'s fight with the people, when it thinks (from _decide): true when it
-## took the decision (it goes for a person, keeps on at one, or warns one off). `fire`
-## is the fire that keeps it off, if any: it breaks off then.
-func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
-	if not _fighter(a, spec) or fire != null or a.flying or a.perched:
-		if a.foe != null or a.state == "warn" or a.state == "charge":
-			_calm_down(a)
-		return false
-	if a.foe != null:
-		if a.rage > 0.0 and _reachable(a, a.foe):
-			a.idle = 0.0
-			if spec.get("patient", false) and not a.state in ["warn", "charge", "bite"]:
-				_warn_off(a, spec, a.foe)
-				return true
-			if a.warn > 0.0:
-				# Not yet: a patient one that was hit still warns.
-				_face_off(a, a.foe)
-				return true
-			a.state = "charge"
-			a.target = a.foe.position
-			return true
-		if a.hunting and a.foe in people and a.foe.has_method("is_dead") and a.foe.is_dead():
-			# It got its prey.
-			a.hunger = 0.0
-		_calm_down(a)
-		return false
-	if a.calm > 0.0 or a.hurt > 0.0:
-		return false
-	var hungry: bool = "meat" in spec.diet and a.hunger > BOLD_HUNGER and AiRules.is_active(a.kind, _daylight)
-	var bold: bool = spec.human_wariness < 0.5 and not spec.get("patient", false)
-	var near_d := INF
-	var near_who = null
-	for who in people:
-		if not _reachable(a, who):
-			continue
-		var d := a.pos.distance_to(who.position)
-		if d < near_d:
-			near_d = d
-			near_who = who
-	if near_who != null and hungry and near_d < spec.sight and _strong_enough(a, spec, near_who):
-		_go_for(a, near_who, true)
-		return true
-	if near_who != null and bold and near_d < spec.sight * CLOSE:
-		if a.state == "warn" and a.warn <= 0.0:
-			_go_for(a, near_who, false)
-			return true
-		if a.state != "warn":
-			_warn_off(a, spec, near_who)
-		_face_off(a, near_who)
-		return true
-	if a.state == "warn":
-		# They went away: it lets them be.
-		a.state = "wander"
-		a.warn = 0.0
-	return false
-
-
 ## Animal `a` (of `spec`) begins to warn `who` off, for WARN seconds: it growls (its alarm) or paws the ground, and
 ## they are told of it.
 func _warn_off(a: Animal, spec: Dictionary, who) -> void:
@@ -262,6 +204,7 @@ func _face_off(a: Animal, who) -> void:
 func _go_for(a: Animal, who, hunting: bool) -> void:
 	if a.foe != who:
 		a.bites = 0
+		a.foe_was = Vector3.INF
 	a.foe = who
 	a.hunting = hunting
 	a.rage = HUNT_RAGE if hunting else DEFEND_RAGE
@@ -279,7 +222,10 @@ func _calm_down(a: Animal) -> void:
 	a.warn = 0.0
 	a.bites = 0
 	a.calm = CALM
-	if a.state in ["charge", "warn", "bite"]:
+	a.bite = 0.0
+	a.stalk = 0.0
+	a.siege = 0.0
+	if a.state in AiRules.ATTACKS:
 		a.state = "wander"
 		a.target = a.pos
 
@@ -310,16 +256,29 @@ func _reachable(a: Animal, who) -> bool:
 ## Whether the flock of animal `a` (it and those of its flock within its sight) is
 ## strong enough to hunt person `who`: its masses, WINTER_BOLD in winter, taken as
 ## prey are (AiRules.PREY_RATIO) against the person's strength (PERSON_WITS times
-## their mass, less as they are hurt, more with a weapon in hand).
+## their mass, less as they are hurt, more with a weapon in hand). A flock of PACK_LEAST in winter hunts anybody.
 func _strong_enough(a: Animal, spec: Dictionary, who) -> bool:
 	var pack := _pack_mass(a, spec)
 	if clock != null and clock.season == clock.WINTER:
+		if _pack_of(a).size() >= PACK_LEAST:
+			return true
 		pack *= WINTER_BOLD
 	var share: float = clampf(float(who.vitals.health) / who.vitals.most, 0.0, 1.0)
 	var person: float = float(AiRules.SPECIES[AiRules.HUMAN].mass) * PERSON_WITS * (PERSON_WEAK + (1.0 - PERSON_WEAK) * share)
 	if not Tools.weapon(str(who.held())).is_empty():
 		person *= ARMED
 	return pack * AiRules.PREY_RATIO >= person
+
+
+## Animal `a` and those of its flock within its sight, by their numbers; it alone when it keeps with no flock.
+func _pack_of(a: Animal) -> Array[Animal]:
+	var out: Array[Animal] = []
+	var lead := _lead(a)
+	var sight: float = AiRules.SPECIES[a.kind].sight
+	for o: Animal in _kin().get(a.kind, []):
+		if o == a or not o.gone and lead != null and _lead(o) == lead and a.pos.distance_to(o.pos) < sight:
+			out.append(o)
+	return out
 
 
 ## The masses of `a` and the rest of its flock within its sight: what its pack can take
@@ -333,67 +292,3 @@ func _pack_mass(a: Animal, spec: Dictionary) -> float:
 		if not o.gone and _lead(o) == lead and a.pos.distance_to(o.pos) < spec.sight:
 			pack += float(spec.mass)
 	return pack
-
-
-## The timers of a fight, every step of animal `a`: its warning, its fury and its calm
-## run out; one going for a person runs at them and, once near, leaps (`bite`, its
-## attack frames) and bites when the leap ends, if they are still in reach.
-func _fight_step(a: Animal, spec: Dictionary, dt: float) -> void:
-	a.warn = maxf(0.0, a.warn - dt)
-	a.calm = maxf(0.0, a.calm - dt)
-	a.rage = maxf(0.0, a.rage - dt)
-	a.bite_wait = maxf(0.0, a.bite_wait - dt)
-	if a.bite > 0.0 and a.state != "bite":
-		# Set off its leap by something else (a test, a hit).
-		a.bite = 0.0
-	if a.bite > 0.0:
-		a.bite -= dt
-		a.vel = Vector2.ZERO
-		if a.bite > 0.0:
-			return
-		a.bite = 0.0
-		if a.foe == null:
-			a.state = "wander"
-			a.target = a.pos
-			return
-		a.state = "charge"
-		a.bite_wait = BITE_EVERY
-		if _reachable(a, a.foe) and _in_reach(a, a.foe, 1.3):
-			_land_bite(a, spec, a.foe)
-		return
-	if a.foe == null or a.state != "charge":
-		return
-	if not _reachable(a, a.foe):
-		return
-	a.target = a.foe.position
-	if a.bite_wait <= 0.0 and _in_reach(a, a.foe):
-		a.state = "bite"
-		a.bite = BITE_TIME
-		a.vel = Vector2.ZERO
-		a.idle = 0.0
-
-
-## Whether `who` is within the bite of animal `a` (BITE_REACH past both bodies, `more`
-## times as far).
-func _in_reach(a: Animal, who, more := 1.0) -> bool:
-	var at: Vector3 = who.position
-	var d := Vector2(at.x - a.pos.x, at.z - a.pos.z).length()
-	return d <= (a.radius + PERSON_RADIUS + BITE_REACH) * more and absf(at.y - a.pos.y) <= BITE_HIGH
-
-
-## Animal `a` bites `who`: they lose its kind's `bite` of health, less what a raised shield takes (Guards), and are thrown back;
-## one that hunts is furious anew, one that defends is done after DEFEND_BITES.
-func _land_bite(a: Animal, spec: Dictionary, who) -> void:
-	var kept: float = guards.take(who, a.pos) if guards != null else 0.0
-	who.vitals.wound(float(spec.bite) * (1.0 - kept), "animal:" + a.kind)
-	var away := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
-	if away.length() > 0.01 and "body" in who and who.body != null:
-		who.body.knock(away, KNOCK * (1.0 - kept), KNOCK_HOP * (1.0 - kept))
-	if who.has_method("nag"):
-		who.nag("beast_bite", Lang.line("[attacks]", [spec.title]))
-	a.bites += 1
-	bit.emit(a, who)
-	if a.hunting:
-		a.rage = HUNT_RAGE
-	elif a.bites >= DEFEND_BITES:
-		_calm_down(a)
