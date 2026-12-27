@@ -10,6 +10,21 @@ On the loop the reply comes at once: the functions that returned `bool` (`contro
 before the reply, and what is done by the reply (`_did`, the sound of eating, the trash can's toast) goes
 through `then`.
 
+**The hands before the answer** (decision 227; `src/client/input/hands_ahead.gd`, `work_foresight.gd`; only over a
+socket). The works of the hands go through `Controls._ask`: the body swings with the press, and at the strike
+(`Controls.STRIKE`) of a work foreseen its sound, the bits that fly, the buzz and the tree's shudder come whether the
+answer is in or not (`_show_strike`). What the work changes (the cell, the tree fallen, the things) comes from the server
+alone, so nothing is taken back; a work refused before its strike is only a silent swing. The next swing is counted from
+the ask (`HandsAhead.rest`), so the ping does not slow the hands while it is shorter than the swing. Foreseen
+(`WorkForesight`, by the rules of `WorldActions` over the client's copies, changing nothing): digging, chopping, mowing,
+gathering, placing a block, mending, tilling, watering, weeding, reaping, a blow and a swing at the air (whether a blow
+landed the server alone knows, so its knock and the flinch come with the answer). Shots, fishing, drinking, animals tended,
+the build and the farming mode begin with the answer, paced from the ask all the same. A new work of the hands is asked by
+`_ask`; one whose look follows from the copies gets its branch in `WorkForesight`, and `server_test`
+(`_run_hands_ahead`) holds what is foreseen against what the server answers. Measured 2026-12-27 through a line with a
+delay added, to the start of the swing / to its sound / shovel strokes in 3 s of digging: 100 ms there and back 150 / 240 ms
+/ 9 before, 4 / 120 ms / 15 after; 250 ms: 287 / 373 ms / 6 before, 5 / 120 ms / 11 after; in one's own world 14 strokes.
+
 **What stays direct.** Through the loop the world is one object (decision 153, 2А): the chunks made
 (`WorldGen.needed`, the stages), the cells' edits (`actions.cell_changed` → chunks, `placed.cell_changed` of
 the server's things), the things on the ground (`world.drops`, the event `drops` only names the chunk) and the

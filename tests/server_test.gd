@@ -486,6 +486,34 @@ func _run_slow_and_silent() -> void:
 	back.socket.watch()
 
 
+## The game's hands work before the server's answer (HandsAhead): what they foresee at the cells round `feet` is what the
+## server answers, and the body swings with the ask, once.
+func _run_hands_ahead(feet: Vector3i) -> void:
+	var hands = main.controls
+	hands.put_in_hand("", 0, false)
+	var tried := 0
+	for o: Vector3i in [Vector3i(1, -1, 1), Vector3i(-1, -1, 1), Vector3i(0, -1, 1), Vector3i(1, -1, -1), Vector3i(-1, -1, -1)]:
+		await _until(func() -> bool: return hands.cooldown <= 0.0 and hands.ahead.waiting.is_empty())
+		var seen: Dictionary = hands.ahead.foresight.at(feet + o, Vector3i.UP)
+		if seen.is_empty():
+			continue
+		tried += 1
+		var n: int = main.player.work_n
+		var got := []
+		var heard := func(kind: String, _args: Array, value: Variant) -> void:
+			if kind == Protocol.DIG:
+				got.append(value)
+		main.net.answered.connect(heard)
+		hands.dig_at(feet + o, Vector3i.UP)
+		_check(main.player.work_n == n + 1 and got.is_empty(), "the body swings before the server's answer")
+		await _until(func() -> bool: return not got.is_empty())
+		main.net.answered.disconnect(heard)
+		var done: Dictionary = got[0] if not got.is_empty() and got[0] is Dictionary else {}
+		_check(main.player.work_n == n + 1 and done.get("work") == seen.work and done.get("stuff") == seen.stuff and done.get("at") == seen.at
+			and absf(done.get("time", 0.0) - seen.time) < 0.02, "and once; the work is the one foreseen: %s, %s" % [seen, done])
+	_check(tried > 0, "the hands foresee a work at a cell by the body")
+
+
 ## The game itself, over a socket to the server at `port`; what it keeps on the disk is apart (save_root).
 func _game_at(port: int) -> Node:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
@@ -565,6 +593,7 @@ func _run_game_joins() -> void:
 		var two_key := WorldData.chunk_key(two.x, two.z)
 		_check(await _until(func() -> bool: return main.world.get_cell(two.x, two.y, two.z) != two_was and not main.world.drops.get(two_key, []).is_empty()),
 			"the cell changes and what it gave lies on the ground in the copy")
+		await _run_hands_ahead(Vector3i((at / WorldData.CELL).floor()))
 		# The other players (С3.3): Боря steps aside and shows on the game's screen, a
 		# figure with his name, where the server says; the game's own body passes the
 		# server's check (3А) with no correction.

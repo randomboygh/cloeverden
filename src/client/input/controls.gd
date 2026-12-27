@@ -406,6 +406,7 @@ func do_at(thing: Dictionary, work: Callable) -> void:
 ## Runs the held strokes and the action button for a frame; called while playing.
 func update(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
+	ahead.step(STRIKE, _show_strike.bind(0.0))
 	_cursor_clock = maxf(0.0, _cursor_clock - delta)
 	_check_hands()
 	# A finger's press that waited for a second finger in vain acts now (CameraGestures.due).

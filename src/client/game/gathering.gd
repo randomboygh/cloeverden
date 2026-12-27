@@ -540,6 +540,11 @@ static func _look_act(e: Dictionary, slot: int, title: String) -> Array:
 	return [Lang.t(Items.title(one[0])) if not one.is_empty() else title, "[look_at_the_card]", true]
 
 
+## Whether a tap on `target` opens a window with no ask of the server: a note lying on the ground.
+func opens(target: Dictionary) -> bool:
+	return target.has("drop") and _note_drop(target.drop)
+
+
 ## The card of the thing of a collection in place `slot` of `e` (Placed.find_in) on the whole screen; whether there is one.
 func _look(e: Dictionary, slot: int) -> bool:
 	var one := Placed.find_in(e, slot)

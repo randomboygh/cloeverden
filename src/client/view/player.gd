@@ -591,6 +591,15 @@ func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void
 			facing = SpriteSheet.direction_of(to)
 
 
+## The work under way takes `seconds` in all, as far along as it is: the server's answer to one begun before it
+## (HandsAhead) may name another pace than the one foreseen.
+func retime(seconds: float) -> void:
+	if work_kind != "" and not is_equal_approx(seconds, work_length):
+		var share := _work_time / work_length
+		work_length = maxf(seconds, MIN_WORK)
+		_work_time = share * work_length
+
+
 ## The animation work `kind` is played by: the one the blade is raised for, or any of player.yaml `swings`.
 func _swing_for(kind: String) -> String:
 	var all: Array = Figure.data().get("swings", {}).get(kind, [kind])
