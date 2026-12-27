@@ -154,7 +154,12 @@ The game, of a server (`ModFiles.unpack`, `may_be`, `ModCache.store`):
 - more than `ASK_ABOVE` 50 MB is taken only after the player agrees; a server silent for `STALL` 20 s ends
   the taking; after `MODS_TRIES` 3 refusals in a row the game stops trying;
 - what comes is data only: YAML, pictures, sounds, translations. No script, scene or resource is loaded from
-  a server (the kinds are a closed list), and the cache passes `LIMIT` 200 MB only until the next trim.
+  a server (the kinds are a closed list), and the cache passes `LIMIT` 200 MB only until the next trim;
+- a list may lack files or hold a picture that does not read: those are then the game's own (`Content.real`); without
+  what every land is made of (`Mat.has_known`) the game leaves, saying so (`ServerLink.give_up`);
+- a chunk (`RemoteGen._fits`): its own place, no unknown material, no level over the top, trees and bushes of known
+  kinds inside it; else it is not taken, and while the world still loads the game leaves the server. The restore and
+  the mesher go past a row or column that broke off (`WorldGen.step`, `ChunkMesher.step`), never begin it again.
 
 A server's files are used only while the game is on that server: the menu and other worlds read the game's
 own (`Content.serve({})`).

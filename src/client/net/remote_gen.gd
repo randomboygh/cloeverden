@@ -66,7 +66,7 @@ func take_chunk(key: Vector2i, size: int, bytes: PackedByteArray) -> bool:
 		Journal.warn("net", "chunk %s from the server says it is %d bytes: not taken" % [key, size])
 		return false
 	var v: Variant = bytes_to_var(bytes.decompress(size, FileAccess.COMPRESSION_ZSTD))
-	if not v is Dictionary or not world.can_unpack(v):
+	if not v is Dictionary or not world.can_unpack(v) or not _fits(key, v):
 		push_error("chunk %s from the server does not fit this world" % key)
 		return false
 	packs[key] = v
@@ -76,6 +76,52 @@ func take_chunk(key: Vector2i, size: int, bytes: PackedByteArray) -> bool:
 		_drop(key)
 		make_chunk(key)
 		changed.emit(key)
+	return true
+
+
+## Whether record `d` of chunk `key` (WorldData.can_unpack found its lists whole) can be laid out here: of that chunk,
+## with no material this game lacks, no level over the world's top, its trees and bushes known and in it. The mesher and
+## the restore would break off on such a one, and a server is someone else's.
+func _fits(key: Vector2i, d: Dictionary) -> bool:
+	# (In the server's own numbers when they are not the game's: `material_map`.)
+	if d.key != key or Array(d.cells).max() >= (Mat.COUNT if material_map.is_empty() else material_map.size()):
+		return false
+	for name: String in ["air", "water", "leaf", "logs", "wild", "sloped", "corner"]:
+		var levels := Array(d[name])
+		if levels.min() < 0 or levels.max() > world.all_bits:
+			return false
+	for name: String in ["planted", "trees", "drops"]:
+		if not d.get(name, []) is Array:
+			return false
+	for name: String in ["tree_records", "bushes", "turf"]:
+		if not d.get(name, {}) is Dictionary:
+			return false
+	for t: Variant in d.get("planted", []):
+		if not t is Array or t.size() < 4 or not (t[0] is int and t[1] is int and t[2] is int and t[3] is int) \
+				or t[2] < 0 or t[2] >= Trees.SPECIES.size():
+			return false
+	if not _placed(key, d.get("trees", []), false, Trees.SPECIES.size()):
+		return false
+	for name: String in WorldData.TREE_MAPS:
+		if not _placed(key, d.get("tree_records", {}).get(name, []), false):
+			return false
+	for name: String in WorldData.BUSH_MAPS:
+		if not _placed(key, d.get("bushes", {}).get(name, []), true, Bushes.TYPES.size() if name == "bushes" else 0):
+			return false
+	return d.get("drops", []).all(func(e: Variant) -> bool: return e is Array)
+
+
+## Whether `list` is one of [the place, what is there], each place in chunk `key`: a cell (`cells`) or a column, and with
+## `kinds` what is there the number of one of so many.
+static func _placed(key: Vector2i, list: Variant, cells: bool, kinds := 0) -> bool:
+	if not list is Array:
+		return false
+	for e: Variant in list:
+		if not e is Array or e.size() != 2 or not (e[0] is Vector3i if cells else e[0] is Vector2i):
+			return false
+		var at := Vector2i(e[0].x, e[0].z if cells else e[0].y)
+		if WorldData.chunk_key(at.x, at.y) != key or kinds > 0 and not (e[1] is int and e[1] >= 0 and e[1] < kinds):
+			return false
 	return true
 
 

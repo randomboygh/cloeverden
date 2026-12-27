@@ -281,8 +281,11 @@ static func step(job: Job, columns: int) -> bool:
 		columns -= 1
 	while columns > 0 and job.z < job.z1:
 		columns -= 1
-		if not _column(job, job.x, job.z):
+		var at := (job.z - job.z0) * (job.x1 - job.x0) + job.x - job.x0
+		var was := job.cands[at]
+		if not _column(job, job.x, job.z) and job.cands[at] != was:
 			continue
+		# (A column that broke off with an error comes back with nothing done: gone past, not built again for ever.)
 		var e := job.ends.size()
 		job.ends.resize(e + 4)
 		job.ends[e] = job.solid.verts.size()

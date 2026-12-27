@@ -121,12 +121,7 @@ func _too_much() -> void:
 	game.link.mods_allowed = f.digest
 	var why := Lang.line("[the_server_asks_to_download]", ["%.1f" % (f.want / 1048576.0)])
 	Journal.info("mods", "mods: the server's reload asks for %d KB: left the server to ask the player" % (f.want >> 10))
-	game.link.join_error = why
-	game.link.leave()
-	if game.hud != null:
-		game.hud.set_loading(why)
-	if game.menu != null:
-		game.menu.join_failed(why)
+	game.link.give_up(why)
 
 
 ## The files of the server's reload are here (or could not be taken): the game plays with
