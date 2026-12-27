@@ -143,8 +143,10 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   the figure is shown anew only on its tab (`refresh`: under «Bag» a change cost ~3 ms on a PC); a bag cell that shows
   the same stack, choice, dimming and pictures as last time (`HotbarSlot.seen`) is left as it is, and a cell's setters
   draw only what changed (optimization row 18: ~350 cells took ~6 ms a change);
-  the panel at the bottom with the chosen slot or stack is shared by «Character» and «Bag»; a window too
-  short draws the figure smaller, `PersonPanel.shrink`, and past that the tab scrolls). The window's tabs —
+  the panel at the bottom with the chosen slot or stack is shared by «Character» and «Bag»; the figure and its
+  slots stand still, only the state and the skills scroll, beside the figure or under it (user 2026-12-27); a window too
+  short for `PersonPanel.SIDE_LEAST` of them draws the figure smaller, `PersonPanel.shrink`, and past that the whole tab
+  scrolls). The window's tabs —
   «Character», «Bag» and «Craft», «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
   `team_page.gd`), see `docs/systems/territory.md`. More than three tabs shown are pictures (`InventoryWindow.TAB_NAMES`,
   `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as tall

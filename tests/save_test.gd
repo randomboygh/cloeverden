@@ -4796,6 +4796,21 @@ func _finger_tap(c: Control) -> void:
 	await _frames(2)
 
 
+## A finger led 160 px up from the lower part of `c`.
+func _drag_up(c: Control) -> void:
+	var at := c.get_global_transform_with_canvas() * (c.size * Vector2(0.5, 0.7))
+	_touch(at, true)
+	await _frames(1)
+	for i in 8:
+		var d := InputEventScreenDrag.new()
+		d.position = at - Vector2(0.0, 20.0 * (i + 1))
+		d.relative = Vector2(0.0, -20.0)
+		Input.parse_input_event(d)
+		await _frames(1)
+	_touch(at - Vector2(0.0, 160.0), false)
+	await _frames(3)
+
+
 ## The same on the phone's side, where the state and the skills scroll by the figure: a finger that scrolls them picks
 ## nothing, a tap on skill's bar `bar` tells of it beside them, and the phone turned with it told leaves as many words as
 ## there is room for now.
@@ -4807,17 +4822,7 @@ func _told_on_side(main: Node, bar: Control) -> void:
 	await _frames(5)
 	var before: Array = [bag.panel.size, bag._bottom.size]
 	var column: ScrollContainer = bag.person._side_scroll
-	var at := column.get_global_transform_with_canvas() * (column.size * Vector2(0.5, 0.7))
-	_touch(at, true)
-	await _frames(1)
-	for i in 8:
-		var d := InputEventScreenDrag.new()
-		d.position = at - Vector2(0.0, 20.0 * (i + 1))
-		d.relative = Vector2(0.0, -20.0)
-		Input.parse_input_event(d)
-		await _frames(1)
-	_touch(at - Vector2(0.0, 160.0), false)
-	await _frames(3)
+	await _drag_up(column)
 	_check(column.scroll_vertical > 0 and bag._told == "", "a finger that scrolls the skills picks none: %d, %s" % [column.scroll_vertical, bag._told])
 	await _until(func() -> bool: return not bag.person._side_drag._moving)
 	column.ensure_control_visible(bar)
@@ -4834,6 +4839,22 @@ func _told_on_side(main: Node, bar: Control) -> void:
 	bag.refresh()
 	await _frames(3)
 	_check(bag._told == told and turned == look.call() and turned[2] != beside, "turned upright, the panel is as if told of there: %s, %s" % [turned, look.call()])
+	# Upright too only the state and the skills scroll, wherever the window stands: the figure over them stays.
+	var low: int = bag.low
+	for place: int in [bag.MIDDLE, bag.OVER_BAR]:
+		bag.low = place
+		bag.fit()
+		await _frames(3)
+		column.scroll_vertical = 0
+		var stands: Vector2 = bag.person._stage.global_position
+		await _drag_up(bag.person._stage)
+		_check(column.scroll_vertical == 0 and bag.person._stage.global_position == stands, "a finger led up the figure scrolls nothing: %d" % column.scroll_vertical)
+		await _drag_up(column)
+		_check(column.scroll_vertical > 0 and bag._person_scroll.scroll_vertical == 0 and bag.person._stage.global_position == stands,
+			"a finger scrolls the skills under the figure, which stands still: %d, %d" % [column.scroll_vertical, bag._person_scroll.scroll_vertical])
+		await _until(func() -> bool: return not bag.person._side_drag._moving)
+	bag.low = low
+	bag.fit()
 	root.size = Vector2i(2608, 1200)
 	await _frames(5)
 	_check(bag._told == told and look.call() == before + [beside], "and turned back as before: %s, %s" % [look.call(), before])
