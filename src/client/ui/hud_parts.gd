@@ -131,7 +131,7 @@ var next_step: NextStep
 var book_hint: BookHint
 ## The dimmed screen while the character sleeps (SleepScreen).
 var sleep: SleepScreen
-## The quick «поесть, попить, поспать» beside the state, shown when low (QuickNeeds).
+## The quick «поесть, попить, поспать» on the tiles of the state (QuickNeeds).
 var quick: QuickNeeds
 ## The list of tools a held hand of the hotbar opens (HandTools).
 var hand_tools: HandTools

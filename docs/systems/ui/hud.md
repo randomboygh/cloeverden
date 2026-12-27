@@ -79,8 +79,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `shape`, `layout` and `place` count in its own pixels;
 - the buttons at the top (`button_lines.gd`) stand in two lines where they leave the state less than `STATE_ROOM`,
   the bag and the menu in the first, the book, a server's chat and gestures under them;
-- the quick needs get narrower down to `QuickNeeds.WIDTH_LEAST`, and go under the state when even so they do not
-  fit beside it (`Hud._fit_state`);
+- the state's tiles and cells get narrower, and what acts on the body goes in a row under them when even so they do not
+  fit (`VitalsPanel.fit`, `Hud._fit_state`);
 - the messages are never wrapped to less than `TOAST_LEAST`: narrower, their words broke in the middle; the newcomer's
   line over them no less than `NextStep.LEAST_WIDTH`, its step's number left out first;
 - the open chat stays under the state: its phrases take more columns, fewer recent lines show (`ChatBox.place`).
@@ -361,10 +361,10 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   Beside a window they wrap short of it; where it leaves them less than `TOAST_LEAST` under the state (the bag of a phone on
   its side, its tabs lay under them), they stand in the corner of the stick, short of the hotbar (`Hud._place_toasts`,
   `toasts_low`), on a computer over the chat's lines there.
-  The column in the top left corner (`Hud._left`: the state with the quick needs, the walk, a recipe pinned, the
+  The column in the top left corner (`Hud._left`: the state, the walk, a recipe pinned, the
   newcomer's step, the notifications) begins as far from the screen's edges as the buttons in the right one (the owner's
   ask, 2026-12-22): what does not show there leaves no gap over the rest. So the box of the state is hidden while
-  neither it nor the quick needs show (`Hud._fit_state`), and the two lists stand in one room, the server's under the
+  it does not show (`Hud._fit_state`), and the two lists stand in one room, the server's under the
   toasts only while there are any (`Hud._fit_lists`).
   The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
   into a team, an asking to trade, to be carried and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
@@ -414,11 +414,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   for `Vitals.extra`, health just lost pale for a moment, and stamina as a row under it, both with a picture and a
   number. Then standing tiles filled from the foot, a picture over a number (`COLUMNS`): a diver's breath
   (`VitalsPanel.under`, red and blinking under `LITTLE_AIR`), the seconds left of the protection after a death
-  (`shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), satiety, water and sleep from `SHOW_FROM` (40) down to
-  `QUICK_UNDER` (10, `VitalsPanel.bar_shown`), warmth while too cold or hot (and while the bag is open). Last what acts
+  (`shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), satiety, water and sleep under `SHOW_FROM` (40,
+  `VitalsPanel.bar_shown`; red under 10, `urgent`), warmth while too cold or hot, all four while the bag is open. Last what acts
   on the body, two in a column, green under what helps and red under what hinders: sitting by a fire, a rested morning
   and a hearty table, then ill, wet, out of breath, overloaded (`VitalsPanel.debuffs_of`). The panel is as wide as what
-  it shows; in a short room (`fit`, called by `HudLayout._fit_state`) the cells narrow, then the tiles, and on a large
+  it shows; in a short room (`fit`, called by `HudLayout._fit_state`) the needs' tiles narrow (`NEED_TILE`), then the cells, then all the tiles, and on a large
   interface what acts on the body goes in a row under the rest. Its pictures and digits are one sheet,
   `assets/ui/state_panel.png`, drawn by `tools/art/vitals/`), `slot_list.gd` (`SlotList`, the list any slot of the character opens when
   held 0.35 s (`HotbarSlot.holds`, `hold_ms`), the kit's `HoldList` by the slot: the finger slides to a row, lit by a
@@ -435,18 +435,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   owner's ask 2026-12-24: the things of the bag for it and the one worn, in gold, the warmest first (for the back the
   bag with the most slots), alike ones once, with what each gives at the row's end (`FactChips.worn_wells`: warmth,
   rain, wading, sun, a bag's slots), «Take off» last; it stands beside the slot, over the figure; with nothing worn and nothing
-  to wear it says so and does not open), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
-  of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
-  button with its picture and strip, all three while the bag is open; a tap eats the food that spoils
+  to wear it says so and does not open), `quick_needs.gd` («поесть», «попить», «поспать» by a tap
+  on the need's tile of the state panel, the user's pick 2026-12-27; till then buttons beside it: clear parts over the
+  tiles shown, `VitalsPanel.over_tiles`, `tile_rect`, the one pressed lit; a tap eats the food that spoils
   soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep
   (`Protocol.SLEEP`: the server takes the body to the nearest own bed); a hold of «поесть»/«попить» opens a
-  list of the bag's food or drinks under the button (`choices`, the stalest first; the kit's `HoldList`, as the hand's tools): slide and let go on one,
-  or let go on the button and tap; the setting `auto_eat` («Игра → Автоматические действия», off) eats and drinks by itself
+  list of the bag's food or drinks under the tile (`choices`, the stalest first; the kit's `HoldList`, as the hand's tools): slide and let go on one,
+  or let go on the tile and tap; the setting `auto_eat` («Игра → Автоматические действия», off) eats and drinks by itself
   under `Vitals.HUNGRY`/`THIRSTY`, a bite in `AUTO_PAUSE`), `sleep_screen.gd`
   (clear, over the whole screen in sleep but under the HUD's buttons and windows: a tap on the world, a step, the jump or the action wakes, `Protocol.SLEEP`; the bag, the map, the menu and the other buttons do not, and the action that woke does nothing until let go, `Controls.hold_off_action`; the picture
   dreams meanwhile, `CameraRig.dream`: grade.gdshader `dream` makes bright things glow, sinks the colours
   halfway into a pale blue, darkens it only a little towards a deep blue, blurs the edges strongly (a wide blur from near the middle out) and darkens them a little, the middle sharp; it eases in over `DREAM_IN` seconds
-  and out over `DREAM_OUT`; «Go to sleep» is the quick button of `quick_needs.gd`), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the top edge of the hotbar and of the weight panel, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
+  and out over `DREAM_OUT`; «Go to sleep» is the tile of the energy, `quick_needs.gd`), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the top edge of the hotbar and of the weight panel, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
 
 **Photo mode** (backlog 2г item 28, the user's picks 2026-12-17): `photo_mode.gd` (`PhotoMode`, made at its first
 use by `Hud.open_photo` in the HUD's layer beside it), opened by the camera button in the camera cross's corner over the right turn

@@ -2066,9 +2066,8 @@ const SHOTS := {
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
 	# red bolt in the last column).
 	"vitals": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "thirst": 15.0, "chill": [22.0, 0.7], "tired": true},
-	# The quick «поесть, попить, поспать» beside the state (QuickNeeds): all three under 10, three
-	# buttons; the list a hold of «поесть» opens; food under 10 (a button), water and energy
-	# between 40 and 10 (bars in the panel).
+	# The quick «поесть, попить, поспать» on the tiles of the state (QuickNeeds): all three under 10,
+	# red; the list a hold of «поесть» opens; food under 10, water and energy between 40 and 10.
 	"quick-needs": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["plants:raspberry", 12], ["plants:apple", 3], ["animals:roasted_meat", 2], ["tools:waterskin_full", 1], ["plants:dried_berries", 4]],
 		"effects": {"satiety": 6.0, "water": 8.0, "energy": 5.0}},

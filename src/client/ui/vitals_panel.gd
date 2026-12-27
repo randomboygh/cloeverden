@@ -6,8 +6,8 @@ extends PanelContainer
 ## blinking with little left), what is left of the protection after a death, satiety, water, the body's warmth (full at
 ## Vitals.COMFORT, blue below Vitals.COLD, red above Vitals.HOT) and its energy. Warmth shows while too cold or hot
 ## (`critical`), or while the bag is open (pinned). Satiety, water and energy show from SHOW_FROM down
-## to their URGENT level; below it the tile gives way to its quick button beside the panel
-## (QuickNeeds), and the panel shows with it (the user's pick, 2026-12-19). Last, what acts on the body (DEBUFFS: ill,
+## and while the bag is open, red under URGENT; a tap on their tile eats, drinks or lies down to sleep (QuickNeeds, which
+## lies over them; the user's pick of 2026-12-27: no buttons beside the panel). Last, what acts on the body (DEBUFFS: ill,
 ## wet, out of breath, overloaded), two in a column, green under what helps and red under what hinders. The look is the
 ## user's pick of 2026-12-27. The panel is as wide as what it shows, its cells and tiles narrower where the room is
 ## short (`fit`). Shown only while something changes noticeably or is low (plan/design/ui.md: "indicator
@@ -27,11 +27,13 @@ const DEEP := HEIGHT + 2 * BLEED
 ## Health is a row of cells, CELL_HP of health each, a cell CELL wide with the gap after it:
 ## as many as the body's most health holds (Vitals.most: 10 cells, more with hardiness),
 ## then golden ones for the golden health over it (Vitals.extra), so the row grows. In a short
-## room the cells are narrower, down to CELL_LEAST, and then the tiles, TILE to TILE_LEAST.
+## room the needs' tiles, wider for the finger that taps them (NEED_TILE), get as narrow as the others, then the cells narrow
+## down to CELL_LEAST, and then all the tiles, TILE to TILE_LEAST.
 const CELL_HP := Vitals.CELL
 const CELL := 8
 const CELL_LEAST := 4
 const TILE := 24
+const NEED_TILE := 32
 const TILE_LEAST := 20
 ## The rows are at least this wide: a picture and three digits.
 const ROWS_LEAST := 48
@@ -62,6 +64,8 @@ const LINE := Color("#0f0a06")
 const GROUND := Color("#1d1510")
 const GROUND_LIT := Color("#3a2b21")
 const LOST := Color("#f6dcc0")
+## The light over a tile that is pressed.
+const PRESSED := Color(1.0, 0.95, 0.8, 0.28)
 ## The pictures and the digits (tools/art/vitals/make_vitals.py): a row of cells SHEET_CELL wide, then the digits.
 const SHEET := "res://assets/ui/state_panel.png"
 const SHEET_CELL := 18
@@ -71,10 +75,8 @@ const DIGIT := 10
 const DIGIT_STEP := 8
 ## Below this a need's tile shows in the panel (and keeps it shown)...
 const SHOW_FROM := 40.0
-## ...and below this it is urgent: its quick button shows instead (the user's pick: bars 40..10,
-## buttons under 10).
-const QUICK_UNDER := 10.0
-const URGENT := {"satiety": QUICK_UNDER, "water": QUICK_UNDER, "energy": QUICK_UNDER}
+## ...and below this it is urgent: red.
+const URGENT := {"satiety": 10.0, "water": 10.0, "energy": 10.0}
 ## How long the panel stays after a noticeable change, seconds; and what counts as one.
 const LINGER := 3.0
 const NOTICE := 4.0
@@ -100,6 +102,9 @@ const EFFECT_STEP := EFFECT + 2
 const EFFECT_ROWS := 2
 ## Wetter than this shows the drop, and keeps the panel up.
 const WET_SHOWN := 0.05
+
+## The tiles stand anew (QuickNeeds lies over them).
+signal laid_out
 
 static var _pictures := {}
 
@@ -131,11 +136,18 @@ var under := false
 var _room := INF
 var _cell_wide := CELL
 var _tile_wide := TILE
+var _need_wide := NEED_TILE
 var _effects_below := false
-var _canvas: Control
+var _canvas := Control.new()
 ## The panel's frame and fill, see-through while the game is left alone (set_frame).
 var _frame_box: StyleBox
 var _ground := 1.0
+## The need whose tile is pressed ("" none), lit (QuickNeeds).
+var pressed := "":
+	set(what):
+		if what != pressed:
+			pressed = what
+			_canvas.queue_redraw()
 ## Rims alone, clear inside (the always-on screen, set_frame).
 var outlined := false
 ## Grey for the always-on screen (set_frame): the bars' colours turned to their brightness.
@@ -143,15 +155,17 @@ const GREY_SHADER := "shader_type canvas_item;\nuniform float grey = 0.0;\nvoid 
 	+ "\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tCOLOR = vec4(mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), grey), c.a);\n}\n"
 
 
+func _init() -> void:
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_state)
+	add_child(_canvas)
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_frame_box = UiStyle.panel(UiStyle.TIGHT)
 	add_theme_stylebox_override("panel", _frame_box)
-	_canvas = Control.new()
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.draw.connect(_draw_state)
-	add_child(_canvas)
 	_fit()
 	visible = false
 
@@ -236,17 +250,14 @@ func _little_air() -> bool:
 	return _values.get("air", 1.0) < _values.get("air_most", 1.0) * LITTLE_AIR
 
 
-## Whether need `what` (satiety, water, energy) at `value` is urgent: its quick button shows.
+## Whether need `what` (satiety, water, energy) at `value` is urgent.
 static func urgent(what: String, value: float) -> bool:
 	return URGENT.has(what) and value < URGENT[what]
 
 
-## Whether the panel shows the bar of `what` at `value`: warmth while critical or `pinned`, a need
-## between SHOW_FROM and urgent (below, its quick button shows; pinned, the buttons all show).
+## Whether the panel shows the bar of `what` at `value`: while critical or `pinned`.
 static func bar_shown(what: String, value: float, pinned := false) -> bool:
-	if not URGENT.has(what):
-		return pinned or critical(what, value)
-	return not pinned and critical(what, value) and not urgent(what, value)
+	return pinned or critical(what, value)
 
 
 ## Whether `value` of state `what` is low enough to show all the time: hungry, thirsty,
@@ -310,7 +321,7 @@ func fit(room: float) -> bool:
 ## The panel as wide as what it shows, or as much less as its room asks for.
 func _fit() -> void:
 	var inside := _room - _frame_box.get_minimum_size().x
-	var was := [_cell_wide, _tile_wide, _effects_below]
+	var was := [_cell_wide, _tile_wide, _need_wide, _effects_below]
 	_effects_below = false
 	_narrow(inside)
 	if _wide() > inside and not debuffs.is_empty():
@@ -318,19 +329,24 @@ func _fit() -> void:
 		_narrow(inside)
 	_canvas.custom_minimum_size = Vector2(_wide(), HEIGHT + (EFFECT_STEP + 1 if _effects_below else 0))
 	_canvas.size = _canvas.custom_minimum_size
-	if was != [_cell_wide, _tile_wide, _effects_below]:
+	if was != [_cell_wide, _tile_wide, _need_wide, _effects_below]:
 		_canvas.queue_redraw()
 	reset_size()
+	laid_out.emit()
 
 
-## The cells and then the tiles as wide as they fit in `inside`.
+## The needs' tiles, the cells and then all the tiles as wide as they fit in `inside`.
 func _narrow(inside: float) -> void:
 	_cell_wide = CELL
 	_tile_wide = TILE
+	_need_wide = NEED_TILE
+	while _wide() > inside and _need_wide > TILE:
+		_need_wide -= 1
 	while _wide() > inside and _cell_wide > CELL_LEAST:
 		_cell_wide -= 1
 	while _wide() > inside and _tile_wide > TILE_LEAST:
 		_tile_wide -= 1
+		_need_wide -= 1
 
 
 ## How wide the panel is inside its padding with the cells and tiles as they are now.
@@ -348,7 +364,34 @@ func _rows_wide() -> int:
 
 ## Where the tiles end.
 func _effects_x() -> int:
-	return -BLEED + _rows_wide() + columns.size() * _tile_wide
+	var x := -BLEED + _rows_wide()
+	for c: String in columns:
+		x += _tile(c)
+	return x
+
+
+## How wide the tile of `what` is.
+func _tile(what: String) -> int:
+	return _need_wide if URGENT.has(what) else _tile_wide
+
+
+## Lays `c` over the tiles (QuickNeeds): in what they are drawn on, as the panel itself, a container, would lay it out.
+func over_tiles(c: Control) -> void:
+	_canvas.add_child(c)
+
+
+## Where the tile of `what` stands in what `over_tiles` lays over, with the frame over and under it; an empty one while it
+## is not shown.
+func tile_rect(what: String) -> Rect2:
+	if not what in columns:
+		return Rect2()
+	var x := -BLEED + _rows_wide()
+	for c: String in columns:
+		if c == what:
+			break
+		x += _tile(c)
+	var pad := _frame_box.get_minimum_size().y / 2.0
+	return Rect2(x, -pad, _tile(what), HEIGHT + 2.0 * pad)
 
 
 ## The fills first, then the pictures and digits: each kind is drawn from one texture, so the renderer joins them.
@@ -365,11 +408,14 @@ func _draw_state() -> void:
 	var x := -BLEED + wide
 	for c in COLUMNS:
 		if c[0] in columns:
-			_ground_of(Rect2(x, TOP, _tile_wide, DEEP))
+			var tile := _tile(c[0])
+			_ground_of(Rect2(x, TOP, tile, DEEP))
 			if not outlined:
 				_canvas.draw_rect(Rect2(x, TOP, 1, DEEP), LINE)
-			_filled_tile(Rect2(x + 1, TOP, _tile_wide - 1, DEEP), _share(c[0]), _ramp(c[0], c[2]))
-			x += _tile_wide
+			_filled_tile(Rect2(x + 1, TOP, tile - 1, DEEP), _share(c[0]), _ramp(c[0], c[2]))
+			if c[0] == pressed:
+				_canvas.draw_rect(Rect2(x + 1, TOP, tile - 1, DEEP), PRESSED)
+			x += tile
 	if not debuffs.is_empty() and not columns.is_empty() and not outlined:
 		_canvas.draw_rect(Rect2(x, TOP, 1, DEEP), LINE)
 	for i in debuffs.size():
@@ -382,7 +428,7 @@ func _draw_state() -> void:
 	for c in COLUMNS:
 		if c[0] in columns:
 			_tile_words(x + 1, c)
-			x += _tile_wide
+			x += _tile(c[0])
 	for i in debuffs.size():
 		var d: String = debuffs[i]
 		# The drop is the clearer the wetter the body; the bolt of one out of breath is amber.
@@ -410,7 +456,7 @@ func _ramp(what: String, own: Array) -> Array:
 	if what == "warmth":
 		var v: float = _values.get("warmth", Vitals.COMFORT)
 		return BLUE if v < Vitals.COLD else (RED if v > Vitals.HOT else own)
-	return own
+	return RED if urgent(what, _values.get(what, Vitals.MAX)) else own
 
 
 ## The picture and the number of tile `c` (of COLUMNS) that begins at `x`.
@@ -420,11 +466,11 @@ func _tile_words(x: int, c: Array) -> void:
 	if c[0] == "warmth":
 		var v: float = _values.get("warmth", Vitals.COMFORT)
 		picture = "warmth_cold" if v < Vitals.COLD else ("warmth_hot" if v > Vitals.HOT else picture)
-	var wide := _tile_wide - 1
+	var wide := _tile(c[0]) - 1
 	var side := _picture_of(picture).get_size()
 	_picture(picture, Vector2(x + floorf((wide - side.x) / 2.0), TOP + 2 + floorf((17 - side.y) / 2.0)))
 	var long := str(ceili(value)).length() * DIGIT_STEP + 2
-	_number(value, x + floori((wide + long) / 2.0) - 1, TOP + 21)
+	_number(value, x + floori((wide + long) / 2.0) - 1, TOP + 21, RED[2] if urgent(c[0], value) else Color.WHITE)
 
 
 ## The dark ground under `r`; none on the always-on screen, fainter with the frame.

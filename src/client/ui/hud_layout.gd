@@ -33,10 +33,8 @@ const CROSS_OPEN := 4.0
 const LEVEL_WIDTH := 40
 const LEVEL_ARROW := 24
 const LEVEL_MIDDLE := 34
-## The room the top row's buttons leave the state on their left (its usual width); the room between
-## the state and the quick needs.
+## The room the top row's buttons leave the state on their left (its usual width).
 const STATE_ROOM := 108.0
-const STATE_GAP := 4
 ## The clock's usual width: it is drawn smaller where that does not fit across the screen, whatever
 ## its text now, so it does not change its size with the hour or the temperature.
 const CLOCK_WIDTH := 250.0
@@ -380,7 +378,7 @@ func cards_top(from: float, to: float) -> float:
 ## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (SackMarks).
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
-	for c: Control in [vitals, quick, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
+	for c: Control in [vitals, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
 			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)
@@ -409,7 +407,7 @@ func place_asks() -> void:
 	var beside := minf(at.x, _right_column() - 8 - wide)
 	var by_column := beside >= MARGIN + ASKS_TOASTS
 	if by_column:
-		var state: Control = quick.get_parent()
+		var state: Control = vitals.get_parent()
 		var over_state := state.visible and _left.position.x + state.position.x + state.size.x + 6 > beside
 		at = Vector2(beside, _left.position.y + (state.position.y + state.size.y + 6 if over_state else 0.0))
 	asks.place(size.x, at, _shown_bar().position.y - (_bag_meter.size.y if _bag_meter.visible else 0.0) - 4,
@@ -813,24 +811,15 @@ func _place_top() -> void:
 		_set_toast_room(_top_room)
 
 
-## The quick needs beside the state where they fit between it and the top row, a little narrower at
-## need; else in a row under it (the chat's buttons or a large interface on a phone held upright).
-## With neither of them shown, and in a duel, their box is hidden: empty, it left its gap over what stands under it (a
+## The state as wide as fits between the left edge and the top row (VitalsPanel.fit).
+## While it does not show, and in a duel, its box is hidden: empty, it left its gap over what stands under it (a
 ## toast, a hint), which began lower than the buttons on the right (the owner's ask, 2026-12-22).
 func _fit_state() -> void:
-	if quick == null or top_row == null or size == Vector2.ZERO:
+	if vitals == null or top_row == null or size == Vector2.ZERO:
 		return
-	var state := quick.get_parent() as BoxContainer
-	state.visible = not dueling and (vitals.visible or quick.visible)
-	var room: float = size.x - MARGIN - top_row.first_width() - 6 - _left.position.x
-	if vitals.visible:
-		# The state narrows for the quick needs to stand beside it, else it takes the room alone.
-		if not quick.visible or not vitals.fit(room - STATE_GAP - quick.least()):
-			vitals.fit(room)
-		room -= vitals.get_combined_minimum_size().x + STATE_GAP
-	state.vertical = not quick.fit(room)
-	if state.vertical:
-		quick.fit(_top_room)
+	var state: Control = vitals.get_parent()
+	state.visible = not dueling and vitals.visible
+	vitals.fit(size.x - MARGIN - top_row.first_width() - 6 - _left.position.x)
 	_left.reset_size()
 
 

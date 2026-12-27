@@ -4210,7 +4210,7 @@
 "[core.tips.bed]": "A bed of planks and cloth is made at the workbench; sleep under a roof restores more, and when everyone on a server sleeps the night passes faster."
 "[core.tips.bandage]": "Bandages are made of moss and fiber."
 "[core.tips.poultice]": "A poultice of moss and a bandage, made by a campfire, heals you over time."
-"[core.tips.quick]": "When food, water or vigour runs low, a button shows beside them: tap it to eat, drink or lie down."
+"[core.tips.quick]": "Tap food, water or vigour on the state panel to eat, drink or lie down. Hold food or water to choose from the bag."
 "[core.tips.rested]": "A whole night in a bed under a roof gives a rested morning: for half a day work costs less stamina."
 "[core.tips.fireside]": "Sit down by a burning fire: you warm up and dry twice as fast, and wounds heal even when you are hungry."
 "[core.tips.herbalism]": "The Herbalism skill opens medicines: puffball powder, nettle salve, healing balm."

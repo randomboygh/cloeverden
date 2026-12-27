@@ -1,16 +1,13 @@
-extends HBoxContainer
-## The quick «поесть», «попить», «поспать» beside the state panel (VitalsPanel): a button
-## for each need, shown only while that need is urgent (VitalsPanel.urgent: under 10), or all of them
-## while the bag is open (`pinned`). Each holds the need's picture and a strip of how full
-## it is. A tap eats one portion of the food that spoils soonest (best_food), drinks from a
-## vessel of water or a plain drink (best_drink), or lies down to sleep (the server takes
-## the body to its nearest bed, Character.sleep). A hold of «поесть» or «попить» opens a
+extends Control
+## «Поесть», «попить», «поспать» by a tap on the need's tile of the state panel (VitalsPanel, whose child it is): a clear
+## part lies over each tile that shows (`place`), under SHOW_FROM or with the bag open. A tap eats one portion of the food
+## that spoils soonest (best_food), drinks from a vessel of water or a plain drink (best_drink), or lies down to sleep (the
+## server takes the body to its nearest bed, Character.sleep). A hold of the food or the water opens a
 ## list of what the bag holds of it (choices): the finger slides to one and lets go to have
-## it; let go on the button, the list stays for a tap. With the setting `auto_eat` the body
-## eats and drinks by itself when hungry or thirsty (update). The user's picks, 2026-12-19.
+## it; let go on the tile, the list stays for a tap. With the setting `auto_eat` the body
+## eats and drinks by itself when hungry or thirsty (update). The user's picks, 2026-12-19; on the tiles and no buttons
+## of their own: 2026-12-27.
 
-const UiStyle := preload("res://src/client/common/ui_style.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -18,25 +15,11 @@ const Vitals := preload("res://src/shared/game/vitals.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
+const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 
-## The needs in their order: what of the vitals, its picture, its strip's colour, its tip.
-const NEEDS := [
-	["satiety", "food", UiStyle.ACCENT, "[eat]"],
-	["water", "water", UiStyle.COLD, "[drink]"],
-	["energy", "sleep", UiStyle.MUTED, "[go_to_sleep]"],
-]
-## A button's width, in UI px (its height is the state panel's), and the least it takes where
-## there is less room beside the panel (fit: a large interface, on which it is as large to the
-## finger as WIDTH at the usual size); how far one button's frame lies over the next.
-const WIDTH := 34
-const WIDTH_LEAST := 24
-const OVERLAP := 2
-## The need's picture is drawn this many times its size, to be seen at a glance.
-const ICON_SCALE := 2
-## The strip at a button's bottom: its height and its room from the frame.
-const STRIP := 4
-const STRIP_PAD := 6
+## The needs in their order, each with its tip.
+const NEEDS := {"satiety": "[eat]", "water": "[drink]", "energy": "[go_to_sleep]"}
 ## How long a press must last to open the list, ms; how far the finger may slip meanwhile.
 const HOLD_MS := 350
 const HOLD_SLIP := 10.0
@@ -48,17 +31,16 @@ const AUTO_PAUSE := 3.0
 var game
 ## Where the list goes (the HUD), so it lies over the rest and not in the row.
 var host: Control
-## Shows every button whatever the state (the bag open).
-var pinned := false
-## The needs whose button shows now (their keys, in the order of NEEDS).
+## The state's panel, whose tiles these are.
+var panel: VitalsPanel
+## The needs that can be tapped now (their keys, in the order of NEEDS).
 var shown: Array = []
-var _buttons := {}
-var _values := {}
+var _parts := {}
 ## The list opened by a hold (HoldList, null when closed; its rows' values are the bag's
 ## slots) and what it is of.
 var list: HoldList
 var _list_of := ""
-## The press on a button: its need ("" none), the touch's index (-2 the mouse), where it
+## The press on a tile: its need ("" none), the touch's index (-2 the mouse), where it
 ## began, which press it is (a timer of an older one does nothing).
 var _down := ""
 var _finger := -1
@@ -67,65 +49,45 @@ var _turn := 0
 var _auto_wait := 0.0
 
 
-func _init(g = null) -> void:
+func _init(g = null, over: VitalsPanel = null) -> void:
 	game = g
+	panel = over
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", -OVERLAP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for n: Array in NEEDS:
-		var b := TabRow.small_button("", _none)
-		b.tooltip_text = n[3]
-		b.custom_minimum_size = Vector2(WIDTH, VitalsPanel.HEIGHT + 12)
-		b.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-		b.gui_input.connect(_on_input.bind(n[0], b))
-		b.draw.connect(_draw_button.bind(n, b))
-		b.visible = false
-		add_child(b)
-		_buttons[n[0]] = b
-	visible = false
+	for what: String in NEEDS:
+		var c := Control.new()
+		c.mouse_filter = Control.MOUSE_FILTER_STOP
+		c.tooltip_text = NEEDS[what]
+		c.set_meta(ButtonTips.OWN_HOLD, true)
+		c.gui_input.connect(_on_input.bind(what, c))
+		c.visible = false
+		add_child(c)
+		_parts[what] = c
+	if panel != null:
+		panel.laid_out.connect(place)
+	place()
 
 
-## Makes the buttons shown stand side by side in `room` UI px where they can, each WIDTH wide or
-## as much less as that takes, WIDTH_LEAST at least; whether they do.
-func fit(room: float) -> bool:
-	var n := maxi(shown.size(), 1)
-	var wide := clampf(floorf((room + (n - 1) * OVERLAP) / n), WIDTH_LEAST, WIDTH)
-	for b: Button in _buttons.values():
-		b.custom_minimum_size.x = wide
-	return n * wide - (n - 1) * OVERLAP <= room
-
-
-## The least width the buttons shown take side by side (fit).
-func least() -> float:
-	return shown.size() * WIDTH_LEAST - (shown.size() - 1) * OVERLAP
-
-
-## Takes the state of `vitals` (and the bag, for the body eating by itself) for this
-## moment, `delta` seconds after the last.
-func update(vitals, delta: float) -> void:
-	var now := []
-	for n: Array in NEEDS:
-		var v: float = vitals.get(n[0])
-		if absf(v - _values.get(n[0], -100.0)) >= 1.0:
-			_values[n[0]] = v
-			_buttons[n[0]].queue_redraw()
-		if pinned or VitalsPanel.urgent(n[0], v):
-			now.append(n[0])
-	if now != shown:
-		shown = now
-		for k: String in _buttons:
-			_buttons[k].visible = k in shown
-		if not _list_of in shown:
-			close_list()
-	visible = not shown.is_empty()
-	_auto(vitals, delta)
+## Lays the parts over the panel's tiles.
+func place() -> void:
+	shown = []
+	for what: String in NEEDS:
+		var r := panel.tile_rect(what) if panel != null else Rect2()
+		var c: Control = _parts[what]
+		c.visible = r.has_area()
+		if c.visible:
+			shown.append(what)
+			c.position = r.position
+			c.size = r.size
+	if _list_of != "" and not _list_of in shown:
+		close_list()
 
 
 ## The body eats and drinks by itself when hungry or thirsty, one bite or gulp in AUTO_PAUSE
 ## (the setting «есть и пить самому», off by default; asleep it does not).
-func _auto(vitals, delta: float) -> void:
+func update(vitals, delta: float) -> void:
 	_auto_wait = maxf(0.0, _auto_wait - delta)
 	if game == null or _auto_wait > 0.0 or not game.settings.value("auto_eat") or vitals.asleep or vitals.health <= 0.0:
 		return
@@ -140,33 +102,23 @@ func _auto(vitals, delta: float) -> void:
 		_auto_wait = AUTO_PAUSE
 
 
-## The need's picture at the top, its strip at the bottom (red when low).
-func _draw_button(n: Array, b: Button) -> void:
-	var tex := ItemIcons.picture(n[1])
-	var side := tex.get_size() * ICON_SCALE
-	b.draw_texture_rect(tex, Rect2(Vector2(floorf((b.size.x - side.x) / 2.0), 5.0), side), false)
-	var v: float = _values.get(n[0], Vitals.MAX)
-	var r := Rect2(STRIP_PAD, b.size.y - STRIP_PAD - STRIP - 2, b.size.x - 2 * STRIP_PAD, STRIP)
-	var color: Color = UiStyle.DANGER if VitalsPanel.urgent(n[0], v) else n[2]
-	UiStyle.draw_bar(b, r, v / Vitals.MAX, color)
-
-
-## A press, a slide and a let go on button `b` of need `what`: touches from any finger
+## A press, a slide and a let go on the tile `b` of need `what`: touches from any finger
 ## (the other thumb may walk), and the mouse's clicks that do not copy a touch.
-func _on_input(event: InputEvent, what: String, b: Button) -> void:
+func _on_input(event: InputEvent, what: String, b: Control) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and _down == "":
 			_press(what, event.index, b.get_global_transform() * event.position)
 		elif not event.pressed and event.index == _finger:
 			_let_go(what, b, b.get_global_transform() * event.position)
 		b.accept_event()
-	# The mouse's own clicks (not copies of a touch): the button still draws its press.
+	# The mouse's own clicks (not copies of a touch).
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
 			and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if event.pressed and _down == "":
 			_press(what, -2, b.get_global_transform() * event.position)
 		elif not event.pressed and _finger == -2:
 			_let_go(what, b, b.get_global_transform() * event.position)
+		b.accept_event()
 	elif event is InputEventScreenDrag and event.index == _finger \
 			or event is InputEventMouseMotion and _finger == -2 and event.device != InputEvent.DEVICE_ID_EMULATION:
 		var at: Vector2 = b.get_global_transform() * event.position
@@ -179,6 +131,7 @@ func _press(what: String, finger: int, at: Vector2) -> void:
 	_finger = finger
 	_from = at
 	_turn += 1
+	_light()
 	if what == _list_of:
 		return
 	close_list()
@@ -190,13 +143,14 @@ func _held(turn: int) -> void:
 	if turn == _turn and _down != "":
 		open_list(_down)
 		if list != null:
-			list.follow(HoldList.MOUSE if _finger == -2 else _finger, _buttons[_down])
+			list.follow(HoldList.MOUSE if _finger == -2 else _finger, _parts[_down])
 
 
-func _let_go(what: String, b: Button, at: Vector2) -> void:
+func _let_go(what: String, b: Control, at: Vector2) -> void:
 	_down = ""
 	_finger = -1
 	_turn += 1
+	_light()
 	# An open list follows the finger itself (HoldList): its row, off it, or the list stays.
 	if list != null:
 		return
@@ -224,7 +178,7 @@ func _have(slot: int) -> void:
 		game.net.request(Protocol.EAT, [slot])
 
 
-## Opens the list of what the bag holds for need `what` under its button (choices); none,
+## Opens the list of what the bag holds for need `what` under its tile (choices); none,
 ## it says so.
 func open_list(what: String) -> void:
 	close_list()
@@ -234,6 +188,7 @@ func open_list(what: String) -> void:
 			game.character.nag("quick_" + what, "[nothing_to_eat]" if what == "satiety" else "[nothing_to_drink]")
 		return
 	_list_of = what
+	_light()
 	list = HoldList.new()
 	list.picked.connect(_pick)
 	list.left.connect(close_list)
@@ -242,7 +197,7 @@ func open_list(what: String) -> void:
 		var s: Array = inv.slots[i]
 		list.add_row(ItemIcons.of_stack(s), "%s%s" % [Lang.t(Items.title(s[0])), " ×%d" % int(s[1]) if int(s[1]) > 1 else ""], i)
 	(host if host != null else get_parent()).add_child(list)
-	var r: Rect2 = _buttons[what].get_global_rect()
+	var r: Rect2 = _parts[what].get_global_rect()
 	list.reset_size()
 	list.global_position = Vector2(r.position.x, r.end.y + 2.0 * get_global_transform().get_scale().y)
 
@@ -252,8 +207,10 @@ func _pick(slot: int) -> void:
 	close_list()
 
 
-func _none() -> void:
-	pass
+## The tile pressed, or whose list is open, is lit.
+func _light() -> void:
+	if panel != null:
+		panel.pressed = _down if _down != "" else _list_of
 
 
 func close_list() -> void:
@@ -261,13 +218,12 @@ func close_list() -> void:
 		list.queue_free()
 	list = null
 	_list_of = ""
+	_light()
 
 
-## Whether a tap at `p` (canvas pixels) is on the buttons or the list.
+## Whether a tap at `p` (canvas pixels) is on the list (the tiles are the panel's).
 func covers(p: Vector2, room: float) -> bool:
-	if list != null and list.get_global_rect().grow(room).has_point(p):
-		return true
-	return is_visible_in_tree() and get_global_rect().grow(room).has_point(p)
+	return list != null and list.get_global_rect().grow(room).has_point(p)
 
 
 ## Whether stack `s` is eaten for its food: it feeds more than it quenches, and brings
