@@ -1,5 +1,8 @@
 # Character animations review: state and what is left
 
+**History.** This is the chibi body and its frames drawn one by one, replaced on 2026-12-27 by the blocky body moved by
+shared poses: `docs/systems/character/figure.md`. The modules and generators named here are gone from the repo.
+
 Status (2026-11-20): thread «Поправить анимации персонажа» reviewed the default character's
 animations one by one on the new chibi body. Done: the walk and the stand (#789), the outline under a
 hand low in the frame (#790), the jump (#791), the swim (#792), the chop (#796), the dig (#797), the
@@ -65,8 +68,8 @@ thread (PR #803, columns 34-37). What follows from several threads drawing at on
 - `tools/art/player_art.gd` (PlayerArt): `HEAD`, the stand `BODY`, the arms from shoulder to hand
   (`SHOULDER`, `REST`, `ARMS`), the hands of each pose by view (`MOVES`), the works (`WORKS`), the side
   legs (`SIDE_LEGS`). `pose` and `frame_letters` build a frame from these.
-- Frames drawn whole under the head: the walk (`tools/art/player_walk_art.gd`, copied from the reference)
-  the jump (`tools/art/player_jump_art.gd`), the swim (`tools/art/player_swim_art.gd`) and the chop (`tools/art/player_chop_art.gd`); `PlayerArt.whole_frame` picks them by column. A frame is
+- Frames drawn whole under the head: the walk (`player_walk_art.gd`, copied from the reference)
+  the jump (`player_jump_art.gd`), the swim (`player_swim_art.gd`) and the chop (`player_chop_art.gd`); `PlayerArt.whole_frame` picks them by column. A frame is
   `bob` (the head's place, the stand's `drop` in it), `hips` (the waistband's row), `hands` (right, left:
   the hand's lowest pixel next to the body, less the bob; where what it holds goes) and `rows` (box rows
   10-17 in the letters of `PlayerArt.INK`, the hands' skin in the digits of `WalkArt.HANDS`: 4, 5, 6 the
@@ -82,7 +85,7 @@ thread (PR #803, columns 34-37). What follows from several threads drawing at on
 
 ## Tools
 
-The drawings that make the game's tables and their generators are in the repository, `tools/art/character/`
+The drawings that make the game's tables and their generators are in the repository, `character/`
 (moved from the library 2026-11-27; its README has the commands): each work's data module (`chop_k.py`,
 `slash_p.py`, ...) with the modules it builds on, `gen_<work>_gd.py`, `proto.py`, `work_proto.py`,
 `stands_data.py` and `quick.gd`. The review tools stay in the library (`survivium-builds/character/anim/src/`);
@@ -109,7 +112,7 @@ to run one there, copy it beside the repository's modules.
 
 ## The chop (done)
 
-- Columns 14-17, drawn whole with the axe: `tools/art/player_chop_art.gd`, written by
+- Columns 14-17, drawn whole with the axe: `player_chop_art.gd`, written by
   `gen_chop_gd.py <module> <out.gd>` from a data module (the last: `chop_k.py`, built on `chop_e.py`, the
   third review the user went back to). A frame: `rows` from box row `top` (a raised arm beside the head),
   `bob`, the hand's grip `r`, the axe's way `a`, `ccw`, `f`. `PlayerArt.pose` takes the hand and the axe
@@ -124,7 +127,7 @@ to run one there, copy it beside the repository's modules.
 
 ## The dig (done)
 
-- Columns 18-21, drawn whole with the shovel: `tools/art/player_dig_art.gd`, written by
+- Columns 18-21, drawn whole with the shovel: `player_dig_art.gd`, written by
   `gen_dig_gd.py <module> <out.gd>` from `dig_h.py` (the fourth review, accepted 2026-11-20). A frame
   has `slide` too: the hand holds the shaft that far up its length (`ToolArt.turned`, capped so
   `ToolArt.SLIDE_LEFT` rows stay past the hand: the ice pick, auger and winter rod, which dig too, are
@@ -138,7 +141,7 @@ to run one there, copy it beside the repository's modules.
 ## The reach (done)
 
 - Columns 26-29 (`player.yaml` `works` reach: bare hands and every thing with no work of its own, the
-  default `anim`: gathering, placing, building), drawn whole: `tools/art/player_reach_art.gd` (ReachArt),
+  default `anim`: gathering, placing, building), drawn whole: `player_reach_art.gd` (ReachArt),
   written by `gen_reach_gd.py <module> <out.gd>` (run with `python3 -I`) from the data module
   `reach_f.py` (`REACH`) in the library. Thread «Нарисовать анимацию «взять рукой»»; the user accepted
   the front on its third drawing and every direction on `reach-all.gif` (2026-11-20).
@@ -171,7 +174,7 @@ to run one there, copy it beside the repository's modules.
 ## The slash (done)
 
 - Columns 22-25 (`player.yaml` `works` slash; the swords, knives, spears, sickles, slings, bows and rods
-  play it), drawn whole: `tools/art/player_slash_art.gd` (SlashArt), written by `gen_slash_gd.py <module>
+  play it), drawn whole: `player_slash_art.gd` (SlashArt), written by `gen_slash_gd.py <module>
   <out.gd>` (run with `python3 -I`) from a data module in the library, now `slash_p.py` (`SLASH`).
 - The user's rules: front view first, the others after it is approved. Their latest (2026-11-20 11:41
   and 11:45 MSK): 1 the sword up at the shoulders; 2 higher; 3 the swing with its trail to halfway
@@ -216,7 +219,7 @@ outline, its tip in the trail's first pixels).
 ## The bow (done)
 
 - Columns 34-37 (`player.yaml` `works` aim; the wooden and the composite bow play it), drawn whole:
-  `tools/art/player_aim_art.gd` (AimArt), written by `gen_aim_gd.py <module> <out.gd>` (run with
+  `player_aim_art.gd` (AimArt), written by `gen_aim_gd.py <module> <out.gd>` (run with
   `python3 -I`) from a data module in the library, now `aim_e.py` (`AIM`; `aim_a.py` has the frames, `aim_b`
   the back-turned view as the reference draws it, `aim_c` the grey arrowhead from the front, `aim_d` the
   back-turned bow as an arc and the pass that takes the doubled outline off, `aim_e` the turned view's
@@ -281,7 +284,7 @@ outline, its tip in the trail's first pixels).
 ## The eat (under review)
 
 - Columns 38-41 (`player.yaml` `works` eat; what is eaten or drunk plays it: an item's `anim: eat`), drawn
-  whole: `tools/art/player_eat_art.gd` (EatArt), written by `gen_eat_gd.py <module> <out.gd>` (run with
+  whole: `player_eat_art.gd` (EatArt), written by `gen_eat_gd.py <module> <out.gd>` (run with
   `python3 -I`) from a data module in the library, now `eat_b.py` (`EAT`; `eat_a.py` has the front's two
   variants).
 - The user's pick (2026-11-20, a decision card on the front's GIF): A, the bite is a nod. The food raised
@@ -338,7 +341,7 @@ outline, its tip in the trail's first pixels).
 ## The gestures (thread «Нарисовать жесты персонажа»)
 
 - Columns 48-59 (`player.yaml`: wave 48-49, nod 0 and 50, shake 51-52, point 53, beckon 54-55, bow 56-57,
-  clap 58-59). A gesture is drawn whole in `tools/art/player_gesture_art.gd` (GestureArt), written by
+  clap 58-59). A gesture is drawn whole in `player_gesture_art.gd` (GestureArt), written by
   `gen_gesture_gd.py <out.gd> wave=gestures_i:WAVE nod=gestures_nod_a:ALL_B:0,50 shake=gestures_shake_a:ALL_D point=gestures_point_a:ALL_B beckon=gestures_beckon_a:ALL bow=gestures_bow_a:ALL_B clap=gestures_clap_a:ALL_D` from data modules in
   the library; every gesture is drawn. A frame's rows start at column
   `GestureArt.X0` (-2): a hand goes out past the box beside the head; the box's part is made in the body's
@@ -415,7 +418,7 @@ outline, its tip in the trail's first pixels).
 ## The mow
 
 - Columns 30-33 (`player.yaml` `works` mow; the six scythes play it), drawn whole in the thread
-  «Нарисовать анимацию косьбы»: `tools/art/player_mow_art.gd` (MowArt), written by `gen_mow_gd.py <module>
+  «Нарисовать анимацию косьбы»: `player_mow_art.gd` (MowArt), written by `gen_mow_gd.py <module>
   <out.gd>` (run with `python3 -I`) from the data module `mow_d.py` (`MOW`) in the library (`mow_a.py`
   the first drawing and the bodies without arms, `mow_b.py` the blade down and the trail in front,
   `mow_c.py` the scythe two pixels nearer, `mow_d.py` the snath's end past the far fist). A frame there is one picture: `mow_canvas.F(bob, top, canvas,
@@ -490,7 +493,7 @@ outline, its tip in the trail's first pixels).
 
 - Thread «Нарисовать анимацию гребли», 2026-11-20. Columns 44-47 (`player.yaml` `row`, 4 a second: the
   stroke is `Boats.ROW_PERIOD`, a second, and the frame follows `Boats.stroke`), drawn whole:
-  `tools/art/player_row_art.gd` (RowArt), written by `gen_row_gd.py <module> <out.gd>` from a data module
+  `player_row_art.gd` (RowArt), written by `gen_row_gd.py <module> <out.gd>` from a data module
   in the library, now `row_f.py` (`ROW`).
 - A push stroke, as the oars swing for a body facing the bow: 0 the catch (the fists near the body, the
   blades in the water), 1 pushed (the body a row down), 2 the blades lifted (the fists low), 3 back.

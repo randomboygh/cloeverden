@@ -7,8 +7,8 @@ extends BoxContainer
 ## wide (inset as the settings' rows unless the window's page is; in a scroll of their
 ## own with `scrolls`, the window sizing it, `scroll`). The rows: the name the
 ## character goes by (ServerList's player name, kept as it is typed; on a server the
-## others see it), then the looks (Looks: the body's build and figure, the hair style and
-## colour, the skin, the eyes, the face and what is worn on it), «name ‹ value ›» rows of
+## others see it), then the looks (Looks: the body's build, the hair style and
+## colour, the skin, the eyes and how far apart they are, the face and what is worn on it), «name ‹ value ›» rows of
 ## the kit (ChoiceRows) that show on the figure at once and are kept on the device as the
 ## name is (ServerList.player_looks). A new character takes them; one met again in its
 ## world keeps its own.
@@ -74,18 +74,18 @@ func _init(rows_width: float, inset := true, scrolls := false) -> void:
 	rows.add_child(_looks_rows)
 	_looks_rows.add_child(Kit.gap(4))
 	_style_row("[body_build]", "build")
-	_style_row("[body_figure]", "figure")
 	_style_row("[hairstyle]", "hair")
 	_colour_row("[hair_colour]", "hair_colour")
 	_colour_row("[skin]", "skin")
 	_colour_row("[eyes]", "eyes")
+	_style_row("[eye_gap]", "eye_gap")
 	_style_row("[face]", "face")
 	_style_row("[on_face]", "on_face")
 	choices.refresh()
 	_show_looks()
 
 
-## A row of the options of Looks field `field` (build, figure, hair, face, on_face), by
+## A row of the options of Looks field `field` (build, hair, eye_gap, face, on_face), by
 ## their names.
 func _style_row(title: String, field: String) -> void:
 	var ids := Looks.ids(field)

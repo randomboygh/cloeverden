@@ -15,7 +15,7 @@ static var SHOTS := {
 	# inside; the player walks the path along its fence.
 	"farm-pumpkin": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true, "warm": true,
 		"no_lights": true,
-		"looks": {"build": "normal", "figure": "bust", "skin": 2, "hair": "braids", "hair_colour": 6, "eyes": 4, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 2, "hair": "braids", "hair_colour": 6, "eyes": 4, "face": "freckles"},
 		"wear": ["tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:bast_shoes"],
 		"clear_path": [2, 18, 3],
 		"garden": {"fence": [6, -10, 17, -1], "wicket": [9, -1], "cut": [-2, -1, 18, 1]},
@@ -38,7 +38,7 @@ static var SHOTS := {
 	# its door, red, orange and yellow side by side (the colours crossing makes).
 	"farm-flowers": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "place": "birch_grove", "forest": true,
 		"cabin": true, "warm": true, "no_lights": true,
-		"looks": {"build": "thin", "figure": "curvy", "skin": 9, "hair": "long", "hair_colour": 11, "eyes": 3, "on_face": "glasses"},
+		"looks": {"build": "thin", "skin": 9, "hair": "long", "hair_colour": 11, "eyes": 3, "on_face": "glasses"},
 		"wear": ["plants:flower_wreath", "tools:fiber_tunic", "tools:kilt", "tools:sandals"],
 		"clear_path": [2, 4, 3], "clear_trees": [-12, -12, 12, 4], "clear_leaves": true,
 		"garden": {"cut": [-11, -6, 11, 4]},
@@ -68,7 +68,7 @@ static var SHOTS := {
 	# fenced garden east of the cabin.
 	"farm-giant": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "place": "maple_wood", "forest": true,
 		"cabin": true, "warm": true, "no_lights": true, "step": Vector3(6.5, 0.0, 0.0),
-		"looks": {"build": "stocky", "figure": "curvy", "skin": 7, "hair": "curls", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
+		"looks": {"build": "stocky", "skin": 7, "hair": "curls", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
 		"wear": ["tools:bandana", "animals:poncho", "tools:linen_trousers", "tools:sandals"],
 		"clear_path": [2, 4, 3], "clear_trees": [-2, -14, 10, 6], "clear_leaves": true,
 		"garden": {"fence": [-4, -11, 7, -1], "wicket": [0, -1], "cut": [-14, -1, 9, 3]},

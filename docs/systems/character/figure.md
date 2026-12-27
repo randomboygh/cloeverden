@@ -5,169 +5,70 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/client/view/figure.gd` — the sheet of the player's frames from `content/core/sprites/` by `player.yaml`
   (layers, the marks of the hands `hands.png`, a sheet for each tool in the hand or the item's icon), built by
   a part of a row per frame (`Figure.only`: just that many columns from `first` on, the standing frames the bag's
-  figure shows, `FigurePreview`, or the four of a throw; the world's player steps its sheet in `Player.build_step`,
+  figure shows, `FigurePreview`, or those of a throw; the world's player steps its sheet in `Player.build_step`,
   which Main's frame calls before the camera places the figure, so the frames after a change of what is held show it
   as the game's code part «figure»). A layer's picture is read in a step of its own, by the first sheet that takes it,
-  and kept as cells of ten frames, squeezed (`Figure._cell`: 15 KB, where the picture whole takes 4 MB and a figure has
-  nine); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
-  sheet of frames by data. The figure is a chibi (stage 3, the user's pick of 2026-11-19): 14×18 px with its
-  outline in the 32×32 frame, a big head (rows 1–10, eyes 2×2: a pupil over the iris beside the eye's white),
-  and under it the body in the proportions of the walk's reference (the stand redrawn to them, the user's
-  pick of 2026-11-19): a neck, 8 px shoulders, a 6 px torso, bare arms of 2 px hanging by it, legs of 2 px,
-  each as the reference draws it in the step it stands on; the head sits a row lower than the reference's and
-  the legs are two rows, as in the walk (the front's were a row longer until the user's note of 2026-11-20:
-  `PlayerArt.shortened` takes the row under the waistband off each leg of the front's frames drawn whole). The feet stand on the frame's
-  bottom row with no outline under them. What is worn never shows over the head (`frame_letters` takes it off
-  where the head is: a nod's chin over the collar). `tools/art/player_art.gd` draws it (`HEAD`, `HAIR`, the body standing `BODY`,
-  `SIDE_LEGS`, the arms `SHOULDER`, `REST` and `ARMS`, the poses `MOVES` and `WORKS`); the design and its
-  letters are in the library `cloeverden-builds/character/chibi/`. Seated (`sit`: afloat and the gesture,
-  and the rowing on the same legs) the body is two rows lower, only the feet under it; from the side the
-  legs go forward (`SIDE_LEGS` `sit`), turned a little a knee shows past the waistband (`SIT_KNEE`; the
-  user's notes of 2026-11-20). The walk (six frames, 10 a second at
-  `Body.SPEED`, the user's pick of 2026-11-19; it and the swim play as fast as the body really goes: the
-  ground covered each frame, the player's and the others', eased over `GAIT_EASE` and kept between
-  `GAIT_LEAST` and `GAIT_MOST`, `player.gd` `gait`) is the body of a reference copied pixel by pixel under our head
-  (`tools/art/player_walk_art.gd`, from `cloeverden-builds/character/anim/references/`): legs of 2 px, the
-  arms swinging against the legs, the body a pixel down at each step and a row shorter with both feet off
-  the ground as the legs pass; from the side and from behind it stands a row lower than the reference, its
-  feet on the frame's bottom row. A foot lifted has no outline under it either: `player.yaml` `soles` gives,
-  by direction, the frame's bottom rows where `SpriteSheet.outline_rect` outlines nothing from above, in
-  the walk's frames only (`Figure._put_row`): in the others a hand hanging low keeps its outline under it.
-  The jump's two frames are drawn whole under the head the same way (`tools/art/player_jump_art.gd`,
-  2026-11-19, after the user's note that an arm moves from its shoulder): rising, the shoulders go a row
-  up with the arms and the legs are drawn up; falling, the arms go out to the sides (from the side
-  forward) and the legs are straight, the figure a row up: every jump frame has the outline under its feet
-  (the user's note of 2026-11-20). The swim's four frames too (`tools/art/player_swim_art.gd`, a
-  breaststroke the user picked): the water is at the chin, so the whole stroke is under it, tinted; the hands
-  come together in front of the chest, the arms sweep out from the shoulders, pull down and come back, the
-  legs glide, kick apart and draw up; afloat the head is as high in every direction (no stand `drop`), so
-  the eyes stay over the water. The chop's four frames too, with the axe (`tools/art/player_chop_art.gd`,
-  reviewed with the user 2026-11-19): the axe up beside the head, the top, the strike crouched, upright
-  again; the torso moves in the first two. The dig's four frames too, with the shovel
-  (`tools/art/player_dig_art.gd`, reviewed with the user 2026-11-20): the hand holds the shaft halfway,
-  the blade goes into the earth from the feet's level a pixel deeper in each of three frames (crouched on
-  the third, the chest's row folded away: the legs never move), then the toss; from the front the shovel
-  is at the right side, from the side and behind by the right foot, beside the feet with the outline
-  between. The slash's four frames too, with a blade in one hand (`tools/art/player_slash_art.gd`,
-  reviewed with the user 2026-11-20, first after the sword's swing of Puny Characters (Shade, CC0); the
-  swords, knives, spears, sickles, slings and rods play it): the sword up beside the head at the
-  shoulders, then raised higher; the swing (crouched, the chest's row folded away: the legs never move)
-  along an arc down that side and under to the other, the blade about 30 degrees to the ground
-  (`PlayerArt.LOW`, `LOW_LEFT`: `ToolArt.turned` lays any tool's upright shape along a line two pixels
-  across for each one down); then standing again with the blade where it stopped. From the front the
-  sword is at the right side (the picture's left) and the hand stays left of the belly's middle, so the
-  blade never seems to be in the other hand; from the side it is the front's swing too: up behind the
-  head (the hand by the chin), down behind and under to the blade forward and down, the same crescent of
-  a trail; from behind the front is mirrored, the blade in front of the body hidden but for its tip past
-  the left side. A frame may put the other hand behind the blade (`of`). A blade swung leaves a trail:
-  the swing's frame draws one along the whole arc from the raised blade's tip (`trail` of the frame, the
-  letters `o`, `+`, `-` of `PlayerArt.INK`, into the layer `player/trail.png`, `player.yaml` `trail`),
-  and `Figure` puts it in the columns of the work the right hand's thing plays, for things with `trail`
-  (swords, knives, sickles, also when held as an icon; `Hands.look`): over the figure and its outline
-  where the hand holds the thing in front of the body, behind them (only where the frame is still empty)
-  where the thing is behind it, as from behind; without it the tan wooden blade is lost over the skin. The slash strikes on its third frame as every
-  work does (half the swing, `Controls`); a rod out fishing is held as in the last frame
-  (`Player.ROD_OUT`). A leister thrust, the work `thrust`, borrows its bodies, the slash's held back and raised, then the
-  aim's with both hands out, and has ways of its own for the thing (`ToolArt.THRUST`): over the shoulder, down into the
-  water the way faced, about as far out as the rule reaches (two cells, 16 pixels from the body's middle), and lifted out.
-  A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
-  `Props.cast`), is swung by the slash's four frames (the work names the same columns), in the hand in use in place of
+  and kept as cells of ten frames, squeezed (`Figure._cell`: 15 KB, where the picture whole takes 3 MB and a figure has
+  nine), only the part drawn in, and the outline goes round that part alone. The sheet's last columns are made only when wanted
+  (`_columns_wanted`): an instrument's frames (`play_*`) with one in the hand, the falls for one dead; a frame a sheet has not
+  shows the standing one (`SpriteSheet.frame_at`), so new rare frames go to the end; `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the sheet of frames by data.
+- **The body** (the user's reference and picks of 2026-12-27; it took the place of the chibi of stage 3): 13×16 px with its
+  outline in the 32×32 frame. A head nine wide with ears and the old eyes, no neck, a trunk of four rows, feet a row high,
+  two hands like cubes of 2×2. **Of an arm only the hand is ever drawn** (the user's rule). `tools/art/player_art.gd`
+  (`PlayerArt`) puts each frame together of those parts: `HEAD`, `TRUNK`, `_feet`, `_block`; no frame is drawn by itself.
+  The outline round everything is the game's own (`SpriteSheet.outline_rect`, `player.yaml` `outline`, a dark brown), under
+  the feet too; where a hand meets the body, and where a thing held crosses it from row `seam_from` down (`Figure._seam`,
+  under the face), the line is a lighter brown (`seam`). The body is an odd number of pixels wide in an even frame: its
+  middle is a pixel left of the frame's in every direction.
+- **The poses** (`tools/art/player_moves_art.gd`, `PlayerMoves`): a frame is a few words, where the two hands are, whether
+  each is before or behind the body, how the head nods and the body leans, which way the thing held points. A thing is one
+  picture turned round the hand (`ToolArt.turned`), so a new one needs no movement of its own, only its shape in
+  `ToolArt.SHAPES` and the work it plays (`anim`, `player.yaml` `works`):
+  - tools and blades strike by two blows, `chop` (over the head down) and `slash` (round the body from the side). Each blow
+    takes one of them at random (`player.yaml` `swings`, `Player._swing_for`), an axe and a sword alike; a blade held up for
+    a strong blow plays the one it is raised for (`Player._raised`). Both strike on the fourth of six frames, half the
+    swing, as every work does (`Controls`);
+  - `dig` a shovel; `reach` bare hands and all without a work of its own; `thrust` a leister in both hands; `aim` a bow, drawn
+    as each frame bends it (`bow` of the frame); `eat` food, up to the mouth, the head nodding onto it with the eyes shut;
+    `rod` a rod held out over the water while it fishes;
+  - `mow` a scythe, held level in both hands and swept past the feet from one side to the other. It is long for the frame,
+    so `ToolArt.mown` lifts its far end and it is carried turned inwards from behind (`inwards`): **a scythe is whole in every
+    frame**, mowing and carried (the user's word; `ToolArt.sheet` complains of a pixel cut as it is drawn, `view_sprites_test`
+    looks at every scythe on every build);
+  - the hand that waves, points or beckons is free of what it holds meanwhile (`free`); clapping, paddling and playing both
+    are (`bare`).
+- **The trail of a swing** is not in the sheet: `FightFx` draws it over the world along the way the thing is swung (`TRAILS`
+  by swing and direction). A blade leaves one by a strong blow only, a tool and a scythe about once in `TOOL_TRAIL` swings
+  ([camera-effects.md](../rendering/camera-effects.md)).
+- The walk and the swim play as fast as the body really goes: the ground covered each frame, the player's and the others',
+  eased over `GAIT_EASE` and kept between `GAIT_LEAST` and `GAIT_MOST` (`player.gd` `gait`). Asleep the frame drawn standing
+  with the eyes shut is laid on its side (`Figure._lay_down`).
+- One who sits on the ground (`sit`: the gesture, a seat, a raft) is `PlayerArt.SEAT` two pixels lower than one who stands,
+  on the same line, the legs out in front: the feet apart from the front, a foot forward from the side, none from behind. A
+  boat's rower (`row`) sits on a bench as high as one stands, the hands on the oars; one who only sits there is drawn as
+  high (`Player.BENCH_UP`). Rowing goes in time with the oars (`Boats.stroke` of `row_phase`). A raft's one oar (`oars` 1)
+  is paddled on the right side, then on the left (`paddle`, `Boats.paddle_stroke`); it is drawn in layers of its own, `oar`
+  over the body under the fists and `oar_back` behind it, and so are the instruments played (`play_*`, the hands `bare`;
+  shown as a gesture while the music goes on, `Gestures.of`, `Music`).
+- A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
+  `Props.cast`), is swung by the slash's frames (the work names the same columns), in the hand in use in place of
   what that hand holds, which is put away meanwhile: a sheet of just those columns (`Figure.first`, `only`) is built in
-  some five frames, the body standing turned to the throw (the whole sheet takes 72 steps), and shown while the work
+  some five frames, the body standing turned to the throw, and shown while the work
   plays (`Player.sheet`; `Player.whole` stays that of the look and the hands, for whatever wants another frame of
-  the figure). From the strike on the hand is empty (`until` of the thing) and the thing flies, beside the body as
+  the figure). From the strike on (`Player.LOOSE`) the hand is empty (`until` of the thing) and the thing flies, beside the body as
   high as the hand was (`Player._loose`), so never across the face; a swing cut short lets it go at once. A bottle
   floats on where it came down, in each game that saw it thrown (`src/client/game/sea_bottles.gd`, owned by `Props`): it
   plunges, comes up with its neck out of the water and rocks there, rings round it, drifting out from the shore and
   round what stands in its way, till it is off the screen or, `SeaBottles.AFLOAT` s later, goes under; a picture only,
   nobody takes it out (the server's bottle sails, [time-weather.md](../time-weather.md)). A picture
   of the figure elsewhere (the reflection in the water, a wall mirror) takes the texture with the frame, or it shows
-  stripes of the wrong sheet. The bow's shot, the work `aim`, too (`tools/art/player_aim_art.gd`, reviewed with
-  the user 2026-11-20 after the Bow Attack of Puny Characters; the bows play it): an arrow nocked, the
-  string drawn back, loosed (the string straight, the drawing hand thrown back), the bow down again; from
-  the front the bow is held across the body with its arrow at the viewer, from the side up in front of
-  the face, turned away by the body's right side from under the cheek to the knee (the limb's arc, the
-  string straight between its ends next to the body, the arrow a line from the near hand up through the
-  bow), from behind hidden by the body. The bow
-  changes with the string and the arrow in each frame, so a frame draws it whole (`bow`: rows of
-  `ToolArt.INK` letters from their corner's offset from the grip), and `ToolArt.sheet` draws that for a
-  shape with `bow` (the wooden bow, the composite one recoloured) instead of turning it; the other hand
-  draws the string (`two`: it shows no thing of its own; the bows take two hands, `hands: 2`, as the work
-  does in `player.yaml`). The bow has no dark edge of its own where the figure's outline goes (the two
-  made a line two pixels thick): its dark letters only part its wood from the skin and from its string.
-  Its string never runs over the legs: turned to the viewer the bow's lower end is under the frame's edge,
-  and the string ends where it meets the limb on the hips' row (drawn, it goes from the upper end to the hand).
-  From the front the bow's mark is above the frame's neck, which no build moves (`PlayerArt.pose`), so
-  the bow held across the body stays in the middle of the stocky body too. The arrow leaves on the third frame:
-  `Controls._did` flies the shot (`Props.fly_shot`) half the swing after the reply for the aim (a spear
-  thrown or a fish pulled out still flies at once).
-  The eat's four frames too (`tools/art/player_eat_art.gd`, reviewed with the user
-  2026-11-20; what is eaten or drunk plays it): the food lifted to the belly, the elbow by the side;
-  raised to the chin, the hand beside it; the bite, a nod (the head a row down onto the food, which stays
-  where it was, the eyes shut: the frame's `eyes`; the chest's row folded away, the legs never move);
-  lowered again, chewing with the eyes shut. The food is the icon in the hand as it is carried (`a` -1),
-  its middle at the hand's mark and the hand's skin over it, so the frames draw the hand beside the food,
-  not across it; turned and from the side it is before the face, from behind the body hides it (`f`
-  false) and the elbow and the nod show the bite. An icon is not mirrored with the figure, so in a west
-  direction one of an even width sits a pixel further from the body than in its east one.
-  The mow's four frames too, with the scythe in both hands (`tools/art/player_mow_art.gd`, reviewed with
-  the user 2026-11-20; the scythes play it): the snath rises from the hands to its far end and the blade
-  hangs from there with its point at the ground (the user's note: the blade down, not up); the hands hold
-  the snath at its middle, not at its end (the user's note), so its near end comes out two pixels past
-  them and always shows past the far fist (the user's note): from the side over the waistband and then on
-  the hip under the arm, from the front and turned past the fist's outline, from behind a pixel under the
-  fists. The scythe is held out to one side, its
-  far end goes a pixel up as the torso leans after it, then it is swung past the feet to the other side
-  (crouched, the chest's row folded away) and the body stands again with the scythe where it stopped: the
-  mower's right to their left in every view, so from the front and the side from the picture's left to
-  its right (from the side from behind the back forward), from behind from the right to the left, where
-  it ends behind the body with the left hand on it (`f` false). A scythe keeps its blade down wherever it
-  is, which turning its shape does not give, so the frames draw it whole as the bow's do (`scythe`;
-  `ToolArt.DRAWN` lists the shapes a frame draws, `ToolArt.drawn_by_frame`), and both hands hold it
-  (`two`). The scythes leave a trail (`trail: true`): on the strike a shallow arc from where the blade
-  was, over the feet's row and up to the blade, in front of the character (the user's note); from behind,
-  pieces low on the ground behind the figure. In every view but the side one the scythe's mark is above
-  the frame's neck, which no build moves: a stocky body's hands go a pixel out along the snath and the
-  blade stays where it is drawn, whole in the frame. A
-  work drawn so carries the way the tool points (`a`, `ccw`, `f`), where the hand holds it
-  and how far up its length (`slide`: `ToolArt.turned` moves the head nearer the hand, the shaft's end
-  past it, leaving `ToolArt.SLIDE_LEFT` rows beyond it, so a short thing is held as it is), so
-  `PlayerArt.pose` takes them from the frame instead of `WORKS`; its west directions are the east ones
-  mirrored with the tool. `PlayerArt.whole_frame` gives a column's frame drawn so.
-  The reach's four frames are drawn whole too (`tools/art/player_reach_art.gd`, reviewed with the user
-  2026-11-20; bare hands play it, and every thing with no work of its own: gathering, placing, building):
-  the hand lifted to the waist; a crouch (the chest's row folded away: the legs never move) with the arm
-  stretched down along the leg, the hand a row over the ground; still crouched, the arm short again;
-  standing, the hand brought up to the shoulder. The arm lies against the body in every frame, with no
-  outline between them, and stretches only together with the crouch (the user's rules). Turned, from the
-  side and from behind the body stands a row lower, so the crouched arms are a row shorter and the hands
-  are as high over the ground as from the front; from the side the arm goes down and forward in front of
-  the body, from behind it is at the picture's right, behind the body. The frames turn nothing (`a` -1):
-  what the hand holds is drawn as carried, at the hand's mark.
-  The rowing's four frames are drawn whole too (`tools/art/player_row_art.gd`, reviewed with the user
-  2026-11-20), played in time with the oars (`Boats.stroke` of `row_phase`, the vessel's strokes, faster as it goes faster): a push stroke for a body facing the bow,
-  the catch (the fists near the body), pushed (the body leaning a row down), the blades lifted (the fists
-  low), back. The legs are the sit's (`PlayerArt._seated`), so sitting and rowing follow each other
-  without a jump in every build. The fists stay on the handles' ends, where the oars have no grip of
-  their own (`Boats._oar`), so a couple of pixels of each hand show over the handles wherever the hull
-  and the bench leave them (the user's note): from the front by the chin, an outline between; from the
-  side the near one in front of the bench; turned the far one out from behind the head on its oar (with
-  the back turned, behind the head); from behind both by the head, the arms up from the shoulders.
-  The paddling of a raft (`oars` 1: one short oar) has eight frames a direction (`tools/art/player_paddle_art.gd`,
-  written by `tools/art/character/gen_paddle_gd.py` from `paddle_a.py`): a stroke on the right side (the catch
-  forward, the pull, the blade out behind, carried forward), then one on the left, as from a canoe, played in
-  time with `Boats.paddle_stroke`. The body is the rowing's with the sit's legs; the oar is laid out in the
-  body's own way and turned into the drawn direction, the far hand on its grip, the stroke side's down the
-  shaft. It is drawn in its own layers, `oar` over the body under the fists and `oar_back` behind it (the far
-  side of a body turned away; player.yaml `oar`, `oar_back`, `Figure._compose`), not cut to the figure's
-  box; under the feet's row it is under the deck. A stocky body's fists go a pixel out, and the oar with the
-  one on its grip (`PlayerArt._oar`).
-- Playing an instrument (`play_pipe`, `play_drum`, `play_gusli`, columns 68-73, decision 210; `play_flute`, `play_kalimba`,
-  `play_lyre`, `play_bells`, columns 86-93): drawn whole by
-  `tools/art/player_play_art.gd` (`PlayArt`, written by `tools/art/character/gen_play_gd.py` from `play_a.py`), the
-  instrument in the oar's layers (`oar`, `oar_back`, its own letters of `PlayerArt.INK`), the hands holding nothing
-  of the bag (`bare`); shown as a gesture while the music goes on (`Gestures.of`, `Music`).
-- The deaths (`die_sit`, `die_back`, `die_face`, columns 74-85) are not drawn in the layers: `Figure._fall_down`
+  stripes of the wrong sheet. An arrow leaves the bow half the swing after the reply (`Controls._did`, `Props.fly_shot`);
+  a spear thrown or a fish pulled out flies at once.
+- **To change the drawings**: edit the letters or the poses, run `godot --headless --path . --script res://tools/make_sprites.gd
+  -- --all` (half a minute), then `--import`, and look at the pictures that changed. `tools/art/player_looks_art.gd` has the
+  hair, the faces and the eyes set close, `player_wear_art.gd` what is worn on the head; clothes on the body follow the rows
+  of the trunk (`PlayerArt._clothes`). The way there is in the library, `cloeverden-builds/character/simple-redraw/`.
+- The deaths (`die_sit`, `die_back`, `die_face`, columns 89-100) are not drawn in the layers: `Figure._fall_down`
   (a row a build step, after `_lay_down`) makes each column of player.yaml `falls` from another column of the
   dressed figure (standing with the eyes shut, sitting, the sleeper), taken facing the row's way or from the
   front (`view: s`, lying on the back) or the back (`view: n`, face down), turned `turn` degrees round its
@@ -179,35 +80,29 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   8-10 ms a frame on CI after each change of what is held (frame_test «action button», #1010). Others are gone at death.
 - Looks (stage 3, PR 3 of the character editor): `src/shared/content/looks.gd` reads `player.yaml` `looks`
   (10 skin tones, 12 hair colours, 6 eye colours by place in their lists; 10 hair styles, 8 face options
-  under the hair, 5 on the face, by id) and makes any look sound (`Looks.clean`: the server's check of what a
+  under the hair, 5 on the face, 2 ways the eyes stand apart, `eye_gap` wide or close, by id) and makes any look sound (`Looks.clean`: the server's check of what a
   newcomer sends, a save). The character keeps it in `Character.looks` (saved in `character`, {} until given): the
   server gives a new character the looks it comes in with (`Protocol.ENTER`, `ServerList.player_looks` from the
   «Персонаж» tab), single player `LocalHost.take_looks` after the save is read; a character met again keeps
   its own (it belongs to its world), but for the hair and the face, which a mirror changes (`Looks.MIRROR`, `Looks.at_mirror`, [placed.md](../crafting/placed.md) «Mirrors»); bots look random. It reaches the own client in `YOU` (the state) and the
   others as field 18 of `PEOPLE`. `Figure.dressed(gear, looks)` puts `player/face/<face>.png`,
   `player/hair/<hair>.png` (none for bald) and `player/face/<on_face>.png` in the hair slot, drawn by
-  `tools/art/player_looks_art.gd` (`HAIRS`, `FACES`, from the design `chibi_v7.py`). The colours are the
+  `tools/art/player_looks_art.gd` (`HAIRS`, `FACES`). Eyes set close are a layer over the body's own
+  (`player/eyes/close.png`, `EYES`), and what is worn on them is drawn for them too (`face/<on_face>_close.png`). The colours are the
   shader's (`shaders/looks.gdshaderinc`, in `sprite`, `sprite_water`, `sprite_mirror` and the preview's
   `figure_preview.gdshader`): the pictures are drawn in the default look's colours, and `Figure.paint` sets
   pairs of whole sRGB colours to swap (the skin's three, the hair's three, the iris, and stubble, freckle,
   blush and scar made of them, `Figure.MADE`). No other picture of the figure, the clothes or the tools held
   may use those colours (`view_sprites_test`). The sheet is not recoloured on the CPU: 475 thousand pixels a layer
   take seconds on a phone. The «Персонаж» tab (`character_page.gd`) has a row for each.
-- Body forms (PR 3b; no sex is picked, every form is for everyone): the looks' `build` (thin: arms a pixel
-  wide, the torso two pixels narrower, its outermost pixel each side left out, the arms and the hanging hands a
-  pixel in, from the side the belly a pixel back, the user's pick of 2026-12-20; normal; stocky: the torso two pixels wider, the arms and the hanging hands a pixel further out) and
-  `figure` (straight; bust: the shade `V` under it from the front, two pixels forward from the side; curvy:
-  the bust and the thighs a pixel wider, the seat a pixel back). `tools/art/player_forms_art.gd` says what
-  each draws otherwise, of the rows of any body drawn (`FormsArt.body`: the stand's and the walk's frames alike;
-  stocky widens a frame drawn whole by the side of the picture each pixel is on, so `PlayerArt.pose` moves a
-  hand's mark there with it, also a hand reaching across the middle); `make_sprites.gd`
-  draws every layer, the hands' marks and the clothes again in each form and keeps a picture only where it
-  differs from what the game takes instead:
-  `player/forms/<build>_<figure>/<layer>.png`, else the build straight's, else the plain `player/<layer>.png`
-  (`Figure._form_path`); clothes `worn/<look>/<build>_<figure>.png`, else `worn/<look>.png` (a mod's clothes
-  drawn once fit every form roughly). `Figure.dressed(gear, looks)` names the form's layers
-  `forms/<form>/<layer>`; a figure takes its form from them (`Figure.form_of`) for the fists and the hands'
-  places (`Figure.anchors(form)`), so tools are held where its hands are.
+- Builds (no sex is picked, every build is for everyone): the looks' `build`, thin, normal or stocky: the trunk a pixel
+  narrower or wider each side and the hands with it (`PlayerArt.BUILDS`). `make_sprites.gd` draws every layer, the hands'
+  marks and the clothes again in each and keeps a picture only where it differs from the plain one, which the game takes
+  instead (`Figure._form_path`): `player/forms/<build>/<layer>.png`, clothes `worn/<look>/<build>.png` (a mod's clothes drawn
+  once fit every build roughly). `Figure.dressed(gear, looks)` names the build's layers `forms/<build>/<layer>`; a figure
+  takes its form from them (`Figure.form_of`) for the fists and the hands' places (`Figure.anchors(form)`), so tools are
+  held where its hands are. The looks had a `figure` too till 2026-12-27 (straight, bust, curvy): `Looks.clean` leaves it out
+  of an old save's or an older game's look.
 - Looks that follow the life lived (`src/shared/game/looks_life.gd`, the user's picks of 2026-12-20; numbers in
   `player.yaml` `life`): the server runs `LooksLife.step` in `Character.update` every `WARM_EVERY` with the game
   days gone by and the sun on the skin (daylight, less under clouds, none under a roof or in a cave). Kept hungry

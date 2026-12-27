@@ -10,7 +10,7 @@ const CLIP := {"frames_ms": 0, "settle": true, "warm": true, "hud": false, "xray
 static var SHOTS := {
 	# The steppe in bloom (#1669): a walk east through a sea of tulips.
 	"wild-steppe": CLIP.merged({"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "step": Vector3(-5.0, 0.0, 1.0), "phenomenon": "biomes:tulip_bloom",
-		"looks": {"build": "thin", "figure": "curvy", "skin": 2, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles"},
+		"looks": {"build": "thin", "skin": 2, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles"},
 		"wear": ["tools:straw_hat", ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_white"], "tools:bast_shoes"],
 		"walk": 0.45, "walk_way": [1, 0], "track": 1, "gust": 0.5, "frames_every": 150}),
 	# The salmon run (#1754): red sockeye leap out of the water under the falls, the leister strikes one (by its own chance:
@@ -30,7 +30,7 @@ static var SHOTS := {
 	# The cold lands (#1700): under an arch of mammoth tusks in the summer tundra, between figures and a lantern of blue ice.
 	"wild-tundra": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "search_from": [5936, 2800], "place": "tundra",
 		"clear_trees": [-7, -4, 7, 26], "clear_leaves": true, "mow": [-7, -3, 7, 14],
-		"looks": {"build": "stocky", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 0, "face": "blush"},
+		"looks": {"build": "stocky", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 0, "face": "blush"},
 		"wear": [["animals:wool_hat", "plants:dye_yellow"], ["animals:wool_sweater", "plants:dye_red"], "tools:leather_trousers", "animals:felt_boots"],
 		"put": [["tools:tusk_arch", [-1, 3]], ["tools:ice_mammoth", [-4, 5]], ["tools:ice_swan", [4, 5]], ["tools:ice_deer", [-4, 9]], ["tools:ice_lantern", [3, 9]]],
 		"walk": 0.3, "walk_way": [0, 1], "track": 1, "frames_every": 150}),

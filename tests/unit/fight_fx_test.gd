@@ -24,6 +24,13 @@ class _Player:
 	extends Node3D
 	var work_kind := "slash"
 	var held_for := 0.0
+	var work_n := 0
+	var swing := "slash"
+	var work_length := 0.4
+	var facing := "s"
+	var held := {"active": "right"}
+	func drawn_facing() -> String:
+		return facing
 	func hold_work(seconds: float) -> void:
 		held_for = seconds
 
@@ -39,8 +46,9 @@ class _Aim:
 
 class _Controls:
 	var aim := _Aim.new()
+	var thing := "tools:wooden_bow"
 	func held() -> String:
-		return "tools:wooden_bow"
+		return thing
 	func step() -> Vector2i:
 		return Vector2i(1, 0)
 
@@ -111,7 +119,7 @@ var fx
 
 func run() -> void:
 	PixelView.set_view(0.0, 0.0)
-	for part: Callable in [_test_setting, _test_blow, _test_struck_player, _test_chase, _test_streak, _test_no_chase, _test_brought_back, _test_draw,
+	for part: Callable in [_test_setting, _test_blow, _test_trails, _test_struck_player, _test_chase, _test_streak, _test_no_chase, _test_brought_back, _test_draw,
 			_test_wary, _test_last_blow, _test_duel, _test_off]:
 		game = _Game.new()
 		fx = FightFx.new(game)
@@ -147,7 +155,8 @@ func _test_setting() -> void:
 func _test_blow() -> void:
 	var deer := _Beast.new()
 	game.wildlife.animals = [deer]
-	fx.struck({"at": Vector3(1.0, 0.0, 0.0), "hit": true, "animal": 0}, 0.1)
+	game.controls.thing = "tools:iron_sword"
+	fx.struck({"at": Vector3(1.0, 0.0, 0.0), "hit": true, "animal": 0}, 0.1, 1.0)
 	_check(fx._arcs.size() == 1 and fx._stars.is_empty(), "the arc goes as the blade is swung, the star waits for the blow")
 	_go(0.2)
 	_check(fx._stars.size() == 1 and not fx._sparks.is_empty(), "the blow lands with a star and sparks")
@@ -162,6 +171,48 @@ func _test_blow() -> void:
 	fx.struck({"at": Vector3(1.0, 0.0, 0.0), "hit": false}, 0.1)
 	_go(0.2)
 	_check(fx._stars.is_empty(), "no star for a blow at the air")
+
+
+## The trail of a swing (the user's picks of 2026-12-27): a blade leaves one by a strong blow only, a tool now and then by
+## itself, along the way it is really swung.
+func _test_trails() -> void:
+	var at := {"at": Vector3(1.0, 0.0, 0.0), "hit": false}
+	game.controls.thing = "tools:iron_sword"
+	fx.struck(at, 0.1, 0.1)
+	for i in 40:
+		game.player.work_n += 1
+		fx.step(0.0)
+	_check(fx._arcs.is_empty(), "a sword's quick blows leave no trail")
+	fx.struck(at, 0.1, 1.0)
+	_check(fx._arcs.size() == 1, "a strong one does")
+	fx._arcs.clear()
+	game.controls.thing = "tools:iron_axe"
+	game.player.work_kind = "chop"
+	game.player.swing = "chop"
+	for i in 200:
+		game.player.work_n += 1
+		fx.step(0.0)
+	_check(fx._arcs.size() > 20 and fx._arcs.size() < 90, "an axe leaves one about every %d swings: %d of 200" % [FightFx.TOOL_TRAIL, fx._arcs.size()])
+	fx._arcs.clear()
+	game.controls.thing = "tools:iron_pickaxe"
+	game.player.swing = "dig"
+	for i in 40:
+		game.player.work_n += 1
+		fx.step(0.0)
+	_check(fx._arcs.is_empty(), "digging leaves none")
+	# Every blow has a trail for every way the body faces, the west ones flipped; so has the left hand.
+	for swing: String in FightFx.TRAILS:
+		for way: String in ["s", "se", "e", "ne", "n", "sw", "w", "nw"]:
+			game.player.facing = way
+			fx._swept(swing, 1.0, 0.0)
+			_check(fx._arcs[-1].px.size() > 20 and fx._arcs[-1].flip == way.contains("w"), "%s facing %s has its trail" % [swing, way])
+	game.player.held.active = "left"
+	for way: String in ["s", "e", "w"]:
+		game.player.facing = way
+		fx._swept("chop", 1.0, 0.0)
+	_check(fx._arcs.slice(-3).map(func(a: Dictionary) -> bool: return a.flip) == [true, false, true],
+		"with the left hand in use the trail is the opposite way's, flipped as the figure is")
+	fx._arcs.clear()
 
 
 func _test_struck_player() -> void:

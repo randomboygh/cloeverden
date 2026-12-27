@@ -7,17 +7,12 @@ extends RefCounted
 ## carry (see plan/architecture/modding.md), so it can move there as is.
 ##
 ## Description keys:
-##   frame: [width, height] of a frame in pixels; the feet stand on the bottom row.
+##   frame: [width, height] of a frame in pixels; the feet stand on the row above the last.
 ##   directions: drawn directions, one row each, e.g. ["s", "se", "e", "ne", "n"].
 ##   mirror: {direction: drawn direction} for directions shown flipped.
 ##   animations: {name: {"frames": [column, ...], "fps": float}}.
-##   outline: true when the figure is outlined (see outline_rect).
-##   soles: {direction: the frame's bottom rows where nothing is outlined from above; Figure
-##     keeps them so in the walk's frames only},
-##     so a foot lifted off the ground has no outline under its sole either (see
-##     outline_rect).
+##   outline: the colour (html) of the line round the figure, left out for none (see outline_rect).
 
-const OUTLINE := Color(0.12, 0.1, 0.08)
 ## All eight directions in order of the compass turned clockwise from south, so
 ## direction_of() can pick one by angle.
 const COMPASS := ["s", "sw", "w", "nw", "n", "ne", "e", "se"]
@@ -27,7 +22,7 @@ var directions: Array
 var mirror: Dictionary
 var animations: Dictionary
 var outline: bool
-var soles: Dictionary
+var outline_colour: Color
 var texture: ImageTexture
 ## The columns the texture has, from column `first` on: all of them, or a few (Figure.only). Every other column's
 ## number (an animation's frames, spots, tips, shifts) counts from the whole sheet's first.
@@ -49,8 +44,8 @@ var grips := {}
 var shifts := {}
 ## Whether the deaths' columns are drawn (Figure.falls).
 var falls_made := false
-## Images filled with OUTLINE, by size.
-static var _dark := {}
+## Images filled with one colour, by size and colour (filled).
+static var _filled := {}
 
 
 func _init(description: Dictionary) -> void:
@@ -58,8 +53,8 @@ func _init(description: Dictionary) -> void:
 	directions = description.directions
 	mirror = description.get("mirror", {})
 	animations = description.animations
-	outline = description.get("outline", false)
-	soles = description.get("soles", {})
+	outline = description.has("outline")
+	outline_colour = Color.html(str(description.get("outline", "000000")))
 	for anim in animations.values():
 		for col in anim.frames:
 			columns = maxi(columns, col + 1)
@@ -111,29 +106,31 @@ func frame_at(dir: String, anim: String, t: float) -> Vector3i:
 	var row := maxi(0, directions.find(drawn))
 	var a: Dictionary = animations[anim]
 	var frames: Array = a.frames
-	return Vector3i(frames[int(t * a.fps) % frames.size()], row, 1 if flipped else 0)
+	var col: int = frames[int(t * a.fps) % frames.size()]
+	if col >= first + columns and animations.has("idle"):
+		# Not made in this sheet (Figure._columns_wanted): one stands till the sheet with it is there.
+		col = animations.idle.frames[0]
+	return Vector3i(col, row, 1 if flipped else 0)
 
 
-## Draws OUTLINE on every clear pixel of `r` next to a drawn one (4 neighbours), the
-## way the first animal sprites outlined themselves: the figure is stamped dark
-## one pixel each way under itself. The outermost pixels of a frame have to stay clear,
-## or the outline would spill into the next frame. In the bottom `soles` rows nothing is
-## outlined from the pixel above it: the soles of the feet stay open.
-static func outline_rect(img: Image, r: Rect2i, soles := 0) -> void:
+## Draws `colour` on every clear pixel of `r` next to a drawn one (4 neighbours): the figure is stamped
+## in it one pixel each way under itself. The outermost pixels of a frame have to stay clear, or the
+## outline would spill into the next frame.
+static func outline_rect(img: Image, r: Rect2i, colour: Color) -> void:
 	var part := img.get_region(r)
 	var whole := Rect2i(Vector2i.ZERO, r.size)
-	if not _dark.has(r.size):
-		var d := Image.create_empty(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-		d.fill(OUTLINE)
-		_dark[r.size] = d
 	var out := Image.create_empty(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-	out.fill(Color(0, 0, 0, 0))
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var from := whole
-		if d.y == 1:
-			# Stamped a pixel down: only the rows that land above the soles' rows (the
-			# last row has none under it anyway).
-			from.size.y -= soles + 1
-		out.blit_rect_mask(_dark[r.size], part, from, d)
+		out.blit_rect_mask(filled(r.size, colour), part, whole, d)
 	out.blend_rect(part, whole, Vector2i.ZERO)
 	img.blit_rect(out, whole, r.position)
+
+
+## A picture of `size` all of `colour`, kept.
+static func filled(size: Vector2i, colour: Color) -> Image:
+	var key := [size, colour]
+	if not _filled.has(key):
+		var img := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+		img.fill(colour)
+		_filled[key] = img
+	return _filled[key]
