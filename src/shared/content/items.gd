@@ -37,9 +37,9 @@ static var _ferments_from := {}
 ## In the order the bag sorts by kind and the craft tab lists recipes: by how much they
 ## matter to play (user 2026-12-01), tools and stations first, decor last.
 const CATEGORIES := {"tools": "[tools]", "stations": "[stations]", "materials": "[materials]", "food": "[food]",
-	"heal": "[healing]", "light": "[light]", "gear": "[clothes_and_bags]", "building": "[construction]",
-	"blocks": "[blocks]", "furniture": "[furniture]", "plants": "[planting]", "music": "[music]",
-	"decor": "[decor]"}
+	"heal": "[healing]", "light": "[light]", "gear": "[clothes_and_bags]", "plants": "[planting]",
+	"blocks": "[blocks]", "building": "[construction]", "furniture": "[furniture]", "decor": "[decor]",
+	"music": "[music]"}
 
 
 static func _static_init() -> void:

@@ -12,6 +12,7 @@
   stack: 20
   model: copper_bar
   icon: copper_bar
+  tab_icon: true
 # Copperwort leaves, picked from the plant over copper ore: boiled into a dye ("Ore dyes" bundle of "Plants").
 - id: copperwort
   title: "[materials.items.copperwort]"

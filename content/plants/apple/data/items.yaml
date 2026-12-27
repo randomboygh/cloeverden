@@ -8,6 +8,7 @@
   rots_to: core:rot
   model: apple
   icon: apple
+  tab_icon: true
   anim: eat
   pips: {apple_seeds: 0.25}
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).

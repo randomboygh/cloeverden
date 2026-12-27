@@ -117,7 +117,7 @@ const ONLY_THINGS := 2
 ## down by their kind. The tab chosen says what the hand works on (the user's ask, 2026-12-20:
 ## in place of the setting «Blocks and things apart»): blocks alone under «blocks», only the
 ## things of that tab under the others (the eraser too, draw `tab`). See tab_of.
-const TABS := ["blocks", "furniture", "decor", "light", "building"]
+const TABS := ["blocks", "building", "furniture", "light", "decor"]
 ## How far over and under the level a flattening reaches, in levels, and how many
 ## columns it may take at most.
 const FLAT_UP := 8

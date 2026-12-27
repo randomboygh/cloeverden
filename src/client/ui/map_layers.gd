@@ -15,18 +15,18 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 ## treasure: the crosses of the pieces of a map; graves: the crosses where players died (Placed.is_grave); mates: the teammates and their calls «Сюда»; bells: the bells
 ## rung; land: the land claimed and its banners.
 const KINDS := [
-	["things", "chest", "[map_shows_things]"],
-	["signs", "map_sign", "[map_shows_signs]"],
-	["sacks", "sack", "[map_shows_sacks]"],
-	["boats", "boat", "[map_shows_boats]"],
-	["markers", "flag", "[map_shows_markers]"],
-	["places", "map_place", "[map_shows_places]"],
-	["trail", "map_trail", "[map_shows_trail]"],
-	["treasure", "map_cross", "[map_shows_treasure]"],
-	["graves", "map_grave", "[map_shows_graves]"],
 	["mates", "person", "[map_shows_mates]"],
-	["bells", "map_bell", "[map_shows_bells]"],
+	["sacks", "sack", "[map_shows_sacks]"],
+	["markers", "flag", "[map_shows_markers]"],
+	["things", "chest", "[map_shows_things]"],
+	["places", "map_place", "[map_shows_places]"],
+	["treasure", "map_cross", "[map_shows_treasure]"],
 	["land", "land", "[map_shows_land]"],
+	["boats", "boat", "[map_shows_boats]"],
+	["signs", "map_sign", "[map_shows_signs]"],
+	["trail", "map_trail", "[map_shows_trail]"],
+	["bells", "map_bell", "[map_shows_bells]"],
+	["graves", "map_grave", "[map_shows_graves]"],
 ]
 ## The width of a switch's row.
 const ROW_W := 160
