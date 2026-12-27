@@ -61,8 +61,12 @@ func _test_refused(log: PlayLog) -> void:
 	log._on_told(said)
 	_check(log.data.refused.is_empty(), "a message by itself is no refusal")
 	log.heard(Protocol.FRONT, [0], false)
+	_check(log.data.refused == {"[s_too_far]": 1.0}, "the reason told just before the answer: %s" % [log.data.refused])
+	log.heard(Protocol.FRONT, [0], false)
 	log._on_told(said)
-	_check(log.data.refused == {"[s_too_far]": 1.0}, "why it was refused, without the values: %s" % [log.data.refused])
+	log._on_told(said)
+	_check(log.data.refused == {"[s_too_far]": 2.0}, "why it was refused, without the values: %s" % [log.data.refused])
+	log._said = ""
 	log.heard(Protocol.FRONT, [0], false)
 	log._on_told({"kind": MessageLog.SAID, "text": "Маша ушла"})
 	_check(log.data.refused.size() == 1, "words that are no key are not kept")

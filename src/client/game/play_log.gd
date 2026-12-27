@@ -51,6 +51,8 @@ const GOES_ON := 12.0
 const WALKS := 0.5
 ## A message this soon after a refused ask tells why, ms.
 const SAID_MS := 700
+## Or so soon before it: the server says why, then answers.
+const BEFORE_MS := 100
 ## Tried and left: at most this many times, the last so long ago, s of play.
 const FEW := 2
 const LEFT_S := 1800.0
@@ -76,7 +78,10 @@ var _messages = null
 var _shop = null
 var _deed := ""
 var _deed_left := 0.0
-var _refused_at := -SAID_MS
+var _refused_at := -SAID_MS - 1
+## The last message said that no refusal is known for yet: its key and when.
+var _said := ""
+var _said_at := 0
 var _was := Vector3.INF
 var _was_dead := false
 var _wait := 0.0
@@ -171,7 +176,10 @@ func heard(kind: String, args: Array, value: Variant) -> void:
 		return
 	# A blow at nothing answers with its swing alone (WorldActions.IDLE_SWING).
 	if not value or value is Dictionary and value.size() == 1 and value.has("swing"):
-		_refused_at = Time.get_ticks_msec()
+		if _said != "" and Time.get_ticks_msec() - _said_at <= BEFORE_MS:
+			_refuse(_said)
+		else:
+			_refused_at = Time.get_ticks_msec()
 		return
 	if kind == Protocol.CRAFT:
 		data.crafts += 1
@@ -206,12 +214,23 @@ func first(what: String) -> void:
 
 
 func _on_told(e: Dictionary) -> void:
-	if e.kind != MessageLog.SAID or Time.get_ticks_msec() - _refused_at > SAID_MS or not _counts():
+	if e.kind != MessageLog.SAID or not _counts():
 		return
 	var key: String = MessageLog.parts_of(e.text)[0]
 	# What is no key may hold anything, a name too.
 	if not key.begins_with("["):
 		return
+	if Time.get_ticks_msec() - _refused_at <= SAID_MS:
+		_refuse(key)
+	else:
+		_said = key
+		_said_at = Time.get_ticks_msec()
+
+
+## An ask was refused, `key` says why; the message and the refusal are each taken once.
+func _refuse(key: String) -> void:
+	_said = ""
+	_refused_at = -SAID_MS - 1
 	if data.refused.size() < MOST or data.refused.has(key):
 		_add("refused", key, 1)
 	_visit().refused = key

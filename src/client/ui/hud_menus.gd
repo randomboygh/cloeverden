@@ -37,6 +37,7 @@ const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 ## The page of the statistics, loaded when first asked for.
+const PLAY_WINDOW := "res://src/client/ui/play_window.gd"
 const STATS_WINDOW := "res://src/client/ui/stats_window.gd"
 ## Seconds the card of a long freeze waits for an answer.
 const STALL_CARD_TIME := 20.0
@@ -512,6 +513,21 @@ func open_stats() -> void:
 	add_child(stats_window)
 
 
+## «Как я играю» (PlayWindow) in place of the bag's window, whose tab «Персонаж» asked for it and comes back after it.
+func open_play() -> void:
+	if stats_window != null:
+		return
+	if bag.visible:
+		bag.toggle()
+	var w: Control = load(PLAY_WINDOW).new(game.play_log)
+	stats_window = w
+	w.closed.connect(func() -> void:
+		if stats_window == w:
+			stats_window = null
+			game.hud.open_person())
+	add_child(w)
+
+
 ## Whether the settings are open (any page, «Графика» too).
 func settings_open() -> bool:
 	return settings_window != null and settings_window.visible
@@ -835,6 +851,8 @@ func close_windows() -> void:
 		menu.close()
 	get_tree().paused = false
 	_shade.visible = false
+	if settings_window != null and settings_window.play_window != null:
+		settings_window.play_window.back()
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
 	if card_window != null:
@@ -848,7 +866,10 @@ func close_windows() -> void:
 	if gesture_wheel != null:
 		gesture_wheel.close()
 	if stats_window != null:
-		stats_window.back()
+		# Let go of first: «Как я играю» brings the bag back only when the player closes it (open_play).
+		var stats := stats_window
+		stats_window = null
+		stats.back()
 	close_cards()
 	if chat != null:
 		chat.close()

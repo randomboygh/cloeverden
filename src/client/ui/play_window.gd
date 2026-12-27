@@ -1,10 +1,13 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Как я играю» (PlayPage), opened from «Настройки → Другое → Отладка» with the player's consent.
+## «Как я играю» (PlayPage), opened with the player's consent from «Настройки → Другое → Отладка» and from the bag's tab
+## «Персонаж», in place of the window it was opened from, which comes back as this one closes.
 
 const PlayPage := preload("res://src/client/ui/play_page.gd")
 
 ## The least height of the list, UI px.
 const LEAST := 80.0
+
+signal closed
 
 var _log
 var _page: PlayPage
@@ -32,4 +35,5 @@ func layout(screen: Vector2) -> void:
 
 
 func back() -> void:
+	closed.emit()
 	queue_free()

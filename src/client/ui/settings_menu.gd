@@ -315,6 +315,8 @@ var _scrolls := ScrollKeep.new()
 var _cheats_shown := []
 ## What the journal's windows show (made when first opened).
 var diag: DiagReport = null
+## «Как я играю» shown in place of this window (_open_play), null closed.
+var play_window: PlayWindow = null
 ## «Сообщить о проблеме» on «Отметки»: the player's words and the button.
 var mark_field: LineEdit
 var mark: Button
@@ -1286,12 +1288,14 @@ func diag_rows() -> Array:
 
 ## «Как я играю» (PlayWindow) over the settings.
 func _open_play() -> void:
-	var w := PlayWindow.new(DiagReport.PlayLog.of(game))
-	w.add_to_group("system_menu")
+	play_window = PlayWindow.new(DiagReport.PlayLog.of(game))
+	play_window.add_to_group("system_menu")
 	# In place of the settings, not over them: their letters would show through.
 	hide()
-	w.tree_exited.connect(show)
-	get_parent().add_child(w)
+	play_window.closed.connect(func() -> void:
+		play_window = null
+		show())
+	get_parent().add_child(play_window)
 
 
 ## A consent of «Конфиденциальность» turned on, asked first (ConsentWindow over this
