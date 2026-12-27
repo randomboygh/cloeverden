@@ -411,7 +411,6 @@
 # src/client/net/server_link.gd
 "[the_server_is_moving_to_n2]": "Il server passa a un altro mondo…"
 "[invalid_server_address]": "Indirizzo del server non valido"
-"[different_game_version_reload_the]": "Versione del gioco diversa: ricarica la pagina"
 "[the_server_host_has_banned]": "L'host del server ti ha bandito"
 "[this_server_lets_in_only]": "Questo server accetta solo i suoi: chiedi all'host di aggiungere il tuo nome"
 "[this_name_is_already_taken]": "Questo nome è già preso: scegline un altro"
@@ -944,9 +943,6 @@
 "[cut]": "Taglio\n%d"
 "[lv]": "Liv.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "I"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Cippo «%s»"
 "[a_boundary_post_with_no]": "Un cippo senza terra: è stata abbandonata. Prendi il cippo e rimettilo"
@@ -994,7 +990,6 @@
 "[take_from_the_chest]": "Prendi dal baule"
 "[move_everything_to_the_chest]": "Sposta tutto nel baule"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot]": "Scegli una casella"
 "[empty_pick_up_branches_and]": "Vuota: raccogli rami e bacche"
 "[with_things]": " · con oggetti"
 "[with_writing]": " · con scritta"
@@ -1391,7 +1386,6 @@
 "[language]": "Lingua"
 "[time_and_weather]": "Ora e meteo"
 "[set_by_the_server]": "Su un server l'ora e il meteo li decide l'host."
-"[picking_up]": "Raccolta"
 "[auto_pickup]": "Raccolta automatica"
 "[everything]": "tutto"
 "[whats_there]": "ciò che c'è"
@@ -1533,7 +1527,6 @@
 "[you_are_not_in_a]": "Non sei in una squadra"
 "[player_n3]": "giocatore %d"
 "[you_invited_waiting_for_an]": "Hai invitato %s, in attesa di risposta"
-"[to_invite_someone_to_your]": "Per invitare qualcuno nella squadra, tocca un giocatore vicino"
 "[pvp_mode]": "PvP: %s"
 "[newcomer_protection_min_more]": "Protezione del nuovo arrivato: ancora %d min"
 "[drop_the_protection]": "Togli la protezione"
@@ -2972,8 +2965,6 @@
 "[no_ice_here]": "Qui non c'è ghiaccio"
 "[the_ice_lies_on_the_bottom]": "Qui il ghiaccio tocca il fondo: niente pesci sotto"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Per posarlo serve un attrezzo: %s"
 "[there_is_no_wall_in]": "Davanti a te non c'è un muro"
@@ -3069,27 +3060,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Gradini"
-"[pits]": "Buche"
-"[cave]": "Grotta"
-"[star_cave]": "Grotta stellata"
-"[bushes]": "Cespugli"
-"[forest]": "Foresta"
 "[materials]": "Materiali"
-"[cabin]": "Capanna"
-"[pond]": "Stagno"
-"[plants]": "Piante"
-"[relief]": "Rilievo"
 "[biomes]": "Biomi"
-"[stream]": "Ruscello"
-"[field_of_ears]": "Campo di spighe"
-"[grove]": "Boschetto"
-"[mountain]": "Montagna"
 "[camp]": "Accampamento"
-"[combinations]": "Combinazioni"
-"[house]": "Casa"
-"[descent]": "Discesa"
-"[descent_at_45]": "Discesa a 45°"
-"[beach]": "Spiaggia"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Palazzo"
@@ -3171,10 +3144,6 @@
 "[listen]": "Ascolta"
 "[nothing_plays]": "Non suona niente"
 "[stop_playing]": "Ferma"
-"[upper_octave]": "Ottava alta"
-"[lower_octave]": "Ottava bassa"
-"[drum_rim]": "Sul bordo: un colpo secco"
-"[drum_middle]": "Al centro: un tonfo profondo"
 "[play_compact]": "Riduci a una striscia di tasti"
 "[play_expand]": "Apri la finestra intera"
 

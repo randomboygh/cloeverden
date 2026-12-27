@@ -19,9 +19,6 @@ const NEEDLES := 1
 ## bare trunk; a cone of tiers (spruce); a tuft of long fronds arching out and down from
 ## the top of a tall bare trunk (palm). A conifer is a cone unless it says otherwise.
 const SHAPES := ["round", "lobed", "column", "weeping", "umbrella", "cone", "palm"]
-## How a species' leaf clusters are drawn (`leaf`, see PixelTextures.build_clumps):
-## pointed leaves, soft oval ones, round curly lumps, broad rounded leaves lying like scales, needles.
-const LEAF_STYLES := ["pointed", "soft", "curly", "scales", "needles"]
 
 ## Where a species grows is the biomes' say (Biomes: a biome's `trees` shares), not the
 ## tree's: the generator asks the biome of a column for a tree, never for a species by name.

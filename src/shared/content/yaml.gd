@@ -364,7 +364,7 @@ static func _write_block(value: Variant, indent: int, out: PackedStringArray) ->
 			out.append(pad + "{}")
 		for key: Variant in value:
 			var v: Variant = value[key]
-			var k := pad + _word(str(key), true) + ":"
+			var k := pad + _word(str(key)) + ":"
 			if _flat(v):
 				out.append(k + " " + inline(v))
 			else:
@@ -395,7 +395,7 @@ static func inline(v: Variant) -> String:
 	if v is Dictionary:
 		var parts := PackedStringArray()
 		for k: Variant in v:
-			parts.append(_word(str(k), true) + ": " + inline(v[k]))
+			parts.append(_word(str(k)) + ": " + inline(v[k]))
 		return "{" + ", ".join(parts) + "}"
 	if v == null:
 		return "null"
@@ -407,11 +407,11 @@ static func inline(v: Variant) -> String:
 		var s := str(v)
 		# A whole float keeps its point, so that it reads back a float.
 		return s if s.contains(".") or s.contains("e") or s.contains("inf") or s.contains("nan") else s + ".0"
-	return _word(str(v), false)
+	return _word(str(v))
 
 
 ## A string as a plain word when it reads back as itself, else in double quotes.
-static func _word(s: String, key: bool) -> String:
+static func _word(s: String) -> String:
 	var plain := s != "" and s == s.strip_edges() and _plain(s) is String
 	if plain:
 		for bad in [": ", " #", ",", "[", "]", "{", "}", "\"", "'", "\n", "\t"]:

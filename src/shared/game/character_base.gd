@@ -20,7 +20,6 @@ const Finds := preload("res://src/shared/game/finds.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
-const Music := preload("res://src/shared/game/music.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -400,7 +399,6 @@ func is_dead() -> bool:
 ## Seconds of breath left under the water (Vitals.air).
 func air_left() -> float:
 	return vitals.air
-
 
 
 # --- What the client's modules ask of the character (UI-4: one step, not its parts) -------

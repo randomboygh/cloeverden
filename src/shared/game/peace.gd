@@ -12,7 +12,6 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 
 const CELL := WorldData.CELL
 ## How far round the start and each thing of its camp the land is kept, in cells.

@@ -163,7 +163,7 @@ func play(who, slot: int, now: float, from := 0) -> bool:
 
 ## `who` joins the melody player `lead` plays, within JOIN_REACH cells: from where it is
 ## now, on their instrument's track if the melody has one, else the tune.
-func join(who, lead, now: float) -> bool:
+func join(who, lead) -> bool:
 	var item := instrument_of(who)
 	if item.is_empty() or lead == null or lead == who or who.is_dead() or not playing.has(lead.id):
 		return false

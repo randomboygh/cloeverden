@@ -854,8 +854,6 @@ const RIPPLES := 3
 const RIPPLE_GAP := 0.5
 const RIPPLE_FROM := 4.0
 const RIPPLE_TO := 14.0
-## The pixels of a ring of each radius (ring_pixels).
-static var _rings := {}
 
 
 ## Bell rung at `at` (world units) by the player or a teammate: its mark is drawn on the maps,
@@ -926,27 +924,6 @@ func draw_team_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: f
 			_draw_name(canvas, rect, text, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.TEAM, taken)
 
 
-## The pixels of a ring `r` pixels round its middle (a midpoint circle: one pixel wide, no gaps).
-static func ring_pixels(r: int) -> Array:
-	if not _rings.has(r):
-		var out := {}
-		var x := r
-		var y := 0
-		var err := 1 - r
-		while x >= y:
-			for p: Vector2i in [Vector2i(x, y), Vector2i(y, x), Vector2i(-y, x), Vector2i(-x, y),
-					Vector2i(-x, -y), Vector2i(-y, -x), Vector2i(y, -x), Vector2i(x, -y)]:
-				out[p] = true
-			y += 1
-			if err < 0:
-				err += 2 * y + 1
-			else:
-				x -= 1
-				err += 2 * (y - x) + 1
-		_rings[r] = out.keys()
-	return _rings[r]
-
-
 ## Forgets the bells whose time on the maps is over (call_at).
 func _drop_calls() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
@@ -977,7 +954,7 @@ func draw_calls(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 				if t < 0.0 or t >= 1.0:
 					continue
 				var color := Color(BELL_LIGHT, 0.9 * (1.0 - t))
-				for q: Vector2i in ring_pixels(roundi(lerpf(RIPPLE_FROM, RIPPLE_TO, t))):
+				for q: Vector2i in TeamMarksDraw.ring_pixels(roundi(lerpf(RIPPLE_FROM, RIPPLE_TO, t))):
 					var at := mid + Vector2(q)
 					if rect.has_point(at):
 						canvas.draw_rect(Rect2(at, Vector2.ONE), color)

@@ -241,7 +241,6 @@ func _cells_of(item: String) -> Array:
 ## Throws one of something out of the bag that is no tool it works with.
 func _drop() -> void:
 	var slots: Array = game.character.slots()
-	var bag = game.character.inventory
 	var keep := [_axe, _weapon, _sign, _fire]
 	var choice := []
 	for i in slots.size():

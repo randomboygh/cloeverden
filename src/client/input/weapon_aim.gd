@@ -22,7 +22,6 @@ const Items := preload("res://src/shared/content/items.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
-const Fights := preload("res://src/shared/game/fights.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -338,11 +337,6 @@ func _show_blow() -> void:
 		BLOW_REACH, BLOW_HALF, k)
 	game.player.draw_pose = k
 	game.player.draw_at = at if at.is_finite() else me + Vector3(way.x, 0.6, way.y)
-
-
-## Whether the action button is locked on someone with a sword or a knife now (melee).
-func melee_locked() -> bool:
-	return _melee
 
 
 func _melee_step(act_down: bool) -> void:

@@ -159,7 +159,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   by a chunk's edge a column may come out a little differently from the next window (a cube left, never a hole).
 - With the setting `edges` 1 (new worlds; 0 — old ones) two climate biomes meet in a band of patches 20–30
   cells wide, not on a line: the warmth and the moisture a climate biome is picked by (`_cover_row`, `Biomes.pick`)
-  are stirred by the noise `n_edge` (`EDGE_FREQ`, its window grid `edge_grid`) by up to `EDGE_FRAY` either way,
+  are stirred by the noise `n_edge` (`noise_edge` of `terrain.yaml`, its window grid `edge_grid`) by up to `EDGE_FRAY` either way,
   warmer as drier, so a wood's trees, grass and ground run into a meadow in tongues and islands (the user's pick
   2026-12-02; a wider band, 0.02, broke the biomes up into crumbs). Only the climate's pick: relief biomes,
   glaciers, alpine meadows and the snow of dry beds keep the warmth unstirred. Test `generation_test._test_edges`.
@@ -240,7 +240,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   must name a `volume`, `Trees.check`; the generators of the old leaf-cluster crowns left in trees PR 6, the
   pictures with step 6 of the pseudo-3D trees): `src/shared/content/tree_looks.gd` reads them (`picture:
   tree/look.yaml` in its `trees.yaml`): its looks (3 sizes × 2 variants, `variants`), each with its trunk's height in cells, its
-  crown's cells (`crown`: a span of cells up for each column of the tree's own frame, `crown_of`; `to_own` for the
+  crown's cells (`crown`: a span of cells up for each column of the tree's own frame, `crown_of`; `to_world` for the
   tree's own turn) and its trunk's rings (`ring`: the axis and radius of its bark by height, `rings_of`, `ring_at`),
   a stump a look (`stumps`: how high its cut stands, `top`, and its rings), the pieces (`pieces`: a log's and a fallen
   trunk's `axis`, the line its bark lies along, a broken trunk's `top` and rings) and its colours: what the server grows

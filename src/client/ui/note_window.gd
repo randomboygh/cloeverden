@@ -11,7 +11,6 @@ const Treasure := preload("res://src/shared/game/treasure.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 
 const WIDTH := Kit.WIDTH
-const ROW_H := 30
 ## Directions from the player to the cross, clockwise from north (-z).
 const DIRECTIONS := ["[to_the_north]", "[to_the_north_east]", "[to_the_east]", "[to_the_south_east]", "[to_the_south]",
 	"[to_the_south_west]", "[to_the_west]", "[to_the_north_west]"]

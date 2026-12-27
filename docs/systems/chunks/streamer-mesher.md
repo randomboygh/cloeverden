@@ -167,7 +167,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   45 sideways, where three frames of four had a chunk without ground at the edge of the screen and none has now (a model
   of the owner's phone in its browser, 0.6.1767); on one twice as slow the land straight ahead of the player, which
   lacked in 28–44 % of the frames, is there in all of them. The far chunks'
-  budget `stream_budget()` is `STREAM_BUDGET_US` (3 ms) headless; elsewhere `slack`
+  budget `stream_budget()` is `StreamSlack.BASE_US` (3 ms) headless; elsewhere `slack`
   (`stream_slack.gd`) raises it up to `MOST_US` (12 ms; on a phone or a tablet `PHONE_MOST_US` 8 ms, keeping
   `PHONE_KEEP_SHARE` 35 % of the frame free: a slow phone's frame is mostly the CPU waiting on the GPU,
   optimization row 12) while the frame waits for something else (the GPU, the

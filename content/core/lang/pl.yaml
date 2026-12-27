@@ -411,7 +411,6 @@
 # src/client/net/server_link.gd
 "[the_server_is_moving_to_n2]": "Serwer przechodzi do innego świata…"
 "[invalid_server_address]": "Nieprawidłowy adres serwera"
-"[different_game_version_reload_the]": "Inna wersja gry: odśwież stronę"
 "[the_server_host_has_banned]": "Gospodarz serwera zbanował cię"
 "[this_server_lets_in_only]": "Ten serwer wpuszcza tylko swoich: poproś gospodarza, by dodał twoją nazwę"
 "[this_name_is_already_taken]": "Ta nazwa jest już zajęta: wybierz inną"
@@ -944,9 +943,6 @@
 "[cut]": "Cięcie\n%d"
 "[lv]": "Poz.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "Z"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Słup graniczny „%s”"
 "[a_boundary_post_with_no]": "Słup graniczny bez ziemi: porzucono ją. Weź słup i postaw go ponownie"
@@ -994,7 +990,6 @@
 "[take_from_the_chest]": "Weź ze skrzyni"
 "[move_everything_to_the_chest]": "Przełóż wszystko do skrzyni"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot]": "Wybierz miejsce"
 "[empty_pick_up_branches_and]": "Pusto: zbieraj gałęzie i jagody"
 "[with_things]": " · z rzeczami"
 "[with_writing]": " · z napisem"
@@ -1391,7 +1386,6 @@
 "[language]": "Język"
 "[time_and_weather]": "Czas i pogoda"
 "[set_by_the_server]": "Na serwerze czas i pogodę ustala jego gospodarz."
-"[picking_up]": "Podnoszenie"
 "[auto_pickup]": "Auto-zbieranie"
 "[everything]": "wszystko"
 "[whats_there]": "co jest"
@@ -1533,7 +1527,6 @@
 "[you_are_not_in_a]": "Nie jesteś w drużynie"
 "[player_n3]": "gracz %d"
 "[you_invited_waiting_for_an]": "Zaprosiłeś: %s, czekamy na odpowiedź"
-"[to_invite_someone_to_your]": "Aby zaprosić do drużyny, dotknij gracza obok"
 "[pvp_mode]": "PvP: %s"
 "[newcomer_protection_min_more]": "Ochrona nowicjusza: jeszcze %d min"
 "[drop_the_protection]": "Zdejmij ochronę"
@@ -2972,8 +2965,6 @@
 "[no_ice_here]": "Tu nie ma lodu"
 "[the_ice_lies_on_the_bottom]": "Tu lód sięga dna: nie ma pod nim ryb"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Aby postawić, potrzebne narzędzie: %s"
 "[there_is_no_wall_in]": "Przed tobą nie ma ściany"
@@ -3069,27 +3060,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Schody"
-"[pits]": "Doły"
-"[cave]": "Jaskinia"
-"[star_cave]": "Gwiezdna jaskinia"
-"[bushes]": "Krzaki"
-"[forest]": "Las"
 "[materials]": "Materiały"
-"[cabin]": "Chatka"
-"[pond]": "Staw"
-"[plants]": "Rośliny"
-"[relief]": "Rzeźba terenu"
 "[biomes]": "Biomy"
-"[stream]": "Strumień"
-"[field_of_ears]": "Pole kłosów"
-"[grove]": "Gaj"
-"[mountain]": "Góra"
 "[camp]": "Obóz"
-"[combinations]": "Połączenia"
-"[house]": "Dom"
-"[descent]": "Zejście"
-"[descent_at_45]": "Zejście pod 45°"
-"[beach]": "Plaża"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Dwór"
@@ -3171,10 +3144,6 @@
 "[listen]": "Słuchaj"
 "[nothing_plays]": "Nic nie gra"
 "[stop_playing]": "Zatrzymaj"
-"[upper_octave]": "Górna oktawa"
-"[lower_octave]": "Dolna oktawa"
-"[drum_rim]": "Po obręczy: suche stuknięcie"
-"[drum_middle]": "W środek: głuche «bum»"
 "[play_compact]": "Zwiń do paska klawiszy"
 "[play_expand]": "Rozwiń okno"
 

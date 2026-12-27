@@ -207,7 +207,7 @@ static func read(text: String) -> Dictionary:
 				notes.append([a, b - a, e[2], v.track, e[3]])
 	if notes.is_empty():
 		return out
-	var step := _step_of(notes, end, tune.tempo)
+	var step := _step_of(notes, tune.tempo)
 	var beat := 60.0 / float(tune.tempo[1]) * step / float(tune.tempo[0])
 	var steps := maxi(1, ceili(end / step - EPS))
 	if steps > Melody.MOST_STEPS:
@@ -313,7 +313,7 @@ static func _held_at(holds: Array, t: float) -> float:
 ## The step's length (whole notes) for the tune's notes: of the steps at a pace the editor
 ## keeps, the one the fewest notes start or end between or are cut off at Melody.MOST_STEPS
 ## by, the editor's eighth first.
-static func _step_of(notes: Array, end: float, tempo: Array) -> float:
+static func _step_of(notes: Array, tempo: Array) -> float:
 	var best := 0.125
 	var best_score := Vector2i(1 << 30, 1 << 30)
 	for k in STEP_KINDS.size():

@@ -17,7 +17,6 @@ extends RefCounted
 ## (`news_marks`): «все» (by default), «непрочитанное» (the red dots alone), «выкл» (no dots at all).
 
 const Updates := preload("res://src/client/net/updates.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 

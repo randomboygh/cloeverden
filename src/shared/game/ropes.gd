@@ -11,7 +11,6 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Tools := preload("res://src/shared/content/tools.gd")
 const Placed := preload("res://src/shared/game/placed_kinds.gd")
 
 const CELL := WorldData.CELL
@@ -139,11 +138,6 @@ static func throw(placed, who, aim: Vector3i) -> bool:
 static func edge_of(e: Dictionary) -> Vector3i:
 	var back := -Placed.front_of(e)
 	return e.cell + Vector3i(back.x, int(e.rope) - 1, back.y)
-
-
-## The cell rope `e`'s hook lies in, on the cliff's top.
-static func hook_of(e: Dictionary) -> Vector3i:
-	return edge_of(e) + Vector3i.UP
 
 
 ## Whether rope `e` still holds: the edge under its hook is solid and its hook's cell free.

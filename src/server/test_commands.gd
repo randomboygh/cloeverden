@@ -20,7 +20,6 @@ const Content := preload("res://src/shared/content/content.gd")
 const TestMod := preload("res://src/server/test_mod.gd")
 const ServerBot := preload("res://src/server/server_bot.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Server := preload("res://src/server/server.gd")
 
 ## Bots at most.
 const MOST_BOTS := 5

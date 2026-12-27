@@ -485,7 +485,7 @@ func relook() -> void:
 		look.view = SIDE
 		a.frame = 0
 		_show(a, look.sprite, 0)
-		_fit(a, look.sprite)
+		_fit(look.sprite)
 	var now := Time.get_ticks_msec() * 0.001
 	for key: Vector2i in _bodies:
 		var lying: Dictionary = _bodies[key]
@@ -584,7 +584,7 @@ func _show_aloft(a, look: Look, w: Wings, now: float, delta: float) -> void:
 		look.sprite.material_overlay = null
 		a.frame = -1
 		_put(a, look)
-		_fit(a, look.sprite)
+		_fit(look.sprite)
 	var frame := 0
 	if a.state == "brake" or a.state == "patter":
 		var on := Vector2(a.pos.x, a.pos.z)
@@ -659,7 +659,7 @@ func _landed(a, look: Look) -> void:
 	look.change_at = 0.0
 	look.feet = Vector2.INF
 	_put(a, look)
-	_fit(a, look.sprite)
+	_fit(look.sprite)
 	touched.emit(a.pos, true)
 
 
@@ -680,7 +680,7 @@ func _process(delta: float) -> void:
 		for look in _shown:
 			if look.on_eggs:
 				_put(look.animal, look)
-			_fit(look.animal, look.sprite)
+			_fit(look.sprite)
 		_turn_bodies(now)
 	for look in _shown:
 		var a = look.animal
@@ -692,7 +692,7 @@ func _process(delta: float) -> void:
 				if look.depth >= 0.0:
 					_leap_look(a, look)
 				if absf(_fitted.get(sprite, INF) - sprite.position.y) > FIT_SLACK:
-					_fit(a, sprite)
+					_fit(sprite)
 				_went(a, look, flip)
 		elif not a.near:
 			# Off every screen (Wildlife.look_from): its picture waits for its next step.
@@ -1246,7 +1246,7 @@ func _on_born(a) -> void:
 	if Wildlife.dives(AiRules.SPECIES[a.kind]):
 		look.depth = 0.0
 		_sink(a, look)
-	_fit(a, sprite)
+	_fit(sprite)
 
 
 ## A fish swimming or leaping: how deep it is told to its picture (_sink), and the splash as it breaks the surface.
@@ -1324,10 +1324,10 @@ func _on_gone(a) -> void:
 		sprite.queue_free()
 
 
-## Fits the culling box of animal `a`'s sprite to where the shaders draw it (sheared by
+## Fits the culling box of an animal's `sprite` to where the shaders draw it (sheared by
 ## its height), so a sprite off the screen is not drawn; even about x, as the sprite
 ## is mirrored to face the other way, and about z (PixelView.shade_sprite).
-func _fit(a, sprite: MeshInstance3D) -> void:
+func _fit(sprite: MeshInstance3D) -> void:
 	_fit_sprite(sprite, sprite.mesh)
 	_fitted[sprite] = sprite.position.y
 

@@ -123,9 +123,6 @@ const RAMP_RISES_E := 3 << SHADE_SHAPE | 4
 ## Per direction (DIRS) the low corners (bits, CORNER_DIRS) of a slope along that side of its cell: with neither low the
 ## side is a whole wall.
 const SIDE_LOW := [6, 9, 0, 0, 12, 3]
-## Corner shapes are kept 2 bits a corner (NW lowest): one shape times this is that shape
-## at every corner.
-const ALL_CORNERS := 0x55
 const CORNER_DIRS := WorldData.CORNER_DIRS
 ## Pieces of a top (see _piece): a whole quarter of the cell, the part of quarter q
 ## away from its cut corner, and the corner q beyond the curve (a fill).

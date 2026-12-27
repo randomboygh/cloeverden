@@ -47,7 +47,6 @@ const TuneWindow := preload("res://src/client/ui/tune_window.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const MusicWindow := preload("res://src/client/ui/music_window.gd")
-const Melody := preload("res://src/shared/game/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
@@ -255,7 +254,6 @@ var stick_zone
 ## Where the stick stands untouched, in the HUD's pixels (Hud._place).
 var stick_home := Vector2.ZERO
 var hotbar_slots := []
-var _bar_row: HBoxContainer
 ## The bar between the hands and the slots (hidden in a duel with nothing to show past the hands).
 var _bar_sep: Control
 ## The hotbar's slots between their arrows (kit's SlotStrip): which are shown.

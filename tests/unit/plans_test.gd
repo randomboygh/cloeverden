@@ -491,7 +491,6 @@ func _test_earthwork() -> void:
 	var who := Who.new()
 	who.position = Vector3(12.5, 2.0, 12.5) * WorldData.CELL
 	who.item = PLANKS
-	var soil: String = Mat.RECORDS[Mat.DIRT].item
 	var a := Vector3i(10, 2, 10)
 	var b := Vector3i(15, 2, 10)
 	var flat := Plans.new()
@@ -934,7 +933,6 @@ func _test_ghost_things() -> void:
 	copy2.take_thing_gone(door.cell)
 	_check(told == [[door.cell, true], [door.cell, false]] and copy2.things.is_empty(), "a client's copy takes them as told")
 	# Moved along the wall: its ghost wall goes back into its old cells.
-	var was: Vector3i = door.cell
 	_check(plans.move_thing(actions, who, Vector3i(12, 1, 20), Vector3i(14, 1, 20), door.turn, 0), "a ghost door is moved along the wall")
 	door = plans.thing_at(Vector3i(14, 1, 20))
 	_check(not door.is_empty() and door.cells.has(Vector3i(14, 2, 20)) and plans.cells.get(Vector3i(12, 1, 20)) == PLANKS

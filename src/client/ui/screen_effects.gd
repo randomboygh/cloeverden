@@ -9,7 +9,6 @@ extends "res://src/client/ui/kit/window.gd"
 ## Nothing here changes the game; closing lets every held effect go.
 ## `game` is the Main node.
 
-const Lang := preload("res://src/shared/content/lang.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const LevelUp := preload("res://src/client/ui/level_up.gd")

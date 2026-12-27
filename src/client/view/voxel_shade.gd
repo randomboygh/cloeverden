@@ -8,7 +8,6 @@ extends RefCounted
 ## Worked out once a model from its voxels alone, so a worker thread may do it (PropMeshes): no wall and no other thing
 ## darkens a thing, as all things of a kind share one mesh.
 
-const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 
 ## VoxelModel.creases: no shade of its own; its creases (what hangs on a wall); its creases and a floor under it.
 const NONE := 0

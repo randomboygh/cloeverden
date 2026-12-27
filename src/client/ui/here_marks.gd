@@ -6,10 +6,8 @@ extends Control
 ## under the rest of it, as SoundMarks; asleep while no call is shown. `game` is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const WorldData := preload("res://src/shared/world/world_data.gd")
 const TeamMarksDraw := preload("res://src/client/ui/team_marks_draw.gd")
 
 ## UI pixels a pixel of the mark; how far over the spot it hangs (world units up the picture, at any tilt of the camera) and
