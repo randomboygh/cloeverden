@@ -292,6 +292,8 @@ func _build_scene() -> void:
 	effects.add_child(effects.meteor)
 	effects.splashes = RainSplashes.new(self, effects)
 	effects.add_child(effects.splashes)
+	effects.land_steam = Steam.new(self, effects)
+	effects.add_child(effects.land_steam)
 	tracks.strode.connect(effects.bushes.stride)
 	creatures.effects = effects
 	creatures.sky = sky
