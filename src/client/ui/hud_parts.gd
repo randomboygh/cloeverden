@@ -22,6 +22,7 @@ const AirBar := preload("res://src/client/ui/air_bar.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
+const PilotPanel := preload("res://src/client/ui/pilot_panel.gd")
 const LockMark := preload("res://src/client/ui/lock_mark.gd")
 const WorkPanel := preload("res://src/client/ui/work_panel.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
@@ -123,6 +124,8 @@ var pinned: PinnedRecipe
 ## The walk to a marker far off, under the state (WalkPanel, MarkerWalk).
 var walk_panel: WalkPanel
 var work_panel: WorkPanel
+## What the autopilot does now, there too (PilotPanel, Autopilot).
+var pilot_panel: PilotPanel
 ## The newcomer's next step in the first game day, under the state (NextStep).
 var next_step: NextStep
 ## The quiet line of the article needed now, over the hotbar (BookHint).

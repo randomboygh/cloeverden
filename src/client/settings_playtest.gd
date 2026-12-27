@@ -236,6 +236,18 @@ func slow_death() -> void:
 	game.hud.close_windows()
 
 
+## Turns the autopilot (Autopilot) on or off: the windows close, so it is seen at work.
+func set_autopilot(on: bool) -> void:
+	if on and (game.net == null or not may_cheat()):
+		game.character.say("[cheats_you_may_not]")
+		return
+	var pilot = game.controls.pilot
+	pilot.turn(on)
+	if on:
+		game.hud.close_windows()
+
+
+
 ## Calls the rival picked («Дуэль с ботом», Protocol.DUEL_BOT), the windows out of the way of the duel.
 func call_duel_bot() -> void:
 	if game.net == null or not may_cheat():

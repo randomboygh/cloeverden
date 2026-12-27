@@ -1460,7 +1460,7 @@ func _test_main_options() -> void:
 	MainOptions.all = true
 	_check(SettingsMenu.split_rows("test/world", rows) == [rows, []] and MainOptions.has_page("test/caves") and MainOptions.shows("test/world", "moon"),
 		"with all of them asked for each stands in its place")
-	_check(MainOptions.MAIN.values().all(func(keys: Array) -> bool: return keys.size() <= 10 and keys.all(func(k: String) -> bool: return k == MainOptions.bare(k))),
+	_check(MainOptions.MAIN.values().all(func(keys: Array) -> bool: return keys.size() <= 11 and keys.all(func(k: String) -> bool: return k == MainOptions.bare(k))),
 		"few to a page, their keys without brackets")
 	MainOptions.all = was
 
@@ -4871,6 +4871,7 @@ class _FadeHud extends Control:
 	var pinned
 	var next_step
 	var work_panel
+	var pilot_panel
 	var build_bar
 	var farm_bar
 	var _keys
