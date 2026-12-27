@@ -49,6 +49,14 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.DUEL_ANSWER:
 			if _fit(args, [TYPE_INT, TYPE_BOOL]):
 				return session.duels.answer(who, _player(args[0]), args[0], args[1], _now())
+		Protocol.DUEL_BOT:
+			if may_cheat and _fit(args, [TYPE_INT]):
+				if log_cheats:
+					flagged.emit("cheats", "duel_bot")
+				if session.duel_bots == null:
+					session.duel_bots = DuelBots.new(session)
+				return session.duel_bots.call_rival(who, args[0])
+			return false
 		Protocol.DUEL_YIELD:
 			if _fit(args, []):
 				return session.duels.give_up(who, session.players)

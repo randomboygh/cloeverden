@@ -119,6 +119,7 @@ var auto_quality = null
 var boats = null
 var character = null
 var chunks = null
+var duel = null
 var clock := {"gen": null, "day": 0}
 var effects = null
 var fight_fx = null

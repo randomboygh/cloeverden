@@ -416,7 +416,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   - One's own blow or shot comes by `struck` (from `Controls._did`, with the seconds till it lands): the arc of a swung blade; as it lands
     (`_land`, `MEETS` later, when the figure's frame shows it) the jolt (`CameraRig.push`; none with «Screen shake» off), the standstill of both
     (`Player.hold_work`, `Creatures.hold`; only their pictures), a star, sparks and the ground's dust.
-  - `trail(node, to)`: the streak behind a shot in flight, a mesh in the world, so trees hide it, and dust where it misses.
+  - `trail(node, to)`: the streak behind a shot in flight, one's own or another player's (`Others`), a mesh in the world, so trees hide it, and dust where it misses.
   - A shot that kills past `FAR_SHARE` of the weapon's range is followed by the camera (`chase`, `CameraRig.follow`), never with a beast after the
     player or in a duel. A touch, a key, a beast or the player walking off brings it back (`let_go`); meanwhile a tap on the world does
     nothing else (`away`, `Controls`).

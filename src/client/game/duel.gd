@@ -7,6 +7,7 @@ extends RefCounted
 ## challenge, answer and give up through `game.net`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Duels := preload("res://src/shared/game/duels.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 
@@ -22,6 +23,8 @@ var game
 var asks: Array = []
 var duel := {}
 var asked := 0
+## The level of the server's rival the duel going on, or the last one, is with (Duels.BOTS), -1 for a player.
+var bot := -1
 ## The duel's clock (seconds), the wall's unless a shot sets its own (tools/shot: a duel filmed frame
 ## by frame).
 var clock := Callable()
@@ -43,6 +46,8 @@ func take(waiting: Array, state: Array, to: int) -> void:
 		d = {"with": state[0], "name": state[1], "health": state[4], "most": maxi(1, state[5]),
 			"start": t + clampf(float(state[2]), 0.0, 10.0), "end": t + clampf(float(state[2]) + float(state[3]), 0.0, 600.0)}
 	duel = d
+	if dueling():
+		bot = Duels.BOTS.find(rival_name())
 	changed.emit()
 
 
@@ -55,9 +60,14 @@ func against(id: int) -> bool:
 	return dueling() and duel.with == id
 
 
-## The other duellist's name ("" with no duel).
-func rival() -> String:
+## The other duellist's name as the server tells it.
+func rival_name() -> String:
 	return str(duel.get("name", ""))
+
+
+## The other duellist's name as it is read ("" with no duel).
+func rival() -> String:
+	return Duels.called(rival_name())
 
 
 ## The other duellist's health (whole units, 0 with no duel).
@@ -73,6 +83,8 @@ func rival_most() -> int:
 ## The DUEL_OVER event's outcome: the player's duel ended so.
 func take_over(outcome: String) -> void:
 	if outcome in OUTCOMES:
+		if bot >= 0 and outcome != "off" and game != null and game.get("settings") != null:
+			game.settings.count_duel(bot, outcome == "won")
 		over.emit(outcome)
 
 
@@ -121,6 +133,12 @@ func ask(id: int) -> void:
 
 func answer(id: int, yes: bool) -> void:
 	game.net.request(Protocol.DUEL_ANSWER, [id, yes])
+
+
+## Calls a rival of level `level` (Duels.BOTS) the server plays («Тестирование»);
+## the settings count how it ends (Settings.count_duel).
+func call_bot(level: int) -> void:
+	game.net.request(Protocol.DUEL_BOT, [level])
 
 
 ## Gives the duel up, or takes the challenge back.

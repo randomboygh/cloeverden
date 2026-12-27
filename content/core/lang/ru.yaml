@@ -6831,6 +6831,16 @@
 "[duel_victory]": "Победа!"
 "[duel_defeat]": "Поражение"
 "[duel_draw]": "Ничья"
+"[duel_with_a_bot]": "Дуэль с ботом"
+"[duel_rival]": "Соперник"
+"[duel_rival_about]": "Его оружие по силе как лучшее в вашей сумке"
+"[call_to_a_duel]": "Начать дуэль"
+"[duel_bot_score]": "Побед над этим соперником: %d из %d"
+"[duel_novice]": "Новичок"
+"[duel_fighter]": "Боец"
+"[duel_master]": "Мастер"
+"[too_many_duel_bots]": "Здесь сейчас слишком много дуэлей с ботами"
+"[no_room_for_a_duel]": "Здесь нет места для дуэли: найдите ровное сухое место"
 
 # src/client/ui/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "Без PvP"

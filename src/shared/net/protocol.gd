@@ -447,6 +447,9 @@ const TRADE_CANCEL := "trade_cancel"
 const DUEL_ASK := "duel_ask"
 const DUEL_ANSWER := "duel_answer"
 const DUEL_YIELD := "duel_yield"
+## A rival of level [level] (Duels.BOTS) called to a duel by one who may cheat here (src/server/duel_bots.gd,
+## Requests.may_cheat): true when it came and the duel counts down.
+const DUEL_BOT := "duel_bot"
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
