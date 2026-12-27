@@ -4450,11 +4450,11 @@ func _tip_by_hold(main: Node) -> void:
 	await _frames(2)
 	_check(not main.hud.bag.visible and hint.call() != "", "the lift after the hint opens nothing and leaves it to be read")
 	var stay: int = tips._stay_ms(Lang.t(hint.call()))
-	await _wait_ms(stay - 700)
+	await _wait_ms(stay / 2)
 	_check(hint.call() != "", "the hint stays for a while (%d ms)" % stay)
 	await _wait_ms(1000)
 	_check(hint.call() == "", "and goes by itself")
-	_check(tips._stay_ms("Bag") >= 1500 and tips._stay_ms("Bag") < tips._stay_ms("a hint of several words") and tips._stay_ms("a".repeat(900)) == tips.STAY_MOST_MS,
+	_check(tips._stay_ms("Bag") >= tips.STAY_MS and tips._stay_ms("Bag") < tips._stay_ms("a hint of several words") and tips._stay_ms("a".repeat(900)) == tips.STAY_MOST_MS,
 		"a longer hint stays longer, up to a limit")
 	press.call(meter, true)
 	await _wait_ms(700)

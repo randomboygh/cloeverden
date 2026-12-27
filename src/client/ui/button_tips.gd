@@ -30,9 +30,9 @@ const HOLD_MS := 500
 const HOLD_SLIP := 8.0
 ## How long a held control's hint stays after the finger lifts, in milliseconds: STAY_MS and
 ## LETTER_MS for each letter of it, no longer than STAY_MOST_MS.
-const STAY_MS := 1500
-const LETTER_MS := 50
-const STAY_MOST_MS := 6000
+const STAY_MS := 750
+const LETTER_MS := 25
+const STAY_MOST_MS := 3000
 ## The gap between a held control's top and its hint, in UI pixels.
 const ABOVE := 4.0
 ## The meta of a control that does something of its own on a hold: it shows no hint then.
