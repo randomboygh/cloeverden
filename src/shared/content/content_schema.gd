@@ -394,6 +394,8 @@ const SCHEMAS := {
 		# its z.
 		"note_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
 		"note_front": {"type": "int", "min": 0, "max": 31, "default": 0},
+		# How many notes of their own one who may not build there hangs on the board at once (0: as many as fit).
+		"note_each": {"type": "int", "min": 0, "max": 64, "default": 0},
 		# A collectible card out of the album (CardThings): its slot's text says which card and grade it is.
 		"card": {"type": "bool", "default": false},
 		"note_letters": {"type": "int", "min": 20, "max": 600, "default": 300},

@@ -2,7 +2,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## The window a tap on a board for notes opens (backlog 2о item 9, Placed.pin_note): the board itself, a sheet of paper
 ## in each place that has a note, with its first lines and who signed it; a tap on one opens it to read (OwnNoteWindow
 ## over this window), where its writer and whoever may build there take it off. Under the board, after a section strip,
-## the written notes of the bag: a tap pins one in the first empty place (Protocol.NOTE_PIN), on any land; with blank
+## the written notes of the bag: a tap pins one in the first empty place (Protocol.NOTE_PIN), on any land; one who may
+## not build there sees only those they wrote, and pins `note_each` at once (Placed.notes_left); with blank
 ## notes in the bag «Написать записку» writes one over this window. The board follows its copy as it comes anew
 ## (another's note pinned or taken). The cross or Escape closes it. `game` is the Main node; it stands in Hud.sign_window.
 
@@ -78,15 +79,18 @@ func refresh() -> void:
 	var notes: Array = game.placed.at(cell).get("notes", [])
 	var inv = game.character.inventory
 	var mine: Array[int] = []
+	var me: int = game.link.my_id(0)
+	var builds: bool = game.land == null or game.land.may_build_on(cell)
 	var blank := -1
 	for i in inv.slots.size():
 		if inv.slots[i] == null:
 			continue
 		if Notes.body_of(inv.slots[i]) != "":
-			mine.append(i)
+			if builds or Notes.read(Inventory.text_of(inv.slots[i])).by == me:
+				mine.append(i)
 		elif blank < 0 and Notes.is_blank(inv.slots[i][0]):
 			blank = i
-	var seen := str(notes) + str(blank) + str(mine.map(func(i: int) -> Array: return [i, Inventory.text_of(inv.slots[i])]))
+	var seen := str(notes) + str(blank) + str(builds) + str(mine.map(func(i: int) -> Array: return [i, Inventory.text_of(inv.slots[i])]))
 	if seen == _seen:
 		return
 	_seen = seen
@@ -95,15 +99,18 @@ func refresh() -> void:
 	_rows.add_child(Kit.caption(Lang.f("[note_board_holds]", [hung, notes.size()])))
 	_rows.add_child(_board(notes))
 	_rows.add_child(Kit.section("act_place", "", "[note_board_pin]"))
+	var room := notes.count("") if builds else Placed.notes_left(game.placed.at(cell), me) if not notes.is_empty() else 0
 	if hung >= notes.size():
 		_rows.add_child(Kit.note("[note_board_is_full]"))
+	elif room <= 0:
+		_rows.add_child(Kit.note("[note_board_no_more]"))
 	elif mine.is_empty() and blank < 0:
 		_rows.add_child(Kit.note("[note_board_no_notes]"))
 	for i in mine:
 		var n := Notes.read(Inventory.text_of(inv.slots[i]))
 		var b := _row(ItemIcons.of_stack(inv.slots[i]), str(n.body).replace("\n", " "), pin.bind(i))
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.disabled = hung >= notes.size()
+		b.disabled = room <= 0
 		_rows.add_child(b)
 	if blank >= 0:
 		_rows.add_child(_row(ItemIcons.of_stack(inv.slots[blank]), "[note_board_write]", _open_slot.bind(blank)))

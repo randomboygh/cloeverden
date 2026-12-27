@@ -916,6 +916,22 @@ func _test_requests_signs() -> void:
 	_check(req._rule(Protocol.NOTE_WRITE, [ns, "моё"]) == false and Notes.read(Inventory.text_of(a.inventory.slots[ns])).body == "его",
 		"another's note is not changed")
 	_check(req.PACED.has(Protocol.NOTE_WRITE), "writing a note takes the hands' time")
+	# A board for notes (Protocol.NOTE_PIN, NOTE_UNPIN, backlog 2о item 9): the right types, a slot of the bag, a board
+	# within reach, a place with a note.
+	var board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(9, 2, 16))
+	var far_board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(28, 2, 32))
+	var hung_text := Inventory.text_of(a.inventory.slots[ns])
+	_check(req._rule(Protocol.NOTE_PIN, [board.cell, "0"]) == null and req._rule(Protocol.NOTE_PIN, [board.cell, 9999]) == null
+		and req._rule(Protocol.NOTE_PIN, [ns, ns]) == null and req._rule(Protocol.NOTE_UNPIN, [board.cell, "0"]) == null
+		and req._rule(Protocol.NOTE_UNPIN, [board.cell]) == null, "a board for notes: the right types, a slot of the bag")
+	_check(req._rule(Protocol.NOTE_PIN, [far_board.cell, ns]) == false and req._rule(Protocol.NOTE_PIN, [gshelf.cell, ns]) == false
+		and req._rule(Protocol.NOTE_UNPIN, [board.cell, 0]) == false and req._rule(Protocol.NOTE_UNPIN, [board.cell, -1]) == false
+		and req._rule(Protocol.NOTE_UNPIN, [board.cell, 99]) == false and Inventory.text_of(a.inventory.slots[ns]) == hung_text,
+		"out of reach, no board, an empty place or none: nothing")
+	_check(req._rule(Protocol.NOTE_PIN, [board.cell, ns]) == true and p[0].placed.at(board.cell).notes[0] == hung_text
+		and a.inventory.slots[ns] == null and req._rule(Protocol.NOTE_UNPIN, [board.cell, 0]) == true
+		and p[0].placed.at(board.cell).notes[0] == "", "a note pinned on a board near and taken off")
+	_check(req.PACED.has(Protocol.NOTE_PIN) and req.PACED.has(Protocol.NOTE_UNPIN), "a board's notes take the hands' time")
 
 
 func _test_requests_table() -> void:

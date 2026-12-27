@@ -137,6 +137,8 @@ const MEANT := {
 	Protocol.BOOK_COPY: ["book + writes_to", "slot"],
 	Protocol.BOOK_COPY_SHELF: [" + writes_to", "thing:book_spots", "0..2"],
 	Protocol.NOTE_WRITE: ["note_to note", "slot", "words"],
+	Protocol.NOTE_PIN: ["note", "thing:note_spots", "slot"],
+	Protocol.NOTE_UNPIN: ["", "thing:note_spots", "0..2"],
 	Protocol.PLAN: ["place fence", "shape", "above", "near it", "1..4", "1..2", "yes", "0..8", "yes?", "yes?", "0..2?", "yes?", "tab?"],
 	Protocol.PLAN_TURN: ["", "form"],
 	Protocol.PLAN_THING: [SET_DOWN + " light", "id", "above", "turn", "yes", "-1..3"],

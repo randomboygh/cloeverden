@@ -635,7 +635,8 @@ func put_plan(t: Array) -> void:
 		text = Picture.made(t[0])
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
 		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
-		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", []))})
+		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", [])),
+		"notes": _plan_notes(t[0], int(more.get("notes", 0)))})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
@@ -649,6 +650,14 @@ static func _plan_books(item: String, dyes: Variant) -> Array:
 		return out
 	for d: Variant in dyes:
 		out.append(Books.make(Books.written_item(), str(d), 0, "", str(out.size() + 1), "", ""))
+	return out
+
+
+## The notes on a planned board: `n` of them (BenchLand's rows), numbered.
+static func _plan_notes(item: String, n: int) -> Array:
+	var out := []
+	for i in mini(n, note_room(item)):
+		out.append(Notes.make(Notes.written_item(), 0, "", str(i + 1)))
 	return out
 
 

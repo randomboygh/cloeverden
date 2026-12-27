@@ -514,8 +514,9 @@ func sign_book(who, e: Dictionary, k: int, body: String, drop: Array = []) -> bo
 
 ## A board for notes (backlog 2о item 9): an item with `note_spots` holds a written note (Notes) in each of its places,
 ## kept in its record as `notes` (their texts, "" an empty place, so the others stay where they hang), drawn as sheets
-## (Props). Anyone near reads them and pins notes there, where they may not build too; a note is taken off by its writer
-## and by whoever may build there.
+## (Props). Anyone near reads them and pins notes there: whoever may build there any written one while there is room, a
+## passer-by only their own, the board's `note_each` at once (the user's pick 2026-12-27, 2Б). A note is taken off by its
+## writer and by whoever may build there.
 
 ## `who`, near, pins the written note in slot `i` of their bag on board `e`, in its first empty place. The board is set
 ## down anew with it, so every copy hears of it (removed, added). True if it hangs there.
@@ -530,12 +531,27 @@ func pin_note(who, e: Dictionary, i: int) -> bool:
 	if k < 0:
 		who.nag("note", "[note_board_is_full]")
 		return false
+	if not lets(who, e, "build", true):
+		if not Notes.is_writer(who, Inventory.text_of(inv.slots[i])):
+			who.nag("note", "[note_board_own_only]")
+			return false
+		if notes_left(e, Notes.read(Inventory.text_of(inv.slots[i])).by) <= 0:
+			who.nag("note", "[note_board_no_more]")
+			return false
 	var one = inv.take_slot(i, 1)
 	if one == null:
 		return false
 	notes[k] = Inventory.text_of(one)
 	_renew(e, {"notes": notes})
 	return true
+
+
+## How many more notes writer `by`, who may not build there, may pin on board `e` (its `note_each`, its empty places).
+static func notes_left(e: Dictionary, by: int) -> int:
+	var notes: Array = e.get("notes", [])
+	var most: int = Items.get_item(e.item).get("note_each", 0)
+	var theirs := notes.filter(func(t: String) -> bool: return t != "" and Notes.read(t).by == by).size()
+	return mini(notes.count(""), most - theirs) if most > 0 else notes.count("")
 
 
 ## `who` takes the note in place `k` of board `e` into their bag: its writer, or one the land lets build there. True if
