@@ -738,11 +738,15 @@ func _feet(img: Image, col: int, row: int) -> PackedByteArray:
 ## The looks picked (Looks): their layers in the hair slot, their colours swapped by the
 ## shader (Figure.swaps), never found in the clothes or the things held.
 func _test_looks() -> void:
-	var looks := {"skin": 7, "hair": "mohawk", "hair_colour": 9, "eyes": 3, "face": "beard", "on_face": "glasses"}
-	_check(Figure.dressed({}, looks) == ["body", "loincloth", "face/beard", "hair/mohawk", "face/glasses"]
+	var looks := {"skin": 7, "hair": "mohawk", "hair_colour": 9, "eyes": 3, "eye_shape": "lashes", "face": "scar", "mouth": "smile",
+		"beard": "beard", "brows": "thick", "on_face": "glasses"}
+	_check(Figure.dressed({}, looks) == ["body", "loincloth", "eyes/lashes", "face/scar", "mouth/smile", "beard/beard", "hair/mohawk", "brows/thick",
+			"face/glasses"]
 		and Figure.dressed({"head": "tools:fur_hat"}, {"hair": "bald"})[-1].ends_with("worn/fur_hat.png")
 		and not Figure.dressed({}, {"hair": "bald"}).any(func(l: String) -> bool: return l.begins_with("hair")),
 		"the looks' layers go in the hair slot, the face under and over the hair, a hat over all; bald has none")
+	_test_hair_in_hat()
+	_test_look_pictures()
 	_check(Figure.swaps({})[0].is_empty() and Figure.swaps(Looks.default_look())[0].is_empty(), "the default look swaps nothing")
 	_test_forms()
 	var s := Figure.swaps(looks)
@@ -754,8 +758,9 @@ func _test_looks() -> void:
 		keys[Color8(int(c.x), int(c.y), int(c.z))] = true
 	var found := {}
 	var paths: Array = ["body"]
-	for id in Looks.ids("hair") + Looks.ids("face").slice(1) + Looks.ids("on_face").slice(1):
-		paths.append(("hair/" if Looks.data().hair.has(id) else "face/") + id)
+	for field: String in PICTURED:
+		for id: String in Looks.ids(field):
+			paths.append("%s/%s" % [PICTURED[field], id])
 	for name: String in paths:
 		var path := "%s/player/%s.png" % [Figure.SPRITES, name]
 		if Content.exists(path):
@@ -779,6 +784,30 @@ func _test_looks() -> void:
 			if stray.size() > before:
 				_check(false, "%s has a colour of the looks, which the shader would swap" % path)
 	_test_dye_keys(paths.map(func(n: String) -> String: return "%s/player/%s.png" % [Figure.SPRITES, n]) + others)
+
+
+## The fields of a look with a picture an option, and the folder it lies in.
+const PICTURED := {"hair": "hair", "beard": "beard", "face": "face", "on_face": "face", "brows": "brows", "mouth": "mouth", "eye_shape": "eyes"}
+
+
+## A style that would stand out of a hat gives way to a flatter one under it, not under what is open above.
+func _test_hair_in_hat() -> void:
+	var under: Dictionary = Looks.data().hair_in_hat
+	_check(under.keys().all(func(id: String) -> bool: return id in Looks.ids("hair") and under[id] in Looks.ids("hair")), "hair in a hat is of the styles there are")
+	var bun := {"hair": "bun"}
+	_check("hair/bun" in Figure.dressed({}, bun) and not "hair/bun" in Figure.dressed({"head": "tools:hood"}, bun)
+		and "hair/" + under.bun in Figure.dressed({"head": "tools:hood"}, bun) and "hair/bun" in Figure.dressed({"head": "tools:bandana"}, bun),
+		"a bun is put away under a hood and shows with a bandana")
+
+
+## Every option has its picture, but for those that are the plain head's.
+func _test_look_pictures() -> void:
+	var missing := []
+	for field: String in PICTURED:
+		for id: String in Looks.ids(field):
+			if not id in ["", "bald", "plain"] and not Content.exists("%s/player/%s/%s.png" % [Figure.SPRITES, PICTURED[field], id]):
+				missing.append("%s/%s" % [field, id])
+	_check(missing.is_empty(), "every option of the looks is drawn: %s" % [missing])
 
 
 ## The key colours of the clothes that can be dyed (Figure.dye_key): each such picture

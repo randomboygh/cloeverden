@@ -96,11 +96,37 @@ func _test_clock() -> void:
 	var winter := [clock.sunrise(), clock.sunset()]
 	var winter_evening := clock.daylight()
 	_check(is_equal_approx(summer[0], 4.0) and is_equal_approx(summer[1], 20.0)
-			and is_equal_approx(winter[0], 8.0) and is_equal_approx(winter[1], 16.0)
+			and is_equal_approx(winter[0], 8.5) and is_equal_approx(winter[1], 15.5)
 			and summer_evening > 0.99 and winter_evening < 0.05, "summer days are long, winter days short")
 	clock.season = 0
 	clock.season_clock = Clock.DAYS_PER_SEASON * 0.5
 	_check(is_equal_approx(clock.sunrise(), 6.0) and is_equal_approx(clock.sunset(), 18.0), "and half a day at mid-spring")
+	clock.season = Clock.AUTUMN
+	_check(is_equal_approx(clock.sunrise(), 6.0) and is_equal_approx(clock.sunset(), 18.0) and clock.low_sun() < 0.001,
+		"and at mid-autumn, the sun still going high")
+	var was := clock.day_share()
+	var smooth := true
+	for i in 57:
+		clock.season = (Clock.AUTUMN + i / 14) % 4
+		clock.season_clock = Clock.DAYS_PER_SEASON * fmod(i / 14.0, 1.0)
+		smooth = smooth and (i == 0 or absf(clock.day_share() - was) < 0.025)
+		was = clock.day_share()
+	_check(smooth, "the length of the day changes by little from day to day all the year")
+	clock.morning_fog_pin = 1
+	var fogs := true
+	for s: int in [1, Clock.WINTER]:
+		clock.season = s
+		clock.season_clock = Clock.DAYS_PER_SEASON * 0.5
+		clock.time_of_day = clock.time_at_sun(0.27)
+		var dawn := clock.ground_fog().x
+		clock.time_of_day = clock.time_at_sun(0.5)
+		fogs = fogs and dawn > 0.5 and clock.ground_fog().x == 0.0
+	_check(fogs, "the morning fog lies at sunrise and is gone by noon in any season")
+	clock.morning_fog_pin = -1
+	clock.season = Clock.WINTER
+	_check(is_equal_approx(clock.low_sun(), 1.0), "the sun of midwinter goes the lowest")
+	clock.season = 0
+	clock.season_clock = Clock.DAYS_PER_SEASON * 0.5
 	clock.season = Clock.WINTER
 	clock.season_clock = Clock.DAYS_PER_SEASON - 0.0001
 	var late_winter := clock.day_share()

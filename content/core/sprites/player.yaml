@@ -267,6 +267,12 @@ looks:
     - {name: "[hair_blue]", dye: "plants:dye_blue", colours: ["5a9ae0", "2e64b0", "1c3e7a"]}
     - {name: "[hair_green]", dye: "plants:dye_green", colours: ["4cb05a", "1e7a4a", "134c3c"]}
     - {name: "[hair_pink]", dye: "plants:dye_pink", colours: ["f49ac4", "d0609a", "943a6a"]}
+    - {name: "[hair_scarlet]", dye: "plants:dye_red", colours: ["f0444a", "b81e34", "7a1026"]}
+    - {name: "[hair_purple]", dye: "plants:dye_purple", colours: ["a878e0", "7446b0", "4a2a78"]}
+    - {name: "[hair_teal]", dye: "plants:dye_teal", colours: ["5cd8cc", "2a9a9c", "186470"]}
+    - {name: "[hair_white]", dye: "plants:dye_white", colours: ["fafafa", "dfe6ee", "a8b4c4"]}
+    - {name: "[hair_sandy]", dye: "plants:dye_ochre", colours: ["d89058", "b06a38", "7c4624"]}
+    - {name: "[hair_slate]", dye: "plants:dye_slate", colours: ["8ea0b4", "62748a", "404e62"]}
   eyes:
     - {name: "[eyes_dark]", colour: "272727"}
     - {name: "[eyes_brown]", colour: "6a3e22"}
@@ -274,6 +280,10 @@ looks:
     - {name: "[eyes_green]", colour: "2e8a3e"}
     - {name: "[eyes_blue]", colour: "2a64b8"}
     - {name: "[eyes_grey]", colour: "7a8a9a"}
+    - {name: "[eyes_amber]", colour: "d8901c"}
+    - {name: "[eyes_teal]", colour: "1c9a9a"}
+    - {name: "[eyes_violet]", colour: "7a40b8"}
+    - {name: "[eyes_red]", colour: "b82828"}
   build:
     thin: "[build_thin]"
     normal: "[build_normal]"
@@ -283,6 +293,25 @@ looks:
   eye_gap:
     wide: "[eye_gap_wide]"
     close: "[eye_gap_close]"
+  # The eyes' shape: `plain` as the head is drawn, another by player/eyes/<id>.png over them (<id>_close.png set close).
+  eye_shape:
+    plain: "[eye_shape_plain]"
+    lashes: "[eye_shape_lashes]"
+    sleepy: "[eye_shape_sleepy]"
+    dots: "[eye_shape_dots]"
+    big: "[eye_shape_big]"
+  # The brows and the mouth may be left bare, as the beard and what is on the face.
+  brows:
+    thin: "[brows_thin]"
+    thick: "[brows_thick]"
+    angry: "[brows_angry]"
+    sad: "[brows_sad]"
+    mono: "[brows_mono]"
+  mouth:
+    smile: "[mouth_smile]"
+    line: "[mouth_line]"
+    open: "[mouth_open]"
+    lips: "[mouth_lips]"
   hair:
     bald: "[hair_bald]"
     buzz: "[hair_buzz]"
@@ -294,22 +323,62 @@ looks:
     braids: "[hair_braids]"
     curls: "[hair_curls]"
     mohawk: "[hair_mohawk]"
-  face:
+    side_part: "[hair_side_part]"
+    slick: "[hair_slick]"
+    undercut: "[hair_undercut]"
+    topknot: "[hair_topknot]"
+    bowl: "[hair_bowl]"
+    messy: "[hair_messy]"
+    eye_fringe: "[hair_eye_fringe]"
+    balding: "[hair_balding]"
+    wavy: "[hair_wavy]"
+    pigtails: "[hair_pigtails]"
+    two_buns: "[hair_two_buns]"
+    crown_braid: "[hair_crown_braid]"
+    dreads: "[hair_dreads]"
+    afro: "[hair_afro]"
+  # What of a look makes the name made up for a new player a man's or a woman's (MadeName; the first that fits, else a
+  # name for anyone): {list: {field: options, all: any but none}}.
+  names:
+    men: {beard: all}
+    women: {hair: [braids, pigtails, two_buns, crown_braid], eye_shape: [lashes], mouth: [lips]}
+  # The style drawn in place of one that would stand out of a hat, and the hats (by their `look`) every style shows under.
+  hair_in_hat: {bun: short, topknot: undercut, two_buns: short, afro: curls, messy: short, mohawk: bald}
+  open_hats: [bandana, wild_wreath, flower_wreath]
+  beard:
     stubble: "[face_stubble]"
     beard: "[face_beard]"
     long_beard: "[face_long_beard]"
     moustache: "[face_moustache]"
+    goatee: "[beard_goatee]"
+    imperial: "[beard_imperial]"
+    sideburns: "[beard_sideburns]"
+    handlebar: "[beard_handlebar]"
+    wide_beard: "[beard_wide_beard]"
+    braided_beard: "[beard_braided_beard]"
+  # What is on the skin of the face (a look of before 2026-12-27 names its beard here: Looks reads it).
+  face:
     freckles: "[face_freckles]"
     scar: "[face_scar]"
     war_paint: "[face_war_paint]"
     blush: "[face_blush]"
+    mole: "[face_mole]"
+    nose_band: "[face_nose_band]"
+    white_dots: "[face_white_dots]"
+    dark_mask: "[face_dark_mask]"
+    tattoo_cheeks: "[face_tattoo_cheeks]"
   on_face:
     glasses: "[face_glasses]"
     dark_glasses: "[face_dark_glasses]"
     eye_patch: "[face_eye_patch]"
     earrings: "[face_earrings]"
     nose_ring: "[face_nose_ring]"
-  default: {build: normal, eye_gap: wide, skin: 2, hair: short, hair_colour: 2, eyes: 0}
+    gold_glasses: "[face_gold_glasses]"
+    monocle: "[face_monocle]"
+    brow_ring: "[face_brow_ring]"
+    lip_ring: "[face_lip_ring]"
+    kerchief: "[face_kerchief]"
+  default: {build: normal, eye_gap: wide, eye_shape: plain, skin: 2, hair: short, hair_colour: 2, eyes: 0}
 # life — how the looks follow the life the character lives (LooksLife, decided 2026-12-20):
 # the body's build drifts with how full it is kept, the sun tans the skin, the hair and a beard
 # grow until cut at a mirror. Times are in game days.
@@ -341,6 +410,6 @@ life:
   # The hair grows a style longer every `hair_days`, along `hair_grows`; a beard every
   # `beard_days` along `beard_grows` (from bare for one who has grown or picked a beard).
   hair_days: 6
-  hair_grows: {buzz: short, short: bob, bob: long, mohawk: short}
+  hair_grows: {buzz: short, short: bob, bob: long, mohawk: short, undercut: short, bowl: bob, side_part: bob, messy: bob, slick: long}
   beard_days: 3
-  beard_grows: {"": stubble, stubble: beard, moustache: beard, beard: long_beard}
+  beard_grows: {"": stubble, stubble: beard, moustache: beard, beard: long_beard, goatee: beard, imperial: beard, sideburns: beard, handlebar: beard}
