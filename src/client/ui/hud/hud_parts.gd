@@ -273,6 +273,9 @@ var lock_mark: LockMark
 var _jump: Button
 ## Holds the shield up (Shield), over the jump button, with an enemy near only.
 var shield_button: Button
+## Whether a shield is in a hand, so that the button's place is kept, and whether that place is beside the jump's.
+var _shield_held := false
+var _shield_beside := true
 var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).

@@ -335,7 +335,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `crew-helping` (`tools/shot/shot_hands.gd` `_crew`).
 - **A shield** (backlog 2ав.3, `src/client/input/shield.gd`, `Shield`; the rules: [respawn-pvp.md](../territory/respawn-pvp.md)):
   taken out of the bag or the hotbar it goes into the hand beside the weapon's, which stays in use (`Controls.put_in_hand`),
-  and an upright phone shows both hands then (`Hud.one_hand`). On a touch screen the button «Shield» stands over «Jump» while
+  and an upright phone shows both hands then (`Hud.one_hand`). On a touch screen the button «Shield» stands beside «Jump», on the
+  stick's side and of its size (over it where big controls leave no room; the bar keeps clear of it while a shield is in hand), while
   an enemy is near (`Shield.enemy`: a beast that attacks within `BEAST_NEAR`, the other of a duel, in a fight any player who
   may be hit, else one who draws a weapon, within `FOE_NEAR`; it stays `STAYS` seconds after) and holds the shield up while
   held; with a mouse, the button of the hand that has the shield. Up, the body turns to the enemy by itself, the hands do
