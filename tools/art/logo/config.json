@@ -1,0 +1,62 @@
+{
+  "brandName": "CLOEVERDEN",
+  "palette": {
+    "forestDark": "#203B2B",
+    "forest": "#294C32",
+    "leafDark": "#427A43",
+    "leaf": "#69A94C",
+    "leafLight": "#83B85A",
+    "sage": "#C5D78A",
+    "cream": "#F3E4B9",
+    "gold": "#D9A94F",
+    "woodDark": "#58351F",
+    "wood": "#87512D",
+    "woodLight": "#AD7441",
+    "flower": "#FFF0CE"
+  },
+  "typography": {
+    "fontFamily": "Press Start 2P",
+    "fontFile": "assets/fonts/PressStart2P.ttf",
+    "fallback": "'Silkscreen', 'Courier New', monospace",
+    "fontSize": 32,
+    "minFontSize": 16,
+    "fontGrid": 8,
+    "letterSpacing": 0,
+    "color": "cream",
+    "shade": "gold",
+    "outline": "forestDark",
+    "shadow": "woodDark",
+    "outlineWidth": 2,
+    "shadowOffset": 2,
+    "align": "center",
+    "verticalAlign": "center"
+  },
+  "clover": {
+    "enabled": true,
+    "size": 76,
+    "leafScale": 1.0,
+    "outlineWidth": 2,
+    "showStem": true,
+    "showHighlights": true,
+    "overlap": 27
+  },
+  "decorations": {
+    "showFlowers": true,
+    "showSmallLeaves": true,
+    "density": 1.0
+  },
+  "woodenSign": {
+    "enabled": true,
+    "width": 304,
+    "height": 56,
+    "padding": 30,
+    "textureDensity": 1.0,
+    "outlineWidth": 2,
+    "shadowOffset": 3
+  },
+  "icon": {
+    "leafScale": 1.0,
+    "showFlower": true,
+    "background": null
+  }
+}

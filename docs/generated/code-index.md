@@ -1082,6 +1082,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icon_wear_art.gd`: The pictures of clothes, jewellery and bags, and of the bare hands and the empty slots of the character (interface pictures, ItemIcons.UI), drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and…
 - `tools/art/icon_wool_art.gd`: The pictures of the sheep's things (backlog 2x item 11): the shears, the wool sheared off, the spinning wheel, what is knitted and felted of the wool, the haystack.
 - `tools/art/icon_yard_art.gd`: The pictures of the farm animals' yard (backlog 2x item 10): the birds carried alive, eggs and what is cooked of them, the feeder, the waterer, the nest and the coops, the droppings.
+- `tools/art/logo/`: Everything is made out of [config.json](config.json): SVG first, every PNG from the SVG.
 - `tools/art/meteor/`: (no description)
 - `tools/art/near_fall/`: `python3 tools/art/near_fall/make_near_fall.py` draws `assets/near_fall.png`, read by `shaders/near_fall.gdshader`: five flakes of ash and three hailstones across, four blurs down (the nearer the…
 - `tools/art/owl_art.gd`: The tawny owl, drawn by hand in the style of the animals redrawn from the user's references (thread «Нарисовать воробья, белку, ворону и утку», 2026-11-21; approved by the user).
