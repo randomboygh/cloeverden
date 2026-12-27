@@ -153,7 +153,7 @@ device and only with «Help improve the game», what the player does. It is the 
   erases them (`forget`).
 
 The player sees the summary in their own language in «How I play» (`play_window.gd`, `play_page.gd`), opened from «Debug» and
-from the button under the figure on the bag's character tab, both there only with the consent.
+from the button by the cross on the bag's character tab, both there only with the consent.
 
 ### The report after a crash or a long freeze
 
