@@ -40,12 +40,16 @@ def _leaf(angle: float, length: float, gap: float) -> set:
 def clover(cfg: dict, size: int, outline: int, turn: float = 0, leaf_scale: float = 1.0) -> Grid:
     """The clover about (0, 0), its leaves `size` cells from edge to edge at a scale of 1, turned against the clock."""
     p, look = cfg["palette"], cfg["clover"]
-    out = _stem(p, size, outline, turn) if look["showStem"] else Grid()
+    stem = _stem(p, size, outline, turn) if look["showStem"] else Grid()
+    out = Grid()
+    out.cells.update(stem.cells)
     length = size / 2 / REACH * leaf_scale * look["leafScale"]
     leaves = [(angle - turn, _leaf(angle - turn, length, 1.0)) for angle in LEAVES]
     for _, cells in leaves:
         for cell in grown(cells, outline):
             out.cells[cell] = p["ink"]
+    # The stem's foot lies over the leaves' edge, so it is seen to come out from under them.
+    out.cells.update({c: tone for c, tone in stem.cells.items() if c[1] >= size * 0.44 and tone != p["ink"]})
     for angle, cells in leaves:
         _paint(out, cells, p, angle, length, look["showHighlights"])
     # The knot the leaves grow from; the smallest clover is all leaves.
@@ -189,7 +193,7 @@ def sign(cfg: dict) -> Grid:
         x = -dice.randrange(6)
         while x < w:
             long, roll = dice.randrange(4, 11), dice.random()
-            many = s["textureDensity"] * (0.55 if x < 14 or x > w - s["paddingRight"] - 4 else 0.2)
+            many = s["textureDensity"] * (0.55 if x < 14 or x > w - s["paddingRight"] - 4 else 0.08)
             if roll < many:
                 out.rect(x, y, long, 2, p["woodDark" if roll < many * 0.6 else "woodLight"])
             x += long + dice.randrange(5)

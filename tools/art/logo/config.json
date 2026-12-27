@@ -23,15 +23,14 @@
   },
   "typography": {
     "fonts": [
-      {"family": "Cloeverden Sign", "file": "tools/art/logo/fonts/CloeverdenSign.ttf", "grid": 20},
       {"family": "Press Start 2P", "file": "assets/fonts/PressStart2P.ttf", "grid": 8}
     ],
-    "fallback": "'Jersey 20', 'Courier New', monospace",
+    "fallback": "'Courier New', monospace",
     "fontSize": 24,
     "minFontSize": 16,
     "letterSpacing": 0,
     "colors": ["cream", "gold", "amber"],
-    "steps": [0.5, 0.85],
+    "steps": [0.571, 0.857],
     "outline": "woodInk",
     "outlineWidth": 3,
     "shadow": "woodDark",
@@ -57,16 +56,16 @@
   },
   "woodenSign": {
     "enabled": true,
-    "width": 216,
+    "width": 275,
     "height": 38,
-    "paddingLeft": 9,
+    "paddingLeft": 11,
     "paddingRight": 24,
     "textureDensity": 1.0,
     "outlineWidth": 3
   },
   "icon": {
     "leafScale": 1.0,
-    "showFlower": true,
+    "showFlower": false,
     "background": null
   }
 }

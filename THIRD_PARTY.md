@@ -10,7 +10,6 @@ them by `Engine.get_license_text()` and `Engine.get_license_info()`).
 |---|---|---|---|
 | Godot Engine and its export templates | 4.5.1 | MIT | The engine carries its own third-party libraries (Apache 2.0, BSD, zlib and others), listed in the engine's `COPYRIGHT.txt` |
 | Press Start 2P (font, `assets/fonts/`) | 2012 release | SIL OFL 1.1 | [OFL.txt](assets/fonts/OFL.txt); the font may not be sold by itself |
-| Jersey 20 (font, `tools/art/logo/fonts/`; the logo's Cloeverden Sign is made of it) | 2023, github.com/scfried/soft-type-jersey | SIL OFL 1.1 | [OFL.txt](tools/art/logo/fonts/OFL.txt); the font may not be sold by itself |
 | Android template libraries (AndroidX, Kotlin, ...) | those of the Godot 4.5.1 template | Apache 2.0 | Come with the template |
 
 Everything else in the builds (pictures, sounds, music notes, models) is made by the project's own scripts in

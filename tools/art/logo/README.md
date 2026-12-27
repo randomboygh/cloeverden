@@ -13,7 +13,6 @@ It writes `logo.svg` with PNGs at 1x, 2x and 4x, the variations (`logo-no-flower
 - `parts.py`: the parts, each on its own: `clover`, `flower`, `leaf`, `sign`, `typography`. The logo and the icon call the same `clover`
   (the sign's is turned by `clover.turn`); its shape is a rule, so any size is drawn on its own pixels. The icons of 16 and 48 have
   such drawings of their own (`icon-grid16.svg`, ...), the others are the one of 32 enlarged.
-- `make_font.py`: makes `fonts/CloeverdenSign.ttf`, the letters of the sign, out of Jersey 20.
 - `grid.py`: the pixels and their way into SVG as whole-number rectangles.
 - `make_logo.py`: puts the parts together, exports, draws the preview.
 
@@ -32,5 +31,4 @@ What the numbers of `config.json` do, in logical pixels:
 | `woodenSign.width`, `height`, `paddingLeft`, `paddingRight`, `textureDensity` | the board, the room at the name's sides, the share of grain |
 | `icon.showFlower`, `background` | the flower on the icon, a colour of the palette behind it |
 
-The name in the SVG is live `<text>`, its font is inside the file. The fonts are under the SIL OFL 1.1: Cloeverden Sign and the Jersey 20
-it is made of (`fonts/OFL.txt`), Press Start 2P for Cyrillic (`assets/fonts/`).
+The name in the SVG is live `<text>`, its font, Press Start 2P (SIL OFL 1.1, `assets/fonts/`), is inside the file.
