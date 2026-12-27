@@ -10,7 +10,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## slots, ROWS rows of them showing (they scroll), with a column of tabs by kind of
 ## item on the left (the other slots dim; as many as fit beside the slots, the rest
 ## scroll). The storages within reach stand under the bag in the same list, each under a strip
-## (FoldStrip) that folds it and has its own buttons at the end: sort it, put into it, take
+## (FoldStrip) that folds it and has its own buttons at the end: put into it, take
 ## all out of it, take it into the bag. A tap picks a slot, a tap on another picks that one
 ## (with «сортировка вручную» on, it moves the stack there, swaps the two or tops up a stack
 ## of the same item, and lets it go); a tap on the chosen one lets it go. The panel at the bottom keeps its
@@ -79,6 +79,7 @@ const Keys := preload("res://src/client/input/keys.gd")
 const StationSlots := preload("res://src/client/ui/station_slots.gd")
 const StoreHeads := preload("res://src/client/ui/store_heads.gd")
 const StoreSeek := preload("res://src/client/ui/store_seek.gd")
+const StoreOrder := preload("res://src/client/ui/store_order.gd")
 const StoreTypes := preload("res://src/client/ui/store_types.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
@@ -209,8 +210,7 @@ var _own_line: FoldStrip
 var _own_part: FoldPart
 var _own_box: Control
 ## For each storage within reach, in the order of chests: its grid and cells, the strip over them, the part it folds
-## (FoldPart), the box of the two and the strip's buttons «sort» (null where things come out made, caught or laid,
-## StoreTypes.GIVING), «put» (null for a station), «out» and «lift» (null for one that is not taken up), and a station's fire
+## (FoldPart), the box of the two and the strip's buttons «put» (null for a station), «out» and «lift» (null for one that is not taken up), and a station's fire
 ## (StationSlots.fit_strip).
 var chest_grids := []
 ## The headings over the storages of each type near, and the ways to them at the end of the bag's strip.
@@ -320,6 +320,8 @@ var _packed_dirty := true
 var _packs := 0
 ## The bag changed since it was last put in order, or never was (_keep_order).
 var _order_due := true
+## Keeps the storages near in the same order.
+var _stores := StoreOrder.new(self)
 ## The asks to sort the bag the server has not answered yet (sort_bag), and the chosen stack of the bag as the window last
 ## showed it, to be found again when what the server tells moves it (_tidy).
 var _sorts := 0
@@ -522,7 +524,7 @@ func _build_bag() -> void:
 	heads = StoreHeads.new(game, _own_line)
 	heads.list = scroll
 	heads.gap = CHEST_GAP
-	heads.may_take = _may_take
+	heads.may_take = may_take
 	heads.found = func(e: Dictionary) -> bool: return _found.has(_fold_key(e))
 	heads.turned.connect(refresh)
 	heads.led.connect(_show_type)
@@ -727,6 +729,7 @@ func _turned(what: String) -> void:
 		let_go()
 	if what in ["sort", "manual", "mark"]:
 		_order_due = true
+		_stores.forget()
 	refresh()
 
 
@@ -979,6 +982,7 @@ func open() -> void:
 	move_to_front()
 	_chests_seen = "-"
 	_order_due = true
+	_stores.forget()
 	_show_play()
 	refresh_team()
 	refresh()
@@ -1564,8 +1568,8 @@ func _drop_on_bar(from, at: int, cell: Control) -> void:
 
 
 ## The stack at slot `at` of `from` to slot `i` of `to` (moved, swapped or topped up), then
-## nothing chosen. Moved about among the slots the bag is sorted in, it is laid out by hand: the sorting goes off (the
-## user, 2026-12-25), so that it stays there.
+## nothing chosen. Moved about among the slots the bag is sorted in, or inside a storage kept in order, it is laid out by
+## hand: the sorting goes off (the user, 2026-12-25), so that it stays there.
 func _put(from, at: int, to, i: int) -> void:
 	# Of a station the server says itself why nothing went in or out (StationLoads).
 	var says := chests.any(func(c: Dictionary) -> bool:
@@ -1575,7 +1579,8 @@ func _put(from, at: int, to, i: int) -> void:
 	if refused and not says:
 		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
 	var inv = game.character.inventory
-	if not refused and from == inv and to == inv and mini(at, i) >= switches.first():
+	if not refused and is_same(from, to) and (mini(at, i) >= switches.first() if from == inv
+			else chests.any(func(c: Dictionary) -> bool: return is_same(c.items, to) and _stores.sorts(c))):
 		switches.stop_sorting()
 	let_go()
 	refresh()
@@ -1665,11 +1670,11 @@ func _put_all(e: Dictionary) -> void:
 ## The ordinary chests shown (Items.is_chest, as the server takes them: Requests BAG_SPREAD), nearest first, but one
 ## lying in the bag and those another's land keeps from the player.
 func _plain_chests() -> Array:
-	return chests.filter(func(e: Dictionary) -> bool: return not e.has("packed") and Items.is_chest(e.item) and _may_take(e))
+	return chests.filter(func(e: Dictionary) -> bool: return not e.has("packed") and Items.is_chest(e.item) and may_take(e))
 
 
 ## Whether the land lets the player take things out of storage `e`; a bag in the bag is theirs.
-func _may_take(e: Dictionary) -> bool:
+func may_take(e: Dictionary) -> bool:
 	return e.has("packed") or game.land == null or game.land.may_open(e)
 
 
@@ -1787,6 +1792,14 @@ func _keep_order() -> void:
 		_order_due = false
 
 
+## The same for the storages near (StoreOrder), each seen anew under this tab.
+func _keep_stores() -> void:
+	if not _bag_page.visible:
+		_stores.forget()
+	elif _stores.due and visible and switches.sorts() and not _held():
+		_stores.keep(chests)
+
+
 ## Whether something names slots of the bag by where they are now: a finger on one, or about to tap it a second time
 ## (tap_slot), the list of what to eat or drink (QuickNeeds), a trade's offers (Trades).
 func _held() -> bool:
@@ -1851,12 +1864,6 @@ func _tidy() -> bool:
 static func _find(s: Array, slots: Array, from: int) -> int:
 	var at := slots.find_custom(func(t: Variant) -> bool: return is_same(t, s))
 	return at if at >= 0 else slots.find(s, from)
-
-
-## Puts storage `e` in that order.
-func sort_storage(e: Dictionary) -> void:
-	let_go()
-	game.net.request(Protocol.SORT, [e.cell, switches.by(), 0, game.settings.favourite_list()]).then(func(_v: Variant) -> void: refresh())
 
 
 ## The chosen stack is gone for good: the second tap on «Уничтожить».
@@ -1947,6 +1954,12 @@ func _refresh_later() -> void:
 	if not _refresh_due:
 		_refresh_due = true
 		refresh.call_deferred()
+
+
+## What a storage near holds changed.
+func _store_changed() -> void:
+	_stores.due = true
+	_refresh_later()
 
 
 ## Shows the bag and the chest as they are now; a step «window» of a tap timed (PerfPanel.step_in).
@@ -2074,9 +2087,6 @@ func _show_bag(inv) -> void:
 		if g.put == null:
 			StationSlots.show_strip(game, g.fire, e, g.fire.get("douse") != null and _asks.armed == g.fire.douse)
 			continue
-		if g.sort != null:
-			g.sort.disabled = e.items.is_empty()
-			g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
 		_show_put(g.put, e, any)
 	# The headings after their strips: a type that opens is measured as it is to stand.
 	heads.refresh(searching, _picture_of, lit)
@@ -2147,7 +2157,7 @@ static func _fold_key(e: Dictionary) -> String:
 
 
 ## Button `b` as «в хранилище» now works for storage `e` ({}: the chests near), by the panel's switch; off when it would
-## put nothing there (`any`: the lock lets something go).
+## put nothing there (`any`: the lock lets something go), and when it is full (_no_room).
 func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 	var what := switches.state("put")
 	var lock := switches.state("lock")
@@ -2170,7 +2180,39 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 			else:
 				b.disabled = _going.is_empty() or _plain_chests().is_empty()
 				b.tooltip_text = SPREAD_TIPS[lock]
+	if not b.disabled and picture != "from_chest" and _no_room(e, b == _put_in):
+		b.disabled = true
+		b.tooltip_text = "[the_chest_is_full]"
 	b.icon = UiStyle.centred(UiStyle.icon(picture))
+
+
+## Whether storage `e` ({}: the chests near) has no free slot and what «в хранилище» would put there finds no room: of
+## everything, not all of it goes onto the stacks lying there (the owner's ask, 2026-12-27); of the chosen stack or of
+## things put to their like, none. The panel's button (`beyond`) counts the ordinary chests near too, as what finds no
+## room goes on into them. A station says itself what it takes.
+func _no_room(e: Dictionary, beyond: bool) -> bool:
+	if not e.is_empty() and (StationSlots.is_station(e) or StationSlots.is_packed(e)):
+		return false
+	var bags := [] if e.is_empty() else [e.items]
+	if beyond and (e.is_empty() or e.get("cell") is Vector3i):
+		for c: Dictionary in _plain_chests():
+			if not bags.has(c.items) and not is_same(c.items, taken_from):
+				bags.append(c.items)
+	if bags.any(func(b) -> bool: return b.slots.has(null)):
+		return false
+	var inv = game.character.inventory
+	match switches.state("put"):
+		BagSwitches.PUT_ALL:
+			var kept := switches.kept()
+			return not Inventory.fit_onto(bags, inv.slots.slice(switches.first()).filter(func(s) -> bool:
+				return s != null and not kept.has(s[0])))
+		BagSwitches.PUT_SPREAD:
+			var tools: bool = switches.state("lock") == 0
+			return not range(switches.first(), inv.slots.size()).any(func(i: int) -> bool:
+				return inv.spreads(i, switches.kept(), tools) and bags.any(func(b) -> bool: return b.room_like(inv.slots[i]) > 0))
+	var s = taken_from.slots[_at]
+	# Of a chest with things in it a message says why it goes into none.
+	return Inventory.held(s) == null and not bags.any(func(b) -> bool: return b.room_like(s) > 0)
 
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
@@ -2652,30 +2694,33 @@ func refresh_state() -> void:
 				e.items.from_dict(bag.to_dict())
 			packed[k] = e
 		_packed = packed
+		_stores.due = true
 	for k: int in _packed:
 		near.append(_packed[k])
 		seen += _fold_key(_packed[k])
 	if seen != _chests_seen:
 		_chests_seen = seen
 		for e in chests:
-			if e.items.changed.is_connected(_refresh_later):
-				e.items.changed.disconnect(_refresh_later)
+			if e.items.changed.is_connected(_store_changed):
+				e.items.changed.disconnect(_store_changed)
 		chests = StoreTypes.parted(near)
 		for e in chests:
 			# A bag in the bag changes with it (and is refilled here, which would loop).
 			if not e.has("packed"):
-				e.items.changed.connect(_refresh_later)
+				e.items.changed.connect(_store_changed)
 		var plain := _plain_chests()
 		_nearest = plain[0] if not plain.is_empty() else (near[0] if not near.is_empty() else {})
 		if not _chest_chosen or not chests.has(chest_entry):
 			_show_chest(_nearest, false)
 		_strips_due = true
+		_stores.due = true
 		refresh.call_deferred()
 	# Not under another tab, where nobody sees them: a strip with its buttons and slots is 1-2 ms of a PC, and walking up to
 	# a station the craft tab is made anew in the same frame.
 	if _strips_due and _bag_page.visible:
 		_strips_due = false
 		_make_chest_grids()
+	_keep_stores()
 	craft.refresh_progress()
 
 
@@ -2766,15 +2811,12 @@ func _chest_line(e: Dictionary) -> Dictionary:
 			tag.add_child(n)
 		line.add_tag(tag)
 	var station := StationSlots.is_station(e)
-	var g := {"line": line, "lift": null, "sort": null, "put": null, "fire": StationSlots.fit_strip(game, line, e, _fire_away.bind(e)) if station else {}}
+	var g := {"line": line, "lift": null, "put": null, "fire": StationSlots.fit_strip(game, line, e, _fire_away.bind(e)) if station else {}}
 	# A station that works by itself, or a store a recipe lays things into, set down: a button opens its recipes (what
 	# to lay in it).
 	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
 	if not station and not StationSlots.is_packed(e):
-		# In a trap, a hive or a barrel that ferments there is nothing to put in order.
-		if not StoreTypes.of(e) in StoreTypes.GIVING:
-			g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",
 		func() -> void: take_all([e]))

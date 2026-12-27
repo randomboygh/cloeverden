@@ -188,9 +188,10 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   game runs; the bag's own slots have such a strip too once a storage is under them; a search opens the folded
   parts and shows only the storages that hold what it looks for, which glow in the world meanwhile, see «What is searched
   for in the bag, in the world» below; the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
-  ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
-  below says, take everything out of it, take it into the bag; what works by itself, catches or is of the yard has no
-  «sort» (`StoreTypes.GIVING`: there is nothing to put in order).
+  ask, 2026-12-22): its recipes (a station that works by itself), put into it what the switch «into storage»
+  below says, take everything out of it, take it into the bag. «Put» is pale while the storage has no free slot and what
+  it would put there finds no room (`_no_room`): of everything, not all of it goes onto the stacks there; of the chosen
+  stack or of things put to their like, none. The panel's own button counts the ordinary chests near together.
   **The types of storages** (the owner's ask, 2026-12-23): where storages of two types or more are near, they stand type
   by type, in each the nearest first, under a heading each (`StoreHeads`, `store_heads.gd`; the kit's `HeadStrip`):
   storage, crafting, traps, the yard and what lies in the bag. The type goes by the field that makes a thing more than a chest
@@ -235,10 +236,15 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     only when that moved something (`_ask_order`, `Protocol.SORT`): what is asked of a slot next names it as the server has
     it by then. A bag told while a sort is on its way (`_sorts`) is sorted here as it comes, and asked for once more if it
     was out of order.
+  - **The storages near and the bags in the bag keep the same order** (`StoreOrder`, `store_order.gd`; the owner's ask,
+    2026-12-27; there is no button for it): each is sorted as it comes near or the tab opens, as the order is turned and
+    whenever what it holds changes, in the window's copy at once and on the server by `SORT`. The same things only laid
+    out anew are left, or two players with different orders at one chest would sort it by turns for ever. What works by
+    itself, catches or is of the yard is not sorted (`StoreTypes.GIVING`), nor what the land keeps from the player.
   - **Laid out by hand, it stops sorting itself** (`stop_sorting`, the owner's ask, 2026-12-25): a stack moved to another of
     the slots the sorting takes, carried by a finger or by two taps, turns the order off. The switch's picture and the
-    panel's words tell it, no message (the owner's pick). A stack moved to or from the locked first row, into a chest or out
-    of it, or onto a hand turns nothing off.
+    panel's words tell it, no message (the owner's pick). So does a stack moved inside a storage.
+    One moved to or from the locked first row, into a chest or out of it, or onto a hand turns nothing off.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
     `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),

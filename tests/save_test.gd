@@ -6402,10 +6402,9 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	second.items.slots[3] = [axe, 1]
 	second.items.slots[5] = [stone, 2]
 	second.items.changed.emit()
-	await _frames(3)
-	await _tap(g.call(second).sort)
 	await _until(func() -> bool: return second.items.slots[3] == null)
-	_check(second.items.slots[0] != null and second.items.slots[1] != null and second.items.slots[3] == null, "«сортировать» puts it in order")
+	_check(second.items.slots[0] != null and second.items.slots[1] != null and second.items.slots[3] == null, "a storage puts itself in order")
+	await _store_order(main, second, g.bind(second))
 	chest.items.add(branch, 4)
 	await _frames(3)
 	await _tap(bag._all_out)
@@ -6579,6 +6578,80 @@ func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	hud.toggle_bag()
 	hud.toggle_bag()
 	await _until(func() -> bool: return bag.chests.size() == 1)
+
+
+## A chest near keeps itself in the bag's order (StoreOrder): the chosen stack is followed, another player's order of the
+## same things is left, a stack moved inside by hand turns the sorting off; and «в хранилище» is pale while it is full.
+## `e` holds an axe and two stones, and does again at the end; `strip` gives its entry of chest_grids.
+func _store_order(main: Node, e: Dictionary, strip: Callable) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var mirror = main.placed.at(e.cell).items
+	var had: Array = e.items.slots.duplicate(true)
+	var own: Array = inv.slots.duplicate(true)
+	var axe := "tools:stone_axe"
+	var stone := "resources:stone"
+	var last: int = e.items.slots.size() - 1
+	var same := func() -> bool: return mirror.slots == e.items.slots
+	await _until(same)
+	var order := Inventory.new(e.items.slots.size())
+	var neat := func() -> bool:
+		order.slots = e.items.slots.duplicate(true)
+		order.sort(bag.switches.by(), 0, main.settings.favourite_list())
+		return order.slots == e.items.slots and same.call()
+	_check(neat.call(), "the server's chest and the window's copy lie alike: %s" % [e.items.slots])
+	bag.tap_slot(mirror.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == stone), bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell))
+	bag._picked_ms = -100000
+	e.items.slots[last] = ["tools:stone_pickaxe", 1]
+	e.items.changed.emit()
+	await _until(func() -> bool: return mirror.count("tools:stone_pickaxe") == 1 and neat.call())
+	_check(neat.call() and bag.taken_from == mirror and bag._at >= 0 and mirror.slots[bag._at] == [stone, 2],
+		"what comes takes its place, the chosen stack stays chosen: %s of %s" % [bag._at, e.items.slots])
+	bag.let_go()
+	e.items.slots.reverse()
+	e.items.changed.emit()
+	var laid: Array = e.items.slots.duplicate(true)
+	await _until(same)
+	await _wait_ms(250)
+	_check(e.items.slots == laid and same.call(), "the same things in another's order are left so")
+	bag._put(mirror, last, mirror, 1)
+	await _until(func() -> bool: return e.items.slots[last] == null)
+	laid = e.items.slots.duplicate(true)
+	await _wait_ms(250)
+	_check(not bag.switches.sorts() and e.items.slots == laid and e.items.slots[1] != null, "laid by hand in the chest, it stays so: %s" % [e.items.slots])
+	main.settings.set_bag_switch("auto", 1)
+	bag._turned("sort")
+	await _until(neat)
+	_check(neat.call(), "the order turned on again sorts it")
+	# Full: axes everywhere but one stack of stones with room for five.
+	var most := Items.stack_size(stone)
+	e.items.slots.fill([axe, 1])
+	e.items.slots[0] = [stone, most - 5]
+	e.items.changed.emit()
+	inv.slots.fill(null)
+	inv.slots[inv.HOTBAR] = [stone, 5]
+	inv.changed.emit()
+	var put := func() -> Button: return strip.call().put
+	await _until(func() -> bool: return mirror.count(axe) == last and main.character.inventory.count(stone) == 5)
+	await _frames(3)
+	_check(not put.call().disabled, "into a full chest all that goes onto its stacks can be put")
+	inv.slots[inv.HOTBAR] = [stone, 6]
+	inv.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.count(stone) == 6)
+	await _frames(3)
+	_check(put.call().disabled and put.call().tooltip_text == "[the_chest_is_full]", "but not what does not all go there")
+	_check(not bag._put_in.disabled, "the panel's button puts the rest into the other chest")
+	e.items.slots[last] = null
+	e.items.changed.emit()
+	await _until(func() -> bool: return mirror.slots.has(null))
+	await _frames(3)
+	_check(not put.call().disabled, "with a free slot it takes what fits")
+	e.items.slots.assign(had)
+	e.items.changed.emit()
+	inv.slots.assign(own)
+	inv.changed.emit()
+	await _until(func() -> bool: return neat.call() and mirror.count(stone) == 2 and main.character.inventory.slots == inv.slots)
+	await _frames(3)
 
 
 ## Lays `stack` into the last slot of the player's bag, as something that comes with the slots before it taken.

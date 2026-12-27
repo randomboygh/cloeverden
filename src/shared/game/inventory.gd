@@ -507,6 +507,20 @@ func room_like(like: Array) -> int:
 	return room
 
 
+## Whether all of `stacks` go onto the stacks lying in bags `bags`, which have no free slot.
+static func fit_onto(bags: Array, stacks: Array) -> bool:
+	# What is left of the room for each kind of things that join one another.
+	var left := {}
+	for s: Array in stacks:
+		var alike := [s[0], _worn(s) if keeps_wear(s[0]) and Items.spoils(s[0]) <= 0.0 else 0, text_of(s)]
+		if not left.has(alike):
+			left[alike] = bags.reduce(func(sum: int, b) -> int: return sum + b.room_like(s), 0)
+		left[alike] -= s[1]
+		if left[alike] < 0:
+			return false
+	return true
+
+
 ## Whether things of the kind in slot `i`, worn by `worn` and saying `text`, go onto the stack there.
 func _joins(i: int, worn: int, text: String) -> bool:
 	var s = slots[i]
