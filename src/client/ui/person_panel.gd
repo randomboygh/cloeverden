@@ -119,8 +119,6 @@ var _side: VBoxContainer
 var _side_scroll: ScrollContainer
 var _side_drag: DragScroll
 var effects: PersonEffects
-## «Как я играю» (PlayWindow) over the states, there with the player's consent (PlayLog).
-var play: Button
 ## The section strips over the state and the skills, lit while their hints are new.
 var _strips: Array[Control] = []
 var _grids := {}
@@ -215,9 +213,6 @@ func _ready() -> void:
 		_parts["make" if hand else sk.group].visible = true
 		_bars.append(bar)
 	_hands.visible = _hands.get_child_count() > 0
-	play = Kit.button("[how_i_play]", func() -> void: game.hud.open_play())
-	_side.add_child(play)
-	_side.move_child(play, 0)
 	var skills = game.character.skills
 	skills.changed.connect(_on_skills)
 	set_wide(false)
@@ -468,7 +463,6 @@ func refresh() -> void:
 	back.tooltip_text = Lang.f("[bag_slots_of_taken_of]", [inv.base,
 		(Lang.f("[more]", [Lang.t(Items.title(inv.gear.back)), Items.bag_slots(inv.gear.back)])) if inv.gear.has("back") else "",
 		taken, inv.slots.size(), inv.weight(), inv.weight_limit])
-	play.visible = game.settings.improve
 	_show_skills(inv)
 	effects.refresh()
 
