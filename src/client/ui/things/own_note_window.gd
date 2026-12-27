@@ -128,7 +128,7 @@ func _note_item() -> String:
 
 ## The words and who signed them, to read.
 func _reading() -> void:
-	var n := Notes.read(text)
+	var n := Notes.shown(text)
 	var words := UiStyle.label(n.body if n.body != "" else "[nothing_is_written_here]", UiStyle.INK if n.body != "" else UiStyle.MUTED)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size.x = WIDTH
