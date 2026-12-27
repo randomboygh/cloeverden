@@ -6,3 +6,16 @@
   count: 2
   needs: {materials:paper: 1, materials:charcoal: 1}
   time: 1
+# The boards for notes, from planks at the workbench.
+- id: note_board
+  title: "[tools.recipes.note_board]"
+  makes: note_board
+  needs: {materials:planks: 5, resources:branch: 2}
+  at: workbench
+  time: 8
+- id: wall_note_board
+  title: "[tools.recipes.wall_note_board]"
+  makes: wall_note_board
+  needs: {materials:planks: 4}
+  at: workbench
+  time: 6

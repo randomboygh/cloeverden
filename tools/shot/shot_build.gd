@@ -788,6 +788,25 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			m.set_frame(maxi(m._covers.find(str(b.draw)), 0))
 			for i in 3:
 				await process_frame
+	if shot.has("note_board_window"):
+		# The nearest board for notes opened (NoteBoardWindow), the written notes `note_board_window` gives ([[by, author,
+		# words]]) and two blank ones in the bag first; `note_board_read` k: the note in place k read over it.
+		var bag = main.host.player.inventory
+		for n: Array in shot.note_board_window:
+			bag.add("tools:note", 1, 0, null, Inventory.NORMAL, Notes.make("tools:note", _number(n[0]), n[1], n[2]))
+		bag.add("tools:blank_note", 2)
+		for i in 3:
+			await process_frame
+		for e: Dictionary in main.placed.things:
+			if Placed.is_note_board(e):
+				main.hud.open_note_board(e)
+				break
+		for i in 6:
+			await process_frame
+		if shot.has("note_board_read"):
+			main.hud.sign_window.read(int(shot.note_board_read))
+			for i in 4:
+				await process_frame
 	if shot.has("note_window"):
 		# A player's note opened (OwnNoteWindow, backlog 2о item 4): `note_window` {mode: "write" a blank one in
 		# the bag with `body` typed, "mine" one the player wrote, "read" another's in the bag, "ground" another's

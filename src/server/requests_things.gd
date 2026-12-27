@@ -147,6 +147,14 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.NOTE_WRITE:
 			if _fit(args, [TYPE_INT, TYPE_STRING]) and args[1].length() <= NOTE_MAX and _slot(who.inventory, args[0]):
 				return Notes.write(who, args[0], args[1])
+		Protocol.NOTE_PIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]) and _slot(who.inventory, args[1]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.pin_note(who, e, args[1])
+		Protocol.NOTE_UNPIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.unpin_note(who, e, args[1])
 		Protocol.MAP_WRITE:
 			if _fit(args, [TYPE_INT, TYPE_STRING]) and args[1].length() <= NOTE_MAX and _slot(who.inventory, args[0]):
 				return OwnTreasure.write(who, args[0], args[1])

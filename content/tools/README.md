@@ -78,6 +78,7 @@ content/tools/
   furniture/ fireplace/         furniture (tables, stools, chairs, benches, beds, cupboards, bookcases, shelves, a safe, a barrel, a brine
                                 tub, rugs and hides, a brick stove, a wreath for a door), a fireplace
   signs/                        a sign, a signpost and a notice board (their text is written by a touch)
+  notes/                        a note of one's own (`note_to`, `note`) and two boards for the notes of anyone passing (`note_spots`)
   paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24 (cloth and planks at the workbench), made
                                 with a picture (`canvas_picture`), hung on a wall and painted at a touch with the dyes' shades
                                 (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)

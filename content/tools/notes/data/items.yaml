@@ -29,3 +29,34 @@
   note_letters: 300
   note_lines: 12
   glint: 3
+# A board for notes (backlog 2о item 9): anyone near reads what hangs on it and pins a written note of their bag in an
+# empty place (`note_spots`: x, y, width, height of each sheet, on `note_front`, Placed.pin_note), on any land: one who
+# may not build there only notes they wrote, `note_each` at once. A note is taken off by its writer or by whoever may
+# build there.
+- id: note_board
+  title: "[tools.items.note_board]"
+  description: "[tools.items.note_board.about]"
+  weight: 8.0
+  stack: 1
+  icon: note_board
+  model: note_board
+  prop: note_board
+  note_spots: [2, 11, 2, 2, 5, 11, 3, 2, 9, 11, 2, 2, 12, 11, 2, 2, 2, 8, 3, 2, 6, 8, 2, 2, 9, 8, 2, 2, 12, 8, 2, 2, 2, 5, 2, 2, 5, 5, 2, 2, 8, 5, 3, 2, 12, 5, 2, 2]
+  note_front: 5
+  note_each: 3
+  furniture: true
+  category: furniture
+- id: wall_note_board
+  title: "[tools.items.wall_note_board]"
+  description: "[tools.items.wall_note_board.about]"
+  weight: 5.0
+  stack: 1
+  icon: note_board
+  model: wall_note_board
+  prop: wall_note_board
+  note_spots: [2, 11, 2, 2, 5, 11, 3, 2, 9, 11, 2, 2, 12, 11, 2, 2, 2, 8, 3, 2, 6, 8, 2, 2, 9, 8, 2, 2, 12, 8, 2, 2, 2, 5, 2, 2, 5, 5, 2, 2, 8, 5, 3, 2, 12, 5, 2, 2]
+  note_front: 2
+  note_each: 3
+  furniture: true
+  wall: true
+  category: furniture

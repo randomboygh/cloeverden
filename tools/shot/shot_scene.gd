@@ -800,14 +800,15 @@ func _settle(shot: Dictionary) -> void:
 		var at := Vector3i(hang[1], floori(main.player.position.y / main.CELL), hang[2])
 		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(hang[0], at, 0)})
 	# [item, x, z] cells off the player's (a cabin's wall: places.cabin puts the player 4 cells south of its door);
-	# a fourth field: its text (a note's: [by, author, words], Notes.make).
+	# a fourth field: its text (a note's: [by, author, words], Notes.make; a board's for notes: a list of them).
 	for hang: Array in shot.get("hang_near", []):
 		var feet := Vector3i((main.player.position / main.CELL).floor())
 		var at := feet + Vector3i(hang[1], 0, hang[2])
 		var said := ""
 		if hang.size() > 3:
 			said = Notes.make(hang[0], _number(hang[3][0]), hang[3][1], hang[3][2]) if Notes.is_note(hang[0]) else str(hang[3])
-		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(hang[0], at, 0), "text": said})
+		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(hang[0], at, 0), "text": said,
+			"notes": hang[3].map(_note_text) if hang.size() > 3 and Placed.note_room(hang[0]) > 0 else []})
 	# A note hung on the south side of the nearest tree trunk at the player's level ([by, author, words], a fourth
 	# number: that many cells higher).
 	if shot.has("note_on_tree"):
@@ -880,6 +881,7 @@ func _settle(shot: Dictionary) -> void:
 		elif spot.y >= 0:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit); {stuck}: what sticks in a target;
+			# {notes}: [[by, author, words]] on a board for notes, [] an empty place (Placed.pin_note);
 			# {text}: a sign's words, a canvas's picture, a thing's dye (Placed.sign_text); {books}: [[cover's dye, title]]
 			# on a bookcase (Placed.shelve), [cover, title, [[by, author, text]]] a book of those parts, {guest} which are
 			# guest books (a bit each, Placed.guest_book); {text: "made"}: a canvas or a rug with the picture it is made with (Picture.made).
@@ -888,6 +890,7 @@ func _settle(shot: Dictionary) -> void:
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
 					return Books.make("tools:book", b[0], _number(0), "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
 						b[0], _number(b[2][0][0]), b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": _number(q[0]), "author": q[1], "text": q[2]}), "")),
+				"notes": more.get("notes", []).map(_note_text),
 				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", "")),
 				# {mine}: set down by the player.
 				"by": main.land.me() if more.get("mine", false) else 0})
@@ -1455,3 +1458,8 @@ func _clear_leaves(box: Array) -> void:
 			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
 	_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(n) + " cells of leaves")
+
+
+## The text of a note [by, author, words] of a shot, "" for [] (an empty place of a board).
+func _note_text(n: Array) -> String:
+	return Notes.make(Notes.written_item(), _number(n[0]), n[1], n[2]) if n.size() == 3 else ""
