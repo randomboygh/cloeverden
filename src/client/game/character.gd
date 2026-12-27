@@ -111,6 +111,9 @@ func take_vitals(v: Array) -> void:
 		vitals.extra = float(v[12])
 	vitals.sway = float(v[13]) if v.size() > 13 else 0.0
 	vitals.spores = float(v[14]) if v.size() > 14 else 0.0
+	if v.size() > 16:
+		vitals.air = float(v[15])
+		vitals.air_most = float(v[16])
 
 
 func _fell() -> void:

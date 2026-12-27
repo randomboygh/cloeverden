@@ -19,3 +19,6 @@
 # content/resources/flotsam/data/recipes.yaml
 "[resources.recipes.planks_from_driftwood]": "Доска из плавника"
 "[resources.recipes.dried_seaweed]": "Сушёные водоросли"
+
+# content/resources/flotsam/data/plants.yaml
+"[resources.plants.seaweed]": "Водоросли"

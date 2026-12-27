@@ -1216,6 +1216,14 @@ void fragment() {
 	// The plankton's light is not thinned by clear water: it glows as bright in the open
 	// sea as in the surf.
 	ALPHA = mix(mix(alpha, 1.0, min(plankton, 1.0)), 1.0, ice);
+	if (dive.x > 0.0) {
+		// Seen from under it the water is clear, with a net of the sun's light running over the bed.
+		vec2 q = tex / 26.0;
+		vec2 bend = vec2(ice_value_noise(q + game_time * 0.35, 0), ice_value_noise(q + 7.0 - game_time * 0.3, 0));
+		float net = smoothstep(0.055, 0.0, abs(ice_value_noise(q * 1.3 + bend * 1.6 + vec2(game_time * 0.22, 0.0), 0) - 0.5) + bayer * 0.02);
+		ALBEDO = mix(ALBEDO, vec3(0.62, 0.86, 0.8), net * dive.x);
+		ALPHA = mix(ALPHA, max(ALPHA * 0.16, net * 0.4 * snow_sun), dive.x * (1.0 - ice));
+	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(world_pos);

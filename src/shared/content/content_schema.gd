@@ -1945,6 +1945,11 @@ const SCHEMAS := {
 		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare", "water", "seafloor"], "default": "meadow"},
 		# A plant that grows on water (or on the sea's floor) does so where the water is at most this many cells deep.
 		"water_depth": {"type": "int", "min": 1, "max": 16, "default": 4},
+		# On the floor under the water (grows: seafloor): only where it is at least this many cells deep; and it is taken only
+		# by one who dived to it (mussels, seaweed; ActionsDive), not from the surface as a coral. With `fresh_water` it grows
+		# on the bed of lakes and rivers instead of the sea's.
+		"water_from": {"type": "int", "min": 1, "max": 16, "default": 1},
+		"dive": {"type": "bool", "default": false},
 		# A custom plant grows only within this many cells of water (a sundew round the bog
 		# pools; Grass._near_water); 0 anywhere its `grows` says.
 		"near_water": {"type": "int", "min": 0, "max": 8, "default": 0},

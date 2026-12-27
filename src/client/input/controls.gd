@@ -73,7 +73,13 @@ const STEERED_MS := 150
 
 var game
 var touch := false
-var jump_held := false
+var jump_held := false:
+	set(on):
+		_jump_tapped = _jump_tapped or on and not jump_held
+		jump_held = on
+## The jump button was pressed since the last frame, be it let go already (dive: on a slow phone a short tap is over within
+## a frame).
+var _jump_tapped := false
 var show_help := true
 var tip_clock := 0.0
 var mouse_pos := Vector2(-1, -1)
@@ -422,6 +428,15 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		if not person.is_empty():
 			game.hud.show_person(person[0], person[1], pos)
 			return
+	if game.player.dived() and fish_aim.cell_at(pos) == null and not mode().on:
+		# Under the water a tap is the action button's work, turned to the place tapped (ActionsDive).
+		var bed := pick(pos)
+		if not bed.is_empty():
+			game.player.facing = SpriteSheet.direction_of(Vector2(bed.cell.x + 0.5, bed.cell.z + 0.5)
+				- Vector2(game.player.position.x, game.player.position.z) / CELL)
+			game.mirror.send_input()
+		act_in_front()
+		return
 	if game.settings.ai_debug and game.ai_debug != null:
 		# The AI's debug: a tap on an animal chooses it (AiDebug.pick), the hands do nothing.
 		var through := _ray(pos)
@@ -1120,6 +1135,32 @@ func _eat_held() -> void:
 ## Whether the jump key or the jump button is held.
 func jump() -> bool:
 	return _own_jump() or tap_walk.jump()
+
+
+## The jump button of a swimmer: a press of it dives, the next one comes up (the user's pick 2026-12-27), and it does not
+## jump there. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing`
+## false) nothing changes: the breath still goes.
+func dive(jump: bool, playing: bool) -> bool:
+	var pressed := _own_jump() and playing
+	var fresh := (pressed or _jump_tapped and playing) and not _dive_was
+	_jump_tapped = false
+	_dive_was = pressed
+	var body = game.player.body
+	if not body.swimming or game.character.riding != "":
+		return jump
+	if fresh:
+		if body.dives:
+			body.dives = false
+		elif body.can_dive(game.player.position):
+			body.dives = true
+		elif body.floats_up > 0.0:
+			game.character.nag("dive", "[the_vest_keeps_you_up]")
+		else:
+			game.character.nag("dive", "[too_shallow_to_dive]")
+	return false
+
+
+var _dive_was := false
 
 
 ## Whether the player's own jump key or button is held (not the walk to a tap's).

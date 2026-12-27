@@ -1,4 +1,4 @@
-extends "res://src/shared/game/actions_boat.gd"
+extends "res://src/shared/game/actions_dive.gd"
 ## What a character's hands do to the world (plan/design/character.md, "Взаимодействие с
 ## миром"): digging cells, cutting the grass, chopping and felling trees, placing blocks,
 ## the action button's work in front of the body, taking things off the ground, berries
@@ -55,6 +55,8 @@ func act_in_front(who, top: int) -> Dictionary:
 			if plant(who, who.held()):
 				return _work(FRONT_PLACE_SWING, "reach", Vector3.INF)
 			return {"swing": IDLE_SWING}
+	if dived(who):
+		return dive_work(who)
 	var pond := pond_work(who)
 	if not pond.is_empty():
 		return pond
@@ -392,6 +394,8 @@ func front_kind(who) -> String:
 			return "build" if plans != null and plans.builds(who) else "place"
 		"plant", "sow":
 			return "plant"
+	if dived(who):
+		return "hit" if leisters(who) else ("gather" if bed_find(who) != NO_BED else "")
 	var pond := pond_kind(who)
 	if pond != "":
 		return pond

@@ -35,6 +35,7 @@ var _was_on_ground := true
 var _was_in_water := false
 var _fall := 0.0
 var _crack := 0.0
+var _was_under := false
 var _was_swimming := false
 
 
@@ -73,6 +74,10 @@ func update(delta: float) -> void:
 		# Through the ice that gave way (Ice.step_thin): into the water at once.
 		sound.play("splash", p)
 		Vibration.play(game, "splash")
+	var down: bool = body.under()
+	if down != _was_under:
+		_was_under = down
+		sound.play("splash", p, 0.45)
 	_fall = -body.velocity_y if not body.on_ground else 0.0
 	_was_on_ground = body.on_ground
 	_was_in_water = in_water

@@ -15,6 +15,8 @@ uniform sampler2D sprite_texture : filter_nearest SRGB_HINT;
 uniform vec4 frame_uv = vec4(0.0, 0.0, 1.0, 1.0);
 // Height of the water surface around the body, in world units.
 uniform float water_line = -1000.0;
+// Quarters of a turn a diver's picture is rolled by (roll_card).
+uniform float roll = 0.0;
 uniform vec3 shallow SRGB = vec3(0.36, 0.62, 0.6);
 uniform vec3 deep SRGB = vec3(0.13, 0.29, 0.42);
 // How much of the water's colour the body takes just under the surface (more a cell
@@ -67,7 +69,7 @@ void vertex() {
 		surface = o.y + swim_depth;
 	}
 	// Upright: turned to the camera about its origin.
-	VERTEX = face_view(VERTEX, o);
+	VERTEX = face_view(roll_card(VERTEX, o, roll), o);
 	world_pos = VERTEX;
 	VERTEX = shear(stand_tall(VERTEX, o));
 	// Not in the first-person view (slope 0), where a height is seen.
@@ -91,7 +93,7 @@ void fragment() {
 		// the pixel art stays flat; near the surface it shows almost as it is.
 		float k = clamp(floor((swim_depth - FISH_CLEAR) / FISH_STEP) + 1.0, 0.0, FISH_STEPS) / FISH_STEPS;
 		vec3 water = mix(shallow, deep, 0.3 + 0.6 * k);
-		col = mix(c.rgb, water, 0.12 + 0.6 * k);
+		col = mix(c.rgb, water, (0.12 + 0.6 * k) * mix(1.0, 0.4, dive.x));
 		if (ice_amount > 0.0 && ice_hole(world_pos.xz) < 1.0) {
 			if (ice_clear(world_pos.xz) > 0.5) {
 				col = mix(col, vec3(0.4, 0.56, 0.64), 0.3 * ice_amount);
@@ -109,9 +111,10 @@ void fragment() {
 		float under = surface - world_pos.y;
 		float t = under > CELL ? 1.0 : 0.0;
 		vec3 water = mix(shallow, deep, 0.35 + 0.4 * t);
-		col = mix(c.rgb, water, murky + 0.2 * t);
+		col = mix(c.rgb, water, (murky + 0.2 * t) * mix(1.0, 0.15, dive.x));
 	}
-	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
+	// (A fish near the surface is no land over it: its picture stands up past it.)
+	vec4 veiled = veil(dive.x > 0.0 ? vec3(world_pos.x, min(world_pos.y, dive.y), world_pos.z) : world_pos, depth_fade(world_pos.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).
 	float sun_part = sea_bright(world_pos.y);

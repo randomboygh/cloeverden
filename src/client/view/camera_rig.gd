@@ -725,7 +725,8 @@ func _tire(delta: float) -> void:
 		idle += delta
 		if carried:
 			_idle_at = at
-	sway = move_toward(sway, maxf(drowsiness(), held.get("sway", 0.0)), delta * SWAY_RATE)
+	var under: float = game.effects.dive_sway() if game.get("effects") != null and game.effects.has_method("dive_sway") else 0.0
+	sway = move_toward(sway, maxf(maxf(drowsiness(), under), held.get("sway", 0.0)), delta * SWAY_RATE)
 	if grade_mat != null and (absf(sway - _sway_set) > 0.002 or (sway == 0.0 and _sway_set > 0.0)):
 		_sway_set = sway
 		grade_mat.set_shader_parameter("sway", sway)

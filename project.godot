@@ -64,6 +64,10 @@ gl_compatibility/item_buffer_size.web=2048
 
 [shader_globals]
 
+dive={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 glow_map={
 "type": "sampler2D",
 "value": ""
