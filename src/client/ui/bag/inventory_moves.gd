@@ -388,11 +388,12 @@ func _bury(i: int) -> void:
 func _buried(done: Variant, i: int) -> void:
 	if not game.controls.take_on(done):
 		return
+	var inv = game.character.inventory
 	var until := Time.get_ticks_msec() + MAP_WAIT_MS
 	while Time.get_ticks_msec() < until:
-		var s = game.character.inventory.slots[i]
+		var s = inv.slots[i]
 		if s != null and OwnTreasure.is_map(s[0]):
-			game.hud.open_treasure_map(game.character.inventory, i)
+			game.hud.open_treasure_map(inv, i)
 			return
 		await get_tree().process_frame
 
