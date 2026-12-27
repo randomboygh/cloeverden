@@ -313,6 +313,10 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/book/find_shows.gd`: What the player sees of a thing of a collection as they get it (Knowledge.find, told by the server; docs/systems/cards.md «Collections»).
 - `src/client/ui/book/first_day_rows.gd`: The milestones of a newcomer's first day on the card of their article in the knowledge book (FirstDay, decision 242): a strip with how many are done and a row for each, its picture, its name and a…
 - `src/client/ui/book/knowledge_book.gd`: «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character knows, opened by its button at the top of the screen and its key (HudMenus.open_book).
+- `src/client/ui/book/knowledge_ids.gd`: The knowledge book's first part (KnowledgeBook, a chain of parts by topic): what it tells of.
+- `src/client/ui/book/knowledge_list.gd`: The knowledge book's part (KnowledgeBook) with the list on the left: its rows, made as they are scrolled to, the search, the kinds, the next steps, and what of it the player has seen.
+- `src/client/ui/book/knowledge_pages.gd`: The knowledge book's part (KnowledgeBook) with the cards: what the right side says of an item, a creature, a plant, an article, a skill or a message.
+- `src/client/ui/book/knowledge_pictures.gd`: The knowledge book's part (KnowledgeBook) with the pictures: of an item, a creature, an article, a plant as it grows.
 - `src/client/ui/book/late_notices.gd`: What is told in the list of notices (Hud.toast, LevelUp, the parts of a card) before the game is seen, kept for when it is.
 - `src/client/ui/book/message_list.gd`: The knowledge book's tab «Notices»: what was told on the screen (MessageLog), the last on top, under a strip for each day of the world.
 - `src/client/ui/book/thing_page.gd`: The page of a thing of a collection in the knowledge book (AlbumGrid; docs/systems/cards.md «Collections»): its card alive (CardStage) in the best grade it was ever got in, the five grades with the…
