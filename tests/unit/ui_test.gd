@@ -2377,7 +2377,7 @@ func _check_needs_tapped(panel: VitalsPanel, thirsty: Vitals) -> void:
 	var end := 0.0
 	for what: String in quick.shown:
 		var part: Control = quick._parts[what]
-		_check(part.visible and Rect2(part.position, part.size) == panel.tile_rect(what) and part.position.x >= end and part.size.x == VitalsPanel.NEED_TILE
+		_check(part.visible and Rect2(part.position, part.size) == panel.tile_rect(what) and part.position.x >= end and part.size.x == VitalsPanel.TILE
 			and part.size.y == VitalsPanel.HEIGHT + 12, "a part lies over the tile of %s, as tall as the panel" % what)
 		end = part.position.x + part.size.x
 	quick._press("energy", -2, Vector2.ZERO)
@@ -2403,7 +2403,7 @@ func _check_vitals_air(panel: VitalsPanel) -> void:
 	_check(panel.columns.is_empty(), "gone with the breath back")
 
 
-## The state panel in a short room: a button tall whatever it shows, its cells narrower first, then its tiles, and what acts on
+## The state panel in a short room: a button tall whatever it shows, its tiles narrower first, then its cells, and what acts on
 ## the body goes under it last.
 func _check_vitals_fit(panel: VitalsPanel) -> void:
 	var worst := Vitals.new()
@@ -2421,17 +2421,18 @@ func _check_vitals_fit(panel: VitalsPanel) -> void:
 	var whole := panel._wide()
 	_check(panel._canvas.custom_minimum_size.y == VitalsPanel.HEIGHT and panel._cell_wide == VitalsPanel.CELL, "with room enough all is whole, a button tall")
 	panel.fit(whole + frame.x - 20.0)
-	_check(panel._cell_wide == VitalsPanel.CELL and panel._need_wide < VitalsPanel.NEED_TILE and panel._need_wide >= VitalsPanel.TILE, "in a shorter room the needs' tiles come first")
-	whole -= 3.0 * (VitalsPanel.NEED_TILE - VitalsPanel.TILE)
+	_check(panel._cell_wide == VitalsPanel.CELL and panel._tile_wide < VitalsPanel.TILE and panel._tile_wide >= VitalsPanel.TILE_SHORT,
+		"in a shorter room the tiles come first, all alike: %d" % panel._tile_wide)
+	whole -= panel.columns.size() * (VitalsPanel.TILE - VitalsPanel.TILE_SHORT)
 	panel.fit(whole + frame.x - 20.0)
-	_check(panel._cell_wide < VitalsPanel.CELL and panel._tile_wide == VitalsPanel.TILE and panel._wide() <= whole - 20.0 and not panel._effects_below,
-		"in a shorter room the cells of health are narrower: %d" % panel._cell_wide)
+	_check(panel._cell_wide < VitalsPanel.CELL and panel._tile_wide == VitalsPanel.TILE_SHORT and panel._wide() <= whole - 20.0 and not panel._effects_below,
+		"then the cells of health: %d" % panel._cell_wide)
 	panel.fit(whole + frame.x - 85.0)
-	_check(panel._cell_wide == VitalsPanel.CELL_LEAST and panel._tile_wide < VitalsPanel.TILE and not panel._effects_below, "then the tiles: %d" % panel._tile_wide)
+	_check(panel._cell_wide == VitalsPanel.CELL_LEAST and panel._tile_wide < VitalsPanel.TILE_SHORT and not panel._effects_below, "then the tiles again: %d" % panel._tile_wide)
 	panel.fit(150.0)
 	_check(panel._effects_below and panel._canvas.custom_minimum_size.y > VitalsPanel.HEIGHT, "last, the effects go under the rest")
 	panel.fit(INF)
-	_check(panel._wide() == whole + 3.0 * (VitalsPanel.NEED_TILE - VitalsPanel.TILE) and not panel._effects_below, "and all comes back with the room")
+	_check(panel._wide() == whole + panel.columns.size() * (VitalsPanel.TILE - VitalsPanel.TILE_SHORT) and not panel._effects_below, "and all comes back with the room")
 
 
 ## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets

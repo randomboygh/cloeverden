@@ -27,13 +27,13 @@ const DEEP := HEIGHT + 2 * BLEED
 ## Health is a row of cells, CELL_HP of health each, a cell CELL wide with the gap after it:
 ## as many as the body's most health holds (Vitals.most: 10 cells, more with hardiness),
 ## then golden ones for the golden health over it (Vitals.extra), so the row grows. In a short
-## room the needs' tiles, wider for the finger that taps them (NEED_TILE), get as narrow as the others, then the cells narrow
-## down to CELL_LEAST, and then all the tiles, TILE to TILE_LEAST.
+## room all the tiles narrow alike (the user's pick of 2026-12-27), TILE, wide enough for a finger, to TILE_SHORT, then the
+## cells down to CELL_LEAST, and then the tiles again, to TILE_LEAST.
 const CELL_HP := Vitals.CELL
 const CELL := 8
 const CELL_LEAST := 4
-const TILE := 24
-const NEED_TILE := 32
+const TILE := 32
+const TILE_SHORT := 24
 const TILE_LEAST := 20
 ## The rows are at least this wide: a picture and three digits.
 const ROWS_LEAST := 48
@@ -136,7 +136,6 @@ var under := false
 var _room := INF
 var _cell_wide := CELL
 var _tile_wide := TILE
-var _need_wide := NEED_TILE
 var _effects_below := false
 var _canvas := Control.new()
 ## The panel's frame and fill, see-through while the game is left alone (set_frame).
@@ -321,7 +320,7 @@ func fit(room: float) -> bool:
 ## The panel as wide as what it shows, or as much less as its room asks for.
 func _fit() -> void:
 	var inside := _room - _frame_box.get_minimum_size().x
-	var was := [_cell_wide, _tile_wide, _need_wide, _effects_below]
+	var was := [_cell_wide, _tile_wide, _effects_below]
 	_effects_below = false
 	_narrow(inside)
 	if _wide() > inside and not debuffs.is_empty():
@@ -329,24 +328,22 @@ func _fit() -> void:
 		_narrow(inside)
 	_canvas.custom_minimum_size = Vector2(_wide(), HEIGHT + (EFFECT_STEP + 1 if _effects_below else 0))
 	_canvas.size = _canvas.custom_minimum_size
-	if was != [_cell_wide, _tile_wide, _need_wide, _effects_below]:
+	if was != [_cell_wide, _tile_wide, _effects_below]:
 		_canvas.queue_redraw()
 	reset_size()
 	laid_out.emit()
 
 
-## The needs' tiles, the cells and then all the tiles as wide as they fit in `inside`.
+## The tiles and the cells as wide as they fit in `inside`.
 func _narrow(inside: float) -> void:
 	_cell_wide = CELL
 	_tile_wide = TILE
-	_need_wide = NEED_TILE
-	while _wide() > inside and _need_wide > TILE:
-		_need_wide -= 1
+	while _wide() > inside and _tile_wide > TILE_SHORT:
+		_tile_wide -= 1
 	while _wide() > inside and _cell_wide > CELL_LEAST:
 		_cell_wide -= 1
 	while _wide() > inside and _tile_wide > TILE_LEAST:
 		_tile_wide -= 1
-		_need_wide -= 1
 
 
 ## How wide the panel is inside its padding with the cells and tiles as they are now.
@@ -364,15 +361,7 @@ func _rows_wide() -> int:
 
 ## Where the tiles end.
 func _effects_x() -> int:
-	var x := -BLEED + _rows_wide()
-	for c: String in columns:
-		x += _tile(c)
-	return x
-
-
-## How wide the tile of `what` is.
-func _tile(what: String) -> int:
-	return _need_wide if URGENT.has(what) else _tile_wide
+	return -BLEED + _rows_wide() + columns.size() * _tile_wide
 
 
 ## Lays `c` over the tiles (QuickNeeds): in what they are drawn on, as the panel itself, a container, would lay it out.
@@ -385,13 +374,9 @@ func over_tiles(c: Control) -> void:
 func tile_rect(what: String) -> Rect2:
 	if not what in columns:
 		return Rect2()
-	var x := -BLEED + _rows_wide()
-	for c: String in columns:
-		if c == what:
-			break
-		x += _tile(c)
+	var x := -BLEED + _rows_wide() + columns.find(what) * _tile_wide
 	var pad := _frame_box.get_minimum_size().y / 2.0
-	return Rect2(x, -pad, _tile(what), HEIGHT + 2.0 * pad)
+	return Rect2(x, -pad, _tile_wide, HEIGHT + 2.0 * pad)
 
 
 ## The fills first, then the pictures and digits: each kind is drawn from one texture, so the renderer joins them.
@@ -408,14 +393,13 @@ func _draw_state() -> void:
 	var x := -BLEED + wide
 	for c in COLUMNS:
 		if c[0] in columns:
-			var tile := _tile(c[0])
-			_ground_of(Rect2(x, TOP, tile, DEEP))
+			_ground_of(Rect2(x, TOP, _tile_wide, DEEP))
 			if not outlined:
 				_canvas.draw_rect(Rect2(x, TOP, 1, DEEP), LINE)
-			_filled_tile(Rect2(x + 1, TOP, tile - 1, DEEP), _share(c[0]), _ramp(c[0], c[2]))
+			_filled_tile(Rect2(x + 1, TOP, _tile_wide - 1, DEEP), _share(c[0]), _ramp(c[0], c[2]))
 			if c[0] == pressed:
-				_canvas.draw_rect(Rect2(x + 1, TOP, tile - 1, DEEP), PRESSED)
-			x += tile
+				_canvas.draw_rect(Rect2(x + 1, TOP, _tile_wide - 1, DEEP), PRESSED)
+			x += _tile_wide
 	if not debuffs.is_empty() and not columns.is_empty() and not outlined:
 		_canvas.draw_rect(Rect2(x, TOP, 1, DEEP), LINE)
 	for i in debuffs.size():
@@ -428,7 +412,7 @@ func _draw_state() -> void:
 	for c in COLUMNS:
 		if c[0] in columns:
 			_tile_words(x + 1, c)
-			x += _tile(c[0])
+			x += _tile_wide
 	for i in debuffs.size():
 		var d: String = debuffs[i]
 		# The drop is the clearer the wetter the body; the bolt of one out of breath is amber.
@@ -466,7 +450,7 @@ func _tile_words(x: int, c: Array) -> void:
 	if c[0] == "warmth":
 		var v: float = _values.get("warmth", Vitals.COMFORT)
 		picture = "warmth_cold" if v < Vitals.COLD else ("warmth_hot" if v > Vitals.HOT else picture)
-	var wide := _tile(c[0]) - 1
+	var wide := _tile_wide - 1
 	var side := _picture_of(picture).get_size()
 	_picture(picture, Vector2(x + floorf((wide - side.x) / 2.0), TOP + 2 + floorf((17 - side.y) / 2.0)))
 	var long := str(ceili(value)).length() * DIGIT_STEP + 2

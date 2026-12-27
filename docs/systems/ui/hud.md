@@ -418,7 +418,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `VitalsPanel.bar_shown`; red under 10, `urgent`), warmth while too cold or hot, all four while the bag is open. Last what acts
   on the body, two in a column, green under what helps and red under what hinders: sitting by a fire, a rested morning
   and a hearty table, then ill, wet, out of breath, overloaded (`VitalsPanel.debuffs_of`). The panel is as wide as what
-  it shows; in a short room (`fit`, called by `HudLayout._fit_state`) the needs' tiles narrow (`NEED_TILE`), then the cells, then all the tiles, and on a large
+  it shows; in a short room (`fit`, called by `HudLayout._fit_state`) all the tiles narrow alike (`TILE` to `TILE_SHORT`), then the cells, then the tiles again, and on a large
   interface what acts on the body goes in a row under the rest. Its pictures and digits are one sheet,
   `assets/ui/state_panel.png`, drawn by `tools/art/vitals/`), `slot_list.gd` (`SlotList`, the list any slot of the character opens when
   held 0.35 s (`HotbarSlot.holds`, `hold_ms`), the kit's `HoldList` by the slot: the finger slides to a row, lit by a
