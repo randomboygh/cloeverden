@@ -82,6 +82,8 @@ Each in one line; the system's context doc has the detail.
   saves every 10 s and on `stop` (`src/server/server_store.gd`); Ctrl+C kills Godot at once, no hook.
 - Big scripts are chains of parts by topic (decisions 145, 168; `world_actions.gd` ← `actions_*.gd`, `content_*`,
   `menu_*`, `hud_*`): a part calls only itself and earlier parts (else a parse error); callers preload the last.
+  The few functions of a later part an earlier one cannot do without it declares empty, and the later part's own takes
+  their place (`settings_menu_base.gd`: `_fill`, `refresh`).
 - Per-frame work that has nothing to do sleeps or is skipped (optimization row 7, CPU-3A/6/9, UIAUDIO-7): nodes idle
   most of the time (`TreeHits`, `Boats`, `SignLabels`, `SoundMarks`, `RealWeather`, `Benchmark`) call
   `set_process(false)` in `_process` and the method that gives them work calls `set_process(true)`: a new way

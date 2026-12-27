@@ -361,6 +361,11 @@ static func remap(saved: PackedStringArray) -> PackedByteArray:
 	return out
 
 
+## Whether the materials no land is made without (KNOWN) are loaded, air the first.
+static func has_known() -> bool:
+	return COUNT > 0 and IDS[0] == KNOWN.AIR and KNOWN.values().all(func(id: String) -> bool: return index(id) >= 0)
+
+
 ## What is wrong with the loaded materials for the engine, if anything.
 static func check() -> PackedStringArray:
 	var out := engine_problems()

@@ -145,9 +145,12 @@ static func asset(rec: Dictionary, rel: String) -> String:
 		rec = {"bundle": other, "mod": other}
 		rel = rel.get_base_dir().path_join(file.get_slice(":", 1))
 	var own := "%s/%s/%s" % [ROOT, rec.get("bundle", rec.get("mod", "core")), rel]
+	var common := "%s/%s/common/%s" % [ROOT, rec.get("mod", "core"), rel]
+	if serving() and not _is_served(own) and _is_served(common):
+		# The server's before the game's own (see `real`).
+		return common
 	if exists(own):
 		return own
-	var common := "%s/%s/common/%s" % [ROOT, rec.get("mod", "core"), rel]
 	if exists(common):
 		return common
 	return own
@@ -161,9 +164,15 @@ static func exists(path: String) -> bool:
 
 ## The image of picture `path` (an `asset`), null when there is none: read from the file
 ## itself after a hot reload (`live`) or when it is no file of the game's own (the mods
-## beside the game, a server's file kept on this device: `real`), else from its import.
+## beside the game, a server's file kept on this device: `real`), else from its import. A server's
+## file that is no picture gives way to the game's own of that path.
 static func picture(path: String) -> Image:
 	var at := real(path)
+	var img := _picture_at(at)
+	return _picture_at(path) if img == null and serving() and at != path else img
+
+
+static func _picture_at(at: String) -> Image:
 	if at == "":
 		return null
 	if (live or not at.begins_with("res://")) and FileAccess.file_exists(at):

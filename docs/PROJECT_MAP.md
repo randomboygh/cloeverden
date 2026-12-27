@@ -36,7 +36,7 @@ src/client/              the picture, input and sound of this device; main.gd, s
     people/              other players: team, land, trade, chat, duels, gestures
     hud/                 the screen of play: the panel, buttons, messages, hints, death and sleep
     photo/               the photo mode
-    settings/            the settings (settings.gd, a chain of parts settings_base ← settings_store ← settings_apply ← settings_fullscreen ← settings_playtest ← settings; settings_menu.gd draws them), «Quality → Auto», keys, the consent, files of the device, a mod's zip (mod_import.gd)
+    settings/            the settings (settings.gd, a chain of parts settings_base ← settings_store ← settings_apply ← settings_fullscreen ← settings_playtest ← settings; settings_menu.gd draws them, a chain too: settings_menu_base ← _options ← _test ← _files ← _debug ← _changes ← _list ← settings_menu), «Quality → Auto», keys, the consent, files of the device, a mod's zip (mod_import.gd)
     debug/               «Testing» and «Debug»: performance, statistics, reports, logs
     bench/               the benchmark
     editor/              the editors of the main menu's page «Editors»: the content editor (stage 2), models, music, pictures, books, the character, and the works kept on the device

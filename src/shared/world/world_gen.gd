@@ -658,18 +658,21 @@ func step(job: Job, n: int) -> bool:
 		if job.crown_at < job.crown.size():
 			job.crown_at = Growth.fill(world, job.crown, job.crown_at, CROWN_STEP)
 		elif not job.restore.is_empty():
-			var r := job.row - job.remaps
+			# Counted first: a row that breaks off with an error is not begun again for ever.
+			var row := job.row
+			var r := row - job.remaps
+			job.row += 1
 			if Journal.trace_sink.is_valid():
-				Journal.trace("server: saved chunk %s row %d of %d (%d remaps, %d trees, %d regrown)" % [job.key, job.row,
+				Journal.trace("server: saved chunk %s row %d of %d (%d remaps, %d trees, %d regrown)" % [job.key, row,
 					job.rows, job.remaps, job.trees.size(), job.regrow.size()])
 			if r < 0:
 				var per := CHUNK * CHUNK * REMAP_LEVELS
-				Numbering.translate_cells(job.restore, job.cell_map, job.row * per, (job.row + 1) * per)
+				Numbering.translate_cells(job.restore, job.cell_map, row * per, (row + 1) * per)
 			elif r == 0:
 				world.unpack_chunk(job.restore)
 			elif r <= job.trees.size():
 				_plant(job, job.trees[r - 1], true)
-			elif job.row < job.rows - job.regrow.size():
+			elif row < job.rows - job.regrow.size():
 				_biome_row(job.key, r - 1 - job.trees.size())
 			else:
 				if opened == null:
@@ -677,10 +680,9 @@ func step(job: Job, n: int) -> bool:
 					opened.final = false
 				# Saved again with its trees as they grow now.
 				world.unsaved[job.key] = true
-				var t: Array = job.regrow[job.row - job.rows + job.regrow.size()]
+				var t: Array = job.regrow[row - job.rows + job.regrow.size()]
 				job.crown = Growth.regrow(world, t[0], t[1], size_y)
 				job.crown_at = 0
-			job.row += 1
 		else:
 			match job.stage:
 				TERRAIN:

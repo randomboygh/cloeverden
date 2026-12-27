@@ -556,8 +556,11 @@ static func opposite(dir: String) -> String:
 	return dir.replace("e", "_").replace("w", "e").replace("_", "w")
 
 
+## The picture at `path`, one of nothing where there is none (a mod's or a server's record names it all the same).
 static func _picture(path: String) -> Image:
 	var img: Image = Content.picture(path)
+	if img == null:
+		return Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	return img

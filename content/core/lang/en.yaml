@@ -808,6 +808,7 @@
 # src/client/net/mod_fetch.gd
 "[the_server_does_not_respond]": "The server does not respond"
 "[the_server_answered_in_an]": "The server answered in an unknown way"
+"[the_servers_world_does_not_fit]": "The server's world does not open: part of its data is missing or broken"
 "[the_server_could_not_give]": "The server could not send a mod file. Its host should reload the mod data."
 "[a_mod_file_from_the]": "A mod file from the server is damaged"
 

@@ -149,5 +149,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   file, the built-in copy's or one kept from a server, `src/client/net/mod_cache.gd`); every path of a mod's
   file stays `ROOT/…` and is looked up when read (`Content.real`, used by `_read`, `picture`, `sound`, `exists`,
   `text`, `file_exists`), and the folders are listed from the table (`dirs_at`, `files_at`, `dir_exists`), so
-  only what the server has is there; an empty table — the game's own files again. Who takes the files and
+  only the mods, bundles and records the server has are there. Any other file its list lacks (a picture, a sound,
+  phrases, a tree's `volume.yaml`), or a picture of its that does not read, is the game's own of that path
+  (`real`, `_rules`, `picture`): an exported game dies on a picture that is not there. What neither has is stood
+  in for where it is drawn (magenta, a figure's layer of nothing); an empty table — the game's own files again. Who takes the files and
   when: [network.md](../network.md).

@@ -38,6 +38,7 @@ func run() -> void:
 	_test_remote_workshop()
 	_test_cells()
 	_test_held_cells()
+	_test_broken_chunks()
 	_test_felled_tree()
 	_test_playtest()
 	_test_glide()
@@ -443,6 +444,37 @@ func _test_held_cells() -> void:
 		"the cells changed while it waited are in after the restore")
 	_check(client.world.drops.get(key) == drops and client.held.is_empty(), "and so are the things on its ground")
 	_check(not client.hold_cell(cell, Mat.STONE), "a chunk restored takes its cells at once")
+
+
+## A chunk of a server that would hang the restore or the mesher (a number no material has, a level over the top, no tree
+## among those planted) is not taken.
+func _test_broken_chunks() -> void:
+	var server := WorldGen.new(7, 48)
+	var key := Vector2i(1, 1)
+	server.generate_area(key, key + Vector2i.ONE)
+	var whole: Dictionary = server.pack(key)
+	var client := RemoteGen.new(7, 48)
+	var take := func(d: Dictionary) -> bool:
+		var raw := var_to_bytes(d)
+		return client.take_chunk(key, raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD))
+	_check(take.call(whole), "a whole chunk is taken")
+	var cells: PackedByteArray = whole.cells.duplicate()
+	cells[5] = Mat.COUNT
+	var air: PackedInt64Array = whole.air.duplicate()
+	air[3] |= 1 << 48
+	var below: PackedInt64Array = whole.water.duplicate()
+	below[3] = -1
+	var broken := {"cells": cells, "air": air, "water": below, "key": key + Vector2i.ONE, "drops": [1], "turf": 5,
+		"planted": [7], "trees": [[Vector2i(20, 20), Trees.SPECIES.size()]], "bushes": {"bushes": [[Vector3i(0, 2, 0), 0]]},
+		"tree_records": {"tree_cut": 1e18}}
+	for part: String in broken:
+		var d := whole.duplicate()
+		d[part] = broken[part]
+		_check(not take.call(d), "a chunk with its `%s` broken is not taken" % part)
+	client.material_map = PackedByteArray(range(Mat.COUNT + 1).map(func(m: int) -> int: return mini(m, Mat.COUNT - 1)))
+	var other := whole.duplicate()
+	other.cells = cells
+	_check(take.call(other), "in the server's own numbers a chunk may name what it numbered")
 
 
 ## A tree felled on the server goes from the client's copy too: every cell of its trunk

@@ -153,8 +153,9 @@ static func _make_atlas() -> Image:
 	var img := Image.create_empty(TILE * TILES, TILE * (ROWS + MARKS_ROWS), false, Image.FORMAT_RGBA8)
 	img.fill(Color.MAGENTA)
 	var marks := Content.picture(MARKS_PICTURE)
-	marks.convert(Image.FORMAT_RGBA8)
-	img.blit_rect(marks, Rect2i(0, 0, TILE * TILES, TILE * MARKS_ROWS), Vector2i(0, TILE * ROWS))
+	if marks != null:
+		marks.convert(Image.FORMAT_RGBA8)
+		img.blit_rect(marks, Rect2i(0, 0, TILE * TILES, TILE * MARKS_ROWS), Vector2i(0, TILE * ROWS))
 	tints = []
 	tints.resize(Mat.COUNT)
 	for m in Mat.COUNT:
