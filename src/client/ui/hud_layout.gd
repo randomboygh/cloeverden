@@ -380,7 +380,7 @@ func cards_top(from: float, to: float) -> float:
 ## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (SackMarks).
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
-	for c: Control in [vitals, quick, pinned, walk_panel, work_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
+	for c: Control in [vitals, quick, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
 			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)

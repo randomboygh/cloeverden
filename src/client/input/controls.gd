@@ -51,6 +51,7 @@ const WaterAim := preload("res://src/client/input/water_aim.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
 const FollowWalk := preload("res://src/client/input/follow_walk.gd")
 const SelfCare := preload("res://src/client/input/self_care.gd")
+const Autopilot := preload("res://src/client/input/autopilot.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -159,6 +160,8 @@ var water_aim: WaterAim
 var work_lock: WorkLock
 ## Blunt tools, the dark and wounds seen to by themselves (SelfCare).
 var self_care: SelfCare
+## The player plays by itself (the test page's «Автопилот»).
+var pilot: Autopilot
 ## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "by" (the
 ## thing in the hand), "ms"}; and how many works they have done: one asked for that does not count was done in vain
 ## (WorkLock).
@@ -185,6 +188,7 @@ func _init(g) -> void:
 	press = ThingPress.new(g)
 	work_lock = WorkLock.new(g)
 	self_care = SelfCare.new(g)
+	pilot = Autopilot.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
