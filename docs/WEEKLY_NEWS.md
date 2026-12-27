@@ -40,70 +40,104 @@ it: delete their files and lines (`tools/doc_index.py --check` names them).
 [![Interface](media/weeks/2026-12-22-interface.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-interface.mp4)
 
 ### en
-A week of the yard and the far lands: hens, sheep and cows move in, salmon leap at the falls, and once a year a star falls over the taiga.
+The biggest week yet: a character drawn anew, hens, sheep and cows in the yard, a dive to the bottom of the lake and a sky full of surprises.
 @paw A yard of your own
 - Tame wild hens, sheep and cows and lead them home: eggs every morning, wool to spin and dye, milk for butter, cheese and pancakes. Chicks, lambs and calves are born in the yard.
 - Whistle, and all your animals come running. At night keep the gate shut: a fox or a wolf may drop by.
+@person A new character
+- Your character is drawn anew from head to toe, and hair, beards, hats and clothes are fitted to the new look.
+- Pick hair, eyes, brows, beard and marks by pictures on the character itself, or press «Random» and see who comes out.
+@wind Living weather
+- A downpour comes over the land as a wall, so you can run for a roof in time. Heat lightning plays before a thunderstorm, hail lies on the ground, and roofs steam after a summer rain.
+- Dew and spiders' webs on clear mornings, a rainbow at a waterfall, dust devils in the steppe and ash by a volcano.
+- Winter days are short, with long blue shadows, and the wind drives trickles of snow along the ground.
+@boat Under the water
+- Dive in deep water: shafts of light, bubbles and your own breath to watch.
+- Mussels, seashells, seaweed and now and then amber lie on the bed of lakes and of the sea.
 @map_place Far lands worth the trip
 - Volcanoes with obsidian and blue fires at night, mammoth tusks and ice sculptures in the tundra, cocoa and mahogany in the jungle.
 - Gem caves under the far lands: turquoise, emerald, amethyst, topaz and, in the deepest dark, ruby. The jewelry made of the stones glows softly.
-@star Once a year
-- The steppe bursts into bloom, salmon run up the rivers, and geese, cranes and swans pass over in spring and autumn.
+@star Rare sights
+- Once a year the steppe bursts into bloom, salmon run up the rivers, and geese, cranes and swans pass over in spring and autumn.
 - On a clear night a meteorite falls over the taiga: find the crater and make a knife or a singing bowl of sky iron.
+- Once in three years the moon covers the sun: it gets dark in the middle of the day, the birds fall silent and the wolves wake up.
 @cards Collectible cards
 - An album of 134 cards of places, beasts, dishes and deeds: gather the parts, merge the cards and hang the finest on the wall.
 - Trophy fish, insects and rare finds are cards too: the larger the find, the richer its card.
 @build_roof Building
 - 50 ready blueprints, from a cabin to a bridge; copy a whole house, or draw a roof in one swipe.
 - Houses stand on slopes on their own supports, and walls and furniture grow old gracefully.
+- A closed room holds the warmth of its fire, and an open door lets it out.
 @farm_sow Garden and kitchen
 - Potatoes, cabbage, onions, beets, pears and plums, with borscht, baked potatoes and jam to make of them.
 - The furnace and the campfire cook by themselves: put things in, walk away and come back to them ready.
 @work_lock Work by itself
 - Lock the action button, and your character fells trees, mines, gathers, mows and fishes on their own and carries the haul to a chest.
 - Tap a faraway tree, chest or spot on the map, and they walk there.
-@duel Hunting and duels
+@duel Hunting and fights
 - Bows, slings and spears are drawn: the longer you hold, the truer the shot. Hunters see the trails of beasts.
+- Fire arrows light the dark and set campfires burning. Blows land with sparks, and an axe or a pickaxe strikes in a fight too.
 - Challenge a friend to a duel by consent: no death, nothing lost.
 @team Together
+- Throw snowballs at friends and carry them on your back.
 - Trade face to face, send a bottle of your own across the sea and share the explored map with your team.
 - Give a whole world to a friend as one file, or close the game on your computer and leave its server running. Your character moves to another device with a code.
-- Newcomers are safer: a peaceful circle round the start and a minute of protection after a death.
+@music Music and looks
+- Four new instruments: a flute, a kalimba, a lyre and bells. The others, and all the game's music, sound closer to real ones.
+- See the world as on a pocket game's screen, as an ink drawing, in lilac tones or as a toy town: «Settings → Graphics».
 @book Easier to begin
+- Newcomers are safer: a peaceful circle round the start and a minute of protection after a death.
 - Start a new world in any land you have already seen; «The first day» leads you step by step, and quiet hints come when you need them.
 - The way back to your lost things is marked, and you choose what a death takes.
 
 ### ru
-Неделя двора и дальних земель: у дома поселились куры, овцы и коровы, лосось прыгает на водопадах, а раз в год над тайгой падает звезда.
+Самая большая неделя: заново нарисованный персонаж, куры, овцы и коровы во дворе, ныряние на дно озера и небо, полное сюрпризов.
 @paw Свой двор
 - Приручайте диких кур, овец и коров и ведите их домой: каждое утро яйца, шерсть для пряжи и вязания, молоко для масла, сыра и блинов. Во дворе рождаются цыплята, ягнята и телята.
 - Свистните, и все ваши животные сбегутся к вам. А на ночь закрывайте калитку: может заглянуть лиса или волк.
+@person Новый персонаж
+- Персонаж нарисован заново с головы до ног, а причёски, бороды, шапки и одежда подогнаны под новый вид.
+- Выбирайте волосы, глаза, брови, бороду и отметины по картинкам прямо на персонаже или нажмите «Случайно» и посмотрите, кто получится.
+@wind Живая погода
+- Ливень идёт по земле стеной, и можно успеть под крышу. Перед грозой играют зарницы, град лежит на земле, а после летнего дождя от крыш поднимается пар.
+- Роса и паутина ясным утром, радуга у водопада, пыльные вихри в степи и пепел у вулкана.
+- Зимние дни стали короткими, с длинными синими тенями, а ветер гонит по земле струйки снега.
+@boat Под водой
+- Ныряйте на глубине: лучи света, пузырьки и запас воздуха, за которым нужно следить.
+- На дне озёр и моря лежат мидии, ракушки, водоросли, а иногда и янтарь.
 @map_place Дальние земли, ради которых стоит идти
 - Вулканы с обсидианом и синими огнями по ночам, бивни мамонтов и ледяные фигуры в тундре, какао и красное дерево в джунглях.
 - Самоцветные пещеры под дальними землями: бирюза, изумруды, аметисты, топазы и, в самой глубокой темноте, рубины. Украшения из этих камней мягко светятся.
-@star Раз в год
-- Степь зацветает, лосось идёт вверх по рекам, а весной и осенью над головой пролетают гуси, журавли и лебеди.
+@star Редкие явления
+- Раз в год степь зацветает, лосось идёт вверх по рекам, а весной и осенью над головой пролетают гуси, журавли и лебеди.
 - Ясной ночью над тайгой падает метеорит: найдите кратер и сделайте нож или поющую чашу из небесного железа.
+- Раз в три года луна закрывает солнце: среди дня темнеет, птицы замолкают, а волки просыпаются.
 @cards Коллекционные карточки
 - Альбом из 134 карточек: места, звери, блюда и дела. Собирайте части, соединяйте карточки и вешайте лучшие на стену.
 - Трофейная рыба, насекомые и редкие находки тоже стали карточками: чем крупнее находка, тем богаче карточка.
 @build_roof Стройка
 - 50 готовых чертежей, от избы до моста; можно скопировать дом целиком или вывести крышу одним движением.
 - Дома стоят на склонах на своих опорах, а стены и мебель красиво стареют.
+- Закрытая комната держит тепло очага, а открытая дверь его выпускает.
 @farm_sow Огород и кухня
 - Картофель, капуста, лук, свёкла, груши и сливы, а из них борщ, печёная картошка и варенье.
 - Печь и костёр работают сами: положите вещи, уйдите по делам и вернитесь к готовому.
 @work_lock Работа сама собой
 - Закрепите кнопку действия, и персонаж сам рубит лес, добывает руду, собирает, косит и рыбачит, а добычу относит в сундук.
 - Нажмите на далёкое дерево, сундук или место на карте, и он дойдёт туда сам.
-@duel Охота и дуэли
+@duel Охота и бой
 - Лук, пращу и копьё теперь натягивают: чем дольше держите, тем точнее выстрел. Охотник видит следы зверей.
+- Огненные стрелы освещают темноту и поджигают костры. Удары высекают искры, а в бою годятся и топор, и кирка.
 - Вызовите друга на дуэль по согласию: без смерти и без потерь.
 @team Вместе
+- Бросайте в друзей снежки и носите их на спине.
 - Обменивайтесь вещами лицом к лицу, отправляйте по морю свою бутылку с посланием и делитесь с командой разведанной картой.
 - Отдайте другу целый мир одним файлом или закройте игру на компьютере, а сервер оставьте работать. Персонаж переезжает на другое устройство по коду.
-- Новичкам спокойнее: мирный круг у начала мира и минута защиты после смерти.
+@music Музыка и облик
+- Четыре новых инструмента: флейта, калимба, лира и колокольчики. Остальные, как и вся музыка игры, звучат ближе к настоящим.
+- Посмотрите на мир как на экране карманной игры, как на рисунок тушью, в сиреневых тонах или как на игрушечный город: «Настройки → Графика».
 @book Легче начать
+- Новичкам спокойнее: мирный круг у начала мира и минута защиты после смерти.
 - Начинайте новый мир в любом краю, где уже бывали; «Первый день» ведёт шаг за шагом, а тихие подсказки приходят, когда нужны.
 - Путь к потерянным вещам отмечен, и вы сами решаете, что забирает смерть.
 
