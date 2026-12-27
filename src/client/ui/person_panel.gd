@@ -19,7 +19,7 @@ extends PanelContainer
 ## «Отображение»); the tooltip tells what the level does to the work (faster, cheaper in
 ## stamina, one more now and then, a harder blow, longer-lasting things) and which held
 ## tool the skill paces. A tap on a slot says which with `picked` as the finger lifts
-## (the tab may scroll, InventoryWindow): a slot of Inventory.WEAR_SLOTS, or "hand0" /
+## (on a very short screen the tab scrolls, InventoryWindow): a slot of Inventory.WEAR_SLOTS, or "hand0" /
 ## "hand1". A tap on a bar, a mastery's cell or a state asks for its hint with `asked` (SKILL and the skill's id, STATE
 ## and the state's key), which the panel at the window's foot tells (`hint`, PersonHints); the one `told` is lit.
 
@@ -75,6 +75,8 @@ const COLUMNS_BESIDE := 1
 ## The lines of states the window keeps room for (full_height) under the figure and beside it, where fewer stand in one.
 const STATES_UNDER := 2
 const STATES_BESIDE := 4
+## The least height of the state and the skills under the figure: a short window draws the figure smaller before it.
+const SIDE_LEAST := 60
 ## The room inside the panel's frame, and between the figure and the skills.
 const PAD := 4
 const SEP := 6
@@ -113,9 +115,9 @@ var _columns: Array[VBoxContainer] = []
 var _cells := {}
 ## The column after the figure: what acts on the character (PersonEffects), then the skills.
 var _side: VBoxContainer
-## The side column's own scroll: on a wide screen (set_wide) the figure and its slots stand
-## still and only the state and the skills scroll, in the figure's height (the user's
-## pick, 2026-12-13); on a tall one it does not scroll (the tab does, InventoryWindow).
+## The side column's own scroll: the figure and its slots stand still and only the state and
+## the skills scroll, beside it in its height (the user's pick, 2026-12-13) or under it in
+## the room the window leaves (the user's ask, 2026-12-27).
 var _side_scroll: ScrollContainer
 var _side_drag: DragScroll
 var effects: PersonEffects
@@ -349,19 +351,17 @@ func set_wide(wide: bool) -> void:
 			bar.custom_minimum_size.y = HAND_CELL_TALL if wide else HAND_CELL
 		else:
 			bar.custom_minimum_size.y = BAR_BESIDE if wide else BAR
-	# Wide, the column asks for no height of its own (it scrolls in the figure's); tall, it
-	# is as tall as what it holds.
-	_side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if wide else ScrollContainer.SCROLL_MODE_DISABLED
 	_side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side_scroll.size_flags_vertical = Control.SIZE_FILL
+	# Under the figure the column takes all the height the figure leaves.
+	_side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_stage.set_wide(wide)
 
 
-## The side column's height on a wide screen (it scrolls what does not fit; InventoryWindow.fit
-## gives it the room the window has); no effect on a tall one.
+## The side column's height (it scrolls what does not fit; InventoryWindow.layout gives it the room
+## the window has): beside the figure any, under it no less than SIDE_LEAST.
 func side_height(h: float) -> void:
 	if _side_scroll != null:
-		_side_scroll.custom_minimum_size.y = maxf(0.0, h) if _side_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED else 0.0
+		_side_scroll.custom_minimum_size.y = maxf(minf(SIDE_LEAST, side_full()) if _layout.vertical else 0.0, h)
 
 
 ## The height the side column would take to show all it holds.
