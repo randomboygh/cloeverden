@@ -55,6 +55,8 @@ const PersonCard := preload("res://src/client/ui/people/person_card.gd")
 const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
 const ThingCard := preload("res://src/client/ui/bag/thing_card.gd")
 const SackCard := preload("res://src/client/ui/things/sack_card.gd")
+const LinkMark := preload("res://src/client/ui/hud/link_mark.gd")
+const LinkCard := preload("res://src/client/ui/hud/link_card.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
 const AskList := preload("res://src/client/ui/people/ask_list.gd")
 const DuelBar := preload("res://src/client/ui/people/duel_bar.gd")
@@ -102,6 +104,9 @@ var _wind_step := -1
 var _clock: Label
 ## The season and the time, under the right end of the hotbar.
 var clock_panel: PanelContainer
+## How the connection to the server stands, by the clock (LinkMark), and its numbers, opened by a tap there.
+var link_mark: LinkMark
+var link_card: LinkCard
 var toasts: FadingList
 ## The server's notices to its host, under the toasts (see server_note).
 var _server_notes: FadingList

@@ -83,6 +83,12 @@ func ping() -> float:
 	return last[last.size() / 2] if not last.is_empty() else 0.0
 
 
+## The ping as it stands this moment: a question that waits for its answer longer than the ping counts already, so a link
+## that slowed down is told at once; 0 unknown.
+func ping_now() -> float:
+	return maxf(ping(), now() - _asked_at if _waiting and known() else 0.0)
+
+
 ## The server's clock less this device's (seconds), by the quickest answer kept; 0 unknown.
 func offset() -> float:
 	var best: Variant = null
