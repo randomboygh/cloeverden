@@ -442,7 +442,7 @@ static func unarmed(inv, id: String) -> bool:
 	var it := Items.get_item(id) if id != "" else {}
 	var shoots: String = it.get("ammo", "")
 	# A rod casts without bait too (the fish only bite seldom).
-	return shoots != "" and it.get("tool", "") != "rod" and inv.count(shoots) == 0
+	return shoots != "" and it.get("tool", "") != "rod" and inv.count(shoots) == 0 and Tools.other_shot(it, inv.count) == ""
 
 
 ## Number `x` with one digit after the point, none for a whole one: "2.5", "3".

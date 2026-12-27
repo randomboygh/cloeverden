@@ -753,13 +753,20 @@ func use_of(hand := -1) -> String:
 
 
 ## Puts item `id` ("" for nothing) into hand `hand` (the hand in use for -1), which is
-## then the hand in use; a tool the bag holds one of leaves the other hand.
+## then the hand in use; a tool the bag holds one of leaves the other hand. What the weapon in the other hand shoots
+## (Tools.loads: an arrow by a bow) lies ready beside it, the weapon's hand in use still; taken so again (-1), it is
+## put away.
 func put_in_hand(id: String, hand := -1, say := true) -> void:
 	var h := active if hand < 0 else hand
+	if hand < 0 and Tools.loads(id, hands[active]):
+		h = 1 - active
+		if hands[h] == id:
+			id = ""
+	var loaded := Tools.loads(id, hands[1 - h]) or hand < 0 and h != active
 	if id != "" and hands[1 - h] == id and _kept_in_hand(id) and game.character.count(id) < 2:
 		hands[1 - h] = ""
 	hands[h] = id
-	active = h
+	active = 1 - h if loaded else h
 	game.hud.refresh_hands()
 	game.hud.refresh_bag()
 	if say:

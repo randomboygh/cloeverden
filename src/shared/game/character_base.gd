@@ -186,8 +186,6 @@ var presence_at := 0.0
 ## Since when (Time.get_ticks_msec seconds, on the server) the weapon that shoots is drawn (ActionsFight.draw):
 ## INF when it is not; -INF drawn to the full (tests). Not kept in the save.
 var draw_from := INF
-## What a weapon that shoots more than one kind takes first (Tools.shot_of: fire arrows, not plain ones); "" its own ammo.
-var shot_pick := ""
 ## Whether the kite in the hand in use is launched (Kites; reeled in once it leaves the hand).
 var kite_up := false
 ## The player's melodies (Music, up to Melody.MOST_MELODIES, Melody.clean each): kept in
@@ -450,6 +448,11 @@ func overlaps_cell(_cell: Vector3i) -> bool:
 
 ## The item in the hand in use, "" for nothing.
 func held() -> String:
+	return ""
+
+
+## The item in the hand not in use, "" for nothing.
+func other_hand() -> String:
 	return ""
 
 

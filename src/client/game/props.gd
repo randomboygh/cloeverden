@@ -2215,7 +2215,10 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	game.world_root.add_child(node)
 	var item := Items.get_item(shot[0])
 	if float(item.get("burning_shot", 0.0)) > 0.0:
-		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, item.burning_shot)
+		# Burning on where it lies, but in the water.
+		var c := Vector3i((to / CELL).floor())
+		var wet: bool = Mat.WATER in [game.world.get_cell(c.x, c.y, c.z), game.world.get_cell(c.x, c.y - 1, c.z)]
+		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, 0.0 if wet else item.burning_shot)
 	var tween := node.create_tween()
 	if later > 0.0:
 		# Shown only once it leaves the hand (an arrow loosed on the shot's third frame).

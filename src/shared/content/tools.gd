@@ -271,16 +271,26 @@ static func shots_of(t: Dictionary) -> Array:
 	return out
 
 
-## What weapon record `t` shoots out of a bag, `count` telling how many of an item it holds (a Callable): the one `picked`
-## while there is any of it, else the first of shots_of there is; the first of them with none.
-static func shot_of(t: Dictionary, count: Callable, picked := "") -> String:
-	var all := shots_of(t)
-	if picked in all and count.call(picked) > 0:
-		return picked
-	for id: String in all:
+## What weapon record `t` shoots out of a bag, `count` telling how many of an item it holds (a Callable): what the other
+## hand holds (`other`) when the weapon can shoot it and there is any, else its own `ammo` (a weapon thrown: itself).
+static func shot_of(t: Dictionary, count: Callable, other := "") -> String:
+	if other != "" and other in shots_of(t) and count.call(other) > 0:
+		return other
+	return t.id if t.get("ammo", "") == "" else t.ammo
+
+
+## A shot the bag holds (`count`) that weapon record `t` takes only out of the other hand (shot_of), "" for none.
+static func other_shot(t: Dictionary, count: Callable) -> String:
+	for id: String in shots_of(t).slice(1):
 		if count.call(id) > 0:
 			return id
-	return all[0]
+	return ""
+
+
+## Whether item `id` is what the weapon `weapon_id` shoots, held in the other hand for it (shot_of): an arrow by a bow.
+static func loads(id: String, weapon_id: String) -> bool:
+	var t := weapon(weapon_id)
+	return id != "" and t.get("ammo", "") != "" and id in shots_of(t)
 
 
 ## Seconds weapon record `t` takes to draw to its whole power (its `draw`).

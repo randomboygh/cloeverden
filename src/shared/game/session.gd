@@ -559,6 +559,8 @@ func close() -> void:
 		deeds.leave(players[i], workshops[i])
 	players.clear()
 	workshops.clear()
+	# It holds the actions in turn.
+	actions.wildfire = null
 
 
 ## How many times faster time goes now: SLEEP_SPEED while every living player sleeps

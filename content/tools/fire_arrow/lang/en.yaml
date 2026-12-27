@@ -6,7 +6,7 @@
 
 # content/tools/fire_arrow/data/items.yaml
 "[tools.items.fire_arrow]": "Fire arrow"
-"[tools.items.fire_arrow.about]": "A tarred rag round the head takes light as the bow is drawn. It lights the dark, sets dry grass and trees on fire and lights campfires from afar."
+"[tools.items.fire_arrow.about]": "A tarred rag round the head takes light as the bow is drawn: hold these in the other hand, by the bow. It lights the dark, sets dry grass and trees on fire and lights campfires from afar."
 
 # content/tools/fire_arrow/data/recipes.yaml
 "[tools.recipes.fire_arrow]": "Fire arrows"

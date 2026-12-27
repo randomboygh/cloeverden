@@ -181,7 +181,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   lines and the server's notices to its host are such lists.
 - `slot_strip.gd` — a strip of big cells between arrows: the hotbar (hands on the left, outside the strip; on a
   touch screen held upright only the left hand, and one more cell, unless «Controls» → «Second hand in portrait»
-  shows it: `Hud.one_hand`), the
+  shows it or arrows lie in it by the bow: `Hud.one_hand`), the
   build and farm palettes; the owner puts cells in `cells` and says how many things and cells there are
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
   `scrolled`. `fitting` — how many cells fit.

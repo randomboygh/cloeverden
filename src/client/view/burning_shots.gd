@@ -64,6 +64,12 @@ func nock(key: Variant, at: Vector3) -> void:
 	_move(_nocked[key], at)
 
 
+## Holds as many as light the world burning round world point `at` (the benchmark), or lets them go when it is INF.
+func hold(at: Vector3) -> void:
+	for i in LIGHTS:
+		nock("held%d" % i, at + Vector3(i * 2.0 - 2.0, 0.1, -1.5))
+
+
 ## Shot model `node` flies burning, `head` its head's offset from its middle (world units); once it lands
 ## at `to` it burns there `seconds` more.
 func fly(node: Node3D, head: Vector3, to: Vector3, seconds: float) -> void:

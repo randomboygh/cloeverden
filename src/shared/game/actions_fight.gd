@@ -352,16 +352,18 @@ static func shot_power(item: Dictionary, share: float) -> int:
 ## middle) as far as `shot_reach`, and hits with `shot_power` the first animal or player one may hit whose body its
 ## line passes (up a tree too), unless a solid cell stops it first (a crown's leaves do not, nor the trunk the
 ## animal sits on), or a straw target on the way takes it; what was shot lies where it ended up, to be picked up
-## again. Nothing to shoot (no `ammo` in the bag): a word and an idle swing.
+## again. A shot of another kind (a fire arrow) is taken when the other hand holds it (Tools.shot_of). Nothing to
+## shoot (no `ammo` in the bag): a word and an idle swing.
 func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var item := Tools.weapon(who.held())
 	if not Tools.shoots(item):
 		return {}
-	var picked: Variant = who.get("shot_pick")
-	var ammo := Tools.shot_of(item, who.inventory.count, picked if picked is String else "")
+	var ammo := Tools.shot_of(item, who.inventory.count, who.other_hand() if who.has_method("other_hand") else "")
 	var shot_item := Items.get_item(ammo)
 	if who.inventory.count(ammo) == 0:
-		who.nag("ammo", Lang.line("[nothing_to_shoot_needs]", [Items.title(ammo)]))
+		var other := Tools.other_shot(item, who.inventory.count)
+		who.nag("ammo", Lang.line("[nothing_to_shoot_needs]", [Items.title(ammo)]) if other == "" \
+				else Lang.line("[take_in_other_hand_to_shoot]", [Items.title(other)]))
 		return {"swing": IDLE_SWING}
 	if share < 0.0:
 		share = draw_share(who, item)
@@ -447,7 +449,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
-	var power := shot_power(item, share)
+	var power := shot_power(item, share) + int(shot_item.get("shot_power", 0))
 	if a != null:
 		_wound(who, a, _blow(who, "hunt", power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, power, at, item.id)

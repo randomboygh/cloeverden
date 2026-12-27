@@ -159,7 +159,7 @@ device's time, the season by the calendar and real weather.
   wind and lightning, hardly any rain) lightning strikes about `STRIKES` times a game day round each player, within
   `STRIKE_REACH` cells, on the tallest tree within `STRIKE_TREE` of where it falls (else the ground;
   `ActionsNature.struck` → the clients' bolt and thunder, `Sky.struck`); a struck tree catches fire by `dryness()`
-  (the season's `SEASON_DRY`, the ground's `wet`, none in rain of `RAIN_STOPS` or with snow lying). A burning column
+  (the season's `SEASON_DRY`, the ground's `wet`, none in rain of `RAIN_STOPS` or with snow lying), and so does what a fire arrow falls on (`ActionsFight._set_light`, wildlife/rules.md). A burning column
   (`burning`: a standing tree or the grass on top, a material with a `scorch`) sets those round it alight each second
   with its rate (`GRASS_TO_GRASS`, `GRASS_TO_TREE`, `TREE_TO_TREE` within `TREE_SPREAD`, `TREE_TO_GRASS` within
   `UNDER`), up to `1 + WIND_PUSH` times faster downwind, slower upwind; grass burns `GRASS_BURNS` seconds and is

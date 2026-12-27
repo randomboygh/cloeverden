@@ -282,6 +282,10 @@ func held() -> String:
 	return in_hands()[active]
 
 
+func other_hand() -> String:
+	return in_hands()[1 - active]
+
+
 ## The record of the tool in the hand in use, its swing by its quality (Quality).
 func tool() -> Dictionary:
 	return Quality.tool_record(Tools.of(held()), inventory.tool_quality(held()) if held() != "" else Quality.NORMAL)

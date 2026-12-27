@@ -104,7 +104,7 @@ func begin(source: int, point := Vector3.INF, animal = null) -> bool:
 	var item := Tools.weapon(id)
 	if not Tools.shoots(item) or game.player == null:
 		return false
-	var ammo := Tools.shot_of(item, game.character.count, game.character.shot_pick)
+	var ammo := Tools.shot_of(item, game.character.count, game.controls.hands[1 - game.controls.active])
 	if game.character.count(ammo) == 0:
 		# The server says why (ActionsFight.shoot), as a press always did.
 		return false

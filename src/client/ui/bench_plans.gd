@@ -196,6 +196,8 @@ const PEACE_OUT := 4.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}],
 	# The blue fires round a volcano's crater (CraterFires): as many as may burn at once, with their lights.
 	["novelties, night: crater's fires held", {"hour": 0.0, "crater": true}],
+	# Fire arrows burning on the ground by the player (BurningShots.hold): as many as light the world at once.
+	["novelties, night: fire arrows held", {"hour": 0.0, "burning_shots": true}],
 	# A meteorite coming down before the player again and again (MeteorView.hold): the stone and its smoke across the whole
 	# picture, the shadows running round the trees by its light, the flash and the dust, the hot stone smoking.
 	["novelties, night: a meteorite comes down", {"hour": 0.0, "meteor": true}],
