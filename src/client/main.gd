@@ -496,6 +496,7 @@ func _process(delta: float) -> void:
 		controls.update_tip(delta)
 		auto_quality.update()
 		_report_fps(delta)
+		play_log.step(delta, menu == null or not menu.is_open)
 	view.poll_safe_rect(delta)
 	perf.note("hud", t)
 

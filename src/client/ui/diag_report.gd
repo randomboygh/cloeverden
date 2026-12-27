@@ -26,20 +26,21 @@ const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const WorldAhead := preload("res://src/client/view/world_ahead.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
+const PlayLog := preload("res://src/client/game/play_log.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
 
 ## The tabs of each window: key, name and picture (UiStyle.ICONS).
 const TABS := {
 	"analytics": [["system", "[system_tab]", "device"], ["freezes", "[freezes_tab]", "snow"],
 		["errors", "[errors_tab]", "warning"], ["last", "[last_run_tab]", "clock"]],
-	"details": [["place", "[place_tab]", "target"], ["mods", "[mods_tab]", "cells"],
+	"details": [["play", "[play_tab]", "chart"], ["place", "[place_tab]", "target"], ["mods", "[mods_tab]", "cells"],
 		["values", "[settings_tab]", "sliders"], ["journal", "[journal_tab]", "log"], ["reports", "[reports_tab]", "flag"]],
 }
 ## The tab of the last benchmark's report, the last of «Аналитика» once there is one (tabs).
 const BENCH_TAB := ["bench", "[benchmark]", "gauge"]
 ## Each tab's heading in a copied text.
 const HEADINGS := {"system": "System", "freezes": "Freezes", "errors": "Errors and warnings", "last": "Last run",
-	"bench": "Benchmark", "place": "Place", "mods": "Mods", "values": "Settings", "journal": "Journal",
+	"bench": "Benchmark", "play": "How it is played", "place": "Place", "mods": "Mods", "values": "Settings", "journal": "Journal",
 	"reports": "Marks"}
 ## The bands of freezes on «Фризы», the worst first (FreezeLog.BANDS).
 const BANDS := [["critical", "from 200 ms"], ["big", "100–200 ms"], ["small", "50–100 ms"]]
@@ -55,7 +56,7 @@ const SHOWN_MOST := 300
 ## The tabs with «Очистить» (user 2026-12-01): the logs that grow while the game runs.
 ## «Фризы» forgets its freezes (FreezeLog.clear); the others show and copy only what came
 ## after the tap (`cleared`), the journal itself keeps it all.
-const CLEARS := ["freezes", "errors", "journal", "reports"]
+const CLEARS := ["play", "freezes", "errors", "journal", "reports"]
 
 ## When each tab of CLEARS was last cleared (Time.get_ticks_msec), for this run.
 static var cleared := {}
@@ -109,6 +110,8 @@ func paragraphs(tab: String) -> Array:
 		"bench":
 			# A short line a case, a strip a group (the copy has the whole).
 			return game.benchmark.shown()
+		"play":
+			return _play(true).slice(0, SHOWN_MOST).map(func(l: String) -> Array: return [l, "strip" if l.begins_with("## ") else "ink"])
 		"last":
 			# Its last lines the newest first, as the other logs: the end of the run on top.
 			return _last_run(true).map(func(l: String) -> Array: return [l, _look(Journal.level_of(l))])
@@ -147,6 +150,8 @@ func lines(tab: String) -> Array:
 			return _last_run()
 		"bench":
 			return game.benchmark.copied()
+		"play":
+			return _play()
 		"place":
 			return _place()
 		"mods":
@@ -327,6 +332,8 @@ func _journal_from() -> int:
 func clear(tab: String) -> void:
 	if tab == "freezes":
 		game.freeze_log.clear()
+	elif tab == "play":
+		PlayLog.of(game).forget()
 	elif tab in CLEARS:
 		# After the entries of this very moment too.
 		cleared[tab] = Time.get_ticks_msec() + 1
@@ -444,6 +451,51 @@ func _place() -> Array:
 
 
 ## The mods on (Content.BUNDLES): each with its version, and which of its bundles when not all.
+## How the player plays (PlayLog): the numbers, then the last actions, kept on the disk past a crash.
+func _play(newest_first := false) -> Array:
+	var p = PlayLog.of(game)
+	var d: Dictionary = p.data
+	var all: float = maxf(p.played(), 1.0)
+	var out := ["counted since %s: %s of play, %d visits kept" % [Time.get_datetime_string_from_unix_time(d.since, true),
+		_span(p.played()), d.visits.size()]]
+	out.append("## Time goes to")
+	for t: Array in p.times():
+		out.append("%s: %s (%d%%)%s" % [t[0], _span(t[1]), roundi(100.0 * t[1] / all), ", %d times" % d.n[t[0]] if d.n.has(t[0]) else ""])
+	out.append("## Likes and dislikes (a guess by the actions)")
+	out.append("tried once or twice and left: %s" % _listed(p.left()))
+	out.append("never tried: %s" % _listed(p.untried()))
+	out.append("## First time, after so much play")
+	out.append(_listed(p.FIRSTS.map(func(f: String) -> String:
+		return "%s %s" % [f, _span(d.first[f]) if d.first.has(f) else "not yet"])))
+	out.append("## Trouble")
+	out.append("died of: %s" % _listed(p.died().map(func(c: Array) -> String: return "%s ×%d" % c)))
+	out.append("jobs started %d, cancelled %d" % [d.crafts, d.dropped])
+	for r: Array in p.refused().slice(0, 15):
+		out.append("refused ×%d: %s" % [r[1], Lang.english().text_of(r[0])])
+	out.append("## Visits")
+	var visits := []
+	for v: Dictionary in d.visits:
+		visits.append("%s: %s, ended at %s%s%s" % [Time.get_datetime_string_from_unix_time(v.from, true), _span(v.s),
+			v.end if v.end != "" else "nothing", ", died ×%d" % v.died if v.died > 0 else "",
+			", last refused: %s" % Lang.english().text_of(v.refused) if v.refused != "" else ""])
+	if newest_first:
+		visits.reverse()
+	out.append_array(visits)
+	out.append("## Last actions")
+	var last: Array = p.lines()
+	if newest_first:
+		last.reverse()
+	return out + last
+
+
+static func _listed(names: Array) -> String:
+	return ", ".join(names) if not names.is_empty() else "none"
+
+
+static func _span(s: float) -> String:
+	return "%d h %02d min" % [int(s) / 3600, int(s) / 60 % 60] if s >= 3600.0 else "%d min %02d s" % [int(s) / 60, int(s) % 60]
+
+
 func _mods() -> Array:
 	var out := ["Mods on:"]
 	for mod: String in Content.available():

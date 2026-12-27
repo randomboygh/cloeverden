@@ -128,6 +128,8 @@ var land = null
 var map_keeper = null
 var mod_reload = null
 var net = null
+## Main's; here there is none: PlayLog.of reads what the disk holds.
+var play_log = null
 var perf = null
 var player = null
 var props = null

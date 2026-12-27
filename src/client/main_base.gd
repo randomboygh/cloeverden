@@ -35,6 +35,7 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
+const PlayLog := preload("res://src/client/game/play_log.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -272,6 +273,8 @@ var away: Away
 ## Tells the server whether the player looks at the game (Presence).
 var presence: PresenceWatch
 var menu: MainMenu
+## How the player plays, counted with their consent («Подробные данные», «Как я играю»).
+var play_log: PlayLog
 var death_screen: DeathScreen
 var death_fx: DeathFx
 ## Counts the frame's draw calls by what is drawn (the playtest page, «Отладка»).
