@@ -281,6 +281,12 @@ func _sleeps(delta: float) -> bool:
 		else:
 			return false
 	var bed := _placed_near(func(e: Dictionary) -> bool: return Placed.is_bed(e) and not game.placed.strangers(game.character, e), 120.0)
+	if bed.is_empty() and not _left_alone("bed"):
+		# A bed of the bag is laid out for the night.
+		_leave_alone("bed", 60000)
+		var i := _slot(func(id: String) -> float: return float(Items.get_item(id).get("bedding", 0.0)))
+		if i >= 0 and _set_down(game.character.slots()[i][0]):
+			return true
 	var to := bed if not bed.is_empty() else _fire_near()
 	if not to.is_empty() and _flat(Placed.center(to), _feet()) > 3.0 * CELL:
 		_take_up({"what": "home", "at": Placed.center(to), "cell": to.cell, "reach": 2.6})
