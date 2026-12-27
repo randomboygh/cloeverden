@@ -66,6 +66,8 @@ const GRAB := {"s": [3, 12, 1], "se": [7, 12, 1], "e": [10, 12, 1], "ne": [10, 1
 ## Where a bow's grip is and the way it points, the height foreshortened when it points at the viewer or away.
 const BOWS := {"s": [6, 14, 0.0, 1.0], "se": [12, 13, 0.75, 0.75], "e": [13, 10, 1.0, 0.0], "ne": [13, 3, 0.75, -0.75], "n": [6, -3, 0.0, -1.0]}
 const BOW_RADIUS := 5.6
+## How far the foot of one astride a horse hangs under the seat.
+const RIDE_LEG := 3
 ## The hands of the swim's six frames: right and left; from the side the near and the far one.
 const SWIM := [[[4, 10], [7, 10]], [[1, 10], [10, 10]], [[0, 10], [11, 10]], [[0, 12], [11, 12]], [[2, 12], [9, 12]], [[4, 10], [7, 10]]]
 const SWIM_SIDE := [[[10, 9], [9, 9]], [[11, 10], [10, 10]], [[9, 11], [8, 11]], [[5, 12], [4, 12]], [[3, 11], [2, 11]], [[7, 10], [6, 10]]]
@@ -175,6 +177,8 @@ static func frames(name: String, dir: String) -> Array:
 			# The hands on the knees, off the ground.
 			var knees: Array = REST[dir].map(func(h: Array) -> Array: return [h[0], h[1] - 1, h[2]])
 			return [{"legs": "sit", "r": knees[0], "l": knees[1]}]
+		"ride":
+			return _ride(dir)
 		"row":
 			return _row(dir)
 		"paddle":
@@ -309,6 +313,15 @@ static func _line(px: Dictionary, a: Vector2, b: Vector2, letter: String) -> voi
 	var n := ceili(maxf(maxf(absf(b.x - a.x), absf(b.y - a.y)), 1.0))
 	for i in n + 1:
 		px[_whole(a.lerp(b, float(i) / n))] = letter
+
+
+## Astride a horse, both hands on the reins before the body: sitting still, risen a pixel with its step, leaned into a gallop.
+static func _ride(dir: String) -> Array:
+	var hands: Array = {"s": [[4, 12, 0], [7, 12, 0]], "se": [[4, 12, 1], [9, 12, 1]], "e": [[9, 12, 1], [10, 12, 0]],
+		"ne": [[10, 12, 0], [3, 12, 0]], "n": [[7, 12, 0], [4, 12, 0]]}[dir]
+	var ahead := 1 if dir in ["se", "e", "ne"] else 0
+	return [{"legs": "ride", "up": RIDE_LEG, "r": hands[0], "l": hands[1]},
+		{"legs": "ride", "up": RIDE_LEG, "nod": 1, "lean": ahead, "trunk": ahead, "r": _hand(hands[0], ahead, 0), "l": _hand(hands[1], ahead, 0)}]
 
 
 static func _row(dir: String) -> Array:
