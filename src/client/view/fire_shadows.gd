@@ -482,8 +482,8 @@ func _lights() -> Array:
 	return out
 
 
-## True when `light` throws a real shadow of more than the player (on "realistic" the lights after the
-## nearest throw the player's alone, Effects.PLAYER_CASTERS: the rest of theirs is drawn here).
+## True when `light` throws a real shadow of more than the player (on «высокое» the light after the
+## nearest throws the player's alone, Effects.PLAYER_CASTERS: the rest of its own is drawn here).
 static func _real(light: OmniLight3D) -> bool:
 	return light.shadow_enabled and light.shadow_caster_mask != PixelView.LAYER_PLAYER
 
