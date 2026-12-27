@@ -9,11 +9,12 @@ extends Control
 ## says («Назад»). `game` is the Main node.
 ##
 ## On a touch screen (queue 2м item 6) a finger held HOLD_MS still on a control with a hint
-## shows it over the control, centred, while the finger stays; the control forgets that
-## press, so lifting the finger then does nothing (`_forget`). A control that does something
-## of its own on a hold (the action button, a hotbar cell that opens the book, the camera's
-## turn buttons, the quick needs) shows no hint (`_holds_itself`), nor does one whose press
-## can't be taken back. A hint naming a key drops the key there («Чат (C)» → «Чат»).
+## shows it over the control, centred, while the finger stays and for a while after it lifts
+## (`_stay_ms`: the finger covers what it is held on), till the next touch or till the control
+## goes or moves away; the control forgets that press, so lifting the finger then does nothing
+## (`_forget`). A control that does something of its own on a hold (the action button, a hotbar
+## cell that opens the book, the camera's turn buttons, the quick needs) shows no hint
+## (`_holds_itself`), nor does one whose press can't be taken back. A hint naming a key drops the key there («Чат (C)» → «Чат»).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -27,6 +28,11 @@ const OFFSET := Vector2(12, 8)
 const HOLD_MS := 500
 ## How far a held finger may move and still be held, in UI pixels (as HotbarSlot.HOLD_SLIP).
 const HOLD_SLIP := 8.0
+## How long a held control's hint stays after the finger lifts, in milliseconds: STAY_MS and
+## LETTER_MS for each letter of it, no longer than STAY_MOST_MS.
+const STAY_MS := 750
+const LETTER_MS := 25
+const STAY_MOST_MS := 3000
 ## The gap between a held control's top and its hint, in UI pixels.
 const ABOVE := 4.0
 ## The meta of a control that does something of its own on a hold: it shows no hint then.
@@ -42,11 +48,15 @@ var _rest := 0.0
 ## A click, or the key the hint names (_its_key), hides it until the pointer goes to another control.
 var _clicked := false
 ## The control under the first finger as it went down (null for none or a lifted finger),
-## where it went down (screen pixels) and when (msec); whether its hint is shown.
+## where it went down (screen pixels) and when (msec).
 var _held: Control = null
 var _held_at := Vector2.ZERO
 var _held_ms := 0
-var _held_shown := false
+## The control whose hint a finger has shown (null for none), where it was then (screen pixels),
+## and when the hint goes (msec; 0 while the finger is still down).
+var _told: Control = null
+var _told_at := Vector2.ZERO
+var _told_till := 0
 
 
 func _init(g) -> void:
@@ -74,15 +84,19 @@ func _input(event: InputEvent) -> void:
 	# The first finger: its emulated click reached the GUI before this touch, so the
 	# control under the pointer now is the finger's (as TouchGuard takes it).
 	var touch := event as InputEventScreenTouch
+	if touch != null and touch.pressed and (touch.index == 0 or _told_till > 0):
+		_hide_told()
 	if touch != null and touch.index == 0:
-		_let_go()
+		_held = null
+		if _told != null:
+			_told_till = Time.get_ticks_msec() + _stay_ms(Lang.t(_text))
 		if touch.pressed:
 			_held = get_viewport().gui_get_hovered_control()
 			_held_at = touch.position
 			_held_ms = Time.get_ticks_msec()
 	elif event is InputEventScreenDrag and event.index == 0 and _held != null \
 			and event.position.distance_to(_held_at) > HOLD_SLIP * _scale():
-		_let_go()
+		_held = null
 
 
 ## The key the hint of the control under the pointer names is pressed: it does what a click there does, and what it
@@ -119,30 +133,44 @@ func _process_touch() -> void:
 	if _over != null:
 		_over = null
 		_text = ""
-	if _held == null or _held_shown:
-		if _held != null and not is_instance_valid(_held):
-			_let_go()
-		elif _held != null and not _held.is_visible_in_tree():
-			_let_go()
+	if _told_till > 0 and Time.get_ticks_msec() >= _told_till or not _stands():
+		_hide_told()
+	if _held == null:
 		return
-	if not is_instance_valid(_held) or Time.get_ticks_msec() - _held_ms < HOLD_MS:
+	if not is_instance_valid(_held) or not _held.is_visible_in_tree():
+		_held = null
+		return
+	if Time.get_ticks_msec() - _held_ms < HOLD_MS:
 		return
 	var c := _held
 	var text := _tip_of(c, true)
+	_held = null
 	if text == "" or _holds_itself(c) or not _forget(c):
-		_held = null
 		return
-	_held_shown = true
+	_told = c
+	_told_at = c.global_position
+	_told_till = 0
 	_text = text
 	_show_over(c.get_global_rect())
 
 
-## Hides a finger's hint and forgets the finger.
-func _let_go() -> void:
-	if _held_shown:
-		_panel.visible = false
-	_held = null
-	_held_shown = false
+## Whether the control whose hint a finger has shown is still where it was: not gone with its
+## window, nor scrolled from under the hint.
+func _stands() -> bool:
+	return is_instance_valid(_told) and _told.is_visible_in_tree() \
+		and _told.global_position.distance_to(_told_at) <= HOLD_SLIP * _scale()
+
+
+## Hides the hint a finger has shown, if any.
+func _hide_told() -> void:
+	_panel.visible = false
+	_told = null
+	_told_till = 0
+
+
+## How long hint `text` stays after the finger lifts, in milliseconds: a longer one is read longer.
+static func _stay_ms(text: String) -> int:
+	return mini(STAY_MS + LETTER_MS * text.length(), STAY_MOST_MS)
 
 
 ## Whether control `c` does something of its own when a finger is held on it.

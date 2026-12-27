@@ -95,7 +95,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
   screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
   (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
-  stays, and the control forgets that press, so the lift presses nothing (a BaseButton by `disabled` on and off,
+  stays and for 0.75 s and 0.025 s a letter after it lifts, 3 s at most (`_stay_ms`), till the next touch or till the
+  control goes or moves away, and the control forgets that press, so the lift presses nothing (a BaseButton by `disabled` on and off,
   a HotbarSlot or a `TapWell` by `cancel_tap`); a control that does something of its own on a hold (`holds`, a `held` signal,
   a press-mode button or one with `button_down` connected, meta `ButtonTips.OWN_HOLD`) or whose press can't be
   taken back shows none (test save_test `_tip_by_hold`, shots `hold-tip-*`, shot key `hold_tip`); the hint over the ground on PC — only with «Debug hints»; the mouse wheel over a window or
