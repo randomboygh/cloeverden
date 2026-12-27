@@ -1,8 +1,8 @@
 extends "res://src/shared/game/actions_nature.gd"
 ## Taming by hand (plan/design/first-hours.md «Домашние животные», decision 178): an
 ## animal whose species has `tame_food` does not flee from one who holds it (Wildlife);
-## the action button with that food in hand feeds the animal in front, and after its
-## species' `tame_feeds` feedings it is tame, the feeder's (Animal.owner): it follows them
+## the action button with that food in hand feeds the animal in front, and once it trusts them wholly (Bonds: at most its
+## species' `tame_feeds` feedings, fewer for one who stands calmly near) it is tame, the feeder's (Animal.owner): it follows them
 ## (Wildlife._keep_by_owner). Its owner's action button with anything else in hand tells
 ## it to stay where it is or to follow again; a knife or shears take off its `wool` every `wool_days`
 ## days (Tools.wool_off: shears all of it and faster, a knife half), and with an empty pail in hand (an item's
@@ -51,6 +51,7 @@ const Yard := preload("res://src/shared/game/yard.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Riding := preload("res://src/shared/game/riding.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
+const Bonds := preload("res://src/shared/game/bonds.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
@@ -224,17 +225,21 @@ func _tend(who, a, kind: String) -> Dictionary:
 				a.fed_at = clock.now()
 			a.idle = 1.5
 			if a.owner < 0:
-				a.fed += 1
-				if a.fed >= spec.tame_feeds:
+				if Bonds.fed(a):
 					a.owner = owner_id(who)
 					wildlife.leave_flock(a)
 					met.emit(who, "creatures", a.kind, "tamed")
 					a.stay = Vector3.INF
 					# One whose wool or udder is seen has it whole.
 					a.shorn_at = clock.now() - (AiRules.grown_days(spec) if spec.wool_looks > 1 else 0.0)
-					who.say(Lang.line("[is_yours_now_and_follows]", [spec.title]))
+					Bonds.begin(a, clock.now(), wildlife.animals + wildlife.housed)
+					who.say(Lang.line("[tame_now_named]", [spec.title, a.name]))
 				else:
-					who.say(Lang.line("[eats_from_your_hand_of]", [spec.title, a.fed, spec.tame_feeds]))
+					if yard != null:
+						yard.tell(a)
+					who.say(Lang.line("[eats_from_your_hand]", [spec.title, floori(a.trust * 100.0)]))
+			else:
+				Bonds.treat(a, clock.now())
 		"shear":
 			if not who.act("gather", "hunt"):
 				return {}
@@ -343,7 +348,23 @@ func ask(who, id: int, what: String) -> Dictionary:
 ## Tame animal `a` is told by `who` to stay where it is ("stay") or to follow its owner ("follow").
 func _tell_to(who, a, what: String) -> void:
 	_bid(a, what)
-	who.say(Lang.line("[stays_here]" if what == "stay" else "[follows_you]", [AiRules.SPECIES[a.kind].title]))
+	who.say(Lang.line("[stays_here]" if what == "stay" else "[follows_you]", [Bonds.called(a)]))
+
+
+## `who` names tame animal `id`, theirs or their team's, `text`: as they wrote it made safe (Bonds.clean_name), or, with
+## nothing left of it, another of the names given; within the voice's reach. True when it is so named.
+func name_animal(who, id: int, text: String) -> bool:
+	var a = wildlife.by_id(id) if wildlife != null else null
+	if a == null or a.gone or not Yard.tended(a) or not keeps(who, a):
+		return false
+	if Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length() - a.radius > VOICE_REACH:
+		who.nag("tend", "[too_far]")
+		return false
+	var said := Bonds.clean_name(text)
+	a.name = said if said != "" else Bonds.new_name(a, wildlife.animals + wildlife.housed)
+	if yard != null:
+		yard.tell(a)
+	return true
 
 
 func _bid(a, what: String) -> void:
@@ -355,7 +376,7 @@ func _bid(a, what: String) -> void:
 
 
 ## `who` whistles at `now` (seconds; the gesture that `calls`, Gestures): each of their own animals that hears it (its
-## species' `whistle_reach`) and waits somewhere gets up and comes to follow them, but one that sits on eggs or is
+## species' `whistle_reach`, farther once it trusts: Bonds.hears) and waits somewhere gets up and comes to follow them, but one that sits on eggs or is
 ## shut in its coop. When none of those that hear it waits, the ones already here (HERE) stay here instead: a flock is
 ## called with one whistle, led and left with another. Says how many come or stay. A whistle within the one going on
 ## is no new one, and no one whistles asleep.
@@ -371,7 +392,7 @@ func whistle(who, now: float) -> void:
 		if a.gone or a.owner != own or a.brood != null or a.rider != 0 or not Yard.tended(a):
 			continue
 		var off := Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length()
-		if off > float(AiRules.SPECIES[a.kind].whistle_reach) * CELL:
+		if off > Bonds.hears(a) * CELL:
 			continue
 		if _waits(a):
 			waiting.append(a)
@@ -393,15 +414,19 @@ func whistle(who, now: float) -> void:
 		who.say("[none_hears_the_whistle]")
 
 
+## Between how a carried animal was kept and what binds it to its owner (carried): no name holds it.
+const CARRIED := ";"
+
+
 ## The text live animal `a` keeps as an item in the bag (Inventory.text_of): its breed (of its species'
 ## `breeds`, "" for none; the item's picture is drawn by it as a cloth's by its dye) and, past Marks.MARK, the
-## days of food and of water it carries and the days it was well kept (Yard: a chick grows on where it was).
+## days of food and of water it carries and the days it was well kept (Yard: a chick grows on where it was), and past
+## CARRIED what binds it to its owner (Bonds.to_text).
 static func carried(a) -> String:
 	var breeds: Array = AiRules.SPECIES[a.kind].get("breeds", [])
 	var breed: String = breeds[a.tint] if a.tint < breeds.size() else ""
-	if not Yard.kept(a):
-		return breed
-	return "%s%s%.2f %.2f %.2f %.2f" % [breed, Marks.MARK, a.food, a.drink, a.good, a.hungry]
+	var held := "%.2f %.2f %.2f %.2f" % [a.food, a.drink, a.good, a.hungry] if Yard.kept(a) else ""
+	return breed + Marks.MARK + held + CARRIED + Bonds.to_text(a)
 
 
 ## The breed a live animal of `kind` has whose item's text is `text` (carried), as its number (Animal.tint); -1
@@ -410,9 +435,11 @@ static func breed_carried(kind: String, text: String) -> int:
 	return AiRules.SPECIES[kind].get("breeds", []).find(Marks.own(text)) if text != "" else -1
 
 
-## Animal `a` let out of the bag is as its item's text `text` says (carried).
-static func _as_carried(a, text: String) -> void:
-	var was := Marks.maker(text).split(" ")
+## Animal `a` let out of the bag is as its item's text `text` says (carried; one of before the bonds has no part of them).
+func _as_carried(a, text: String) -> void:
+	var kept := Marks.maker(text)
+	Bonds.from_text(a, kept.substr(kept.find(CARRIED) + 1) if kept.contains(CARRIED) else "", clock.now(), wildlife.animals + wildlife.housed)
+	var was := kept.get_slice(CARRIED, 0).split(" ")
 	if was.size() != 4 or not Yard.kept(a) or not Array(was).all(func(n: String) -> bool: return n.is_valid_float()):
 		return
 	a.food = clampf(was[0].to_float(), 0.0, Yard.full(AiRules.SPECIES[a.kind]))
@@ -424,6 +451,7 @@ static func _as_carried(a, text: String) -> void:
 ## The herds over `seconds` of play, looked at every HERD_EVERY (see the top): a pair of
 ## fed tame ones staying together has a young one.
 func step_herds(seconds: float) -> void:
+	_step_trust(seconds)
 	_herd_wait -= seconds
 	if _herd_wait > 0.0 or wildlife == null:
 		return
@@ -457,9 +485,29 @@ func step_herds(seconds: float) -> void:
 			continue
 		_bred[a.id] = now
 		_bred[mate.id] = now
-		var young = wildlife.breed(a)
+		var young = wildlife.breed(a, mate)
 		_bred[young.id] = now
 
+
+
+## Seconds between two looks at how the wild ones take the people near them, and those to the next.
+const TRUST_EVERY := 1.0
+var _trust_wait := TRUST_EVERY
+
+
+## The wild ones over `seconds` of play, looked at every TRUST_EVERY: those near people come to trust them or less (Bonds).
+func _step_trust(seconds: float) -> void:
+	_trust_wait -= seconds
+	if _trust_wait > 0.0 or wildlife == null or wildlife.people.is_empty():
+		return
+	_trust_wait = TRUST_EVERY
+	for a in wildlife.animals:
+		if a.owner >= 0 or not a.near or a.gone or a.aloft() or not Bonds.tameable(a):
+			continue
+		var was: float = a.trust
+		Bonds.meets(a, wildlife.people, TRUST_EVERY)
+		if yard != null and (a.trust != was or was > 0.0):
+			yard.tell(a)
 
 
 ## The kind of animal live item `id` is (a creature's `trapped`), "" for none.
@@ -495,7 +543,7 @@ func release(who) -> Dictionary:
 		return {}
 	var a = wildlife.release(kind, at, owner_id(who), breed_carried(kind, text))
 	_as_carried(a, text)
-	who.say(Lang.line("[is_yours_now_and_follows]", [AiRules.SPECIES[kind].title]))
+	who.say(Lang.line("[follows_you]", [Bonds.called(a)]))
 	return _work(AiRules.SPECIES[kind].tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
 
 

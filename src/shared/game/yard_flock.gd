@@ -71,7 +71,7 @@ func live(a, days: float) -> void:
 	while left > 0.0:
 		var d := minf(left, SLICE)
 		left -= d
-		a.food = clampf(a.food - d * (1.0 - finds), 0.0, full(spec))
+		a.food = clampf(a.food - d * (1.0 - finds) * Natures.share(a.nature, "eats"), 0.0, full(spec))
 		if float(spec.get("drinks", 0.0)) > 0.0:
 			a.drink = maxf(0.0, a.drink - d)
 		var pace := pace_of(a, clock.now() - left)
@@ -96,7 +96,7 @@ func live(a, days: float) -> void:
 func _starved(a, spec: Dictionary) -> void:
 	if a.coop != null:
 		wildlife.let_out(a, _way_out(a, placed.at(a.coop)))
-	_tell_owner(a, Lang.line("[starved_in_the_yard]", [spec.title]))
+	_tell_owner(a, Lang.line("[starved_in_the_yard]", [Bonds.called(a)]))
 	wildlife.die(a)
 
 
@@ -319,7 +319,7 @@ func _come_young(kind: String, a, mate, at: Vector3) -> void:
 	var breed: int = a.tint if mate == null or _rng.randf() < 0.5 else mate.tint
 	if _rng.randf() < NEW_BREED:
 		breed = _rng.randi() % Wildlife.looks(AiRules.SPECIES[kind])
-	var young = wildlife.hatch(kind, a, at, breed)
+	var young = wildlife.hatch(kind, a, at, breed, mate)
 	young.food = full(AiRules.SPECIES[kind]) if kept(young) else young.food
 	tell(young)
 

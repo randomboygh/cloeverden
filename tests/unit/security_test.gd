@@ -590,6 +590,7 @@ func _test_requests() -> void:
 	_test_requests_music()
 	_test_requests_crew()
 	_test_requests_tend()
+	_test_requests_name_animal()
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_carry()
@@ -1521,6 +1522,28 @@ func _test_requests_tend() -> void:
 	_check(req._rule(Protocol.TEND, [hare.id, "hand"]) == {} and a.inventory.count(food) == 0, "nor one that names food it does not hold")
 	a.hands = hands
 	_check(req.PACED.has(Protocol.TEND) and not req.WHILE_DEAD.has(Protocol.TEND), "it takes the hands' time, and the dead ask nothing")
+	life._remove(hare)
+
+
+## A tame animal is named by its owner's team alone, in reach of the voice, by a short word that is no key.
+func _test_requests_name_animal() -> void:
+	var life = host.session.wildlife
+	var hare = life.release("animals:rabbit", a.position + Vector3(0.6, 0.0, 0.0), a.id + 1)
+	hare.name = "Rex"
+	_check(req._rule(Protocol.NAME_ANIMAL, ["1", "x"]) == null and req._rule(Protocol.NAME_ANIMAL, [hare.id, 5]) == null
+		and req._rule(Protocol.NAME_ANIMAL, [hare.id]) == null and req._rule(Protocol.NAME_ANIMAL, [hare.id, "x".repeat(5000)]) == null,
+		"a naming of another shape or as long as a book is refused")
+	_check(req._rule(Protocol.NAME_ANIMAL, [hare.id, "Mine"]) == false and req._rule(Protocol.NAME_ANIMAL, [987654, "Mine"]) == false and hare.name == "Rex",
+		"another's animal is not named, nor one there is not")
+	hare.owner = -1
+	_check(req._rule(Protocol.NAME_ANIMAL, [hare.id, "Mine"]) == false and hare.name == "Rex", "nor a wild one")
+	hare.owner = a.id
+	hare.pos = a.position + Vector3(40.0, 0.0, 0.0)
+	_check(req._rule(Protocol.NAME_ANIMAL, [hare.id, "Mine"]) == false and hare.name == "Rex", "nor one's own out of the voice's reach")
+	hare.pos = a.position + Vector3(0.6, 0.0, 0.0)
+	_check(req._rule(Protocol.NAME_ANIMAL, [hare.id, "[bag_is_full]|;\n\u001c0 0 0"]) == true and not hare.name.contains("[") and not hare.name.contains("|")
+		and not hare.name.contains(";") and not hare.name.contains("\u001c") and hare.name.length() <= 16, "a name is no key and breaks no text: «%s»" % hare.name)
+	_check(req.SPARING.has(Protocol.NAME_ANIMAL) and not req.WHILE_DEAD.has(Protocol.NAME_ANIMAL), "naming over and over is spared, and the dead name none")
 	life._remove(hare)
 
 

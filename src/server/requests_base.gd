@@ -34,6 +34,8 @@ const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
 const SIGN_MAX := 600
+## The longest name an animal is sent to be given (Bonds.clean_name cuts it to its own).
+const NAME_LONG := 64
 ## The longest picture a canvas is sent to be painted with (Picture.MOST_TEXT).
 const PAINT_MAX := Picture.MOST_TEXT
 ## The most fields a look asked for at a mirror may have (Looks.FIELDS has 12).
@@ -87,7 +89,8 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
 	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
-	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK]
+	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK,
+	Protocol.NAME_ANIMAL]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]

@@ -123,6 +123,8 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 	if a.gone or a.health <= 0:
 		return false
 	a.health -= maxi(1, power)
+	if by != null:
+		Bonds.struck(a)
 	if a.health <= 0:
 		if by != null:
 			_died(a, true)

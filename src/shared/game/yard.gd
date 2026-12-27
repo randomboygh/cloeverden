@@ -124,6 +124,9 @@ func _begin() -> void:
 		if a.owner >= 0 and tended(a):
 			_turn.append(a)
 			_there[a.id] = true
+		elif _told.has(a.id):
+			# A wild one that is being tamed.
+			_there[a.id] = true
 	for a in wildlife.housed:
 		_turn.append(a)
 		_there[a.id] = true
@@ -139,6 +142,8 @@ func _look(a) -> void:
 	var days := 0.0 if a.lived < 0.0 else clampf(now - a.lived, 0.0, DAYS_MOST)
 	var midnight: bool = a.lived >= 0.0 and floorf(now) > floorf(a.lived)
 	a.lived = now
+	if days > 0.0 and attended(a):
+		Bonds.live(a, days, pace_of(a), now - a.stroked_at < STROKED_DAYS)
 	if kept(a):
 		a.going_left = maxf(0.0, a.going_left - EVERY)
 		if days > 0.0:
@@ -411,7 +416,29 @@ func _step_beasts(days: float) -> void:
 		var open: Array = wildlife.animals.filter(func(a) -> bool: return a.owner == owner and kept(a) and exposed(a))
 		if not open.is_empty():
 			_raided[owner] = _night()
-			call_beast(open[_rng.randi() % open.size()])
+			if call_beast(_picked(open)) != null:
+				_uneasy(owner)
+
+
+## The one of `open` a beast comes for: by chance, the brave seldomer (their nature's `raids`).
+func _picked(open: Array) -> Variant:
+	var sum := 0.0
+	for a in open:
+		sum += Natures.share(a.nature, "raids")
+	var at := _rng.randf() * sum
+	for a in open:
+		at -= Natures.share(a.nature, "raids")
+		if at < 0.0:
+			return a
+	return open.back()
+
+
+## A beast is on its way to the animals of `owner`: a timid one of them (its nature `warns`), out of its coop, lets them know.
+func _uneasy(owner: int) -> void:
+	for a in wildlife.animals:
+		if a.owner == owner and Natures.warns(a.nature) and _out.has(owner) and a.pos.distance_to(_out[owner].beast.raid.pos) <= RAID_NEAR:
+			_tell_owner(a, Lang.line("[is_uneasy_by_night]", [Bonds.called(a)]))
+			return
 
 
 ## Whether tame animal `a` may be taken where it is: asleep in the dark with no roof over it, someone awake near.
@@ -493,4 +520,4 @@ func lost(beast, prey) -> void:
 	var by: Dictionary = AiRules.SPECIES[beast.kind]
 	if spec.sheds != "" and Items.has(spec.sheds):
 		_leave(prey.pos, spec.sheds, RAID_SHEDS)
-	_tell_owner(prey, Lang.line("[carried_off_by_night]" if Wildlife.carries_off(by, prey) else "[killed_by_night]", [by.title, spec.title]))
+	_tell_owner(prey, Lang.line("[carried_off_by_night]" if Wildlife.carries_off(by, prey) else "[killed_by_night]", [by.title, Bonds.called(prey)]))

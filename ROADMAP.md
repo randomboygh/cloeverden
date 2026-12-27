@@ -21,7 +21,3 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 - 🛡️ A shield for the second hand.
 - 🤿 Sunken boats with chests on the bed of lakes and seas.
 - 🔎 A layout of its own for the larger sizes of the interface, with everything in the windows larger too.
-
-## On pause
-
-- 🐺 **Wild animals.** Those that live in the world stay as they are; new kinds and habits wait.

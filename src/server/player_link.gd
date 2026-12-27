@@ -737,7 +737,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if not send_world:
 			for a in session.wildlife.animals:
 				out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
-				if Yard.tended(a):
+				if Yard.told_of(a):
 					_tames[a.id] = a
 		_snapped.clear()
 		_snap_all = true
@@ -1519,7 +1519,7 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 			_beasts[a.id] = a
 			out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
 			# The client forgot whose it is and the way it came by with ANIMAL_GONE.
-			if Yard.tended(a):
+			if Yard.told_of(a):
 				_on_tame(a)
 			_mark_trail(a, 0)
 		var old: Variant = _snapped.get(a.id)
@@ -1583,7 +1583,7 @@ func _tame_events(out: Array[PackedByteArray]) -> void:
 	var home := WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
 	var reach := Session.reach_for(who.view_half) + 1
 	for a in _tames.values():
-		if a.gone or not Yard.tended(a) or send_world and not _beasts.has(a.id):
+		if a.gone or not Yard.told_of(a) or send_world and not _beasts.has(a.id):
 			_tames.erase(a.id)
 		elif not _far(a, home, reach):
 			_tames.erase(a.id)

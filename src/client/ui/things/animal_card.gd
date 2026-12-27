@@ -1,6 +1,8 @@
 extends "res://src/client/ui/kit/tap_card.gd"
-## The card of a tame animal tapped (the yard; plan/design/livestock.md), over the finger (TapCard): in its head
-## its picture and name, under it its breed, whose it is and whether it stays or follows; for one kept in a yard
+## The card of a tame animal tapped (the yard; plan/design/livestock.md), over the finger (TapCard): its picture in a
+## frame and beside it its name, with a pencil for its owner's team (NameWindow), its kind and breed, five hearts of its
+## trust with the word for its step, its nature and how long it is with its owner (Bonds); under them its parents, whose
+## it is when not the player's, and whether it stays or follows; for one kept in a yard
 ## bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its growth, its wool, the
 ## young one it carries) and a line on what it wants or in how many days it dies of hunger; then what the player may
 ## ask of it (WorldActions.ASKS): stroke it, leave it here or call it, take it into the bag; and, with more of the
@@ -14,6 +16,8 @@ const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
+const Bonds := preload("res://src/shared/game/bonds.gd")
+const Natures := preload("res://src/shared/content/natures.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 ## Seconds the card shows.
@@ -23,6 +27,17 @@ const PICTURE := 16
 const WORD := 92
 const BAR_H := 8
 const LOW := 2
+## The frame of its picture, how many times larger the picture is in it, and the room between it and the words.
+const STAGE := Vector2(92, 72)
+const LARGE := 2
+const BESIDE := 10
+## The hearts of the whole trust, those not won yet and one won by half; and the words of its steps (Bonds.STEPS).
+const HEARTS := 5
+const EMPTY := Color(0.32, 0.27, 0.24)
+const HALF := Color(0.72, 0.5, 0.45)
+const STEP_WORDS := ["[trust_tame]", "[trust_trusts]", "[trust_friend]", "[trust_close]"]
+## The side of the pencil's button.
+const PENCIL := 24
 
 ## The animal whose card it is (RemoteWildlife.Animal), null while closed.
 var animal = null
@@ -61,9 +76,10 @@ func _on_gone(a) -> void:
 func _fill() -> void:
 	_clear()
 	var a = animal
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	card = AskCard.new(picture_of(a), Lang.t(spec.title), " · ".join(facts(a, game.land.mine(a.owner))))
+	var mine: bool = game.land.mine(a.owner)
+	card = AskCard.new("", Lang.t(Bonds.called(a)), " · ".join(facts(a, mine)))
 	add_child(card)
+	_head(a, mine)
 	var words: Array[Label] = []
 	for b: Array in bars(a):
 		var line := _bar(b)
@@ -98,6 +114,118 @@ func _fill() -> void:
 		card.box.add_child(all)
 
 
+## The head of the card made of the kit's: the picture in its frame, and beside it the name and what is known of the animal.
+func _head(a, mine: bool) -> void:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var name_label := card.head()
+	name_label.add_theme_color_override("font_color", UiStyle.ACCENT)
+	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var line: HBoxContainer = name_label.get_parent()
+	line.remove_child(name_label)
+	line.add_theme_constant_override("separation", BESIDE)
+	line.add_child(_stage(picture_of(a)))
+	var column := Kit.column(4)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(column)
+	var named := Kit.row(AskCard.GAP)
+	named.add_child(name_label)
+	if mine:
+		named.add_child(Kit.icon_button("pencil", "[name_the_animal]", _name, PENCIL))
+	column.add_child(named)
+	column.add_child(_line(kind_of(a)))
+	column.add_child(_trust(a.trust))
+	if a.nature != "":
+		column.add_child(_line(Lang.f("[nature_s]", [Natures.title(a.nature)])))
+	var with_you := age(a, int(game.clock.now())) if mine else ""
+	if with_you != "":
+		column.add_child(_line(with_you, UiStyle.MUTED))
+	var kin := parents(a)
+	if kin != "":
+		var l := _line(kin, UiStyle.MUTED)
+		Kit.text_room(l)
+		card.box.add_child(l)
+		card.box.move_child(l, 1)
+
+
+## Picture `picture` in the frame of the card, LARGE as it fits.
+static func _stage(picture: Texture2D) -> PanelContainer:
+	var out := PanelContainer.new()
+	out.add_theme_stylebox_override("panel", UiStyle.stage())
+	out.custom_minimum_size = STAGE
+	out.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if picture == null:
+		return out
+	var pic := TextureRect.new()
+	pic.texture = picture
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var side := Vector2(picture.get_size())
+	var large := LARGE if side.x * LARGE <= STAGE.x and side.y * LARGE <= STAGE.y else 1
+	pic.custom_minimum_size = side * large
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out.add_child(pic)
+	return out
+
+
+## The hearts of trust `trust` (0..1) and the word of its step.
+static func _trust(trust: float) -> HBoxContainer:
+	var row := Kit.row(AskCard.GAP)
+	var hearts := Kit.row(2)
+	for i in HEARTS:
+		var heart := Kit.picture(ItemIcons.picture("heart"))
+		var won := trust * HEARTS - i
+		heart.modulate = EMPTY if won < 0.25 else (HALF if won < 0.95 else Color.WHITE)
+		hearts.add_child(heart)
+	row.add_child(hearts)
+	var word := UiStyle.label(STEP_WORDS[Bonds.step_of(trust)], UiStyle.ACCENT)
+	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(word)
+	return row
+
+
+## A line of text of the card's column.
+static func _line(text: String, color := UiStyle.INK) -> Label:
+	var l := UiStyle.label(text, color)
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+## The kind of animal `a` in words, with its breed when it has one.
+static func kind_of(a) -> String:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var breed := AiRules.breed_of(spec, a.tint)
+	return Lang.t(spec.title) if breed == "" else "%s, %s" % [Lang.t(spec.title), Lang.t(AiRules.breed_title(breed)).to_lower()]
+
+
+## How long animal `a` is with its owner on day `today`, or how old one born to them is; "" when that is not known.
+static func age(a, today: int) -> String:
+	if a.since_day < 0:
+		return ""
+	var n := maxi(0, today - a.since_day)
+	var days := "%d %s" % [n, Lang.t(Lang.counted(n, ["[day_1]", "[day_2]", "[day_5]"]))]
+	return Lang.f("[born_to_you]" if a.born else "[with_you_for]", [days])
+
+
+## The parents of animal `a` in words, "" for one not born to its owner.
+static func parents(a) -> String:
+	if a.mother == "":
+		return ""
+	return Lang.f("[mother_and_father]", [a.mother, a.father]) if a.father != "" else Lang.f("[mother_s]", [a.mother])
+
+
+## The pencil: the window that names the animal.
+func _name() -> void:
+	var a = animal
+	close()
+	if a != null and not a.gone:
+		game.hud.open_naming(a)
+
+
 ## The picture of animal `a`: its breed's, as it is carried in the bag (its species' `trapped` item), or, never carried
 ## so, as it stands there, its wool grown as it is.
 static func picture_of(a) -> Variant:
@@ -114,14 +242,9 @@ static func _drawn(spec: Dictionary, tint: int, wool := 0, view := 1) -> Texture
 	return UiAtlas.add(img, "card:%s:%d:%d:%d" % [spec.id, tint, wool, view]) if img != null else null
 
 
-## What is said under the name of animal `a`: its breed, whose it is when not the player's (`mine`), whether it
-## stays or follows.
+## What is said under the head of animal `a`: whose it is when not the player's (`mine`), whether it stays or follows.
 static func facts(a, mine: bool) -> Array:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var out := []
-	var breed := AiRules.breed_of(spec, a.tint)
-	if breed != "":
-		out.append(Lang.f("[breed_s]", [AiRules.breed_title(breed)]))
 	if not mine and a.owner_name != "":
 		out.append(Lang.f("[owner_s]", [a.owner_name]))
 	out.append(Lang.t("[animal_lives_here]" if a.waits else ("[animal_follows_you]" if mine else "[animal_follows]")))
@@ -209,7 +332,7 @@ func whistled(a) -> String:
 	var me: Vector3 = game.player.position
 	for o in game.wildlife.animals:
 		if o.owner == a.owner and not o.gone and not o.on_eggs() and Vector2(o.pos.x - me.x, o.pos.z - me.z).length() \
-				<= AiRules.SPECIES[o.kind].whistle_reach * WorldData.CELL:
+				<= Bonds.hears(o) * WorldData.CELL:
 			hear += 1
 			wait = wait or o.waits
 	return "" if hear < 2 else ("[call_them_all]" if wait else "[all_wait_here]")

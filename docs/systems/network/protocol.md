@@ -70,6 +70,8 @@ pieces of `MOD_PIECE` 128 KB in order, answered `true` per piece and `{files, sk
 `docs/security/NETWORK_SECURITY.md`. No more often than `Requests.CHAT_LINES` 5 lines per `CHAT_WINDOW` 8 s,
 length up to `CHAT_MAX` 160.
 
+- `name_animal` [id, text] names a tame animal of the player's team ([wildlife/bonds.md](../wildlife/bonds.md); SPARING): protocol
+  version 39, with its trust, nature, name and parents in `tame`.
 - `src/shared/net/protocol.gd` — the protocol version, the kinds of requests with their args (dig, place,
   the action in front, gather, pick up, plant, eat, drop, place/take/put out/destroy a thing, crafting and its
   queue, repair, sharpening with a whetstone, dyeing anew at a vat (`REDYE`; a thing set down near it, `REDYE_THING`), move/pour/sort/destroy in the bag and chests, revive), `request`, `reply`, `encode`, `decode`.

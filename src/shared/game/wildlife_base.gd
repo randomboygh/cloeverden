@@ -16,6 +16,8 @@ const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Bonds := preload("res://src/shared/game/bonds.gd")
+const Natures := preload("res://src/shared/content/natures.gd")
 
 ## Every this many seconds the chunks made since get their animals (_populate_chunk) and
 ## those whose ground is forgotten go (_leave); every RESPAWN_EVERY the eaten are
@@ -291,14 +293,25 @@ class Animal:
 	var beneath := 0.0
 	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one, and the name the
 	## owner went by when last in the world; where it
-	## was told to stay (INF: it follows its owner); how many times a wild one was fed by
-	## hand, when it last ate from a hand and when it was last shorn or milked (days of the Clock).
+	## was told to stay (INF: it follows its owner); when it last ate from a hand and when it was last shorn or milked
+	## (days of the Clock).
 	var owner := -1
 	var owner_name := ""
 	var stay := Vector3.INF
-	var fed := 0
 	var fed_at := -INF
 	var shorn_at := 0.0
+	## What binds it to people (Bonds): how far it trusts them, 0..1, a wild one's to the taming, and how much of that came of
+	## their standing calmly near; a tame one's nature (Natures) and its name (a key or a player's own word), the day it is with
+	## its owner from (-1 not known), whether it was born to them, its parents' names, and when it last had a treat.
+	var trust := 0.0
+	var calmed := 0.0
+	var nature := ""
+	var name := ""
+	var since_day := -1
+	var born := false
+	var mother := ""
+	var father := ""
+	var treat_at := -INF
 	## Kept in a yard (Yard: a tame one whose species `eats`): the days of food and of water it
 	## carries, when it was last stroked (days of the Clock); how much of the land round where
 	## it stays feeds it (0..1) and whether open fresh water lies there, as seen at `land_at`; the

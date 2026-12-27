@@ -100,18 +100,19 @@ one the thing in the hand is for, if there is one (`tended`, `by_hand`). The req
 a flock a tap shears the very sheep tapped (`Controls.tended_at`: the nearest body under the finger, not the cell behind
 it): `ASKS` are the reaches, a tame one obeys its owner and their team
 (`keeps`), a stranger may only stroke it on the owner's land with the right «animals». Taken alive (`trapped`) it keeps
-its breed, food, water, growth and hungry days in the item's text (`carried`).
+its breed, food, water, growth, hungry days and what binds it to its owner in the item's text (`carried`). How it comes to
+trust, its name and its nature: [bonds.md](bonds.md).
 
 **The whistle** (backlog 2х.10а; the user's picks 1А–4А of 2026-12-22, decision 266) calls all of one's own at once: a gesture that `calls`
 (`Gestures.LIST`, the request `gesture`, so nothing new in the protocol), made in the wheel, on the animal's card or with
 the key J, while walking too. `ActionsTame.whistle` asks each of the whistler's own (not their team's) within its species'
-`whistle_reach` (40 cells): those that wait somewhere come and follow; when none waits, those within `HERE` 6 units stay
+`whistle_reach` (40 cells, farther for one that trusts): those that wait somewhere come and follow; when none waits, those within `HERE` 6 units stay
 where they are, so a second whistle leaves the flock. One on its eggs or shut in the coop does not come. The whistler is
 told how many come or stay, or that none hears; a whistle within the one going on (`whistling_until`) calls nobody. Its
 sound (`sound` of the gesture, bundle "Sounds" `player/`) is heard by the others near (`Sound.gesture`).
 
 **What the players see of it.** `Yard.shown` in `Protocol.TAME` (food, water, what it wants, stroked, how far what it
-gives has grown, how far its eggs are, in how many days it starves), told when it changes and once it comes near; the client's copy keeps it
+gives has grown, how far its eggs are, in how many days it starves, what binds it to its owner), told when it changes and once it comes near; the client's copy keeps it
 (`RemoteWildlife.take_tame`, the signal `tended`). From it, the user's picks of 2026-12-22 (decision 251, 8А):
 
 - **Marks** (`src/client/game/yard_marks.gd`, `YardMarks`, owned by `Props`): over the player's own animals and their
@@ -122,7 +123,7 @@ gives has grown, how far its eggs are, in how many days it starves), told when i
   at once by `PixelMarks`.
 - **The card** (`src/client/ui/things/animal_card.gd`, `AnimalCard`, a [kit](../ui/kit.md) card over the finger): a tap on a tame
   animal (`Controls.tame_at`; not with a weapon, its food, shears for grown wool or a bucket for a full udder in the hand, those act
-  on it) opens it: its breed and whose it is, bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its
+  on it) opens it: its picture, name, breed, trust, nature and parents ([bonds.md](bonds.md)), whose it is, bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its
   growth, its wool, its milk), what it wants or in how many days it dies, and buttons for what may be asked (`tend`): the body
   walks up to it first where the hand is needed (`Controls.tend`). With two or more of the player's own within hearing one
   more button whistles to them all (`whistled`), named by what the whistle would do now.
@@ -138,7 +139,7 @@ gives has grown, how far its eggs are, in how many days it starves), told when i
 
 **Saving.** With the tame ones in the world's `tame` (`Wildlife.tamed_list`, `add_tamed`): food, drink, hungry, stroked, land,
 good, due, rough, the droppings not left yet (`dung`), the days it bears (`bears`), the nest it broods in with the days, the
-coop it is in. The state of a raid and the ways are not saved.
+coop it is in, its bond (`bond`). The state of a raid and the ways are not saved.
 
 **A new kept animal** is data: `eats` and what it gives in its `creatures.yaml` (`dung: animals:manure` and `dung_days` for
 droppings; it hears the whistle by itself, `whistle_reach`), a store with `feeder`, `nest` or `coop` for its things. In a bundle whose `bundle.yaml` says `joins: true` it comes into the worlds already begun.

@@ -27,6 +27,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const NameWindow := preload("res://src/client/ui/things/name_window.gd")
 const LandPage := preload("res://src/client/ui/people/land_page.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
 ## знаний», the interface gallery): while one is shown the world behind is blurred and
@@ -148,6 +149,15 @@ func open_store(e: Dictionary) -> void:
 	bag.show_chest(e)
 	if sought != "":
 		bag.look_for(sought)
+
+
+## The window that names tame animal `a` (its card's pencil).
+func open_naming(a) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = NameWindow.new(game, a)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas

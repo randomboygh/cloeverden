@@ -421,11 +421,11 @@ func _raids(a: Animal) -> bool:
 ## fright: WARY of its sight, QUIET_NOTICE (FISH_NOTICE a fish) of that while they step
 ## quietly (Character.quiet: stalking, the user's pick 2026-12-02), less by their skill of
 ## hunting (SkillSet.stealth, up to 30 % at its last level); its whole sight once it flees.
-## Nearer in the steam after a summer rain (SummerSteam). `who` without `quiet` (a test's stand-in) is never quiet.
+## Nearer in the steam after a summer rain (SummerSteam), and the more it trusts people (Bonds.wary). `who` without `quiet` (a test's stand-in) is never quiet.
 func notice(a: Animal, sight: float, who) -> float:
 	if a.state == "flee":
 		return sight
-	sight *= SummerSteam.hides(clock, world, who.position)
+	sight *= SummerSteam.hides(clock, world, who.position) * Bonds.wary(a)
 	if who.has_method("quiet") and who.quiet():
 		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
 		return sight * WARY * (FISH_NOTICE if dives(AiRules.SPECIES[a.kind]) else QUIET_NOTICE) * skill

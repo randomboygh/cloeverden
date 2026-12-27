@@ -320,6 +320,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		"wander":
 			# Flyers only hop about on the ground, or paddle about on the water.
 			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else STROLL
+			if a.nature != "":
+				speed *= Natures.share(a.nature, "speed")
 		"bait":
 			speed *= 0.4
 		"warn", "bite":
