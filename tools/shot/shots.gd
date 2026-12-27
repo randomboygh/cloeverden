@@ -2594,7 +2594,7 @@ const SHOTS := {
 			["animals:rabbit", 2, 0.0, 1, Vector2(-2.0, 4.2)], ["animals:rabbit", 22, 0.0, 1, Vector2(0.0, 4.2)], ["animals:rabbit", 27, 0.0, 1, Vector2(2.0, 4.2)],
 			["animals:rabbit", 33, 0.0, 1, Vector2(4.0, 4.2)], ["animals:rabbit", 0, 0.0, 2, Vector2(-4.0, 6.4)], ["animals:rabbit", 2, 0.0, 2, Vector2(-2.0, 6.4)],
 			["animals:rabbit", 22, 0.0, 2, Vector2(0.0, 6.4)], ["animals:rabbit", 27, 0.0, 2, Vector2(2.0, 6.4)], ["animals:rabbit", 33, 0.0, 2, Vector2(4.0, 6.4)]]},
-	# The black grouse drawn from the user's reference (tools/art/grouse_art.gd): a row for the
+	# The black grouse (tools/art/animals/small_birds.py): a row for the
 	# side, the front and the back, each sitting, two wing beats in the air, a step, flinching, dead.
 	"grouse-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [

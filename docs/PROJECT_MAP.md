@@ -107,7 +107,7 @@ New top-level folders are not created without need.
 - `tools/art/icon_art.gd` with its parts `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build; `icon_layer_art.gd`: pictures laid of several drawings, a heap of seeds under its plant, a cup with its herb): the items' icons, drawn by `tools/make_icons.gd`.
 - `tools/art/voxel_insect_art.gd`: the insects caught with the net (letter grids), the net and the cork back of a case for them (backlog 2г item 12).
 - `tools/art/painting_art.gd`: the pictures canvases come painted with, written into their `canvas_picture` by `tools/make_paintings.gd`.
-- `tools/art/*.gd`, `tools/make_plant_art.py`, `tools/make_creatures.py` (+ `creature_kit.py`), `tools/make_fish.py`: asset drawing tools, big tables of pixels (the black grouse, the sparrow, the crow, the owl and the duck are `tools/art/<bird>_art.gd`, made by `tools/make_sprites.gd`; the beasts are drawn in `tools/art/animals/`).
+- `tools/art/*.gd`, `tools/make_plant_art.py`: asset drawing tools, big tables of pixels (the animals are drawn in `tools/art/animals/`).
 - `src/shared/world/test_ground.gd`: the test world's sites, needed only for them.
 - `src/shared/world/test_showcase.gd`: the test world's grounds of v0.3 and later, its paths and signs.
 - `src/shared/world/test_manor.gd`: the test world's manor, a big furnished house with a yard (the last part).

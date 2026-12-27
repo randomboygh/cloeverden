@@ -1,8 +1,8 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down.
 # An omnivorous bird in a flock: eats both small fry (sparrows, frogs, butterflies) and ears; roosts in trees.
-# The picture, sprites/creatures/<sprite>.png of this bundle, is drawn by hand by tools/make_sprites.gd
-# (tools/art/crow_art.gd): rows for the side, the front and the back, in each sitting, the wing beat (walk:
+# The picture, sprites/creatures/<sprite>.png of this bundle, is drawn by tools/art/animals/write_small.py
+# from parts as letters: rows for the side, the front and the back, in each sitting, the wing beat (walk:
 # the frames a flyer plays in the air), the idle's other frames (one animation), the walk on the ground
 # (hop with walks: steps, not hops), four frames each, and one frame of death (no hurt frames: a struck one flashes red); killed,
 # it lies on its death frame till its carcass is taken.

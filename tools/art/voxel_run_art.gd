@@ -6,7 +6,7 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
 ## The run's fish by model: the back, the side and the belly, the head, the spots (null for none), how high the hump is over
-## the back (0 for a female, whose belly is full instead); the colours of tools/art/animals/salmon_run.py.
+## the back (0 for a female, whose belly is full instead); the colours of tools/art/animals/small_fish.py.
 const FISH := {
 	"spawning_sockeye": [[Color8(142, 34, 30), Color8(200, 56, 46), Color8(224, 104, 90)], Color8(110, 142, 68), null, 1],
 	"roe_sockeye": [[Color8(150, 57, 47), Color8(194, 90, 72), Color8(240, 160, 112)], Color8(122, 138, 84), null, 0],
