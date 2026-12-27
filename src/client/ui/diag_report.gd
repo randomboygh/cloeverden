@@ -450,7 +450,6 @@ func _place() -> Array:
 	return out
 
 
-## The mods on (Content.BUNDLES): each with its version, and which of its bundles when not all.
 ## How the player plays (PlayLog): the numbers, then the last actions, kept on the disk past a crash.
 func _play(newest_first := false) -> Array:
 	var p = PlayLog.of(game)
@@ -496,6 +495,7 @@ static func _span(s: float) -> String:
 	return "%d h %02d min" % [int(s) / 3600, int(s) / 60 % 60] if s >= 3600.0 else "%d min %02d s" % [int(s) / 60, int(s) % 60]
 
 
+## The mods on (Content.BUNDLES): each with its version, and which of its bundles when not all.
 func _mods() -> Array:
 	var out := ["Mods on:"]
 	for mod: String in Content.available():
