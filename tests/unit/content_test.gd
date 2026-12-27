@@ -1106,12 +1106,12 @@ const CLIENT_LAYERS := ["common", "world", "view", "net", "game", "input", "audi
 ## and one that is gone must leave this list.
 const CLIENT_BACK_EDGES := [
 	"ui/editor/content_editor.gd -> mod_import.gd",
-	"ui/settings_menu.gd -> mod_import.gd",
-	"ui/settings_menu.gd -> settings.gd",
+	"ui/settings/settings_menu.gd -> mod_import.gd",
+	"ui/settings/settings_menu.gd -> settings.gd",
 	"view/auto_quality.gd -> settings.gd",
-	"view/hands.gd -> ui/item_icons.gd",
+	"view/hands.gd -> ui/bag/item_icons.gd",
 	"view/plan_things.gd -> game/props.gd",
-	"view/sign_labels.gd -> ui/death_screen.gd",
+	"view/sign_labels.gd -> ui/hud/death_screen.gd",
 	"world/drifts.gd -> view/pixel_view.gd",
 	"world/edge_haze.gd -> view/pixel_view.gd",
 	"world/foliage.gd -> view/pixel_textures.gd",

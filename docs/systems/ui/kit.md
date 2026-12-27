@@ -355,7 +355,7 @@ How it is made; nothing else draws a dot:
 
 **The novelty marks** (the owner's picks, 2026-12-21).
 
-- `src/client/ui/news_marks.gd` — `NewsMarks`: a part of the interface new, improved, changed, fixed or made faster
+- `src/client/ui/kit/news_marks.gd` — `NewsMarks`: a part of the interface new, improved, changed, fixed or made faster
   lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac): a button, a tab or a cell
   gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row of a list a shade and a line
   along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by the row's box behind its

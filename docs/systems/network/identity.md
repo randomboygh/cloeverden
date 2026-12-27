@@ -27,7 +27,7 @@ which one it is, and no server keeps anything a code could be made of.
 ## The code of a character
 
 `src/shared/net/character_code.gd` (`CharacterCode`) is what a code is, `src/client/net/player_code.gd` (`PlayerCode`)
-the one of this device, `src/client/ui/code_window.gd` the window ([../ui/screens.md](../ui/screens.md)).
+the one of this device, `src/client/ui/character/code_window.gd` the window ([../ui/screens.md](../ui/screens.md)).
 
 - **How it is written.** Fifteen random symbols and their check, shown in fours: `C70H-9F4K-XWR2-M5T5`. The symbols are
   digits and capitals that are not mistaken for one another; letters that look like one of them, Russian ones too, are read

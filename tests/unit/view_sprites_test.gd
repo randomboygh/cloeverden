@@ -5,7 +5,7 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Figure := preload("res://src/client/view/figure.gd")
-const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
+const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 ## Adds to `found` the colours of `keys` that `img` has in its first COLOURS_SEEN

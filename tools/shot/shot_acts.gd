@@ -827,7 +827,7 @@ func _entry_card(shot: Dictionary) -> void:
 		main.hud.open_controls()
 	elif shot.has("server_card"):
 		var make := func() -> Control:
-			var card: Control = load("res://src/client/ui/server_card.gd").new(main.hud)
+			var card: Control = load("res://src/client/ui/server/server_card.gd").new(main.hud)
 			for field: String in shot.server_card:
 				card.set(field, shot.server_card[field])
 			return card
@@ -846,8 +846,8 @@ func _entry_card(shot: Dictionary) -> void:
 ## player's.
 func _mate_map(m: Array) -> void:
 	var WorldGenScript = load("res://src/shared/world/world_gen.gd")
-	var MinimapScript = load("res://src/client/ui/minimap.gd")
-	var MapShareScript = load("res://src/client/ui/map_share.gd")
+	var MinimapScript = load("res://src/client/ui/map/minimap.gd")
+	var MapShareScript = load("res://src/client/ui/map/map_share.gd")
 	var g = WorldGenScript.new(main.world_seed, 48, main.world_options)
 	var mine = main.hud.minimap
 	var here := Vector2i(floori(main.player.position.x / CELL / 16.0), floori(main.player.position.z / CELL / 16.0))

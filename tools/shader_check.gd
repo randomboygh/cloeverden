@@ -145,7 +145,7 @@ func _made() -> Dictionary:
 	var trees: GDScript = load("res://src/client/world/tree_volumes.gd")
 	var tree: Shader = load("res://shaders/tree_volume.gdshader")
 	var logo := Control.new()
-	var glint = load("res://src/client/ui/menu_glint.gd").new(logo)
+	var glint = load("res://src/client/ui/menu/menu_glint.gd").new(logo)
 	var out := {
 		"tree_volume (TUBES)": trees.variant(tree, ["TUBES"]),
 		"tree_volume (TUBES, OUTLINE)": trees.variant(tree, ["TUBES", "OUTLINE"]),
@@ -154,7 +154,7 @@ func _made() -> Dictionary:
 		"leaves (bush)": load("res://src/client/main_scene.gd").bush_variant(load("res://shaders/leaves.gdshader")),
 		"menu_glint (logo)": glint.logo_material.shader,
 		"menu_glint (glow)": glint.material.shader,
-		"vitals_panel (grey)": _shader(load("res://src/client/ui/vitals_panel.gd").GREY_SHADER),
+		"vitals_panel (grey)": _shader(load("res://src/client/ui/hud/vitals_panel.gd").GREY_SHADER),
 	}
 	glint.free()
 	logo.free()

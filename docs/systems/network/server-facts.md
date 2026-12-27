@@ -52,13 +52,13 @@ cut to «…», a line that is a key of the game's texts (`[bag_is_full]`) witho
 The event `Protocol.MOTD` [text] comes after the welcome and whenever the message changes (`Server.flush`, as the
 rules do); `ServerLink.take_motd` keeps it (`game.link.motd`) and says a changed one in the chat.
 
-The host writes it in `MotdField` (`src/client/ui/motd_field.gd`) on «Сервер» before the server starts and in
+The host writes it in `MotdField` (`src/client/ui/server/motd_field.gd`) on «Сервер» before the server starts and in
 «Настройки» while it runs. It is told when the box lets the keys go, not at every letter: everyone who plays hears each
 change. It alone is sent (`apply_host_settings({"motd": …})`), so what the command `motd` wrote since is not put back.
 
 ## What the player sees
 
-The words for all of it are in one place, `src/client/ui/server_words.gd` (`ServerWords`): how players fight there (its
+The words for all of it are in one place, `src/client/ui/server/server_words.gd` (`ServerWords`): how players fight there (its
 line, its colour), the minutes of protection, what a death takes, the rules spelled out. The host's own words (the name,
 the message) are shown by `own_word`, never read as a key.
 

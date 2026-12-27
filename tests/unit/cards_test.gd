@@ -6,10 +6,10 @@ const Callouts := preload("res://src/client/ui/kit/callouts.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const EntryCards := preload("res://src/client/ui/entry_cards.gd")
+const EntryCards := preload("res://src/client/ui/hud/entry_cards.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Keys := preload("res://src/client/input/keys.gd")
-const ControlsCard := preload("res://src/client/ui/controls_card.gd")
+const ControlsCard := preload("res://src/client/ui/hud/controls_card.gd")
 
 
 func run() -> void:

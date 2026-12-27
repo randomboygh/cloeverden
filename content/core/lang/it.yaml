@@ -449,12 +449,12 @@
 "[you_havent_died_in_this]": "In questo mondo non sei ancora morto"
 "[getting_the_place_ready]": "Preparo il luogo…"
 
-# src/client/ui/benchmark.gd
+# src/client/ui/bench/benchmark.gd
 "[benchmark_progress]": "Benchmark: %d di %d · tocca per fermare"
 "[benchmark_building]": "Costruisco il mondo attorno al giocatore: ne restano %d"
 "[benchmark_stopping]": "Fermo il benchmark…"
 
-# src/client/ui/build_bar.gd
+# src/client/ui/hud/build_bar.gd
 "[line_wall]": "Linea: muro"
 "[plane_floor]": "Piano: pavimento"
 "[square_walls_around]": "Quadrato: muri intorno"
@@ -489,7 +489,7 @@
 "[nothing_to_build_no_blocks]": "Niente da costruire: nessun blocco"
 "[nothing_to_build_no_items]": "Niente da costruire: nessun oggetto"
 
-# src/client/ui/character_page.gd
+# src/client/ui/character/character_page.gd
 "[name]": "Nome"
 "[how_others_will_see_you]": "come ti vedranno gli altri"
 "[body_build]": "Costruzione"
@@ -502,7 +502,7 @@
 "[on_face]": "Sul viso"
 "[look_none]": "nessuno"
 
-# src/client/ui/chat_box.gd
+# src/client/ui/people/chat_box.gd
 "[who_hears_it_those_nearby]": "Chi lo sente: chi è vicino o la tua squadra"
 "[say_to_those_nearby]": "Di' a chi è vicino…"
 "[say]": "Di'"
@@ -524,7 +524,7 @@
 "[say_to_the_team]": "Di' alla squadra…"
 "[team_n2]": "[squadra] "
 
-# src/client/ui/consent_window.gd
+# src/client/ui/settings/consent_window.gd
 "[analytics]": "Analisi"
 "[help_improve]": "Aiuta a migliorare il gioco"
 "[privacy_policy]": "Informativa sulla privacy"
@@ -537,7 +537,7 @@
 "[consent_again_text]": "Novità: con «Aiuta a migliorare il gioco» il dispositivo conserva anche un riepilogo di come giochi e le tue ultime azioni, anche dopo l'uscita dal gioco. Disattivando l'opzione vengono cancellati.\n\nPerciò il tuo consenso precedente a «%s» non vale più. Vuoi darlo di nuovo?"
 "[short_text]": "In breve"
 
-# src/client/ui/craft_panel.gd
+# src/client/ui/bag/craft_panel.gd
 "[take_into_the_bag]": "Metti nella borsa"
 "[put_out]": "Spegni"
 "[add_fuel]": "Aggiungi combustibile"
@@ -593,7 +593,7 @@
 "[waiting]": "in attesa"
 "[waiting_n2]": ", in attesa: %s"
 
-# src/client/ui/death_screen.gd
+# src/client/ui/hud/death_screen.gd
 "[lived]": "vissuto"
 "[walked]": "percorso"
 "[walked_s]": "ha percorso %s"
@@ -671,7 +671,7 @@
 "[m_of]": "a %d m %s di «%s»"
 "[you_are_alive_again]": "Sei di nuovo vivo"
 
-# src/client/ui/diag_report.gd
+# src/client/ui/debug/diag_report.gd
 "[system_tab]": "Sistema"
 "[freezes_tab]": "Blocchi"
 "[errors_tab]": "Errori"
@@ -763,7 +763,7 @@
 "[voxel_levels_most]": "Al massimo %d livelli"
 "[voxel_empty]": "Il modello non ha ancora voxel"
 
-# src/client/ui/fact_chips.gd
+# src/client/ui/bag/fact_chips.gd
 "[weight]": "Peso"
 "[kg]": "%.1f kg"
 "[quality]": "Qualità"
@@ -800,7 +800,7 @@
 "[strike_power_this_much_health]": "Forza del colpo: tanta salute toglie un colpo a un animale. %s (salute %d): %d colpi; contro un giocatore, lo stesso per unità di danno del server"
 "[strike_power]": "Forza del colpo"
 
-# src/client/ui/farm_bar.gd
+# src/client/ui/hud/farm_bar.gd
 "[till_beds_with_a_hoe]": "Zappa le aiuole (con una zappa dalla borsa)"
 "[sow_or_plant_the_selected]": "Semina o pianta la scelta"
 "[water_the_beds_with_a]": "Annaffia le aiuole (con un annaffiatoio pieno)"
@@ -817,12 +817,12 @@
 "[nothing_to_plant_no_seeds]": "Niente da piantare: nessun seme né cespuglio"
 "[press_again_to_remove_all_n2]": "Premi di nuovo per rimuovere tutta la marcatura vicina"
 
-# src/client/ui/figure_stage.gd
+# src/client/ui/character/figure_stage.gd
 "[drag_to_turn_the_character]": "Trascina per ruotare il personaggio"
 "[turn_the_character_left]": "Ruota il personaggio a sinistra"
 "[turn_the_character_right]": "Ruota il personaggio a destra"
 
-# src/client/ui/host_screen.gd
+# src/client/ui/server/host_screen.gd
 "[off_pvp]": "disattivato"
 "[by_territories]": "per territori"
 "[everywhere]": "ovunque"
@@ -916,7 +916,7 @@
 "[take_off_list]": "Togli"
 "[unban]": "Sbanna"
 
-# src/client/ui/hud.gd
+# src/client/ui/hud/hud.gd
 "[go_to_sleep]": "Vai a dormire"
 "[statistics]": "Statistiche"
 "[testing]": "Test"
@@ -943,7 +943,7 @@
 "[cut]": "Taglio\n%d"
 "[lv]": "Liv.\n%d"
 
-# src/client/ui/hud_menus.gd
+# src/client/ui/hud/hud_menus.gd
 "[boundary_post]": "Cippo «%s»"
 "[a_boundary_post_with_no]": "Un cippo senza terra: è stata abbandonata. Prendi il cippo e rimettilo"
 "[marking_tap_the_ground_next]": "Marcatura: tocca il terreno accanto al tuo per dipingere un lotto, il tuo per cancellarlo; il cippo o il suo lotto per finire"
@@ -955,10 +955,10 @@
 "[territory]": "Territorio «%s»: %s"
 "[season]": "Stagione"
 
-# src/client/ui/hud_parts.gd
+# src/client/ui/hud/hud_parts.gd
 "[bag_of_slots_taken_of]": "Borsa: %d di %d caselle occupate, %.1f di %d kg"
 
-# src/client/ui/inventory_window.gd
+# src/client/ui/bag/inventory_window.gd
 "[take_in_hand]": "Prendi in mano"
 "[eat_one]": "Mangiane uno"
 "[drink]": "Bevi"
@@ -997,7 +997,7 @@
 "[bag_slots_always_with_you]": "Borsa: %d caselle, sempre con te. Indossa una bisaccia, una borsa o uno zaino per averne di più"
 "[empty]": "%s: vuoto"
 
-# src/client/ui/join_screen.gd
+# src/client/ui/server/join_screen.gd
 "[join]": "Unisciti"
 "[server_address]": "Indirizzo del server"
 "[wss_or_ws_address_port]": "wss://… o ws://indirizzo:porta"
@@ -1007,7 +1007,7 @@
 "[remove_the_server_from_the]": "Togli il server dalla lista (tocca due volte)"
 "[enter_a_name]": "Inserisci un nome"
 
-# src/client/ui/keys_page.gd
+# src/client/ui/settings/keys_page.gd
 "[keys_how]": "Tocca un tasto per cambiarlo, poi premi quello nuovo."
 "[keys_press_new]": "Premi il nuovo tasto per «%s». Esc — annulla, Backspace — rimuovi."
 "[keys_taken_from]": "%s è stato tolto da «%s»."
@@ -1019,7 +1019,7 @@
 "[previous]": "Precedenti"
 "[next]": "Successivi"
 
-# src/client/ui/knowledge_book.gd
+# src/client/ui/book/knowledge_book.gd
 "[things]": "Oggetti"
 "[book_animals]": "Animali"
 "[book_plants]": "Piante"
@@ -1063,14 +1063,14 @@
 "[book_meet_it_more]": "Incontralo più spesso per saperne di più."
 "[book_gather_it_to_learn]": "Raccoglilo per scoprire cosa dà."
 
-# src/client/ui/land_map.gd
+# src/client/ui/map/land_map.gd
 "[the_land_round_the_middle]": "La terra intorno al centro del mondo, larga %s; il punto è la tua partenza"
 "[move_the_map_north]": "Sposta la mappa a nord"
 "[move_the_map_south]": "Sposta la mappa a sud"
 "[move_the_map_west]": "Sposta la mappa a ovest"
 "[move_the_map_east]": "Sposta la mappa a est"
 
-# src/client/ui/land_page.gd
+# src/client/ui/people/land_page.gd
 "[take_the_post_into_the]": "Metti il cippo nella borsa"
 "[you_are_not_on_marked]": "Non sei su una terra marcata"
 "[land_n2]": "Terra «%s»"
@@ -1086,7 +1086,7 @@
 "[your_lands_colour]": "Il colore della tua terra"
 "[come_up_to_the_post]": "Avvicinati al cippo per prenderlo"
 
-# src/client/ui/level_up.gd
+# src/client/ui/hud/level_up.gd
 "[level_of]": "Livello %d di %d"
 "[level_of_by]": "Livello %d di %d, %s del %d%%"
 "[swims_faster]": "nuota più in fretta"
@@ -1094,7 +1094,7 @@
 "[level_of_carries]": "Livello %d di %d, porta +%.1f kg"
 "[a_new_level]": "%s: nuovo livello"
 
-# src/client/ui/map_view.gd
+# src/client/ui/map/map_view.gd
 "[close_key]": "Chiudi (%s)"
 "[larger]": "Più grande"
 "[smaller]": "Più piccolo"
@@ -1158,11 +1158,11 @@
 "[core.tips.boundary_post]": "Un palo di confine rivendica la terra per te o la tua squadra: gli altri non possono costruire né prendere cose lì, e la terra abbandonata si degrada col tempo."
 "[core.tips.real_time]": "Nelle impostazioni ora del giorno, stagione e meteo possono seguire la vita reale."
 
-# src/client/ui/menu_loading.gd
+# src/client/ui/menu/menu_loading.gd
 "[cancel_loading_esc]": "Annulla il caricamento (Esc)"
 "[the_world_is_ready]": "Il mondo è pronto"
 
-# src/client/ui/menu_pages.gd
+# src/client/ui/menu/menu_pages.gd
 "[single_player]": "Giocatore singolo"
 "[server]": "server"
 "[multiplayer]": "Multigiocatore"
@@ -1203,10 +1203,10 @@
 "[the_browser_runs_the_code_uncompiled]": "Il browser esegue il codice del gioco senza compilarlo (gli script hanno impiegato %d s a caricarsi), perciò il gioco è lento. Succede in Edge con «Migliora la sicurezza sul Web»: disattivalo in edge://settings/privacy o aggiungi questo sito alle eccezioni e ricarica la pagina."
 "[a_server_is_run_on]": "Un server gira su un computer: %s per Windows o Linux. Telefoni e browser ci si collegano."
 
-# src/client/ui/minimap.gd
+# src/client/ui/map/minimap.gd
 "[map_key]": "Mappa (%s)"
 
-# src/client/ui/person_card.gd
+# src/client/ui/people/person_card.gd
 "[remove_from_the_team]": "Togli dalla squadra"
 "[in_your_team]": "Nella tua squadra"
 "[invite_to_the_team]": "Invita nella squadra"
@@ -1215,7 +1215,7 @@
 "[accept]": "Accetta"
 "[decline]": "Rifiuta"
 
-# src/client/ui/person_panel.gd
+# src/client/ui/character/person_panel.gd
 "[head]": "Testa"
 "[body]": "Corpo"
 "[legs]": "Gambe"
@@ -1243,11 +1243,11 @@
 "[carries_more_kg]": "\nPorta +%.1f kg"
 "[in_hand]": "\nIn mano: «%s»"
 
-# src/client/ui/scroll_column.gd
+# src/client/ui/kit/scroll_column.gd
 "[higher]": "Più in alto"
 "[lower]": "Più in basso"
 
-# src/client/ui/settings_menu.gd
+# src/client/ui/settings/settings_menu.gd
 "[new_n2]": "nuovo"
 "[improved]": "migliorato"
 "[fixed]": "corretto"
@@ -1512,13 +1512,13 @@
 "[teleport_to_coordinates]": "Teletrasportati alle coordinate digitate"
 "[enter_the_coordinates]": "Digita X e Y, due numeri"
 
-# src/client/ui/sign_window.gd
+# src/client/ui/things/sign_window.gd
 "[line_n3]": "Riga %d"
 "[nothing_is_written_here]": "Qui non c'è scritto niente"
 "[whoever_builds_on_this_land]": "Può scrivere chi costruisce su questa terra"
 "[turn]": "Ruota"
 
-# src/client/ui/team_page.gd
+# src/client/ui/people/team_page.gd
 "[by_territory_rights]": "secondo i diritti dei territori"
 "[you]": "tu"
 "[leader]": "capo"
@@ -1531,7 +1531,7 @@
 "[newcomer_protection_min_more]": "Protezione del nuovo arrivato: ancora %d min"
 "[drop_the_protection]": "Togli la protezione"
 
-# src/client/ui/ui_gallery.gd
+# src/client/ui/debug/ui_gallery.gd
 "[buttons]": "Pulsanti"
 "[rows]": "Righe"
 "[slots]": "Caselle"
@@ -1612,7 +1612,7 @@
 "[from]": "da %d"
 "[kg_n3]": "%d / %d kg"
 
-# src/client/ui/world_list.gd
+# src/client/ui/menu/world_list.gd
 "[the_land_round_your_character]": "La terra intorno a dove si trovava il tuo personaggio, larga %s; il punto è il personaggio"
 "[no_saved_worlds_yet]": "Ancora nessun mondo salvato"
 "[take_the_star_off]": "Togli la stella"
@@ -1625,7 +1625,7 @@
 "[take_the_star_off_to]": "Un mondo con la stella: toglila per eliminarlo"
 "[custom_world]": "personale"
 
-# src/client/ui/world_setup.gd
+# src/client/ui/menu/world_setup.gd
 "[few]": "pochi"
 "[medium_amount]": "medio"
 "[many]": "molti"
@@ -3125,7 +3125,7 @@
 "[core.guide.thin_ice]": "Ghiaccio sottile"
 "[core.guide.thin_ice.about]": "Finché l'acqua sta ancora gelando, il ghiaccio vicino al bordo è sottile: scuro, con una rete di crepe. Scricchiola sotto i piedi e cede se ti fermi. L'acqua gelida raffredda in fretta: esci e scaldati vicino a un fuoco. Quando tutta l'acqua è gelata, il ghiaccio regge."
 
-# src/client/ui/music_window.gd
+# src/client/ui/things/music_window.gd
 "[play_live]": "Dal vivo"
 "[play_melodies]": "Melodie"
 "[play_editor]": "Editor"
@@ -3147,7 +3147,7 @@
 "[play_compact]": "Riduci a una striscia di tasti"
 "[play_expand]": "Apri la finestra intera"
 
-# src/client/ui/note_grid.gd
+# src/client/ui/things/note_grid.gd
 "[note_c]": "Do"
 "[note_d]": "Re"
 "[note_e]": "Mi"

@@ -40,7 +40,7 @@ func _book_hint(event: String) -> void:
 	main.settings.values.controls_due = false
 	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
 		knows.events[event] = true
-	load("res://src/client/ui/book_marks.gd").new(main).renew("g:" + article)
+	load("res://src/client/ui/book/book_marks.gd").new(main).renew("g:" + article)
 	main.hud.mark_book()
 	line.tell(load("res://src/shared/content/content.gd").find("guide", article))
 	line._set_in(1.0)
@@ -75,14 +75,14 @@ func _open_screens(shot: Dictionary) -> void:
 		# The window «Играть» (MusicWindow) of `instrument` on `tab`, folded into its strip
 		# of keys over the hotbar with `compact`.
 		var music: Dictionary = shot.music
-		var script: Script = load("res://src/client/ui/music_window.gd")
+		var script: Script = load("res://src/client/ui/things/music_window.gd")
 		# One window: an earlier shot's is closed.
 		for c in main.hud.get_children():
 			if c.get_script() == script:
 				c.free()
 		# Its tracks' pictures and its title as the HUD gives them (HudMenus.open_music).
 		var instrument: String = music.get("instrument", "pipe")
-		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), load("res://src/client/ui/item_icons.gd").of_instruments())
+		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), load("res://src/client/ui/bag/item_icons.gd").of_instruments())
 		var items: Script = load("res://src/shared/content/items.gd")
 		win.heading = items.title(items.by_track()[instrument])
 		win.dock = main.hud.bottom_bar_rect
@@ -204,7 +204,7 @@ func _open_screens(shot: Dictionary) -> void:
 			for w: String in shot.get("warnings", []):
 				Journal.warn("net", w)
 			# «Сохранения» of «Другое» shown with no system file dialog (Xvfb has none).
-			preload("res://src/client/ui/saves_file.gd").everywhere = shot.get("saves_file", false)
+			preload("res://src/client/ui/settings/saves_file.gd").everywhere = shot.get("saves_file", false)
 			# «Упрощённый режим» set (`lang` in tools/shot.gd gives the window another language).
 			if shot.has("simple_mode"):
 				main.settings.set_simple_mode(shot.simple_mode)

@@ -3,7 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## values put together in the reader's language, the languages read from the lang files,
 ## English with no language set, every key of the game in English and Russian.
 
-const LandPage := preload("res://src/client/ui/land_page.gd")
+const LandPage := preload("res://src/client/ui/people/land_page.gd")
 
 
 func run() -> void:

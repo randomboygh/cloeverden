@@ -78,7 +78,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `death_<look>` after `LOOK_SOUND_AT`; the clock is the real one. On coming back it fades out (`FADE_OUT`).
   The death screen's red shade is drawn only without a look. Shots `death-<look>` (`death_look`, `death_step`
   a frame).
-- `src/client/ui/death_screen.gd` — the death screen (user's picks 2026-12-10): the interface hidden, no
+- `src/client/ui/hud/death_screen.gd` — the death screen (user's picks 2026-12-10): the interface hidden, no
   pause menu over it (`Hud.toggle_menu`, `Away` sent to the background); alone in one's own world the game
   stands while the character is dead (`holds`: `Runner.held` stops the server's steps as the pause does, the
   world still made; Main's clock stands), a server's world goes on. The main menu opened from it shows alone

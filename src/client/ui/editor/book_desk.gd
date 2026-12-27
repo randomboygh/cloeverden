@@ -1,4 +1,4 @@
-extends "res://src/client/ui/book_window.gd"
+extends "res://src/client/ui/things/book_window.gd"
 ## A book written and its cover drawn with no world (page «Редакторы» of the main menu, from WorksWindow): the
 ## book's window over a work of the device (Works.BOOKS) in place of a book in the bag. «Сохранить» hands it to the
 ## list to be kept (`kept`); the place and the date, which only a world has, are not put into its text here, and the

@@ -14,9 +14,9 @@ extends RefCounted
 ## all; a new piece goes there too (docs/systems/ui.md).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
-const TextField := preload("res://src/client/ui/text_field.gd")
+const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
+const TextField := preload("res://src/client/ui/kit/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Throbber := preload("res://src/client/ui/kit/throbber.gd")

@@ -4,10 +4,10 @@ extends "res://tests/unit/test_case.gd"
 ## the pages the rows lead to, the search, and that the rows in the view keep their places as more is told.
 
 const MessageLog := preload("res://src/client/game/message_log.gd")
-const MessageList := preload("res://src/client/ui/message_list.gd")
-const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
+const MessageList := preload("res://src/client/ui/book/message_list.gd")
+const KnowledgeBook := preload("res://src/client/ui/book/knowledge_book.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
 const RemoteWorkshop := preload("res://src/client/net/remote_workshop.gd")
 const Character := preload("res://src/shared/game/character.gd")
 const Skills := preload("res://src/shared/content/skills.gd")

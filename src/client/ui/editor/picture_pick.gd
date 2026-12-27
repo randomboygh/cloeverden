@@ -6,7 +6,7 @@ extends RefCounted
 ## when the picker is left. What the bytes are is the caller's to check (ModFiles.may_be).
 
 const Lang := preload("res://src/shared/content/lang.gd")
-const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
+const SystemFileDialog := preload("res://src/client/ui/settings/system_file_dialog.gd")
 
 ## The page's part in the browser: a hidden file input opened at a tap, the file read as
 ## base64 and given back to `done` (a callback of the game).

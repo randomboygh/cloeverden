@@ -31,7 +31,7 @@ const KEPT := {
 	"res://src/shared/content/units.gd": ["imperial"],
 	"res://src/client/common/measure.gd": ["half_day", "dates"],
 	"res://src/client/settings.gd": ["path", "testing_unlocked"],
-	"res://src/client/ui/main_options.gd": ["all"],
+	"res://src/client/ui/settings/main_options.gd": ["all"],
 	"res://src/client/view/pixel_view.gd": ["up", "right", "squash", "slope", "box_views"],
 	"res://src/client/view/voxel_contour.gd": ["on"],
 	"res://src/shared/log/journal.gd": ["path", "_role", "_scrub"],

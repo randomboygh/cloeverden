@@ -4,10 +4,10 @@ extends "res://tests/unit/test_case.gd"
 ## through once (MapBiomes); what the settings of a new world and the page «Старт» make of them.
 
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
-const MapBiomes := preload("res://src/client/ui/map_biomes.gd")
-const Minimap := preload("res://src/client/ui/minimap.gd")
+const MapBiomes := preload("res://src/client/ui/map/map_biomes.gd")
+const Minimap := preload("res://src/client/ui/map/minimap.gd")
 const Settings := preload("res://src/client/settings.gd")
-const StartPage := preload("res://src/client/ui/start_page.gd")
+const StartPage := preload("res://src/client/ui/menu/start_page.gd")
 
 const FILE := "user://test_known_biomes.json"
 const SAVES := "user://test_known_biomes_saves"

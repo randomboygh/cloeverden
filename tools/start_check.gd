@@ -18,7 +18,7 @@ const Settings := preload("res://src/client/settings_base.gd")
 const StartFinder := preload("res://src/shared/world/start_finder.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-const WorldSetup := preload("res://src/client/ui/world_setup.gd")
+const WorldSetup := preload("res://src/client/ui/menu/world_setup.gd")
 
 ## The seeds go so far apart.
 const SEED_STEP := 7919

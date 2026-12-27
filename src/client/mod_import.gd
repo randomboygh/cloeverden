@@ -15,7 +15,7 @@ extends RefCounted
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
+const SystemFileDialog := preload("res://src/client/ui/settings/system_file_dialog.gd")
 
 
 ## Whether a zip of mods can be picked here: a phone with a folder for its own mods and

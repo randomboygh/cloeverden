@@ -7,8 +7,8 @@ const Hidden := preload("res://src/client/game/hidden.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Mirror := preload("res://src/client/net/mirror.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const ChatBox := preload("res://src/client/ui/chat_box.gd")
-const AskList := preload("res://src/client/ui/ask_list.gd")
+const ChatBox := preload("res://src/client/ui/people/chat_box.gd")
+const AskList := preload("res://src/client/ui/people/ask_list.gd")
 
 const TEMP := "user://test_hidden.cfg"
 

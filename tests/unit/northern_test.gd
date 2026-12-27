@@ -11,7 +11,7 @@ extends "res://tests/unit/test_case.gd"
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
-const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
+const QuickNeeds := preload("res://src/client/ui/hud/quick_needs.gd")
 const DigActions := preload("res://src/shared/game/actions_dig.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 

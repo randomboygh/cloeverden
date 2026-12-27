@@ -11,7 +11,7 @@ const Tracks := preload("res://src/client/world/tracks.gd")
 const Trails := preload("res://src/client/world/trails.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const ContentSchema := preload("res://src/shared/content/content_schema.gd")
-const BenchTrails := preload("res://src/client/ui/bench_trails.gd")
+const BenchTrails := preload("res://src/client/ui/bench/bench_trails.gd")
 const CELL := WorldData.CELL
 
 

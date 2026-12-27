@@ -597,7 +597,7 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	main.controls.set_touch(shot.get("touch", false))
 	# `news_all`: every novelty mark shown whatever its date or being seen (NewsMarks).
 	# `news_table`: {id: [kind, date]} in place of its table (the kinds side by side).
-	var news = load("res://src/client/ui/news_marks.gd")
+	var news = load("res://src/client/ui/kit/news_marks.gd")
 	news.all_shown = shot.get("news_all", false)
 	news.marks = shot.get("news_table", news.MARKS)
 	# The newcomer's lines (NextStep, BookHint) only in a shot that asks for one (`first_day`, `book_hint`: shot_screens.gd),

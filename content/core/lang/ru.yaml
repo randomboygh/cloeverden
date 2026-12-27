@@ -880,7 +880,7 @@
 "[you_havent_died_in_this]": "В этом мире вы ещё не умирали"
 "[getting_the_place_ready]": "Готовлю место…"
 
-# src/client/ui/build_bar.gd
+# src/client/ui/hud/build_bar.gd
 "[line_wall]": "Линия: стена"
 "[plane_floor]": "Плоскость: пол"
 "[square_walls_around]": "Квадрат: стены вокруг"
@@ -1000,7 +1000,7 @@
 "[nothing_to_build_no_items]": "Нечего строить: нет вещей"
 "[building_tab]": "Стройка"
 
-# src/client/ui/character_page.gd
+# src/client/ui/character/character_page.gd
 "[name]": "Имя"
 "[how_others_will_see_you]": "как вас увидят другие"
 "[body_build]": "Телосложение"
@@ -1013,7 +1013,7 @@
 "[on_face]": "На лице"
 "[look_none]": "нет"
 
-# src/client/ui/chat_box.gd
+# src/client/ui/people/chat_box.gd
 "[who_hears_it_those_nearby]": "Кому сказать: тем, кто рядом, или своей команде"
 "[say_to_those_nearby]": "Сказать рядом…"
 "[say]": "Сказать"
@@ -1036,7 +1036,7 @@
 "[say_to_the_team]": "Сказать команде…"
 "[team_n2]": "[команда] "
 
-# src/client/ui/consent_window.gd
+# src/client/ui/settings/consent_window.gd
 "[analytics]": "Аналитика"
 "[analytics_about]": "Журнал ошибок и рывков, остаётся на этом устройстве"
 "[help_improve]": "Помощь в улучшении"
@@ -1051,7 +1051,7 @@
 "[consent_again_text]": "Новое: с «Помощью в улучшении» на устройстве хранятся ещё и сводка о том, как вы играете, и ваши последние действия, в том числе после выхода из игры. Вы сами видите их в «Как я играю»; если выключить опцию, они сотрутся.\n\nПоэтому прежнее согласие на «%s» больше не действует. Дать его снова?"
 "[short_text]": "Кратко"
 
-# src/client/ui/code_window.gd
+# src/client/ui/character/code_window.gd
 "[character_code]": "Код персонажа"
 "[your_code]": "Ваш код"
 "[your_code_about]": "Введите его на другом устройстве и продолжайте там этим же персонажем. Сохраните код: он вернёт персонажа, если это устройство потеряется."
@@ -1084,21 +1084,21 @@
 "[bring_back]": "Вернуть"
 "[enter_a_code]": "Уже есть персонаж? Ввести код"
 
-# src/client/ui/file_character.gd
+# src/client/ui/character/file_character.gd
 "[two_characters]": "Два персонажа"
 "[another_character_in_the_file]": "В файле другой персонаж, а не тот, которым вы играете на серверах здесь. Кем продолжать?"
 "[play_the_file_s]": "Персонажем из файла"
 "[play_the_one_here]": "Персонажем этого устройства"
 "[the_other_one_can_be_back]": "Второй не пропадёт: его можно вернуть в «Мультиплеер → Код персонажа»."
 
-# src/client/ui/hud_menus.gd (code)
+# src/client/ui/hud/hud_menus.gd (code)
 "[save_your_code]": "Сохраните код своего персонажа"
 "[save_your_code_about]": "Если это устройство потеряется, код вернёт вашего персонажа на серверы."
 "[open_the_code]": "Открыть код"
 "[code_was_changed]": "Код этого персонажа сменили. Введите новый: «Персонаж → Код персонажа»."
 "[character_is_new_here]": "Этого персонажа здесь ещё не было. Если вы играли здесь на другом устройстве, зайдите сначала с него, и код заработает. Чтобы начать здесь заново, нажмите «Подключиться» ещё раз."
 
-# src/client/ui/continue_as.gd
+# src/client/ui/character/continue_as.gd
 "[continue_as]": "Кем продолжать?"
 "[two_characters_here]": "У вас здесь два персонажа. Дальше будет один, и в одиночной игре, и на сервере."
 "[the_other_character_stays]": "Второй останется в папке мира. Земля, постройки и питомцы обоих ваши."
@@ -1106,11 +1106,11 @@
 "[the_other_one_stays]": "Второй останется в папке мира."
 "[was_played]": "Играли"
 
-# src/client/ui/saved_character.gd
+# src/client/ui/character/saved_character.gd
 "[has_lived]": "Прожито"
 "[n_of_n]": "%d из %d"
 
-# src/client/ui/controls_card.gd (and hud_menus.gd, settings_menu.gd)
+# src/client/ui/hud/controls_card.gd (and hud_menus.gd, settings_menu.gd)
 "[controls_card]": "Карточка управления"
 "[controls_card_walk]": "Ходить"
 "[controls_card_act]": "Рубить, копать, собирать"
@@ -1131,7 +1131,7 @@
 "[controls_card_again]": "Карточка управления: «Настройки → Управление»"
 "[controls_card_again_key]": "Карточка управления: клавиша %s или «Настройки → Управление»"
 
-# src/client/ui/craft_panel.gd
+# src/client/ui/bag/craft_panel.gd
 "[take_into_the_bag]": "Забрать в сумку"
 "[put_out]": "Потушить"
 "[add_fuel]": "Подкинуть топливо"
@@ -1219,7 +1219,7 @@
 "[waiting]": "ждёт"
 "[waiting_n2]": ", ждёт: %s"
 
-# src/client/ui/death_screen.gd
+# src/client/ui/hud/death_screen.gd
 "[lived]": "прожито"
 "[walked]": "пройдено"
 "[walked_s]": "пройдено %s"
@@ -1311,7 +1311,7 @@
 "[m_of]": "в %d м %s от точки «%s»"
 "[you_are_alive_again]": "Вы снова живы"
 
-# src/client/ui/diag_report.gd
+# src/client/ui/debug/diag_report.gd
 "[system_tab]": "Система"
 "[freezes_tab]": "Фризы"
 "[errors_tab]": "Ошибки"
@@ -3464,7 +3464,7 @@
 "[paint_free_costs]": "Краски здесь бесплатны. В мире уйдёт по порции, разных красок: %d"
 "[looks_for_new]": "С этим именем и обликом начинают новые персонажи"
 
-# src/client/ui/fact_chips.gd
+# src/client/ui/bag/fact_chips.gd
 "[weight]": "Вес"
 "[kg]": "%.1f кг"
 "[quality]": "Качество"
@@ -3539,7 +3539,7 @@
 "[strike_power_this_much_health]": "Сила удара: столько здоровья снимает удар по зверю. %s (здоровье %d): %d ударов; по игроку — столько же на единицу урона сервера"
 "[strike_power]": "Сила удара"
 
-# src/client/ui/farm_bar.gd
+# src/client/ui/hud/farm_bar.gd
 "[till_beds_with_a_hoe]": "Вскопать грядки (тяпкой из сумки)"
 "[sow_or_plant_the_selected]": "Посеять или посадить выбранное"
 "[water_the_beds_with_a]": "Полить грядки (лейкой с водой)"
@@ -3556,12 +3556,12 @@
 "[nothing_to_plant_no_seeds]": "Нечего сажать: нет семян и кустов"
 "[press_again_to_remove_all_n2]": "Нажмите ещё раз, чтобы убрать всю разметку рядом"
 
-# src/client/ui/figure_stage.gd
+# src/client/ui/character/figure_stage.gd
 "[drag_to_turn_the_character]": "Потяните, чтобы повернуть персонажа"
 "[turn_the_character_left]": "Повернуть персонажа влево"
 "[turn_the_character_right]": "Повернуть персонажа вправо"
 
-# src/client/ui/host_screen.gd
+# src/client/ui/server/host_screen.gd
 "[off_pvp]": "выключен"
 "[by_territories]": "по территориям"
 "[everywhere]": "везде"
@@ -3873,7 +3873,7 @@
 "[world_waits]": "Без игроков мир ждёт"
 "[world_waits_about]": "Когда никого нет, время стоит"
 
-# src/client/ui/hud.gd
+# src/client/ui/hud/hud.gd
 "[go_to_sleep]": "Лечь спать"
 "[statistics]": "Статистика"
 "[statistics_about]": "FPS и время кадра поверх игры"
@@ -3907,7 +3907,7 @@
 "[cut]": "Срез\n%d"
 "[lv]": "Ур.\n%d"
 
-# src/client/ui/hud_menus.gd
+# src/client/ui/hud/hud_menus.gd
 "[boundary_post]": "Межевой столб «%s»"
 "[a_boundary_post_with_no]": "Межевой столб без земли: её забросили. Заберите столб и поставьте снова"
 "[marking_tap_the_ground_next]": "Разметка: нажмите на землю рядом со своей, чтобы закрасить участок, на свой — чтобы стереть; на столб или его участок — чтобы закончить"
@@ -3930,10 +3930,10 @@
 "[nobody_hits_you_for]": "Вас никто не ударит ещё %d с, если не напасть самому"
 "[protection_after_death_over]": "Защита после гибели кончилась"
 
-# src/client/ui/hud_parts.gd
+# src/client/ui/hud/hud_parts.gd
 "[bag_of_slots_taken_of]": "Сумка: занято %d из %d ячеек, %.1f из %d кг"
 
-# src/client/ui/inventory_window.gd
+# src/client/ui/bag/inventory_window.gd
 "[take_in_hand]": "Взять в руку"
 "[eat_one]": "Съесть одну"
 "[drink]": "Выпить"
@@ -4027,7 +4027,7 @@
 "[bag_slots_always_with_you]": "Сумка: %d ячеек, всегда с собой. Надень котомку, сумку или рюкзак — станет больше"
 "[empty]": "%s: пусто"
 
-# src/client/ui/join_screen.gd
+# src/client/ui/server/join_screen.gd
 "[join]": "Присоединиться"
 "[server_address]": "Адрес сервера"
 "[wss_or_ws_address_port]": "wss://… или ws://адрес:порт"
@@ -4040,7 +4040,7 @@
 "[remove_the_server_from_the]": "Убрать сервер из списка (нажать дважды)"
 "[enter_a_name]": "Введите имя"
 
-# src/client/ui/keys_page.gd
+# src/client/ui/settings/keys_page.gd
 "[keys_how]": "Нажмите на клавишу, чтобы сменить её, затем новую."
 "[keys_press_new]": "Нажмите новую клавишу для «%s». Esc — отмена, Backspace — убрать."
 "[keys_taken_from]": "%s снята с «%s»."
@@ -4052,14 +4052,14 @@
 "[previous]": "Предыдущие"
 "[next]": "Следующие"
 
-# src/client/ui/land_map.gd
+# src/client/ui/map/land_map.gd
 "[the_land_round_the_middle]": "Земля вокруг середины мира, %s в ширину; точка — место старта"
 "[move_the_map_north]": "Сдвинуть карту на север"
 "[move_the_map_south]": "Сдвинуть карту на юг"
 "[move_the_map_west]": "Сдвинуть карту на запад"
 "[move_the_map_east]": "Сдвинуть карту на восток"
 
-# src/client/ui/land_page.gd
+# src/client/ui/people/land_page.gd
 "[take_the_post_into_the]": "Забрать столб в сумку"
 "[you_are_not_on_marked]": "Вы не на размеченной земле"
 "[land_n2]": "Земля «%s»"
@@ -4093,7 +4093,7 @@
 "[your_lands_colour]": "Цвет вашей земли"
 "[come_up_to_the_post]": "Подойдите к столбу, чтобы забрать его"
 
-# src/client/ui/leave_server.gd
+# src/client/ui/server/leave_server.gd
 "[server_still_runs]": "Сервер ещё работает"
 "[nobody_else_on_it]": "На сервере «%s» сейчас никого, кроме вас. Оставить его работать без игры?"
 "[players_on_it_1]": "На сервере «%s» кроме вас %d игрок. Оставить его работать без игры?"
@@ -4104,7 +4104,7 @@
 "[leave_it_and_quit]": "Оставить и выйти"
 "[stop_it_and_quit]": "Остановить и выйти"
 
-# src/client/ui/level_up.gd
+# src/client/ui/hud/level_up.gd
 "[level_of]": "Уровень %d из %d"
 "[level_of_by]": "Уровень %d из %d, %s на %d%%"
 "[swims_faster]": "плывёт быстрее"
@@ -4115,7 +4115,7 @@
 "[no_hallmark_yet]": "клейма ещё нет"
 "[new_things_better_by]": "Новые вещи лучше на %d"
 
-# src/client/ui/map_view.gd
+# src/client/ui/map/map_view.gd
 "[close_key]": "Закрыть (%s)"
 "[larger]": "Крупнее"
 "[smaller]": "Мельче"
@@ -4344,13 +4344,13 @@
 "[core.tips.real_time]": "В настройках время суток, сезон и погоду можно сделать как в жизни."
 "[core.tips.saves]": "Миры и настройки можно сохранить в файл: «Настройки» → «Другое» → «Сохранения»."
 
-# src/client/ui/menu_loading.gd
+# src/client/ui/menu/menu_loading.gd
 "[first_start_shaders]": "Первый запуск: шейдеры собираются один раз, это дольше обычного. Картинка может замирать на пару секунд, игра не зависла."
 "[first_start_after_an_update]": "Первый запуск после обновления: шейдеры собираются заново, это дольше обычного. Картинка может замирать на пару секунд, игра не зависла."
 "[cancel_loading_esc]": "Отменить загрузку (Esc)"
 "[the_world_is_ready]": "Мир готов"
 
-# src/client/ui/menu_pages.gd
+# src/client/ui/menu/menu_pages.gd
 "[editors]": "Редакторы"
 "[editors_game]": "Игра и моды"
 "[editors_models]": "Модели вещей"
@@ -4401,10 +4401,10 @@
 "[title_players_of]": "%s · игроков %d из %d"
 "[on_the_server]": "на сервере"
 
-# src/client/ui/minimap.gd
+# src/client/ui/map/minimap.gd
 "[map_key]": "Карта (%s)"
 
-# src/client/ui/animal_card.gd
+# src/client/ui/things/animal_card.gd
 "[breed_s]": "Масть: %s"
 "[owner_s]": "Хозяин: %s"
 "[animal_lives_here]": "Живёт здесь"
@@ -4419,7 +4419,7 @@
 "[animal_wants_water]": "Хочет пить: нужна поилка или открытая вода рядом"
 "[animal_wants_roof]": "Ночь под открытым небом: нужен курятник или крыша"
 
-# src/client/ui/thing_card.gd
+# src/client/ui/bag/thing_card.gd
 "[cargo_n_of_n]": "Груз: %d из %d"
 "[taken_n_of_n]": "Занято %d из %d"
 "[open_the_cargo]": "Открыть груз"
@@ -4430,7 +4430,7 @@
 "[take_the_post_frees_the_land]": "Забрать в сумку: земля станет ничьей"
 "[take_what_stuck]": "Взять то, что застряло"
 
-# src/client/ui/person_card.gd
+# src/client/ui/people/person_card.gd
 "[remove_from_the_team]": "Исключить из команды"
 "[in_your_team]": "В вашей команде"
 "[invite_to_the_team]": "Позвать в команду"
@@ -4439,7 +4439,7 @@
 "[accept]": "Принять"
 "[decline]": "Отказаться"
 
-# src/client/ui/person_panel.gd
+# src/client/ui/character/person_panel.gd
 "[head]": "Голова"
 "[body]": "Тело"
 "[legs]": "Ноги"
@@ -4478,11 +4478,11 @@
 "[falls_ill_less]": "\nБолеет на %d%% реже"
 "[in_hand]": "\nВ руке: «%s»"
 
-# src/client/ui/quick_needs.gd
+# src/client/ui/hud/quick_needs.gd
 "[nothing_to_eat]": "В сумке нечего есть"
 "[nothing_to_drink]": "В сумке нечего пить"
 
-# src/client/ui/saves_file.gd
+# src/client/ui/settings/saves_file.gd
 "[export_saves]": "Выгрузить в файл"
 "[import_saves]": "Загрузить из файла"
 "[no_saves_here]": "Пока нечего выгружать"
@@ -4490,11 +4490,11 @@
 "[not_a_file_of_saves]": "Это не файл сохранений"
 "[a_file_of_one_world]": "Это один мир: «Загрузить игру» → «Из файла…»"
 
-# src/client/ui/scroll_column.gd
+# src/client/ui/kit/scroll_column.gd
 "[higher]": "Выше"
 "[lower]": "Ниже"
 
-# src/client/ui/settings_menu.gd
+# src/client/ui/settings/settings_menu.gd
 "[eat_and_drink_by_itself]": "Есть и пить самому"
 "[eat_and_drink_by_itself_about]": "Персонаж сам ест и пьёт из сумки"
 "[new_n2]": "новое"
@@ -5052,13 +5052,13 @@
 "[saves_put_in_s_d]": "В %s: миров %d"
 "[pick_the_file_in_s]": "Выбери файл в %s"
 
-# src/client/ui/sign_window.gd
+# src/client/ui/things/sign_window.gd
 "[line_n3]": "Строка %d"
 "[nothing_is_written_here]": "Здесь ничего не написано"
 "[whoever_builds_on_this_land]": "Писать может тот, кто строит на этой земле"
 "[turn]": "Повернуть"
 
-# src/client/ui/team_page.gd
+# src/client/ui/people/team_page.gd
 "[by_territory_rights]": "по правам территорий"
 "[you]": "вы"
 "[leader]": "старший"
@@ -5096,7 +5096,7 @@
 "[newcomer_protection_min_more]": "Защита новичка: ещё %d мин"
 "[drop_the_protection]": "Снять защиту"
 
-# src/client/ui/ui_gallery.gd
+# src/client/ui/debug/ui_gallery.gd
 "[buttons]": "Кнопки"
 "[rows]": "Строки"
 "[slots]": "Ячейки"
@@ -5193,7 +5193,7 @@
 "[from]": "с %d"
 "[kg_n3]": "%d / %d кг"
 
-# src/client/ui/hand_world.gd (and take_world.gd, world_file.gd, world_from_file.gd, world_list.gd, host_screen.gd)
+# src/client/ui/menu/hand_world.gd (and take_world.gd, world_file.gd, world_from_file.gd, world_list.gd, host_screen.gd)
 "[hand_world]": "Передать мир"
 "[hand_world_dots]": "Передать мир…"
 "[hand_world_tip]": "Сохранить выбранный мир в файл для другого игрока"
@@ -5245,7 +5245,7 @@
 "[make_owner]": "Сделать владельцем"
 "[no_one_to_own]": "Передать роль можно тому, кто сейчас на сервере"
 
-# src/client/ui/world_list.gd
+# src/client/ui/menu/world_list.gd
 "[the_land_round_your_character]": "Земля вокруг места, где стоит ваш персонаж, %s в ширину; точка — персонаж"
 "[no_saved_worlds_yet]": "Сохранённых миров пока нет"
 "[take_the_star_off]": "Снять звёздочку"
@@ -5259,7 +5259,7 @@
 "[custom_world]": "свой"
 "[play_on_the_server]": "Играть на сервере"
 
-# src/client/ui/world_setup.gd
+# src/client/ui/menu/world_setup.gd
 "[few]": "мало"
 "[medium_amount]": "средне"
 "[many]": "много"
@@ -5898,7 +5898,7 @@
 "[demo.inn]": "Трактир «Сонный кабан»"
 "[demo.signpost]": "К городу и замку"
 
-# src/client/ui/knowledge_book.gd
+# src/client/ui/book/knowledge_book.gd
 "[things]": "Вещи"
 "[search]": "Поиск"
 "[nothing_found]": "Ничего не нашлось"
@@ -6178,7 +6178,7 @@
 "[ago_months]": "%d мес. назад"
 "[ago_long]": "давно"
 
-# src/client/ui/body_state.gd, person_effects.gd
+# src/client/ui/character/body_state.gd, person_effects.gd
 "[person_state]": "Состояние"
 "[skills_gain]": "Добыча"
 "[skills_make]": "Мастерство"
@@ -6339,7 +6339,7 @@
 "[character_slots_what_goes_there]": "Слоты персонажа: пустой показывает, что туда надеть; у надетого качество; у руки её буква"
 "[state_chips_green_helps_red]": "Плашки состояния: зелёная помогает, красная мешает, в рамке окна — ни то ни другое (подсказка расскажет больше)"
 
-# src/client/ui/music_window.gd
+# src/client/ui/things/music_window.gd
 "[play_live]": "Вживую"
 "[play_melodies]": "Мелодии"
 "[play_editor]": "Редактор"
@@ -6394,7 +6394,7 @@
 "[play_compact]": "Свернуть в полосу клавиш"
 "[play_expand]": "Развернуть окно"
 
-# src/client/ui/note_grid.gd
+# src/client/ui/things/note_grid.gd
 "[note_c]": "До"
 "[note_d]": "Ре"
 "[note_e]": "Ми"
@@ -6465,7 +6465,7 @@
 "[sfx_look_stars]": "Звёзды"
 "[sfx_look_fog]": "Туман"
 
-# src/client/ui/paint_window.gd, src/shared/game/placed.gd (paintings)
+# src/client/ui/things/paint_window.gd, src/shared/game/placed.gd (paintings)
 "[paint_n2]": "рисовать"
 "[paint_wipe]": "Стереть до холста"
 "[paste]": "Вставить"
@@ -6561,7 +6561,7 @@
 "[photo_filter_warm]": "Тёплый"
 "[photo_filter_silver]": "Серебро"
 
-# src/client/ui/book_window.gd, bookshelf_window.gd, src/shared/game/books.gd, placed.gd (books of one's own)
+# src/client/ui/things/book_window.gd, bookshelf_window.gd, src/shared/game/books.gd, placed.gd (books of one's own)
 "[books_n2]": "книги"
 "[mirror_n2]": "посмотреться"
 "[mirror_apply]": "Сменить"
@@ -6805,7 +6805,7 @@
 "[album_wild_fits]": "подходит к любой карточке"
 "[look_at_the_card]": "рассмотреть"
 
-# src/client/input/marker_walk.gd, src/client/ui/walk_panel.gd, map_view.gd (backlog 2к item 8)
+# src/client/input/marker_walk.gd, src/client/ui/hud/walk_panel.gd, map_view.gd (backlog 2к item 8)
 "[walk_here]": "Идти сюда"
 "[move_here]": "Переместиться сюда"
 "[walk_to_safe_ground]": "Выхожу на безопасное место"
@@ -6831,7 +6831,7 @@
 "[too_many_bottles_at_sea]": "В море уже слишком много твоих бутылок"
 "[the_sea_took_the_bottle]": "Море унесло бутылку. Когда-нибудь шторм вынесет её кому-то"
 
-# src/shared/game/duels.gd, src/client/ui/duel_bar.gd, person_card.gd (backlog 2ж item 8)
+# src/shared/game/duels.gd, src/client/ui/people/duel_bar.gd, person_card.gd (backlog 2ж item 8)
 "[duels_are_off_on_this_server]": "Дуэли на этом сервере выключены"
 "[come_closer_to_challenge]": "Подойдите ближе, чтобы вызвать на дуэль"
 "[turned_down_your_duel]": "%s отказывается от дуэли; вызовите чуть позже"
@@ -6922,7 +6922,7 @@
 "[put_down]": "Опустить"
 "[get_off]": "Слезть"
 
-# src/client/ui/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
+# src/client/ui/server/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "Без PvP"
 "[pvp_by_territory]": "PvP по территориям"
 "[pvp_everywhere]": "PvP везде"

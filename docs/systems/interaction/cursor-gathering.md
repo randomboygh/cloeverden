@@ -46,7 +46,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   under the pointer, in the order `Controls.tap` goes (a shot, a training thing, what is far: `FarTap.plan`, a thing to
   gather or open: `Gathering.act_of`, pond work: `Controls.pond_at`, the water: `water_word`, the hand's own use:
   `Controls.use_word`, else the cell's work: `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that
-  cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/action_tip.gd`
+  cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/hud/action_tip.gd`
   (`Hud.show_action_tip`) draws it in one line (wrapping before the bag's weight tab) on a thin panel on the
   hotbar's top edge from its left end, as the clock sits under it (the user's pick after variant A by the pointer):
   the thing's name, a mouse with its button lit or the key's cap, the word.

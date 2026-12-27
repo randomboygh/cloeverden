@@ -131,7 +131,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   them for the next start, whose page builds them before the engine is there); `world_ahead.gd` — the materials
   and, in the browser, the shaders they bring made behind the main menu; `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
-  their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;
+  their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/debug/leftovers.gd`;
   `draw_census.gd` — the count of draw calls; `render_toggles.gd` — «Testing» → «Debug» → «What is drawn»: hides a part of the picture (a census group, everything drawn with one shader, the lights, the sun's shadow, fog, glow) until shown again or the world is left, to find which part draws a fault on a device (parts that come later, new chunks, are hidden as they come); its row «environment: background magenta» draws the background magenta (`Sky.magenta`) so a hole in the ground shows bright, also `tools/shot.gd --magenta`.
 - `src/client/view/cave_layers.gd` — the cave view by layers for choosing cells (the same as the shaders
   hide), `src/client/world/solid_map.gd` — the map of solid cells around the player for the slice of rock

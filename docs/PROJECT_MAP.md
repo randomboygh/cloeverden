@@ -25,9 +25,22 @@ src/client/              the picture, input and sound of this device; main.gd, s
   game/                  the client's parts of systems: the player's character, gathering, things and beasts on screen, map markers, what was seen of others (seen.gd), the players hidden (hidden.gd)
   net/                   the connection to the server (connection.gd), the socket to a server over the network (socket.gd), joining, leaving and hosting a server (server_link.gd), the server inside the game (local_host.gd — the only one that loads src/server/), copies of the world (remote_gen.gd: chunks from the server), of the workshop, things on cells, the clock and beasts (mirror.gd, remote_*.gd), recent servers (server_list.gd), the mods' files taken from a server (mod_fetch.gd, mod_cache.gd), the playtest server (playtest.gd)
   audio/                 buses, the ear, nature, steps, voices, music
-  ui/                    HUD, menus, the bag and crafting windows, settings, maps, death, the freeze log, the journal's windows and the consent, style;
-                         editor/ — the editors of the main menu's page «Editors»: the content editor (stage 2), models, music, pictures, books, the character, and the works kept on the device
-    kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells, the list a hold opens, the dots of what is not seen)
+  ui/                    the interface, a folder per part; nothing lies at its root:
+    menu/                the main menu's scene, «New world», the lists of worlds, loading
+    server/              creating and joining a server, its card, backups, load, fights
+    character/           the character's page and creator, the effects on the body, files of characters
+    bag/                 the bag window, crafting, stations, chests, the pictures of things (item_icons.gd)
+    book/                the knowledge book, the cards of things, collectible cards
+    things/              the windows of things: books, notes, signs, mirror, paintings, instruments, a sack
+    map/                 the minimap, the big map, their layers and marks
+    people/              other players: team, land, trade, chat, duels, gestures
+    hud/                 the screen of play: the panel, buttons, messages, hints, death and sleep
+    photo/               the photo mode
+    settings/            settings, keys, the consent, files of the device
+    debug/               «Testing» and «Debug»: performance, statistics, reports, logs
+    bench/               the benchmark
+    editor/              the editors of the main menu's page «Editors»: the content editor (stage 2), models, music, pictures, books, the character, and the works kept on the device
+    kit/                 the UI kit: ready parts of windows (window, buttons, fields, tabs, scrolling, «‹ ›» rows, two taps, the strip of cells, the list a hold opens, the dots of what is not seen)
 shaders/                 3D shaders (the shared common.gdshaderinc), colour correction, the map, the interface
 content/<mod>/           mods: mod.yaml, README, bundle folders with bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (translations); common/ shared assets
 assets/                  the font, the splash, interface icons (ui/), the web page's icons (web/, not imported), the server's start scripts the PC release carries (pc/: `run-server.sh`, `run-server.bat`, not imported), the apps' icons (app/: Android, Windows), `nes_lut.png` (the 8 bit screen effect's palette), `fish_splashes.png` (the frames of the fish's splashes, `tools/art/animals/splashes.py`), `fishing_float.png` (the poses of the four floats, `tools/art/animals/fishing_float.py`), `snowflakes.png` (the near flakes of the falling snow, `tools/art/snowflakes/`)
@@ -76,7 +89,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | A development tool | `tools/` (drawing tools — `tools/art/`, sound — `tools/sound/`) |
 | The source of a drawing (frames as rows of letters, a generator in Python) | `tools/art/<topic>/` with a README of its commands and `.gdignore` (Godot neither imports nor exports it); never only in the library |
 | A picture or sound made or finished by hand | its bundle's `hand` list (`bundle.yaml`, `mod.yaml`, `assets/hand.yaml`): the generators leave it as it is (`tools/hand_art.gd`, `tools/hand_art.py`) |
-| A window or an interface element | from the parts of the kit `src/client/ui/kit/` ([systems/ui.md](systems/ui.md), «UI kit»); a new shared part goes into the kit and into the «Interface gallery» |
+| A window or an interface element | from the parts of the kit `src/client/ui/kit/` ([systems/ui.md](systems/ui.md), «UI kit»); a new shared part goes into the kit and into the «Interface gallery»; a new window goes into its part's folder of `src/client/ui/` |
 | An interface picture | `assets/ui/` |
 | A document about the code | `docs/` (a system — `docs/systems/`) |
 | Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions.md`, `plan/backlog.md` |

@@ -4,19 +4,19 @@ extends "res://tests/unit/test_case.gd"
 ## comes again and on which servers it was seen (ServerList), the host's field of the message of the day (MotdField) and
 ## the box of several lines it is made of (Kit.text_box).
 
-const Words := preload("res://src/client/ui/server_words.gd")
-const ServerRow := preload("res://src/client/ui/server_row.gd")
-const ServerAbout := preload("res://src/client/ui/server_about.gd")
-const ServerCard := preload("res://src/client/ui/server_card.gd")
-const MotdField := preload("res://src/client/ui/motd_field.gd")
-const ChatBox := preload("res://src/client/ui/chat_box.gd")
-const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Words := preload("res://src/client/ui/server/server_words.gd")
+const ServerRow := preload("res://src/client/ui/server/server_row.gd")
+const ServerAbout := preload("res://src/client/ui/server/server_about.gd")
+const ServerCard := preload("res://src/client/ui/server/server_card.gd")
+const MotdField := preload("res://src/client/ui/server/motd_field.gd")
+const ChatBox := preload("res://src/client/ui/people/chat_box.gd")
+const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Team := preload("res://src/client/game/team.gd")
-const HostScreen := preload("res://src/client/ui/host_screen.gd")
+const HostScreen := preload("res://src/client/ui/server/host_screen.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 

@@ -7,7 +7,7 @@ extends Button
 ## bag's storages (InventoryWindow); a strip nothing folds under is Kit.section.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 
 ## The strip was tapped: the part is to be open (`on`) or folded.
 signal turned(on: bool)

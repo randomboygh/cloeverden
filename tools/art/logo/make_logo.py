@@ -36,7 +36,7 @@ ICON_SIZES = {16: 16, 24: 24, 32: 32, 48: 48, 64: 32, 128: 32, 256: 32, 512: 32}
 
 # The room round the letters' light.
 GLOW_PAD = 16
-PLACES = "src/client/ui/logo_places.gd"
+PLACES = "src/client/ui/menu/logo_places.gd"
 PLACES_TEXT = """extends RefCounted
 ## Where the parts of the main menu's logo (assets/ui/logo.png) are, in its own pixels. Written by
 ## tools/art/logo/make_logo.py together with the picture, never by hand.

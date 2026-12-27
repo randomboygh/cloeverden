@@ -33,7 +33,7 @@ An aim that cannot be come nearer to is left for `AIM_LEFT_MS`, a place for `SKI
 it never stands at one thing for good. Things are asked for by what the content says of them, no item is named in the code.
 
 The stick or the action button takes the body over; it goes on `YIELDS` seconds after they are let go. The panel
-(`src/client/ui/pilot_panel.gd`) tells what it does and what for; its cross ends it.
+(`src/client/ui/hud/pilot_panel.gd`) tells what it does and what for; its cross ends it.
 
 ## Pitfalls
 

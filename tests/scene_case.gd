@@ -11,7 +11,7 @@ extends SceneTree
 
 const ScriptErrors := preload("res://tests/script_errors.gd")
 const SettingsFile := preload("res://src/client/settings.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
+const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Dice := preload("res://src/shared/game/dice.gd")

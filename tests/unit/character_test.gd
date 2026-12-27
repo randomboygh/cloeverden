@@ -1,8 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## The character: the bag, tool wear, vitals, the change log and death.
 
-const DeathScreen := preload("res://src/client/ui/death_screen.gd")
-const BodyState := preload("res://src/client/ui/body_state.gd")
+const DeathScreen := preload("res://src/client/ui/hud/death_screen.gd")
+const BodyState := preload("res://src/client/ui/character/body_state.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
@@ -10,8 +10,8 @@ const Marks := preload("res://src/shared/game/marks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
-const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
+const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const VitalsPanel := preload("res://src/client/ui/hud/vitals_panel.gd")
 
 
 func run() -> void:
@@ -1274,7 +1274,7 @@ func _test_vitals() -> void:
 
 ## «Что нового» shows when each change was merged, in the device's time zone.
 func _test_changes() -> void:
-	var menu: GDScript = load("res://src/client/ui/settings_menu.gd")
+	var menu: GDScript = load("res://src/client/ui/settings/settings_menu.gd")
 	var bias: int = Time.get_time_zone_from_system().get("bias", 0)
 	var shown: String = menu.merged_at({"merged": "2026-10-23T18:32:05Z", "date": "2026-10-23"})
 	var want := Time.get_datetime_string_from_unix_time(
