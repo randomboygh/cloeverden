@@ -1064,6 +1064,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_near(true)
 	if c.get("wall", false):
 		game.effects.hold_wall(true)
+	if c.get("land_steam", false):
+		game.effects.hold_land_steam(true)
 	if c.get("heat", false):
 		game.sky.hold_heat(true)
 	if c.has("photo_filter"):
@@ -1315,6 +1317,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_near(false)
 	if c.get("wall", false):
 		game.effects.hold_wall(false)
+	if c.get("land_steam", false):
+		game.effects.hold_land_steam(false)
 	if c.get("heat", false):
 		game.sky.hold_heat(false)
 	if c.has("photo_filter"):

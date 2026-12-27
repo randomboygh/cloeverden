@@ -252,6 +252,13 @@ stays within `BY` 8 cells of the fall for `STAY` 10 s grows calm as from a tea (
 they stay: sleep rests faster), and a fish comes to a float that near `LURE` 1.15 times as often (`Fishing.step`).
 Drawing: `fall_bow.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
+**Steam after a summer rain** (`src/shared/game/summer_steam.gd`, decision 323 item 9). When the sun comes out by day while water still
+runs off the roofs (`Clock.dripping`, a little over two minutes after a summer rain), the ground and the roofs steam; none under
+clouds, in rain, in a strong wind or in a land of sand storms. `SummerSteam.strength` tells it from the clock alone, so
+nothing of it is saved or sent. A whole steam makes up `SHROOMS` 0.6 of the growth of the plants with `after_rain` (`Clock.shrooms`), so
+puffballs come up in about half the time, and an animal that fears people notices one from down to `HIDES` 0.75 of its usual distance
+(`Wildlife.notice`; one already fleeing as ever). Drawing: `steam.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
 MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
@@ -259,6 +266,6 @@ MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome'
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
 **Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`),
-`rain_front_test.gd` (`rain_front`), `heat_lightning_test.gd` (`heat_lightning`).
+`rain_front_test.gd` (`rain_front`), `heat_lightning_test.gd` (`heat_lightning`), `summer_steam_test.gd` (`summer_steam`).
 
 **In more detail.** `plan/design/time-seasons.md`.

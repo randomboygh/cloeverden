@@ -48,6 +48,8 @@ var bushes
 var meteor
 ## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
 var splashes
+## The steam off the wet land and the roofs in the sun after a summer rain (Steam).
+var land_steam
 ## The hail lying on the land and the stones hopping off it (HailGround).
 var hail_ground
 var hail_hops: CPUParticles3D
@@ -312,6 +314,11 @@ func hold_near(on: bool) -> void:
 ## The benchmark holds the front of a downpour crossing the view (RainWall.held).
 func hold_wall(on: bool) -> void:
 	wall.held = on
+
+
+## The benchmark holds the thickest steam off the wet land and the roofs (Steam.held).
+func hold_land_steam(on: bool) -> void:
+	land_steam.held = on
 
 
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see

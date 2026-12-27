@@ -176,6 +176,7 @@ const FREE_AIR := Choices.FREE_AIR
 const FREE_WIND_DIR := Choices.FREE_WIND_DIR
 const RainFront := preload("res://src/shared/game/rain_front.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
+const SummerSteam := preload("res://src/shared/game/summer_steam.gd")
 
 var season := 1
 var season_clock := 0.0
@@ -842,6 +843,8 @@ func _change_weather(delta: float) -> void:
 		var sun: float = [1.0, 1.6, 0.7, 0.4][season] * (0.5 + daylight())
 		puddles = maxf(0.0, puddles - days(delta) / PUDDLE_DAYS * sun)
 	_grow_shrooms(days(delta), winter)
+	if soak > 0.0 and shrooms > 0.0:
+		shrooms = minf(1.0, shrooms + SummerSteam.grows(self, delta))
 	freeze_water()
 
 
