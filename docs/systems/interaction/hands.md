@@ -334,7 +334,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `session_test.gd` (`_test_crews`), `security_test.gd` (`_test_requests_crew`); the look: shots `crew`,
   `crew-helping` (`tools/shot/shot_hands.gd` `_crew`).
 - **Drawing a weapon and a blow held on** (the user's asks 2026-12-21): `src/client/input/weapon_aim.gd` (`WeaponAim`,
-  owned by `Controls`). A weapon that shoots (`Tools.shoots`: a bow, a sling, a spear) is drawn while the action
+  owned by `Controls`). A weapon that shoots (`Tools.shoots`: a bow, a sling, a spear, a snowball) is drawn while the action
   button, its key or the press on the world is held (`begin`, `Protocol.DRAW` true) and shoots as it lifts
   (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
   (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other

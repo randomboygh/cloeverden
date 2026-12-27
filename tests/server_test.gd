@@ -201,6 +201,7 @@ func _run() -> void:
 	await _run_late_events()
 	await _run_rejoin()
 	await _run_rejoin_copy()
+	await _run_snowball()
 	# Beside the parts after it, till `fallen`: it only waits for processes to start.
 	_apart_falls()
 	await _run_slow_and_silent()
@@ -408,6 +409,31 @@ func _run_rejoin_copy() -> void:
 		record = bytes_to_var(chunk_events[0][1][2].decompress(chunk_events[0][1][1], FileAccess.COMPRESSION_ZSTD))
 	_check(record is Dictionary and record.get("key") == chunk_events[0][1][0] and server.session.world.can_unpack(record),
 		"the chunks round the body come to a player over a socket, each a record of the world (%d)" % chunk_events.size())
+
+
+## Аня throws a snowball at Боря, a newcomer nobody may strike: it reaches him, wet and unhurt, and both hear of it.
+func _run_snowball() -> void:
+	const BALL := "resources:snowball"
+	var thrower = server.session.players[0]
+	var target = server.session.players[1]
+	thrower.inventory.add(BALL, 2)
+	target.teleport(thrower.position + Vector3(0.6, 0.0, 0.0))
+	_input_at(back, thrower.position, [BALL, ""], ["", 0.0, 0, Vector3.INF], Vector2i(1, 0))
+	_check(await _until(func() -> bool: return thrower.held() == BALL), "a snowball is taken in the hand")
+	var health: float = target.vitals.health
+	var wet: float = target.vitals.wet
+	back.socket.net.request(Protocol.DRAW, [true])
+	await _wait(0.5)
+	var shot = back.socket.net.request(Protocol.SHOOT, [target.position])
+	_check(await _until(func() -> bool: return shot.done) and shot.value is Dictionary and shot.value.has("shot") and shot.value.shot[0] == BALL,
+		"thrown over the socket, its flight comes back")
+	_check(await _until(func() -> bool: return target.vitals.wet > wet, 3.0) and target.vitals.health == health
+		and server.session.fights.tags.is_empty(), "the one it hits is wet and unhurt, and there is no fight")
+	_check(await _until(func() -> bool: return borya.events.any(func(e: Array) -> bool: return str(e[1]).contains("a_snowball_from")), 3.0),
+		"and is told who threw it")
+	_check(thrower.inventory.count(BALL) == 1, "one is gone from the bag")
+	thrower.inventory.remove(BALL, 1)
+	_input_at(back, thrower.position)
 
 
 func _run_slow_and_silent() -> void:

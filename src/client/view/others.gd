@@ -644,7 +644,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.sit_high = game.boats.bench_high(f.riding, 0 if f.rowing else 1) if f.riding != "" else 0.0
 	if e[11] != one.work_n:
 		one.work_n = e[11]
-		if str(e[9]) == PlayerScript.THROW and e[12] is Vector3:
+		if str(e[9]) == PlayerScript.THROW and e[12] is Vector3 and not Tools.shoots(Tools.weapon(str(e[4][0 if e[5] == 0 else 1]))):
 			# Their bottle thrown into the sea: in their hand, then flying to the water as one's own does.
 			game.props.cast(f, e[12])
 		elif str(e[9]) != "":

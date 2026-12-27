@@ -7,6 +7,12 @@ extends "res://src/client/view/effects_fires.gd"
 ## their colour is the material's tint (PixelTextures.tint).
 const BURSTS := 4
 const BURST_BITS := 8
+## What a snowball breaks up into (splat): the clumps flung about and the fine snow hanging after them, each [bits,
+## seconds they last, their speed, their fall, how wide they fly (degrees), the largest (px)].
+const SPLAT := [[32, 0.55, 2.6, 8.0, 85.0, 2.0], [20, 0.8, 0.9, 1.2, 180.0, 1.0]]
+## A shaded bit of it beside a light one.
+const SPLAT_SHADE := Color(0.86, 0.91, 0.97)
+var _splats: Array[CPUParticles3D] = []
 ## Tufts of fur and feathers off a beast struck (see tufts, the user's pick 31 of the new
 ## effects, 2026-12-05: no blood): emitters used in turn; how many come off a blow of
 ## each coat, how long they fly and how fast they fall (world units a second squared;
@@ -103,6 +109,39 @@ func _burst_now(at: Vector3, m: int) -> void:
 	p.color_ramp = _ramp([c.lightened(0.15), c, c.darkened(0.25)])
 	p.position = at
 	p.restart()
+
+
+## A snowball breaks up at world point `at` into bits of material `m`: more of them than a tool's blow strikes (burst),
+## flung every way and falling soon, with a puff of the finest hanging a moment.
+func splat(at: Vector3, m: int) -> void:
+	if not enabled:
+		return
+	if _splats.is_empty():
+		for one: Array in SPLAT:
+			var e := _emitter(one[0], one[1], Vector2(PX, PX), 1.0)
+			e.one_shot = true
+			e.explosiveness = 1.0
+			e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			e.emission_sphere_radius = 0.08
+			e.direction = Vector3.UP
+			e.spread = one[4]
+			e.initial_velocity_min = one[2] * 0.4
+			e.initial_velocity_max = one[2]
+			e.gravity = Vector3(0.0, -one[3], 0.0)
+			e.scale_amount_min = 1.0
+			e.scale_amount_max = one[5]
+			(e.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
+			_splats.append(e)
+	# Light bits and shaded ones among them: on white snow only the shaded are seen, on anything dark the light.
+	var c: Color = PixelTextures.tint(m).lightened(0.35)
+	var shades := Gradient.new()
+	shades.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	shades.offsets = PackedFloat32Array([0.0, 0.4, 0.75])
+	shades.colors = PackedColorArray([c.lightened(0.5), c * SPLAT_SHADE, c * SPLAT_SHADE * SPLAT_SHADE])
+	for e in _splats:
+		e.color_initial_ramp = shades
+		e.position = at
+		e.restart()
 
 
 ## Tufts of fur (or, `feathers`, feathers) coming off a beast's body at world point `at`

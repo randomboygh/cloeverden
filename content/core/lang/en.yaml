@@ -457,6 +457,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "sling"
+"[tool.snowball]": "snowball"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "bone needle"
@@ -673,6 +674,7 @@
 "[reel_in]": "Reel in"
 "[cast]": "Cast"
 "[throw]": "Throw"
+"[throw_snowball]": "Throw"
 "[shoot]": "Shoot"
 "[level_n2]": "%s · level %d"
 "[lmb_s]": "LMB %s"
@@ -1591,6 +1593,12 @@
 "[field.items.shot_power.about]": "How much harder a weapon hits with this than with its plain shot."
 "[field.items.spent]": "What is left of the shot"
 "[field.items.spent.about]": "The item that lies where a burning shot fell; empty when nothing is left."
+"[field.items.bursts]": "Breaks up into"
+"[field.items.bursts.about]": "Thrown for fun: it breaks up into bits of this material where it hits, hurts no one and leaves nothing lying there."
+"[field.items.hit_wets]": "Wets the one hit"
+"[field.items.hit_wets.about]": "How much wetter the player hit gets, from 0 to 1."
+"[field.items.hit_chills]": "Chills the one hit"
+"[field.items.hit_chills.about]": "How much warmth the player hit loses."
 "[field.items.lure]": "Lure"
 "[field.items.lure.about]": "How much likelier a fish bites"
 "[field.items.repair]": "Repaired with"
@@ -5625,6 +5633,8 @@
 "[no_strength_you_need_to]": "No strength, you need to catch your breath"
 "[overload_of_kg]": "Overload: %.1f of %d kg"
 "[the_bag_is_full]": "The bag is full"
+"[a_snowball_from]": "A snowball from %s!"
+"[a_snowball_hit_you]": "A snowball hit you!"
 "[the_poultice_is_still_healing]": "The poultice is still healing"
 "[warmth_spreads_through_the_body]": "Warmth spreads through the body"
 "[the_cold_goes_through_you]": "The cold goes through you"

@@ -407,11 +407,14 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		share = draw_share(who, item)
 	if "draw_from" in who:
 		who.draw_from = INF
-	if not who.act("swing", "hunt"):
+	# A snowball is a game: no hunting, no fight and no attack.
+	var plays := Tools.bursts(shot_item)
+	if not who.act("swing", "" if plays else "hunt"):
 		return {}
-	attacked.emit(who)
-	if fights != null:
-		fights.drop_shield(who)
+	if not plays:
+		attacked.emit(who)
+		if fights != null:
+			fights.drop_shield(who)
 	var at: Vector3 = who.position
 	var from := at + Vector3(0.0, 0.6, 0.0)
 	var s: Vector2i = who.facing_step()
@@ -429,7 +432,11 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 			reach = minf(reach, off)
 	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE) if wildlife != null else null
 	# Another player whom one may hit, nearer than the animal, takes the shot.
-	var foe = _foe_on_line(who, dir, reach)
+	var foe = null
+	if not plays:
+		foe = _foe_on_line(who, dir, reach)
+	elif fights != null:
+		foe = fights.on_line(who, people, dir, reach, SHOT_GRACE)
 	if foe != null and a != null and Vector2(a.pos.x - at.x, a.pos.z - at.z).length() < Vector2(foe.position.x - at.x, foe.position.z - at.z).length():
 		foe = null
 	if foe != null:
@@ -484,6 +491,8 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	else:
 		who.inventory.remove(ammo, 1)
 		who.use_tool()
+	if plays:
+		return _burst_on(who, item, end, from, a, foe)
 	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
@@ -514,14 +523,48 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	return done
 
 
+## The snowball (weapon record `item`) `who` threw from `from` breaks up at `end` (world units): the player it hit,
+## `foe`, is wet and chilled a little (Character.pelted), whoever they are to `who`, a wild animal, `a`, takes fright
+## (Wildlife.spook); null for neither. One that met nothing comes down to the ground. Nothing is hurt and nothing lies there.
+func _burst_on(who, item: Dictionary, end: Vector3, from: Vector3, a, foe) -> Dictionary:
+	var to := end if a != null or foe != null or _against_wall(from, end) else fall_through(_cell_at(end))
+	var flies := from.distance_to(to) / SHOT_SPEED
+	if a != null:
+		wildlife.spook(a, who.position, flies)
+	if foe != null:
+		_snowballs.append([flies, foe, item, str(who.get("player_name")) if who.get("player_name") != null else ""])
+	var done := _work(item.swing, "", to)
+	done.shot = [item.id, from, to, flies]
+	return done
+
+
+## Whether a shot from `from` that ended at `end` was stopped there by the solid cell next on its way.
+func _against_wall(from: Vector3, end: Vector3) -> bool:
+	var next := _cell_at(end + from.direction_to(end) * CELL * 0.6)
+	var m: int = world.get_cell(next.x, next.y, next.z)
+	return Mat.is_solid(m) and m != Mat.LEAVES
+
+
 ## The burning shots still in the air: [seconds left to fly, who shot, where it meets something, where it lies] each. Not
 ## kept in the save.
 var _burning_shots: Array = []
 
 
-## The burning shots fly on for `delta` seconds; one that comes down sets light to what is there (_set_light), as it is
-## seen to get there, not as it is let go.
-func step_burning_shots(delta: float) -> void:
+## The snowballs on their way to a player: [seconds left to fly, whom it hits, its item record, who threw it] each. Not
+## kept in the save.
+var _snowballs: Array = []
+
+
+## The shots that do something where they come down fly on for `delta` seconds: a burning one sets light to what is there
+## (_set_light), a snowball wets the one it hits (Character.pelted), as it is seen to get there, not as it is let go.
+func step_shots(delta: float) -> void:
+	for i in range(_snowballs.size() - 1, -1, -1):
+		var b: Array = _snowballs[i]
+		b[0] -= delta
+		if b[0] <= 0.0:
+			_snowballs.remove_at(i)
+			if not b[1].is_dead():
+				b[1].pelted(b[2], b[3])
 	for i in range(_burning_shots.size() - 1, -1, -1):
 		var s: Array = _burning_shots[i]
 		s[0] -= delta

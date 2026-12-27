@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Kar"
 "[resources.items.snow.about]": "Bir avuç biraz susuzluk giderir ama vücudu üşütür. Kamp ateşinde kil tencerede eritirsen bir su tulumunu doldurur."
+"[resources.items.snowball]": "Kar topu"
+"[resources.items.snowball.about]": "İstediğine at: kimseyi yaralamaz, yalnızca biraz ıslatır ve üşütür. Hayvan ürküp kaçar."
 "[resources.items.ice]": "Buz"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Kar"
 "[resources.materials.ice]": "Buz"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Kar topu"

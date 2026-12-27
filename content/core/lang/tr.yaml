@@ -135,6 +135,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "sapan"
+"[tool.snowball]": "kar topu"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "kemik iğne"
@@ -269,6 +270,7 @@
 "[reel_in]": "Sar"
 "[cast]": "At"
 "[throw]": "Fırlat"
+"[throw_snowball]": "At"
 "[shoot]": "Ateş et"
 "[level_n2]": "%s · seviye %d"
 "[lmb_s]": "Sol %s"
@@ -2904,6 +2906,8 @@
 "[no_strength_you_need_to]": "Güç yok, soluklanmalısın"
 "[overload_of_kg]": "Aşırı yük: %.1f / %d kg"
 "[the_bag_is_full]": "Çanta dolu"
+"[a_snowball_from]": "%s sana kar topu attı!"
+"[a_snowball_hit_you]": "Sana kar topu isabet etti!"
 "[the_poultice_is_still_healing]": "Lapa hâlâ iyileştiriyor"
 "[warmth_spreads_through_the_body]": "Sıcaklık bedene yayılıyor"
 "[strength_comes_back]": "Güç geri geliyor"

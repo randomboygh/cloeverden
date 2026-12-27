@@ -16,6 +16,9 @@ var _dew_at := Vector3.INF
 const CROWN_RAIN := 0.4
 ## A roof's edge or a crown dripping after the rain (Clock.dripping) wets one under it as this much rain would.
 const DRIP_WETS := 0.15
+## The wettest and the coldest snowballs alone can make a body (pelted): short of being cold (Vitals.COLD).
+const PELTED_WET := 0.35
+const PELTED_WARMTH := 36.0
 ## A body taking a chill (Vitals.damp) that is no longer wet in the cold loses this many
 ## seconds of it a second, DAMP_EASE_FIRE times as many with a fire near (backlog 2н item 6:
 ## drying by the fire saves one from a cold).
@@ -185,6 +188,15 @@ func act(action: String, role := "") -> bool:
 		return true
 	nag("tired", "[no_strength_you_need_to]")
 	return false
+
+
+## A snowball (item record `item`) thrown by the player named `by` ("" for no name) broke on the body: it wets it by
+## `hit_wets` up to PELTED_WET and takes `hit_chills` of its warmth, but never below PELTED_WARMTH: a game freezes no one,
+## however many are thrown.
+func pelted(item: Dictionary, by := "") -> void:
+	vitals.wet = maxf(vitals.wet, minf(PELTED_WET, vitals.wet + float(item.get("hit_wets", 0.0))))
+	vitals.chill(minf(float(item.get("hit_chills", 0.0)), maxf(0.0, vitals.warmth - PELTED_WARMTH)))
+	nag("pelted", Lang.line("[a_snowball_from]", [by]) if by != "" else "[a_snowball_hit_you]")
 
 
 ## Puts `n` of item `id` (a tool worn by `worn` swings) of quality `q` into the bag and

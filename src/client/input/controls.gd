@@ -1091,6 +1091,8 @@ func action_name() -> String:
 			return "[reel_in]" if game.character.line_cast() else "[cast]"
 		"spear":
 			return "[throw]"
+		"snowball":
+			return "[throw_snowball]"
 		"bow", "sling":
 			return "[shoot]"
 	# Bare hands, and what works as them (a knife, a needle, a torch, a stick).
@@ -1766,7 +1768,8 @@ func _shot_sounds(done: Dictionary) -> void:
 		var lands := _blow_lands(done)
 		game.sound.play_later(lands, "shot_hit", done.at if done.at.is_finite() else to)
 		Vibration.play(game, "shot", lands)
-	else:
+	elif not Tools.bursts(Items.get_item(done.shot[0])):
+		# (A snowball is heard as it breaks up: Props.fly_shot.)
 		game.sound.play_later(float(done.shot[3]), "shot_land", to)
 
 

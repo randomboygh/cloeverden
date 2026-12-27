@@ -220,8 +220,9 @@ static func can_dig_out(t: Dictionary) -> bool:
 	return t.tool == "shovel"
 
 
-## The classes of tools that strike or shoot animals: the blow takes their item's power.
-const WEAPON_KINDS := ["sword", "knife", "spear", "sling", "bow"]
+## The classes of tools that strike or shoot animals: the blow takes their item's power (a snowball is thrown as a spear is,
+## but hurts no one: bursts).
+const WEAPON_KINDS := ["sword", "knife", "spear", "sling", "bow", "snowball"]
 
 
 ## The item record of weapon `id` (one of WEAPON_KINDS), {} for anything else.
@@ -263,6 +264,11 @@ static func wool_off(t: Dictionary, spec: Dictionary) -> int:
 ## Whether item record `t` shoots or is thrown (it has a `range`): a spear, a sling, a bow.
 static func shoots(t: Dictionary) -> bool:
 	return t.get("range", 0) > 0
+
+
+## Whether item record `t` is thrown for fun (its `bursts`: a snowball): it breaks up where it hits and hurts no one.
+static func bursts(t: Dictionary) -> bool:
+	return t.get("bursts", "") != ""
 
 
 ## The items weapon record `t` can shoot: its `ammo` and what stands for it (`stands_for`: a fire arrow for an arrow), or
