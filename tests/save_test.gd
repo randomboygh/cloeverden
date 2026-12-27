@@ -4448,9 +4448,32 @@ func _tip_by_hold(main: Node) -> void:
 		"a finger held on the bag's tab shows its hint over it")
 	press.call(meter, false)
 	await _frames(2)
-	_check(not main.hud.bag.visible and hint.call() == "", "the lift after the hint opens nothing and hides it")
+	_check(not main.hud.bag.visible and hint.call() != "", "the lift after the hint opens nothing and leaves it to be read")
+	var stay: int = tips._stay_ms(Lang.t(hint.call()))
+	await _wait_ms(stay / 2)
+	_check(hint.call() != "", "the hint stays for a while (%d ms)" % stay)
+	await _wait_ms(1000)
+	_check(hint.call() == "", "and goes by itself")
+	_check(tips._stay_ms("Bag") >= tips.STAY_MS and tips._stay_ms("Bag") < tips._stay_ms("a hint of several words") and tips._stay_ms("a".repeat(900)) == tips.STAY_MOST_MS,
+		"a longer hint stays longer, up to a limit")
+	press.call(meter, true)
+	await _wait_ms(700)
+	press.call(meter, false)
+	await _frames(2)
+	_check(hint.call() != "", "held again, the hint is back")
+	meter.visible = false
+	await _frames(2)
+	_check(hint.call() == "", "it goes with its button")
+	meter.visible = true
+	await _frames(2)
+	press.call(meter, true)
+	await _wait_ms(700)
+	press.call(meter, false)
+	await _frames(2)
+	_check(hint.call() != "", "and is back once more")
 	press.call(meter, true)
 	await _frames(2)
+	_check(hint.call() == "", "the next touch hides it at once")
 	press.call(meter, false)
 	await _frames(2)
 	_check(main.hud.bag.visible and hint.call() == "", "a short tap opens the bag as before")
@@ -4734,7 +4757,7 @@ func _person_told(main: Node) -> void:
 	_check(tips._panel.visible and tips._label.text == person.effects.state("food").tip, "a finger held on a chip shows its hint: %s" % tips._label.text)
 	_touch(food.get_global_transform_with_canvas() * (food.size * 0.5), false)
 	await _frames(3)
-	_check(bag._told == person.STATE + "vigor" and not tips._panel.visible, "and its lift picks nothing: %s" % bag._told)
+	_check(bag._told == person.STATE + "vigor" and tips._panel.visible, "and its lift picks nothing, the hint stays: %s" % bag._told)
 	# Over: the panel is a thing's again.
 	who.vitals.vigor_time = 0.0
 	who.vitals.vigor = 0.0
