@@ -394,10 +394,16 @@ static func processor() -> String:
 	var total := float(mem.get("physical", -1))
 	if total > 0.0:
 		line += "; memory %.1f GB" % (total / 1073741824.0)
-		var free := float(mem.get("available", -1))
+		var free := free_memory(mem, OS.get_name() == "Windows")
 		if free >= 0.0:
 			line += ", free %.1f GB" % (free / 1073741824.0)
 	return line
+
+
+## The memory still free of what the engine tells, `mem` (OS.get_memory_info), in bytes, -1 for not told: on `windows` its
+## `available` counts the page file too, elsewhere `free` leaves out what the system only keeps for speed.
+static func free_memory(mem: Dictionary, windows: bool) -> float:
+	return float(mem.get("free" if windows else "available", -1))
 
 
 ## The browser as it names itself (its user agent).

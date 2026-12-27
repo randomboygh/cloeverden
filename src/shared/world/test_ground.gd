@@ -1018,6 +1018,13 @@ func _lattice(_lay: Dictionary) -> void:
 	pass
 
 
+## No sea and no lake is near any of its columns (Currents._mouth_at asks this alone, with no plan laid out).
+func _lattice_row(lay: Dictionary, lz: int, from := 0, to := -1) -> void:
+	for j in range(lz * lay.w + from, lz * lay.w + (to if to >= 0 else lay.w)):
+		lay.coast[j] = 1000.0
+		lay.lake[j] = -1000.0
+
+
 func _entrances(_lay: Dictionary) -> void:
 	pass
 

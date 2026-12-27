@@ -8,6 +8,7 @@ extends RefCounted
 
 const Items := preload("res://src/shared/content/items.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -38,7 +39,7 @@ static func skill(game, sk: Dictionary) -> Dictionary:
 	elif fading(skills, sk) != "":
 		words.append(fading(skills, sk))
 	return {
-		"picture": ItemIcons.of_item(sk.item), "name": Lang.t(sk.title),
+		"picture": ItemIcons.of_item(Mastery.sample(sk) if Skills.is_hand(sk) else sk.item), "name": Lang.t(sk.title),
 		"side": [Lang.f("[level_of]", [level, sk.levels]), way],
 		"groups": SkillEffects.groups(sk, level), "words": words,
 		"next": next_opens(sk, best + 1, game.workshop.knowledge),

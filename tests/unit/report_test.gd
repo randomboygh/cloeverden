@@ -21,6 +21,14 @@ func run() -> void:
 	_test_signature()
 	_test_link()
 	_test_consent_again()
+	_test_free_memory()
+
+
+## The free memory a report tells: on Windows not the page file's too.
+func _test_free_memory() -> void:
+	var mem := {"physical": 16, "free": 5, "available": 21}
+	_check(RunReport.free_memory(mem, true) == 5.0 and RunReport.free_memory(mem, false) == 21.0, "free on Windows, available elsewhere")
+	_check(RunReport.free_memory({}, true) == -1.0 and RunReport.free_memory({}, false) == -1.0, "nothing where it is not told")
 
 
 ## An anonymous line names no world, server, player or address, wherever the text of it came from (an error of the engine

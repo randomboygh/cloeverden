@@ -32,6 +32,7 @@ const Figure := preload("res://src/client/view/figure.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -204,17 +205,26 @@ func _ready() -> void:
 		_parts[group[0]] = part
 		part.visible = false
 	# The bars and the masteries' cells in the skills' order (so `_bars[i]` is `Skills.ALL[i]`), each in its group.
+	var masters := false
 	for sk: Dictionary in Skills.ALL:
 		var hand := Skills.is_hand(sk)
 		var bar := TapWell.new()
 		bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.tapped.connect(_ask.bind(SKILL + str(sk.id)))
-		bar.draw.connect((_draw_hand if hand else _draw_bar).bind(bar, sk))
+		if hand:
+			# A mastery nothing in this world belongs to has no cell to show.
+			var thing := Mastery.sample(sk)
+			bar.visible = thing != ""
+			masters = masters or bar.visible
+			bar.draw.connect(_draw_hand.bind(bar, sk, thing))
+		else:
+			bar.draw.connect(_draw_bar.bind(bar, sk))
 		(_hands if hand else _grids[sk.group]).add_child(bar)
-		_parts["make" if hand else sk.group].visible = true
+		if bar.visible:
+			_parts["make" if hand else sk.group].visible = true
 		_bars.append(bar)
-	_hands.visible = _hands.get_child_count() > 0
+	_hands.visible = masters
 	var skills = game.character.skills
 	skills.changed.connect(_on_skills)
 	set_wide(false)
@@ -296,9 +306,9 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	bar.draw_string(font, Vector2(4, y), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK)
 
 
-## Cell `cell` of mastery `sk` (Mastery): the picture of its kind of things beside the hallmark the hand puts on them, an
-## empty one while it has none; along the bottom a line of the way to the next.
-func _draw_hand(cell: Control, sk: Dictionary) -> void:
+## Cell `cell` of mastery `sk` (Mastery): the picture of its kind of things, `thing` (Mastery.sample), beside the hallmark
+## the hand puts on them, an empty one while it has none; along the bottom a line of the way to the next.
+func _draw_hand(cell: Control, sk: Dictionary, thing: String) -> void:
 	var skills = game.character.skills
 	var level: int = skills.level(sk.id)
 	var r := Rect2(Vector2.ZERO, cell.size)
@@ -309,8 +319,7 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 	var side := 12.0
 	var next := Vector2(0.0, side + 2.0) if r.size.y > r.size.x else Vector2(side + 4.0, 0.0)
 	var at := ((r.size - next - Vector2(side, side)) * 0.5).floor()
-	# A world without the item's bundle has no picture of it.
-	var pic := ItemIcons.of_item(sk.item)
+	var pic := ItemIcons.of_item(thing)
 	if pic != null:
 		cell.draw_texture_rect(pic, Rect2(at, Vector2(side, side)), false)
 	cell.draw_texture(Hallmarks.icon(level), at + next)

@@ -40,6 +40,17 @@ static func kind_of(id: String) -> String:
 	return "arms" if item.get("tool", "") in WEAPONS else "tools"
 
 
+## The thing whose picture stands for mastery `s` (a record of Skills of the group `hand`): the one its record names, in a
+## world without it the first of the kind there is; "" where nothing of the kind is.
+static func sample(s: Dictionary) -> String:
+	if not Items.get_item(s.item).is_empty():
+		return s.item
+	for id: String in Items.IDS:
+		if kind_of(id) == s.role:
+			return id
+	return ""
+
+
 ## The points recipe `r` teaches the hand, not made just before.
 static func points_of(r: Dictionary) -> float:
 	return 1.0 + PER_LEVEL * int(r.get("level", 0))

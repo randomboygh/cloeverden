@@ -22,6 +22,7 @@ class Maker extends Survivor:
 
 func run() -> void:
 	_test_kinds()
+	_test_sample()
 	_test_learning()
 	_test_better()
 	_test_hallmark()
@@ -41,6 +42,28 @@ func _test_kinds() -> void:
 		_check(Mastery.kind_of(id) == "", "no hand masters %s" % id)
 	for kind: String in Mastery.KINDS:
 		_check(Skills.is_hand(Skills.of_role(kind)), "%s has a mastery" % kind)
+
+
+## A mastery is shown by the thing its record names; in a world without it by another of its kind, by none where there is none.
+func _test_sample() -> void:
+	var by_id: Dictionary = Items.BY_ID
+	var ids: PackedStringArray = Items.IDS
+	var hands := Skills.ALL.filter(func(s: Dictionary) -> bool: return Skills.is_hand(s))
+	_check(hands.all(func(s: Dictionary) -> bool: return Mastery.sample(s) == s.item), "each by its own thing")
+	Items.BY_ID = by_id.duplicate()
+	for s: Dictionary in hands:
+		Items.BY_ID.erase(s.item)
+	Items.IDS = PackedStringArray(Items.BY_ID.keys())
+	var others := hands.map(func(s: Dictionary) -> String: return Mastery.sample(s))
+	var right := range(hands.size()).all(func(i: int) -> bool:
+		return others[i] != "" and others[i] != hands[i].item and Mastery.kind_of(others[i]) == hands[i].role)
+	Items.BY_ID = {}
+	Items.IDS = PackedStringArray()
+	var none := hands.all(func(s: Dictionary) -> bool: return Mastery.sample(s) == "")
+	Items.BY_ID = by_id
+	Items.IDS = ids
+	_check(right, "without them by others of their kinds: %s" % [others])
+	_check(none, "with nothing of the kind by none")
 
 
 func _test_learning() -> void:
