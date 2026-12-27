@@ -4076,6 +4076,7 @@ const SHOTS := {
 	"ground-mountain-top": {"time": 0.42, "season": 1, "at": [121, 64]},
 	# The game's presentation (tools/promo/: promo.json names these, make_promo.py renders them): calm views
 	# without the interface, the player dressed in the frame. The screenshots and the key art (promo-art-21):
+	"link-card": {"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots"], "time": 0.95, "season": 1, "moon": 0.6, "weather": "clear", "find": "lawn", "clear_trees": [-40, -30, 80, 70], "put_fire": [0, 4], "settle": true, "hud": false, "xray": false, "settings": {"pixel_scale": 4}},
 	"promo-surf": {"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots"], "time": 0.36, "season": 1, "weather": "clear", "place": "beach", "gust": 0.9, "wind": PI / 4, "settle": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"promo-fog-forest": {"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots"], "time": 0.33, "season": 2, "weather": "dense_fog", "forest": true, "settle": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"promo-deer": {"wear": ["tools:leather_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots"], "time": 0.34, "season": 1, "weather": "clear", "find": "meadow", "beasts": [["animals:deer", 5, -2, "eat"], ["animals:deer", 7, 0, "wander"]], "settle": true, "hud": false, "settings": {"pixel_scale": 4}},

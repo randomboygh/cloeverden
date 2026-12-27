@@ -37,19 +37,21 @@ extends "res://src/client/ui/menu_pages.gd"
 ## screen) the menu has no landscape and «Продолжить» goes straight back in. The game's interface is hidden
 ## while the menu is open; the menu takes the scale and the safe rect the interface was
 ## fitted to. In the developer mode (the easter egg: Settings.testing_unlocked) the build's
-## number is written small under the name, by its right edge. `game` is the Main node.
+## number is written small under the logo, by its right edge. `game` is the Main node.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 ## Seconds the painted landscape takes to fade once the world's first frames are calm.
 const FADE := 1.2
-## The sparrow on the name is the creature marked `menu` in the content (the animals mod's
+## The logo with the game's name (tools/art/logo/make_logo.py).
+const LOGO := "res://assets/ui/logo.png"
+## The sparrow on the logo's board is the creature marked `menu` in the content (the animals mod's
 ## picture, facing right): sitting it is the first frame, in a hop it beats its wings with the others.
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 
 
-## The glint and its bloom over the name (menu_glint.gd).
+## The glint and its bloom over the logo's letters (menu_glint.gd).
 var _glint: MenuGlint
-## The build's version under the name, shown in the developer mode (see _ready).
+## The build's version under the logo, shown in the developer mode (see _ready).
 var _version: Label
 
 
@@ -85,18 +87,17 @@ func _ready() -> void:
 	_column.add_theme_constant_override("separation", 6)
 	_column.minimum_size_changed.connect(_refit)
 	_screen.add_child(_column)
-	var title := UiStyle.label(Protocol.game_name().to_upper(), UiStyle.ACCENT)
-	title.add_theme_font_size_override("font_size", TITLE_SIZE)
-	title.add_theme_color_override("font_outline_color", UiStyle.EDGE)
-	title.add_theme_constant_override("outline_size", 8)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := TextureRect.new()
+	title.texture = load(LOGO)
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glint = MenuGlint.new(title)
-	title.material = _glint.name_material
+	title.material = _glint.logo_material
 	title.add_child(_glint)
 	# Fixed at the top of the screen, not in the column: the pages differ in height.
 	_screen.add_child(title)
 	_title = title
-	# The build's version under the name, once the easter egg has opened the playtest
+	# The build's version under the logo, once the easter egg has opened the playtest
 	# switches (Settings.testing_unlocked): which build a screenshot or a report is of.
 	_version = UiStyle.label(version_text(), UiStyle.MUTED)
 	_version.add_theme_color_override("font_outline_color", UiStyle.EDGE)
@@ -160,13 +161,14 @@ func _process(delta: float) -> void:
 	_title.visible = _column.visible
 	_version.visible = game.settings.testing_unlocked
 	if _version.visible:
-		_version.position = Vector2(_title.size.x - _version.size.x, _title.size.y)
+		# As large as the rest of the interface, whatever the logo's size.
+		_version.scale = Vector2.ONE / _title.scale
+		_version.position = Vector2(LogoPlaces.BOARD.end.x - _version.size.x * _version.scale.x, LogoPlaces.BOARD.end.y + 4.0)
 	_fx.visible = _column.visible
 	if _column.visible:
 		_move_sparrow(delta)
 		_update_fx(delta)
 		_glint.advance(delta)
-		_perch_end = _glint.hat_left()
 	if settled and _want_play:
 		_keep_part_times()
 		close()

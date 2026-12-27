@@ -1,7 +1,7 @@
 extends "res://src/client/ui/kit/screen.gd"
 ## The first part of the main menu (main_menu.gd): the painted landscape behind it,
 ## its sky coloured for the hour of the device's clock (the sun or the moon, the stars at
-## night, a flock passing), and the sparrow on the menu's name that hops about, flies off,
+## night, a flock passing), and the sparrow on the menu's logo that hops about, flies off,
 ## and after enough taps bursts into feathers that drift down. The menu stands beside the hidden
 ## HUD at its place and scale (KitScreen).
 ##
@@ -14,13 +14,13 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Calm := preload("res://src/client/common/calm.gd")
+const LogoPlaces := preload("res://src/client/ui/logo_places.gd")
 
 ## The two-line «Продолжить» of «Одиночная игра», as tall as a row of «Загрузить мир».
 const PLAY_H := 42
 const MARGIN := 24
-## The least room beside the name and the column, on a screen as narrow as they are.
+## The least room beside the logo and the column, on a screen as narrow as they are.
 const EDGE := 8
-const TITLE_SIZE := 32
 ## The painted sky over the day, by the hour of the device's clock: [hour, the bands
 ## from the top down to the horizon, the far and the near range of hills, how much the
 ## stars show, how much the birds fly]. Between two hours the colours blend.
@@ -67,8 +67,12 @@ const SPARROW_HEAD := 5
 const HOP_TIME := 0.22
 const HOP_HIGH := 12.0
 const HOP_STEP := 16.0
-## One pixel of the sparrow in UI px, so it stands a little lower than the capitals.
-const BIRD_PX := 3
+## One pixel of the sparrow in the logo's pixels.
+const BIRD_PX := 2
+## The board's top edge the sparrow walks along, from the first letter to the leaves at its far end, and how deep
+## its feet stand in the board's dark outline (the logo's pixels).
+const PERCH := [LogoPlaces.LETTERS.position.x, LogoPlaces.BOARD.end.x - 40.0]
+const FEET := 1.0
 ## The easter egg: taps on the sparrow in a row (each within TAP_GAP seconds) that blow
 ## it up, the feathers it bursts into, their colours (the vane's, a quill is the lightest)
 ## and the fluff of down among them, the seconds the sparrow is away and the seconds it
@@ -108,9 +112,9 @@ var _sky_points := PackedVector2Array()
 var _sky_colors := PackedColorArray()
 var _sky_indices := PackedInt32Array()
 var _sky_made := []
-var _title: Label
-## The sparrow hopping along the top of the name: where it stands (UI px from the
-## name's left), which way it faces, what it does ("sit", "peck", "hop") and for how
+var _title: Control
+## The sparrow hopping along the top of the logo's board: where it stands (the logo's px from
+## its left), which way it faces, what it does ("sit", "peck", "hop") and for how
 ## much longer, and where a hop takes it.
 var _sparrow: Control
 var _sparrow_picture: Texture2D
@@ -123,23 +127,20 @@ var _sparrow_views := 1
 ## menu is built again with every return from a world (main.gd restart), and the creatures
 ## loaded then are that world's (Mods.activate, already at the start: the last world is
 ## chosen before the menu is built): one played without the sparrow's bundle, or on a
-## server whose mods have none, left the name without its sparrow, and with it the way
+## server whose mods have none, left the logo without its sparrow, and with it the way
 ## into the playtest switches. Kept for the run of the game; without it the record is
 ## read from the bundles on disk (_sparrow_on_disk).
 static var _sparrow_kept: Array = []
-var _bird_x := 40.0
-## The x in the name's pixels the sparrow keeps left of (the letter wearing the New Year
-## hat, main_menu.gd sets it from MenuGlint.hat_left); INF for the whole name.
-var _perch_end := INF
+var _bird_x := PERCH[0] + 30.0
 var _bird_dir := 1.0
 var _bird_do := "sit"
 var _bird_left := 1.0
-var _bird_from := 40.0
-var _bird_to := 40.0
+var _bird_from := _bird_x
+var _bird_to := _bird_x
 ## The easter egg (see _explode): what takes the taps on the sparrow, the taps so far
 ## and the seconds left to the next, the layer the burst is drawn on, its feathers and
-## specks of down, the flash where the sparrow was, the seconds the name shakes and where
-## the name stands still.
+## specks of down, the flash where the sparrow was, the seconds the logo shakes and where
+## the logo stands still.
 var _sparrow_hit: Control
 var _taps := 0
 var _tap_clock := 0.0
@@ -304,7 +305,7 @@ static func _sparrow_on_disk() -> Dictionary:
 	return {}
 
 
-## The sparrow sits a while, pecks now and then, and hops along the name, turning
+## The sparrow sits a while, pecks now and then, and hops along the board, turning
 ## back at its ends. Blown up (see _explode) it is gone for BIRD_AWAY seconds, then
 ## flies in from the left and sits down where it was.
 func _move_sparrow(delta: float) -> void:
@@ -334,12 +335,12 @@ func _move_sparrow(delta: float) -> void:
 			_bird_do = "sit"
 			_bird_left = randf_range(SIT_WORKING[0], SIT_WORKING[1])
 		elif _bird_do not in ["hop", "fly"] and roll < 0.45 and _taps == 0:
-			var room := minf(_title.size.x, _perch_end) - _sparrow_size().x - 6.0
-			if _bird_x + _bird_dir * HOP_STEP < 6.0 or _bird_x + _bird_dir * HOP_STEP > room or randf() < 0.15:
+			var room := PERCH[1] - _sparrow_size().x
+			if _bird_x + _bird_dir * HOP_STEP < PERCH[0] or _bird_x + _bird_dir * HOP_STEP > room or randf() < 0.15:
 				_bird_dir = -_bird_dir
 			_bird_do = "hop"
 			_bird_from = _bird_x
-			_bird_to = clampf(_bird_x + _bird_dir * HOP_STEP, 6.0, room)
+			_bird_to = clampf(_bird_x + _bird_dir * HOP_STEP, PERCH[0], room)
 			_bird_left = HOP_TIME
 		elif roll < 0.7:
 			_bird_do = "peck"
@@ -362,11 +363,10 @@ func _sparrow_size() -> Vector2:
 	return Vector2(_sparrow_picture.get_width() / _sparrow_frames, _sparrow_picture.get_height() / _sparrow_views) * BIRD_PX
 
 
-## Where the sparrow is drawn in the name's UI px (its frame's rect), and its frame:
+## Where the sparrow is drawn in the logo's px (its frame's rect), and its frame:
 ## [rect, frame]. A hop lifts it, flying in it comes down an arc from the left.
 func _bird_place() -> Array:
-	# The top of the capitals of the 32 px font, under the label's own room above them.
-	var top := floorf(_title.size.y * 0.5 - TITLE_SIZE * 0.34) - 3.0
+	var top := LogoPlaces.BOARD.position.y + FEET
 	var size := _sparrow_size()
 	var lift := 0.0
 	var x := _bird_x
@@ -386,9 +386,9 @@ func _bird_place() -> Array:
 	return [Rect2(Vector2(floorf(x), top - size.y - lift), size), frame]
 
 
-## The least top of the name (UI px) that leaves the sparrow sitting on it in sight.
+## The least top of the logo (UI px) that leaves the sparrow sitting on it in sight.
 func _title_least_top() -> float:
-	var sit := floorf(_title.size.y * 0.5 - TITLE_SIZE * 0.34) - 3.0 - _sparrow_size().y
+	var sit := minf(LogoPlaces.BOARD.position.y + FEET - _sparrow_size().y, 0.0)
 	return maxf(12.0, 4.0 - sit * _title.scale.y)
 
 
@@ -396,7 +396,7 @@ func _bird_rect() -> Rect2:
 	return _bird_place()[0]
 
 
-## The sparrow on the top of the letters: raised in a hop beating its wings, its head
+## The sparrow on the top of the board: raised in a hop beating its wings, its head
 ## down when it pecks; nothing while it is blown away.
 func _draw_sparrow() -> void:
 	if _sparrow_picture == null or _bird_do == "gone":
@@ -449,7 +449,7 @@ func _on_sparrow_input(event: InputEvent) -> void:
 		_bird_left = HOP_TIME
 
 
-## The easter egg: the sparrow bursts into feathers with a flash and the name shakes;
+## The easter egg: the sparrow bursts into feathers with a flash and the logo shakes;
 ## the feathers fly apart, then drift down rocking side to side and turning, among
 ## specks of down, and fade out; the sparrow comes back later (see _move_sparrow).
 func _explode() -> void:

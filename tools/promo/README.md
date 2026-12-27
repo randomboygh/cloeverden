@@ -16,8 +16,8 @@ python3 tools/promo/make_promo.py teaser <frames dir> 16x9 <out.mp4>   # one par
 `shoot` runs `tools/shot.gd` four at a time (`GODOT=path`, default `godot`), once per orientation and
 world (a `ground-*` shot is in the test world, so it runs apart), at a fixed 30 frames a second of game
 time (`--fixed-fps`), so the clips play at the game's own pace however slow the rendering is. `build`
-needs Pillow and ffmpeg. The game's name on the titles and the key art is read from `project.godot`
-(`config/name`): a renamed game needs only `build` again.
+needs Pillow, ffmpeg and what `tools/art/logo/README.md` names: the logo on the titles and the key art is drawn by
+`tools/art/logo` with the name in `project.godot` (`config/name`), so a renamed game needs only `build` again.
 
 ## promo.json
 

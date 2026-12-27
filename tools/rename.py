@@ -11,8 +11,8 @@ names the builds by it. This script changes that line, the saves' folder
 src/client/old_saves.gd, which moves the saves at the first start), and the copies code
 cannot read: the link preview tags and the PC export paths in export_presets.cfg, and the
 name in the README and the docs (not in docs/audit/, docs/planning/, docs/reports/: dated
-history). Then it draws the splash and the icon card again (tools/make_splash.py,
-tools/make_icon.py, which take the name from project.godot).
+history). Then it draws the logo, the splash and the icon card again (tools/art/logo/make_logo.py,
+tools/make_splash.py, tools/make_icon.py, which take the name from project.godot).
 
 Last it lists the lower-case mentions left: the repository and the web address, the Android
 package id, the JavaScript names the page and the game share, the CI artifacts. Each is a
@@ -85,14 +85,14 @@ def main() -> None:
 	print(("would change" if dry else "changed") + ": " + (", ".join(changed) or "nothing"))
 	if dry:
 		return
-	for tool in ("tools/make_splash.py", "tools/make_icon.py"):
+	for tool in ("tools/art/logo/make_logo.py", "tools/make_splash.py", "tools/make_icon.py"):
 		subprocess.run([sys.executable, tool], check=True)
 	left = subprocess.run(["git", "grep", "-n", "-i", old.lower(), "--", ".", ":!docs/audit", ":!docs/planning",
 		":!docs/reports", ":!docs/generated", ":!docs/RENAMING*.md", ":!" + OLD_SAVES], capture_output=True, text=True).stdout
 	if left.strip():
 		print("the former name in lower case (addresses, ids: each a choice, docs/RENAMING.md):\n" + left)
-	print("now: python3 tools/doc_index.py, look at assets/splash.png (the sparrow sits on"
-		+ " the first letter: BIRD_X in tools/make_splash.py) and assets/web/og.png, run the checks")
+	print("now: python3 tools/doc_index.py, look at assets/ui/logo.png,"
+		+ " assets/splash.png and assets/web/og.png, run the checks")
 
 
 if __name__ == "__main__":

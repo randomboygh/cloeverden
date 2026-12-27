@@ -6,8 +6,8 @@ and the GitHub page's loops, as tools/promo/promo.json lists them (README.md).
     python3 tools/promo/make_promo.py build <frames dir> <out dir>   assemble the videos and pictures
 
 `shoot` runs tools/shot.gd once per orientation and world (GODOT=path, default `godot`), four at a time.
-`build` needs Pillow and ffmpeg. The game's name on the titles comes from project.godot
-(`application/config/name`), so a renamed game needs only `build` again.
+`build` needs Pillow, ffmpeg and what tools/art/logo/README.md names: the logo on
+the titles is drawn with the game's name of project.godot, so a renamed game needs only `build` again.
 """
 
 import json
@@ -22,27 +22,22 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools", "art", "logo"))
+import make_logo  # noqa: E402
+
 CONFIG = os.path.join(ROOT, "tools", "promo", "promo.json")
 FONT = os.path.join(ROOT, "assets", "fonts", "PressStart2P.ttf")
 # The sizes rendered: the teaser and the stills in both, the loops small for the page.
 SIZES = {"16x9": (1920, 1080), "9x16": (1080, 1920)}
 LOOP_SIZE = (960, 540)
-# Colours of the titles: light text in a dark ring, the logo warm from top to bottom.
+# Colours of the titles: light text in a dark ring.
 TEXT = (248, 244, 232)
 RING = (24, 20, 28)
-LOGO_TOP = (255, 236, 170)
-LOGO_BOTTOM = (232, 128, 64)
 
 
 def load_config() -> dict:
     with open(CONFIG, encoding="utf-8") as f:
         return json.load(f)
-
-
-def game_name() -> str:
-    with open(os.path.join(ROOT, "project.godot"), encoding="utf-8") as f:
-        m = re.search(r'^config/name="(.*)"', f.read(), re.M)
-    return m.group(1) if m else "Cloeverden"
 
 
 # --- Rendering the shots ------------------------------------------------------------------
@@ -98,6 +93,11 @@ def _text_mask(text: str) -> Image.Image:
     img = Image.new("L", (box[2] + 4, 12), 0)
     ImageDraw.Draw(img).text((2, 2), text, font=font, fill=255)
     return img.point(lambda v: 255 if v > 127 else 0)
+
+
+def logo_layer(width: int) -> Image.Image:
+    """The game's logo (tools/art/logo) for a picture this wide: nearly all of an upright one, three quarters of a lying one."""
+    return make_logo.picture_for(width, 0.97 if width <= 1200 else 0.8)
 
 
 def text_layer(text: str, scale: int, top=TEXT, bottom=None) -> Image.Image:
@@ -256,10 +256,9 @@ def teaser(frames: str, kind: str, out: str) -> None:
         scenes.append((start, s["seconds"], clip_frames(folder, s["shot"])))
         start += s["seconds"] - fade
     total = start + fade
-    name = game_name()
     titles = [(t, text_layer(t["text"], fit_scale(t["text"], w, 0.9, 4))) for t in cfg["titles"]]
     end = cfg["end"]
-    logo = text_layer(name.upper(), fit_scale(name, w, 0.72, 12), LOGO_TOP, LOGO_BOTTOM)
+    logo = logo_layer(w)
     sub = text_block(end["subtitle"], w, 0.9, 3 if kind == "16x9" else 4)
     platforms = text_block(end["platforms"], w, 0.9, 3) if end.get("platforms") else None
     link = text_layer(end["link"], fit_scale(end["link"], w, 0.9, 3), (255, 226, 160)) if end.get("link") else None
@@ -329,23 +328,22 @@ def stills(frames: str, out: str) -> None:
 
 
 def key_art(frames: str, out: str, shot: str = "") -> None:
-    """The key art: the game's name and its slogan over the still `shot` (promo.json `key_art`
+    """The key art: the game's logo and its slogan over the still `shot` (promo.json `key_art`
     by default); another shot's art is named after it, to set several side by side."""
     cfg = load_config()
-    name = game_name()
     suffix = "-" + shot if shot else ""
     shot = shot or cfg["key_art"]
     for kind, (w, h) in SIZES.items():
         # The top of a taller render (key_art_size).
         img = Image.open(os.path.join(frames, kind, shot + ".png")).convert("RGBA").crop((0, 0, w, h))
-        # A soft dark band behind the name, so it reads on any picture.
+        # A soft dark band behind the logo, so it reads on any picture.
         band = Image.new("L", (w, h), 0)
         cy = h * (0.2 if kind == "16x9" else 0.26)
         for y in range(h):
             d = abs(y - cy) / (h * 0.22)
             band.paste(int(max(0.0, 1.0 - d * d) * 120), (0, y, w, y + 1))
         img = Image.composite(Image.new("RGBA", (w, h), (12, 10, 18, 255)), img, band)
-        logo = text_layer(name.upper(), fit_scale(name, w, 0.72, 12), LOGO_TOP, LOGO_BOTTOM)
+        logo = logo_layer(w)
         put(img, logo, w / 2, cy, 1.0)
         sub = cfg["end"]["subtitle"]
         sub = text_block(sub, w, 0.9, 4)
