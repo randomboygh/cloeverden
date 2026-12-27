@@ -1063,6 +1063,7 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 				and who.inventory.wear_tool(tool, Items.get_item(tool).get("durability", 0)):
 			who.say(Lang.line("[broke]", [Items.title(tool)]))
 	var fresh: bool = actions.build_cell(c, block, form)
+	actions._lay_bare(c)
 	cells.erase(c)
 	forms.erase(c)
 	_last_built[who.get_instance_id()] = c

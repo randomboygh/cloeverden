@@ -245,7 +245,7 @@ func _threat():
 	var best = null
 	var best_d := WARY_REACH
 	for a in game.wildlife.animals:
-		if a.gone or not a.state in ["warn", "charge", "bite"]:
+		if a.gone or not AiRules.attacks(a):
 			continue
 		var d: float = a.pos.distance_to(game.player.position)
 		if d < best_d:

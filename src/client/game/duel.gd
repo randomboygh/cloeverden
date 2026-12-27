@@ -91,17 +91,22 @@ func take_over(outcome: String) -> void:
 ## What a duel's hotbar shows of the bag's `slots` (the user's ask, 2026-12-22): its weapons
 ## (Tools.weapon), then its medicine (it heals and is neither food nor drink: a bandage, a poultice),
 ## each once, in the bag's order, `most` at the most (the medicine stays before the last weapons).
-## No shields or armour exist yet.
+## With no weapon in the bag its tools that may fight (Tools.fights) stand in their place. No shields or armour exist yet.
 static func things(slots: Array, most: int) -> Array:
 	var weapons := []
+	var tools := []
 	var medicine := []
 	for s in slots:
-		if s == null or s[0] in weapons or s[0] in medicine:
+		if s == null or s[0] in weapons or s[0] in tools or s[0] in medicine:
 			continue
 		if not Tools.weapon(s[0]).is_empty():
 			weapons.append(s[0])
+		elif Tools.fights(Tools.of(s[0])):
+			tools.append(s[0])
 		elif Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0 and Items.drink(s[0]) <= 0.0:
 			medicine.append(s[0])
+	if weapons.is_empty():
+		weapons = tools
 	medicine = medicine.slice(0, most)
 	return weapons.slice(0, most - medicine.size()) + medicine
 

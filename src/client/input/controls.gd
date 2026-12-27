@@ -699,9 +699,10 @@ func update(delta: float) -> void:
 		if not _action_was and not aim.drawing:
 			# A fresh press with a sword or a knife locks on the beast or the player near ahead (WeaponAim.melee), and
 			# held on charges the blow, struck as it is let go (WeaponAim.begin_blow, blow_now); a sword charges so at
-			# no one too, for a strong blow at what is before it (WeaponAim.strong).
-			if (aim.melee() or aim.strong()) and cooldown <= 0.0:
-				aim.begin_blow()
+			# no one too, for a strong blow at what is before it (WeaponAim.strong). A tool locked on in a fight strikes
+			# at once: the server hears first the way the body turned.
+			if (aim.melee() or aim.strong()) and cooldown <= 0.0 and not aim.begin_blow():
+				game.mirror.send_input()
 		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing \
 			and not aim.charging
 		var body := front_body() if acted else ""
@@ -2011,7 +2012,8 @@ func act_in_front() -> void:
 		# A bow, a sling or a spear is drawn while the button is held and shoots as it is let go (WeaponAim).
 		return
 	# A sword's strong blow is the sword's (WorldActions.strong_blow): no axe taken for the tree before it.
-	if not (aim.strong() and aim.last_share >= WorldActions.STRONG_FROM):
+	# Nor is the tool changed in the middle of a fight.
+	if not (aim.strong() and aim.last_share >= WorldActions.STRONG_FROM) and not aim.melee_locked():
 		auto_tool.for_front()
 	aim.last_share = 0.0
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.

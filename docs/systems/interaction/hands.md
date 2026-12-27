@@ -38,6 +38,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
   a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
   `northern_test.gd`.
+- Wild plants of bare ground (a cactus on sand, morels on an old burn, fireweed on a greening one, reeds and mint on clay
+  by the water): `can_mow` lets what mows (hands, a sword, a sickle, a scythe) cut the plant itself where the ground has no `mow`
+  (`wild_on`), the ground stays with its turf "" until spring; the next blow of the hand digs it. Ground opened from above or
+  laid by hand turns up none until spring (`_lay_bare`), the next stage of a burn begins unpicked (`_scorch_back`). A new
+  wild plant with `gives` is tried on its own ground by `wild_plants_test.gd`.
 - What the gem caves give (backlog 2х item 4; which cave lies where:
   [world-generation.md](../world-generation.md)): the druses on their floors, broken with an iron pickaxe, the ruby's
   with a steel one (the materials' `hardness` 5 and 6), each a stone that is set down again as a glowing druse. The
@@ -342,7 +347,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `MELEE_LOCK` locks on them (`melee`) and, held on, gathers the blow (`begin_blow`): an arc drawn over the beast
   (`AimMarks.show_arc`, `aim_blow.gdshader`) filled across as a dial, a rising gust (`blow_charge`, stopped as it is
   struck, `Sound.stop`), the blade raised; let go, it is struck (`Controls.blow_now`), up to `STRONG_BLOW` times as
-  hard (`ActionsFight.drawn_blow`). A sword (`Tools.strong`: its `strong_area`, `strong_chop`) charges so at no one too
+  hard (`ActionsFight.drawn_blow`). A working tool (`Tools.fights`) locks so within `TOOL_LOCK` only on a beast that
+  attacks or, in a fight, on a player, and strikes at once, again and again while held; the auto tool leaves it in the
+  hand meanwhile. A sword (`Tools.strong`: its `strong_area`, `strong_chop`) charges so at no one too
   (`WeaponAim.strong`, the user's ask 2026-12-22): let go at least `STRONG_FROM` (0.5) of its draw, its blow
   (`WorldActions.strong_blow`, before the body taken and the rest of the action button's work) chops the tree right
   before the body with `strong_chop` (0.4) of the blow grown by the hold (`ActionsGather.chop`'s `power`; far less than
