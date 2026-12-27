@@ -151,6 +151,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# edges and drawn a pixel of the screen at a time.
 	["novelties, day: rain on the glass held", {"held": {"drops": 1.0}}],
 	["novelties, day: frost on the glass held", {"held": {"frost": 1.0}}],
+	# Under the water (DiveView.held): the shafts, the blue and the bubbles over the whole picture, the water's net of light.
+	["novelties, day: under the water held", {"dive": true}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],

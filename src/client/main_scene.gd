@@ -282,6 +282,8 @@ func _build_scene() -> void:
 	# Over the 3D view in its own viewport, so the grade takes it as the land.
 	effects.wall = RainWall.new(self, effects)
 	view.viewport.add_child(effects.wall)
+	effects.dive = DiveView.new(self)
+	view.viewport.add_child(effects.dive)
 	effects.near = NearAir.new(self, effects)
 	view.viewport.add_child(effects.near)
 	fight_fx = FightFx.new(self)

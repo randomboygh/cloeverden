@@ -546,7 +546,7 @@ const SKILLS := "skills"
 ## The body's state, every tick it changes: [health, satiety, stamina, hunger, hurt_by, warmth,
 ## wet, water, energy, asleep, visions (whole seconds left), most health (Vitals.most),
 ## golden health (Vitals.extra), sway (whole seconds of a swaying walk left, Vitals.sway),
-## spores (whole seconds of them in the eyes left, Vitals.spores)].
+## spores (whole seconds of them in the eyes left, Vitals.spores), breath left and the most of it (whole seconds, Vitals.air)].
 const VITALS := "vitals"
 ## What acts on the body (the person tab's state), when it changed, at most every
 ## PlayerLink.EFFECTS_EVERY seconds: Character.effects_now().

@@ -18,6 +18,7 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
+const AirBar := preload("res://src/client/ui/air_bar.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
@@ -262,6 +263,8 @@ var action_button: Button
 ## The lock on it: its work goes on by itself (WorkLock).
 var lock_mark: LockMark
 var _jump: Button
+## The breath of a diver over the head (AirBar).
+var _air: AirBar
 var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).

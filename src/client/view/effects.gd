@@ -38,6 +38,8 @@ var water
 var nature
 ## What flies by right before the lens (NearAir).
 var near
+## The picture under the water (DiveView).
+var dive
 ## The front of a downpour coming with the wind (RainWall).
 var wall
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
@@ -772,3 +774,14 @@ func clear_screen(on: bool, glass := {}) -> void:
 	if air != null:
 		air.screen_clear = on
 		air.glass = glass
+
+
+## How much the picture sways under the water, 0..1 (CameraRig.sway).
+func dive_sway() -> float:
+	return dive.sway() if dive != null else 0.0
+
+
+## The picture as under the water wherever the player is (`on`; the benchmark's novelties).
+func hold_dive(on: bool) -> void:
+	if dive != null:
+		dive.held = on

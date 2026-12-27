@@ -25,7 +25,6 @@ Updated on December 26, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 - 🤝 Alliances between teams.
 - 🛡️ A shield for the second hand.
-- 🤿 Diving.
 - 🔎 A layout of its own for the larger sizes of the interface, with everything in the windows larger too.
 
 ## On pause

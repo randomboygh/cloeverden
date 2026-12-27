@@ -16,6 +16,9 @@
 "[resources.items.dried_seaweed]": "Dried seaweed"
 "[resources.items.dried_seaweed.about]": "Crisp dark sheets dried on the rack. They keep long and fill more than fresh."
 
+# content/resources/flotsam/data/plants.yaml
+"[resources.plants.seaweed]": "Seaweed"
+
 # content/resources/flotsam/data/recipes.yaml
 "[resources.recipes.planks_from_driftwood]": "Plank of driftwood"
 "[resources.recipes.dried_seaweed]": "Dried seaweed"

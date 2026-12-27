@@ -1,0 +1,17 @@
+# Seaweed standing in thickets on the sea's floor, three cells deep and more: taken only by one who dived to it (`dive`,
+# ActionsDive). A storm throws the same on the shore (items.yaml). Drawn by tools/art/plants/seabed.py.
+- id: seaweed
+  kind: custom
+  title: "[resources.plants.seaweed]"
+  sprite: seaweed
+  frames: 4
+  grows: seafloor
+  water_from: 3
+  water_depth: 8
+  dive: true
+  cover: 0.3
+  clumps: 0.12
+  clump_size: 9.0
+  sway: 0.5
+  on: [resources:sand, resources:clay]
+  gives: {seaweed: 1}

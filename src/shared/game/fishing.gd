@@ -209,6 +209,10 @@ static func leister_fish(animals: Array, world, from: Vector3, reach: float, way
 	return best
 
 
+## A leister thrust from this far under the surface (cells) is a diver's (a body on a bank or afloat stands higher).
+const DIVED := 2.05
+
+
 ## Whether a leister thrust by one whose feet are at height `feet` can take animal `a` in `world`: a fish no more than
 ## LEISTER_HIGH over or under them, up in a leap or in open water no deeper than LEISTER_DEEP cells.
 static func leister_takes(a, world, feet: float) -> bool:
@@ -219,7 +223,10 @@ static func leister_takes(a, world, feet: float) -> bool:
 	var x := floori(a.pos.x / CELL)
 	var z := floori(a.pos.z / CELL)
 	var deep := cells_deep(world, x, z)
-	return deep > 0 and deep <= LEISTER_DEEP and not world.frozen_at(x, z) and world.water_open(x, z, floori(feet / CELL))
+	# One who dived is beside the fish, however deep the water.
+	var top: int = world.open_water(x, z, floori(feet / CELL))
+	var dived: bool = top >= 0 and (top + 1) * CELL - feet > DIVED * CELL
+	return deep > 0 and (deep <= LEISTER_DEEP or dived) and not world.frozen_at(x, z) and world.water_open(x, z, floori(feet / CELL))
 
 
 ## The chance a thrust of a leister takes fish `a`: its kind's `speared`, `misses` of the misses left by the skill of Fishing

@@ -164,6 +164,8 @@ func take_input(args: Array) -> void:
 		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
 	else:
 		at = claim
+		# (No body is stepped here: how deep one swims, for the breath and what the hands reach, is asked.)
+		body.water_depth = body.depth_at(at) if body.swimming and body.world != null else 0.0
 
 
 ## Runs the server's body from where it is towards `claim` for the time since the last
@@ -188,6 +190,8 @@ func _take_claim(claim: Vector3, jumped_told: bool) -> void:
 	var jump: bool = jumped_told or (claim.y > _sim.y + 0.01 * CELL and body.on_ground and not on_ladder)
 	# A rise no walk makes (higher than a step up a slope) is a jump, told or not.
 	var leap: bool = claim.y > _sim.y + BodyScript.STEP_UP * CELL and body.on_ground and not on_ladder
+	# Under the water when told there: down as far as told, up again by itself.
+	body.dives = body.depth_at(claim) > BodyScript.SWIM_DEPTH + 0.05 and claim.y <= _sim.y + 0.05 * CELL
 	var got: Vector3 = body.step(_sim, dt, jump) if dt > 0.0 else _sim
 	# The jumps counted and paid for (Character.update) are the client's, and those its
 	# body made without saying so (2026-11-27 audit NET-18).

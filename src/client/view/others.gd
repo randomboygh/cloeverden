@@ -674,6 +674,9 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	# The figure walks the way it went, else faces the step told; swims, jumps or
 	# stands as the server says.
 	f.body.swimming = bool(e[7])
+	# The water's line on a swimmer, and a diver all under it.
+	f.body.water_depth = f.body.depth_at(at) if f.body.swimming else 0.0
+	f.body.water_level = at.y / CELL + f.body.water_depth if f.body.water_depth > 0.0 else -INF
 	f.body.on_ground = bool(e[8])
 	f.body.velocity_y = 1.0 if rose > 0.0 else -1.0
 	var dir := went / CELL / maxf(delta, 0.001)
@@ -826,7 +829,8 @@ func _light_hands(delta: float) -> void:
 	var lit: Array = []
 	for one: Dictionary in people.values():
 		var f = one.figure
-		var on: bool = one.light != ""
+		# A flame gives no light under the water (Sky._update_torch).
+		var on: bool = one.light != "" and not (Items.flame(one.light) and f.dived())
 		if not on and one.worn != "":
 			lit.append(one)
 		if on:

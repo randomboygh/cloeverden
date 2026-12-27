@@ -221,6 +221,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   action button, or a tap on the water (`dig_at`), thrusts it at a fish in the shallows or in a leap (`thrust`), taken as its points
   come down, `step_thrusts`; the client outlines the fish it would go for, `src/client/input/fish_aim.gd`; the rules
   are in [wildlife/rules.md](../wildlife/rules.md) «A leister»)
+  ← `actions_dive.gd` (what the hands do under the water: [body.md](../character/body.md) «Diving»)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
   hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on

@@ -85,6 +85,8 @@ const RAYS_SUN := Vector4(20.0, 26.0, 42.0, 48.0)
 ## that reaches GLOW_RANGE world units, enough to see the cells beside them.
 const TORCH_ENERGY := 1.3
 const GLOW_ENERGY := 0.3
+## Its colour round a diver.
+const DIVE_GLOW := Color(0.55, 0.85, 0.9)
 ## The glow of a thing worn (Items.worn_light: a crystal pendant) when no light is held: its
 ## own colour, as far as its `worn_light`, this bright; steady, with no shadow.
 const WORN_ENERGY := 0.7
@@ -894,6 +896,9 @@ func _update_torch(delta: float) -> void:
 		unseen *= left
 	var back := way_back.step(delta, unseen)
 	var held: String = game.character.light_held() if game.character != null else ""
+	if held != "" and Items.flame(held) and player.dived():
+		# A flame gives no light under the water.
+		held = ""
 	player.torch_lit = held != ""
 	# Fireflies in a jar held burned down to the empty jar: they fly off out of it.
 	if held != _held and Items.blinks(_held) and game.character != null and game.character.held() == Items.burns_to(_held):
@@ -939,6 +944,9 @@ func _update_torch(delta: float) -> void:
 			reach = maxf(reach, PixelView.light_range(snappedf(lerpf(GLOW_RANGE, WayBack.REACH, back), 0.25)))
 			energy = maxf(energy, lerpf(GLOW_ENERGY, WayBack.ENERGY, back))
 			tint = tint.lerp(WayBack.TINT, back)
+		if worn == "" and player.dived():
+			# In the dark of deep water the glow round one is the water's, not a flame's.
+			tint = DIVE_GLOW
 		if player.torch.light_color != tint:
 			player.torch.light_color = tint
 	PixelView.set_light_range(player.torch, reach)
@@ -1388,6 +1396,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 			fx.splashes.update(delta, clock, indoor)
 		if fx.land_steam != null:
 			fx.land_steam.update(delta, clock, indoor)
+		if fx.dive != null:
+			fx.dive.update(delta, maxf(sky_light, flash))
 		if fx.wall != null:
 			fx.wall.update(delta, self, clock, indoor)
 		if fx.near != null:

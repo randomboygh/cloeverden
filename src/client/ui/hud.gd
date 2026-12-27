@@ -562,6 +562,8 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
+	_air = AirBar.new(game)
+	add_child(_air)
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -926,6 +928,13 @@ func update_state(all := false) -> void:
 	if action_button.latched != _action_latched():
 		_update_hands()
 	sleep.update(get_process_delta_time())
+	# The jump button of a swimmer dives and comes up (Controls.dive).
+	var word := "[jump]"
+	if game.player != null and game.player.swimming():
+		word = "[come_up]" if game.player.diving() else "[dive]"
+	if _jump.text != word:
+		_jump.text = word
+		_jump.icon = UiStyle.icon("down" if word == "[dive]" else "up")
 	# The map turns with the camera smoothly, every frame.
 	minimap.set_view_up(PixelView.up)
 	if not bag.visible:

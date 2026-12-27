@@ -363,6 +363,7 @@ func _process(delta: float) -> void:
 		else:
 			player.body.move_input = controls.read_move() if playing else Vector2.ZERO
 		var jump: bool = controls.jump() and playing and (player.body.air_jumps or character.can_jump())
+		jump = controls.dive(jump, playing)
 		character.jump_off(controls.jump() and playing)
 		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor() * character.carry_pace()
 		player.body.swim_scale = character.skills.boost("swim")
