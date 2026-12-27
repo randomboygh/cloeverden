@@ -2215,7 +2215,7 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	game.world_root.add_child(node)
 	var item := Items.get_item(shot[0])
 	if float(item.get("burning_shot", 0.0)) > 0.0:
-		game.effects.burning_shots.fly(node, turn * Vector3(4.0, 1.0, 0.0), to, item.burning_shot)
+		game.effects.fly_burning(node, turn * Vector3(4.0, 1.0, 0.0), to, item.burning_shot)
 	var tween := node.create_tween()
 	if later > 0.0:
 		# Shown only once it leaves the hand (an arrow loosed on the shot's third frame).

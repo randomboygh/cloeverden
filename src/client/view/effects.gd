@@ -222,6 +222,16 @@ func _ready() -> void:
 
 
 
+## The figure `key` holds a burning shot drawn, its head at world point `at`, INF for none (BurningShots.nock).
+func nock_shot(key: Variant, at: Vector3) -> void:
+	burning_shots.nock(key, at)
+
+
+## Shot model `node` flies burning to `to` and burns on there for `seconds` (BurningShots.fly).
+func fly_burning(node: Node3D, head: Vector3, to: Vector3, seconds: float) -> void:
+	burning_shots.fly(node, head, to, seconds)
+
+
 ## Dresses emitter `p` in the leaves the axe strikes off (TreeHits.LEAF_SHAPES), turning over as they fly.
 func _leafy(p: CPUParticles3D) -> void:
 	p.anim_offset_min = 0.0

@@ -463,15 +463,31 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	if left != "" and (target.is_empty() or ammo == item.id or not placed.stick(target, left)):
 		world.add_drop(left, land, Dice.angle(), data)
 		drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))
-	if burns:
-		_set_light(who, end, land)
 	var done := _work(item.swing, "", end)
 	done.hit = a != null or struck or not target.is_empty()
 	var flies_to := end if up or not target.is_empty() else land
 	done.shot = [ammo, from, flies_to, from.distance_to(flies_to) / SHOT_SPEED]
+	if burns:
+		_burning_shots.append([float(done.shot[3]), who, end, land])
 	if a != null:
 		done.animal = a.id
 	return done
+
+
+## The burning shots still in the air: [seconds left to fly, who shot, where it meets something, where it lies] each. Not
+## kept in the save.
+var _burning_shots: Array = []
+
+
+## The burning shots fly on for `delta` seconds; one that comes down sets light to what is there (_set_light), as it is
+## seen to get there, not as it is let go.
+func step_burning_shots(delta: float) -> void:
+	for i in range(_burning_shots.size() - 1, -1, -1):
+		var s: Array = _burning_shots[i]
+		s[0] -= delta
+		if s[0] <= 0.0:
+			_burning_shots.remove_at(i)
+			_set_light(s[1], s[2], s[3])
 
 
 ## A burning shot of `who` that met something at `end` and lies at `land` (world units) sets light to what is there: a cold

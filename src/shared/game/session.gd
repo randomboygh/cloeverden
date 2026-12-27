@@ -808,8 +808,10 @@ func step_storms(delta: float) -> void:
 		SeaPost.step(world, clock, players, actions)
 
 
-## Lightning and the forest fires round the players (Wildfire.step_around).
+## What the burning shots set alight as they come down, lightning and the forest fires round the players
+## (Wildfire.step_around).
 func step_fires(delta: float) -> void:
+	actions.step_burning_shots(delta)
 	var around: Array = []
 	for who in players:
 		around.append(who.position)
