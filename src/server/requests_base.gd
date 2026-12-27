@@ -35,7 +35,7 @@ const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const SIGN_MAX := 600
 ## The longest picture a canvas is sent to be painted with (Picture.MOST_TEXT).
 const PAINT_MAX := Picture.MOST_TEXT
-## The most fields a look asked for at a mirror may have (Looks.FIELDS has 8).
+## The most fields a look asked for at a mirror may have (Looks.FIELDS has 12).
 const LOOKS_MOST := 16
 ## The longest title and text a book is sent to be written with (Books cuts them to its).
 const BOOK_TITLE_MAX := Books.TITLE_MOST * 4

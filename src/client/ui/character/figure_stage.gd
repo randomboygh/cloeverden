@@ -50,9 +50,9 @@ func set_wide(wide: bool) -> void:
 	preview.set_pixels(PIXELS_WIDE if wide else PIXELS)
 
 
-## The figure drawn a step smaller, a window having no room for it; whether it could be.
-func shrink() -> bool:
-	if preview.pixels <= PIXELS_LEAST:
+## The figure drawn a step smaller, a window having no room for it, down to `least`; whether it could be.
+func shrink(least := PIXELS_LEAST) -> bool:
+	if preview.pixels <= least:
 		return false
 	preview.set_pixels(preview.pixels - 1)
 	return true

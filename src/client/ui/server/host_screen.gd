@@ -168,6 +168,8 @@ const ABOUT := {
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
 const SETUP_SETTINGS := 2
 const SETUP_SERVER := 3
+## The fewest screen pixels a pixel of the figure takes before the page scrolls: the arrows still stand beside it.
+const FIGURE_LEAST := 4
 
 signal cancelled
 signal play
@@ -1424,7 +1426,8 @@ func layout(screen: Vector2) -> void:
 		_character.set_wide(screen.x > screen.y)
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var rows := _tallest_page()
+	var tallest := _tallest_page()
+	var rows := tallest
 	if _start_button != null and not _start_button.visible:
 		# The room «Запустить сервер» takes on «Сервер» stays with the rows on the others.
 		rows += _start_button.get_combined_minimum_size().y + box.get_theme_constant("separation")
@@ -1433,6 +1436,12 @@ func layout(screen: Vector2) -> void:
 		rows += c.get_combined_minimum_size().y + box.get_theme_constant("separation")
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
+	# Short of room, the figure gives of its own first.
+	while _character != null and panel.size.y + 2 * MARGIN > screen.y and _character.stage.shrink(FIGURE_LEAST):
+		rows += _tallest_page() - tallest
+		tallest = _tallest_page()
+		_scroll.custom_minimum_size.y = rows
+		panel.reset_size()
 	var s := panel.size
 	if s.y + 2 * MARGIN > screen.y:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO

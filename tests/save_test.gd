@@ -2483,6 +2483,14 @@ func _joining(main: Node) -> void:
 		var says := going.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 		_check(going.is_visible_in_tree() and join._going_as[0] == join._url.text and join._going_as[1] in says and going.size.x >= join._going_wide,
 			"where they go stands on the character's tab too, as wide as its rows: %s, %s of %s" % [says, going.size.x, join._going_wide])
+		# A finger on the pictures of the looks moves them, not the page they stand on.
+		var board: Control = join._character.board
+		board.open("hair")
+		await _frames(2)
+		join._scroll.ensure_control_visible(board._scroll)
+		await _frames(2)
+		_check(board._scroll.get_v_scroll_bar().max_value > board._scroll.size.y
+			and preload("res://src/client/ui/kit/drag_scroll.gd")._held_by_control(join._scroll, board._scroll.get_global_rect().get_center()), "the looks' pictures scroll by themselves")
 		going.pressed.emit()
 		_check(join._tab == 1 and join._pages[1].visible, "a tap on it goes to the server's tab")
 		join._url.text = ""

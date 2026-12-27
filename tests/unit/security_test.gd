@@ -963,9 +963,10 @@ func _test_requests_table() -> void:
 		"a mirror's look is a dictionary of a few fields at a cell")
 	_check(req._rule(Protocol.MIRROR_LOOKS, [far_mirror.cell, {"hair": "long"}]) == false and a.looks.hair == "short"
 		and req._rule(Protocol.MIRROR_LOOKS, [sign.cell, {"hair": "long"}]) == false, "a mirror out of reach or a sign changes nothing")
-	_check(req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, {"hair": "long", "build": "stocky", "skin": 0, "eyes": 3, "face": "nothing"}]) == true
-		and a.looks.hair == "long" and a.looks.build == "thin" and a.looks.skin == 4 and a.looks.eyes == 1 and a.looks.face == "",
-		"the hair changes at a mirror, the body, skin and eyes stay, a face there is not is none")
+	_check(req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, {"hair": "long", "build": "stocky", "skin": 0, "eyes": 3, "mouth": "smile", "beard": "goatee",
+			"face": "nothing"}]) == true
+		and a.looks.hair == "long" and a.looks.build == "thin" and a.looks.skin == 4 and a.looks.eyes == 1 and a.looks.mouth == "" and a.looks.beard == "goatee" and a.looks.face == "",
+		"the hair and the beard change at a mirror, the body, skin, eyes and mouth stay, a face there is not is none")
 	var blond: int = Looks.data().hair_colour.find_custom(func(c) -> bool: return c is Dictionary and c.get("dye", "") == "plants:dye_yellow")
 	a.inventory.remove("plants:dye_yellow", a.inventory.count("plants:dye_yellow"))
 	_check(blond >= 0 and req._rule(Protocol.MIRROR_LOOKS, [mirror.cell, {"hair": "long", "hair_colour": blond}]) == false
@@ -1752,8 +1753,10 @@ func _test_door() -> void:
 	# Whatever is in the looks a new character takes is made sound (Looks.clean): unknown styles,
 	# colours out of the lists, numbers as text and other fields go.
 	var odd := Looks.clean({"skin": 999, "hair": "../../secret", "hair_colour": "3", "eyes": -1.0, "face": 5,
-		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3, "eye_gap": ["close"]})
-	_check(odd == {"build": "normal", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "eye_gap": "wide", "face": "", "on_face": "glasses", "tan": 0},
+		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3, "eye_gap": ["close"],
+		"beard": "../beard", "mouth": {}, "brows": "x".repeat(10000), "eye_shape": 7})
+	_check(odd == {"build": "normal", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "eye_gap": "wide",
+		"eye_shape": "plain", "brows": "", "mouth": "", "beard": "", "face": "", "on_face": "glasses", "tan": 0},
 		"looks sent wrong fall back to the default's, field by field: %s" % [odd])
 	_check(Looks.picked({"tan": 2}).tan == 0, "a new player's looks bring no tan: the sun makes it (LooksLife)")
 	_check(Looks.clean(null) == Looks.default_look() and Looks.clean({"skin": 4.0})["skin"] == 4,

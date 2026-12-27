@@ -12,8 +12,6 @@ extends RefCounted
 
 const Looks := preload("res://src/shared/content/looks.gd")
 
-## The faces that are a beard: one who has worn one grows it again when shaven.
-const BEARDS := ["stubble", "moustache", "beard", "long_beard"]
 
 
 ## Runs `days` of game time on `who`'s looks, `sun` the sunlight on the skin (0..1). Says
@@ -97,12 +95,12 @@ static func _tan(cfg: Dictionary, life: Dictionary, looks: Dictionary, sun: floa
 ## The hair and a beard grow a step every `hair_days` / `beard_days`; a style changed by
 ## anything else (a mirror) starts its time again.
 static func _grow(cfg: Dictionary, life: Dictionary, looks: Dictionary, days: float) -> void:
-	var face := str(looks.get("face", ""))
-	if face in BEARDS:
+	var beard := str(looks.get("beard", ""))
+	if beard != "":
 		life.beardy = 1.0
 	_grow_field(life, looks, "hair", cfg.get("hair_grows"), _num(cfg.get("hair_days"), 6.0), days, true)
-	_grow_field(life, looks, "face", cfg.get("beard_grows"), _num(cfg.get("beard_days"), 3.0), days,
-		face != "" or _num(life.get("beardy"), 0.0) > 0.0)
+	_grow_field(life, looks, "beard", cfg.get("beard_grows"), _num(cfg.get("beard_days"), 3.0), days,
+		beard != "" or _num(life.get("beardy"), 0.0) > 0.0)
 
 
 static func _grow_field(life: Dictionary, looks: Dictionary, field: String, grows: Variant, every: float, days: float, may: bool) -> void:
@@ -136,10 +134,10 @@ static func clean(v: Variant) -> Dictionary:
 	var out := {}
 	if not v is Dictionary:
 		return out
-	for k: String in ["weight", "home", "sun", "hair_days", "face_days", "beardy"]:
+	for k: String in ["weight", "home", "sun", "hair_days", "beard_days", "beardy"]:
 		if v.has(k):
 			out[k] = _num(v[k], 0.0)
-	for k: String in ["hair_seen", "face_seen"]:
+	for k: String in ["hair_seen", "beard_seen"]:
 		if v.get(k) is String:
 			out[k] = v[k]
 	return out

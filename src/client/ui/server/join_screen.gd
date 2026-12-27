@@ -4,7 +4,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (TabRow.tabs) and under them the tab's page in a scroll of its own, the window as tall
 ## as its longest page on either tab (Kit.window_tall at most: then the pages scroll, the
 ## bar's room beside them only then). «Персонаж» (CharacterPage): the character drawn big
-## and the name the player goes by there; the screen opens on it while no name is kept.
+## and the name the player goes by there; the screen opens on it while no name is kept (one is made up then).
 ## «Сервер», its groups parted by section strips with an icon (Kit.section): the address
 ## of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home network; read by
 ## ServerList.normalize), the password when the server asks one, the servers of the home
@@ -42,6 +42,8 @@ const WIDTH := Kit.ROW
 const ROW_H := 30
 ## A recent server's square trash button.
 const FORGET := 40
+## The fewest screen pixels a pixel of the figure takes before the page scrolls: the arrows still stand beside it.
+const FIGURE_LEAST := 4
 
 signal chosen(url: String, name: String, password: String)
 signal cancelled
@@ -126,7 +128,7 @@ func _ready() -> void:
 	_code = Kit.button("", _open_code)
 	_code.icon = UiStyle.icon("key")
 	_character.rows.add_child(_code)
-	_character.rows.move_child(_code, _name.get_index() + 1)
+	_character.rows.move_child(_code, _character.name_row.get_index() + 1)
 	_name_code()
 	_halves = BoxContainer.new()
 	_halves.vertical = true
@@ -170,7 +172,7 @@ func _ready() -> void:
 	# The button under the pages stands flush with the frame's room, as in every window.
 	_go = Kit.accent_button("[connect]", submit, 0.0, ROW_H + 4)
 	box.add_child(_go)
-	show_tab(0 if _name.text.strip_edges() == "" else 1)
+	show_tab(0 if _name.text.strip_edges() == "" or _character.name_is_new else 1)
 	show_fitted()
 	_announce.call_deferred()
 
@@ -198,6 +200,11 @@ func layout(screen: Vector2) -> void:
 	var rows := _tallest_page()
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
+	# Short of room, the figure gives of its own first.
+	while _character != null and panel.size.y + 2 * MARGIN > screen.y and _character.stage.shrink(FIGURE_LEAST):
+		rows = _tallest_page()
+		_scroll.custom_minimum_size.y = rows
+		panel.reset_size()
 	var s := panel.size
 	if s.y + 2 * MARGIN > screen.y:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO

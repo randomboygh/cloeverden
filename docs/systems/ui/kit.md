@@ -220,6 +220,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   finger or the mouse lifts over it, so its owner first asks the list whether that touch scrolled (`DragScroll.take_tap`);
   a finger held on it shows its hint (`ButtonTips`, `cancel_tap`), and that lift does nothing. It answers `REACH` past its
   edges, so that a finger between two of them hits one. The wheel goes on to the list. Shown in the gallery's «Slots» (a tap lights a chip).
+- A list inside a list (the pictures of `LooksBoard` in the page of the character): a touch on the inner one is the inner one's
+  while it has more than it shows, else the outer one's (`DragScroll._held_by_control`).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner turns the

@@ -43,6 +43,8 @@ const INK := {
 	# The face's options: stubble, a freckle, blush, a scar (made of the chosen skin and hair, Figure.MADE), war paint,
 	# gold, a dark lens, the frame of glasses or a patch.
 	"O": "906042", "F": "925333", "P": "e8867c", "X": "eaa590", "Q": "c42430", "Y": "f0c040", "Z": "4a4a5a", "G": "2a2a33",
+	# A tattoo, a kerchief's folds, an open mouth, lips.
+	"t": "2f6478", "R": "8e1a24", "m": "6e2420", "p": "c8504e",
 }
 ## The head in the box, from its row 1 (its outline is the game's; written here to see the figure).
 const HEAD := {
@@ -340,13 +342,11 @@ static func _letters(dir: String, seen: String, c: Array) -> Dictionary:
 	var out := {"body": body, "loincloth": _off(cloth, head), "fists": fists, "oar": {}, "oar_back": {}}
 	if f.has("oar"):
 		out["oar" if f.oar[1] else "oar_back"] = f.oar[0]
-	for id: String in LooksArt.HAIRS:
-		out["hair/" + id] = _on_head(LooksArt.HAIRS[id], faced, shown, up, turned)
+	for kind: String in LooksArt.LAYERS:
+		for id: String in LooksArt.LAYERS[kind]:
+			# Eyes shut show no eyes of another kind.
+			out[kind + "/" + id] = {} if kind == "eyes" and f.shut else _on_head(LooksArt.LAYERS[kind][id], faced, shown, up, turned)
 	out.hair = out["hair/short"]
-	for id: String in LooksArt.FACES:
-		out["face/" + id] = _on_head(LooksArt.FACES[id], faced, shown, up, turned)
-	for id: String in LooksArt.EYES:
-		out["eyes/" + id] = {} if f.shut else _on_head(LooksArt.EYES[id], faced, shown, up, turned)
 	for id: String in WearArt.SHAPES:
 		out["shapes/" + id] = _on_head(WearArt.SHAPES[id], faced, shown, up, turned)
 	var far := {}
