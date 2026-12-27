@@ -3,31 +3,35 @@ extends RefCounted
 ## draws them: `UiStyle.icon(name)`). Data only. The menu compiles all of this file before it is up (`START_LINES` in
 ## ui_test): every other icon, a new one too, goes into ui_icons_later.gd.
 
-## Icons, one character per pixel (see PALETTE; "." is transparent). An icon is cut to
-## its drawn pixels and made even across and down (see _even), so a button centres
-## what is drawn.
+## Icons, one character per pixel (see PALETTE; "." is transparent), all in one look: 12 by 12 (UiStyle.ICON_SIDE), cream
+## with an amber part, lit from the upper left, so the right and the lower edges take the shade (`m` of `w`, `o` of `a`).
+## One of another size (an arrow in a line, what is drawn for paper) is cut to its drawn pixels and made even (see _even).
 const ICONS := {
 	# An arrow drawn as those of the other table (`prev`).
 	"next": [
 		"ww....",
-		".ww...",
-		"..ww..",
-		"...ww.",
+		".mw...",
+		"..mw..",
+		"...mw.",
 		"....ww",
-		"....ww",
-		"...ww.",
-		"..ww..",
-		".ww...",
-		"ww....",
+		"....wm",
+		"...wm.",
+		"..wm..",
+		".wm...",
+		"wm....",
 	],
 	"close": [
-		"ww....ww",
-		"www..www",
-		".wwwwww.",
-		"..wwww..",
-		"..wwww..",
-		".wwwwww.",
-		"www..www",
-		"ww....ww",
+		"............",
+		".ww......ww.",
+		".mww....wwm.",
+		"..mww..wwm..",
+		"...mwwwwm...",
+		"....wwww....",
+		"....wwww....",
+		"...wwmmww...",
+		"..wwm..mww..",
+		".wwm....mww.",
+		".mm......mm.",
+		"............",
 	],
 }

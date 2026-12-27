@@ -115,7 +115,7 @@ func _build_left() -> void:
 	clock.add_child(row)
 	_clock_icon = TextureRect.new()
 	_clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	_clock_icon.custom_minimum_size = Vector2(10, 10)
+	_clock_icon.custom_minimum_size = Vector2(UiStyle.ICON_SIDE, UiStyle.ICON_SIDE)
 	row.add_child(_clock_icon)
 	_wind = Control.new()
 	_wind.custom_minimum_size = Vector2(11, 11)
