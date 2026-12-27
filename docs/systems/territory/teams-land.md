@@ -49,13 +49,28 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   `src/client/game/hidden.gd` (`game.hidden`, `Hidden`). Not shown any more: their lines of the chat, to the team too
   (`Mirror`, the event `heard`; those already in the box go), and the balloon over their head, the gestures they make at
   others with the whistle's sound (`Hidden.gesture`; what the body does for itself shows: sitting, sneezing, thinking, playing), their
-  calls «Сюда» (`called`) and what they ask: invitations, trades, duels (`AskList._seen`), which wait unanswered until
+  calls «Сюда» (`called`) and what they ask: invitations, trades, duels, to be carried (`AskList._seen`), which wait unanswered until
   their time is up. Their figure, name, blows and marks on the map show as ever, so hiding gives nobody an edge; the name
   is paler with a crossed-out line of chat before it (`Others.HUSHED`, the icon `hidden`). All of it is done by the player's
   own game: the server and the one hidden are told nothing. Kept in `user://servers.cfg`, section `hidden`, by the world
   (`ServerLink.map_name`: whatever the server's address) and the player's number, the last `ServerList.HIDDEN` 100 of a
   world. The hidden ones who are not in the world stand after the others on the tab, to be shown again. Tests
   `hidden_test`, `server_test` `_run_hidden`; shot `team-person-hidden`.
+- One player on another's back (the user's ask of 2026-12-23, picks 2026-12-26; protocol 36): the button «Take on your back» of
+  the player's card (`PersonCard`). `src/shared/game/carries.gd` (`Session.carries`) decides: from within `REACH` 3 units one of
+  the player's own team is taken up at once, anybody else is asked (`carry_ask`, a card of `AskList` for `ASK_TIME` 30 s;
+  after a «no» not again for `DECLINE_WAIT` 20 s, after getting off `OFF_WAIT` 3 s).
+  - The carrier walks at `Character.carry_pace`: 0.55 of the pace, with the skill «Load» up to 0.85 (it grows by it), on top
+    of the load's; they may jump. The hands of both are busy: `Requests` refuses what is `PACED` or in `HANDS`; what is
+    in `PARTS` (a vessel, a bed and the like) parts them first.
+  - The one carried is where the carrier is: `Carries.step` → `Character.carry_to` every step, and the claims of place in their
+    `input` are not taken (`src/server/player.gd`), so a changed game cannot use it to get anywhere.
+  - It ends by the carrier's action button («Put down»), by a step or a jump of the one carried (`carry_down`), and by itself when
+    either swims, dies, sleeps, sits in a vessel, duels, leaves, or a leap parts them by over `PARTED` 4 units. Not saved.
+  - The client: `src/client/game/carry.gd` (`game.carry`); the figure carried has a `mount` (`src/client/view/player.gd` `ride`,
+    `RIDE_UP`, `RIDE_BACK`): it stands with still legs and goes up and down by a pixel with the carrier's steps (`RIDE_BOB`, the
+    user's ask; no drawings of its own). Others see it by the last field of `people` (`Others._seat_riders`). Tests `carries_test`,
+    `security_test` `_test_requests_carry`, `server_test` `_run_carry`.
 - Teammates on the map: the event `mates` [[[number, name, column]…], [[number, name, column]…]] — all live members of the player's team
   in the world, however far they are (`PlayerLink.mates_now`; at login and when someone moved to another
   column, over a socket no more often than `Server.MATES_EVERY` 0.5 s; outside a team — []). The client holds

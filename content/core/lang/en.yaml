@@ -4273,6 +4273,7 @@
 "[core.tips.travel_box]": "A box for travellers is open to everyone: leave a gift in it for those who pass by."
 "[core.tips.bottle]": "Write a note, put it into a bottle and throw it into the sea: a storm washes it up near another player."
 "[core.tips.duel]": "Challenge a player near you to a duel: it goes on to the last unit of health, with no death and no losses."
+"[core.tips.carry]": "Carry a friend: «Take on your back» on a player's card. The higher your «Load» skill, the faster you walk."
 "[core.guide.tips_controls]": "Controls and settings"
 "[core.tips.walk]": "Tap a tree, a chest or a thing far off: you walk there and do it by yourself."
 "[core.tips.follow]": "Touch the ground and don't let go: you follow the finger or the mouse."
@@ -6837,6 +6838,19 @@
 "[duel_master]": "Master"
 "[too_many_duel_bots]": "There are too many duels with bots here now"
 "[no_room_for_a_duel]": "No room for a duel here: find level, dry ground"
+
+# src/shared/game/carries.gd, src/client/game/carry.gd, person_card.gd
+"[come_closer_to_carry]": "Come closer to take them on your back"
+"[cannot_be_carried_now]": "%s cannot be carried now"
+"[does_not_want_to_be_carried]": "%s does not want to be carried"
+"[hands_are_full_of_another]": "Your hands are full: put them down first"
+"[you_are_carried]": "You are being carried: a jump or a step gets you off"
+"[s_carries_you]": "%s carries you: a jump or a step gets you off"
+"[wants_to_carry_you]": "%s wants to carry you on their back"
+"[take_on_the_back]": "Take on your back"
+"[carry_asked]": "%s: asked to be carried"
+"[put_down]": "Put down"
+"[get_off]": "Get off"
 
 # src/client/ui/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "No PvP"

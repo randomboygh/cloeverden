@@ -361,7 +361,7 @@ func _test_told() -> void:
 func _test_known() -> void:
 	var m := Mirror.new(null)
 	var alias := PlayerLink.ALIAS + 1
-	var move := [alias, Vector3.ONE, Vector2i(0, 1), ["", ""], 0, Protocol.ON_GROUND, "", 0.0, 5, Vector3.INF, Vector3.INF, "", "", "", 1]
+	var move := [alias, Vector3.ONE, Vector2i(0, 1), ["", ""], 0, Protocol.ON_GROUND, "", 0.0, 5, Vector3.INF, Vector3.INF, "", "", "", 1, 0]
 	m.take_persons([[alias, "", {}, false, {}, {}, "", 0.0, 0]])
 	var shape: Array = m.take_moves([move])
 	_check(shape.size() == 1 and shape[0][0] == alias and shape[0][1] == "", "a shape comes as one with no name")
@@ -450,10 +450,10 @@ func _test_asked() -> void:
 	s[1].who.said.connect(func(t: String) -> void: words.append(t))
 	_put(s, 8.0)
 	_events(s[1])
-	for kind: String in [Protocol.TRADE_ASK, Protocol.DUEL_ASK]:
+	for kind: String in [Protocol.TRADE_ASK, Protocol.DUEL_ASK, Protocol.CARRY_ASK]:
 		s[1].requests.last_seq = -1
 		s[1].handle_msg([kind, 1, [2]])
-	_check(s[0].trades.asks.is_empty() and s[0].duels.asks.is_empty() and words.size() == 2, "a shape is not asked by a name found elsewhere: %s" % [words])
+	_check(s[0].trades.asks.is_empty() and s[0].duels.asks.is_empty() and s[0].carries.asks.is_empty() and words.size() == 3, "a shape is not asked by a name found elsewhere: %s" % [words])
 	_put(s, 3.0)
 	_events(s[1])
 	s[1].requests.last_seq = -1

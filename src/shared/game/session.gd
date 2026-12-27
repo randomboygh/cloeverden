@@ -35,6 +35,7 @@ const Music := preload("res://src/shared/game/music.gd")
 const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
+const Carries := preload("res://src/shared/game/carries.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Taps := preload("res://src/shared/game/taps.gd")
 const Balls := preload("res://src/shared/game/balls.gd")
@@ -156,6 +157,8 @@ var trades := Trades.new()
 var duels := Duels.new()
 ## The rivals the server plays in duels (src/server/duel_bots.gd), null until one is called (Requests).
 var duel_bots
+## Players carried on the back of others (Carries).
+var carries := Carries.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
 ## The cups hung on the trunks of rubber trees, the sap running into them (Taps).
@@ -264,6 +267,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	fights.peace = peace
 	fight_log.watch(fights, territory)
 	duels.rules = rules
+	carries.teams = teams
+	carries.duels = duels
 	actions.fights = fights
 	actions.people = players
 	actions.plans = plans
@@ -539,6 +544,7 @@ func remove_player(who) -> void:
 	crews.forget(who)
 	trades.forget(who, players)
 	duels.forget(who, players)
+	carries.forget(who, players)
 	sight.forget(who)
 	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
@@ -701,6 +707,7 @@ func step_players(delta: float) -> void:
 	if duel_bots != null:
 		duel_bots.step(d)
 	duels.step(players, Time.get_ticks_msec() / 1000.0)
+	carries.step(players, Time.get_ticks_msec() / 1000.0)
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);
