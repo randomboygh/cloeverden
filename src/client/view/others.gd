@@ -652,7 +652,9 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 			f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF, 0.0 if flies.is_empty() else TreeHits.STRIKE)
 			if not flies.is_empty():
 				# Their arrow, stone or spear on its way to where it lands, loosed at once as one's own drawn shot.
-				game.props.fly_shot(flies)
+				var node: Node3D = game.props.fly_shot(flies)
+				if game.fight_fx != null:
+					game.fight_fx.trail(node, flies[2], flies[0])
 				if game.sound != null:
 					game.sound.play("bow_loose" if str(e[9]) == "aim" else "swish", at)
 			# Their axe on a tree: it shudders and drops leaves as the blade meets it. A helper's

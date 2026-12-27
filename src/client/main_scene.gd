@@ -286,6 +286,8 @@ func _build_scene() -> void:
 	view.viewport.add_child(effects.dive)
 	effects.near = NearAir.new(self, effects)
 	view.viewport.add_child(effects.near)
+	fight_fx = FightFx.new(self)
+	view.viewport.add_child(fight_fx)
 	effects.trees = TreeHitsScript.new(self, effects)
 	effects.add_child(effects.trees)
 	effects.bushes = BushBrushScript.new(self, effects)

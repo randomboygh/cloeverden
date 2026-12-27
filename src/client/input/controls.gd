@@ -355,6 +355,9 @@ func unhandled_input(event: InputEvent) -> void:
 		# A tap that just misses a button or a panel on the screen is not meant for the world.
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and game.hud.covers(event.position):
 			return
+		# While the camera is away with a shot (FightFx) a tap on the world only brings it back.
+		if game.fight_fx != null and game.fight_fx.away():
+			return
 		# The wheel over a window or a panel (its list scrolled to the end, or none) is the
 		# window's: Godot passes a wheel on past controls that stop clicks.
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and game.hud.wheel_taken():
@@ -1688,8 +1691,9 @@ func _did(done: Variant, drawn := false) -> bool:
 	var loosed := 0.0
 	if done.has("work") and game.player.work_kind_for(done.work) == "aim" and not drawn:
 		loosed = done.time * STRIKE
+	var flying: Node3D = null
 	if done.has("shot"):
-		game.props.fly_shot(done.shot, loosed)
+		flying = game.props.fly_shot(done.shot, loosed)
 		if done.get("caught", false):
 			work_lock.caught(done.shot[0])
 		if drawn and done.shot.size() > 3:
@@ -1710,6 +1714,8 @@ func _did(done: Variant, drawn := false) -> bool:
 		if done.at.is_finite():
 			_worked(done.at, int(done.stuff))
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
+		if game.fight_fx != null:
+			game.fight_fx.struck(done, _blow_lands(done) + (loosed if done.has("shot") else 0.0), aim.last_share if held_on else 0.0, flying)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
 		# Milk drums into the pail, two jets a jug.

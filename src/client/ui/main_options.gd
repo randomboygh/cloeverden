@@ -13,7 +13,7 @@ const MAIN := {
 	"settings/controls": ["controls_card", "controls_size", "controls_hand", "stick_kind", "vibration", "two_finger_camera",
 		"keys_title", "action_hints"],
 	"settings/interface": ["interface_size", "minimap", "newcomer_hints"],
-	"settings/graphics": ["quality", "screen_mode", "full_screen", "scale", "fps_limit", "screen_shake"],
+	"settings/graphics": ["quality", "screen_mode", "full_screen", "scale", "fps_limit", "screen_shake", "fight_effects"],
 	"settings/sound": ["volume"],
 	"settings/other": ["show_all_settings", "export_saves", "import_saves", "analytics", "help_improve", "privacy_policy",
 		"detailed_data"],
