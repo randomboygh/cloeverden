@@ -1627,8 +1627,9 @@ func _did(done: Variant, drawn := false) -> bool:
 	var loosed := 0.0
 	if done.has("work") and game.player.work_kind_for(done.work) == "aim" and not drawn:
 		loosed = done.time * STRIKE
+	var flying: Node3D = null
 	if done.has("shot"):
-		game.props.fly_shot(done.shot, loosed)
+		flying = game.props.fly_shot(done.shot, loosed)
 		if done.get("caught", false):
 			work_lock.caught(done.shot[0])
 		if drawn and done.shot.size() > 3:
@@ -1649,6 +1650,8 @@ func _did(done: Variant, drawn := false) -> bool:
 		if done.at.is_finite():
 			_worked(done.at, int(done.stuff))
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
+		if game.fight_fx != null:
+			game.fight_fx.struck(done, _blow_lands(done) + (loosed if done.has("shot") else 0.0), aim.last_share if held_on else 0.0, flying)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
 		# Milk drums into the pail, two jets a jug.
