@@ -44,7 +44,7 @@ TAGLINE = "A survival sandbox"
 # The picture of the game's account in a social network, which shows its middle circle, and the square of
 # the card's ground behind the clover: its left, top and side.
 AVATAR = 1080
-AVATAR_FROM = (700, 20, 360)
+AVATAR_FROM = (640, 250, 360)
 EDGE = (0x1A, 0x10, 0x14)
 # The dark blue behind the clover.
 NIGHT = (0x1A, 0x26, 0x44)
@@ -86,7 +86,7 @@ def monochrome(icon: Image.Image) -> Image.Image:
 
 
 def avatar(icon: Image.Image) -> Image.Image:
-	"""The clover over the surf of the link's card, large enough to read in a circle of a phone's list."""
+	"""The clover over the night meadow of the link's card, large enough to read in a circle of a phone's list."""
 	x, y, side = AVATAR_FROM
 	c = Image.open(CARD_GROUND).convert("RGBA").crop((x, y, x + side, y + side)).resize((AVATAR, AVATAR), Image.NEAREST)
 	c.alpha_composite(on_night(icon, AVATAR, 24, back=False))
