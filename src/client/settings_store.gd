@@ -167,6 +167,8 @@ func set_consent(which: String, on: bool, by := "player") -> void:
 	consent[which] = ("%s by %s" if on else "taken back %s by %s") % [at, by]
 	if not improve and consent.has("improve") and not consent.improve.begins_with("taken"):
 		consent["improve"] = "taken back %s by %s" % [at, by]
+	if not improve and game != null and "play_log" in game:
+		load("res://src/client/game/play_log.gd").of(game).forget()
 	Journal.info("ui", "consent: analytics %s, help improving %s (%s)" % ["on" if analytics else "off", "on" if improve else "off", by])
 	save()
 

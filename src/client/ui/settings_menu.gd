@@ -61,6 +61,7 @@ const ModImport := preload("res://src/client/mod_import.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const FileCharacter := preload("res://src/client/ui/file_character.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const PlayWindow := preload("res://src/client/ui/play_window.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const ConsentWindow := preload("res://src/client/ui/consent_window.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
@@ -132,7 +133,7 @@ const CHANGE_TABS := [["week", "[week_in_brief]"], ["all", "[all_changes]"]]
 ## Sections with nothing to set yet: their tabs are dimmed, «скоро».
 const SOON := []
 ## Sections as long as there is something in them: no taller page for them, they scroll.
-const LISTS := ["week", "all", "marks", "system", "freezes", "errors", "last", "bench", "place", "mods", "values", "journal", "reports"]
+const LISTS := ["week", "all", "marks", "system", "freezes", "errors", "last", "bench", "play", "place", "mods", "values", "journal", "reports"]
 ## The journal's windows (DiagReport): their tabs pictures, the one shown named, so they never
 ## widen the window (_make_tabs, _add_diag); as tall as the settings, whatever their tab.
 const SHARED_TABS := ["analytics", "details"]
@@ -315,6 +316,8 @@ var _scrolls := ScrollKeep.new()
 var _cheats_shown := []
 ## What the journal's windows show (made when first opened).
 var diag: DiagReport = null
+## «Как я играю» shown in place of this window (_open_play), null closed.
+var play_window: PlayWindow = null
 ## «Сообщить о проблеме» on «Отметки»: the player's words and the button.
 var mark_field: LineEdit
 var mark: Button
@@ -1290,8 +1293,21 @@ func diag_rows() -> Array:
 	]
 	if s.improve:
 		rows.append({"action": "[detailed_data]", "leads": true, "do": func() -> void: open("details", "settings")})
+		rows.append({"action": "[how_i_play]", "about": "[how_i_play_about]", "leads": true, "do": _open_play})
 	rows.append({"note": "[logs_stay_here]", "main": true})
 	return rows
+
+
+## «Как я играю» (PlayWindow) over the settings.
+func _open_play() -> void:
+	play_window = PlayWindow.new(DiagReport.PlayLog.of(game))
+	play_window.add_to_group("system_menu")
+	# In place of the settings, not over them: their letters would show through.
+	hide()
+	play_window.closed.connect(func() -> void:
+		play_window = null
+		show())
+	get_parent().add_child(play_window)
 
 
 ## A consent of «Конфиденциальность» turned on, asked first (ConsentWindow over this
