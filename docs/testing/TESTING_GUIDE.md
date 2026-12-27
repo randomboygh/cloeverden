@@ -267,8 +267,7 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 - How the server bears many players: `python3 tools/long_server.py <godot> [laps] [folder]` (the nightly run, 43 minutes;
   `LAP=60` with 3 laps is a try of 5 minutes: it tells how the server keeps up, not what grows). Its players:
   `server_bots.gd`.
-- Assets: `make_sprites.gd` (the player, the tools held, and the beasts drawn from the user's references: the boar,
-  `art/boar_art.gd`, the fox, `art/fox_art.gd`, and the black grouse, `art/grouse_art.gd`), `make_models.gd`, `make_icons.gd` (the items' icons in the style of the user's reference sheets:
+- Assets: `make_sprites.gd` (the player, the tools held, and the birds of `art/<bird>_art.gd`; the other animals: `art/animals/README.md`), `make_models.gd`, `make_icons.gd` (the items' icons in the style of the user's reference sheets:
   `art/icon_art.gd` holds the ramps, the outline and the interface's pictures, its parts `art/icon_nature_art.gd`,
   `icon_material_art.gd`, `icon_tool_art.gd`, `icon_wear_art.gd` (also the bare hands and the empty slots of the character),
   `icon_build_art.gd` the pictures), `make_textures.gd` (the drawing tools in
@@ -278,8 +277,7 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   preview are in `html/head_include` of the preset `export_presets.cfg`), `make_splash.py` (the splash); both
   write the game's name from `project.godot`; `rename.py "Name"` — rename the game
   ([RENAMING.md](../RENAMING.md)), `make_creatures.py` with `creature_kit.py` (the beasts' sheets),
-  `make_frog.py`, `make_fish.py`,
-  `make_cat.py`, `make_hedgehog.py`, `make_plant_art.py` (bark, plants, fruit of the new
+  `make_fish.py`, `make_plant_art.py` (bark, plants, fruit of the new
   plants). What is drawn can be corrected by hand.
 - `build_info.py` — the version and «What's new» for the build (CI); `web_patch.py` — the patch of the web
   build for sound, the phone's keyboard, its screen kept on, a fault of the engine's 2D renderer and the shaders built

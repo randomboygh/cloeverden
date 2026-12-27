@@ -2558,42 +2558,42 @@ const SHOTS := {
 		"strike_animal": "animals:rabbit", "kill": true, "frames_every": 20, "frames_ms": 100},
 	"kill-grouse": {"time": 0.42, "season": 1, "weather": "clear", "hands": {"tool": "tools:wooden_sword", "facing": "w"},
 		"strike_animal": "animals:grouse", "kill": true, "frames_every": 20, "frames_ms": 100},
-	# The boar drawn from the user's reference (tools/art/boar_art.gd) in the world: a row for
+	# The boar (tools/art/animals/beasts.py) in the world: a row for
 	# the side, the front and the back, each standing, galloping, leaping, flinching, dead.
 	"boar-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:boar", 0, 0.0, 0, Vector2(-6.0, 2.0)], ["animals:boar", 13, 0.0, 0, Vector2(-3.0, 2.0)], ["animals:boar", 10, 0.0, 0, Vector2(0.0, 2.0)],
-			["animals:boar", 18, 0.0, 0, Vector2(3.0, 2.0)], ["animals:boar", 23, 0.0, 0, Vector2(6.0, 2.0)], ["animals:boar", 0, 0.0, 1, Vector2(-6.0, 4.6)],
-			["animals:boar", 13, 0.0, 1, Vector2(-3.0, 4.6)], ["animals:boar", 10, 0.0, 1, Vector2(0.0, 4.6)], ["animals:boar", 18, 0.0, 1, Vector2(3.0, 4.6)],
-			["animals:boar", 23, 0.0, 1, Vector2(6.0, 4.6)], ["animals:boar", 0, 0.0, 2, Vector2(-6.0, 7.2)], ["animals:boar", 13, 0.0, 2, Vector2(-3.0, 7.2)],
-			["animals:boar", 10, 0.0, 2, Vector2(0.0, 7.2)], ["animals:boar", 18, 0.0, 2, Vector2(3.0, 7.2)], ["animals:boar", 23, 0.0, 2, Vector2(6.0, 7.2)]]},
-	# The bear drawn from the user's reference at x1 (tools/art/bear_art.gd): a row for the side,
+			["animals:boar", 0, 0.0, 0, Vector2(-6.0, 2.0)], ["animals:boar", 21, 0.0, 0, Vector2(-3.0, 2.0)], ["animals:boar", 17, 0.0, 0, Vector2(0.0, 2.0)],
+			["animals:boar", 27, 0.0, 0, Vector2(3.0, 2.0)], ["animals:boar", 33, 0.0, 0, Vector2(6.0, 2.0)], ["animals:boar", 0, 0.0, 1, Vector2(-6.0, 4.6)],
+			["animals:boar", 21, 0.0, 1, Vector2(-3.0, 4.6)], ["animals:boar", 17, 0.0, 1, Vector2(0.0, 4.6)], ["animals:boar", 27, 0.0, 1, Vector2(3.0, 4.6)],
+			["animals:boar", 33, 0.0, 1, Vector2(6.0, 4.6)], ["animals:boar", 0, 0.0, 2, Vector2(-6.0, 7.2)], ["animals:boar", 21, 0.0, 2, Vector2(-3.0, 7.2)],
+			["animals:boar", 17, 0.0, 2, Vector2(0.0, 7.2)], ["animals:boar", 27, 0.0, 2, Vector2(3.0, 7.2)], ["animals:boar", 33, 0.0, 2, Vector2(6.0, 7.2)]]},
+	# The bear (tools/art/animals/beasts.py): a row for the side,
 	# the front and the back, each standing, walking, striking, running, dead.
 	"bear-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:bear", 0, 0.0, 0, Vector2(-8.0, 2.4)], ["animals:bear", 2, 0.0, 0, Vector2(-4.0, 2.4)], ["animals:bear", 10, 0.0, 0, Vector2(0.0, 2.4)],
-			["animals:bear", 14, 0.0, 0, Vector2(4.0, 2.4)], ["animals:bear", 23, 0.0, 0, Vector2(8.0, 2.4)], ["animals:bear", 0, 0.0, 1, Vector2(-8.0, 5.2)],
-			["animals:bear", 2, 0.0, 1, Vector2(-4.0, 5.2)], ["animals:bear", 10, 0.0, 1, Vector2(0.0, 5.2)], ["animals:bear", 14, 0.0, 1, Vector2(4.0, 5.2)],
-			["animals:bear", 23, 0.0, 1, Vector2(8.0, 5.2)], ["animals:bear", 0, 0.0, 2, Vector2(-8.0, 8.0)], ["animals:bear", 2, 0.0, 2, Vector2(-4.0, 8.0)],
-			["animals:bear", 10, 0.0, 2, Vector2(0.0, 8.0)], ["animals:bear", 14, 0.0, 2, Vector2(4.0, 8.0)], ["animals:bear", 23, 0.0, 2, Vector2(8.0, 8.0)]]},
-	# The fox drawn from the user's reference (tools/art/fox_art.gd): a row for the side, the
+			["animals:bear", 0, 0.0, 0, Vector2(-8.0, 2.4)], ["animals:bear", 2, 0.0, 0, Vector2(-4.0, 2.4)], ["animals:bear", 15, 0.0, 0, Vector2(0.0, 2.4)],
+			["animals:bear", 22, 0.0, 0, Vector2(4.0, 2.4)], ["animals:bear", 33, 0.0, 0, Vector2(8.0, 2.4)], ["animals:bear", 0, 0.0, 1, Vector2(-8.0, 5.2)],
+			["animals:bear", 2, 0.0, 1, Vector2(-4.0, 5.2)], ["animals:bear", 15, 0.0, 1, Vector2(0.0, 5.2)], ["animals:bear", 22, 0.0, 1, Vector2(4.0, 5.2)],
+			["animals:bear", 33, 0.0, 1, Vector2(8.0, 5.2)], ["animals:bear", 0, 0.0, 2, Vector2(-8.0, 8.0)], ["animals:bear", 2, 0.0, 2, Vector2(-4.0, 8.0)],
+			["animals:bear", 15, 0.0, 2, Vector2(0.0, 8.0)], ["animals:bear", 22, 0.0, 2, Vector2(4.0, 8.0)], ["animals:bear", 33, 0.0, 2, Vector2(8.0, 8.0)]]},
+	# The fox (tools/art/animals/beasts.py): a row for the side, the
 	# front and the back, each standing, stepping, galloping, flinching, dead.
 	"fox-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:fox", 0, 0.0, 0, Vector2(-5.0, 2.0)], ["animals:fox", 2, 0.0, 0, Vector2(-2.5, 2.0)], ["animals:fox", 10, 0.0, 0, Vector2(0.0, 2.0)],
-			["animals:fox", 14, 0.0, 0, Vector2(2.5, 2.0)], ["animals:fox", 19, 0.0, 0, Vector2(5.0, 2.0)], ["animals:fox", 0, 0.0, 1, Vector2(-5.0, 4.2)],
-			["animals:fox", 2, 0.0, 1, Vector2(-2.5, 4.2)], ["animals:fox", 10, 0.0, 1, Vector2(0.0, 4.2)], ["animals:fox", 14, 0.0, 1, Vector2(2.5, 4.2)],
-			["animals:fox", 19, 0.0, 1, Vector2(5.0, 4.2)], ["animals:fox", 0, 0.0, 2, Vector2(-5.0, 6.4)], ["animals:fox", 2, 0.0, 2, Vector2(-2.5, 6.4)],
-			["animals:fox", 10, 0.0, 2, Vector2(0.0, 6.4)], ["animals:fox", 14, 0.0, 2, Vector2(2.5, 6.4)], ["animals:fox", 19, 0.0, 2, Vector2(5.0, 6.4)]]},
-	# The hare drawn from the user's reference (tools/art/rabbit_art.gd): a row for the side, the
+			["animals:fox", 0, 0.0, 0, Vector2(-5.0, 2.0)], ["animals:fox", 2, 0.0, 0, Vector2(-2.5, 2.0)], ["animals:fox", 16, 0.0, 0, Vector2(0.0, 2.0)],
+			["animals:fox", 21, 0.0, 0, Vector2(2.5, 2.0)], ["animals:fox", 27, 0.0, 0, Vector2(5.0, 2.0)], ["animals:fox", 0, 0.0, 1, Vector2(-5.0, 4.2)],
+			["animals:fox", 2, 0.0, 1, Vector2(-2.5, 4.2)], ["animals:fox", 16, 0.0, 1, Vector2(0.0, 4.2)], ["animals:fox", 21, 0.0, 1, Vector2(2.5, 4.2)],
+			["animals:fox", 27, 0.0, 1, Vector2(5.0, 4.2)], ["animals:fox", 0, 0.0, 2, Vector2(-5.0, 6.4)], ["animals:fox", 2, 0.0, 2, Vector2(-2.5, 6.4)],
+			["animals:fox", 16, 0.0, 2, Vector2(0.0, 6.4)], ["animals:fox", 21, 0.0, 2, Vector2(2.5, 6.4)], ["animals:fox", 27, 0.0, 2, Vector2(5.0, 6.4)]]},
+	# The hare (tools/art/animals/beasts.py): a row for the side, the
 	# front and the back, each sitting, hopping, leaping, flinching, dead.
 	"hare-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:rabbit", 0, 0.0, 0, Vector2(-4.0, 2.0)], ["animals:rabbit", 2, 0.0, 0, Vector2(-2.0, 2.0)], ["animals:rabbit", 10, 0.0, 0, Vector2(0.0, 2.0)],
-			["animals:rabbit", 14, 0.0, 0, Vector2(2.0, 2.0)], ["animals:rabbit", 19, 0.0, 0, Vector2(4.0, 2.0)], ["animals:rabbit", 0, 0.0, 1, Vector2(-4.0, 4.2)],
-			["animals:rabbit", 2, 0.0, 1, Vector2(-2.0, 4.2)], ["animals:rabbit", 10, 0.0, 1, Vector2(0.0, 4.2)], ["animals:rabbit", 14, 0.0, 1, Vector2(2.0, 4.2)],
-			["animals:rabbit", 19, 0.0, 1, Vector2(4.0, 4.2)], ["animals:rabbit", 0, 0.0, 2, Vector2(-4.0, 6.4)], ["animals:rabbit", 2, 0.0, 2, Vector2(-2.0, 6.4)],
-			["animals:rabbit", 10, 0.0, 2, Vector2(0.0, 6.4)], ["animals:rabbit", 14, 0.0, 2, Vector2(2.0, 6.4)], ["animals:rabbit", 19, 0.0, 2, Vector2(4.0, 6.4)]]},
+			["animals:rabbit", 0, 0.0, 0, Vector2(-4.0, 2.0)], ["animals:rabbit", 2, 0.0, 0, Vector2(-2.0, 2.0)], ["animals:rabbit", 16, 0.0, 0, Vector2(0.0, 2.0)],
+			["animals:rabbit", 21, 0.0, 0, Vector2(2.0, 2.0)], ["animals:rabbit", 27, 0.0, 0, Vector2(4.0, 2.0)], ["animals:rabbit", 0, 0.0, 1, Vector2(-4.0, 4.2)],
+			["animals:rabbit", 2, 0.0, 1, Vector2(-2.0, 4.2)], ["animals:rabbit", 16, 0.0, 1, Vector2(0.0, 4.2)], ["animals:rabbit", 21, 0.0, 1, Vector2(2.0, 4.2)],
+			["animals:rabbit", 27, 0.0, 1, Vector2(4.0, 4.2)], ["animals:rabbit", 0, 0.0, 2, Vector2(-4.0, 6.4)], ["animals:rabbit", 2, 0.0, 2, Vector2(-2.0, 6.4)],
+			["animals:rabbit", 16, 0.0, 2, Vector2(0.0, 6.4)], ["animals:rabbit", 21, 0.0, 2, Vector2(2.0, 6.4)], ["animals:rabbit", 27, 0.0, 2, Vector2(4.0, 6.4)]]},
 	# The black grouse drawn from the user's reference (tools/art/grouse_art.gd): a row for the
 	# side, the front and the back, each sitting, two wing beats in the air, a step, flinching, dead.
 	"grouse-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
@@ -2604,59 +2604,59 @@ const SHOTS := {
 			["animals:grouse", 9, 0.0, 1, Vector2(1.2, 4.4)], ["animals:grouse", 14, 0.0, 1, Vector2(3.6, 4.4)], ["animals:grouse", 19, 0.0, 1, Vector2(6.0, 4.4)],
 			["animals:grouse", 0, 0.0, 2, Vector2(-6.0, 6.8)], ["animals:grouse", 1, 0.8, 2, Vector2(-3.6, 6.8)], ["animals:grouse", 3, 0.8, 2, Vector2(-1.2, 6.8)],
 			["animals:grouse", 9, 0.0, 2, Vector2(1.2, 6.8)], ["animals:grouse", 14, 0.0, 2, Vector2(3.6, 6.8)], ["animals:grouse", 19, 0.0, 2, Vector2(6.0, 6.8)]]},
-	# The sparrow, the squirrel, the crow, the duck and the owl drawn by hand (tools/art/<animal>_art.gd):
+	# The sparrow, the crow, the duck and the owl drawn by hand (tools/art/<animal>_art.gd) and the squirrel:
 	# a row each, sitting, flying (the squirrel bounding), on the ground from the side, sitting and flying
 	# from the front, sitting from the back, dead.
 	"wild-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [
 			["animals:sparrow", 0, 0.0, 0, Vector2(-6.0, 1.6)], ["animals:sparrow", 2, 0.6, 0, Vector2(-4.0, 1.6)], ["animals:sparrow", 9, 0.0, 0, Vector2(-2.0, 1.6)], ["animals:sparrow", 0, 0.0, 1, Vector2(0.0, 1.6)],
 			["animals:sparrow", 2, 0.6, 1, Vector2(2.0, 1.6)], ["animals:sparrow", 0, 0.0, 2, Vector2(4.0, 1.6)], ["animals:sparrow", 12, 0.0, 0, Vector2(6.0, 1.6)],
-			["animals:squirrel", 0, 0.0, 0, Vector2(-6.0, 3.6)], ["animals:squirrel", 10, 0.0, 0, Vector2(-4.0, 3.6)], ["animals:squirrel", 2, 0.0, 0, Vector2(-2.0, 3.6)], ["animals:squirrel", 0, 0.0, 1, Vector2(0.0, 3.6)],
-			["animals:squirrel", 10, 0.0, 1, Vector2(2.0, 3.6)], ["animals:squirrel", 0, 0.0, 2, Vector2(4.0, 3.6)], ["animals:squirrel", 12, 0.0, 0, Vector2(6.0, 3.6)],
+			["animals:squirrel", 0, 0.0, 0, Vector2(-6.0, 3.6)], ["animals:squirrel", 16, 0.0, 0, Vector2(-4.0, 3.6)], ["animals:squirrel", 2, 0.0, 0, Vector2(-2.0, 3.6)], ["animals:squirrel", 0, 0.0, 1, Vector2(0.0, 3.6)],
+			["animals:squirrel", 16, 0.0, 1, Vector2(2.0, 3.6)], ["animals:squirrel", 0, 0.0, 2, Vector2(4.0, 3.6)], ["animals:squirrel", 27, 0.0, 0, Vector2(6.0, 3.6)],
 			["animals:crow", 0, 0.0, 0, Vector2(-6.0, 5.6)], ["animals:crow", 2, 0.8, 0, Vector2(-4.0, 5.6)], ["animals:crow", 9, 0.0, 0, Vector2(-2.0, 5.6)], ["animals:crow", 0, 0.0, 1, Vector2(0.0, 5.6)],
 			["animals:crow", 2, 0.8, 1, Vector2(2.0, 5.6)], ["animals:crow", 0, 0.0, 2, Vector2(4.0, 5.6)], ["animals:crow", 12, 0.0, 0, Vector2(6.0, 5.6)],
 			["animals:duck", 0, 0.0, 0, Vector2(-6.0, 7.6)], ["animals:duck", 2, 0.8, 0, Vector2(-4.0, 7.6)], ["animals:duck", 9, 0.0, 0, Vector2(-2.0, 7.6)], ["animals:duck", 0, 0.0, 1, Vector2(0.0, 7.6)],
 			["animals:duck", 2, 0.8, 1, Vector2(2.0, 7.6)], ["animals:duck", 0, 0.0, 2, Vector2(4.0, 7.6)], ["animals:duck", 12, 0.0, 0, Vector2(6.0, 7.6)],
 			["animals:owl", 0, 0.0, 0, Vector2(-6.0, 9.6)], ["animals:owl", 2, 0.8, 0, Vector2(-4.0, 9.6)], ["animals:owl", 9, 0.0, 0, Vector2(-2.0, 9.6)], ["animals:owl", 0, 0.0, 1, Vector2(0.0, 9.6)],
 			["animals:owl", 2, 0.8, 1, Vector2(2.0, 9.6)], ["animals:owl", 0, 0.0, 2, Vector2(4.0, 9.6)], ["animals:owl", 12, 0.0, 0, Vector2(6.0, 9.6)]]},
-	# The deer drawn from the user's reference (tools/art/deer_art.gd): a row for the side, the
+	# The deer (tools/art/animals/beasts.py): a row for the side, the
 	# front and the back, each standing, stepping, galloping, flinching, dead.
 	"deer-states": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:deer", 0, 0.0, 0, Vector2(-5.0, 2.0)], ["animals:deer", 2, 0.0, 0, Vector2(-2.5, 2.0)], ["animals:deer", 10, 0.0, 0, Vector2(0.0, 2.0)],
-			["animals:deer", 14, 0.0, 0, Vector2(2.5, 2.0)], ["animals:deer", 19, 0.0, 0, Vector2(5.0, 2.0)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 4.2)],
-			["animals:deer", 2, 0.0, 1, Vector2(-2.5, 4.2)], ["animals:deer", 10, 0.0, 1, Vector2(0.0, 4.2)], ["animals:deer", 14, 0.0, 1, Vector2(2.5, 4.2)],
-			["animals:deer", 19, 0.0, 1, Vector2(5.0, 4.2)], ["animals:deer", 0, 0.0, 2, Vector2(-5.0, 6.4)], ["animals:deer", 2, 0.0, 2, Vector2(-2.5, 6.4)],
-			["animals:deer", 10, 0.0, 2, Vector2(0.0, 6.4)], ["animals:deer", 14, 0.0, 2, Vector2(2.5, 6.4)], ["animals:deer", 19, 0.0, 2, Vector2(5.0, 6.4)]]},
+			["animals:deer", 0, 0.0, 0, Vector2(-5.0, 2.0)], ["animals:deer", 2, 0.0, 0, Vector2(-2.5, 2.0)], ["animals:deer", 16, 0.0, 0, Vector2(0.0, 2.0)],
+			["animals:deer", 21, 0.0, 0, Vector2(2.5, 2.0)], ["animals:deer", 27, 0.0, 0, Vector2(5.0, 2.0)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 4.2)],
+			["animals:deer", 2, 0.0, 1, Vector2(-2.5, 4.2)], ["animals:deer", 16, 0.0, 1, Vector2(0.0, 4.2)], ["animals:deer", 21, 0.0, 1, Vector2(2.5, 4.2)],
+			["animals:deer", 27, 0.0, 1, Vector2(5.0, 4.2)], ["animals:deer", 0, 0.0, 2, Vector2(-5.0, 6.4)], ["animals:deer", 2, 0.0, 2, Vector2(-2.5, 6.4)],
+			["animals:deer", 16, 0.0, 2, Vector2(0.0, 6.4)], ["animals:deer", 21, 0.0, 2, Vector2(2.5, 6.4)], ["animals:deer", 27, 0.0, 2, Vector2(5.0, 6.4)]]},
 	# Sprite shadows cast by the sun (sprite.gdshader side_spread): standing and dead animals and the player at
 	# sunrise, in the morning, at noon and in the evening, the camera turned to face the sun, and by a wall they climb.
 	"sprite-shadow-morning": {"time": 0.32, "season": 1, "weather": "clear", "clouds": 0.0, "place": "beach", "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 23, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 23, 0.0, 1, Vector2(-8.0, 0.9)],
-			["animals:boar", 23, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 19, 0.0, 0, Vector2(-12.0, 3.5)],
-			["animals:fox", 19, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
+			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 33, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 33, 0.0, 1, Vector2(-8.0, 0.9)],
+			["animals:boar", 33, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 27, 0.0, 0, Vector2(-12.0, 3.5)],
+			["animals:fox", 27, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
 	"sprite-shadow-noon": {"time": 0.5, "season": 1, "weather": "clear", "clouds": 0.0, "place": "beach", "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 23, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 23, 0.0, 1, Vector2(-8.0, 0.9)],
-			["animals:boar", 23, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 19, 0.0, 0, Vector2(-12.0, 3.5)],
-			["animals:fox", 19, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
+			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 33, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 33, 0.0, 1, Vector2(-8.0, 0.9)],
+			["animals:boar", 33, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 27, 0.0, 0, Vector2(-12.0, 3.5)],
+			["animals:fox", 27, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
 	"sprite-shadow-evening": {"time": 0.68, "season": 1, "weather": "clear", "clouds": 0.0, "place": "beach", "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 23, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 23, 0.0, 1, Vector2(-8.0, 0.9)],
-			["animals:boar", 23, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 19, 0.0, 0, Vector2(-12.0, 3.5)],
-			["animals:fox", 19, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
+			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 33, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 33, 0.0, 1, Vector2(-8.0, 0.9)],
+			["animals:boar", 33, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 27, 0.0, 0, Vector2(-12.0, 3.5)],
+			["animals:fox", 27, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
 	"sprite-shadow-sunrise": {"time": 0.27, "season": 1, "weather": "clear", "clouds": 0.0, "place": "beach", "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 23, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 23, 0.0, 1, Vector2(-8.0, 0.9)],
-			["animals:boar", 23, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 19, 0.0, 0, Vector2(-12.0, 3.5)],
-			["animals:fox", 19, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
+			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 33, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 33, 0.0, 1, Vector2(-8.0, 0.9)],
+			["animals:boar", 33, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 27, 0.0, 0, Vector2(-12.0, 3.5)],
+			["animals:fox", 27, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
 	"sprite-shadow-noon-turn": {"time": 0.5, "season": 1, "weather": "clear", "clouds": 0.0, "place": "beach", "turn": 4, "hide": ["chunks: grass"],
 		"shadow_zoo": [
-			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 23, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 23, 0.0, 1, Vector2(-8.0, 0.9)],
-			["animals:boar", 23, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 19, 0.0, 0, Vector2(-12.0, 3.5)],
-			["animals:fox", 19, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
+			["animals:bear", 0, 0.0, 0, Vector2(-16.0, 0.9)], ["animals:bear", 33, 0.0, 0, Vector2(-12.0, 0.9)], ["animals:bear", 33, 0.0, 1, Vector2(-8.0, 0.9)],
+			["animals:boar", 33, 0.0, 0, Vector2(-4.5, 0.9)], ["animals:deer", 0, 0.0, 0, Vector2(-15.0, 3.5)], ["animals:deer", 27, 0.0, 0, Vector2(-12.0, 3.5)],
+			["animals:fox", 27, 0.0, 0, Vector2(-9.0, 3.5)], ["animals:rabbit", 0, 0.0, 0, Vector2(-7.0, 3.5)], ["animals:deer", 0, 0.0, 1, Vector2(-5.0, 3.5)]]},
 	"sprite-shadow-wall": {"time": 0.4, "season": 1, "weather": "clear", "clouds": 0.0, "place": "beach", "wall": "north", "hide": ["chunks: grass"],
-		"shadow_zoo": [["animals:bear", 0, 0.0, 0, Vector2(-1.7, 0.9)], ["animals:deer", 0, 0.0, 1, Vector2(1.4, 0.7)], ["animals:bear", 23, 0.0, 0, Vector2(1.2, 2.6)]]},
+		"shadow_zoo": [["animals:bear", 0, 0.0, 0, Vector2(-1.7, 0.9)], ["animals:deer", 0, 0.0, 1, Vector2(1.4, 0.7)], ["animals:bear", 33, 0.0, 0, Vector2(1.2, 2.6)]]},
 	"burst-chop": {"time": 0.42, "season": 1, "hands": {"tool": "tools:stone_axe", "facing": "e", "work": "chop", "strike": true}, "burst": "plants:log"},
 	# The chest by the spawn opened beside the bag.
 	"chest": {"time": 0.42, "season": 1, "touch": true, "work": true, "chest": true},
