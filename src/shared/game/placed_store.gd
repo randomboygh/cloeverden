@@ -484,6 +484,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
+	if note_room(item) > 0:
+		e.notes = _note_list(more.get("notes", []), note_room(item))
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
 			or rec.get("note", false) or rec.get("card", false) or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
@@ -569,6 +571,16 @@ static func _book_list(list: Variant, most: int) -> Array:
 		for t: Variant in list:
 			if out.size() < most and t is String and t != "":
 				out.append(t.left(Books.MOST_TEXT))
+	return out
+
+
+## The notes on a board of `most` places (Placed.pin_note): a note's text a place (Notes.clean_text), "" an empty one.
+static func _note_list(list: Variant, most: int) -> Array:
+	var out: Array = []
+	var note := Notes.written_item()
+	for i in most:
+		var t: Variant = list[i] if list is Array and i < list.size() else ""
+		out.append(Notes.clean_text(note, t) if t is String and t != "" and note != "" else "")
 	return out
 
 
@@ -681,6 +693,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.stuck = d.stuck
 	if d.get("books") is Array:
 		more.books = d.books
+	if d.get("notes") is Array:
+		more.notes = d.notes
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	if not more.has("set_day"):

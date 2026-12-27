@@ -389,6 +389,11 @@ const SCHEMAS := {
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
 		"note_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"note": {"type": "bool", "default": false},
+		# A notice board for anyone's notes (backlog 2о item 9, Placed.pin_note): a place for each four numbers of
+		# `note_spots`: x, y (the lowest voxel), width and height in voxels of a sheet on the unturned model, `note_front`
+		# its z.
+		"note_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		"note_front": {"type": "int", "min": 0, "max": 31, "default": 0},
 		# A collectible card out of the album (CardThings): its slot's text says which card and grade it is.
 		"card": {"type": "bool", "default": false},
 		"note_letters": {"type": "int", "min": 20, "max": 600, "default": 300},

@@ -401,9 +401,9 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = [], covers: Array = [], held: Array = []):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
-		",".join(stuck), ",".join(covers), held]
+		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
+		",".join(stuck), ",".join(covers), held, sheets]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
 		if not held.is_empty():
@@ -445,6 +445,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not covers.is_empty():
 			# The books on a bookcase (Placed.shelve), a spine each in its cover's colour.
 			m = _with_books(m, Items.with_prop(kind), covers)
+		if sheets != 0:
+			# The notes on a board (Placed.pin_note).
+			m = _with_notes(m, Items.with_prop(kind), sheets)
 		if not open and Placed.is_wall_door(Items.get_item(Items.with_prop(kind))):
 			# Shut, in the middle of the wall's depth (Placed.shut_voxels); open it swings
 			# from the north edge it is drawn at against the jamb.
@@ -830,7 +833,17 @@ func _model_of(e: Dictionary, turn: int):
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
-		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e))
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e))
+
+
+## Which places of board `e` have a note, a bit a place (Placed.pin_note).
+static func _sheets_on(e: Dictionary) -> int:
+	var on := 0
+	var notes: Array = e.get("notes", [])
+	for i in notes.size():
+		if notes[i] != "":
+			on |= 1 << i
+	return on
 
 
 ## The insects pinned in case `e` and their grades, "<item id>|<grade>" each, "" for an empty place (InsectCase.cased).
@@ -933,6 +946,38 @@ static func _with_books(m, item: String, covers: Array):
 			for z in range(front - 2, front + 1):
 				var k := 1.0 if z == front else 0.8
 				set.set_voxel(Vector3i(x, yy, z), SPINE_LABEL if z == front and yy == y + tall - 2 and tall >= 3 else c * k)
+	return set
+
+
+## The papers and the pins of the notes on a board, by place.
+const SHEETS := [Color("#d8ceb2"), Color("#c8b88e"), Color("#d2c6aa"), Color("#bca87c"), Color("#dcd4be")]
+const SHEET_PINS := [Color("#b8453a"), Color("#4a6ea4"), Color("#b8453a"), Color("#5a8a48")]
+
+
+## Board model `m` (of item `item`) with a sheet in each of its places (`note_spots`: x, y, width, height, on
+## `note_front`) whose bit is in `sheets`: on every third a pin to be seen from afar, words along its lower edge.
+## Before the board is turned, so they turn with it.
+static func _with_notes(m, item: String, sheets: int):
+	var rec := Items.get_item(item)
+	var spots: Array = rec.get("note_spots", [])
+	var z: int = rec.get("note_front", 0)
+	var set = m.get_script().new()
+	for p: Vector3i in m.voxels:
+		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	for i in spots.size() / 4:
+		if not sheets & (1 << i):
+			continue
+		var w: int = spots[i * 4 + 2]
+		var h: int = spots[i * 4 + 3]
+		var paper: Color = SHEETS[i * 2 % SHEETS.size()]
+		for y in h:
+			for x in w:
+				var c := paper
+				if i % 3 == 0 and y == h - 1 and x == w / 2:
+					c = SHEET_PINS[i / 3 % SHEET_PINS.size()]
+				elif y == 0 and x > 0:
+					c = paper * 0.8
+				set.set_voxel(Vector3i(spots[i * 4] + x, spots[i * 4 + 1] + y, z), c)
 	return set
 
 

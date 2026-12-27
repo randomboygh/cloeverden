@@ -252,6 +252,10 @@ const BOOK_COPY_SHELF := "book_copy_shelf"
 ## Notes of one's own (backlog 2о item 4): writes the words of the note in a slot of the bag: [slot, words]
 ## (Notes.write: a blank one, or one the player wrote).
 const NOTE_WRITE := "note_write"
+## A board for notes (backlog 2о item 9): pins the written note in a slot of the bag on it: [the board's cell, slot]
+## (Placed.pin_note); takes one off it into the bag: [cell, its place there] (Placed.unpin_note).
+const NOTE_PIN := "note_pin"
+const NOTE_UNPIN := "note_unpin"
 ## Music (Music, decision 210): writes melody [slot, melody] into the player's place
 ## `slot` (Melody.clean; past the last: a new one); deletes their melody [slot]; plays the
 ## melody of [slot, from step] on the instrument in the hand; joins the melody player [id]

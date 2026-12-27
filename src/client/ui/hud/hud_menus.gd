@@ -169,6 +169,15 @@ func open_bookcase(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
+## Opens board `e` with the notes on it (Placed.is_note_board, NoteBoardWindow).
+func open_note_board(e: Dictionary) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = NoteBoardWindow.new(game, e)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the window of mirror `e` (Placed.is_mirror, MirrorWindow): the hair and the face to change.
 func open_mirror(e: Dictionary) -> void:
 	if sign_window != null:

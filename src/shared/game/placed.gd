@@ -512,6 +512,48 @@ func sign_book(who, e: Dictionary, k: int, body: String, drop: Array = []) -> bo
 	return true
 
 
+## A board for notes (backlog 2о item 9): an item with `note_spots` holds a written note (Notes) in each of its places,
+## kept in its record as `notes` (their texts, "" an empty place, so the others stay where they hang), drawn as sheets
+## (Props). Anyone near reads them and pins notes there, where they may not build too; a note is taken off by its writer
+## and by whoever may build there.
+
+## `who`, near, pins the written note in slot `i` of their bag on board `e`, in its first empty place. The board is set
+## down anew with it, so every copy hears of it (removed, added). True if it hangs there.
+func pin_note(who, e: Dictionary, i: int) -> bool:
+	if not is_note_board(e):
+		return false
+	var inv = who.get("inventory")
+	if inv == null or i < 0 or i >= inv.slots.size() or inv.slots[i] == null or Notes.body_of(inv.slots[i]) == "":
+		return false
+	var notes: Array = e.get("notes", []).duplicate()
+	var k := notes.find("")
+	if k < 0:
+		who.nag("note", "[note_board_is_full]")
+		return false
+	var one = inv.take_slot(i, 1)
+	if one == null:
+		return false
+	notes[k] = Inventory.text_of(one)
+	_renew(e, {"notes": notes})
+	return true
+
+
+## `who` takes the note in place `k` of board `e` into their bag: its writer, or one the land lets build there. True if
+## it was taken.
+func unpin_note(who, e: Dictionary, k: int) -> bool:
+	var notes: Array = e.get("notes", []).duplicate()
+	if not is_note_board(e) or k < 0 or k >= notes.size() or notes[k] == "":
+		return false
+	if not Notes.is_writer(who, notes[k]) and not lets(who, e, "build"):
+		return false
+	if who.give(Notes.written_item(), 1, 0, Inventory.NORMAL, notes[k]) < 1:
+		who.nag("full", "[the_bag_is_full]")
+		return false
+	notes[k] = ""
+	_renew(e, {"notes": notes})
+	return true
+
+
 ## How many cells up from its floor a training thing is hit by a blow or a shot (a dummy, a target).
 const TRAINING_HIGH := 3
 
