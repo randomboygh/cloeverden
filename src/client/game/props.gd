@@ -2200,7 +2200,7 @@ func ore_struck(cell: Vector3i, delay: float) -> void:
 ## it flies at most, world units, for one thrown high: a bottle into the sea): the model of the thing shot flies from
 ## `from` to `to` (world units) in a low arc, turned along its way, and is gone where it lands (it lies there as a
 ## drop); it leaves `later` seconds from now.
-func fly_shot(shot: Array, later := 0.0) -> void:
+func fly_shot(shot: Array, later := 0.0) -> Node3D:
 	var node := MeshInstance3D.new()
 	node.mesh = meshes.of(_drop_model(shot[0]))
 	node.material_override = game.world_mat
@@ -2233,6 +2233,7 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	# Into the water: a splash and rings where it lands.
 	if game.effects != null and game.effects.water != null:
 		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
+	return node
 
 
 ## Culls `node`, which flies from `from` to `to` (its model there already), at most `arc` over the straight way, by the
