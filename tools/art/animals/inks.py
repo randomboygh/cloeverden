@@ -179,6 +179,37 @@ LAMBS = {
     ),
 }
 
+# The doe, the buck and the kid: 1-3 the coat from light to dark, D the stripe along the back, a, b, c the forequarters, w the belly, C, c
+# the head, F the muzzle's blaze, x, y the ears, E, e the eye, n, q the nose and the mouth, B the beard, h, j the horns, L, l, m the
+# legs, H, G the hooves, T, t the tail, u, U the udder.
+GOATS = {
+    "wild": read(
+        "k=1d1816 1=b99a74 2=9c7d5b 3=7c6048 4=5e4838 a=a78560 b=8a6a4c c=6b5140 D=4a382e w=e2d2b4 C=a78560 F=d9c29c x=8a6a4c "
+        "y=d9a08c E=ffffff e=14100f n=2a1f1e q=c4a67f B=7c6048 h=a39a86 j=6f6658 L=5a4638 l=463529 m=342720 H=2a2324 G=1d1a1b "
+        "T=4a382e t=e2d2b4 u=efaa9e U=cc8078 Z=9a4a4e s=b99a74"
+    ),
+    "white": read(
+        "k=3a322f 1=fbf6ea 2=e8dfd0 3=c9bdb0 4=a3978f a=fbf6ea b=e8dfd0 c=c9bdb0 D=fffdf6 w=fbf6ea C=fbf6ea F=fffdf6 x=e8dfd0 "
+        "y=eeb0a0 E=ffffff e=1a1618 n=a8685e q=e6b5a4 B=d8ccbc h=cdbb98 j=94815f L=e8dfd0 l=c4b8ab m=9d928a H=54483f G=3a322f "
+        "T=fbf6ea t=e8dfd0 u=efaa9e U=cc8078 Z=9a4a4e s=fbf6ea"
+    ),
+    "brown": read(
+        "k=1c1413 1=b06a3c 2=94522d 3=713c24 4=54301f a=b06a3c b=94522d c=713c24 D=2c1f1e w=713c24 C=b06a3c F=5a3324 x=2f2221 "
+        "y=d08a78 E=ffffff e=0e0b0c n=120e10 q=4a3532 B=94522d h=b3a68c j=776a56 L=33262a l=261c1f m=1c1518 H=171215 G=120e10 "
+        "T=2c1f1e t=2c1f1e u=e59c90 U=b86e66 Z=9a4a4e s=b06a3c"
+    ),
+    "black": read(
+        "k=121014 1=504a53 2=3d3841 3=2d2931 4=221f26 a=504a53 b=3d3841 c=2d2931 D=2a262e w=6a6068 C=504a53 F=e9e2d6 x=e9e2d6 "
+        "y=d9a08c E=ffffff e=0c0a0e n=2a2428 q=cfc4b6 B=6a6068 h=b9ae98 j=7a705f L=3d3841 l=2d2931 m=221f26 H=1a171c G=141216 "
+        "T=2a262e t=e9e2d6 u=d99088 U=a8645e Z=9a4a4e s=504a53"
+    ),
+    "pied": read(
+        "k=1e191a 1=f8f1e3 2=e3d9c9 3=c1b5a8 4=978c84 a=7a4a30 b=613825 c=4a2b1e D=f8f1e3 w=f8f1e3 C=7a4a30 F=f3e8d6 x=613825 "
+        "y=d99a88 E=ffffff e=0e0b0c n=3a2826 q=d9b8a0 B=94603c h=b8ab90 j=7d705a L=efe6d8 l=c9beb0 m=9b9088 H=33292a G=241d1e "
+        "T=f8f1e3 t=e3d9c9 u=efaa9e U=cc8078 Z=9a4a4e s=f8f1e3"
+    ),
+}
+
 # The hen: B, b, h the breast and the neck, t, d the wing and the tail, R the comb, Y, y the beak and the legs, e the eye.
 HENS = {
     "wild": read("k=1e1610 B=7d5a38 b=5c3f28 d=43301f e=120c0a h=c9a04a R=d6402f t=2e2118 Y=eeb640 y=c08428"),
@@ -258,7 +289,7 @@ FISH = {
 }
 
 # The far legs are darker: what each letter turns into there.
-FAR = {"wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
+FAR = {"goat": {"L": "l", "l": "m", "2": "3", "b": "c", "H": "G"}, "wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
 # The same fur in the other colour of a spotted coat.
 PATCH = {"1": "a", "s": "a", "2": "b", "3": "c", "4": "d"}
 # How much of its colour a letter of the FLOCKS keeps: the outline and the eye all of it, the beak and the legs the most.
@@ -300,6 +331,8 @@ def of(name, breed):
         return day(SHEEP[breed])
     if kind == "lamb":
         return day(LAMBS[breed])
+    if kind in ("goat", "buck", "kid"):
+        return day(GOATS[breed])
     if kind == "chick":
         return CHICK
     if kind in ("hen", "rooster"):
