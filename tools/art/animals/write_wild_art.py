@@ -1,9 +1,9 @@
-"""Writes tools/art/<animal>_art.gd for the hand-drawn wild animals (sparrow, squirrel, crow, duck, owl).
+"""Writes tools/art/<animal>_art.gd for the hand-drawn wild animals (sparrow, crow, duck, owl).
 
-    python3 -I write_wild_art.py <module> <out.gd>     (module: sp, sq, cr, dk, ow)
+    python3 -I write_wild_art.py <module> <out.gd>     (module: sp, cr, dk, ow)
 
 Each view's frames come in groups drawn on canvases of their own (the rest and what is made from it,
-the flight, the squirrel's bounds, the death); a group is cut to its frames' union, put on the view's
+the flight, the death); a group is cut to its frames' union, put on the view's
 canvas with its anchor column on MIDDLE and its last row on the ground (the canvas's last row)."""
 import importlib
 import os
@@ -13,11 +13,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eng import flip  # noqa: E402
 
 INFO = {
-    "sp": ("sparrow", "The house sparrow", "bird"),
-    "cr": ("crow", "The hooded crow", "bird"),
-    "dk": ("duck", "The mallard drake", "bird"),
-    "ow": ("owl", "The tawny owl", "bird"),
-    "sq": ("squirrel", "The red squirrel", "beast"),
+    "sp": ("sparrow", "The house sparrow"),
+    "cr": ("crow", "The hooded crow"),
+    "dk": ("duck", "The mallard drake"),
+    "ow": ("owl", "The tawny owl"),
 }
 
 
@@ -50,7 +49,7 @@ def group(frames, anchor):
 def main():
     mod, out = sys.argv[1], sys.argv[2]
     m = importlib.import_module(mod)
-    name, title, kind = INFO[mod]
+    name, title = INFO[mod]
     views = ["w", "s", "n"]
     # state -> view -> (group id); frames grouped by the canvas they were drawn on.
     groups = {d: {} for d in views}   # d -> gid -> (frames list, anchor, [(state, i)])
@@ -67,21 +66,13 @@ def main():
     for d in views:
         rest = m.IDLE[d][0]
         add(d, "rest", "idle", m.IDLE[d], bottom_mid(rest))
-        if kind == "bird":
-            add(d, "rest", "walk", m.WALK[d], None)
-            fl = {"w": m.SIDE_FLY, "s": m.FS, "n": m.FN}[d]
-            if d == "w":
-                fa = m.BX + len(m.BODY_W[0]) / 2.0
-            else:
-                fa = m.FX + len(m.BODY_S[0]) // 2 + 0.0
-            add(d, "flight", "flight", fl, fa + 1)
+        add(d, "rest", "walk", m.WALK[d], None)
+        fl = {"w": m.SIDE_FLY, "s": m.FS, "n": m.FN}[d]
+        if d == "w":
+            fa = m.BX + len(m.BODY_W[0]) / 2.0
         else:
-            if d == "w":
-                add(d, "bound", "walk", m.WALK[d], bottom_mid(m.RUN[d][0]))
-                add(d, "bound", "run", m.RUN[d], None)
-            else:
-                add(d, "bound", "walk", m.WALK[d], 7.0)
-                add(d, "bound", "run", m.RUN[d], None)
+            fa = m.FX + len(m.BODY_S[0]) // 2 + 0.0
+        add(d, "flight", "flight", fl, fa + 1)
         add(d, "death", "death", [m.DEAD], (bbox([m.DEAD])[0] + bbox([m.DEAD])[2]) / 2.0)
     # Cut each group, place on the view's canvas.
     canvas = {}
@@ -102,16 +93,10 @@ def main():
     MIDDLE = {d: canvas[d][2] for d in views}
     half = max(max(canvas[d][2] + 1, canvas[d][0] - canvas[d][2]) for d in views)
     cw, ch = 2 * half, max(canvas[d][1] for d in views)
-    if kind == "bird":
-        order = [("idle", 0)] + [("flight", i) for i in range(4)] + [("idle", i) for i in (1, 2, 3)] \
-            + [("walk", i) for i in range(4)] + [("death", 0)]
-        rowdoc = ("creatures.yaml: frames 13, walk 4, the wing beats; hop 4, the steps or hops on the "
-                  "ground (and the swim); death 1; the frames left, after the wing beats, are the idle's")
-    else:
-        order = [("idle", 0)] + [("walk", i) for i in range(4)] + [("idle", i) for i in (1, 2, 3)] \
-            + [("run", i) for i in range(4)] + [("death", 0)]
-        rowdoc = ("creatures.yaml: frames 13, walk 4, run 4, death 1; the frames between the walk "
-                  "and the run are the idle's")
+    order = [("idle", 0)] + [("flight", i) for i in range(4)] + [("idle", i) for i in (1, 2, 3)] \
+        + [("walk", i) for i in range(4)] + [("death", 0)]
+    rowdoc = ("creatures.yaml: frames 13, walk 4, the wing beats; hop 4, the steps or hops on the "
+              "ground (and the swim); death 1; the frames left, after the wing beats, are the idle's")
     used = sorted({c for s in states.values() for fs in s.values() for f in fs for r in f for c in r} - {"."})
     ink = "\n".join('\t"%s": "%s",' % (k, m.PAL[k].lstrip("#")) for k in used)
     o = []
