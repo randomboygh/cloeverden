@@ -606,7 +606,7 @@ func _test_far_walk_water() -> void:
 	walk._probe.world = game.world
 	var stands := {}
 	for x in range(2, 9):
-		stands[x] = walk._stand_new(Vector3(x - 0.5, 4.0, 4.5) * WorldData.CELL, x, 4) > -INF
+		stands[x] = walk._stand(Vector3(2.5, 5.0 if x < 4 else 4.0, 4.5) * WorldData.CELL, x, 4) > -INF
 	_check(stands[3] and stands[4] and stands[5] and not stands[6] and not stands[7] and not stands[8],
 		"a far walk wades the shallows and keeps out of the deep, its slopes too: %s" % stands)
 	_check(walk._what_blocks() == "[walk_stopped_water]", "and says that it is water that stops it: %s" % walk._what_blocks())

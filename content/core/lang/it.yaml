@@ -662,7 +662,7 @@
 "[first_death_in_this_world]": "Prima morte in questo mondo"
 "[death_in_this_world_a]": "Morte n. %d in questo mondo\nNuovo record di vita!"
 "[death_in_this_world_life]": "Morte n. %d in questo mondo\nRecord di vita: %s"
-"[km]": "%.1f km"
+"[km]": "%s km"
 "[m]": "%d m"
 "[d_h]": "%d g %d h"
 "[h_min]": "%d h %d min"
@@ -939,7 +939,7 @@
 "[next_slots]": "Caselle successive"
 "[jump]": "Salta"
 "[back_again_for_the_menu]": "Ancora «Indietro» per il menu"
-"[d_n2]": "%s · %d° · g. %d · %02d:%02d"
+"[d_n2]": "%s · %d° · g. %d · %s"
 "[floor_n]": "Piano\n%d"
 "[cut]": "Taglio\n%d"
 "[lv]": "Liv.\n%d"
@@ -1069,7 +1069,7 @@
 "[book_gather_it_to_learn]": "Raccoglilo per scoprire cosa dà."
 
 # src/client/ui/land_map.gd
-"[the_land_round_the_middle]": "La terra intorno al centro del mondo, larga %d celle; il punto è la tua partenza"
+"[the_land_round_the_middle]": "La terra intorno al centro del mondo, larga %s; il punto è la tua partenza"
 "[move_the_map_north]": "Sposta la mappa a nord"
 "[move_the_map_south]": "Sposta la mappa a sud"
 "[move_the_map_west]": "Sposta la mappa a ovest"
@@ -1109,8 +1109,7 @@
 "[a_tap_places_a_marker]": "Un tocco mette un segnaposto, il pizzico cambia la scala"
 "[a_click_places_a_marker]": "Un clic mette un segnaposto, la rotella cambia la scala"
 "[lv_n2]": " · liv. %d"
-"[x_y_cells_from_you]": "X %d · Y %d · a %d celle da te"
-"[cells]": "%d celle"
+"[x_y_s_from_you]": "X %d · Y %d · a %s da te"
 "[n]": "N"
 
 # content/core/data/guide.yaml (tips)
@@ -1621,7 +1620,7 @@
 "[kg_n3]": "%d / %d kg"
 
 # src/client/ui/world_list.gd
-"[the_land_round_your_character]": "La terra intorno a dove si trovava il tuo personaggio, larga %d celle; il punto è il personaggio"
+"[the_land_round_your_character]": "La terra intorno a dove si trovava il tuo personaggio, larga %s; il punto è il personaggio"
 "[no_saved_worlds_yet]": "Ancora nessun mondo salvato"
 "[take_the_star_off]": "Togli la stella"
 "[star_the_world]": "Segna il mondo con la stella: va in cima all'elenco"

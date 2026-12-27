@@ -547,10 +547,10 @@ func _test_way_words() -> void:
 	g.character.leave(Vector3(10, 9, 110), 3.0)
 	_check(way.facts(0) == "103 м · пролежит ещё 4 дн 20 ч", "how far a sack is and for how long it lies: " + way.facts(0))
 	_check(way.facts(1) == "4 м · 20 м ниже · пролежит ещё 6 ч 0 мин", "one in a cave underfoot is told lower: " + way.facts(1))
-	_check(way.facts(2) == "1,2 км", "a sack of an old save has no end, a hill on a long way is no «higher»: " + way.facts(2))
+	_check(way.facts(2) == "1,23 км", "a sack of an old save has no end, a hill on a long way is no «higher»: " + way.facts(2))
 	_check(way.facts(3) == "100 м · пролежит ещё 0 мин", "one about to go lies no less than nothing: " + way.facts(3))
 	Lang.use("en")
-	_check(way.far(2) == "1.2 km" and way.level(1) == "20 m lower", "the same in English: %s, %s" % [way.far(2), way.level(1)])
+	_check(way.far(2) == "1.23 km" and way.level(1) == "20 m lower", "the same in English: %s, %s" % [way.far(2), way.level(1)])
 	_check(way.walk(0) and g.controls.tap_walk.asked == [Vector2i(226, 20), "Your sack"],
 		"«walk to the sack» walks to its column: %s" % [g.controls.tap_walk.asked])
 	if was != "":

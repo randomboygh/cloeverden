@@ -6,6 +6,8 @@ extends RefCounted
 ## from the skill's record alone.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
@@ -51,7 +53,8 @@ static func facts(sk: Dictionary, level: int) -> Array:
 	_shares(out, sk, share, SHARES)
 	var trail := roundi(SkillSet.trail_cells(sk, level))
 	if trail > 0:
-		out.append([_pic("paw"), "[skill_trail]", Lang.f("[cells_n]", [trail]), Lang.f("[shows_trails]", [trail])])
+		var back := roundi(trail * WorldData.CELL)
+		out.append([_pic("paw"), "[skill_trail]", Lang.f("[m]", [back]), Lang.f("[shows_trails]", [back])])
 	var most := float(sk.get("quality", 0.0))
 	var better := roundi(most * share)
 	if sk.role in Quality.GETS and better > 0:

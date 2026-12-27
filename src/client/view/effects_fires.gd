@@ -92,6 +92,8 @@ var _lamp_d2 := PackedFloat32Array()
 var shadows := true
 ## From «высокое»: every light near casts the player's real shadow (see pick_shadow_fires).
 var real_all := false
+## How many of them at the most (nearest_alone).
+var most_real := MAX_REAL
 ## «Очень высокое»: every light near casts a real shadow of everything, the torch beside a fire too (Sky._update_torch).
 var all_real := false
 ## True while a fire or a light set down casts a real shadow, and the torch then casts none (a light in another's hand
@@ -869,7 +871,7 @@ func pick_shadow_fires(view: Vector2) -> void:
 						torches.append([d, t[0], 2])
 			torches.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 			near.append_array(torches)
-		for k in mini(near.size(), MAX_REAL if real_all else 1):
+		for k in mini(near.size(), most_real if real_all else 1):
 			var light = near[k][1]
 			if light == null:
 				continue
@@ -917,6 +919,12 @@ func hold_shadows(on: bool) -> void:
 ## before (the benchmark's case of what following them costs).
 func follow_always(on: bool) -> void:
 	shadow_refresh.always = on
+
+
+## Leaves the real shadow of the nearest light alone where every light near casts one (`on`), or gives the others theirs
+## back (the benchmark's case of what theirs cost).
+func nearest_alone(on: bool) -> void:
+	most_real = 1 if on else MAX_REAL
 
 
 ## Moves the shaders' clock (game_time) on by `delta` seconds (ShadowRefresh.tick).

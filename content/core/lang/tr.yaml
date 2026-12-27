@@ -662,7 +662,8 @@
 "[first_death_in_this_world]": "Bu dünyada ilk ölüm"
 "[death_in_this_world_a]": "Bu dünyada %d. ölüm\nYeni yaşam rekoru!"
 "[death_in_this_world_life]": "Bu dünyada %d. ölüm\nYaşam rekoru: %s"
-"[km]": "%.1f km"
+"[km]": "%s km"
+"[miles]": "%s mil"
 "[m]": "%d m"
 "[d_h]": "%d g %d sa"
 "[h_min]": "%d sa %d dk"
@@ -939,7 +940,7 @@
 "[next_slots]": "Sonraki yuvalar"
 "[jump]": "Zıpla"
 "[back_again_for_the_menu]": "Menü için yeniden geldi"
-"[d_n2]": "%s · %d° · g. %d · %02d:%02d"
+"[d_n2]": "%s · %d° · g. %d · %s"
 "[floor_n]": "Kat\n%d"
 "[cut]": "Kesit\n%d"
 "[lv]": "Kat\n%d"
@@ -1069,7 +1070,7 @@
 "[book_gather_it_to_learn]": "Ne verdiğini öğrenmek için onu topla."
 
 # src/client/ui/land_map.gd
-"[the_land_round_the_middle]": "Dünyanın ortasının çevresi, %d hücre genişliğinde; nokta başlangıç yerin"
+"[the_land_round_the_middle]": "Dünyanın ortasının çevresi, %s genişliğinde; nokta başlangıç yerin"
 "[move_the_map_north]": "Haritayı kuzeye kaydır"
 "[move_the_map_south]": "Haritayı güneye kaydır"
 "[move_the_map_west]": "Haritayı batıya kaydır"
@@ -1109,8 +1110,7 @@
 "[a_tap_places_a_marker]": "Dokunmak işaret koyar, iki parmakla ölçek değişir"
 "[a_click_places_a_marker]": "Tıklamak işaret koyar, tekerlek ölçeği değiştirir"
 "[lv_n2]": " · sv. %d"
-"[x_y_cells_from_you]": "X %d · Y %d · senden %d hücre"
-"[cells]": "%d hücre"
+"[x_y_s_from_you]": "X %d · Y %d · senden %s"
 "[n]": "K"
 
 # content/core/data/guide.yaml (tips)
@@ -1621,7 +1621,7 @@
 "[kg_n3]": "%d / %d kg"
 
 # src/client/ui/world_list.gd
-"[the_land_round_your_character]": "Karakterinin durduğu yerin çevresindeki arazi, %d hücre genişliğinde; nokta karakterdir"
+"[the_land_round_your_character]": "Karakterinin durduğu yerin çevresindeki arazi, %s genişliğinde; nokta karakterdir"
 "[no_saved_worlds_yet]": "Henüz kayıtlı dünya yok"
 "[take_the_star_off]": "Yıldızı kaldır"
 "[star_the_world]": "Dünyayı yıldızla: listenin başına çıkar"

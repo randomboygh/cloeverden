@@ -17,7 +17,6 @@ extends "res://src/client/ui/kit/window.gd"
 ## sight (`place`). `game` is the Main node.
 
 ## The languages that write a decimal comma.
-const COMMA := ["ru", "uk", "pl", "de", "fr", "es", "pt", "it", "tr"]
 const Journal := preload("res://src/shared/log/journal.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -25,6 +24,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const CharacterScript := preload("res://src/client/game/character.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 
@@ -399,8 +399,7 @@ static func _value(name: String, v: float, forms: Array) -> String:
 		"days":
 			return _days(v)
 		"walked":
-			var km := Lang.f("[km]", [v / 1000.0])
-			return (km.replace(".", ",") if Lang.code in COMMA else km) if v >= 1000.0 else Lang.f("[m]", [roundi(v)])
+			return Measure.distance(v)
 	var n := roundi(v)
 	return "%d %s" % [n, Lang.t(Lang.counted(n, forms))]
 
@@ -418,11 +417,6 @@ static func _days(d: float) -> String:
 ## `d` game days as this screen writes them, for others: «4 дн 20 ч», «3 ч 5 мин» (SackWay).
 static func lasts(d: float) -> String:
 	return _days(d)
-
-
-## `metres` as it does: «103 м», «1,2 км».
-static func distance(metres: float) -> String:
-	return _value("walked", metres, [])
 
 
 ## "в 40 м к северо-востоку от точки «У своего костра»", from respawn point `point` ([title,

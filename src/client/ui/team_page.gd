@@ -16,6 +16,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 
@@ -167,7 +168,7 @@ static func way(d: Vector2, cell: float) -> String:
 	if d.length() < BY:
 		return Lang.t("[near_you]")
 	var side := posmod(roundi(atan2(d.x, -d.y) / (TAU / 8.0)), 8)
-	return Lang.f("[m_side]", [roundi(d.length() * cell), Lang.t(SIDES[side])])
+	return "%s, %s" % [Measure.distance(d.length() * cell), Lang.t(SIDES[side])]
 
 
 ## Under a row of player `id`: a little of what they did in the world (Team.stats_of), when

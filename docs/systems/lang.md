@@ -103,3 +103,18 @@ screen instead of saving it and prints `KEYS <shot>: …`.
 **In more detail.** The translator's guide — [../TRANSLATION.md](../TRANSLATION.md) (a copy
 [../TRANSLATION_RU.md](../TRANSLATION_RU.md)); decisions 183 and 186 in `plan/decisions.md`; screenshots in a
 language — `tools/shot.gd -- --lang en`.
+
+## Measures, times and dates
+
+«Settings → Game»: units (m, kg, °C or ft, lb, °F), the clock of 24 or 12 hours, the form of a date (`units`,
+`clock_format`, `date_format`, 0 as the device has it: `src/client/common/device_forms.gd`, asked of Android and the
+browser, by the region on a computer; `Settings.use_marks` puts them into the statics below). The game counts in metres,
+kilograms and °C.
+
+- `src/shared/content/units.gd` (`Units`): a phrase with a measure in it stands in `PHRASES` with its kind and the places
+  of its values; `Lang` puts it together through `Units.put`, which turns the values and the unit's word (`[unit_*]`).
+  So the code and the server's `line`s say metres. A new phrase with a unit goes into that table (`measure_test.gd` checks
+  that its word is found in every language).
+- `src/client/common/measure.gd` (`Measure`): `distance` (m up to 1000, then km; ft, then mi), `round_length` (a map's
+  scale), `clock`, `clock_at`, `date`, `stamp` (a save's time), `heat` and `warmer` (degrees without words). A distance, a
+  time or a date a player reads is written only by it; logs and debug texts stay in metres and 24 hours.

@@ -11,6 +11,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 ## The colours: the lines of the frames, the time, the paler words; the player's outline.
@@ -232,7 +233,7 @@ func _octagon_line(c: Vector2, r: float) -> void:
 func _draw_time() -> void:
 	var font := UiStyle.font()
 	var now := film_time if not film_time.is_empty() else Time.get_time_dict_from_system()
-	var time := "%02d:%02d" % [now.hour, now.minute]
+	var time := Measure.clock(now.hour, now.minute)
 	var big := UiStyle.FONT_SIZE * TIME_SCALE
 	var small := UiStyle.FONT_SIZE * WORDS_SCALE
 	var mid := Vector2(size.x / 2.0, size.y * TIME_AT)

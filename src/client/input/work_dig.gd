@@ -9,6 +9,8 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 
+## How near the middle of the body comes to where it would be, out of the pit, cells.
+const BY_EDGE := 1.0
 ## The quarry: this many columns to each side of the cell struck first, this many levels up from the feet and down from
 ## them, and as many up under a roof.
 const HALF := 5
@@ -388,7 +390,11 @@ func _way_out() -> Dictionary:
 	if out.y <= _stands_at() or _skip.has(out):
 		return {}
 	# The body's middle as it stands there (TapWalk measures from it).
-	return {"what": "out", "cell": out, "at": (Vector3(out) + Vector3(0.5, 0.0, 0.5)) * CELL + BODY_MIDDLE}
+	var at := (Vector3(out) + Vector3(0.5, 0.0, 0.5)) * CELL + BODY_MIDDLE
+	# (The brink of a pit in wild ground is a slope: there the body stands lower than its cell's top, and is out all the same.)
+	if (game.player.position + BODY_MIDDLE).distance_to(at) <= BY_EDGE * CELL:
+		return {}
+	return {"what": "out", "cell": out, "at": at}
 
 
 ## Whether the pit can still be climbed out of with `cell` dug through `face`, or as high as it can now, both from where

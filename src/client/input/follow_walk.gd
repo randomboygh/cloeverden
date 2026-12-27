@@ -123,7 +123,7 @@ func move(delta: float) -> Vector2:
 		_fails = 0
 	if _vain > VAIN:
 		goal = _seen_at
-		_stop_saying(_what_blocks())
+		_give_up(_what_blocks())
 		return Vector2.ZERO
 	if not goal.is_finite():
 		_wait -= delta
@@ -168,9 +168,7 @@ func _find() -> void:
 func _note(at: Vector3) -> void:
 	if not _trail.is_empty() and _flat(_trail[-1], at) < STEP * CELL:
 		return
-	if _probe == null:
-		_probe = Body.new()
-	_probe.world = game.world
+	_asked()
 	var top: float = _probe.ground_between(at, at.y - DROP * CELL, at.y + STEP_UP * CELL)
 	if top == -INF or _probe.depth_at(Vector3(at.x, top, at.z)) > WADE:
 		_gap = true
@@ -258,7 +256,7 @@ func _fail() -> void:
 		return
 	_fails += 1
 	if _fails >= FAILS:
-		_stop_saying(_what_blocks())
+		_give_up(_what_blocks())
 		return
 	_halt()
 	_wait = AGAIN
@@ -274,12 +272,14 @@ func _room() -> int:
 	return LEG_ROOM if following() else super._room()
 
 
-## Their steps are gone after on foot: deeper water than WADE is no column to stand in here either.
-func _stand_new(here: Vector3, x: int, z: int) -> float:
-	var top := super._stand_new(here, x, z)
-	if top != -INF and following() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
-		return -INF
-	return top
+## Their steps are gone after on foot: no swimming here either.
+func _keeps_dry() -> bool:
+	return super._keeps_dry() or following()
+
+
+## (Not found, the way to them is looked for again a little later.)
+func _widest() -> int:
+	return 0 if following() else super._widest()
 
 
 func _beasts_minded() -> Dictionary:

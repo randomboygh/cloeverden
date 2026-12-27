@@ -24,6 +24,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
@@ -274,7 +275,7 @@ func _fill() -> void:
 		elif demo:
 			pick.text = Lang.f("[demo_world_day]", [w.day])
 		if w.saved != "":
-			pick.tooltip_text = Lang.f("[saved_played_min]", [w.saved.replace("T", " "), int(w.played / 60.0)])
+			pick.tooltip_text = Lang.f("[saved_played_min]", [Measure.stamp(w.saved), int(w.played / 60.0)])
 		if current:
 			pick.tooltip_text += "\n" + Lang.t("[this_world_is_being_played]")
 		if not w.mods.is_empty():

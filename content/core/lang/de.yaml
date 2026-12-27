@@ -662,7 +662,7 @@
 "[first_death_in_this_world]": "Erster Tod in dieser Welt"
 "[death_in_this_world_a]": "Tod Nr. %d in dieser Welt\nNeuer Lebensrekord!"
 "[death_in_this_world_life]": "Tod Nr. %d in dieser Welt\nLebensrekord: %s"
-"[km]": "%.1f km"
+"[km]": "%s km"
 "[m]": "%d m"
 "[d_h]": "%d T %d h"
 "[h_min]": "%d h %d min"
@@ -939,7 +939,7 @@
 "[next_slots]": "Nächste Plätze"
 "[jump]": "Springen"
 "[back_again_for_the_menu]": "Noch einmal zurück für das Menü"
-"[d_n2]": "%s · %d° · T. %d · %02d:%02d"
+"[d_n2]": "%s · %d° · T. %d · %s"
 "[floor_n]": "Etage\n%d"
 "[cut]": "Schnitt\n%d"
 "[lv]": "St.\n%d"
@@ -1069,7 +1069,7 @@
 "[book_gather_it_to_learn]": "Sammle es, um zu erfahren, was es gibt."
 
 # src/client/ui/land_map.gd
-"[the_land_round_the_middle]": "Das Land um die Mitte der Welt, %d Felder breit; der Punkt ist dein Start"
+"[the_land_round_the_middle]": "Das Land um die Mitte der Welt, %s breit; der Punkt ist dein Start"
 "[move_the_map_north]": "Karte nach Norden verschieben"
 "[move_the_map_south]": "Karte nach Süden verschieben"
 "[move_the_map_west]": "Karte nach Westen verschieben"
@@ -1109,8 +1109,7 @@
 "[a_tap_places_a_marker]": "Tippen setzt eine Markierung, Zusammenziehen ändert den Maßstab"
 "[a_click_places_a_marker]": "Ein Klick setzt eine Markierung, das Mausrad ändert den Maßstab"
 "[lv_n2]": " · St. %d"
-"[x_y_cells_from_you]": "X %d · Y %d · %d Felder von dir"
-"[cells]": "%d Felder"
+"[x_y_s_from_you]": "X %d · Y %d · %s von dir"
 "[n]": "N"
 
 # content/core/data/guide.yaml (tips)
@@ -1621,7 +1620,7 @@
 "[kg_n3]": "%d / %d kg"
 
 # src/client/ui/world_list.gd
-"[the_land_round_your_character]": "Das Land um die Stelle, an der deine Figur stand, %d Felder breit; der Punkt ist die Figur"
+"[the_land_round_your_character]": "Das Land um die Stelle, an der deine Figur stand, %s breit; der Punkt ist die Figur"
 "[no_saved_worlds_yet]": "Noch keine gespeicherten Welten"
 "[take_the_star_off]": "Stern entfernen"
 "[star_the_world]": "Welt mit Stern markieren: Sie steht oben in der Liste"

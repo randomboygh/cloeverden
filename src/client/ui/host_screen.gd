@@ -41,6 +41,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const MainOptions := preload("res://src/client/ui/main_options.gd")
@@ -958,7 +959,7 @@ func _world_tip(w: Dictionary) -> String:
 		if w.get("fresh", false):
 			return Lang.t("[made_anew_when_the_server_starts]")
 		return Lang.t("[made_when_the_server_starts]")
-	var tip := Lang.f("[saved_played_min]", [str(w.get("saved", "")).replace("T", " "), int(w.get("played", 0.0) / 60.0)])
+	var tip := Lang.f("[saved_played_min]", [Measure.stamp(str(w.get("saved", ""))), int(w.get("played", 0.0) / 60.0)])
 	if not w.get("mods", []).is_empty():
 		tip += Lang.f("[mods]", [Mods.summary(Mods.expand(w.mods))])
 	return tip
