@@ -93,8 +93,8 @@ func _turn(k: int, what: String) -> void:
 	turned.emit(what)
 
 
-## The bag keeps itself in order `k` of Inventory.SORTS, past the last of them in none. The order it had stays the
-## chests' (by), and a tap brings it back; but the last one, or taps would never come round to the first.
+## The bag and the storages near keep themselves in order `k` of Inventory.SORTS, past the last of them in none. The order
+## they had is kept, and a tap brings it back; but the last one, or taps would never come round to the first.
 func _order(k: int) -> void:
 	var on := k < Inventory.SORTS.size()
 	if on or state("sort") == Inventory.SORTS.size() - 1:
@@ -156,8 +156,7 @@ func stop_sorting() -> void:
 		game.settings.set_bag_switch("auto", 0)
 
 
-## The way the bag is sorted (a key of Inventory.SORTS), and the chests by their own button though the bag's sorting is
-## off.
+## The way the bag and the storages near are sorted (a key of Inventory.SORTS), or would be with the sorting on.
 func by() -> String:
 	return Inventory.SORTS.keys()[game.settings.bag_switch("sort")]
 

@@ -36,7 +36,7 @@ var heads := {}
 ## The room between a heading and the first strip under it and between the strips, and the list they stand in.
 var gap := 0
 var list: ScrollContainer
-## Whether the player may take things out of a storage (InventoryWindow._may_take), and whether it holds what is searched
+## Whether the player may take things out of a storage (InventoryWindow.may_take), and whether it holds what is searched
 ## for in the bag (_found; none given: any does).
 var may_take := Callable()
 var found := Callable()
