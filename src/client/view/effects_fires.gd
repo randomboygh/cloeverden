@@ -19,12 +19,17 @@ const HEAT_RADIUS := 3.0
 ## around it into a shadow map whenever something there moves, and lights it again in a pass of its own; on the
 ## phone two of them took the frame from 60 to about 30 FPS.
 const SHADOW_FIRE_REACH := 10.0
-## On «высокое» (real_all): every light within this many world units of the view whose light reaches it casts the
-## player's real shadow, the nearest MAX_REAL of them (from everything, each cost as much as the first: ~+200 draw calls on a
-## meadow, more in a wood; the player alone costs little but the light's own pass over the ground); on «очень
-## высокое» (all_real) they cast it from everything, each as the nearest does.
+## On «высокое» (real_all) the nearest NEAR_REAL lights within this many world units of the view cast a real shadow, the
+## nearest of everything, the next, if its light reaches the view, of the player alone (from everything it cost as much as
+## the first: ~+200 draw calls on a meadow, more in a wood); the rest throw drawn ones (FireShadows). It was every light near:
+## each draws all it lights once more, so by four of them a phone's night took 61 FPS where it had 81 with the lights out
+## (user 2026-12-27, of all, two and one). On «очень высокое» (all_real) the nearest MAX_REAL cast it from everything.
 const REAL_ALL_REACH := 24.0
+const NEAR_REAL := 2
 const MAX_REAL := 8
+## The light after the nearest keeps its real shadow till another is nearer by this much (their squared distances' ratio):
+## between two as far off the ground's brightness would jump at every step, a real shadow lighting it more.
+const REAL_KEEPS := 1.5
 ## What the real shadow of the lights after the nearest falls from on «высокое»: the player alone.
 const PLAYER_CASTERS := PixelView.LAYER_PLAYER
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
@@ -90,10 +95,10 @@ var _lamp_d2 := PackedFloat32Array()
 ## «Качество теней» from «среднее» (Settings `shadow_quality`): the nearest fire, light set down or the torch casts
 ## a real shadow (see SHADOW_FIRE_REACH).
 var shadows := true
-## From «высокое»: every light near casts the player's real shadow (see pick_shadow_fires).
+## From «высокое»: the light after the nearest casts the player's real shadow too (see pick_shadow_fires).
 var real_all := false
-## How many of them at the most (nearest_alone).
-var most_real := MAX_REAL
+## The nearest alone casts a real shadow all the same (nearest_alone).
+var real_alone := false
 ## «Очень высокое»: every light near casts a real shadow of everything, the torch beside a fire too (Sky._update_torch).
 var all_real := false
 ## True while a fire or a light set down casts a real shadow, and the torch then casts none (a light in another's hand
@@ -827,9 +832,9 @@ func walled(p: Vector3, flame: Vector3) -> bool:
 ## `view`, if within SHADOW_FIRE_REACH, cast shadows, a fire's falling from all but the shadow discs (FIRE_CASTERS),
 ## a light set down's from all but the lights set down (LAMP_CASTERS); with the player's torch lit only one whose light
 ## reaches the view (lights_view, user 2026-12-11), else the torch keeps its own (Sky._update_torch). On «высокое»
-## (real_all, user 2026-12-08) every other fire within REAL_ALL_REACH and light set down that lights the world, whose
-## light reaches the view, casts the player's real shadow alone (PLAYER_CASTERS), MAX_REAL of them at most, the
-## nearest; FireShadows draws the rest of theirs. The lights in
+## (real_all, user 2026-12-08) the next fire within REAL_ALL_REACH or light set down that lights the world, whose
+## light reaches the view, casts the player's real shadow alone (PLAYER_CASTERS; NEAR_REAL with real shadows in all, the
+## player's torch among them, user 2026-12-27); FireShadows draws the rest of theirs and those of the others. The lights in
 ## the other players' hands near (other_torches, OTHERS_TORCH_CASTERS) are in the running from «высокое» too (user
 ## 2026-12-11), after the fires and the lights set down and after the player's own torch, as the player's torch gives
 ## way to a fire (Sky._update_torch): with none of those, the nearest of them casts from everything. On «очень высокое»
@@ -871,15 +876,22 @@ func pick_shadow_fires(view: Vector2) -> void:
 						torches.append([d, t[0], 2])
 			torches.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 			near.append_array(torches)
-		for k in mini(near.size(), most_real if real_all else 1):
+			if not all_real:
+				_keep_next(near)
+		var left := 1 if real_alone or not real_all else (MAX_REAL if all_real else NEAR_REAL)
+		for k in near.size():
+			if left <= 0:
+				break
 			var light = near[k][1]
 			if light == null:
+				left -= 1
 				continue
 			var whole: bool = k == 0 or all_real
 			# The player's shadow alone falls only where the light reaches: from one whose light does not reach
 			# the view it showed nowhere, and its pass was drawn for nothing.
 			if not whole and not lights_view(light, near[k][0]):
 				continue
+			left -= 1
 			real[light] = whole
 			if near[k][2] == 2:
 				others.append(light)
@@ -899,6 +911,22 @@ func pick_shadow_fires(view: Vector2) -> void:
 	# The player's torch gives way to a fire or a light set down, not to another's (Sky._update_torch).
 	fire_shadowing = fire_real
 	real_any = not real.is_empty()
+
+
+## Puts the light after the nearest of `near` (pick_shadow_fires) that has a real shadow now before those of its kind (in
+## another's hand or not) that are not nearer by REAL_KEEPS.
+func _keep_next(near: Array) -> void:
+	var first := -1
+	for k in range(1, near.size()):
+		var light = near[k][1]
+		if light == null or not lights_view(light, near[k][0]):
+			continue
+		if first < 0:
+			first = k
+		if light.shadow_enabled:
+			if k != first and (near[k][2] == 2) == (near[first][2] == 2) and near[k][0] < near[first][0] * REAL_KEEPS:
+				near.insert(first, near.pop_at(k))
+			return
 
 
 ## True while a light casts a real shadow: a fire, a light set down or one in another's hand (real_any), or the
@@ -921,10 +949,10 @@ func follow_always(on: bool) -> void:
 	shadow_refresh.always = on
 
 
-## Leaves the real shadow of the nearest light alone where every light near casts one (`on`), or gives the others theirs
-## back (the benchmark's case of what theirs cost).
+## Leaves the real shadow of the nearest light alone where more cast one (`on`), or gives the others theirs back (the
+## benchmark's case of what theirs cost).
 func nearest_alone(on: bool) -> void:
-	most_real = 1 if on else MAX_REAL
+	real_alone = on
 
 
 ## Moves the shaders' clock (game_time) on by `delta` seconds (ShadowRefresh.tick).
