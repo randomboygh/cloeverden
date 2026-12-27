@@ -293,7 +293,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
   the arguments (`--autosave <seconds>`, `--backup-every`, `--backup-keep`, `--restore` — «the copies of the world» below —, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
-  `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `lan` — `--no-lan`: not found by the games of the home network,
+  `--tunnel`, `--no-tunnel`, `--cloudflared <file>`, `tunnel_fetch` — `--tunnel-fetch`; `lan` — `--no-lan`: not found by the games of the home network,
   [lan.md](lan.md); `real_weather` — `--real-weather`, `--no-real-weather`:
   the weather from outside where the server is, `src/server/real_weather.gd`,
   [time-weather.md](../time-weather.md)); `real_time`, `real_season` — `--real-time`, `--no-real-time`,
@@ -328,13 +328,20 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   a crashed server again after `RESTART_WAIT` 5 s; exit 0 (a stop) and 2 (`START_FAILED`) end them, and so do
   `QUICK_TRIES` 5 crashes in a row each within `QUICK_SECONDS` 60 s of the start. Tested without Godot by
   `tests/run_server_script_test.sh` (the `lint` job).
-- `src/server/tunnel.gd` — access from the internet (С7, decision 153 6Б): `start(port, path)` runs
+- `src/server/tunnel.gd` — access from the internet (С7, decision 153 6Б; 2п item 4, decision 227): `start(port, path)` runs
   `cloudflared tunnel --no-autoupdate --url http://localhost:<port>` (`OS.execute_with_pipe`, not blocking;
-  `find`: the given path, beside the executable, then `which`/`where`), `poll()` reads its output (it writes
-  the address to stderr) and looks for `https://<words>.trycloudflare.com` (`url_in` → `wss://…`); `link()` —
-  the game page `PAGE` with `?server=`; `failed` — why not (not found, did not start, stopped with no address);
-  `stop()` — `OS.kill`. A quick tunnel with no account: the address is new on every start; how to switch it
-  on — the README, «Your own server».
+  `find`: the given path, beside the executable, the one downloaded, then `which`/`where`), `poll()` reads its output (it writes
+  the address to stderr) and looks for `https://<words>.trycloudflare.com` (`url_in` → `wss://…`), given out once
+  cloudflared says it is connected (`CONNECTED`) or 10 s later; `link()` — the game page `PAGE` with `?server=`;
+  `stop()` — `OS.kill`. A quick tunnel with no account: the address is new on every start. `state`: `missing` (no program and no
+  word of the host's to download it), `fetching`, `starting`, `up`, `again`. The process ended, no address within 60 s, or
+  «Unauthorized:» as its last word for 30 s (Cloudflare forgets the tunnel of a computer that slept, and cloudflared
+  asks for it for ever): it is killed and raised again after `WAITS` (3 s to 5 min), with another address (`links` counts them).
+  `told()` goes to the window, through the door too; `ServerLink.tunnel_news` has the HUD tell the host of a new link.
+- `src/server/tunnel_fetch.gd` (`TunnelFetch`) — downloads cloudflared into `user://cloudflared` when `tunnel_fetch` is set (the
+  window asks, `tunnel_ask.gd`; `--tunnel-fetch` in a terminal): the newest release by GitHub's API, only from
+  `github.com/cloudflare/cloudflared/releases/download/`, kept only when its SHA-256 is the one GitHub tells; anew when the
+  copy is over 180 days old (Cloudflare supports a version for a year). Windows and Linux; nothing on Android (Google Play's rules).
 - `src/server/world_backups.gd` (`WorldBackups`, `ServerStore.backups`) — **the copies of the world** (backlog 2п item 3,
   decision 227): a folder a copy in the world's own `backups/`, named by when it was made (UTC), with `world.json`, the
   changed chunks, the players' records and `access.json` as they lie on the disk, and `backup.json` (when, why, the day of

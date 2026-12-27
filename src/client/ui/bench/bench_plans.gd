@@ -192,7 +192,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# a quarry on the ground (Cursor.show_site).
 	["novelties, day: lock on the action button", {"lock": true}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
+	# Over the running world, as on a server; then as in a world of one's own: paused, the world behind it blurred and
+	# not drawn (Main._still_behind_menu).
 	["novelties, day: a gem card on the screen", {"card": true}],
+	["novelties, day: a gem card on the screen, the game paused", {"card": true, "paused": true}],
 	# How a gem card is put together (CardMaking): three cards going round, the burst, the new one coming out of it.
 	["novelties, day: a gem card put together", {"card": true, "made": true}],
 	# A thing of a collection got (FindShows): itself, a whole body, turning in the light before its gem card comes.

@@ -78,6 +78,9 @@ const EYE := 460.0
 
 ## What flies: one of these, [kind, where, how fast, seconds left, seconds in all, colour, a turn of its own] each.
 enum {SPARK, STAR, SHARD, SCRAP, LEAF, MOTE}
+## How soon each of the first four slows down, and how fast it falls.
+const SLOWS: Array[float] = [1.6, 3.4, 1.5, 2.6]
+const FALLS: Array[float] = [260.0, 4.0, 230.0, 120.0]
 
 
 ## A picture of the interface's own pixels, one to one, drawn anew every frame by `what`: whatever its angle, an edge
@@ -197,6 +200,7 @@ func _init(game, s: CardStage, card: Dictionary, grade: int) -> void:
 	add_child(_before)
 	_flash.color = Color(LIGHTS[_grade][0], 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.visible = false
 	add_child(_flash)
 	_go = BEFORE + NEXT * (_faces.size() - 1) + COME + HANG
 	_burst_at = _go + _show.gather
@@ -264,10 +268,13 @@ func _process(delta: float) -> void:
 		# White at first, then its own colour as it goes out: quickly, the round light behind the card outlives it.
 		var bright: float = _show.flash * exp(-maxf(since - 0.045, 0.0) * 11.0)
 		_flash.color = Color(_hue(0, 0).lerp(LIGHTS[_grade][1], clampf(since * 5.0, 0.0, 1.0)), bright if bright > 0.01 else 0.0)
+	# Even clear, a cover of the whole screen is drawn at every pixel of it.
+	_flash.visible = _flash.color.a > 0.0
 	_dark.color.a = _left * (DARK * clampf(_t / 0.35, 0.0, 1.0) if not _rest \
 		else lerpf(DARK, DARK_LEFT, clampf((_t - _rest_at) / AFTER, 0.0, 1.0)))
 	_behind.modulate = Color.WHITE * _left
-	_behind.show_it(_left > 0.0)
+	# At rest the rings are over, and the light goes out altogether where the grade keeps none of it (`stay`).
+	_behind.show_it(_left > 0.0 and (not _rest or _glow > 0.0))
 	var shaken: float = _show.shake * exp(-since * 6.5) if since >= 0.0 else 0.6 * _show.shake * pow(_gathered(), 3.0)
 	if _game is Node and _game.get("settings") != null and not _game.settings.value("shake"):
 		shaken = 0.0
@@ -537,6 +544,9 @@ func _hue(i: int, tone: int) -> Color:
 func _fly(dt: float) -> void:
 	if _bits.is_empty():
 		return
+	var slowed := PackedFloat32Array()
+	for s in SLOWS:
+		slowed.append(exp(-s * dt))
 	for b: Array in _bits:
 		b[3] += dt
 		if b[0] == MOTE:
@@ -547,9 +557,7 @@ func _fly(dt: float) -> void:
 				b[1] += (b[2] + Vector2(26.0 * sin(b[6] * 0.7), 0.0)) * dt
 			continue
 		b[1] += b[2] * dt
-		var slows: float = {SPARK: 1.6, STAR: 3.4, SHARD: 1.5, SCRAP: 2.6}[b[0]]
-		b[2] *= exp(-slows * dt)
-		b[2].y += dt * {SPARK: 260.0, STAR: 4.0, SHARD: 230.0, SCRAP: 120.0}[b[0]]
+		b[2] = b[2] * slowed[b[0]] + Vector2(0.0, dt * FALLS[b[0]])
 		b[6] += dt * (7.0 if b[0] == SHARD else 4.0)
 	_bits = _bits.filter(func(b: Array) -> bool: return b[3] < b[4])
 

@@ -18,8 +18,9 @@ const CARD := Vector2(192, 272)
 ## How far down a card goes from its ground, how far from it the eye is (the shader's FOOT, EYE).
 const FOOT := 15.0
 const EYE := 640.0
-## The part of the canvas a picture covers (tools/art/cards/pictures.py).
+## The part of the canvas a picture covers (tools/art/cards/pictures.py): how large it is, and where it begins.
 const AREA := Vector2i(184, 220)
+const ORIGIN := Vector2i(20, 30)
 ## How each grade is built: each window is deeper than the last, each scene stands out more and is richer in colour;
 ## `high`: nothing of its frame is higher; `sign`: where in the frame the shelf's sign goes. The shader's uniforms tell
 ## what the rest is.
@@ -38,6 +39,11 @@ const TALL := 30.0
 const DUSK := [Color("5b6f8f"), Color("2b2636")]
 
 static var _dusk: Texture2D
+## Where in its picture the thing of card `_body_of` is, as large as the canvas counts, and how high it stands there
+## (_body): looked for once, as it is shown alone.
+static var _body_of := ""
+static var _body_at := Rect2()
+static var _body_tall := 0.0
 
 ## The card's turn about its own middle, in radians: nodding, aside, in its plane.
 var turn := Vector3.ZERO:
@@ -80,6 +86,7 @@ var whole := false
 ## A card that moves (CardStage, CardMaking): the control holds its BODY, and it is drawn as far past that as it reaches
 ## in its turn, never cut by its own rect.
 var moving := false
+var _picture: Texture2D
 ## What of the canvas of a card that moves there is to draw, from its middle.
 var own := Rect2(-CANVAS * 0.5, CANVAS)
 
@@ -119,15 +126,58 @@ func _basis() -> Basis:
 func show_thing(c: Dictionary, names: CardNames) -> void:
 	show_card(c, LOOKS.size() - 1, names)
 	whole = true
-	high = 0.75 + TALL * 0.75
+	high = 0.75 + (_body_tall if _find_body(c, _picture) else TALL) * 0.75
+	# Only where the thing is there is something to look for: the rest of the canvas is most of it.
+	if _body_at.has_area():
+		own = Rect2(_body_at.position - BODY * 0.5, _body_at.size)
+		_tell("box", Vector4(_body_at.position.x, _body_at.position.y, _body_at.end.x, _body_at.end.y))
 	_tell("whole", true)
 	_tell("high", high)
+
+
+## Finds where the thing of card `c` is in its picture `t` (_body_at, _body_tall); false where it tells of none.
+static func _find_body(c: Dictionary, t: Texture2D) -> bool:
+	if _body_of == c.id:
+		return _body_at.has_area()
+	_body_of = c.id
+	_body_at = Rect2()
+	_body_tall = 0.0
+	var fine := 2 if t.get_height() < AREA.y else 1
+	var size_of := AREA / fine
+	var img := t.get_image() if t.get_width() >= size_of.x * 3 else null
+	if img == null:
+		return false
+	if img.is_compressed():
+		img.decompress()
+	# Its third panel: how high each spot is, and in the 61s how far the thing there stands out (the shader's `tall`).
+	img = img.get_region(Rect2i(size_of.x * 2, 0, size_of.x, size_of.y))
+	img.convert(Image.FORMAT_R8)
+	var spots := img.get_data()
+	var from := size_of
+	var to := -Vector2i.ONE
+	var tall := 0
+	for i in spots.size():
+		var g := spots[i]
+		if g > 60:
+			var x := i % size_of.x
+			from = Vector2i(mini(from.x, x), mini(from.y, i / size_of.x))
+			to = Vector2i(maxi(to.x, x), i / size_of.x)
+			tall = maxi(tall, g % 61 - 30)
+	if to.x < 0:
+		return false
+	# The shader smooths its edge, by less than a pixel of the picture.
+	_body_at = Rect2(ORIGIN + (from - Vector2i.ONE) * fine, (to - from + Vector2i.ONE * 3) * fine)
+	_body_tall = tall
+	return true
 
 
 ## Shows card `c` (a record) in grade `g` (0..4); `names` holds its name in row `row`. Of a sketch not whole yet only
 ## its `parts` got (1..3) are there, from part `from` on.
 func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, from := 0) -> void:
 	card = c
+	if whole:
+		own = Rect2(-CANVAS * 0.5, CANVAS)
+		_tell("box", null)
 	whole = false
 	_tell("whole", false)
 	grade = clampi(g, 0, LOOKS.size() - 1)
@@ -136,8 +186,6 @@ func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, fr
 		_tell("sign_at" if k == "sign" else k, look[k])
 	var thing: bool = c.get("of", "") != ""
 	var thick: float = THICK[grade] if thing else 0.0
-	high = maxf(look.high, 11.0 + look.pop + TALL * thick)
-	_tell("high", high)
 	_tell("thing", thing)
 	_tell("thick", thick)
 	_tell("gloss", c.get("gloss", 0.0))
@@ -153,11 +201,16 @@ func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, fr
 	var t := Content.texture(Content.asset(c, c.picture)) if c.get("picture", "") != "" else null
 	if t == null:
 		t = _no_picture()
+	_picture = t
 	_tell("picture", t)
 	# A picture kept at half its size, with the panels tools/art/cards/make_cards.py makes or alone (a mod's).
 	var fine := 2 if t.get_height() < AREA.y else 1
 	_tell("fine", fine)
 	_tell("panels", clampi(t.get_width() * fine / AREA.x, 1, 4))
+	# The rays begin no higher than they need to. (Of small still cards, many at once, the pictures are not looked through.)
+	var tall := _body_tall if moving and thick > 0.0 and _find_body(c, t) else TALL
+	high = maxf(look.high, 11.0 + look.pop + tall * thick)
+	_tell("high", high)
 	queue_redraw()
 
 
