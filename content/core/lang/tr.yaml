@@ -2828,8 +2828,6 @@
 "[nothing_more_until_spring]": "%s: bahara kadar başka bir şey yok"
 
 # src/shared/game/actions_tame.gd
-"[is_yours_now_and_follows]": "%s artık senin ve seni izliyor"
-"[eats_from_your_hand_of]": "%s elinden yiyor (%d / %d)"
 "[stays_here]": "%s burada kalıyor"
 "[follows_you]": "%s seni izliyor"
 

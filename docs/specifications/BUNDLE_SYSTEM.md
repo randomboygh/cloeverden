@@ -458,7 +458,7 @@ checks that they are fresh, like `code-index.md`:
 ## 14. Old worlds and supplementing bundles (stage 7а, decision 4А, done)
 
 A supplementing bundle is one that has only items, recipes, eras, the start and sounds, music, skills, articles,
-melodies, illnesses, blueprints, rare phenomena, collectible cards and travellers' camps (`Mods.ADDITIVE`; no cells, trees,
+melodies, illnesses, blueprints, rare phenomena, collectible cards, travellers' camps and natures of tame animals (`Mods.ADDITIVE`; no cells, trees,
 bushes, plants, biomes; `Mods.additive`, by its records and by its patches), and animals only when its
 `bundle.yaml` says `joins: true` (the yard's hens: a new kind comes to the lands of its biomes, for a district
 with no number of it saved is full, and no chunk names it). It enters an old world by

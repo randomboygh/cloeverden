@@ -54,6 +54,7 @@
   track: hoof
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
+  sex: female
   tame_feeds: 8
   milk: milk
   milk_days: 1
@@ -109,6 +110,7 @@
   carcass: carcass
   bite: 14
   tame_food: [resources:fiber, plants:grain]
+  sex: male
   tame_feeds: 8
   breed_days: 0
   herd: 8

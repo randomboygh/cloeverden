@@ -2827,8 +2827,6 @@
 "[nothing_more_until_spring]": "%s : plus rien jusqu'au printemps"
 
 # src/shared/game/actions_tame.gd
-"[is_yours_now_and_follows]": "%s est à vous maintenant et vous suit"
-"[eats_from_your_hand_of]": "%s mange dans votre main (%d sur %d)"
 "[stays_here]": "%s reste ici"
 "[follows_you]": "%s vous suit"
 

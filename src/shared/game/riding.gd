@@ -17,6 +17,7 @@ const Dice := preload("res://src/shared/game/dice.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
+const Bonds := preload("res://src/shared/game/bonds.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## How near its rider gets on, and how near its bags are reached into (world units over the ground, past its body); how far
@@ -273,7 +274,7 @@ func _go(who, a, by: Vector2, seconds: float) -> void:
 	a.vel = Vector2.ZERO
 	var was := twentieths(a.breath)
 	if runs:
-		a.breath = maxf(GRACE - 0.01, a.breath - ran[1] / float(spec.ride_wind))
+		a.breath = maxf(GRACE - 0.01, a.breath - ran[1] / (float(spec.ride_wind) * Bonds.wind(a)))
 	else:
 		a.breath = minf(1.0, a.breath + (1.0 if a.moving else 2.0) * ran[1] / REST)
 	_ran[who.id] = [0.0, 0.0]

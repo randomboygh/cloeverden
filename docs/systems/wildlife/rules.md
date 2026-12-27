@@ -163,7 +163,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   meat-eaters in winter comes up to a light in the hand, but not to a campfire. To fish (`fire_wariness: 0`)
   fire is indifferent. `Wildlife.placed` is given by the session.
 - Tame ones (`ActionsTame`, decision 178): an `Animal` has an owner `owner` (`Player.id`, −1 — wild), a place
-  `stay` (INF — follows the owner), `fed`, `fed_at`, `shorn_at`. A kind with `tame_food` does not flee from a
+  `stay` (INF — follows the owner), `fed_at`, `shorn_at`, its trust, name and nature ([bonds.md](bonds.md)). A kind with `tame_food` does not flee from a
   person with this food in the hand. A tame one does not fear people, flees only from threat beasts (lamps, torches and
   campfires do not frighten it: it only strolls round the flames, `_in_flames`),
   otherwise `_keep_by_owner`: keeps within `TAME_FOLLOW` of the owner (`owner_of`) or roams within `TAME_ROAM`

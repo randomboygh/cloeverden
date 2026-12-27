@@ -2835,8 +2835,6 @@
 "[nothing_more_until_spring]": "%s: більше нічого до весни"
 
 # src/shared/game/actions_tame.gd
-"[is_yours_now_and_follows]": "%s тепер ваш і ходить за вами"
-"[eats_from_your_hand_of]": "%s їсть з руки (%d з %d)"
 "[stays_here]": "%s лишається тут"
 "[follows_you]": "%s іде за вами"
 

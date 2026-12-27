@@ -77,21 +77,29 @@ func _hen(id: int, owner := 1, at := 1.0) -> RemoteWildlife.Animal:
 	return a
 
 
-## Under its name the card says its breed, whose it is when it is another's, and whether it stays or follows.
+## The card says its kind and breed, how long it is with its owner and its parents, whose it is when it is another's, and whether it stays or follows.
 func _test_card_words() -> void:
 	var a := _hen(1)
 	a.tint = 4
 	var mine := AnimalCard.facts(a, true)
-	_check(mine.size() == 2 and mine[0] == Lang.f("[breed_s]", [AiRules.breed_title("speckled")])
-		and mine[1] == Lang.t("[animal_lives_here]"), "one's own hen: its breed, and that it lives here: %s" % [mine])
+	_check(mine == [Lang.t("[animal_lives_here]")] and AnimalCard.kind_of(a) == "Hen, speckled", "one's own hen: its breed, and that it lives here: %s" % [mine])
+	_check(AnimalCard.age(a, 9) == "" and AnimalCard.parents(a) == "", "nothing of what is not known")
+	a.since_day = 4
+	_check(AnimalCard.age(a, 9) == Lang.f("[with_you_for]", ["5 days"]), "how long it is with its owner: %s" % AnimalCard.age(a, 9))
+	a.born = true
+	a.mother = "[animal_name.daisy]"
+	_check(AnimalCard.age(a, 5) == Lang.f("[born_to_you]", ["1 day"]) and AnimalCard.parents(a) == "Mother: Daisy", "one born to them: %s, %s"
+		% [AnimalCard.age(a, 5), AnimalCard.parents(a)])
+	a.father = "Rex"
+	_check(AnimalCard.parents(a) == "Mother: Daisy, father: Rex", "and both its parents: %s" % AnimalCard.parents(a))
 	a.waits = false
-	_check(AnimalCard.facts(a, true)[1] == Lang.t("[animal_follows_you]"), "one told to follow follows you")
+	_check(AnimalCard.facts(a, true)[0] == Lang.t("[animal_follows_you]"), "one told to follow follows you")
 	a.owner_name = "Боря"
 	var theirs := AnimalCard.facts(a, false)
-	_check(theirs.size() == 3 and theirs[1] == Lang.f("[owner_s]", ["Боря"]) and theirs[2] == Lang.t("[animal_follows]"),
+	_check(theirs.size() == 2 and theirs[0] == Lang.f("[owner_s]", ["Боря"]) and theirs[1] == Lang.t("[animal_follows]"),
 		"another's hen says whose it is: %s" % [theirs])
 	a.kind = "animals:rabbit"
-	_check(AnimalCard.facts(a, true).size() == 1, "a hare has no breed to tell")
+	_check(not AnimalCard.kind_of(a).contains(","), "a hare has no breed to tell")
 	a = _hen(2)
 	_check(AnimalCard.wanting(a) == "", "a well kept hen wants nothing")
 	for want: Array in [["food", "[animal_wants_food]"], ["water", "[animal_wants_water]"], ["roof", "[animal_wants_roof]"]]:
@@ -166,7 +174,7 @@ func _test_wool_looks() -> void:
 	var seen := []
 	for grown: int in [0, 3, 6, 10]:
 		a.fresh = false
-		life.take_tame([4, 1, "", true, [8, 9, "", false, grown, -1, -1, 0]])
+		life.take_tame([4, 1, "", true, [8, 9, "", false, grown, -1, -1, 0, [30, "", "", -1, false, "", ""]]])
 		seen.append([a.wool, a.fresh])
 	_check(seen == [[2, true], [2, false], [1, true], [0, true]], "shorn, half grown, whole; drawn anew as it changes: %s" % [seen])
 	var spec: Dictionary = AiRules.SPECIES[EWE]
@@ -243,6 +251,12 @@ func _test_card_whistle() -> void:
 	card.free()
 
 
+func _trusting(trust: float) -> RemoteWildlife.Animal:
+	var a := _hen(9, -1)
+	a.trust = trust
+	return a
+
+
 ## Marks stand over one's own animals near that have something to say, the nearest first.
 func _test_marks() -> void:
 	var game := _Game.new()
@@ -263,6 +277,10 @@ func _test_marks() -> void:
 	marks.look([hungry, dry, well, theirs, far, wild, left], Vector3.ZERO)
 	_check(marks.marks == [[dry, YardMarks.KINDS.find("water")], [hungry, YardMarks.KINDS.find("food")]],
 		"marked: one's own and the team's in want near, the nearest first (%d)" % marks.marks.size())
+	wild.trust = 0.5
+	marks.look([wild, well], Vector3.ZERO)
+	_check(marks.marks == [[wild, YardMarks.KINDS.find("trust3")]] and marks.says(_trusting(0.01)) == "trust1" and marks.says(_trusting(0.99)) == "trust4",
+		"a heart fills over a wild one that comes to trust: %s" % [marks.marks])
 	marks.look([far], far.pos)
 	_check(marks.marks == [[far, YardMarks.KINDS.find("roof")]], "come up to it, the far one is marked too")
 	var many := []

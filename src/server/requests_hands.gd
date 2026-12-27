@@ -28,6 +28,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.TEND:
 			if _fit(args, [TYPE_INT, TYPE_STRING]):
 				return actions.ask(who, args[0], args[1])
+		Protocol.NAME_ANIMAL:
+			if _fit(args, [TYPE_INT, TYPE_STRING]) and args[1].length() <= NAME_LONG:
+				return actions.name_animal(who, args[0], args[1])
 		Protocol.GATHER:
 			if _fit(args, [TYPE_DICTIONARY]):
 				return actions.gather(who, args[0])

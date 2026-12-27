@@ -1,0 +1,30 @@
+# The natures of the tame animals (Natures, Bonds): the fields are told in src/shared/content/content_schema.gd.
+# Six of them, the user's pick 2026-12-28 (decision 375, backlog 2ав line 6); each acts a little.
+- id: gentle
+  title: "[core.natures.gentle]"
+  order: 1
+  trust: 1.4
+- id: brave
+  title: "[core.natures.brave]"
+  order: 2
+  raids: 0.4
+- id: timid
+  title: "[core.natures.timid]"
+  order: 3
+  trust: 0.8
+  raids: 1.2
+  warns: true
+- id: lazy
+  title: "[core.natures.lazy]"
+  order: 4
+  eats: 0.9
+  speed: 0.85
+- id: lively
+  title: "[core.natures.lively]"
+  order: 5
+  speed: 1.15
+  wind: 1.15
+- id: calm
+  title: "[core.natures.calm]"
+  order: 6
+  gives: 1.05

@@ -2,7 +2,8 @@ extends RefCounted
 ## Marks over the player's own animals of the yard (and their team's) seen near, the user's pick 2026-12-22
 ## (decision 251, 8А): a small bubble with what one wants (RemoteWildlife.Animal.wants: a grain, a drop, a roof
 ## over its head at night), an egg for a while after it laid one, a curl of wool as its fleece is whole again, a pail of
-## milk as its udder is full, a heart after it was stroked, a note after it was called and comes. Drawn all at once
+## milk as its udder is full, a heart after it was stroked, a note after it was called and comes. Over a wild one that
+## begins to trust people a heart fills up from below (Bonds; decision 375). Drawn all at once
 ## (PixelMarks); the animals near are looked over every LOOK seconds, their marks go with them each frame.
 ## Owned by Props.
 
@@ -35,8 +36,9 @@ const OVER := 1
 ## How bright the marks are in the dead of night (1 by day): paper white, they would glare in the dark.
 const NIGHT_GLOW := 0.86
 
-## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "wool", "milk", "heart", "note").
-const KINDS := ["food", "water", "roof", "egg", "wool", "milk", "heart", "note"]
+## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "wool", "milk", "heart", "note"; "trust1".."trust4", so many
+## rows of the heart full).
+const KINDS := ["food", "water", "roof", "egg", "wool", "milk", "heart", "note", "trust1", "trust2", "trust3", "trust4"]
 ## What stands in the bubble, 5×5 (the look the user approved 2026-12-22).
 const SIGNS := {
 	"food": [
@@ -96,11 +98,13 @@ const SIGNS := {
 		"nnn..",
 	],
 }
+## The rows of the heart.
+const HEART_ROWS := 5
 const INKS := {
 	"K": Color("#2a1c14"), "W": Color("#fbf3dc"), "g": Color("#e0a030"), "G": Color("#a86a1c"), "b": Color("#3f86c8"),
 	"B": Color("#8cc4ee"), "r": Color("#d63a3a"), "R": Color("#f58a7a"), "E": Color("#e9b98a"), "F": Color("#c98f60"),
 	"n": Color("#5b4a9e"), "N": Color("#8f7fd0"), "c": Color("#e6d9b8"), "C": Color("#b39c74"), "D": Color("#7d6a4c"),
-	"m": Color("#ffffff"), "p": Color("#b07a48"), "P": Color("#7c5030"),
+	"x": Color("#c9b596"), "m": Color("#ffffff"), "p": Color("#b07a48"), "P": Color("#7c5030"),
 }
 
 var game
@@ -181,14 +185,14 @@ func update(delta: float) -> void:
 	_drawn.draw(list)
 
 
-## The player's own of `animals` within REACH of world point `me` with something to say, the nearest first.
+## The player's own of `animals` and the wild ones being tamed within REACH of world point `me` with something to say, the nearest first.
 func look(animals: Array, me: Vector3) -> void:
 	var found := []
 	for a in animals:
-		if a.owner < 0 or a.gone:
+		if a.gone or a.owner < 0 and a.trust <= 0.0:
 			continue
 		var d := Vector2(a.pos.x - me.x, a.pos.z - me.z).length_squared()
-		if d > CALL_REACH * CALL_REACH or not game.land.mine(a.owner):
+		if d > CALL_REACH * CALL_REACH or a.owner >= 0 and not game.land.mine(a.owner):
 			continue
 		var word := says(a)
 		if d > REACH * REACH and word != "note":
@@ -202,6 +206,8 @@ func look(animals: Array, me: Vector3) -> void:
 
 ## What the mark over animal `a` says now (one of KINDS): what just came about first, then what it wants; "" nothing.
 func says(a) -> String:
+	if a.owner < 0:
+		return "trust%d" % clampi(ceili(a.trust * HEART_ROWS), 1, HEART_ROWS - 1)
 	var now: Array = _shown.get(a.id, [])
 	if not now.is_empty():
 		if _time < now[1]:
@@ -213,8 +219,18 @@ func says(a) -> String:
 ## The pictures of KINDS side by side, each sign in its bubble, made once.
 static func shape() -> ImageTexture:
 	if _shape == null:
-		_shape = PixelMarks.texture_of(KINDS.map(func(k: String) -> Array: return _bubble(SIGNS[k])), INKS)
+		_shape = PixelMarks.texture_of(KINDS.map(func(k: String) -> Array: return _bubble(_sign(k))), INKS)
 	return _shape
+
+
+## The sign `kind` of KINDS: one of SIGNS, or the heart full in as many of its rows, from below, as its number says.
+static func _sign(kind: String) -> Array:
+	if SIGNS.has(kind):
+		return SIGNS[kind]
+	var out: Array = SIGNS.heart.duplicate()
+	for y in HEART_ROWS - kind.right(1).to_int():
+		out[y] = out[y].replace("R", "x").replace("r", "x")
+	return out
 
 
 ## A bubble round `sign`, its tail down: 14×12 pixels, even so that its pixels fall on the screen's (PixelView.snap),
