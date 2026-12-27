@@ -29,9 +29,12 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   (a large interface on a phone held upright) is drawn smaller; a flock of birds flies at one speed
   on any screen (`FLOCK_SPEED`); a glint crosses the logo every 4 s (`menu_glint.gd`: a slanted band, narrow
   beyond the name's edges and 4–5 letters wide over its middle, never over half the name; a soft bloom round the
-  lit letters from a mask of the name drawn once in a SubViewport; its own clock, so it never stops when the
-  landscape fades); from 15 December to 15 January the logo's last letter wears a New Year hat on its upper right
-  corner (`assets/ui/santa_hat.png`, drawn by `tools/art/santa_hat.py`; the sparrow keeps off that letter); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
+  lit letters; its own clock, so it never stops when the
+  landscape fades). The logo is a picture, `assets/ui/logo.png` with its letters' mask and their light (`logo_letters.png`,
+  `logo_glow.png`) and the places of its parts (`logo_places.gd`), all written by `tools/art/logo/make_logo.py`; it is
+  drawn a UI pixel a pixel, twice as large where there is room (`MenuPages._fit`); the sparrow walks along its board.
+  From 15 December to 15 January the far end of the board wears a New Year hat
+  (`assets/ui/santa_hat.png`, drawn by `tools/art/santa_hat.py`); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
   «Load world». An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
   the «Testing» buttons (a flask icon and a line of the menu over the game, `Settings.testing_unlocked`, static: it holds on
   a move to another world, to a server and on creating a server; before that they are not there, and it is not

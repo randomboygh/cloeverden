@@ -39,7 +39,7 @@ const EDITORS := [
 ]
 ## The buttons the menu's own scene answers itself: the pages, the world asked for (play) and leaving the game.
 const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit", "report"]
-## The name's top as a share of the screen's height, and UI px between it and the column.
+## The logo's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
 ## The least room between a button's name and its tag on one line.
@@ -805,7 +805,7 @@ func _fit() -> void:
 	_screen.size = size
 	_backdrop.size = size
 	_backdrop.queue_redraw()
-	# The name at a fixed height of the screen; the column in the middle of the room under
+	# The logo at a fixed height of the screen; the column in the middle of the room under
 	# it, its top no higher than the name's bottom, so pages of any height leave the name
 	# where it is. A page too tall for that (a landscape screen, a large interface) puts
 	# the name beside the column where the width allows, or at the very top; what still
@@ -818,12 +818,14 @@ func _fit() -> void:
 	_scroll.custom_minimum_size.y = 0.0
 	var box_h := _box.get_combined_minimum_size().y
 	_column.reset_size()
-	# The name and the column drawn smaller where the screen is narrower than they are (a large
-	# interface on a phone held upright). The name as wide as the screen: a pixel of its large
-	# letters takes many of the screen's, a whole number of them or not (Kit.shrink).
+	# The logo and the column drawn smaller where the screen is narrower than they are (a large
+	# interface on a phone held upright).
 	_title.scale = Vector2.ONE * minf(1.0, (size.x - 2 * EDGE) / maxf(_title.size.x, 1.0))
 	_column.scale = Vector2.ONE * Kit.shrink(_column.size.x, size.x - 2 * EDGE, Kit.up_of(_screen))
 	var c := _column.size * _column.scale
+	# The logo twice as large where there is room for it over the column (a computer's screen).
+	if _title.size.x * 2.0 <= size.x - 2 * EDGE and size.y * TITLE_AT + _title.size.y * 2.0 + GAP + c.y <= size.y - MARGIN:
+		_title.scale = Vector2.ONE * 2.0
 	var t := _title.size * _title.scale
 	var least := _title_least_top()
 	var top := maxf(least, size.y * TITLE_AT) + t.y + GAP

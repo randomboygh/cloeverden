@@ -7,8 +7,7 @@ copy: [RENAMING_RU.md](RENAMING_RU.md).
 
 The name is written in one place: `config/name` in `project.godot`. It is taken by:
 
-- the code — `Protocol.game_name()` (`src/shared/net/protocol.gd`): the main menu's inscription
-  (`main_menu.gd`, in capitals), the server's default name (`src/server/config.gd`, `host_screen.gd`), the
+- the code — `Protocol.game_name()` (`src/shared/net/protocol.gd`): the server's default name (`src/server/config.gd`, `host_screen.gd`), the
   first line of the server's log (`server_main.gd`), the «Data for the test» report (`settings_menu.gd`), the
   hint «a server is started on a computer» (`menu_pages.gd`, the name is put into the translation through
   `%s`);
@@ -16,11 +15,11 @@ The name is written in one place: `config/name` in `project.godot`. It is taken 
 - CI (`.github/workflows/build.yml`, the jobs `pc` and `publish`) — the names of the programs `<Name>.exe`,
   `<Name>.console.exe`, `<Name>.x86_64`, of the archives `<name>-windows.zip`, `<name>-linux.tar.gz` and the
   release text;
-- the drawing tools `tools/make_splash.py` (the splash `assets/splash.png`: the name and the menu's sparrow
-  sitting on its first letter) and `tools/make_icon.py` (the
-  link preview card `assets/web/og.png`);
+- the drawing tools: `tools/art/logo/make_logo.py` (the logo, the name in capitals on its board: the main menu's
+  `assets/ui/logo*.png` and `src/client/ui/logo_places.gd`), `tools/make_splash.py` (the splash `assets/splash.png`) and
+  `tools/make_icon.py` (the link preview card `assets/web/og.png`), which take the logo from it;
 - the presentation `tools/promo/make_promo.py`: the teaser's end card and the key art (`docs/media/key-art.png`
-  on the README) are drawn with the name; after a rename `build` makes them again from the rendered shots
+  on the README) are drawn with the logo; after a rename `build` makes them again from the rendered shots
   (`shoot` first when they are gone, see `tools/promo/README.md`).
 
 Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_include` and the paths
@@ -48,10 +47,10 @@ python3 tools/doc_index.py
 The script changes `config/name` and the saves folder `config/custom_user_dir_name` (the former one goes to
 the front of `OldSaves.FORMER`, so the saves move at the first start), the copies from the list above (the name
 as a whole word, as written and in capitals; `docs/audit/`, `docs/planning/`, `docs/reports/` are the history
-of their day) and draws the splash and the preview card again. Then look at `assets/splash.png` (the sparrow
-sits on the first letter: `BIRD_X` in `make_splash.py`) and `assets/web/og.png`; the menu's glint, hat and
+of their day) and draws the logo, the splash and the preview card again (`tools/art/logo/README.md` names what this needs). Then look at
+`assets/ui/logo.png`, `assets/splash.png` and `assets/web/og.png`; the menu's glint, hat and
 sparrow fit any name by themselves. Last it lists the lower-case mentions left (addresses and identifiers):
-each is a choice of its own, below. Run the checks. The 32×32 icon is a picture without letters, the name
+each is a choice of its own, below. Run the checks. The icon is a clover without letters, the name
 does not touch it.
 
 ## What a rename reaches beyond the name
