@@ -187,7 +187,7 @@ func _on_event(kind: String, args: Variant) -> void:
 				Protocol.PLAN_CELLS, Protocol.GHOST_THING, Protocol.GHOST_THING_GONE, Protocol.PLAN_HISTORY, \
 				Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE, Protocol.VESSEL_CARGO:
 			_take_things(kind, args)
-		Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.STEP, Protocol.TRAIL, Protocol.TAME, \
+		Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.STEP, Protocol.TRAIL, Protocol.LIMP, Protocol.TAME, \
 				Protocol.PACK, Protocol.MINDS:
 			_take_animals(kind, args)
 		Protocol.MELODIES, Protocol.MUSIC, Protocol.MUSIC_STOP, Protocol.MUSIC_NOTE, Protocol.MUSIC_AT:
@@ -488,6 +488,9 @@ func _take_animals(kind: String, args: Variant) -> void:
 		Protocol.TRAIL:
 			if args is Array:
 				game.wildlife.take_trail(args)
+		Protocol.LIMP:
+			if args is Array:
+				game.wildlife.take_limp(args)
 		Protocol.TAME:
 			if args is Array:
 				game.wildlife.take_tame(args)

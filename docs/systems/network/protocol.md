@@ -118,7 +118,7 @@ length up to `CHAT_MAX` 160.
   `step`, `animal_gone` [id]; of a tame one within the zone also `tame` [id, its owner's number, their name, whether it
   stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
   taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23; to one whose Hunting
-  reads trails also `trail` [id, the number of the first point told, the points]: the way a wild beast in the zone came by, as
+  reads trails, and of one that limps to everybody, also `limp` [id, whether] and `trail` [id, the number of the first point told, the points]: the way a wild beast in the zone came by, as
   far back as the skill shows it ([wildlife/trails.md](../wildlife/trails.md)). The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,

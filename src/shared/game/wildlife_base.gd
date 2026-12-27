@@ -3,7 +3,7 @@ extends RefCounted
 ## numbers of how they live and move, the Animal itself, the world they are in, and what
 ## the other parts ask of the ground and of the list: the floor and the water under a
 ## point, an animal added, taken out and counted. The chain: wildlife_base ←
-## wildlife_spawn ← wildlife_move ← wildlife_fight ← wildlife; a part calls only itself
+## wildlife_spawn ← wildlife_move ← wildlife_fight ← wildlife_day ← wildlife; a part calls only itself
 ## and the parts before it.
 
 const Body := preload("res://src/shared/game/body.gd")
@@ -179,6 +179,9 @@ const HOP_REST := Vector2(0.3, 1.2)
 ## speed and gets its wind back BREATHE times as fast as it lost it while it does not run.
 const STAMINA := 10.0
 const TIRED := 0.6
+## One hurt to half its health or less goes at this share of its speed; one with fewer than LIMP_LEAST of health never limps.
+const LIMP := 0.6
+const LIMP_LEAST := 4
 const BREATHE := 0.5
 
 ## An animal came into the world, or was eaten and is gone.
@@ -189,6 +192,8 @@ signal gone(a: Animal)
 signal stepped(a: Animal, at: Vector3, dir: Vector2, left: bool, size: float)
 ## Animal `a` bit `who`, one of the people (see _land_bite).
 signal bit(a: Animal, who)
+## Wild animal `a` limps from now on, or no more (Animal.limps).
+signal limped(a: Animal)
 ## Beast `a` that came by night for tame animal `prey` (Animal.raid) took it.
 signal carried_off(a: Animal, prey: Animal)
 
@@ -368,6 +373,21 @@ class Animal:
 	var bites := 0
 	## Seconds of a hard run left in it (see STAMINA); spent, it goes slower.
 	var wind := STAMINA
+	## Hurt to half its health or less: it goes slower (LIMP) and leaves a trail everybody reads; the part of a point of health
+	## it has mended (WildlifeDay).
+	var limps := false
+	var mend := 0.0
+	## Its day (WildlifeDay): how thirsty it is (0..1), the bank it goes to drink at, the seconds left of its way there or
+	## of its drinking; the spot under a crown it stands on while it rains (INF none) and the seconds before it looks for one again.
+	var thirst := 0.0
+	var pool := Vector3.INF
+	var errand := 0.0
+	var cover := Vector3.INF
+	var cover_at := 0.0
+	## Looking at someone who came near (`alert`): the seconds since they last moved, where that was, and the seconds it minds them no more.
+	var alert := 0.0
+	var watched := Vector3.INF
+	var eased := 0.0
 	## The beast's body it eats (Wildlife.bodies: [chunk key, the drop]), [] for none.
 	var meal := []
 	## The ripe bed a bird that pecks (its species' `pecks`) comes down on or pecks (a cell), null for none.
@@ -874,6 +894,8 @@ func _new(kind: String, pos: Vector3, tint: int) -> Animal:
 	a.target = pos
 	a.hunger = rng.randf() * 0.5
 	a.think = rng.randf() * 0.5
+	# By its number: no draw of the seeded ones.
+	a.thirst = fposmod(a.id * 0.618034, 1.0)
 	a.home = pos
 	a.floor_wet = AiRules.SPECIES[kind].swims
 	a.radius = radius(AiRules.SPECIES[kind])
@@ -960,6 +982,15 @@ func look_from(from: Array) -> void:
 			a.think = minf(a.think, NEAR_THINK)
 		a.near = near
 		a.out = out and not near
+
+
+## Notes whether animal `a` limps by the health it has now.
+func _see_limp(a: Animal) -> void:
+	var most: int = AiRules.SPECIES[a.kind].health
+	var limps := a.owner < 0 and not a.gone and most >= LIMP_LEAST and a.health > 0 and a.health * 2 <= most
+	if limps != a.limps:
+		a.limps = limps
+		limped.emit(a)
 
 
 ## A body's half width on the ground, in world units, by its mass.

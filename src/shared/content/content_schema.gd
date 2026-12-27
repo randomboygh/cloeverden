@@ -951,6 +951,11 @@ const SCHEMAS := {
 		# 0.5 and more: kept off by fires and lights (an item's `scares`); fish do not care.
 		"fire_wariness": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		"active": {"type": "enum", "values": ["day", "night", "any"]},
+		# Its day (WildlifeDay): in how many days of the game a fed one is as hungry as can be; whether a walker goes to the
+		# water at dawn and at dusk; how much of a day a plant eater of the day lies at noon (0: not at all).
+		"hunger_days": {"type": "float", "min": 0.1, "max": 20.0, "default": 1.0},
+		"waters": {"type": "bool", "default": true},
+		"naps": {"type": "float", "min": 0.0, "max": 0.4, "default": 0.12},
 		"count": {"type": "int", "min": 0, "default": 0},
 		# Young a year for each grown one: how fast a district hunted short fills again in spring
 		# (WildlifeHerds.step_herds; a rabbit's 4, a bear's 0.5).
@@ -989,6 +994,9 @@ const SCHEMAS := {
 		"death": {"type": "int", "min": 0, "default": 0},
 		"leap": {"type": "int", "min": 0, "default": 0},
 		"idle_anim": {"type": "bool", "default": false},
+		# Of its idle frames those with its head down at the ground: [the first one's number in the row, how many], shown as
+		# it drinks ([]: all the idle ones).
+		"graze": {"type": "list", "of": "int", "default": []},
 		"flies": {"type": "bool", "default": false},
 		# The creature the main menu shows sitting on the game's name (the first one marked).
 		"menu": {"type": "bool", "default": false},

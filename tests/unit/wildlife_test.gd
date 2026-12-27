@@ -1355,7 +1355,8 @@ func _test_stalking(w: WorldData) -> void:
 	for i in 4:
 		life.update(0.05)
 	_check(rabbit.state != "flee", "a rabbit does not notice a person stalking at %.1f" % between)
-	_check(is_equal_approx(life.mind(rabbit)[15], sight * Wildlife.WARY * Wildlife.QUIET_NOTICE),
+	var looks := Wildlife.ALERT_NOTICE if rabbit.state == "alert" else 1.0
+	_check(is_equal_approx(life.mind(rabbit)[15], sight * Wildlife.WARY * Wildlife.QUIET_NOTICE * looks),
 		"the AI's debug shows the nearer notice of the stalking one")
 	person.hush = false
 	rabbit.think = 0.0

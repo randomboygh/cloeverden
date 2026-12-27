@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_feed.gd"
+extends "res://src/shared/game/wildlife_day.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -31,7 +31,7 @@ extends "res://src/shared/game/wildlife_feed.gd"
 ## each district: hunted out, born in spring, frightened away) ← wildlife_spawn (where they come
 ## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
 ## wildlife_move (senses and bodies) ← wildlife_fight (hunting and attacks) ← wildlife_feed (the bodies
-## of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
+## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 const SummerSteam := preload("res://src/shared/game/summer_steam.gd")
@@ -43,6 +43,8 @@ const FIRE_EVERY := 0.5
 const FAR_MOST := 16
 ## The longest step, in seconds, of one that waited (see FAR_MOST, OUT_STEP).
 const LONGEST_STEP := 0.5
+## How much farther off one stepping quietly frightens a beast that looks at them (`alert`).
+const ALERT_NOTICE := 1.25
 ## How near (world units) its prey a beast of the night breaks into a run (_raids).
 const RAID_RUSH := 4.0
 
@@ -120,7 +122,7 @@ func update(delta: float) -> void:
 		a.away = 0.0
 		moved.append(a)
 		var spec: Dictionary = AiRules.SPECIES[a.kind]
-		a.hunger = minf(1.0, a.hunger + dt * 0.012)
+		_live(a, spec, dt)
 		a.idle = maxf(0.0, a.idle - dt)
 		a.hurt = maxf(0.0, a.hurt - dt)
 		a.think -= dt
@@ -167,6 +169,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	var threat_pos: Variant = null
 	var threat_d := INF
 	var threat_what := ""
+	# One near enough to look up at, not to run from yet (_alerted).
+	var watch := Vector3.INF
+	var watch_d := INF
+	var watch_what := ""
 	if a.owner < 0 and AiRules.is_threat(a.kind, AiRules.HUMAN):
 		# A person within its notice (WARY of its sight, less for one stalking) startles
 		# it; once fleeing it stays wary until they are out of sight, so it does not
@@ -179,10 +185,15 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			# Up a tree it is as near to them as its foot is: however high the crown, a
 			# person by the trunk keeps it up there (it ran down and up again).
 			var d := (a.foot if a.foot.is_finite() else a.pos).distance_to(at)
-			if d < notice(a, sight, who) and d < threat_d:
+			var frightens := notice(a, sight, who)
+			if d < frightens and d < threat_d:
 				threat_pos = at
 				threat_d = d
 				threat_what = "person"
+			elif a.state != "flee" and d < frightens * ALERT and d < watch_d:
+				watch = at
+				watch_d = d
+				watch_what = "person"
 	var fire: Variant = _fire_near(a, spec)
 	if _fights(a, spec, fire):
 		return
@@ -223,7 +234,12 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			if d2 > sight2:
 				continue
 			var d := sqrt(d2)
-			if d < threat_d and what == THREAT:
+			if what == THREAT and a.state != "flee" and d > sight * ALERT_FAR and o.state != "hunt" and not spec.swims and not spec.flies:
+				if d < watch_d:
+					watch = o.pos
+					watch_d = d
+					watch_what = o.kind
+			elif d < threat_d and what == THREAT:
 				threat_pos = o.pos
 				threat_d = d
 				threat_what = o.kind
@@ -311,6 +327,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if not a.flying:
 			a.target = a.pos
 		return
+	if watch_d < INF and _alerted(a, spec, watch, watch_what):
+		return
 	if a.foot.is_finite():
 		# Safe and awake: a climber comes down its trunk, once it has sat a while.
 		a.state = "wander"
@@ -332,8 +350,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if spec.flies:
 			_lift_off(a)
 		return
-	if "plants" in spec.diet:
-		a.hunger = maxf(0.0, a.hunger - 0.04)
+	if _day(a, spec, lead):
+		return
 	var was := a.state
 	a.state = "wander"
 	if was != "wander":
@@ -428,6 +446,9 @@ func notice(a: Animal, sight: float, who) -> float:
 	sight *= SummerSteam.hides(clock, world, who.position)
 	if who.has_method("quiet") and who.quiet():
 		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
+		if a.state == "alert":
+			# It looks at them already: one who goes on toward it is noticed sooner than one who waits till it turns away.
+			skill = minf(skill * ALERT_NOTICE, 1.0 / QUIET_NOTICE)
 		return sight * WARY * (FISH_NOTICE if dives(AiRules.SPECIES[a.kind]) else QUIET_NOTICE) * skill
 	return sight * WARY
 

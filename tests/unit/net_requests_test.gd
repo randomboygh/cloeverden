@@ -1055,6 +1055,20 @@ func _test_requests_trail() -> void:
 	var deer = s.wildlife._add("animals:deer", at + Vector3(1.0, 0.0, 0.0))
 	flush.call(30)
 	_check(told.call().is_empty() and s.ways._ways.is_empty(), "a trail is not told to one who reads none, nor its way kept")
+	s.wildlife.hurt(deer, deer.health - 1, at)
+	flush.call(30)
+	var limps := events.filter(func(e: Array) -> bool: return e[0] == Protocol.LIMP)
+	_check(limps.size() == 1 and limps[0][1] == [deer.id, true] and wild.by_id(deer.id).limps, "one lamed by a blow is told of")
+	_check(told.call().size() == 1 and told.call()[0][1][2].size() == 1, "and its way from there on, to one who reads no trails")
+	deer.health = AiRules.SPECIES[deer.kind].health
+	s.wildlife._see_limp(deer)
+	flush.call(2)
+	_check(not wild.by_id(deer.id).limps, "mended it is told of too")
+	s.wildlife._remove(deer)
+	events.clear()
+	deer = s.wildlife._add("animals:deer", at + Vector3(1.0, 0.0, 0.0))
+	flush.call(2)
+	events.clear()
 	var skill := Skills.of_role("hunt")
 	a.skills.gain("hunt", Skills.need(skill, skill.trail_from) + 1.0)
 	_check(a.skills.level(hunting) == skill.trail_from and a.skills.trail_reach() == skill.trail_first, "one of its level is shown trails")
@@ -1084,8 +1098,11 @@ func _test_requests_trail() -> void:
 	flush.call(1)
 	_check(told.call().size() == 1 and mine.way.end() == way.end(), "till it comes near")
 	var had: PackedVector3Array = mine.way.points.duplicate()
+	var long := had.duplicate()
+	while long.size() <= BeastWay.MOST:
+		long.append_array(had)
 	for bad: Array in [[deer.id, 5], [deer.id, 5, []], [deer.id, -1, had], [-7, 5, had], [deer.id, 5, PackedVector3Array()],
-			[deer.id, 5, PackedVector3Array([Vector3(NAN, 0, 0)])], ["x", 5, had], [deer.id, 5.0, had], [deer.id, 5, had + had]]:
+			[deer.id, 5, PackedVector3Array([Vector3(NAN, 0, 0)])], ["x", 5, had], [deer.id, 5.0, had], [deer.id, 5, long]]:
 		wild.take_trail(bad)
 	_check(mine.way.points == had, "a trail badly told changes nothing")
 	s.wildlife._remove(deer)
@@ -1441,5 +1458,7 @@ func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, 
 			wild.take_step(args)
 		Protocol.TRAIL:
 			wild.take_trail(args)
+		Protocol.LIMP:
+			wild.take_limp(args)
 		Protocol.TAME:
 			wild.take_tame(args)
