@@ -17,7 +17,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
 ## tunnel, Tunnel; where cloudflared is not here, TunnelAsk asks whether to download it), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## The cross (or Escape) says `cancelled`. While it runs: the port and the players, the
-## addresses for friends in the home network (one is copied by «Скопировать адрес»), the
+## addresses for friends in the home network (one is copied by «Скопировать адрес», shared by «Поделиться адресом» on a phone), the
 ## address from the internet once the tunnel gives it, or how it stands (_tunnel_words), «Поделиться ссылкой» (SharePage)
 ## and «Скопировать ссылку»: the game's page that opens «Присоединиться» with it, the
 ## players with «Выгнать» and «В бан» (two taps), the server's last lines and a field for
@@ -34,6 +34,7 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
+const Share := preload("res://src/client/common/share.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -87,6 +88,8 @@ const PVP_TITLES := ["[off_pvp]", "[by_territories]", "[everywhere]"]
 ## The width of the button beside a name («Доступ»), of «Выгнать» and «В бан».
 const NAME_BUTTON := 124
 const PLAYER_BUTTON := 72
+## The room of a player's ping before them.
+const PING_WIDTH := 48
 const OWNER_BUTTON := 148
 ## Players a server may be set to take.
 const PLAYER_COUNTS := [2, 4, 8, 16, 32]
@@ -229,6 +232,8 @@ var _tunnel_label: Label
 var _tunnel_copy: Button
 var _tunnel_share: Button
 var _tunnel_get: Button
+## «Поделиться адресом»: the same page for the home network, only where the device has sharing of its own (Share: the Android app).
+var _home_share: Button
 var _share: SharePage = null
 var tunnel_entry: TunnelAsk = null
 var _error: Label
@@ -245,6 +250,8 @@ var _start_button: Button = null
 var _asks := TwoTap.new()
 var _clock := 0.0
 var _shown_people = null
+## The label of each player's ping, by their number.
+var _pings := {}
 var _log_scroll: ScrollContainer
 ## Where `_button` puts its buttons: the page being made, else the rows.
 var _into: VBoxContainer = null
@@ -1124,6 +1131,8 @@ func _build_running() -> void:
 		var copy := _button("[copy_the_address]", func() -> void:
 			Clipboard.copy(addresses[0]))
 		copy.tooltip_text = addresses[0]
+		if Share.available():
+			_home_share = Kit.leads(_button("[share_the_address]", _show_home_page.bind(addresses[0])))
 	if node.tunnel != null:
 		p.add_child(Kit.caption("[from_the_internet]"))
 		_tunnel_label = Kit.note("", 0.0, UiStyle.ACCENT)
@@ -1362,21 +1371,33 @@ func _refresh() -> void:
 	if people != _shown_people:
 		_shown_people = people
 		Kit.clear(_people)
+		_pings.clear()
 		if people.is_empty():
 			_people.add_child(Kit.caption("[nobody_yet]"))
 		for p: Array in people:
 			var row := Kit.row(4)
 			var l := UiStyle.label("%s%s" % [p[0], "" if p[2] else Lang.t("[no_connection]")])
-			l.custom_minimum_size = Vector2(WIDTH - 2 * PLAYER_BUTTON - 8, ROW_H)
+			l.custom_minimum_size = Vector2(WIDTH - 2 * PLAYER_BUTTON - PING_WIDTH - 12, ROW_H)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.clip_text = true
 			row.add_child(l)
 			var id: int = p[1]
+			var ping := UiStyle.label()
+			ping.custom_minimum_size.x = PING_WIDTH
+			ping.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			ping.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(ping)
+			_pings[id] = ping
 			row.add_child(Kit.button("[kick]", _run.bind("kick %d" % id), PLAYER_BUTTON, ROW_H))
 			row.add_child(_bans.guard(Kit.button("[ban_player]", Callable(), PLAYER_BUTTON, ROW_H), _run.bind("ban %d" % id)))
 			_people.add_child(row)
 		fit.call_deferred()
+	# By the server's own numbers: a server that runs apart (ApartServer) tells them the same.
+	for r: Array in node.load_told().get("players", []):
+		if _pings.has(r[0]):
+			_pings[r[0]].text = Lang.f("[load_ms]", [r[2]]) if r[2] >= 0 else ""
+			_pings[r[0]].add_theme_color_override("font_color", LoadRow.ping_color(r[2]))
 	var acc: Dictionary = net.access
 	var blocked: Array = acc.banned_names.duplicate()
 	for key in acc.banned_keys:
@@ -1435,6 +1456,14 @@ func _show_share_page() -> void:
 	var node: Node = game.link.made_here()
 	_share = SharePage.new(node.config.title, node.config.password != "")
 	_show_over("[share_the_link]", _share)
+
+
+## The page «Поделиться адресом», for friends in the home network. It is not `_share`: the tunnel's link never comes into it.
+func _show_home_page(address: String) -> void:
+	var c = game.link.made_here().config
+	var page := SharePage.new(c.title, c.password != "", true)
+	page.show_link(address)
+	_show_over("[share_the_address]", page)
 
 
 ## The same of the page «Копии мира».

@@ -124,6 +124,10 @@ func _build_left() -> void:
 	row.add_child(_wind)
 	_clock = UiStyle.label()
 	row.add_child(_clock)
+	link_mark = LinkMark.new()
+	link_mark.visible = false
+	row.add_child(link_mark)
+	clock.gui_input.connect(_on_clock_input)
 	# The state in a box of its own, hidden in a duel (_fit_state).
 	var state := HBoxContainer.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -613,6 +617,8 @@ func _build_windows() -> void:
 	sack = SackCard.new(game)
 	sack.way = sack_way
 	add_child(sack)
+	link_card = LinkCard.new(game)
+	add_child(link_card)
 	# Under the bag and the other windows: a window opened stands over the asks.
 	asks = AskList.new(game)
 	add_child(asks)
@@ -962,6 +968,7 @@ func update_state(all := false) -> void:
 	_update_marks()
 	_set_icon(_clock_icon, game.sky.icon())
 	_wind.visible = game.clock.storm_wind >= Body.WIND_FELT
+	link_mark.show_link(LinkMark.told(game))
 	_align_clock()
 	# Eight ways, so the arrow stays on the pixel grid.
 	# The way it blows on the screen, as the camera is turned.
@@ -1030,6 +1037,17 @@ func show_body(kind: String, n: int) -> void:
 ## Whether the bag's window is open.
 func bag_open() -> bool:
 	return bag != null and bag.visible
+
+
+## A tap on the clock while it has the mark of the connection opens or closes its numbers (LinkCard).
+func _on_clock_input(event: InputEvent) -> void:
+	var tap: bool = event is InputEventScreenTouch and event.pressed
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		tap = true
+	if tap and link_mark.visible:
+		clock_panel.accept_event()
+		link_card.toggle(link_mark.get_global_transform_with_canvas() * (link_mark.size * 0.5))
 
 
 ## A tap on the state's panel opens the character's tab (a touch, or a click that does not copy one).

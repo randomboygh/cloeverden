@@ -772,6 +772,11 @@ func _on_socket_closed(code: int, reason: String) -> void:
 			game.menu.join_failed(join_error)
 
 
+## Seconds since the server was last heard over the net (Socket.quiet); 0 without one.
+func quiet() -> float:
+	return socket.quiet() if socket != null else 0.0
+
+
 ## Whether a socket closed with `code` was lost rather than closed on purpose: no code
 ## (gone, or given up by Socket), a browser's "abnormal closure", or the server's
 ## closes for silence, slowness and a message that was not the game's.

@@ -92,9 +92,10 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   player's ping, traffic and cost, the traffic, the memory and the world held, the saves ([server.md](../network/server.md), «the
   load»); under it the line «World backups · last yesterday», which opens the page «World backups» the same way (`backups_page.gd`,
   `BackupsPage`): how often they are made, «Make a backup now» and the copies with the day of the world and the size, each
-  with «Go back» (two touches; [server.md](../network/server.md), «the copies of the world»); «Copy the address», «From the internet:» (the tunnel's address, or how
+  with «Go back» (two touches; [server.md](../network/server.md), «the copies of the world»); «Copy the address» and, where the device has
+  sharing of its own (`Share`: the Android app), «Share the address», «From the internet:» (the tunnel's address, or how
   it stands: downloaded so far, on its way, tried again in so many seconds, «Download cloudflared» where there is none), «Share the link»
-  (`share_page.gd`, `SharePage`: an invitation to copy) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
+  (`share_page.gd`, `SharePage`: an invitation to copy, and to send by that sharing where there is one) and «Copy the link», players with their ping, «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
   it is «chosen players»), the sections parted by `Kit.section`; «Access»: «Whitelist only», the list with «Remove» and the field «Add», the banned with

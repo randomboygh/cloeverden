@@ -55,6 +55,7 @@ const Dot := preload("res://src/client/ui/kit/dot.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const LinkMark := preload("res://src/client/ui/hud/link_mark.gd")
 const HostScreen := preload("res://src/client/ui/server/host_screen.gd")
 const LeaveServer := preload("res://src/client/ui/server/leave_server.gd")
 const ApartServer := preload("res://src/client/net/apart_server.gd")
@@ -211,6 +212,7 @@ func _run() -> void:
 	await _run_game_cheats()
 	await _run_fights_tab()
 	await _run_load_page()
+	await _run_link_mark()
 	await _run_owner_tab()
 	await _run_map_kept()
 	await _run_game_leaves()
@@ -951,6 +953,37 @@ func _run_load_page() -> void:
 		and window.panel.get_global_rect() == was and shut[0] == 0, "«Назад» leads back to the tab")
 	window.back()
 	_check(shut[0] == 1, "and from there out of the window")
+	window.queue_free()
+	main.link.hosted = null
+	await _frames(2)
+
+
+## The mark of the connection by the clock (2п item 6): in the game on a server of another's it shows by the ping, a tap on the
+## clock opens its numbers and one more puts them away; a server gone silent is told; none on the server made here, whose
+## window has the ping beside each player, and «Скопировать всё» has it too.
+func _run_link_mark() -> void:
+	if not main.ready_to_play:
+		return
+	var hud = main.hud
+	_check(await _until(func() -> bool: return hud.link_mark.visible and hud.link_mark.state != LinkMark.UNKNOWN), "the mark shows on a server")
+	_check(hud.link_mark.state == LinkMark.told(main).state and LinkMark.told(main).ms >= 0, "by the ping: %s" % [LinkMark.told(main)])
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	hud._on_clock_input(tap)
+	await _frames(2)
+	_check(hud.link_card.visible and hud.link_card.card.head().text == hud.link_card.HEADS[LinkMark.told(main).state] and Lang.keys_shown(hud.link_card).is_empty(),
+		"a tap on the clock opens the numbers: %s" % hud.link_card.card.head().text)
+	hud._on_clock_input(tap)
+	_check(not hud.link_card.visible, "one more puts them away")
+	_check(load("res://src/client/ui/debug/diag_report.gd").new(main).text("system").contains("Ping: "), "the ping goes with the copied details")
+	main.link.hosted = server
+	_check(LinkMark.told(main).is_empty(), "no mark on the server made here")
+	var window = HostScreen.new(main)
+	main.hud.add_child(window)
+	await _frames(3)
+	var id: int = main.link.welcome.id
+	_check(window._pings.has(id) and window._pings[id].text.contains(Lang.t("[load_ms]").get_slice(" ", 1)), "the host sees the ping beside the player: %s" % [window._pings.keys()])
 	window.queue_free()
 	main.link.hosted = null
 	await _frames(2)
@@ -1704,6 +1737,9 @@ func _tunnel() -> void:
 	_check(sent.contains("Дача") and sent.contains(Lang.t("[invitation_password]")) and sent.ends_with("\nhttps://a.b/?server=wss://c.d")
 		and not SharePage.invitation("Дача", false, "x").contains(Lang.t("[invitation_password]")),
 		"an invitation says where, that a password is asked, and the link: %s" % sent)
+	var near := SharePage.invitation("Дача", false, "ws://192.168.0.5:7777", true)
+	_check(near.contains("Дача") and near.ends_with("\nws://192.168.0.5:7777") and near != SharePage.invitation("Дача", false, "ws://192.168.0.5:7777"),
+		"one into the home network says how to join there: %s" % near)
 	if not OS.has_feature("linux"):
 		return
 	var program := ("#!/bin/sh\nd=$(dirname \"$0\")\necho x >> \"$d/runs\"\nn=$(wc -l < \"$d/runs\" | tr -d ' ')\n"

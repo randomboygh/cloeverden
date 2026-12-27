@@ -23,7 +23,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   → `world.drops`. The server's materials in another order — `material_map` (`Mat.remap`), as with a save.
 - `src/client/net/server_time.gd` — the server's clock as the client reads it (`Protocol.TIME` timed; the quickest of
   the last 8 answers gives the offset); `Instruments.clock` starts the melodies heard by it ([audio.md](../audio.md)).
-  `ping()` — the middle of the last 3 answers' times, told to the server with the next question.
+  `ping()` — the middle of the last 3 answers' times, told to the server with the next question; `ping_now()` — the same, or how long
+  the question asked now waits already: the mark by the clock (`LinkMark`, [hud.md](../ui/hud.md)) and «Copy all» show it.
 - `src/client/net/socket.gd` — the client's socket to a server over the network: `WebSocketPeer` as the
   `Connection`'s transport (`net`; the replies come later, through `Reply.then`), `open(ws://…)`, `hello(key, name,
   password…)` — the first request, the seal by the server's answer and `enter` ([identity.md](identity.md); what else is

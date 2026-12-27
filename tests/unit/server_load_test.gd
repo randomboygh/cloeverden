@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const ServerLoad := preload("res://src/server/server_load.gd")
 const Console := preload("res://src/server/console.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
+const LinkMark := preload("res://src/client/ui/hud/link_mark.gd")
+const LinkCard := preload("res://src/client/ui/hud/link_card.gd")
 const LoadRow := preload("res://src/client/ui/server/load_row.gd")
 const LoadPage := preload("res://src/client/ui/server/load_page.gd")
 
@@ -65,6 +67,7 @@ func run() -> void:
 	_test_words()
 	_test_memory()
 	_test_row()
+	_test_link_mark()
 	_test_page()
 	_test_console()
 
@@ -217,6 +220,22 @@ func _test_row() -> void:
 	_check(row._text.text == Lang.f("[load_row]", ["12%"]), "no ping while none is known: %s" % row._text.text)
 	_check(LoadPage.percent(0.0) == "0%" and LoadPage.percent(0.001) == "<1%" and LoadPage.percent(0.006) == "1%" and LoadPage.percent(1.0) == "100%", "shares in words")
 	row.free()
+
+
+## The mark of the connection and its card judge a ping as the host's window does (LoadRow).
+func _test_link_mark() -> void:
+	for c: Array in [[-1, 0.0, LinkMark.UNKNOWN], [48, 0.2, LinkMark.GOOD], [99, 0.2, LinkMark.GOOD], [100, 0.2, LinkMark.SLOW], [250, 0.2, LinkMark.BAD],
+			[48, 2.0, LinkMark.LOST], [-1, 5.0, LinkMark.LOST]]:
+		_check(LinkMark.state_of(c[0], c[1]) == c[2], "how a connection stands: %s, %s" % [c, LinkMark.state_of(c[0], c[1])])
+		var words := Lang.t(LinkCard.words({"ms": c[0], "quiet": c[1], "state": c[2]}))
+		_check(not words.contains("[") and (c[2] in [LinkMark.UNKNOWN, LinkMark.LOST] or words.contains(str(c[0]))), "said in words: %s" % words)
+	_check(LinkMark.COLORS[LinkMark.SLOW] == LoadRow.ping_color(100) and LinkMark.COLORS[LinkMark.BAD] == LoadRow.ping_color(250), "in the host's colours")
+	var mark := LinkMark.new()
+	mark.show_link({"ms": 48, "quiet": 0.0, "state": LinkMark.GOOD})
+	_check(mark.visible and mark.state == LinkMark.GOOD, "shown on a server")
+	mark.show_link({})
+	_check(not mark.visible, "gone where there is no connection")
+	mark.free()
 
 
 func _test_page() -> void:

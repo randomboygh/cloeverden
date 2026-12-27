@@ -299,6 +299,11 @@ func time_server() -> void:
 	clock.update(game.net if game.host == null else null)
 
 
+## The ping to the server as it stands now, ms (ServerTime.ping_now); -1 not measured yet.
+func ping_ms() -> int:
+	return roundi(clock.ping_now() * 1000.0) if clock.known() else -1
+
+
 ## The server's second `since` on this module's clock, NAN when not known (nor told).
 ## Single player's server runs in this process, on this very clock.
 func _local_of(since: float) -> float:

@@ -13,7 +13,7 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Next
 
-- 📶 **Friends without the fuss.** A badge that tells how good the connection is. What you do answers at once even over a slow one.
+- 📶 **Friends without the fuss.** What you do answers at once even over a slow connection.
 
 ## Later
 

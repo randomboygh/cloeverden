@@ -872,6 +872,7 @@ func close_cards() -> void:
 		animal.close()
 		thing.close()
 		sack.close()
+		link_card.close()
 
 
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
