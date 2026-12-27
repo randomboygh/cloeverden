@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/camps/bundle.yaml
+"[tools.camps.bundle]": "Traveller's camps"
+
+# content/tools/camps/data/camps.yaml
+"[tools.camps.hide_tent_camp]": "Camp with a hide tent"
+"[tools.camps.canopy_camp]": "Camp under a canopy"
+"[tools.camps.tent_camp]": "Camp with a tent"
+"[tools.camps.note_1]": "From here I travel light. Take what you need."
+"[tools.camps.note_2]": "I meant to stay one night and stayed all summer. Now it is time to go. The fire pit still remembers me: one spark is enough."
+"[tools.camps.note_3]": "If you are cold, sleep here. The roof is thin, but it kept the rain off me."
+"[tools.camps.note_4]": "I have not met a soul for a long time. If you are reading this, there are two of us now."
+"[tools.camps.note_5]": "I left a little in the chest. I took from this land, so I leave something for whoever comes next."
+"[tools.camps.note_6]": "Beyond this place I have no names for the hills. Name them yourself."
+"[tools.camps.author]": "Abel"

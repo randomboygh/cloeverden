@@ -357,7 +357,7 @@ func _show_info(inv) -> void:
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
 		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
 			# A note by who signed it (Notes).
-			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
+			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.shown(Inventory.text_of(s)).author])
 		elif CardThings.is_card(id) and CardThings.title(Inventory.text_of(s)) != "":
 			# A collectible card by its name and its grade.
 			_info.text = Lang.t(CardThings.title(Inventory.text_of(s)))
