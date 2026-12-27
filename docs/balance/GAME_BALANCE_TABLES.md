@@ -296,7 +296,7 @@ the skill of the work (down to 20%). Counted here for things made in turn, none 
 
 | Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |
 |---|---|---|---|---|---|
-| Tools | tools | 57 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
+| Tools | tools | 63 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
 | Weapons | arms | 15 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
 | Clothes | clothes | 38 | 0–7 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 10 / 16 / 27 |
 | Ornaments | ornaments | 20 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |

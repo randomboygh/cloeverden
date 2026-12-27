@@ -135,4 +135,5 @@ func cancel_stroke() -> void:
 func let_go() -> void:
 	fingers.clear()
 	gestures.forget()
+	shield.lower()
 	cancel_stroke()

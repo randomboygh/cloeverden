@@ -585,6 +585,7 @@ func _test_requests() -> void:
 	_test_requests_kite()
 	_test_requests_rope()
 	_test_requests_draw()
+	_test_requests_guard()
 	_test_requests_bell()
 	_test_requests_album()
 	_test_requests_music()
@@ -1270,6 +1271,21 @@ func _test_requests_draw() -> void:
 	a.inventory.add("tools:stone_axe", 1)
 	_check(req._rule(Protocol.DRAW, [true]) == false and not is_finite(a.draw_from), "an axe is not")
 	a.inventory.remove("tools:stone_axe", 1)
+	a.hands = ["", ""]
+	req._sparing_times.clear()
+
+
+## A shield (Protocol.GUARD): only one in the hand and in the bag is raised, by a yes or no; the work of the hands is none
+## while it is up (Guards; what it takes of a blow: shield_test).
+func _test_requests_guard() -> void:
+	a.hands = ["", "tools:wooden_shield"]
+	_check(req._rule(Protocol.GUARD, [true]) == false and a.guard == "", "no shield is raised the bag has not")
+	a.inventory.add("tools:wooden_shield", 1)
+	_check(req._rule(Protocol.GUARD, [1]) == null and req._rule(Protocol.GUARD, [true, true]) == null, "it is only on or off")
+	_check(req._rule(Protocol.GUARD, [true]) == true and a.guard != "", "one in the bag is")
+	_check(req._do(Protocol.GATHER, [{}]) == false and req._do(Protocol.DRAW, [true]) == false, "the hands do nothing else meanwhile")
+	_check(req._rule(Protocol.GUARD, [false]) == true and a.guard == "" and not req.WHILE_DEAD.has(Protocol.GUARD), "lowered")
+	a.inventory.remove("tools:wooden_shield", 1)
 	a.hands = ["", ""]
 	req._sparing_times.clear()
 

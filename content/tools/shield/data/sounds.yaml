@@ -1,0 +1,9 @@
+# A blow taken on a shield (sounds/shield_*_N.wav, tools/make_sounds.gd), named by the items' `guard_sound`.
+- id: shield_wood
+  title: "[tools.sounds.shield_wood]"
+  variants: 3
+  volume: 0.8
+- id: shield_metal
+  title: "[tools.sounds.shield_metal]"
+  variants: 3
+  volume: 0.6

@@ -25,6 +25,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Decay := preload("res://src/shared/game/decay.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
+const Guards := preload("res://src/shared/game/guards.gd")
 const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Peace := preload("res://src/shared/game/peace.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
@@ -146,6 +147,8 @@ var decay := Decay.new()
 var plans := Plans.new()
 ## Players fighting players: protection of newcomers and the fights' tags (Fights).
 var fights := Fights.new()
+## The shields held up before the body (Guards).
+var guards := Guards.new()
 ## Who killed whom and each player's numbers in fights, for the server's host (FightLog).
 var fight_log := FightLog.new()
 ## The peaceful circle round the start of a server's world (Peace; none in single player).
@@ -278,6 +281,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	fights.territory = territory
 	fights.duels = duels
 	fights.peace = peace
+	fights.guards = guards
+	guards.rules = rules
 	fight_log.watch(fights, territory)
 	duels.rules = rules
 	carries.teams = teams
@@ -307,6 +312,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.clock = clock
 	wildlife.placed = placed
 	wildlife.rules = rules
+	wildlife.guards = guards
 	wildlife.people = players
 	actions.wildlife = wildlife
 	actions.placed = placed
@@ -726,6 +732,7 @@ func step_players(delta: float) -> void:
 			workshops[i].update(d)
 	spray_bow.step(d, players, world, clock)
 	territory.step_walk(players)
+	guards.step(players)
 	fights.step(d, players)
 	balls.step(d, players)
 	music.step(players, Time.get_ticks_msec() / 1000.0, placed)

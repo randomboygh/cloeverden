@@ -2881,6 +2881,8 @@ func _test_duel_things() -> void:
 		"a duel's hotbar shows the bag's weapons, then its medicine: %s" % [Duel.things(bag, 8)])
 	_check(Duel.things([["tools:stone_axe", 1], ["plants:bandage", 2], ["resources:branch", 5]], 8) == ["tools:stone_axe", "plants:bandage"],
 		"with no weapon the tools that may fight stand there")
+	_check(Duel.things([["tools:wicker_shield", 1], ["plants:bandage", 2], ["tools:iron_shield", 1], ["tools:wooden_sword", 1]], 8)
+		== ["tools:wooden_sword", "tools:iron_shield", "plants:bandage"], "the best shield stands beside the weapons")
 	var arms := Array(Items.IDS).filter(func(id: String) -> bool: return not Tools.weapon(id).is_empty())
 	var full := arms.map(func(id: String) -> Array: return [id, 1]) + [["plants:bandage", 1]]
 	var shown := Duel.things(full, 8)
@@ -4954,6 +4956,7 @@ class _FadeHud extends Control:
 	var stick
 	var action_button
 	var _jump
+	var shield_button
 	var clock_panel
 	var quick
 	var pinned

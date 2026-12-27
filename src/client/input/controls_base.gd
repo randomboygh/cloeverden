@@ -28,6 +28,8 @@ const FishAim := preload("res://src/client/input/fish_aim.gd")
 const WaterAim := preload("res://src/client/input/water_aim.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
 const FollowWalk := preload("res://src/client/input/follow_walk.gd")
+const Shield := preload("res://src/client/input/shield.gd")
+const Guards := preload("res://src/shared/game/guards.gd")
 const SelfCare := preload("res://src/client/input/self_care.gd")
 const Autopilot := preload("res://src/client/input/autopilot.gd")
 ## The share of the walking pace the keys walk at while the key of stalking is held
@@ -72,6 +74,8 @@ var look: LookSwipe
 var gestures: CameraGestures
 ## A weapon drawn and aimed, the one aimed at locked on and outlined (WeaponAim).
 var aim: WeaponAim
+## The shield in a hand raised and lowered (Shield).
+var shield: Shield
 ## The fish a leister in the hand would be thrust at, outlined (FishAim).
 var fish_aim: FishAim
 ## The water under the finger that a tap drinks from, fills a vessel or washes a pan at (WaterAim).
@@ -97,6 +101,7 @@ func _init(g) -> void:
 	auto_tool = AutoTool.new(g)
 	tap_walk = FollowWalk.new(g)
 	aim = WeaponAim.new(g)
+	shield = Shield.new(g)
 	fish_aim = FishAim.new(g)
 	water_aim = WaterAim.new(g)
 	far_tap = FarTap.new(g)
@@ -170,14 +175,14 @@ func use_of(hand := -1) -> String:
 ## Puts item `id` ("" for nothing) into hand `hand` (the hand in use for -1), which is
 ## then the hand in use; a tool the bag holds one of leaves the other hand. What the weapon in the other hand shoots
 ## (Tools.loads: an arrow by a bow) lies ready beside it, the weapon's hand in use still; taken so again (-1), it is
-## put away.
+## put away. So does a shield go into the hand beside the weapon's, which stays in use.
 func put_in_hand(id: String, hand := -1, say := true) -> void:
 	var h := active if hand < 0 else hand
-	if hand < 0 and Tools.loads(id, hands[active]):
+	if hand < 0 and (Tools.loads(id, hands[active]) or Guards.share_of(id) > 0.0):
 		h = 1 - active
 		if hands[h] == id:
 			id = ""
-	var loaded := Tools.loads(id, hands[1 - h]) or hand < 0 and h != active
+	var loaded := Tools.loads(id, hands[1 - h]) or hand < 0 and h != active or Guards.share_of(id) > 0.0
 	if id != "" and hands[1 - h] == id and _kept_in_hand(id) and game.character.count(id) < 2:
 		hands[1 - h] = ""
 	hands[h] = id

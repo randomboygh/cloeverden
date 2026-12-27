@@ -184,6 +184,10 @@ func unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.device == InputEvent.DEVICE_ID_EMULATION \
 				and gestures.hold(event.position):
 			return
+		# The mouse button of the hand with a shield raises it while held.
+		if not touch and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not mode().on and not game.land.painting \
+				and shield.press(event.button_index, 0 if event.button_index == MOUSE_BUTTON_LEFT else 1):
+			return
 		# With a mouse each button is a hand; a tap on a touch screen uses the hand in use.
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -228,6 +232,9 @@ func call_at(pos: Vector2) -> bool:
 ## a bush with a tool that fells or digs it out), else what the hand's item is for (see Tools.use_of): a tool or bare hands
 ## work the cell (or the bush) as the action button works in front, in its order (WorldActions.dig_at).
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	if shield.up:
+		# The hands hold a shield up: no work meanwhile.
+		return
 	if pointing:
 		# After the gesture «Указать» in a team the tap calls the team there, the hands do nothing.
 		pointing = false
@@ -436,6 +443,9 @@ func update(delta: float) -> void:
 		act_down = work_lock.step(act_down, delta)
 	game.cursor.show_site(work_lock.marks())
 	self_care.step(delta)
+	shield.step(delta, not covered)
+	if shield.up:
+		act_down = false
 	aim.update(act_down and not covered)
 	fish_aim.update(delta)
 	if _thing_stroke(stroke):

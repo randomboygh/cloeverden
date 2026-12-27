@@ -329,6 +329,7 @@ func _init(s) -> void:
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
+	session.guards.blocked.connect(_on_blocked)
 	session.meteorites.flew.connect(_on_meteor)
 	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
@@ -393,6 +394,7 @@ func leave() -> void:
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
+	session.guards.blocked.disconnect(_on_blocked)
 	session.meteorites.flew.disconnect(_on_meteor)
 	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
@@ -1266,7 +1268,7 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
 			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0) \
-			| (Protocol.BITING if p.bite else 0)
+			| (Protocol.BITING if p.bite else 0) | (Protocol.GUARDING if p.guard != "" else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
 			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float,
@@ -2053,6 +2055,14 @@ func _on_rang(e: Dictionary, by: int, item: String) -> void:
 	if Vector2(at.x - who.position.x, at.z - who.position.z).length() > reach:
 		return
 	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell_sound", ""))])
+
+
+## A shield took a blow (Guards.blocked): the player's own, or that of one they see.
+func _on_blocked(by, id: String, from: Vector3, up: bool) -> void:
+	if by == who:
+		_push(Protocol.BLOCKED, [0, id, from, up])
+	elif _people.has(by.id):
+		_push(Protocol.BLOCKED, [_number(by), id, from, up])
 
 
 ## A stone flies over the world (Meteorites.flew): where it comes down is told to one who sees it strike, else on which side.

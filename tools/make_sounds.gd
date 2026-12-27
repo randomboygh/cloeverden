@@ -74,6 +74,8 @@ const SOUNDS := {
 	"rustle": ["plants/wood", 3, false],
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
+	"shield_wood": ["tools/shield", 3, false],
+	"shield_metal": ["tools/shield", 3, false],
 	# A weapon drawn and shot (WeaponAim): the ticks of the draw, the bow let go, the shot's flight, its hit.
 	"draw_tick": ["sounds/player", 1, false],
 	"blow_charge": ["sounds/player", 1, false],
@@ -822,6 +824,22 @@ func _rustle(_v: int) -> PackedFloat32Array:
 	n = Synth.shape(n, func(t: float, l: float) -> float: return sin(PI * t / l) * (0.5 + 0.5 * absf(sin(TAU * flutter * t))))
 	var leaves := Synth.grains(0.35, 200.0, 0.006, 4000.0, 1.0, rng, 2.0)
 	return Synth.normalize(Synth.mix(Synth.normalize(n, 1.0), Synth.normalize(leaves, 1.0), 0.5), 0.5)
+
+
+## A blow taken on boards: a short hollow knock with the crack of the stroke over it.
+func _shield_wood(_v: int) -> PackedFloat32Array:
+	var hz := rng.randf_range(165.0, 200.0)
+	var b := Synth.env(Synth.tone(0.3, hz, [[1.0, 1.0, 0.07], [2.3, 0.5, 0.04], [3.9, 0.25, 0.02]]), 0.001, 0.1)
+	var crack := Synth.env(Synth.bandpass(Synth.white(0.1, rng), 1300.0, 1.0), 0.0005, 0.018)
+	return Synth.fade(Synth.normalize(Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(crack, 1.0), 0.5), 0.7))
+
+
+## A blow taken on metal: the knock of the stroke and a plate's ringing, partials out of tune, soon over.
+func _shield_metal(_v: int) -> PackedFloat32Array:
+	var hz := rng.randf_range(520.0, 610.0)
+	var b := Synth.env(Synth.tone(0.7, hz, [[1.0, 1.0, 0.16], [1.58, 0.6, 0.13], [2.41, 0.45, 0.1], [3.77, 0.25, 0.06], [5.2, 0.12, 0.03]]), 0.001, 0.3)
+	var knock := Synth.env(Synth.lowpass(Synth.white(0.12, rng), 900.0), 0.0005, 0.03)
+	return Synth.fade(Synth.normalize(Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(knock, 1.0), 0.8), 0.6), 0.001, 0.1)
 
 
 func _swish(_v: int) -> PackedFloat32Array:

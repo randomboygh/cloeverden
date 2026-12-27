@@ -362,6 +362,8 @@ func _step_player(delta: float, t: int) -> int:
 		t = perf.note("controls", t)
 		gathering.update(delta)
 		t = perf.note("gathering", t)
+	else:
+		controls.shield.lower()
 	controls.pilot.step(minf(delta, 0.05), playing)
 	t = perf.note("autopilot", t)
 	hands.update()

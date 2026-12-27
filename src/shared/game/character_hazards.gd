@@ -3,6 +3,7 @@ extends "res://src/shared/game/character_lights.gd"
 ## pricks, a fall), hardiness growing by it, the jump and the pace of a vessel ridden.
 
 const Vessels := preload("res://src/shared/game/vessels.gd")
+const Guards := preload("res://src/shared/game/guards.gd")
 
 
 ## Hardiness grows by the health lost (Vitals.suffered) and the time spent in hardship.
@@ -169,7 +170,12 @@ func steed_pace() -> float:
 
 ## The share of the walking pace the body goes at with all it bears (Body.load_scale).
 func load_pace() -> float:
-	return steed_pace() if steed != 0 else inventory.speed_factor() * vitals.speed_factor() * carry_pace()
+	return steed_pace() if steed != 0 else inventory.speed_factor() * vitals.speed_factor() * carry_pace() * guard_pace()
+
+
+## The share of the walking pace left with a shield held up (Guards).
+func guard_pace() -> float:
+	return Guards.PACE if guard != "" else 1.0
 
 
 ## Carried on another's back to `at` (Carries): no walk of their own, nor a fall.

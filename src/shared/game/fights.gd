@@ -50,6 +50,8 @@ var teams
 var territory
 var duels
 var peace
+## The shields held up (Guards), null in a test without them.
+var guards
 ## Seconds each player has played in the world (alive).
 var played := {}
 ## The players who gave their protection up (hit someone, or by their own choice).
@@ -208,8 +210,8 @@ func in_fight(who, other) -> bool:
 
 
 ## `who` hits `other` with `power` (that of weapon `item`, "" a bare hand) from world point `from`: when they may
-## (why_not; else a word to `who`), `other` loses `pvp_damage` × power health, is thrown
-## back and hears who hit them; both are tagged; `who` loses their protection. Whether
+## (why_not; else a word to `who`), `other` loses `pvp_damage` × power health, less what their raised shield takes of it
+## (Guards), is thrown back and hears who hit them; both are tagged; `who` loses their protection. Whether
 ## the blow landed.
 func strike(who, other, power: int, from: Vector3, item := "") -> bool:
 	var no := why_not(who, other)
@@ -225,6 +227,8 @@ func strike(who, other, power: int, from: Vector3, item := "") -> bool:
 		if give_up(a):
 			who.nag("pvp_brave", "[you_attacked_newcomer_protection_is]")
 	var damage := float(maxi(1, power)) * float(rules.pvp_damage if rules != null else 4)
+	var kept: float = guards.take(other, from) if guards != null else 0.0
+	damage *= 1.0 - kept
 	if duel:
 		damage = duels.blow(who, other, damage, [who, other])
 	var name := str(who.get("player_name")) if who.get("player_name") != null else ""
@@ -232,7 +236,7 @@ func strike(who, other, power: int, from: Vector3, item := "") -> bool:
 		other.vitals.wound(damage, "player:" + name)
 	var away := Vector2(other.position.x - from.x, other.position.z - from.z)
 	if away.length() > 0.01:
-		other.body.knock(away, KNOCK, HOP)
+		other.body.knock(away, KNOCK * (1.0 - kept), HOP * (1.0 - kept))
 	if duel:
 		return true
 	other.nag("pvp_hit", Lang.line("[you_were_hit_by_player]", [name]) if name != "" else "[you_were_hit]")

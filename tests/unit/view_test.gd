@@ -231,7 +231,9 @@ class FakeMenuGame:
 	var sky := FakeMenuSky.new()
 	var settings := FakeMenuSettings.new()
 
+	## Longer than a microsecond, as the real ones are: WorldAhead tells by their time that it had begun.
 	func materials_step() -> bool:
+		OS.delay_usec(5)
 		parts -= 1
 		return parts >= 0
 
