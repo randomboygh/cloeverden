@@ -268,15 +268,7 @@ func _process(delta: float) -> void:
 		# What the server sent since the last frame: the copies take it first.
 		link.socket.poll()
 	if world == null:
-		# On the menu, before the world is asked for: the safe rect still follows the screen, the scripts of the menu's
-		# windows come one by one (rest.gd), then what every world needs (WorldAhead).
-		view.poll_safe_rect(delta)
-		if world_started:
-			return
-		if rest != null and rest.left():
-			rest.behind()
-		elif ahead != null:
-			ahead.behind()
+		_wait_on_menu(delta)
 		return
 	if shader_queue != null:
 		shader_queue.step()
@@ -294,52 +286,7 @@ func _process(delta: float) -> void:
 		# so its strip and its cancel button do not stutter; else whole, as fast as it goes.
 		chunks.load_steps = menu != null and menu.is_open
 		if (chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40)) and (shader_queue == null or shader_queue.done()):
-			hud.set_loading("")
-			perf.world_ms = Time.get_ticks_msec() - start_ms
-			# Freezes while the world was being built are not the game's.
-			perf.reset()
-			perf.chunks = chunks.near_total
-			if not save.player_placed:
-				# The ground is known now: the exact spawn, on level grass (on any ground in a chosen biome).
-				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()), gen.settings.start != 0)
-				player.position = (Vector3(spawn) + Vector3(0.5, 0.0, 0.5)) * CELL
-			view.look_at_player()
-			if session != null:
-				Journal.trace("ready: restore the save into the world")
-				save.restore_world()
-			Journal.trace("ready: place the things")
-			props.place()
-			creatures.watch(wildlife)
-			props.yard_marks.watch(wildlife)
-			hud.watch(wildlife)
-			if host != null:
-				Journal.trace("ready: the player into the server")
-				host.place(player.position)
-				if OwnPlayer.is_new(save.player_record) and not moving.arriving():
-					host.player.start_bag()
-				host.player.find_home(session.placed)
-				Journal.trace("ready: start the wildlife")
-				session.start_wildlife(world_seed)
-				mirror.send_input()
-				host.flush(net)
-				host.runner.playing = true
-			ready_to_play = true
-			Journal.trace("ready: start the shader warm-up")
-			shaders = ShaderWarmup.new(self)
-			if shader_queue != null:
-				shader_queue.warm(shaders, GlWatch.software())
-			else:
-				# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
-				shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
-			warmup = shaders
-			_reach(Phase.PLAY)
-			StartTimes.chunks_ms = world_maker.gen_us / 1000
-			StartTimes.mesh_ms = chunks.mesh_us / 1000
-			StartTimes.mark("world")
-			StartTimes.keep_world("benchmark's world" if world_seed == WorldStore.BENCH_SEED else "world")
-			Journal.info("start", StartTimes.line())
-			Journal.info("start", "near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
-			Journal.info("start", "world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
+			_enter_world()
 		else:
 			hud.set_loading(Lang.line("%s… %d%%", [loading_phase(), roundi(100.0 * loading_progress())]))
 		t = perf.note("chunks", t)
@@ -348,106 +295,9 @@ func _process(delta: float) -> void:
 	sky.update(delta)
 	t = perf.note("sky", t)
 	if ready_to_play:
-		# What the server's tick changed comes first, then the body moves and tells
-		# the server where it is (the tick takes it next frame).
-		if host != null:
-			host.flush(net)
-			# A move from another world sets its buildings down once a place for them is found.
-			moving.update()
-		# The player stands still behind the main menu, lies dead behind the death screen,
-		# asleep behind the sleep screen and in the photo mode.
-		var playing: bool = (menu == null or not menu.is_open) and not character.is_dead() and not character.vitals.asleep \
-			and not hud.photo_on()
-		if bot != null:
-			player.body.move_input = bot.move(delta) if not character.vitals.asleep else Vector2.ZERO
-		else:
-			player.body.move_input = controls.read_move() if playing else Vector2.ZERO
-		var jump: bool = controls.jump() and playing and (player.body.air_jumps or character.can_jump())
-		jump = controls.dive(jump, playing)
-		character.jump_off(controls.jump() and playing)
-		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor() * character.carry_pace()
-		player.body.swim_scale = character.skills.boost("swim")
-		character.fit_worn(player.body)
-		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
-		character.cargo_kg = cargo.items.carried() if not cargo.is_empty() else 0.0
-		player.body.vessel = character.vessel_pace()
-		player.body.windage = character.windage()
-		player.body.hull = character.hull()
-		player.body.flow = character.flow
-		player.riding = character.riding
-		player.rowing = character.seat == 0
-		player.row_phase = boats.phase_of(character.vessel)
-		_set_off()
-		player.asleep = character.vitals.asleep and not character.is_dead()
-		player.dead = character.is_dead()
-		player.bed_head = Placed.head_of(placed.bed_under(player.position)) if player.asleep else Vector2i.ZERO
-		player.sheltered = player.asleep and not placed.shelter_at(player.position).is_empty()
-		player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
-		player.line_at = character.line
-		player.line_bite = character.bite
-		player.line_float = character.line_float
-		player.kite_up = character.kite_up
-		player.kite_dye = hands.held_dye()
-		player.feel_wind(clock, world, sky.sky_light, sky.sun_light)
-		if character.vessel != 0 and character.seat == 1 and boats.vessels.has(character.vessel):
-			# Carried in someone's vessel: the body sits where its seat is.
-			player.body.move_input = Vector2.ZERO
-			player.position = WorldActions.seat_at(boats.vessels[character.vessel], 1)
-		var mount = carry.carrier()
-		if character.carried_by != 0:
-			# On another's back: a push of the stick or a jump gets off.
-			carry.ride(player.body.move_input, controls.jump() and playing)
-			player.body.move_input = Vector2.ZERO
-			jump = false
-		player.mount = mount
-		if character.riding == "" and not player.body.climbing and character.carried_by == 0:
-			# Others are not walked through: the body makes way out of them (Body.parting).
-			player.body.nudge += others.parting(player.position, minf(delta, 0.05))
-		t = perf.note("player", t)
-		if mount != null:
-			player.ride(delta)
-		elif character.carried_by == 0:
-			player.step(minf(delta, 0.05), jump)
-		t = perf.note("body", t)
-		character.update(delta)
-		workshop.update(delta)
-		mirror.tick_input()
-		t = perf.note("character", t)
-		if playing:
-			controls.update(minf(delta, 0.05))
-			t = perf.note("controls", t)
-			gathering.update(delta)
-			t = perf.note("gathering", t)
-		controls.pilot.step(minf(delta, 0.05), playing)
-		t = perf.note("autopilot", t)
-		hands.update()
-		t = perf.note("hands", t)
-		land.update()
-		props.update()
-		t = perf.note("land", t)
-		_leave_footprints(minf(delta, 0.05))
-		t = perf.note("wind and tracks", t)
-		save.update(delta)
-		map_keeper.update(delta)
-		t = perf.note("save", t)
-		# Apart from the saves: on a PC most of what was «save» (the optimization audit, CPU-1).
-		mod_reload.update()
-		t = perf.note("mod files", t)
+		t = _step_player(delta, t)
 	chunks.update_cut(delta)
-	# Where the player is going (Trip), and behind the death screen where the character
-	# comes back first, the world is made ready.
-	if ready_to_play:
-		trip.update()
-	var ahead := Vector3.INF
-	if ready_to_play and trip.going():
-		ahead = trip.target
-	elif ready_to_play and character.is_dead():
-		ahead = character.respawn_points()[0][1]
-	chunks.set_focus(ahead)
-	chunks.age_built(clock.day)
-	chunks.run_jobs(_world_made())
-	chunks.update_caps()
-	_budget_server()
+	_step_chunks()
 	t = perf.note("chunks", t)
 	if roof.flush():
 		perf.mark("roofs")
@@ -473,25 +323,7 @@ func _process(delta: float) -> void:
 	# come after it, still behind the landscape (MainMenu._settle).
 	var unseen := (not ready_to_play or warmup != null) and menu != null and menu.hides_world()
 	view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if unseen else SubViewport.UPDATE_WHEN_VISIBLE
-	if warmup != null:
-		Journal.trace("frame: shader warm-up step")
-		if warmup.step() if shader_queue == null else shader_queue.warmed():
-			if shader_queue != null:
-				shader_queue.close()
-				shader_queue = null
-			warmup = null
-			perf.warmed_up()
-			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
-			Leftovers.clear(StartTimes.keep_shaders())
-			hud.set_loading("")
-		elif menu == null:
-			# Only without a menu (tests, tools): the loading screen says it itself.
-			hud.set_loading(Lang.line("%s…", [loading_phase()]))
-	elif shaders != null:
-		# Not while the warm-up ahead runs: with the menu open it did, drew its kinds a
-		# mix at a time in the same view and left it drawn once, so in the browser only
-		# the first mix was built ahead and the rest came in the game (2026-11-08).
-		shaders.update(hud.system_menu_open() or hud.settings_open())
+	_step_warmup()
 	freeze_log.update()
 	t = perf.note("camera", t)
 	if ready_to_play:
