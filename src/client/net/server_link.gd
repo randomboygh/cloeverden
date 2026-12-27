@@ -55,6 +55,8 @@ const CHEATS := {
 ## The bundles a server far away plays with, when they are not the ones loaded: the
 ## scene is started again with them (decision 153, 5А).
 static var pending_mods: Array = []
+## How many addresses of the hosted server's tunnel the player was told of (tunnel_news).
+static var _links_told := 0
 ## The mods' files of the server joined when they are not the game's own (decision 189):
 ## {"url", "digest", "table" (a path inside content/ → the file that holds it, ModFetch)},
 ## kept over the restarts of the scene while the game is on that server (use_mods);
@@ -366,6 +368,18 @@ func mine() -> Node:
 ## Whether this game is on the server of its own that runs apart from it.
 func _on_apart() -> bool:
 	return hosted == null and made_here() != null and join_url != "" and join_url == ApartServer.one.url()
+
+
+## Whether the tunnel of the server this game hosts has given an address the player was not told of yet: "first", "another"
+## when friends had one before, "" for no news. Kept over the scenes, for the server outlives them.
+func tunnel_news() -> String:
+	var node := mine()
+	var n: int = node.tunnel.links if node != null and node.tunnel != null else 0
+	var before := _links_told
+	_links_told = n
+	if n <= before:
+		return ""
+	return "first" if n == 1 else "another"
 
 
 ## Stops the server made here: it saves the world and closes the connections, then the

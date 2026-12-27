@@ -15,11 +15,11 @@ extends "res://src/client/ui/kit/window.gd"
 ## (LocalHost.server_settings), which the server writes back; what a setting does is said under its name where the
 ## name does not say it (ABOUT); all but the main ones (MainOptions) wait under a strip that opens them. «Сервер», the last: the
 ## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
-## tunnel, Tunnel; needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
+## tunnel, Tunnel; where cloudflared is not here, TunnelAsk asks whether to download it), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## The cross (or Escape) says `cancelled`. While it runs: the port and the players, the
 ## addresses for friends in the home network (one is copied by «Скопировать адрес»), the
-## address from the internet once the tunnel gives it («Скопировать ссылку»: the game's
-## page that opens «Присоединиться» with it), the
+## address from the internet once the tunnel gives it, or how it stands (_tunnel_words), «Поделиться ссылкой» (SharePage)
+## and «Скопировать ссылку»: the game's page that opens «Присоединиться» with it, the
 ## players with «Выгнать» and «В бан» (two taps), the server's last lines and a field for
 ## the host's commands (Server.command: give, tp, ban, whitelist…) on the tab «Сервер»;
 ## on the tab «Настройки» the same rows as before it runs, each change made at once
@@ -63,6 +63,8 @@ const FightsPage := preload("res://src/client/ui/server/fights_page.gd")
 const LoadRow := preload("res://src/client/ui/server/load_row.gd")
 const LoadPage := preload("res://src/client/ui/server/load_page.gd")
 const BackupsPage := preload("res://src/client/ui/server/backups_page.gd")
+const SharePage := preload("res://src/client/ui/server/share_page.gd")
+const TunnelAsk := preload("res://src/client/ui/server/tunnel_ask.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
@@ -221,9 +223,14 @@ var _password: LineEdit
 var _tunnel: Switch
 ## «Отдельно от игры»: the server is made a process of its own (ServerLink.host_apart), on a computer.
 var _apart: Switch
-## The tunnel's state and its link's button while the server runs.
+## The tunnel's state and its link's buttons while the server runs, the one that has cloudflared downloaded, the page of
+## «Поделиться ссылкой» (null while it is shut), and the question about the download before the server starts.
 var _tunnel_label: Label
 var _tunnel_copy: Button
+var _tunnel_share: Button
+var _tunnel_get: Button
+var _share: SharePage = null
+var tunnel_entry: TunnelAsk = null
 var _error: Label
 ## While the server runs: its state, its players and its log, looked at every REFRESH.
 var _state: Label
@@ -970,7 +977,7 @@ func _world_tip(w: Dictionary) -> String:
 func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
 	var out := {"title": _title.text.strip_edges(), "motd": _motd.text(), "port": port, "max_players": int(_set.max_players),
-		"password": _password.text, "tunnel": _tunnel.button_pressed, "apart": _apart.visible and _apart.button_pressed,
+		"password": _password.text, "tunnel": _tunnel.button_pressed, "tunnel_fetch": bool(_set.tunnel_fetch), "apart": _apart.visible and _apart.button_pressed,
 		"wait_empty": bool(_set.wait_empty), "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
@@ -1012,6 +1019,31 @@ func _start() -> void:
 		fit.call_deferred()
 		return
 	s.erase("why")
+	if s.tunnel and not s.tunnel_fetch and game.LocalHost.tunnel_asks():
+		_ask_tunnel(s)
+	else:
+		_go_on(s)
+
+
+## «Нужна программа cloudflared» over this window: the server of settings `s` starts with it downloaded, or without the
+## internet this time (the switch stays as it was set).
+func _ask_tunnel(s: Dictionary) -> void:
+	tunnel_entry = TunnelAsk.new()
+	tunnel_entry.cancelled.connect(_close_tunnel_ask)
+	tunnel_entry.answered.connect(func(fetch: bool) -> void:
+		_close_tunnel_ask()
+		s.tunnel_fetch = fetch
+		s.tunnel = fetch
+		_go_on(s))
+	_cover(tunnel_entry)
+
+
+func _close_tunnel_ask() -> void:
+	_uncover(tunnel_entry)
+	tunnel_entry = null
+
+
+func _go_on(s: Dictionary) -> void:
 	var two := _own_characters()
 	# The answer is kept by the device's key, made now if it has none yet.
 	if two.get("ask", false) and PlayerKey.mine() != null:
@@ -1096,8 +1128,13 @@ func _build_running() -> void:
 		p.add_child(Kit.caption("[from_the_internet]"))
 		_tunnel_label = Kit.note("", 0.0, UiStyle.ACCENT)
 		p.add_child(_tunnel_label)
+		_tunnel_get = _button("[tunnel_get]", func() -> void:
+			game.link.apply_host_settings({"tunnel_fetch": true})
+			_clock = 0.0)
+		_tunnel_share = Kit.leads(_button("[share_the_link]", _show_share_page))
 		_tunnel_copy = _button("[copy_the_link]", func() -> void:
-			Clipboard.copy(node.tunnel.link()))
+			if game.link.made_here().tunnel != null:
+				Clipboard.copy(game.link.made_here().tunnel.link()))
 	p.add_child(Kit.caption("[players]"))
 	_people = Kit.column(4)
 	p.add_child(_people)
@@ -1304,15 +1341,21 @@ func _refresh() -> void:
 			_backups.show_backups(copies)
 	# The command `motd` writes it too.
 	_motd.show_text(node.config.motd)
-	if _tunnel_label != null:
-		var t = node.tunnel
-		var said: String = t.url if t.url != "" else ("[still_starting]" if t.failed == "" else t.failed)
+	if _tunnel_label != null and node.tunnel != null:
+		var t: Dictionary = node.tunnel.told()
+		var said := _tunnel_words(t)
 		if said != _tunnel_label.text:
+			var up: bool = t.get("url", "") != ""
 			_tunnel_label.text = said
-			_tunnel_label.add_theme_color_override("font_color", UiStyle.ACCENT if t.url != "" else (UiStyle.MUTED if t.failed == "" else UiStyle.DANGER))
-			_tunnel_copy.visible = t.url != ""
-			_tunnel_copy.tooltip_text = t.link()
+			_tunnel_label.add_theme_color_override("font_color", UiStyle.ACCENT if up
+				else (UiStyle.DANGER if t.get("state") in ["missing", "again"] else UiStyle.MUTED))
+			_tunnel_get.visible = t.get("state") == "missing" and game.LocalHost.tunnel_asks()
+			_tunnel_share.visible = up
+			_tunnel_copy.visible = up
+			_tunnel_copy.tooltip_text = t.get("link", "")
 			fit.call_deferred()
+		if _share != null:
+			_share.show_link(t.get("link", ""))
 	var people := []
 	for a in net.players():
 		people.append([a.name, a.id, a.peer != null])
@@ -1373,6 +1416,27 @@ func _show_load_page() -> void:
 	_show_over("[load_title]", _load)
 
 
+## The words for how the tunnel stands, `t` (Tunnel.told): its address, or what it waits for.
+static func _tunnel_words(t: Dictionary) -> String:
+	match t.get("state"):
+		"up":
+			return t.url
+		"missing":
+			return "[tunnel_missing]"
+		"fetching":
+			return Lang.f("[tunnel_fetching]", [roundi(t.share * 100.0)])
+		"again":
+			return Lang.f("[tunnel_again]", [int(t.wait)])
+	return "[tunnel_starting]"
+
+
+## The page «Поделиться ссылкой».
+func _show_share_page() -> void:
+	var node: Node = game.link.made_here()
+	_share = SharePage.new(node.config.title, node.config.password != "")
+	_show_over("[share_the_link]", _share)
+
+
 ## The same of the page «Копии мира».
 func _show_backups_page() -> void:
 	_backups = BackupsPage.new(_run)
@@ -1400,6 +1464,7 @@ func _show_over(title: String, page: Control) -> void:
 		_over = null
 		_load = null
 		_backups = null
+		_share = null
 		box.custom_minimum_size.x = 0.0
 		_pages[_tab].visible = true
 	for c in _covered:

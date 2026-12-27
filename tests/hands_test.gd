@@ -24,7 +24,7 @@ const ROOT := "user://test_saves/hands"
 const SCREEN := Vector2i(2244, 1080)
 ## Buttons shut to the hands: the end of the run, and the photo mode, which reads the world's picture: without a screen
 ## there is none.
-const NEVER := ["[quit]", "[photo_mode]"]
+const NEVER := ["[quit]", "[photo_mode]", "[tunnel_get]", "[tunnel_get_and_start]"]
 const NEVER_KEYS := ["photo"]
 ## And these in the part `world`: out of it, by the death screen or by the pages of the main menu, which is the pause.
 const STAY := ["[main_menu]", "[single_player]", "[multiplayer]", "[editors]"]
@@ -77,7 +77,7 @@ func _initialize() -> void:
 	_test_settings()
 	node_added.connect(_shut)
 	_rng.seed = hash([OS.get_environment("TEST_SEED"), part])
-	# A link opens no browser here, a server's tunnel is not found.
+	# A link opens no browser here, a server's tunnel is not found (and not downloaded: NEVER).
 	OS.set_environment("PATH", "/nowhere")
 	var often: Dictionary = ACTS.merged(ACTS_IN_WORLD) if part == "world" else ACTS
 	for act: String in often:

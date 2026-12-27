@@ -842,7 +842,7 @@
 "[no_password]": "sem senha"
 "[access_from_the_internet]": "Acesso pela internet"
 "[players_from_the_home_network_phone]": "Jogadores na mesma rede Wi-Fi entram pelo endereço deste telefone; de um telefone não há acesso pela internet. O servidor funciona enquanto o jogo está aberto na tela."
-"[players_from_the_home_network]": "Jogadores da rede doméstica entram pelo endereço deste computador; da internet, por um túnel Cloudflare: o programa cloudflared precisa estar ao lado do jogo, sem conta nem configuração do roteador, um endereço novo a cada início."
+"[players_from_the_home_network]": "Jogadores da rede doméstica entram pelo endereço deste computador; da internet, por um túnel Cloudflare: sem conta nem configuração do roteador, um endereço novo a cada início."
 "[port_player_count_day_length]": "Porta, número de jogadores, duração do dia, clima, combates e terras ficam na aba “Configurações”."
 "[port]": "Porta"
 "[players_max]": "Jogadores"

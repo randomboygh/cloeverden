@@ -29,6 +29,6 @@ in the repository or the builds, the birds' are named with their authors and ter
 | NumPy | BSD-3-Clause | `tools/sound/thunder_bands.py`, `tools/sound/bird_voices.py` |
 | Node.js and playwright-core 1.64.1 | Apache 2.0 | Browser smoke test in CI |
 | Chromium | BSD-3-Clause and others | Browser for that test |
-| cloudflared (Cloudflare) | Apache 2.0 | Server tunnel; not shipped, the host downloads it; the Cloudflare service has its own terms |
+| cloudflared (Cloudflare) | Apache 2.0 | Server tunnel; not shipped, the game downloads it from Cloudflare's GitHub when the host agrees; the Cloudflare service has its own terms |
 
 Pillow and NumPy have no pinned versions yet (no `requirements.txt`).

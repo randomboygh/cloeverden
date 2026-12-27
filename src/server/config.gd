@@ -5,7 +5,7 @@ extends RefCounted
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
 ## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
 ## [--autosave <seconds>] [--backup-every off|start|<hours>] [--backup-keep N] [--restore <copy>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
-## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
+## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]] [--tunnel-fetch]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--wait-empty] [--no-console]
 ## [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
@@ -66,6 +66,8 @@ var restore := ""
 ## cloudflared to run ("" to look for it beside the game and on the PATH).
 var tunnel := false
 var cloudflared := ""
+## The host agreed that the game downloads cloudflared where there is none (TunnelFetch), and keeps it new.
+var tunnel_fetch := false
 ## Found by the games of the home network by itself (LanBeacon, docs/systems/network/lan.md).
 var lan := true
 ## Minutes a day of the world lasts (the game's own «Длина суток» is 40 by default):
@@ -137,6 +139,7 @@ func read(path := "") -> void:
 	backup_keep = _copies(int(cfg.get_value("server", "backup_keep", backup_keep)))
 	tunnel = bool(cfg.get_value("server", "tunnel", tunnel))
 	cloudflared = str(cfg.get_value("server", "cloudflared", cloudflared))
+	tunnel_fetch = bool(cfg.get_value("server", "tunnel_fetch", tunnel_fetch))
 	lan = bool(cfg.get_value("server", "lan", lan))
 	real_weather = bool(cfg.get_value("server", "real_weather", real_weather))
 	real_time = bool(cfg.get_value("server", "real_time", real_time))
@@ -179,6 +182,7 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "backup_keep", backup_keep)
 	cfg.set_value("server", "tunnel", tunnel)
 	cfg.set_value("server", "cloudflared", cloudflared)
+	cfg.set_value("server", "tunnel_fetch", tunnel_fetch)
 	cfg.set_value("server", "lan", lan)
 	cfg.set_value("server", "real_weather", real_weather)
 	cfg.set_value("server", "real_time", real_time)
@@ -283,6 +287,9 @@ func take_args(args: PackedStringArray) -> void:
 				save = false
 			"--tunnel":
 				tunnel = true
+			"--tunnel-fetch":
+				tunnel_fetch = true
+				tunnel = true
 			"--no-tunnel":
 				tunnel = false
 			"--no-lan":
@@ -340,7 +347,7 @@ func read_from() -> String:
 ## (Rules.to_dict), the file's over their defaults.
 func shown() -> Dictionary:
 	return {"title": title, "motd": motd, "port": port, "max_players": max_players, "password": password,
-		"autosave": autosave, "backup_every": backup_every, "backup_keep": backup_keep, "tunnel": tunnel, "cheats": cheats, "real_weather": real_weather,
+		"autosave": autosave, "backup_every": backup_every, "backup_keep": backup_keep, "tunnel": tunnel, "tunnel_fetch": tunnel_fetch, "cheats": cheats, "real_weather": real_weather,
 		"real_time": real_time, "real_season": real_season, "wait_empty": wait_empty, "apart": apart,
 		"day_minutes": day_minutes, "season_days": season_days, "rules": Rules.of(rules).to_dict()}
 

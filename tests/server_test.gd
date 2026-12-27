@@ -26,6 +26,8 @@ const PlayerLink := preload("res://src/server/player_link.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
+const TunnelFetch := preload("res://src/server/tunnel_fetch.gd")
+const SharePage := preload("res://src/client/ui/server/share_page.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
@@ -1431,6 +1433,7 @@ func _run_goodbye() -> void:
 	server.free()
 	await _restart(ground, dug_at, things, dir)
 	await _typed()
+	await _tunnel()
 	await _hosted()
 	await _own_world(dir)
 	# That world is the one chosen in the menu from here on.
@@ -1656,6 +1659,113 @@ func _own_world(dir: String) -> void:
 		"the other character stays in the folder, and the server kept no second one")
 
 
+## A stand-in for GitHub: answers each GET with what `gives` has for its path, a turn a `poll`.
+class Pages extends RefCounted:
+	var gives := {}
+	var asked := []
+	var _tcp := TCPServer.new()
+	var _lines := []
+
+	func _init(port: int) -> void:
+		_tcp.listen(port, "127.0.0.1")
+
+	func poll() -> void:
+		if _tcp.is_connection_available():
+			_lines.append([_tcp.take_connection(), ""])
+		for l: Array in _lines.duplicate():
+			l[0].poll()
+			if l[0].get_status() != StreamPeerTCP.STATUS_CONNECTED:
+				_lines.erase(l)
+				continue
+			var n: int = l[0].get_available_bytes()
+			if n > 0:
+				l[1] += l[0].get_utf8_string(n)
+			if l[1].contains("\r\n\r\n"):
+				var path: String = l[1].get_slice(" ", 1)
+				asked.append(path)
+				var body: PackedByteArray = gives.get(path, PackedByteArray())
+				l[0].put_data(("HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+					% ["200 OK" if gives.has(path) else "404 Not Found", body.size()]).to_utf8_buffer() + body)
+				l[1] = ""
+
+	func close() -> void:
+		_tcp.stop()
+
+
+## cloudflared downloaded with the host's word (TunnelFetch), from a stand-in for GitHub: only what its checksum fits is kept
+## and run; a tunnel that falls is raised again with another address, and the game is told of each (ServerLink.tunnel_news).
+func _tunnel() -> void:
+	_check(Tunnel.url_in('failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": no such host') == "",
+		"where cloudflared asks for a tunnel is no address of one")
+	var lost := 'ERR Register tunnel error from server side error="Unauthorized: Tunnel not found"\n'
+	_check(Tunnel.refused(Tunnel.CONNECTED + "\n" + lost) and not Tunnel.refused(lost + Tunnel.CONNECTED) and not Tunnel.refused(""),
+		"a tunnel Cloudflare has forgotten is told from one connected again")
+	var sent := SharePage.address("telegram", "Дача & сад", true, "https://a.b/?server=wss://c.d")
+	_check(sent.begins_with("https://t.me/share/url?url=https%3A%2F%2Fa.b%2F%3Fserver%3Dwss%3A%2F%2Fc.d&text=") and sent.count("&") == 1,
+		"an invitation goes into an address whole: %s" % sent)
+	if not OS.has_feature("linux"):
+		return
+	var program := ("#!/bin/sh\nd=$(dirname \"$0\")\necho x >> \"$d/runs\"\nn=$(wc -l < \"$d/runs\" | tr -d ' ')\n"
+		+ "echo \"INF |  https://river-$n-test.trycloudflare.com  |\" 1>&2\necho \"INF Registered tunnel connection connIndex=0\" 1>&2\n"
+		+ "[ $n = 1 ] && sleep 1 && exit 1\nexec sleep 120\n").to_utf8_buffer()
+	var hashed := HashingContext.new()
+	hashed.start(HashingContext.HASH_SHA256)
+	hashed.update(program)
+	var sha := hashed.finish().hex_encode()
+	var here := "http://127.0.0.1:%d/" % (PORT + 3)
+	var asset := {"name": TunnelFetch.asset(), "browser_download_url": here + "files/cf", "size": program.size(), "digest": "sha256:" + sha}
+	var good := {"assets": [{"name": "other"}, asset]}
+	_check(TunnelFetch.read(good, asset.name).get("why", "").contains("not Cloudflare's"), "a program from elsewhere is not taken")
+	TunnelFetch.dir = "user://test_cloudflared"
+	TunnelFetch.release = here + "latest"
+	TunnelFetch.files = here + "files/"
+	WorldStore.erase_dir(TunnelFetch.dir)
+	_check(TunnelFetch.read(good, asset.name) == {"url": asset.browser_download_url, "size": program.size(), "sha": sha}, "the release tells what to download")
+	for bad: Array in [[null, "sense"], [{"assets": [1, {}]}, "has no"], [{"assets": [asset.merged({"digest": null}, true)]}, "checksum"],
+			[{"assets": [asset.merged({"digest": "sha256:12"}, true)]}, "checksum"], [{"assets": [asset.merged({"size": 1e12}, true)]}, "size"],
+			[{"assets": [asset.merged({"browser_download_url": here + "files/../x"}, true)]}, "address"]]:
+		_check(TunnelFetch.read(bad[0], asset.name).get("why", "").contains(bad[1]), "an answer that is not to be trusted is refused: %s" % bad[1])
+	var pages := Pages.new(PORT + 3)
+	sockets.append(pages)
+	pages.gives = {"/latest": JSON.stringify(good).to_utf8_buffer(), "/files/cf": program.get_string_from_utf8().replace("120", "121").to_utf8_buffer()}
+	var said := []
+	var fetch := TunnelFetch.new()
+	fetch.done.connect(func(path: String, why: String) -> void: said.assign([path, why]))
+	root.add_child(fetch)
+	_check(await _until(func() -> bool: return not said.is_empty()) and said[0] == "" and said[1].contains("checksum"),
+		"a program changed on the way is not kept: %s" % [said])
+	fetch.free()
+	_check(DirAccess.get_files_at(TunnelFetch.dir).is_empty(), "nothing of it is left")
+	var alone := Tunnel.new()
+	_check(not alone.start(PORT) and alone.state == Tunnel.MISSING and pages.asked == ["/latest", "/files/cf"],
+		"nothing is downloaded without the host's word")
+	_check(Tunnel.must_ask() and not Tunnel.must_ask("/opt/cf"), "which the window asks for")
+	pages.gives["/files/cf"] = program
+	var t := Tunnel.new()
+	t.fetches = true
+	t.host = root
+	_check(t.start(PORT) and t.state == Tunnel.FETCHING, "with it the program is downloaded")
+	var up := func() -> bool:
+		t.poll()
+		return t.state == Tunnel.UP
+	_check(await _until(up) and t.url == "wss://river-1-test.trycloudflare.com" and t.links == 1
+		and t.program == TunnelFetch.path() and not Tunnel.must_ask(), "checked and run: %s %s" % [t.told(), t.failed])
+	_check(await _until(func() -> bool:
+		t.poll()
+		return t.state == Tunnel.AGAIN) and t.url == "" and t.link() == "" and t.wait() > 0, "a tunnel that falls has no address: %s" % t.failed)
+	_check(await _until(up) and t.url == "wss://river-2-test.trycloudflare.com" and t.links == 2 and pages.asked.size() == 4,
+		"and is raised again with another, the program not downloaded twice: %s" % [t.told()])
+	var pid := t.pid
+	t.stop()
+	_check(await _until(func() -> bool: return not OS.is_process_running(pid)), "stopped, it is gone")
+	sockets.erase(pages)
+	pages.close()
+	WorldStore.erase_dir(TunnelFetch.dir)
+	TunnelFetch.dir = "user://cloudflared"
+	TunnelFetch.release = TunnelFetch.RELEASE
+	TunnelFetch.files = TunnelFetch.FILES
+
+
 ## The server the menu makes on a computer (С5.2, LocalHost.host): started at once with
 ## the settings given, listening, under the tree's root at the end of the frame and
 ## going on while the game is paused, its settings written for the terminal; a second
@@ -1679,7 +1789,7 @@ func _hosted() -> void:
 		fake = ProjectSettings.globalize_path("user://fake_cloudflared")
 		var f := FileAccess.open(fake, FileAccess.WRITE)
 		f.store_string("#!/bin/sh\necho \"INF Requesting new quick Tunnel on trycloudflare.com...\" 1>&2\nsleep 1\n"
-			+ "echo \"INF |  https://quiet-river-test.trycloudflare.com  |\" 1>&2\nexec sleep 120\n")
+			+ "echo \"INF |  https://quiet-river-test.trycloudflare.com  |\" 1>&2\necho \"INF Registered tunnel connection connIndex=0\" 1>&2\nexec sleep 120\n")
 		f.close()
 		OS.execute("chmod", ["+x", fake])
 	var values := {"title": "Дача", "port": PORT + 1, "max_players": 4, "password": "", "world": "",

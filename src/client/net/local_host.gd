@@ -33,6 +33,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.
 const SERVER_MAIN := "res://src/server/server_main.gd"
 const SERVER_CONFIG := "res://src/server/config.gd"
+const TUNNEL := "res://src/server/tunnel.gd"
 ## Where the engine's own log of a server apart goes: the game's (user://logs/godot.log) is left alone.
 const SERVER_LOG := "user://logs/server.log"
 ## How it is started on Linux: with an output of its own, for a write into the game's kills it once whoever read that is gone
@@ -126,6 +127,14 @@ static func server_settings(saved := true) -> Dictionary:
 	if saved:
 		c.read()
 	return c.shown()
+
+
+## Whether the player is to be asked before a server's tunnel: cloudflared is not on this computer, but the game can
+## download it (Tunnel.must_ask).
+static func tunnel_asks() -> bool:
+	var c = load(SERVER_CONFIG).new()
+	c.read()
+	return load(TUNNEL).must_ask(c.cloudflared)
 
 
 ## The settings (Config) of a server as it told them itself, `values` (Config.shown): for the window of a server apart.

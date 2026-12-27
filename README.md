@@ -255,10 +255,10 @@ that screen with the address filled in.
 <details>
 <summary><b>Friends over the internet, password, a server without a screen</b></summary>
 
-- **Over the internet without setting up a router:** put
-  [cloudflared](https://github.com/cloudflare/cloudflared/releases) next to the game (rename it to
-  `cloudflared.exe` or `cloudflared`), turn on «Access from the internet» and send a friend the link from
-  «Copy the link». The address is new at every start; the computer must not sleep.
+- **Over the internet without setting up a router:** on a PC turn on «Access from the internet» and send a friend
+  the link with «Share the link». The first time the game asks to download
+  [cloudflared](https://github.com/cloudflare/cloudflared), Cloudflare's free program. The link is new at every
+  start and after a break in the connection: the game tells you when it changes. The computer must not sleep.
 - **Without you:** «Apart from the game» in the server's settings (on a PC) runs it on its own, without a window: close
   the game, and your friends play on; the menu finds it when you are back. While nobody is on the server its world
   waits: turn «World waits for players» off, and it lives on by itself. Stop the server before you unpack a new
@@ -269,7 +269,7 @@ that screen with the address filled in.
 - **Real weather:** «Real weather outside» makes the world's weather the weather right now where the
   server's computer is.
 - **From a terminal:** `run-server.bat` on Windows, `./run-server.sh` on Linux (both come with the game):
-  the server starts again by itself if it crashes, and its log is kept in `logs/`. Add `--tunnel` for the
+  the server starts again by itself if it crashes, and its log is kept in `logs/`. Add `--tunnel-fetch` for the
   internet, `--real-weather` for the weather. By hand: `Cloeverden.console.exe --headless -- --server`
   (Linux: `./Cloeverden.x86_64 --headless -- --server`).
 
