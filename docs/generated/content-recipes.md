@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 351 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 352 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -101,6 +101,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Grass bedding `tools:grass_mat` | Grass bedding ×1 | Fiber ×10, Cord ×2 | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
 | Blank book `tools:blank_book` | Blank book ×1 | Paper ×6, Leather ×1, Cloth ×1 | Workbench | — | 6 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
+| Treasure chest `tools:cache_box` | Treasure chest ×1 | Planks ×4, Paper ×1 | hands | — | 2 s | — | 5 | 2. Wood, bone and leather | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
 | Pumpkin lantern `plants:pumpkin_lantern` | Pumpkin lantern ×1 | Pumpkin ×1, Tallow candle ×1 | hands | knife | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Pumpkin scarecrow `plants:pumpkin_scarecrow` | Pumpkin scarecrow ×1 | Planks ×2, Fiber ×6, Cloth ×2, Pumpkin ×1 | Workbench | — | 12 s | Farm 2 | 7 | 2. Wood, bone and leather | — |

@@ -8,11 +8,14 @@ const PlacedData := preload("res://src/shared/game/placed.gd")
 const ClockScript := preload("res://src/shared/game/clock.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 const Ashfall := preload("res://src/shared/game/ashfall.gd")
 
 ## Snow lying at least this deep (Clock.snow, or WorldCells.peak_snow on the heights) is
 ## gathered by hand off the top of any open ground, as the fibre is off the grass.
 const SNOW_GATHER := 0.3
+## Seconds burying a chest takes the hands (bury).
+const BURY_SWING := 1.0
 
 ## The grass cell each one last stood on (tread), by their instance id, so a plant
 ## underfoot is crushed once.
@@ -425,7 +428,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			world.heap_drop(shell, at, int(n[0]) + Dice.below(int(n[1]) - int(n[0]) + 1), Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		# Where a piece of a map in the bag marks the spot, the traveller's chest comes up (Treasure).
-		var chest := Treasure.dug(who, c, world, at)
+		var chest := Treasure.dug(who, c, world, at, clock.now() if clock is ClockScript else -1.0)
 		if chest != "":
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 			did.emit(who, "found", chest)
@@ -440,6 +443,33 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			and who.inventory.wear_tool(wear, Items.get_item(wear).get("durability", 0)):
 		who.say(Lang.line("[broke]", [Items.title(wear)]))
 	return done
+
+
+## `who` buries the chest in slot `i` of their bag under them (OwnTreasure): one stroke of the shovel out of the bag,
+## and grass there is left trodden bare (wear), so the spot shows until it grows over. What the hands did (_work), {}
+## with a word to them when it cannot be done here.
+func bury(who, i: int) -> Dictionary:
+	var why := OwnTreasure.why_not(who, i, world)
+	if why != "":
+		who.nag("bury", why)
+		return {}
+	var c := OwnTreasure.ground_under(who, world)
+	if not _may(who, c, "build") or not who.act("dig", "dig"):
+		return {}
+	var spade := OwnTreasure.shovel(who)
+	var now: float = clock.now() if clock is ClockScript else 0.0
+	OwnTreasure.put(who, i, world, now)
+	if rules.tool_wear and who.inventory.wear_tool(spade, Items.get_item(spade).get("durability", 0)):
+		who.say(Lang.line("[broke]", [Items.title(spade)]))
+	var m: int = world.get_cell(c.x, c.y, c.z)
+	var bare: int = Mat.tread_to[m]
+	if bare >= 0 and deposit_at(c) == "" and world.get_cell(c.x, c.y + 1, c.z) == Mat.AIR:
+		world.set_turf(c, null)
+		world.set_material(c.x, c.y, c.z, bare)
+		world.set_wear(Vector2i(c.x, c.z), [0.0, now, Mat.IDS[m]])
+		_changed(c)
+	who.say("[treasure_is_buried]")
+	return _work(BURY_SWING, "dig", (Vector3(c) + Vector3(0.5, 1.0, 0.5)) * CELL, m)
 
 
 ## What tool `t` of `who` breaks off the deposit on `cell` (deposit_at): item -> how many, now and then one more by the

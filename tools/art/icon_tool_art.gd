@@ -904,6 +904,21 @@ const ART := {
 		"..bba.bbaa..",
 		"............",
 	]],
+	# The map of a treasure of one's own (tools/cache): a whole sheet, drawn with water and trees, a red cross.
+	"cache_map": [["linen", "red", "leaf", "water"], [
+		"............",
+		".cddddddddb.",
+		".dccccccnmb.",
+		".dckjccnnmb.",
+		".dkjjiccnnb.",
+		".dcjicccccb.",
+		".dccccgcgcb.",
+		".dckjccfccb.",
+		".dcjicgcgcb.",
+		".dccccccccb.",
+		".bbbbbbbbba.",
+		"............",
+	]],
 	"bucket": [["wood", "iron", "water"], [
 		"............",
 		"....ffff....",

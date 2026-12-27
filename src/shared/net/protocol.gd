@@ -180,6 +180,10 @@ const OPEN := "open"
 ## Throws the bottle in a slot of the bag into the sea near, with the note and the thing put in it: [slot]
 ## (SeaPost.cast).
 const SEA_CAST := "sea_cast"
+## Buries the chest in a slot of the bag under the player and gives them its map: [slot] (ActionsDig.bury, OwnTreasure).
+const BURY := "bury"
+## Writes the hint on the map of the player's own treasure in a slot of the bag: [slot, words] (OwnTreasure.write).
+const MAP_WRITE := "map_write"
 ## Throws out of a slot of the bag: [slot, n] (Character.throw_away).
 const THROW := "throw"
 ## Sets a thing down from the bag in front, below the cut: [id, slot, top, (the camera's

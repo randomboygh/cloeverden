@@ -236,6 +236,11 @@ func _did_farm(done: Variant) -> void:
 func _hasted(seconds: float) -> float:
 	return seconds / maxf(1.0, game.character.haste)
 
+## Takes on what the server did with the hands on another module's ask (the bag's: a chest buried). True if anything.
+func take_on(done: Variant) -> bool:
+	return _did(done)
+
+
 ## Takes on what a rule of WorldActions did with the hands: the wait until they swing
 ## again and the work the body plays. True if it did anything.
 ## When in a wash of a gold pan (shares of its time) the water splashes again, after the first (_did).

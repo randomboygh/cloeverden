@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/cache/bundle.yaml
+"[tools.cache.bundle]": "Treasure of one's own"
+
+# content/tools/cache/data/items.yaml
+"[tools.items.cache_box]": "Treasure chest"
+"[tools.items.cache_box.about]": "A little chest for a treasure of your own. Put things in it and bury it from the bag where you stand: you get a map of the place. Whoever digs there first finds it."
+"[tools.items.cache_map]": "Treasure map"
+"[tools.items.cache_map.about]": "A map of a treasure somebody buried, with a red cross and a hint. While it is in the bag, the cross shows on the minimap: dig there with a shovel. Give it away, leave it in a chest or send it in a bottle."
+
+# content/tools/cache/data/recipes.yaml
+"[tools.recipes.cache_box]": "Treasure chest"

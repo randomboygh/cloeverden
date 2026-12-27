@@ -828,6 +828,11 @@ const SCHEMAS := {
 		# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
 		# put into it; opened it gives them and its `opens_to` (the empty bottle).
 		"sea_post": {"type": "bool", "default": false},
+		# A little chest a player buries with things in it from the bag (OwnTreasure): the map of the place they are
+		# given (its `own_map`).
+		"buries_to": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "bury"},
+		# The map of a treasure a player buried: its slot's text keeps the spot, a drawing of it and its maker's hint.
+		"own_map": {"type": "bool", "default": false},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
