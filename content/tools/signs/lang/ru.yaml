@@ -10,7 +10,7 @@
 "[tools.items.signpost]": "Указатель"
 "[tools.items.signpost.about]": "Стрелка на столбе. Две строки текста, стрелку можно повернуть в любую сторону."
 "[tools.items.notice_board]": "Доска на стену"
-"[tools.items.notice_board.about]": "Большая доска, вешается на стену. Шесть строк текста — для правил, объявлений и записок."
+"[tools.items.notice_board.about]": "Большая доска, вешается на стену. Шесть строк текста — для правил и объявлений."
 
 # content/tools/signs/data/recipes.yaml
 "[tools.recipes.sign]": "Табличка"
