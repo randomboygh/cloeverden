@@ -457,6 +457,11 @@ func held() -> String:
 	return ""
 
 
+## The item in the hand not in use, "" for nothing.
+func other_hand() -> String:
+	return ""
+
+
 ## The record of what the hand in use holds as a tool (see Tools.of).
 func tool() -> Dictionary:
 	return {}

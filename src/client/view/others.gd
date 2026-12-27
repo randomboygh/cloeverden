@@ -367,7 +367,7 @@ func _make(at: Vector3) -> Dictionary:
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
 		"rides": 0, "flames": [], "flicker": 1.0, "feet": Footfalls.new(game.tracks),
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
-		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
+		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0, "loaded": ""})
 	return out
 
 
@@ -620,6 +620,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.feel_wind(game.clock, game.world, game.sky.sky_light, game.sky.sun_light)
 	# Their weapon drawn (Protocol.DRAWING): the pose held, the way they face.
 	f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
+	_load(one, e)
 	# The vessel they sit in, afloat.
 	f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
 	f.rowing = f.riding != "" and game.boats.rower_at(at)
@@ -647,7 +648,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 			# Their bottle thrown into the sea: in their hand, then flying to the water as one's own does.
 			game.props.cast(f, e[12])
 		elif str(e[9]) != "":
-			var flies := _shot_of(e, at)
+			var flies := _shot_of(e, at, one.loaded)
 			f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF, 0.0 if flies.is_empty() else TreeHits.STRIKE)
 			if not flies.is_empty():
 				# Their arrow, stone or spear on its way to where it lands, loosed at once as one's own drawn shot.
@@ -695,14 +696,28 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	one.head = at + Vector3(0.0, head, 0.0)
 
 
+## What `one` has ready in the other hand for the weapon drawn (Tools.loads, `e` their snapshot): their fire arrow burns on
+## the bow and flies burning. Kept from the draw: the last one has left their hand by the time the shot is told.
+func _load(one: Dictionary, e: Array) -> void:
+	var f = one.figure
+	if f.draw_pose >= 0.0:
+		var other := str(e[4][1 if e[5] == 0 else 0])
+		one.loaded = other if Tools.loads(other, str(e[4][0 if e[5] == 0 else 1])) else ""
+		f.shot_burns = one.loaded != "" and float(Items.get_item(one.loaded).get("burning_shot", 0.0)) > 0.0
+	if game.effects != null:
+		game.effects.nock_shot(f.get_instance_id(), f.shot_head() if one.gone == INF else Vector3.INF)
+
+
 ## The flight (Props.fly_shot) of what the player of snapshot `e` standing at `at` shot in the work it tells: [what, from,
-## to, seconds], [] when the weapon in their hand shoots nothing, or the work ends right by them.
-static func _shot_of(e: Array, at: Vector3) -> Array:
+## to, seconds], [] when the weapon in their hand shoots nothing, or the work ends right by them. `loaded`: what they
+## had ready for it (_load), "" its own ammo.
+static func _shot_of(e: Array, at: Vector3, loaded := "") -> Array:
 	var item := Tools.weapon(str(e[4][0 if e[5] == 0 else 1]))
 	if not Tools.shoots(item) or not e[12] is Vector3 or not e[12].is_finite() or e[12].distance_to(at) < SHOT_LEAST:
 		return []
 	var from := at + Vector3(0.0, 0.6, 0.0)
-	return [item.ammo if item.ammo != "" else item.id, from, e[12], from.distance_to(e[12]) / WorldActions.SHOT_SPEED]
+	var what: String = item.ammo if item.ammo != "" else item.id
+	return [loaded if Tools.loads(loaded, item.id) else what, from, e[12], from.distance_to(e[12]) / WorldActions.SHOT_SPEED]
 
 
 ## Puts those carried on the backs of the ones who carry them (Player.ride), once all are where this frame draws them; the

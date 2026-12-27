@@ -217,8 +217,26 @@ func _ready() -> void:
 	crater_fires = CraterFires.new()
 	add_child(crater_fires)
 	crater_fires.setup(self)
+	burning_shots = BurningShots.new()
+	add_child(burning_shots)
+	burning_shots.setup(self)
 	windows.fire_full = FIRE_ENERGY
 
+
+
+## The figure `key` holds a burning shot drawn, its head at world point `at`, INF for none (BurningShots.nock).
+func nock_shot(key: Variant, at: Vector3) -> void:
+	burning_shots.nock(key, at)
+
+
+## Holds burning shots lying round `at`, or lets them go when it is INF (BurningShots.hold).
+func hold_burning(at: Vector3) -> void:
+	burning_shots.hold(at)
+
+
+## Shot model `node` flies burning to `to` and burns on there for `seconds` (BurningShots.fly).
+func fly_burning(node: Node3D, head: Vector3, to: Vector3, seconds: float) -> void:
+	burning_shots.fly(node, head, to, seconds)
 
 
 ## Dresses emitter `p` in the leaves the axe strikes off (TreeHits.LEAF_SHAPES), turning over as they fly.
@@ -470,6 +488,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 				# The twin lights the rest as a fire without a shadow does.
 				PixelView.twin_follow(f.light, energy / shadow_energy)
 		_light_lamps(view, sky)
+	burning_shots.update(delta, sky)
 	refresh_shadows(delta)
 	# The glows take what the fires, the lights set down and the torch leave of the lights
 	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first, then a crater's fires.

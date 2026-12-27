@@ -1585,6 +1585,14 @@
 "[field.items.strong_chop.about]": "Удар, задержанный не по цели, рубит дерево с этой долей своей силы"
 "[field.items.ammo]": "Снаряды"
 "[field.items.ammo.about]": "Чем стреляет; пусто — бросается сам"
+"[field.items.stands_for]": "Вместо чего стреляет"
+"[field.items.stands_for.about]": "Предмет, вместо которого оружие стреляет этим, пока оно в другой руке: огненная стрела вместо стрелы."
+"[field.items.burning_shot]": "Горит, где упал, с"
+"[field.items.burning_shot.about]": "Летит горящим, столько секунд горит там, где упал, и поджигает потухший костёр, сухую траву и деревья."
+"[field.items.shot_power]": "Добавка к силе выстрела"
+"[field.items.shot_power.about]": "Насколько сильнее бьёт оружие этим, чем обычным снарядом."
+"[field.items.spent]": "Что остаётся от выстрела"
+"[field.items.spent.about]": "Предмет, который остаётся там, где упал горящий снаряд; пусто, если ничего."
 "[field.items.lure]": "Приманка"
 "[field.items.lure.about]": "Во сколько раз охотнее клюёт рыба"
 "[field.items.repair]": "Чинится"
@@ -5436,6 +5444,7 @@
 
 # src/shared/game/actions_fight.gd
 "[nothing_to_shoot_needs]": "Нечем стрелять: нужно «%s»"
+"[take_in_other_hand_to_shoot]": "Нечем стрелять: возьми «%s» в другую руку"
 
 # src/shared/game/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Куст: руки собирают, топор рубит, лопата выкапывает"

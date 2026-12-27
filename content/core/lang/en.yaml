@@ -1585,6 +1585,14 @@
 "[field.items.strong_chop.about]": "A blow held on at no one chops a tree with this share of its power"
 "[field.items.ammo]": "Ammo"
 "[field.items.ammo.about]": "What it shoots; none throws itself"
+"[field.items.stands_for]": "Shot in place of"
+"[field.items.stands_for.about]": "The item a weapon shoots this one in place of, while the other hand holds it: a fire arrow for an arrow."
+"[field.items.burning_shot]": "Burns where it falls, s"
+"[field.items.burning_shot.about]": "Shot, it flies burning, burns this many seconds where it falls and sets light to a cold campfire, dry grass and trees."
+"[field.items.shot_power]": "Extra power of the shot"
+"[field.items.shot_power.about]": "How much harder a weapon hits with this than with its plain shot."
+"[field.items.spent]": "What is left of the shot"
+"[field.items.spent.about]": "The item that lies where a burning shot fell; empty when nothing is left."
 "[field.items.lure]": "Lure"
 "[field.items.lure.about]": "How much likelier a fish bites"
 "[field.items.repair]": "Repaired with"
@@ -5436,6 +5444,7 @@
 
 # src/shared/game/actions_fight.gd
 "[nothing_to_shoot_needs]": "Nothing to shoot: needs “%s”"
+"[take_in_other_hand_to_shoot]": "Nothing to shoot: take “%s” in the other hand"
 
 # src/shared/game/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Bush: hands gather, an axe chops, a shovel digs it up"

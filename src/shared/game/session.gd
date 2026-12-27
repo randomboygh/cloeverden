@@ -287,6 +287,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	storms = Storms.new(world, clock, actions)
 	wildfire = Wildfire.new(world, clock, actions)
 	wildfire.placed = placed
+	actions.wildfire = wildfire
 	wildlife = Wildlife.new()
 	wildlife.world = world
 	wildlife.gen = gen
@@ -564,6 +565,8 @@ func close() -> void:
 		deeds.leave(players[i], workshops[i])
 	players.clear()
 	workshops.clear()
+	# It holds the actions in turn.
+	actions.wildfire = null
 
 
 ## How many times faster time goes now: SLEEP_SPEED while every living player sleeps
@@ -820,8 +823,10 @@ func step_storms(delta: float) -> void:
 		SeaPost.step(world, clock, players, actions)
 
 
-## Lightning and the forest fires round the players (Wildfire.step_around).
+## What the burning shots set alight as they come down, lightning and the forest fires round the players
+## (Wildfire.step_around).
 func step_fires(delta: float) -> void:
+	actions.step_burning_shots(delta)
 	var around: Array = []
 	for who in players:
 		around.append(who.position)

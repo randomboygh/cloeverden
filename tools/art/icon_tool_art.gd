@@ -331,6 +331,21 @@ const ART := {
 		"..k.........",
 		"............",
 	]],
+	# Its head wrapped in a tarred rag, alight.
+	"fire_arrow": [["tarcloth", "wood", "white", "fire"], [
+		".......n....",
+		"......no.n..",
+		".....nopnn..",
+		".....noppon.",
+		"......bboon.",
+		".....cbab...",
+		"....fcbb....",
+		"...fe.......",
+		"..lfe.......",
+		".lkek.......",
+		"..fk........",
+		"..k.........",
+	]],
 	"tallow_candle": [["bone", "fire", "clay"], [
 		"............",
 		".....g......",
