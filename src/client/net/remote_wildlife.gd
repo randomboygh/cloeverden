@@ -1,6 +1,6 @@
 extends RefCounted
 ## The client's copy of the animals (Wildlife), fed by the server's events
-## (Protocol.ANIMAL, ANIMAL_GONE, SNAP, STEP, TRAIL, TAME; Mirror): an Animal for each with the
+## (Protocol.ANIMAL, ANIMAL_GONE, SNAP, STEP, TRAIL, LIMP, TAME; Mirror): an Animal for each with the
 ## fields the views read (where it is, which way it faces, whether it flies, walks or
 ## leaps, its tint, its state for its voice), and the same signals (born, gone,
 ## stepped), so what draws them (Creatures), their shadows (FireShadows) and their
@@ -76,6 +76,8 @@ class Animal:
 	var store := {}
 	## The way it came by, as far back as the player's skill shows its trail (Protocol.TRAIL); null: none told.
 	var way: BeastWay = null
+	## Hurt so that it limps (Protocol.LIMP).
+	var limps := false
 	## The look of its wool or its udder (AiRules.wool_look; 0: it has it whole, or none to see).
 	var wool := 0
 	## The frame of its picture drawn (Creatures).
@@ -305,6 +307,13 @@ func take_trail(args: Array) -> void:
 	if a.way == null:
 		a.way = BeastWay.new()
 	trailed.emit(a, a.way.take(args[1], told))
+
+
+## A wild beast limps, or no more (Protocol.LIMP): [id, whether].
+func take_limp(args: Array) -> void:
+	if args.size() != 2 or not _by_id.has(args[0]) or not (args[1] is bool):
+		return
+	_by_id[args[0]].limps = args[1]
 
 
 ## What the rules ask of the animals to name what the action button would do (Wildlife's, over this copy):

@@ -352,6 +352,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	ways.wildlife = wildlife
 	wildlife.stepped.connect(ways.stepped)
 	wildlife.gone.connect(ways.forget)
+	wildlife.limped.connect(ways.limped)
 	actions.shaken_off.connect(wasps.stir)
 	sacks.world = world
 	sacks.placed = placed

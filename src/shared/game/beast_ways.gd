@@ -56,6 +56,16 @@ func stepped(a, at: Vector3, _dir: Vector2, _left: bool, _size: float) -> void:
 		changed.emit(a, from)
 
 
+## Beast `a` limps, or no more (Wildlife.limped): its way from here on is one everybody reads (BeastWay.hurt_from).
+func limped(a) -> void:
+	if not a.limps or not leaves(a):
+		return
+	var way := of(a)
+	if way == null:
+		way = _ways[a.id]
+	way.hurt_from = way.end() - 1
+
+
 ## Beast `a` is out of the world (Wildlife.gone), or leaves no trail any more.
 func forget(a) -> void:
 	_ways.erase(a.id)

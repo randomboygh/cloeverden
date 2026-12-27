@@ -343,6 +343,7 @@ func _init(s) -> void:
 	wild.gone.connect(_on_gone)
 	wild.stepped.connect(_on_stepped)
 	session.ways.changed.connect(_mark_trail)
+	wild.limped.connect(_on_limped)
 	session.yard.changed.connect(_on_tame)
 	var actions = session.actions
 	actions.cell_changed.connect(_on_cell)
@@ -441,6 +442,7 @@ func leave() -> void:
 	wild.gone.disconnect(_on_gone)
 	wild.stepped.disconnect(_on_stepped)
 	session.ways.changed.disconnect(_mark_trail)
+	wild.limped.disconnect(_on_limped)
 	session.yard.changed.disconnect(_on_tame)
 
 
@@ -739,6 +741,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 				out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
 				if Yard.told_of(a):
 					_tames[a.id] = a
+				if a.limps:
+					out.append(_event(Protocol.LIMP, [a.id, true]))
+					_mark_trail(a, 0)
 		_snapped.clear()
 		_snap_all = true
 		_trail_points = 0
@@ -1521,6 +1526,8 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 			# The client forgot whose it is and the way it came by with ANIMAL_GONE.
 			if Yard.told_of(a):
 				_on_tame(a)
+			if a.limps:
+				out.append(_event(Protocol.LIMP, [a.id, true]))
 			_mark_trail(a, 0)
 		var old: Variant = _snapped.get(a.id)
 		if old != null and (a.away != 0.0 or _same_snap(old, a)):
@@ -1546,7 +1553,7 @@ func _with_unknown(a) -> bool:
 
 ## The way of beast `a` is another from its point numbered `from` on than the player was told (BeastWays.changed).
 func _mark_trail(a, from: int) -> void:
-	if _trail_points > 0 and BeastWays.leaves(a):
+	if (_trail_points > 0 or a.limps) and BeastWays.leaves(a):
 		_trails[a.id] = [a, mini(from, _trails[a.id][1] if _trails.has(a.id) else from)]
 
 
@@ -1572,7 +1579,13 @@ func _trail_events(out: Array[PackedByteArray]) -> void:
 		if way == null:
 			continue
 		_trails.erase(a.id)
-		var from := maxi(maxi(due[1], way.first), way.end() - points)
+		var shown := points
+		if a.limps:
+			# Its way since it was hurt is read by everybody.
+			shown = maxi(points, clampi(way.end() - way.hurt_from, 1, BeastWay.LIMPING))
+		if shown <= 0:
+			continue
+		var from := maxi(maxi(due[1], way.first), way.end() - shown)
 		out.append(_event(Protocol.TRAIL, [a.id, from, way.points.slice(from - way.first)]))
 
 
@@ -2137,6 +2150,14 @@ func _on_born(a) -> void:
 	if not _all and not send_world:
 		_push(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos])
 		_mark_trail(a, 0)
+
+
+## Wild animal `a` limps, or no more: over a socket only one the client knows is told of (_snap tells of the others as
+## they come near); on joining the next flush tells of all.
+func _on_limped(a) -> void:
+	if _beasts.has(a.id) if send_world else not _all:
+		_push(Protocol.LIMP, [a.id, a.limps])
+	_mark_trail(a, 0)
 
 
 ## Tame animal `a` is another's, stays or follows, or is kept otherwise (Yard.changed), or its saddlebags hold something else

@@ -26,6 +26,7 @@ the session's beasts, `Session.ways`), `src/server/player_link.gd` (`_trail_even
   over `MAX_STEP`), winding in two waves, from about the side the people are on, so that the trail passes them by. The
   mates of a flock came beside its first one (`Past.with`). The chance is the ways' own (`Dice.fresh`, taken at the first
   one made up), so the beasts live the same whether anyone reads trails or not.
+- The way of a beast that limps is shown to everybody from where it was lamed on ([day.md](day.md)).
 - Nothing of it is saved: after a load the ways are made up anew.
 
 ## What the client is told

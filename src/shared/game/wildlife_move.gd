@@ -16,6 +16,9 @@ const FIRE_WARY := 1.3
 ## only by a fire set down (plan/design/creatures-ai.md: a hungry pack may come).
 const BOLD_HUNGER := 0.7
 
+## In winter a flock of walkers keeps this much closer together.
+const HUDDLE := 0.5
+
 const NOBODY := 0
 const THREAT := 1
 const FOOD := 2
@@ -129,7 +132,8 @@ func _lead(a: Animal) -> Animal:
 ## settles (in a tree when it sits in one) and hops about there; one that swims swims
 ## after it and flies only after a lead in the air or far off.
 func _follow(a: Animal, spec: Dictionary, lead: Animal) -> void:
-	var at := lead.target + a.spot
+	var near := HUDDLE if clock != null and clock.season == clock.WINTER and not spec.flies and not spec.swims else 1.0
+	var at := lead.target + a.spot * near
 	if spec.flies:
 		if a.flock == 0 and (lead.flying or a.pos.distance_to(lead.pos) > FLOCK_GAP * (4.0 if spec.swims else 1.0)):
 			a.target = _settle(spec, at, lead.target.y > _floor(spec, lead.target.x, lead.target.z) + 0.3)
@@ -141,8 +145,8 @@ func _follow(a: Animal, spec: Dictionary, lead: Animal) -> void:
 			return
 	if a.idle > 0.0:
 		return
-	if a.pos.distance_to(lead.pos) > FLOCK_GAP or a.pos.distance_to(a.target) < 0.3:
-		a.target = at + Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0))
+	if a.pos.distance_to(lead.pos) > FLOCK_GAP * near or a.pos.distance_to(a.target) < 0.3:
+		a.target = at + Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)) * near
 
 
 ## Sends flyer `a` into the air to a place within `reach` of `around` (see _place),
@@ -324,8 +328,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 				speed *= Natures.share(a.nature, "speed")
 		"bait":
 			speed *= 0.4
-		"warn", "bite":
-			# Stands its ground growling, or its jaws close.
+		"warn", "bite", "alert", "drink":
+			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
 		speed = 0.0
@@ -336,6 +340,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		a.wind = minf(stamina(spec), a.wind + delta * BREATHE)
 	if a.wind <= 0.0:
 		speed *= TIRED
+	if a.limps:
+		speed *= LIMP
 	if speed > 0.0 and not spec.flies and not diver and not a.floor_wet:
 		speed *= snow_pace(a.pos, spec.mass)
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
