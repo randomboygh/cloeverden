@@ -29,6 +29,7 @@
   hurt: 3
   death: 5
   idle_anim: true
+  graze: [8, 2]
   views: 3
   breeds: [grey, black, brown, white]
   wild_breeds:

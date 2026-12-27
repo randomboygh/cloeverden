@@ -684,6 +684,8 @@ const STEP := "step"
 ## these, what came before stays. After its ANIMAL and as it walks on, a few times a second; the whole of it again
 ## when the skill shows more.
 const TRAIL := "trail"
+## A wild beast near limps from now on, or no more (Wildlife.limped), and after its ANIMAL when it does: [id, whether].
+const LIMP := "limp"
 ## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn

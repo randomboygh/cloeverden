@@ -68,6 +68,8 @@ var _due := {}
 var _loose: Array[Print] = []
 ## How plain the print so many points back from the beast is, of SHADES.
 var _shades := PackedByteArray()
+## The same of a beast that limps.
+var _limping := shades(BeastWay.LIMPING)
 ## How far from the player prints are laid, where the player was when all trails were looked over last, whether snow lay then.
 var _near := 0.0
 var _from := Vector3.INF
@@ -79,6 +81,8 @@ var _glyphs := {}
 ## The trail of one beast: its way (the client's copy) and its prints in the map, by the numbers of the way's points.
 class Trail:
 	var way: BeastWay
+	## The beast (RemoteWildlife's): the trail of one that limps shows whatever the skill.
+	var beast
 	var shape: Dictionary
 	var laid := {}
 	## No print is laid under the number `low` nor from `high` on.
@@ -86,6 +90,8 @@ class Trail:
 	var high := 0
 	## How far it has come up (0..1).
 	var risen := 0.0
+	## Whether the beast limped when it was looked over last.
+	var limped := false
 
 
 class Print:
@@ -114,7 +120,12 @@ func watch(wildlife) -> void:
 
 ## Whether the trail of beast `id` shows.
 func shows(id: int) -> bool:
-	return _trails.has(id) and not _shades.is_empty()
+	return _trails.has(id) and not _shades_of(_trails[id]).is_empty()
+
+
+## How plain the prints of trail `t` are, from the beast back.
+func _shades_of(t: Trail) -> PackedByteArray:
+	return _limping if t.beast.limps and _limping.size() > _shades.size() else _shades
 
 
 func _process(delta: float) -> void:
@@ -160,8 +171,9 @@ func _look() -> void:
 		if t.risen < 1.0:
 			t.risen = minf(1.0, t.risen + LOOK / RISE)
 			_due[id] = t
-		elif all:
+		elif all or t.limped != t.beast.limps:
 			_due[id] = t
+		t.limped = t.beast.limps
 	_snowy = snowy
 
 
@@ -182,6 +194,7 @@ func _on_trailed(a, from: int) -> void:
 			return
 		t = Trail.new()
 		t.shape = SHAPES[track]
+		t.beast = a
 		_trails[a.id] = t
 	t.way = a.way
 	# Those of a loop cut out, or of a way told anew, are no part of it any more.
@@ -228,7 +241,8 @@ func _look_over(t: Trail, work: int) -> int:
 	var points := t.way.points
 	var first := t.way.first
 	var end := t.way.end()
-	var start := maxi(first, end - _shades.size())
+	var plain := _shades_of(t)
+	var start := maxi(first, end - plain.size())
 	for n in range(t.low, mini(start, t.high)):
 		if t.laid.has(n):
 			_rub_out(t.laid[n])
@@ -247,7 +261,7 @@ func _look_over(t: Trail, work: int) -> int:
 					_rub_out(p)
 				t.laid.erase(n)
 			continue
-		var shade := ceili(_shades[end - 1 - n] * t.risen)
+		var shade := ceili(plain[end - 1 - n] * t.risen)
 		if p == null:
 			p = _print(t, n)
 			t.laid[n] = p

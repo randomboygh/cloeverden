@@ -9,6 +9,8 @@ extends RefCounted
 const STRIDE := 0.8
 ## The most points a way keeps: 160 cells of it, no trail shows farther back (a skill's `trail_reach`).
 const MOST := 100
+## The points of the way of a limping beast that everybody reads, with no skill of hunting: 60 cells.
+const LIMPING := 37
 ## How near (world units) to an earlier point of its way a beast closes a loop, how far up or down that point may lie,
 ## and how many of the last points are not looked at: it has only just been there.
 const LOOP := 1.8
@@ -18,6 +20,8 @@ const LATELY := 6
 var points := PackedVector3Array()
 ## The number of points[0]; what is put before the first ones (before) needs room for its numbers.
 var first := MOST
+## The number of the point where the beast was hurt so that it limps since (BeastWays.limped).
+var hurt_from := 0
 ## Whether what lies before its first points is made up already (BeastWays): only a whole way is told.
 var whole := false
 

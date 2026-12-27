@@ -128,6 +128,7 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 			_died(a, true)
 		_remove(a)
 		return true
+	_see_limp(a)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if by != null and _fights_back(a, spec, by):
 		var roused: bool = a.foe == null
