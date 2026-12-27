@@ -252,6 +252,10 @@ const SCHEMAS := {
 		# before it takes `strong_chop` of the blow (as an axe of that power would; 0 none). WorldActions.strong_blow.
 		"strong_area": {"type": "int", "min": 0, "max": 9, "default": 0},
 		"strong_chop": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A shield (class `shield`): the share of a blow from before the body it takes while held up; 0 for none.
+		"guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# The sound a blow makes on it.
+		"guard_sound": {"type": "sound", "default": ""},
 		# A rod: how many times likelier a fish comes to its float than to a plain rod's (a
 		# winter rod's, Fishing).
 		"lure": {"type": "float", "min": 0.0, "max": 10.0, "default": 1.0},

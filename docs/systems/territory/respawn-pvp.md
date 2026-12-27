@@ -271,3 +271,15 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   «Flow of time») sets «Building decay step» to the world's own, 1 or 0.1 game days (`Settings.DECAY_DAYS`, saved with
   the test switches; on a server the cheat `decay_days`, clamped to `Cheats.LEAST_DECAY_DAYS`, 0 gives the
   server's own back).
+
+## Shields
+
+`src/shared/game/guards.gd` (`Guards`, backlog 2ав.3; the user's picks of 2026-12-27). `Protocol.GUARD` [on] raises the shield in
+either hand (`Character.guard`, not saved). Up for `RAISE` seconds, it takes its item's `guard` share of what comes from before
+the body (`COVERS`, about 66° to each side of the way faced): a player's blow or shot (`Fights.strike`, in a duel before
+`Duels.blow` counts it) and a beast's bite (`WildlifeFight._land_bite`), and as much of the knock. Wicker takes 30 %, wooden 40,
+copper 50, bronze 55, iron 65, steel 75. Each blow costs `Vitals.COSTS.block` strength and a stroke of wear; without the strength
+it goes down and the blow lands whole. With one up the walk is half as fast (`Character.guard_pace`, on both sides) and `Requests`
+refuses the work of the hands (`PACED`, `HANDS`); it goes down by itself out of the hand, asleep, swimming, riding or carrying
+(`Guards.able`, `step`). `BLOCKED` tells the player and those who see them of a blow it met (sparks, `guard_sound`), the flag
+`GUARDING` of `PEOPLE` that it is up. Bees, wasps, fire and falls are not its business. Tests: `shield_test`, `security_test`.

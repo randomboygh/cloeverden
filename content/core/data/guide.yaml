@@ -706,6 +706,8 @@
       item: resources:post_bottle
     - description: "[core.tips.duel]"
       icon: duel
+    - description: "[core.tips.shield]"
+      item: tools:wooden_shield
     - description: "[core.tips.carry]"
       icon: person
 - id: tips_controls

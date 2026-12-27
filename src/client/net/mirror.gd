@@ -159,7 +159,8 @@ func _entry(m: Array) -> Array:
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
-		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14], m[15], m[16]]
+		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14], m[15], m[16],
+		flags & Protocol.GUARDING != 0]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -183,7 +184,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_server(kind, args)
 		Protocol.CHUNK, Protocol.FORGET, Protocol.CRACKS, Protocol.CRUMBLED, Protocol.CELLS, Protocol.GRASS, \
 				Protocol.SPORES, Protocol.ICE_HOLES, Protocol.DROPS, Protocol.TAKEN, Protocol.SEEN, Protocol.FIRES, \
-				Protocol.STRIKE, Protocol.RANG, Protocol.METEOR, Protocol.BALL:
+				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.BALL:
 			_take_land(kind, args)
 		Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED, \
 				Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, \
@@ -405,6 +406,11 @@ func _take_land(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 4 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
 					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0 and args[3] is String:
 				game.bell_rang(args[0], args[1], args[2], args[3])
+		Protocol.BLOCKED:
+			if args is Array and args.size() == 4 and args[0] is int and args[1] is String and args[2] is Vector3 \
+					and args[2].is_finite() and args[3] is bool:
+				var shield = game.controls.shield
+				shield.took(args[0], args[1], args[2], args[3])
 		Protocol.METEOR:
 			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
 				game.meteor_falls(args[0], args[1])

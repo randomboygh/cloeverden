@@ -307,6 +307,10 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[tool]", [[UiStyle.icon("target"), str(it.range), false, "[reach_cells]"],
 			[ItemIcons.picture("drop"), "+%d%%" % roundi(it.hit_wets * 100.0), false, "[field.items.hit_wets]"],
 			[ItemIcons.picture("thermo"), "-%d" % roundi(it.hit_chills), false, "[field.items.hit_chills]"]]])
+	elif it.get("guard", 0.0) > 0.0:
+		# A shield strikes nothing: what it takes of a blow and what holding one off costs.
+		groups.append(["[tool.shield]", [[UiStyle.icon("shield"), "%d%%" % roundi(it.guard * 100.0), false, "[takes_of_a_blow_from_before]"],
+			[ItemIcons.picture("bolt"), "-%d" % roundi(Vitals.COSTS.block), false, "[strength_each_blow_costs]"]]])
 	elif it.get("tool", "none") != "none":
 		groups.append(["[tool]", [[UiStyle.icon("power"), str(it.power), false, power_hint(it)],
 			[UiStyle.icon("hammer"), Lang.f("[s_n2]", [(it.swing / (Quality.faster(q) if q >= 0 else 1.0))]), false, "[stroke_seconds_the_skill_speeds]"],

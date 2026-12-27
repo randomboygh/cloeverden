@@ -198,7 +198,7 @@ func update(act_down: bool) -> void:
 		return
 	var held: bool = pinned >= 0.0 or (act_down if _source == ACTION else Input.is_mouse_button_pressed(_source))
 	if _pointer and held:
-		var at: Variant = _pointer_point()
+		var at: Variant = pointer_point()
 		if at != null:
 			_point = at
 	if not target.is_empty() and not _target_at().is_finite():
@@ -322,6 +322,13 @@ func _charge_step(act_down: bool) -> void:
 	last_share = share()
 	_end_blow()
 	game.controls.blow_now()
+
+
+## Puts the blow held on down unstruck.
+func cancel_blow() -> void:
+	if charging:
+		_end_blow()
+		game.net.request(Protocol.DRAW, [false])
 
 
 func _end_blow() -> void:
@@ -462,7 +469,7 @@ func _spared(id: int) -> bool:
 
 
 ## The point on the world under the pointer (the mouse, or the finger it follows), null for none.
-func _pointer_point() -> Variant:
+func pointer_point() -> Variant:
 	var pos: Vector2 = game.get_viewport().get_mouse_position()
 	var hit: Dictionary = game.controls.pick(pos)
 	if hit.is_empty():

@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 356 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 362 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -298,6 +298,12 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze shears `tools:bronze_shears` | Bronze shears ×1 | Bronze ingot ×2 | Workbench | — | 6 s | Smithing 5 | 10 | 4. Bronze | — |
 | Iron shears `tools:iron_shears` | Iron shears ×1 | Iron ingot ×2 | Anvil | — | 6 s | Smithing 7 | 14 | 5. Iron | — |
 | Steel shears `tools:steel_shears` | Steel shears ×1 | Steel ingot ×2 | Anvil | — | 6 s | Smithing 9 | 14 | 6. Steel | — |
+| Wicker shield `tools:wicker_shield` | Wicker shield ×1 | Branch ×4, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
+| Wooden shield `tools:wooden_shield` | Wooden shield ×1 | Planks ×3, Cord ×1 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
+| Copper shield `tools:copper_shield` | Copper shield ×1 | Copper ingot ×3, Planks ×1 | Workbench | — | 7 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
+| Bronze shield `tools:bronze_shield` | Bronze shield ×1 | Bronze ingot ×3, Planks ×1 | Workbench | — | 7 s | Smithing 5 | 10 | 4. Bronze | — |
+| Iron shield `tools:iron_shield` | Iron shield ×1 | Iron ingot ×3, Planks ×1 | Anvil | — | 7 s | Smithing 7 | 14 | 5. Iron | — |
+| Steel shield `tools:steel_shield` | Steel shield ×1 | Steel ingot ×3, Planks ×1 | Anvil | — | 7 s | Smithing 9 | 14 | 6. Steel | — |
 | Wooden shovel `tools:wooden_shovel` | Wooden shovel ×1 | Planks ×2, Branch ×1 | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Copper shovel `tools:copper_shovel` | Copper shovel ×1 | Copper ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze shovel `tools:bronze_shovel` | Bronze shovel ×1 | Bronze ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 5 | 10 | 4. Bronze | — |
