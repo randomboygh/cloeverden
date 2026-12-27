@@ -188,8 +188,7 @@ def caption(scene: dict) -> Image.Image:
 
 def end_card(cfg: dict) -> list:
     end = cfg.get("end", {})
-    name = promo.game_name()
-    logo = promo.text_layer(name.upper(), promo.fit_scale(name, W, 0.72, 12), promo.LOGO_TOP, promo.LOGO_BOTTOM)
+    logo = promo.logo_layer(W)
     if end.get("greeting"):
         # A holiday's wish in lines of its own, larger than a subtitle.
         most = min(promo.fit_scale(r, W, 0.9, 7) for r in end["greeting"])

@@ -50,6 +50,7 @@ const Seen := preload("res://src/client/game/seen.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
+const LogoPlaces := preload("res://src/client/ui/logo_places.gd")
 const Calm := preload("res://src/client/common/calm.gd")
 const Crt := preload("res://src/client/view/crt.gd")
 const TiltShift := preload("res://src/client/view/tilt_shift.gd")
@@ -3704,9 +3705,9 @@ func _drag(map: MapView, index: int, at: Vector2) -> void:
 ## The glint over the menu's name keeps going on its own clock with no landscape behind
 ## (it froze once the landscape faded), and the New Year hat is worn 15 December to 15 January.
 func _test_menu_glint() -> void:
-	var title := Label.new()
-	title.text = "CLOEVERDEN"
-	title.size = Vector2(300, 48)
+	var title := TextureRect.new()
+	title.texture = load("res://assets/ui/logo.png")
+	title.size = LogoPlaces.SIZE
 	MenuGlint.hat_override = 0
 	# A test before it may have worked behind the menu in this very frame.
 	Calm._worked_in = -10
@@ -3714,9 +3715,18 @@ func _test_menu_glint() -> void:
 	var seen := {}
 	for i in 40:
 		glint.advance(0.1)
-		seen[glint.name_material.get_shader_parameter("sweep") >= 0.0] = true
+		seen[glint.logo_material.get_shader_parameter("sweep") >= 0.0] = true
 	_check(seen.has(true) and seen.has(false), "the glint crosses the name and rests, frame after frame")
-	_check(glint.hat_left() == INF, "no hat out of its season: the sparrow has the whole name")
+	_check(title.get_child_count() == 0, "no hat out of its season")
+	_check(title.texture.get_size() == LogoPlaces.SIZE and load(MenuGlint.LETTERS_PICTURE).get_size() == LogoPlaces.SIZE
+		and glint.size == ((LogoPlaces.SIZE + Vector2.ONE * 2.0 * LogoPlaces.GLOW_PAD) / 4.0).ceil() * 4.0,
+		"the logo, its letters and their light are of one make: %s, %s" % [title.texture.get_size(), glint.size])
+	MenuGlint.hat_override = 1
+	var worn = MenuGlint.new(title)
+	worn.advance(0.1)
+	_check(title.get_child_count() == 1 and title.get_child(0).position.x > LogoPlaces.LETTERS.end.x - 1.0,
+		"in its season the hat is on the board's end, past the letters: %s" % [title.get_children().map(func(n: Node) -> Vector2: return n.position)])
+	worn.free()
 	for d: Array in [[12, 14, false], [12, 15, true], [12, 31, true], [1, 1, true], [1, 15, true], [1, 16, false], [7, 1, false]]:
 		_check(MenuGlint.hat_season({"month": d[0], "day": d[1]}) == d[2], "the hat on %d.%d: %s" % [d[1], d[0], d[2]])
 	MenuGlint.hat_override = -1
@@ -3727,15 +3737,15 @@ func _test_menu_glint() -> void:
 ## With work going on behind the menu (Calm) its sparrow and its glint begin only once the work has seen that they are about
 ## to and the browser builds no program, and the sparrow sits a while after each move.
 func _test_menu_moves() -> void:
-	var title := Label.new()
-	title.text = "CLOEVERDEN"
-	title.size = Vector2(300, 48)
+	var title := TextureRect.new()
+	title.texture = load("res://assets/ui/logo.png")
+	title.size = LogoPlaces.SIZE
 	var menu = MenuBackdrop.new(null)
 	menu._title = title
 	menu._sparrow = Control.new()
 	menu._sparrow_hit = Control.new()
 	var glint = MenuGlint.new(title)
-	var swept := func() -> bool: return glint.name_material.get_shader_parameter("sweep") >= 0.0
+	var swept := func() -> bool: return glint.logo_material.get_shader_parameter("sweep") >= 0.0
 	Calm._moved_in = -10
 	Calm.work(true)
 	menu._bird_do = "gone"
