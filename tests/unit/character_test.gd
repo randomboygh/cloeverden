@@ -2320,7 +2320,8 @@ func _test_cold() -> void:
 ## save from before the looks has none (the server gives the player's then).
 func _test_looks() -> void:
 	var ch := Survivor.new()
-	ch.looks = {"build": "stocky", "skin": 6, "hair": "braids", "hair_colour": 4, "eyes": 2, "eye_gap": "close", "face": "scar", "on_face": "", "tan": 1}
+	ch.looks = {"build": "stocky", "skin": 6, "hair": "braids", "hair_colour": 4, "eyes": 2, "eye_gap": "close",
+		"eye_shape": "lashes", "brows": "thin", "mouth": "smile", "beard": "goatee", "face": "scar", "on_face": "", "tan": 1}
 	ch.looks_life = {"weight": 1.7, "home": 1.0, "sun": 0.3, "hair_seen": "braids", "hair_days": 2.5}
 	var copy := Survivor.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ch.to_dict())))
@@ -2332,6 +2333,13 @@ func _test_looks() -> void:
 	before.looks.figure = "curvy"
 	copy.from_dict(before)
 	_check(copy.looks == ch.looks.merged({"eye_gap": "wide"}, true), "an old look is read without its figure, the eyes wide apart: %s" % [copy.looks])
+	# And has a beard for its face, no field of its own.
+	for field: String in ["eye_shape", "brows", "mouth", "beard"]:
+		before.looks.erase(field)
+	before.looks.face = "long_beard"
+	copy.from_dict(before)
+	_check(copy.looks.beard == "long_beard" and copy.looks.face == "" and copy.looks.eye_shape == "plain" and copy.looks.mouth == "",
+		"an old look's beard is still worn: %s" % [copy.looks])
 	var old := Survivor.new()
 	old.from_dict({"deaths": 1})
 	_check(old.looks.is_empty(), "a save from before the looks has none")
@@ -2377,22 +2385,22 @@ func _test_looks_life() -> void:
 	_check(sun.looks.tan == 0, "out of the sun the tan fades (%s)" % [sun.looks])
 	# The hair and a beard.
 	var hair := Survivor.new()
-	hair.looks = Looks.clean({"hair": "buzz", "face": "stubble"})
+	hair.looks = Looks.clean({"hair": "buzz", "beard": "stubble"})
 	LooksLife.step(hair, 0.01, 0.0)
 	LooksLife.step(hair, cfg.hair_days + 0.01, 0.0)
-	_check(hair.looks.hair == "short" and hair.looks.face == "beard",
+	_check(hair.looks.hair == "short" and hair.looks.beard == "beard",
 		"the hair grows a style, the beard grows (%s)" % [hair.looks])
-	# A mirror shaves: the face bare, its time starts again, and the beard comes back.
-	hair.looks.face = ""
+	# A mirror shaves: the chin bare, its time starts again, and the beard comes back.
+	hair.looks.beard = ""
 	LooksLife.step(hair, cfg.beard_days * 0.9, 0.0)
-	_check(hair.looks.face == "", "just shaven, no beard yet")
+	_check(hair.looks.beard == "", "just shaven, no beard yet")
 	LooksLife.step(hair, cfg.beard_days, 0.0)
-	_check(hair.looks.face == "stubble", "one who wore a beard grows stubble again (%s)" % hair.looks.face)
+	_check(hair.looks.beard == "stubble", "one who wore a beard grows stubble again (%s)" % hair.looks.beard)
 	var bare := Survivor.new()
 	bare.looks = Looks.clean({"face": "freckles"})
 	LooksLife.step(bare, 0.01, 0.0)
 	LooksLife.step(bare, cfg.beard_days * 5, 0.0)
-	_check(bare.looks.face == "freckles", "freckles grow no beard")
+	_check(bare.looks.face == "freckles" and bare.looks.beard == "", "freckles grow no beard")
 
 
 ## A thing dyed keeps its dye in its slot (the 6th field) as it moves, is worn, comes

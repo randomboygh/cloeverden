@@ -6,7 +6,7 @@ extends Node
 ##   (a Button with nothing drawn) takes the press, so a touch that began on it and went on to
 ##   scroll its list takes nothing (DragScroll lets the cover's press go), and a lift off it
 ##   takes nothing either; the caret goes after the text then, and a lift on the clear button
-##   (PullSearch's cross) empties the field as it takes the keys. While the field is edited the
+##   (PullSearch's cross) empties the field as it takes the keys, and so does a tap on a text only offered (OFFERED). While the field is edited the
 ##   cover is away: a tap moves the caret, a drag selects;
 ## - the caret goes after the text written when the field takes the keys (a phone's keyboard
 ##   is shown it before the tap's own place), and nothing is selected then;
@@ -80,6 +80,9 @@ const TABS := """
 	window.cloeverden_tabs = me;
 })();
 """
+## The mark (a meta) of a field whose text is only offered (a name made up): a tap that takes the keys empties it for the
+## player's own. The owner puts the text back when the field is left empty.
+const OFFERED := "offered"
 ## How often the counts are read while the field has the keys, in seconds.
 const EVERY := 0.25
 
@@ -290,6 +293,9 @@ func _take() -> void:
 	var line := _field as LineEdit
 	if line != null and line.clear_button_enabled and line.text != "" and line.editable and _on_clear(_press_at):
 		line.clear()
+	# Before the keyboard comes up: on the web it is given the text there is.
+	if line != null and line.get_meta(OFFERED, false):
+		line.text = ""
 	if _field.is_inside_tree():
 		_field.grab_focus()
 

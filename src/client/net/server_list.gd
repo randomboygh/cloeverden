@@ -184,14 +184,25 @@ static func player_name() -> String:
 	return str(_read().get_value("player", "name", ""))
 
 
+## Whether the player has had a name here, be it "" they left it at.
+static func has_name() -> bool:
+	return _read().has_section_key("player", "name")
+
+
+## Whether the name is one made up for the player (MadeName), not typed by them.
+static func name_is_made() -> bool:
+	return bool(_read().get_value("player", "name_made", false))
+
+
 ## The name in the text of another device's such file (SavesFile), "" for none.
 static func name_in(text: String) -> String:
 	var cfg := ConfigFile.new()
 	return str(cfg.get_value("player", "name", "")).left(NAME_MAX) if text != "" and cfg.parse(text) == OK else ""
 
 
-static func set_player_name(name: String) -> void:
+static func set_player_name(name: String, made := false) -> void:
 	var cfg := _read()
+	cfg.set_value("player", "name_made", made)
 	cfg.set_value("player", "name", name)
 	cfg.save(path)
 

@@ -220,6 +220,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   finger or the mouse lifts over it, so its owner first asks the list whether that touch scrolled (`DragScroll.take_tap`);
   a finger held on it shows its hint (`ButtonTips`, `cancel_tap`), and that lift does nothing. It answers `REACH` past its
   edges, so that a finger between two of them hits one. The wheel goes on to the list. Shown in the gallery's «Slots» (a tap lights a chip).
+- A list inside a list (the pictures of `LooksBoard` in the page of the character): a touch on the inner one is the inner one's
+  while it has more than it shows, else the outer one's (`DragScroll._held_by_control`).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner turns the
@@ -292,6 +294,21 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   key does. `closed` tells it was read, `put_away` takes it off unread. In use: the controls card and a server's
   ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
+
+## The icons' look
+
+Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and facts' small pictures `STATES` of
+`tools/art/icon_art.gd`, `assets/ui/`) is drawn in one look and size (user 2026-12-27):
+
+- 12 by 12 (`UiStyle.ICON_SIDE`), as the things' pictures, shown as drawn and not cut. Smaller ones are only arrows, «?» and the
+  minus, which stand in a line or a low button; larger ones are what is drawn for paper or over the world (`finger`,
+  `mouse_big_*`, `work_lock*`). `ui_test` holds the list (`ICONS_APART`).
+- Cream (`w`) with an amber part (`a`); blue, green, red, brown and steel only where the colour says something (water, a
+  plant, a refusal, earth, a tool's head).
+- The light falls from the upper left: the right and the lower edges take the shade of their colour (`m`, `o`, `c`, `q`,
+  `h`, `s`, `d`), one pixel wide. An arrow or a cross is shaded only below, so both its halves are the same.
+- An icon that stands on a lit button is darkened whole there (`TabRow.dark_icon`): what must be seen in it is a hole
+  (`.`), not a darker line.
 
 ## Dots and novelty marks
 

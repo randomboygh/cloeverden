@@ -848,7 +848,6 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		for field: String in spec.get("looks", {}):
 			w.looks[field] = spec.looks[field]
 		w.looks = Looks.at_mirror(w.was, w.looks)
-		w.choices.refresh()
 		w._show()
 		for i in 6:
 			await process_frame

@@ -143,6 +143,9 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	if press:
+		if _finger == -1 and _on(list, pos):
+			# A touch another list takes is not the one that scrolled this one (take_tap).
+			dragged = false
 		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos) and not Covered.at(list, pos):
 			_finger = index
 			touched += 1
@@ -508,7 +511,7 @@ static func _let_go(node: Node) -> void:
 
 
 ## Whether the touch at `pos` begins on a control that drags by itself (a slider, a scroll
-## bar) inside `node`.
+## bar, a list of its own that has more than it shows) inside `node`.
 static func _held_by_control(node: Node, pos: Vector2) -> bool:
 	# Internal children too: the list's own scroll bar.
 	for c in node.get_children(true):
@@ -520,6 +523,9 @@ static func _held_by_control(node: Node, pos: Vector2) -> bool:
 		if control is Slider or control is ScrollBar or control is SpinBox:
 			if control.get_global_rect().has_point(_local_to_canvas(control, pos)):
 				return true
+		elif control is ScrollContainer and of(control) != null and of(control)._end() > 0.0 \
+				and control.get_global_rect().has_point(_local_to_canvas(control, pos)):
+			return true
 		elif _held_by_control(c, pos):
 			return true
 	return false

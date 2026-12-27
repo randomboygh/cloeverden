@@ -113,7 +113,8 @@ func _light() -> void:
 		if b.get_meta("lit", false) != on:
 			TabRow.light(b, on)
 			b.set_meta("lit", on)
-			if inked:
+			# «Все» is an icon of the interface among the things' too.
+			if inked or k == "":
 				TabRow.dark_icon(b, on)
 	if _buttons.has(chosen):
 		_column.reveal(_keys.find(chosen))
