@@ -448,6 +448,8 @@ var clock
 ## The rules of play (Rules): `animal_attacks` lets the animals go for the people; null
 ## lets them.
 var rules
+## The shields held up (Guards), null in a test without them.
+var guards
 ## Those the animals see as people (threats to the wary, see AiRules.HUMAN): anything
 ## with a `position` in world units. The chunks around them get their animals (see _settle_new).
 var people := []

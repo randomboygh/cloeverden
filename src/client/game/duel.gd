@@ -10,6 +10,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
+const Guards := preload("res://src/shared/game/guards.gd")
 
 ## The challenges or the duel changed.
 signal changed
@@ -89,17 +90,20 @@ func take_over(outcome: String) -> void:
 
 
 ## What a duel's hotbar shows of the bag's `slots` (the user's ask, 2026-12-22): its weapons
-## (Tools.weapon), then its medicine (it heals and is neither food nor drink: a bandage, a poultice),
+## (Tools.weapon), its best shield (Guards), then its medicine (it heals and is neither food nor drink: a bandage, a poultice),
 ## each once, in the bag's order, `most` at the most (the medicine stays before the last weapons).
-## With no weapon in the bag its tools that may fight (Tools.fights) stand in their place. No shields or armour exist yet.
+## With no weapon in the bag its tools that may fight (Tools.fights) stand in their place.
 static func things(slots: Array, most: int) -> Array:
 	var weapons := []
 	var tools := []
 	var medicine := []
+	var shield := ""
 	for s in slots:
 		if s == null or s[0] in weapons or s[0] in tools or s[0] in medicine:
 			continue
-		if not Tools.weapon(s[0]).is_empty() and not Tools.bursts(Items.get_item(s[0])):
+		if Guards.share_of(s[0]) > 0.0:
+			shield = Guards.shield_in([shield, s[0]])
+		elif not Tools.weapon(s[0]).is_empty() and not Tools.bursts(Items.get_item(s[0])):
 			weapons.append(s[0])
 		elif Tools.fights(Tools.of(s[0])):
 			tools.append(s[0])
@@ -108,6 +112,8 @@ static func things(slots: Array, most: int) -> Array:
 	if weapons.is_empty():
 		weapons = tools
 	medicine = medicine.slice(0, most)
+	if shield != "":
+		medicine = [shield] + medicine.slice(0, most - 1)
 	return weapons.slice(0, most - medicine.size()) + medicine
 
 

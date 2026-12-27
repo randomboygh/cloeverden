@@ -35,6 +35,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
     so `ToolArt.mown` lifts its far end and it is carried turned inwards from behind (`inwards`): **a scythe is whole in every
     frame**, mowing and carried (the user's word; `ToolArt.sheet` complains of a pixel cut as it is drawn, `view_sprites_test`
     looks at every scythe on every build);
+  - `guard`, `guard_walk`: a shield held up before the body, standing and walking, the other hand drawn back. A shield's sheet
+    (`tools/art/shield_art.gd`) has two columns, hung at the side and raised, and is laid over the fists
+    (`Figure.shields_of`, `guard_columns`); the body faces `Player.guard_way`, the one who attacks;
   - the hand that waves, points or beckons is free of what it holds meanwhile (`free`); clapping, paddling and playing both
     are (`bare`).
 - **The trail of a swing** is not in the sheet: `FightFx` draws it over the world along the way the thing is swung (`TRAILS`
@@ -68,7 +71,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   -- --all` (half a minute), then `--import`, and look at the pictures that changed. `tools/art/player_looks_art.gd` has the
   hair, the faces and the eyes set close, `player_wear_art.gd` what is worn on the head; clothes on the body follow the rows
   of the trunk (`PlayerArt._clothes`). The way there is in the library, `cloeverden-builds/character/simple-redraw/`.
-- The deaths (`die_sit`, `die_back`, `die_face`, columns 89-100) are not drawn in the layers: `Figure._fall_down`
+- The deaths (`die_sit`, `die_back`, `die_face`, columns 95-106) are not drawn in the layers: `Figure._fall_down`
   (a row a build step, after `_lay_down`) makes each column of player.yaml `falls` from another column of the
   dressed figure (standing with the eyes shut, sitting, the sleeper), taken facing the row's way or from the
   front (`view: s`, lying on the back) or the back (`view: n`, face down), turned `turn` degrees round its

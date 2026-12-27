@@ -223,6 +223,8 @@ static func can_dig_out(t: Dictionary) -> bool:
 ## The classes of tools that strike or shoot animals: the blow takes their item's power (a snowball is thrown as a spear is,
 ## but hurts no one: bursts).
 const WEAPON_KINDS := ["sword", "knife", "spear", "sling", "bow", "snowball"]
+## The class of what is held up before the body (Guards): it takes blows and strikes none.
+const SHIELD := "shield"
 
 
 ## The item record of weapon `id` (one of WEAPON_KINDS), {} for anything else.
@@ -397,7 +399,7 @@ static func hits_to(toughness: float, power: int) -> int:
 ## interface, so what the skill does and what the player is told agree.
 const ROLE_OF := {
 	"hand": "", "axe": "chop", "pickaxe": "dig", "shovel": "dig", "scythe": "gather", "knife": "hunt",
-	"needle": "craft", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish", "leister": "fish",
+	"needle": "craft", "shield": "hunt", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish", "leister": "fish",
 	"ice": "fish", "hoe": "farm", "sickle": "farm", "can": "farm", "pan": "dig",
 }
 

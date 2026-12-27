@@ -29,6 +29,7 @@ const BookHint := preload("res://src/client/ui/book/book_hint.gd")
 const QuickNeeds := preload("res://src/client/ui/hud/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hud/hand_tools.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
+const Guards := preload("res://src/shared/game/guards.gd")
 const SleepScreen := preload("res://src/client/ui/hud/sleep_screen.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const PersonPanel := preload("res://src/client/ui/character/person_panel.gd")
@@ -270,6 +271,8 @@ var action_button: Button
 ## The lock on it: its work goes on by itself (WorkLock).
 var lock_mark: LockMark
 var _jump: Button
+## Holds the shield up (Shield), over the jump button, with an enemy near only.
+var shield_button: Button
 var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).

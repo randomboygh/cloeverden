@@ -5,6 +5,7 @@ extends RefCounted
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
+const ShieldArt := preload("res://tools/art/shield_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
 const MilkArt := preload("res://tools/art/voxel_milk_art.gd")
@@ -253,6 +254,8 @@ static func drop(model: String) -> VoxelModel:
 	var flock = FlockArt.drop(model)
 	if flock != null:
 		return flock
+	if ShieldArt.FACES.has(model):
+		return ShieldArt.lying(model)
 	var yard = YardArt.drop(model)
 	if yard != null:
 		return yard

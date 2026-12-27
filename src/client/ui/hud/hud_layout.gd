@@ -218,7 +218,7 @@ func _place() -> void:
 	var bottom := h - MARGIN
 	# The controls' own size setting, whatever the interface's: undo the latter.
 	var k: float = CONTROL_SIZES[control_size] * _screen_scale / scale.x
-	for c: Control in [stick, action_button, _jump]:
+	for c: Control in [stick, action_button, _jump, shield_button]:
 		c.scale = Vector2(k, k)
 	var stick_size: Vector2 = stick.size * k
 	action_button.size = action_button.custom_minimum_size
@@ -235,6 +235,10 @@ func _place() -> void:
 		stick_home = Vector2(MARGIN + 4, bottom - stick_size.y)
 		action_button.position = Vector2(w - MARGIN - action_w, bottom - action_button.size.y * k)
 		_jump.position = Vector2(action_button.position.x - 6 - jump_w, bottom - _jump.size.y * k)
+	# The shield's button over the jump one, at the edge the two share with the action button.
+	shield_button.size = shield_button.custom_minimum_size
+	shield_button.position = Vector2(_jump.position.x if left_handed else _jump.position.x + jump_w - shield_button.size.x * k,
+		_jump.position.y - 6 - shield_button.size.y * k)
 	# A floating stick held stays under its finger.
 	if not stick.held():
 		stick.position = stick_home
@@ -379,7 +383,7 @@ func cards_top(from: float, to: float) -> float:
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
 	for c: Control in [vitals, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
-			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump]:
+			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)
 	return out
@@ -505,15 +509,16 @@ func _place_keys() -> void:
 
 ## Whether the hotbar shows the left hand only: a touch screen held upright with the
 ## setting «Вторая рука» off (Settings `second_hand`), out of a duel (both hands show in one) and with no arrows ready
-## beside the bow (Tools.loads).
+## beside the bow (Tools.loads) nor a shield beside the weapon.
 func one_hand() -> bool:
 	return touch and portrait and not second_hand and not dueling and not _loaded
 
 
-## Whether the hand not in use holds what the weapon in the other shoots: it is shown then (one_hand).
+## Whether the hand not in use holds what the weapon in the other shoots, or a shield: it is shown then (one_hand).
 func _look_loaded() -> void:
 	var c = game.controls
-	var now: bool = c != null and Tools.loads(c.hands[1 - c.active], c.hands[c.active])
+	var beside: String = c.hands[1 - c.active] if c != null else ""
+	var now: bool = beside != "" and (Tools.loads(beside, c.hands[c.active]) or Guards.share_of(beside) > 0.0)
 	if now == _loaded:
 		return
 	_loaded = now

@@ -536,6 +536,7 @@
 
 # content/tools/shovel/data/items.yaml
 "[tool.shovel]": "shovel"
+"[tool.shield]": "shield"
 
 # content/tools/sickle/data/items.yaml
 "[tool.sickle]": "sickle"
@@ -1658,6 +1659,10 @@
 "[field.items.strong_area.about]": "A blow held on at no one cuts the tall grass of an arc this many cells wide"
 "[field.items.strong_chop]": "Strong blow: tree"
 "[field.items.strong_chop.about]": "A blow held on at no one chops a tree with this share of its power"
+"[field.items.guard]": "Shield: takes of a blow"
+"[field.items.guard.about]": "The share of a blow from the front it takes while held up"
+"[field.items.guard_sound]": "Shield: sound"
+"[field.items.guard_sound.about]": "The sound a blow makes on it"
 "[field.items.ammo]": "Ammo"
 "[field.items.ammo.about]": "What it shoots; none throws itself"
 "[field.items.stands_for]": "Shot in place of"
@@ -3719,6 +3724,8 @@
 "[power_a_cell_harder_than]": "Power: a cell harder than the power takes longer to dig. %s (hardness %d): a stroke %.1f s; the hardest it can do — hardness %d"
 "[strike_power_this_much_health]": "Strike power: this much health one hit takes from an animal. %s (health %d): %d hits; against a player — the same per unit of the server's damage"
 "[strike_power]": "Strike power"
+"[takes_of_a_blow_from_before]": "The share of a blow it takes, held up: only from the side you face"
+"[strength_each_blow_costs]": "Strength each blow taken costs"
 
 # src/client/ui/hud/farm_bar.gd
 "[till_beds_with_a_hoe]": "Till beds (with a hoe from the bag)"
@@ -4109,6 +4116,7 @@
 "[previous_slots]": "Previous slots"
 "[next_slots]": "Next slots"
 "[jump]": "Jump"
+"[shield_button]": "Shield"
 "[dive]": "Dive"
 "[come_up]": "Surface"
 "[the_vest_keeps_you_up]": "The swimming vest keeps you on the surface: take it off to dive"
@@ -4534,6 +4542,7 @@
 "[core.tips.travel_box]": "A box for travellers is open to everyone: leave a gift in it for those who pass by."
 "[core.tips.bottle]": "Write a note, put it into a bottle and throw it into the sea: a storm washes it up near another player."
 "[core.tips.duel]": "Challenge a player near you to a duel: it goes on to the last unit of health, with no death and no losses."
+"[core.tips.shield]": "A shield goes into the hand beside your weapon. With an enemy near, hold the «Shield» button, or the mouse button of that hand: it takes part of the blow while you have the strength."
 "[core.tips.carry]": "Carry a friend: «Take on your back» on a player's card. The higher your «Load» skill, the faster you walk."
 "[core.guide.tips_controls]": "Controls and settings"
 "[core.tips.walk]": "Tap a tree, a chest or a thing far off: you walk there and do it by yourself."
@@ -5908,6 +5917,7 @@
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "No strength, you need to catch your breath"
+"[no_strength_to_hold_the_shield]": "No strength left to hold the shield"
 "[overload_of_kg]": "Overload: %.1f of %d kg"
 "[the_bag_is_full]": "The bag is full"
 "[a_snowball_from]": "A snowball from %s!"
@@ -6261,6 +6271,7 @@
 "[book_tool_pickaxe]": "Breaks stone and ore; a stronger one takes harder rock. Digs earth too."
 "[book_tool_shovel]": "Digs earth and sand faster, and digs a bush out whole to plant it again."
 "[book_tool_sword]": "Strikes animals in front, knocks berries off bushes, cuts tall grass."
+"[book_tool_shield]": "Held up, takes part of a blow of a beast, a player or an arrow from the side you face. Each blow taken costs strength and wears it. With it up you walk slower and do not strike."
 "[book_tool_scythe]": "Mows grass, knocks berries off bushes, reaps grain and flax."
 "[book_tool_rod]": "Cast the line into water and wait for a bite."
 "[book_tool_leister]": "Strikes fish in shallow water and as they leap: stand by the water, and the one in reach is outlined."
@@ -7243,6 +7254,7 @@
 "[put_a_saddle_on_it]": "It needs a saddle first"
 "[somebody_rides_it]": "Somebody is riding it"
 "[get_off_the_horse_first]": "Get off the horse first"
+"[lower_the_shield_first]": "Lower the shield first"
 
 # src/client/ui/server/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "No PvP"

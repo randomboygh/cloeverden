@@ -1,0 +1,42 @@
+# Recipes of the "Shield" bundle: the first by hand of twigs, then with the swords of the same metal, a bar more in each.
+- id: wicker_shield
+  title: "[tools.recipes.wicker_shield]"
+  makes: wicker_shield
+  needs: {resources:branch: 4, materials:cord: 2}
+  time: 6
+- id: wooden_shield
+  title: "[tools.recipes.wooden_shield]"
+  makes: wooden_shield
+  needs: {materials:planks: 3, materials:cord: 1}
+  at: workbench
+  time: 6
+- id: copper_shield
+  title: "[tools.recipes.copper_shield]"
+  makes: copper_shield
+  skill: smith
+  level: 3
+  needs: {materials:copper_bar: 3, materials:planks: 1}
+  at: workbench
+  time: 7
+- id: bronze_shield
+  title: "[tools.recipes.bronze_shield]"
+  makes: bronze_shield
+  skill: smith
+  level: 5
+  needs: {materials:bronze_bar: 3, materials:planks: 1}
+  at: workbench
+  time: 7
+- id: iron_shield
+  title: "[tools.recipes.iron_shield]"
+  makes: iron_shield
+  level: 7
+  needs: {materials:iron_bar: 3, materials:planks: 1}
+  at: anvil
+  time: 7
+- id: steel_shield
+  title: "[tools.recipes.steel_shield]"
+  makes: steel_shield
+  level: 9
+  needs: {materials:steel_bar: 3, materials:planks: 1}
+  at: anvil
+  time: 7
