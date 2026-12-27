@@ -349,6 +349,9 @@ func unhandled_input(event: InputEvent) -> void:
 		# A tap that just misses a button or a panel on the screen is not meant for the world.
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and game.hud.covers(event.position):
 			return
+		# While the camera is away with a shot (FightFx) a tap on the world only brings it back.
+		if game.fight_fx != null and game.fight_fx.away():
+			return
 		# The wheel over a window or a panel (its list scrolled to the end, or none) is the
 		# window's: Godot passes a wheel on past controls that stop clicks.
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and game.hud.wheel_taken():

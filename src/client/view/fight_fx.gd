@@ -11,11 +11,10 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const Vibration := preload("res://src/client/common/vibration.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 
 const CELL := WorldData.CELL
-## How strong it all is: OFF, SOFT, BRIGHT (LOOKS).
+## How strong it all is (Settings `fight_fx`): OFF, SOFT, BRIGHT (LOOKS).
 const OFF := 0
 const SOFT := 1
 const BRIGHT := 2
@@ -37,11 +36,15 @@ const FAR_LEAST := 7.0
 ## Seconds the camera stays with what was shot, and takes to come back.
 const STAYS := 0.75
 const RETURNS := 0.8
+## The player gone this far (world units) brings the camera back from a shot.
+const STRAYS := 1.0
 ## A beast this heavy (kg) falls slowly (the last blow).
 const BIG := 30.0
 ## How near a beast making ready to attack moves the camera (world units), and how fast it does (a share a second).
 const WARY_REACH := 9.0
 const WARY_PACE := 2.2
+## Seconds the camera stays back once the beast has calmed down: making the image larger and smaller again costs a frame.
+const WARY_STAYS := 1.5
 const DRAW_PACE := 5.0
 ## Seconds of the jolt, of the arc's sweep and of the star.
 const KICK_TIME := 0.2
@@ -54,16 +57,25 @@ const SPARK_TIME := 0.34
 const ARC_HALF := Vector2(1.0, 1.5)
 const PALE := Color(1.0, 0.98, 0.9)
 const KEEN := Color(0.78, 0.92, 1.0)
+## Seconds between the blows the benchmark plays (hold), and how near another player's figure is the one struck.
+const HELD_EVERY := 0.3
+const STRUCK_NEAR := 0.9
 
 var game
 var strength := SOFT
 var look: Dictionary = LOOKS[SOFT]
-## Effects left out (names of the parts), for a film of the rest.
+## Whether one's own blow jolts the picture (Settings `shake`).
+var jolts := true
 var _dark: TextureRect
 var _dark_now := 0.0
 var _pull := 0.0
 var _full := false
 var _wary := 0.0
+var _wary_left := 0.0
+## The camera's shift toward the aim, toward the beast, and how much of the last blow's nearness shows.
+var _aside := Vector2.ZERO
+var _to_foe := Vector2.ZERO
+var _last := 0.0
 var _kick := Vector2.ZERO
 var _kick_left := 0.0
 ## Blows on their way: {left, at, from, way, power, killed, kind, animal, shot}.
@@ -76,12 +88,19 @@ var _sparks: Array[Dictionary] = []
 var _shots: Array[Dictionary] = []
 var _streak := MeshInstance3D.new()
 var _streak_lines := ImmediateMesh.new()
-## The camera with a shot: {node, stage, left, at}.
+## The camera with a shot: {node, stage ("fly", "stay", "back"), left, at, to, from, near}.
 var chase := {}
 var _last_left := 0.0
 var _last_at := Vector3.INF
 var _slowed := false
 var _rng := RandomNumberGenerator.new()
+## The benchmark's blows one after another (hold), and the seconds to the next.
+var _held := false
+var _held_left := 0.0
+## The other player of the duel going on (0 for none): its end is told once it is over.
+var _rival := 0
+var _drawn := false
+var _quiet := true
 
 
 func _init(g) -> void:
@@ -117,8 +136,58 @@ func _ready() -> void:
 
 
 func set_strength(n: int) -> void:
-	strength = clampi(n, OFF, BRIGHT)
+	n = clampi(n, OFF, BRIGHT)
+	if n == strength:
+		return
+	if n == OFF:
+		_stop()
+	strength = n
 	look = LOOKS[strength]
+
+
+## The benchmark's fight without an end (`on`), bright, the camera backed off.
+func hold(on: bool) -> void:
+	_held = on
+	set_strength(BRIGHT if on else int(game.settings.value("fight_fx", SOFT)))
+
+
+## Leaves nothing of it on the screen: the camera, the edges and the world's pace as they were.
+func _stop() -> void:
+	_quiet = true
+	chase = {}
+	for list: Array in [_blows, _arcs, _stars, _sparks, _shots]:
+		list.clear()
+	_pull = 0.0
+	_wary = 0.0
+	_wary_left = 0.0
+	_last = 0.0
+	_last_left = 0.0
+	_kick_left = 0.0
+	_dark_now = 0.0
+	_aside = Vector2.ZERO
+	_to_foe = Vector2.ZERO
+	_pace_back()
+	if _dark != null:
+		_dark.visible = false
+	_streak.visible = false
+	var view = game.view
+	view.follow = Vector3.INF
+	view.aside = Vector2.ZERO
+	view.push = Vector2.ZERO
+	view.set_zoom(1.0)
+	queue_redraw()
+
+
+func _pace_back() -> void:
+	if _slowed:
+		_slowed = false
+		Engine.time_scale = 1.0
+
+
+## A shot's model `node` begins its flight to `to` (Props.fly_shot): it leaves a streak.
+func trail(node: Node3D, to: Vector3) -> void:
+	if strength != OFF:
+		_shots.append({"node": node, "points": [], "to": to, "hit": false})
 
 
 ## One's own blow or shot (`done`, the server's reply; Controls._did) lands in `lands` seconds; `share` how long a blade
@@ -129,13 +198,14 @@ func struck(done: Dictionary, lands: float, share := 0.0, node: Node3D = null) -
 	var me: Vector3 = game.player.position
 	var is_shot := done.has("shot")
 	if is_shot and node != null:
-		_shots.append({"node": node, "points": [], "to": done.shot[2], "hit": done.get("hit", false)})
+		trail(node, done.shot[2])
+		_shots.back().hit = done.get("hit", false)
 	var at: Vector3 = done.at if done.get("at", Vector3.INF).is_finite() else me
 	if not is_shot and game.player.work_kind == "slash":
 		var toward := Vector2(at.x - me.x, at.z - me.z)
 		if toward.length() < 0.05:
 			toward = Vector2(game.controls.step())
-		_arcs.append({"age": -maxf(0.0, lands - 0.02), "way": PixelView.screen_dir(toward).normalized(), "power": share})
+		_arc(PixelView.screen_dir(toward).normalized(), share, maxf(0.0, lands - 0.02))
 	if not done.get("hit", false):
 		return
 	var b := {"left": lands + (0.0 if is_shot else MEETS), "at": at, "from": me, "power": share, "killed": false, "kind": "", "animal": null, "shot": is_shot}
@@ -147,7 +217,12 @@ func struck(done: Dictionary, lands: float, share := 0.0, node: Node3D = null) -
 	_blows.append(b)
 	if is_shot and node != null and b.killed and me.distance_to(at) >= maxf(FAR_LEAST, FAR_SHARE * CELL * float(Tools.weapon(game.controls.held()).get("range", 0.0))) \
 			and not _danger():
-		chase = {"node": node, "stage": "fly", "at": done.shot[1], "to": at, "left": 0.0}
+		chase = {"node": node, "stage": "fly", "at": done.shot[1], "to": at, "from": me, "left": 0.0, "near": 0.0}
+
+
+## Whether the camera is away with a shot: a tap on the world then only brings it back (Controls).
+func away() -> bool:
+	return not chase.is_empty()
 
 
 ## Any touch or key brings the camera back at once.
@@ -179,8 +254,19 @@ func _threat():
 
 func step(delta: float) -> void:
 	var view = game.view
-	if strength == OFF or view.perspective:
+	if strength == OFF:
 		return
+	if view.perspective:
+		if not _quiet:
+			_stop()
+		return
+	if Engine.time_scale <= 0.0:
+		# (The photo mode stands the world still: so do these.)
+		return
+	_quiet = false
+	_watch_duel()
+	if _held:
+		_play_held(delta)
 	# The last blow goes by the real time of the frame, not the slowed one.
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	_step_blows(delta)
@@ -204,14 +290,14 @@ func step(delta: float) -> void:
 		_aside = _aside.lerp(Vector2.ZERO, minf(1.0, delta * DRAW_PACE))
 	if aim.drawing and _pull >= 1.0 and not _full:
 		_full = true
-		_stars.append({"age": 0.0, "at": game.player.position + Vector3(0.0, 0.75, 0.0) + _ahead(aim.aim_point()) * 0.35,
-			"size": look.star, "colour": KEEN})
+		_star(game.player.position + Vector3(0.0, 0.75, 0.0) + _ahead(aim.aim_point()) * 0.35, look.star, KEEN)
 	elif not aim.drawing:
 		_full = false
 	aside += _aside
 	# A beast makes ready.
 	var foe = _threat()
-	_wary = move_toward(_wary, 1.0 if foe != null else 0.0, delta * WARY_PACE)
+	_wary_left = WARY_STAYS if foe != null or _held else maxf(0.0, _wary_left - delta)
+	_wary = move_toward(_wary, 1.0 if _wary_left > 0.0 else 0.0, delta * WARY_PACE)
 	if _wary > 0.0:
 		var k := smoothstep(0.0, 1.0, _wary)
 		zoom *= lerpf(1.0, look.wary, k)
@@ -228,8 +314,7 @@ func step(delta: float) -> void:
 		if _slowed:
 			Engine.time_scale = lerpf(look.last_pace, 1.0, smoothstep(0.55, 1.0, t))
 			if _last_left <= 0.0:
-				Engine.time_scale = 1.0
-				_slowed = false
+				_pace_back()
 	_last = move_toward(_last, 1.0 if _last_left > 0.0 else 0.0, real * (9.0 if _last_left > 0.0 else 2.2))
 	if _last > 0.0:
 		var k := smoothstep(0.0, 1.0, _last)
@@ -243,7 +328,7 @@ func step(delta: float) -> void:
 		if not chase.is_empty():
 			view.follow = chase.at
 			zoom = maxf(zoom, lerpf(1.0, look.chase, chase.near))
-	view.set_zoom(zoom)
+	view.set_zoom(zoom, look.wary)
 	view.aside = aside
 	# The jolt: out at once, back with a small swing.
 	view.push = Vector2.ZERO
@@ -259,14 +344,56 @@ func step(delta: float) -> void:
 	for list: Array in [_arcs, _stars, _sparks]:
 		for i in range(list.size() - 1, -1, -1):
 			list[i].age += delta
-			if list[i].age > (ARC_TIME if list == _arcs else STAR_TIME + look.stop.x if list == _stars else SPARK_TIME):
+			if list[i].age > list[i].ends:
 				list.remove_at(i)
-	queue_redraw()
+	var draws := not (_arcs.is_empty() and _stars.is_empty() and _sparks.is_empty())
+	if draws or _drawn:
+		queue_redraw()
+	_drawn = draws
 
 
-var _aside := Vector2.ZERO
-var _to_foe := Vector2.ZERO
-var _last := 0.0
+## The end of a duel is a last blow too: of the one who lost it.
+func _watch_duel() -> void:
+	if game.duel != null and game.duel.dueling():
+		_rival = game.duel.rival_id()
+
+
+## The player's duel ended with `outcome` (Duel.over).
+func duel_over(outcome: String) -> void:
+	var f = game.others.figure_of(_rival) if game.others != null and outcome == "won" else null
+	_rival = 0
+	if outcome == "lost":
+		last_blow(game.player.position)
+	elif f != null:
+		last_blow(f.position)
+
+
+func _play_held(delta: float) -> void:
+	_held_left -= delta
+	if _held_left > 0.0:
+		return
+	_held_left = HELD_EVERY
+	var at: Vector3 = game.player.position + Vector3(0.9, 0.6, 0.0)
+	_arc(Vector2.RIGHT, 1.0, 0.0)
+	_sparkle(at, Vector2.RIGHT, 1.0)
+
+
+func _arc(way: Vector2, power: float, wait: float) -> void:
+	_arcs.append({"age": -wait, "ends": ARC_TIME, "way": way, "power": power})
+
+
+func _star(at: Vector3, size: int, colour: Color) -> void:
+	_stars.append({"age": 0.0, "ends": STAR_TIME + look.stop.x, "at": at, "size": size, "colour": colour})
+
+
+## The star and the sparks where a blow of power `k` going `way` on the screen meets at `at`.
+func _sparkle(at: Vector3, way: Vector2, k: float) -> void:
+	var from := at + Vector3(0.0, 0.1, 0.0)
+	_star(from, roundi(look.star * lerpf(1.0, 1.5, k)), PALE.lerp(KEEN, k))
+	for i in roundi(look.sparks * lerpf(1.0, 1.6, k)):
+		_sparks.append({"age": _rng.randf_range(-0.03, 0.05), "ends": SPARK_TIME, "at": from,
+			"go": Vector2.from_angle(way.angle() + _rng.randf_range(-1.0, 1.0)) * _rng.randf_range(35.0, 90.0),
+			"colour": PALE.lerp(Color(1.0, 0.75, 0.35), _rng.randf())})
 
 
 func _ahead(to: Vector3) -> Vector3:
@@ -275,9 +402,12 @@ func _ahead(to: Vector3) -> Vector3:
 
 
 func _step_chase(delta: float) -> void:
+	var me: Vector3 = game.player.position
+	if _danger() or me.distance_to(chase.from) > STRAYS:
+		let_go()
 	match chase.stage:
 		"fly":
-			chase.near = minf(1.0, chase.get("near", 0.0) + delta * 2.5)
+			chase.near = minf(1.0, chase.near + delta * 2.5)
 			if is_instance_valid(chase.node) and chase.node.visible and chase.at.distance_to(chase.to) > 0.4:
 				chase.at = chase.node.position
 			elif not is_instance_valid(chase.node) or chase.at.distance_to(chase.to) <= 0.4:
@@ -320,16 +450,18 @@ func _land(b: Dictionary) -> void:
 	var way := PixelView.screen_dir(off).normalized() if off.length() > 0.01 else Vector2.RIGHT
 	var stop: float = lerpf(look.stop.x, look.stop.y, k)
 	if not b.shot:
-		_kick = way * lerpf(look.kick.x, look.kick.y, k)
-		_kick_left = KICK_TIME
+		if jolts:
+			_kick = way * lerpf(look.kick.x, look.kick.y, k)
+			_kick_left = KICK_TIME
 		game.player.hold_work(stop)
 	if b.animal != null or b.killed:
 		game.creatures.hold(b.animal, stop)
-	_stars.append({"age": 0.0, "at": b.at + Vector3(0.0, 0.1, 0.0), "size": roundi(look.star * lerpf(1.0, 1.5, k)), "colour": PALE.lerp(KEEN, k)})
-	for i in roundi(look.sparks * lerpf(1.0, 1.6, k)):
-		var a := way.angle() + _rng.randf_range(-1.0, 1.0)
-		_sparks.append({"age": _rng.randf_range(-0.03, 0.05), "at": b.at + Vector3(0.0, 0.1, 0.0), "go": Vector2.from_angle(a) * _rng.randf_range(35.0, 90.0),
-			"colour": PALE.lerp(Color(1.0, 0.75, 0.35), _rng.randf())})
+	elif game.others != null:
+		for id: int in game.others.people:
+			var f = game.others.figure_of(id)
+			if f != null and f.position.distance_to(b.at) < STRUCK_NEAR:
+				f.hold_work(stop)
+	_sparkle(b.at, way, k)
 	_ground_dust(b.at)
 	if b.killed and (b.shot and not chase.is_empty() or float(AiRules.SPECIES.get(b.kind, {}).get("mass", 0.0)) >= BIG):
 		last_blow(b.at)
@@ -464,5 +596,4 @@ func _draw_arc_of(a: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
-	if _slowed:
-		Engine.time_scale = 1.0
+	_pace_back()

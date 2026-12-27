@@ -1031,16 +1031,18 @@ func on_screen_resized() -> void:
 	layout_ui(UiFit.safe_rect(game.get_viewport()))
 
 
-## Draws the picture `to` times as large about the screen's middle (see `zoom`).
-func set_zoom(to: float) -> void:
-	to = maxf(to, BACK_OFF)
+## Draws the picture `to` times as large about the screen's middle (see `zoom`); `least` is how far it may back off this
+## time (BACK_OFF at the most): the image is made larger by no more than that needs.
+func set_zoom(to: float, least := BACK_OFF) -> void:
+	least = maxf(least, BACK_OFF)
+	to = maxf(to, least)
 	if is_equal_approx(to, zoom):
 		return
 	zoom = to
 	var spare := Vector2i.ZERO
 	if zoom < 0.999:
 		var screen: Vector2 = game.get_viewport().get_visible_rect().size
-		spare = Vector2i((screen / _whole_scale * (1.0 / BACK_OFF - 1.0) * 0.5).ceil())
+		spare = Vector2i((screen / _whole_scale * (1.0 / least - 1.0) * 0.5).ceil())
 	if spare != _spare:
 		_spare = spare
 		on_screen_resized()

@@ -536,7 +536,7 @@ func _input(event: InputEvent) -> void:
 		sound.input(event)
 		if view != null:
 			view.wake(event)
-			if event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventKey and event.pressed:
+			if event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventKey and event.pressed and not event.echo:
 				fight_fx.let_go()
 		controls.input(event)
 	touch_guard.input(event, get_viewport())
