@@ -119,10 +119,11 @@ static func tools(inv, held: String, kinds: Array) -> Array:
 		if id != "" and not id in out:
 			out.append(id)
 	out.append("")
+	var arms := Tools.WEAPON_KINDS + [Tools.SHIELD]
 	var classes: Array = Tools.WORLD_KINDS.filter(func(k: String) -> bool: return not k in Tools.WEAPON_KINDS)
 	var others: Array = []
 	for s in inv.slots:
-		if s == null or not kept(s[0]) or not Tools.weapon(s[0]).is_empty():
+		if s == null or not kept(s[0]) or Items.get_item(s[0]).get("tool", "none") in arms:
 			continue
 		var kind: String = Items.get_item(s[0]).get("tool", "none")
 		if kind != "none":
@@ -137,7 +138,7 @@ static func tools(inv, held: String, kinds: Array) -> Array:
 	for id: String in others:
 		if not id in out:
 			out.append(id)
-	if held != "" and not held in out and Tools.weapon(held).is_empty():
+	if held != "" and not held in out and not Items.get_item(held).get("tool", "none") in arms:
 		out.insert(mini(out.size(), LIST_ROWS - 1), held)
 	if out.size() > LIST_ROWS:
 		var keep := out.slice(0, LIST_ROWS)
@@ -147,11 +148,11 @@ static func tools(inv, held: String, kinds: Array) -> Array:
 	return out
 
 
-## The weapons a hand may take up from bag `inv`, in order: the best of each class of Tools.WEAPON_KINDS, and `held`,
+## The weapons a hand may take up from bag `inv`, in order: the best of each class of Tools.WEAPON_KINDS and the best shield, and `held`,
 ## the hand's own one, after the best of its class when it is not that one.
 static func weapons(inv, held: String) -> Array:
 	var out: Array = []
-	for kind: String in Tools.WEAPON_KINDS:
+	for kind: String in Tools.WEAPON_KINDS + [Tools.SHIELD]:
 		var id := Tools.best_of(inv, kind)
 		if id != "":
 			out.append(id)

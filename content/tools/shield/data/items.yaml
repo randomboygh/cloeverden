@@ -1,0 +1,75 @@
+# Items of the "Shield" bundle of the "Tools and crafting" mod: held in either hand and raised before the body, a shield takes
+# `guard` of a blow from before it (of beasts and people), with `guard_sound`; the fields are described in content_schema.gd, the others in
+# content/tools/sword/data/items.yaml.
+- id: wicker_shield
+  title: "[tools.items.wicker_shield]"
+  weight: 1.2
+  stack: 1
+  model: wicker_shield
+  icon: wicker_shield
+  tool: shield
+  sprite: wicker_shield
+  guard: 0.3
+  guard_sound: shield_wood
+  durability: 120
+  repair: {resources:branch: 1}
+- id: wooden_shield
+  title: "[tools.items.wooden_shield]"
+  weight: 2.5
+  stack: 1
+  model: wooden_shield
+  icon: wooden_shield
+  tool: shield
+  sprite: wooden_shield
+  guard: 0.4
+  guard_sound: shield_wood
+  durability: 300
+  repair: {materials:planks: 1}
+- id: copper_shield
+  title: "[tools.items.copper_shield]"
+  weight: 3.0
+  stack: 1
+  model: copper_shield
+  icon: copper_shield
+  tool: shield
+  sprite: copper_shield
+  guard: 0.5
+  guard_sound: shield_metal
+  durability: 900
+  repair: {materials:copper_bar: 1}
+- id: bronze_shield
+  title: "[tools.items.bronze_shield]"
+  weight: 3.2
+  stack: 1
+  model: bronze_shield
+  icon: bronze_shield
+  tool: shield
+  sprite: bronze_shield
+  guard: 0.55
+  guard_sound: shield_metal
+  durability: 1500
+  repair: {materials:bronze_bar: 1}
+- id: iron_shield
+  title: "[tools.items.iron_shield]"
+  weight: 3.6
+  stack: 1
+  model: iron_shield
+  icon: iron_shield
+  tool: shield
+  sprite: iron_shield
+  guard: 0.65
+  guard_sound: shield_metal
+  durability: 2400
+  repair: {materials:iron_bar: 1}
+- id: steel_shield
+  title: "[tools.items.steel_shield]"
+  weight: 3.4
+  stack: 1
+  model: steel_shield
+  icon: steel_shield
+  tool: shield
+  sprite: steel_shield
+  guard: 0.75
+  guard_sound: shield_metal
+  durability: 3600
+  repair: {materials:steel_bar: 1}

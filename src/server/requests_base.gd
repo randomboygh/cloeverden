@@ -89,7 +89,7 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
-## to one in the saddle (Riding).
+## to one in the saddle (Riding) and to one with a shield up (Guards).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]
 ## What one carried or carrying does only once they are parted, which it does first: sitting, lying down, falling asleep,
 ## boarding; one in the saddle gets off first.

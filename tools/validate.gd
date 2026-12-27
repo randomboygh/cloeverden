@@ -90,7 +90,7 @@ func _check_sound_files() -> PackedStringArray:
 
 ## Things held: the work each item names is one of the figure's (player.yaml `works`)
 ## and takes as many hands as the item says; its picture in hand is there, a frame
-## wide for carrying plus one for each frame of its work.
+## wide for carrying plus one for each frame of its work, a shield's one for held up.
 func _check_held() -> PackedStringArray:
 	var out: PackedStringArray = []
 	var fig := Figure.data()
@@ -111,7 +111,9 @@ func _check_held() -> PackedStringArray:
 			out.append("items: `%s`: no picture %s" % [id, path])
 			continue
 		var size: Vector2i = load(path).get_size()
-		var want := Vector2i(fig.held.cell[0] * (1 + work.columns.size()), fig.held.cell[1] * fig.directions.size())
+		# A shield does no work: carried and raised (Figure.shields_of).
+		var frames: int = 1 if item.get("guard", 0.0) > 0.0 else work.columns.size()
+		var want := Vector2i(fig.held.cell[0] * (1 + frames), fig.held.cell[1] * fig.directions.size())
 		if size != want:
 			out.append("items: `%s`: %s is %dx%d, a sheet carried and worked by `%s` is %dx%d" % [id, path.get_file(), size.x, size.y, item.anim, want.x, want.y])
 	return out

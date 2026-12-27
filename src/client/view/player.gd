@@ -146,6 +146,9 @@ var drawn := true
 ## The way the first-person view looks over the ground (CameraRig.look_by), which the
 ## body faces whichever way it walks; ZERO out of it.
 var look_way := Vector2.ZERO
+## Whether a shield held is raised before the body (`guard`), and the way it is held (the foe), ZERO: as the body goes.
+var guarding := false
+var guard_way := Vector2.ZERO
 ## The light round the player in the dark: a faint glow of their own, or a torch's
 ## when they hold one (see sky.gd).
 var torch: OmniLight3D
@@ -719,8 +722,8 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		anim = "jump"
 		anim_time = 0.0 if _leap_time < LEAP_TIME * 0.5 else 1.0 / sheet.animations.jump.fps
 		return
-	if look_way != Vector2.ZERO:
-		facing = SpriteSheet.direction_of(look_way)
+	if look_way != Vector2.ZERO or guarding and guard_way != Vector2.ZERO:
+		facing = SpriteSheet.direction_of(look_way if look_way != Vector2.ZERO else guard_way)
 	elif body.skate > 0.0 and body.glide.length() > body.SKATE_CARVE_FROM:
 		# Skating fast: turned the way the glide carves (Body._carve), not snapped to the stick.
 		facing = SpriteSheet.direction_of(body.glide)
@@ -804,7 +807,9 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 	elif not body.on_ground:
 		next = "jump"
 	elif dir.length() > 0.1:
-		next = "walk"
+		next = "guard_walk" if guarding else "walk"
+	elif guarding:
+		next = "guard"
 	if next != anim:
 		if anim == "idle" or anim == "jump":
 			# Setting off: the legs start at once at the pace the body goes.

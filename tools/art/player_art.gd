@@ -147,7 +147,7 @@ const BORROW := ["throw", "sneeze", "whistle", "blow", "die_sit", "die_back", "d
 ## The pose of frame `c` (column) in direction `dir` with every part named: Moves' frame, its hands as the build has them.
 static func pose(dir: String, c: Array) -> Dictionary:
 	var f: Dictionary = {"legs": "stand", "up": 0, "nod": 0, "lean": 0, "trunk": 0, "shut": false, "work": false, "a": -1,
-		"ccw": false, "slide": 0, "two": false, "bare": false, "free": false, "r": Moves.REST[dir][0], "l": Moves.REST[dir][1]}
+		"ccw": false, "slide": 0, "two": false, "bare": false, "free": false, "guard": false, "r": Moves.REST[dir][0], "l": Moves.REST[dir][1]}
 	f.merge(Moves.frames(c[0], dir)[c[1]], true)
 	if f.legs == "sit":
 		f.up -= SEAT
@@ -196,6 +196,8 @@ static func _held(dir: String, f: Dictionary, flipped: bool) -> Dictionary:
 		var at := Vector2i(h[0], h[1] + 1)
 		if f.work and hand == "r":
 			at = f.at if f.has("at") else at + Vector2i(0 if dir in ["s", "se"] else 1, -1 if f.a == TOWARD else 0)
+		elif f.guard and (hand == "l" or dir == "e"):
+			at = Vector2i(h[0], h[1])
 		elif dir == "e":
 			# A hand swung back keeps its thing before the face.
 			at.x = maxi(at.x + 2, 7) if hand == "r" else maxi(at.x + 1, 8)
@@ -206,7 +208,7 @@ static func _held(dir: String, f: Dictionary, flipped: bool) -> Dictionary:
 		if flipped:
 			at.x = 2 * MIDDLE - at.x
 			angle = mirrored(angle) if angle >= 0 else -1
-		var swap: bool = flipped and not f.work
+		var swap: bool = flipped and not f.work and not f.guard
 		out["left" if (hand == "l") != swap else "right"] = {"at": at, "front": h[2] == 1, "angle": angle}
 	return out
 

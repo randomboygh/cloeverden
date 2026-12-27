@@ -17,6 +17,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const PlayerArt := preload("res://tools/art/player_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 const ToolArt := preload("res://tools/art/tool_art.gd")
+const ShieldArt := preload("res://tools/art/shield_art.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
 ## The animals drawn here, by their species' `sprite`: the art module of each (a `sheet()`).
@@ -195,6 +196,8 @@ func _init() -> void:
 	_forms(pictures)
 	for name in HELD:
 		pictures[_held_path(name)] = ToolArt.sheet(name, HELD[name])
+	for name: String in ShieldArt.FACES:
+		pictures[_held_path(name)] = ShieldArt.sheet(name)
 	var lump := Image.create_empty(LUMP[0].length(), LUMP.size(), false, Image.FORMAT_RGBA8)
 	lump.fill(Color(0, 0, 0, 0))
 	for y in LUMP.size():

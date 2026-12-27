@@ -13,6 +13,7 @@ extends RefCounted
 ##     -1: as carried), `ccw` with its edge the other way round, held `slide` pixels up its length, at pixel `at` when not
 ##     by the hand; `two`: the other hand is on the same thing and shows none of its own; `bare`: the hands show nothing; `free`: the right one shows
 ##     nothing (what it holds is put away while it waves);
+##   guard: the left hand holds a shield up before the body (ShieldArt), whichever way the figure is turned;
 ##   bow: {pixel: letter of ToolArt.INK} of the bow as this frame bends it;
 ##   mow: the thing is a scythe held level (ToolArt.mown);
 ##   oar: [{pixel: letter of PlayerArt.INK}, front]: a thing drawn in the frame: the raft's oar, an instrument;
@@ -61,6 +62,8 @@ const THRUST := {
 }
 ## The hand at the mouth, and how far aside of it what is eaten is held.
 const MOUTH := {"s": [[2, 10, 1], 4], "se": [[3, 10, 1], 4], "e": [[6, 10, 1], 4], "ne": [[9, 10, 0], 1], "n": [[9, 10, 0], -3]}
+## The hand behind a raised shield: the middle of the shield.
+const GUARD := {"s": [7, 11, 1], "se": [10, 11, 1], "e": [12, 11, 1], "ne": [11, 9, 0], "n": [4, 9, 0]}
 ## The hand on the ground, gathering or setting down.
 const GRAB := {"s": [3, 12, 1], "se": [7, 12, 1], "e": [10, 12, 1], "ne": [10, 12, 0], "n": [10, 12, 0]}
 ## Where a bow's grip is and the way it points, the height foreshortened when it points at the viewer or away.
@@ -143,6 +146,11 @@ static func frames(name: String, dir: String) -> Array:
 			return [{}, {"shut": true}]
 		"walk":
 			return _walk(dir)
+		"guard":
+			return [_guard(dir)]
+		"guard_walk":
+			return ["a", "pass", "b"].map(func(legs: String) -> Dictionary:
+				return _guard(dir).merged({"legs": legs, "up": int(legs == "pass")}))
 		"jump":
 			return _jump(dir)
 		"swim":
@@ -186,6 +194,14 @@ static func frames(name: String, dir: String) -> Array:
 	if PLAY.has(name):
 		return _play(PLAY[name][dir])
 	return _gesture(name, dir)
+
+
+## The shield up; from the side the other hand is drawn back.
+static func _guard(dir: String) -> Dictionary:
+	var f := {"guard": true, "l": GUARD[dir]}
+	if dir == "e":
+		f.r = [2, 11, 1]
+	return f
 
 
 static func _hand(h: Array, dx: int, dy: int) -> Array:

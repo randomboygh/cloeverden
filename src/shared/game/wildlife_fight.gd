@@ -378,13 +378,14 @@ func _in_reach(a: Animal, who, more := 1.0) -> bool:
 	return d <= (a.radius + PERSON_RADIUS + BITE_REACH) * more and absf(at.y - a.pos.y) <= BITE_HIGH
 
 
-## Animal `a` bites `who`: they lose its kind's `bite` of health and are thrown back;
+## Animal `a` bites `who`: they lose its kind's `bite` of health, less what a raised shield takes (Guards), and are thrown back;
 ## one that hunts is furious anew, one that defends is done after DEFEND_BITES.
 func _land_bite(a: Animal, spec: Dictionary, who) -> void:
-	who.vitals.wound(float(spec.bite), "animal:" + a.kind)
+	var kept: float = guards.take(who, a.pos) if guards != null else 0.0
+	who.vitals.wound(float(spec.bite) * (1.0 - kept), "animal:" + a.kind)
 	var away := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
 	if away.length() > 0.01 and "body" in who and who.body != null:
-		who.body.knock(away, KNOCK, KNOCK_HOP)
+		who.body.knock(away, KNOCK * (1.0 - kept), KNOCK_HOP * (1.0 - kept))
 	if who.has_method("nag"):
 		who.nag("beast_bite", Lang.line("[attacks]", [spec.title]))
 	a.bites += 1

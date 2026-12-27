@@ -32,7 +32,7 @@ const ASKS := {
 	Protocol.PROP_PUT: "build", Protocol.PROP_PUT_AT: "build", Protocol.PROP_MOVE: "build", Protocol.LIGHT_PUT: "build",
 	Protocol.FARM: "farm", Protocol.FARM_WORK: "farm", Protocol.PLANT: "farm", Protocol.PLANT_AT: "farm",
 	Protocol.CRAFT: "craft", Protocol.REPAIR: "craft", Protocol.SHARPEN: "craft", Protocol.REDYE: "craft",
-	Protocol.REDYE_THING: "craft", Protocol.DRAW: "fight", Protocol.SHOOT: "fight", Protocol.TEND: "animals",
+	Protocol.REDYE_THING: "craft", Protocol.DRAW: "fight", Protocol.GUARD: "fight", Protocol.SHOOT: "fight", Protocol.TEND: "animals",
 	Protocol.VESSEL_BOARD: "boat", Protocol.VESSEL_LAUNCH: "boat", Protocol.ROPE_THROW: "rope", Protocol.KITE: "kite",
 	Protocol.PLAY_MELODY: "music", Protocol.PLAY_JOIN: "music", Protocol.PLAY_NOTE: "music", Protocol.MELODY_SAVE: "music",
 	Protocol.BOOK_WRITE: "write", Protocol.BOOK_SIGN: "write", Protocol.NOTE_WRITE: "write", Protocol.SIGN_WRITE: "write",

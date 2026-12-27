@@ -578,6 +578,16 @@ static func work_frame(kind: String, col: int) -> int:
 	return -1 if work.is_empty() else (work.columns as Array).find(col)
 
 
+## The columns of the figure behind a raised shield (`guard`, `guard_walk`).
+static func guard_columns() -> Array:
+	return data().animations.guard.frames + data().animations.guard_walk.frames
+
+
+## Whether `thing` held (Hands.look) is a shield, drawn over the fist and raised by the hand not at work.
+static func shields_of(thing: Dictionary) -> bool:
+	return thing.get("guards", false)
+
+
 ## Where the hand in use is in frame `i` of work `kind` of a figure in look `worn` holding `hands`, facing
 ## `dir`: its pixel in the frame, the frame's middle where none is marked. With the left hand in use it is the
 ## opposite direction's mirrored, as the frame is (_put_row).
@@ -964,6 +974,7 @@ func _compose(src: int, c0: int, c1: int) -> Image:
 	for name: String in look:
 		if name.begins_with(AFTER_FISTS):
 			_put_layer(strip, name.trim_prefix(AFTER_FISTS), src, c0, c1)
+	_put_things(strip, src, true, c0, c1, true)
 	return strip
 
 
@@ -972,7 +983,9 @@ func _compose(src: int, c0: int, c1: int) -> Image:
 ## The right hand shows its thing's own frames (its work while that plays, else the
 ## carried one); the left one the carried frame of the opposite direction, mirrored. An
 ## icon turns the way the hand holds it while its work plays.
-func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
+## A shield before the body hides the fist that holds it, so it goes over all (`shields`); in the frames of `guard` the
+## hand raised is the one with the shield, whichever it is.
+func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int, shields := false) -> void:
 	var size := target.frame_size
 	var dir: String = target.directions[src]
 	var marks: Array = anchors(_form)[src]
@@ -980,10 +993,13 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 	var grip := Vector2i(data().held.grip[0], data().held.grip[1])
 	for col in range(c0, c1):
 		var frame := Rect2i(Vector2i((col - c0) * size.x, 0), size).grow(-1)
+		var guarding: bool = col in guard_columns()
+		var crossed: bool = guarding and shields_of(_things.right) and not shields_of(_things.left)
 		for hand in ["left", "right"]:
-			var thing: Dictionary = _things[hand]
+			var from: String = _other(hand) if crossed else hand
+			var thing: Dictionary = _things[from]
 			var a: Dictionary = marks[col][hand]
-			if thing.is_empty() or a.is_empty() or a.front != front:
+			if thing.is_empty() or a.is_empty() or a.front != front or front and shields_of(thing) != shields:
 				continue
 			var right: bool = hand == "right"
 			var work := work_frame(thing.get("anim", ""), col) if right else -1
@@ -996,24 +1012,29 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 			var turn := 0
 			var pic_col := 0
 			var trow_of := 0
-			if _turns.has(hand):
+			if _turns.has(from):
 				turn = maxi(0, a.angle) if working else 0
-				pic = _turns[hand][turn]
+				pic = _turns[from][turn]
 				hold = pic.get_size() / 2
 				if not right:
 					pic = pic.duplicate()
 					pic.flip_x()
 			else:
-				var sheet_img: Image = _sheets[hand]
+				var sheet_img: Image = _sheets[from]
 				var tcol: int = 1 + work
 				if (tcol + 1) * cell.x > sheet_img.get_width():
 					tcol = 0
-				var trow: int = src if right else target.directions.find(opposite(dir))
+				if guarding and not right and shields_of(thing):
+					tcol = 1
+				# The frames behind a shield turned west are the east ones mirrored, with what the other hand carries; from
+				# the side that is held back behind the body, not across the face.
+				var turned: bool = not right or guarding and dir.ends_with("w")
+				var trow: int = target.directions.find(opposite(dir)) if turned else src
 				pic_col = tcol
 				trow_of = trow
 				pic = sheet_img.get_region(Rect2i(Vector2i(tcol, trow) * cell, cell))
 				hold = grip
-				if not right:
+				if turned != (guarding and right and dir in ["e", "w"]):
 					pic.flip_x()
 					hold.x = cell.x - 1 - grip.x
 			var at: Vector2i = frame.position - Vector2i.ONE + a.at - hold
@@ -1021,13 +1042,13 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 			var dst := Rect2i(at, pic.get_size()).intersection(frame)
 			if dst.has_area():
 				# A thing in both hands has them drawn round it already.
-				if front and right and not _turns.has(hand) and data().has("seam") \
+				if front and (right or shields) and not _turns.has(from) and data().has("seam") \
 						and not (working and int(data().works[thing.anim].hands) > 1):
 					_seam(strip, Rect2i(frame.position - Vector2i.ONE, size), pic, at)
 				strip.blend_rect(pic, Rect2i(dst.position - at, dst.size), dst.position)
 				_drew(dst)
 			# A fishing line hangs from the tip of a rod: its pixel farthest from the hand.
-			if thing.get("tip", false) and not _turns.has(hand):
+			if thing.get("tip", false) and not _turns.has(from):
 				var key := "%s|%d|%d|%s" % [thing.sprite, pic_col, trow_of, right]
 				if not _far.has(key):
 					_far[key] = _farthest(pic, hold)
@@ -1051,7 +1072,7 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 			# A light burns at the brightest pixel of what gives it (a sheet's frame or
 			# an icon held), behind the body where the hand holds it behind.
 			if thing.get("light", false):
-				var key := "icon %s|%d|%s" % [thing.get("icon", ""), turn, right] if _turns.has(hand) \
+				var key := "icon %s|%d|%s" % [thing.get("icon", ""), turn, right] if _turns.has(from) \
 					else "%s|%d|%d|%s" % [thing.get("sprite", ""), pic_col, trow_of, right]
 				if not _bright.has(key):
 					_bright[key] = _brightest(pic)
