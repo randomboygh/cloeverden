@@ -121,13 +121,12 @@ content/animals/
   its flinch at a blow and `death` frames: a beast with them, killed, lies where it fell on its last frame of death until
   its carcass is taken (5 frames: the wolf, bear, boar, deer, fox, rabbit, squirrel, wildcat and hedgehog; 4: the black grouse; 1: the crow, duck, owl
   and sparrow); with one frame the beast is not animated.
-  A fish's `leap` frames, out of the water, are the last of all (the run's salmon, drawn by `tools/art/animals/salmon_run.py`).
-  A bird of the flocks has a second picture for the air (`aloft`: goose, crane, swan, drawn by `tools/art/animals/write_flocks.py`).
-  They can be redrawn in any editor; any size. The sparrow, the crow, the owl and the duck are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`),
-  the fish by `tools/make_fish.py`
-  (a dark outline around the whole beast), the black grouse by `tools/make_sprites.gd` (`tools/art/grouse_art.gd`, its letters from the user's reference), the bear, the deer, the boar, the fox, the hare (rabbit), the squirrel, the wildcat, the hedgehog and the frog by `tools/art/animals/write_beasts.py`, the wolf by `tools/art/animals/write_wolf.py`, the other beasts by
-  `tools/make_creatures.py`: the picture is written there as text, a pixel is a letter, and the shadows, light and outline
-  in a dark shade of its colour are laid by `tools/creature_kit.py`.
+  A fish's `leap` frames, out of the water, are the last of all (the run's salmon).
+  A bird of the flocks has a second picture for the air (`aloft`: goose, crane, swan).
+  They can be redrawn in any editor; any size. All of them are drawn by two programs from parts written as letters, with one dark
+  outline around the whole beast: the bear, the deer, the boar, the fox, the hare (rabbit), the squirrel, the wildcat, the hedgehog and
+  the frog by `tools/art/animals/write_beasts.py`, the wolf, the livestock, the birds, the fish and the butterfly by
+  `tools/art/animals/write_small.py`.
   What the bundle's folder lacks, the game looks for in the mod's `common/`.
 - Environment: `flies: true` — flies (lands on the ground and, with `roost: trees`, on crowns), `swims: true` —
   lives in open water a little below the surface (the perch); with `ashore: true` it also comes out on the shore by its

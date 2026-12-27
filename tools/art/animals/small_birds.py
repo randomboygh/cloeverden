@@ -1,0 +1,492 @@
+"""The birds of the land (the duck, the black grouse, the owl, the crow, the sparrow): how they stand as parts of letters, and
+their movements out of those parts; the beats of their wings come from flight_birds.py. The letters are the inks of inks.py.
+"""
+
+import flight_birds
+from small_kit import frame, half, part, recoloured
+from small_moves import bottom, shifted
+
+COLUMNS = ["stand", "fly", "idle", "hop", "dead"]
+COLUMNS_OF = {"grouse": ["stand", "fly", "idle", "hop", "hurt", "dead"]}
+# The feather an eye is shut with, and how far the head goes to peck, ahead and down.
+LID = {"duck": "g", "grouse": "b", "owl": "m", "crow": "b", "sparrow": "c"}
+PECK = {"duck": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "sparrow": (1, 3)}
+# These step along the ground (`walks` in creatures.yaml), the others hop.
+WALKERS = ("duck", "grouse", "crow")
+
+
+def feet(y, near, far, drawn, other=None):
+    """Two feet at row `y`, at the columns `near` and `far`, alike if one drawing is given."""
+    return [part(near, y, drawn), part(far, y, other or drawn)]
+
+
+# The side, the front and the back of each: what is behind, the body, the feet, the head.
+BIRDS = {}
+
+head = part(7, 0, """
+.ggg..
+gGgg..
+ggEeyy
+GggeyY
+.wwww.
+.cccc.
+""")
+side = (
+    [part(5, 9, "f")],
+    [
+        part(-1, 4, """
+b.........
+Bbvvvvvw..
+.VvwvwvvwccC
+..vbbwvvvccC
+..VvvvvvvcC.
+...wwwwwCC..
+""")
+    ],
+    feet(9, 3, 6, "f\nff"),
+    [head],
+)
+front = (
+    [],
+    [
+        half(0, 4, """
+.vccc
+vvccC
+vwccc
+vwvcc
+.wwww
+""")
+    ],
+    feet(9, 2, 6, "f\nf"),
+    [
+        half(1, -1, """
+.ggg
+ggGg
+gEgg
+geyy
+.gyY
+.www
+""")
+    ],
+)
+back = (
+    [],
+    [
+        half(0, 4, """
+.vVvv
+vbVvV
+vbbVV
+VvwVV
+.VwBb
+...wB
+""")
+    ],
+    feet(9, 2, 6, "f\nf"),
+    [
+        half(1, -1, """
+.ggg
+ggGg
+gGgg
+gggg
+.ggG
+.www
+""")
+    ],
+)
+BIRDS["duck"] = side, front, back
+
+side = (
+    [],
+    [
+        part(-2, 1, """
+wB......
+BBb.....
+.BBb....
+.wBBbb..
+.wwBBBb.
+"""),
+        part(1, 4, """
+..bbbbb..
+.bbubbubb
+BBwwbbuub
+BBBwwBbub
+.BBBBbbb.
+..wBBBb..
+"""),
+    ],
+    feet(10, 4, 7, "v\nvv"),
+    [
+        part(6, 1, """
+.brrr.
+buEen.
+buuenn
+bbuub.
+.buub.
+""")
+    ],
+)
+front = (
+    [
+        part(-2, 3, """
+wB
+BBb
+.Bb
+"""),
+        part(10, 3, """
+.Bw
+bBB
+bB.
+"""),
+    ],
+    [
+        half(0, 4, """
+..bbb
+.bbuu
+Bbbub
+wwbbu
+Bwbbb
+.BBbb
+""")
+    ],
+    feet(10, 2, 6, "v\nv"),
+    [
+        half(2, 0, """
+.bb
+rbb
+Ebb
+ebn
+bun
+.uu
+""")
+    ],
+)
+back = (
+    [],
+    [
+        half(2, 0, """
+.bb
+rbu
+buu
+bub
+.bu
+"""),
+        half(0, 4, """
+..bbb
+.bbub
+Bbbbu
+wwbbb
+BBBbB
+.BBBw
+"""),
+    ],
+    feet(10, 3, 5, "v"),
+    [
+        part(-2, 7, """
+wBB
+BBB
+B..
+"""),
+        part(8, 7, """
+BBw
+BBB
+..B
+"""),
+        part(3, 8, """
+www
+www
+"""),
+    ],
+)
+BIRDS["grouse"] = side, front, back
+
+side = (
+    [],
+    [
+        part(0, 1, """
+.llll..
+llmlls.
+lmllwww
+lllwwEe
+mlmwwee
+mmlmswwo
+Dmmmlws.
+mDmmsls.
+DmDmlss.
+.DmDsl..
+.DD.....
+""")
+    ],
+    feet(11, 2, 4, "o", "oo"),
+    [part(1, 0, "l")],
+)
+front = (
+    [],
+    [
+        half(0, 0, """
+l....
+llm.m
+lmlll
+lwwwl
+wwEew
+wweeo
+mwwwo
+mlsws
+Dmlsl
+mDsls
+Dmmls
+.Dmsl
+""")
+    ],
+    feet(12, 2, 5, "oo"),
+    [],
+)
+back = (
+    [],
+    [
+        half(0, 0, """
+l....
+llm.m
+lmlll
+llmll
+lllml
+mllll
+mmlml
+mDmlm
+DmDmm
+mDmDm
+DmDmD
+.DmDm
+""")
+    ],
+    feet(12, 2, 6, "o"),
+    [],
+)
+BIRDS["owl"] = side, front, back
+
+side = (
+    [],
+    [
+        part(-3, 5, """
+......ggggg.
+...BbggsgGgb
+BBBbbbbggGgb
+.BBBBbbbbgG.
+....BBGGGG..
+""")
+    ],
+    feet(10, 3, 6, "n\nnn"),
+    [
+        part(5, 1, """
+.bbb...
+bubbb...
+bbbEenn.
+bbbbennn
+.bbbb...
+.bbb...
+""")
+    ],
+)
+front = (
+    [],
+    [
+        half(0, 4, """
+.Gggb
+bGgbb
+bbggb
+bBggg
+BBGgg
+.BGGG
+""")
+    ],
+    feet(10, 2, 6, "n\nn"),
+    [
+        half(1, 0, """
+.bbb
+bbub
+bEbb
+bebn
+bbnn
+.bbn
+""")
+    ],
+)
+back = (
+    [],
+    [
+        half(0, 4, """
+.gggg
+bgsgg
+bbggg
+bBbgG
+BBbbB
+.BBbb
+...BB
+""")
+    ],
+    feet(10, 2, 6, "n\nn"),
+    [
+        half(1, 0, """
+.bbb
+bbub
+bubb
+bbbb
+bbbb
+.bbb
+""")
+    ],
+)
+BIRDS["crow"] = side, front, back
+
+side = (
+    [],
+    [
+        part(-2, 2, """
+....mll.
+..mDlDlw
+DDmlwlww
+.DDmmww.
+""")
+    ],
+    feet(6, 2, 4, "o"),
+    [
+        part(3, 0, """
+.cc..
+ccEe.
+lwDeN
+.wDw.
+""")
+    ],
+)
+front = (
+    [],
+    [
+        half(0, 2, """
+.www
+mwvw
+Dmww
+.vww
+""")
+    ],
+    feet(6, 2, 4, "o"),
+    [
+        half(1, 0, """
+.cc
+cEc
+weN
+.wD
+""")
+    ],
+)
+back = (
+    [],
+    [
+        half(0, 2, """
+.mll
+mDlD
+DlDl
+.mDm
+...D
+""")
+    ],
+    feet(6, 2, 4, "o"),
+    [
+        half(1, 0, """
+.cc
+ccc
+lcc
+.ll
+""")
+    ],
+)
+BIRDS["sparrow"] = side, front, back
+
+
+def pieces(name, v):
+    """The parts of a view taken apart to be moved: behind, the body, the feet, the head, the tail over all."""
+    behind, body, legs, head = (list(p) for p in BIRDS[name][v])
+    tail = []
+    if v == 2 and len(body) > 1:
+        body, head, tail = body[-1:], body[:-1], head
+    if name == "owl":
+        # Its head is the top of the one part it is drawn in.
+        x, y, drawn = body[0]
+        row = 5 if v else 6
+        head, body = head + [(x, y, drawn[:row])], [(x, y + row, drawn[row:])]
+    return behind, body, legs, head, tail
+
+
+def bird(name, v):
+    """The states of a view (0 the side, 1 the front, 2 the back)."""
+    behind, body, legs, head, tail = pieces(name, v)
+    ground = bottom(legs)
+    side = v == 0
+
+    def laid(stands, by=0, nod=(0, 0), heads=head):
+        """The body `by` rows lower, the head moved more; from behind the head is beyond the body."""
+        heads = shifted(heads, nod[0], by + nod[1])
+        trunk = shifted(body, 0, by)
+        if v == 2:
+            return frame(shifted(behind, 0, by), heads + trunk, stands, shifted(tail, 0, by))
+        return frame(shifted(behind, 0, by), trunk, stands, heads + shifted(tail, 0, by))
+
+    def posed(by=0, nod=(0, 0), stands=legs, heads=head):
+        return laid(stands, by, nod, heads)
+
+    def step(i, ahead=0, up=0):
+        x, y, drawn = legs[i]
+        return x + ahead, y, drawn[: len(drawn) - up] or drawn[:1]
+
+    shut = [recoloured(p, {"E": LID[name], "e": LID[name]}) for p in head]
+    ahead, down = PECK[name]
+    ahead, down = ahead if side else 0, max(1, down - 1) if v == 2 else down
+    forward = (1 if side else 0, 0)
+    if name == "owl":
+        idle = [posed(heads=shut), posed(nod=(0, 1)), posed(nod=(forward[0], 1), heads=shut)]
+    else:
+        idle = [posed(nod=(ahead, down - 1)), posed(nod=(ahead, down)), posed(nod=(ahead, down - 1))]
+    if name in WALKERS:
+        if side:
+            steps = [
+                [step(0, -1), step(1, 1)],
+                [step(0, 1), step(1, 0, 1)],
+                [step(0, 2), step(1, -2)],
+                [step(0, 0, 1), step(1)],
+            ]
+        else:
+            steps = [[step(0, 0, 1), step(1)], legs, [step(0), step(1, 0, 1)], legs]
+        bob = -1 if side else 0
+        hop = [
+            posed(0, forward, steps[0]),
+            posed(bob, stands=steps[1]),
+            posed(0, forward, steps[2]),
+            posed(bob, stands=steps[3]),
+        ]
+    else:
+        hop = [posed(1), posed(-1), posed(-3, stands=shifted(legs, 0, -3)), posed(1)]
+    sunk = ground - bottom(body)
+    low = ground - sunk - bottom(head)
+    out = {
+        "stand": [posed()],
+        # The flight's pictures are about the bird's middle, over the ground it stands on.
+        "fly": [{(x, y - 6 + ground // 2): c for (x, y), c in f.items()} for f in flight_birds.strokes(name)[v]],
+        "idle": idle,
+        "hop": hop,
+        "dead": [laid([], sunk, (forward[0], low), shut)],
+    }
+    if name == "grouse":
+        back = (-1 if side else 0, 1)
+        out["hurt"] = [posed(1, heads=shut), posed(1, back, heads=shut), posed(heads=shut), posed(1)]
+        out["dead"] = [
+            posed(1, (0, 1), heads=shut),
+            laid([], sunk, (0, 1), shut),
+            laid([], sunk, (forward[0], low - 1), shut),
+        ] + out["dead"]
+    return out
+
+
+def build(name):
+    """The three views, each {state: frames}; dead it lies on its side from everywhere."""
+    out = [bird(name, v) for v in range(3)]
+    for view in out[1:]:
+        view["dead"][-1] = out[0]["dead"][-1]
+    return out

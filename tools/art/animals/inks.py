@@ -1,0 +1,309 @@
+"""The colours of the animals: for each its inks by letter, for each coat where it has several. "k" is always the outline.
+
+The game's sun lights a picture by about a third at noon (measured on a shot: 1.38 red, 1.36 green, 1.33 blue), so that a pale
+coat would be one white blot: those of the cattle, the horses, the sheep (`day`) and the birds of the flocks (`tone`) are
+written here as they are to look by day and drawn that much darker. The others are written as they are drawn.
+"""
+SUN = (1.38, 1.36, 1.33)
+
+
+def read(text):
+    return {pair[0]: "#" + pair[2:] for pair in text.split()}
+
+
+# The wolf: D, d, m, l the fur from dark to light, w the white, y the eye, o, n the muzzle and the nose, P, p the mouth.
+WOLVES = {
+    "grey": read(
+        "k=17151a D=373a45 d=5a5f6b l=bab9b3 m=8b8f97 n=0b0a0e o=bd8f60 P=8f2f35 p=d65a54 t=ffffff w=ece6d6 y=f5b52e"
+    ),
+    "black": read(
+        "k=0f0e13 D=1f2027 d=31333d l=686b76 m=4a4d59 n=0b0a0e o=5a4a44 P=8f2f35 p=d65a54 t=ffffff w=9a9a9e y=f5b52e"
+    ),
+    "brown": read(
+        "k=1a1412 D=41302a d=6b4d3a l=c9a97f m=a07a55 n=0b0a0e o=cf8f4f P=8f2f35 p=d65a54 t=ffffff w=efe0c4 y=f5c33e"
+    ),
+    "white": read(
+        "k=2c2a30 D=b3b1ad d=cfccc4 l=f0ede5 m=e2dfd6 n=0b0a0e o=d8bd96 P=8f2f35 p=d65a54 t=ffffff w=ffffff y=e8a020"
+    ),
+}
+
+# The horse and the foal: s, 1-4 the coat from light to dark, T, t the mane and the tail, C, c, F the head, x the ears, E, e the eye,
+# p, n, q the muzzle, L, l the legs, H the hooves.
+HORSES = {
+    "wild": read(
+        "k=1b181d 1=d9b98a 2=c4a072 3=9c7c56 4=74593f a=7a4227 b=e0b860 C=d9b98a c=c4a072 E=ffffff e=0d0b10 F=d9b98a "
+        "G=262026 H=3c333a L=5a463a l=46362e m=332822 n=2a1f1e P=ece0c6 p=ece0c6 q=d0bf9f s=d9b98a T=352822 t=4a382e "
+        "v=9c7c56 x=c4a072 y=c98d7a Z=9a4a4e"
+    ),
+    "bay": read(
+        "k=1b181d 1=a4603a 2=8a4a2e 3=6a3624 4=4a271c a=7a4227 b=e0b860 C=a4603a c=8a4a2e E=ffffff e=0d0b10 F=a4603a "
+        "G=262026 H=3c333a L=33262a l=241b1f m=1a1418 n=120d10 P=6a463a p=5a3a30 q=46302a s=a4603a T=241b1f t=33262a "
+        "v=6a3624 x=8a4a2e y=c98d7a Z=9a4a4e"
+    ),
+    "chestnut": read(
+        "k=1b181d 1=cf8145 2=b5673a 3=8f4c2c 4=683522 a=7a4227 b=e0b860 C=cf8145 c=b5673a E=ffffff e=0d0b10 F=f4efe6 "
+        "G=262026 H=3c333a L=f4efe6 l=ddd6cb m=b3aca8 n=4a2c2a P=e3b49e p=e3b49e q=c48f7c s=cf8145 T=cc9c60 t=efc98e "
+        "v=8f4c2c x=b5673a y=c98d7a Z=9a4a4e"
+    ),
+    "pinto": read(
+        "k=1b181d 1=f4efe6 2=ddd6cb 3=b3aca8 4=8a8488 a=cf8145 b=b5673a C=cf8145 c=8f4c2c E=ffffff e=0d0b10 F=f4efe6 "
+        "G=262026 H=3c333a L=f4efe6 l=ddd6cb m=b3aca8 n=4a2c2a P=e3b49e p=e3b49e q=c48f7c s=f4efe6 T=43261c t=5a3426 "
+        "v=8f4c2c x=b5673a y=c98d7a Z=9a4a4e"
+    ),
+    "grey": read(
+        "k=1b181d 1=c6c5cb 2=a9a8b1 3=85848f 4=66656f a=7a4227 b=e0b860 C=c6c5cb c=a9a8b1 E=ffffff e=0d0b10 F=c6c5cb "
+        "G=262026 H=3c333a L=8a8993 l=706f79 m=565560 n=1a181c P=8a8690 p=7a7680 q=64606a s=c6c5cb T=cfccd2 t=f2f0f0 "
+        "v=85848f x=a9a8b1 y=c98d7a Z=9a4a4e"
+    ),
+    "black": read(
+        "k=1b181d 1=4d4954 2=3b3742 3=2b2831 4=201d25 a=7a4227 b=e0b860 C=4d4954 c=3b3742 E=ffffff e=0d0b10 F=4d4954 "
+        "G=262026 H=3c333a L=3b3742 l=2b2831 m=201d25 n=0f0d11 P=6d6874 p=5d5864 q=45414b s=4d4954 T=19171d t=26232b "
+        "v=2b2831 x=3b3742 y=c98d7a Z=9a4a4e"
+    ),
+}
+
+# The gear of the horse, over any coat: the saddle (5, 6 the seat, 7, 8 the cloth, 9 the girth), the bridle (0) and the bags
+# (+, * the roll, / % $ the bags).
+GEAR = read("6=623620 8=ad904d 9=412519 5=824d2e 7=8e3832 0=4c291c /=886c45 $=6c5331 %=4f3821 +=627855 *=4b6140")
+
+# The cow and the calf: s, 1-4 the coat, W, w, V its other fur, C, F, c the head, h, j the horns, x, y the ears, E, e the eye, p, P, n, q
+# the muzzle, u, U the udder, L, l the legs, H the hooves, T, t the tuft of the tail.
+CATTLE = {
+    "wild": read(
+        "k=1b181d 1=a5633c 2=8a4d30 3=693725 4=49271d a=a5633c b=8a4d30 C=8a4d30 c=693725 d=49271d E=ffffff e=0d0b10 "
+        "F=a5633c f=8a4d30 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=4d2f27 l=3c241f m=2c1a18 n=120d10 P=57464a p=e0cba9 "
+        "q=c0a67f s=a5633c T=261817 t=33201d U=cc8078 u=efaa9e V=3f231c v=49271d W=6d3a28 w=532d21 x=693725 y=d9958a "
+        "Z=9a4a4e"
+    ),
+    "pied": read(
+        "k=1b181d 1=fbf7ee 2=e9e3d8 3=c5bfba 4=97929a a=4d4954 b=38353f C=4d4954 c=38353f d=1f1d25 E=ffffff e=0d0b10 "
+        "F=fbf7ee f=e9e3d8 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=fbf7ee l=d9d3c9 m=a39ea3 n=5d2f35 P=efb3a4 p=efb3a4 "
+        "q=d98f84 s=fbf7ee T=b9b3b0 t=e9e3d8 U=cc8078 u=efaa9e V=8d8890 v=2a2730 W=4d4954 w=38353f x=38353f y=d9958a "
+        "Z=9a4a4e"
+    ),
+    "red_pied": read(
+        "k=1b181d 1=fbf7ee 2=e9e3d8 3=c5bfba 4=97929a a=bd6a40 b=a05231 C=bd6a40 c=a05231 d=5c2b1e E=ffffff e=0d0b10 "
+        "F=fbf7ee f=e9e3d8 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=fbf7ee l=d9d3c9 m=a39ea3 n=5d2f35 P=efb3a4 p=efb3a4 "
+        "q=d98f84 s=fbf7ee T=b9b3b0 t=e9e3d8 U=cc8078 u=efaa9e V=a99b96 v=7e3c26 W=bd6a40 w=a05231 x=a05231 y=d9958a "
+        "Z=9a4a4e"
+    ),
+    "fawn": read(
+        "k=1b181d 1=e8bd8f 2=d4a273 3=b38258 4=8a6043 a=e8bd8f b=d4a273 C=d4a273 c=b38258 d=8a6043 E=ffffff e=0d0b10 "
+        "F=e8bd8f f=d4a273 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=d4a273 l=b38258 m=8a6043 n=120d10 P=57464a p=e0cba9 "
+        "q=c0a67f s=e8bd8f T=4f352b t=6b4837 U=cc8078 u=efaa9e V=8a6043 v=8a6043 W=d4a273 w=b38258 x=b38258 y=d9958a "
+        "Z=9a4a4e"
+    ),
+    "belted": read(
+        "k=1b181d 1=4d4954 2=38353f 3=2a2730 4=1f1d25 a=fbf7ee b=e9e3d8 C=4d4954 c=38353f d=97929a E=ffffff e=0d0b10 "
+        "F=4d4954 f=38353f G=262026 H=3c333a h=f1e4c0 j=cdb27c L=38353f l=2a2730 m=1f1d25 n=141116 P=6d5c60 p=8d7a7c "
+        "q=6d5c60 s=4d4954 T=38353f t=5d5864 U=cc8078 u=efaa9e V=201e26 v=2a2730 W=5d5864 w=4a4651 x=38353f y=d9958a "
+        "Z=9a4a4e"
+    ),
+}
+
+# The bull, in the same letters.
+BULLS = {
+    "wild": read(
+        "k=1b181d 1=54443f 2=3d3130 3=2e2526 4=211a1c a=54443f b=3d3130 C=54443f c=3d3130 d=211a1c E=ffffff e=0d0b10 "
+        "F=6b4c3e f=54443f G=262026 H=3c333a h=f1e4c0 j=cdb27c L=2e2526 l=241c1e m=1a1416 n=120d10 P=57464a p=e0cba9 "
+        "q=c0a67f s=a5704a T=1a1416 t=241c1e V=1a1416 v=2e2526 W=54443f w=3d3130 x=3d3130 y=d9958a Z=9a4a4e"
+    ),
+    "pied": read(
+        "k=1b181d 1=fbf7ee 2=e9e3d8 3=c5bfba 4=97929a a=4d4954 b=38353f C=4d4954 c=38353f d=1f1d25 E=ffffff e=0d0b10 "
+        "F=fbf7ee f=e9e3d8 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=fbf7ee l=d9d3c9 m=a39ea3 n=5d2f35 P=efb3a4 p=efb3a4 "
+        "q=d98f84 s=fbf7ee T=b9b3b0 t=e9e3d8 V=8d8890 v=2a2730 W=4d4954 w=38353f x=38353f y=d9958a Z=9a4a4e"
+    ),
+    "red_pied": read(
+        "k=1b181d 1=fbf7ee 2=e9e3d8 3=c5bfba 4=97929a a=bd6a40 b=a05231 C=bd6a40 c=a05231 d=5c2b1e E=ffffff e=0d0b10 "
+        "F=fbf7ee f=e9e3d8 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=fbf7ee l=d9d3c9 m=a39ea3 n=5d2f35 P=efb3a4 p=efb3a4 "
+        "q=d98f84 s=fbf7ee T=b9b3b0 t=e9e3d8 V=a99b96 v=7e3c26 W=bd6a40 w=a05231 x=a05231 y=d9958a Z=9a4a4e"
+    ),
+    "fawn": read(
+        "k=1b181d 1=e8bd8f 2=d4a273 3=b38258 4=8a6043 a=e8bd8f b=d4a273 C=d4a273 c=b38258 d=8a6043 E=ffffff e=0d0b10 "
+        "F=e8bd8f f=d4a273 G=262026 H=3c333a h=f1e4c0 j=cdb27c L=d4a273 l=b38258 m=8a6043 n=120d10 P=57464a p=e0cba9 "
+        "q=c0a67f s=e8bd8f T=4f352b t=6b4837 V=8a6043 v=8a6043 W=d4a273 w=b38258 x=b38258 y=d9958a Z=9a4a4e"
+    ),
+    "belted": read(
+        "k=1b181d 1=4d4954 2=38353f 3=2a2730 4=1f1d25 a=fbf7ee b=e9e3d8 C=4d4954 c=38353f d=97929a E=ffffff e=0d0b10 "
+        "F=4d4954 f=38353f G=262026 H=3c333a h=f1e4c0 j=cdb27c L=38353f l=2a2730 m=1f1d25 n=141116 P=6d5c60 p=8d7a7c "
+        "q=6d5c60 s=4d4954 T=38353f t=5d5864 V=201e26 v=2a2730 W=5d5864 w=4a4651 x=38353f y=d9958a Z=9a4a4e"
+    ),
+}
+
+# The ewe and the ram: 1-4, T the wool from light to dark, S, s, t the shorn skin, F, f, g the face, E, e the eye, n the nose, L, l the legs,
+# H the hooves, h, j, J the horns.
+SHEEP = {
+    "wild": read(
+        "k=43352f 1=d2b189 2=b7957b 3=9a7b6e 4=7d625a E=b9d6ea e=1f1f2e F=f1f0e2 f=cfccb9 g=a79d8c H=17151a h=d9c08c "
+        "J=5f452c j=ab8652 L=d8d5c4 l=a69c8b m=776b5d n=26263c S=dcc6a4 s=c3a88b T=5e4a47 t=a48975"
+    ),
+    "white": read(
+        "k=4c3f3c 1=fdfaf0 2=ece5d7 3=d0c6b8 4=ab9f95 E=ffffff e=1f1c28 F=f8e8d8 f=dfc7b4 g=b89a8a H=2c2226 h=ead6a6 "
+        "J=7d6040 j=c2a16a L=ecdccb l=b7a291 m=8d7a70 n=3d2f36 S=f8f2e6 s=e3d9ca T=8d8078 t=c4b8a9"
+    ),
+    "faced": read(
+        "k=1f1a20 1=fdfaf0 2=ece5d7 3=d0c6b8 4=ab9f95 E=ece8de e=0f0c12 F=51464c f=3e353c g=2c262d H=121015 h=ead6a6 "
+        "J=7d6040 j=c2a16a L=51464c l=362e35 m=292329 n=17121a S=f8f2e6 s=e3d9ca T=8d8078 t=c4b8a9"
+    ),
+    "grey": read(
+        "k=34323b 1=cfcfcd 2=aeaeb1 3=8d8d94 4=6f6f79 E=ffffff e=1c1c28 F=efebe2 f=cdc9c3 g=a09ca0 H=1a181f h=dcc797 "
+        "J=63492f j=ad8c5d L=d9d5ce l=a19da0 m=74717a n=2a2834 S=c4c4c3 s=a7a7ab T=595963 t=898991"
+    ),
+    "black": read(
+        "k=171315 1=7a645a 2=5e4b46 3=483a39 4=362c2e E=ece8de e=0e0b0e F=4a3c3b f=392f30 g=292224 H=100d0f h=d6bd88 "
+        "J=57402a j=a48153 L=4a3c3b l=332a2b m=251e20 n=120e11 S=6b5850 s=54443f T=292123 t=413536"
+    ),
+}
+
+# The lamb, in the same letters.
+LAMBS = {
+    "wild": read(
+        "k=43352f E=b9d6ea e=1f1f2e F=f1f0e2 f=cfccb9 g=a79d8c H=17151a L=d8d5c4 l=a69c8b n=26263c S=f1f0e2 s=d6d3c2 "
+        "t=aba191"
+    ),
+    "white": read(
+        "k=4c3f3c E=ffffff e=1f1c28 F=f8e8d8 f=dfc7b4 g=b89a8a H=2c2226 L=ecdccb l=b7a291 n=3d2f36 S=f8f2e6 s=e3d9ca "
+        "t=c4b8a9"
+    ),
+    "faced": read(
+        "k=1f1a20 E=ece8de e=0f0c12 F=51464c f=3e353c g=2c262d H=121015 L=51464c l=362e35 n=17121a S=f8f2e6 s=e3d9ca "
+        "t=c4b8a9"
+    ),
+    "grey": read(
+        "k=34323b E=ffffff e=1c1c28 F=efebe2 f=cdc9c3 g=a09ca0 H=1a181f L=d9d5ce l=a19da0 n=2a2834 S=c4c4c3 s=a7a7ab "
+        "t=898991"
+    ),
+    "black": read(
+        "k=171315 E=ece8de e=0e0b0e F=4a3c3b f=392f30 g=292224 H=100d0f L=4a3c3b l=332a2b n=120e11 S=6b5850 s=54443f "
+        "t=413536"
+    ),
+}
+
+# The hen: B, b, h the breast and the neck, t, d the wing and the tail, R the comb, Y, y the beak and the legs, e the eye.
+HENS = {
+    "wild": read("k=1e1610 B=7d5a38 b=5c3f28 d=43301f e=120c0a h=c9a04a R=d6402f t=2e2118 Y=eeb640 y=c08428"),
+    "red": read("k=2a1712 B=bf6c32 b=96501f d=6e3519 e=120c0a h=e0a058 R=d6402f t=46231a Y=eeb640 y=c08428"),
+    "white": read("k=3a322e B=ece6da b=cfc6b8 d=b3a99c e=120c0a h=ffffff R=d6402f t=968c82 Y=eeb640 y=c08428"),
+    "black": read("k=0e0e12 B=343542 b=262732 d=1f3a38 e=120c0a h=4a4c5c R=d6402f t=182826 Y=eeb640 y=c08428"),
+    "speckled": read("k=1c1c20 B=a9a8a8 b=6d6d72 d=55555c e=120c0a h=e4e2de R=d6402f t=3a3a42 Y=eeb640 y=c08428"),
+}
+
+# The rooster: O, o, w the neck and the back, c, D the breast, G, g the tail, R the comb, Y, y the beak and the legs, e the eye.
+ROOSTERS = {
+    "wild": read(
+        "k=1d1a16 c=8a3f1e D=1f4038 e=120c0a G=2f6a44 g=4a9660 O=e2952e o=c06a26 R=d6402f w=f6c860 Y=eeb640 y=c08428"
+    ),
+    "red": read(
+        "k=1d1a16 c=7a3216 D=8a3a1c e=120c0a G=2f5a48 g=4a8468 O=d9772c o=b35420 R=d6402f w=f0ac54 Y=eeb640 y=c08428"
+    ),
+    "white": read(
+        "k=3a322e c=b8aea0 D=e2dacd e=120c0a G=d8d0c4 g=f6f2ea O=f4efe4 o=d8d0c2 R=d6402f w=ffffff Y=eeb640 y=c08428"
+    ),
+    "black": read(
+        "k=0c0c10 c=1e1f28 D=23242e e=120c0a G=1f4a44 g=34706a O=3c3e50 o=2b2c3a R=d6402f w=5c6078 Y=eeb640 y=c08428"
+    ),
+    "speckled": read(
+        "k=1c1c20 c=5c5c62 D=77777c e=120c0a G=5a5a62 g=96969c O=c9c7c4 o=8a8a8e R=d6402f w=f0eeea Y=eeb640 y=c08428"
+    ),
+}
+
+CHICK = read("k=7a4a1c B=f6c644 b=d99a30 e=20140c h=ffe27a Y=f0a030 y=d08a28")
+
+# The birds of the flocks: D, d, m, l the feathers from dark to light, W, w the white, H, h the neck, o, O the beak, r, R the legs, e, y the eye,
+# c the crane's cap.
+FLOCKS = {
+    "goose": read(
+        "k=1b1719 D=453c38 d=685c53 e=0f0c0e H=857463 h=a9977f l=b8ab9a m=8f8275 O=c2672c o=ec8d3a R=b5602a r=ec8d3a "
+        "W=f7f2e6 w=ddd3c1"
+    ),
+    "crane": read(
+        "k=17171c b=8d7f66 c=c8402f D=2c2f38 d=5d646e e=17171c H=2c2f38 l=adb5bc m=8b939c O=3f3a3a o=b9a98a R=2f2b2e "
+        "r=4a4446 W=eef1f1 y=e8a23a"
+    ),
+    "swan": read("k=23232b D=737f96 d=8e9ab0 e=26242a l=c5cdda m=a9b4c6 O=26242a o=f0b52e R=26242a r=3a3640 w=dde2ea"),
+}
+
+# The birds of the land: their feathers by letter; E, e the eye, n or N the beak.
+BIRDS = {
+    "duck": read(
+        "k=17131a B=2c2c38 b=3f5a94 C=5c3223 c=7d4730 E=ffffff e=0c0a0e f=cf7428 G=1f5733 g=2f7a45 V=837b72 v=a9a296 "
+        "w=e6e0d2 Y=b57f22 y=e0a92c"
+    ),
+    "grouse": read("k=17131a B=23242f b=34374a E=ffffff e=0c0a0e l=a9abb4 n=4a4248 r=c33a35 u=3d5f9e v=6d5f58 w=dcdcd8"),
+    "owl": read("k=17131a D=543a28 d=543a28 E=ffffff e=0c0a0e l=97704a m=775437 o=cf9a3c s=c9a070 w=e3cda4"),
+    "crow": read("k=17131a B=24222b b=34323e E=ffffff e=0c0a0e G=66646c g=85838a n=625d68 s=a09ea4 u=575566"),
+    "sparrow": read(
+        "k=17131a c=7c6a60 D=46291d d=46291d E=ffffff e=0c0a0e l=a4653a m=7d4a2c N=4a4040 o=c28a6c v=b3a48f w=dccfb8"
+    ),
+}
+
+# The fish: f, R the fins, l, s, m, r the scales, w the belly, g the head, E, e the eye; the butterfly.
+FISH = {
+    "perch": read("k=17131a D=3f5230 E=ffffff e=0c0a0e f=c9602f l=6f8545 m=93a05c s=8fa355 w=d9d3b4"),
+    "roach": read("k=17131a E=ffffff e=0c0a0e f=bf4a35 l=66758a m=b4bcc2 s=8a98a8 w=dfe0dc"),
+    "pike": read("k=17131a E=ffffff e=0c0a0e f=8a6a35 l=657a3c m=7d9049 s=a3ad62 w=d6d2a4"),
+    "salmon": read("k=17131a D=38435a E=ffffff e=0c0a0e f=5a6478 l=64728a m=b0b5bd p=c08f86 s=8593a8 w=e2dfd8"),
+    "cod": read("k=17131a D=5c4429 E=ffffff e=0c0a0e f=7a5c38 l=907044 m=a88a5a s=b0905c v=a08a68 w=dfd2ae"),
+    "parrotfish": read("k=17131a E=ffffff e=0c0a0e l=2f9488 m=5fc4ae o=d0a050 p=c0608e s=4fb8a4 w=a8dcc4"),
+    "catfish": read("k=17131a D=403b3a E=ffffff e=0c0a0e f=3a3638 l=57524f m=6a6460 s=77716c v=8d8478 w=aca598"),
+    "burbot": read("k=17131a D=40321f E=ffffff e=0c0a0e f=5c4a2c l=7d683e m=8f7a4c s=a08a58 v=a08a58 w=d3c394"),
+    "tench": read("k=17131a E=ffffff e=0c0a0e f=4f4a2a l=6b6c34 m=85813f o=b07a48 s=93914a w=c4b264"),
+    "butterfly": read("k=4c444a c=3a3034 V=8f8884 v=cfc9c0 w=f4f1ea"),
+    "spawning_sockeye": read("k=17131a E=ffffff e=0c0a0e g=6d7a3c R=74202a r=a8242a s=cf4238 w=cfc89a"),
+    "roe_sockeye": read("k=17131a E=ffffff e=0c0a0e g=7a7c50 R=6a2c30 r=93373a s=b95a4a w=cfa088"),
+    "spawning_atlantic": read("k=17131a E=ffffff e=0c0a0e g=8a6a34 R=5e3323 r=8a4a2a s=b8743a t=5a2820 w=d8b878"),
+    "roe_atlantic": read("k=17131a E=ffffff e=0c0a0e g=7a6a4c R=544536 r=6f5c46 s=a08a68 t=4a3c30 w=dccfa8"),
+    "spawning_pink": read("k=17131a E=ffffff e=0c0a0e g=76805e R=525c46 r=667058 s=c88a92 w=dcd8cc"),
+    "roe_pink": read("k=17131a E=ffffff e=0c0a0e g=7a846a R=525c48 r=66705a s=9aa48c w=dcdcd0"),
+}
+
+# The far legs are darker: what each letter turns into there.
+FAR = {"wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
+# The same fur in the other colour of a spotted coat.
+PATCH = {"1": "a", "s": "a", "2": "b", "3": "c", "4": "d"}
+# How much of its colour a letter of the FLOCKS keeps: the outline and the eye all of it, the beak and the legs the most.
+SHADE = 0.8
+KEEPS = {"k": 1.0, "e": 1.0, "o": 0.9, "O": 0.9, "r": 0.9, "R": 0.9}
+
+
+def day(inks, k=0.94):
+    """The inks as they are drawn, to look by day as they are written; the dark ones stay as they are."""
+    out = {}
+    for letter, colour in inks.items():
+        c = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+        t = min(1.0, max(c) / 150.0)
+        out[letter] = "#%02x%02x%02x" % tuple(round(v / (1 + (s * k - 1) * t)) for v, s in zip(c, SUN))
+    return out
+
+
+def tone(inks):
+    """The inks of a bird of the flocks as they are drawn."""
+    out = {}
+    for letter, colour in inks.items():
+        k = KEEPS.get(letter, SHADE)
+        out[letter] = "#%02x%02x%02x" % tuple(round(int(colour[i:i + 2], 16) * k) for i in (1, 3, 5))
+    return out
+
+
+def of(name, breed):
+    """The inks animal `name` of coat `breed` is drawn in."""
+    kind = name.split()[0]
+    if kind == "wolf":
+        return WOLVES[breed]
+    if kind in ("horse", "foal"):
+        return day(HORSES[breed])
+    if kind in ("cow", "milked", "calf"):
+        return day(CATTLE[breed])
+    if kind == "bull":
+        return day(BULLS[breed])
+    if kind in ("sheep", "ram"):
+        return day(SHEEP[breed])
+    if kind == "lamb":
+        return day(LAMBS[breed])
+    if kind == "chick":
+        return CHICK
+    if kind in ("hen", "rooster"):
+        return (HENS if kind == "hen" else ROOSTERS)[breed]
+    if kind in FLOCKS:
+        return tone(FLOCKS[kind])
+    return BIRDS.get(kind) or FISH[name]

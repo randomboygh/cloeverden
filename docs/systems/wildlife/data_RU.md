@@ -15,11 +15,8 @@
 `Wildlife.sits_still` — по земле не ходит и не толкается: либо летит, либо сидит на месте со сложенными крыльями и
 изредка, каждая в своё время, хлопает ими (`SIT_GAP`, `SIT_FLUTTER`, `SIT_FLAP_RATE`)), за ними `attack` —
 нападение (рывок к укусу, первый — пока зверь предупреждает), затем `run`, `hurt` и `death`, остальные (после
-шага) — покоя (рисует `tools/make_creatures.py`
-с `tools/creature_kit.py`, рыб — `tools/make_fish.py`, медведя, оленя, кабана, лису, зайца, белку, дикую кошку, ежа и
-лягушку — `tools/art/animals/write_beasts.py` (части буквами в `beasts.py`, движения в `beast_moves.py`), тетерева, воробья,
-ворону, сову и утку — `tools/make_sprites.gd` по `tools/art/grouse_art.gd`, `tools/art/sparrow_art.gd`,
-`tools/art/crow_art.gd`, `tools/art/owl_art.gd` и `tools/art/duck_art.gd`, волка — `tools/art/animals/write_wolf.py`).
+шага) — покоя (рисуют в `tools/art/animals/` из частей буквами: медведя, оленя, кабана, лису, зайца, белку, дикую кошку,
+ежа и лягушку — `write_beasts.py`, остальных, то есть волка, скот, птиц, рыб и бабочку, — `write_small.py`).
 `creatures.gd` выбирает сторону по движению на экране (`TURN_BIAS`), шаг — по пройденному пути (прыжки
 летающего — `HOP_STEP`; летающий с `walks`, тетерев, ступает по земле кадрами `hop` по пройденному пути, как
 ходок, без сидячего кадра между шагами), кадры покоя — изредка (`IDLE_GAP`, `IDLE_HOLD`, последний —

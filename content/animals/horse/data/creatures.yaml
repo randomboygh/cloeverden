@@ -3,7 +3,7 @@
 # Wild ones graze the steppe in herds, now and then with a foal (`wild_young`), and seldom the forest-steppe (`strays_to`,
 # `strays`); all of them of the wild coat, the other `breeds` come with the foals. They grow tame from the hand (`tame_food`,
 # `tame_feeds`) and are never carried in the bag. Two in one yard (`mate`: itself) bear a foal every `bears_days` days.
-# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_horse.py from frames as letters: rows
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows
 # for the side, the front and the back, once for each of the `breeds` in their order; the columns as the cow's, and past them
 # the horse's `ridden` ones: standing, the walk and the run under a rider from the front and from behind, the side's row
 # holding the head alone that goes over the rider. `tack` is the picture of the saddle and the bags laid over any coat.
@@ -65,10 +65,10 @@
   ride_run: 1.7
   ride_wind: 40
   tack: horse_tack
-  seat_up: 16
+  seat_up: 10
   seat_back: 3
   seat_walk: [0, 1, 0, 0, 1, 0]
-  seat_run: [2, 1, 0, 2, 1, 1]
+  seat_run: [2, 1, 0, 1, 2, 2]
 - id: foal
   title: "[animals.creatures.foal]"
   mass: 60

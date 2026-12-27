@@ -16,14 +16,9 @@ the ground (crouched, in the air; a flyer without `hop` is a butterfly, `Wildlif
 on the ground and is not pushed: it either flies or sits in place with folded wings and now and then, each at
 its own time, flaps them (`SIT_GAP`, `SIT_FLUTTER`, `SIT_FLAP_RATE`)), after them `attack` — an attack (a
 dash to a bite, the first — while the beast warns; with `warns` the first so many, over and over, `WARN_FRAME` each: a bull pawing the ground), then `limp` (a round of the walk of one badly hurt), `call`, `sit`, `run`, `hurt` and `death`, the others (after the step) — of
-rest (drawn by `tools/make_creatures.py`
-with `tools/creature_kit.py`, fish — `tools/make_fish.py` (the salmon of the run — `tools/art/animals/salmon_run.py`), the bear,
-the deer, the boar, the fox, the hare, the squirrel, the wildcat, the hedgehog and the frog — `tools/art/animals/write_beasts.py`
-(one kit: parts as letters in `beasts.py`, moved by `beast_moves.py`), the black grouse, the sparrow, the crow, the owl and the
-duck — `tools/make_sprites.gd` from `tools/art/grouse_art.gd` (the user's reference), `tools/art/sparrow_art.gd`,
-`tools/art/crow_art.gd`, `tools/art/owl_art.gd` and `tools/art/duck_art.gd` (drawn by hand in the same style), the wolf — `tools/art/animals/write_wolf.py` (drawn by hand, four coats), the hens, the
-sheep and the cattle — `tools/art/animals/write_hens.py`, `write_sheep.py` and `write_cattle.py` from frames as letters, the goose, the
-crane and the swan — `tools/art/animals/write_flocks.py` (on the ground from letters, in the air from bodies worked out in numbers)).
+rest (drawn in `tools/art/animals/` from parts as letters: the bear, the deer, the boar, the fox, the hare, the squirrel, the
+wildcat, the hedgehog and the frog by `write_beasts.py`, all the others, the wolf, the livestock, the birds, the fish and the
+butterfly, by `write_small.py`; the goose, the crane and the swan in the air from bodies worked out in numbers, `flight_birds.py`).
 `creatures.gd` chooses the side by the movement on screen (`TURN_BIAS`), a step — by the path walked (a
 flyer's hops — `HOP_STEP`; a flyer with `walks`, the black grouse, steps on the ground through its `hop` frames by the
 path walked as a walker does, with no sitting frame between), the frames of rest — now and then (`IDLE_GAP`, `IDLE_HOLD`, the last —

@@ -4,7 +4,7 @@
 # Wild ones graze the forest-steppe in herds, a bull (`mate`) and now and then a calf (`wild_young`) in each, and seldom
 # the steppe (`strays_to`, `strays`); they grow tame from the hand (`tame_food`, `tame_feeds`) and are never carried in the
 # bag: a herd is led home, called by a whistle.
-# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_cattle.py from frames as letters: rows
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows
 # for the side, the front and the back, once for each of the `breeds` in their order, and for the cow all that once for each
 # look of her udder (`wool_looks`: full, milked); in each the animal standing, the walk's six, the idle's six (one
 # animation: it grazes and flicks its tail), the bull's attack (`attack`: the first two of it, `warns`, paw the ground),
