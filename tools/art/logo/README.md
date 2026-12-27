@@ -19,6 +19,8 @@ With a folder it writes there `logo.svg` with PNGs at 1x, 2x and 4x, the variati
   (the sign's is turned by `clover.turn`); its shape is a rule, so any size is drawn on its own pixels. The icons of 16 and 48 have
   such drawings of their own (`icon-grid16.svg`, ...), the others are the one of 32 enlarged.
 - `grid.py`: the pixels and their way into SVG as whole-number rectangles.
+- `backdrop.py`: the evening landscape behind the logo on the link's card and behind the clover of the account's picture
+  (`make_icon.py --avatar <file>`).
 - `make_logo.py`: puts the parts together, exports, draws the preview.
 
 What the numbers of `config.json` do, in logical pixels:
