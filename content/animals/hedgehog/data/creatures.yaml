@@ -25,6 +25,7 @@
   hurt: 3
   death: 5
   idle_anim: true
+  graze: [8, 3]
   views: 3
   calls: hedgehog
   health: 3

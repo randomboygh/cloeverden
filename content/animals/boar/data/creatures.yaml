@@ -3,9 +3,9 @@
 # of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
 # back; in each the boar standing, the walk's six frames, the idle's six (one animation: its snout goes down to the ground
 # and up again), the attack's six (it paws the ground through the first three as it warns one off, `warns`, then runs its
-# tusks in), asleep (`sit`), the run's six, the blow's three, the death's five; killed, it lies on the last till its
-# carcass is taken. Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices (calls,
-# alarm) — its sounds.yaml.
+# tusks in), the limp's six, asleep (`sit`), the run's six, the blow's three, the death's five; killed, it lies on the
+# last till its carcass is taken. Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices
+# (calls, alarm) — its sounds.yaml.
 # A herd of boars: a leader and the others behind it (flock); hardly fears people.
 # Does not fear people: warns one who comes right up and strikes with its tusks (bite), fights back when wounded.
 - id: boar
@@ -20,15 +20,17 @@
   brood: 2
   sprite: boar
   biomes: [biomes:forest, biomes:swamp]
-  frames: 34
+  frames: 40
   walk: 6
   attack: 6
   warns: 3
+  limp: 6
   sit: 1
   run: 6
   hurt: 3
   death: 5
   idle_anim: true
+  graze: [8, 3]
   views: 3
   flock: [2, 4]
   likes: [plants:mushrooms]

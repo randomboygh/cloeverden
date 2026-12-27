@@ -2266,6 +2266,8 @@
 "[field.creatures.attack.about]": "Frames of its attack"
 "[field.creatures.warns]": "Warning frames"
 "[field.creatures.warns.about]": "How many first frames of the attack it goes through while it warns someone off (a bull paws the ground)"
+"[field.creatures.limp]": "Limping frames"
+"[field.creatures.limp.about]": "Frames of its walk when it is hurt to half its health; none: it dips on every other step"
 "[field.creatures.call]": "Cry frames"
 "[field.creatures.call.about]": "Frames of its cry (a rooster's crow, a bleat, a wolf's howl), shown as its voice is heard"
 "[field.creatures.call_aside]": "Cries sideways"

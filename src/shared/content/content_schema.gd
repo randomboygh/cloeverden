@@ -980,12 +980,14 @@ const SCHEMAS := {
 		# WildlifeRun). Rows of the picture: 1 the side alone, 3 the side, the front (coming at the
 		# camera) and the back; one with `breeds` has them for each breed, one with `wool_looks` all
 		# those for each look of its wool or its udder. While it warns a person off it holds the first of its `attack`
-		# frames, or goes through the first `warns` of them over and over (a bull paws the ground).
+		# frames, or goes through the first `warns` of them over and over (a bull paws the ground). `limp`: frames
+		# after the attack, a round of the walk of one badly hurt.
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},
 		"attack": {"type": "int", "min": 0, "default": 0},
 		"warns": {"type": "int", "min": 1, "default": 1},
+		"limp": {"type": "int", "min": 0, "default": 0},
 		"call": {"type": "int", "min": 0, "default": 0},
 		"call_aside": {"type": "bool", "default": false},
 		"sit": {"type": "int", "min": 0, "default": 0},

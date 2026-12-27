@@ -111,7 +111,8 @@ const RIDE_RESTS := 0.12
 const FIGHTS := ["warn", "bite"]
 ## Seconds between two looks at where the one is whom a beast looks at.
 const ALERT_LOOK := 0.3
-## One that limps (RemoteWildlife.Animal.limps) goes so many pixels lower on every other step, on the bad leg.
+## One that limps (RemoteWildlife.Animal.limps) with no frames of it (`limp`) goes so many pixels lower on every other step, on
+## the bad leg.
 const LIMP_PX := 1.0
 ## Seconds each frame of its head at the water or the grass shows (a species with `graze`).
 const DRINK_FRAME := 0.5
@@ -212,6 +213,8 @@ class Kind:
 	## The first so many frames of the attack are its warning, gone through to and fro (a bull pawing the ground); the
 	## leap to bite begins with the last of them.
 	var warns := 1
+	## Its limp, after the attack: how one that `limps` walks.
+	var limp := 0
 	var cry := 0
 	var sit := 0
 	var run := 0
@@ -575,6 +578,7 @@ func _build_looks() -> void:
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
 		k.warns = clampi(spec.get("warns", 1), 1, maxi(1, k.attack))
+		k.limp = mini(spec.get("limp", 0), after)
 		k.cry = mini(spec.get("call", 0), after)
 		k.cry_aside = spec.get("call_aside", false) == true
 		k.sit = mini(spec.get("sit", 0), after)
@@ -799,7 +803,7 @@ func _put(a, look: Look) -> bool:
 		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * NEST_FORWARD
 	if look.aloft:
 		at.y -= looks[a.kind].wings.half
-	if a.limps and a.moving and _on_bad_leg(a, look):
+	if a.limps and a.moving and looks[a.kind].limp == 0 and _on_bad_leg(a, look):
 		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LIMP_PX / PixelView.PIXELS_PER_UNIT
 	at = PixelView.snap(at)
 	if at == look.sprite.position:
@@ -875,10 +879,10 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.change_at = now
 		return frames + mini(0 if a.hop < LEAP_TOP.x else 1 if a.hop < LEAP_TOP.y else 2, k.leap - 1)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	# The cry, the sitting, the run, the hurt and the death come last in the row (see looks).
+	# The limp, the cry, the sitting, the run, the hurt and the death come last in the row (see looks).
 	var run: int = k.run
 	var hurt: int = k.hurt
-	var tail: int = k.cry + k.sit + run + hurt + k.death
+	var tail: int = k.limp + k.cry + k.sit + run + hurt + k.death
 	if look.hurt_at >= 0.0 and hurt > 0:
 		# Flinching at a blow (_flinch_step): its hurt frames one after another.
 		var at := int((now - look.hurt_at) / HURT_FRAME)
@@ -906,7 +910,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			look.idle = 0
 			var one := look.cry_time / k.cry
 			look.change_at = look.cry_at + (floorf(gone / one) + 1.0) * one
-			return frames - tail + mini(int(gone / one), k.cry - 1)
+			return frames - tail + k.limp + mini(int(gone / one), k.cry - 1)
 		look.cry_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 	if a.flying and walk > 0:
@@ -989,6 +993,8 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 		var size: float = clampf(0.5 + spec.mass / 80.0, 0.5, 1.0)
 		var step := 0.25 + 0.3 * size
+		if k.limp > 0 and a.limps:
+			return frames - tail + int(look.walked / (step * 2.0) * k.limp) % k.limp
 		if run > 0 and a.state in RUNS:
 			return frames - run - hurt - k.death + int(look.walked / (step * 2.0 * RUN_ROUND) * run) % run
 		return 1 + int(look.walked / step * maxf(walk / 2.0, 1.0)) % walk
