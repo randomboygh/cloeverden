@@ -237,7 +237,7 @@ const SCHEMAS := {
 		# fell (0: no such one), then what is left of it lies there (`spent`, "" nothing).
 		"burning_shot": {"type": "float", "min": 0.0, "max": 60.0, "default": 0.0},
 		"shot_power": {"type": "int", "min": 0, "max": 20, "default": 0},
-		"spent": {"type": "ref:items", "default": "", "rel": "leaves"},
+		"spent": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# Seconds the weapon that shoots takes to draw (a bow's string, a sling's swing, a spear drawn back) to its
 		# whole power, range and aim (ActionsFight.shoot: a shot let go sooner is weaker, shorter and wider).
 		"draw": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
