@@ -80,6 +80,11 @@ const LET_GO := 0.4
 ## A swimmer floats with the feet this deep under the surface, so water up to one
 ## cell deep is waded and deeper water is swum.
 const SWIM_DEPTH := 0.9
+## A diver (`dives`) goes down and comes up this fast, in cells a second, keeps this far over the bed, and is under the
+## water with the feet deeper than UNDER: a river's channel, a cell and a half, is just enough lying flat in it.
+const DIVE_SPEED := 2.6
+const HOVER := 0.2
+const UNDER := 1.25
 ## On a slope going down into deep water the body swims from where the water stands this
 ## high on it (to the chin of the figure), its feet still along the slope.
 const STAND_DEPTH := 0.7
@@ -256,6 +261,10 @@ var _jump_was := false
 var velocity_y := 0.0
 var on_ground := false
 var swimming := false
+## Whether the body wants to be under the water (docs/systems/character/body.md «Diving»): set by its owner, the client by
+## the jump button (Player.dive), the server from where the client says the body is (Player._take_claim). Let go by the
+## body itself where the water got too shallow.
+var dives := false
 ## How murky the water the body is in is (WorldData.murk): 0 clear or out of water,
 ## 1 a swamp's, 2 a bog's, which is waded slower (see MIRE).
 var murk := 0

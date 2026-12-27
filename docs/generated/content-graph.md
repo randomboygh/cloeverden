@@ -173,8 +173,8 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Leaf imprint `materials:leaf_fossil` | 2 | dig: Stone | station |
 | Lodestone `materials:lodestone` | 2 | dig: Stone | into recipes: Water compass |
 | Geode `materials:geode` | 2 | dig: Stone | station |
-| Amber `materials:amber` | 0 | wash: Sand; dig: Peat, Sand, Clay | into recipes: Amber pendant; station |
-| Seashell `materials:seashell` | 0 | wash: Sand; dig: Sand | into recipes: Shell beads, Wind chime of shells |
+| Amber `materials:amber` | 0 | wash: Sand; dig: Peat, Sand, Clay; mow: Amber on the bed | into recipes: Amber pendant; station |
+| Seashell `materials:seashell` | 0 | wash: Sand; dig: Sand; mow: Seashell on the bed | into recipes: Shell beads, Wind chime of shells |
 | Feather `materials:feather` | 0 | dig: Grass; shed: Hen, Rooster; by-product: Raw meat (butcher a goose) | into recipes: Fletched arrows, Feather ornament, Pillow |
 | Chalk `materials:chalk` | 2 | dig: Stone | into recipes: Whitewashed stone, White dye |
 | Ochre `materials:ochre` | 0 | dig: Sand, Clay | into recipes: Ochre dye |
@@ -352,7 +352,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Sundew leaves `plants:sundew` | 0 | mow: Sundew | into recipes: Sundew glue |
 | Sundew seeds `plants:sundew_seeds` | 0 | mow: Sundew | grows: Sundew |
 | Driftwood `resources:driftwood` | 0 | wash: Sand | into recipes: Plank of driftwood, Wind chime of shells; fuel |
-| Seaweed `resources:seaweed` | 0 | wash: Sand | into recipes: Dried seaweed, Compost from seaweed; food |
+| Seaweed `resources:seaweed` | 0 | wash: Sand; mow: Seaweed | into recipes: Dried seaweed, Compost from seaweed; food |
 | Dried seaweed `resources:dried_seaweed` | 4 | recipe: Dried seaweed | food |
 | Compost bin `plants:compost_bin` | 5 | recipe: Compost bin | station of recipes: Compost from rot, Compost from seaweed, Compost from grass, Compost from manure, Compost from weeds; stores things: 6 slots |
 | Compost `plants:compost` | 6 | recipe: Compost from rot, Compost from seaweed, Compost from grass, Compost from manure, Compost from weeds | — |
@@ -688,8 +688,8 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Nest `animals:nest` | 5 | recipe: Nest | stores things: 1 slots |
 | Wicker coop `animals:coop_hut` | 1 | recipe: Wicker coop | stores things: 2 slots |
 | Plank coop `animals:coop_house` | 5 | recipe: Plank coop | stores things: 4 slots |
-| Clam `animals:clam` | 0 | dig: Sand | into recipes: Baked shellfish (clams), Shellfish chowder (clams); food |
-| Pearl mussel `animals:mussel` | 0 | dig: Sand | into recipes: Baked shellfish (mussels), Shellfish chowder (mussels), Bait (from a mussel); food |
+| Clam `animals:clam` | 0 | dig: Sand; mow: Sea clams | into recipes: Baked shellfish (clams), Shellfish chowder (clams); food |
+| Pearl mussel `animals:mussel` | 0 | dig: Sand; mow: Freshwater mussels | into recipes: Baked shellfish (mussels), Shellfish chowder (mussels), Bait (from a mussel); food |
 | Baked shellfish `animals:baked_clams` | 1 | recipe: Baked shellfish (clams), Baked shellfish (mussels) | food; cures |
 | Shellfish chowder `animals:clam_chowder` | 8 | recipe: Shellfish chowder (clams), Shellfish chowder (mussels) | food; cures |
 | Pearl `animals:pearl` | 1 | by-product: Baked shellfish (mussels), Shellfish chowder (mussels), Bait (from a mussel) | into recipes: Pearl necklace, Pearl ring |
@@ -1069,6 +1069,8 @@ same as in the game). What is the same for several records is one line.
 
 | What | Action | Gives | By |
 |---|---|---|---|
+| Sea clams | mow | Clam | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Freshwater mussels | mow | Pearl mussel | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Adonis, Steppe sage | mow | Wild flowers, Meadow herb seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Daisy | mow | Wild flowers, Yellow flower seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Feather grass | mow | Feather grass | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
@@ -1083,6 +1085,8 @@ same as in the game). What is the same for several records is one line.
 | Goldbloom, Goldbloom | mow | Goldbloom, Goldbloom seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Rustwort, Rustwort | mow | Rustwort, Rustwort seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Silverweed, Silverweed | mow | Silverweed, Silverweed seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Amber on the bed | mow | Amber | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
+| Seashell on the bed | mow | Seashell | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Tinwort, Tinwort | mow | Tinwort, Tinwort seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Beet, Giant beet | mow | Beet, Beet seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Cabbage, Giant cabbage | mow | Cabbage, Cabbage seeds | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
@@ -1149,6 +1153,7 @@ same as in the game). What is the same for several records is one line.
 | Mammoth tusks | dig | Mammoth tusk | Ivory-handled pickaxe, Iron pickaxe, Steel pickaxe |
 | Obsidian shards | dig | Obsidian | Ivory-handled pickaxe, Steel pickaxe |
 | Pumice lumps | dig | Pumice | Ivory-handled shovel, Iron shovel, Steel shovel |
+| Seaweed | mow | Seaweed | hands, Ivory-handled sword, Obsidian sword, Stone scythe, Wooden scythe, Copper scythe, Bronze scythe, Iron scythe, Steel scythe, Stone sickle, Copper sickle, Iron sickle, Wooden sword, Stone sword, Copper sword, Bronze sword, Iron sword, Steel sword |
 | Soapstone lumps | dig | Soapstone | Ivory-handled pickaxe, Iron pickaxe, Steel pickaxe |
 | Sulphur crust | dig | Sulphur | Ivory-handled pickaxe, Iron pickaxe, Steel pickaxe |
 

@@ -73,7 +73,13 @@ const STEERED_MS := 150
 
 var game
 var touch := false
-var jump_held := false
+var jump_held := false:
+	set(on):
+		_jump_tapped = _jump_tapped or on and not jump_held
+		jump_held = on
+## The jump button was pressed since the last frame, be it let go already (dive: on a slow phone a short tap is over within
+## a frame).
+var _jump_tapped := false
 var show_help := true
 var tip_clock := 0.0
 var mouse_pos := Vector2(-1, -1)
@@ -349,6 +355,9 @@ func unhandled_input(event: InputEvent) -> void:
 		# A tap that just misses a button or a panel on the screen is not meant for the world.
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and game.hud.covers(event.position):
 			return
+		# While the camera is away with a shot (FightFx) a tap on the world only brings it back.
+		if game.fight_fx != null and game.fight_fx.away():
+			return
 		# The wheel over a window or a panel (its list scrolled to the end, or none) is the
 		# window's: Godot passes a wheel on past controls that stop clicks.
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and game.hud.wheel_taken():
@@ -422,6 +431,15 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		if not person.is_empty():
 			game.hud.show_person(person[0], person[1], pos)
 			return
+	if game.player.dived() and fish_aim.cell_at(pos) == null and not mode().on:
+		# Under the water a tap is the action button's work, turned to the place tapped (ActionsDive).
+		var bed := pick(pos)
+		if not bed.is_empty():
+			game.player.facing = SpriteSheet.direction_of(Vector2(bed.cell.x + 0.5, bed.cell.z + 0.5)
+				- Vector2(game.player.position.x, game.player.position.z) / CELL)
+			game.mirror.send_input()
+		act_in_front()
+		return
 	if game.settings.ai_debug and game.ai_debug != null:
 		# The AI's debug: a tap on an animal chooses it (AiDebug.pick), the hands do nothing.
 		var through := _ray(pos)
@@ -1142,6 +1160,32 @@ func jump() -> bool:
 	return _own_jump() or tap_walk.jump()
 
 
+## The jump button of a swimmer: a press of it dives, the next one comes up (the user's pick 2026-12-27), and it does not
+## jump there. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing`
+## false) nothing changes: the breath still goes.
+func dive(jump: bool, playing: bool) -> bool:
+	var pressed := _own_jump() and playing
+	var fresh := (pressed or _jump_tapped and playing) and not _dive_was
+	_jump_tapped = false
+	_dive_was = pressed
+	var body = game.player.body
+	if not body.swimming or game.character.riding != "":
+		return jump
+	if fresh:
+		if body.dives:
+			body.dives = false
+		elif body.can_dive(game.player.position):
+			body.dives = true
+		elif body.floats_up > 0.0:
+			game.character.nag("dive", "[the_vest_keeps_you_up]")
+		else:
+			game.character.nag("dive", "[too_shallow_to_dive]")
+	return false
+
+
+var _dive_was := false
+
+
 ## Whether the player's own jump key or button is held (not the walk to a tap's).
 func _own_jump() -> bool:
 	return (Keys.held("jump") and not _typing()) or jump_held
@@ -1647,8 +1691,9 @@ func _did(done: Variant, drawn := false) -> bool:
 	var loosed := 0.0
 	if done.has("work") and game.player.work_kind_for(done.work) == "aim" and not drawn:
 		loosed = done.time * STRIKE
+	var flying: Node3D = null
 	if done.has("shot"):
-		game.props.fly_shot(done.shot, loosed)
+		flying = game.props.fly_shot(done.shot, loosed)
 		if done.get("caught", false):
 			work_lock.caught(done.shot[0])
 		if drawn and done.shot.size() > 3:
@@ -1669,6 +1714,8 @@ func _did(done: Variant, drawn := false) -> bool:
 		if done.at.is_finite():
 			_worked(done.at, int(done.stuff))
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
+		if game.fight_fx != null:
+			game.fight_fx.struck(done, _blow_lands(done) + (loosed if done.has("shot") else 0.0), aim.last_share if held_on else 0.0, flying)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
 		# Milk drums into the pail, two jets a jug.

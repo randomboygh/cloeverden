@@ -203,3 +203,24 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
   `src/client/ui/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
   wheel; the ninth, the whistle, has its own key J, which needs no wheel).
+
+## Diving
+
+The user's picks of 2026-12-27: light water, one button, half a minute of breath, new finds on the bed, fish that flee.
+
+- **The rule** (`Body.dives`, `Body._dive`): a swimmer with water deeper than `UNDER` below (`can_dive`; a swimming vest holds
+  one up) goes down at `DIVE_SPEED` to `HOVER` over the bed, follows it, rises along a wall it swims against and climbs out onto
+  nothing; where the bed comes up to `UNDER` it dives no more. Under ice there is no way on. Coming up is the usual floating up.
+- **Asking** (`Controls.dive`): for a swimmer the jump button is «Dive» and «Come up», a press each; it does not jump there.
+- **The server** takes a dive from the place told: `ServerPlayer._take_claim` lets its own body down as far as the claim is,
+  at the body's pace. In single player no body is stepped there, so `take_input` sets `water_depth`, which the breath asks.
+- **The hands** (`actions_dive.gd`): the action button, or a tap on the bed, takes what lies there (`Grass.on_bed`; the plants
+  with `dive`, `docs/systems/world-data.md`) or strikes a fish with a leister, however deep the water. Nothing is drunk or dug.
+  A diver may stalk fish by going slowly (`CharacterBase.quiet`).
+- **The figure** (`Player.place_sprite`, `dived`): no new drawings: the swim's frames, all of them under the water's line,
+  turned by quarters so a diver goes head first (`_prone`, `roll_card` of `common.gdshaderinc`). A flame in hand gives no light.
+- **The picture** (`dive_view.gd`, `dive_view.gdshader`): shafts of light, the blue thicker to the edges, bubbles from the
+  mouth. The global `dive` (how far under, the surface's height) makes the water clear with a net of light on it
+  (`water.gdshader`) and the land over the surface dark (`veil_ahead`); the picture sways a little (`CameraRig.sway`). The
+  benchmark holds it on (`dive` of a case).
+- Tests: `tests/unit/dive_test.gd`, `run_tests -- dive leister security`.

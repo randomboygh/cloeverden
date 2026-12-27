@@ -1,0 +1,33 @@
+# Shellfish on the bed under the water, for a diver (`dive`, ActionsDive): sea clams on the floor of the sea, freshwater
+# mussels, now and then with a pearl, on the bed of lakes. Drawn by tools/art/plants/seabed.py.
+- id: clam_bed
+  kind: custom
+  title: "[animals.plants.clam_bed]"
+  sprite: clam_bed
+  frames: 2
+  grows: seafloor
+  water_from: 3
+  water_depth: 8
+  dive: true
+  cover: 0.09
+  clumps: 0.2
+  clump_size: 6.0
+  sway: 0
+  on: [resources:sand, resources:clay]
+  gives: {clam: 2}
+- id: mussel_bed
+  kind: custom
+  title: "[animals.plants.mussel_bed]"
+  sprite: mussel_bed
+  frames: 2
+  grows: seafloor
+  water_from: 2
+  water_depth: 8
+  dive: true
+  fresh_water: true
+  cover: 0.14
+  clumps: 0.1
+  clump_size: 5.0
+  sway: 0
+  on: [resources:sand, resources:clay]
+  gives: {mussel: 2}

@@ -24,6 +24,8 @@ uniform float water_line = -1000.0;
 uniform vec3 ripple = vec3(0.85, 0.93, 0.92);
 // 1 while the sprite swims: the ripple splashes wider.
 uniform float splash = 0.0;
+// Quarters of a turn a diver's picture is rolled by (roll_card).
+uniform float roll = 0.0;
 // 1 for a wing beat of a flyer in the air: its shadow is cast by the frame of the
 // front row (wings spread) laid flat at the middle of its height, as a bird seen from
 // above, not by the upright picture turned to the light, which stretched the profile
@@ -142,6 +144,7 @@ void vertex() {
 	if (shadow_only > 0.5) {
 		VERTEX.y = MODEL_MATRIX[3].y + (VERTEX.y - MODEL_MATRIX[3].y) / length(MODEL_MATRIX[1].xyz);
 	}
+	VERTEX = roll_card(VERTEX, MODEL_MATRIX[3].xyz, roll);
 	if (IN_SHADOW_PASS) {
 		vec3 foot = MODEL_MATRIX[3].xyz;
 		if (flat_shadow > 0.5) {
@@ -264,7 +267,8 @@ void fragment() {
 	} else if (c.a < 0.5) {
 		discard;
 	}
-	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
+	// (Who stands in the water, the diver coming up too, is no land over it: see veil_ahead.)
+	vec4 veiled = veil(dive.x > 0.0 && water_line > -999.0 ? vec3(world_pos.x, min(world_pos.y, dive.y), world_pos.z) : world_pos, depth_fade(world_pos.y));
 	if (fog > 0.0) {
 		vec3 over = fog_glows > 0.0 ? veiled.rgb - fog_color * veiled.a : vec3(0.0);
 		float glow = clamp(max(over.r, max(over.g, over.b)) * 2.0, 0.0, 1.0);

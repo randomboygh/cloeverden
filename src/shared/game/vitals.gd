@@ -76,6 +76,10 @@ var floats := false
 ## second; less toil, its share of that, and the rest back by what is left.
 const TOIL_COST := 6.0
 const DROWN := 8.0
+## Seconds a diver's breath lasts (`air`) with no skill of swimming, at its last level twice that (Character.update sets
+## `air_most`), and how many come back in a second with the head out of the water. With none left the body drowns (DROWN).
+const AIR := 30.0
+const AIR_BACK := 8.0
 ## Health a touch of a burning campfire takes: BURN_LOW from one about to go out, up to
 ## BURN_HIGH from one full of fuel (Placed.fuel_share).
 const BURN_LOW := 0.5
@@ -223,6 +227,9 @@ var sleep_rate := 1.0
 var rest_rate := 1.0
 ## Whether the body sits by a burning fire now (Character._warm sets it): see FIRESIDE_PACE.
 var fireside := false
+## Seconds of breath left and the most the lungs hold (AIR); under the water it goes instead of stamina.
+var air := AIR
+var air_most := AIR
 ## Whether satiety falls with time; a playtest switch turns it off.
 var hunger := true
 ## Whether water falls with time; a playtest switch turns it off.
@@ -247,11 +254,23 @@ var wet := 0.0
 var busy := 0.0
 
 
+## `delta` seconds of holding the breath with the head `under` the water, or of getting it back. The playtest's switch of
+## tiring stops it too: then nobody drowns.
+func _breathe(delta: float, under: bool) -> void:
+	if not under or not fatigue:
+		air = minf(air_most, air + AIR_BACK * delta)
+		return
+	air = maxf(0.0, air - delta)
+	if air <= 0.0:
+		_hurt(DROWN * delta, "water")
+
+
 ## Runs the body for `delta` real seconds in which `days` of game time passed.
 ## `swimming`: in deep water; `load_factor`: Inventory.load_share() (recovery halves
-## past the limit); `toil` 0..1: how hard the weather makes the walking (see TOIL_COST).
+## past the limit); `under`: the head under water (Body.under); `toil` 0..1: how hard the weather makes the walking (see TOIL_COST).
 ## Health a blow or a bite took to the last since the last step does not come back: the body dies (Character.update).
-func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil := 0.0) -> void:
+func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil := 0.0, under := false) -> void:
+	_breathe(delta, under)
 	if hunger:
 		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days * build_hunger * (sick_hunger if sick > 0.0 else 1.0))
 	if thirst:
@@ -309,7 +328,9 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		health = minf(most, health + got)
 		if health >= most:
 			mending = 0.0
-	if swimming and fatigue:
+	if under:
+		pass
+	elif swimming and fatigue:
 		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * build_effort * _effort() * delta)
 		if stamina <= 0.0 and not floats:
 			_hurt(DROWN * delta, "water")

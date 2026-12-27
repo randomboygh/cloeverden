@@ -59,6 +59,9 @@ vec3 compat_sun(vec3 lit, vec3 albedo) {
 	return mix(lit, max(t - a, vec3(0.0)) / max(albedo, vec3(1e-4)), step(vec3(1e-4), albedo));
 }
 
+// Under the water (DiveView): x how far the picture is there, 0..1, y the height of the surface.
+global uniform vec2 dive;
+
 // The cut of the levels the player picked by hand to look at those below (the level
 // buttons); 1000 for none. Under a roof the view opens in layers instead (layer_view).
 global uniform float cut_height;
@@ -289,6 +292,18 @@ vec2 rest_plane(vec3 p) {
 // a flat top, whichever way the camera looks.
 vec2 rest_ground(vec3 p) {
 	return p.xz + rest_view.xy * (rest_view.z * p.y);
+}
+
+// A figure's card with its foot at `o` rolled by `quarters` of a turn, clockwise, about the middle of the body: a
+// diver goes head first (Player.place_sprite). By quarters its texels stay whole.
+vec3 roll_card(vec3 v, vec3 o, float quarters) {
+	if (quarters < 0.5) {
+		return v;
+	}
+	vec2 mid = o.xy + vec2(0.0, 9.0 / TEXELS);
+	vec2 d = v.xy - mid;
+	d = quarters > 2.5 ? vec2(-d.y, d.x) : (quarters > 1.5 ? -d : vec2(d.y, -d.x));
+	return vec3(mid + d, v.z);
 }
 
 // An upright quad drawn at origin o turned to face the camera, which looks along -z
@@ -1081,6 +1096,10 @@ const float FOG_AHEAD = 0.75;
 // it and the crowns stay clear, in thick fog half veiled; the fog glows round torches and fires (fog_glow).
 // rgb is the colour given off in place, a how much of the thing's own colour gives way.
 vec4 veil_ahead(vec3 p, vec2 own, float haze) {
+	if (dive.x > 0.0 && p.y > dive.y + 0.02) {
+		// From under the water the land over the surface is a dark shape beyond it.
+		return vec4(vec3(0.02, 0.085, 0.13), 1.0) * (0.55 + 0.37 * clamp((p.y - dive.y) * 1.6, 0.0, 1.0)) * dive.x;
+	}
 	if (fog <= 0.0) {
 		return vec4(depth_haze * haze, haze);
 	}

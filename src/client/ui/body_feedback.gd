@@ -71,6 +71,11 @@ var _since := {"hurt": EVERY, "heal": EVERY, "food": EVERY}
 var frame := 0.0
 var frame_color := UiStyle.DANGER
 var _fade := FADE
+## The way on the screen the hurt shown came from (hurt_from), ZERO none: that side alone reddens (the user's pick
+## 2026-12-27), and when it was told (msec).
+var _from := Vector2.ZERO
+var _from_at := -10000
+const FROM_MS := 700
 ## How weak the body is (0 at LOW_HEALTH and over, 1 at none) and the heart's beat clock.
 var _weak := 0.0
 var _beat := 0.0
@@ -162,6 +167,14 @@ func _take(kind: String, amount: float, least: float) -> void:
 		_pending[kind] += amount
 
 
+## A blow threw the body along `push` (world x, z): the hurt told now or next came from the other side.
+func hurt_from(push: Vector2) -> void:
+	if push.length() < 0.01:
+		return
+	_from = -PixelView.screen_dir(push).normalized()
+	_from_at = Time.get_ticks_msec()
+
+
 ## Shows a change of `n` points of `kind`: the frame, stronger for more, and its number.
 func _show(kind: String, n: int) -> void:
 	if n <= 0:
@@ -228,9 +241,36 @@ func _draw() -> void:
 		_heart(full)
 	if frame <= 0.0:
 		return
+	if frame_color == UiStyle.DANGER and _from != Vector2.ZERO and Time.get_ticks_msec() - _from_at < FROM_MS + 1000.0 * _fade \
+			and game.fight_fx.strength > 0:
+		_side(full)
+		return
 	draw_rect(full, Color(frame_color, WASH * frame))
 	for i in BANDS.size():
 		_band(full.grow(-i * BAND), Color(frame_color, BANDS[i] * frame))
+
+
+## The side of `full` the hurt came from reddens, thick there and gone toward the corners' far ends; the others keep a trace.
+func _side(full: Rect2) -> void:
+	var bright: bool = game.fight_fx.strength == 2
+	var deep := minf(full.size.x, full.size.y) * (0.34 if bright else 0.2)
+	var most := (0.95 if bright else 0.6) * frame
+	var clear := Color(frame_color, 0.0)
+	var c := [full.position, Vector2(full.end.x, full.position.y), full.end, Vector2(full.position.x, full.end.y)]
+	var ins := [Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0)]
+	for i in 4:
+		var k := maxf(0.0, _from.dot(-ins[i]))
+		if k < 0.05:
+			continue
+		var col := Color(frame_color, most * k)
+		var d: Vector2 = ins[i] * deep * k
+		var a: Vector2 = c[i]
+		var b: Vector2 = c[(i + 1) % 4]
+		var m := (a + b) * 0.5
+		# Two halves, strongest at the middle of the side.
+		var weak := Color(frame_color, most * k * 0.35)
+		draw_polygon(PackedVector2Array([a, m, m + d, a + d * 0.4]), PackedColorArray([weak, col, clear, clear]))
+		draw_polygon(PackedVector2Array([m, b, b + d * 0.4, m + d]), PackedColorArray([col, weak, clear, clear]))
 
 
 ## The heart beating at low health over `full`: the vignette jumps in with the beat and

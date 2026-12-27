@@ -276,6 +276,19 @@ var _shake := 0.0
 var _shake_left := 0.0
 ## Seconds the shake going on lasts in all (SHAKE_TIME, or longer for a thunder's).
 var _shake_time := SHAKE_TIME
+## What a fight does with the camera (FightFx): the picture drawn `zoom` times as large about the screen's middle (under 1
+## it backs off: the image is then made larger by `_spare` pixels each way, once, as it begins), the camera moved `aside`
+## (the screen plane) and jolted by `push` (low-res pixels), or going along with the world point `follow` (INF: the player).
+var zoom := 1.0
+var aside := Vector2.ZERO
+var push := Vector2.ZERO
+var follow := Vector3.INF
+var _spare := Vector2i.ZERO
+var _zoom_shift := Vector2.ZERO
+var _whole_scale := 1.0
+## How fast the camera goes along with `follow` (a share a second), and how large a share the picture may back off.
+const FOLLOW_PACE := 12.0
+const BACK_OFF := 0.82
 
 var first_person := false
 ## The vertical angle of the perspective view in degrees (Settings.perspective), 0 off.
@@ -725,7 +738,8 @@ func _tire(delta: float) -> void:
 		idle += delta
 		if carried:
 			_idle_at = at
-	sway = move_toward(sway, maxf(drowsiness(), held.get("sway", 0.0)), delta * SWAY_RATE)
+	var under: float = game.effects.dive_sway() if game.get("effects") != null and game.effects.has_method("dive_sway") else 0.0
+	sway = move_toward(sway, maxf(maxf(drowsiness(), under), held.get("sway", 0.0)), delta * SWAY_RATE)
 	if grade_mat != null and (absf(sway - _sway_set) > 0.002 or (sway == 0.0 and _sway_set > 0.0)):
 		_sway_set = sway
 		grade_mat.set_shader_parameter("sway", sway)
@@ -1001,18 +1015,42 @@ func on_screen_resized() -> void:
 	var view: Array = PixelView.layout(screen, target_height, turning)
 	var scale: float = view[0]
 	# A margin of pixels around the screen leaves room for the sub-pixel camera shift.
-	image_size = view[1] + Vector2i(2, 2) * PixelView.MARGIN
+	image_size = view[1] + Vector2i(2, 2) * PixelView.MARGIN + _spare * 2
+	_whole_scale = scale
+	scale *= zoom
 	view_scale = scale
+	_zoom_shift = screen * 0.5 * (1.0 - zoom)
 	viewport.size = image_size
 	graded_vp.size = image_size
 	tilt_shift.resize(image_size)
 	graded.size = Vector2(image_size)
 	container.size = Vector2(image_size)
 	container.scale = Vector2(scale, scale)
-	container.position = (-Vector2.ONE * PixelView.MARGIN * scale).round()
+	container.position = ((-Vector2.ONE * PixelView.MARGIN - Vector2(_spare)) * scale + _zoom_shift).round()
 	if camera != null:
 		camera.size = PixelView.camera_size(image_size.y)
 	layout_ui(UiFit.safe_rect(game.get_viewport()))
+
+
+## Draws the picture `to` times as large about the screen's middle (see `zoom`); `least` is how far it may back off this
+## time (BACK_OFF at the most): the image is made larger by no more than that needs.
+func set_zoom(to: float, least := BACK_OFF) -> void:
+	least = maxf(least, BACK_OFF)
+	to = maxf(to, least)
+	if is_equal_approx(to, zoom):
+		return
+	zoom = to
+	var spare := Vector2i.ZERO
+	if zoom < 0.999:
+		var screen: Vector2 = game.get_viewport().get_visible_rect().size
+		spare = Vector2i((screen / _whole_scale * (1.0 / least - 1.0) * 0.5).ceil())
+	if spare != _spare:
+		_spare = spare
+		on_screen_resized()
+		return
+	view_scale = _whole_scale * zoom
+	container.scale = Vector2(view_scale, view_scale)
+	_zoom_shift = game.get_viewport().get_visible_rect().size * 0.5 * (1.0 - zoom)
 
 
 func layout_ui(rect: Rect2) -> void:
@@ -1057,7 +1095,7 @@ func screen_of(p: Vector3) -> Vector2:
 	if perspective:
 		return container.position + image_of(p) * view_scale
 	var offset := (PixelView.screen_plane(p) - cam_target - cam_reeled) * PixelView.PIXELS_PER_UNIT
-	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
+	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN - Vector2(_spare) + offset) * view_scale + _zoom_shift
 
 
 ## The point over the player the camera follows: the head's height off eye_y (the photo
@@ -1105,7 +1143,12 @@ func update(delta: float) -> void:
 	if free_at.is_finite():
 		target = PixelView.screen_plane(free_at)
 		reeled = Vector2.ZERO
-	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
+	elif follow.is_finite():
+		target = PixelView.screen_plane(follow)
+		reeled = Vector2.ZERO
+	else:
+		target += aside
+	cam_target = cam_target.lerp(target, minf(1.0, delta * (FOLLOW_PACE if follow.is_finite() else 6.0)))
 	# The reel's swing rides on the eased line of the walk, not eased itself: in time with the figure (the owner's pick 2026-12-18).
 	cam_reeled = reeled
 	var aim := cam_target + reeled
@@ -1117,6 +1160,8 @@ func update(delta: float) -> void:
 		_shake_left = maxf(0.0, _shake_left - delta)
 		var k := _shake * _shake_left / _shake_time
 		snapped += Vector2(randf_range(-k, k), randf_range(-k, k)).round() / PixelView.PIXELS_PER_UNIT
+	if push != Vector2.ZERO:
+		snapped += push.round() / PixelView.PIXELS_PER_UNIT
 	camera.global_transform = PixelView.camera_transform(snapped)
 	# (Whole pixels while the grid runs through a point by the player, so the grade's patterns keep to the pixels.)
 	origin_px = (snapped * PixelView.PIXELS_PER_UNIT).round() - Vector2(image_size) / 2.0
@@ -1124,7 +1169,7 @@ func update(delta: float) -> void:
 	if lcd_ink_mat != null:
 		PixelView.give(lcd_ink_mat, &"view_origin", origin_px)
 	# Set once, rounded, and only when it moved: each set tells the canvas of a changed rect.
-	var shift := ((-Vector2.ONE * PixelView.MARGIN - frac) * view_scale).round()
+	var shift := ((-Vector2.ONE * PixelView.MARGIN - Vector2(_spare) - frac) * view_scale + _zoom_shift).round()
 	if container.position != shift:
 		container.position = shift
 	# The drops and the frost on the screen keep to the screen, not to the gliding picture.

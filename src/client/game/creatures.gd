@@ -450,6 +450,8 @@ var _bodies := {}
 ## any), and the Looks of beasts with frames of death gone a moment ago, waiting for
 ## their bodies with their sprites as they were: [Look, till when].
 var _dying: Array[Body] = []
+## Those standing still as a blow lands (hold): Look -> [seconds left, where].
+var _held_still := {}
 var _fallen := []
 
 
@@ -1074,6 +1076,25 @@ func felled(id: int, delay: float, from := Vector3.INF) -> void:
 				_coat_off(b.kind, b.tint, b.at, from, maxf(delay, 0.0))
 
 
+## The kind of the beast `id` whose body is about to fall, "" for none (FightFx).
+func kind_of_dying(id: int) -> String:
+	for b in _dying:
+		if b.beast == id:
+			return b.kind
+	return ""
+
+
+## Animal `a` struck (null: the bodies about to fall) stands still in its flinch for `seconds` (FightFx).
+func hold(a, seconds: float) -> void:
+	if a != null and _looks.has(a):
+		_held_still[_looks[a]] = [seconds, Vector3.INF]
+		return
+	var now := Time.get_ticks_msec() * 0.001
+	for b in _dying:
+		if b.dies_at != INF and absf(b.dies_at - now) < 0.1:
+			b.dies_at += seconds
+
+
 ## Tufts of fur or feathers come off animal `a` (of the copy) struck from `from`, in
 ## `delay` seconds (Effects.tufts).
 func _tufts(a, from: Vector3, delay: float) -> void:
@@ -1160,7 +1181,16 @@ func _flinch_step(delta: float) -> void:
 	for i in range(_flinching.size() - 1, -1, -1):
 		var look := _flinching[i]
 		var a = look.animal
-		look.flinch += delta
+		var still: Array = _held_still.get(look, [])
+		if not still.is_empty():
+			if not still[1].is_finite():
+				still[1] = a.pos
+			still[0] -= delta
+			look.flinch = maxf(look.flinch, 0.0)
+			if still[0] <= 0.0:
+				_held_still.erase(look)
+		else:
+			look.flinch += delta
 		var px := Vector2.ZERO
 		var red := 0
 		if look.flinch < FLINCH_TIME:
@@ -1171,7 +1201,7 @@ func _flinch_step(delta: float) -> void:
 			_flinching.remove_at(i)
 		if red != PixelView.sprite_flash(look.sprite):
 			PixelView.flash_sprite(look.sprite, red)
-		look.sprite.position = PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0)) + right * px.x \
+		look.sprite.position = PixelView.snap((a.pos if still.is_empty() else still[1]) + Vector3(0.0, a.lift, 0.0)) + right * px.x \
 			+ Vector3(0.0, px.y / PixelView.PIXELS_PER_UNIT, 0.0)
 
 

@@ -397,6 +397,11 @@ func is_dead() -> bool:
 	return not death.is_empty()
 
 
+## Seconds of breath left under the water (Vitals.air).
+func air_left() -> float:
+	return vitals.air
+
+
 
 # --- What the client's modules ask of the character (UI-4: one step, not its parts) -------
 
@@ -480,7 +485,7 @@ func _came_back(_at: Vector3) -> void:
 ## Whether the character steps quietly (see QUIET_PACE): the wary beasts notice them
 ## nearer. One in a vessel or swimming splashes, a dead one is no threat anyway.
 func quiet() -> bool:
-	return pace <= QUIET_PACE and riding == "" and not is_dead() and body != null and not body.swimming
+	return pace <= QUIET_PACE and riding == "" and not is_dead() and body != null and (not body.swimming or body.under())
 
 
 ## Follows the share of the pace the stick asks for over `delta` seconds (see pace).

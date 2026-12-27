@@ -72,6 +72,14 @@ var anim_time := 0.0
 ## remote player's steps between updates), smoothed over GAIT_EASE so a jolt of the
 ## network or of one long frame does not jerk the legs.
 var gait := 0.0
+## Whether the body goes on by its own push, how fast it sinks (world units a second, eased) and where it was the last step.
+var _going := false
+var _sinks := 0.0
+var _last_y := 0.0
+## A diver sinking faster than this turns head down.
+const SINKS := 0.4
+## How far over a diver's feet the surface is taken to be for its picture: over all of it.
+const SUNK := 10.0
 ## How far the figure is drawn aside along the ground now (world units, across the way it
 ## goes, CameraRig._reel: reeling after strong drink); the body stays where it is.
 var reel := Vector3.ZERO
@@ -99,6 +107,8 @@ var work_length := 0.0
 var work_n := 0
 var work_at := Vector3.INF
 var _work_time := 0.0
+## Seconds the work's picture stands still as its blow lands (hold_work).
+var _work_hold := 0.0
 ## A thing thrown out of the bag (throw) is swung by the work THROW and leaves the hand as its frame LOOSE, the
 ## strike, shows. The few frames of the figure with that thing in its hand (Figure.first) are built first, THROW_STEPS a
 ## frame (_throw_build, the body standing turned to the throw meanwhile), then shown while the work plays
@@ -571,6 +581,12 @@ func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void
 			facing = SpriteSheet.direction_of(to)
 
 
+## The work under way stands still for `seconds`: a blow meets a body (FightFx).
+func hold_work(seconds: float) -> void:
+	if work_kind != "":
+		_work_hold = seconds
+
+
 ## The work `kind` plays (see work): itself, or for "" the one of the tool in the hand in
 ## use; "reach" when it has none or the figure knows no such work (another player's newer game).
 func work_kind_for(kind: String) -> String:
@@ -638,6 +654,9 @@ func _end_throw() -> void:
 ## pushed and walks, jumps, swims or stands, unless a work is playing; the walk and the
 ## swim go as fast as the body really went, `speed` cells a second (see gait).
 func animate(dir: Vector2, speed: float, delta: float) -> void:
+	_going = dir.length() > 0.1
+	_sinks = lerpf(_sinks, (_last_y - position.y) / maxf(delta, 0.001), 1.0 - exp(-delta / GAIT_EASE))
+	_last_y = position.y
 	_torch_dt += delta
 	_tune_clock += delta
 	if dir.length() > 0.1:
@@ -684,7 +703,9 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		facing = SpriteSheet.direction_of(dir)
 	if work_kind != "" and _throw_build == null:
 		# A work plays once over its length, then the body walks or stands again.
-		_work_time += delta
+		var held_still := minf(_work_hold, delta)
+		_work_hold -= held_still
+		_work_time += delta - held_still
 		# A throw's last frame stays while the figure stands and what is left in its hands is being drawn: the thing
 		# thrown may have been in them.
 		var stays: bool = work_kind == THROW and _build != null and dir.length() <= 0.1
@@ -956,7 +977,19 @@ func place_sprite() -> void:
 		# A swimmer bobs on the water by a pixel.
 		sprite.global_position.y += 1.0 / PixelView.PIXELS_PER_UNIT
 	var line: float = body.water_level * CELL if body.water_level > -INF and riding == "" else -1000.0
-	var frame := sheet.frame_uv(drawn_facing(), anim, anim_time)
+	var way := drawn_facing()
+	var roll := 0.0
+	if dived():
+		# All of the figure is under the water, its picture too, however near the surface that reaches.
+		line = position.y + SUNK
+		if anim == "swim" and (_going or _sinks > SINKS):
+			# A diver goes head first, lying in the water: the picture is turned by quarters (roll_card), so its
+			# pixels stay whole.
+			var turned := _prone(way if _going else "s")
+			way = turned[0]
+			roll = turned[1]
+		mouth_off = [Vector2(0, -2), Vector2(4, 2), Vector2(0, 5), Vector2(-4, 2)][int(roll)]
+	var frame := sheet.frame_uv(way, anim, anim_time)
 	var hidden := sheltered and anim == "sleep"
 	if sprite.visible == hidden:
 		sprite.visible = not hidden
@@ -974,6 +1007,8 @@ func place_sprite() -> void:
 		# Only what changed is set (PixelView.give): each set packs the material again for the GPU.
 		PixelView.give(layer.material_override, &"water_line", line)
 		PixelView.give(layer.material_override, &"frame_uv", frame)
+	for layer in [sprite, underwater]:
+		PixelView.give(layer.material_override, &"roll", roll)
 	# Water shows the body under it tinted; a bog's is too murky to see through.
 	PixelView.give(sprite.material_override, &"ripple", MURKY_RIPPLE if body.murk > 0 else FOAM_RIPPLE)
 	PixelView.give(sprite.material_override, &"splash", 1.0 if body.swimming else 0.0)
@@ -1319,6 +1354,28 @@ func _find_flame() -> void:
 		flames_behind.append(spot.z == 1)
 
 
+## Whether the body is under the water, its head too (Body.under; another player's by the height of its water).
+func dived() -> bool:
+	return body.swimming and riding == "" and body.water_level * CELL - position.y > Body.UNDER * CELL
+
+
+## Where a diver's mouth is drawn, in pixels of the picture from the middle of the body (y down): the bubbles go up from it.
+var mouth_off := Vector2(0.0, -2.0)
+
+
+## The picture of a diver going `way` (on the screen): the direction whose frame is drawn and the quarters of a turn it is
+## rolled by, clockwise. Aside it lies face down, down the screen it goes head first, its back seen.
+static func _prone(way: String) -> Array:
+	match way:
+		"e", "ne", "se":
+			return ["e", 1.0]
+		"w", "nw", "sw":
+			return ["w", 3.0]
+		"s":
+			return ["n", 2.0]
+	return ["n", 0.0]
+
+
 ## The way the body faces on the screen: `facing` is a way of the world, the camera
 ## may be turned.
 func drawn_facing() -> String:
@@ -1472,6 +1529,11 @@ func _show_tunes(at: Vector3) -> void:
 ## Whether the body swims.
 func swimming() -> bool:
 	return body.swimming
+
+
+## Whether the body goes down to the bed or along it (Controls.dive).
+func diving() -> bool:
+	return body.dives
 
 
 ## Whether the body is on skates on ice.
