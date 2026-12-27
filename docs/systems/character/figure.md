@@ -79,22 +79,29 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `SpriteSheet.falls_made`; the body stands the few frames they take): built with every sheet they cost
   8-10 ms a frame on CI after each change of what is held (frame_test «action button», #1010). Others are gone at death.
 - Looks (stage 3, PR 3 of the character editor): `src/shared/content/looks.gd` reads `player.yaml` `looks`
-  (10 skin tones, 12 hair colours, 6 eye colours by place in their lists; 10 hair styles, 8 face options
-  under the hair, 5 on the face, 2 ways the eyes stand apart, `eye_gap` wide or close, by id) and makes any look sound (`Looks.clean`: the server's check of what a
+  (the skin's tones, the hair's and the eyes' colours by place in their lists; by id the hair styles, the brows, the
+  shape of the eyes, `eye_shape`, how far apart they stand, `eye_gap` wide or close, the mouth, the beard, the marks on the
+  face's skin, `face`, and what is worn on it, `on_face`; the brows, the mouth, the beard, `face` and `on_face` may be bare) and makes any look sound (`Looks.clean`: the server's check of what a
   newcomer sends, a save). The character keeps it in `Character.looks` (saved in `character`, {} until given): the
   server gives a new character the looks it comes in with (`Protocol.ENTER`, `ServerList.player_looks` from the
   «Персонаж» tab), single player `LocalHost.take_looks` after the save is read; a character met again keeps
-  its own (it belongs to its world), but for the hair and the face, which a mirror changes (`Looks.MIRROR`, `Looks.at_mirror`, [placed.md](../crafting/placed.md) «Mirrors»); bots look random. It reaches the own client in `YOU` (the state) and the
-  others as field 18 of `PEOPLE`. `Figure.dressed(gear, looks)` puts `player/face/<face>.png`,
-  `player/hair/<hair>.png` (none for bald) and `player/face/<on_face>.png` in the hair slot, drawn by
-  `tools/art/player_looks_art.gd` (`HAIRS`, `FACES`). Eyes set close are a layer over the body's own
-  (`player/eyes/close.png`, `EYES`), and what is worn on them is drawn for them too (`face/<on_face>_close.png`). The colours are the
+  its own (it belongs to its world), but for the hair, the brows, the beard and the face, which a mirror changes (`Looks.MIRROR`, `Looks.at_mirror`, [placed.md](../crafting/placed.md) «Mirrors»); bots look random. It reaches the own client in `YOU` (the state) and the
+  others as field 18 of `PEOPLE`. `Figure.dressed(gear, looks)` puts in the hair slot, bottom to
+  top, `player/eyes/<eye_gap>.png` and `eyes/<eye_shape>.png` (over the body's own eyes), `face/<face>.png`,
+  `mouth/<mouth>.png`, `beard/<beard>.png`, `hair/<hair>.png` (none for bald), `brows/<brows>.png` and
+  `face/<on_face>.png`, drawn by `tools/art/player_looks_art.gd` (`LAYERS`: a folder each); what lies at the eyes has a
+  second picture for eyes set close (`<option>_close.png`). A hair style that would stand out of a hat is drawn as a flatter
+  one under it (`hair_in_hat`), but under a hat open above (`open_hats`). A look of before 2026-12-27 names its beard as
+  `face`: `Looks.clean` reads it into `beard`. A look at random (`Looks.random`, the bots' and the button «Random») has a
+  beard, marks and things worn on the face seldom (`RARELY`). A colour of its own for the beard has no room: the shader swaps
+  12 colours, 11 are used. The colours are the
   shader's (`shaders/looks.gdshaderinc`, in `sprite`, `sprite_water`, `sprite_mirror` and the preview's
   `figure_preview.gdshader`): the pictures are drawn in the default look's colours, and `Figure.paint` sets
   pairs of whole sRGB colours to swap (the skin's three, the hair's three, the iris, and stubble, freckle,
   blush and scar made of them, `Figure.MADE`). No other picture of the figure, the clothes or the tools held
   may use those colours (`view_sprites_test`). The sheet is not recoloured on the CPU: 475 thousand pixels a layer
-  take seconds on a phone. The «Персонаж» tab (`character_page.gd`) has a row for each.
+  take seconds on a phone. The «Персонаж» tab
+  (`character_page.gd`) has a tab of pictures for each (`looks_board.gd`, [../ui/screens.md](../ui/screens.md)).
 - Builds (no sex is picked, every build is for everyone): the looks' `build`, thin, normal or stocky: the trunk a pixel
   narrower or wider each side and the hands with it (`PlayerArt.BUILDS`). `make_sprites.gd` draws every layer, the hands'
   marks and the clothes again in each and keeps a picture only where it differs from the plain one, which the game takes

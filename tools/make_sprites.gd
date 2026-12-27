@@ -185,12 +185,9 @@ func _init() -> void:
 	for name in Figure.data().layers + [Figure.data().fists, Figure.data().oar, Figure.data().oar_back]:
 		pictures["player/" + name] = PlayerArt.layer(name)
 	# The looks to pick (player.yaml `looks`), a picture each.
-	for style in PlayerArt.LooksArt.HAIRS:
-		pictures["player/hair/" + style] = PlayerArt.layer("hair/" + style)
-	for gap in PlayerArt.LooksArt.EYES:
-		pictures["player/eyes/" + gap] = PlayerArt.layer("eyes/" + gap)
-	for option in PlayerArt.LooksArt.FACES:
-		pictures["player/face/" + option] = PlayerArt.layer("face/" + option)
+	for kind: String in PlayerArt.LooksArt.LAYERS:
+		for id: String in PlayerArt.LooksArt.LAYERS[kind]:
+			pictures["player/%s/%s" % [kind, id]] = PlayerArt.layer("%s/%s" % [kind, id])
 	for look in WORN:
 		var w: Array = WORN[look]
 		pictures[_worn_path(look)] = PlayerArt.painted(w[0], _tones(look))

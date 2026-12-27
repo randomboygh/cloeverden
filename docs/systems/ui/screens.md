@@ -141,10 +141,16 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   frame's pixels slanted, in the stand's pixels, only on its top), holding what `hold` gives (the hands of
   `Player.held`; the tab «Character» of the inventory window) in a lighter frame drawn like a window's
   (`UiStyle.stage`: the dark outline, then the lighter band, alike on every side, the figure within it); a drag,
-  a tap on a side or an arrow turns it through eight directions, the keys left and right too while no row is picked)
-  beside or over its rows: the name (`ServerList.player_name`, kept as typed), then the looks (`Looks`, `ChoiceRows`: hair style, hair colour,
-  skin, eyes, face, on the face; kept on the device, `ServerList.player_looks`; up and down pick a row,
-  `CharacterPage.key`). A new character takes them, one met again keeps its own. Shots `ui-setup-character`,
+  a tap on a side or an arrow turns it through eight directions, the keys left and right too for a character met again)
+  beside or over its rows: the name (`ServerList.player_name`, kept as typed), the button «Random» beside it, then the looks
+  (`Looks`; kept on the device, `ServerList.player_looks`) by `LooksBoard` (`looks_board.gd`, the owner's ask of 2026-12-27; a
+  mirror's window has it too, with `Looks.MIRROR`): a row of tabs with pictures, one a field, the name of the field and of the
+  option picked, and every option as a picture of the character as picked so far with that option on, close up for the face
+  (`SHOWN`), made one a frame (`Figure.standing`); a tap takes it at once. The pictures scroll in a list of their own that takes
+  what room the page leaves; a window short of room makes the figure smaller first (`FIGURE_LEAST`). Left and right pick the
+  option, up and down the tab (`CharacterPage.key`). A player with no name yet gets one that suits the look (`MadeName`:
+  `[names_…]` of the language, chosen by `player.yaml` `names`), another with each look at random; a tap on it empties the field
+  for one's own (`TextField.OFFERED`), it comes back when nothing is typed, and a name typed or wiped is left alone. A new character takes them, one met again keeps its own. Shots `ui-setup-character`,
   `ui-setup-looks`, and the looks in the world `people-looks`.
 - «Give the world away» (`hand_world.gd`, `HandWorld`; decision 245, queue 2ю item 6; the file —
   [../saving.md](../saving.md) «A world given to another player»): the world picked on «Load a game» for another player. Two

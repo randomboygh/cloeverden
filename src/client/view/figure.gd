@@ -114,6 +114,17 @@ static func sheet(worn: Array, hands := {}, with_falls := false) -> SpriteSheet:
 	return f.target
 
 
+## The picture of the standing figure in look `worn`, empty-handed, turned `dir`: its one frame, without the sheet.
+static func standing(worn: Array, dir: String) -> Image:
+	var f = load("res://src/client/view/figure.gd").new(worn, {})
+	f._things = {"left": {}, "right": {}}
+	var size: Vector2i = f.target.frame_size
+	var out: Image = f._compose(f.target.directions.find(dir), 0, 1)
+	if f.target.outline and f._drawn.has_area():
+		SpriteSheet.outline_rect(out, f._drawn.grow(1).intersection(Rect2i(Vector2i.ZERO, size)), f.target.outline_colour)
+	return out
+
+
 ## Forgets the pictures read and what was worked out of them: the mods' files are others
 ## now (a server's, ServerLink.use_mods), the next figure reads them anew.
 static func forget() -> void:
@@ -278,10 +289,11 @@ const SLEEVES := "_sleeves"
 ## clothes between them, each its item's `look` (sprites/worn/<look>.png of its
 ## bundle); a thing without a look (a bag) shows nothing on the figure. With `looks`
 ## (Looks, {} for none picked: the plain layers) the hair slot (the last naked layer)
-## shows its style (player/hair/<style>.png, none for bald), with its `face` under it
-## and its `on_face` over it (player/face/<id>.png), the eyes another way apart
-## (`eye_gap`) under them (player/eyes/<id>.png); the colours are the shader's
-## (paint).
+## shows its style (player/hair/<style>.png, none for bald), under it the eyes another
+## way apart (`eye_gap`) and of another shape (player/eyes/<id>.png), what is on the
+## face's skin (player/face/<id>.png), the mouth and the beard, over it the brows and
+## what is worn on the face (`on_face`, player/face/<id>.png); the colours are the
+## shader's (paint).
 static func dressed(gear: Dictionary, looks := {}) -> Array:
 	var naked: Array = data().get("naked", ["body", "hair"])
 	var f := form_for(looks)
@@ -293,17 +305,26 @@ static func dressed(gear: Dictionary, looks := {}) -> Array:
 	else:
 		var look := Looks.clean(looks)
 		out += _look_layer("eyes/" + look.eye_gap)
-		out += _look_layer("face/" + look.face)
-		out += _look_layer("hair/" + look.hair)
-		# What is worn on the eyes is drawn anew for eyes another way apart.
-		var other := _look_layer("face/%s_%s" % [look.on_face, look.eye_gap])
-		out += other if not other.is_empty() else _look_layer("face/" + look.on_face)
+		for name: String in ["eyes/" + look.eye_shape, "face/" + look.face, "mouth/" + look.mouth, "beard/" + look.beard,
+				"hair/" + _hair_under(str(gear.get("head", "")), look.hair), "brows/" + look.brows, "face/" + look.on_face]:
+			# What lies at the eyes is drawn anew for eyes another way apart.
+			var other := _look_layer("%s_%s" % [name, look.eye_gap]) if not name.ends_with("/") else []
+			out += other if not other.is_empty() else _look_layer(name)
 	for on in OVER:
 		out += _worn_layer(str(gear.get(on, "")), f)
 	out += _worn_layer(str(gear.get("body", "")), f, SLEEVES).map(func(p: String) -> String: return AFTER_FISTS + p)
 	for on in LAST:
 		out += _worn_layer(str(gear.get(on, "")), f).map(func(p: String) -> String: return AFTER_FISTS + p)
 	return out
+
+
+## The style drawn of hair `hair` under hat `id` ("" for none): one that would stand out of it gives way to a flatter one
+## (player.yaml `hair_in_hat`), but under a hat it shows with (`open_hats`).
+static func _hair_under(id: String, hair: String) -> String:
+	var hat := str(Items.get_item(id).get("look", "")) if id != "" else ""
+	if hat == "" or hat in Looks.data().get("open_hats", []):
+		return hair
+	return str(Looks.data().get("hair_in_hat", {}).get(hair, hair))
 
 
 ## [`name`] when the layer has a picture (player/<name>.png), else [].

@@ -1,8 +1,8 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window a tap on a mirror opens (the "Mirrors" bundle, user's picks 1А 2Б 4Б 5А): the character drawn big
-## (FigureStage, turned by a drag or its arrows), dressed as it is but for its hat, and the rows of what a mirror
-## changes (Looks.MIRROR): the hair style, the hair's colour, the face and what is worn on it. A row stepped shows
-## on the figure at once; nothing is changed until «Готово» (Protocol.MIRROR_LOOKS). A new hair colour takes one
+## (FigureStage, turned by a drag or its arrows), dressed as it is but for its hat, and the tabs of what a mirror
+## changes (Looks.MIRROR): the hair style, the hair's colour, the brows, the beard, the face and what is worn on it
+## (LooksBoard). A pick shows on the figure at once; nothing is changed until «Готово» (Protocol.MIRROR_LOOKS). A new hair colour takes one
 ## dye of its own colour (Looks.hair_dye), spent then: the line under the rows says which and how many the bag
 ## holds, and «Готово» waits while there is none. «Отмена» or Escape closes it as it was. `game` is the Main node;
 ## it stands in Hud.sign_window.
@@ -12,12 +12,10 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
-const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
+const LooksBoard := preload("res://src/client/ui/character/looks_board.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 
 const WIDTH := Kit.WIDTH
-## The width of the rows' names.
-const NAME_WIDTH := 104.0
 
 signal closed
 
@@ -29,8 +27,7 @@ var item: String
 var was := {}
 var looks := {}
 var stage: FigureStage
-var choices: ChoiceRows
-var _rows: VBoxContainer
+var board: LooksBoard
 var _cost: Label
 var _done: Button
 
@@ -60,14 +57,9 @@ func _ready() -> void:
 	side.custom_minimum_size.x = WIDTH
 	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	body.add_child(side)
-	_rows = Kit.column(4)
-	side.add_child(_rows)
-	choices = ChoiceRows.new(NAME_WIDTH, WIDTH - NAME_WIDTH - 2 * Kit.SQUARE - 12)
-	_style_row("[hairstyle]", "hair")
-	_colour_row("[hair_colour]", "hair_colour")
-	_style_row("[face]", "face")
-	_style_row("[on_face]", "on_face")
-	choices.refresh()
+	board = LooksBoard.new(Looks.MIRROR)
+	board.picked.connect(_pick)
+	side.add_child(board)
 	_cost = Kit.note("", WIDTH)
 	side.add_child(_cost)
 	var buttons := Kit.row(6)
@@ -86,26 +78,8 @@ func layout(screen: Vector2) -> void:
 		pass
 
 
-## A row of the options of Looks field `field` (hair, face, on_face), by their names.
-func _style_row(title: String, field: String) -> void:
-	var ids := Looks.ids(field)
-	var styles: Dictionary = Looks.data().get(field, {})
-	var names := ids.map(func(id: String) -> String: return str(styles.get(id, "[look_none]")) if id != "" else "[look_none]")
-	choices.add(_rows, title, names, func() -> int: return ids.find(looks[field]), _pick.bind(field, ids))
-
-
-## The row of the hair's colours, by their names.
-func _colour_row(title: String, field: String) -> void:
-	var all: Array = Looks.data().get(field, [])
-	var names := []
-	for i in all.size():
-		names.append(str(all[i].get("name", i + 1)) if all[i] is Dictionary else str(i + 1))
-	choices.add(_rows, title, names, func() -> int: return looks[field], _pick.bind(field, []))
-
-
-func _pick(i: int, field: String, ids: Array) -> void:
-	looks[field] = ids[i] if not ids.is_empty() else i
-	looks = Looks.at_mirror(was, looks)
+func _pick(field: String, option: Variant) -> void:
+	looks = Looks.at_mirror(was, looks.merged({field: option}, true))
 	_show()
 
 
@@ -123,6 +97,7 @@ func _show() -> void:
 	gear.erase("head")
 	stage.preview.dress(Figure.dressed(gear, looks))
 	stage.preview.paint(looks, gear, bag.gear_dye)
+	board.show_looks(looks)
 	var dye := _dye()
 	if dye == "":
 		_cost.text = "[mirror_hair_free]" if looks != was else "[mirror_pick]"

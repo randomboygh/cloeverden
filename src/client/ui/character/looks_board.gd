@@ -1,0 +1,192 @@
+extends VBoxContainer
+## What a player picks of their looks (Looks), as the «Персонаж» tab (CharacterPage) and a mirror's window (MirrorWindow)
+## have it (the owner's ask, 2026-12-27): a row of tabs with pictures, one for each field; under it the name of the field
+## shown and of the option picked; under that every option of it as a picture of the character as picked so far with that
+## option on, close up where it is about the face. A tap takes the option at once. The pictures are made one a frame
+## (Figure.standing), so a tab opens without a stop.
+
+const Kit := preload("res://src/client/ui/kit/kit.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Looks := preload("res://src/shared/content/looks.gd")
+const Figure := preload("res://src/client/view/figure.gd")
+const PreviewShader := preload("res://shaders/figure_preview.gdshader")
+
+## Each field's name and picture, in the order the tabs go.
+const FIELDS := {"build": ["[body_build]", "person"], "skin": ["[skin]", "look_skin"], "hair": ["[hairstyle]", "look_hair"],
+	"hair_colour": ["[hair_colour]", "look_hair_colour"], "brows": ["[brows]", "look_brows"], "eyes": ["[eyes]", "look_eyes"],
+	"eye_shape": ["[eye_shape]", "look_eye_shape"], "eye_gap": ["[eye_gap]", "look_eye_gap"], "mouth": ["[mouth]", "look_mouth"],
+	"beard": ["[beard]", "look_beard"], "face": ["[face_marks]", "look_marks"], "on_face": ["[on_face]", "look_on_face"]}
+const COLUMNS := 4
+## The fewest rows of pictures seen at once, the cut one telling that there is more; they take what room is left them.
+const ROWS := 2.2
+const GAP := 2
+const PAD := 3
+## A picture's size, and the part of the figure's frame it shows, drawn to fill it: the head, the face alone, all of the body.
+const PICTURE := Vector2(72, 60)
+const HEAD := Rect2i(7, 12, 18, 15)
+const FACE := Rect2i(10, 18, 12, 10)
+const BODY := Rect2i(4, 12, 24, 20)
+const SHOWN := {"build": BODY, "skin": HEAD, "hair": HEAD, "hair_colour": HEAD}
+
+## Option `option` of `field` was picked: an id, or a place among the colours.
+signal picked(field: String, option: Variant)
+
+## The field whose options are shown.
+var field := ""
+var looks := {}
+var _fields := []
+var _tabs: HBoxContainer
+var _title: Label
+var _grid: GridContainer
+var _scroll: ScrollContainer
+## The pictures still to make: [the option, where it goes].
+var _to_draw := []
+
+
+## The board of `fields` (all of FIELDS when none are named).
+func _init(fields := []) -> void:
+	add_theme_constant_override("separation", 6)
+	_fields = FIELDS.keys().filter(func(f: String) -> bool: return fields.is_empty() or f in fields)
+	_tabs = TabRow.tabs(_fields.map(func(f: String) -> Array:
+		return [UiStyle.icon(FIELDS[f][1]), FIELDS[f][0], open.bind(f)]), Kit.BUTTON_H)
+	for b: Button in _tabs.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		TabRow.set_pad(b, 2)
+	add_child(_tabs)
+	_title = UiStyle.label("")
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.clip_text = true
+	add_child(_title)
+	_grid = GridContainer.new()
+	_grid.columns = COLUMNS
+	_grid.add_theme_constant_override("h_separation", GAP)
+	_grid.add_theme_constant_override("v_separation", GAP)
+	_scroll = Kit.scroll(_grid, false)
+	_scroll.custom_minimum_size.y = ROWS * (PICTURE.y + 2 * PAD + GAP) - GAP
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_scroll)
+
+
+## Shows look `next`: the options of the field open anew unless it alone has changed.
+func show_looks(next: Dictionary) -> void:
+	var was := looks
+	looks = next.duplicate()
+	if field == "":
+		open(_fields[0])
+	elif was.merged({field: looks[field]}, true) == looks:
+		_light()
+	else:
+		_fill()
+
+
+## Opens the tab of field `f`.
+func open(f: String) -> void:
+	if f == field:
+		return
+	field = f
+	for i in _fields.size():
+		var tab: Button = _tabs.get_child(i)
+		TabRow.light(tab, _fields[i] == field)
+		TabRow.dark_icon(tab, _fields[i] == field)
+	_fill()
+	_scroll.scroll_vertical = 0
+	var lit: Control = _grid.get_child(maxi(options(field).find(looks[field]), 0))
+	(func() -> void:
+		if is_instance_valid(lit) and lit.is_inside_tree():
+			_scroll.ensure_control_visible(lit)).call_deferred()
+
+
+## The options of field `f`: the ids, or the places of the colours.
+static func options(f: String) -> Array:
+	return range(Looks.count(f)) if f in Looks.COLOURS else Looks.ids(f)
+
+
+## The name of option `option` of field `f`: a colour without one (the skin's) has its number.
+static func title_of(f: String, option: Variant) -> String:
+	if option is int:
+		var colour: Variant = Looks.data()[f][option]
+		return str(colour.get("name", option + 1)) if colour is Dictionary else str(option + 1)
+	return "[look_none]" if option == "" else str(Looks.data()[f].get(option, "[look_none]"))
+
+
+func _fill() -> void:
+	Kit.clear(_grid)
+	_to_draw.clear()
+	for option: Variant in options(field):
+		_grid.add_child(_tile(option))
+	_light()
+
+
+## The option picked lit, and its name over the pictures.
+func _light() -> void:
+	var all := options(field)
+	for i in all.size():
+		var tile: Button = _grid.get_child(i)
+		tile.get_meta("frame").visible = all[i] == looks[field]
+	_title.text = "%s: %s" % [Lang.t(FIELDS[field][0]), Lang.t(title_of(field, looks[field]))]
+
+
+## The button of option `option`, its picture empty yet.
+func _tile(option: Variant) -> Button:
+	var b := TabRow.small_button("", func() -> void: picked.emit(field, option))
+	b.tooltip_text = title_of(field, option)
+	b.custom_minimum_size = PICTURE + 2 * Vector2(PAD, PAD)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# On the light of the figure's stage: its dark outline would be lost on a button.
+	var light := ColorRect.new()
+	light.color = UiStyle.STAGE
+	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, PAD)
+	b.add_child(light)
+	var picture := TextureRect.new()
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+	light.add_child(picture)
+	var frame := ReferenceRect.new()
+	frame.border_color = UiStyle.ACCENT
+	frame.border_width = PAD
+	frame.editor_only = false
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.visible = false
+	b.add_child(frame)
+	b.set_meta("frame", frame)
+	_to_draw.append([option, picture])
+	return b
+
+
+func _process(_delta: float) -> void:
+	if _to_draw.is_empty() or not is_visible_in_tree():
+		return
+	var next: Array = _to_draw.pop_front()
+	var worn := looks.merged({field: next[0]}, true)
+	# The hair shows best turned a little.
+	var img := Figure.standing(Figure.dressed({}, worn), "se" if field == "hair" else "s")
+	var picture: TextureRect = next[1]
+	picture.texture = ImageTexture.create_from_image(img.get_region(SHOWN.get(field, FACE)))
+	picture.material = ShaderMaterial.new()
+	picture.material.shader = PreviewShader
+	Figure.paint(picture.material, worn)
+
+
+## Left and right pick the option before or after, up and down open the tab before or after. Whether `event` was taken.
+func key(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed):
+		return false
+	match event.physical_keycode:
+		KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D:
+			var all := options(field)
+			var to := posmod(all.find(looks[field]) + (1 if event.physical_keycode in [KEY_RIGHT, KEY_D] else -1), all.size())
+			picked.emit(field, all[to])
+			_scroll.ensure_control_visible(_grid.get_child(to))
+		KEY_UP, KEY_W, KEY_DOWN, KEY_S:
+			var by := 1 if event.physical_keycode in [KEY_DOWN, KEY_S] else -1
+			open(_fields[posmod(_fields.find(field) + by, _fields.size())])
+		_:
+			return false
+	return true
