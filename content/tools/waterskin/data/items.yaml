@@ -9,6 +9,7 @@
   era: core:bone_leather
   weight: 0.3
   stack: 1
+  category: tools
   icon: waterskin
   fills_to: waterskin_full
   fills_salty_to: waterskin_sea
@@ -18,6 +19,7 @@
   era: core:bone_leather
   weight: 1.3
   stack: 1
+  category: tools
   icon: waterskin_full
   drink: 60
   holds: 60
@@ -28,5 +30,6 @@
   era: core:bone_leather
   weight: 1.3
   stack: 1
+  category: tools
   icon: waterskin_sea
   holds: 60

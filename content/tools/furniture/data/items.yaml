@@ -91,7 +91,6 @@
   model: rug
   prop: rug
   furniture: true
-  tab_icon: true
   hangs_as: rug_hung
   canvas_width: 16
   canvas_height: 16

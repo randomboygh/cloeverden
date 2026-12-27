@@ -10,6 +10,7 @@
   era: core:bronze
   weight: 2.0
   stack: 4
+  category: tools
   icon: grapple
   sprite: grapple_coil
   anim: reach

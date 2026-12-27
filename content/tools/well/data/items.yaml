@@ -19,6 +19,7 @@
   description: "[tools.items.bucket.about]"
   weight: 0.9
   stack: 1
+  category: tools
   icon: bucket
   fills_to: bucket_full
   milks: true
@@ -27,6 +28,7 @@
   description: "[tools.items.bucket_full.about]"
   weight: 4.2
   stack: 1
+  category: tools
   icon: bucket_full
   drink: 200
   holds: 200

@@ -14,4 +14,5 @@
   stack: 10
   model: sprouted_coconut
   icon: sprouted_coconut
+  tab_icon: true
   tree: palm

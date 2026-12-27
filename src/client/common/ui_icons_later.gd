@@ -1862,6 +1862,26 @@ const ICONS := {
 		"...rr...",
 		"...rr...",
 	],
+	# The book's bushes (low and wide, berries in it) and herbs (a flower on its stalk).
+	"bush": [
+		"..ee..ee..",
+		".eeeeeeee.",
+		"eeneeeenee",
+		"eeeeneeeee",
+		"eneeeeeene",
+		".eeeneeee.",
+		"...r..r...",
+	],
+	"herb": [
+		"...yy...",
+		"..yaay..",
+		"..yaay..",
+		"...yy...",
+		".e.ee...",
+		".eeee.e.",
+		"...eeee.",
+		"...ee...",
+	],
 	# The build mode's undo and redo of the blueprint: a hooked arrow back and forth.
 	"undo": [
 		"..w.....",
