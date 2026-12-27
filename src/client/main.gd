@@ -386,7 +386,9 @@ func _input(event: InputEvent) -> void:
 		if view != null:
 			view.wake(event)
 			if event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventKey and event.pressed and not event.echo:
-				fight_fx.let_go()
+				# The view is there some frames before it, while the world is being made.
+				if fight_fx != null:
+					fight_fx.let_go()
 		controls.input(event)
 	touch_guard.input(event, get_viewport())
 
