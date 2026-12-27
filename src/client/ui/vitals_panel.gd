@@ -149,9 +149,10 @@ var pressed := "":
 			_canvas.queue_redraw()
 ## Rims alone, clear inside (the always-on screen, set_frame).
 var outlined := false
-## Grey for the always-on screen (set_frame): the bars' colours turned to their brightness.
+## Grey for the always-on screen (set_frame): the bars' colours turned to their brightness. COLOR comes with the
+## picture in it: multiplied by it again, the pictures stayed darker after the first always-on screen.
 const GREY_SHADER := "shader_type canvas_item;\nuniform float grey = 0.0;\nvoid fragment() {\n" \
-	+ "\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tCOLOR = vec4(mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), grey), c.a);\n}\n"
+	+ "\tCOLOR.rgb = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.299, 0.587, 0.114))), grey);\n}\n"
 
 
 func _init() -> void:
