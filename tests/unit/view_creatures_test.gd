@@ -359,7 +359,7 @@ func _test_frog_hops() -> void:
 	c.free()
 
 
-## The wolf (tools/art/animals/write_wolf.py): a row of 39 frames for each view of each of its four coats: the walk, the
+## The wolf (tools/art/animals/write_small.py): a row of 39 frames for each view of each of its four coats: the walk, the
 ## idle, the howl and the run six each, the attack and the death five, the hurt three, one asleep. It howls while its
 ## voice lasts, the way it stands, and leaves off to go or to warn one off; a rooster turns sideways to crow.
 func _test_wolf_states() -> void:
@@ -438,7 +438,7 @@ func _test_wolf_states() -> void:
 	c.free()
 
 
-## The cattle (tools/art/animals/write_cattle.py): a row for each view of each of five coats, the cow's twice, her udder full
+## The cattle (tools/art/animals/write_small.py): a row for each view of each of five coats, the cow's twice, her udder full
 ## and milked. A bull warning one off paws the ground, its two first attack frames to and fro, and its charge goes on from
 ## the second of them.
 func _test_cattle_states() -> void:
@@ -476,7 +476,7 @@ func _test_cattle_states() -> void:
 	c.free()
 
 
-## The black grouse (tools/art/grouse_art.gd): a flyer whose wing beats are its walk frames and
+## The black grouse (tools/art/animals/small_birds.py): a flyer whose wing beats are its walk frames and
 ## whose steps on the ground are its hop frames (`walks`), played by the path as a walker's.
 func _test_grouse_states() -> void:
 	var c := CreaturesView.new()

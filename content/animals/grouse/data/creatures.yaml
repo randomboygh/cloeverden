@@ -1,7 +1,7 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture —
-# sprites/creatures/<sprite>.png of this bundle, drawn from the user's reference by tools/make_sprites.gd
-# (tools/art/grouse_art.gd): rows for the side, the front and the back, in each sitting, the wing beat (walk:
+# sprites/creatures/<sprite>.png of this bundle, drawn by tools/art/animals/write_small.py
+# from parts as letters: rows for the side, the front and the back, in each sitting, the wing beat (walk:
 # the frames a flyer plays in the air), the idle's other frames (one animation), the walk on the ground (hop
 # with walks: steps, not hops), the hurt and the death, four frames each; killed, it lies on its last frame of
 # death till its carcass is taken.

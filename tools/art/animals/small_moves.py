@@ -1,0 +1,980 @@
+"""The animals' movements: the parts of small_parts.py moved a pixel or two from frame to frame.
+
+`build(name, breed)` gives the side, the front and the back, each {state: frames}; COLUMNS is the order of the states in the
+sheets. Nothing of a frame goes below the ground the animal stands on.
+"""
+
+from small_kit import frame, half, moved, part, recoloured
+from small_parts import BARE, BEASTS
+
+# The coats of each kind in the order of `breeds` in creatures.yaml, the wild one first.
+HORSES = ["wild", "bay", "chestnut", "pinto", "grey", "black"]
+CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
+SHEEP = ["wild", "white", "faced", "grey", "black"]
+HENS = ["wild", "red", "white", "black", "speckled"]
+BREEDS = {
+    "wolf": ["grey", "black", "brown", "white"],
+    "horse": HORSES,
+    "foal": HORSES,
+    "cow": CATTLE,
+    "milked": CATTLE,
+    "bull": CATTLE,
+    "calf": CATTLE,
+    "sheep": SHEEP,
+    "ram": SHEEP,
+    "lamb": SHEEP,
+    "hen": HENS,
+    "rooster": HENS,
+    "chick": HENS,
+    "goose": [""],
+    "crane": [""],
+    "swan": [""],
+}
+
+
+def shifted(ps, dx=0, dy=0):
+    """Parts all moved alike."""
+    return [moved(p, dx, dy) for p in ps]
+
+
+def kept_up(ground, ps):
+    """Parts raised so far that none goes below the ground."""
+    sunk = max([p[1] + len(p[2]) for p in ps] + [ground]) - ground
+    return shifted(ps, 0, -sunk)
+
+
+def settled(ground, back, body, near, head, bare=""):
+    """The frame of the parts, none of them below the ground."""
+    return frame(kept_up(ground, back), kept_up(ground, body), kept_up(ground, near), kept_up(ground, head), bare=bare)
+
+
+def swung(p, dx, lift=0):
+    """A leg with its foot `dx` pixels ahead, bent all the way down to it, and `lift` rows shorter."""
+    x, y, r = p
+    r = list(r)
+    lift = min(lift, len(r) - 2)
+    if lift > 0:
+        del r[1 : 1 + lift]
+    k = max(1, len(r) - 1)
+    o = [round(dx * j / k) for j in range(len(r))]
+    lo = min(o + [0])
+    w = max(map(len, r)) + max(o + [0]) - lo
+    return (x + lo, y, [("." * (q - lo) + t).ljust(w, ".") for q, t in zip(o, r)])
+
+
+def stepped(p, dx, lift, rise, kneel=False):
+    """A leg in a step, joined to a body `rise` rows lower; `kneel`: its foot stays on the ground as it folds."""
+    x, y, r = swung(p, dx, lift)
+    if kneel:
+        y += min(lift, max(0, len(p[2]) - 2))
+    if rise < 0:
+        r = [r[0]] * (-rise) + list(r)
+        y += rise
+    return (x, y, r)
+
+
+def fallen(p, x, y, flip=False, most=2):
+    """A leg lying on its side at x, y, `most` rows thick."""
+    r = p[2]
+    t = ["".join(q[i] for q in r) for i in range(len(r[0]))]
+    t = [q for q in t if set(q) != {"."}][:most]
+    if flip:
+        t = [q[::-1] for q in t]
+    return (x, y, t)
+
+
+def eyes_shut(p, fur):
+    """A head with its eyes shut."""
+    x, y, r = p
+    g = [list(q) for q in r]
+    hh = len(g)
+    a, b = {"wolf": ("n", "n"), "cattle": ("C", "k"), "sheep": ("F", "k")}[fur]
+    for j in range(hh):
+        for i, c in enumerate(g[j]):
+            if fur == "wolf":
+                if c == "y":
+                    g[j][i] = "n"
+                continue
+            if c in "Ee":
+                under = j + 1 < hh and r[j + 1][i] in "Ee"
+                g[j][i] = a if under else b
+    return (x, y, ["".join(q) for q in g])
+
+
+FURS = {
+    "wolf": "wolf",
+    "horse": "cattle",
+    "foal": "cattle",
+    "cow": "cattle",
+    "milked": "cattle",
+    "bull": "cattle",
+    "calf": "cattle",
+    "sheep": "sheep",
+    "ram": "sheep",
+    "lamb": "sheep",
+}
+# Where the feet are through a round of steps: how far ahead (of `reach`), how many rows up.
+WALK = [(1, 0), (0, 0), (-1, 0), (-1, 1), (0, 2), (1, 1)]
+FORE_GALLOP = [(1.8, 0), (0.8, 0), (-0.6, 0), (-1.8, 0), (-1.2, 2), (0.6, 2)]
+HIND_GALLOP = [(-1.8, 0), (-1.2, 2), (0.4, 2), (1.8, 0), (0.8, 0), (-0.6, 0)]
+# How far the body goes up and down in a walk and, seen from the side, in a gallop.
+BOB = [0, -1, 0, 0, -1, 0]
+LEAP = [-2, -1, 0, -1, -2, -2]
+# The same gallop from the front and from behind.
+END_LEAP = [-1, 0, 0, -1, -2, -2]
+# How far the head goes down and up with it, from the front and from behind.
+NODS = {"stand": [0], "walk": [0, 1, 1, 0, 1, 1], "run": [1, 1, 1, 0, 0, 0]}
+# How many pixels a foot reaches, where the head goes to graze, how many rows the body sinks lying down.
+MEASURES = {
+    "wolf": (2, (1, 5), 4),
+    "horse": (3, (0, 5), 5),
+    "foal": (2, (0, 4), 4),
+    "cow": (2, (1, 3), 3),
+    "milked": (2, (1, 3), 3),
+    "bull": (2, (1, 3), 3),
+    "calf": (1.5, (1, 3), 2),
+    "sheep": (1, (1, 2), 1),
+    "ram": (1, (1, 2), 1),
+    "lamb": (1.2, (1, 3), 2),
+}
+# The heads drawn anew for the ground.
+GRAZING = {
+    "horse": [
+        part(13, 8, """
+tt11....
+tTT111..
+.tT1111.
+..tTc11.
+..tTTCC.
+..xtCCCC
+...CEeCF
+...CeeCF
+...cCCCp
+....cpnp
+....qqq.
+""")
+    ],
+    "foal": [
+        part(8, 6, """
+tt1...
+tT11..
+.tT11.
+.xtCC.
+..CEeF
+..CeeF
+..cCpp
+...qnq
+""")
+    ],
+}
+
+
+def body_among(parts):
+    """Where in `parts` the body is, the largest of them: from behind the head's come before it."""
+    return max(range(len(parts)), key=lambda i: sum(len(r) - r.count(".") for r in parts[i][2]))
+
+
+def quadruped_side(kind, view, gear=(), bridle=((), ())):
+    """The states of a beast on four legs from its side, and what draws its steps: `posed` says how far each
+    foot is (ahead, up), the body (`by`), the head (`nod`) and the tail (`swing`) are moved, and gives it other heads. `gear`: parts
+    laid over the body, `bridle`: over the head as it stands and at the ground."""
+    reach, graze, sink = MEASURES[kind]
+    fur = FURS[kind]
+    short = fur == "sheep"
+    ground = max(y for _, y in frame(*view))
+    laid = lambda *p: settled(ground, *p)
+    back, body, near, head = view
+    far_hind, far_fore = back[:2]
+    tail = list(back[2:])
+    hind, fore = near
+    body, head = list(body) + list(gear), list(head) + list(bridle[0])
+
+    def posed(
+        hind_step=(0, 0),
+        fore_step=(0, 0),
+        far_hind_step=(0, 0),
+        far_fore_step=(0, 0),
+        by=(0, 0),
+        nod=(0, 0),
+        swing=(0, 0),
+        heads=None,
+        kneel=False,
+    ):
+        lifted = lambda p, q: stepped(moved(p, by[0], 0), q[0], q[1], by[1], kneel)
+        return laid(
+            [lifted(far_hind, far_hind_step), lifted(far_fore, far_fore_step)]
+            + shifted(tail, by[0] + swing[0], by[1] + swing[1]),
+            shifted(body, *by),
+            [lifted(hind, hind_step), lifted(fore, fore_step)],
+            shifted(heads if heads is not None else head, by[0] + nod[0], by[1] + nod[1]),
+        )
+
+    scaled = lambda q: (q[0] * reach, min(q[1], 1) if short else q[1])
+    steps = [scaled(q) for q in WALK]
+    calmer = lambda gallop: [
+        (q[0] * (0.45 if i == 3 and kind in ("cow", "milked", "bull", "calf") else 1), q[1]) for i, q in enumerate(gallop)
+    ]
+    fore_gallop, hind_gallop = calmer(FORE_GALLOP), calmer(HIND_GALLOP)
+    states = {"stand": [posed()]}
+
+    def walking(i):
+        return posed(
+            fore_step=steps[i],
+            far_hind_step=steps[i],
+            hind_step=steps[(i + 3) % 6],
+            far_fore_step=steps[(i + 3) % 6],
+            by=(0, BOB[i]),
+            nod=(0, [0, 1, 1, 0, 1, 1][i]),
+            swing=(0, [0, 0, 1, 1, 0, 0][i]),
+        )
+
+    def running(i):
+        return posed(
+            fore_step=scaled(fore_gallop[i]),
+            far_fore_step=(scaled(fore_gallop[i])[0] + 1, scaled(fore_gallop[i])[1]),
+            hind_step=scaled(hind_gallop[i]),
+            far_hind_step=(scaled(hind_gallop[i])[0] + 1, scaled(hind_gallop[i])[1]),
+            by=(0, LEAP[i] if not short else [-1, 0, 0, -1, -1, -1][i]),
+            nod=(1, [1, 2, 1, 0, 0, 0][i]),
+            swing=(-1, [-1, 0, 1, 1, 0, -1][i]),
+        )
+
+    states["walk"] = [walking(i) for i in range(6)]
+    if short:
+        states["walk"] = [states["walk"][i] for i in (0, 1, 3, 4)]
+    states["run"] = [running(i) for i in range(6)]
+    if short:
+        states["run"] = [states["run"][i] for i in (0, 1, 3, 4)]
+    grazing = GRAZING.get(kind)
+    grazing = grazing + list(bridle[1]) if grazing else shifted(head, *graze)
+    states["idle"] = [
+        posed(nod=(0, 1)),
+        posed(heads=grazing),
+        posed(heads=shifted(grazing, 0, -1), swing=(0, 1)),
+        posed(heads=grazing),
+        posed(nod=(0, 1), swing=(0, 1)),
+        posed(nod=(0, -1)),
+    ]
+    if short:
+        states["idle"] = [posed(nod=(0, 1)), posed(heads=grazing), posed(heads=shifted(grazing, 0, -1))]
+    shut_heads = [eyes_shut(p, fur) for p in head]
+    toe = lambda p, dx: (
+        p[0] + dx,
+        ground - 2,
+        [(p[2][-2] + "...")[: len(p[2][-1]) + 1].replace("2", "3"), p[2][-1].ljust(len(p[2][-1]) + 1, ".")],
+    )
+    if short:
+        toe = lambda p, dx: (p[0] + dx, ground - 1, [p[2][-1]])
+    lie = lambda heads_now, dy: laid(
+        shifted(tail, 0, sink - 1), shifted(body, 0, sink), [toe(hind, 1), toe(fore, 2)], shifted(heads_now, 0, sink + dy)
+    )
+    states["lie"] = [lie(head, 0), lie(shut_heads, 2 if not short else 1)]
+    states["sleep"] = [lie(shut_heads, 2 if kind != "wolf" else 3)]
+    states["hurt"] = [
+        posed(by=(-1, 1), nod=(-1, 1), heads=shut_heads, fore_step=(1, 0), far_fore_step=(1, 0)),
+        posed(by=(-2, 0), nod=(-1, -1), heads=shut_heads, fore_step=(3, 1), far_fore_step=(3, 0)),
+        posed(by=(-1, 0)),
+    ]
+    flat = sink + 1
+    head_down = flat + (3 if kind not in ("horse",) else 6)
+    dead = laid(
+        [fallen(far_hind, far_hind[0] + 1, ground - 4), fallen(far_fore, far_fore[0] + 1, ground - 4)] + shifted(tail, 0, flat),
+        shifted(body, 0, flat),
+        [fallen(hind, hind[0] + 3, ground - 2), fallen(fore, fore[0] + 3, ground - 2)],
+        shifted(shut_heads, 1, head_down),
+    )
+    states["death"] = [
+        posed(
+            by=(-1, 1),
+            nod=(-1, 1),
+            heads=shut_heads,
+            fore_step=(0, 1),
+            far_fore_step=(0, 1),
+            hind_step=(1, 1),
+            far_hind_step=(1, 1),
+            kneel=True,
+        ),
+        posed(
+            by=(0, 2),
+            nod=(0, 2),
+            heads=shut_heads,
+            fore_step=(2, 2),
+            far_fore_step=(2, 2),
+            hind_step=(1, 2),
+            far_hind_step=(1, 2),
+            kneel=True,
+        ),
+        laid(
+            shifted(tail, 0, sink),
+            shifted(body, 0, sink - 1),
+            [fallen(hind, hind[0] + 2, ground - 3), fallen(fore, fore[0] + 2, ground - 3)],
+            shifted(shut_heads, 1, head_down - 2),
+        ),
+        dead,
+        dead,
+    ]
+    if short:
+        states["death"] = [dead]
+    if kind == "wolf":
+        snarl = part(11, -1, """
+..D..D...
+.DD.DD...
+.DoDdD...
+Ddddddd..
+ddmdynoo.
+dmlwwwoon
+mlwwPPt..
+mllwwww..
+.mlww....
+""")
+        biting = part(12, 0, """
+.D..D....
+DD.DD....
+DoDddd...
+ddddynoo.
+ddmdddoon
+dmlwt.t..
+mlwPPpt..
+mllwwww..
+.mlw.....
+""")
+        states["bite"] = [
+            posed(heads=[snarl], by=(0, 1), nod=(-1, 1)),
+            posed(heads=[snarl], by=(-2, 1), nod=(0, 1), fore_step=(1, 0), far_fore_step=(2, 0)),
+            posed(heads=[biting], by=(3, -1), fore_step=(3, 1), far_fore_step=(4, 0), hind_step=(-3, 0), far_hind_step=(-3, 0)),
+            posed(
+                heads=[snarl],
+                by=(3, 0),
+                nod=(0, 1),
+                fore_step=(1, 0),
+                far_fore_step=(2, 0),
+                hind_step=(-2, 0),
+                far_hind_step=(-1, 0),
+            ),
+            posed(by=(1, 0), nod=(0, 1)),
+        ]
+        rising = part(10, -3, """
+......oon
+..D.dyno.
+.DDdddww.
+DDoddwww.
+.dddwww..
+ddmwww...
+mmlww....
+mlww.....
+.mlw.....
+""")
+        howling = part(10, -4, """
+......nn.
+......ooP
+...DyndwP
+.DDdddww.
+DDoddww..
+.dddwww..
+ddmwww...
+mmlww....
+mlww.....
+.mlw.....
+""")
+        howling_shut = (howling[0], howling[1], [r.replace("yn", "nn") for r in howling[2]])
+        states["howl"] = [
+            posed(nod=(0, -1)),
+            posed(heads=[rising]),
+            posed(heads=[howling_shut]),
+            posed(heads=[howling_shut], nod=(0, -1)),
+            posed(heads=[howling_shut]),
+            posed(heads=[rising]),
+        ]
+    if kind in ("horse", "foal"):
+
+        def neigh(p, wide):
+            x, y, r = p
+            r = [list(q) for q in r]
+            j = [i for i, q in enumerate(r) if "q" in q][0]
+            i = r[j].index("q")
+            for q in range(i, len(r[j])):
+                if r[j][q] == "q":
+                    r[j][q] = "Z"
+            r = ["".join(q) for q in r]
+            if wide:
+                r.insert(j + 1, "." * (i) + "qq" + "." * (len(r[0]) - i - 2))
+                r = (
+                    r[: j + 1]
+                    + ["".join(c if c != "." else (r[j + 2][t] if j + 2 < len(r) else ".") for t, c in enumerate(r[j + 1]))]
+                    + r[j + 3 :]
+                )
+            return (x, y, r)
+
+        states["call"] = [
+            posed(heads=[neigh(head[0], False)] + head[1:], nod=(0, -1)),
+            posed(heads=[neigh(head[0], True)] + head[1:], nod=(1, -2), swing=(0, -1)),
+            posed(heads=[neigh(head[0], False)] + head[1:], nod=(0, -1)),
+        ]
+    if kind in ("cow", "milked", "bull", "calf"):
+
+        def moo(p, w):
+            x, y, r = p
+            r = list(r)
+            j = [i for i, q in enumerate(r) if "qq" in q][0]
+            r[j] = r[j].replace("q", "Z")
+            if w:
+                r = r[: j + 1] + [r[j].replace("Z", "q").replace("v", ".").replace("C", "v")] + r[j + 1 :]
+            return (x, y, r)
+
+        states["call"] = [
+            posed(heads=[moo(head[0], 0)], nod=(0, -1)),
+            posed(heads=[moo(head[0], 1)], nod=(1, -2)),
+            posed(heads=[moo(head[0], 0)], nod=(0, -1)),
+        ]
+    if kind == "bull":
+        states["butt"] = [
+            posed(nod=(0, 3), by=(0, 0)),
+            posed(nod=(0, 3), by=(-1, 1), fore_step=(-3, 1)),
+            posed(by=(3, -1), nod=(1, 4), fore_step=(4, 0), far_fore_step=(4, 0), hind_step=(-3, 0), far_hind_step=(-3, 0)),
+            posed(by=(4, -1), nod=(1, -1), fore_step=(2, 0), far_fore_step=(3, 0), hind_step=(-3, 0), far_hind_step=(-2, 0)),
+            posed(by=(1, 0), nod=(0, 1)),
+        ]
+    if short:
+        states["call"] = [posed(nod=(0, -1), heads=[(p[0], p[1], [q.replace("gfFn", "gnFn") for q in p[2]]) for p in head])]
+    return states, {"stand": lambda i: posed(), "walk": walking, "run": running}
+
+
+def quadruped_end(kind, view, v, gear=(), bridle=()):
+    """The same beast from the front (`v` 1) or from behind (2): its feet lifted (`left`, `right`), its body and
+    its head moved."""
+    graze, sink = MEASURES[kind][1:]
+    fur = FURS[kind]
+    short = fur == "sheep"
+    ground = max(y for _, y in frame(*view))
+    laid = lambda *p: settled(ground, *p)
+    states = {}
+    back, body, near, head = view
+    l, r = near
+    if v == 1:
+        own_heads = list(head)
+        trunk = list(body)
+        tail = []
+    else:
+        i = body_among(body)
+        own_heads = list(body[:i])
+        trunk = list(body[i:])
+        tail = list(head)
+    trunk += gear
+    own_heads += bridle
+
+    def posed(left=0, right=0, by=0, nod=0, swing=0, heads=None, x=0, legs=True, kneel=False):
+        heads_now = shifted(heads if heads is not None else own_heads, x, by + nod)
+        legs_now = [stepped(moved(l, x), 0, left, by, kneel), stepped(moved(r, x), 0, right, by, kneel)] if legs else []
+        u = shifted(back, x, 0) if legs else []
+        if v == 1:
+            return laid(u, shifted(trunk, x, by), legs_now, heads_now)
+        return laid(u, heads_now + shifted(trunk, x, by), legs_now, shifted(tail, x + swing, by))
+
+    LIFTS = [0, 0, 0, 1, 2, 1]
+    short_step = lambda q: min(q, 1) if short else q
+    states["stand"] = [posed()]
+    swings = [0, 1, 1, 0, -1, -1]
+
+    def walking(i, low=0):
+        """A step, the head `low` rows lower than usual."""
+        lifts = short_step(LIFTS[i]), short_step(LIFTS[(i + 3) % 6])
+        return posed(*lifts, BOB[i], NODS["walk"][i] + low, swings[i])
+
+    def running(i, low=0):
+        lifts = short_step([0, 0, 2, 3, 3, 1][i]), short_step([1, 0, 0, 2, 3, 2][i])
+        by = END_LEAP[i] if not short else [-1, 0, 0, -1, -1, -1][i]
+        return posed(*lifts, by, NODS["run"][i] + low, swings[i])
+
+    states["walk"] = [walking(i) for i in range(6)]
+    states["run"] = [running(i) for i in range(6)]
+    if short:
+        states["walk"] = [states["walk"][i] for i in (0, 1, 3, 4)]
+        states["run"] = [states["run"][i] for i in (0, 1, 3, 4)]
+    gy = graze[1] + (1 if v == 1 else 2)
+    if kind == "horse":
+        gy = 7 if v == 1 else 8
+    if short:
+        gy = 2
+    states["idle"] = [
+        posed(nod=1),
+        posed(nod=gy),
+        posed(nod=gy - 1, swing=1),
+        posed(nod=gy, swing=-1),
+        posed(nod=1, swing=1),
+        posed(nod=-1),
+    ]
+    if short:
+        states["idle"] = states["idle"][:3]
+    shut_heads = [eyes_shut(p, fur) for p in own_heads]
+    paws = [(p[0], ground - 1, p[2][-1:]) for p in (l, r)]
+
+    def lie(heads_now, dy):
+        return (
+            laid([], shifted(trunk, 0, sink), paws, shifted(heads_now, 0, sink + dy))
+            if v == 1
+            else laid(
+                [], shifted(heads_now, 0, sink + max(0, dy - 1)) + shifted(trunk, 0, sink), [], shifted(tail, 0, sink - 1)
+            )
+        )
+
+    states["lie"] = [lie(own_heads, 0), lie(shut_heads, 1 if short else 2)]
+    states["sleep"] = [lie(shut_heads, 2)]
+    states["hurt"] = [posed(by=1, heads=shut_heads), posed(by=0, nod=-1, heads=shut_heads, left=1, x=1), posed()]
+    flat = sink + 1
+    fall = laid(
+        [],
+        ([] if v == 1 else shifted(shut_heads, 0, flat + 2)) + shifted(trunk, 0, flat),
+        [fallen(l, l[0] - len(l[2]) + 1, ground - 2, True), fallen(r, r[0] + 1, ground - 2)],
+        shifted(shut_heads, 0, flat + 3) if v == 1 else shifted(tail, 0, flat - 1),
+    )
+    states["death"] = [
+        posed(by=1, heads=shut_heads),
+        posed(by=2, left=2, right=2, nod=1, heads=shut_heads, kneel=True),
+        posed(by=sink - 1, nod=2, heads=shut_heads, legs=False),
+        fall,
+        fall,
+    ]
+    if short:
+        states["death"] = [fall]
+    states["bite"] = [posed(by=1, nod=1), posed(by=1, nod=2), posed(by=-1, nod=2, left=2), posed(by=0, nod=2), posed(nod=1)]
+    states["butt"] = [
+        posed(nod=3),
+        posed(by=1, nod=2, left=2),
+        posed(by=-1, nod=4, left=2),
+        posed(by=-1, nod=-1, right=2),
+        posed(nod=1),
+    ]
+    if kind == "wolf":
+        if v == 1:
+            howling = half(0, -2, """
+...nn
+..oPP
+..wPP
+D.dww
+DDdww
+.ndww
+mdlww
+mlwww
+.lwww
+.lwww
+.mlww
+""")
+            rising = half(0, -1, """
+...on
+..owo
+D.www
+DDdww
+dydww
+mdlww
+mlwww
+.lwww
+.lwww
+.mlww
+""")
+            states["bite"][2] = posed(
+                by=-1,
+                nod=1,
+                left=2,
+                heads=[
+                    half(0, 0, """
+D....
+DD...
+DoDdd
+doddD
+ddmdd
+dynmd
+mlwoo
+lwwnn
+.ltPP
+.mwpp
+""")
+                ],
+            )
+        else:
+            howling = half(1, -2, """
+..mm
+.ddd
+D.dd
+DDdd
+.DDD
+.dDD
+.ddD
+.ddD
+""")
+            rising = half(1, -1, """
+.dmm
+.ddd
+Dddd
+DDDd
+.DDD
+.dDD
+.ddD
+""")
+        states["howl"] = [
+            posed(nod=-1),
+            posed(heads=[rising]),
+            posed(heads=[howling]),
+            posed(heads=[howling], nod=-1),
+            posed(heads=[howling]),
+            posed(heads=[rising]),
+        ]
+    op = lambda p: (p[0], p[1], [q.replace("q", "Z") for q in p[2]])
+    cry = [op(p) for p in own_heads]
+    states["call"] = [posed(nod=-1, heads=cry), posed(nod=-2, heads=cry), posed(nod=-1, heads=cry)]
+    if short:
+        states["call"] = states["call"][:1]
+    return states, {"stand": lambda i, low=0: posed(nod=low), "walk": walking, "run": running}
+
+
+def quadruped(name, breed):
+    kind = name.split()[0]
+    views = BEASTS[name](breed)
+    return [quadruped_side(kind, views[0])[0], quadruped_end(kind, views[1], 1)[0], quadruped_end(kind, views[2], 2)[0]]
+
+
+COLUMNS = {
+    "wolf": ["stand", "walk", "idle", "bite", "howl", "sleep", "run", "hurt", "death"],
+    "bull": ["stand", "walk", "idle", "butt", "call", "lie", "run", "hurt", "death"],
+}
+for kind in ("horse", "foal", "cow", "milked", "calf"):
+    COLUMNS[kind] = ["stand", "walk", "idle", "call", "lie", "run", "hurt", "death"]
+for kind in ("sheep", "ram", "lamb"):
+    COLUMNS[kind] = ["stand", "walk", "idle", "call", "lie", "run", "death"]
+# The neck and the head of the birds of the flocks: reaching down, pecking, crying, tucked in asleep, fallen.
+NECKS = {
+    "goose": dict(
+        reach=part(8, 4, """
+HHh....
+.HHhh..
+..Hhhe.
+..Hhhhoo
+...hh..
+"""),
+        peck=part(8, 5, """
+HHh...
+.HHhh.
+..Hhhe
+..Hhhh
+...hhoo
+....oo
+"""),
+        call=part(8, -1, """
+.HHh..
+Hhheoo
+Hhhh..
+Hhhhoo
+.Hhl..
+.Hhl..
+.Hhll.
+"""),
+        tuck=part(5, 3, """
+.HHh.
+Hhhhh
+ohhhh
+"""),
+        lay=part(9, 8, """
+HHhhkhoo
+.Hhhhh..
+"""),
+    ),
+    "crane": dict(
+        reach=part(9, 7, """
+mH.....
+mWH....
+.WWH...
+..WWH..
+...WHcc
+...WHHyH
+....HHboo
+"""),
+        peck=part(9, 8, """
+mH....
+mWH...
+.WWH..
+..WH..
+..WWH.
+...WHcc
+...WHyH
+....HHb
+......oo
+"""),
+        call=part(8, -2, """
+....oo
+.ccyo.
+WHHHoo
+WHH...
+.WH...
+.WH...
+.WH...
+.WH...
+.WH...
+.dH...
+.mH...
+"""),
+        tuck=part(4, 6, """
+.ccH.
+WHHHH
+WWWWm
+"""),
+        lay=part(9, 15, """
+dHWWWHcc.
+.dWWWHHboo
+"""),
+    ),
+    "swan": dict(
+        reach=part(11, 8, """
+www....
+lwww...
+.lwww..
+..lwwww
+...wweoO
+...wwwoO
+"""),
+        peck=part(11, 9, """
+www....
+lwww...
+.lwww..
+..lwww.
+..wwwww
+..wwewo
+...wwoO
+"""),
+        call=part(9, -1, """
+....ww..
+..wwwwoO
+..wwew..
+..lwwwoO
+..lww...
+..lww...
+.lww....
+.lww....
+llwww...
+wwwww...
+"""),
+        tuck=part(5, 5, """
+..www.
+.wwwww
+lwwwww
+"""),
+        lay=part(12, 13, """
+wwwwwwww
+lwwwwkwoO
+..ll.www.
+"""),
+    ),
+}
+
+FOWL = ("hen", "rooster", "chick")
+for kind in FOWL:
+    COLUMNS[kind] = ["stand", "walk", "idle", "crow", "sit", "run", "dead"]
+for kind in NECKS:
+    COLUMNS[kind] = ["stand", "idle", "walk", "call", "sit", "dead"]
+
+
+def cut(p, row):
+    """A part in two at row `k`."""
+    """A part in two at `row`."""
+    x, y, r = p
+    return (x, y, r[:row]), (x, y + row, r[row:])
+
+
+def bottom(parts):
+    return max(p[1] + len(p[2]) for p in parts)
+
+
+def fowl_side(name, view):
+    """The hen, the rooster and the chick from their side."""
+    legs, body, _, head = view
+    bare = BARE[name]
+    ground = bottom(legs)
+    chick = name == "chick"
+    leg_x, leg_y = legs[0][:2]
+    if chick:
+        body = [
+            part(0, 1, """
+..B.
+BBBh
+.bBB
+""")
+        ]
+        head = [
+            part(2, 0, """
+BB.
+BeY
+""")
+        ]
+
+    def feet(one, other):
+        """The feet at two columns under the bird."""
+        dots = lambda wide, at: "".join("y" if i in at else "." for i in range(wide))
+        if chick:
+            return [part(leg_x, leg_y, dots(4, (one, other)))]
+        return [part(leg_x - 1, leg_y, dots(6, (one, other)) + "\n" + dots(6, (one, other, one + 1, other + 1)))]
+
+    def posed(legs=legs, by=0, nod=(0, 0), heads=None):
+        return settled(ground, legs, shifted(body, 0, by), [], shifted(heads or head, nod[0], by + nod[1]), bare)
+
+    shut = [recoloured(p, {"e": {"hen": "b", "rooster": "o", "chick": "b"}[name]}) for p in head]
+    steps = [feet(0, 2), feet(1, 1)] * 2 if chick else [feet(0, 4), feet(2, 2), feet(1, 4), feet(2, 3)]
+    bob = [0, -1, 0, -1]
+    ahead, down = {"hen": (1, 4), "rooster": (1, 5), "chick": (1, 2)}[name]
+    sunk = ground - bottom(body)
+    sitting = lambda heads, by: settled(ground, [], shifted(body, 0, sunk), [], shifted(heads, 0, sunk + by), bare)
+    crow = part(5, -1, """
+.R.R.
+RRRRY
+OOeY.
+OOO.Y
+OwR..
+oOR..
+oOwR.
+""")
+    return {
+        "stand": [posed()],
+        "walk": [posed(steps[i], 0 if chick else bob[i], ([1, 0, 1, 0][i], 0)) for i in range(4)],
+        "run": [posed(steps[i], bob[i], (1, [1, 0, 1, 0][i])) for i in range(4)],
+        "idle": [posed(nod=(ahead, down - 1)), posed(nod=(ahead, down)), posed(nod=(-1, 0))],
+        "sit": ([sitting(head, 0)] if name == "hen" else []) + [sitting(shut, 1)],
+        "crow": [posed(nod=(0, -1), heads=[crow])] if name == "rooster" else [],
+        "dead": [settled(ground, [], shifted(body, 0, sunk), [], shifted(shut, 1, ground - bottom(head)), bare)],
+    }
+
+
+def fowl_end(name, view, v):
+    """The same birds from the front (`v` 1) or from behind (2); dead they lie on their side."""
+    legs, body = view[:2]
+    ground = bottom(legs)
+    chick = name == "chick"
+    head, trunk = cut(body[0], {"hen": 5, "rooster": 6, "chick": 2}[name])
+    x, y, (feet,) = legs[0]
+
+    def posed(left=True, right=True, by=0, nod=0, aside=0, turn=0):
+        stands = (feet[0] if left else ".") + feet[1:-1] + (feet[-1] if right else ".")
+        parts = [moved(trunk, aside, by), moved(head, aside + turn, by + nod)]
+        return settled(ground, [(x, y, [stands])], parts if v == 1 or nod <= 0 else parts[::-1], [], [], BARE[name])
+
+    shut = recoloured(head, {"e": {"hen": "h", "rooster": "O", "chick": "b"}[name]})
+    sunk = ground - bottom([trunk])
+    sitting = lambda head, by: settled(ground, [], [moved(trunk, 0, sunk), moved(head, 0, sunk + by)], [], [], BARE[name])
+    waddle, bob = (0, 0) if chick else (1, -1)
+    down = {"hen": 3, "rooster": 4, "chick": 1}[name]
+    return {
+        "stand": [posed()],
+        "walk": [posed(right=False, aside=waddle), posed(by=bob), posed(left=False, aside=-waddle), posed(by=bob)],
+        "run": [posed(right=False, by=-1), posed(), posed(left=False, by=-1), posed()],
+        "idle": [posed(nod=down - 1), posed(nod=down), posed(turn=1)],
+        "sit": ([sitting(head, 0)] if name == "hen" else []) + [sitting(shut, 1)],
+        "crow": [posed()] if name == "rooster" else [],
+    }
+
+
+def flock_side(name, view):
+    """The goose, the crane and the swan from their side, on the ground."""
+    legs, body, _, head = view
+    bare = BARE[name]
+    ground = bottom(legs)
+    necks = NECKS[name]
+    x, y, drawn = legs[0]
+    long = len(drawn) > 3
+
+    def feet(near, far, near_up=0, far_up=0):
+        """The two legs with their feet so many columns ahead and so many rows up."""
+        out = []
+        for letter, ahead, up in (("R", near, near_up), ("r", far, far_up)):
+            leg = (letter + "." + "\n") * (len(drawn) - 1 - up) + letter * 2
+            out.append(swung(part(x + drawn[0].index(letter), y, leg), ahead))
+        return out
+
+    def posed(stands=legs, by=0, ahead=0, heads=head):
+        return settled(ground, stands, shifted(body, 0, by), [], shifted(heads, ahead, by), bare)
+
+    if long:
+        walk = [posed(feet(2, -2)), posed(feet(0, 0, 0, 1), 0, 1), posed(feet(-2, 2)), posed(feet(0, 0, 1, 0), 0, 1)]
+    else:
+        walk = [posed(feet(1, -1)), posed(feet(0, -1), 0, 1), posed(feet(-1, 1)), posed(feet(-1, 0), 0, 1)]
+    sunk = ground - bottom(body)
+    # The crane sleeps on one leg.
+    asleep = posed(feet(0, 0)[:1], heads=[necks["tuck"]]) if long else None
+    return {
+        "stand": [posed()],
+        "idle": [posed(heads=[p]) for p in (necks["reach"], necks["peck"], moved(necks["peck"], 1), necks["reach"])],
+        "walk": walk,
+        "call": [posed(heads=[necks["call"]])],
+        "sit": [asleep or settled(ground, [], shifted(body, 0, sunk), [], [moved(necks["tuck"], 0, sunk)], bare)],
+        "dead": [settled(ground, [], shifted(body, 0, sunk), [], [necks["lay"]], bare)],
+    }
+
+
+def flock_end(name, view, v):
+    """The same birds from the front (`v` 1) or from behind (2); dead they lie on their side."""
+    legs, body = view[:2]
+    ground = bottom(legs)
+    long = len(legs[0][2]) > 3
+    row = {"goose": 6, "crane": 8, "swan": 6}[name]
+    neck, trunk = cut(body[0], row)
+    head = (neck[0], neck[1], neck[2][:4])
+    x, y, feet = legs[0]
+
+    def posed(left_up=0, right_up=0, aside=0, heads=(neck,), down=0):
+        """With a foot some rows up, the body aside, other heads `down` rows lower."""
+        middle = len(feet[0]) // 2
+        stands = []
+        for j, r in enumerate(feet):
+            from_foot = len(feet) - 1 - j
+            left = "." * middle if from_foot < left_up else r[:middle]
+            right = "." * middle if from_foot < right_up else r[-middle:]
+            stands.append(left + r[middle : len(r) - middle] + right)
+        parts = [moved(trunk, aside)] + shifted(heads, aside, down)
+        return settled(ground, [(x, y, stands)], parts, [], [], BARE[name])
+
+    up = 2 if long else 1
+    if v == 1:
+        low = row + (3 if long else 1)
+        idle = [posed(heads=[moved(head, turn)], down=down) for turn, down in ((0, row - 2), (0, low), (1, low), (0, row - 2))]
+    else:
+        idle = [posed(heads=[])] * 4
+    sunk = ground - bottom([trunk])
+    shut = recoloured(
+        (head[0], head[1], head[2][:3]), {"e": {"goose": "h", "swan": "w"}.get(name, "e"), "y": "H" if long else "y"}
+    )
+    return {
+        "stand": [posed()],
+        "idle": idle,
+        "walk": [posed(up, 0, 1), posed(), posed(0, up, -1), posed()],
+        # The neck a row longer.
+        "call": [posed(heads=[(neck[0], neck[1] - 1, neck[2] + neck[2][-1:])])],
+        "sit": [
+            settled(
+                ground, [], [moved(trunk, 0, sunk)] + ([moved(shut, 0, sunk + row - 1)] if v == 1 else []), [], [], BARE[name]
+            )
+        ],
+    }
+
+
+def bird(name, breed, side, end):
+    views = BEASTS[name](breed)
+    out = [side(name, views[0]), end(name, views[1], 1), end(name, views[2], 2)]
+    for view in out[1:]:
+        view["dead"] = out[0]["dead"]
+    return out
+
+
+def speckled(cells, name):
+    """The plain feathers of a hen or a rooster in light and dark by turns."""
+    plain, light, dark = ("Bb", "h", "b") if name == "hen" else ("Oo", "O", "o")
+    return {(x, y): (dark if (x + y) % 2 else light) if c in plain else c for (x, y), c in cells.items()}
+
+
+def build(name, breed=None):
+    """The three views of animal `name` in coat `breed` (the wild one if none is told), each {state: frames}."""
+    """The three views of animal `name` in coat `breed` (the wild one if none is told), each {state: frames}."""
+    kind = name.split()[0]
+    breed = BREEDS[kind][0] if breed is None else breed
+    if kind in FURS:
+        return quadruped(name, breed)
+    if kind in NECKS:
+        return bird(name, breed, flock_side, flock_end)
+    views = bird(name, breed, fowl_side, fowl_end)
+    if breed == "speckled" and kind != "chick":
+        views = [{state: [speckled(f, kind) for f in frames] for state, frames in view.items()} for view in views]
+    return views

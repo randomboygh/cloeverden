@@ -5,9 +5,6 @@ down to letters: a pixel is the letter most of its rays hit, a lone one takes it
 from math import cos, pi, sin
 
 import numpy as np
-from PIL import Image
-
-from flock_kit import tone
 
 # The rays a pixel, each way, and the canvas a bird is worked out on.
 RAYS = 5
@@ -26,6 +23,8 @@ class Scene:
     def __init__(self, yaw, pitch=0.0, size=1.0, off=(0.0, 0.0), plan=False):
         self.size, self.off, self.plan = size, off, plan
         self.stamps = []
+        # The least thickness of a rod.
+        self.least = 0.0
         self.f = np.array([cos(yaw), 0, sin(yaw)])
         self.r = np.array([-sin(yaw), 0, cos(yaw)])
         self.u = np.array([0, 1.0, 0])
@@ -97,6 +96,7 @@ class Scene:
     def rod(self, a, b, thick, thin, paint, n=14):
         """A neck, a beak, a leg: balls along a line."""
         a, b = np.array(a, float), np.array(b, float)
+        thick, thin = max(thick, self.least), max(thin, self.least)
         for i in range(n):
             k = i / (n - 1)
             self.ball(a + (b - a) * k, [thick + (thin - thick) * k] * 3, paint)
@@ -193,14 +193,6 @@ def _outline(a):
     out = a.copy()
     out[(a == EMPTY) & (_beside(a) != EMPTY).any(0)] = ord("k")
     return out
-
-
-def picture(a, palette):
-    im = np.zeros(a.shape + (4,), np.uint8)
-    for c in np.unique(a):
-        if c != EMPTY:
-            im[a == c] = tone(palette[chr(c)], chr(c))
-    return Image.fromarray(im, "RGBA")
 
 
 # The ways a bird goes on the screen, a row each: right, down right, down, up right, up (the others are these mirrored).

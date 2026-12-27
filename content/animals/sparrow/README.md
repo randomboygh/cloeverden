@@ -60,8 +60,8 @@ content/animals/sparrow/
    left by itself, so there are four sides. Frame 0 sits, frames 1–4 are the wing beat (up, level, down, level),
    which the game alternates in flight, frames 5–7 the rest of the idle (a blink, fluffed up), played now and then
    while it sits, frames 8–11 a hop on the ground (crouched, pushing off, in the air, landed), frame 12 lies dead.
-   It is a house sparrow drawn by hand (`tools/art/sparrow_art.gd`, saved by `tools/make_sprites.gd`): grey cap,
-   white cheeks, black bib, a streaked chestnut back.
+   It is a house sparrow drawn by `tools/art/animals/write_small.py` (its parts as letters in `small_birds.py`): grey cap,
+   white cheeks, black bib, a chestnut back.
 5. **Check.** `godot --headless --path . --script res://tools/validate.gd` checks
    the fields against the schema (type, range, references such as `plants:ears`), that the picture exists and divides into
    frames, and that the bundle loads alone, with one base. The test `tests/unit/wildlife_test.gd` (`_test_birds`) checks that sparrows come in flocks,
