@@ -362,6 +362,10 @@ func _check_launch() -> void:
 	_launch_look = Time.get_ticks_msec()
 
 
+## How long the map of a chest buried is waited for in the bag (_buried).
+const MAP_WAIT_MS := 2000
+
+
 ## Whether slot `i` of the bag holds a little chest to bury with things in it (OwnTreasure).
 func _buries(i: int) -> bool:
 	var inv = game.character.inventory
@@ -376,9 +380,21 @@ func _buries(i: int) -> bool:
 func _bury(i: int) -> void:
 	if OwnTreasure.why_not(game.character, i, game.world) == "":
 		close()
-	game.net.request(Protocol.BURY, [i]).then(func(done: Variant) -> void:
-		if game.controls.take_on(done):
-			game.hud.open_treasure_map(game.character.inventory, i))
+	game.net.request(Protocol.BURY, [i]).then(_buried.bind(i))
+
+
+## The server buried the chest of slot `i` (`done`: what the hands did): its map opens once the bag has it, which a
+## server far away may tell a little after its answer.
+func _buried(done: Variant, i: int) -> void:
+	if not game.controls.take_on(done):
+		return
+	var until := Time.get_ticks_msec() + MAP_WAIT_MS
+	while Time.get_ticks_msec() < until:
+		var s = game.character.inventory.slots[i]
+		if s != null and OwnTreasure.is_map(s[0]):
+			game.hud.open_treasure_map(game.character.inventory, i)
+			return
+		await get_tree().process_frame
 
 
 ## Throws the bottle in slot `i` into the sea (SeaPost.cast): the server says why it may not go; when it may, the
