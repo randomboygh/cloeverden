@@ -779,3 +779,9 @@ func clear_screen(on: bool, glass := {}) -> void:
 ## How much the picture sways under the water, 0..1 (CameraRig.sway).
 func dive_sway() -> float:
 	return dive.sway() if dive != null else 0.0
+
+
+## The picture as under the water wherever the player is (`on`; the benchmark's novelties).
+func hold_dive(on: bool) -> void:
+	if dive != null:
+		dive.held = on

@@ -409,6 +409,8 @@
       icon: weight
     - description: "[core.tips.drown]"
       icon: drop
+    - description: "[core.tips.dive]"
+      icon: drop
     - description: "[core.tips.fall]"
       icon: down
     - description: "[core.tips.burn]"

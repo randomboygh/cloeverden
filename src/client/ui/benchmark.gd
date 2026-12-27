@@ -1060,6 +1060,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_falls(true)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
+	if c.get("dive", false):
+		game.effects.hold_dive(true)
 	if c.get("near", false):
 		game.effects.hold_near(true)
 	if c.get("wall", false):
@@ -1313,6 +1315,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_falls(false)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
+	if c.get("dive", false):
+		game.effects.hold_dive(false)
 	if c.get("near", false):
 		game.effects.hold_near(false)
 	if c.get("wall", false):

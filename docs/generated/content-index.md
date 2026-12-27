@@ -151,8 +151,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:leaf_fossil` | Leaf imprint | Decor | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
 | `materials:lodestone` | Lodestone | Materials | A heavy black stone that iron sticks to, found now and then digging stone. A sliver of it floating on water turns to the north. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
 | `materials:geode` | Geode | Decor | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
-| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 7 | ok |
-| `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 5 | ok |
+| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 8 | ok |
+| `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 6 | ok |
 | `materials:feather` | Feather | Materials | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 0. Survival without tools | 0 / 8 | ok |
 | `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 3 | ok |
 | `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
@@ -330,7 +330,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 3 | ok |
 | `plants:sundew_seeds` | Sundew seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/sundew` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 4 | ok |
-| `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 3 | ok |
+| `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 4 | ok |
 | `resources:dried_seaweed` | Dried seaweed | Food | Crisp dark sheets dried on the rack. They keep long and fill more than fresh. | `resources/flotsam` | 2. Wood, bone and leather | 0 / 1 | ok |
 | `plants:compost_bin` | Compost bin | Stations | A box of planks with gaps for the air: rot, seaweed and cut grass thrown into it rot down into compost by themselves: come back for it later. | `plants/compost` | 1. Primitive tools | 0 / 6 | ok |
 | `plants:compost` | Compost | Materials | Dark, crumbly fertiliser. Put on a bed, it makes the crop grow half as fast again until it is reaped. | `plants/compost` | 1. Primitive tools | 0 / 6 | ok |
@@ -666,8 +666,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:nest` | Nest | Stations | A box of straw where your hens lay. Leave three eggs in it, and with a rooster in the yard a hen will sit on them: in spring, or at any time by a burning fire. | `animals/chicken` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:coop_hut` | Wicker coop | Stations | Four birds sleep in it at night, out of the fox's reach, and lay their eggs there. | `animals/chicken` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:coop_house` | Plank coop | Stations | Eight birds sleep in it at night, out of the fox's reach, and lay their eggs there. | `animals/chicken` | 1. Primitive tools | 0 / 1 | ok |
-| `animals:clam` | Clam | Food | A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw. | `animals/shellfish` | 0. Survival without tools | 1 / 4 | ok |
-| `animals:mussel` | Pearl mussel | Food | A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl. | `animals/shellfish` | 0. Survival without tools | 1 / 3 | ok |
+| `animals:clam` | Clam | Food | A sea clam dug out of the wet sand where little bubbles come up. Better baked or in a chowder than raw. | `animals/shellfish` | 0. Survival without tools | 1 / 5 | ok |
+| `animals:mussel` | Pearl mussel | Food | A freshwater mussel dug out of the sand of a lake or a river where little bubbles come up. Now and then one holds a pearl. | `animals/shellfish` | 0. Survival without tools | 1 / 4 | ok |
 | `animals:baked_clams` | Baked shellfish | Food | Clams or mussels baked in their shells over the coals. | `animals/shellfish` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:clam_chowder` | Shellfish chowder | Food | Shellfish boiled with a carrot into a thick soup. Fills you up, and a hot bowl warms you for a while. | `animals/shellfish` | 3. Pottery and early metalworking | 1 / 3 | ok |
 | `animals:pearl` | Pearl | Materials | A smooth glimmering pearl, found now and then in a mussel. Strung on a necklace or set in a ring. | `animals/shellfish` | 0. Survival without tools | 0 / 7 | ok |
@@ -1339,8 +1339,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:salt` | Salt | salt |  | `resources/salt` | 1 / 1 | ok |
 | `resources:snow` | Snow | snow |  | `resources/snow` | 1 / 2 | ok |
 | `resources:ice` | Ice | ice |  | `resources/snow` | 2 / 1 | ok |
-| `resources:sand` | Sand | beach |  | `resources/soil`; patches: `materials/finds` | 6 / 1 | ok |
-| `resources:clay` | Clay | bank |  | `resources/soil`; patches: `materials/finds` | 3 / 2 | ok |
+| `resources:sand` | Sand | beach |  | `resources/soil`; patches: `materials/finds` | 6 / 6 | ok |
+| `resources:clay` | Clay | bank |  | `resources/soil`; patches: `materials/finds` | 3 / 7 | ok |
 | `resources:bed` | Garden bed | bed |  | `resources/soil` | 1 / 0 | ok |
 | `resources:bed_wet` | Wet garden bed | bed_wet |  | `resources/soil` | 1 / 0 | ok |
 | `resources:path` | Trodden path |  |  | `resources/soil` | 1 / 2 | ok |
@@ -1423,7 +1423,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:cocoa` | Cocoa tree |  |  | `plants/banana` | 3 / 2 | ok |
 | `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 5 | ok |
 
-## Plants (`plants`, 130)
+## Plants (`plants`, 135)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1519,6 +1519,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:golden_root` | Golden root | custom |  | `resources/snow` | 4 / 0 | ok |
 | `resources:cloudberry` | Cloudberry | custom |  | `resources/snow` | 3 / 0 | ok |
 | `resources:sown_cloudberry` | Cloudberry | crop |  | `resources/snow` | 2 / 1 | ok |
+| `materials:sunken_shell` | Seashell on the bed | custom |  | `materials/finds` | 3 / 0 | ok |
+| `materials:sunken_amber` | Amber on the bed | custom |  | `materials/finds` | 3 / 0 | ok |
 | `resources:obsidian_shards` | Obsidian shards | custom |  | `resources/volcanic` | 2 / 0 | ok |
 | `resources:sulfur_crust` | Sulphur crust | custom |  | `resources/volcanic` | 4 / 0 | ok |
 | `resources:pumice_lumps` | Pumice lumps | custom |  | `resources/volcanic` | 2 / 0 | ok |
@@ -1530,6 +1532,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_puffball` | Giant puffball | crop |  | `plants/puffball` | 2 / 1 | ok |
 | `plants:sundew` | Sundew | custom |  | `plants/sundew` | 7 / 0 | ok |
 | `plants:sown_sundew` | Sundew | crop |  | `plants/sundew` | 2 / 1 | ok |
+| `resources:seaweed` | Seaweed | custom |  | `resources/flotsam` | 3 / 0 | ok |
 | `plants:weeds` | Weeds | weed |  | `plants/weeds` | 1 / 0 | ok |
 | `plants:pumpkin` | Pumpkin | crop |  | `plants/pumpkin` | 3 / 1 | ok |
 | `plants:wild_pumpkin` | Wild pumpkin | custom |  | `plants/pumpkin` | 4 / 0 | ok |
@@ -1551,6 +1554,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sunflower` | Sunflower | crop |  | `plants/sunflower` | 2 / 1 | ok |
 | `plants:wild_sunflower` | Wild sunflower | custom |  | `plants/sunflower` | 3 / 0 | ok |
 | `plants:giant_sunflower` | Giant sunflower | giant |  | `plants/sunflower` | 1 / 1 | ok |
+| `animals:clam_bed` | Sea clams | custom |  | `animals/shellfish` | 3 / 0 | ok |
+| `animals:mussel_bed` | Freshwater mussels | custom |  | `animals/shellfish` | 3 / 0 | ok |
 | `plants:thyme` | Wild thyme | custom |  | `plants/herbal_tea` | 8 / 0 | ok |
 | `plants:mint` | Mint | custom |  | `plants/herbal_tea` | 13 / 0 | ok |
 | `plants:fireweed` | Fireweed | custom |  | `plants/herbal_tea` | 3 / 0 | ok |
