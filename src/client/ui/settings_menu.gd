@@ -185,6 +185,7 @@ const ABOUT := {
 	"[torch_in_the_dark]": "[torch_in_the_dark_about]",
 	"[bandage_by_itself]": "[bandage_by_itself_about]",
 	"[follow_a_player]": "[follow_a_player_about]",
+	"[fight_effects]": "[fight_effects_about]",
 	"[pause_when_away]": "[pause_when_away_about]",
 	"[things_from_the_bag]": "[things_from_the_bag_about]",
 	"[ground_under_a_figure]": "[ground_under_a_figure_about]",
@@ -1740,6 +1741,9 @@ func _graphics_rows() -> Array:
 		["[screen_shake]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.shake),
 			func(i: int) -> void: s.set_value("shake", i == 1)],
+		["[fight_effects]", ["[off]", "[soft_effects]", "[bright_effects]"],
+			func() -> int: return s.values.fight_fx,
+			func(i: int) -> void: s.set_value("fight_fx", i)],
 		_section("sun", "[light_and_shadows]"),
 		# Every shadow in one row, the things' too (user 2026-12-11, Settings `shadow_quality`).
 		["[shadow_quality]", ["[off]", "[low]", "[medium_quality]", "[high]", "[very_high]"],

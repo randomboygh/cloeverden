@@ -111,6 +111,11 @@ func countdown() -> float:
 	return maxf(0.0, float(duel.get("start", 0.0)) - now())
 
 
+## The other duellist's number among the players (0 with no duel).
+func rival_id() -> int:
+	return int(duel.get("with", 0))
+
+
 ## Whether the duel's first blow came less than `seconds` ago.
 func just_began(seconds: float) -> bool:
 	var since := now() - float(duel.get("start", 0.0))

@@ -1008,6 +1008,12 @@ func hear(id: int, who: String, text: String, team := false) -> void:
 	chat.hear(id, who, text, team)
 
 
+## A blow that pushed the body along `push` hurt it: the screen reddens on the side it came from (BodyFeedback).
+func hurt_from(push: Vector2) -> void:
+	if feedback != null:
+		feedback.hurt_from(push)
+
+
 ## The screen's edge glows `color`, fading over `fade` s (BodyFeedback.glow).
 func glow(color: Color, fade: float) -> void:
 	feedback.glow(color, fade)

@@ -336,6 +336,8 @@ const DEFAULTS := {
 	"resow": true,
 	# The camera shakes when the body is hurt (see BodyFeedback).
 	"shake": true,
+	# How strong a fight's effects are (FightFx: the camera, streaks, arcs, sparks): off, soft, bright.
+	"fight_fx": 1,
 	# A game on this device stops under its pause menu when it goes to the background (Away;
 	# the user's ask, 2026-12-15: on by default).
 	"pause_away": true,
@@ -446,7 +448,7 @@ static func _index_limits() -> Dictionary:
 	var volumes := Volumes.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
-		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "fight_fx": 3, "crt": Crt.LOOKS.size(),
 		"duel_bot": Duels.BOTS.size(), "soft_glow": Crt.SOFT_GLOWS.size(), "tilt_shift": TiltShift.LEVELS.size(),
 		"units": 3, "clock_format": 3, "date_format": 5,
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),

@@ -99,6 +99,8 @@ var work_length := 0.0
 var work_n := 0
 var work_at := Vector3.INF
 var _work_time := 0.0
+## Seconds the work's picture stands still as its blow lands (hold_work).
+var _work_hold := 0.0
 ## A thing thrown out of the bag (throw) is swung by the work THROW and leaves the hand as its frame LOOSE, the
 ## strike, shows. The few frames of the figure with that thing in its hand (Figure.first) are built first, THROW_STEPS a
 ## frame (_throw_build, the body standing turned to the throw meanwhile), then shown while the work plays
@@ -571,6 +573,12 @@ func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void
 			facing = SpriteSheet.direction_of(to)
 
 
+## The work under way stands still for `seconds`: a blow meets a body (FightFx).
+func hold_work(seconds: float) -> void:
+	if work_kind != "":
+		_work_hold = seconds
+
+
 ## The work `kind` plays (see work): itself, or for "" the one of the tool in the hand in
 ## use; "reach" when it has none or the figure knows no such work (another player's newer game).
 func work_kind_for(kind: String) -> String:
@@ -684,7 +692,9 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		facing = SpriteSheet.direction_of(dir)
 	if work_kind != "" and _throw_build == null:
 		# A work plays once over its length, then the body walks or stands again.
-		_work_time += delta
+		var held_still := minf(_work_hold, delta)
+		_work_hold -= held_still
+		_work_time += delta - held_still
 		# A throw's last frame stays while the figure stands and what is left in its hands is being drawn: the thing
 		# thrown may have been in them.
 		var stays: bool = work_kind == THROW and _build != null and dir.length() <= 0.1

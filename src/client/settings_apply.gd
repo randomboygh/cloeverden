@@ -221,6 +221,9 @@ func apply() -> void:
 		Crt.set_chroma(game.view.grade_mat, values.chroma)
 		Crt.set_glow(game.view.grade_mat, values.soft_glow)
 		game.view.set_tilt(values.tilt_shift)
+	if game.fight_fx != null:
+		game.fight_fx.set_strength(values.fight_fx)
+		game.fight_fx.jolts = values.shake
 	if game.effects != null:
 		game.effects.enabled = values.effects
 		var fx = game.effects

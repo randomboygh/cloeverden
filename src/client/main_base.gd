@@ -77,6 +77,7 @@ const NatureEffectsScript := preload("res://src/client/view/nature_effects.gd")
 const TreeHitsScript := preload("res://src/client/view/tree_hits.gd")
 const BushBrushScript := preload("res://src/client/view/bush_brush.gd")
 const RainWall := preload("res://src/client/view/rain_wall.gd")
+const FightFx := preload("res://src/client/view/fight_fx.gd")
 const NearAir := preload("res://src/client/view/near_air.gd")
 const MeteorView := preload("res://src/client/view/meteor_view.gd")
 const RainSplashes := preload("res://src/client/view/rain_splashes.gd")
@@ -157,6 +158,8 @@ var wall_mirrors
 ## The rafts and boats on the water (Boats).
 var boats
 var effects
+## How a fight feels: the camera, the streaks, the sparks (FightFx).
+var fight_fx: FightFx
 var fire_shadows
 ## Shafts of sunlight among the trees, flecks of sun and dust in them (SunRays).
 var sun_rays

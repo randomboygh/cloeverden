@@ -409,6 +409,23 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   and laid as a ribbon into its own place of one mesh of `MOST` ribbons: one draw, and only the regions of a new ribbon
   go to the graphics card. `shaders/blown_snow.gdshader` runs the snow along it. Not under a roof, nothing on
   «effects» off; the part `effects: ground blizzard`; `held` blows it at its fullest (the benchmark's novelty, case key `blown`).
+- `src/client/view/fight_fx.gd` (`game.fight_fx`, a Node2D in the 3D view's own viewport, stepped by `main.gd` just before the
+  camera; decision 349, the user's picks 2026-12-27) — how a fight and a hunt feel; it only looks, the server has decided the blow. The
+  setting «Fight effects» (`fight_fx`: off, soft, bright; soft as the game comes) picks a row of `LOOKS`; `set_strength` off leaves nothing
+  of it on the screen (`_stop`).
+  - One's own blow or shot comes by `struck` (from `Controls._did`, with the seconds till it lands): the arc of a swung blade; as it lands
+    (`_land`, `MEETS` later, when the figure's frame shows it) the jolt (`CameraRig.push`; none with «Screen shake» off), the standstill of both
+    (`Player.hold_work`, `Creatures.hold`; only their pictures), a star, sparks and the ground's dust.
+  - `trail(node, to, what)`: the streak behind a shot in flight, one's own or another player's (`Others`), a mesh in the world, so trees hide it, and dust where it misses; a shot that burns has its own tail (`burning_shots.gd`) and no streak.
+  - A shot that kills past `FAR_SHARE` of the weapon's range is followed by the camera (`chase`, `CameraRig.follow`), never with a beast after the
+    player or in a duel. A touch, a key, a beast or the player walking off brings it back (`let_go`); meanwhile a tap on the world does
+    nothing else (`away`, `Controls`).
+  - A weapon drawn (`WeaponAim.share`) brings the view nearer and toward the aim (`CameraRig.zoom`, `aside`); a beast in `warn`, `charge` or `bite`
+    within `WARY_REACH` makes it back off.
+  - The last blow (`last_blow`: a beast of `BIG` kg or more, a far kill, the end of a duel by `duel_over`) comes near, and is slow
+    (`Engine.time_scale`) only alone in one's own world.
+  - `CameraRig.set_zoom` scales the picture drawn, so coming nearer costs nothing; under 1 the image is made larger once, as it begins, by what
+    the strength needs. `hold` is the benchmark's (case key `fight`). The reddening of the side a hurt came from is `BodyFeedback.hurt_from`.
 - `src/client/view/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
   pick 2026-12-26, decision 323) — what the wind carries right before the lens, out of focus: a leaf in autumn wind or a summer
   gale (in the colours of the crowns round the view, `Effects.torn`; none in a land without trees) or a petal while trees are in

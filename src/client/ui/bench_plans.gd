@@ -128,6 +128,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# A ground blizzard held (BlownSnow.held): the trickles' ways laid one after another, their ribbons drawn over the ground.
 	["novelties, day: ground blizzard held", {"blown": true}],
+	# A fight held on (FightFx.hold): arcs, stars and sparks one after another, the camera backed off (a larger image).
+	["novelties, day: a fight's effects held", {"fight": true}],
 	# A snowfall held (Snowfall.held): a few thousand flakes worked out by their shader, the big soft ones before the lens.
 	["novelties, day: snowfall in depth held", {"snow_deep": true}],
 	# The rain, the hail, the sand and the ash before the viewer all held at once (NearFall.held).

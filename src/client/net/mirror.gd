@@ -365,6 +365,8 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 3 and args[0] is Vector2 and args[0].is_finite() \
 					and _finite(args[1]) and _finite(args[2]):
 				game.player.knock(args[0], float(args[1]), float(args[2]))
+				if game.hud != null:
+					game.hud.hurt_from(args[0])
 		Protocol.PUSH:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				var push: Vector3 = args[0]
@@ -508,6 +510,8 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.DUEL_OVER:
 			if args is Array and args.size() == 1 and args[0] is String:
 				game.duel.take_over(args[0])
+				if game.fight_fx != null:
+					game.fight_fx.duel_over(args[0])
 		Protocol.CARRY:
 			if args is Array and args.size() == 4 and args[0] is Array and args[1] is int and args[2] is String and args[3] is int:
 				game.carry.take(args[0], args[1], args[2], args[3])
