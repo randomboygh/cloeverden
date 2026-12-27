@@ -146,6 +146,8 @@ func _build_left() -> void:
 	_left.add_child(walk_panel)
 	work_panel = WorkPanel.new(game)
 	_left.add_child(work_panel)
+	pilot_panel = PilotPanel.new(game)
+	_left.add_child(pilot_panel)
 	pinned = PinnedRecipe.new(game)
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
@@ -337,6 +339,7 @@ func _build_map() -> void:
 		walk_panel.watch(game.controls.tap_walk)
 		var lock = game.controls.work_lock
 		work_panel.watch(lock)
+		pilot_panel.watch(game.controls.pilot)
 		lock.changed.connect(refresh_action)
 	minimap.land = game.land
 	minimap.team = game.team

@@ -162,6 +162,7 @@ const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interfa
 ## 2026-12-24), in a line of an upright phone's window, two at most. What changes with the value or the device is given
 ## with its row (_about_of).
 const ABOUT := {
+	"[autopilot_plays]": "[autopilot_plays_about]",
 	"[real_time]": "[real_time_about]",
 	"[real_season]": "[real_season_about]",
 	"[real_weather]": "[real_weather_about]",
@@ -1188,13 +1189,24 @@ func _player_rows() -> Array:
 		["[respawn_n2]", ["[at_the_campfire]", "[and_where_you_fell]"],
 			func() -> int: return int(s.revive_at_death),
 			func(i: int) -> void: s.revive_at_death = i == 1, "", _may],
-	] + _duel_rows() + [
+	] + _pilot_rows() + _duel_rows() + [
 		_section("go", "[actions]"),
 		# Given by requests, as the other actions.
 		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
 		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": s.may_cheat()},
 		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": s.may_cheat()},
 		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": s.may_cheat()},
+	]
+
+
+## The section «Автопилот» of the `player` tab (Autopilot): the player plays by itself.
+func _pilot_rows() -> Array:
+	var pilot = game.controls.pilot if game.get("controls") != null else null
+	return [
+		_section("walk_to", "[autopilot]"),
+		["[autopilot_plays]", ["[off]", "[on]"],
+			func() -> int: return int(pilot != null and pilot.on),
+			func(i: int) -> void: game.settings.set_autopilot(i == 1), "", _may],
 	]
 
 

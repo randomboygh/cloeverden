@@ -20,7 +20,7 @@ const MAIN := {
 	"test/world": ["season", "time_of_day", "flow_of_time", "weather"],
 	"test/server": [],
 	"test/player": ["player_speed", "noclip", "building", "free_items", "all_survival", "invulnerability", "give_tools",
-		"duel_rival", "call_to_a_duel", "to_the_place_of_the"],
+		"autopilot_plays", "duel_rival", "call_to_a_duel", "to_the_place_of_the"],
 	"test/caves": [],
 	"test/debug": [],
 	"host/settings": ["players_max", "cheats_allow", "day_length", "animals_attack", "what_is_lost", "PvP"],

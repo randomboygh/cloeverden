@@ -417,6 +417,8 @@ func _process(delta: float) -> void:
 			t = perf.note("controls", t)
 			gathering.update(delta)
 			t = perf.note("gathering", t)
+		controls.pilot.step(minf(delta, 0.05), playing)
+		t = perf.note("autopilot", t)
 		hands.update()
 		t = perf.note("hands", t)
 		land.update()
