@@ -3,6 +3,7 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## back out of sight, those whose ground is forgotten go; and the tamed ones, which are
 ## kept by their owners, bred and let go.
 
+const Tack := preload("res://src/shared/game/tack.gd")
 
 ## How near its owner a tamed one following keeps, and how far from where it was told to
 ## stay it wanders, in world units.
@@ -316,7 +317,8 @@ func _keep_by_owner(a: Animal) -> void:
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
 ## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
 ## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, bears: the days it carried its next
-## young one, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}.
+## young one, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}; one that is ridden what it wears
+## and its strength (Tack.to_data).
 func tamed_list() -> Array:
 	var out := []
 	for a: Animal in animals + housed:
@@ -324,6 +326,9 @@ func tamed_list() -> Array:
 			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
 				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at}
+			if a.rider != 0:
+				# It waits where its rider left it.
+				t.stay = t.at
 			if a.owner_name != "":
 				t.name = a.owner_name
 			if float(AiRules.SPECIES[a.kind].get("eats", 0.0)) > 0.0:
@@ -343,6 +348,7 @@ func tamed_list() -> Array:
 					t.brood = [a.brood.x, a.brood.y, a.brood.z, a.brooded]
 				if a.coop != null:
 					t.coop = [a.coop.x, a.coop.y, a.coop.z]
+			t.merge(Tack.to_data(a))
 			out.append(t)
 	return out
 
@@ -385,6 +391,7 @@ func add_tamed(list: Array) -> void:
 		a.due = int(t.get("due", 0)) != 0
 		a.rough = int(t.get("rough", 0)) != 0
 		a.dung = clampf(float(t.get("dung", 0.0)), 0.0, 100.0)
+		Tack.from_data(a, t)
 		a.bears = clampf(float(t.get("bears", 0.0)), 0.0, 100.0)
 		var nest: Variant = t.get("brood")
 		if nest is Array and nest.size() == 4:

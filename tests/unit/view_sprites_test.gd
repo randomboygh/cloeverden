@@ -84,7 +84,7 @@ func _test_sprite_sheet_layers() -> void:
 	cols = s.columns
 	fw = s.frame_size.x
 	fh = s.frame_size.y
-	_check(cols == 101 and fw == 32 and fh == 32, "player sheet: 89 columns drawn, twelve of the deaths' falls made of them; 32 by 32 frames")
+	_check(cols == 103 and fw == 32 and fh == 32, "player sheet: 91 columns drawn, twelve of the deaths' falls made of them; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
 

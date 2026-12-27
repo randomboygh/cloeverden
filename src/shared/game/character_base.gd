@@ -213,6 +213,13 @@ var seat := 0
 ## Who carries this player on their back and whom they carry (numbers of players, 0 nobody; Carries). Not kept in the save.
 var carried_by := 0
 var carries := 0
+## The animal this player rides (Riding): its number (0 none) and species; whether it is spent and only walks, the share of its
+## gallop it keeps with its load, and whether it gallops now (on the server: may, while it has strength). Not kept in the save.
+var steed := 0
+var steed_kind := ""
+var steed_tired := false
+var steed_slow := 1.0
+var gallop := false
 ## The current of the river where the body is (Currents), in cells a second: set on
 ## the server's (Session), told to the client's copy (Protocol.FLOW); Body.flow.
 var flow := Vector2.ZERO

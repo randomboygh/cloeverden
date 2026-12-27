@@ -25,6 +25,8 @@ var _touch_tip_clock := 0.0
 func action_name() -> String:
 	if game.carry != null and game.carry.busy():
 		return game.carry.word()
+	if game.horseback != null and game.horseback.busy():
+		return "[eat]" if game.horseback.eats() else "[dismount]"
 	if work_lock.on:
 		return "[stop]"
 	if game.build.on:
@@ -81,8 +83,10 @@ func action_name() -> String:
 			return "[reap]"
 		"weed":
 			return "[weed]"
-		"feed", "shear", "milk":
+		"feed", "shear", "milk", "saddle", "bags":
 			return TENDED[kind]
+		"mount":
+			return "[get_on]"
 		"stroke":
 			return "[stroke]"
 		"stay":
@@ -157,7 +161,7 @@ func use_word() -> String:
 	return ""
 
 ## The words of what a hand does to an animal (by_hand).
-const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]"}
+const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]", "saddle": "[to_saddle]", "bags": "[hang_the_bags]"}
 
 
 ## The cells the action button would work on now, for the cursor frame.

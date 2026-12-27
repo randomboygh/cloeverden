@@ -1,7 +1,7 @@
 # The yard: kept animals
 
 Part of [Beasts](../wildlife.md). How the tame animals that are kept live (decision 239, backlog 2х.10; the sheep: 2х.11,
-decision 271; the cows: 2х.12, decision 288).
+decision 271; the cows: 2х.12, decision 288; the horses: 2х.13, ridden: [riding.md](riding.md)).
 
 **Purpose.** A tame animal whose species `eats` is kept: it lives off what its owner sets down near the place where it
 was told to stay, gives something by itself for good keeping, has its young there and sleeps there. Badly kept it gives
@@ -59,7 +59,7 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   one sits down on them (`BROODY` times a day on average), sits `broods_days` warm and fed days and lays nothing. Then
   as many `young` hatch, each of her breed or the mate's, `NEW_BREED` a tenth of them of any. The eggs taken, the nest
   gone, struck or called away, she gets up (`get_up`). None sits down where the family would grow past `herd`.
-- **Young born alive** (`bears_days`: the sheep, the cows). With its `mate` in the family and room for one more (`herd`) a kept one
+- **Young born alive** (`bears_days`: the sheep, the cows, the horses). With its `mate` (another of its own kind for a horse) in the family and room for one more (`herd`) a kept one
   carries its next `young` (`Animal.bears`, days of good keeping): in spring anywhere, in the other seasons only after a
   night under a roof (not `rough`). After `bears_days` of them one is born beside it, of a breed as those hatched; the
   owner is told.
@@ -68,7 +68,7 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   number in the morning, one a look: `let_out`); the young take no room. Else it sleeps by a nest under a roof, else
   where it is. At midnight it is seen whether a roof is over it (`roofed`); if not it is `rough` till the next midnight:
   half the pace, and it wants a roof (`needs`).
-- **The night of the sheep and the cows** (`roost: fold`). At dusk one told to stay goes to the nearest place under a roof and lies
+- **The night of the sheep, the cows and the horses** (`roost: fold`). At dusk one told to stay goes to the nearest place under a roof and lies
   down there (`_fold`, `Animal.home_way`: `WayHome`): over the ground it walks, round a hay stack, in by a doorway or an
   open door, not through a shut one, within 16 cells of where it stays. Its whole body lies under the roof and clear of the
   walls and of the others, where there is such a place (`_end`, `is_free`). With no roof it lies down where it is; that

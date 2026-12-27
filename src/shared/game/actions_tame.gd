@@ -49,6 +49,8 @@ const PlacedScript := preload("res://src/shared/game/placed.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Riding := preload("res://src/shared/game/riding.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
@@ -133,7 +135,7 @@ func _let_tend(who, a) -> bool:
 
 
 ## What the action button does to the animal in front (see tended): "feed", "shear", "milk", "stroke",
-## "stay", "follow", "release" (a live animal in the hand), or "" for nothing.
+## "stay", "follow", "mount" (a saddled one of theirs), "release" (a live animal in the hand), or "" for nothing.
 func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if released_kind(who.held()) != "":
 		return "release"
@@ -144,6 +146,8 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if kind != "":
 		return kind
 	if Tools.weapon(who.held()).is_empty():
+		if _worn(a) != Tack.BARE and keeps(who, a):
+			return "mount"
 		if _to_stroke(a):
 			return "stroke"
 		return ("follow" if _waits(a) else "stay") if keeps(who, a) else ""
@@ -151,7 +155,7 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 
 
 ## What the thing in the hand of `who` does to animal `seen`: "feed" (its food), "shear" (shears or a knife at the wool it
-## has grown), "milk" (an empty pail at a full udder), "" for nothing. `seen` may be the client's copy: in one's own world
+## has grown), "milk" (an empty pail at a full udder), "saddle" and "bags" (put on it, Riding), "" for nothing. `seen` may be the client's copy: in one's own world
 ## the rules have their own by its number.
 func by_hand(who, seen) -> String:
 	var a = wildlife.by_id(seen.id) if wildlife != null else null
@@ -160,6 +164,9 @@ func by_hand(who, seen) -> String:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if who.held() in spec.tame_food:
 		return "feed"
+	var tack: String = Riding.fits(a, who.held(), _worn(a))
+	if tack != "":
+		return tack if keeps(who, a) else ""
 	var held := Items.get_item(who.held())
 	var kind := ""
 	if spec.wool != "" and Tools.shears(held):
@@ -172,6 +179,11 @@ func by_hand(who, seen) -> String:
 ## Whether tame animal `a` stays where it was told to (else it follows).
 func _waits(a) -> bool:
 	return a.stay.is_finite()
+
+
+## What tame animal `a` wears (Tack.look).
+func _worn(a) -> int:
+	return Tack.look(a)
 
 
 ## Whether tame animal `a` was not stroked lately (Yard): a free hand does that first.
@@ -243,6 +255,13 @@ func _tend(who, a, kind: String) -> Dictionary:
 			a.idle = 1.5
 		"stay", "follow":
 			_tell_to(who, a, kind)
+		"mount":
+			if riding == null or not riding.mount(who, a):
+				return {"swing": IDLE_SWING}
+		"saddle", "bags":
+			if riding == null or not riding.put_on(who, a):
+				return {}
+			a.idle = 1.5
 	if yard != null and a.owner >= 0:
 		yard.tell(a)
 	var done := _work(swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
@@ -265,8 +284,10 @@ func _take_off(who, a, id: String, n: int) -> void:
 
 ## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how
 ## near (world units over the ground, past its body) it must be: given what the hand holds or shorn or milked with it
-## (by_hand; a tap on it, a wild one too), stroked or taken up by the hand, called or told to stay by the voice.
-const ASKS := {"hand": TEND_REACH, "stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
+## (by_hand; a tap on it, a wild one too), stroked or taken up by the hand, called or told to stay by the voice, got on, its
+## bags or its saddle taken off (Riding).
+const ASKS := {"hand": TEND_REACH, "stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH,
+	"mount": TOUCH_REACH, "unsaddle": TOUCH_REACH}
 const TOUCH_REACH := 2.0
 const VOICE_REACH := 12.0
 ## How near its owner (world units over the ground) an animal that follows is with them: a second whistle leaves it
@@ -305,7 +326,15 @@ func ask(who, id: int, what: String) -> Dictionary:
 				return {"swing": IDLE_SWING}
 			wildlife.take(a)
 		"stay", "follow":
+			if a.rider != 0:
+				return {}
 			_tell_to(who, a, what)
+		"mount":
+			if riding == null or not riding.mount(who, a):
+				return {"swing": IDLE_SWING}
+		"unsaddle":
+			if riding == null or not riding.take_off(who, a):
+				return {"swing": IDLE_SWING}
 	if yard != null and not a.gone:
 		yard.tell(a)
 	return _work(spec.tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
@@ -339,7 +368,7 @@ func whistle(who, now: float) -> void:
 	var here := []
 	var coming := 0
 	for a in wildlife.animals:
-		if a.gone or a.owner != own or a.brood != null or not Yard.tended(a):
+		if a.gone or a.owner != own or a.brood != null or a.rider != 0 or not Yard.tended(a):
 			continue
 		var off := Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length()
 		if off > float(AiRules.SPECIES[a.kind].whistle_reach) * CELL:

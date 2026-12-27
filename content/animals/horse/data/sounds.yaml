@@ -1,0 +1,18 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml, and the
+# hooves of one ridden (src/client/game/horseback.gd).
+- id: horse
+  title: "[animals.sounds.horse]"
+  variants: 3
+  volume: 0.5
+- id: horse_snort
+  title: "[animals.sounds.horse_snort]"
+  variants: 3
+  volume: 0.45
+- id: foal
+  title: "[animals.sounds.foal]"
+  variants: 3
+  volume: 0.42
+- id: hoof
+  title: "[animals.sounds.hoof]"
+  variants: 4
+  volume: 0.4

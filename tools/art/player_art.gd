@@ -388,6 +388,9 @@ static func _feet(dir: String, f: Dictionary) -> Dictionary:
 				"se": [[4, 2, false, true], [8, 2, false, true]], "ne": [], "n": []}[dir]
 		"bench":
 			feet = [[6, 4, false, true]] if side else [[4, 2, false, true], [7, 2, false, true]]
+		"ride":
+			# A leg down each side of the horse; from the front and behind they are apart by its width.
+			feet = [[6, 3, false, true]] if side else [[1, 2, false, true], [10, 2, false, true]]
 		"a", "b":
 			var a: bool = f.legs == "a"
 			feet = [[7, 2, not a, true], [4, 2, a, true]] if side else [[4, 2, false, not a], [7, 2, false, a]]

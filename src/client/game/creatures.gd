@@ -41,6 +41,7 @@ const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const FlockShades := preload("res://src/client/view/flock_shades.gd")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Boats := preload("res://src/client/view/boats.gd")
 const CELL := WorldData.CELL
@@ -100,7 +101,12 @@ const IDLE_FRAME := 0.35
 const WARN_FRAME := 0.25
 ## The states in which one with `run` frames gallops: at its full speed, as it flees,
 ## hunts or charges (it goes about at a third of it, Wildlife._move).
-const RUNS := ["flee", "hunt", "charge"]
+const RUNS := ["flee", "hunt", "charge", "gallop"]
+## What an animal wears is drawn so much nearer the camera than its body, its head over its rider so much (Player.SEAT_LIFT is
+## between the two); and a ridden one stands once it has not moved for so many seconds.
+const TACK_LIFT := 0.004
+const HEAD_LIFT := 0.016
+const RIDE_RESTS := 0.12
 ## The states in which it stands up to someone, its attack frames shown.
 const FIGHTS := ["warn", "bite"]
 ## The way a round of the run covers, in rounds of the walk's way (two steps): the
@@ -211,6 +217,15 @@ class Kind:
 	var idle_anim := false
 	## A fish's leap out of the water, the last of all: rising, at the top, falling.
 	var leap := 0
+	## The frames of one that is ridden (`ridden` of its species), the last of all: standing, its walk and its run with a rider,
+	## from the front and from behind; in the side's row the head alone, laid over the rider from the front (astride).
+	var ridden := 0
+	## What it wears (`tack`), as a kind whose looks of the wool are the saddle and the bags on it; null for none.
+	var tack: Kind = null
+	## The materials of the head alone, by frame and tint.
+	var heads := {}
+	## How much nearer the camera all of it is drawn (sprite.gdshader depth_lift).
+	var lift := 0.0
 	## What comes off it struck (the species' `coat`: "none", "fur", "feathers") and the
 	## colours of its own picture they take (coat_colors), a list for each breed.
 	var coat := "none"
@@ -250,6 +265,8 @@ class Kind:
 		var v := shown / frames
 		var f := shown % frames
 		var m := PlayerScript.sprite_material(SpriteShader, tex)
+		if lift > 0.0:
+			m.set_shader_parameter("depth_lift", lift)
 		if fish and not in_air(shown):
 			# Its own picture only casts the shadow on the bed; the fish is drawn over it
 			# after the water, which is drawn at priority 0 (as Player.underwater).
@@ -263,6 +280,14 @@ class Kind:
 			m.set_shader_parameter("flat_shadow", 2.0 if v == SIDE and views > FRONT else 1.0)
 			m.set_shader_parameter("shadow_uv", _uv(f, front, t))
 		return m
+
+	## The head alone of tint `tint` over a rider seen from the front, in frame `f` of the row (`ridden`).
+	func head(tint: int, f: int) -> ShaderMaterial:
+		var key := f * mats.size() + tint % mats.size()
+		if not heads.has(key):
+			heads[key] = _make(tint % mats.size(), shown(0, SIDE, f))
+			heads[key].set_shader_parameter("depth_lift", HEAD_LIFT)
+		return heads[key]
 
 	func _make_over(t: int, shown: int) -> ShaderMaterial:
 		var tint: Color = tints[t]
@@ -374,6 +399,13 @@ class Look:
 	var cry_time := CRY_TIME
 	## Whether it is drawn on its eggs (_put).
 	var on_eggs := false
+	## What it wears and, ridden, its head over the rider (Kind.tack, Kind.head), null till first drawn; whether it is ridden:
+	## drawn by `astride` alone.
+	var tack: MeshInstance3D = null
+	var head: MeshInstance3D = null
+	var ridden := false
+	## Seconds since it last went anywhere under its rider.
+	var rests := 0.0
 	## The body lying where it fell (show_bodies), waiting for it to go; null.
 	var body: Body = null
 
@@ -531,7 +563,9 @@ func _build_looks() -> void:
 				k.coat_colors.append(coat_colors(img, k.frames, rows, breed * k.views))
 		k.leap = spec.get("leap", 0)
 		k.walk = CreaturePictures.walk_frames(spec)
-		var after := k.frames - 1 - k.walk - k.leap
+		k.ridden = spec.get("ridden", 0)
+		k.tack = _tack_of(k)
+		var after := k.frames - 1 - k.walk - k.leap - k.ridden
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
 		k.warns = clampi(spec.get("warns", 1), 1, maxi(1, k.attack))
@@ -557,6 +591,26 @@ func _build_looks() -> void:
 					over.append(k._make_over(t, shown))
 				k.overs.append(over)
 		looks[kind] = k
+
+
+## What one of kind `k` wears, null for a species that wears nothing.
+static func _tack_of(k: Kind) -> Kind:
+	var tex := CreaturePictures.tack(k.spec)
+	if tex == null:
+		return null
+	var t := Kind.new()
+	t.spec = k.spec
+	t.tex = tex
+	t.frames = k.frames
+	t.views = k.views
+	t.wools = 2
+	t.tints = [Color.WHITE]
+	t.lift = TACK_LIFT
+	t.mesh = k.mesh
+	var list := []
+	list.resize(t.wools * t.views * t.frames)
+	t.mats.append(list)
+	return t
 
 
 static func _wings_of(spec: Dictionary) -> Wings:
@@ -685,6 +739,8 @@ func _process(delta: float) -> void:
 			_fit(look.sprite)
 		_turn_bodies(now)
 	for look in _shown:
+		if look.ridden:
+			continue
 		var a = look.animal
 		if a.fresh:
 			a.fresh = false
@@ -787,8 +843,8 @@ func _went(a, look: Look, flip: float) -> void:
 ## The frame of its row animal `a` shows now.
 func _frame(a, look: Look, beat: float, now: float) -> int:
 	var k: Kind = looks[a.kind]
-	# The leap out of the water comes last of all, past the death.
-	var frames: int = k.frames - k.leap
+	# The leap out of the water comes last of all, past the death, as a horse's frames under its rider (astride).
+	var frames: int = k.frames - k.leap - k.ridden
 	var walk: int = k.walk
 	if k.leap > 0 and a.hop > 0.0:
 		look.idle = 0
@@ -931,12 +987,128 @@ func _show(a, sprite: MeshInstance3D, shown: int) -> void:
 	var m := k.material(a.tint, shown)
 	if sprite.material_override != m:
 		sprite.material_override = m
+	if k.tack != null:
+		_show_tack(a, k, shown)
 	var over := k.over(a.tint, shown)
 	if over != null or sprite.material_overlay != null:
 		sprite.material_overlay = over
 	if k.fish and over == null:
 		# Out of the water: at its own height, nothing of the water over it.
 		sprite.scale.y = 1.0
+
+
+## What animal `a` wears laid over its frame `shown`: a picture of its own, so any coat may wear it.
+func _show_tack(a, k: Kind, shown: int) -> void:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return
+	if a.tack == Tack.BARE:
+		if look.tack != null:
+			look.tack.visible = false
+		return
+	if look.tack == null:
+		look.tack = _laid_over(look.sprite, k)
+	look.tack.visible = true
+	look.tack.material_override = k.tack.material(0, k.tack.shown(a.tack - Tack.SADDLED, (shown / k.frames) % k.views, shown % k.frames))
+
+
+## A picture laid over `sprite` of kind `k`, as big as it: turned with it, it casts no shadow of its own.
+static func _laid_over(sprite: MeshInstance3D, k: Kind) -> MeshInstance3D:
+	var card := MeshInstance3D.new()
+	card.mesh = k.mesh
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.layers = sprite.layers
+	card.custom_aabb = sprite.custom_aabb
+	sprite.add_child(card)
+	return card
+
+
+## Draws animal `a` under its rider at `at`, going `way` on the screen ("n", "s", "e", "w"), at a gallop or not, `delta`
+## seconds after the last time: by the way it covered, no frames of its own ones it stands or walks in alone. Gives how many
+## pixels the rider sits up over the ground and to which side (over the screen), and how far it is in a round of its steps
+## (0..1). [] when it is not drawn here.
+func astride(a, at: Vector3, way: String, gallops: bool, delta: float) -> Array:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return []
+	var k: Kind = looks[a.kind]
+	var spec: Dictionary = k.spec
+	if not look.ridden:
+		look.ridden = true
+		look.last = at
+		look.idle = 0
+		look.on_eggs = false
+	var moved := Vector2(at.x - look.last.x, at.z - look.last.z).length()
+	look.last = at
+	look.rests = 0.0 if moved > 0.0005 else look.rests + delta
+	if moved < JUMP:
+		look.walked += moved
+	look.view = {"n": BACK, "s": FRONT}.get(way, SIDE)
+	look.side = -1.0 if way == "w" else 1.0
+	a.moving = look.rests < RIDE_RESTS
+	a.pos = at
+	a.fresh = false
+	_put(a, look)
+	if absf(_fitted.get(look.sprite, INF) - look.sprite.position.y) > FIT_SLACK:
+		_fit(look.sprite)
+	var side := look.view == SIDE
+	var step := 0.25 + 0.3 * clampf(0.5 + spec.mass / 80.0, 0.5, 1.0)
+	var last := k.frames - k.ridden
+	var frame := 0 if side else last
+	var up: int = spec.seat_up + (0 if side else 1)
+	# As its own walk and run go (_frame): two steps a round of the walk, RUN_ROUND of those a round of the run.
+	var round := look.walked / (step * 2.0 * (RUN_ROUND if gallops else 1.0))
+	if a.moving and gallops and k.run > 0:
+		var i := int(round * k.run) % k.run
+		frame = (last - k.hurt - k.death - k.run + i) if side else last + 1 + k.walk + i
+		up += _seat(spec.seat_run, i)
+	elif a.moving and k.walk > 0:
+		var i := int(look.walked / step * maxf(k.walk / 2.0, 1.0)) % k.walk
+		frame = 1 + i if side else last + 1 + i
+		up += _seat(spec.seat_walk, i)
+	var shown := k.shown(a.wool, look.view, frame)
+	if shown != a.frame:
+		a.frame = shown
+		_show(a, look.sprite, shown)
+		if look.view == FRONT:
+			if look.head == null:
+				look.head = _laid_over(look.sprite, k)
+			look.head.material_override = k.head(a.tint, frame)
+		if look.head != null:
+			look.head.visible = look.view == FRONT
+	var sx := look.side if side else 1.0
+	if sx != look.flip:
+		look.flip = sx
+		look.sprite.scale.x = sx
+	return [up, -int(spec.seat_back) * int(look.side) if side else 0, fposmod(round, 1.0)]
+
+
+static func _seat(ups: Array, i: int) -> int:
+	return int(ups[i]) if i < ups.size() else 0
+
+
+## A hoof of animal `a` under its rider comes down as it goes along `dir` (world xz): its print.
+func tread(a, dir: Vector2, left: bool) -> void:
+	_on_stepped(a, a.pos, dir, left, clampf(0.5 + AiRules.SPECIES[a.kind].mass / 80.0, 0.5, 1.0))
+
+
+## Shows or hides animal `a` whole (the player's own under a view from their eyes).
+func hide_ridden(a, hidden: bool) -> void:
+	if _looks.has(a) and _looks[a].sprite.visible == hidden:
+		_looks[a].sprite.visible = not hidden
+
+
+## Its rider got off animal `a`: it is drawn as any other again.
+func alone(a) -> void:
+	var look: Look = _looks.get(a)
+	if look == null or not look.ridden:
+		return
+	look.ridden = false
+	look.sprite.visible = true
+	if look.head != null:
+		look.head.visible = false
+	a.frame = -1
+	a.fresh = true
 
 
 ## How wide and how tall the body drawn in the first frame of picture `tex` (of
@@ -1531,7 +1703,11 @@ func _draw_body(b: Body, now: float) -> bool:
 		PixelView.flash_sprite(b.sprite, red)
 	if f != b.frame:
 		b.frame = f
-		b.sprite.material_override = k.material(b.tint, k.shown(b.wool, b.view, k.frames - death + f))
+		b.sprite.material_override = k.material(b.tint, k.shown(b.wool, b.view, k.frames - k.ridden - death + f))
+		# What it wore fell off it (Riding).
+		for card in b.sprite.get_children():
+			if card is MeshInstance3D:
+				card.visible = false
 		b.sprite.material_overlay = null
 		b.sprite.scale.x = b.side if b.view == SIDE else 1.0
 	return f == death - 1 and red == 0

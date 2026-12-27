@@ -9,7 +9,6 @@ Updated on December 26, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Now
 
-- 🐎 **Farm animals.** After the hens, the sheep and the cows, a horse to ride comes to the yard.
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and a faster way from the menu into the world.
 - 🎶 **More music.** New instruments to play, and a richer sound for those you know.
 

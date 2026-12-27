@@ -22,7 +22,7 @@ const LACKING := Color(1.0, 1.0, 1.0, 0.4)
 
 ## Whether storage `e` of the window is a station set down (one lying in the bag is only a chest of its slots).
 static func is_station(e: Dictionary) -> bool:
-	return not e.is_empty() and not e.has("packed") and not e.has("vessel") and StationLoads.takes(e)
+	return not e.is_empty() and not e.has("packed") and not e.has("vessel") and not e.has("beast") and StationLoads.takes(e)
 
 
 ## Whether storage `e` of the window is a station lying in the bag: what is in it only comes out, nothing goes on in it.

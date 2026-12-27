@@ -179,7 +179,7 @@ func _leave_footprints(delta: float) -> void:
 	tracks.trails.reach = character.skills.trail_reach() * CELL
 	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
-	if player.riding != "" or player.mount != null or player.water_depth() > 0.0:
+	if player.riding != "" or player.mount != null or not player.seat.is_empty() or player.water_depth() > 0.0:
 		footfalls.rest(player.position, player.riding != "")
 	else:
 		footfalls.go(player.feet(), player.body.on_ground and not player.leaping(), player.skating(), player.steering(), delta)

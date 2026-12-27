@@ -466,6 +466,12 @@ func update(delta: float) -> void:
 			game.carry.put_down()
 		_action_was = true
 		_hold_off = true
+	elif act_down and game.horseback != null and game.horseback.busy() and not game.horseback.eats():
+		# The action button gets off the horse, once a press.
+		if not covered and not _action_was:
+			game.horseback.off()
+		_action_was = true
+		_hold_off = true
 	elif mode().on:
 		# The action button of the build or the farming mode is pressed once: it works
 		# until the last cell.

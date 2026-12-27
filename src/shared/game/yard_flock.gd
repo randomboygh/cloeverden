@@ -256,9 +256,9 @@ func _clutch_for(a, spec: Dictionary) -> Dictionary:
 	return {}
 
 
-## The mate of animal `a` in its yard (its species' `mate`), null for none.
+## The mate of animal `a` in its yard (its species' `mate`, another of its own kind where that is it), null for none.
 func _mate_of(a, spec: Dictionary) -> Variant:
-	var mates := family(a, [spec.mate])
+	var mates := family(a, [spec.mate]).filter(func(o) -> bool: return o != a)
 	return null if mates.is_empty() else mates[_rng.randi() % mates.size()]
 
 

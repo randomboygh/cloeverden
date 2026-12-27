@@ -124,6 +124,8 @@ func _make_input_and_settings() -> void:
 	trade = Trade.new(self)
 	duel = Duel.new(self)
 	carry = Carry.new(self)
+	horseback = Horseback.new(self)
+	add_child(horseback)
 	hidden = Hidden.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)
@@ -365,7 +367,8 @@ func _process(delta: float) -> void:
 		var jump: bool = controls.jump() and playing and (player.body.air_jumps or character.can_jump())
 		jump = controls.dive(jump, playing)
 		character.jump_off(controls.jump() and playing)
-		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor() * character.carry_pace()
+		horseback.gait(delta, player.body)
+		player.body.load_scale = character.load_pace()
 		player.body.swim_scale = character.skills.boost("swim")
 		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
