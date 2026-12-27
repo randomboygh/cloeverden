@@ -49,6 +49,7 @@
   track: hoof
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
+  sex: female
   tame_feeds: 5
   wool: sheep_wool
   wool_days: 3
@@ -97,6 +98,7 @@
   track: hoof
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
+  sex: male
   tame_feeds: 5
   wool: sheep_wool
   wool_days: 3

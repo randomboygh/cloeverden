@@ -313,7 +313,7 @@ func _keep_by_owner(a: Animal) -> void:
 
 ## The tamed animals as plain data for a save (JSON: numbers only): {kind, at: [x, y, z],
 ## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
-## shorn: when it was last shorn or milked, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
+## shorn: when it was last shorn or milked, name: its owner's, bond: Bonds.to_data}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
 ## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
 ## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, bears: the days it carried its next
@@ -325,7 +325,7 @@ func tamed_list() -> Array:
 		if a.owner >= 0:
 			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
-				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at}
+				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at, "bond": Bonds.to_data(a)}
 			if a.rider != 0:
 				# It waits where its rider left it.
 				t.stay = t.at
@@ -374,6 +374,7 @@ func add_tamed(list: Array) -> void:
 			housed.append(a)
 		a.owner = maxi(0, int(t.get("owner", 0)))
 		a.owner_name = str(t.get("name", "")).left(NAME_MOST)
+		Bonds.from_data(a, t.get("bond"), _now(), animals + housed)
 		var stay: Variant = _vector(t.get("stay"))
 		a.stay = stay if stay != null else Vector3.INF
 		a.fed_at = float(t.get("fed", -1.0))
@@ -405,8 +406,13 @@ static func _cell_of(v: Variant) -> Variant:
 	return Vector3i(at) if at != null else null
 
 
-## A young one of tamed animal `a` beside it, its owner's and staying where `a` stays.
-func breed(a: Animal) -> Animal:
+## The clock's days now, 0 with no clock (a test's).
+func _now() -> float:
+	return clock.now() if clock != null else 0.0
+
+
+## A young one of tamed animal `a` and its mate `father` (null: not known) beside it, its owner's and staying where `a` stays.
+func breed(a: Animal, father: Animal = null) -> Animal:
 	var pos := a.pos + Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
 	pos.y = _floor(AiRules.SPECIES[a.kind], pos.x, pos.z)
 	if pos.y <= 0.0:
@@ -415,18 +421,21 @@ func breed(a: Animal) -> Animal:
 	young.owner = a.owner
 	young.owner_name = a.owner_name
 	young.stay = a.stay
-	young.shorn_at = clock.now() if clock != null else 0.0
+	young.shorn_at = _now()
+	Bonds.born(young, a, father, _now(), animals + housed)
 	return young
 
 
 ## A young one of `kind` hatched beside the nest of tame animal `a` at `at` (world units; Yard), of look `tint`:
-## its owner's, staying where `a` stays.
-func hatch(kind: String, a: Animal, at: Vector3, tint: int) -> Animal:
+## its owner's, staying where `a` stays; its father is `father` (null: not known).
+func hatch(kind: String, a: Animal, at: Vector3, tint: int, father: Animal = null) -> Animal:
 	var pos := at + Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
 	pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
 	if pos.y <= 0.0 or absf(pos.y - at.y) > 1.5 * CELL:
 		pos = at
-	return _belongs(_add(kind, pos, tint), a)
+	var young := _belongs(_add(kind, pos, tint), a)
+	Bonds.born(young, a, father, _now(), animals + housed)
+	return young
 
 
 ## Tame animal `a` grown up into one of `kind`, where it stands: another animal of its look, its owner's.
@@ -435,6 +444,7 @@ func grow_up(a: Animal, kind: String) -> Animal:
 	grown.facing = a.facing
 	grown.rough = a.rough
 	grown.hungry = a.hungry
+	Bonds.grown(grown, a)
 	_remove(a)
 	return grown
 
@@ -445,8 +455,7 @@ func _belongs(a: Animal, of: Animal) -> Animal:
 	a.owner = of.owner
 	a.owner_name = of.owner_name
 	a.stay = of.stay
-	a.fed = AiRules.SPECIES[a.kind].tame_feeds
-	a.shorn_at = clock.now() if clock != null else 0.0
+	a.shorn_at = _now()
 	a.food = of.food
 	a.drink = of.drink
 	a.pasture = of.pasture
@@ -457,7 +466,8 @@ func _belongs(a: Animal, of: Animal) -> Animal:
 
 ## A tame one of `kind` let out at `at` (world units; a catch of a trap, ActionsTame),
 ## owner `owner`'s and following them: on the ground there, or at `at` itself where the
-## ground is more than a cell and a half off it; its look `tint` (-1: as it comes).
+## ground is more than a cell and a half off it; its look `tint` (-1: as it comes). What binds it to them is the caller's
+## (Bonds.from_text).
 func release(kind: String, at: Vector3, owner: int, tint := -1) -> Animal:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	var pos := at
@@ -467,8 +477,7 @@ func release(kind: String, at: Vector3, owner: int, tint := -1) -> Animal:
 	var a := _add(kind, pos, tint)
 	a.owner = owner
 	a.stay = Vector3.INF
-	a.fed = spec.tame_feeds
-	a.shorn_at = clock.now() if clock != null else 0.0
+	a.shorn_at = _now()
 	return a
 
 

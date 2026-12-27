@@ -85,6 +85,7 @@ func _test_requests() -> void:
 	_test_requests_trail()
 	_test_requests_tame()
 	_test_requests_tend()
+	_test_requests_name()
 	_test_requests_whistle()
 	_test_requests_bird_call()
 	_test_requests_throw()
@@ -1225,6 +1226,23 @@ func _test_requests_tend() -> void:
 	_check(out.owner == a.id and is_equal_approx(out.food, 0.4) and is_equal_approx(out.good, 2.5), "as hungry as it went in, as far as it had grown (%.2f, %.2f)" % [out.food, out.good])
 	a.hands = hands
 	s.wildlife._remove(out)
+	host.flush(net)
+	events.clear()
+
+
+## A tame animal named by its card (Protocol.NAME_ANIMAL): as typed, or, with nothing typed, another of the names given; told
+## with the rest of it (TAME).
+func _test_requests_name() -> void:
+	var hare = s.wildlife.release("animals:rabbit", at + Vector3(0.6, 0.0, 0.0), a.id)
+	host.flush(net)
+	events.clear()
+	_check(net.request(Protocol.NAME_ANIMAL, [hare.id, "  Боцман "]).value == true and hare.name == "Боцман", "named as typed: «%s»" % hare.name)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.TAME and e[1][0] == hare.id and e[1][4][8][2] == "Боцман"), "the client is told its name")
+	_check(net.request(Protocol.NAME_ANIMAL, [hare.id, ""]).value == true and hare.name.begins_with("[animal_name."), "with nothing typed one of those given")
+	s.wildlife._remove(hare)
+	host.link.requests._sparing_times.clear()
 	host.flush(net)
 	events.clear()
 

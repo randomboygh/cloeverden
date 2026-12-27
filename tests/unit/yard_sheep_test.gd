@@ -174,7 +174,7 @@ func _test_in_a_flock() -> void:
 	_check(actions.ask(who, ewe.id, "hand") == {} and actions.gives_now(ewe), "nor to another's")
 	ewe.owner = -1
 	who.item = FOOD
-	_check(actions.ask(who, ewe.id, "hand").has("swing") and ewe.fed == 1, "a wild one eats from the hand")
+	_check(actions.ask(who, ewe.id, "hand").has("swing") and ewe.trust > 0.4, "a wild one eats from the hand")
 
 
 ## Its wool is seen in three looks; one just tamed, a wild one and a body have the one they had alive.

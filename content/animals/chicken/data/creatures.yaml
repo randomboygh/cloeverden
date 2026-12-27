@@ -46,6 +46,7 @@
   track: bird
   carcass: small_carcass
   tame_food: [plants:grain, plants:sunflower_seeds]
+  sex: female
   tame_feeds: 3
   breed_days: 0
   herd: 12
@@ -97,6 +98,7 @@
   track: bird
   carcass: small_carcass
   tame_food: [plants:grain, plants:sunflower_seeds]
+  sex: male
   tame_feeds: 3
   breed_days: 0
   herd: 12

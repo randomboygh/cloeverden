@@ -57,7 +57,8 @@ extends RefCounted
 ## 36: a player carried on another's back (CARRY_ASK, CARRY_ANSWER, CARRY_DOWN, CARRY; who carries them in PEOPLE).
 ## 37: what a closed room adds to its roof in the weather of EFFECTS (Character.felt).
 ## 38: riding (RIDE_OFF, RIDE, PACK; what a tame animal wears in TAME; whom others ride in PEOPLE).
-const VERSION := 38
+## 39: the trust, the nature, the name and the parents of a tame animal in TAME, told of a wild one being tamed too; NAME_ANIMAL.
+const VERSION := 39
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -154,6 +155,8 @@ const DRAW := "draw"
 const SHOOT := "shoot"
 ## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
 const TEND := "tend"
+## Names a tame animal of one's own or of the team's: [its id, the name as typed ("": another of those given)] (name_animal).
+const NAME_ANIMAL := "name_animal"
 ## Gathers what was tapped: [target] (gather), the target as WorldActions reads it.
 const GATHER := "gather"
 ## Takes the things lying near the feet: [mode, past_limit] or [mode, past_limit, ids not to take] (pick_up_near).
@@ -666,7 +669,7 @@ const ANIMAL := "animal"
 const ANIMAL_GONE := "animal_gone"
 ## Whose a tame animal is and how it is kept, once it is within the zone and when that changes: [id,
 ## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
-## to (else it follows), how it is (Yard.shown)].
+## to (else it follows), how it is (Yard.shown)]; of a wild one that begins to trust people too (Yard.told_of), its owner -1.
 const TAME := "tame"
 ## What the saddlebags of a tame animal hold (Tack), told to those who keep it, once it is within the zone and when that
 ## changes: [its id, Inventory.to_dict ({}: it has none)]. Its bags are named in the requests of a bag (BAG_PUT) "a<id>".

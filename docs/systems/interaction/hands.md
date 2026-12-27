@@ -177,7 +177,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ← `actions_tame.gd` (taming from the hand, decision 178: `tended` — the animal in front within
   `TEND_REACH` whose kind has `tame_food`: a wild one if its food is in the hand, one's own tame one always;
   `tend_kind` — «feed», «shear», «milk», «stay», «follow»; `tend` (the kind's `tend_swing` seconds) with the action button before a blow: feeds (after
-  `tame_feeds` feedings the animal is the feeder's, `Animal.owner` = `Player.id`), shears with a knife
+  `tame_feeds` feedings at most, by its trust, [bonds.md](../wildlife/bonds.md), the animal is the feeder's, `Animal.owner` = `Player.id`), shears with a knife
   (`Tools.shears`, once per `wool_days`, the item `wool`), with an empty hand or a non-weapon — «Stay» here
   (`Animal.stay`) or «Call»; a knife with no wool ready hits; someone else's tame animal is not hit
   (`ActionsFight._wound`); `step_herds` — a step of the session once per `HERD_EVERY`: a pair of tame animals

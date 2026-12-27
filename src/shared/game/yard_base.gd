@@ -22,6 +22,8 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
+const Bonds := preload("res://src/shared/game/bonds.gd")
+const Natures := preload("res://src/shared/content/natures.gd")
 
 const CELL := WorldData.CELL
 ## Seconds between two looks at an animal of the yard.
@@ -89,6 +91,11 @@ static func tended(a) -> bool:
 	return a.owner >= 0 and not AiRules.SPECIES[a.kind].tame_food.is_empty()
 
 
+## Whether the players near are told how animal `a` is: a tended one, or a wild one that begins to trust people (Bonds).
+static func told_of(a) -> bool:
+	return tended(a) or (a.trust > 0.0 and Bonds.tameable(a))
+
+
 ## Whether thing `e` is a feeder (its item's `feeder`).
 static func is_feeder(e: Dictionary) -> bool:
 	return e.get("items") != null and Items.get_item(e.get("item", "")).get("feeder", false)
@@ -106,13 +113,14 @@ func finds(a) -> float:
 
 
 ## How fast what animal `a` gives grows (1: looked after) at the moment `at` (days; now by default): not at
-## all hungry or thirsty, faster for a while after it was stroked, slower after a night in the open.
+## all hungry or thirsty, faster for a while after it was stroked, slower after a night in the open; a friend faster, and by
+## its nature (Bonds.gives).
 func pace_of(a, at := INF) -> float:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if a.food <= 0.0 or (float(spec.get("drinks", 0.0)) > 0.0 and a.drink <= 0.0):
 		return 0.0
 	var pace := STROKED_PACE if minf(at, clock.now()) - a.stroked_at < STROKED_DAYS else 1.0
-	return pace * (ROUGH_PACE if a.rough and spec.roost == "coop" else 1.0)
+	return pace * Bonds.gives(a) * (ROUGH_PACE if a.rough and spec.roost == "coop" else 1.0)
 
 
 ## What animal `a` wants most now: "food", "water", a "roof" over its head at night, or "" for nothing.
@@ -263,7 +271,7 @@ func _starves(a, spec: Dictionary, days: float) -> bool:
 		return true
 	if a.hungry >= most - STARVING and clock.now() - float(_warned.get(a.owner, -INF)) >= WARN_EVERY:
 		_warned[a.owner] = clock.now()
-		_tell_owner(a, Lang.line("[starving_in_the_yard]", [spec.title]))
+		_tell_owner(a, Lang.line("[starving_in_the_yard]", [Bonds.called(a)]))
 	return false
 
 
@@ -309,7 +317,8 @@ func _look_round(a) -> void:
 ## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
 ## has grown in tenths: its wool or its milk, its next egg, a young one itself (-1 for one that gives nothing), how far
 ## the eggs it sits on are brooded or its next young one is carried in tenths (-1: neither), in how many days it dies of
-## hunger (-1: it has something in it, or bears any hunger), what it wears (Tack.look)].
+## hunger (-1: it has something in it, or bears any hunger), what it wears (Tack.look), what binds it to its owner
+## (Bonds.shown)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var gives := -1.0
@@ -320,12 +329,12 @@ func shown(a) -> Array:
 	elif spec.lays != "":
 		gives = 1.0 if a.due else fposmod(a.good / float(spec.lays_days), 1.0)
 	if not kept(a):
-		return [-1, -1, "", false, tenths(gives), -1, -1, Tack.look(a)]
+		return [-1, -1, "", false, tenths(gives), -1, -1, Tack.look(a), Bonds.shown(a)]
 	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
 		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, tenths(gives),
 		tenths(a.brooded / float(spec.broods_days)) if a.brood != null else (tenths(a.bears / float(spec.bears_days)) if a.bears > 0.0 else -1),
 		ceili(float(spec.starves_days) - a.hungry) if a.food <= 0.0 and float(spec.get("starves_days", 0.0)) > 0.0 else -1,
-		Tack.look(a)]
+		Tack.look(a), Bonds.shown(a)]
 
 
 ## Share `x` (0..1, more is the whole) in whole tenths, -1 for one below none.

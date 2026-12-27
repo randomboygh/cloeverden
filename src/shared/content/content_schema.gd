@@ -1097,6 +1097,8 @@ const SCHEMAS := {
 		# the kind live there.
 		"tame_food": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "feeds_on"},
 		"tame_feeds": {"type": "int", "min": 1, "default": 3},
+		# Which names it is given tamed (Bonds): "female", "male", or "" for those that suit any.
+		"sex": {"type": "enum", "values": ["", "female", "male"], "default": ""},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
@@ -1534,6 +1536,20 @@ const SCHEMAS := {
 		"chill": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
 		"sneeze": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 600.0, "default": [0.0, 0.0]},
 		"icon": {"type": "string", "default": ""},
+	},
+	# The natures of the tame animals (Natures, Bonds; decision 375): one is given to each as it is tamed, a young one
+	# takes a parent's half of the time. Shares of what is usual: how fast it comes to trust (`trust`), what it eats,
+	# how fast what it gives grows, how fast it walks and how long it gallops (`wind`), and how readily a beast of the
+	# night picks it of those asleep in the open (`raids`); one that `warns` lets its owner know the beast is coming.
+	"natures": {
+		"order": {"type": "int", "min": 0, "default": 0},
+		"trust": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
+		"eats": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
+		"gives": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
+		"speed": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
+		"wind": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
+		"raids": {"type": "float", "min": 0.0, "max": 5.0, "default": 1.0},
+		"warns": {"type": "bool", "default": false},
 	},
 	# The rare phenomena (Phenomena, decision 239): what comes to the whole world once a year or more rarely, for some
 	# days, so that a player has the time to come upon it. In its `season` it begins at a share `from`..`to` of the

@@ -18,6 +18,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
+const Bonds := preload("res://src/shared/game/bonds.gd")
 const BeastWay := preload("res://src/shared/game/beast_way.gd")
 
 ## A snapshot farther than this (world units) from where the animal is drawn puts it
@@ -60,6 +61,15 @@ class Animal:
 	var gives := -1
 	var broods := -1
 	var dies := -1
+	## What binds it to its owner (Bonds.shown), a wild one its trust alone: its trust 0..1, its nature and its name, the day
+	## it is with its owner from (-1 not known), whether it was born to them, its parents' names.
+	var trust := 0.0
+	var nature := ""
+	var name := ""
+	var since_day := -1
+	var born := false
+	var mother := ""
+	var father := ""
 	## What it wears (Tack.look), and what its saddlebags hold where the player may reach into them (Protocol.PACK): an entry as
 	## a chest's for the bag window, {} for none.
 	var tack := 0
@@ -157,16 +167,19 @@ func take_gone(args: Array) -> void:
 
 
 ## Whose a tame animal is and how it is kept (Protocol.TAME): [id, owner's number, their name, whether
-## it stays, [food, water, what it wants, stroked, what it gives, what it broods or bears, when it dies of hunger, what it wears]].
+## it stays, [food, water, what it wants, stroked, what it gives, what it broods or bears, when it dies of hunger, what it wears,
+## what binds it to its owner (Bonds.shown)]].
 func take_tame(args: Array) -> void:
 	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is int) or not (args[2] is String) \
 			or not (args[3] is bool) or not (args[4] is Array):
 		return
 	var how: Array = args[4]
-	if how.size() != 8 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
-			or not (how[4] is int) or not (how[5] is int) or not (how[6] is int) or not (how[7] is int):
+	if how.size() != 9 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
+			or not (how[4] is int) or not (how[5] is int) or not (how[6] is int) or not (how[7] is int) or not (how[8] is Array):
 		return
 	var a: Animal = _by_id[args[0]]
+	if not Bonds.take(a, how[8]):
+		return
 	a.owner = args[1]
 	a.owner_name = args[2].left(Wildlife.NAME_MOST)
 	a.waits = args[3]

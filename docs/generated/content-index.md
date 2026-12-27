@@ -2186,6 +2186,17 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `tools:canopy_camp` | Camp under a canopy |  |  | `tools/camps` | 23 / 0 | ok |
 | `tools:tent_camp` | Camp with a tent |  |  | `tools/camps` | 17 / 0 | ok |
 
+## Natures of the tame animals (`natures`, 6)
+
+| Id | Title | Category | Description | Bundle | Links out / in | Check |
+|---|---|---|---|---|---|---|
+| `core:gentle` | gentle |  |  | `core` | 0 / 0 | ok |
+| `core:brave` | brave |  |  | `core` | 0 / 0 | ok |
+| `core:timid` | timid |  |  | `core` | 0 / 0 | ok |
+| `core:lazy` | lazy |  |  | `core` | 0 / 0 | ok |
+| `core:lively` | lively |  |  | `core` | 0 / 0 | ok |
+| `core:calm` | calm |  |  | `core` | 0 / 0 | ok |
+
 ## illnesses (`illnesses`, 4)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
