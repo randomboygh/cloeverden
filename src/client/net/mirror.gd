@@ -171,44 +171,58 @@ func _on_event(kind: String, args: Variant) -> void:
 	if game.world == null:
 		_pending.append([kind, args])
 		return
+	match kind:
+		Protocol.YOU, Protocol.VITALS, Protocol.EFFECTS, Protocol.SKILLS, Protocol.KNOWLEDGE, Protocol.SHOP, \
+				Protocol.SAY, Protocol.MADE, Protocol.ALBUM, Protocol.FINDS, Protocol.TELEPORT, Protocol.KITE_FLOWN, \
+				Protocol.LINE, Protocol.FLOW, Protocol.KNOCK, Protocol.PUSH:
+			_take_body(kind, args)
+		Protocol.RULES, Protocol.CHEATS_MAY, Protocol.MOTD, Protocol.NOTED, Protocol.CLOCK, Protocol.PHENOMENA:
+			_take_server(kind, args)
+		Protocol.CHUNK, Protocol.FORGET, Protocol.CRACKS, Protocol.CRUMBLED, Protocol.CELLS, Protocol.GRASS, \
+				Protocol.SPORES, Protocol.ICE_HOLES, Protocol.DROPS, Protocol.TAKEN, Protocol.SEEN, Protocol.FIRES, \
+				Protocol.STRIKE, Protocol.RANG, Protocol.METEOR, Protocol.BALL:
+			_take_land(kind, args)
+		Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED, \
+				Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, \
+				Protocol.PLAN_CELLS, Protocol.GHOST_THING, Protocol.GHOST_THING_GONE, Protocol.PLAN_HISTORY, \
+				Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE, Protocol.VESSEL_CARGO:
+			_take_things(kind, args)
+		Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.STEP, Protocol.TRAIL, Protocol.TAME, \
+				Protocol.PACK, Protocol.MINDS:
+			_take_animals(kind, args)
+		Protocol.MELODIES, Protocol.MUSIC, Protocol.MUSIC_STOP, Protocol.MUSIC_NOTE, Protocol.MUSIC_AT:
+			_take_music(kind, args)
+		Protocol.PERSON, Protocol.PEOPLE, Protocol.PERSON_GONE, Protocol.HEARD, Protocol.TEAM, Protocol.MATES, \
+				Protocol.SLEEPERS, Protocol.ROSTER, Protocol.CALLED, Protocol.MAP_PIECE, Protocol.TEAM_MARKS, \
+				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.RIDE, \
+				Protocol.CLAIMS, Protocol.SQUARES, Protocol.LAND, Protocol.FIGHT, Protocol.CREW, \
+				Protocol.CREW_SWING:
+			_take_people(kind, args)
+
+
+## The player's own: the body, the bag, the skills, the workshop, what is known, how the body is moved.
+func _take_body(kind: String, args: Variant) -> void:
 	var who = game.character
 	match kind:
 		Protocol.YOU:
 			if args is Dictionary:
 				who.take(args)
-		Protocol.KNOWLEDGE:
-			if args is Array and args.size() == 1 and args[0] is Dictionary:
-				game.workshop.take_knowledge(args[0])
-		Protocol.SKILLS:
-			if args is Array and args.size() == 1 and args[0] is Dictionary:
-				who.skills.take(args[0], _skills_told)
-				_skills_told = true
 		Protocol.VITALS:
 			if args is Array:
 				who.take_vitals(args)
 		Protocol.EFFECTS:
 			if args is Array:
 				who.take_effects(args)
+		Protocol.SKILLS:
+			if args is Array and args.size() == 1 and args[0] is Dictionary:
+				who.skills.take(args[0], _skills_told)
+				_skills_told = true
+		Protocol.KNOWLEDGE:
+			if args is Array and args.size() == 1 and args[0] is Dictionary:
+				game.workshop.take_knowledge(args[0])
 		Protocol.SHOP:
 			if args is Dictionary:
 				game.workshop.take(args)
-		Protocol.RULES:
-			# Over a socket the server's rules are the game's (in single player they are
-			# the same object already); only plain values are taken.
-			if args is Array and args.size() == 1 and args[0] is Dictionary and game.host == null:
-				var d := {}
-				for k: Variant in args[0]:
-					var v: Variant = args[0][k]
-					if k is String and (v is bool or v is int or v is float or v is String and v.length() < 32):
-						d[k] = v
-				game.link.take_rules(d)
-		Protocol.CHEATS_MAY:
-			if args is Array and args.size() == 3 and args[0] is bool and args[1] is String and _finite(args[2]) \
-					and game.host == null:
-				game.link.take_cheats(args[0], args[1], float(args[2]))
-		Protocol.MOTD:
-			if args is Array and args.size() == 1 and args[0] is String and game.host == null:
-				game.link.take_motd(args[0])
 		Protocol.SAY:
 			if args is Array and args.size() == 1:
 				who.say(str(args[0]))
@@ -217,102 +231,6 @@ func _on_event(kind: String, args: Variant) -> void:
 				var r := Crafting.get_recipe(str(args[0]))
 				if not r.is_empty():
 					game.workshop.made.emit(r)
-		Protocol.ICE_HOLES:
-			# Over a socket the list comes into the client's own world; over the loop the
-			# world is the server's.
-			if args is Array and args.size() == 1 and args[0] is Array and game.host == null:
-				Ice.take_list(game.world, args[0])
-			if game.ice_view != null:
-				game.ice_view.holes_changed()
-		Protocol.DROPS:
-			if args is Array and args.size() >= 1 and args[0] is Vector2i:
-				# A chunk still to be restored takes them after its record (RemoteGen.held).
-				if args.size() == 2 and args[1] is Array and game.host == null \
-						and not game.world_maker.hold_drops(args[0], args[1]):
-					game.world.drops[args[0]] = args[1]
-				game.props.show_drops(args[0])
-		Protocol.CHUNK:
-			if args is Array and args.size() == 3 and args[0] is Vector2i and args[1] is int and args[2] is PackedByteArray \
-					and game.host == null:
-				# Whole and of no known day until its cracks come after it (Protocol.CRACKS).
-				game.world.forget_cracks(args[0])
-				if game.world_maker.take_chunk(args[0], args[1], args[2]):
-					game.plans.chunk_came(args[0])
-				elif not game.ready_to_play:
-					# The loading would wait for it for ever. In play the land there is only not drawn.
-					game.link.give_up("[the_servers_world_does_not_fit]")
-		Protocol.CRUMBLED:
-			if args is Array and args.size() == 2 and args[0] is Array and args[1] is PackedInt32Array \
-					and args[0].size() == args[1].size() and args[0].size() <= 4096 and game.props != null:
-				game.props.crumbled(args[0], args[1])
-		Protocol.CRACKS:
-			if args is Array and args.size() >= 1 and args[0] is Vector2i:
-				if args.size() == 3 and args[1] is PackedInt32Array and args[2] is PackedInt32Array and game.host == null:
-					game.world.take_cracks(args[0], args[1])
-					game.world.take_built(args[0], args[2])
-				game.chunks.remesh_chunk(args[0])
-		Protocol.FORGET:
-			if args is Array and args.size() == 1 and args[0] is Vector2i and game.host == null:
-				game.world_maker.forget(args[0])
-				game.chunks.unload_chunk(args[0])
-				# What the server tells only with its chunk goes with it: the lights, the blueprint, a fire there.
-				game.placed.forget_chunk(args[0])
-				game.plans.forget_chunk(args[0])
-				if game.effects != null:
-					game.effects.forget_fire(args[0])
-		Protocol.SEEN:
-			if args is Array and args.size() <= 4096 and game.host == null and game.get("seen") != null:
-				for key: Variant in args:
-					if key is Vector2i:
-						game.seen.take_told(key)
-		Protocol.CELLS:
-			if args is Array and game.host == null:
-				# A felled tree comes as all its cells: each column is drawn again once,
-				# from its lowest changed cell, as the server's own world does (ActionsGather.fell).
-				# A chunk sent but still to be restored takes its cells after the record
-				# (RemoteGen.held), which would lay the old ones over them.
-				var cols := {}
-				for c in args:
-					if c is Array and c.size() == 2 and c[0] is Vector3i and c[1] is int:
-						var cell: Vector3i = c[0]
-						if game.world_maker.hold_cell(cell, c[1]):
-							continue
-						if game.world.has_chunk(WorldData.chunk_key(cell.x, cell.z)):
-							take_cell(game.world, cell, c[1])
-							var col := Vector2i(cell.x, cell.z)
-							if not cols.has(col) or cell.y < cols[col].y:
-								cols[col] = cell
-				for col: Vector2i in cols:
-					game.actions.cell_changed.emit(cols[col])
-		Protocol.GRASS:
-			if args is Array and game.host == null:
-				for cell in args:
-					if cell is Vector3i and game.world.has_chunk(WorldData.chunk_key(cell.x, cell.z)):
-						game.world.set_turf(cell, "")
-						game.actions.grass_changed.emit(cell)
-		Protocol.SPORES:
-			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
-				game.actions.spores.emit(args[0])
-		Protocol.FIRES:
-			if args is Array and args.size() <= 4096 and game.host == null:
-				for f in args:
-					if f is Array and f.size() == 2 and f[0] is Vector2i and f[1] is Array \
-							and (f[1].is_empty() or f[1].size() == 3 and f[1][0] is int and f[1][1] is int and f[1][2] is bool):
-						game.actions.fire_changed.emit(f[0], f[1])
-		Protocol.STRIKE:
-			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
-				game.actions.struck.emit(args[0])
-		Protocol.RANG:
-			if args is Array and args.size() == 4 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
-					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0 and args[3] is String:
-				game.bell_rang(args[0], args[1], args[2], args[3])
-		Protocol.METEOR:
-			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
-				game.meteor_falls(args[0], args[1])
-		Protocol.BALL:
-			if args is Array and args.size() == 3 and args[0] is Vector3i and args[1] is Vector3 and args[1].is_finite() \
-					and args[2] is Vector2 and args[2].is_finite() and args[2].length() < 256.0 and game.get("props") != null:
-				game.props.ball_kicked(args[0], args[1], args[2])
 		Protocol.ALBUM:
 			if args is Array and args.size() == 4 and args[0] is bool and args[1] is Dictionary and args[2] is int and args[3] is Array:
 				who.album.take(args[0], args[1], args[2])
@@ -324,28 +242,6 @@ func _on_event(kind: String, args: Variant) -> void:
 			for f: Variant in args.slice(0, Protocol.FINDS_MOST) if args is Array else []:
 				if f is Array and f.size() == 3 and f[0] is String and Cards.OF.has(f[0]) and f[1] is int and f[1] >= 0 and f[2] is bool:
 					knows.find.emit(f[0], f[1], f[2])
-		Protocol.MELODIES:
-			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
-				game.instruments.take_mine(args[0])
-		Protocol.MUSIC:
-			if args is Array and args.size() == 7 and args[0] is int and args[1] is String and args[2] is Dictionary \
-					and args[3] is String and args[4] is float and args[4] >= 0.0 and args[4] < 3600.0 \
-					and args[5] is int and args[6] is float and is_finite(args[6]) and game.instruments != null:
-				game.instruments.heard(args[0], args[1], args[2], args[3], args[4], args[5], args[6])
-		Protocol.MUSIC_STOP:
-			if args is Array and args.size() == 1 and args[0] is int and game.instruments != null:
-				game.instruments.stopped(args[0])
-		Protocol.MUSIC_NOTE:
-			if args is Array and args.size() == 4 and args[0] is int and args[1] is String and args[2] is int \
-					and args[3] is bool and game.instruments != null:
-				game.instruments.live(args[0], args[1], args[2], args[3])
-		Protocol.MUSIC_AT:
-			if args is Array and args.size() == 2 and args[0] is int and args[1] is Vector3 and args[1].is_finite() \
-					and game.instruments != null:
-				game.instruments.take_place(args[0], args[1])
-		Protocol.TAKEN:
-			if args is Array and args.size() == 2 and args[0] is String and args[1] is Vector3 and game.host == null:
-				game.actions.taken.emit(args[0], args[1])
 		Protocol.TELEPORT:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				who.teleport(args[0])
@@ -374,6 +270,150 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				var push: Vector3 = args[0]
 				game.player.nudge(Vector2(push.x, push.z) / CELL)
+
+
+## The server's rules and words.
+func _take_server(kind: String, args: Variant) -> void:
+	match kind:
+		Protocol.RULES:
+			# Over a socket the server's rules are the game's (in single player they are
+			# the same object already); only plain values are taken.
+			if args is Array and args.size() == 1 and args[0] is Dictionary and game.host == null:
+				var d := {}
+				for k: Variant in args[0]:
+					var v: Variant = args[0][k]
+					if k is String and (v is bool or v is int or v is float or v is String and v.length() < 32):
+						d[k] = v
+				game.link.take_rules(d)
+		Protocol.CHEATS_MAY:
+			if args is Array and args.size() == 3 and args[0] is bool and args[1] is String and _finite(args[2]) \
+					and game.host == null:
+				game.link.take_cheats(args[0], args[1], float(args[2]))
+		Protocol.MOTD:
+			if args is Array and args.size() == 1 and args[0] is String and game.host == null:
+				game.link.take_motd(args[0])
+		Protocol.NOTED:
+			if args is Array and args.size() == 1 and args[0] is String:
+				game.hud.server_note(args[0])
+		Protocol.CLOCK:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				game.clock.from_snapshot(args[0])
+				if game.host == null:
+					game.settings.take_shared()
+		Protocol.PHENOMENA:
+			if args is Array and args.size() == 1 and args[0] is Array:
+				var calendar = game.clock.calendar
+				calendar.take(args[0])
+
+
+## The world: chunks, cells, what lies and burns on them, what falls and rings. Over a socket it comes into the client's
+## own world; over the loop the world is the server's.
+func _take_land(kind: String, args: Variant) -> void:
+	match kind:
+		Protocol.CHUNK:
+			if args is Array and args.size() == 3 and args[0] is Vector2i and args[1] is int and args[2] is PackedByteArray \
+					and game.host == null:
+				# Whole and of no known day until its cracks come after it (Protocol.CRACKS).
+				game.world.forget_cracks(args[0])
+				if game.world_maker.take_chunk(args[0], args[1], args[2]):
+					game.plans.chunk_came(args[0])
+				elif not game.ready_to_play:
+					# The loading would wait for it for ever. In play the land there is only not drawn.
+					game.link.give_up("[the_servers_world_does_not_fit]")
+		Protocol.FORGET:
+			if args is Array and args.size() == 1 and args[0] is Vector2i and game.host == null:
+				game.world_maker.forget(args[0])
+				game.chunks.unload_chunk(args[0])
+				# What the server tells only with its chunk goes with it: the lights, the blueprint, a fire there.
+				game.placed.forget_chunk(args[0])
+				game.plans.forget_chunk(args[0])
+				if game.effects != null:
+					game.effects.forget_fire(args[0])
+		Protocol.CRACKS:
+			if args is Array and args.size() >= 1 and args[0] is Vector2i:
+				if args.size() == 3 and args[1] is PackedInt32Array and args[2] is PackedInt32Array and game.host == null:
+					game.world.take_cracks(args[0], args[1])
+					game.world.take_built(args[0], args[2])
+				game.chunks.remesh_chunk(args[0])
+		Protocol.CRUMBLED:
+			if args is Array and args.size() == 2 and args[0] is Array and args[1] is PackedInt32Array \
+					and args[0].size() == args[1].size() and args[0].size() <= 4096 and game.props != null:
+				game.props.crumbled(args[0], args[1])
+		Protocol.CELLS:
+			if args is Array and game.host == null:
+				# A felled tree comes as all its cells: each column is drawn again once,
+				# from its lowest changed cell, as the server's own world does (ActionsGather.fell).
+				# A chunk sent but still to be restored takes its cells after the record
+				# (RemoteGen.held), which would lay the old ones over them.
+				var cols := {}
+				for c in args:
+					if c is Array and c.size() == 2 and c[0] is Vector3i and c[1] is int:
+						var cell: Vector3i = c[0]
+						if game.world_maker.hold_cell(cell, c[1]):
+							continue
+						if game.world.has_chunk(WorldData.chunk_key(cell.x, cell.z)):
+							take_cell(game.world, cell, c[1])
+							var col := Vector2i(cell.x, cell.z)
+							if not cols.has(col) or cell.y < cols[col].y:
+								cols[col] = cell
+				for col: Vector2i in cols:
+					game.actions.cell_changed.emit(cols[col])
+		Protocol.GRASS:
+			if args is Array and game.host == null:
+				for cell in args:
+					if cell is Vector3i and game.world.has_chunk(WorldData.chunk_key(cell.x, cell.z)):
+						game.world.set_turf(cell, "")
+						game.actions.grass_changed.emit(cell)
+		Protocol.SPORES:
+			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
+				game.actions.spores.emit(args[0])
+		Protocol.ICE_HOLES:
+			# Over a socket the list comes into the client's own world; over the loop the
+			# world is the server's.
+			if args is Array and args.size() == 1 and args[0] is Array and game.host == null:
+				Ice.take_list(game.world, args[0])
+			if game.ice_view != null:
+				game.ice_view.holes_changed()
+		Protocol.DROPS:
+			if args is Array and args.size() >= 1 and args[0] is Vector2i:
+				# A chunk still to be restored takes them after its record (RemoteGen.held).
+				if args.size() == 2 and args[1] is Array and game.host == null \
+						and not game.world_maker.hold_drops(args[0], args[1]):
+					game.world.drops[args[0]] = args[1]
+				game.props.show_drops(args[0])
+		Protocol.TAKEN:
+			if args is Array and args.size() == 2 and args[0] is String and args[1] is Vector3 and game.host == null:
+				game.actions.taken.emit(args[0], args[1])
+		Protocol.SEEN:
+			if args is Array and args.size() <= 4096 and game.host == null and game.get("seen") != null:
+				for key: Variant in args:
+					if key is Vector2i:
+						game.seen.take_told(key)
+		Protocol.FIRES:
+			if args is Array and args.size() <= 4096 and game.host == null:
+				for f in args:
+					if f is Array and f.size() == 2 and f[0] is Vector2i and f[1] is Array \
+							and (f[1].is_empty() or f[1].size() == 3 and f[1][0] is int and f[1][1] is int and f[1][2] is bool):
+						game.actions.fire_changed.emit(f[0], f[1])
+		Protocol.STRIKE:
+			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
+				game.actions.struck.emit(args[0])
+		Protocol.RANG:
+			if args is Array and args.size() == 4 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
+					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0 and args[3] is String:
+				game.bell_rang(args[0], args[1], args[2], args[3])
+		Protocol.METEOR:
+			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
+				game.meteor_falls(args[0], args[1])
+		Protocol.BALL:
+			if args is Array and args.size() == 3 and args[0] is Vector3i and args[1] is Vector3 and args[1].is_finite() \
+					and args[2] is Vector2 and args[2].is_finite() and args[2].length() < 256.0 and game.get("props") != null:
+				game.props.ball_kicked(args[0], args[1], args[2])
+
+
+## The things set down, the blueprint, the boats.
+func _take_things(kind: String, args: Variant) -> void:
+	match kind:
 		Protocol.PROPS:
 			if args is Array and args.size() == 2 and args[0] is Array and args[1] is bool:
 				game.placed.take_props(args[0], args[1])
@@ -386,21 +426,6 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.PROP_LIT:
 			if args is Array and args.size() == 2 and args[0] is Vector3i:
 				game.placed.take_lit(args[0], bool(args[1]))
-		Protocol.PLANS:
-			if args is Array and args.size() == 1 and args[0] is Array:
-				game.plans.take_all(args[0])
-		Protocol.PLAN_CELLS:
-			if args is Array and args.size() == 3 and args[0] is Array and args[1] is String and args[2] is Array:
-				game.plans.take(args[0], args[1], args[2])
-		Protocol.GHOST_THING:
-			if args is Array and args.size() == 1 and args[0] is Dictionary:
-				game.plans.take_thing(args[0])
-		Protocol.GHOST_THING_GONE:
-			if args is Array and args.size() == 1 and args[0] is Vector3i:
-				game.plans.take_thing_gone(args[0])
-		Protocol.PLAN_HISTORY:
-			if args is Array and args.size() == 2 and args[0] is int and args[1] is int:
-				game.build.take_history(args[0], args[1])
 		Protocol.PROP_OPENED:
 			if args is Array and args.size() == 2 and args[0] is Vector3i:
 				game.placed.take_open(args[0], bool(args[1]))
@@ -416,15 +441,21 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.CHEST:
 			if args is Array and args.size() == 2 and args[0] is Vector3i and args[1] is Dictionary:
 				game.placed.take_chest(args[0], args[1])
-		Protocol.CLOCK:
+		Protocol.PLANS:
 			if args is Array and args.size() == 1 and args[0] is Array:
-				game.clock.from_snapshot(args[0])
-				if game.host == null:
-					game.settings.take_shared()
-		Protocol.PHENOMENA:
-			if args is Array and args.size() == 1 and args[0] is Array:
-				var calendar = game.clock.calendar
-				calendar.take(args[0])
+				game.plans.take_all(args[0])
+		Protocol.PLAN_CELLS:
+			if args is Array and args.size() == 3 and args[0] is Array and args[1] is String and args[2] is Array:
+				game.plans.take(args[0], args[1], args[2])
+		Protocol.GHOST_THING:
+			if args is Array and args.size() == 1 and args[0] is Dictionary:
+				game.plans.take_thing(args[0])
+		Protocol.GHOST_THING_GONE:
+			if args is Array and args.size() == 1 and args[0] is Vector3i:
+				game.plans.take_thing_gone(args[0])
+		Protocol.PLAN_HISTORY:
+			if args is Array and args.size() == 2 and args[0] is int and args[1] is int:
+				game.build.take_history(args[0], args[1])
 		Protocol.VESSELS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.boats.take_all(args[0])
@@ -437,6 +468,11 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.VESSEL_CARGO:
 			if args is Array:
 				game.boats.take_cargo(args)
+
+
+## The animals.
+func _take_animals(kind: String, args: Variant) -> void:
+	match kind:
 		Protocol.ANIMAL:
 			if args is Array:
 				game.wildlife.take_born(args)
@@ -461,6 +497,35 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.MINDS:
 			if args is Array:
 				game.wildlife.take_minds(args)
+
+
+## The music played near and the player's own melodies.
+func _take_music(kind: String, args: Variant) -> void:
+	match kind:
+		Protocol.MELODIES:
+			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
+				game.instruments.take_mine(args[0])
+		Protocol.MUSIC:
+			if args is Array and args.size() == 7 and args[0] is int and args[1] is String and args[2] is Dictionary \
+					and args[3] is String and args[4] is float and args[4] >= 0.0 and args[4] < 3600.0 \
+					and args[5] is int and args[6] is float and is_finite(args[6]) and game.instruments != null:
+				game.instruments.heard(args[0], args[1], args[2], args[3], args[4], args[5], args[6])
+		Protocol.MUSIC_STOP:
+			if args is Array and args.size() == 1 and args[0] is int and game.instruments != null:
+				game.instruments.stopped(args[0])
+		Protocol.MUSIC_NOTE:
+			if args is Array and args.size() == 4 and args[0] is int and args[1] is String and args[2] is int \
+					and args[3] is bool and game.instruments != null:
+				game.instruments.live(args[0], args[1], args[2], args[3])
+		Protocol.MUSIC_AT:
+			if args is Array and args.size() == 2 and args[0] is int and args[1] is Vector3 and args[1].is_finite() \
+					and game.instruments != null:
+				game.instruments.take_place(args[0], args[1])
+
+
+## The other players: who and where they are, the team, trade, duels, the land claimed.
+func _take_people(kind: String, args: Variant) -> void:
+	match kind:
 		Protocol.PERSON:
 			if args is Array:
 				game.others.take_people(take_persons(args))
@@ -477,9 +542,6 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.hud.hear(args[0], str(args[1]), str(args[2]), bool(args[3]))
 				if not args[3]:
 					game.others.speak(args[0], str(args[2]))
-		Protocol.NOTED:
-			if args is Array and args.size() == 1 and args[0] is String:
-				game.hud.server_note(args[0])
 		Protocol.TEAM:
 			if args is Array and args.size() == 1 and args[0] is Dictionary:
 				game.team.take_team(args[0])

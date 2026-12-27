@@ -48,6 +48,22 @@ func run() -> void:
 	_test_asker()
 	_test_motd_told()
 	_test_versions()
+	_test_events_shared_out()
+
+
+## Mirror._on_event shares the events out among its parts by lists: one that a part takes and no list names would be dropped
+## without a word.
+func _test_events_shared_out() -> void:
+	var code := FileAccess.get_file_as_string("res://src/client/net/mirror.gd")
+	var from := code.find("func _on_event(")
+	var to := code.find("\nfunc ", from)
+	var shared := code.substr(from, to - from)
+	var taken := RegEx.create_from_string("(?m)^\\t\\t(Protocol\\.[A-Z_]+):$").search_all(code.substr(to))
+	var lost := []
+	for m in taken:
+		if RegEx.create_from_string(m.get_string(1).replace(".", "\\.") + "\\b").search(shared) == null:
+			lost.append(m.get_string(1))
+	_check(taken.size() > 50 and lost.is_empty(), "every event a part of the client's copy takes gets there: %d, lost %s" % [taken.size(), lost])
 
 
 ## Builds play together by the code they share, not by their numbers (decision 227): a
