@@ -8,6 +8,7 @@ const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const CardFace := preload("res://src/client/ui/book/card_face.gd")
+const CardNames := preload("res://src/client/ui/book/card_names.gd")
 const CardMaking := preload("res://src/client/ui/book/card_making.gd")
 const CardSheet := preload("res://src/client/ui/book/card_sheet.gd")
 const CardStage := preload("res://src/client/ui/book/card_stage.gd")
@@ -30,6 +31,7 @@ func run() -> void:
 	_test_thing()
 	_test_whole()
 	_test_reach()
+	_test_body()
 	_test_flip()
 	_test_show()
 	_test_knock()
@@ -330,6 +332,33 @@ func _test_reach() -> void:
 				var at := Vector2(p.x, p.y) * CardFace.EYE / (CardFace.EYE - p.z) * face.zoom() + face.size * 0.5
 				_check(held.has_point(at), "card: turned by %s its corner %s is in what is drawn" % [turn, Vector2(x, y)])
 	stage.free()
+
+
+## A thing of a collection shown alone is drawn only where it is: all of it, and as a card again all of the card.
+func _test_body() -> void:
+	var names := CardNames.new()
+	for c: Dictionary in Cards.OF.values():
+		var face := CardFace.new()
+		face.moving = true
+		face.show_thing(c, names)
+		var held := Rect2(face.own.position + CardFace.BODY * 0.5 - Vector2(CardFace.ORIGIN), face.own.size)
+		var img: Image = face._picture.get_image()
+		var fine := CardFace.AREA.x * 3 / img.get_width() + 1
+		var wide := CardFace.AREA.x / fine
+		var left := 0
+		var tall := 0
+		for y in img.get_height():
+			for x in wide:
+				var g := roundi(img.get_pixel(wide * 2 + x, y).r * 255.0)
+				if g > 60:
+					tall = maxi(tall, g % 61 - 30)
+					left += int(not held.encloses(Rect2(x * fine, y * fine, fine, fine)))
+		_check(left == 0 and face.high >= tall * 0.75 and face.own.get_area() < CardFace.CANVAS.x * CardFace.CANVAS.y * 0.8,
+			"card: %s alone is drawn whole and little beside it: %d spots left out, %s, %.1f high" % [c.id, left, face.own, face.high])
+		face.show_card(c, 4, names)
+		_check(face.own == Rect2(-CardFace.CANVAS * 0.5, CardFace.CANVAS), "card: %s as a card again is drawn whole" % c.id)
+		face.free()
+	names.free()
 
 
 ## What is heard and asked for by the show of a card put together, without a game.

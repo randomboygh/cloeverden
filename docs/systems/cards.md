@@ -125,6 +125,14 @@ shelf's rows of `card_palette.png`. The look at rest is lit from the upper left;
 still card shows its foil too. Four textures. The preview page with the same shader, one card alive on the whole screen, ran
 at 90 fps on the owner's phone (2608×1200); in the game the benchmark's run «Новинки» times it (case «a gem card on the
 screen»).
+- What it costs goes by the pixels it is drawn at and the steps of a ray, so (2026-12-27, the same picture as before): the
+  sparks of gold and gem are worked out once a corner, in `vertex()`, and handed over packed (`sparks`; at every pixel they were
+  40 % of a gem card); a ray asks for the edge of what stands out (`stands`, five looks at the picture) only where that could be
+  so high; a thing shown alone is drawn only where it is and begins no higher than it is (`CardFace._find_body`, looked for once
+  in its picture; uniform `box`), a fifth of the work of the whole canvas. A cover of the whole screen that has gone clear
+  (`CardMaking._flash`, the light behind) is hidden: clear, it is still drawn at every pixel.
+- In a world of one's own the game is paused under the card and the world is not drawn once it is blurred
+  (`Main._still_behind_menu`); on a server it goes on and is drawn.
 - `CardStage` moves the card: its own rocking by grade, a spring after the finger, the phone's tilt from
   `Input.get_gravity()` in the APK alone (`project.godot` `sensors/enable_gravity.android`), taken from how the phone was held as the
   card was opened, with a slow drift back to the middle.

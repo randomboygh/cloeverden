@@ -295,10 +295,15 @@ func _apply(c: Dictionary) -> bool:
 		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
 	if c.has("card") and not Cards.ALL.is_empty():
 		# A collectible card of the richest grade alive over the whole screen (CardViewer); `made`: put together just now,
-		# in silence; `find`: a thing of a collection instead, got just now.
+		# in silence; `find`: a thing of a collection instead, got just now; `paused`: shown as the game itself shows it, which
+		# pauses a world of one's own.
 		var record: Dictionary = Cards.ALL[0] if not c.get("find", false) or Cards.OF.is_empty() else Cards.OF.values()[0]
-		_card = CardViewer.new(record, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
-		game.hud.add_child(_card)
+		var made := 1 if c.get("made", false) else 0
+		if c.get("paused", false):
+			_card = game.hud.show_card(record.id, Cards.GRADES.size() - 1, made)
+		else:
+			_card = CardViewer.new(record, Cards.GRADES.size() - 1, made)
+			game.hud.add_child(_card)
 	if c.get("glow", false):
 		# The glow of the storages a search finds (FoundGlow) round every thing of the place, their pins over them.
 		game.hud.hold_pins(true, true)

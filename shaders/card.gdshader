@@ -44,7 +44,11 @@ uniform float thick = 0.0;    // how much of its relief it keeps before the fram
 uniform float gloss = 0.0;    // how it shines: a beetle's shell, a crystal
 uniform float sheen = 0.0;    // how its colours change with the light: a wing, a scale, a pearl
 uniform bool whole = false;    // the thing alone, without the card: a body with two sides alike, `high` its half, seen from all round
+uniform vec4 box = vec4(-12.0, 0.0, 236.0, 312.0);    // the part of the canvas there is anything in: its left, top, right and foot
 varying vec2 at;
+// The sparks of this moment, the same for every pixel: across | down << 9 | how long the arms are << 18, 0 for none.
+const int SPARKS = 6;
+varying flat ivec4 sparks[SPARKS];
 
 const ivec2 ORIGIN = ivec2(20, 30);    // the part of the canvas a picture covers
 const ivec2 AREA = ivec2(184, 220);
@@ -165,10 +169,13 @@ float tall(ivec2 c) {
 	return g > 60 ? float(g % 61 - 30) : 0.0;
 }
 
-// Half of how thick the thing alone is at a cell, 0 past its edge: thin at a wing, round at a body.
-float half_of(ivec2 c) {
-	float t = tall(c);
+// Half of how thick the thing alone is at a cell where it is `t` high, 0 past its edge: thin at a wing, round at a body.
+float thickness(ivec2 c, float t) {
 	return inside(c) && stands(c) > 0 ? 0.75 + t * mix(0.2, 0.75, smoothstep(5.0, 16.0, t)) : 0.0;
+}
+
+float half_of(ivec2 c) {
+	return thickness(c, tall(c));
 }
 
 // The thing's colour `col` as it is seen along `V`: painted lit from the lamp, it keeps to it as it turns, and shines.
@@ -371,14 +378,13 @@ vec4 trace(vec2 px) {
 	vec2 p = ro.xy + slope * (ro.z - high) + HALF;
 	// Past the card on the same side at its top and at its foot: it is not met.
 	vec2 low = p + slope * (high + (whole ? high : FOOT));
-	vec2 sides = vec2(float(ROOM), 0.0);
-	if (any(lessThan(max(p, low), -sides)) || any(greaterThan(min(p, low), HALF * 2.0 + sides))) {
+	if (any(lessThan(max(p, low), box.xy)) || any(greaterThan(min(p, low), box.zw))) {
 		return vec4(0.0);
 	}
 	vec2 sg = vec2(slope.x < 0.0 ? -1.0 : 1.0, slope.y < 0.0 ? -1.0 : 1.0);
 	vec2 inv = 1.0 / max(abs(slope), vec2(1e-5));
 	// It begins where it comes over the card: from its side, when the card stands nearly edge-on, that is far down.
-	vec2 aside = max(-sides - p, p - HALF * 2.0 - sides) * inv;
+	vec2 aside = max(box.xy - p, p - box.zw) * inv;
 	float skip = max(max(aside.x, aside.y) - 1e-3, 0.0);
 	float top = high - skip;
 	p += slope * skip;
@@ -393,13 +399,16 @@ vec4 trace(vec2 px) {
 	for (int i = 0; i < 300; i++) {
 		float zout = top - min(tm.x, tm.y);
 		if (whole) {
-			h = half_of(c);
+			// Most of the way is beside it: whether there is anything here is asked only where it could be so thick.
+			float t = tall(c);
+			h = 0.75 + max(t, 0.0) * 0.75;
+			h = zin > -h && zout <= h ? thickness(c, t) : 0.0;
 			if (h > 0.0 && zin > -h && zout <= h) {
 				kind = 3;
 				side = zin > h ? 0 : side;
 				break;
 			}
-			if (zout < -high || any(greaterThan((vec2(c) + 0.5 - HALF) * sg, HALF + sides))) {
+			if (zout < -high || any(greaterThan((vec2(c) + 0.5) * sg, max(box.xy * sg, box.zw * sg)))) {
 				return vec4(0.0);
 			}
 		} else if (!inside(c)) {
@@ -416,7 +425,9 @@ vec4 trace(vec2 px) {
 				}
 			}
 			if (pop > -90.0 && zin > 8.0 + pop && zout <= 11.0 + pop + 30.0 * thick) {
-				int o = stands(c);
+				// No higher than this at the cell: most of the way down to it needs no look at its edge.
+				float most = 12.0 + pop + (thing ? max(tall(c), 0.0) * thick : 0.0);
+				int o = zout <= most ? stands(c) : 0;
 				if (o > 0) {
 					float foot = 5.0 + float(o) + pop;
 					// Where the frame lies over it, it does not come through the frame.
@@ -583,25 +594,41 @@ vec4 trace(vec2 px) {
 		col += smoothstep(26.0, 0.0, abs(float(c.x) * 0.5 + float(c.y) * 0.35 - shine * 230.0)) * 0.75 * vec3(1.0, 0.96, 0.85);
 	}
 	if (grade >= 4 && side == 0 && kind != 2) {
-		// Sparks: small stars at chosen spots, each at its own angle and moment.
-		vec2 Vv = (turn * vec3(0.0, 0.0, 1.0)).xy;
-		for (int i = 0; i < (grade == 5 ? 22 : 12); i++) {
-			vec2 q = vec2(hash(vec2(float(i), 3.0)), hash(vec2(float(i), 7.0)));
-			float an = hash(vec2(float(i), 11.0)) * TAU;
-			vec2 way = vec2(cos(an), sin(an));
-			vec2 to = floor(112.0 + way * mix(vec2(72.0, 92.0), vec2(94.0, 134.0), q)) + vec2(0.0, 44.0);
-			float w = 0.5 + 0.5 * sin(moment * (1.3 + q.x) + q.y * 40.0 + dot(Vv, way) * 24.0);
-			float a = floor(pow(w, 7.0) * (grade == 5 ? 7.0 : 5.0));
-			if (a >= 1.0) {
-				col = mix(col, vec3(1.0, 1.0, 0.94), star(vec2(c) - to, a));
+		// Sparks: small stars, four looked at together.
+		for (int i = 0; i < SPARKS; i++) {
+			ivec4 arms = sparks[i] >> ivec4(18);
+			ivec4 off = max(abs((sparks[i] & ivec4(511)) - ivec4(c.x)), abs((sparks[i] >> ivec4(9) & ivec4(511)) - ivec4(c.y)));
+			if (any(lessThan(off, arms + min(arms, ivec4(1))))) {
+				for (int j = 0; j < 4; j++) {
+					if (arms[j] > 0) {
+						col = mix(col, vec3(1.0, 1.0, 0.94), star(vec2(c - ivec2(sparks[i][j] & 511, sparks[i][j] >> 9 & 511)), float(arms[j])));
+					}
+				}
 			}
 		}
 	}
 	return vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 
+// Spark `i` as it is packed: each has a spot of its own on the frame, its own angle and its own moment.
+int spark(int i) {
+	vec2 q = vec2(hash(vec2(float(i), 3.0)), hash(vec2(float(i), 7.0)));
+	float an = hash(vec2(float(i), 11.0)) * TAU;
+	vec2 way = vec2(cos(an), sin(an));
+	ivec2 to = ivec2(floor(112.0 + way * mix(vec2(72.0, 92.0), vec2(94.0, 134.0), q)) + vec2(0.0, 44.0));
+	float w = 0.5 + 0.5 * sin(moment * (1.3 + q.x) + q.y * 40.0 + dot((turn * vec3(0.0, 0.0, 1.0)).xy, way) * 24.0);
+	return to.x | to.y << 9 | int(floor(pow(w, 7.0) * (grade == 5 ? 7.0 : 5.0))) << 18;
+}
+
 void vertex() {
 	at = VERTEX;
+	int many = grade == 5 ? 22 : grade == 4 ? 12 : 0;
+	for (int i = 0; i < SPARKS; i++) {
+		for (int j = 0; j < 4; j++) {
+			int n = i * 4 + j;
+			sparks[i][j] = n < many ? spark(n) : 0;
+		}
+	}
 }
 
 void fragment() {
