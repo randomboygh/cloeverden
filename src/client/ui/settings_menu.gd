@@ -32,6 +32,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Keys := preload("res://src/client/input/keys.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
+const Duels := preload("res://src/shared/game/duels.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
 const ServerWords := preload("res://src/client/ui/server_words.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -171,6 +172,7 @@ const ABOUT := {
 	"[resow_when_reaping]": "[resow_when_reaping_about]",
 	"[eat_and_drink_by_itself]": "[eat_and_drink_by_itself_about]",
 	"[walk_to_a_tap]": "[walk_to_a_tap_about]",
+	"[duel_rival]": "[duel_rival_about]",
 	"[make_with_parts]": "[make_with_parts_about]",
 	"[door_in_a_room]": "[door_in_a_room_about]",
 	"[make_lacking_setting]": "[make_lacking_setting_about]",
@@ -1186,12 +1188,30 @@ func _player_rows() -> Array:
 		["[respawn_n2]", ["[at_the_campfire]", "[and_where_you_fell]"],
 			func() -> int: return int(s.revive_at_death),
 			func(i: int) -> void: s.revive_at_death = i == 1, "", _may],
+	] + _duel_rows() + [
 		_section("go", "[actions]"),
 		# Given by requests, as the other actions.
 		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
 		{"action": "[give_cards]", "do": func() -> void: s.give_cards(), "works": s.may_cheat()},
 		{"action": "[gentle_death]", "do": func() -> void: s.slow_death(), "works": s.may_cheat()},
 		{"action": "[to_the_place_of_the]", "do": func() -> void: s.go_to_death(), "works": s.may_cheat()},
+	]
+
+
+## The section «Дуэль с ботом» of the `player` tab (Protocol.DUEL_BOT): how good the rival is, the button that calls it
+## and how the duels with it ended.
+func _duel_rows() -> Array:
+	var s = game.settings
+	var level: int = s.values.duel_bot
+	return [
+		_section("duel", "[duel_with_a_bot]"),
+		["[duel_rival]", Duels.BOTS,
+			func() -> int: return s.values.duel_bot,
+			func(i: int) -> void:
+				s.set_value("duel_bot", i)
+				_refill.call_deferred(), "", _may],
+		{"action": "[call_to_a_duel]", "do": func() -> void: s.call_duel_bot(), "works": s.may_cheat()},
+		{"note": Lang.f("[duel_bot_score]", [s.values.duel_bot_won[level], s.values.duel_bot_fought[level]]), "main": true},
 	]
 
 
