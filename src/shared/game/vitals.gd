@@ -144,7 +144,7 @@ const DRY := 4.0
 const DRY_ROOF := 8.0
 const DRY_FIRE := 30.0
 ## What the actions cost (a skilled hand pays less of it: `spend` takes the share).
-const COSTS := {"jump": 4.0, "dig": 3.0, "place": 1.0, "chop": 5.0, "cut": 1.0, "gather": 1.0, "pick_up": 0.5, "swing": 0.5}
+const COSTS := {"jump": 4.0, "dig": 3.0, "place": 1.0, "chop": 5.0, "cut": 1.0, "gather": 1.0, "pick_up": 0.5, "swing": 0.5, "block": 8.0}
 ## After paying for a work worth at least WORK_COST the body is busy for BUSY seconds and
 ## rests at WORK_REST of its pace: stamina is spent on work, not on time. A hand that
 ## swings a tool whose cost a second is more than REST × WORK_REST tires, one that swings

@@ -559,12 +559,26 @@ func _build_touch() -> void:
 	_jump = TouchButton.new()
 	_jump.text = "[jump]"
 	_jump.icon = UiStyle.icon("up")
-	_jump.custom_minimum_size = Vector2(56, 56)
 	_jump.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_jump.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
+	shield_button = TouchButton.new()
+	shield_button.text = "[shield_button]"
+	shield_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shield_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	shield_button.expand_icon = true
+	shield_button.add_theme_constant_override("icon_max_width", 24)
+	_octagon_look(shield_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+	for b: Button in [_jump, shield_button]:
+		for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
+			var box: StyleBox = b.get_theme_stylebox(state)
+			box.content_margin_left = 2
+			box.content_margin_right = 2
+	shield_button.visible = false
+	shield_button.held.connect(_hold_shield)
+	add_child(shield_button)
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -903,6 +917,27 @@ func _redraw_shown(n: Node) -> void:
 		_redraw_shown(c)
 
 
+func _hold_shield(on: bool) -> void:
+	var shield = game.controls.shield
+	shield.hold(on)
+
+
+## The shield's button comes with an enemy near and goes with it (Shield.offered), its picture the shield in the hand.
+func _show_shield() -> void:
+	var shield = game.controls.shield if game.controls != null else null
+	var in_hand := shield != null and Guards.shield_in(game.controls.hands) != ""
+	if in_hand != _shield_held:
+		_shield_held = in_hand
+		if touch and size != Vector2.ZERO:
+			_place()
+	var on: bool = touch and shield != null and shield.offered() and not game.build.on and not game.farm.on
+	if on == shield_button.visible:
+		return
+	if on:
+		shield_button.icon = ItemIcons.of_item(Guards.shield_in(game.controls.hands))
+	shield_button.visible = on
+
+
 ## Shows the game's state on the HUD, every frame (Main); the slow part every
 ## STATE_EVERY, or now with `all`.
 func update_state(all := false) -> void:
@@ -930,6 +965,7 @@ func update_state(all := false) -> void:
 	if _jump.text != word:
 		_jump.text = word
 		_jump.icon = UiStyle.icon("down" if word == "[dive]" else "up")
+	_show_shield()
 	# The map turns with the camera smoothly, every frame.
 	minimap.set_view_up(PixelView.up)
 	if not bag.visible:

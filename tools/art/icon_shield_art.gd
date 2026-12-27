@@ -1,0 +1,96 @@
+extends RefCounted
+## The items' pictures, the part of the shields (content/tools/shield/): see icon_art.gd for the letters.
+
+const ART := {
+	# Willow rods woven over and under in a rim.
+	"wicker_shield": [["cord", "bark"], [
+		"............",
+		"....gggg....",
+		"..ggcbcbff..",
+		"..gbdbcbcf..",
+		".gdbcbcbabf.",
+		".gbdbcbcbaf.",
+		".gdbcbcbabe.",
+		".gbcbcbabae.",
+		"..fcbcbabe..",
+		"..ffbabaee..",
+		"....eeee....",
+		"............",
+	]],
+	# Boards in a wooden rim, a stone boss.
+	"wooden_shield": [["planks", "stone", "wood"], [
+		"............",
+		"....kkkk....",
+		"..kkbabbjj..",
+		"..kcbabbaj..",
+		".kccbabbabj.",
+		".kccbhgbabj.",
+		".kcbbgfbabi.",
+		".kcbbabbabi.",
+		"..jbbabbai..",
+		"..jjbabbii..",
+		"....iiii....",
+		"............",
+	]],
+	# A beaten bowl with a raised middle.
+	"copper_shield": [["copper"], [
+		"............",
+		"....cccc....",
+		"..ccbbbbbb..",
+		"..cbccccba..",
+		".cbcdccbbba.",
+		".cbcccdbbba.",
+		".cbccdbabba.",
+		".cbcbbabbba.",
+		"..bbbbbbba..",
+		"..bbaaaaaa..",
+		"....aaaa....",
+		"............",
+	]],
+	# A ring round a wide bowl.
+	"bronze_shield": [["bronze"], [
+		"............",
+		"....dddc....",
+		"..ddbbbbcc..",
+		"..dbcccaba..",
+		".dbcddcbaba.",
+		".dbcdcbbaba.",
+		".cbccbbbaba.",
+		".cbcbbbbaba.",
+		"..cbaaaaba..",
+		"..ccbbbbaa..",
+		"....aaaa....",
+		"............",
+	]],
+	# Pointed below: dark boards in an iron rim, an iron boss.
+	"iron_shield": [["iron", "wood"], [
+		"............",
+		".cccccccccb.",
+		".cggffffeeb.",
+		".cgffccffeb.",
+		".cgfcddbfeb.",
+		".cgfcdcbfeb.",
+		".cgffbbffea.",
+		"..cfffffea..",
+		"..bffffeea..",
+		"...bfffea...",
+		"....baaa....",
+		".....aa.....",
+	]],
+	# Pointed below: whole of steel, a chevron across.
+	"steel_shield": [["steel", "iron"], [
+		"............",
+		".dddddddddc.",
+		".dccccbbbbb.",
+		".dcdccbbbab.",
+		".dccchhbbab.",
+		".dcchhhhbab.",
+		".dhhhbbgggb.",
+		"..hhbbbagg..",
+		"..cbbbbaab..",
+		"...cbbaab...",
+		"....bbaa....",
+		".....aa.....",
+	]],
+}
+const VARIANTS := {}

@@ -473,6 +473,19 @@ func _sparkle(at: Vector3, way: Vector2, k: float) -> void:
 			"colour": PALE.lerp(Color(1.0, 0.75, 0.35), _rng.randf())})
 
 
+## A shield held up at `at` met a blow that came from `from`: the star and the sparks fly from it toward the one who
+## struck, the picture jolts with the player's own (`mine`).
+func parried(at: Vector3, from: Vector3, mine: bool) -> void:
+	if strength == OFF:
+		return
+	var off := Vector2(from.x - at.x, from.z - at.z)
+	var way := PixelView.screen_dir(off).normalized() if off.length() > 0.01 else Vector2.RIGHT
+	if mine and jolts:
+		_kick = -way * look.kick.x
+		_kick_left = KICK_TIME
+	_sparkle(at, way, 0.5)
+
+
 func _ahead(to: Vector3) -> Vector3:
 	var d := Vector3(to.x - game.player.position.x, 0.0, to.z - game.player.position.z)
 	return d.normalized() if d.length() > 0.01 else Vector3.ZERO

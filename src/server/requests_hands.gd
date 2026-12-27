@@ -18,6 +18,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.FRONT:
 			if _fit(args, [TYPE_INT]):
 				return actions.act_in_front(who, args[0])
+		Protocol.GUARD:
+			if _fit(args, [TYPE_BOOL]):
+				return session.guards.raise(who, args[0])
 		Protocol.DRAW:
 			if _fit(args, [TYPE_BOOL]):
 				return actions.draw(who, args[0])

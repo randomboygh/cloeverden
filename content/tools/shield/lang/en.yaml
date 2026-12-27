@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/shield/bundle.yaml
+"[tools.shield.bundle]": "Shield"
+
+# content/tools/shield/data/items.yaml
+"[tools.items.wicker_shield]": "Wicker shield"
+"[tools.items.wooden_shield]": "Wooden shield"
+"[tools.items.copper_shield]": "Copper shield"
+"[tools.items.bronze_shield]": "Bronze shield"
+"[tools.items.iron_shield]": "Iron shield"
+"[tools.items.steel_shield]": "Steel shield"
+
+# content/tools/shield/data/recipes.yaml
+"[tools.recipes.wicker_shield]": "Wicker shield"
+"[tools.recipes.wooden_shield]": "Wooden shield"
+"[tools.recipes.copper_shield]": "Copper shield"
+"[tools.recipes.bronze_shield]": "Bronze shield"
+"[tools.recipes.iron_shield]": "Iron shield"
+"[tools.recipes.steel_shield]": "Steel shield"
+
+# content/tools/shield/data/sounds.yaml
+"[tools.sounds.shield_wood]": "Blow on a wooden shield"
+"[tools.sounds.shield_metal]": "Blow on a metal shield"

@@ -58,7 +58,8 @@ extends RefCounted
 ## 37: what a closed room adds to its roof in the weather of EFFECTS (Character.felt).
 ## 38: riding (RIDE_OFF, RIDE, PACK; what a tame animal wears in TAME; whom others ride in PEOPLE).
 ## 39: the trust, the nature, the name and the parents of a tame animal in TAME, told of a wild one being tamed too; NAME_ANIMAL.
-const VERSION := 39
+## 40: a shield held up (GUARD, BLOCKED; flag GUARDING in PEOPLE).
+const VERSION := 40
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -151,6 +152,8 @@ const PLACE := "place"
 const FRONT := "front"
 ## Begins to draw the weapon that shoots in the hand (a bow's string), or lets it down unshot: [on] (draw).
 const DRAW := "draw"
+## Raises the shield in either hand before the body, or lowers it: [on] (Guards.raise); whether it is as asked.
+const GUARD := "guard"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
 ## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
@@ -707,7 +710,7 @@ const PERSON := "person"
 ## flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
 ## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe); flag BITING: a fish
-## bites at their float], …].
+## bites at their float; flag GUARDING: they hold a shield up (Guards)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -717,6 +720,7 @@ const HELPING := 16
 const DRAWING := 32
 const SAFE := 64
 const BITING := 128
+const GUARDING := 256
 ## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
@@ -815,6 +819,9 @@ const STRIKE := "strike"
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
 ## `bell_call` when the player or a teammate rang it, 0 when another did, its `bell_sound`].
 const RANG := "rang"
+## A shield met a blow (Guards.blocked): [whose (the number of a player seen, 0 the player's own), the shield's item id,
+## where the blow came from (world units), whether it is held up still: one nobody has the strength for goes down].
+const BLOCKED := "blocked"
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.
