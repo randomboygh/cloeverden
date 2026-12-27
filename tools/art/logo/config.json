@@ -51,6 +51,7 @@
   "decorations": {
     "showFlowers": true,
     "showSmallLeaves": true,
+    "compact": false,
     "density": 1.0,
     "outlineWidth": 3
   },
