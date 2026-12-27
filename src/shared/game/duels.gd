@@ -13,6 +13,7 @@ extends RefCounted
 ## and tells what changed by `changed`.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Choices := preload("res://src/shared/game/choices.gd")
 
 ## The farthest one may challenge another (world units), and how far either may go from the
 ## duel's middle before they count as giving up.
@@ -43,7 +44,7 @@ signal fought(id: int)
 
 ## The rivals the server plays (src/server/duel_bots.gd), the easiest first: their names, which each game puts into
 ## its own language (called).
-const BOTS := ["[duel_novice]", "[duel_fighter]", "[duel_master]"]
+const BOTS := Choices.DUEL_BOTS
 
 ## The rules (Rules.duels).
 var rules

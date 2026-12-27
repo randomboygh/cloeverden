@@ -107,7 +107,7 @@ func refresh() -> void:
 	elif mine.is_empty() and blank < 0:
 		_rows.add_child(Kit.note("[note_board_no_notes]"))
 	for i in mine:
-		var n := Notes.read(Inventory.text_of(inv.slots[i]))
+		var n := Notes.shown(Inventory.text_of(inv.slots[i]))
 		var b := _row(ItemIcons.of_stack(inv.slots[i]), str(n.body).replace("\n", " "), pin.bind(i))
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		b.disabled = room <= 0
@@ -165,7 +165,7 @@ func _place() -> Control:
 
 ## The sheet of note text `text` in place `k`: its first lines, who signed it, a pin at its top; a tap reads it.
 func _sheet(k: int, text: String) -> Button:
-	var n := Notes.read(text)
+	var n := Notes.shown(text)
 	var paper: Color = PAPERS[k * 2 % PAPERS.size()]
 	var b := Button.new()
 	b.custom_minimum_size.y = SHEET_H

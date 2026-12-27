@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/camps/bundle.yaml
+"[tools.camps.bundle]": "Стоянки путника"
+
+# content/tools/camps/data/camps.yaml
+"[tools.camps.hide_tent_camp]": "Стоянка с шалашом из шкур"
+"[tools.camps.canopy_camp]": "Стоянка под навесом"
+"[tools.camps.tent_camp]": "Стоянка с палаткой"
+"[tools.camps.note_1]": "Дальше иду налегке. Бери, что нужно."
+"[tools.camps.note_2]": "Хотел остаться на одну ночь, а остался на всё лето. Теперь пора. Кострище меня ещё помнит: хватит одной искры."
+"[tools.camps.note_3]": "Если замёрз, переночуй здесь. Крыша тонкая, но от дождя меня спасала."
+"[tools.camps.note_4]": "Давно не встречал ни души. Если ты это читаешь, нас теперь двое."
+"[tools.camps.note_5]": "В сундуке я кое-что оставил. Я брал у этой земли, пусть и тому, кто придёт следом, что-то достанется."
+"[tools.camps.note_6]": "Дальше этих мест у меня нет названий для холмов. Назови их сам."
+"[tools.camps.author]": "Авель"

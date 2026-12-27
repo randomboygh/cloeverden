@@ -47,6 +47,7 @@ const LINKS := {
 	"starts.bag": "start", "starts.camp.item": "camp",
 	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.breaks_to": "gives", "plants.tree": "grows", "plants.giant": "grows",
 	"plants.crosses.makes": "grows", "plants.crosses.with": "use",
+	"camps.biomes": "lives", "camps.things.item": "use", "camps.cells.block": "use", "camps.lies.item": "use", "camps.loot": "use", "camps.note": "use",
 	"phenomena.biomes": "lives", "phenomena.drifts.plant": "grows", "phenomena.drifts.mixed": "grows", "phenomena.runs": "use", "phenomena.flocks": "use",
 	"items.era": "era",
 	# A book article, its tips and its milestones only show the thing's icon: no way of the graph.

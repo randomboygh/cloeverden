@@ -13,6 +13,7 @@ extends RefCounted
 ## A rule of the server: it takes the one acting as `who`; what changes is told by the bag's own signal.
 
 const Items := preload("res://src/shared/content/items.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 
@@ -63,6 +64,17 @@ static func read(text: String) -> Dictionary:
 	if f.size() != 3:
 		return {"by": -1, "author": "", "body": ""}
 	return {"by": int(f[0]) if f[0].is_valid_int() else -1, "author": f[1], "body": f[2]}
+
+
+## Note text `text` as it is shown (read): what nobody of the world wrote (by 0: a traveller's camp, Camps) is keys, said in the
+## language in use; a player's words are shown as they are.
+static func shown(text: String) -> Dictionary:
+	var n := read(text)
+	if n.by == 0:
+		for k: String in ["author", "body"]:
+			if Lang.is_key(n[k]):
+				n[k] = Lang.t(n[k])
+	return n
 
 
 ## The text of note `item` by player `by` named `author` saying `body`, each made safe and cut (clean).
