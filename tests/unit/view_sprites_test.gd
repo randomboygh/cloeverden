@@ -40,7 +40,6 @@ var chop: Array
 var axe: Dictionary
 var cell: Vector2i
 var with_axe: Image
-var trail: Image
 var bow: Dictionary
 var p
 
@@ -49,15 +48,15 @@ func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_layers()
 	_test_sprite_sheet_pictures_kept()
 	_test_sprite_sheet_standing_only()
+	_test_sprite_sheet_columns_wanted()
 	_test_sprite_sheet_deaths()
-	_test_sprite_sheet_soles()
+	_test_sprite_sheet_outline()
 	_test_sprite_sheet_clothes()
 	_test_sprite_sheet_hands()
 	_test_sprite_sheet_rowing()
 	_test_sprite_sheet_held()
 	_test_sprite_sheet_thrown()
 	_test_sprite_sheet_icon_and_light()
-	_test_sprite_sheet_blade_trail()
 	_test_sprite_sheet_scythe()
 	_test_sprite_sheet_bow()
 	_test_sprite_sheet_edges()
@@ -67,8 +66,12 @@ func _test_sprite_sheet() -> void:
 	s = null
 	img = null
 	with_axe = null
-	trail = null
 	p = null
+
+
+## The picture of worn thing `id`: a layer of a look.
+func _worn(id: String) -> String:
+	return Content.asset(Items.get_item(id), "sprites/worn/%s.png" % Items.get_item(id).look)
 
 
 func _test_sprite_sheet_layers() -> void:
@@ -76,12 +79,12 @@ func _test_sprite_sheet_layers() -> void:
 	_check(SpriteSheet.direction_of(Vector2(1, 0)) == "e", "pushing east faces east")
 	_check(SpriteSheet.direction_of(Vector2(-1, -1)) == "nw", "pushing north-west faces north-west")
 	_check(SpriteSheet.direction_of(Vector2(0.3, -1)) == "n", "a push mostly north faces north")
-	look = ["body", "hair", "shirt", "trousers", "boots"]
+	look = ["body", "hair", _worn("tools:linen_shirt"), _worn("tools:linen_trousers"), _worn("tools:fur_boots")]
 	s = Figure.sheet(look, {}, true)
 	cols = s.columns
 	fw = s.frame_size.x
 	fh = s.frame_size.y
-	_check(cols == 94 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling, six of playing, twelve of the deaths' falls, eight more of playing; 32 by 32 frames")
+	_check(cols == 101 and fw == 32 and fh == 32, "player sheet: 89 columns drawn, twelve of the deaths' falls made of them; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
 
@@ -118,8 +121,8 @@ func _test_sprite_sheet_pictures_kept() -> void:
 	_check(steps[0] == steps[1] + 9 and steps[2] == steps[1], "a picture is read in a step of its own, once: %s steps" % [steps])
 	var bytes := 0
 	for cells: Dictionary in Figure._layers.values():
-		for pixels: PackedByteArray in cells.values():
-			bytes += pixels.size()
+		for cell: Array in cells.values():
+			bytes += 0 if cell.is_empty() else cell[1].size()
 	_check(bytes < 200000, "eight pictures are kept in %d KB" % (bytes / 1024))
 
 
@@ -139,6 +142,26 @@ func _test_sprite_sheet_standing_only() -> void:
 	_check(part.get_data() == img.get_region(Rect2i(0, 0, 2 * fw, 8 * fh)).get_data(),
 		"the standing frames alone are drawn as in the whole sheet")
 	_check(not f.target.falls_made and steps <= 10, "the standing frames alone: no falls, a step a direction (%d steps)" % steps)
+
+
+## A living figure's sheet leaves out the falls, and the instruments' frames unless one is in its hand (Figure._columns_wanted):
+## the rest is as in the whole sheet, and one asked for a frame that is not there stands.
+func _test_sprite_sheet_columns_wanted() -> void:
+	var data := Figure.data()
+	var played: int = data.animations.play_pipe.frames[0]
+	var plain := Figure.sheet(look)
+	_check(plain.columns == played and plain.texture.get_width() == played * fw, "no instrument in the hand: %d columns" % plain.columns)
+	_check(plain.texture.get_image().get_data() == img.get_region(Rect2i(0, 0, played * fw, 8 * fh)).get_data(), "and those are the whole sheet's")
+	_check(plain.frame_at("s", "play_bells", 0.0).x == 0 and plain.frame_at("s", "die_back", 0.0).x == 0, "frames it has not are the standing one")
+	for anim: String in data.animations:
+		if not anim.begins_with("play_") and not anim.begins_with("die_"):
+			_check(data.animations[anim].frames.max() < played, "%s is before the instruments' columns" % anim)
+	for work: String in data.works:
+		_check(data.works[work].columns.max() < played, "the work %s is before the instruments' columns" % work)
+	var id: String = Items.BY_ID.keys().filter(func(i: String) -> bool: return Items.get_item(i).get("play_anim", "") == "play_bells")[0]
+	var player := Figure.sheet(look, {"right": {"icon": id, "picture": null, "anim": "reach", "plays": true}, "active": "right"})
+	_check(player.columns == int(data.falls.keys().map(func(k: Variant) -> int: return int(k)).min()), "with one the instruments' too: %d columns" % player.columns)
+	_check(player.frame_at("s", "play_bells", 0.0).x == data.animations.play_bells.frames[0], "and it is played")
 
 
 ## The bag's figure draws each picture it shows into a texture of its own ring that the screen has not drawn lately,
@@ -200,23 +223,26 @@ func _test_sprite_sheet_deaths() -> void:
 	_check(Figure.fall_left("e", false) and not Figure.fall_left("e", true) and not Figure.fall_left("w", false),
 		"from the side the body falls backwards, or forwards face down")
 	var no_falls := Figure.sheet(look, {}, false).texture.get_image()
-	_check(not no_falls.get_region(Rect2i(81 * fw, 2 * fh, fw, fh)).get_used_rect().has_area(), "others' sheets leave the falls out")
+	_check(not no_falls.get_region(Rect2i(97 * fw, 2 * fh, fw, fh)).get_used_rect().has_area(), "others' sheets leave the falls out")
 	var drawn := 0
 	for y in fh:
 		for x in fw:
 			if img.get_pixel(x, y).a > 0.5:
 				drawn += 1
 	_check(drawn > 80 and drawn < fw * fh / 2, "the standing frame is drawn with room around it")
-	_check(img.get_pixel(fw / 2, fh - 1).a > 0.5, "the feet stand on the bottom row of the frame")
+	_check(img.get_region(Rect2i(0, 0, fw, fh)).get_used_rect().end.y == fh, "the outline under the feet is the bottom row of the frame")
 	var uv := s.frame_uv("s", "idle", 0.0)
 	_check(uv == Vector4(0.0, 0.0, 1.0 / cols, 1.0 / 8.0), "the first frame is the top-left one")
 	_check(s.frame_uv("s", "walk", 0.25) != s.frame_uv("s", "walk", 0.0), "walking changes frames in time")
 	var w := s.frame_uv("w", "idle", 0.0)
 	_check(w.z > 0.0 and is_equal_approx(w.y, 6.0 / 8.0), "west has a row of its own")
-	var east := img.get_region(Rect2i(0, 2 * fh, fw, fh))
-	east.flip_x()
+	# The body is an odd number of pixels wide in an even frame: its middle stays a pixel left of the frame's.
+	var turned := img.get_region(Rect2i(0, 2 * fh, fw, fh))
+	turned.flip_x()
+	var east := Image.create_empty(fw, fh, false, Image.FORMAT_RGBA8)
+	east.blit_rect(turned, Rect2i(1, 0, fw - 1, fh), Vector2i.ZERO)
 	_check(east.get_data() == img.get_region(Rect2i(0, 6 * fh, fw, fh)).get_data(), "west is east mirrored when the hands are empty")
-	_check(Figure.sheet(["body"]).texture.get_image().get_pixel(fw / 2 + 1, fh - 1) != img.get_pixel(fw / 2 + 1, fh - 1), "without boots the feet are bare")
+	_check(Figure.sheet(["body"]).texture.get_image().get_pixel(fw / 2 + 1, fh - 2) != img.get_pixel(fw / 2 + 1, fh - 2), "without boots the feet are bare")
 	# The row of the west: lying on its side, the head to the west (in a bed its rows lie
 	# its head the bed's way, Figure._lay_down).
 	sleep = s.frame_at("w", "sleep", 0.0)
@@ -224,17 +250,16 @@ func _test_sprite_sheet_deaths() -> void:
 	standing = img.get_region(Rect2i(0, 0, fw, fh)).get_used_rect()
 
 
-func _test_sprite_sheet_soles() -> void:
-	# Standing, the feet have no outline under them; lying, the soles get theirs.
-	_check(lain.size == Vector2i(standing.size.y + 1, standing.size.x) and lain.end.y == standing.end.y,
+func _test_sprite_sheet_outline() -> void:
+	# The outline goes all round, under the feet too: lying the figure is as long as it stood high.
+	_check(lain.size == Vector2i(standing.size.y, standing.size.x) and lain.end.y == standing.end.y,
 		"asleep the figure lies on its side on the frame's bottom: %s, %s" % [lain, standing])
 	var head_up := s.frame_at("n", "sleep", 0.0)
 	var head_down := s.frame_at("s", "sleep", 0.0)
 	var up: Image = img.get_region(Rect2i(head_up.x * fw, head_up.y * fh, fw, fh))
 	var down: Image = img.get_region(Rect2i(head_down.x * fw, head_down.y * fh, fw, fh))
 	down.flip_y()
-	_check(up.get_used_rect().size == Vector2i(standing.size.x, standing.size.y + 1)
-		and down.get_used_rect().size == up.get_used_rect().size,
+	_check(up.get_used_rect().size == standing.size and down.get_used_rect().size == up.get_used_rect().size,
 		"in a bed along the screen it lies head up (north) or upside down (south): %s, %s" % [up.get_used_rect(), down.get_used_rect()])
 	var whites := [0, 0]
 	for y in fh:
@@ -243,46 +268,19 @@ func _test_sprite_sheet_soles() -> void:
 				if img.get_pixel([0, sleep.x][i] * fw + x, y).is_equal_approx(Color.WHITE):
 					whites[i] += 1
 	_check(whites[0] > 0 and whites[1] == 0 and s.frame_at("n", "sleep", 0.0).x == sleep.x, "asleep its eyes are closed, whichever way it faced")
-	# The soles stay open only in the walk, where a foot is off the ground: off it whatever
-	# hangs low in a frame (a hand by the hips, a foot tucked up) has its outline under it.
-	var mark := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
-	mark.fill(SpriteSheet.OUTLINE)
-	dark = mark.get_pixel(0, 0)
-	var walking := {}
-	for f: Variant in Figure.data().animations.walk.frames:
-		walking[int(f)] = true
-	var unlined := 0
-	var open_soles := 0
+	dark = Color.html(Figure.data().outline)
+	var open := 0
 	for r in 8:
 		for col in cols:
-			if col == sleep.x:
-				continue
-			for y in range(fh - 3, fh - 1):
-				for x in fw:
-					var p := img.get_pixel(col * fw + x, r * fh + y)
-					if p.a > 0.5 and p != dark and img.get_pixel(col * fw + x, r * fh + y + 1).a < 0.5:
-						if walking.has(col):
-							open_soles += 1
-						else:
-							unlined += 1
-	_check(unlined == 0 and open_soles > 0, "off the walk all that hangs low is outlined under it, a foot lifted in the walk is not: %d, %d" % [unlined, open_soles])
-	# Asleep the legs lie pressed together (the user's note of 2026-11-20): across the soles,
-	# the frame's last column of the body, a single pixel of outline parts the feet.
-	var parted := 0
-	var gap := 0
-	var seen := false
-	for y in fh:
-		var p := img.get_pixel(sleep.x * fw + lain.end.x - 2, sleep.y * fh + y)
-		if p.a < 0.5:
-			continue
-		if p == dark:
-			gap += 1 if seen else 0
-		else:
-			if gap > 0:
-				parted = gap
-			seen = true
-			gap = 0
-	_check(parted == 1, "asleep the legs lie together, a pixel of outline between the soles: %d" % parted)
+			for y in range(1, fh - 1):
+				for x in range(1, fw - 1):
+					var at := Vector2i(col * fw + x, r * fh + y)
+					var p := img.get_pixelv(at)
+					if p.a < 0.5 or p == dark:
+						continue
+					for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+						open += 1 if img.get_pixelv(at + d).a < 0.5 else 0
+	_check(open == 0, "the outline closes round the figure in every frame: %d pixels stand open" % open)
 
 
 func _test_sprite_sheet_clothes() -> void:
@@ -304,35 +302,40 @@ func _test_sprite_sheet_hands() -> void:
 	works = Figure.data().works
 	chop = works.chop.columns
 	_check(anchors[0][chop[0]].right.at != anchors[0][chop[1]].right.at, "the hand in use winds up and strikes")
-	# The torso turns a pixel toward the swing (ChopArt), the other hand with it.
 	var still: Vector2i = anchors[0][chop[0]].left.at - anchors[0][0].left.at
-	_check(absi(still.x) <= 1 and still.y == 0, "the other hand stays put but for the torso's turn: %s" % [still])
+	_check(still == Vector2i.ZERO, "the other hand stays put: %s" % [still])
 	_check(anchors[2][0].right.front and not anchors[2][0].left.front, "facing east the right hand is near, the left far")
-	_check(not anchors[4][0].right.front, "with the back turned a hand is behind the body")
+	_check(anchors[3][0].right.front and not anchors[3][0].left.front, "with the back half turned the far hand is behind the body")
 
 
 func _test_sprite_sheet_rowing() -> void:
-	# Rowing (RowArt) the body sits as in the sit, its feet where they were, so the two follow
-	# each other without a jump; its fists are up on the oars' handles, the stroke moving them.
+	# One who sits on the ground is two pixels lower than one who stands, on the same line; a rower sits on a bench, as
+	# high as one stands, the hands up on the oars, the stroke moving them (Player.BENCH_UP makes up the difference).
 	var seated := s.frame_at("s", "sit", 0.0).x
 	var rowed: Array = Figure.data().animations.row.frames
-	var boots := Figure.layer("boots")
+	var boots := Figure.layer(look[4])
+	var tops := {}
 	var moved := 0
 	var raised := 0
 	for r in 8:
-		var sat := boots.get_region(Rect2i(seated * fw, r * fh, fw, fh)).get_data()
+		var top := func(col: int) -> Vector2i:
+			var used := img.get_region(Rect2i(col * fw, r * fh, fw, fh)).get_used_rect()
+			return Vector2i(used.position.y, used.end.y)
+		tops[(top.call(seated) as Vector2i) - (top.call(0) as Vector2i)] = true
+		var first := boots.get_region(Rect2i(int(rowed[0]) * fw, r * fh, fw, fh)).get_data()
 		for f: Variant in rowed:
-			if boots.get_region(Rect2i(int(f) * fw, r * fh, fw, fh)).get_data() != sat:
+			if boots.get_region(Rect2i(int(f) * fw, r * fh, fw, fh)).get_data() != first or (top.call(int(f)) as Vector2i) != (top.call(0) as Vector2i):
 				moved += 1
 			for hand in ["right", "left"]:
-				if r in [0, 4] and anchors[r][int(f)][hand].at.y < anchors[r][seated][hand].at.y:
+				if anchors[r][int(f)][hand].at.y < anchors[r][seated][hand].at.y:
 					raised += 1
-	_check(moved == 0, "rowing, the feet stay where they sit: %d frames moved them" % moved)
-	_check(raised == 4 * rowed.size(), "rowing, from the front and from behind both fists are up on the oars: %d of %d" % [raised, 4 * rowed.size()])
+	_check(tops.keys() == [Vector2i(roundi(PlayerScript.BENCH_UP), 0)], "one who sits is lower than one who stands, on the same line, in every direction: %s" % [tops.keys()])
+	_check(moved == 0, "rowing, the rower and the feet stay where they are: %d frames moved them" % moved)
+	_check(raised == 16 * rowed.size(), "rowing, both hands are up on the oars: %d of %d" % [raised, 16 * rowed.size()])
 	_check(img.get_region(Rect2i(int(rowed[0]) * fw, 0, fw, fh)).get_data() != img.get_region(Rect2i(int(rowed[1]) * fw, 0, fw, fh)).get_data(),
 		"the stroke moves the rower")
-	# Paddling (PaddleArt) the feet stay as sat too, and the raft's oar is drawn in every
-	# frame of it (player.yaml `oar` over the body, `oar_back` behind), in none other.
+	# Paddling the feet stay as sat, and the raft's oar is drawn in every frame of it (player.yaml `oar` over the body,
+	# `oar_back` behind), in none other.
 	var paddled: Array = Figure.data().animations.paddle.frames
 	var oar := Figure.layer(Figure.data().oar)
 	var oar_back := Figure.layer(Figure.data().oar_back)
@@ -356,13 +359,13 @@ func _test_sprite_sheet_held() -> void:
 	# Things held have sheets of their own, put at the hands.
 	axe = {"sprite": "res://content/tools/axe/sprites/held/axe.png", "anim": "chop"}
 	cell = Vector2i(Figure.data().held.cell[0], Figure.data().held.cell[1])
-	_check(Figure.held_sheet(axe.sprite).get_size() == Vector2i(5, 8) * cell, "a tool's sheet: carried and its four frames, in eight directions")
+	_check(Figure.held_sheet(axe.sprite).get_size() == Vector2i(1 + chop.size(), 8) * cell, "a tool's sheet: carried and the frames of both blows, in eight directions")
 	var armed := Figure.sheet(look, {"right": axe, "active": "right"})
 	with_axe = armed.texture.get_image()
 	_check(with_axe.get_region(Rect2i(0, 0, fw, fh)).get_data() != img.get_region(Rect2i(0, 0, fw, fh)).get_data(), "a held tool shows")
 	_check(with_axe.get_region(Rect2i(chop[0] * fw, 0, fw, fh)).get_data() != with_axe.get_region(Rect2i(chop[1] * fw, 0, fw, fh)).get_data(), "a chop winds up and strikes")
-	var slash: Array = works.slash.columns
-	_check(with_axe.get_region(Rect2i(slash[0] * fw, 0, fw, fh)).get_data() != img.get_region(Rect2i(slash[0] * fw, 0, fw, fh)).get_data(), "in another work a tool is carried")
+	var dig: Array = works.dig.columns
+	_check(with_axe.get_region(Rect2i(dig[0] * fw, 0, fw, fh)).get_data() != img.get_region(Rect2i(dig[0] * fw, 0, fw, fh)).get_data(), "in another work a tool is carried")
 	var west := with_axe.get_region(Rect2i(0, 6 * fh, fw, fh))
 	west.flip_x()
 	_check(west.get_data() != with_axe.get_region(Rect2i(0, 2 * fh, fw, fh)).get_data(), "a tool stays in its hand when the body turns west")
@@ -373,10 +376,11 @@ func _test_sprite_sheet_held() -> void:
 	_check(lefty.get_region(Rect2i(chop[1] * fw, 2 * fh, fw, fh)).get_data() == mirrored.get_data(), "an axe in the left hand chops as the right one mirrored")
 	var lump := {"icon": "test:nothing", "picture": null, "anim": "reach"}
 	var steps = Figure.new(look, {"left": axe, "right": lump, "active": "left"})
+	steps.falls = false
 	var count := 0
 	while not steps.step():
 		count += 1
-	_check(count == 8 * ceili(cols / float(Figure.PART)) + 8 and steps.target.texture.get_image().get_data() == Figure.sheet(look, steps.held, true).texture.get_image().get_data(),
+	_check(count == 8 * ceili(steps.target.columns / float(Figure.PART)) and steps.target.texture.get_image().get_data() == Figure.sheet(look, steps.held).texture.get_image().get_data(),
 		"a sheet built a part of a row a step is the one built at once")
 	_check(Figure.icon_turns("test:nothing", null)[0].get_used_rect().has_area(), "a thing without a picture is a lump")
 
@@ -403,12 +407,12 @@ func _test_sprite_sheet_thrown() -> void:
 		"the throw's frames alone are drawn as in the whole sheet")
 	_check(steps <= 10, "in a step a direction (%d steps)" % steps)
 	var uv: Vector4 = f.target.frame_uv("e", PlayerScript.THROW, 2.5)
-	_check(uv.is_equal_approx(Vector4(0.5, 2.0 / 8.0, 0.25, 1.0 / 8.0)), "a sheet of a few columns finds its frames by their numbers in the whole one (%s)" % uv)
+	_check(uv.is_equal_approx(Vector4(2.0 / 6.0, 2.0 / 8.0, 1.0 / 6.0, 1.0 / 8.0)), "a sheet of a few columns finds its frames by their numbers in the whole one (%s)" % uv)
 	var held := []
 	for c: int in columns:
 		var r := Rect2i(c * fw, 0, fw, 8 * fh)
 		held.append(whole.get_region(r).get_data() != img.get_region(r).get_data())
-	_check(held == [true, true, false, false], "the bottle is in the hand until the strike, then the hand is empty: %s" % [held])
+	_check(held == [true, true, true, false, false, false], "the bottle is in the hand until the strike, then the hand is empty: %s" % [held])
 	var right := Figure.hand_in(look, {"active": "right"}, "w", PlayerScript.THROW, 1)
 	var left := Figure.hand_in(look, {"active": "left"}, "e", PlayerScript.THROW, 1)
 	_check(left == Vector2i(fw - 1 - right.x, right.y) and right != Vector2i(fw, fh) / 2,
@@ -429,17 +433,16 @@ func _test_sprite_sheet_icon_and_light() -> void:
 	var swung := Figure.sheet(look, {"right": stick, "active": "right"}).texture.get_image()
 	_check(swung.get_region(Rect2i(chop[0] * fw, 2 * fh, fw, fh)).get_data() != swung.get_region(Rect2i(chop[2] * fw, 2 * fh, fw, fh)).get_data(),
 		"an icon swings with the hand in its work")
-	# A light held burns at the brightest pixel of what gives it (its sheet's frame or its
-	# icon: a torch, a candle, a lantern), behind the body where the hand holds it behind,
-	# so the body hides its flame (Player.flames_behind).
+	# A light held burns at the brightest pixel of what gives it (its sheet's frame or its icon: a torch, a candle, a
+	# lantern), behind the body where the hand holds it behind, so the body hides its flame (Player.flames_behind).
 	var torch := {"sprite": "res://content/tools/torch/sprites/held/torch.png", "anim": "", "light": true}
 	var lit := Figure.sheet(look, {"right": torch, "active": "right"})
 	var held_behind := {}
 	for way: String in lit.directions:
 		var at: Variant = lit.spots.get(Vector2i(0, lit.directions.find(way)))
 		held_behind[way] = at[0].z if at is Array and at.size() == 1 else -1
-	_check(held_behind.n == 1 and held_behind.w == 1 and held_behind.s == 0 and held_behind.e == 0,
-		"a torch burns behind the body seen from behind and in the far hand, before it in the near one: %s" % [held_behind])
+	_check(held_behind.n == 0 and held_behind.w == 1 and held_behind.s == 0 and held_behind.e == 0,
+		"a torch burns behind the body in the far hand, before it in the near one and at its side: %s" % [held_behind])
 	var lamp := {"icon": "test:stick", "picture": icon, "anim": "", "light": true}
 	var lamp_lit := Figure.sheet(look, {"right": lamp, "active": "right"})
 	_check(lamp_lit.spots.get(Vector2i(0, lamp_lit.directions.find("s")), []).size() == 1, "a light held as an icon burns too")
@@ -449,117 +452,46 @@ func _test_sprite_sheet_icon_and_light() -> void:
 		"a tar torch leans with the hand as a torch does")
 
 
-func _test_sprite_sheet_blade_trail() -> void:
-	# A blade leaves a trail in its work's frames: over the figure and its outline where the
-	# blade is in front of the body, behind them (only where the frame is empty) where the
-	# blade is behind it, as seen from behind.
-	var sword := {"sprite": "res://content/tools/sword/sprites/held/sword.png", "anim": "slash", "trail": true}
-	var trailed := Figure.sheet(look, {"right": sword, "active": "right"}).texture.get_image()
-	var untrailed := Figure.sheet(look, {"right": {"sprite": sword.sprite, "anim": "slash"}, "active": "right"}).texture.get_image()
-	trail = Figure.layer(Figure.data().trail)
-	var streaked := 0
-	var behind := 0
-	var wrong := 0
-	for row in 8:
-		var marks: Array = Figure.anchors()[row]
-		for c: int in works.slash.columns:
-			var back: bool = not marks[c].right.is_empty() and not marks[c].right.front
-			for y in range(row * fh, row * fh + fh):
-				for x in range(c * fw, c * fw + fw):
-					if trail.get_pixel(x, y).a < 0.5:
-						continue
-					streaked += 1
-					var shows: bool = trailed.get_pixel(x, y) == trail.get_pixel(x, y)
-					var empty: bool = untrailed.get_pixel(x, y).a == 0.0
-					if back:
-						behind += 0 if empty else 1
-						wrong += 1 if shows != empty else 0
-					else:
-						wrong += 0 if shows else 1
-	_check(streaked > 0 and behind > 0 and wrong == 0,
-		"a blade's trail shows over the figure, or behind it as seen from behind: %d of %d pixels wrong" % [wrong, streaked])
-	_check(trailed.get_region(Rect2i(0, 0, fw, fh)).get_data() == untrailed.get_region(Rect2i(0, 0, fw, fh)).get_data()
-		and trailed.get_data() != untrailed.get_data(), "a trail shows only in the work, only of a thing that leaves one")
-
-
+## A scythe is whole in the frame (the user's word, 2026-12-27) whatever it is made of and whoever holds it: mowing and
+## carried while standing and walking nothing of it touches the frame's edge, where it would be cut (its own sheet's edge
+## is looked after by ToolArt.sheet as it is drawn).
 func _test_sprite_sheet_scythe() -> void:
-	# A scythe is drawn as each frame of the mow draws it (MowArt `scythe`), in both hands:
-	# its blade hangs from the snath's end down to the ground, whole in every frame (the
-	# frame's edge cuts nothing off it, with a wider body too: its place does not follow that
-	# body's hands).
-	var scythe := {"sprite": "res://content/tools/scythe/sprites/held/scythe.png", "anim": "mow", "trail": true}
-	var mow: Array = works.mow.columns
-	var mowing := Figure.sheet(look, {"right": scythe, "active": "right"}).texture.get_image()
-	var wide := Figure.sheet(Figure.dressed({}, {"build": "stocky"}), {"right": scythe, "active": "right"}).texture.get_image()
-	var steel := Color("c3c8cc").to_rgba32()
-	var blades := {}
-	var hung := 0
+	var paths := {}
+	for item: Dictionary in Items.BY_ID.values():
+		if str(item.get("sprite", "")) != "" and item.get("anim", "") == "mow":
+			paths[Content.asset(item, "sprites/held/%s.png" % item.sprite)] = str(item.id)
+	_check(paths.size() >= 3, "scythes of several materials: %s" % [paths.values()])
+	var frames: Array = works.mow.columns + [0, 1] + Array(Figure.data().animations.walk.frames).map(func(f: Variant) -> int: return int(f))
+	var cut := []
 	var both := 0
 	for row in 8:
-		for c: int in mow:
+		for c: int in works.mow.columns:
 			both += 1 if anchors[row][c].left.is_empty() else 0
-			var top := fh
-			var low := -1
-			var whole := [0, 0]
-			for y in fh:
-				for x in fw:
-					if mowing.get_pixel(c * fw + x, row * fh + y).to_rgba32() == steel:
-						top = mini(top, y)
-						low = maxi(low, y)
-						whole[0] += 1
-					if wide.get_pixel(c * fw + x, row * fh + y).to_rgba32() == steel:
-						whole[1] += 1
-			blades[whole[0]] = true
-			blades[whole[1]] = true
-			hung += 1 if top >= fh - 7 and low >= fh - 3 else 0
-	_check(hung == 8 * mow.size(), "a scythe's blade hangs down to the ground all through the mow: in %d frames of %d" % [hung, 8 * mow.size()])
-	_check(blades.size() == 1 and not blades.has(0), "a scythe's blade is whole in every frame, with a wider body too: %s of its pixels show" % [blades.keys()])
-	_check(both == 8 * mow.size(), "mowing, both hands hold the scythe: in %d frames of %d" % [both, 8 * mow.size()])
-	# The hands hold the snath at its middle, not at its end: seen from the side its wood
-	# (ToolArt.INK `w`) shows on both sides of the hand, toward the blade and past the fists.
-	var wood := Color("84593a").to_rgba32()
-	var middle := 0
-	for c: int in mow:
-		var hand: Vector2i = anchors[2][c].right.at
-		var before := false
-		var past := false
-		for y in fh:
-			for x in fw:
-				if mowing.get_pixel(c * fw + x, 2 * fh + y).to_rgba32() == wood and img.get_pixel(c * fw + x, 2 * fh + y).to_rgba32() != wood:
-					before = before or x < hand.x
-					past = past or x > hand.x
-		middle += 1 if before and past else 0
-	_check(middle == mow.size(), "a scythe is held at the middle of its snath: from the side in %d frames of %d" % [middle, mow.size()])
-	# Its trail shows on the strike alone (the mow's third frame): from the front and the
-	# side over the figure (the blade passes in front of the feet), behind it as seen from
-	# behind.
-	var unswept := Figure.sheet(look, {"right": {"sprite": scythe.sprite, "anim": "mow"}, "active": "right"}).texture.get_image()
-	var swept := 0
-	var early := 0
-	var over_feet := 0
-	var amiss := 0
-	for row in 8:
-		for i in mow.size():
-			var c: int = mow[i]
-			var back: bool = not anchors[row][c].right.is_empty() and not anchors[row][c].right.front
-			for y in range(row * fh, row * fh + fh):
-				for x in range(c * fw, c * fw + fw):
-					if trail.get_pixel(x, y).a < 0.5:
-						continue
-					if i != 2:
-						early += 1
-						continue
-					swept += 1
-					var shows: bool = mowing.get_pixel(x, y) == trail.get_pixel(x, y)
-					var empty: bool = unswept.get_pixel(x, y).a == 0.0
-					if back:
-						amiss += 1 if shows != empty else 0
-					else:
-						amiss += 0 if shows else 1
-						over_feet += 0 if empty else 1
-	_check(swept > 0 and early == 0, "a scythe leaves its trail on the strike alone: %d of its pixels in other frames" % early)
-	_check(over_feet > 0 and amiss == 0,
-		"a scythe's trail passes in front of the figure, or behind it as seen from behind: %d of %d pixels wrong, %d over the figure" % [amiss, swept, over_feet])
+	_check(both == 8 * works.mow.columns.size(), "mowing, both hands hold the scythe: in %d frames" % both)
+	for path: String in paths:
+		for build: String in Looks.ids("build"):
+			for hand: String in ["right", "left"]:
+				var held := {hand: {"sprite": path, "anim": "mow"}, "active": hand}
+				var shown := Figure.sheet(Figure.dressed({}, {"build": build}), held).texture.get_image()
+				for row in 8:
+					for c: int in frames:
+						for at: Vector2i in _rim(Vector2i(c * fw, row * fh), Vector2i(fw, fh)):
+							var p := shown.get_pixelv(at)
+							if p.a > 0.5 and p != dark:
+								cut.append("%s, %s, %s hand: row %d, column %d" % [paths[path], build, hand, row, c])
+	_check(cut.is_empty(), "a scythe is whole in every frame: cut in %d places, first %s" % [cut.size(), cut.slice(0, 6)])
+
+
+## The pixels along the edge of the frame at `from`.
+func _rim(from: Vector2i, size: Vector2i) -> Array:
+	var out := []
+	for x in size.x:
+		out.append(from + Vector2i(x, 0))
+		out.append(from + Vector2i(x, size.y - 1))
+	for y in range(1, size.y - 1):
+		out.append(from + Vector2i(0, y))
+		out.append(from + Vector2i(size.x - 1, y))
+	return out
 
 
 func _test_sprite_sheet_bow() -> void:
@@ -580,20 +512,14 @@ func _test_sprite_sheet_bow() -> void:
 			shown += 0 if two.get_region(r).get_data() == shooting.get_region(r).get_data() else 1
 	_check(shown == 0 and two.get_region(Rect2i(0, 0, fw, fh)).get_data() != shooting.get_region(Rect2i(0, 0, fw, fh)).get_data(),
 		"shooting a bow, the other hand's thing is put away: in %d frames it shows" % shown)
-	# A bow has no dark edge of its own where the figure's outline goes, which made a line two
-	# pixels thick: shooting, a block of two by two dark pixels is only where the figure has
-	# one without the bow.
-	var lined := Image.create_empty(3, 2, false, Image.FORMAT_RGBA8)
-	lined.fill_rect(Rect2i(0, 0, 2, 2), dark)
-	var thick := 0
-	for row in 8:
-		for c: int in aim:
-			for y in range(row * fh, row * fh + fh - 1):
-				for x in range(c * fw, c * fw + fw - 1):
-					if _dark_block(shooting, x, y) and not _dark_block(img, x, y):
-						thick += 1
-	_check(thick == 0 and _dark_block(lined, 0, 0) and not _dark_block(lined, 1, 0),
-		"a bow's own edge does not double the figure's outline: %d places two pixels thick" % thick)
+	# A bow has no dark edge of its own beside the figure's outline, which made a line two pixels thick.
+	var edged := 0
+	var own := Figure.held_sheet(bow.sprite)
+	for y in own.get_height():
+		for x in range(cell.x, own.get_width()):
+			var p := own.get_pixel(x, y)
+			edged += 1 if p.a > 0.5 and p.v < 0.25 else 0
+	_check(edged == 0, "a bow has no dark edge of its own: %d pixels" % edged)
 	# The bow's string (ToolArt.INK `s`) never runs over the legs, the frame's last two rows:
 	# turned, the bow's lower end is under the frame's edge and the string ends at the limb.
 	var string := Color("e2dfc8").to_rgba32()
@@ -616,7 +542,7 @@ func _test_sprite_sheet_edges() -> void:
 	# Nothing spills over a frame's edge: what is on it is outline next to the figure.
 	var spilled := 0
 	for row in 8:
-		for c in cols:
+		for c in with_axe.get_width() / fw:
 			var r := Rect2i(c * fw, row * fh, fw, fh)
 			for y in range(r.position.y, r.end.y):
 				for x in range(r.position.x, r.end.x):
@@ -626,7 +552,7 @@ func _test_sprite_sheet_edges() -> void:
 					var inside := false
 					for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 						var n := Vector2i(x, y) + d
-						inside = inside or (r.has_point(n) and with_axe.get_pixelv(n).a > 0.5 and with_axe.get_pixelv(n) != SpriteSheet.OUTLINE)
+						inside = inside or (r.has_point(n) and with_axe.get_pixelv(n).a > 0.5 and with_axe.get_pixelv(n) != Color.html(Figure.data().outline))
 					if not inside:
 						spilled += 1
 	_check(spilled == 0, "the outline keeps within each frame")
@@ -647,6 +573,17 @@ func _test_sprite_sheet_work_once() -> void:
 	p.held.active = "right"
 	p.work("", 0.4)
 	_check(p.work_kind == "chop", "an axe chops")
+	# The two blows, over the head and round the body, are taken in turn at random by tools and blades alike.
+	for kind: String in ["chop", "slash"]:
+		var swung := {}
+		for i in 60:
+			p.work_kind = ""
+			p.work(kind, 0.4)
+			swung[p.swing] = swung.get(p.swing, 0) + 1
+			p.animate(Vector2.ZERO, 0.0, 0.1)
+			if p.anim != p.swing:
+				_check(false, "a blow plays the swing taken: %s, not %s" % [p.anim, p.swing])
+		_check(swung.size() == 2 and swung.values().min() > 10, "the work %s is played by both blows: %s" % [kind, swung])
 	p.held.right = bow
 	_check(p.work_kind_for("") == "aim" and p.work_kind_for("dig") == "dig", "a bow shoots (its arrow leaves on the third frame, Controls)")
 	_check(p.work_kind_for("juggle") == "reach", "a work unknown here (told by another player's newer game) is a reach")
@@ -700,42 +637,29 @@ func _test_sprite_sheet_walk_pace() -> void:
 	p.free()
 
 
-# Whether the four pixels from (x, y) right and down are all as dark as the outline or the
-# darkest ink of a held thing: a line two pixels thick.
-func _dark_block(img: Image, x: int, y: int) -> bool:
-	for at: Vector2i in [Vector2i(x, y), Vector2i(x + 1, y), Vector2i(x, y + 1), Vector2i(x + 1, y + 1)]:
-		var p := img.get_pixelv(at)
-		if p.a < 0.5 or p.v > 0.25:
-			return false
-	return true
-
-
-## The gestures' frames (GestureArt): waving, one hand is up by the head in every
-## direction and goes a pixel out and back, the other stays where it is standing, so what
-## it holds does not move; nodding, the head goes a pixel down over the collar and the body
-## stands.
+## The gestures' frames.
 func _test_gestures() -> void:
 	var s := Figure.sheet(["body", "hair"])
 	var img := s.texture.get_image()
 	var fw := s.frame_size.x
 	var fh := s.frame_size.y
-	var wave: Array = Figure.data().animations.wave.frames
 	var anchors: Array = Figure.anchors()
-	var bad := []
-	for row in 8:
-		var stand: Dictionary = anchors[row][0]
-		var frames := [anchors[row][int(wave[0])], anchors[row][int(wave[1])]]
-		var up := ""
-		for hand: String in ["right", "left"]:
-			if stand[hand].at.y - frames[0][hand].at.y >= 3 and stand[hand].at.y - frames[1][hand].at.y >= 3:
-				up = hand
-		var other := "left" if up == "right" else "right"
-		var swung: bool = up != "" and frames[0][up].at != frames[1][up].at
-		var kept: bool = up != "" and frames[0][other].at == stand[other].at and frames[1][other].at == stand[other].at
-		var drawn := img.get_region(Rect2i(int(wave[0]) * fw, row * fh, fw, fh)).get_data() != img.get_region(Rect2i(int(wave[1]) * fw, row * fh, fw, fh)).get_data()
-		if not (swung and kept and drawn):
-			bad.append(row)
-	_check(bad.is_empty(), "waving, a hand is up by the head and moves, the other stays put, in every direction: wrong in rows %s" % [bad])
+	# Waving, pointing, beckoning: the hand that does it holds nothing meanwhile, the other stays where it is standing, the
+	# feet too, and the two frames differ.
+	for name: String in ["wave", "point", "beckon"]:
+		var frames: Array = Figure.data().animations[name].frames
+		var bad := []
+		for row in 8:
+			var mirrored: bool = s.directions[row].contains("w")
+			var free := "left" if mirrored else "right"
+			var other := "right" if mirrored else "left"
+			var kept := true
+			for f: Variant in frames:
+				kept = kept and anchors[row][int(f)][free].is_empty() and anchors[row][int(f)][other] == anchors[row][0][other] \
+					and _feet(img, int(f), row) == _feet(img, 0, row)
+			if not kept or _frame(img, int(frames[0]), row) == _frame(img, int(frames[1]), row):
+				bad.append(row)
+		_check(bad.is_empty(), "%s: a hand put free of what it holds moves, the other and the feet stay, in every direction: wrong in rows %s" % [name, bad])
 	var nod := int(Figure.data().animations.nod.frames[1])
 	var moved := []
 	for row in 8:
@@ -749,7 +673,7 @@ func _test_gestures() -> void:
 			moved.append(row)
 	_check(moved.is_empty(), "nodding, the head goes a pixel down and the body stands, in every direction: wrong in rows %s" % [moved])
 	# What the body wears does not show over the head: the chin, a pixel down, over the collar.
-	var shirt := Figure.layer("shirt")
+	var shirt := Figure.layer(_worn("tools:linen_shirt"))
 	var body := Figure.layer("body")
 	var covered := []
 	for row in 8:
@@ -776,41 +700,6 @@ func _test_gestures() -> void:
 		if not (still and turned and aside <= 2):
 			shaken.append(row)
 	_check(shaken.is_empty(), "shaking the head, the body stands and the head turns, a pixel aside at most, in every direction: wrong in rows %s" % [shaken])
-	# Pointing: one hand out from the body and up from where it hangs, the other where it stands,
-	# the legs as standing.
-	var point := int(Figure.data().animations.point.frames[0])
-	var pointing := []
-	for row in 8:
-		var stand: Dictionary = anchors[row][0]
-		var at: Dictionary = anchors[row][point]
-		var out := ""
-		for hand: String in ["right", "left"]:
-			if at[hand].at.y < stand[hand].at.y and at[hand].at != stand[hand].at:
-				out = hand
-		var other := "left" if out == "right" else "right"
-		# The feet's row: a hand hanging reaches the rows over it.
-		var legs := Rect2i(0, fh - 1, fw, 1)
-		var still: bool = img.get_region(Rect2i(point * fw, row * fh, fw, fh)).get_region(legs).get_data() \
-			== img.get_region(Rect2i(0, row * fh, fw, fh)).get_region(legs).get_data()
-		if out == "" or at[other].at != stand[other].at or not still:
-			pointing.append(row)
-	_check(pointing.is_empty(), "pointing, one hand is up and out, the other and the legs as standing, in every direction: wrong in rows %s" % [pointing])
-	# Beckoning: the same hand out in both frames and a pixel higher in the second, the other where
-	# it stands.
-	var beckon: Array = Figure.data().animations.beckon.frames
-	var beckoning := []
-	for row in 8:
-		var stand: Dictionary = anchors[row][0]
-		var a: Dictionary = anchors[row][int(beckon[0])]
-		var b: Dictionary = anchors[row][int(beckon[1])]
-		var out := ""
-		for hand: String in ["right", "left"]:
-			if a[hand].at.y < stand[hand].at.y and b[hand].at == a[hand].at + Vector2i.UP:
-				out = hand
-		var other := "left" if out == "right" else "right"
-		if out == "" or a[other].at != stand[other].at or b[other].at != stand[other].at:
-			beckoning.append(row)
-	_check(beckoning.is_empty(), "beckoning, one hand is out and lifts a pixel, the other stays, in every direction: wrong in rows %s" % [beckoning])
 	# Bowing: the head lower halfway and lower again at the bottom, the feet as standing.
 	var bow: Array = Figure.data().animations.bow.frames
 	var bowed := []
@@ -824,23 +713,26 @@ func _test_gestures() -> void:
 		if not (top[1] == top[0] + 1 and top[2] == top[0] + 2 and still):
 			bowed.append(row)
 	_check(bowed.is_empty(), "bowing, the head goes a pixel and two down, the feet stay, in every direction: wrong in rows %s" % [bowed])
-	# Clapping: the hands out apart, then no farther apart (from the front met in the middle,
-	# three pixels nearer each), the feet as standing.
+	# Clapping: the hands free of what they hold, apart and together, the feet as standing.
 	var clap: Array = Figure.data().animations.clap.frames
 	var clapped := []
 	for row in 8:
-		var apart: Dictionary = anchors[row][int(clap[0])]
-		var met: Dictionary = anchors[row][int(clap[1])]
-		var wide := absi(apart.right.at.x - apart.left.at.x)
-		var near := absi(met.right.at.x - met.left.at.x)
-		var feet := Rect2i(0, fh - 1, fw, 1)
 		var still := true
-		for col: int in [int(clap[0]), int(clap[1])]:
-			still = still and img.get_region(Rect2i(col * fw, row * fh, fw, fh)).get_region(feet).get_data() \
-				== img.get_region(Rect2i(0, row * fh, fw, fh)).get_region(feet).get_data()
-		if near > wide or not still or (row == 0 and wide - near != 6):
+		for f: Variant in clap:
+			var at: Dictionary = anchors[row][int(f)]
+			still = still and at.right.is_empty() and at.left.is_empty() and _feet(img, int(f), row) == _feet(img, 0, row)
+		if not still or _frame(img, int(clap[0]), row) == _frame(img, int(clap[1]), row):
 			clapped.append(row)
-	_check(clapped.is_empty(), "clapping, the hands come together, from the front three pixels each, the feet stay, in every direction: wrong in rows %s" % [clapped])
+	_check(clapped.is_empty(), "clapping, empty hands move and the feet stay, in every direction: wrong in rows %s" % [clapped])
+
+
+## Frame `col` of row `row` of the figure's sheet `img`, and the outline under its feet.
+func _frame(img: Image, col: int, row: int) -> PackedByteArray:
+	return img.get_region(Rect2i(col * 32, row * 32, 32, 32)).get_data()
+
+
+func _feet(img: Image, col: int, row: int) -> PackedByteArray:
+	return img.get_region(Rect2i(col * 32, row * 32 + 31, 32, 1)).get_data()
 
 
 ## The looks picked (Looks): their layers in the hair slot, their colours swapped by the
@@ -871,9 +763,9 @@ func _test_looks() -> void:
 	_check(found.size() == keys.size(), "each colour swapped is drawn somewhere: %d of %d" % [found.size(), keys.size()])
 	var stray := {}
 	var others: Array = []
-	for name in ["loincloth", "shirt", "trousers", "boots"]:
+	for name in ["loincloth"]:
 		others.append("%s/player/%s.png" % [Figure.SPRITES, name])
-		for form: String in ["stocky_straight", "thin_bust", "normal_curvy"]:
+		for form: String in ["stocky", "thin"]:
 			others.append("%s/player/forms/%s/%s.png" % [Figure.SPRITES, form, name])
 	for item in Items.BY_ID.values():
 		if item.get("look", "") != "":
@@ -923,38 +815,40 @@ func _test_dye_keys(paths: Array) -> void:
 		"a shirt shows its own linen, dyed the dye's shades; a ring is not dyed")
 
 
-## The body's forms (Looks build, figure): their own pictures where drawn, else the
-## build straight's, else the plain ones; the hands of a wider build hang further out.
+## The body's builds (Looks build): their own pictures where drawn, else the plain ones; the hands of a wider build hang
+## further out. A look of before 2026-12-27 still names a `figure`: it is read without it.
 func _test_forms() -> void:
-	_check(Figure.dressed({}, Looks.default_look())[0] == "body" and Figure.form_for({"build": "thin", "figure": "bust"}) == "thin_bust",
+	_check(Figure.dressed({}, Looks.default_look())[0] == "body" and Figure.form_for({"build": "thin"}) == "thin",
 		"the plain form draws the plain layers")
-	var stocky := Figure.dressed({"body": "tools:fur_coat", "feet": "tools:fur_boots"}, {"build": "stocky"})
-	_check(stocky[0] == "forms/stocky_straight/body" and stocky.any(func(l: String) -> bool: return l.ends_with("worn/fur_coat/stocky_straight.png"))
-		and stocky.any(func(l: String) -> bool: return l.ends_with("worn/fur_boots.png")),
+	_check(Figure.dressed({}, {"build": "stocky", "figure": "curvy"}) == Figure.dressed({}, {"build": "stocky"})
+		and not Looks.clean({"figure": "bust"}).has("figure"), "an old look's figure is left out")
+	var stocky := Figure.dressed({"body": "tools:fur_coat", "head": "tools:fur_hat"}, {"build": "stocky"})
+	_check(stocky[0] == "forms/stocky/body" and stocky.any(func(l: String) -> bool: return l.ends_with("worn/fur_coat/stocky.png"))
+		and stocky.any(func(l: String) -> bool: return l.ends_with("worn/fur_hat.png")),
 		"a form's clothes are drawn for it, else the plain ones: %s" % [stocky])
-	_check(Figure.form_of(stocky) == "stocky_straight" and Figure.form_of(["body"]) == "", "a look knows its form")
+	_check(Figure.form_of(stocky) == "stocky" and Figure.form_of(["body"]) == "", "a look knows its form")
 	var size := Figure.layer("body").get_size()
-	for name: String in ["forms/thin_bust/body", "forms/thin_bust/fists", "forms/normal_bust/hands", "forms/stocky_curvy/hands"]:
-		_check(Figure.layer(name) != null and Figure.layer(name).get_size() == size, "a form's layer is found: " + name)
-	_check(Figure.layer("forms/thin_bust/fists").get_data() == Figure.layer("forms/thin_straight/fists").get_data()
-		and Figure.layer("forms/thin_bust/body").get_data() != Figure.layer("forms/thin_straight/body").get_data(),
-		"a figure draws its own body, its build's arms")
+	for name: String in ["forms/thin/body", "forms/thin/fists", "forms/stocky/body", "forms/stocky/hands"]:
+		_check(Figure.layer(name).get_size() == size and Figure.layer(name).get_data() != Figure.layer(name.get_file()).get_data(),
+			"a form's layer is its own: " + name)
 	var plain: Array = Figure.anchors()
-	var wide: Array = Figure.anchors("stocky_straight")
+	var wide: Array = Figure.anchors("stocky")
 	_check(wide[0][0].right.at.x == plain[0][0].right.at.x - 1 and wide[0][0].left.at.x == plain[0][0].left.at.x + 1,
 		"a stocky build's hands hang a pixel further out")
-	var bust := Figure.sheet(Figure.dressed({}, {"figure": "bust"})).texture.get_image()
-	_check(bust.get_data() != Figure.sheet(Figure.dressed({})).texture.get_image().get_data(), "a bust shows")
+	# Eyes set closer: a layer of their own over the body's, and glasses drawn for them.
+	var close := Figure.dressed({}, {"eye_gap": "close", "on_face": "glasses"})
+	_check("eyes/close" in close and "face/glasses_close" in close and not Figure.dressed({}, {"on_face": "glasses"}).any(
+		func(l: String) -> bool: return l.begins_with("eyes/")), "eyes set close are a layer, what is worn on them follows: %s" % [close])
 
 
-## The eat (EatArt): the food goes up to the chin and stays there while the head nods
-## onto it with the eyes shut, the legs still; seen from the back the body hides it.
+## Eating: the food goes up to the mouth and stays there while the head nods onto it and chews with the eyes shut, the
+## legs still; seen from the back the body hides it.
 func _test_eat() -> void:
 	var look := Figure.dressed({}, Looks.default_look())
 	var eat: Array = Figure.data().works.eat.columns
 	var marks: Array = Figure.anchors()
 	_check(marks[0][eat[1]].right.at.y < marks[0][eat[0]].right.at.y and marks[0][eat[2]].right.at == marks[0][eat[1]].right.at
-		and marks[0][eat[3]].right.at == marks[0][eat[0]].right.at, "eating, the food goes up to the chin, stays for the bite and comes down")
+		and marks[0][eat[3]].right.at == marks[0][eat[1]].right.at, "eating, the food goes up to the mouth and stays for the bite and the chewing")
 	_check(marks[0][eat[1]].right.front and not marks[4][eat[1]].right.front, "the food is before the face, behind the body seen from the back")
 	var s := Figure.sheet(look)
 	var fw := s.frame_size.x
@@ -971,7 +865,7 @@ func _test_eat() -> void:
 			for x in fw:
 				white += 1 if frame.get_pixel(x, y).is_equal_approx(Color.WHITE) else 0
 		whites.append(white)
-		feet.append(frame.get_region(Rect2i(0, fh - 3, fw, 3)).get_data())
+		feet.append(frame.get_region(Rect2i(0, fh - 1, fw, 1)).get_data())
 	_check(tops[1] == tops[0] and tops[2] == tops[0] + 1 and tops[3] == tops[0], "the bite is a nod, the head a row down and up again: %s" % [tops])
 	_check(whites[0] > 0 and whites[1] > 0 and whites[2] == 0 and whites[3] == 0, "the eyes shut on the bite and while chewing: %s" % [whites])
 	_check(feet[1] == feet[0] and feet[2] == feet[0] and feet[3] == feet[0], "eating, the legs do not move")
@@ -981,7 +875,8 @@ func _test_eat() -> void:
 	var fed := Figure.sheet(look, {"right": {"icon": "test:food", "picture": food, "anim": "eat"}, "active": "right"}).texture.get_image()
 	var shown := 0
 	var hidden := 0
-	for c: int in eat:
+	# At the mouth: before that it hangs at the side, seen from every way.
+	for c: int in eat.slice(1):
 		for row in 8:
 			var r := Rect2i(c * fw, row * fh, fw, fh)
 			var same: bool = fed.get_region(r).get_data() == bare.get_region(r).get_data()
@@ -989,7 +884,7 @@ func _test_eat() -> void:
 				hidden += 1 if same else 0
 			elif row < 3 or row > 5:
 				shown += 0 if same else 1
-	_check(shown == 5 * eat.size() and hidden == eat.size(), "food shows from the front and the sides, the back hides it: %d shown, %d hidden" % [shown, hidden])
+	_check(shown == 5 * 3 and hidden == 3, "food shows from the front and the sides, the back hides it: %d shown, %d hidden" % [shown, hidden])
 
 
 func _colours_in(img: Image, keys: Dictionary, found: Dictionary) -> void:
@@ -1003,10 +898,7 @@ func _colours_in(img: Image, keys: Dictionary, found: Dictionary) -> void:
 				found[c] = true
 
 
-## Bare hands reach (ReachArt): the body crouches in the two middle frames and the hand goes
-## down with it, to a row over the ground; still crouched the arm is short again, and
-## standing the hand comes up to the shoulder. The arm lies against the body all the way,
-## with no outline between them, and the legs stand as they stood.
+## Bare hands reach: the hand goes out over the ground, then down to it with a nod, and back; the feet stay.
 func _test_reach() -> void:
 	var s := Figure.sheet(["body"])
 	var img := s.texture.get_image()
@@ -1014,34 +906,26 @@ func _test_reach() -> void:
 	var fh := s.frame_size.y
 	var reach: Array = Figure.data().works.reach.columns
 	var anchors: Array = Figure.anchors()
-	var trousers := Figure.layer("trousers")
-	var mark := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
-	mark.fill(SpriteSheet.OUTLINE)
-	var dark := mark.get_pixel(0, 0)
-	var crouched := 0
+	var boots := Figure.layer(_worn("tools:fur_boots"))
+	var nodded := 0
 	var reached := 0
-	var apart := 0
 	var stepped := 0
 	for row in 8:
-		var stand := Rect2i(0, row * fh, fw, fh)
-		var top := img.get_region(stand).get_used_rect().position.y
-		# Seen from the side the near hand hides a part of the hips when it hangs.
-		var side: bool = s.directions[row] in ["e", "w"]
+		var top := img.get_region(Rect2i(0, row * fh, fw, fh)).get_used_rect().position.y
 		var tops := []
 		var hands := []
 		for c: int in reach:
 			var r := Rect2i(c * fw, row * fh, fw, fh)
 			tops.append(img.get_region(r).get_used_rect().position.y)
 			hands.append(anchors[row][c].right.at.y)
-			apart += absi(_gaps(img, r, dark) - _gaps(img, stand, dark))
-			if not side and trousers.get_region(r).get_data() != trousers.get_region(stand).get_data():
+			if boots.get_region(r).get_data() != boots.get_region(Rect2i(0, row * fh, fw, fh)).get_data():
 				stepped += 1
-		crouched += 1 if tops == [top, top + 1, top + 1, top] else 0
-		reached += 1 if hands[1] == fh - 2 and hands[2] == hands[1] - 1 and hands[0] < hands[2] and hands[3] < hands[0] else 0
-	_check(crouched == 8, "reaching, the body crouches in the two middle frames: in %d directions of 8" % crouched)
-	_check(reached == 8, "the hand goes down with the crouch to a row over the ground, back up short, then to the shoulder: in %d directions of 8" % reached)
-	_check(apart == 0, "the reaching arm lies against the body, the legs alone stand apart: %d gaps more or fewer than standing" % apart)
-	_check(stepped == 0, "the legs stand as they stood while a hand reaches: they differ in %d frames" % stepped)
+		nodded += 1 if tops == [top, top + 1] else 0
+		reached += 1 if hands[0] < hands[1] and hands[1] == fh - 3 else 0
+	_check(nodded == 8, "reaching, the head goes down with the hand: in %d directions of 8" % nodded)
+	_check(reached == 8, "the hand goes out, then down to the ground: in %d directions of 8" % reached)
+	_check(stepped == 0, "the feet stay as they stood while a hand reaches: they differ in %d frames" % stepped)
+	_check(Figure.data().animations.reach.frames == [reach[0], reach[1], reach[1], reach[0]], "and comes back the way it went")
 
 
 ## A thought over the head (Player.think): asked for once it plays its dots once; asked again while it goes on, to the end of
@@ -1108,20 +992,3 @@ func _test_thought() -> void:
 	f._show_thought(Vector3.ZERO)
 	_check(f.thought.visible and is_equal_approx(f.thought.modulate.r, PlayerScript.THOUGHT_NIGHT), "at night it is dimmed")
 	f.free()
-
-
-# How many times the rows of frame `r` of `img` are broken: empty pixels or ones of the
-# outline, `dark`, with the figure's own on both sides of them (standing, only between the
-# legs).
-func _gaps(img: Image, r: Rect2i, dark: Color) -> int:
-	var found := 0
-	for y in range(r.position.y, r.end.y):
-		var last := -1
-		for x in range(r.position.x, r.end.x):
-			var p := img.get_pixel(x, y)
-			if p.a < 0.5 or p == dark:
-				continue
-			if last >= 0 and x - last > 1:
-				found += 1
-			last = x
-	return found

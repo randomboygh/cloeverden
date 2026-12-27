@@ -623,9 +623,9 @@ func _test_requests_spread() -> void:
 		c.slots.fill(null)
 	inv.slots.fill(null)
 	var axe := "tools:iron_axe"
-	var compass := "tools:compass"
+	var bar := "materials:copper_bar"
 	var basket := "tools:wicker_bag"
-	for id: String in [axe, compass, basket]:
+	for id: String in [axe, bar, basket]:
 		one.add(id, 1)
 		inv.add(id, 1)
 	inv.add(basket, 1)
@@ -633,10 +633,10 @@ func _test_requests_spread() -> void:
 	var inside = inv.open(full)
 	inside.add(stone, 1)
 	inv.close(full, inside)
-	r = net.request(Protocol.BAG_SPREAD, [0, [compass], false]).value
-	_check(r == [{basket: 1}, []] and inv.count(axe) == 1 and inv.count(compass) == 1 and one.count(basket) == 2 and inv.contents(full) != null,
+	r = net.request(Protocol.BAG_SPREAD, [0, [bar], false]).value
+	_check(r == [{basket: 1}, []] and inv.count(axe) == 1 and inv.count(bar) == 1 and one.count(basket) == 2 and inv.contents(full) != null,
 		"a tool, a favourite and a bag with things in it stay, an empty bag goes: %s, %s" % [r, inv.slots])
-	_check(net.request(Protocol.BAG_SPREAD, [0, [], false]).value == [{compass: 1}, []] and inv.count(axe) == 1 and one.count(compass) == 2,
+	_check(net.request(Protocol.BAG_SPREAD, [0, [], false]).value == [{bar: 1}, []] and inv.count(axe) == 1 and one.count(bar) == 2,
 		"no favourite any more, it goes")
 	# With the lock off the tools go too (the user's pick 2026-12-22), a favourite among them only when it is none.
 	inv.add("tools:stone_axe", 1)

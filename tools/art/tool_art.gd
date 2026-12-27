@@ -5,15 +5,14 @@ extends RefCounted
 ## player's sheet, drawn as held in the right hand, and a column for carrying the tool,
 ## then one for each frame of its work (player.yaml `works`). Each frame is a cell of
 ## player.yaml `held` with the hand at its grip; the tool points the way the player's
-## pose of that frame says (PlayerArt.pose).
+## pose of that frame says (PlayerArt.pose, player_moves_art.gd).
 ##
 ## A tool is drawn twice (SHAPES): pointing up, and pointing up and right; turning
 ## those by quarter turns gives the eight ways. Its edge is on the clockwise side, and
 ## a tool swung anticlockwise is mirrored along its length. "g" is the pixel in the
-## hand. A bow (`bow`) is drawn in the bow's shot as each frame draws it instead (AimArt
-## `bow`: the string drawn back, the arrow on it), and a scythe (`scythe`) in the mow
-## (MowArt `scythe`: its blade hanging down from the snath's end). Small things (blocks,
-## food, seeds) have no sheet: the game turns their icon (Figure).
+## hand. A bow is drawn in its shot as each frame bends it (PlayerMoves `bow`), a scythe in the
+## mow held level (mown). Small things (blocks, food, seeds) have no sheet: the game turns
+## their icon (Figure).
 
 const PlayerArt := preload("res://tools/art/player_art.gd")
 const Figure := preload("res://src/client/view/figure.gd")
@@ -34,8 +33,8 @@ const INK := {
 	"k": "3e2a1c", "e": "d8602a", "f": "ffb43c", "F": "fff2b0",
 	# Green bottle glass in the shade, plain and in the light, the note seen through it, the cork (VoxelBottleArt).
 	"v": "548669", "t": "66a380", "T": "94bfa6", "c": "c2c9a6", "C": "a87a4d",
-	# A bow's string and the dark edge inside its drawn shape (AimArt `bow`).
-	"s": "e2dfc8", "K": "1e1914",
+	# A bow's string.
+	"s": "e2dfc8",
 	# Obsidian: its black glass and a lit edge; a flame of burning sulphur.
 	"O": "1c1828", "Q": "5e5884", "S": "c4c6ee",
 	"U": "2c56d6", "V": "6aaeff", "D": "e0f2ff",
@@ -144,7 +143,7 @@ const SHAPES := {
 			"mpPP",
 			".mp.",
 		],
-		"carry": {"front": 7, "side": 0, "back": 1},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	"sword": {
 		"up": [
@@ -199,7 +198,7 @@ const SHAPES := {
 			"ddd",
 			".a.",
 		],
-		"carry": {"front": 0, "side": 0, "back": 0},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	# A knife of iron from the sky: a dark bar crosses its blade, a crystal is set in the end of its haft.
 	"sky_knife": {
@@ -227,7 +226,7 @@ const SHAPES := {
 			"ddd",
 			".y.",
 		],
-		"carry": {"front": 0, "side": 0, "back": 0},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	# A wooden sword edged with blades of obsidian: a flat club of wood, the flakes set along both its edges.
 	"obsidian_sword": {
@@ -288,7 +287,7 @@ const SHAPES := {
 			"aAA",
 			"..A",
 		],
-		"carry": {"front": 0, "side": 0, "back": 0},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	"flint_spear": {
 		"up": [
@@ -359,7 +358,7 @@ const SHAPES := {
 			"s.s",
 		],
 		# Level from the side: its head is too wide to be carried up by the face.
-		"carry": {"front": 7, "side": 2, "back": 1},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	"fishing_rod": {
 		"up": [
@@ -551,8 +550,6 @@ const SHAPES := {
 			".r.",
 		],
 		"carry": {"front": 0, "side": 0, "back": 0},
-		# Shot, it is drawn as the aim's frames draw it, in light wood (AimArt `bow`).
-		"bow": true,
 	},
 	"scythe": {
 		"up": [
@@ -590,8 +587,8 @@ const SHAPES := {
 			"...aAA",
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
-		# Mowing, it is drawn as the mow's frames draw it (MowArt `scythe`).
-		"scythe": true,
+		# From behind it is carried with its blade inwards: outwards it does not fit into the frame.
+		"inwards": true,
 	},
 	# Carried upright, the flame on top; its brightest pixel is where the game lights it.
 	# A rope with a grappling hook (tools/grapple): the cord coiled in the hand, the copper hook's three claws on top.
@@ -618,7 +615,7 @@ const SHAPES := {
 			"r.g.R",
 			".RrR.",
 		],
-		"carry": {"front": 7, "side": 0, "back": 1},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	# The reel of a kite's cord (tools/kite): a short stick with the cord wound round its middle; the kite
 	# itself flies on the cord from it (KiteView).
@@ -643,7 +640,7 @@ const SHAPES := {
 			"sRs",
 			".w.",
 		],
-		"carry": {"front": 7, "side": 0, "back": 1},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	# A corked bottle with a note in it, upright in the hand round its middle, as long as its model (VoxelBottleArt):
 	# thrown into the sea, it flies out of the hand no bigger than it was in it (Player.throw).
@@ -659,7 +656,15 @@ const SHAPES := {
 			"vcT",
 			"vtT",
 		],
-		"carry": {"front": 0, "side": 0, "back": 0},
+		"diagonal": [
+			"......C",
+			".....t.",
+			"...vtT.",
+			"..vcT..",
+			".vgT...",
+			".vT....",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 	"torch": {
 		"up": [
@@ -689,7 +694,7 @@ const SHAPES := {
 			"efe",
 			".F.",
 		],
-		"carry": {"front": 7, "side": 0, "back": 1},
+		"carry": {"front": 7, "side": 1, "back": 1},
 	},
 }
 
@@ -700,9 +705,10 @@ const RECOLOURED := {
 	"stone_sword": ["sword", {"P": "A", "p": "a"}],
 	"copper_knife": ["flint_knife", {"A": "N", "a": "n"}],
 	"obsidian_knife": ["flint_knife", {"A": "S", "a": "O"}],
+	"tar_torch": ["torch", {}],
 	"sulfur_torch": ["torch", {"F": "D", "f": "V", "e": "U"}],
 	"leather_sling": ["cord_sling", {"r": "n", "R": "o"}],
-	"composite_bow": ["wooden_bow", {"w": "k", "g": "P", "P": "Z", "p": "z"}],
+	"composite_bow": ["wooden_bow", {"w": "k", "W": "k", "g": "P"}],
 	"bronze_spear": ["flint_spear", {"A": "Z", "a": "z"}],
 	"iron_spear": ["flint_spear", {"A": "J", "a": "j"}],
 	"bronze_knife": ["flint_knife", {"A": "Z", "a": "z"}],
@@ -740,23 +746,6 @@ const RECOLOURED := {
 }
 
 
-## A shape's flags for a thing that the frames of its work draw themselves, each the name of
-## the frame's drawing of it too (AimArt `bow`, MowArt `scythe`).
-const DRAWN := ["bow", "scythe"]
-
-
-## The ways a thing thrust before the body (player.yaml `thrust`, a fish spear) points in its four frames, by the direction
-## drawn: [the way (turned), how far up its length it is held]: held back, raised over the shoulder, thrust down as far out as
-## the arms go, lifted out. The bodies are those of other works, whose own ways are not a thrust's.
-const THRUST := {
-	"s": [[5, 3], [4, 5], [5, 2], [10, 3]],
-	"se": [[3, 3], [3, 5], [3, 4], [2, 4]],
-	"e": [[2, 4], [3, 5], [3, 3], [2, 4]],
-	"ne": [[1, 3], [1, 6], [1, 1], [1, 4]],
-	"n": [[0, 3], [0, 6], [1, 0], [1, 3]],
-}
-
-
 ## The sheet of tool `sprite` (a key of SHAPES or RECOLOURED) with the frames of work `anim` (a key
 ## of player.yaml `works`).
 static func sheet(sprite: String, anim: String) -> Image:
@@ -774,36 +763,38 @@ static func sheet(sprite: String, anim: String) -> Image:
 		var dir: String = dirs[row]
 		var flipped := PlayerArt.MIRROR.has(dir)
 		var drawn: String = PlayerArt.MIRROR.get(dir, dir)
-		# In a mirrored direction the right hand is drawn as the left one, flipped.
-		var hand := "left" if flipped else "right"
 		var view: String = PlayerArt.VIEW[drawn]
 		for i in cols.size():
-			var angle := -1
-			var ccw := false
+			var angle: int = shape.carry[view]
+			var ccw: bool = view == "back" and shape.get("inwards", false)
 			var slide := 0
-			var own := {}
+			var f := {}
 			if cols[i] >= 0:
-				var h: Dictionary = PlayerArt.pose(drawn, hand, cols[i])[hand]
-				angle = h.angle
-				ccw = h.ccw
-				slide = h.get("slide", 0)
-				for kind: String in DRAWN:
-					if shape.get(kind, false):
-						own = h.get(kind, {})
-				if anim == "thrust":
-					angle = THRUST[drawn][i - 1][0]
-					slide = THRUST[drawn][i - 1][1]
-					ccw = false
-			if angle < 0:
-				angle = shape.carry[view]
-				if hand == "left" and view != "side":
-					angle = PlayerArt.mirrored(angle)
+				f = PlayerArt.pose(drawn, PlayerArt.column(cols[i]))
+				if f.a >= 0:
+					angle = f.a
+					ccw = f.ccw
+					slide = f.slide
+			elif flipped and view != "side":
+				# Carried, a thing stays in the right hand as the figure turns: in a mirrored direction it is drawn as in
+				# the left one, flipped.
+				angle = PlayerArt.mirrored(angle)
+				ccw = not ccw if shape.has("inwards") else ccw
 			var r := Rect2i(Vector2i(i, row) * cell, cell)
-			var pixels := drawn_by_frame(own) if own.has("rows") else turned(shape, angle, ccw, slide)
+			var pixels := {}
+			if f.has("bow"):
+				for p: Vector2i in f.bow:
+					pixels[p - f.at] = f.bow[p]
+			elif f.has("mow"):
+				pixels = mown(shape, angle, view == "back")
+			else:
+				pixels = turned(shape, angle, ccw, slide)
 			for p: Vector2i in pixels:
 				var at: Vector2i = r.position + grip + p
 				if r.has_point(at):
 					img.set_pixelv(at, Color.html(INK[swap.get(pixels[p], pixels[p])]))
+				elif f.has("mow") or shape.has("inwards"):
+					push_error("a scythe is cut: %s, row %d, column %d" % [sprite, row, cols[i]])
 			if flipped:
 				var part := img.get_region(r)
 				part.flip_x()
@@ -811,16 +802,25 @@ static func sheet(sprite: String, anim: String) -> Image:
 	return img
 
 
-## The pixels of a thing as a frame of its work draws it (`own`: AimArt `bow`, MowArt
-## `scythe`: rows of letters from `at`, the offset of their corner from the grip): {offset
-## from the grip: letter}.
-static func drawn_by_frame(own: Dictionary) -> Dictionary:
+## The pixels of a scythe mowing, pointing way `angle`: held out to the left (6) or the right (2) its snath rises four
+## pixels to the far end, so the blade hanging from there stands over the ground whole; past the front (TOWARD) it is
+## foreshortened, a row of the snath left out, pointing away from the viewer when `away`. So it fits into the frame.
+static func mown(shape: Dictionary, angle: int, away: bool) -> Dictionary:
 	var out := {}
-	for y in own.rows.size():
-		var r: String = own.rows[y]
-		for x in r.length():
-			if r[x] != ".":
-				out[Vector2i(own.at[0] + x, own.at[1] + y)] = r[x]
+	if angle == PlayerArt.TOWARD:
+		var front := turned(shape, angle, false)
+		for p: Vector2i in front:
+			if p.y != 2:
+				var q := Vector2i(p.x, p.y - int(p.y > 2))
+				out[-q if away else q] = front[p]
+		return out
+	var side := 1 if angle == 2 else -1
+	var level := turned(shape, angle, angle == 6, 3)
+	var far := 1
+	for p: Vector2i in level:
+		far = maxi(far, side * p.x)
+	for p: Vector2i in level:
+		out[p - Vector2i(0, 4 if p.y > 1 else roundi(side * p.x * 4.0 / far))] = level[p]
 	return out
 
 

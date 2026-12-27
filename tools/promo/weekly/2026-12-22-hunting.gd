@@ -22,7 +22,7 @@ static var SHOTS := {
 	# #1615, #1629: a boar warned in vain charges; the sword held on fills its arc and strikes as he is near.
 	"hunt-blow": CLIP.merged({"time": 0.5, "season": 1, "season_part": 0.5, "weather": "clear", "place": "forest", "edge": true,
 		"step": Vector3(-2.0, 0.0, 4.0),
-		"looks": {"build": "stocky", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 2, "face": "war_paint"},
+		"looks": {"build": "stocky", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 2, "face": "war_paint"},
 		"wear": [["tools:linen_shirt", "plants:dye_blue"], "tools:kilt", "tools:fur_boots", "tools:tooth_necklace"],
 		"clear_trees": [-11, -4, 14, 22], "clear_leaves": true, "mow": [-11, -4, 14, 12],
 		"hands": {"tool": "tools:steel_sword", "other": "", "facing": "e", "stay": true},
@@ -31,7 +31,7 @@ static var SHOTS := {
 	# #1499: a pickaxe on stone, then on a rowan of this maple wood: the axe comes to the hand by itself.
 	"hunt-tool": CLIP.merged({"time": 0.42, "season": 0, "season_part": 0.6, "weather": "clear", "place": "mountain",
 		"clear_trees": [-9, -7, 10, 20], "clear_leaves": true, "plant": [["plants:rowan", 5, -1]], "mow": [-2, 0, 8, 2],
-		"looks": {"build": "normal", "figure": "straight", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 1, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 1, "face": "freckles"},
 		"wear": [["tools:linen_shirt", "plants:dye_red"], ["tools:linen_trousers", "plants:dye_brown"], "tools:moccasins"],
 		"hands": {"tool": "tools:copper_pickaxe", "other": "", "facing": "e", "stay": true},
 		"stock": [["tools:iron_axe", 1]],

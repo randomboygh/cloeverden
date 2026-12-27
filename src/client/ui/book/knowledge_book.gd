@@ -80,7 +80,7 @@ const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
 	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]", "tips": "[book_tips]",
 	"album": "[cards]", "messages": "[notices]"}
 const TAB_ICONS := {"items": "backpack", "stations": "hammer", "creatures": "paw", "plants": "act_plant",
-	"world": "sun", "tips": "tip", "album": "cards", "messages": "bell"}
+	"world": "card_place", "tips": "tip", "album": "cards", "messages": "bell"}
 ## The tabs with a page of their own in the list's place (AlbumGrid, MessageList).
 const PAGES := ["album", "messages"]
 ## The card a row of each tab opens.
@@ -95,8 +95,8 @@ const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "sw
 	"trees": "[book_trees]", "bushes": "[book_bushes]", "plants": "[book_herbs]",
 	"start": "[book_start]", "body": "[book_body]", "skills": "[book_skills]", "world": "[book_world]"}
 ## (An animal group's strip shows its first animal, small.)
-const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "act_plant",
-	"bushes": "filter_bushes", "plants": "farm_reap", "start": "flag", "body": "person", "skills": "star",
+const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "filter_bushes",
+	"bushes": "bush", "plants": "herb", "start": "flag", "body": "person", "skills": "star",
 	"world": "sun"}
 ## The id of a skill's row on the «Мир» tab (its card is the skill's): this before the skill's id.
 const SKILL_ROW := "@"

@@ -315,8 +315,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   once their materials have been in the bag, over the line of what others left in a kiln, a forge or a bloomery (shots
   `craft-closed`, `craft-closed-none`). The sorting by kind and the tabs go in the order of
   `Items.CATEGORIES`, by how much they matter to play: tools, stations, materials, food, healing, light, gear,
-  building, blocks, furniture, plants, decor (the things set down are split into stations, furniture, decor and
-  building by `Items.prop_category`; a thing set on a table or hung on a door (`on_table`, `wreath`) is decor too; an item's `category` field overrides, `tab_icon` picks the tab's picture); the crafting
+  planting, then what a home is made of together (blocks, building, furniture, decor), music (the things set down are split into stations, furniture, decor and
+  building by `Items.prop_category`; a thing set on a table or hung on a door (`on_table`, `wreath`) is decor too; an item's `category` field overrides, `tab_icon` picks the tab's picture: what says the kind at a glance, unlike its neighbours; without it the kind's first item stands there); the crafting
   recipes are sorted the same way. The action button on the game screen names what it will do now
   (`Controls.action_name`, once per `LABEL_TIME` by `WorldActions.front_kind`, and when the hand's thing or the mode changes; a change of the bag alone leaves it for `Hud.ACTION_NAME_MS`, since a look ahead costs ~0.5 ms on a PC; `front_kind` takes the kind by `_choice_kind`, which stops at the first grass worth more than the best tree or bush where `front_choice` ranks every cell ahead — the same choice that
   `act_in_front` makes, with no change of the world): «Drink» at water with an empty hand or any tool, «Fill with water»
@@ -640,7 +640,7 @@ names past the first). A new way of the world needs its text in `WayWords.TEXTS`
 - It is kept on the device with the player's map of the world, `map/notices.bin` (`MapKeeper`,
   [saving.md](../saving.md)), never on a server.
 - The tab is `MessageList` (`message_list.gd`): the last on top, under a strip for each day; a row is a picture, the words
-  whole, when it was told and how many times. At its left a column of kinds («All», «Gathered», «New», «Server», «The
+  whole, when it was told and how many times. At its left a column of kinds («All», «New», «Gathered», «Server», «The
   rest»: those there are, none for a single one), over it the search of every list of the book. Rows are measured
   (`_lay_on`) and made only as the view comes near them, the rest taken to stand as high (a full log measured whole took
   ~0.1 s on a PC at the tab's first showing, 2026-12-25); what is told while the list is open comes in on top, and the rows

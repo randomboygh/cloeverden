@@ -551,8 +551,8 @@ const SCHEMAS := {
 		"sprite": {"type": "string", "default": ""},
 		"anim": {"type": "string", "default": "reach"},
 		"hands": {"type": "int", "min": 1, "max": 2, "default": 1},
-		# A blade: swung in its work, it leaves a trail over the figure (Figure, player.yaml
-		# `trail`).
+		# A blade: swung, it leaves a trail round the figure, one to fight with by a strong blow, a tool's now
+		# and then (FightFx TRAILS).
 		"trail": {"type": "bool", "default": false},
 		"light": {"type": "float", "min": 0.0, "default": 0.0},
 		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the

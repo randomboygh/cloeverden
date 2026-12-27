@@ -1752,8 +1752,8 @@ func _test_door() -> void:
 	# Whatever is in the looks a new character takes is made sound (Looks.clean): unknown styles,
 	# colours out of the lists, numbers as text and other fields go.
 	var odd := Looks.clean({"skin": 999, "hair": "../../secret", "hair_colour": "3", "eyes": -1.0, "face": 5,
-		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3})
-	_check(odd == {"build": "normal", "figure": "straight", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "face": "", "on_face": "glasses", "tan": 0},
+		"on_face": "glasses", "extra": "x".repeat(10000), "build": "giant", "figure": 3, "eye_gap": ["close"]})
+	_check(odd == {"build": "normal", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "eye_gap": "wide", "face": "", "on_face": "glasses", "tan": 0},
 		"looks sent wrong fall back to the default's, field by field: %s" % [odd])
 	_check(Looks.picked({"tan": 2}).tan == 0, "a new player's looks bring no tan: the sun makes it (LooksLife)")
 	_check(Looks.clean(null) == Looks.default_look() and Looks.clean({"skin": 4.0})["skin"] == 4,

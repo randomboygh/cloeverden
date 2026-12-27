@@ -33,13 +33,13 @@ const NICK := {"looks": {"build": "stocky", "skin": 1, "hair": "short", "hair_co
 	"gear": {"head": "animals:wool_hat", "body": "animals:wool_sweater", "neck": "animals:wool_scarf", "legs": "tools:leather_trousers",
 		"feet": "animals:felt_boots", "back": "tools:wicker_bag"},
 	"dyes": {"head": "plants:dye_red", "body": "plants:dye_red", "neck": "plants:dye_white"}}
-const RUTH := {"looks": {"build": "thin", "figure": "bust", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 1},
+const RUTH := {"looks": {"build": "thin", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 1},
 	"gear": {"head": "animals:wool_hat", "body": "animals:wool_sweater", "neck": "animals:wool_scarf", "legs": "tools:linen_trousers", "feet": "animals:felt_boots"},
 	"dyes": {"head": "plants:dye_yellow", "body": "plants:dye_teal", "neck": "plants:dye_yellow", "legs": "plants:dye_brown"}}
 const OTTO := {"looks": {"build": "stocky", "skin": 2, "hair": "short", "hair_colour": 5, "eyes": 3, "face": "beard"},
 	"gear": {"head": "tools:fur_hat", "body": "animals:wool_sweater", "neck": "animals:wool_scarf", "legs": "tools:leather_trousers", "feet": "tools:fur_boots"},
 	"dyes": {"body": "plants:dye_green", "neck": "plants:dye_red"}}
-const IVY := {"looks": {"figure": "curvy", "skin": 0, "hair": "bob", "hair_colour": 7, "eyes": 4, "face": "blush"},
+const IVY := {"looks": {"skin": 0, "hair": "bob", "hair_colour": 7, "eyes": 4, "face": "blush"},
 	"gear": {"head": "animals:wool_hat", "body": "animals:poncho", "neck": "animals:wool_scarf", "legs": "tools:linen_trousers", "feet": "tools:skates"},
 	"dyes": {"head": "plants:dye_white", "body": "plants:dye_blue", "neck": "plants:dye_red", "legs": "plants:dye_slate"}}
 const LEO := {"looks": {"build": "normal", "skin": 5, "hair": "buzz", "hair_colour": 0, "eyes": 0, "face": "moustache"},
@@ -51,13 +51,13 @@ const FINN := {"looks": {"build": "thin", "skin": 3, "hair": "short", "hair_colo
 const MAX := {"looks": {"build": "normal", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "moustache"},
 	"gear": {"head": "tools:leather_hat", "body": "animals:wool_sweater", "neck": "animals:wool_scarf", "legs": "tools:leather_trousers", "feet": "tools:high_boots"},
 	"dyes": {"body": "plants:dye_gold", "neck": "plants:dye_green"}}
-const ADA := {"looks": {"build": "normal", "figure": "curvy", "skin": 6, "hair": "ponytail", "hair_colour": 2, "eyes": 1, "on_face": "earrings"},
+const ADA := {"looks": {"build": "normal", "skin": 6, "hair": "ponytail", "hair_colour": 2, "eyes": 1, "on_face": "earrings"},
 	"gear": {"head": "tools:fur_hat", "body": "animals:poncho", "neck": "animals:wool_scarf", "legs": "tools:linen_trousers", "feet": "animals:felt_boots"},
 	"dyes": {"body": "plants:dye_red", "neck": "plants:dye_white", "legs": "plants:dye_brown"}}
-const MAE := {"looks": {"build": "normal", "figure": "curvy", "skin": 6, "hair": "bun", "hair_colour": 8, "eyes": 1, "on_face": "glasses"},
+const MAE := {"looks": {"build": "normal", "skin": 6, "hair": "bun", "hair_colour": 8, "eyes": 1, "on_face": "glasses"},
 	"gear": {"body": "animals:poncho", "legs": "tools:linen_trousers", "feet": "animals:felt_boots"},
 	"dyes": {"body": "plants:dye_purple", "legs": "plants:dye_grey"}}
-const JUNE := {"looks": {"figure": "bust", "skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 3, "face": "freckles"},
+const JUNE := {"looks": {"skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 3, "face": "freckles"},
 	"gear": {"head": "animals:wool_hat", "body": "animals:wool_sweater", "legs": "tools:linen_trousers", "feet": "animals:felt_boots"},
 	"dyes": {"head": "plants:dye_green", "body": "plants:dye_violet", "legs": "plants:dye_brown"}}
 const GUS := {"looks": {"build": "stocky", "skin": 7, "hair": "bald", "hair_colour": 1, "eyes": 2, "face": "stubble"},

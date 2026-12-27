@@ -60,21 +60,20 @@ func held_dye() -> String:
 ## The look of item `id` in a hand (see Figure), {} for an empty hand: the sheet of its
 ## `sprite` in its mod, or its icon (the tile of the block it places), and the work it
 ## is used with (`anim`); a thing that gives light (a torch) says so (`light`), a rod
-## that a fishing line hangs from its tip (`tip`), a blade that leaves a trail as it is
-## swung (`trail`).
+## that a fishing line hangs from its tip (`tip`), an instrument that it is played (`plays`).
 func look(id: String) -> Dictionary:
 	var item := Items.get_item(id)
 	if item.is_empty():
 		return {}
-	var trail: bool = item.get("trail", false)
 	var kite := {}
 	if item.get("kite_line", 0.0) > 0.0:
 		kite = {"line": item.kite_line, "lift": item.kite_lift, "full": item.kite_full, "low": item.kite_low,
 				"high": item.kite_high, "gale": item.kite_gale, "cloth": item.get("cloth", []), "trim": item.kite_trim}
 	if item.sprite != "":
 		return {"sprite": Content.asset(item, "sprites/held/%s.png" % item.sprite), "anim": item.anim,
-				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "bow": item.get("tool", "") == "bow", "trail": trail, "kite": kite}
+				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "bow": item.get("tool", "") == "bow", "kite": kite,
+				"plays": item.get("play_anim", "") != ""}
 	if not _pictures.has(id):
 		_pictures[id] = ItemIcons.image_of(id)
-	return {"icon": id, "picture": _pictures[id], "anim": item.anim, "light": item.get("light", 0.0) > 0.0, "trail": trail,
-			"kite": kite}
+	return {"icon": id, "picture": _pictures[id], "anim": item.anim, "light": item.get("light", 0.0) > 0.0,
+			"kite": kite, "plays": item.get("play_anim", "") != ""}

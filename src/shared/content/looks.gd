@@ -1,8 +1,8 @@
 extends RefCounted
 ## The looks a player picks for their character (plan/design/character.md «Настройка
 ## внешности»): what content/core/sprites/player.yaml `looks` offers, and a look made
-## sound. A look is {"build": an id of `build`, "figure": an id of `figure`, "skin": place in `skin`, "hair": a style's id, "hair_colour": place in
-## `hair_colour`, "eyes": place in `eyes`, "face": an id of `face` or "", "on_face": an id
+## sound. A look is {"build": an id of `build`, "skin": place in `skin`, "hair": a style's id, "hair_colour": place in
+## `hair_colour`, "eyes": place in `eyes`, "eye_gap": an id of `eye_gap`, "face": an id of `face` or "", "on_face": an id
 ## of `on_face` or "", "tan": how many steps the sun has tanned the skin, 0..`tan_most`}:
 ## the tan is not picked but made by the life the character lives (LooksLife). A character keeps its look in the world it lives in (Character
 ## `looks`): the server takes the one a player comes with only for a new character, and
@@ -14,7 +14,7 @@ const Content := preload("res://src/shared/content/content.gd")
 ## Where the looks are told.
 static var PATH: String = Content.ROOT + "/core/sprites/player.yaml"
 ## The fields of a look; those that are places in a list of colours.
-const FIELDS := ["build", "figure", "skin", "hair", "hair_colour", "eyes", "face", "on_face"]
+const FIELDS := ["build", "skin", "hair", "hair_colour", "eyes", "eye_gap", "face", "on_face"]
 const COLOURS := ["skin", "hair_colour", "eyes"]
 ## The fields that may be left bare ("").
 const BARE := ["face", "on_face"]

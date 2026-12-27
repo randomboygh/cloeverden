@@ -53,6 +53,7 @@
   stack: 1
   model: iron_axe
   icon: iron_axe
+  tab_icon: true
   tool: axe
   sprite: iron_axe
   anim: chop

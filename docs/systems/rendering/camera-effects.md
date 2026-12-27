@@ -418,7 +418,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   camera; decision 349, the user's picks 2026-12-27) — how a fight and a hunt feel; it only looks, the server has decided the blow. The
   setting «Fight effects» (`fight_fx`: off, soft, bright; soft as the game comes) picks a row of `LOOKS`; `set_strength` off leaves nothing
   of it on the screen (`_stop`).
-  - One's own blow or shot comes by `struck` (from `Controls._did`, with the seconds till it lands): the arc of a swung blade; as it lands
+  - One's own blow or shot comes by `struck` (from `Controls._did`, with the seconds till it lands): the trail of a blade's strong blow
+    (`WorldActions.STRONG_FROM`), along the way the figure swings it (`TRAILS`: an arc by swing and direction in the figure's own pixels,
+    behind the body where it faces away; the user's picks 2026-12-27). A tool's swing leaves one by itself about once in `TOOL_TRAIL`
+    (`_watch_swing`), a scythe's too, none with the effects off. As the blow lands
     (`_land`, `MEETS` later, when the figure's frame shows it) the jolt (`CameraRig.push`; none with «Screen shake» off), the standstill of both
     (`Player.hold_work`, `Creatures.hold`; only their pictures), a star, sparks and the ground's dust.
   - `trail(node, to, what)`: the streak behind a shot in flight, one's own or another player's (`Others`), a mesh in the world, so trees hide it, and dust where it misses; a shot that burns has its own tail (`burning_shots.gd`) and no streak.

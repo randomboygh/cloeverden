@@ -30,6 +30,7 @@
   weight: 0.4
   stack: 1
   icon: linen_shirt
+  tab_icon: true
   wear_on: body
   look: linen_shirt
   cloth: ["#e8e0cc", "#c8bca0", "#9a8e74"]

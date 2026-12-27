@@ -8,6 +8,7 @@
   description: "[tools.items.watering_can.about]"
   weight: 0.8
   stack: 1
+  category: tools
   icon: watering_can
   fills_to: watering_can_full
 - id: watering_can_full
@@ -28,6 +29,7 @@
   description: "[tools.items.copper_watering_can.about]"
   weight: 1.2
   stack: 1
+  category: tools
   icon: copper_watering_can
   fills_to: copper_watering_can_full
 - id: copper_watering_can_full
@@ -50,6 +52,7 @@
   description: "[tools.items.iron_watering_can.about]"
   weight: 1.4
   stack: 1
+  category: tools
   icon: iron_watering_can
   fills_to: iron_watering_can_full
 - id: iron_watering_can_full

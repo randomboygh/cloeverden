@@ -8,6 +8,7 @@
   era: core:bone_leather
   weight: 0.5
   stack: 1
+  category: tools
   icon: kite
   sprite: kite_reel
   anim: reach
