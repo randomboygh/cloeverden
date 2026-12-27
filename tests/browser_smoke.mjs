@@ -525,7 +525,7 @@ if (runs('upright')) {
         errors.push(`upright: «Присоединиться»'s ${key} is not on the screen: ${rectOf(shown, key)}`);
       }
     }
-    // The phone's keyboard (src/client/ui/text_field.gd, tools/web_patch.py): while it is up
+    // The phone's keyboard (src/client/ui/kit/text_field.gd, tools/web_patch.py): while it is up
     // (the page made lower) a touch leaves the page's focus with its input and a finger
     // lifted off the field lets the field go; once it is put away, a touch gives the canvas
     // the focus as the engine does, and a tap on the field focuses the input again.

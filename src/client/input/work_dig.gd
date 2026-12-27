@@ -7,7 +7,7 @@ extends "res://src/client/input/work_haul.gd"
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const Body := preload("res://src/shared/game/body.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## How near the middle of the body comes to where it would be, out of the pit, cells.
 const BY_EDGE := 1.0

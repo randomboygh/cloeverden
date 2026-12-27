@@ -12,7 +12,7 @@ ones leave a trail, and only the species with a `track` ([data.md](data.md)); no
 **Files.** `src/shared/game/beast_way.gd` (one way: its points, its loops, a past made up), `beast_ways.gd` (the ways of
 the session's beasts, `Session.ways`), `src/server/player_link.gd` (`_trail_events`, the event `trail`),
 `src/client/net/remote_wildlife.gd` (`take_trail`, `Animal.way`), `src/client/world/trails.gd` (the drawing, a child of
-`Tracks`), `trample.gd` (`lay`, `lift`: the grass), `src/client/ui/bench_trails.gd` (the benchmark's case).
+`Tracks`), `trample.gd` (`lay`, `lift`: the grass), `src/client/ui/bench/bench_trails.gd` (the benchmark's case).
 
 ## The way
 

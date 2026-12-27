@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## halls alone; a druse is drawn as a model with no place in the textures' atlas (Mat.TILED), each face telling the view in
 ## layers which cell it is of; the tools that break them; the ornaments made of them, glowing in their gem's colour.
 
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const ModelCells := preload("res://src/client/view/model_cells.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")

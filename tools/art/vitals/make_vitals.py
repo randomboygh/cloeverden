@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws assets/ui/state_panel.png, the pictures of the state's panel (src/client/ui/vitals_panel.gd): the first row holds
+"""Draws assets/ui/state_panel.png, the pictures of the state's panel (src/client/ui/hud/vitals_panel.gd): the first row holds
 PICTURES (a cell of CELL each, the picture in its top left corner), the second the digits 0..9 of the game's font, white,
 DIGIT wide and tall with their outline. A picture is letters, a letter a ramp (dark, middle, light): what has nothing
 under it is dark, what has nothing over it light; round it a dark outline.

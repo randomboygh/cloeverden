@@ -10,7 +10,7 @@ extends MultiMeshInstance3D
 ## the water is drawn dim like the fish there. Both are one MultiMesh with particle.gdshader, as the fish's splashes
 ## (FishSplashes), so there is no shader of its own to build at the first cast.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const Sheet := preload("res://assets/fishing_float.png")

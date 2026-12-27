@@ -2,7 +2,7 @@ extends MeshInstance3D
 ## The line round a figure (sprite_outline.gdshader): a twin of its sprite, kept on it each frame by `follow`. The one a
 ## weapon is aimed at has it (AimMarks), and a player nobody may hit now, in blue (Others).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 
 

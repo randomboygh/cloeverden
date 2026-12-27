@@ -32,7 +32,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   The craft tab has «×N» in the place of «×5» there: N is a full stack (less when there is less to make it of; no word
   on the button, the user's pick of 2026-12-22, its hours stand under the same «×N»); «Повторить последнее» fills one
   more slot after a full one. Under the recipe stands a line for each station near its work goes into
-  (`src/client/ui/station_work.gd`, `StationWork`): the slots with a strip under each of how far it is, the game hours
+  (`src/client/ui/bag/station_work.gd`, `StationWork`): the slots with a strip under each of how far it is, the game hours
   till the next is ready, those its fire burns on (`Placed.burns_on`; red when it goes out before the work is done,
   «погас» when out) and a button that takes what is ready (`bag_all`). Jobs of these recipes queued in an older save
   still finish in the queue, standing by the station.

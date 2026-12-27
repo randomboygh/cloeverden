@@ -11,7 +11,7 @@ extends MultiMeshInstance3D
 ## own), the broad leaves of TreeHits' pictures in the autumn colours; held by WaterEffects
 ## (part LEAVES_PART, setting «Вода» 1 and up), stepped by it.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Currents := preload("res://src/shared/world/currents.gd")

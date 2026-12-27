@@ -93,7 +93,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   shows none. It stops there («[walk_arrived]»), at water, a drop or a
   wall it finds no way round (`_what_blocks`), when it is hurt, at nightfall on a walk begun by day (`DUSK`), when a beast heavier than `BEAST_MASS` not near at the
   start comes within `BEAST_NEAR`, and as TapWalk at the stick, the keys, a jump or a tap. The HUD's
-  `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left (`Measure.distance`), its cross stops the walk, and
+  `src/client/ui/hud/walk_panel.gd` (under the state) shows where to and the distance left (`Measure.distance`), its cross stops the walk, and
   sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
 - `src/client/input/work_lock.gd` (`WorkLock`) — the lock on the action button: the work it is at goes on by itself; with it
@@ -194,7 +194,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   in the colour of digging ([plans.md](plans.md), «On a slope»), red ones are inside blocks or over a
   void, cells built of the chosen block already are neither (a stroke round an unfinished wall finishes it);
   it is asked every frame under a finger, but the same figure is worked out again only every `HELD_AGAIN_MS`; over the
-  figure stands its size, `_tell_size` → `Hud.show_stroke_size` → `src/client/ui/stroke_size.gd` (backlog 2з item 11, the
+  figure stands its size, `_tell_size` → `Hud.show_stroke_size` → `src/client/ui/hud/stroke_size.gd` (backlog 2з item 11, the
   user's ask of 2026-12-22): its sides as they lie on the screen and its height, red for one too big to draw, then its
   block and how many it takes with its legs, red past what the bag and the chests near hold over what the blueprint near
   needs already; clear of the finger and inside the screen;
@@ -300,10 +300,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   button (`auto`; its word `button_name`: the work of the nearest mark — «Till», «Sow», «Water», «Reap» — or the chosen
   work, «Stop» while it works) does the marking nearby with the requests `FARM_WORK` and releases when there is nothing
   to do now. The settings are kept with the player (`"farm"`).
-- `src/client/ui/farm_bar.gd` — the farm mode's panel: inherits `build_bar.gd` (the same palette, `mode` — whose
+- `src/client/ui/hud/farm_bar.gd` — the farm mode's panel: inherits `build_bar.gd` (the same palette, `mode` — whose
   mode), its own row of buttons (`_make_panel`, `_show_panel`): work | figure, draw/erase | clear, «Work» (on PC
   only), exit.
-- `src/client/ui/build_bar.gd` — the mode's panel in place of the hotbar, in one row: buttons switched in a
+- `src/client/ui/hud/build_bar.gd` — the mode's panel in place of the hotbar, in one row: buttons switched in a
   circle (the figure — `next_kind`, next to it «level»; the kind of block — `next_form`, its hint telling that
   a double tap turns a lone slope's ghost, no «turn» button since 2026-11-26; the
   figure's height and the walls' thickness — a plane has no thickness; under a things' tab only undo/redo,

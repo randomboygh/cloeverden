@@ -3,7 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## goes, its way there going round without a jump, and none before a downpour's front.
 
 const NearFall := preload("res://src/client/view/near_fall.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 
 class _Rig:
@@ -74,7 +74,7 @@ func _test_front() -> void:
 
 ## «Объёмные осадки»: on by default whatever the quality; off, the small flakes round the player still fall, the near ones do not.
 func _test_setting() -> void:
-	var settings = load("res://src/client/settings.gd")
+	var settings = load("res://src/client/ui/settings/settings.gd")
 	_check(settings.DEFAULTS.deep_fall == true, "on by default")
 	for q: Dictionary in settings.QUALITIES:
 		_check(not q.has("deep_fall"), "no preset of quality switches it")

@@ -147,7 +147,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   get dark caps too (`ChunkMesher._uncovered`, whole natural cubes, no trunks; the user's ask, 2026-11-27). The
   player standing above it (on a floor over
   the one looked at) is drawn see-through, every other texel by `bayer4` (`sprite.gdshader`).
-- The cave view is one — layers (`src/client/view/cave_layers.gd`; decision 168: the «slice of levels», the
+- The cave view is one — layers (`src/client/world/cave_layers.gd`; decision 168: the «slice of levels», the
   «cut by the camera» and the «sphere» were removed together with the setting «Cave view» `cave_mode`, saved
   old values are not read, everyone has layers). Where an automatic slice would cut the view (under a roof;
   where the ground hides the player's body from the camera: in a pit, in a ravine across the gaze or slantwise

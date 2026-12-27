@@ -15,7 +15,7 @@
 
 | Тема | Страница | Ключевые файлы |
 |---|---|---|
-| Вид, камера, авто-качество, кинескоп, небо, частицы и эффекты | [rendering/camera-effects_RU.md](rendering/camera-effects_RU.md) | `src/client/view/pixel_view.gd`, `camera_rig.gd`, `sky.gd`, `effects.gd` |
+| Вид, камера, авто-качество, кинескоп, небо, частицы и эффекты | [rendering/camera-effects_RU.md](rendering/camera-effects_RU.md) | `src/client/common/pixel_view.gd`, `camera_rig.gd`, `sky.gd`, `effects.gd` |
 | Тени огня и солнца, атлас материалов, воксельные модели, шейдеры и глобальные параметры | [rendering/shadows-shaders_RU.md](rendering/shadows-shaders_RU.md) | `fire_shadows.gd`, `pixel_textures.gd`, `shaders/` |
 | Правила, которые соблюдает изменение картинки (новые шейдеры, сдвиг, вид в пещере, срез) | [rendering/rules_RU.md](rendering/rules_RU.md) | `shaders/common.gdshaderinc`, `cave_layers.gd` |
 | Подводные камни: GPU, веб, огни, атлас материалов и ловушки, перенесённые из CLAUDE.md | [rendering/pitfalls_RU.md](rendering/pitfalls_RU.md) | `world.gdshader`, `chunk_mesher.gd` |

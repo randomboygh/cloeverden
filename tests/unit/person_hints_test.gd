@@ -3,13 +3,13 @@ extends "res://tests/unit/test_case.gd"
 ## say what the lines in words say, every state has its words and its page in «Книга знаний», and all of it fits in the
 ## panel it is told in.
 
-const BodyState := preload("res://src/client/ui/body_state.gd")
-const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
-const PersonHints := preload("res://src/client/ui/person_hints.gd")
-const PersonEffects := preload("res://src/client/ui/person_effects.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
-const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
-const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
+const BodyState := preload("res://src/client/ui/character/body_state.gd")
+const SkillEffects := preload("res://src/client/ui/character/skill_effects.gd")
+const PersonHints := preload("res://src/client/ui/character/person_hints.gd")
+const PersonEffects := preload("res://src/client/ui/character/person_effects.gd")
+const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
+const KnowledgeBook := preload("res://src/client/ui/book/knowledge_book.gd")
+const InventoryWindow := preload("res://src/client/ui/bag/inventory_window.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Schema := preload("res://src/shared/content/content_schema.gd")
 const Skills := preload("res://src/shared/content/skills.gd")

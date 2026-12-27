@@ -4,11 +4,11 @@ extends "res://tests/unit/test_case.gd"
 ## the line comes, stays and goes, one at a time; what it waits for; that the article it tells of is new in the book
 ## until it is read (BookMarks.renew), and nothing of it all with the newcomer's hints off.
 
-const BookHint := preload("res://src/client/ui/book_hint.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
+const BookHint := preload("res://src/client/ui/book/book_hint.gd")
+const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const Character := preload("res://src/shared/game/character.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 const HUNGER := "core:hunger"

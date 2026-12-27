@@ -4,13 +4,13 @@ extends "res://tests/unit/test_case.gd"
 ## the bag (StoreSeek) the storages that hold what it looks for: which, for how long, through walls or not, the glow round
 ## them (FoundGlow) and what its mesh is made of.
 
-const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
-const StoreSeek := preload("res://src/client/ui/store_seek.gd")
-const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
+const ChestMarks := preload("res://src/client/ui/bag/chest_marks.gd")
+const StoreSeek := preload("res://src/client/ui/bag/store_seek.gd")
+const KnowledgeBook := preload("res://src/client/ui/book/knowledge_book.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")

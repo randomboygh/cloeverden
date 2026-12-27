@@ -8,9 +8,9 @@ extends Button
 ## (the HUD), and hears `tapped` in place of `pressed`, which a hold ends with too.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
-const ButtonTips := preload("res://src/client/ui/button_tips.gd")
+const ButtonTips := preload("res://src/client/ui/kit/button_tips.gd")
 
 ## The button was tapped, not held.
 signal tapped

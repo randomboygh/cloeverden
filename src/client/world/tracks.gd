@@ -28,8 +28,8 @@ extends Node3D
 ## (x, z) modulo MAP. It covers REACH round the player; as the player moves on, the
 ## rows and columns left behind are cleared for the ground ahead.
 
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trample := preload("res://src/client/world/trample.gd")

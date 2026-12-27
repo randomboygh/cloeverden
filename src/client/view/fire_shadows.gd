@@ -17,8 +17,8 @@ extends MultiMeshInstance3D
 ## A few draws a frame where a real shadow (Effects, from «среднее») draws everything
 ## around the fire six times more.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")

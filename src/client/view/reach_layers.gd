@@ -14,7 +14,7 @@ extends RefCounted
 ## it was, only drawn needlessly. A light taken puts in order what stands round it (take), a chunk's part built anew is
 ## put in order by itself (fit_part).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## What stands this little past a light's reach is still on its layer (world units): a plant sways, a light moves a little
 ## (STILL) before what stands round it is put in order again.

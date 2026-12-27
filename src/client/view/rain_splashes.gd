@@ -7,7 +7,7 @@ extends Node3D
 ## view has moved or LOOK_AGAIN seconds on (something may have been dug or built). A place keeps its drop from one search
 ## to the next: the splashes lie on a pattern repeated over the land, the drips' own numbers come of their cell.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Eaves := preload("res://src/shared/world/eaves.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")

@@ -21,7 +21,7 @@ collects, the trophy fish, the insects, the curios and gems, are cards themselve
   `<card id>|<grade 0..4>`; `take_out`, `put_in`, `read` (nothing for a text that is no card). In a cell of the bag, the
   hotbar, a chest or a trade it has the inner glow of its grade, as other things have that of their quality
   (`ItemIcons.glow_of`, `HotbarSlot.CARD_TINTS`): paper, copper, silver, gold, and a gem card's colours round the cell.
-- The client: `src/client/ui/album_grid.gd` (the book's tab), `album_card.gd` (a card's page), `card_viewer.gd` (a card on
+- The client: `src/client/ui/book/album_grid.gd` (the book's tab), `album_card.gd` (a card's page), `card_viewer.gd` (a card on
   the whole screen), `card_making.gd` (how it is put together, shown there first), `card_stage.gd` (the card alive:
   rocking, the finger, the phone's tilt, the flip into another grade, its way out of the light),
   `card_face.gd` + `shaders/card.gdshader` (the drawing), `card_sheet.gd` (small cards drawn once), `card_names.gd` (the names
@@ -42,7 +42,7 @@ in `ALL`, so the album, the card as a thing and `album_kit` know nothing of it.
   book keeps the size if it is the largest of its kind they got (`Workshop._name_finds`, `Knowledge.records`). Given or traded it stays that finder's.
 - **Spent** are the ordinary ones first, then the least fine (`Inventory.remove`); a fine gem is not laid as a block, the wall would forget its size.
 - **Told** by `Knowledge.find` (the thing, its size, whether its card is new: the first of its kind or a richer grade than any before) and over the
-  network by the event `finds` [[item, size, new], …], `FINDS_MOST` kinds at most and never on joining. `src/client/ui/find_shows.gd`: a new card comes
+  network by the event `finds` [[item, size, new], …], `FINDS_MOST` kinds at most and never on joining. `src/client/ui/book/find_shows.gd`: a new card comes
   over the whole screen, the thing itself turning in the light first (`CardFace` `whole`: a body with two sides), and flies into its cell of the bag; another
   fine one is a line with its small card (`Hud.find_note`), an ordinary one says nothing. The show waits till nothing lies over the world
   (`EntryCards.free_now`) and `AFTER_BLOW` seconds after a blow, `MOST` of them wait. As it comes by itself, the stick, the buttons and the world's

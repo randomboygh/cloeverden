@@ -17,9 +17,9 @@ data; each language, English too, maps the key to its own text (decision 186, op
   table before exit; `written(text)` — a player's text (chat, sign) with each line that is a whole key put into the
   language (the playtest bots speak and write in keys); `seen(text)` and `keys_shown(node)` — the tests' watchmen
   (`watching`, `missed`, see «Tests»).
-- `src/client/settings.gd` — `language` (the device's language by default), `use_language`, `set_language`;
+- `src/client/ui/settings/settings.gd` — `language` (the device's language by default), `use_language`, `set_language`;
   «Reset» does not touch the language; `Settings.language_override` is set by tests (`"ru"`).
-- `src/client/ui/settings_menu.gd` — the «Language» row.
+- `src/client/ui/settings/settings_menu.gd` — the «Language» row.
 - `tools/lang_check.py` — which keys of the code and content (and the content editor's field names, derived from
   `content_schema.gd`) are in a language's files: `--missing <code>` —
   the list of untranslated, `--write <code>` — append them to the files with an empty value (and remove the

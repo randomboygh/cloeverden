@@ -48,9 +48,9 @@
 - `src/shared/game/actions_gather.gd`: удар топора — `_blow`, «осталось ударов» через `hits_to`, лишнее бревно у
   пня; `actions_fight.gd`: удар по зверю — `_blow("hunt")`; `actions_base.gd`: `_blow`.
 - `src/shared/game/workshop.gd`: бережность в `use_tool` и износе рецепта.
-- `src/shared/game/rules.gd`: `tool_wear` включён, `pvp_damage` 4; `src/client/settings.gd`: износ включён.
-- `src/client/ui/person_panel.gd`: шкала — только уровень; подсказка с эффектами и инструментом в руке.
-- `src/client/ui/fact_chips.gd`: `power_hint` — сила с примером из данных.
+- `src/shared/game/rules.gd`: `tool_wear` включён, `pvp_damage` 4; `src/client/ui/settings/settings.gd`: износ включён.
+- `src/client/ui/character/person_panel.gd`: шкала — только уровень; подсказка с эффектами и инструментом в руке.
+- `src/client/ui/bag/fact_chips.gd`: `power_hint` — сила с примером из данных.
 - Новое: `tools/balance_report.gd` (таблицы), `tests/unit/balance_test.gd` (пределы, 377 проверок), `docs/balance/`.
 
 Данные:

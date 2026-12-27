@@ -11,7 +11,7 @@ extends "res://tests/unit/test_case.gd"
 
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const StreamSlack := preload("res://src/client/world/stream_slack.gd")

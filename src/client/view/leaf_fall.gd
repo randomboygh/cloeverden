@@ -6,7 +6,7 @@ extends MultiMeshInstance3D
 ## off, so a frame costs the CPU nothing but the few that come off in it. Held by Effects (`leaves`), stepped by it; the
 ## trees come of its search (EffectsWeather._place_torn, `shedding`).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")

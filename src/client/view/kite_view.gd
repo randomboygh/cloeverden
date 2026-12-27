@@ -11,7 +11,7 @@ extends Node3D
 ## drawn at the angle it leans at (particle.gdshader), one-pixel cords (fishing_line.gdshader), and its shadow drawn on
 ## the ground right under it (kite_shadow.gdshader), as dark as the sun is bright there and paler the higher it flies.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")

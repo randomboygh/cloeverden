@@ -1,4 +1,4 @@
-extends "res://src/client/ui/paint_window.gd"
+extends "res://src/client/ui/things/paint_window.gd"
 ## The painter with no world (page «Редакторы» of the main menu, from WorksWindow): canvas `item` painted with every
 ## dye of the game for nothing (`free`), «Сохранить» hands the picture to the list to be kept on the device (`kept`,
 ## Works). What the picture takes on a canvas in a world is told under the palette.

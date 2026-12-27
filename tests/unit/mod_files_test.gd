@@ -9,7 +9,7 @@ const ModFetch := preload("res://src/client/net/mod_fetch.gd")
 const ContentHost := preload("res://src/server/content_host.gd")
 const TestMod := preload("res://src/server/test_mod.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const ModImport := preload("res://src/client/mod_import.gd")
+const ModImport := preload("res://src/client/ui/settings/mod_import.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const ModReload := preload("res://src/client/mod_reload.gd")
 

@@ -3,10 +3,10 @@ extends "res://tests/unit/test_case.gd"
 ## frame FrameLoad keeps, the freezes PerfPanel gathers for the page, the server's steps told to it and the tap; the page
 ## itself (StatsPage) alone and in another's world.
 
-const FrameLoad := preload("res://src/client/ui/frame_load.gd")
-const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
+const FrameLoad := preload("res://src/client/ui/debug/frame_load.gd")
+const PerfPanel := preload("res://src/client/ui/debug/perf_panel.gd")
 const ServerLoad := preload("res://src/server/server_load.gd")
-const StatsPage := preload("res://src/client/ui/stats_page.gd")
+const StatsPage := preload("res://src/client/ui/debug/stats_page.gd")
 
 ## A frame's parts as PerfPanel._parts tells them: the game's code, the engine, the drawing (RENDERED of it the renderer's own
 ## work, the rest a wait for the GPU), before the frame, the wait, its end.

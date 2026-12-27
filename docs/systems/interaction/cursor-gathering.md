@@ -9,7 +9,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ask, 2026-12-07), so a wall drawn taller than the floor shown stays whole while the finger is down.
   `show_sheets` — the farming mode's strokes: the ground cells as flat sheets a hair over their tops, following
   the slope as a road's ghost does, with the same tints and rim (`PlanGhost.sheets`; user 2026-12-19, until then cubes).
-- `src/client/view/plan_view.gd` — the blueprint's ghost near the player (2026-11-22, until then frames round
+- `src/client/game/plan_view.gd` — the blueprint's ghost near the player (2026-11-22, until then frames round
   its cells): its blocks as they will stand built (`plan_blocks.gd`: the blocks in a world of their own,
   `ChunkMesher` meshing it a chunk at a time, `COLUMNS` columns a frame, the chunks round the player drawn by a copy
   of `world.gdshader` made see-through and tinted cold blue, first only into depth so only the nearest faces show);
@@ -46,7 +46,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   under the pointer, in the order `Controls.tap` goes (a shot, a training thing, what is far: `FarTap.plan`, a thing to
   gather or open: `Gathering.act_of`, pond work: `Controls.pond_at`, the water: `water_word`, the hand's own use:
   `Controls.use_word`, else the cell's work: `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that
-  cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/action_tip.gd`
+  cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/hud/action_tip.gd`
   (`Hud.show_action_tip`) draws it in one line (wrapping before the bag's weight tab) on a thin panel on the
   hotbar's top edge from its left end, as the clock sits under it (the user's pick after variant A by the pointer):
   the thing's name, a mouse with its button lit or the key's cap, the word.

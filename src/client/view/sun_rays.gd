@@ -17,7 +17,7 @@ extends Node3D
 ## FADE seconds (a shaft in both stays as it was), one change at a time. Sky tells how strong and what colour they are and
 ## where the sun is (see Sky._update_rays). `game` is the Main node.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")

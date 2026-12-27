@@ -5,7 +5,7 @@ extends MeshInstance3D
 ## pulled under. Lines of the world's pixels (fishing_line.gdshader), laid anew only when an end of
 ## it, its sag or the view changes.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const FishingFloat := preload("res://src/client/view/fishing_float.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 

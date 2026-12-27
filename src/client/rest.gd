@@ -27,7 +27,7 @@ const LOOP := "rest_loop.gd"
 const KEEPER := "extends RefCounted\nconst ALL := preload(\"%s\")\nstatic func keep(_one: ALL.LOOP.NAMES.N%d) -> void:\n\tpass\n"
 ## Without the list: each loads what its scripts name and the ones before it have not brought. Few of them, as each reads
 ## again what those named (these four take a sixth longer than all at once, seven or eleven two fifths).
-const GROUPS := ["res://src/shared/game/session.gd", "res://src/client/net/local_host.gd", "res://src/client/ui/hud.gd",
+const GROUPS := ["res://src/shared/game/session.gd", "res://src/client/net/local_host.gd", "res://src/client/ui/hud/hud.gd",
 	"res://src/client/main.gd"]
 const MAIN := "res://scenes/main.tscn"
 ## Microseconds a frame of the menu gives this, and one of the loading screen: a script or a step at least. Where drawing

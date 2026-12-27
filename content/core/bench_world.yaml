@@ -1,4 +1,4 @@
-# The plan of the benchmark's world (seed -3; src/shared/world/bench_land.gd, src/client/ui/benchmark.gd): the
+# The plan of the benchmark's world (seed -3; src/shared/world/bench_land.gd, src/client/ui/bench/benchmark.gd): the
 # generator's own land from a seed of its own and the new world's default settings, found among 24 seeds on
 # 2026-12-10 for its pine wood, its meadow, its lake, its sea and its field of ears within 300 cells of one another. The benchmark
 # goes there from wherever it is started, times its cases at the places below and goes back; the world is

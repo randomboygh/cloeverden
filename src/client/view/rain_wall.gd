@@ -2,7 +2,7 @@ extends Node2D
 ## The front of a downpour coming with the wind (the user's pick, decision 323, item 7): drawn over the 3D view inside its
 ## own viewport (rain_wall.gdshader), as NearAir. Held by Effects (`wall`), stepped by Sky.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const RainFront := preload("res://src/shared/game/rain_front.gd")
 const EffectsWeather := preload("res://src/client/view/effects_weather.gd")
 const WallShader := preload("res://shaders/rain_wall.gdshader")

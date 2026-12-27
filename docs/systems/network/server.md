@@ -346,7 +346,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `--backup-keep N`) of them stay, the oldest go once the new one is whole. The one at a start is of the files as the last run
   left them; any other comes right after a save. A worker thread copies, no save is written meanwhile (`ServerStore.update`),
   and one that must be (a stop) cuts the copying off (`settle`, `stop`), to be made anew. Commands (the owner's): `backup`, `backups`,
-  `restore <number or name>`; the window's page «World backups» (`src/client/ui/backups_page.gd`, told by
+  `restore <number or name>`; the window's page «World backups» (`src/client/ui/server/backups_page.gd`, told by
   `ServerMain.backups_told`, of a server apart by `HostDoor`).
   Going back (`ServerMain.restore`): the players are put out with `CLOSE_RENEW` as by `renew`, the world is saved and copied
   («before»), the copy is laid out in `restoring/` and takes its place (`WorldStore.mend`: chunks and players whole, `world.json`

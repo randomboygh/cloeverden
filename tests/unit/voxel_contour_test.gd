@@ -5,7 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
-const Settings := preload("res://src/client/settings.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")

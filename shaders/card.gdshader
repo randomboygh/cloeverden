@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 // A collectible card as a relief (docs/systems/cards.md): the ray goes cell by cell, a cell is a pixel of the card's
 // art, through the frame, a plate with a height at each pixel, and past its window into the scene behind, a relief of
-// the game's own depth. CardFace (src/client/ui/card_face.gd) gives it its pictures and its turn; they are drawn by
+// the game's own depth. CardFace (src/client/ui/book/card_face.gd) gives it its pictures and its turn; they are drawn by
 // tools/art/cards/make_cards.py.
 
 // Four pictures of 248 side by side (the canvas and ROOM at its sides): normal, tone | material, foil, phase | height,

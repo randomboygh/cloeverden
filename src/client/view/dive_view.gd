@@ -5,7 +5,7 @@ extends Node2D
 ## water over the diver turns clear with a net of light on it, the land over it goes dark (veil_ahead of common.gdshaderinc).
 ## The CameraRig sways the picture a little (SWAYS). Drawn and told only while one dives.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const DiveShader := preload("res://shaders/dive_view.gdshader")
 
 const CELL := 0.5

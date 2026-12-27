@@ -3,8 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## and what brings it back, the slow last blow, and that nothing of it stays once it is off.
 
 const FightFx := preload("res://src/client/view/fight_fx.gd")
-const Settings := preload("res://src/client/settings.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const FAR := Vector3(12.0, 0.0, 0.0)
 

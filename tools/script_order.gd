@@ -9,7 +9,7 @@ const Rest := preload("res://src/client/rest.gd")
 const START := "res://src/client/start.gd"
 const MAIN := "res://src/client/main.gd"
 ## The menu's windows and editors are named here by their paths, the first to be opened first.
-const MENU := "res://src/client/ui/menu_pages.gd"
+const MENU := "res://src/client/ui/menu/menu_pages.gd"
 ## What the scripts of this device name by its path is loaded ahead too when it lies here: a server's own scripts and the
 ## test worlds' plans wait until they are asked for.
 const BY_PATH := "res://src/client/"

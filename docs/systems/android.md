@@ -54,7 +54,7 @@ from a browser or another app), and a pick of another app's file through the Dow
 no path at all (Godot looks it up in MediaStore, which hides it). So a file the game hands out goes through
 MediaStore, and the saves' import opens the system's picker itself and reads the file by the address it answers
 with (`AndroidFiles.open_picker`, `picker_answer`: the answer waits in the androidx result registry of Godot's
-activity under a request code the game binds there, `src/client/ui/android_files.gd`). The mods' import and the
+activity under a request code the game binds there, `src/client/ui/settings/android_files.gd`). The mods' import and the
 editor's zip export (`ModImport`) and its picture picks (`PicturePick`) still use Godot's dialogs and the path only. The photo mode's
 pictures go into the shared Pictures/<the game> the same way (`AndroidFiles.to_pictures`, MediaStore's images), where
 the gallery shows them. A text shared as a file (`Share.file`: the report's «Share») is not left in the Downloads: it

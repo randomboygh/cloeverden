@@ -39,7 +39,7 @@
   рецепты и цепочки.
 - **Сохранения** (`src/client/save_game.gd`, метка `content` = 9): любое изменение id, набора бандлов
   или формата записей требует перевода старых миров.
-- **Рендеринг** (`src/client/view/pixel_textures.gd`, `shaders/world.gdshader`): если бандлы приносят
+- **Рендеринг** (`src/client/common/pixel_textures.gd`, `shaders/world.gdshader`): если бандлы приносят
   новые материалы или коры (см. 4.2).
 - **Интерфейс** (экран модов, окна сумки и крафта, иконки).
 - **Тесты**: `validate.gd`, `progress_test.gd` (каждый новый рецепт должен быть достижим), юнит-тесты
@@ -134,6 +134,6 @@ campfire), `plants.kind` (10 видов), `materials.role` (beach, bank, scree, 
   [audit/AUDIT_REPORT.md](../audit/AUDIT_REPORT.md).
 - Код: `src/shared/content/content.gd` (`SCHEMAS`, `resolve`), `src/shared/content/mods.gd`
   (`activate`, `RENAMED`), `src/shared/content/materials.gd` (`remap`, `RENAMED`),
-  `src/client/view/pixel_textures.gd` (`MOST_MATERIALS`), `src/client/save_game.gd`,
+  `src/client/common/pixel_textures.gd` (`MOST_MATERIALS`), `src/client/save_game.gd`,
   `tools/validate.gd`, `tools/make_sounds.gd`.
 - Библиотека: `plan/architecture/modding.md` (устройство модов), `plan/history/modding.md` (история шагов), ТЗ `bundles.md`.

@@ -380,7 +380,7 @@
 "[player_and_sky]": "Гравець і небо"
 "[connecting_to_the_server]": "Зв'язок із сервером"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Імпортувати моди з zip"
 "[editor_export_zip]": "Експорт у zip"
 
@@ -433,7 +433,7 @@
 "[map]": "мапа"
 "[world_n2]": "світ"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "Розмітку прибрано: %d ділянок"
 "[no_marking]": "Розмітки немає"
 "[press_run_workflow_then_join]": "Натисніть «Run workflow», за 2–3 хвилини приєднуйтеся"
@@ -442,19 +442,19 @@
 "[host]": "Господар"
 "[sent_to_the_test_server]": "Надіслано тестовому серверу, відповідь — у чаті"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Браузер не дав грі весь екран: відкрийте її в Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "У цьому світі ви ще не вмирали"
 "[getting_the_place_ready]": "Готуємо місце…"
 
-# src/client/ui/benchmark.gd
+# src/client/ui/bench/benchmark.gd
 "[benchmark_progress]": "Тест продуктивності: %d з %d · торкніться, щоб зупинити"
 "[benchmark_building]": "Будуємо світ навколо гравця: залишилось %d"
 "[benchmark_stopping]": "Зупиняємо тест продуктивності…"
 
-# src/client/ui/build_bar.gd
+# src/client/ui/hud/build_bar.gd
 "[line_wall]": "Лінія: стіна"
 "[plane_floor]": "Площина: підлога"
 "[square_walls_around]": "Квадрат: стіни довкола"
@@ -489,7 +489,7 @@
 "[nothing_to_build_no_blocks]": "Нічого будувати: немає блоків"
 "[nothing_to_build_no_items]": "Нічого будувати: немає речей"
 
-# src/client/ui/character_page.gd
+# src/client/ui/character/character_page.gd
 "[name]": "Ім'я"
 "[how_others_will_see_you]": "як вас побачать інші"
 "[body_build]": "Будувати"
@@ -502,7 +502,7 @@
 "[on_face]": "На обличчі"
 "[look_none]": "немає"
 
-# src/client/ui/chat_box.gd
+# src/client/ui/people/chat_box.gd
 "[who_hears_it_those_nearby]": "Кому сказати: тим, хто поруч, чи своїй команді"
 "[say_to_those_nearby]": "Сказати поруч…"
 "[say]": "Сказати"
@@ -524,7 +524,7 @@
 "[say_to_the_team]": "Сказати команді…"
 "[team_n2]": "[команда] "
 
-# src/client/ui/consent_window.gd
+# src/client/ui/settings/consent_window.gd
 "[analytics]": "Аналітика"
 "[help_improve]": "Допомогти покращити гру"
 "[privacy_policy]": "Політика конфіденційності"
@@ -537,7 +537,7 @@
 "[consent_again_text]": "Нове: з «Допомогти покращити гру» на пристрої зберігаються ще й підсумок того, як ви граєте, і ваші останні дії, зокрема після виходу з гри. Якщо вимкнути опцію, вони зітруться.\n\nТому попередня згода на «%s» більше не діє. Дати її знову?"
 "[short_text]": "Коротко"
 
-# src/client/ui/craft_panel.gd
+# src/client/ui/bag/craft_panel.gd
 "[take_into_the_bag]": "Забрати в сумку"
 "[put_out]": "Загасити"
 "[add_fuel]": "Підкинути паливо"
@@ -593,7 +593,7 @@
 "[waiting]": "чекає"
 "[waiting_n2]": ", чекає: %s"
 
-# src/client/ui/death_screen.gd
+# src/client/ui/hud/death_screen.gd
 "[lived]": "прожито"
 "[walked]": "пройдено"
 "[walked_s]": "пройдено %s"
@@ -679,7 +679,7 @@
 "[m_of]": "за %d м %s від точки «%s»"
 "[you_are_alive_again]": "Ви знову живі"
 
-# src/client/ui/diag_report.gd
+# src/client/ui/debug/diag_report.gd
 "[system_tab]": "Система"
 "[freezes_tab]": "Підвисання"
 "[errors_tab]": "Помилки"
@@ -771,7 +771,7 @@
 "[voxel_levels_most]": "Не більше %d рівнів"
 "[voxel_empty]": "У моделі ще немає вокселів"
 
-# src/client/ui/fact_chips.gd
+# src/client/ui/bag/fact_chips.gd
 "[weight]": "Вага"
 "[kg]": "%.1f кг"
 "[quality]": "Якість"
@@ -808,7 +808,7 @@
 "[strike_power_this_much_health]": "Сила удару: стільки здоров'я знімає удар по звіру. %s (здоров'я %d): %d ударів; по гравцю — стільки ж на одиницю шкоди сервера"
 "[strike_power]": "Сила удару"
 
-# src/client/ui/farm_bar.gd
+# src/client/ui/hud/farm_bar.gd
 "[till_beds_with_a_hoe]": "Скопати грядки (сапою із сумки)"
 "[sow_or_plant_the_selected]": "Посіяти чи посадити вибране"
 "[water_the_beds_with_a]": "Полити грядки (лійкою з водою)"
@@ -825,12 +825,12 @@
 "[nothing_to_plant_no_seeds]": "Нічого садити: немає насіння й кущів"
 "[press_again_to_remove_all_n2]": "Натисніть ще раз, щоб прибрати всю розмітку поруч"
 
-# src/client/ui/figure_stage.gd
+# src/client/ui/character/figure_stage.gd
 "[drag_to_turn_the_character]": "Перетягніть, щоб повернути персонажа"
 "[turn_the_character_left]": "Повернути персонажа ліворуч"
 "[turn_the_character_right]": "Повернути персонажа праворуч"
 
-# src/client/ui/host_screen.gd
+# src/client/ui/server/host_screen.gd
 "[off_pvp]": "вимкнено"
 "[by_territories]": "за територіями"
 "[everywhere]": "всюди"
@@ -924,7 +924,7 @@
 "[take_off_list]": "Прибрати"
 "[unban]": "Розбанити"
 
-# src/client/ui/hud.gd
+# src/client/ui/hud/hud.gd
 "[go_to_sleep]": "Лягти спати"
 "[statistics]": "Статистика"
 "[testing]": "Тестування"
@@ -951,7 +951,7 @@
 "[cut]": "Зріз\n%d"
 "[lv]": "Рів.\n%d"
 
-# src/client/ui/hud_menus.gd
+# src/client/ui/hud/hud_menus.gd
 "[boundary_post]": "Межовий стовп «%s»"
 "[a_boundary_post_with_no]": "Межовий стовп без землі: її покинули. Заберіть стовп і поставте знову"
 "[marking_tap_the_ground_next]": "Розмітка: натисніть на землю поруч зі своєю, щоб зафарбувати ділянку, на свою — щоб стерти; на стовп або його ділянку — щоб закінчити"
@@ -963,10 +963,10 @@
 "[territory]": "Територія «%s»: %s"
 "[season]": "Сезон"
 
-# src/client/ui/hud_parts.gd
+# src/client/ui/hud/hud_parts.gd
 "[bag_of_slots_taken_of]": "Сумка: зайнято %d з %d комірок, %.1f з %d кг"
 
-# src/client/ui/inventory_window.gd
+# src/client/ui/bag/inventory_window.gd
 "[take_in_hand]": "Взяти в руку"
 "[eat_one]": "З'їсти одну"
 "[drink]": "Випити"
@@ -1005,7 +1005,7 @@
 "[bag_slots_always_with_you]": "Сумка: %d комірок, завжди з собою. Вдягни торбинку, сумку чи рюкзак — стане більше"
 "[empty]": "%s: порожньо"
 
-# src/client/ui/join_screen.gd
+# src/client/ui/server/join_screen.gd
 "[join]": "Приєднатися"
 "[server_address]": "Адреса сервера"
 "[wss_or_ws_address_port]": "wss://… або ws://адреса:порт"
@@ -1015,7 +1015,7 @@
 "[remove_the_server_from_the]": "Прибрати сервер зі списку (натиснути двічі)"
 "[enter_a_name]": "Введіть ім'я"
 
-# src/client/ui/keys_page.gd
+# src/client/ui/settings/keys_page.gd
 "[keys_how]": "Торкніться клавіші, щоб змінити її, а потім натисніть нову."
 "[keys_press_new]": "Натисніть нову клавішу для «%s». Esc — скасувати, Backspace — прибрати."
 "[keys_taken_from]": "%s забрано в «%s»."
@@ -1027,7 +1027,7 @@
 "[previous]": "Попередні"
 "[next]": "Наступні"
 
-# src/client/ui/knowledge_book.gd
+# src/client/ui/book/knowledge_book.gd
 "[things]": "Речі"
 "[book_animals]": "Тварини"
 "[book_plants]": "Рослини"
@@ -1071,14 +1071,14 @@
 "[book_meet_it_more]": "Зустрічайте його частіше, щоб дізнатися більше."
 "[book_gather_it_to_learn]": "Зберіть це, щоб дізнатися, що воно дає."
 
-# src/client/ui/land_map.gd
+# src/client/ui/map/land_map.gd
 "[the_land_round_the_middle]": "Земля навколо середини світу, %s завширшки; крапка — місце старту"
 "[move_the_map_north]": "Посунути мапу на північ"
 "[move_the_map_south]": "Посунути мапу на південь"
 "[move_the_map_west]": "Посунути мапу на захід"
 "[move_the_map_east]": "Посунути мапу на схід"
 
-# src/client/ui/land_page.gd
+# src/client/ui/people/land_page.gd
 "[take_the_post_into_the]": "Забрати стовп у сумку"
 "[you_are_not_on_marked]": "Ви не на розміченій землі"
 "[land_n2]": "Земля «%s»"
@@ -1094,7 +1094,7 @@
 "[your_lands_colour]": "Колір вашої землі"
 "[come_up_to_the_post]": "Підійдіть до стовпа, щоб забрати його"
 
-# src/client/ui/level_up.gd
+# src/client/ui/hud/level_up.gd
 "[level_of]": "Рівень %d з %d"
 "[level_of_by]": "Рівень %d з %d, %s на %d%%"
 "[swims_faster]": "пливе швидше"
@@ -1102,7 +1102,7 @@
 "[level_of_carries]": "Рівень %d з %d, несе +%.1f кг"
 "[a_new_level]": "%s: новий рівень"
 
-# src/client/ui/map_view.gd
+# src/client/ui/map/map_view.gd
 "[close_key]": "Закрити (%s)"
 "[larger]": "Більше"
 "[smaller]": "Дрібніше"
@@ -1166,11 +1166,11 @@
 "[core.tips.boundary_post]": "Межовий стовп закріплює землю за вами або вашою командою: чужі там не будують і нічого не беруть, а покинута земля з часом руйнується."
 "[core.tips.real_time]": "У налаштуваннях час доби, сезон і погоду можна зробити як у житті."
 
-# src/client/ui/menu_loading.gd
+# src/client/ui/menu/menu_loading.gd
 "[cancel_loading_esc]": "Скасувати завантаження (Esc)"
 "[the_world_is_ready]": "Світ готовий"
 
-# src/client/ui/menu_pages.gd
+# src/client/ui/menu/menu_pages.gd
 "[single_player]": "Одиночна гра"
 "[server]": "сервер"
 "[multiplayer]": "Мультиплеєр"
@@ -1211,10 +1211,10 @@
 "[the_browser_runs_the_code_uncompiled]": "Браузер виконує код гри без компіляції (скрипти завантажувалися %d с), тому гра працює повільно. Так буває в Edge з режимом «Підвищення безпеки в Інтернеті»: вимкніть його в edge://settings/privacy або додайте цей сайт до винятків і перезавантажте сторінку."
 "[a_server_is_run_on]": "Сервер запускають на комп'ютері: %s для Windows або Linux. З телефона й браузера до нього приєднуються."
 
-# src/client/ui/minimap.gd
+# src/client/ui/map/minimap.gd
 "[map_key]": "Мапа (%s)"
 
-# src/client/ui/person_card.gd
+# src/client/ui/people/person_card.gd
 "[remove_from_the_team]": "Виключити з команди"
 "[in_your_team]": "У вашій команді"
 "[invite_to_the_team]": "Покликати в команду"
@@ -1223,7 +1223,7 @@
 "[accept]": "Прийняти"
 "[decline]": "Відмовитися"
 
-# src/client/ui/person_panel.gd
+# src/client/ui/character/person_panel.gd
 "[head]": "Голова"
 "[body]": "Тіло"
 "[legs]": "Ноги"
@@ -1251,11 +1251,11 @@
 "[carries_more_kg]": "\nНесе +%.1f кг"
 "[in_hand]": "\nУ руці: «%s»"
 
-# src/client/ui/scroll_column.gd
+# src/client/ui/kit/scroll_column.gd
 "[higher]": "Вище"
 "[lower]": "Нижче"
 
-# src/client/ui/settings_menu.gd
+# src/client/ui/settings/settings_menu.gd
 "[new_n2]": "нове"
 "[improved]": "покращено"
 "[fixed]": "виправлено"
@@ -1520,13 +1520,13 @@
 "[teleport_to_coordinates]": "Телепорт за введеними координатами"
 "[enter_the_coordinates]": "Введіть X і Y, два числа"
 
-# src/client/ui/sign_window.gd
+# src/client/ui/things/sign_window.gd
 "[line_n3]": "Рядок %d"
 "[nothing_is_written_here]": "Тут нічого не написано"
 "[whoever_builds_on_this_land]": "Писати може той, хто будує на цій землі"
 "[turn]": "Повернути"
 
-# src/client/ui/team_page.gd
+# src/client/ui/people/team_page.gd
 "[by_territory_rights]": "за правами територій"
 "[you]": "ви"
 "[leader]": "старший"
@@ -1539,7 +1539,7 @@
 "[newcomer_protection_min_more]": "Захист новачка: ще %d хв"
 "[drop_the_protection]": "Зняти захист"
 
-# src/client/ui/ui_gallery.gd
+# src/client/ui/debug/ui_gallery.gd
 "[buttons]": "Кнопки"
 "[rows]": "Рядки"
 "[slots]": "Клітинки"
@@ -1620,7 +1620,7 @@
 "[from]": "з %d"
 "[kg_n3]": "%d / %d кг"
 
-# src/client/ui/world_list.gd
+# src/client/ui/menu/world_list.gd
 "[the_land_round_your_character]": "Земля навколо місця, де стояв ваш персонаж, шириною %s; крапка — персонаж"
 "[no_saved_worlds_yet]": "Збережених світів поки немає"
 "[take_the_star_off]": "Зняти зірочку"
@@ -1633,7 +1633,7 @@
 "[take_the_star_off_to]": "Світ із зірочкою: зніміть зірочку, щоб видалити його"
 "[custom_world]": "свій"
 
-# src/client/ui/world_setup.gd
+# src/client/ui/menu/world_setup.gd
 "[few]": "мало"
 "[medium_amount]": "середньо"
 "[many]": "багато"
@@ -1664,7 +1664,7 @@
 "[choose_the_mods_of_the]": "Вибрати моди нового світу"
 "[a_hosted_world_with_this]": "Світ із цим зерном і налаштуваннями вже збережено, і на ньому тут працював сервер. «Створити світ» створить його наново з обраними зараз модами, а збережений видалить разом із персонажами гравців; бани, хости та список допуску залишаться: натисніть двічі. Щоб продовжити збережений, відкрийте його зі списку світів."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Графіка простіша, щоб гра йшла плавно (%d FPS)"
 "[graphics_raised_fps]": "Графіка краща: є запас (%d FPS)"
 
@@ -3133,7 +3133,7 @@
 "[core.guide.thin_ice]": "Тонкий лід"
 "[core.guide.thin_ice.about]": "Поки вода ще замерзає, лід біля краю тонкий: темний, у сітці тріщин. Він тріщить під ногами й проламується, якщо затриматися. Крижана вода швидко студить: вибирайся й грійся біля вогнища. Коли замерзне вся вода, лід тримає."
 
-# src/client/ui/music_window.gd
+# src/client/ui/things/music_window.gd
 "[play_live]": "Наживо"
 "[play_melodies]": "Мелодії"
 "[play_editor]": "Редактор"
@@ -3155,7 +3155,7 @@
 "[play_compact]": "Згорнути в смугу клавіш"
 "[play_expand]": "Розгорнути вікно"
 
-# src/client/ui/note_grid.gd
+# src/client/ui/things/note_grid.gd
 "[note_c]": "До"
 "[note_d]": "Ре"
 "[note_e]": "Мі"

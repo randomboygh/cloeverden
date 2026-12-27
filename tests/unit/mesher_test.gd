@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 const Water := preload("res://src/client/world/water_mesher.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const WoodShade := preload("res://src/client/world/wood_shade.gd")
 const Forms := preload("res://src/client/world/form_mesher.gd")

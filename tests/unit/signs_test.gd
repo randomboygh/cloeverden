@@ -20,8 +20,8 @@ extends "res://tests/unit/test_case.gd"
 ## Team banners (backlog 2г item 26): canvases on poles that neither hang nor lie (and a small one on a wall),
 ## made bare at the workbench; set down only on land claimed.
 
-const PictureGrid := preload("res://src/client/ui/picture_grid.gd")
-const PaintWindow := preload("res://src/client/ui/paint_window.gd")
+const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
+const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Books := preload("res://src/shared/game/books.gd")

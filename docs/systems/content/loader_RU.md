@@ -70,7 +70,7 @@
   который читает `VoxelModel.from_image`); «Сохранить» пишет её как картинку (`ContentEdits.picture`). Стоящая —
   один столбец; лежащая — три (на экране, слишком низком для одного столбца, тогда шире редактора). «Экспорт zip» пакует выбранный свой мод (`ModZip.pack`,
   `src/shared/content/mod_zip.gd`: `<мод>/…`, только файлы, какие может иметь мод) и отдаёт его
-  (`ModImport.offer`, `src/client/mod_import.gd`: скачивание в браузере, иначе системный диалог
+  (`ModImport.offer`, `src/client/ui/settings/mod_import.gd`: скачивание в браузере, иначе системный диалог
   сохранения); «Импорт zip» принимает такой (`PicturePick.pick(…, true)`, `ModZip.unpack_bytes` в
   `OwnMods.root()`, никогда поверх мода, который не свой) и выбирает принесённый мод. На сервере (шаг 7):
   при подключении к далёкому серверу каждое сохранение кладёт мод туда, а не читает его здесь
@@ -108,7 +108,7 @@
   называет и раздаёт эти файлы (`ContentHost`), а настройки показывают папку и число файлов в ней («Свои
   моды», `SettingsMenu._own_mods_rows`). Файловые менеджеры новых Android до этой папки не достают, поэтому
   моды приносятся из zip, выбранного системным выбором файла («Импортировать моды из zip»,
-  `src/client/mod_import.gd`, `ModImport.pick` через `DisplayServer.file_dialog_show`, путь content://
+  `src/client/ui/settings/mod_import.gd`, `ModImport.pick` через `DisplayServer.file_dialog_show`, путь content://
   копируется в `user://` и распаковывается `unpack`: папка `content/` внутри архива, иначе один мод с mod.yaml
   сверху, названный по архиву, `placing`, `mod_name`; только имена, которые берёт `valid_path`, не больше
   `FILE_MAX`; затем моды перечитываются), и удаляются («Удалить свои моды», `ModImport.clear`;

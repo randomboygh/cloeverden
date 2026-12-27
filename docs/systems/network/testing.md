@@ -77,7 +77,7 @@ and pace of work, jumps in the air (`Player.cheat_air`), walking through everyth
 cold — one's own (`Cheats.OWN`); building, wear, making, free items, animals' attacks, the clock — the whole
 world's; once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab
 (`Character.go_to_column`, again when it lands) and «To the place of death»; once, `slow_death` («Gentle death» on
-«Player», `Settings.slow_death`); once, the benchmark's (`src/client/ui/benchmark.gd`) `weather_now` (the weather as strong
+«Player», `Settings.slow_death`); once, the benchmark's (`src/client/ui/bench/benchmark.gd`) `weather_now` (the weather as strong
 as it gets at once, `Clock.settle_weather`) and `weather_state` (the weather's strengths and what it left on the ground
 put back, `Clock.set_state`: the fields of `Clock.STATE_MOST`, each a number clamped, the rest left) and `wildfire`
 (a bool: true sets the forest fire round the one asking and holds it as it burns, `Wildfire.light_round`, `hold`;

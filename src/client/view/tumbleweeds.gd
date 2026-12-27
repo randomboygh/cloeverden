@@ -7,7 +7,7 @@ extends Node3D
 ## the animals). Held and stepped by NatureEffects, with the setting «Жизнь в воздухе»;
 ## hidden in «Что рисуется» as its `effects: tumbleweeds`.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const WorldData := preload("res://src/shared/world/world_data.gd")
