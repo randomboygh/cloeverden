@@ -87,7 +87,7 @@ docs/                    эта документация (audit/ — отчёт�
 
 - `.godot/`, `*.import`, `*.uid`, `build/`, `build_info.json`: кеши и сборка, не в git.
 - `content/**/sounds/*.wav`, `content/**/*.png`, `assets/`: бинарные ассеты; их делают `tools/make_*`, кроме тех, что названы в списке `hand`.
-- `tools/art/character/`, `tools/art/animals/`, `tools/art/trees/`: рисунки как данные и их генераторы (в их README сказано, что делает каждый).
+- `character/`, `tools/art/animals/`, `tools/art/trees/`: рисунки как данные и их генераторы (в их README сказано, что делает каждый).
 - `tools/make_sown_art.gd`: посевы из семян диких растений (`sown_<plant>`, четыре стадии по картинке дикого растения) и модели их семян.
 - `tools/art/icon_art.gd` с частями `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build): значки предметов, рисует `tools/make_icons.gd`.
 - `tools/art/voxel_insect_art.gd`: насекомые, пойманные сачком (сетки букв), сачок и пробковая задняя стенка ящика для них (бэклог 2г пункт 12).

@@ -16,7 +16,7 @@ static var SHOTS := {
 	# night; the morning goes by in the five seconds and takes it.
 	"winter-hoarfrost": CLIP.merged({"time": 0.285, "day_lapse": [0.285, 0.47, 14, 120], "sun_steps": 0, "season": 2, "hoar": 1.0,
 		"forest": true, "cabin": true, "no_lights": true, "step": Vector3(0.0, 0.0, 1.0),
-		"looks": {"build": "normal", "figure": "bust", "skin": 2, "hair": "braids", "hair_colour": 2, "eyes": 4, "face": "blush"},
+		"looks": {"build": "normal", "skin": 2, "hair": "braids", "hair_colour": 2, "eyes": 4, "face": "blush"},
 		"wear": [["tools:hood", "plants:dye_blue"], ["animals:poncho", "plants:dye_red"], "tools:leather_trousers", "tools:high_boots"],
 		"garden": {"fence": [-7, -15, 9, 6], "wicket": [-3, 6], "open": true, "yard": true, "cut": [-9, -2, 10, 8]},
 		"plant": [["plants:birch", -9, -21], ["plants:maple", 9, -22]],
@@ -39,7 +39,7 @@ static var SHOTS := {
 		"wear": [["tools:hood", "plants:dye_ochre"], ["animals:poncho", "plants:dye_teal"], "tools:leather_trousers", "tools:fur_boots"],
 		"on_ice": [[2, 0]], "hands": {"tool": "tools:winter_rod", "facing": "e", "stay": true}, "cast": "wait",
 		"team": "away", "away": [["", 0, [-7, 2], {"head": "tools:hood", "body": "animals:poncho", "legs": "tools:leather_trousers",
-			"feet": "tools:fur_boots"}, {"build": "normal", "figure": "bust", "skin": 1, "hair": "long", "hair_colour": 6, "eyes": 4,
+			"feet": "tools:fur_boots"}, {"build": "normal", "skin": 1, "hair": "long", "hair_colour": 6, "eyes": 4,
 			"face": "freckles"}, "", "", [0, 1], ["tools:winter_rod", ""], {"head": "plants:dye_rust", "body": "plants:dye_green"}, [-7, 6]]],
 		"drops": [["tools:bucket", -1.2, 0.6], ["animals:perch", -0.6, 1.4]],
 		"pan": [0, -3, -3.5, 5.5], "ease": 70, "frames_every": 136}),
@@ -47,7 +47,7 @@ static var SHOTS := {
 	# grove; she comes down between two bushes and picks one, then the other, the camera gliding on slowly along the
 	# pond (she stands still for most of the clip).
 	"winter-berries": CLIP.merged({"time": 0.3, "season": 3, "snow": 0.6, "at": [3272, -1352],
-		"looks": {"build": "thin", "figure": "bust", "skin": 0, "hair": "bob", "hair_colour": 7, "eyes": 3},
+		"looks": {"build": "thin", "skin": 0, "hair": "bob", "hair_colour": 7, "eyes": 3},
 		"wear": [["tools:hood", "plants:dye_green"], "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"],
 		"clear_trees": [-11, 2, 11, 32], "clear_leaves": true, "mow": [-10, -1, 4, 10],
 		"bushes": [["plants:viburnum", 2, 6], ["plants:viburnum", -2, 6], ["plants:viburnum", 2, 1], ["plants:viburnum", -3, 0],
@@ -73,7 +73,7 @@ static var SHOTS := {
 	# Two by a campfire (#1520) at night, one with a cold (#1557): she comes to the fire, sneezes and sits down to warm
 	# herself. The end card lies over the last seconds.
 	"winter-fire": CLIP.merged({"time": 0.95, "moon": 0.6, "season": 3, "snow": 1.0, "at": [2640, 1550],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 3, "hair": "ponytail", "hair_colour": 4, "eyes": 3, "face": "blush"},
+		"looks": {"build": "normal", "skin": 3, "hair": "ponytail", "hair_colour": 4, "eyes": 3, "face": "blush"},
 		"wear": [["animals:wool_hat", "plants:dye_violet"], ["animals:wool_sweater", "plants:dye_green"], "animals:wool_scarf",
 			"tools:leather_trousers", "animals:felt_boots"],
 		"clear_trees": [-8, -2, 8, 27], "clear_leaves": true,

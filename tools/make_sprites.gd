@@ -4,7 +4,7 @@ extends SceneTree
 ## player/hands.png and held/lump.png (what a hand shows of a thing without a sheet or an
 ## icon) in core, held/<tool>.png in the bundle of the item that names the sprite,
 ## worn/<look>.png (clothes on the figure) in the bundle of the item of that look, and
-## for the body's forms player/forms/<build>_<figure>/<layer>.png and worn/<look>/<build>_<figure>.png;
+## for the body's builds player/forms/<build>/<layer>.png and worn/<look>/<build>.png;
 ## and the animals drawn from the user's references (ANIMALS) as their species' pictures,
 ## sprites/creatures/<sprite>.png in the bundle of the species. A picture made or finished
 ## by hand is named in its bundle's `hand` list and left as it is (tools/hand_art.gd); name
@@ -16,7 +16,6 @@ const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PlayerArt := preload("res://tools/art/player_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
-const FormsArt := preload("res://tools/art/player_forms_art.gd")
 const ToolArt := preload("res://tools/art/tool_art.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
@@ -157,6 +156,7 @@ const HELD := {
 	"leather_sling": "slash",
 	"composite_bow": "aim",
 	"torch": "reach",
+	"tar_torch": "reach",
 	"sulfur_torch": "reach",
 	"kite_reel": "reach",
 	"grapple_coil": "reach",
@@ -182,12 +182,13 @@ func _init() -> void:
 		only = PackedStringArray()
 	var dir := Figure.SPRITES
 	var pictures := {}
-	for name in Figure.data().layers + [Figure.data().fists, Figure.data().trail, Figure.data().oar, Figure.data().oar_back]:
+	for name in Figure.data().layers + [Figure.data().fists, Figure.data().oar, Figure.data().oar_back]:
 		pictures["player/" + name] = PlayerArt.layer(name)
-	# The looks to pick (player.yaml `looks`): a picture each but for bald.
+	# The looks to pick (player.yaml `looks`), a picture each.
 	for style in PlayerArt.LooksArt.HAIRS:
-		if style != "bald":
-			pictures["player/hair/" + style] = PlayerArt.layer("hair/" + style)
+		pictures["player/hair/" + style] = PlayerArt.layer("hair/" + style)
+	for gap in PlayerArt.LooksArt.EYES:
+		pictures["player/eyes/" + gap] = PlayerArt.layer("eyes/" + gap)
 	for option in PlayerArt.LooksArt.FACES:
 		pictures["player/face/" + option] = PlayerArt.layer("face/" + option)
 	for look in WORN:
@@ -217,29 +218,24 @@ func _init() -> void:
 	quit()
 
 
-## The body's forms (FormsArt, player.yaml `looks` build and figure): the layers and the
-## clothes worn drawn again in each, kept only where they differ from what the game
-## takes instead (Figure._form_path: the build straight, else the plain picture).
+## The body's builds (PlayerArt.BUILDS, player.yaml `looks` build): the layers and the clothes worn drawn again in each,
+## kept only where they differ from the plain picture, which the game takes instead (Figure._form_path).
 func _forms(pictures: Dictionary) -> void:
 	var names: Array = Figure.data().layers + [Figure.data().fists, Figure.data().hands, Figure.data().oar, Figure.data().oar_back]
-	for form: String in FormsArt.all().slice(1):
-		var parts := form.split("_")
-		PlayerArt.use_form(parts[0], parts[1])
-		var straight := parts[0] + "_straight"
+	for build: String in PlayerArt.BUILDS:
+		if build == "normal":
+			continue
+		PlayerArt.use_form(build)
 		for name: String in names:
 			var img: Image = PlayerArt.marks() if name == Figure.data().hands else PlayerArt.layer(name)
-			var instead: Image = pictures.get("player/forms/%s/%s" % [straight, name], pictures["player/" + name])
-			if img.get_data() != instead.get_data():
-				pictures["player/forms/%s/%s" % [form, name]] = img
+			if img.get_data() != pictures["player/" + name].get_data():
+				pictures["player/forms/%s/%s" % [build, name]] = img
 		for look: String in WORN:
-			var w: Array = WORN[look]
-			var img := PlayerArt.painted(w[0], _tones(look))
+			var img := PlayerArt.painted(WORN[look][0], _tones(look))
 			var base := _worn_path(look)
-			var at := "%s/%s.png" % [base.get_basename(), form]
-			var instead: Image = pictures.get("%s/%s.png" % [base.get_basename(), straight], pictures[base])
-			if img.get_data() != instead.get_data():
-				pictures[at] = img
-	PlayerArt.use_form("normal", "straight")
+			if img.get_data() != pictures[base].get_data():
+				pictures["%s/%s.png" % [base.get_basename(), build]] = img
+	PlayerArt.use_form("normal")
 
 
 ## Where the picture of clothes `look` goes: sprites/worn/ of the bundle of the item

@@ -14,7 +14,7 @@ static var SHOTS := {
 	# Hens (#1701): the coop's birds come out one after another as the day breaks, the rooster crows, the chicks are
 	# about, and the brown hen gets grain out of the hand.
 	"yard-hens": {"time": 0.31, "season": 1, "at": [869, -284],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 1, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 1, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles"},
 		"wear": [["tools:bandana", "plants:dye_yellow"], ["tools:linen_shirt", "plants:dye_teal"], ["tools:kilt", "plants:dye_brown"], "tools:bast_shoes"],
 		"stock": [["plants:grain", 20]], "hold": ["", "plants:grain"], "face": "s",
 		"clear_trees": [-11, -10, 16, 34], "clear_leaves": true, "level": [-14, -20, 14, 22], "houses": [["core:house", 3, -11]],
@@ -33,7 +33,7 @@ static var SHOTS := {
 	# A sheep's fleece (#1751): the shepherd shears the white ewe, the black one and the one with a black face, a bar of the
 	# music each; the lambs play round.
 	"yard-shear": {"time": 0.38, "season": 1, "at": [548, -145],
-		"looks": {"build": "stocky", "figure": "straight", "skin": 3, "hair": "short", "hair_colour": 4, "eyes": 3, "face": "beard"},
+		"looks": {"build": "stocky", "skin": 3, "hair": "short", "hair_colour": 4, "eyes": 3, "face": "beard"},
 		"wear": ["tools:straw_hat", ["tools:linen_shirt", "plants:dye_red"], ["tools:linen_trousers", "plants:dye_blue"], "tools:high_boots"],
 		"hold": ["", "tools:iron_shears"], "face": "n",
 		"clear_trees": [-10, -14, 26, 34], "clear_leaves": true, "level": [-13, -28, 13, 20], "houses": [["core:barn", 0, -18]],
@@ -49,7 +49,7 @@ static var SHOTS := {
 	# The whistle (#1717): the flock rests all over an evening meadow; a whistle, and all of it gets up, comes running and
 	# goes with its owner.
 	"yard-whistle": {"time": 0.68, "season": 0, "at": [674, -88],
-		"looks": {"build": "thin", "figure": "straight", "skin": 5, "hair": "curls", "hair_colour": 0, "eyes": 1},
+		"looks": {"build": "thin", "skin": 5, "hair": "curls", "hair_colour": 0, "eyes": 1},
 		"wear": [["tools:hood", "plants:dye_violet"], ["tools:linen_shirt", "plants:dye_pink"], ["tools:linen_trousers", "plants:dye_violet"], "tools:moccasins"],
 		"hold": ["", ""], "face": "s", "clear_trees": [-12, -12, 12, 34], "mow": [-11, -16, 11, 18], "cam_hold": [0, 0], "walk": 0.0,
 		"flock": [["animals:sheep", "white", -6.0, -8.0, {"asleep": true}], ["animals:sheep", "wild", 7.0, -6.0, {}],
@@ -62,7 +62,7 @@ static var SHOTS := {
 	# A wolf by night (#1751): the gate was left open, and it comes in for the sheep asleep; the shepherd goes at it with a
 	# torch, it makes off, and the gate is shut.
 	"yard-wolf": {"time": 0.94, "moon": 0.95, "season": 1, "at": [365, -335],
-		"looks": {"build": "normal", "figure": "straight", "skin": 2, "hair": "long", "hair_colour": 6, "eyes": 4, "face": "moustache"},
+		"looks": {"build": "normal", "skin": 2, "hair": "long", "hair_colour": 6, "eyes": 4, "face": "moustache"},
 		"wear": [["tools:hood", "plants:dye_red"], ["animals:poncho", "plants:dye_red"], "tools:leather_trousers", "tools:fur_boots"],
 		"hold": ["tools:torch", ""], "face": "s", "beasts": [],
 		"clear_trees": [-12, -20, 14, 36], "clear_leaves": true, "level": [-13, -22, 13, 26], "houses": [["core:timber_house", 0, -12]],
@@ -77,7 +77,7 @@ static var SHOTS := {
 	# A house on a slope (#1703): the finger draws a terrace out over the drop, its posts run down to the ground by
 	# themselves; built, and the owner walks out on it.
 	"yard-slope": {"time": 0.42, "season": 2, "season_part": 0.4, "at": [-1160, -736],
-		"looks": {"build": "normal", "figure": "straight", "skin": 4, "hair": "ponytail", "hair_colour": 6, "eyes": 2, "face": "stubble"},
+		"looks": {"build": "normal", "skin": 4, "hair": "ponytail", "hair_colour": 6, "eyes": 2, "face": "stubble"},
 		"wear": [["tools:leather_hat", "plants:dye_brown"], ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_grey"], "tools:high_boots"],
 		"build_mode": "draw", "stroke": false, "skills": {"build": 10}, "warm": true, "walk": 0.0, "beasts": [],
 		"clear_trees": [-12, -14, 10, 30], "clear_leaves": true, "litter": true, "mow": [-11, -14, 11, 16],
@@ -94,7 +94,7 @@ static var SHOTS := {
 	# Supper over a campfire (#1756): another piece of meat goes on its stick and browns with the others by itself, the stew
 	# boils over the fire beside, the cook sits down to wait.
 	"yard-cook": {"time": 0.81, "moon": 0.55, "season": 1, "at": [219, -1571],
-		"looks": {"build": "normal", "figure": "bust", "skin": 6, "hair": "bun", "hair_colour": 1, "eyes": 1, "on_face": "earrings"},
+		"looks": {"build": "normal", "skin": 6, "hair": "bun", "hair_colour": 1, "eyes": 1, "on_face": "earrings"},
 		"wear": [["animals:wool_sweater", "plants:dye_yellow"], ["tools:linen_trousers", "plants:dye_blue"], "tools:high_boots"],
 		"hold": ["", ""], "face": "s", "clear_trees": [-12, -14, 16, 34], "clear_leaves": true, "level": [-13, -20, 13, 20],
 		"mow": [-12, -20, 12, 20], "houses": [["core:timber_house", 2, -13]], "cam_hold": [2, -1], "skills": {"cook": 10}, "no_marks": true, "walk": 0.0,

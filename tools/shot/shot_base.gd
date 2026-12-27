@@ -109,7 +109,7 @@ func _fake_saves() -> void:
 			"start": preload("res://src/shared/content/biomes.gd").number_of("biomes:birch_grove")}, 3, _ago(27 * 3600)],
 		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, _ago(9 * 86400),
 			{"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0],
-			"character": {"looks": {"build": "normal", "figure": "straight", "hair": "ponytail", "hair_colour": 4, "skin": 1,
+			"character": {"looks": {"build": "normal", "hair": "ponytail", "hair_colour": 4, "skin": 1,
 				"face": "freckles"}},
 			"inventory": {"slots": [], "gear": {"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"}}}],
 		[-1, main.world_options, 2, _ago(50 * 86400)]]
@@ -250,12 +250,12 @@ func _fake_team(main: Node, what: String) -> void:
 		# Six others in a row before the player, each in looks of their own (PEOPLE field
 		# 18) and body forms, and the player stocky, bald and bearded in dark glasses.
 		var looks := [
-			{"build": "thin", "figure": "curvy", "skin": 0, "hair": "long", "hair_colour": 6, "eyes": 4, "face": "freckles"},
-			{"build": "stocky", "figure": "bust", "skin": 4, "hair": "bun", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
+			{"build": "thin", "skin": 0, "hair": "long", "hair_colour": 6, "eyes": 4, "face": "freckles"},
+			{"build": "stocky", "skin": 4, "hair": "bun", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
 			{"build": "stocky", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 0, "face": "beard"},
-			{"figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "war_paint"},
+			{"skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "war_paint"},
 			{"build": "thin", "skin": 1, "hair": "mohawk", "hair_colour": 11, "eyes": 2, "on_face": "glasses"},
-			{"figure": "bust", "skin": 9, "hair": "ponytail", "hair_colour": 8, "eyes": 5, "face": "scar"},
+			{"skin": 9, "hair": "ponytail", "hair_colour": 8, "eyes": 5, "face": "scar"},
 		]
 		# Two in clothes drawn for their forms.
 		var gear := [{}, {"body": "tools:grass_cape"}, {"legs": "tools:leg_wraps", "body": "tools:grass_cape"}, {}, {}, {"body": "tools:grass_cape", "legs": "tools:leg_wraps"}]

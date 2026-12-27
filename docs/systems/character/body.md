@@ -185,22 +185,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the deck of a raft (`Boats.bench_high`, the top of the vessel's model at the seat). Other
   furniture that stores nothing does nothing at a tap; it is taken up in the build mode. The figure (`player.gd`, `set_gesture`) plays its animation
   standing, above the head — the icon `UiStyle.icon("g_<name>")` for the first `Gestures.ICON_TIME` 2.5 s
-  (for others — above the name); movement or work interrupt it. The gestures' frames are columns 48–59 of the
-  sheet (`tools/art/player_art.gd`, `MOVES`, with `lean` — the body's tilt; `tools/make_sprites.gd` draws the
-  layers, the marks of the hands and what is worn anew). A gesture with frames in
-  `tools/art/player_gesture_art.gd` (GestureArt) is drawn whole instead, its rows reaching two columns past
-  the box for a hand out beside the head: the wave (reviewed with the user 2026-11-20) raises the right hand
-  by the face at the eyes' rows, two pixels square on a short shoulder, and moves it a pixel out and back;
-  from the side the near hand is over the head by the ear (a hand in front of the body is drawn with the
-  fists, over the head); the nod drops the head a pixel over the neck with the eyes shut (a frame's `eyes`,
-  as in the blink), the body standing; the shake turns the head an eighth one way and the other (a frame's
-  `head`, a west way the east one flipped), a pixel aside the way the face turns in the first frame (a
-  frame's `lean` moves only the head), only turning from the side; the point holds the right hand out level by the body's first row, the
-  finger a pixel past it (forward from the side); the beckon holds the hand there without the finger and
-  lifts it a pixel; the bow lowers the head a pixel and two with the body standing, the chest's second
-  row folding at the bottom with the eyes shut, the head a pixel forward there when turned. The clap holds
-  the hands, two pixels square, out beside the chest, then three pixels in each, met in its middle and
-  edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
+  (for others — above the name); movement or work interrupt it. The gestures' frames are poses
+  of `tools/art/player_moves_art.gd` (`_gesture`; [figure.md](figure.md)): the wave a hand up by the head, a pixel out and back;
+  the nod the head a pixel down; the shake the head turned one way and the other; the point and the beckon a hand out
+  beside the body, only the round hand, never an arm; the bow the head down with the eyes shut; the clap the hands together
+  and apart. The hand that waves, points or beckons holds nothing meanwhile. The wheel of gestures —
   `src/client/ui/people/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
   wheel; the ninth, the whistle, has its own key J, which needs no wheel).
 

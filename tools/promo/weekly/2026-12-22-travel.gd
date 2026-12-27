@@ -20,7 +20,7 @@ static var SHOTS := {
 	# in the sun, at the height of the salmon run (0.22-0.58 of this autumn): the fish keep clear of it (#1782).
 	"travel-boat": CLIP.merged({"time": 0.42, "season": 2, "season_part": 0.4, "clouds": 0.0, "at": [-38, 10], "y": 21, "ride": "tools:boat", "ride_way": [1, -0.25], "ride_from": [-50, 12.7],
 		"cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]], "clear_trees": [-18, 14, 7, 20],
-		"looks": {"build": "thin", "figure": "bust", "skin": 0, "hair": "braids", "hair_colour": 3, "eyes": 2},
+		"looks": {"build": "thin", "skin": 0, "hair": "braids", "hair_colour": 3, "eyes": 2},
 		"wear": [["tools:bandana", "plants:dye_yellow"], ["tools:linen_shirt", "plants:dye_violet"], ["tools:kilt", "plants:dye_white"], "tools:sandals", "tools:shell_beads"],
 		"walk": 1.0, "walk_way": [1, -0.25], "run_up": 50, "track": 1.5, "frames_every": 126}),
 	# A canal dug from a lake over its sand, the water running into every cell of it at once (#1464).
@@ -50,13 +50,13 @@ static var SHOTS := {
 	# with cattails at the water's edge where they come from is sand here: it stood dark in the corner of a palm beach.
 	"travel-surf": CLIP.merged({"time": 0.31, "season": 1, "at": [-1355, -2801], "gust": 1.5, "wind": 1.57,
 		"pave": [["resources:sand", -9, 5, 4, 17]],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 3, "hair": "long", "hair_colour": 6, "eyes": 3, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 3, "hair": "long", "hair_colour": 6, "eyes": 3, "face": "freckles"},
 		"wear": [["tools:linen_shirt", "plants:dye_teal"], ["tools:kilt", "plants:dye_slate"], "tools:sandals", "animals:pearl_necklace"],
 		"walk": 0.35, "walk_way": [1, -0.14], "walk_lead": 134, "walk_plan": [[-134, 0.203, 0.284], [-60, 0.347, -0.049], [36, 0, 0]],
 		"track": -4, "surf": 2.8, "frames_every": 182}),
 	# A waterfall from above (#1500): the water streaking to the lip, white down the fall, mist at its foot; the end card's scene.
 	"travel-falls": CLIP.merged({"time": 0.42, "season": 1, "at": [-1212, -1691], "step": Vector3(0.13, 0.0, 0.0), "facing": "s",
-		"looks": {"build": "normal", "figure": "curvy", "skin": 1, "hair": "bob", "hair_colour": 5, "eyes": 5, "on_face": "glasses"},
+		"looks": {"build": "normal", "skin": 1, "hair": "bob", "hair_colour": 5, "eyes": 5, "on_face": "glasses"},
 		"wear": [["animals:poncho", "plants:dye_purple"], "tools:leather_trousers", "tools:high_boots", "tools:bone_amulet"],
 		"pan": [0, 4, 0, -6.5], "ease": 90, "stop": 150, "frames_every": 198}),
 }

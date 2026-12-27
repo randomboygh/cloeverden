@@ -32,7 +32,7 @@ static var SHOTS := {
 	# A house of the ready blueprints (#1623) at dusk: laid by a finger, it grows out of the ground while the player
 	# walks round it to the door; its windows light up, then the lanterns by the door.
 	"building-blueprint": {"time": 0.745, "season": 2, "season_part": 0.4, "at": [1066, -490], "beasts": [],
-		"looks": {"build": "stocky", "figure": "straight", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "beard"},
+		"looks": {"build": "stocky", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 2, "face": "beard"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
 		"cam_hold": [-5.1, -6.1],
 		"acts": [[0, 0, "ready", "core:house"],
@@ -44,7 +44,7 @@ static var SHOTS := {
 	# Roofs in one stroke along the walls (#1563, #1616): a gable of red tiles over a log house, then a hipped green
 	# one over a white house beside it.
 	"building-roofs": {"time": 0.36, "season": 0, "at": [910, -335], "beasts": [],
-		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 4, "face": "blush"},
+		"looks": {"build": "thin", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 4, "face": "blush"},
 		"wear": ["tools:fiber_hat", ["tools:linen_shirt", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_white"], "tools:high_boots"],
 		"cam_hold": [-4.6, -6.1],
 		"flights": walls(-8, -3, 7, 5, "materials:log_wall") + walls(-4, -10, 7, 5, "materials:whitewash"),
@@ -59,7 +59,7 @@ static var SHOTS := {
 	# A copy of one's own house (#1612): the finger draws the box round it, carries its ghost beside it, turns it
 	# three quarters and mirrors it, so the two face each other; then the copy is built.
 	"building-copy": {"time": 0.62, "at": [745, -470], "beasts": [],
-		"looks": {"build": "normal", "figure": "straight", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
+		"looks": {"build": "normal", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
 		"wear": [["tools:linen_shirt", "plants:dye_yellow"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
 		"cam_hold": [-4.2, -4.8],
 		"flights": walls(-9, -2, 6, 5, "materials:brick")
@@ -73,7 +73,7 @@ static var SHOTS := {
 	# The mirror (#1515): a new look a bar, tried on before the glass and shown to us from all sides; after the last one
 	# the player bows, down on the bar. (`home` [w, h]: a log home open above; its floor is x -6..6, z -4..3 round the player.)
 	"building-mirror": {"time": 0.36, "season": 2, "season_part": 0.4, "forest": true, "home": [15, 10], "at": [1066, -490],
-		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "short", "hair_colour": 2, "eyes": 3, "face": "freckles"},
+		"looks": {"build": "thin", "skin": 1, "hair": "short", "hair_colour": 2, "eyes": 3, "face": "freckles"},
 		"wear": [["tools:linen_shirt", "plants:dye_green"], ["tools:kilt", "plants:dye_green"], "tools:moccasins", "tools:shell_beads"],
 		"hold": ["", ""], "face": "n", "cam_hold": [0, -1],
 		"put": [["tools:mirror_glass", [0.0, -4.0]], ["tools:wooden_bed", [-6.0, -4.0]], ["tools:cupboard", [-4.0, -4.0]],
@@ -94,7 +94,7 @@ static var SHOTS := {
 	"building-bridge": {"time": 0.40, "at": [-53, 6], "turn": 0, "beasts_keep": true, "beasts_hold": true,
 		"beasts": [["animals:duck", -6.8, 7.4, "wander", "free"], ["animals:duck", -8.2, 9.0, "wander", "free"],
 			["animals:duck", -7.2, 11.6, "wander", "free"]],
-		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
+		"looks": {"build": "normal", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
 		"wear": [["tools:hood", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_white"], "tools:leather_trousers", "tools:high_boots",
 			"tools:canvas_backpack"],
 		"clear_trees": [-9, -6, 9, 40], "mow": [-3, -4, 4, 3], "cam_hold": [0, 7.0],
@@ -106,7 +106,7 @@ static var SHOTS := {
 	# ceiling, a bar each; then the player sits down at the table.
 	"building-lights": {"time": 0.95, "moon": 0.4, "season": 3, "snow": 1.0, "forest": true, "home": [15, 10], "at": [1138, -240],
 		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 5, "hair": "curls", "hair_colour": 4, "eyes": 1},
+		"looks": {"build": "normal", "skin": 5, "hair": "curls", "hair_colour": 4, "eyes": 1},
 		"wear": ["tools:linen_shirt", ["animals:poncho", "plants:dye_teal"], "tools:linen_trousers", "tools:moccasins", "tools:amber_pendant"],
 		"hold": ["", ""], "face": "n", "cam_hold": [0, -1],
 		"put": [["tools:table", [2.0, 1.0], {"top": ["tools:table_bread", "", "", "tools:table_cups"]}],

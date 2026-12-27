@@ -21,19 +21,19 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": true, "xray": false, "shad
 static var SHOTS := {
 	"ad-duel": {"film": _duel, "film_lead": 30,
 		"time": 0.43, "season": 2, "weather": "clear", "at": [260, -620], "clear_trees": [-7, -4, 13, 22], "mow": [-9, -8, 10, 8],
-		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 5, "eyes": 3},
+		"looks": {"build": "normal", "skin": 3, "hair": "ponytail", "hair_colour": 5, "eyes": 3},
 		"wear": [["tools:bandana", "plants:dye_blue"], ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
 		"hands": {"tool": "tools:steel_sword", "facing": "e", "stay": true},
 		"frames_every": 180}.merged(CLIP),
 	"ad-ores": {"film": _ores, "film_lead": 60,
 		"time": 0.42, "season": 1, "weather": "clear", "at": [-74, 11], "y": 22, "clear_trees": [-20, -28, 50, 9], "clear_leaves": true, "mow": [-14, -14, 46, 6],
-		"looks": {"build": "stocky", "figure": "straight", "skin": 5, "hair": "buzz", "hair_colour": 0, "eyes": 1, "face": "beard"},
+		"looks": {"build": "stocky", "skin": 5, "hair": "buzz", "hair_colour": 0, "eyes": 1, "face": "beard"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_violet"], "tools:leather_trousers", "tools:high_boots"],
 		"hands": {"tool": "tools:steel_pickaxe", "facing": "e", "stay": true},
 		"frames_every": 180}.merged(CLIP),
 	"ad-furnace": {"film": _furnace, "film_lead": 30, "settings": {"pixel_scale": 4, "low_windows": 2},
 		"time": 0.40, "season": 1, "weather": "clear", "forest": true, "cabin": true, "cabin_front": 8, "clear_trees": [-10, -6, 10, 24], "mow": [-10, -7, 10, 9],
-		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "curls", "hair_colour": 2, "eyes": 2, "face": "moustache"},
+		"looks": {"build": "normal", "skin": 3, "hair": "curls", "hair_colour": 2, "eyes": 2, "face": "moustache"},
 		"wear": [["tools:linen_shirt", "plants:dye_teal"], ["tools:linen_trousers", "plants:dye_brown"], "tools:moccasins"],
 		"put": [["tools:kiln", [-4.0, -3.0], {"fuel": 9000.0}], ["tools:forge", [2.5, -3.0], {"fuel": 9000.0}], ["tools:bloomery", [6.0, -3.0], {"fuel": 9000.0}]],
 		"skills": {"craft": 6, "smith": 8}, "bag": true, "close_bag": true,
@@ -41,12 +41,12 @@ static var SHOTS := {
 		"frames_every": 180}.merged(CLIP),
 	"ad-card": {"film": _card, "film_lead": 40,
 		"time": 0.45, "season": 1, "weather": "clear", "find": "lawn",
-		"looks": {"build": "thin", "figure": "bust", "skin": 0, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "glasses"},
+		"looks": {"build": "thin", "skin": 0, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "glasses"},
 		"wear": [["tools:fiber_tunic", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
 		"frames_every": 180}.merged(CLIP),
 	"ad-pins": {"film": _pins, "film_lead": 40,
 		"time": 0.42, "season": 1, "weather": "clear", "home": [15, 10], "at": [745, -470], "xray": true, "clear_trees": [-14, 7, 14, 32], "level": [0, 14, 10, 23],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 7, "hair": "braids", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
+		"looks": {"build": "normal", "skin": 7, "hair": "braids", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
 		"wear": [["tools:linen_shirt", "plants:dye_yellow"], ["tools:kilt", "plants:dye_red"], "tools:sandals"],
 		"put": [["tools:chest", [-5.0, -4.0], {"store": [["resources:log", 60]]}], ["tools:big_chest", [-2.5, -4.0], {"store": [["resources:stone", 90]]}],
 			["tools:cupboard", [0.0, -4.0], {"store": [["materials:iron_bar", 40]]}], ["tools:barrel", [1.5, -4.0], {"store": [["plants:blueberry", 60]]}],
@@ -58,7 +58,7 @@ static var SHOTS := {
 		"plant": [["plants:rowan", 5, -6], ["plants:oak", 12, -9], ["plants:rowan", 20, -7], ["plants:bird_cherry", 26, -7]],
 		"clear_path": [4, 60, 3], "clear_trees": [[-6, 1, 40, 22], [-10, -9, 36, 0]], "clear_leaves": [-10, -9, 40, 22],
 		"mow": [-6, -4, 40, 4],
-		"looks": {"build": "normal", "figure": "straight", "skin": 1, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 1, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "freckles"},
 		"wear": [["animals:wool_sweater", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
 		"frames_every": 216}.merged(CLIP),
 }
@@ -69,7 +69,7 @@ static var SHOTS := {
 const RIVAL := 2
 const RIVAL_GEAR := {"body": "animals:wool_sweater", "legs": "tools:leather_trousers", "feet": "tools:high_boots", "head": "tools:bandana"}
 const RIVAL_DYES := {"body": "plants:dye_red", "head": "plants:dye_red"}
-const RIVAL_LOOKS := {"build": "stocky", "figure": "straight", "skin": 4, "hair": "short", "hair_colour": 0, "eyes": 1, "face": "beard"}
+const RIVAL_LOOKS := {"build": "stocky", "skin": 4, "hair": "short", "hair_colour": 0, "eyes": 1, "face": "beard"}
 ## A swing of a sword: its length in seconds, and the frames till it meets the other.
 const SWING := 0.5
 const MEETS := 6

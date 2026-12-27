@@ -102,6 +102,10 @@ var work_kind := "":
 			_end_throw()
 		work_kind = kind
 var work_length := 0.0
+## The animation the work is played by: its own, or one of player.yaml `swings`, taken at random for each blow.
+var swing := ""
+## The one a blade held on is raised for (draw_pose): the blow that follows is that one ("" none).
+var _raised := ""
 ## How many works were started, and where the last was turned to (INF for none): the
 ## server tells the other players of them (Protocol.INPUT, PEOPLE).
 var work_n := 0
@@ -114,7 +118,7 @@ var _work_hold := 0.0
 ## frame (_throw_build, the body standing turned to the throw meanwhile), then shown while the work plays
 ## (_throw_sheet); `_loosed` is called as the thing leaves the hand, with where the hand is.
 const THROW := "throw"
-const LOOSE := 2
+const LOOSE := 3
 const THROW_STEPS := 2
 const LOOSE_AHEAD := 12.0
 const LOOSE_ASIDE := 9.0
@@ -209,6 +213,8 @@ const LYING_ALONG_FORWARD := 1.0
 ## the ground and on a seat (Placed.sit_spot) it sits where its feet are, never nearer the
 ## viewer: what is drawn in front of it is by depth alone.
 var sit_high := 0.0
+## How many pixels higher one sits on a bench than on the ground (PlayerArt.SEAT).
+const BENCH_UP := 2.0
 ## How much nearer the camera than a stump a figure standing on the stump's top is drawn (world units of
 ## depth, over the trees' DEPTH_TIE, tree_volume.gdshader).
 const STUMP_LIFT := 0.06
@@ -336,8 +342,8 @@ const CLOUD_BEHIND := 0.4
 ## How far under the top of the body the head's middle is, world pixels.
 const HEAD_DOWN := 1.0
 ## The float of the figure's fishing line on the water (Character.line; INF none):
-## while it is out, the figure stands turned to it with the rod held out (a frame of its
-## `slash`, ROD_OUT) and the line is drawn (FishingLine); `line_bite` while a fish
+## while it is out, the figure stands turned to it with the rod held out (the animation
+## `rod`) and the line is drawn (FishingLine); `line_bite` while a fish
 ## bites, the float pulled under; `line_float` which float it is (Character.line_float).
 var line_at := Vector3.INF
 ## The weapon in the hand in use drawn (WeaponAim; another's by Protocol.DRAWING): the share of its draw (0..1;
@@ -362,17 +368,15 @@ var kite_dye := ""
 var kite_view: Node3D
 ## How high the hand that flies a kite is over the feet, in world units, where the frame does not tell (_reel_at).
 const KITE_HAND := 0.6
-## The column of the `slash` work the rod is held out in (the last: standing, the rod held
-## out and down where the swing left it), and where its tip is from the feet: so far ahead
-## towards the float and so high, in world units.
-const ROD_OUT := 3
+## Where the tip of the rod held out is from the feet: so far ahead towards the float and so
+## high, in world units.
 const ROD_AHEAD := 0.75
 const ROD_HIGH := 1.05
 ## Where the head of an arrow drawn is when the frame shows none (shot_head): ahead of the body and over the feet (world
 ## units).
 const HEAD_AHEAD := 0.35
 const HEAD_HIGH := 0.75
-## The share of a draw from which the figure shows the weapon drawn to the full (its pose's third frame).
+## The share of a draw from which the figure shows the weapon drawn to the full (a bow's third frame).
 const DRAWN_FROM := 0.35
 ## Where the flames of the lights held burn, in world units, one a hand that holds
 ## one: the brightest pixel of what the hand holds in the frame shown
@@ -390,9 +394,9 @@ var riding := ""
 var mount = null
 const RIDE_UP := 6.0
 const RIDE_BACK := {"s": 0.0, "se": -3.0, "e": -4.0, "ne": -3.0, "n": 0.0, "nw": 3.0, "w": 4.0, "sw": 3.0}
-## How many pixels the one carried goes down with each frame of its carrier's walk: as many as the carrier's own shoulders do
+## How many pixels lower than standing (-1: higher) the one carried is in each frame of its carrier's walk: as the carrier's own head
 ## (tests/unit/carries_test.gd holds it against the drawing).
-const RIDE_BOB := [0, 1, 0, 0, 1, 0]
+const RIDE_BOB := [0, -1, 0, -1]
 ## How much nearer the camera than its carrier it is drawn, seen from behind (as STUMP_LIFT; as much farther from the front):
 ## so little that the one in front throws no shadow of the sun on the other.
 const RIDE_LIFT := 0.015
@@ -570,6 +574,8 @@ func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void
 	# Working ends a gesture.
 	gesture = ""
 	work_kind = kind
+	swing = _swing_for(kind)
+	_raised = ""
 	work_length = maxf(seconds, MIN_WORK)
 	# A drawn shot let go plays from the moment it is loosed (`start` of the work), not from raising the bow.
 	_work_time = work_length * clampf(start, 0.0, 0.99)
@@ -579,6 +585,12 @@ func work(kind: String, seconds: float, at := Vector3.INF, start := 0.0) -> void
 		var to := Vector2(at.x - position.x, at.z - position.z)
 		if to.length() > 0.1 * CELL:
 			facing = SpriteSheet.direction_of(to)
+
+
+## The animation work `kind` is played by: the one the blade is raised for, or any of player.yaml `swings`.
+func _swing_for(kind: String) -> String:
+	var all: Array = Figure.data().get("swings", {}).get(kind, [kind])
+	return _raised if _raised in all else str(all[randi() % all.size()])
 
 
 ## The work under way stands still for `seconds`: a blow meets a body (FightFx).
@@ -710,9 +722,9 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		# thrown may have been in them.
 		var stays: bool = work_kind == THROW and _build != null and dir.length() <= 0.1
 		if _work_time < work_length or stays:
-			var frames: Array = sheet.animations[work_kind].frames
-			anim = work_kind
-			anim_time = minf(_work_time / work_length, 0.999) * frames.size() / sheet.animations[work_kind].fps
+			var frames: Array = sheet.animations[swing].frames
+			anim = swing
+			anim_time = minf(_work_time / work_length, 0.999) * frames.size() / sheet.animations[swing].fps
 			if work_kind == THROW and _work_time >= work_length * LOOSE / frames.size():
 				_loose()
 			return
@@ -734,29 +746,27 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 				anim_time += delta
 				return
 	if draw_pose >= 0.0 and not body.swimming and riding == "":
-		# The weapon drawn: turned to its aim, the frame before it is loosed (the one before while barely drawn).
+		# The weapon drawn: turned to its aim, a bow in the frame before it is loosed (the one before while barely
+		# drawn), a blade held on to strike harder (WeaponAim.begin_blow) raised for the blow to come.
 		var pose := work_kind_for("")
 		if draw_at.is_finite():
 			var to := Vector2(draw_at.x - position.x, draw_at.z - position.z)
 			if to.length() > 0.1 * CELL:
 				facing = SpriteSheet.direction_of(to)
-		var frames: int = sheet.animations[pose].frames.size()
-		# A blade held on to strike harder (WeaponAim.begin_blow) stays raised: its next frame is the cut.
-		# (A bow's third frame is loosed already, the arrow gone: it is nocked, then drawn.)
-		var full := 1 if pose == "aim" else 2
-		var f := clampi(full if draw_pose >= DRAWN_FROM and pose != "slash" else full - 1, 0, maxi(frames - 2, 0))
-		if pose == "slash":
-			f = mini(1, maxi(frames - 2, 0))
+		if pose != "aim":
+			_raised = _swing_for(pose)
+			pose = _raised
+		var f := 2 if pose == "aim" and draw_pose >= DRAWN_FROM else 1
 		anim = pose
 		anim_time = (f + 0.5) / sheet.animations[pose].fps
 		return
-	if line_at.is_finite() and dir.length() <= 0.1 and not body.swimming and sheet.animations.has("slash"):
+	if line_at.is_finite() and dir.length() <= 0.1 and not body.swimming and sheet.animations.has("rod"):
 		# The rod held out over the water, towards the float.
 		var to := Vector2(line_at.x - position.x, line_at.z - position.z)
 		if to.length() > 0.1 * CELL:
 			facing = SpriteSheet.direction_of(to)
-		anim = "slash"
-		anim_time = (ROD_OUT + 0.5) / sheet.animations.slash.fps
+		anim = "rod"
+		anim_time = 0.0
 		return
 	var next := "idle"
 	if riding != "" and sheet.animations.has("row"):
@@ -945,8 +955,11 @@ func place_sprite() -> void:
 	elif anim in DEATHS:
 		# Lying across the screen as a sleeper does, nearer the viewer as it goes over.
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LYING_FORWARD * _fallen() * CELL
-	elif anim == "sit":
+	elif anim == "sit" or anim == "paddle":
 		drawn_at.y += sit_high * CELL
+		if riding != "" and Boats.oars_of(riding) != 1:
+			# On a boat's bench, as high as its rower: the frame is of one sitting on the ground.
+			drawn_at += PixelView.up_drawn(BENCH_UP / PixelView.PIXELS_PER_UNIT)
 	var way_drawn := drawn_facing() if mount != null else ""
 	if mount != null:
 		drawn_at += PixelView.up_drawn((RIDE_UP - _ride_bob()) / PixelView.PIXELS_PER_UNIT) \

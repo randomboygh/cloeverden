@@ -43,7 +43,7 @@ static var SHOTS := {
 		"frames_every": 135}),
 	# Paintings (#1382): canvases painted with their pictures along the north wall, the painter before them.
 	"home-paintings": CLIP.merged({"time": 0.52, "at": [520, -900],
-		"looks": {"figure": "curvy", "skin": 8, "hair": "curls", "hair_colour": 7, "eyes": 3, "face": "freckles"},
+		"looks": {"skin": 8, "hair": "curls", "hair_colour": 7, "eyes": 3, "face": "freckles"},
 		"wear": ["tools:apron", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:bracelet"],
 		"face": "s",
 		"put": [["tools:canvas_large", [-5.0, -4.0], {"text": "made"}], ["tools:canvas_mini", [0.0, -4.0], {"text": "made"}],
@@ -66,7 +66,7 @@ static var SHOTS := {
 	# Furniture dyed where it stands (#1404): a dye vat by the wall, and the table, chairs, bench and chest taking
 	# one colour after another, all of them at once each time.
 	"home-dye": CLIP.merged({"time": 0.64, "at": [500, -800],
-		"looks": {"figure": "bust", "skin": 0, "hair": "long", "hair_colour": 5, "eyes": 4, "on_face": "earrings"},
+		"looks": {"skin": 0, "hair": "long", "hair_colour": 5, "eyes": 4, "on_face": "earrings"},
 		"wear": ["tools:fiber_hat", "animals:poncho", "tools:linen_trousers", "tools:bast_shoes"],
 
 		"put": [["plants:dye_vat", [-5.0, -4.0]], ["tools:cupboard", [-2.0, -4.0]], ["tools:chest", [1.0, -4.0]],
@@ -80,7 +80,7 @@ static var SHOTS := {
 		"frames_every": 135}),
 	# Wreaths and bouquets (#1401): in a wreath of wild flowers, vases of them on the tables, in golden evening light.
 	"home-flowers": CLIP.merged({"time": 0.73, "at": [450, -880],
-		"looks": {"build": "thin", "figure": "curvy", "skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 0},
+		"looks": {"build": "thin", "skin": 3, "hair": "braids", "hair_colour": 4, "eyes": 0},
 		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:shell_beads"],
 		"face": "s",
 		"put": [["tools:table", [-1.0, -2.0], {"top": ["tools:table_vase", "tools:table_candle", "tools:table_bread", "tools:table_vase"], "top_lit": 2}],

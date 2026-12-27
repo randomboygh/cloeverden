@@ -16,7 +16,7 @@ static var SHOTS := {
 		"hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true},
 		"crew": {"helping": true, "fell": 18, "name": "Ben",
 			"dress": [{"head": "tools:bandana", "body": "tools:leather_vest", "legs": "tools:kilt", "feet": "tools:moccasins"},
-				{"build": "thin", "figure": "curvy", "skin": 2, "hair": "ponytail", "hair_colour": 7, "eyes": 3, "face": "freckles"}]},
+				{"build": "thin", "skin": 2, "hair": "ponytail", "hair_colour": 7, "eyes": 3, "face": "freckles"}]},
 		"frames_every": 200}),
 	# Who is not looking at the game (#1439): friends resting on a lawn; clouds circle the head of one in the menu,
 	# dots wave over one writing in the chat, one who stepped away has faded, a clock under the name.
@@ -26,7 +26,7 @@ static var SHOTS := {
 		"clear_trees": [-9, -10, 9, 14], "team": "away",
 		"away": [
 			["menu", 0.0, [-3, -3], {"body": "tools:linen_shirt", "legs": "tools:kilt", "feet": "tools:sandals", "neck": "tools:shell_beads"},
-				{"figure": "bust", "skin": 8, "hair": "braids", "hair_colour": 0, "eyes": 4}, "Mia", "sit", [1, 0]],
+				{"skin": 8, "hair": "braids", "hair_colour": 0, "eyes": 4}, "Mia", "sit", [1, 0]],
 			["typing", 0.0, [3, -3], {"head": "tools:hood", "body": "tools:grass_cape", "legs": "tools:leg_wraps", "feet": "tools:moccasins"},
 				{"build": "thin", "skin": 1, "hair": "mohawk", "hair_colour": 11, "eyes": 0}, "Leo", "sit", [-1, 0]],
 			["hidden", 240.0, [0, -5], {"body": "tools:apron", "legs": "tools:leather_trousers", "feet": "tools:bast_shoes", "neck": "tools:bone_amulet"},
@@ -34,7 +34,7 @@ static var SHOTS := {
 		"frames_every": 170}),
 	# Training (#1407): arrows shot at a straw target stick in it, a straw dummy beside.
 	"week-training": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 7, "warm": true,
-		"looks": {"figure": "curvy", "skin": 4, "hair": "long", "hair_colour": 5, "eyes": 5, "face": "war_paint"},
+		"looks": {"skin": 4, "hair": "long", "hair_colour": 5, "eyes": 5, "face": "war_paint"},
 		"wear": ["plants:flower_wreath", "tools:leather_vest", "tools:linen_trousers", "tools:high_boots", "tools:bracelet"],
 		"clear_trees": [-10, -12, 12, 14],
 		"put": [["tools:straw_target", [5.0, 0.0]], ["tools:straw_dummy", [3.0, -3.0]]],
@@ -42,7 +42,7 @@ static var SHOTS := {
 		"skills": {"hunt": 9}, "acts": [[8, 160, "train", 5, 0]], "frames_every": 170}),
 	# Photo mode (#1431): two friends before a log cabin in a polaroid frame, the filters changing.
 	"week-photo": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "forest": true, "cabin": true, "warm": true,
-		"looks": {"build": "thin", "figure": "bust", "skin": 0, "hair": "bob", "hair_colour": 6, "eyes": 3, "on_face": "earrings"},
+		"looks": {"build": "thin", "skin": 0, "hair": "bob", "hair_colour": 6, "eyes": 3, "on_face": "earrings"},
 		"wear": ["tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:amber_pendant"],
 		"team": "away", "away": [["", 0.0, [2, 0], {"head": "tools:fur_hat", "body": "tools:tarred_cloak", "legs": "tools:leather_trousers",
 			"feet": "tools:fur_boots"}, {"build": "stocky", "skin": 7, "hair": "short", "hair_colour": 8, "eyes": 2, "face": "moustache"},
@@ -65,6 +65,6 @@ static var SHOTS := {
 				{"build": "stocky", "skin": 3, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"}],
 			[{"body": "tools:grass_cape", "legs": "tools:linen_trousers", "feet": "tools:sandals", "neck": "tools:tooth_necklace",
 				"ornament": "tools:hair_feather"},
-				{"figure": "curvy", "skin": 6, "hair": "long", "hair_colour": 3, "eyes": 5, "on_face": "dark_glasses"}]],
+				{"skin": 6, "hair": "long", "hair_colour": 3, "eyes": 5, "on_face": "dark_glasses"}]],
 		"clear_trees": [-10, -8, 10, 14], "put": [["core:campfire", [0.0, 3.0], {"fuel": 2000.0}]], "frames_every": 250}),
 }
