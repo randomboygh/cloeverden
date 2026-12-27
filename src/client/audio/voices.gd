@@ -34,6 +34,8 @@ const FLOCK_CALLS := 6.0
 const WARN_FELT := 10.0
 ## At most one voice starts in this many seconds, but a growl at someone whenever it comes.
 const GAP := 0.3
+## Before a storm (Clock.storm_coming) the beasts are this much quieter.
+const HUSH := 0.25
 ## Seconds between two cries of one that `crows`, about: by day, and at
 ## daybreak (_daybreak). It is heard from FAR_REACH, with no mark at the screen's edge.
 const CRY_EVERY := 150.0
@@ -130,7 +132,8 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 	if seen and spec.eats > 0.0 and _since(spec.calls) < BLEAT_GAP:
 		return
 	var share: float = FLOCK_SHARE if spec.flock[1] > 1 or seen else 1.0
-	if rng.randf() < delta / (CALL_EVERY * share):
+	var hush: float = HUSH if game.clock.storm_coming() else 1.0
+	if rng.randf() < delta * hush / (CALL_EVERY * share):
 		_call(a, spec)
 
 

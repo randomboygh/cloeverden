@@ -109,6 +109,12 @@ const HEAD_LIFT := 0.016
 const RIDE_RESTS := 0.12
 ## The states in which it stands up to someone, its attack frames shown.
 const FIGHTS := ["warn", "bite"]
+## Seconds between two looks at where the one is whom a beast looks at.
+const ALERT_LOOK := 0.3
+## One that limps (RemoteWildlife.Animal.limps) goes so many pixels lower on every other step, on the bad leg.
+const LIMP_PX := 1.0
+## Seconds each frame of its head at the water or the grass shows (a species with `graze`).
+const DRINK_FRAME := 0.5
 ## The way a round of the run covers, in rounds of the walk's way (two steps): the
 ## boar's four frames of gallop a stride of 2.4 world units, 0.12 s each at its full speed.
 const RUN_ROUND := 2.2
@@ -793,11 +799,29 @@ func _put(a, look: Look) -> bool:
 		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * NEST_FORWARD
 	if look.aloft:
 		at.y -= looks[a.kind].wings.half
+	if a.limps and a.moving and _on_bad_leg(a, look):
+		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LIMP_PX / PixelView.PIXELS_PER_UNIT
 	at = PixelView.snap(at)
 	if at == look.sprite.position:
 		return false
 	look.sprite.position = at
 	return true
+
+
+## Whether limping animal `a` is on its bad leg now: a step of two, the shorter one.
+static func _on_bad_leg(a, look: Look) -> bool:
+	var step := 0.25 + 0.3 * clampf(0.5 + AiRules.SPECIES[a.kind].mass / 80.0, 0.5, 1.0)
+	return fposmod(look.walked / (step * 2.0), 1.0) > 0.6
+
+
+## Turns animal `a` toward whom it looks at (`alert`): the player where they are near, else the way the server faces it.
+func _look_up(a, look: Look, views: int) -> void:
+	var to := Vector2(a.facing, 0.0)
+	if tracks != null:
+		var off := Vector2(tracks.focus.x - a.pos.x, tracks.focus.z - a.pos.z)
+		if off.length() < float(AiRules.SPECIES[a.kind].sight):
+			to = off
+	_turn(look, to, views)
 
 
 ## Turns animal `a` the way it moved since it was last drawn, and counts its walk.
@@ -926,6 +950,22 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.change_at = now
 		return frames - tail - attack + int(now / WARN_FRAME) % k.warns
+	if a.state == "alert":
+		# Its head up, still, turned to the one who came near.
+		_look_up(a, look, k.views)
+		look.idle = 0
+		look.change_at = now + ALERT_LOOK
+		return 0
+	if a.state == "drink" and not a.moving:
+		# Its head down at the water, turned to it: the frames its species names (`graze`), else its idle ones over and over.
+		var down: Array = spec.get("graze", [])
+		_turn(look, Vector2(a.facing, 0.0), k.views)
+		look.idle = 0
+		look.change_at = now + DRINK_FRAME
+		if down.size() == 2 and down[1] > 0:
+			return down[0] + int(now / DRINK_FRAME) % int(down[1])
+		var some := frames - 1 - walk - hop - attack - tail
+		return 0 if some <= 0 else 1 + walk + int(now / DRINK_FRAME) % some
 	if a.moving and hop > 0 and spec.flies:
 		# Hopping about on the ground: crouched, up (the last frames), sitting.
 		look.idle = 0
