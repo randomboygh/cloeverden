@@ -470,7 +470,7 @@ func _test_gone() -> void:
 		if how == "gone":
 			d.wild.take_gone([4])
 		else:
-			d.wild.take_tame([4, 1, "Host", false, [7, -1, "", false, -1, -1, -1, 0]])
+			d.wild.take_tame([4, 1, "Host", false, [7, -1, "", false, -1, -1, -1, 0, [0, "", "", -1, false, "", ""]]])
 		_check(not d.trails.shows(4), "the trail of one %s is not read any more" % how)
 		d.frames(60)
 		var prints := 0
