@@ -269,6 +269,14 @@ func allowed(claim: Dictionary, action: String) -> bool:
 	return copy.allowed(claim, me(), action)
 
 
+## Whether the player may do `action` at `cell`, as the server answers (Territory.may), without a word: the claim there
+## and the start's own land.
+func lets(cell: Vector3i, action: String) -> bool:
+	if action == "build" and not peace.lets_build(cell):
+		return false
+	return allowed(copy.claim_at(cell), action)
+
+
 ## The words of what the player may do in claim `claim` of another (Territory.TITLES,
 ## from a small letter), [] for nothing.
 func may_here(claim: Dictionary) -> Array:

@@ -6,6 +6,7 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Whetstone := preload("res://src/shared/game/whetstone.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const HandsAhead := preload("res://src/client/input/hands_ahead.gd")
 ## The share of a swing at which the tool strikes: the bits fly then (Effects.burst).
 const STRIKE := 0.5
 ## Seconds from the blow that fells a tree to its thud on the ground (Vibration "tree").
@@ -30,11 +31,33 @@ var cooldown := 0.0
 ## (WorkLock).
 var last_works: Array[Dictionary] = []
 var works := 0
+## The works asked of a server over a socket and not answered yet.
+var ahead: HandsAhead
+
+
+func _init(g) -> void:
+	super(g)
+	ahead = HandsAhead.new(g)
+
+
+## Asks the server for work `kind` of the hands with `args`; `then` plays its answer. Over a socket the swing foreseen
+## (`foresee`, a Callable of WorkForesight) begins now, and the hands are held until its end or the answer (HandsAhead).
+func _ask(kind: String, args: Array, foresee: Callable, then: Callable) -> Object:
+	if not ahead.on():
+		return game.net.request(kind, args).then(then)
+	var seen: Dictionary = foresee.call() if foresee.is_valid() else {}
+	var asked = game.net.request(kind, args)
+	cooldown = maxf(cooldown, maxf(WorldActions.IDLE_SWING, seen.get("time", 0.0)))
+	return asked.then(ahead.answer.bind(ahead.begin(seen), then))
 
 
 ## Gathers or opens `target` (see Gathering.gather) with the hand in use, its swing
 ## played, unless the hands still wait for the last one.
 func _gather(target: Dictionary) -> void:
+	if cooldown <= 0.0 and ahead.on() and (target.has("drop") and not game.gathering.opens(target) or target.has("bush") \
+			or target.has("tree") or target.has("web")):
+		_ask(Protocol.GATHER, [target], _foresee_gather.bind(target), _gathered.bind(target))
+		return
 	if cooldown <= 0.0 and game.gathering.gather(target):
 		if target.has("bush") or target.has("tree"):
 			_worked(target.at, Mat.LEAVES)
@@ -45,6 +68,34 @@ func _gather(target: Dictionary) -> void:
 		if target.has("tree") and target.tree is Vector2i and game.effects.trees != null:
 			game.effects.tree_shaken_at(target.tree, cooldown * STRIKE, game.player.position)
 		game.sound.play_later(0.0 if target.has("drop") else cooldown * STRIKE, _gather_sound(target), target.at)
+
+
+## What gathering `target` over a socket shows at once: a thing off the ground is heard only once it is in the bag.
+func _foresee_gather(target: Dictionary) -> Dictionary:
+	var seen := ahead.foresight.gather(target)
+	if not seen.is_empty():
+		seen.sound = "" if target.has("drop") else _gather_sound(target)
+	return seen
+
+
+## The server's answer to `target` gathered over a socket: played as _gather plays it, but for what was shown ahead.
+func _gathered(done: Variant, target: Dictionary) -> void:
+	if not done is bool or not done:
+		return
+	var seconds := _hasted(tool_record().swing)
+	cooldown = ahead.rest(seconds, cooldown)
+	var work := WorldActions._work(seconds, "", target.at, Mat.LEAVES if target.has("bush") or target.has("tree") else -1)
+	if work.stuff >= 0:
+		_worked(target.at, Mat.LEAVES)
+	if target.has("tree"):
+		work.shake = target.tree
+	if not ahead.swung():
+		game.player.work("", seconds, target.at)
+	if target.has("drop"):
+		game.sound.play("pickup", target.at)
+	elif not ahead.shown():
+		work.sound = _gather_sound(target)
+		_show_strike(work, game.player.work_kind, maxf(0.0, seconds * STRIKE - ahead.late()))
 
 
 ## Does with `thing` (Gathering.target_at) what a tap on it does, the hand in use at it already.
@@ -212,7 +263,7 @@ func build_step() -> void:
 	if cooldown > 0.0:
 		return
 	cooldown = WorldActions.IDLE_SWING
-	game.net.request(Protocol.BUILD, []).then(_did_front)
+	_ask(Protocol.BUILD, [], Callable(), _did_front)
 
 
 ## The farming mode's action button, down: does the work of one mark near the player
@@ -222,7 +273,7 @@ func farm_step() -> void:
 	if cooldown > 0.0:
 		return
 	cooldown = WorldActions.IDLE_SWING
-	game.net.request(Protocol.FARM_WORK, []).then(_did_farm)
+	_ask(Protocol.FARM_WORK, [], Callable(), _did_farm)
 
 
 func _did_farm(done: Variant) -> void:
@@ -241,16 +292,18 @@ func take_on(done: Variant) -> bool:
 	return _did(done)
 
 
-## Takes on what a rule of WorldActions did with the hands: the wait until they swing
-## again and the work the body plays. True if it did anything.
 ## When in a wash of a gold pan (shares of its time) the water splashes again, after the first (_did).
 const WASH_SPLASHES := [0.45, 0.65, 0.85]
 
 
+## Takes on what a rule of WorldActions did with the hands: the wait until they swing
+## again and the work the body plays. True if it did anything.
 func _did(done: Variant, drawn := false) -> bool:
 	if not done is Dictionary or done.is_empty():
 		return false
-	cooldown = done.swing
+	cooldown = ahead.rest(done.swing, cooldown)
+	# Over a socket the swing may be under way since the ask, its strike even shown (HandsAhead).
+	var late := ahead.late()
 	# An arrow leaves the bow as it is loosed, on the third frame of the shot (STRIKE); a
 	# thing thrown or a fish pulled out flies at once; a weapon drawn (WeaponAim, `drawn`) is loosed at once.
 	var loosed := 0.0
@@ -269,7 +322,7 @@ func _did(done: Variant, drawn := false) -> bool:
 	# leaves the bow `loosed` later).
 	if done.has("animal") and game.creatures != null and game.wildlife != null:
 		var a = game.wildlife.by_id(int(done.animal))
-		var lands := _blow_lands(done) + (loosed if done.has("shot") else 0.0)
+		var lands := maxf(0.0, _blow_lands(done) + (loosed if done.has("shot") else 0.0) - late)
 		if a != null:
 			game.creatures.flinch(a, lands, game.player.position)
 		else:
@@ -278,42 +331,72 @@ func _did(done: Variant, drawn := false) -> bool:
 	if done.has("work"):
 		if done.at.is_finite():
 			_worked(done.at, int(done.stuff))
-		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
+		var kind: String = ahead.answered.kind if ahead.swung() else ""
+		if not ahead.swung():
+			game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
+			kind = game.player.work_kind
+		else:
+			game.player.retime(done.time)
 		if game.fight_fx != null:
-			game.fight_fx.struck(done, _blow_lands(done) + (loosed if done.has("shot") else 0.0), aim.last_share if held_on else 0.0, flying)
-		if not (drawn and done.has("shot")):
-			game.sound.work(done, game.player.work_kind, STRIKE)
+			game.fight_fx.struck(done, maxf(0.0, _blow_lands(done) + (loosed if done.has("shot") else 0.0) - late),
+				aim.last_share if held_on else 0.0, flying)
+		var strike := maxf(0.0, done.time * STRIKE - late)
+		if not ahead.shown():
+			_show_strike(done, kind, strike, not (drawn and done.has("shot")))
+		elif done.get("hit", false):
+			# Only the server knew the blow would land.
+			_strike_sound(done, kind, strike)
 		# Milk drums into the pail, two jets a jug.
 		for k in 2 * int(done.get("milked", 0)):
 			game.sound.play_later(done.time * (k + 0.5) / (2.0 * done.milked), "milk_jet", done.at)
-		if done.stuff >= 0 and done.at.is_finite():
-			if game.player.work_kind == "thrust" and done.stuff == Mat.WATER:
-				game.effects.thrust(done.at, done.time * STRIKE, done.get("caught", false))
-			else:
-				game.effects.burst(done.at, done.stuff, done.time * STRIKE)
-			if not done.has("placed"):
-				Vibration.hit(game, done.time * STRIKE)
-			else:
-				Vibration.play(game, "block", done.time * STRIKE)
-			# A gold pan swirled in the river splashes all through the wash (backlog 2г.31).
-			if done.get("wash", false):
-				for k: float in WASH_SPLASHES:
-					game.effects.burst(done.at, done.stuff, done.time * k)
-			# Hands shake a tree: its crown sways, leaves and what it had fall off (backlog 2г.2).
-			if done.get("shake", false) and game.effects.trees != null:
-				game.effects.tree_shaken(done.at, done.time * STRIKE, game.player.position)
-			# Ore hidden behind the stone struck may glint through it (the miner's sense, OreSense).
-			if not done.has("placed") and Mat.RECORDS[done.stuff].get("dig", "") == "pickaxe":
-				game.props.ore_struck(Vector3i((done.at / CELL).floor()), done.time * STRIKE)
-			# A tree shudders and drops a few leaves as the axe meets its trunk.
-			if done.stuff == Mat.LOG and not done.has("placed") and game.effects.trees != null:
-				game.effects.tree_hit(done.at, done.time * STRIKE, game.player.position)
 		# A tree felled thuds down a moment after the last blow; a fish out, a crop in.
 		if done.get("felled", false):
-			Vibration.play(game, "tree", done.time * STRIKE + TREE_DOWN)
+			Vibration.play(game, "tree", strike + TREE_DOWN)
 		if done.get("caught", false) or done.get("reaped", false):
-			Vibration.play(game, "catch", done.time * STRIKE)
+			Vibration.play(game, "catch", strike)
 	return true
+
+
+## What is heard and seen as work `done` (a rule's answer, or one foreseen: WorkForesight), played by the body as `kind`,
+## strikes `delay` seconds from now: its sound (`heard`), the bits that fly, the buzz, a tree's shudder.
+func _show_strike(done: Dictionary, kind: String, delay: float, heard := true) -> void:
+	if heard:
+		_strike_sound(done, kind, delay)
+	if done.stuff < 0 or not done.at.is_finite():
+		return
+	if kind == "thrust" and done.stuff == Mat.WATER:
+		game.effects.thrust(done.at, delay, done.get("caught", false))
+	else:
+		game.effects.burst(done.at, done.stuff, delay)
+	if not done.has("placed"):
+		Vibration.hit(game, delay)
+	else:
+		Vibration.play(game, "block", delay)
+	# A gold pan swirled in the river splashes all through the wash (backlog 2г.31).
+	if done.get("wash", false):
+		for k: float in WASH_SPLASHES:
+			game.effects.burst(done.at, done.stuff, done.time * k)
+	if game.effects.trees != null:
+		# Hands shake a tree: its crown sways, leaves and what it had fall off (backlog 2г.2).
+		var shaken: Variant = done.get("shake", false)
+		if shaken is Vector2i:
+			game.effects.tree_shaken_at(shaken, delay, game.player.position)
+		elif shaken:
+			game.effects.tree_shaken(done.at, delay, game.player.position)
+		# A tree shudders and drops a few leaves as the axe meets its trunk.
+		if done.stuff == Mat.LOG and not done.has("placed"):
+			game.effects.tree_hit(done.at, delay, game.player.position)
+	# Ore hidden behind the stone struck may glint through it (the miner's sense, OreSense).
+	if not done.has("placed") and Mat.RECORDS[done.stuff].get("dig", "") == "pickaxe":
+		game.props.ore_struck(Vector3i((done.at / CELL).floor()), delay)
+
+
+## The sound of work `done` as it strikes: its own (`sound`: what is gathered) or the one of what it meets (Sound.work).
+func _strike_sound(done: Dictionary, kind: String, delay: float) -> void:
+	if done.has("sound"):
+		game.sound.play_later(delay, done.sound, done.at)
+	else:
+		game.sound.work(done, kind, delay / maxf(done.time, 0.001))
 
 
 ## The sounds of a drawn weapon's shot (`done`, its reply), let go now: a bow's string (a sling, a spear: their swing),
@@ -368,8 +451,7 @@ func tend(a, what: String) -> void:
 
 
 func _tend_now(id: int, what: String) -> void:
-	_wait_reply()
-	game.net.request(Protocol.TEND, [id, what]).then(_did)
+	_ask(Protocol.TEND, [id, what], Callable(), _did)
 
 
 ## The cell a tap on training thing `target` (Placed.trains) works at: a target's middle with a weapon that shoots,
@@ -387,34 +469,24 @@ func training_aim(target: Dictionary) -> Variant:
 ## Works at `cell`, tapped on its face `normal`, with the hand in use (see
 ## WorldActions.dig_at). True if anything was done.
 func dig_at(cell: Vector3i, normal: Vector3i) -> bool:
-	_wait_reply()
 	auto_tool.for_cell(cell, normal)
-	var r = game.net.request(Protocol.DIG, [cell, normal]).then(_did)
+	var r = _ask(Protocol.DIG, [cell, normal], ahead.foresight.at.bind(cell, normal), _did)
 	return r.done and r.value is Dictionary and not r.value.is_empty()
 
 
 ## Mends cracked built cell `cell` with a swing of the hand's tool (building decay, see
 ## Decay.mend). True if it was mended.
 func mend(cell: Vector3i) -> bool:
-	_wait_reply()
-	var r = game.net.request(Protocol.MEND, [cell]).then(_did)
+	var r = _ask(Protocol.MEND, [cell], ahead.foresight.mend.bind(cell), _did)
 	return r.done and r.value is Dictionary and not r.value.is_empty()
 
 
 ## Places the block in the hand in use with the brush around `center`, across face
 ## `normal`, below the cut (see WorldActions.place_at). Returns how many were placed.
 func place_at(center: Vector3i, normal: Vector3i) -> int:
-	_wait_reply()
-	var r = game.net.request(Protocol.PLACE, [center, normal, game.chunks.top_level()]).then(_did)
+	var top: int = game.chunks.top_level()
+	var r = _ask(Protocol.PLACE, [center, normal, top], ahead.foresight.place.bind(center, top), _did)
 	return r.value.get("placed", 0) if r.done and r.value is Dictionary else 0
-
-
-## Over a socket the reply with the swing's wait comes later: until it does, a held
-## stroke waits as long as it takes to try again, rather than asking every frame (the
-## server would refuse those anyway, Requests.paced). Over the loop the reply sets it at once.
-func _wait_reply() -> void:
-	if game.link.socket != null:
-		cooldown = maxf(cooldown, WorldActions.IDLE_SWING)
 
 
 ## A blow of a sword or a knife held on (WeaponAim.begin_blow) let go: struck as a press of the action button.
@@ -431,7 +503,7 @@ func act_in_front() -> void:
 	# A full bucket over a pit, a fish over water: the server's pond work (WorldActions.pond_work), not a drink or a meal.
 	if pond_kind() != "":
 		cooldown = WorldActions.IDLE_SWING
-		game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
+		_ask(Protocol.FRONT, [game.chunks.cut_level], Callable(), _did_front)
 		return
 	match use_of():
 		"prop":
@@ -474,7 +546,7 @@ func act_in_front() -> void:
 	aim.last_share = 0.0
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
 	cooldown = WorldActions.IDLE_SWING
-	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
+	_ask(Protocol.FRONT, [game.chunks.cut_level], ahead.foresight.front.bind(game.chunks.cut_level), _did_front)
 
 
 ## A click at `pos` with pond work there (pond_at): the player turns to it, the server hears the new way at once
