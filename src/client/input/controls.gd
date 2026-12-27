@@ -653,6 +653,12 @@ func update(delta: float) -> void:
 			if stroke.has("plan"):
 				mode().end_stroke(stroke)
 			stroke = {}
+	elif act_down and game.carry != null and game.carry.busy():
+		# The action button puts down the one on the back, or gets off it, once a press.
+		if not covered and not _action_was:
+			game.carry.put_down()
+		_action_was = true
+		_hold_off = true
 	elif mode().on:
 		# The action button of the build or the farming mode is pressed once: it works
 		# until the last cell.
@@ -952,6 +958,11 @@ func _kept_in_hand(id: String) -> bool:
 			or item.get("kite_line", 0.0) > 0.0 or item.get("bird_call", 0) > 0
 
 
+## The walk by itself (TapWalk) ends.
+func stop_walk() -> void:
+	tap_walk.stop()
+
+
 ## The brush the server places blocks with (one of Tools.BRUSHES).
 func brush_record() -> Dictionary:
 	return Tools.BRUSHES[brush]
@@ -961,6 +972,8 @@ func brush_record() -> Dictionary:
 ## front of the player now (WorldActions.front_kind: drink at the water, gather berries
 ## with a torch in hand, dig once all round is gathered), else what the hand's tool is for.
 func action_name() -> String:
+	if game.carry != null and game.carry.busy():
+		return game.carry.word()
 	if work_lock.on:
 		return "[stop]"
 	if game.build.on:

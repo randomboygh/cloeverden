@@ -147,7 +147,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -207,7 +207,7 @@ func parting(at: Vector3, delta: float) -> Vector2:
 	var near := []
 	for id: int in people:
 		var f = people[id].figure
-		if f.riding == "" and not people[id].snaps.is_empty():
+		if f.riding == "" and people[id].rides == 0 and not people[id].snaps.is_empty():
 			near.append([f.position, id])
 	return Body.parting(at, near, delta)
 
@@ -365,7 +365,7 @@ func _make(at: Vector3) -> Dictionary:
 	var out := _make_line()
 	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "hush": hush, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
-		"flames": [], "flicker": 1.0, "feet": Footfalls.new(game.tracks),
+		"rides": 0, "flames": [], "flicker": 1.0, "feet": Footfalls.new(game.tracks),
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
 		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0, "loaded": ""})
 	return out
@@ -540,6 +540,8 @@ func _place_line(one: Dictionary, x: float, top: float, now: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if game.player != null:
+		game.player.bears = game.character.carries != 0 and people.has(game.character.carries)
 	if people.is_empty() and _leaving.is_empty():
 		if _torches_told and game.effects != null:
 			game.effects.other_torches = []
@@ -558,6 +560,7 @@ func _process(delta: float) -> void:
 		else:
 			_leaving.remove_at(i)
 			_free(one)
+	_seat_riders()
 	_light_hands(delta)
 	_place_labels()
 	if perf != null:
@@ -609,6 +612,8 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
 	f.line_bite = e.size() > 27 and e[27] is bool and e[27]
 	f.line_float = e[28] if e.size() > 28 and e[28] is int else 1
+	# On another's back (Carries): placed there once everybody is drawn (_seat_riders).
+	one.rides = e[29] if e.size() > 29 and e[29] is int else 0
 	# Their kite, up or reeled in, in the wind where they stand, of its dye.
 	f.kite_up = e.size() > 20 and e[20] is bool and e[20]
 	f.kite_dye = str(e[21]) if e.size() > 21 else ""
@@ -687,7 +692,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.place_sprite()
 	_draw_contour(one, now)
 	if one.gone == INF:
-		_leave_prints(one, at, not f.body.swimming and f.riding == "", _down(a[1], e, at), bool(e[6]), delta)
+		_leave_prints(one, at, not f.body.swimming and f.riding == "" and one.rides == 0, _down(a[1], e, at), bool(e[6]), delta)
 	one.head = at + Vector3(0.0, head, 0.0)
 
 
@@ -713,6 +718,28 @@ static func _shot_of(e: Array, at: Vector3, loaded := "") -> Array:
 	var from := at + Vector3(0.0, 0.6, 0.0)
 	var what: String = item.ammo if item.ammo != "" else item.id
 	return [loaded if Tools.loads(loaded, item.id) else what, from, e[12], from.distance_to(e[12]) / WorldActions.SHOT_SPEED]
+
+
+## Puts those carried on the backs of the ones who carry them (Player.ride), once all are where this frame draws them; the
+## player's own figure too. The name of the one below goes up over that of the one carried.
+func _seat_riders() -> void:
+	for id: int in people:
+		var one: Dictionary = people[id]
+		var on = null
+		if one.rides != 0:
+			on = game.player if id == game.character.carries else figure_of(one.rides)
+		one.figure.mount = on
+		if on == null:
+			continue
+		one.figure.ride(0.0)
+		one.figure.place_sprite()
+		var up := PixelView.height_drawn(PlayerScript.RIDE_UP / PixelView.PIXELS_PER_UNIT)
+		one.head = one.figure.position + Vector3(0.0, PixelView.height_drawn(Body.HEIGHT * CELL + NAME_OVER) + up, 0.0)
+		if people.has(one.rides):
+			people[one.rides].head.y = one.head.y + PixelView.height_drawn(float(NAME_SIZE) / PixelView.PIXELS_PER_UNIT)
+	if game.player != null and game.player.mount != null and is_instance_valid(game.player.mount):
+		game.player.ride(0.0)
+		game.player.place_sprite()
 
 
 ## Keeps the blue line round the figure of `one` while nobody may hit them.
