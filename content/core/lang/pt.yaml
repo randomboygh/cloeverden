@@ -135,6 +135,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "funda"
+"[tool.snowball]": "bola de neve"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "agulha de osso"
@@ -269,6 +270,7 @@
 "[reel_in]": "Recolher"
 "[cast]": "Lançar"
 "[throw]": "Arremessar"
+"[throw_snowball]": "Atirar"
 "[shoot]": "Atirar"
 "[level_n2]": "%s · nível %d"
 "[lmb_s]": "BE %s"
@@ -2903,6 +2905,8 @@
 "[no_strength_you_need_to]": "Sem forças, precisa recuperar o fôlego"
 "[overload_of_kg]": "Sobrecarga: %.1f de %d kg"
 "[the_bag_is_full]": "A bolsa está cheia"
+"[a_snowball_from]": "Uma bola de neve de %s!"
+"[a_snowball_hit_you]": "Uma bola de neve acertou-te!"
 "[the_poultice_is_still_healing]": "A cataplasma ainda está curando"
 "[warmth_spreads_through_the_body]": "O calor espalha-se pelo corpo"
 "[strength_comes_back]": "As forças voltam"

@@ -1,0 +1,7 @@
+# Snowballs are moulded by hand from the snow gathered where it lies: no season asked, the snow itself is the winter.
+- id: snowball
+  title: "[resources.recipes.snowball]"
+  makes: snowball
+  count: 2
+  needs: {snow: 1}
+  time: 1

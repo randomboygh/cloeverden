@@ -8,6 +8,23 @@
   place: snow
   drink: 4
   chills: 4
+# A snowball, moulded by hand (data/recipes.yaml): thrown as a spear is (range, draw), it breaks up into snow where it
+# hits (`bursts`), hurts no one, and wets and chills the player it hits a little (hit_wets, hit_chills; decision 216).
+- id: snowball
+  title: "[resources.items.snowball]"
+  description: "[resources.items.snowball.about]"
+  weight: 0.2
+  stack: 20
+  model: snowball
+  icon: snowball
+  tool: snowball
+  anim: throw
+  swing: 0.5
+  range: 14
+  draw: 0.4
+  bursts: snow
+  hit_wets: 0.06
+  hit_chills: 2
 # Ice in the bag: placed as an ice cell; carved with a knife ("Tools", the "Ice carving" bundle).
 - id: ice
   title: "[resources.items.ice]"

@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Neve"
 "[resources.items.snow.about]": "Una manciata disseta un poco ma ti raffredda. Sciolta in una pentola di terracotta sul fuoco riempie un otre."
+"[resources.items.snowball]": "Palla di neve"
+"[resources.items.snowball.about]": "Lanciala a chi vuoi: non ferisce, bagna e raffredda solo un po’. Un animale si spaventa e scappa."
 "[resources.items.ice]": "Ghiaccio"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Neve"
 "[resources.materials.ice]": "Ghiaccio"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Palla di neve"

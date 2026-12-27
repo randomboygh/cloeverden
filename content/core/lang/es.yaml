@@ -135,6 +135,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "honda"
+"[tool.snowball]": "bola de nieve"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "aguja de hueso"
@@ -269,6 +270,7 @@
 "[reel_in]": "Recoger"
 "[cast]": "Lanzar"
 "[throw]": "Arrojar"
+"[throw_snowball]": "Lanzar"
 "[shoot]": "Disparar"
 "[level_n2]": "%s · nivel %d"
 "[lmb_s]": "Izq. %s"
@@ -2903,6 +2905,8 @@
 "[no_strength_you_need_to]": "Sin fuerzas, hay que recuperar el aliento"
 "[overload_of_kg]": "Sobrecarga: %.1f de %d kg"
 "[the_bag_is_full]": "La bolsa está llena"
+"[a_snowball_from]": "¡Una bola de nieve de %s!"
+"[a_snowball_hit_you]": "¡Te ha dado una bola de nieve!"
 "[the_poultice_is_still_healing]": "La cataplasma aún cura"
 "[warmth_spreads_through_the_body]": "El calor se extiende por el cuerpo"
 "[strength_comes_back]": "Vuelven las fuerzas"

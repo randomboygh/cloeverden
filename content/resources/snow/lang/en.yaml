@@ -7,6 +7,8 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Snow"
 "[resources.items.snow.about]": "A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin."
+"[resources.items.snowball]": "Snowball"
+"[resources.items.snowball.about]": "Throw it at anyone: it hurts no one, only wets and chills a little. An animal takes fright and runs."
 "[resources.items.ice]": "Ice"
 "[resources.items.ice.about]": "Blue ice of a glacier. A knife cuts a lantern and sculptures out of it, and berries are frozen in it. In the bag and set down it does not melt."
 "[resources.items.mammoth_tusk]": "Mammoth tusk"
@@ -29,3 +31,6 @@
 "[resources.plants.soapstone]": "Soapstone lumps"
 "[resources.plants.golden_root]": "Golden root"
 "[resources.plants.cloudberry]": "Cloudberry"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Snowball"

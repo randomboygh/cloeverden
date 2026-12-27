@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Сніг"
 "[resources.items.snow.about]": "Жменя трохи вгамовує спрагу, але остуджує тіло. Розтопи в глиняному горщику на багатті, щоб наповнити бурдюк."
+"[resources.items.snowball]": "Сніжка"
+"[resources.items.snowball.about]": "Кидай у кого завгодно: не ранить, лише трохи мочить і холодить. Звір злякається і втече."
 "[resources.items.ice]": "Лід"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Сніг"
 "[resources.materials.ice]": "Лід"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Сніжка"

@@ -302,7 +302,12 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[field.items.ball]", [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.ball)]), false, "[fastest_kick_m_s]"]]])
 	if Items.bag_slots(id) > 0:
 		groups.append(["[bag]", [_bag_well(id)]])
-	if it.get("tool", "none") != "none":
+	if it.get("bursts", "") != "":
+		# A snowball has no power: how far it flies and what it does to the one it hits.
+		groups.append(["[tool]", [[UiStyle.icon("target"), str(it.range), false, "[reach_cells]"],
+			[ItemIcons.picture("drop"), "+%d%%" % roundi(it.hit_wets * 100.0), false, "[field.items.hit_wets]"],
+			[ItemIcons.picture("thermo"), "-%d" % roundi(it.hit_chills), false, "[field.items.hit_chills]"]]])
+	elif it.get("tool", "none") != "none":
 		groups.append(["[tool]", [[UiStyle.icon("power"), str(it.power), false, power_hint(it)],
 			[UiStyle.icon("hammer"), Lang.f("[s_n2]", [(it.swing / (Quality.faster(q) if q >= 0 else 1.0))]), false, "[stroke_seconds_the_skill_speeds]"],
 			[UiStyle.icon("target"), str(it.reach), false, "[reach_cells]"]]])

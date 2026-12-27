@@ -135,6 +135,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "fionda"
+"[tool.snowball]": "palla di neve"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "ago d'osso"
@@ -269,6 +270,7 @@
 "[reel_in]": "Recupera"
 "[cast]": "Lancia"
 "[throw]": "Getta"
+"[throw_snowball]": "Lancia"
 "[shoot]": "Spara"
 "[level_n2]": "%s · livello %d"
 "[lmb_s]": "Sx %s"
@@ -2903,6 +2905,8 @@
 "[no_strength_you_need_to]": "Niente forze, devi riprendere fiato"
 "[overload_of_kg]": "Sovraccarico: %.1f di %d kg"
 "[the_bag_is_full]": "La borsa è piena"
+"[a_snowball_from]": "Una palla di neve da %s!"
+"[a_snowball_hit_you]": "Una palla di neve ti ha colpito!"
 "[the_poultice_is_still_healing]": "L'impiastro sta ancora curando"
 "[warmth_spreads_through_the_body]": "Il calore si diffonde nel corpo"
 "[strength_comes_back]": "Le forze tornano"

@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Neve"
 "[resources.items.snow.about]": "Um punhado mata um pouco a sede, mas arrefece o corpo. Derrete-a numa panela de barro na fogueira para encher um odre."
+"[resources.items.snowball]": "Bola de neve"
+"[resources.items.snowball.about]": "Atira-a a quem quiseres: não fere, só molha e arrefece um pouco. Um animal assusta-se e foge."
 "[resources.items.ice]": "Gelo"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Neve"
 "[resources.materials.ice]": "Gelo"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Bola de neve"

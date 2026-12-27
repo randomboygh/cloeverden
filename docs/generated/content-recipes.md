@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 350 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 351 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -32,6 +32,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Coral on a stand `materials:table_coral` | Coral on a stand ×1 | Piece of coral ×3, Planks ×1 | hands | knife | 4 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Bandage `plants:bandage` | Bandage ×1 | Moss ×2, Fiber ×2 | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Poultice `plants:poultice` | Poultice ×1 | Moss ×3, Bandage ×1 | Campfire (or Fireplace) | — | 4 s | Herbalism 1 | 2 | 0. Survival without tools | — |
+| Snowball `resources:snowball` | Snowball ×2 | Snow ×1 | hands | — | 1 s | — | 1 | 0. Survival without tools | — |
 | Campfire `resources:campfire` | Campfire ×1 | Branch ×5, Fiber ×5 | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Feeder `animals:feeder` | Feeder ×1 | Planks ×3, Branch ×2 | hands | axe | 8 s | — | 5 | 1. Primitive tools | — |
 | Waterer `animals:waterer` | Waterer ×1 | Log ×1 | hands | axe (wear 2) | 10 s | — | 4 | 1. Primitive tools | — |

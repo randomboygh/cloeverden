@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Schnee"
 "[resources.items.snow.about]": "Eine Handvoll löscht etwas Durst, kühlt dich aber aus. Im Tontopf über dem Lagerfeuer geschmolzen füllt er einen Wasserschlauch."
+"[resources.items.snowball]": "Schneeball"
+"[resources.items.snowball.about]": "Wirf ihn auf wen du willst: Er verletzt niemanden, macht nur etwas nass und kalt. Ein Tier erschrickt und läuft weg."
 "[resources.items.ice]": "Eis"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Schnee"
 "[resources.materials.ice]": "Eis"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Schneeball"

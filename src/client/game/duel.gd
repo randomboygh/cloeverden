@@ -99,7 +99,7 @@ static func things(slots: Array, most: int) -> Array:
 	for s in slots:
 		if s == null or s[0] in weapons or s[0] in tools or s[0] in medicine:
 			continue
-		if not Tools.weapon(s[0]).is_empty():
+		if not Tools.weapon(s[0]).is_empty() and not Tools.bursts(Items.get_item(s[0])):
 			weapons.append(s[0])
 		elif Tools.fights(Tools.of(s[0])):
 			tools.append(s[0])
