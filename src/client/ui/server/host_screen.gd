@@ -40,6 +40,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
+const KeepServer := preload("res://src/client/net/keep_server.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
@@ -522,7 +523,7 @@ func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_password.placeholder_text = "[no_password]"
 	_build_motd(page)
 	# A phone runs no cloudflared (Tunnel needs OS.execute_with_pipe): the home network only.
-	var phone := not OS.has_feature("pc")
+	var phone := not OS.has_feature("pc") and KeepServer.cloudflared() == ""
 	_tunnel = Kit.check("[access_from_the_internet]", bool(_set.tunnel) and not phone, WIDTH, ROW_H)
 	_tunnel.visible = not phone
 	page.add_child(_tunnel)
