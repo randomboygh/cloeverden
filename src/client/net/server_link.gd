@@ -869,6 +869,20 @@ func leave() -> void:
 		socket.leave()
 
 
+## Leaves the server it was let into, as it cannot be played on: `why` stands on the loading screen and in the window
+## for joining.
+func give_up(why: String) -> void:
+	if join_error != "":
+		return
+	join_error = why
+	Journal.warn("net", "left %s: %s" % [join_url, why], true)
+	leave()
+	if game.hud != null:
+		game.hud.set_loading(why)
+	if game.menu != null:
+		game.menu.join_failed(why)
+
+
 ## The server said whether this player may cheat there (Protocol.CHEATS_MAY): the switches of
 ## «Тестирование» go to it or out of effect (Settings.cheats_told).
 func take_cheats(may: bool, who_may: String, pace: float) -> void:

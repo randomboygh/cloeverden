@@ -235,6 +235,10 @@ func _join_world() -> void:
 		ServerLink.pending_mods = Array(welcome.mods)
 		restart()
 		return
+	if not Mat.has_known():
+		# The server gave the mods' files without what the land itself is made of.
+		link.give_up("[the_servers_world_does_not_fit]")
+		return
 	await _loading_stage("[continents_and_rivers]")
 	if not is_inside_tree():
 		return

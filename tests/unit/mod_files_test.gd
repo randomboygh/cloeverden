@@ -20,6 +20,7 @@ const GROWL := "animals/wolf/sounds/wolf_growl_2.wav"
 const NEW_PICTURE := "core/icons/mod_files_test.png"
 const MARK := Color(1.0, 0.0, 1.0)
 const Figure := preload("res://src/client/view/figure.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 
 
 ## A connection to a ContentHost without a socket: the game's messages reach the host at
@@ -65,6 +66,7 @@ func run() -> void:
 	_test_own_mods()
 	_test_import()
 	_test_big_reload()
+	_test_short_list()
 
 
 func _test_lists() -> void:
@@ -229,10 +231,10 @@ func _test_fetch_and_serve() -> void:
 	_check(problems.is_empty() and Content.serving() and Content.playing() == host.digest and wolf.get("mass") == 41.0,
 		"served, the data is the server's: the wolf weighs %s (%s)" % [wolf.get("mass"), problems])
 	_check(pic != null and pic.get_pixel(0, 0).is_equal_approx(MARK), "its picture is the server's")
-	_check(not Content.exists(Content.ROOT.path_join(GROWL)) and Content.exists(Content.ROOT.path_join(NEW_PICTURE))
+	_check(Content.real(Content.ROOT.path_join(GROWL)) == Content.ROOT.path_join(GROWL) and Content.exists(Content.ROOT.path_join(NEW_PICTURE))
 		and Content.exists(Content.ROOT.path_join("animals/wolf/sounds/wolf_growl_1.wav"))
 		and Content.sound(Content.ROOT.path_join("animals/wolf/sounds/wolf_growl_1.wav")) != null,
-		"a file the server lacks is not there, one it added is, the rest are the game's own")
+		"a sound the server lacks is the game's own, one it added is there, the rest are the game's own")
 	_check(Mods.all() == bundles and Lang.phrases("en").has("[animals.creatures.wolf]") and Content.text(Figure.SPRITES + "/player.yaml") != "",
 		"the bundles, the phrases and the figure's layout are read through the served files")
 	# Joined again later: the set is kept, nothing is asked of the server.
@@ -497,12 +499,48 @@ func _remove(dir: String) -> void:
 	DirAccess.remove_absolute(dir)
 
 
+## A server that names a part of its files alone (a game exported for the browser run as one named no picture: the engine
+## died on the first of them that was not there): the pictures, sounds and phrases are then the game's own, the mods and
+## records only what it named; a picture that is none, and one neither has, are no error either.
+func _test_short_list() -> void:
+	var bundles: Array = Content.BUNDLES.duplicate()
+	var table := {}
+	for rel: String in ModFiles.own(Content.ROOT):
+		if rel.get_extension() == "yaml" and not "/lang/" in rel and rel.get_file() != "volume.yaml":
+			table[rel] = Content.ROOT.path_join(rel)
+	var wolf := "animals/wolf/sprites/creatures/wolf.png"
+	var broken := "user://no_picture.png"
+	var f := FileAccess.open(broken, FileAccess.WRITE)
+	f.store_buffer(PackedByteArray([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1]))
+	f.close()
+	table[wolf] = broken
+	table.erase("animals/boar/bundle.yaml")
+	table.erase("animals/deer/data/creatures.yaml")
+	Content.serve(table, "e".repeat(ModFiles.HASH_LEN))
+	Mods.activate(bundles)
+	Figure.forget()
+	_check(Content.serving() and Content.picture(Content.ROOT.path_join(wolf)) != null
+		and Content.picture(Content.ROOT.path_join("core/sprites/player/hands.png")) != null
+		and Content.sound(Content.ROOT.path_join(GROWL)) != null and Lang.phrases("en").has("[animals.creatures.wolf]"),
+		"what a server's list lacks, or gives broken, of pictures, sounds and phrases is the game's own")
+	_check(AiRules.SPECIES.has("animals:wolf") and not AiRules.SPECIES.has("animals:boar") and not AiRules.SPECIES.has("animals:deer"),
+		"the bundles and the records are the server's alone")
+	var bare := {"id": "animals:none", "mod": "animals", "bundle": "animals/wolf", "sprite": "none_such", "frames": 3}
+	_check(CreaturePictures.picture(bare) == null and CreaturePictures.missing(bare).get_width() == 48
+		and Figure._picture(Content.ROOT.path_join("core/sprites/none_such.png")) != null,
+		"a picture nobody has is stood in for")
+	Content.serve({})
+	Mods.activate(bundles)
+	Figure.forget()
+	DirAccess.remove_absolute(broken)
+
+
 ## A server's reload of more than ModFetch.ASK_ABOVE in the middle of play is not taken
 ## unasked (the weekly audit's WA-014): the game leaves the server saying how much, and
 ## joining again agrees to it.
 func _test_big_reload() -> void:
 	var link_script := GDScript.new()
-	link_script.source_code = "extends RefCounted\nstatic var mods_allowed := \"\"\nvar socket\nvar join_error := \"\"\nfunc leave() -> void:\n\tif socket != null:\n\t\tsocket.leave()\n"
+	link_script.source_code = "extends RefCounted\nstatic var mods_allowed := \"\"\nvar socket\nvar join_error := \"\"\nfunc give_up(why: String) -> void:\n\tjoin_error = why\n"
 	link_script.reload()
 	var main_script := GDScript.new()
 	main_script.source_code = "extends RefCounted\nvar bot\nvar link\nvar hud\nvar menu\n"

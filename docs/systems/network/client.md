@@ -8,7 +8,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   once (the loop) or `null` (a socket: the replies come through `receive`).
 - `src/client/net/remote_gen.gd` (extends `world_gen.gd`) — the copy of the generator through a socket: the
   layout of the ground by the seed and the server's settings as its own (biomes, the map, where the animals
-  live), but it generates nothing: `saved` — itself, a chunk's record from `chunk` (`take_chunk`, `packs`) is
+  live), but it generates nothing: `saved` — itself, a chunk's record from `chunk` (`take_chunk`, `packs`;
+  one that would break off the restore or the mesher is not taken, `_fits`) is
   restored by the generator's work like a saved chunk (`start` only `TERRAIN` and only for those sent; the
   chunk is `SHAPED` at once; `cells` and `drops` that come for a chunk sent but not restored yet wait in
   `held` (`hold_cell`, `hold_drops`) and go in after its record, which would lay the old ones over them), `needed` — the chunk and its neighbours by 1 are sent (the mesher reads their

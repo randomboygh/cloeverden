@@ -588,6 +588,9 @@ func _number(value: float, right: float, y: float, color := Color.WHITE) -> void
 static func _picture_of(name: String) -> Texture2D:
 	if _pictures.is_empty():
 		var sheet := Content.picture(SHEET)
+		if sheet == null:
+			sheet = Image.create_empty(SHEET_CELL * PICTURES.size(), SHEET_CELL + DIGIT, false, Image.FORMAT_RGBA8)
+			sheet.fill(Color.MAGENTA)
 		for i in PICTURES.size():
 			var img := sheet.get_region(Rect2i(i * SHEET_CELL, 0, SHEET_CELL, SHEET_CELL))
 			_keep(PICTURES[i], img.get_region(img.get_used_rect()))

@@ -808,6 +808,7 @@
 # src/client/net/mod_fetch.gd
 "[the_server_does_not_respond]": "Сервер не отвечает"
 "[the_server_answered_in_an]": "Сервер ответил не по-нашему"
+"[the_servers_world_does_not_fit]": "Мир сервера не открывается: часть его данных потеряна или испорчена"
 "[the_server_could_not_give]": "Сервер не смог прислать файл мода. Хозяину сервера нужно перечитать данные модов."
 "[a_mod_file_from_the]": "Файл мода с сервера повреждён"
 

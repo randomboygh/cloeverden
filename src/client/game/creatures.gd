@@ -513,6 +513,8 @@ func _build_looks() -> void:
 		var k := Kind.new()
 		k.spec = spec
 		k.tex = CreaturePictures.picture(spec)
+		if k.tex == null:
+			k.tex = CreaturePictures.missing(spec)
 		k.frames = spec.frames
 		k.views = spec.get("views", 1)
 		k.breeds = maxi(1, spec.get("breeds", []).size())

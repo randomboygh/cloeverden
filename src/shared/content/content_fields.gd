@@ -45,7 +45,7 @@ static func beside() -> bool:
 ## own mods are laid over the game's (ModFiles.extra, a phone): then it is the table of
 ## those (`served_own`, `lay_own`). Every path of a mod's file stays `ROOT/…` as before
 ## and is looked up here when it is read (`real`), and the folders are listed from the
-## table, so only what the server has is there.
+## table, so only the mods, bundles and records the server has are there.
 static var served := {}
 ## `served` is the game's own files, not a server's.
 static var served_own := true
@@ -72,11 +72,24 @@ static func lay_own() -> void:
 
 
 ## The file that holds `path` (a path under ROOT): itself with the game's own mods, the
-## one the served table names with a server's, "" when the server has no such file.
+## one the served table names with a server's. A picture, a sound, phrases or a model a server's list
+## lacks are the game's own (the engine dies on a picture that is not there, and a server may name
+## few or none); what says what there is in the game (`_rules`) is the server's alone: "" then.
 static func real(path: String) -> String:
 	if served.is_empty() or not path.begins_with(ROOT + "/"):
 		return path
-	return served.get(path.substr(ROOT.length() + 1), "")
+	var rel := path.substr(ROOT.length() + 1)
+	return served.get(rel, "" if served_own or _rules(rel) else path)
+
+
+## Whether file `rel` (a path inside content/) says what there is in the game: a mod, a bundle, their records.
+static func _rules(rel: String) -> bool:
+	return rel.get_file() in ["mod.yaml", "bundle.yaml"] or rel.get_base_dir().get_file() == "data"
+
+
+## Whether the server played on named file `path` itself (see `real`).
+static func _is_served(path: String) -> bool:
+	return served.has(_inside(path))
 
 
 ## Whether `path` is a plain file of the mods (a YAML: pictures and sounds are asked of

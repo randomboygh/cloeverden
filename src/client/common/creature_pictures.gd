@@ -14,7 +14,15 @@ static func picture(spec: Dictionary) -> Texture2D:
 		var img := Content.picture(picture_path(spec))
 		if img != null:
 			return ImageTexture.create_from_image(img)
-	return load(at) if at != "" else null
+	return load(at) if at.begins_with("res://") and ResourceLoader.exists(at) else null
+
+
+## What stands in for the picture of species `spec` where there is none (a server's or a mod's record names it all the
+## same): magenta, as a missing texture.
+static func missing(spec: Dictionary) -> Texture2D:
+	var img := Image.create_empty(maxi(1, int(spec.frames)) * 16, rows_of(spec) * 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color.MAGENTA)
+	return ImageTexture.create_from_image(img)
 
 
 ## The picture of species `spec` in the air (its `aloft`), null for none.
@@ -25,7 +33,7 @@ static func aloft(spec: Dictionary) -> Texture2D:
 		var img := Content.picture(path)
 		if img != null:
 			return ImageTexture.create_from_image(img)
-	return load(at) if at != "" else null
+	return load(at) if at.begins_with("res://") and ResourceLoader.exists(at) else null
 
 
 static func picture_path(spec: Dictionary) -> String:

@@ -236,8 +236,11 @@ func _on_event(kind: String, args: Variant) -> void:
 					and game.host == null:
 				# Whole and of no known day until its cracks come after it (Protocol.CRACKS).
 				game.world.forget_cracks(args[0])
-				game.world_maker.take_chunk(args[0], args[1], args[2])
-				game.plans.chunk_came(args[0])
+				if game.world_maker.take_chunk(args[0], args[1], args[2]):
+					game.plans.chunk_came(args[0])
+				elif not game.ready_to_play:
+					# The loading would wait for it for ever. In play the land there is only not drawn.
+					game.link.give_up("[the_servers_world_does_not_fit]")
 		Protocol.CRUMBLED:
 			if args is Array and args.size() == 2 and args[0] is Array and args[1] is PackedInt32Array \
 					and args[0].size() == args[1].size() and args[0].size() <= 4096 and game.props != null:
