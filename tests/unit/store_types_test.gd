@@ -233,7 +233,7 @@ func _test_head_strip() -> void:
 		strip.free()
 		return n
 	var name := ceilf(UiStyle.text_width("Storage"))
-	var shown := [400.0, name + 80.0, name + 40.0].map(seen)
+	var shown := [400.0, name + 86.0, name + 40.0].map(seen)
 	_check(shown == [3, 2, 0], "with less room fewer pictures: %s" % [shown])
 	var h := HeadStrip.new("chest", "Storage")
 	h.show_done(4)

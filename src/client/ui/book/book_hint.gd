@@ -92,7 +92,7 @@ func _init(g) -> void:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(head)
 	_icon = _picture()
-	_icon.custom_minimum_size = Vector2(10, 10)
+	_icon.custom_minimum_size = Vector2(UiStyle.ICON_SIDE, UiStyle.ICON_SIDE)
 	head.add_child(_icon)
 	_word = _label(UiStyle.ACCENT)
 	_word.custom_minimum_size.y = 11

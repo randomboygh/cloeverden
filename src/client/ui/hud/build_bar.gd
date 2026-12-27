@@ -574,18 +574,22 @@ func _show_panel() -> void:
 	_sizes.visible = not things and not copying
 	_copy_tools.visible = copying
 	TabRow.light(_copy, copying)
+	TabRow.dark_icon(_copy, copying)
 	_dim(_copy_turn, b.copied().is_empty())
 	_dim(_copy_mirror, b.copied().is_empty())
 	_dim(_copy_drop, b.copied().is_empty())
 	_copy_drop.visible = not b.ready_tab()
 	_show_ready_tools()
 	TabRow.light(_copy_mirror, b.copy_mirror)
+	TabRow.dark_icon(_copy_mirror, b.copy_mirror)
 	_light_clear(_copy_drop, _asks.armed == _copy_drop)
 	var shape: Array = SHAPES.get(b.fence_kind() if fence else b.shape, SHAPES["line"])
 	_shape.icon = UiStyle.centred(UiStyle.icon(shape[0]))
 	_shape.tooltip_text = Lang.f("[press_for_the_next_shape]", [shape[1]])
 	TabRow.light(_shape, b.kind != "flatten" or things)
+	TabRow.dark_icon(_shape, b.kind != "flatten" or things)
 	TabRow.light(_flatten, b.kind == "flatten")
+	TabRow.dark_icon(_flatten, b.kind == "flatten")
 	# A room is of cubes: no slopes or stairs for it.
 	var formed: bool = b.forms_drawn()
 	var roofed: bool = b.kind == "roof" and not things
@@ -612,6 +616,7 @@ func _show_panel() -> void:
 	TabRow.light(_mode, b.erasing or b.replacing, b.erasing)
 	_pick.tooltip_text = "[tap_a_block_or_a_thing_to]" if b.picking else "[eyedropper_takes_a_block_or_a]"
 	TabRow.light(_pick, b.picking)
+	TabRow.dark_icon(_pick, b.picking)
 	_light_clear(_clear, _asks.armed == _clear)
 	_dim(_undo, b.undos == 0)
 	_dim(_redo, b.redos == 0)

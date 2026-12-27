@@ -113,12 +113,12 @@ func _ready() -> void:
 	var icon := TextureRect.new()
 	icon.texture = UiStyle.icon("bag")
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	icon.custom_minimum_size = Vector2(10, 10)
+	icon.custom_minimum_size = Vector2(UiStyle.ICON_SIDE, UiStyle.ICON_SIDE)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sack.add_child(icon)
 	_sack = UiStyle.label("", UiStyle.INK)
 	_sack.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sack.custom_minimum_size = Vector2(WIDTH - 16, 0)
+	_sack.custom_minimum_size = Vector2(WIDTH - UiStyle.ICON_SIDE - 6, 0)
 	sack.add_child(_sack)
 	_note = _text(_loss, UiStyle.MUTED)
 	_heading(box, "[stays_with_you]")
