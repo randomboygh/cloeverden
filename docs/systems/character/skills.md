@@ -128,7 +128,7 @@ and levels as the skills of the works have, so they are kept, sent and told with
 wire or in the save; but their points are things made, not seconds (`first` 5, `growth` 1.55: 5, 13, 25, 44 and 73 of the simplest
 things in turn), their five levels are the hallmarks, and they do one thing, `quality`: 20 at the last level. They make no work faster, never fade, add no land
 and open no recipes. A save from before them starts with none: what was made then was not counted. On the tab
-«Character» they are a row of cells under the skills' bars (`PersonPanel._hands`, `_draw_hand`): the kind's picture, a strip to the next hallmark
+«Character» they are a row of cells under the skills' bars (`PersonPanel._hands`, `_draw_hand`): the kind's picture (the record's `item`, in a world without it the first of the kind, `Mastery.sample`; no cell with none), a strip to the next hallmark
 and the hallmark's coin, its name and what it gives in the hint (`SkillEffects`), by a held finger too (`TapWell.cancel_tap`: the hints
 show over what can be let go of, `ButtonTips`). A new hallmark is told as a new level is (`level_up.gd`), with its
 coin and by how much new things are better; the knowledge book has a card for each after the skills', and the article «Hallmarks and masterpieces».

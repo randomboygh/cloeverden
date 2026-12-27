@@ -60,6 +60,7 @@ func run() -> void:
 	_test_way(w)
 	_test_still(w)
 	_test_middle()
+	_test_test_ground()
 	_test_run(w)
 	_test_lands()
 	_test_leap(w)
@@ -192,6 +193,20 @@ func _test_middle() -> void:
 		"and in a wide bend, where no current is told: %s" % here)
 	_check(currents.rises(here.at, here.tangent).is_equal_approx(here.tangent) or currents.rises(here.at, here.tangent).is_equal_approx(-here.tangent),
 		"the way up there is one along it")
+
+
+## The test world has no rivers of its own, but its generator is asked for them as any other: the way up is told without an
+## error, and the salmon's phenomenon passes there.
+func _test_test_ground() -> void:
+	var gen := TestGround.new()
+	var currents := Currents.new(gen)
+	_check(currents.rises(Vector2(10.5, 10.5), Vector2(0.0, 1.0)) == Vector2(0.0, -1.0), "the way up is told in the test world")
+	_check(currents._mouth_at(10, 10) == 1000.0, "the sea is far from all of it: %s" % currents._mouth_at(10, 10))
+	var life := _life(WorldData.new(16, SIZE), Vector2(MIDDLE, 90))
+	life.currents = currents
+	for i in 200:
+		life._find_ways()
+	_check(life._ways.values()[0].asks.is_empty(), "the search for a river there comes to its end")
 
 
 ## Shoals come and go up the river.
