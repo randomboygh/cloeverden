@@ -1,4 +1,4 @@
-# The page «Отправить отчёт» of the game opens (src/client/ui/run_report.gd `link`): the title and the field `short` come
+# The page «Отправить отчёт» of the game opens (src/client/ui/debug/run_report.gd `link`): the title and the field `short` come
 # in the link, the whole report is in the player's clipboard. The ids of the fields are the names in the link.
 name: Report from the game
 description: Opened by the game's «Send a report» after a crash or a long freeze. Отчёт игры после вылета или зависания.

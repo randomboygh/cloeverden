@@ -10,7 +10,7 @@ extends Node3D
 ## ground is GlowSkin's. Spots closer than APART share
 ## a light.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 

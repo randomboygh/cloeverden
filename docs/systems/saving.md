@@ -29,7 +29,7 @@ saved world and to convert the saves of old versions.
 - `src/client/old_saves.gd` — on PC, the saves kept under a former name of the game (`OldSaves.FORMER`, the
   folders inside the system's data folder) moved into today's `user://` at the start, before anything reads it,
   and the former folder deleted ([../RENAMING.md](../RENAMING.md)).
-- `src/client/ui/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
+- `src/client/ui/settings/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
   «Export to a file» packs a zip of `saves.json` (`{"kind": "saves", "format", the game, its version, the
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder, the maps of the servers'
   worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` and `player.code` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`, `news.cfg`,
@@ -56,9 +56,9 @@ saved world and to convert the saves of old versions.
   more written (`Settings.frozen`), and the game then starts again from the menu (`Main.restart`). So the saves
   go to another device, are kept aside, or come over from the Android app of the game's former name
   ([android.md](android.md)).
-- `src/client/ui/world_file.gd` — one world as a file for another player (`WorldFile`, «A world given to another player»
+- `src/client/ui/menu/world_file.gd` — one world as a file for another player (`WorldFile`, «A world given to another player»
   below): never the saves' file above, which has the keys to every server in it.
-- `src/client/ui/android_files.gd` — the phone's shared storage through Android's own classes (`AndroidFiles`:
+- `src/client/ui/settings/android_files.gd` — the phone's shared storage through Android's own classes (`AndroidFiles`:
   `JavaClassWrapper` and Godot's `AndroidRuntime` plugin, Android 10 and later): Godot 4.5.1's file dialogs on
   Android give a path made from the address of the file chosen (`FilePicker.kt`), its save dialog deletes the
   file it made, and the game may neither write such a path (Android 10, a memory card) nor read another app's
@@ -152,7 +152,7 @@ saved world and to convert the saves of old versions.
 - `src/shared/content/mods.gd` — `of_world(meta)`: the bundles of a saved world by its `world.json` (shared
   code: the server opens worlds by the same); `missing(meta)`: the mods and bundles it lists that are not here.
 
-**A world given to another player** (decision 245, queue 2ю item 6; `src/client/ui/world_file.gd`, `WorldFile`; its windows
+**A world given to another player** (decision 245, queue 2ю item 6; `src/client/ui/menu/world_file.gd`, `WorldFile`; its windows
 in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a zip of one world, «From a file…» there and on
 «Create a server» → «World» takes it in.
 - What is in it: `saves.json` with `kind` `world` (so the saves' import refuses it by name), under `world/` the

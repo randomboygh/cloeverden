@@ -7,7 +7,7 @@ extends RefCounted
 ## with the terrain shader, so they take the snow colour and the stepped light.
 
 const Mesher := preload("res://src/client/world/chunk_mesher.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placing := preload("res://src/shared/world/drifts.gd")
 

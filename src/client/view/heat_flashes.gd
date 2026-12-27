@@ -3,7 +3,7 @@ extends RefCounted
 ## how near the storm is, grade.gdshader `far_flash` draws it). Held and stepped by Sky.
 
 const HeatLightning := preload("res://src/shared/game/heat_lightning.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## Seconds between two flashes while the storm is far and as it is about to come, each up to half as long again.
 const REST := Vector2(16.0, 4.0)

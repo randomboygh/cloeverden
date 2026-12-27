@@ -12,7 +12,7 @@ extends "res://src/client/ui/kit/window.gd"
 
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const SliceGrid := preload("res://src/client/ui/editor/slice_grid.gd")
 const VoxelPreview := preload("res://src/client/ui/editor/voxel_preview.gd")

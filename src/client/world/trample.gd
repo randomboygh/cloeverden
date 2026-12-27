@@ -13,7 +13,7 @@ extends Node
 ## of world texel (x, z) is (x, z) modulo MAP; as the player moves on, the rows and
 ## columns left behind are cleared for the ground ahead.
 
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const FogWays := preload("res://src/client/world/fog_ways.gd")
 

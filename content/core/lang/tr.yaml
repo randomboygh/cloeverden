@@ -380,7 +380,7 @@
 "[player_and_sky]": "Oyuncu ve gökyüzü"
 "[connecting_to_the_server]": "Sunucuya bağlanılıyor"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Zip dosyasından mod içe aktar"
 "[editor_export_zip]": "Zip olarak dışa aktar"
 
@@ -433,7 +433,7 @@
 "[map]": "harita"
 "[world_n2]": "dünya"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "İşaretler kaldırıldı: %d parsel"
 "[no_marking]": "İşaret yok"
 "[press_run_workflow_then_join]": "“Run workflow” düğmesine bas, sonra 2–3 dakika içinde katıl"
@@ -442,19 +442,19 @@
 "[host]": "Ev sahibi"
 "[sent_to_the_test_server]": "Test sunucusuna gönderildi, yanıt sohbette gelecek"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Tarayıcı oyuna tam ekran vermedi: oyunu Chrome'da aç"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "Bu dünyada henüz ölmedin"
 "[getting_the_place_ready]": "Yer hazırlanıyor…"
 
-# src/client/ui/benchmark.gd
+# src/client/ui/bench/benchmark.gd
 "[benchmark_progress]": "Kıyaslama: %d / %d · durdurmak için dokun"
 "[benchmark_building]": "Oyuncunun çevresinde dünya kuruluyor: %d kaldı"
 "[benchmark_stopping]": "Kıyaslama durduruluyor…"
 
-# src/client/ui/build_bar.gd
+# src/client/ui/hud/build_bar.gd
 "[line_wall]": "Çizgi: duvar"
 "[plane_floor]": "Düzlem: zemin"
 "[square_walls_around]": "Kare: çevrede duvarlar"
@@ -489,7 +489,7 @@
 "[nothing_to_build_no_blocks]": "İnşa edecek bir şey yok: blok yok"
 "[nothing_to_build_no_items]": "İnşa edecek bir şey yok: eşya yok"
 
-# src/client/ui/character_page.gd
+# src/client/ui/character/character_page.gd
 "[name]": "Ad"
 "[how_others_will_see_you]": "başkaları seni nasıl görecek"
 "[body_build]": "İnşa"
@@ -502,7 +502,7 @@
 "[on_face]": "Yüzde"
 "[look_none]": "yok"
 
-# src/client/ui/chat_box.gd
+# src/client/ui/people/chat_box.gd
 "[who_hears_it_those_nearby]": "Kim duyar: yakındakiler ya da takımın"
 "[say_to_those_nearby]": "Yakındakilere söyle…"
 "[say]": "Söyle"
@@ -524,7 +524,7 @@
 "[say_to_the_team]": "Takıma söyle…"
 "[team_n2]": "[takım] "
 
-# src/client/ui/consent_window.gd
+# src/client/ui/settings/consent_window.gd
 "[analytics]": "Analitik"
 "[help_improve]": "Oyunu geliştirmeye yardım et"
 "[privacy_policy]": "Gizlilik politikası"
@@ -537,7 +537,7 @@
 "[consent_again_text]": "Yeni: “Oyunu geliştirmeye yardım et” açıkken cihaz, nasıl oynadığının özetini ve son eylemlerini de, oyundan çıktıktan sonra bile saklar. Seçeneği kapatmak bunları siler.\n\nBu yüzden “%s” için verdiğin önceki rıza artık geçerli değil. Yeniden vermek ister misin?"
 "[short_text]": "Kısaca"
 
-# src/client/ui/craft_panel.gd
+# src/client/ui/bag/craft_panel.gd
 "[take_into_the_bag]": "Çantaya al"
 "[put_out]": "Söndür"
 "[add_fuel]": "Yakıt ekle"
@@ -593,7 +593,7 @@
 "[waiting]": "bekliyor"
 "[waiting_n2]": ", bekliyor: %s"
 
-# src/client/ui/death_screen.gd
+# src/client/ui/hud/death_screen.gd
 "[lived]": "yaşandı"
 "[walked]": "yürünen"
 "[walked_s]": "%s yürüdü"
@@ -672,7 +672,7 @@
 "[m_of]": "%d m %s, “%s” noktasından"
 "[you_are_alive_again]": "Yeniden yaşıyorsun"
 
-# src/client/ui/diag_report.gd
+# src/client/ui/debug/diag_report.gd
 "[system_tab]": "Sistem"
 "[freezes_tab]": "Donmalar"
 "[errors_tab]": "Hatalar"
@@ -764,7 +764,7 @@
 "[voxel_levels_most]": "En fazla %d seviye"
 "[voxel_empty]": "Modelde henüz voksel yok"
 
-# src/client/ui/fact_chips.gd
+# src/client/ui/bag/fact_chips.gd
 "[weight]": "Ağırlık"
 "[kg]": "%.1f kg"
 "[quality]": "Kalite"
@@ -801,7 +801,7 @@
 "[strike_power_this_much_health]": "Vuruş gücü: bir vuruşun hayvandan aldığı sağlık. %s (sağlık %d): %d vuruş; oyuncuya, sunucu hasarının birimi başına aynı"
 "[strike_power]": "Vuruş gücü"
 
-# src/client/ui/farm_bar.gd
+# src/client/ui/hud/farm_bar.gd
 "[till_beds_with_a_hoe]": "Tarh bel (çantadaki çapayla)"
 "[sow_or_plant_the_selected]": "Seçileni ek ya da dik"
 "[water_the_beds_with_a]": "Tarhları sula (dolu kovayla)"
@@ -818,12 +818,12 @@
 "[nothing_to_plant_no_seeds]": "Dikecek bir şey yok: tohum ve çalı yok"
 "[press_again_to_remove_all_n2]": "Yakındaki tüm işaretleri kaldırmak için yine bas"
 
-# src/client/ui/figure_stage.gd
+# src/client/ui/character/figure_stage.gd
 "[drag_to_turn_the_character]": "Karakteri döndürmek için sürükle"
 "[turn_the_character_left]": "Karakteri sola döndür"
 "[turn_the_character_right]": "Karakteri sağa döndür"
 
-# src/client/ui/host_screen.gd
+# src/client/ui/server/host_screen.gd
 "[off_pvp]": "kapalı"
 "[by_territories]": "bölgelere göre"
 "[everywhere]": "her yerde"
@@ -917,7 +917,7 @@
 "[take_off_list]": "Kaldır"
 "[unban]": "Engeli kaldır"
 
-# src/client/ui/hud.gd
+# src/client/ui/hud/hud.gd
 "[go_to_sleep]": "Uyumaya git"
 "[statistics]": "İstatistik"
 "[testing]": "Test"
@@ -944,7 +944,7 @@
 "[cut]": "Kesit\n%d"
 "[lv]": "Kat\n%d"
 
-# src/client/ui/hud_menus.gd
+# src/client/ui/hud/hud_menus.gd
 "[boundary_post]": "Sınır direği “%s”"
 "[a_boundary_post_with_no]": "Toprağı olmayan bir sınır direği: terk edilmiş. Direği al ve yeniden dik"
 "[marking_tap_the_ground_next]": "İşaretleme: bir parseli boyamak için kendininkinin yanındaki zemine, silmek için kendininkine dokun; bitirmek için direğe ya da onun parseline"
@@ -956,10 +956,10 @@
 "[territory]": "Bölge “%s”: %s"
 "[season]": "Mevsim"
 
-# src/client/ui/hud_parts.gd
+# src/client/ui/hud/hud_parts.gd
 "[bag_of_slots_taken_of]": "Çanta: %d / %d yuva dolu, %.1f / %d kg"
 
-# src/client/ui/inventory_window.gd
+# src/client/ui/bag/inventory_window.gd
 "[take_in_hand]": "Ele al"
 "[eat_one]": "Bir tane ye"
 "[drink]": "İç"
@@ -998,7 +998,7 @@
 "[bag_slots_always_with_you]": "Çanta: %d yuva, hep yanında. Daha fazlası için bir kese, çanta ya da sırt çantası giy"
 "[empty]": "%s: boş"
 
-# src/client/ui/join_screen.gd
+# src/client/ui/server/join_screen.gd
 "[join]": "Katıl"
 "[server_address]": "Sunucu adresi"
 "[wss_or_ws_address_port]": "wss://… ya da ws://adres:port"
@@ -1008,7 +1008,7 @@
 "[remove_the_server_from_the]": "Sunucuyu listeden kaldır (iki kez dokun)"
 "[enter_a_name]": "Bir ad gir"
 
-# src/client/ui/keys_page.gd
+# src/client/ui/settings/keys_page.gd
 "[keys_how]": "Değiştirmek için bir tuşa dokun, sonra yeni tuşa bas."
 "[keys_press_new]": "“%s” için yeni tuşa bas. Esc — iptal, Backspace — kaldır."
 "[keys_taken_from]": "%s, “%s” eyleminden alındı."
@@ -1020,7 +1020,7 @@
 "[previous]": "Önceki"
 "[next]": "Sonraki"
 
-# src/client/ui/knowledge_book.gd
+# src/client/ui/book/knowledge_book.gd
 "[things]": "Eşyalar"
 "[book_animals]": "Hayvanlar"
 "[book_plants]": "Bitkiler"
@@ -1064,14 +1064,14 @@
 "[book_meet_it_more]": "Hakkında daha fazlasını öğrenmek için onunla daha çok karşılaş."
 "[book_gather_it_to_learn]": "Ne verdiğini öğrenmek için onu topla."
 
-# src/client/ui/land_map.gd
+# src/client/ui/map/land_map.gd
 "[the_land_round_the_middle]": "Dünyanın ortasının çevresi, %s genişliğinde; nokta başlangıç yerin"
 "[move_the_map_north]": "Haritayı kuzeye kaydır"
 "[move_the_map_south]": "Haritayı güneye kaydır"
 "[move_the_map_west]": "Haritayı batıya kaydır"
 "[move_the_map_east]": "Haritayı doğuya kaydır"
 
-# src/client/ui/land_page.gd
+# src/client/ui/people/land_page.gd
 "[take_the_post_into_the]": "Direği çantaya al"
 "[you_are_not_on_marked]": "İşaretli toprakta değilsin"
 "[land_n2]": "Toprak “%s”"
@@ -1087,7 +1087,7 @@
 "[your_lands_colour]": "Toprağının rengi"
 "[come_up_to_the_post]": "Almak için direğe yaklaş"
 
-# src/client/ui/level_up.gd
+# src/client/ui/hud/level_up.gd
 "[level_of]": "Seviye %d / %d"
 "[level_of_by]": "Seviye %d / %d, %s %%%d"
 "[swims_faster]": "daha hızlı yüzer"
@@ -1095,7 +1095,7 @@
 "[level_of_carries]": "Seviye %d / %d, +%.1f kg taşır"
 "[a_new_level]": "%s: yeni seviye"
 
-# src/client/ui/map_view.gd
+# src/client/ui/map/map_view.gd
 "[close_key]": "Kapat (%s)"
 "[larger]": "Büyüt"
 "[smaller]": "Küçült"
@@ -1159,11 +1159,11 @@
 "[core.tips.boundary_post]": "Sınır direği araziyi sana veya takımına ayırır: başkaları orada inşa edemez, bir şey alamaz; terk edilmiş arazi zamanla çürür."
 "[core.tips.real_time]": "Ayarlarda günün saati, mevsim ve hava gerçek hayatı izleyebilir."
 
-# src/client/ui/menu_loading.gd
+# src/client/ui/menu/menu_loading.gd
 "[cancel_loading_esc]": "Yüklemeyi iptal et (Esc)"
 "[the_world_is_ready]": "Dünya hazır"
 
-# src/client/ui/menu_pages.gd
+# src/client/ui/menu/menu_pages.gd
 "[single_player]": "Tek oyunculu"
 "[server]": "sunucu"
 "[multiplayer]": "Çok oyunculu"
@@ -1204,10 +1204,10 @@
 "[the_browser_runs_the_code_uncompiled]": "Tarayıcı oyunun kodunu derlemeden çalıştırıyor (betiklerin yüklenmesi %d sn sürdü), bu yüzden oyun yavaş. Edge'de «Web'de güvenliğinizi artırın» açıkken böyle olur: edge://settings/privacy içinde kapatın ya da bu siteyi istisnalara ekleyin ve sayfayı yenileyin."
 "[a_server_is_run_on]": "Sunucu bir bilgisayarda çalışır: Windows ya da Linux için %s. Telefonlar ve tarayıcılar ona katılır."
 
-# src/client/ui/minimap.gd
+# src/client/ui/map/minimap.gd
 "[map_key]": "Harita (%s)"
 
-# src/client/ui/person_card.gd
+# src/client/ui/people/person_card.gd
 "[remove_from_the_team]": "Takımdan çıkar"
 "[in_your_team]": "Takımında"
 "[invite_to_the_team]": "Takıma davet et"
@@ -1216,7 +1216,7 @@
 "[accept]": "Kabul et"
 "[decline]": "Reddet"
 
-# src/client/ui/person_panel.gd
+# src/client/ui/character/person_panel.gd
 "[head]": "Baş"
 "[body]": "Gövde"
 "[legs]": "Bacaklar"
@@ -1244,11 +1244,11 @@
 "[carries_more_kg]": "\n+%.1f kg taşır"
 "[in_hand]": "\nElde: “%s”"
 
-# src/client/ui/scroll_column.gd
+# src/client/ui/kit/scroll_column.gd
 "[higher]": "Yukarı"
 "[lower]": "Aşağı"
 
-# src/client/ui/settings_menu.gd
+# src/client/ui/settings/settings_menu.gd
 "[new_n2]": "yeni"
 "[improved]": "iyileştirildi"
 "[fixed]": "düzeltildi"
@@ -1513,13 +1513,13 @@
 "[teleport_to_coordinates]": "Yazılan koordinatlara ışınlan"
 "[enter_the_coordinates]": "X ve Y yaz, iki sayı"
 
-# src/client/ui/sign_window.gd
+# src/client/ui/things/sign_window.gd
 "[line_n3]": "Satır %d"
 "[nothing_is_written_here]": "Burada hiçbir şey yazmıyor"
 "[whoever_builds_on_this_land]": "Bu toprakta inşa edebilen yazabilir"
 "[turn]": "Döndür"
 
-# src/client/ui/team_page.gd
+# src/client/ui/people/team_page.gd
 "[by_territory_rights]": "bölge haklarına göre"
 "[you]": "sen"
 "[leader]": "lider"
@@ -1532,7 +1532,7 @@
 "[newcomer_protection_min_more]": "Acemi koruması: %d dk daha"
 "[drop_the_protection]": "Korumayı kaldır"
 
-# src/client/ui/ui_gallery.gd
+# src/client/ui/debug/ui_gallery.gd
 "[buttons]": "Düğmeler"
 "[rows]": "Satırlar"
 "[slots]": "Yuvalar"
@@ -1613,7 +1613,7 @@
 "[from]": "%d itibarıyla"
 "[kg_n3]": "%d / %d kg"
 
-# src/client/ui/world_list.gd
+# src/client/ui/menu/world_list.gd
 "[the_land_round_your_character]": "Karakterinin durduğu yerin çevresindeki arazi, %s genişliğinde; nokta karakterdir"
 "[no_saved_worlds_yet]": "Henüz kayıtlı dünya yok"
 "[take_the_star_off]": "Yıldızı kaldır"
@@ -1626,7 +1626,7 @@
 "[take_the_star_off_to]": "Yıldızlı bir dünya: silmek için önce yıldızını kaldır"
 "[custom_world]": "özel"
 
-# src/client/ui/world_setup.gd
+# src/client/ui/menu/world_setup.gd
 "[few]": "az"
 "[medium_amount]": "orta"
 "[many]": "çok"
@@ -1657,7 +1657,7 @@
 "[choose_the_mods_of_the]": "Yeni dünyanın modlarını seç"
 "[a_hosted_world_with_this]": "Bu tohum ve bu ayarlarla bir dünya kayıtlı ve burada sunucu olarak çalıştı. «Bir dünya oluştur» onu şimdi seçilen modlarla yeniden yapar ve kayıtlı olanı oyuncuların karakterleriyle birlikte siler; yasaklar, ev sahipleri ve giriş listesi kalır: iki kez dokun. Kayıtlı olana devam etmek için onu dünyalar listesinden aç."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Oyun akıcı kalsın diye grafik düşürüldü (%d FPS)"
 "[graphics_raised_fps]": "Grafik yükseltildi: pay var (%d FPS)"
 
@@ -3126,7 +3126,7 @@
 "[core.guide.thin_ice]": "İnce buz"
 "[core.guide.thin_ice.about]": "Su hâlâ donarken kenardaki buz incedir: koyu renkli ve çatlak ağıyla kaplıdır. Ayağının altında çatırdar, oyalanırsan çöker. Buzlu su seni hızla üşütür: çık ve bir ateşin başında ısın. Bütün su donunca buz taşır."
 
-# src/client/ui/music_window.gd
+# src/client/ui/things/music_window.gd
 "[play_live]": "Canlı"
 "[play_melodies]": "Ezgiler"
 "[play_editor]": "Düzenleyici"
@@ -3148,7 +3148,7 @@
 "[play_compact]": "Tuş şeridine küçült"
 "[play_expand]": "Pencerenin tamamını aç"
 
-# src/client/ui/note_grid.gd
+# src/client/ui/things/note_grid.gd
 "[note_c]": "Do"
 "[note_d]": "Re"
 "[note_e]": "Mi"

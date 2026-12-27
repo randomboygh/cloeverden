@@ -7,7 +7,7 @@ extends RefCounted
 const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const BallRoll := preload("res://src/shared/game/ball_roll.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL
 ## The middle of its model in its voxels, a voxel's size, and its radius (world units).

@@ -4,7 +4,7 @@ extends RefCounted
 ## met and how (decision 200: seen, killed, bitten by, fled from, tamed; seen, gathered),
 ## as the server notes them (Notice, the actions' `met`); the special places seen (Places,
 ## backlog 2к item 5), which the map shows. The knowledge book
-## (src/client/ui/knowledge_book.gd) shows it. Saved with the player.
+## (src/client/ui/book/knowledge_book.gd) shows it. Saved with the player.
 
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")

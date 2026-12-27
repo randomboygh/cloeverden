@@ -7,7 +7,7 @@ extends Node3D
 ## stages of melting (`flips`), so nothing is laid anew as they gather and melt. The chunks round the view are strewn
 ## BUDGET_US a frame, the nearest first, by numbers that come of their cells: a chunk come back to has the same grains.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")

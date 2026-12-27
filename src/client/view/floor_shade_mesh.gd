@@ -4,7 +4,7 @@ extends RefCounted
 ## numbers, so there is no picture to keep and nothing for the ground's own shader to do.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 const FloorShader := preload("res://shaders/floor_shade.gdshader")
 

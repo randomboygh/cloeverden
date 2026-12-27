@@ -8,7 +8,7 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
-const IdleScreen := preload("res://src/client/ui/idle_screen.gd")
+const IdleScreen := preload("res://src/client/ui/hud/idle_screen.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 
 const CELL := WorldData.CELL

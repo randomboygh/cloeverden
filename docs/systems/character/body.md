@@ -201,7 +201,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   row folding at the bottom with the eyes shut, the head a pixel forward there when turned. The clap holds
   the hands, two pixels square, out beside the chest, then three pixels in each, met in its middle and
   edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
-  `src/client/ui/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
+  `src/client/ui/people/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
   wheel; the ninth, the whistle, has its own key J, which needs no wheel).
 
 ## Diving

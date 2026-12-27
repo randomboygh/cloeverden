@@ -5,8 +5,8 @@ extends "res://tests/unit/test_case.gd"
 ## that tells them on the screen (NextStep): its ticks and its last word, the day it lasts, what puts it off.
 
 const FirstDay := preload("res://src/client/game/first_day.gd")
-const NextStep := preload("res://src/client/ui/next_step.gd")
-const BookMarks := preload("res://src/client/ui/book_marks.gd")
+const NextStep := preload("res://src/client/ui/hud/next_step.gd")
+const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
 const Character := preload("res://src/shared/game/character.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")

@@ -6,7 +6,7 @@ extends "res://tests/unit/test_case.gd"
 
 const KiteView := preload("res://src/client/view/kite_view.gd")
 const Figure := preload("res://src/client/view/figure.gd")
-const BenchKites := preload("res://src/client/ui/bench_kites.gd")
+const BenchKites := preload("res://src/client/ui/bench/bench_kites.gd")
 const KITE := {"line": 4.5, "lift": 0.25, "full": 1.2, "low": 25.0, "high": 65.0, "gale": 24.0, "cloth": [], "trim": Color.YELLOW}
 const FEET := Vector3(10.0, 0.5, 10.0)
 const HAND := Vector3(0.3, 0.5, 0.0)

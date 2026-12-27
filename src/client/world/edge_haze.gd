@@ -15,7 +15,7 @@ extends RefCounted
 
 const FogShader := preload("res://shaders/edge_fog.gdshader")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CHUNK := WorldData.CHUNK
 const CELL := WorldData.CELL

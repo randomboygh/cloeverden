@@ -202,7 +202,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   (`music_score.gd`) with a motif of its own, a random key, mode (major, minor, dorian, the two pentatonics), meter
   (4/4, 3/4, 6/8) and pace, 8–16 bars, the tune plus the gusli's chords (strummed or broken), the pipe's held tones and
   second voice and, in about half, the drum, so players can play it together. Read in the bag it opens
-  `src/client/ui/tune_window.gd` (Hud.open_note): its name, length and instruments, the tune drawn on a staff, ▶
+  `src/client/ui/things/tune_window.gd` (Hud.open_note): its name, length and instruments, the tune drawn on a staff, ▶
   (`Instruments.listen_band`: each track on its instrument, only here) and «Сохранить в мои мелодии» (`MELODY_SAVE`
   past the last; «Уже в моих мелодиях» once the same name and notes are there). The sheet stays: it can be given on.
   A change of `sea_tune.gd` changes the tunes of sheets already found (the melodies saved stay). Hear tunes with

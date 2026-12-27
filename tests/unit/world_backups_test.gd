@@ -6,8 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const WorldBackups := preload("res://src/server/world_backups.gd")
 const Config := preload("res://src/server/config.gd")
 const Server := preload("res://src/server/server.gd")
-const SavesFile := preload("res://src/client/ui/saves_file.gd")
-const BackupsPage := preload("res://src/client/ui/backups_page.gd")
+const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
+const BackupsPage := preload("res://src/client/ui/server/backups_page.gd")
 
 const DIR := "user://test_saves/world_backups"
 const HOUR := 3600

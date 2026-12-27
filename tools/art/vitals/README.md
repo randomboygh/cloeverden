@@ -1,6 +1,6 @@
 # The state's panel
 
-`make_vitals.py` holds the pictures of the panel in the top left corner (`src/client/ui/vitals_panel.gd`) as rows of
+`make_vitals.py` holds the pictures of the panel in the top left corner (`src/client/ui/hud/vitals_panel.gd`) as rows of
 letters and draws them, with its digits, into `assets/ui/state_panel.png`:
 
 ```

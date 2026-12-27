@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## what is in the world by itself is told of; the way that can be gone now comes first, and so do the places met; a thing
 ## of a few lands is told with them.
 
-const WayWords := preload("res://src/client/ui/way_words.gd")
+const WayWords := preload("res://src/client/ui/book/way_words.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")
 

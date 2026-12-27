@@ -4,14 +4,14 @@ extends "res://tests/unit/test_case.gd"
 ## fails here, not in the picture. Only pairs that are written as `const type NAME = value;`.
 
 const ContentSchema := preload("res://src/shared/content/content_schema.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const FogWays := preload("res://src/client/world/fog_ways.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const WoodShade := preload("res://src/client/world/wood_shade.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")

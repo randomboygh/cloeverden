@@ -41,12 +41,12 @@ graph TD
   workshop live on the server, the client holds their copies by the server's events
   ([systems/network.md](systems/network.md)).
 - The folders of `src/client/` load in one order: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ←
-  `audio` ← `ui` ← the root (`main.gd`, `settings.gd`); a folder loads only from itself and the folders before
+  `audio` ← `ui` ← the root (`main.gd`, `start.gd`); a folder loads only from itself and the folders before
   it. `common/` holds the helpers every folder takes: the UI style and the icons' drawings (`ui_style.gd`,
   `ui_icons.gd`, `ui_icons_later.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), its tilt (`tilt.gd`), the marks of sounds' directions
-  (`sound_marks.gd`); it loads nothing else from the client. The back edges left when the order was set
-  (`world/` taking `view/pixel_view.gd`, `pixel_textures.gd`, `cave_layers.gd`, and a few more) are listed in
-  `CLIENT_BACK_EDGES` of `tests/unit/content_test.gd`: a new one fails the test, a removed one leaves the list.
+  (`sound_marks.gd`), the 3/4 view's arithmetic (`pixel_view.gd`), the atlas of materials (`pixel_textures.gd`), the
+  pictures of things (`item_icons.gd`), the words of a death (`death_words.gd`); it loads nothing else from the client.
+  `tests/unit/content_test.gd` (`CLIENT_LAYERS`) fails on a load against the order.
 - Scripts are connected by a `preload("res://…")` constant with the full path, with no `class_name`; a base
   script is extended by `extends "res://…"`. When a file is moved only the paths change.
 - Everything `main.gd` loads through `preload` is compiled at every start before the menu (this is most of
@@ -184,7 +184,7 @@ ready, the near chunks are finished, in the browser the shaders beside them (`Sh
 the sky → the tick's events (`host.flush`), the player's body, input, gathering, hands, `input` to the
 server → tracks, autosave → the slice of levels, chunk meshes (minus the generation time), roofs, budgets to
 the node for the next frame → the roof map and the minimap → camera, warm-up, the freeze log → HUD and the
-death screen; then `auto_quality.update` («Quality → Auto», `src/client/view/auto_quality.gd`: it counts
+death screen; then `auto_quality.update` («Quality → Auto», `src/client/ui/settings/auto_quality.gd`: it counts
 the frames in windows of 5 s and moves the graphics settings a step down or up,
 [systems/rendering.md](systems/rendering.md)). The time of each step is noted by `perf.note` / `perf.add`
 (the F3 panel). The menu's pause
@@ -247,7 +247,7 @@ files (`mod_files.gd`); when it is not the server's, the server refuses with `mo
 (`src/server/content_host.gd`); the game takes the missing ones (`src/client/net/mod_fetch.gd`), keeps them
 by hash in `user://mod_cache/` (`mod_cache.gd`, the oldest go past the limit) and plays with them through
 `Content.serve`: every mod file is read through `Content` (`real`, `text`, `file_exists`…), never by
-`FileAccess`. On a phone one's own mods come from a zip (`src/client/mod_import.gd`).
+`FileAccess`. On a phone one's own mods come from a zip (`src/client/ui/settings/mod_import.gd`).
 
 ## The interface
 

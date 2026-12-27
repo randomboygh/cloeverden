@@ -26,7 +26,7 @@ const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 const Fights := preload("res://src/shared/game/fights.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL
 ## The press of the action button or its key (the source of a draw that is no mouse button).

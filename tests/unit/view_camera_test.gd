@@ -2,7 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The camera: its smooth turn, the first-person view and its drift.
 
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
 
 

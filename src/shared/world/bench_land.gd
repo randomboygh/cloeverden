@@ -6,7 +6,7 @@ extends "res://src/shared/world/world_gen.gd"
 ## of one another, a town of things in rows in a clearing (`town`), the latest things of the game in rows in
 ## another (`novelties`, the run «Новинки») and the last of those by a campfire on a lake's beach (`camp`, the quick
 ## check), so every run on every device draws the same land. The benchmark goes into
-## it from wherever it is started and back (src/client/ui/benchmark.gd); it is made anew each
+## it from wherever it is started and back (src/client/ui/bench/benchmark.gd); it is made anew each
 ## time and never saved (SaveGame.bench_next). The plan sets down its campfires, burning, the lights by one and the
 ## things in rows.
 

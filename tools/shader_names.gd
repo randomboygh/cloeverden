@@ -12,7 +12,7 @@ extends SceneTree
 ## files it has none of. A shader left out only costs its four programs, at its first drawing.
 
 const SaveGame := preload("res://src/client/save_game.gd")
-const SettingsFile := preload("res://src/client/settings.gd")
+const SettingsFile := preload("res://src/client/ui/settings/settings.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")

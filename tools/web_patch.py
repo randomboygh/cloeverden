@@ -42,7 +42,7 @@ A touch on the page gives the canvas the page's focus, and so takes it from the 
 the phone's keyboard types into: the keyboard closed under every touch, a tap on the field
 being edited closed it and opened it again, and the screen grew under a finger on a button
 by a field, which moved the button away. While the keyboard is up (the visible area lower
-than the tallest seen, `window.cloeverden_tabs.up`, src/client/ui/text_field.gd) a touch
+than the tallest seen, `window.cloeverden_tabs.up`, src/client/ui/kit/text_field.gd) a touch
 leaves the focus with that input; the game lets the field go when a finger lifts off it.
 Once the phone puts the keyboard away, a touch focuses the canvas as the engine does: kept
 with the input then, the focus opened no keyboard on the next tap (2026-11-10/11, the
@@ -80,7 +80,7 @@ passes; the game's own sync when the page is hidden does not wait.
 The engine's memory (the WebAssembly memory, which only grows) is handed to the page as
 `window.cloeverden_wasm`, so the report can tell it beside the page's own heap: a phone's
 browser showed the heap at 0.7-1.3 GB and growing, and a release engine counts none of its
-own memory (2026-12-15, src/client/ui/gl_watch.gd).
+own memory (2026-12-15, src/client/ui/debug/gl_watch.gd).
 
 The engine makes some seven GL fences a frame (glFenceSync) and lets go of them a few frames later, but each took a
 new number, and the page's tables of GL objects, which all kinds share the numbers of, grew by a place for it for

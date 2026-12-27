@@ -9,8 +9,8 @@ extends RefCounted
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0

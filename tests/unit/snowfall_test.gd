@@ -3,7 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## that it is only drawn while it falls.
 
 const Snowfall := preload("res://src/client/view/snowfall.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 
 class _Rig:

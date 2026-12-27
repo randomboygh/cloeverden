@@ -7,7 +7,7 @@ const CookingModel := preload("res://src/client/view/cooking_model.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## How far from over a campfire's flames towards the eye, and how much higher, its light shines while something hangs
 ## round them (Effects.light_before), in world units. It keeps over the fire's own stones (half a unit): past them

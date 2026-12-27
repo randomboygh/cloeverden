@@ -2,13 +2,13 @@ extends "res://tests/unit/test_case.gd"
 ## The yard as the player sees it: the card of a tame animal tapped (AnimalCard), the marks over one's own animals
 ## near (YardMarks), the eggs in a nest and the feed in a feeder, the droppings in a heap and on a bed (Props).
 
-const AnimalCard := preload("res://src/client/ui/animal_card.gd")
+const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const Props := preload("res://src/client/game/props.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const HEN := "animals:hen"
 const EWE := "animals:sheep"

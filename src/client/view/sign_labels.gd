@@ -7,7 +7,7 @@ extends Node3D
 ## anew or turned comes back as a thing placed anew (Placed.write), so the panel follows
 ## the records the copy of the things (RemotePlaced) tells of. `game` is the Main node.
 ## While a sign's window is open, none shows. A cross (Placed.is_grave) shows who died
-## there the same way (DeathScreen.grave_text), in the language in use; a trophy board its fish, its
+## there the same way (DeathWords.grave_text), in the language in use; a trophy board its fish, its
 ## weight and its angler (trophy_text, backlog 2г item 16). A death's sack (Items.SACK with who
 ## died there, its sixth, Character.grave_of) tells the same as the cross that will stand there,
 ## while it lies (2о item 6): one panel, over the nearest sack within SACK_READ, looked for in the
@@ -18,10 +18,10 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const DeathWords := preload("res://src/client/common/death_words.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const BarkHang := preload("res://src/client/view/bark_hang.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL
 ## How far over the sign's top the panel's bottom stands (world units up the picture, as many at any tilt of the camera).
@@ -90,7 +90,7 @@ func _on_added(e: Dictionary) -> void:
 	_on_removed(e)
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := UiStyle.label(DeathScreen.grave_text(e.grave) if grave else trophy if trophy != "" else Lang.written(e.text))
+	var label := UiStyle.label(DeathWords.grave_text(e.grave) if grave else trophy if trophy != "" else Lang.written(e.text))
 	# The sign's words as written (a line that is a key, a bot's, in the language); a
 	# cross's are put in the language already.
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -237,6 +237,6 @@ func _show_sack(d: Array) -> void:
 		_layer_made().add_child(_sack_panel)
 	if d != _sack:
 		_sack = d
-		(_sack_panel.get_child(0) as Label).text = DeathScreen.grave_text(d[5])
+		(_sack_panel.get_child(0) as Label).text = DeathWords.grave_text(d[5])
 		_sack_at = (d[1] as Vector3) + Vector3(0.0, SACK_TOP, 0.0)
 	_sack_panel.visible = true

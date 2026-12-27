@@ -17,7 +17,7 @@ extends Node
 
 const Trees := preload("res://src/shared/content/trees.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL

@@ -9,7 +9,7 @@ extends Node3D
 ## only the chunks round the player are drawn. Drawn twice: first only into depth, then its colour over that, so only the
 ## nearest faces show and none is tinted twice. PlanView shows it in the build mode.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const WorldShader := preload("res://shaders/world.gdshader")

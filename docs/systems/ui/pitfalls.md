@@ -51,7 +51,7 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
 - An input field on a phone in the browser opens the keyboard only with `html/experimental_virtual_keyboard=true`
   in `export_presets.cfg` (a hidden `<input>` over the canvas).
 - Every input field of the interface (the sign, chat, joining a server, the server and its commands, the
-  world's seed) passes through `src/client/ui/text_field.gd` (`TextField.fit`): a field not being edited takes
+  world's seed) passes through `src/client/ui/kit/text_field.gd` (`TextField.fit`): a field not being edited takes
   the keys as the finger (or the mouse button) lifts over it, as every button acts: a cover with nothing drawn
   takes the press, so a drag begun on it scrolls its list (`DragScroll` lets the cover go) and a lift off it
   takes nothing; a lift on the clear cross empties the field (user 2026-12-15). A drag begun on the field being

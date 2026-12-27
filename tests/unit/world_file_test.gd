@@ -3,8 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## lets anybody in does; how it comes to another device and back, whose character is whose there; what a file made by hand
 ## may not do; the mods that come with it; the way a world gives its place to it.
 
-const WorldFile := preload("res://src/client/ui/world_file.gd")
-const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const WorldFile := preload("res://src/client/ui/menu/world_file.gd")
+const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")

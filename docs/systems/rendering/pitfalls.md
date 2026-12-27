@@ -247,7 +247,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - What the engine (4.5) keeps of the shaders on the disk only grows. In `user://shader_cache` a file is named by a
   hash of the shader's code, so an update leaves the changed ones' there for good (all changed: up to 32 MB on a PC, 5
   MB in the APK, 2026-12-22); a phone's pipelines are one file in `user://vulkan`, loaded whole at every start and
-  written whole again, those of every version before in it. `Leftovers.clear` (`src/client/ui/leftovers.gd`) deletes
+  written whole again, those of every version before in it. `Leftovers.clear` (`src/client/ui/debug/leftovers.gd`) deletes
   what is over once a run, after the warm-up, by a task beside the game, never what was written within a day (two
   versions played by turns). On a PC those are the files not in `shader_names.txt`. Where the names are not known (the
   APK, a PC that draws through ANGLE) all of them go, only at the first start since the shaders changed and past

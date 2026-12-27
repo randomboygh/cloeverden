@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws assets/ui/sack_mark.png, the marks of one's own sack at the screen's edge (src/client/ui/sack_marks.gd): an
+"""Draws assets/ui/sack_mark.png, the marks of one's own sack at the screen's edge (src/client/ui/map/sack_marks.gd): an
 amber plate drawn out to a tip, in TURNS turns of the tip, ROW a row, the sack upright on each in an outline of its own
 dark tone; the plate in a dark outline, its rim and its field lighter towards the upper left.
 

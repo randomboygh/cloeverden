@@ -5,7 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 const FishSplashes := preload("res://src/client/view/fish_splashes.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const FRAME := 1.0 / FishSplashes.FLIES
 
 

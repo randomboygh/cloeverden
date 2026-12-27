@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## «Бои» of the server's window shows it (FightsPage). Who may read it by command is in security_test.
 
 const FightLog := preload("res://src/shared/game/fight_log.gd")
-const FightsPage := preload("res://src/client/ui/fights_page.gd")
+const FightsPage := preload("res://src/client/ui/server/fights_page.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const WeaponAim := preload("res://src/client/input/weapon_aim.gd")

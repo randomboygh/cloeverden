@@ -120,7 +120,7 @@ gives has grown, how far its eggs are, in how many days it starves), told when i
   udder fills (gone once it is shorn or milked), a heart for `HEART_TIME` after a stroke, a note for `NOTE_TIME`
   over one that waited and comes to a call, as far as the screen shows (`CALL_REACH`). Pictures of letters (`SIGNS`), drawn
   at once by `PixelMarks`.
-- **The card** (`src/client/ui/animal_card.gd`, `AnimalCard`, a [kit](../ui/kit.md) card over the finger): a tap on a tame
+- **The card** (`src/client/ui/things/animal_card.gd`, `AnimalCard`, a [kit](../ui/kit.md) card over the finger): a tap on a tame
   animal (`Controls.tame_at`; not with a weapon, its food, shears for grown wool or a bucket for a full udder in the hand, those act
   on it) opens it: its breed and whose it is, bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its
   growth, its wool, its milk), what it wants or in how many days it dies, and buttons for what may be asked (`tend`): the body

@@ -66,7 +66,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
   once ([phenomena.md](../phenomena.md)). What fell from the sky has a dashed ring instead, for everyone (`PlaceMarks.circles`,
   `_draw_circle`): it lies somewhere in it; its picture is in the middle, on the minimap kept at the edge while it is beyond.
-  Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/cave_map.gd`): while the first roof
+  Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/map/cave_map.gd`): while the first roof
   over the player's head is natural ground (`CaveMap.in_cave`, asked by `Minimap.set_level` from `hud.gd` each state
   update) the ground layer draws, over the land dimmed (`LAND_UNDER`), the passages seen at the player's level. Each
   time the player moves `MOVE` cells or a level, `CaveMap.look` walks the open columns within `SIGHT` cells (a column
@@ -79,7 +79,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   regions ([../saving.md](../saving.md)); passed to a teammate near with the land's map ([teams-land.md](../territory/teams-land.md)). Shots `cave-map-grotto*`, `cave-map-sinkhole`
   (shot key `cave_seen`).
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
-  `map_layers`, down the right) opens `src/client/ui/map_layers.gd`, a small window with a switch for each kind (in two columns
+  `map_layers`, down the right) opens `src/client/ui/map/map_layers.gd`, a small window with a switch for each kind (in two columns
   where the screen is too low for one, `fit_in`) of `MapLayers.KINDS` (own things with the compass's edge dots, signs, sacks of the player and the team, rafts and boats,
   markers with the team's, places discovered, the trail, treasure crosses, graves — the crosses where players died, `map_grave` (2о item 6), teammates with their calls «Сюда», bells,
   land claimed with its banners). A kind switched off is drawn on neither map and its pins are not tapped
@@ -87,7 +87,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   setting `map_hidden` (comma-separated, the same in every world, read by `Hud._build_map`); a new marker placed while
   the markers are off switches them on again. The same switches stand on the settings' tab «Interface» under the strip
   «Show on the map» (`SettingsMenu._interface_rows`, `Settings.show_on_map`; applied by `Hud.set_map_hidden`).
-- Settings: `src/client/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
+- Settings: `src/client/ui/settings/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
   (load, save, old keys, consents) ← `settings_apply` (`apply`) ← `settings_fullscreen` ← `settings_playtest` (the
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded
@@ -112,7 +112,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   (`Hud.world_covered`), `Hud._ahead` makes the settings' window, then a section of «Settings» a frame
   (`build_ahead`), once a session (optimization row 18: the window's script alone took ~110 ms to compile on a PC at the
   first tap).
-- The main options (`src/client/ui/main_options.gd`, `MainOptions`, the owner's ask of 2026-12-26): a tab of «Settings»
+- The main options (`src/client/ui/settings/main_options.gd`, `MainOptions`, the owner's ask of 2026-12-26): a tab of «Settings»
   and «Testing» and the tab «Settings» of the server's window begin with the options of `MainOptions.MAIN`, those most
   players look for or change more than once, about a quarter of the rows. The rest wait under the strip «More settings»
   at the tab's end, which tells how many they are and opens them under it with a movement (`FoldStrip`, `FoldPart`,

@@ -4,7 +4,7 @@ extends MultiMeshInstance3D
 ## One of these for each kind (KINDS), over the small sharp ones round the player that Effects and AshFall keep. All of it is
 ## worked out by near_fall.gdshader; the CPU only tells how far they have come. Held by Effects (`near_falls`).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const NearFallShader := preload("res://shaders/near_fall.gdshader")
 const Pictures := preload("res://assets/near_fall.png")
 

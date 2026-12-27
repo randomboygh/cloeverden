@@ -4,7 +4,7 @@ extends Node3D
 ## the player and it slips away, fading, and lights up again elsewhere later. Each is a
 ## small emitter of flickering specks (Effects' particle look), no light of its own.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")

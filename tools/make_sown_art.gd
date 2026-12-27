@@ -13,7 +13,7 @@ extends SceneTree
 
 const Plants := preload("res://src/shared/content/plants.gd")
 const Content := preload("res://src/shared/content/content.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const IconArt := preload("res://tools/art/icon_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 

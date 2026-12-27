@@ -13,7 +13,7 @@ extends Node3D
 ## pixels. A debug drawing: not warmed up ahead (ShaderWarmup), its first frame may build
 ## a shader. `game` is the Main node.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")

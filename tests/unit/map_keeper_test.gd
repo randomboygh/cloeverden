@@ -4,8 +4,8 @@ extends "res://tests/unit/test_case.gd"
 ## makes room for whose, and what is left of files spoiled. What was seen of others: far_world_test.gd (Seen).
 
 const MapKeeper := preload("res://src/client/map_keeper.gd")
-const Minimap := preload("res://src/client/ui/minimap.gd")
-const MapShare := preload("res://src/client/ui/map_share.gd")
+const Minimap := preload("res://src/client/ui/map/minimap.gd")
+const MapShare := preload("res://src/client/ui/map/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
 const Seen := preload("res://src/client/game/seen.gd")

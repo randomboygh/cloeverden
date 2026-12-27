@@ -5,16 +5,16 @@ extends "res://tests/unit/test_case.gd"
 ## world is not. So do the breath at a mouth and the midges over a head (particle.gdshader `over_feet`). The names of the
 ## other players are in server_test, in a real game.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const PixelMarks := preload("res://src/client/game/pixel_marks.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const Others := preload("res://src/client/view/others.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
-const BodyFeedback := preload("res://src/client/ui/body_feedback.gd")
-const SackMarks := preload("res://src/client/ui/sack_marks.gd")
-const SackWay := preload("res://src/client/ui/sack_way.gd")
+const BodyFeedback := preload("res://src/client/ui/hud/body_feedback.gd")
+const SackMarks := preload("res://src/client/ui/map/sack_marks.gd")
+const SackWay := preload("res://src/client/ui/map/sack_way.gd")
 const SignLabels := preload("res://src/client/view/sign_labels.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const AirEffects := preload("res://src/client/view/air_effects.gd")

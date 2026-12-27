@@ -41,7 +41,7 @@ timers/tooltip_delay_sec=100000.0
 
 [input_devices]
 
-; A collectible card tilts with the phone in the hand (src/client/ui/card_stage.gd), the frost on the glass shimmers (src/client/common/tilt.gd).
+; A collectible card tilts with the phone in the hand (src/client/ui/book/card_stage.gd), the frost on the glass shimmers (src/client/common/tilt.gd).
 sensors/enable_gravity.android=true
 
 [physics]
