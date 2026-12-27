@@ -363,6 +363,7 @@ func _process(delta: float) -> void:
 		else:
 			player.body.move_input = controls.read_move() if playing else Vector2.ZERO
 		var jump: bool = controls.jump() and playing and (player.body.air_jumps or character.can_jump())
+		jump = controls.dive(jump, playing)
 		character.jump_off(controls.jump() and playing)
 		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor() * character.carry_pace()
 		player.body.swim_scale = character.skills.boost("swim")
@@ -458,6 +459,8 @@ func _process(delta: float) -> void:
 		# frame: a part of its own, not the camera's, whose update places the figure.
 		player.build_step()
 		t = perf.note("figure", t)
+	if player != null and wildlife != null and controls != null:
+		fight_fx.step(delta)
 	view.update(delta)
 	# The light follows the view the camera has just set (the sky aimed it with last frame's).
 	sky.follow_view()
@@ -547,6 +550,8 @@ func _input(event: InputEvent) -> void:
 		sound.input(event)
 		if view != null:
 			view.wake(event)
+			if event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventKey and event.pressed and not event.echo:
+				fight_fx.let_go()
 		controls.input(event)
 	touch_guard.input(event, get_viewport())
 

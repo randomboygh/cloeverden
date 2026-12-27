@@ -1,0 +1,32 @@
+# What lies on the sea's floor for a diver (`dive`, ActionsDive): seashells and, rarely, a piece of amber. A storm throws
+# both on the shore too (items.yaml). Drawn by tools/art/plants/seabed.py.
+- id: sunken_shell
+  kind: custom
+  title: "[materials.plants.sunken_shell]"
+  sprite: sunken_shell
+  frames: 4
+  grows: seafloor
+  water_from: 3
+  water_depth: 8
+  dive: true
+  cover: 0.012
+  clumps: -1.0
+  clump_size: 10.0
+  sway: 0
+  on: [resources:sand, resources:clay]
+  gives: {seashell: 1}
+- id: sunken_amber
+  kind: custom
+  title: "[materials.plants.sunken_amber]"
+  sprite: sunken_amber
+  frames: 1
+  grows: seafloor
+  water_from: 4
+  water_depth: 8
+  dive: true
+  cover: 0.0012
+  clumps: -1.0
+  clump_size: 10.0
+  sway: 0
+  on: [resources:sand, resources:clay]
+  gives: {amber: 1}

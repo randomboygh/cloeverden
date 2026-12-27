@@ -1046,6 +1046,8 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("way_back"):
 		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
 		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
+	if c.has("fight"):
+		game.fight_fx.hold(true)
 	if c.has("dust"):
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
@@ -1060,6 +1062,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_falls(true)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
+	if c.get("dive", false):
+		game.effects.hold_dive(true)
 	if c.get("near", false):
 		game.effects.hold_near(true)
 	if c.get("wall", false):
@@ -1300,6 +1304,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_fall_bow(Vector3.INF)
 	if c.has("way_back"):
 		game.sky.hold_way_back(Vector3.INF)
+	if c.has("fight"):
+		game.fight_fx.hold(false)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
@@ -1313,6 +1319,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_falls(false)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
+	if c.get("dive", false):
+		game.effects.hold_dive(false)
 	if c.get("near", false):
 		game.effects.hold_near(false)
 	if c.get("wall", false):

@@ -486,13 +486,18 @@ func _watch_bodies(delta: float) -> void:
 				splash(at + Vector3(0.0, 0.5, 0.0), SIDE)
 			elif puddle_at(at):
 				splash(at, SIDE, at.y)
-		if wet:
+		# A diver going under or coming up breaks the surface; between the two nothing of theirs is on it.
+		var down: bool = fig.dived()
+		if down != st.get("down", false):
+			st.down = down
+			splash(Vector3(at.x, b.water_level * CELL - 0.25, at.z), DROPS)
+		if wet and not down:
 			st.walked += Vector2(at.x - st.last.x, at.z - st.last.z).length()
 			if st.walked > (WADE_STEP if not b.swimming else SWIM_RING * 0.8):
 				st.walked = 0.0
 				ring(at + Vector3(0.0, 0.5, 0.0))
 		if fig == game.player:
-			_wake(at, Vector2(at.x - st.last.x, at.z - st.last.z), delta, wet)
+			_wake(at, Vector2(at.x - st.last.x, at.z - st.last.z), delta, wet and not down)
 		st.was = wet
 		st.fall = fall
 		st.last = at

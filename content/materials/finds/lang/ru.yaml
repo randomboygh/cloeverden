@@ -31,3 +31,7 @@
 "[materials.items.ochre.about]": "Жёлто-бурая земля, изредка попадается при копании глины и песка в красных скалах, саванне и пустыне. Из неё варят охристую краску."
 "[materials.items.murex]": "Иглянка"
 "[materials.items.murex.about]": "Редкая колючая морская улитка, попадается в песке тропического пляжа. Из неё варят пурпурную краску."
+
+# content/materials/finds/data/plants.yaml
+"[materials.plants.sunken_shell]": "Ракушка на дне"
+"[materials.plants.sunken_amber]": "Янтарь на дне"

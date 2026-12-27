@@ -565,6 +565,8 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
+	_air = AirBar.new(game)
+	add_child(_air)
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -929,6 +931,13 @@ func update_state(all := false) -> void:
 	if action_button.latched != _action_latched():
 		_update_hands()
 	sleep.update(get_process_delta_time())
+	# The jump button of a swimmer dives and comes up (Controls.dive).
+	var word := "[jump]"
+	if game.player != null and game.player.swimming():
+		word = "[come_up]" if game.player.diving() else "[dive]"
+	if _jump.text != word:
+		_jump.text = word
+		_jump.icon = UiStyle.icon("down" if word == "[dive]" else "up")
 	# The map turns with the camera smoothly, every frame.
 	minimap.set_view_up(PixelView.up)
 	if not bag.visible:
@@ -1009,6 +1018,12 @@ func update_state(all := false) -> void:
 ## A line of the chat heard (ChatBox.hear).
 func hear(id: int, who: String, text: String, team := false) -> void:
 	chat.hear(id, who, text, team)
+
+
+## A blow that pushed the body along `push` hurt it: the screen reddens on the side it came from (BodyFeedback).
+func hurt_from(push: Vector2) -> void:
+	if feedback != null:
+		feedback.hurt_from(push)
 
 
 ## The screen's edge glows `color`, fading over `fade` s (BodyFeedback.glow).

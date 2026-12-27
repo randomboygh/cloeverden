@@ -52,10 +52,11 @@ func update(delta: float) -> void:
 	if stride >= STILL and body.move_input.length() > 0.1 and not body.swimming:
 		toil = clampf((1.0 - body.weather_scale) / (1.0 - Body.WEATHER_FLOOR), 0.0, 1.0)
 	walk_toil = toil
+	vitals.air_most = Vitals.AIR * (1.0 + skills.share_of("swim"))
 	var left := delta
 	while left > 0.0:
 		var d := minf(left, VITALS_STEP)
-		vitals.step(d, clock.days(d), body.swimming, share, toil)
+		vitals.step(d, clock.days(d), body.swimming, share, toil, body.under())
 		left -= d
 	_warm_wait += delta
 	_warm_days += clock.days(delta)

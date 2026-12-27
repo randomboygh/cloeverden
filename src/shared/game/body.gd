@@ -156,7 +156,14 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 			glide = glide.move_toward(dir * speed, ICE_GRIP * delta)
 	else:
 		glide = dir * speed * (skate_pace(p) if water_depth <= 0.0 else 1.0)
+	if dives and water_depth > UNDER:
+		# Under the water the body rises along what stands in its way (_dive), it does not climb out onto it.
+		reach = -INF
+	var from := p
 	p = _move_flat(p, delta, jump, reach)
+	if dives and water_depth > UNDER and world.frozen_at(floori(p.x), floori(p.z)):
+		# Ice over the water ahead: no way up there, so no way on.
+		p = from
 	_leave_trail(p)
 	return _rise_fall(p, surface, delta, jump) * CELL
 
@@ -183,6 +190,7 @@ func _ghost(p: Vector3, delta: float) -> Vector3:
 	afloat = false
 	climbing = false
 	swimming = false
+	dives = false
 	jumped = false
 	on_ground = true
 	velocity_y = 0.0
@@ -356,6 +364,10 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 		velocity_y = JUMP_SPEED
 	elif _pull_up > 0.0 and velocity_y <= 0.0:
 		velocity_y = sqrt(2.0 * GRAVITY * (_pull_up + 0.2))
+	if dives:
+		if surface > -INF and floats_up <= 0.0 and (swimming or water_depth > UNDER):
+			return _dive(p, surface, delta)
+		dives = false
 	var float_y := surface - SWIM_DEPTH
 	var stand_y := surface - STAND_DEPTH
 	# A swimming vest lifts the body higher where the water is too deep to stand in.
@@ -387,6 +399,47 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 		p.y = ny
 		on_ground = false
 	return p
+
+
+## The body at `p` (in cells) under the water's `surface` goes down to HOVER over the bed for `delta` seconds and along it
+## there, up over what it swims against; where the water over the bed is no deeper than UNDER it dives no more. Returns
+## where it is (part of _rise_fall).
+func _dive(p: Vector3, surface: float, delta: float) -> Vector3:
+	velocity_y = 0.0
+	on_ground = false
+	swimming = true
+	if bumped.is_finite() and move_input != Vector2.ZERO:
+		var up := minf(p.y + DIVE_SPEED * delta, surface - SWIM_DEPTH)
+		if up > p.y and not _collides(Vector3(p.x, up, p.z)):
+			p.y = up
+		return p
+	var bed := _ground_top(p, p.y - HOVER - DIVE_SPEED * delta, p.y)
+	if bed > -INF:
+		if surface - bed <= UNDER:
+			dives = false
+			return p
+		var over := move_toward(p.y, bed + HOVER, DIVE_SPEED * delta)
+		if over < p.y or not _collides(Vector3(p.x, over, p.z)):
+			p.y = over
+		return p
+	var down := p.y - DIVE_SPEED * delta
+	if not _collides(Vector3(p.x, down, p.z)):
+		p.y = down
+	return p
+
+
+## Whether the body is under the water with its head: it breathes there no more (Vitals.air).
+func under() -> bool:
+	return swimming and water_depth > UNDER
+
+
+## Whether the body at `at` (world units), swimming, has water under it deep enough to dive into (UNDER).
+func can_dive(at: Vector3) -> bool:
+	if not swimming or floats_up > 0.0 or vessel > 0.0 and afloat or noclip:
+		return false
+	var p := at / CELL
+	var surface := _water_surface(p)
+	return surface > -INF and not world.frozen_at(floori(p.x), floori(p.z)) and _ground_top(p, surface - UNDER, p.y) == -INF
 
 
 ## What the weather leaves of the pace of the body at `p` (in cells) walking `dir`

@@ -179,7 +179,7 @@ static func why(bundle: String, dropped: Dictionary) -> Array:
 
 
 ## Whether `bundle` only adds things to make (its records and patches all of ADDITIVE
-## kinds): no cells, trees, bushes, plants or biomes, and no creatures but in one that
+## kinds): no cells, trees, bushes, plants (but a diver's on the bed, `dive`) or biomes, and no creatures but in one that
 ## `joins`, so it may join a world saved without it and the land stays the same.
 static func additive(bundle: String) -> bool:
 	var u: Dictionary = Content.universe().get(bundle, {})
@@ -187,6 +187,9 @@ static func additive(bundle: String) -> bool:
 		return false
 	var joins: Variant = u.info.get("joins", false)
 	for kind: String in u.records:
+		if kind == "plants" and u.records[kind].all(func(r: Dictionary) -> bool: return r.get("dive", false) is bool and r.get("dive", false)):
+			# What lies on the bed under the water for a diver changes nothing of the land.
+			continue
 		if not (kind in ADDITIVE or (kind == "creatures" and joins is bool and joins)) and not u.records[kind].is_empty():
 			return false
 	return true

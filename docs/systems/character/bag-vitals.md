@@ -97,6 +97,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   goes `Session.SLEEP_SPEED` times faster. `fatigue` off — the test switch «Fatigue»: energy does not fall,
   work and swimming spend no strength (`spend`, `can`), one cannot drown. A swimming vest worn (`buoys`, `Character.buoyed`)
   takes its share of what swimming costs off, and with no strength left one floats and does not drown (`Vitals.floats`).
+  Under the water with the head (`Body.under`) the breath goes (`air`, `Vitals._breathe`: `AIR` 30 s, with the Swimming
+  skill up to a minute, `air_most`); there strength is neither spent nor comes back; with no breath left health goes as in
+  drowning. Over the water it comes back in a few seconds (`AIR_BACK`). The client gets both as the 16th and 17th fields of
+  `VITALS`; `air_bar.gd` shows them as bubbles over the head.
   A poultice (`heal` with `heal_time`,
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
