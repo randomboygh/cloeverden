@@ -4,11 +4,13 @@
 sheets. Nothing of a frame goes below the ground the animal stands on.
 """
 
+import small_donkey
 from small_kit import frame, half, moved, part, recoloured
 from small_parts import BARE, BEASTS
 
 # The coats of each kind in the order of `breeds` in creatures.yaml, the wild one first.
 HORSES = ["wild", "bay", "chestnut", "pinto", "grey", "black"]
+DONKEYS = ["wild", "brown", "dark", "white"]
 CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
 SHEEP = ["wild", "white", "faced", "grey", "black"]
 HENS = ["wild", "red", "white", "black", "speckled"]
@@ -16,6 +18,8 @@ BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],
     "horse": HORSES,
     "foal": HORSES,
+    "donkey": DONKEYS,
+    "donkey_foal": DONKEYS,
     "cow": CATTLE,
     "milked": CATTLE,
     "bull": CATTLE,
@@ -105,6 +109,8 @@ FURS = {
     "wolf": "wolf",
     "horse": "cattle",
     "foal": "cattle",
+    "donkey": "cattle",
+    "donkey_foal": "cattle",
     "cow": "cattle",
     "milked": "cattle",
     "bull": "cattle",
@@ -129,6 +135,8 @@ MEASURES = {
     "wolf": (2, (1, 5), 4),
     "horse": (3, (0, 5), 5),
     "foal": (2, (0, 4), 4),
+    "donkey": (2.4, (0, 5), 4),
+    "donkey_foal": (1.6, (0, 4), 3),
     "cow": (2, (1, 3), 3),
     "milked": (2, (1, 3), 3),
     "bull": (2, (1, 3), 3),
@@ -167,6 +175,9 @@ tT11..
 """)
     ],
 }
+
+
+GRAZING.update(small_donkey.GRAZING)
 
 
 def body_among(parts):
@@ -385,7 +396,7 @@ mlww.....
             posed(heads=[howling_shut]),
             posed(heads=[rising]),
         ]
-    if kind in ("horse", "foal"):
+    if kind in ("horse", "foal", "donkey", "donkey_foal"):
 
         def neigh(p, wide):
             x, y, r = p
@@ -626,17 +637,19 @@ DDDd
     return states, {"stand": lambda i, low=0: posed(nod=low), "walk": walking, "run": running}
 
 
-def quadruped(name, breed):
+def quadruped(name, breed, gear=()):
+    """`gear`: things worn, each three parts, one a view."""
     kind = name.split()[0]
     views = BEASTS[name](breed)
-    return [quadruped_side(kind, views[0])[0], quadruped_end(kind, views[1], 1)[0], quadruped_end(kind, views[2], 2)[0]]
+    worn = [[thing[v] for thing in gear] for v in range(3)]
+    return [quadruped_side(kind, views[0], worn[0])[0]] + [quadruped_end(kind, views[v], v, worn[v])[0] for v in (1, 2)]
 
 
 COLUMNS = {
     "wolf": ["stand", "walk", "idle", "bite", "howl", "sleep", "run", "hurt", "death"],
     "bull": ["stand", "walk", "idle", "butt", "call", "lie", "run", "hurt", "death"],
 }
-for kind in ("horse", "foal", "cow", "milked", "calf"):
+for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "lie", "run", "hurt", "death"]
 for kind in ("sheep", "ram", "lamb"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "lie", "run", "death"]
@@ -965,13 +978,13 @@ def speckled(cells, name):
     return {(x, y): (dark if (x + y) % 2 else light) if c in plain else c for (x, y), c in cells.items()}
 
 
-def build(name, breed=None):
+def build(name, breed=None, gear=()):
     """The three views of animal `name` in coat `breed` (the wild one if none is told), each {state: frames}."""
     """The three views of animal `name` in coat `breed` (the wild one if none is told), each {state: frames}."""
     kind = name.split()[0]
     breed = BREEDS[kind][0] if breed is None else breed
     if kind in FURS:
-        return quadruped(name, breed)
+        return quadruped(name, breed, gear)
     if kind in NECKS:
         return bird(name, breed, flock_side, flock_end)
     views = bird(name, breed, fowl_side, fowl_end)
