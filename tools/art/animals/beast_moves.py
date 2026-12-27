@@ -3,7 +3,7 @@
 FRAMES[name][view][state] is a list of frames, each {(column, row): letter} with the outline laid (beast_kit.drawn); the views
 are 0 the side, 1 the front, 2 the back. The states: stand, walk, run, idle (one animation: the head goes down to the ground in
 its second frame, stays there to the fourth and comes up), sleep, attack (only the bear, the boar and the wildcat), hurt, death
-(the last two frames lie still) and limp, which the game does not show yet: write_beasts.py leaves it out.
+(the last two frames lie still) and limp.
 """
 import beast_kit
 from beast_kit import far, mirrored, moved, part

@@ -19,17 +19,19 @@ from beast_moves import FRAMES  # noqa: E402
 from beasts import PALETTES  # noqa: E402
 
 CONTENT = os.path.join(HERE, "..", "..", "..", "content", "animals")
-QUIET = ["stand", "walk", "idle", "sleep", "run", "hurt", "death"]
-FIGHTS = ["stand", "walk", "idle", "attack", "sleep", "run", "hurt", "death"]
+# The squirrel and the hedgehog have too little health to limp (Wildlife.LIMP_LEAST).
+SMALL = ["stand", "walk", "idle", "sleep", "run", "hurt", "death"]
+QUIET = ["stand", "walk", "idle", "limp", "sleep", "run", "hurt", "death"]
+FIGHTS = ["stand", "walk", "idle", "attack", "limp", "sleep", "run", "hurt", "death"]
 STATES = {
     "bear": FIGHTS,
     "deer": QUIET,
     "boar": FIGHTS,
     "fox": QUIET,
     "rabbit": QUIET,
-    "squirrel": QUIET,
+    "squirrel": SMALL,
     "cat": FIGHTS,
-    "hedgehog": QUIET,
+    "hedgehog": SMALL,
     # Its leap is the game's (`hops`: it lifts the frog itself), so a frame in the air and one coming down are enough; nobody
     # strikes it.
     "frog": ["stand", "leap", "idle"],

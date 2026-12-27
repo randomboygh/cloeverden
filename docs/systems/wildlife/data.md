@@ -15,7 +15,7 @@ row `frames` frames — standing, `walk` frames of a step or wing strokes, the l
 the ground (crouched, in the air; a flyer without `hop` is a butterfly, `Wildlife.sits_still` — does not walk
 on the ground and is not pushed: it either flies or sits in place with folded wings and now and then, each at
 its own time, flaps them (`SIT_GAP`, `SIT_FLUTTER`, `SIT_FLAP_RATE`)), after them `attack` — an attack (a
-dash to a bite, the first — while the beast warns; with `warns` the first so many, over and over, `WARN_FRAME` each: a bull pawing the ground), then `call`, `sit`, `run`, `hurt` and `death`, the others (after the step) — of
+dash to a bite, the first — while the beast warns; with `warns` the first so many, over and over, `WARN_FRAME` each: a bull pawing the ground), then `limp` (a round of the walk of one badly hurt), `call`, `sit`, `run`, `hurt` and `death`, the others (after the step) — of
 rest (drawn by `tools/make_creatures.py`
 with `tools/creature_kit.py`, fish — `tools/make_fish.py` (the salmon of the run — `tools/art/animals/salmon_run.py`), the bear,
 the deer, the boar, the fox, the hare, the squirrel, the wildcat, the hedgehog and the frog — `tools/art/animals/write_beasts.py`
