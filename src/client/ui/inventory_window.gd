@@ -169,7 +169,7 @@ var _bag_page: VBoxContainer
 ## The row of the kinds and the slots.
 var _bag_row: HBoxContainer
 ## The tab «Персонаж», in a list that scrolls only where the window is short of room for
-## it (a short screen on its side, a large interface), and the drag that scrolls it.
+## it with the least of the skills (a very short screen, a large interface), and the drag that scrolls it.
 var person: PersonPanel
 ## The lists the body's slots there open when held (WearList); the hands' is the HUD's (HandTools).
 var wear: WearList
@@ -1336,8 +1336,8 @@ func layout(screen: Vector2) -> void:
 	if page != null:
 		page.custom_minimum_size.y = page.full_height()
 	if _person_scroll.visible:
-		# On a wide screen the state and the skills beside the figure as tall as they are,
-		# cut below to the room there is (they scroll; the figure stands still).
+		# The state and the skills as tall as they are, cut below to the room there is (they
+		# scroll; the figure stands still).
 		person.side_height(person.side_full())
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 	panel.reset_size()
@@ -1355,9 +1355,9 @@ func layout(screen: Vector2) -> void:
 		craft.shrink_list(over)
 		panel.reset_size()
 	elif _person_scroll.visible and over > 0.0:
-		# The figure a step smaller while it is what makes the tab tall (fit draws it at its
-		# size again); past that the tab scrolls in the room there is. On a wide screen the
-		# column beside the figure gives its room first.
+		# The state and the skills give their room first, then the figure is a step smaller while
+		# it is what makes the tab tall (fit draws it at its size again); past that the whole tab
+		# scrolls in the room there is.
 		person.side_height(person.side_full() - over)
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 		panel.reset_size()
