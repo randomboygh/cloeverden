@@ -411,7 +411,6 @@
 # src/client/net/server_link.gd
 "[the_server_is_moving_to_n2]": "Le serveur passe à un autre monde…"
 "[invalid_server_address]": "Adresse de serveur invalide"
-"[different_game_version_reload_the]": "Autre version du jeu : rechargez la page"
 "[the_server_host_has_banned]": "L'hôte du serveur vous a banni"
 "[this_server_lets_in_only]": "Ce serveur n'accepte que les siens : demandez à l'hôte d'ajouter votre nom"
 "[this_name_is_already_taken]": "Ce nom est déjà pris : choisissez-en un autre"
@@ -944,9 +943,6 @@
 "[cut]": "Coupe\n%d"
 "[lv]": "Niv.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "P"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Borne « %s »"
 "[a_boundary_post_with_no]": "Une borne sans terre : elle a été abandonnée. Prenez la borne et replantez-la"
@@ -994,7 +990,6 @@
 "[take_from_the_chest]": "Prendre du coffre"
 "[move_everything_to_the_chest]": "Tout mettre dans le coffre"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot]": "Choisissez une case"
 "[empty_pick_up_branches_and]": "Vide : ramassez des branches et des baies"
 "[with_things]": " · avec des affaires"
 "[with_writing]": " · avec un texte"
@@ -1391,7 +1386,6 @@
 "[language]": "Langue"
 "[time_and_weather]": "Heure et météo"
 "[set_by_the_server]": "Sur un serveur, l'heure et la météo sont fixées par son hôte."
-"[picking_up]": "Ramassage"
 "[auto_pickup]": "Ramassage auto"
 "[everything]": "tout"
 "[whats_there]": "ce qu'il y a"
@@ -1533,7 +1527,6 @@
 "[you_are_not_in_a]": "Vous n'êtes pas dans une équipe"
 "[player_n3]": "joueur %d"
 "[you_invited_waiting_for_an]": "Vous avez invité %s, en attente de réponse"
-"[to_invite_someone_to_your]": "Pour inviter quelqu'un dans votre équipe, touchez un joueur proche"
 "[pvp_mode]": "PvP: %s"
 "[newcomer_protection_min_more]": "Protection du nouveau : encore %d min"
 "[drop_the_protection]": "Retirer la protection"
@@ -2972,8 +2965,6 @@
 "[no_ice_here]": "Pas de glace ici"
 "[the_ice_lies_on_the_bottom]": "Ici la glace touche le fond : pas de poissons dessous"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Pour le poser il faut un outil : %s"
 "[there_is_no_wall_in]": "Pas de mur devant vous"
@@ -3069,27 +3060,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Marches"
-"[pits]": "Fosses"
-"[cave]": "Grotte"
-"[star_cave]": "Grotte étoilée"
-"[bushes]": "Buissons"
-"[forest]": "Forêt"
 "[materials]": "Matériaux"
-"[cabin]": "Cabane"
-"[pond]": "Étang"
-"[plants]": "Plantes"
-"[relief]": "Relief"
 "[biomes]": "Biomes"
-"[stream]": "Ruisseau"
-"[field_of_ears]": "Champ d'épis"
-"[grove]": "Bosquet"
-"[mountain]": "Montagne"
 "[camp]": "Camp"
-"[combinations]": "Combinaisons"
-"[house]": "Maison"
-"[descent]": "Descente"
-"[descent_at_45]": "Descente à 45°"
-"[beach]": "Plage"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Manoir"
@@ -3171,10 +3144,6 @@
 "[listen]": "Écouter"
 "[nothing_plays]": "Rien ne joue"
 "[stop_playing]": "Arrêter"
-"[upper_octave]": "Octave haute"
-"[lower_octave]": "Octave basse"
-"[drum_rim]": "Sur le bord : un claquement sec"
-"[drum_middle]": "Au milieu : un boum sourd"
 "[play_compact]": "Replier en une bande de touches"
 "[play_expand]": "Ouvrir toute la fenêtre"
 

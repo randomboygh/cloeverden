@@ -266,8 +266,6 @@ func _walked(g: LockGame, walk: TapWalk, frames: int) -> bool:
 	body.body.world = g.world
 	body.body.on_ground = true
 	body.position = g.player.position
-	var there := false
-	walk._then = func() -> void: there = true
 	for i in frames:
 		g.player.position = body.position
 		body.body.move_input = walk.move(1.0 / 30.0)

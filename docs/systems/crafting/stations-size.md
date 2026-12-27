@@ -86,7 +86,7 @@ column tapped when it is over the feet, at most `rope` cells, down from the edge
 edge beside the low ground tapped — and `Ropes.throw` hangs it where the thrower may build). Hung, it is a placed
 thing with `rope` in its record (the cells it hangs, saved), its own cell the lowest, turned with its back to the
 face: `Placed.is_rope`, its cells (`ladder_cells`) are `WorldData.ladders`, so it is climbed as a ladder; the
-copper hook lies on the top behind the edge (`Ropes.hook_of`), drawn by `src/client/view/rope_model.gd`. A tap
+copper hook lies on the top behind the edge (over `Ropes.edge_of`), drawn by `src/client/view/rope_model.gd`. A tap
 takes it back (`PROP_TAKE`; its thrower, `by`, or one who may build there); its edge dug away, it falls as a
 thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). A thing higher than a cell (a door) is placed
 only if there is air above it. A thing that occupies only a row of its square (a door or a window wider than

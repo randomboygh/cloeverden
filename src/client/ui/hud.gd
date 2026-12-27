@@ -25,7 +25,6 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 const HotbarSnow := preload("res://src/client/ui/hotbar_snow.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Measure := preload("res://src/client/common/measure.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LevelUp := preload("res://src/client/ui/level_up.gd")
 const FindShows := preload("res://src/client/ui/find_shows.gd")
 const Haptics := preload("res://src/client/ui/haptics.gd")
@@ -463,7 +462,6 @@ func _build_hotbar() -> void:
 	var bar_row := HBoxContainer.new()
 	bar_row.add_theme_constant_override("separation", int(GAP))
 	hotbar.add_child(bar_row)
-	_bar_row = bar_row
 	# A tap on a hand makes it the hand in use; on the hand in use it changes what it
 	# holds: the next tool. A hold opens the list of tools.
 	_hand_left = _slot(bar_row, tap_hand.bind(0))
@@ -840,13 +838,8 @@ var _swept_at := 0
 var swept_us := 0
 
 
-## Shows the game's state on the HUD, every frame (Main); the slow part every
-## STATE_EVERY, or now with `all`.
 ## The UiLight step the interface was last drawn with.
 var _light_drawn := 0
-## How many controls the last redraw for the light reached, and its µs (the performance panel's notes).
-var light_redrawn := 0
-var light_us := 0
 ## How many of the HUD's parts were shown, and the frames left before drawing anew after that changed.
 var _light_shown := 0
 var _light_wait := 0
@@ -887,12 +880,9 @@ func catch_light() -> void:
 	if UiLight.version == _light_drawn:
 		return
 	_light_drawn = UiLight.version
-	var t := Time.get_ticks_usec()
-	light_redrawn = 0
 	for layer in game.get_children():
 		if layer is CanvasLayer:
 			_redraw_shown(layer)
-	light_us = Time.get_ticks_usec() - t
 
 
 func _redraw_shown(n: Node) -> void:
@@ -901,15 +891,15 @@ func _redraw_shown(n: Node) -> void:
 			if not (c as CanvasItem).visible:
 				continue
 			(c as CanvasItem).queue_redraw()
-			light_redrawn += 1
 		elif c is Node3D:
 			continue
 		_redraw_shown(c)
 
 
+## Shows the game's state on the HUD, every frame (Main); the slow part every
+## STATE_EVERY, or now with `all`.
 func update_state(all := false) -> void:
 	catch_light()
-	var winter: bool = game.clock.season == game.clock.WINTER
 	if Lang.watching and Time.get_ticks_msec() - _swept_at >= SWEEP_EVERY:
 		_swept_at = Time.get_ticks_msec()
 		var t := Time.get_ticks_usec()

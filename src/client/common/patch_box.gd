@@ -44,13 +44,6 @@ const NEAR_LEAST := 0.5
 const BUTTON_LIGHT := 0.95
 
 
-func set_texture_margin_all(m: float) -> void:
-	texture_margin_left = m
-	texture_margin_top = m
-	texture_margin_right = m
-	texture_margin_bottom = m
-
-
 func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	draw_tinted(to_canvas_item, rect, Color.WHITE)
 

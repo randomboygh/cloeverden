@@ -411,7 +411,6 @@
 # src/client/net/server_link.gd
 "[the_server_is_moving_to_n2]": "El servidor se muda a otro mundo…"
 "[invalid_server_address]": "Dirección del servidor no válida"
-"[different_game_version_reload_the]": "Otra versión del juego: recarga la página"
 "[the_server_host_has_banned]": "El anfitrión del servidor te ha vetado"
 "[this_server_lets_in_only]": "Este servidor solo admite a los suyos: pide al anfitrión que añada tu nombre"
 "[this_name_is_already_taken]": "Ese nombre ya está ocupado: elige otro"
@@ -944,9 +943,6 @@
 "[cut]": "Corte\n%d"
 "[lv]": "Nv.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "P"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Mojón «%s»"
 "[a_boundary_post_with_no]": "Un mojón sin tierra: la abandonaron. Toma el mojón y colócalo de nuevo"
@@ -994,7 +990,6 @@
 "[take_from_the_chest]": "Tomar del cofre"
 "[move_everything_to_the_chest]": "Pasar todo al cofre"
 "[kg_n2]": "%s · %.1f kg"
-"[pick_a_slot]": "Elige una casilla"
 "[empty_pick_up_branches_and]": "Vacía: recoge ramas y bayas"
 "[with_things]": " · con cosas"
 "[with_writing]": " · con texto"
@@ -1391,7 +1386,6 @@
 "[language]": "Idioma"
 "[time_and_weather]": "Hora y clima"
 "[set_by_the_server]": "En un servidor, la hora y el clima los fija su anfitrión."
-"[picking_up]": "Recogida"
 "[auto_pickup]": "Recogida automática"
 "[everything]": "todo"
 "[whats_there]": "lo que haya"
@@ -1533,7 +1527,6 @@
 "[you_are_not_in_a]": "No estás en un equipo"
 "[player_n3]": "jugador %d"
 "[you_invited_waiting_for_an]": "Has invitado a %s, esperando respuesta"
-"[to_invite_someone_to_your]": "Para invitar a tu equipo, toca a un jugador cercano"
 "[pvp_mode]": "PvP: %s"
 "[newcomer_protection_min_more]": "Protección de novato: %d min más"
 "[drop_the_protection]": "Quitar la protección"
@@ -2972,8 +2965,6 @@
 "[no_ice_here]": "Aquí no hay hielo"
 "[the_ice_lies_on_the_bottom]": "Aquí el hielo llega al fondo: no hay peces debajo"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Para colocarlo hace falta una herramienta: %s"
 "[there_is_no_wall_in]": "No hay pared delante"
@@ -3069,27 +3060,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Escaleras"
-"[pits]": "Hoyos"
-"[cave]": "Cueva"
-"[star_cave]": "Cueva estrellada"
-"[bushes]": "Arbustos"
-"[forest]": "Bosque"
 "[materials]": "Materiales"
-"[cabin]": "Cabaña"
-"[pond]": "Estanque"
-"[plants]": "Plantas"
-"[relief]": "Relieve"
 "[biomes]": "Biomas"
-"[stream]": "Arroyo"
-"[field_of_ears]": "Campo de espigas"
-"[grove]": "Arboleda"
-"[mountain]": "Montaña"
 "[camp]": "Campamento"
-"[combinations]": "Combinaciones"
-"[house]": "Casa"
-"[descent]": "Bajada"
-"[descent_at_45]": "Bajada a 45°"
-"[beach]": "Playa"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Mansión"
@@ -3171,10 +3144,6 @@
 "[listen]": "Escuchar"
 "[nothing_plays]": "No suena nada"
 "[stop_playing]": "Detener"
-"[upper_octave]": "Octava alta"
-"[lower_octave]": "Octava baja"
-"[drum_rim]": "En el borde: un golpe seco"
-"[drum_middle]": "En el centro: un golpe grave"
 "[play_compact]": "Plegar en una franja de teclas"
 "[play_expand]": "Abrir la ventana entera"
 

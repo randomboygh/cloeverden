@@ -534,7 +534,6 @@
 "[s_line_s]": "%s\n%s"
 "[read_n2]": "прочитать"
 "[craft_n2]": "крафт"
-"[pick_up_into_bag_n2]": "поднять в сумку"
 "[belongings_sack]": "Мешок с вещами"
 "[item_count]": "%s ×%d"
 "[pick_up_n2]": "подобрать"
@@ -833,7 +832,6 @@
 "[cheats_for_everyone]": "всем"
 "[cheats_for_everyone_about]": "Окно «Тестирование» у всех. Время, погода и правила в нём — для всех"
 "[invalid_server_address]": "Неверный адрес сервера"
-"[different_game_version_reload_the]": "Версия игры другая — обновите страницу"
 "[the_server_s_game_is_older]": "На сервере игра старее: попросите хозяина обновить её"
 "[the_server_s_game_is_older_s]": "На сервере игра старее (%s, у вас %s): попросите хозяина обновить её"
 "[your_game_is_older_s_s]": "Ваша игра старее (%s, на сервере %s): обновите её или перезагрузите страницу в браузере"
@@ -3319,8 +3317,6 @@
 "[field.cards.sheen.about]": "Как меняются её цвета на свету, от 0 до 1: крыло, чешуя, жемчужина"
 "[field.cards.picture]": "Картинка"
 "[field.cards.picture.about]": "Файл картинки с глубиной сцены (tools/art/cards)"
-"[field.cards.scale]": "Масштаб"
-"[field.cards.scale.about]": "Сколько точек карточки занимает точка картинки"
 "[field.cards.mini]": "Маленькая картинка"
 "[field.cards.mini.about]": "12 на 18 точек буквами палитры карточек: в сумке и на стене"
 "[field.cards.most]": "Не больше в день"
@@ -3911,9 +3907,6 @@
 "[cut]": "Срез\n%d"
 "[lv]": "Ур.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "Н"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Межевой столб «%s»"
 "[a_boundary_post_with_no]": "Межевой столб без земли: её забросили. Заберите столб и поставьте снова"
@@ -4025,7 +4018,6 @@
 "[take_everything_from_near]": "Забрать всё из сундуков рядом"
 "[press_again_to_take_all]": "Нажми ещё раз, чтобы забрать всё из всех сундуков рядом"
 "[pick_an_item]": "Выбери вещь"
-"[pick_a_slot]": "Выбери ячейку"
 "[empty_pick_up_branches_and]": "Пусто: подбирай ветки и ягоды"
 "[with_things]": " · с вещами"
 "[of_breed_s]": " · масть: %s"
@@ -4717,7 +4709,6 @@
 "[date_format]": "Формат даты"
 "[time_and_weather]": "Время и погода"
 "[set_by_the_server]": "На сервере время и погоду задаёт хозяин сервера."
-"[picking_up]": "Подбор"
 "[auto_pickup]": "Автоподбор"
 "[auto_pickup_about]": "Какие вещи рядом сами летят в сумку. «Что есть»: то, что в ней уже лежит"
 "[everything]": "всё"
@@ -5076,7 +5067,6 @@
 "[you_are_not_in_a]": "Вы не в команде"
 "[player_n3]": "игрок %d"
 "[you_invited_waiting_for_an]": "Вы позвали: %s, ждём ответа"
-"[to_invite_someone_to_your]": "Чтобы позвать в команду, нажмите на игрока рядом"
 "[invite]": "Пригласить"
 "[waiting_for_an_answer]": "ждём ответа"
 "[in_a_team]": "в команде"
@@ -5708,8 +5698,6 @@
 "[no_ice_here]": "Здесь нет льда"
 "[the_ice_lies_on_the_bottom]": "Здесь лёд до самого дна: рыбы под ним нет"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Чтобы поставить, нужен инструмент: %s"
 "[there_is_no_wall_in]": "Перед собой нет стены"
@@ -5846,27 +5834,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Ступени"
-"[pits]": "Ямы"
-"[cave]": "Пещера"
-"[star_cave]": "Звёздная пещера"
-"[bushes]": "Кусты"
-"[forest]": "Лес"
 "[materials]": "Материалы"
-"[cabin]": "Домик"
-"[pond]": "Пруд"
-"[plants]": "Растения"
-"[relief]": "Рельеф"
 "[biomes]": "Биомы"
-"[stream]": "Ручей"
-"[field_of_ears]": "Поле колосьев"
-"[grove]": "Роща"
-"[mountain]": "Гора"
 "[camp]": "Лагерь"
-"[combinations]": "Сочетания"
-"[house]": "Дом"
-"[descent]": "Спуск"
-"[descent_at_45]": "Спуск под 45°"
-"[beach]": "Пляж"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Усадьба"
@@ -6421,10 +6391,6 @@
 "[stop_playing]": "Остановить"
 "[stop_to_start]": "Стоп: в начало"
 "[melody_paste_short]": "Вставить"
-"[upper_octave]": "Верхняя октава"
-"[lower_octave]": "Нижняя октава"
-"[drum_rim]": "По ободу: сухое «так»"
-"[drum_middle]": "В середину: глухой «бум»"
 "[play_compact]": "Свернуть в полосу клавиш"
 "[play_expand]": "Развернуть окно"
 

@@ -27,7 +27,6 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
-const Journal := preload("res://src/shared/log/journal.gd")
 
 const FORMAT := 1
 ## The radii (columns) the player may pick, and the one by default.

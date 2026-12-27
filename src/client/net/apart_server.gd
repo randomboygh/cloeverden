@@ -16,7 +16,6 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const ServerNote := preload("res://src/shared/world/server_note.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 ## Loaded when the window asks for them: the world's content comes with them.
 const LOCAL_HOST := "res://src/client/net/local_host.gd"
 const FIGHT_LOG := "res://src/shared/game/fight_log.gd"
@@ -40,8 +39,6 @@ static var one: Node = null
 signal changed
 ## It has stopped: the connections closed, its world saved and let go.
 signal stopped
-## The one started here did not start: `failed` says why.
-signal not_started
 
 var state := NONE
 ## What it said of itself last (HostDoor), {} while there is none.
@@ -201,7 +198,7 @@ func url() -> String:
 
 
 ## Starts the server with the settings `values` as a process of its own (LocalHost.launch); `up` once it listens, or
-## `not_started`.
+## `failed` says why it did not start.
 func launch(values: Dictionary, own_keys: Array) -> void:
 	_forget()
 	failed = ""
@@ -309,7 +306,6 @@ func _find() -> void:
 		failed = str(note.get("failed", "")) if str(note.get("failed", "")) != "" else "[server_did_not_start]"
 		Journal.warn("server", "the server apart did not start: %s" % failed, true)
 		ServerNote.clear()
-		not_started.emit()
 
 
 ## Hears what it answers and asks how it stands, one ask at a time.

@@ -134,11 +134,6 @@ func say(id: String, make: Callable, near: Variant, sides: Array, how := {}) -> 
 		"tail": how.get("tail", false), "main": how.get("main", false), "made": {}})
 
 
-## The rect taken by what is said as `id`, in the card's pixels; empty when it had no room.
-func rect_said(id: String) -> Rect2:
-	return _rects.get(id, Rect2())
-
-
 ## Control `c`'s rect in the card's pixels.
 func rect_of(c: Control) -> Rect2:
 	return get_global_transform().affine_inverse() * c.get_global_rect()

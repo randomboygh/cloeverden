@@ -35,8 +35,6 @@ const UNSEEN_BUDGET_US := 60000
 ## however long the frame before was. Stretched like the loading's, the frame after a window was made took as long once
 ## more for the world: the pause menu and the knowledge book froze 0.3-0.9 s in a phone's browser (2026-12-23).
 const PAUSE_BUDGET_US := 8000
-## The far chunks' budget on a phone; a frame with room to spare raises it (stream_budget).
-const STREAM_BUDGET_US := StreamSlack.BASE_US
 ## What a frame of a walk gives, where one thread both draws and builds (the browser), to the chunks the player's way never
 ## shows (ASIDE): enough for their land on the small map. They are built once the player stands, and come first as soon as
 ## the way turns to them. At the stream budget they were a third of all the building of a walk (2026-12-25).
@@ -292,7 +290,7 @@ func gen_budgets() -> Vector2i:
 	return Vector2i(near, 0 if not dirty_chunks.is_empty() else far)
 
 
-## The far chunks' budget a frame: STREAM_BUDGET_US, more where the frame has room (slack).
+## The far chunks' budget a frame: StreamSlack.BASE_US, more where the frame has room (slack).
 func stream_budget() -> int:
 	return slack.budget_us
 

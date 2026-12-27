@@ -7,7 +7,6 @@ extends RefCounted
 ## trees. The client draws all this (Sky: the light, the colour grade, the clouds and
 ## the shaders' tints).
 
-const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Calendar := preload("res://src/shared/game/calendar.gd")
@@ -518,18 +517,17 @@ func sun_time_at(time: float) -> float:
 	return fposmod(0.5 + signf(t) * (0.25 + (absf(t) - half) * 0.25 / night), 1.0)
 
 
-## The parts of the day by the sun (fish bite by them, Fishing): dawn and dusk are
+## The parts of the day by the sun ("dawn", "day", "dusk", "night"; fish bite by them, Fishing): dawn and dusk are
 ## DAWN_DUSK of sun time each side of sunrise (0.25) and sunset (0.75).
-const DAY_PARTS := ["dawn", "day", "dusk", "night"]
 const DAWN_DUSK := 0.07
 
 
-## The part of the day (DAY_PARTS) now.
+## The part of the day (see DAWN_DUSK) now.
 func day_part() -> String:
 	return "dusk" if eclipse >= ECLIPSE_DUSK else part_at(sun_time())
 
 
-## The part of the day (DAY_PARTS) at sun time `sun`.
+## The part of the day (see DAWN_DUSK) at sun time `sun`.
 static func part_at(sun: float) -> String:
 	var t := fposmod(sun, 1.0)
 	if absf(t - 0.25) <= DAWN_DUSK:

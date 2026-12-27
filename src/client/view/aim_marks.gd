@@ -110,11 +110,6 @@ func show_arc(apex: Vector3, way: Vector2, reach: float, half: float, fill: floa
 	_arc.visible = true
 
 
-## Whether the wedge shows (a test, a shot).
-func wedge_shown() -> bool:
-	return _wedge.visible
-
-
 ## Outlines `sprite` (an animal's or a player's, null: none) from now on.
 func outline(sprite: MeshInstance3D) -> void:
 	_of = sprite

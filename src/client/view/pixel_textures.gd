@@ -58,7 +58,8 @@ const SMALL_BRANCH := 0.5
 const LARGE_BRANCH := 0.8
 ## The ways of the mirrored rows, in order (see _spruce_branch).
 const BRANCH_WAYS := [0, 1, 2, 7]
-## The first row of each leaf style (Trees.LEAF_STYLES).
+## The first row of each leaf style (`leaf` of trees.yaml, see build_clumps): pointed leaves, soft oval ones, round
+## curly lumps, broad rounded leaves lying like scales, needles.
 ## A layered crown (Foliage._broad) takes only the largest bundle of its style, so the
 ## pointed style's smaller rows hold the soft one: leaves blunter and wider (linden, birch).
 const LEAF_ROWS := {"pointed": 0, "soft": 1, "needles": NEEDLE_ROW, "curly": CURLY_ROW, "scales": SCALES_ROW}

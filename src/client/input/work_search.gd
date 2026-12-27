@@ -6,8 +6,6 @@ extends RefCounted
 ## knows no more than the player does. `game` is the Main node.
 
 const Mat := preload("res://src/shared/content/materials.gd")
-const Trees := preload("res://src/shared/content/trees.gd")
-const Bushes := preload("res://src/shared/content/bushes.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

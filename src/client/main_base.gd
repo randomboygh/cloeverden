@@ -5,7 +5,6 @@ extends Node
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Mods := preload("res://src/shared/content/mods.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 ## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED), the
 ## demo world's (WorldStore.DEMO_SEED) and the benchmark's (WorldStore.BENCH_SEED).
@@ -30,7 +29,6 @@ const Moving := preload("res://src/client/game/moving.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Storms := preload("res://src/shared/game/storms.gd")
-const Workshop := preload("res://src/shared/game/workshop.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Session := preload("res://src/shared/game/session.gd")
@@ -55,7 +53,6 @@ const ModReload := preload("res://src/client/mod_reload.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Caches := preload("res://src/client/caches.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const OthersScript := preload("res://src/client/view/others.gd")

@@ -129,7 +129,7 @@ var _sun_turns := 0
 var _down := Vector3.DOWN
 var _across := Vector2.RIGHT
 ## The light of each tree near, worked out for a turn of the sun: {column: see
-## _tree_light}.
+## _job_light}.
 var _light := {}
 ## The trunk columns near, nearest first, and the next whose light is to be checked.
 var _trees := []
@@ -462,17 +462,6 @@ func _trees_near(p: Vector3, near: Array) -> Array:
 	return out
 
 
-## The light of the tree with its trunk in column `col` for the sun now, wherever the
-## picture is, worked out at once (see _plan, _shaft_step, _job_light).
-func _tree_light(w, col: Vector2i) -> Array:
-	var job := _plan(w, col)
-	if job == null:
-		return [_sun_turns]
-	while not _shaft_step(w, job):
-		pass
-	return _job_light(job)
-
-
 ## The light of one tree being worked out (see _plan): what is known of it so far.
 class TreeJob:
 	var col: Vector2i
@@ -595,7 +584,7 @@ static func _put(data: PackedFloat32Array, at: Vector3, look: Color) -> void:
 		look.r, look.g, look.b, look.a]))
 
 
-## The screen-plane rectangle round the box of tree light `light` (see _tree_light),
+## The screen-plane rectangle round the box of tree light `light` (see _job_light),
 ## kept for the view `view` it was worked out for.
 static func _shown_rect(light: Array, view: Array) -> Rect2:
 	if light[6] == view:

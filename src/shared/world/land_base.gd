@@ -169,10 +169,9 @@ const CLAY_MESA := 0.05
 const CLAY_FINE := 0.17
 const CLAY_FRAY := 0.5
 ## With the setting edges 1, the warmth and the moisture a climate biome is picked by are stirred by a
-## noise EDGE_FREQ fast by up to this much either way (_cover_row), so where two biomes meet their
+## noise (`noise_edge` of terrain.yaml) by up to this much either way (_cover_row), so where two biomes meet their
 ## trees, grass and ground run into each other in patches over a band, not stop on a line.
 var edge_fray: float
-const EDGE_FREQ := 0.04
 ## With the setting grounds 1: a climate biome's grass within clay_reach cells of a lake or a river
 ## that carries water (and up to clay_fray more, by chance) is clay where the soil noise is over
 ## clay_soil; a wooded mountainside steeper than the steep noise's steep_stone shows scree, its
@@ -416,7 +415,7 @@ const ISLAND_REEF_WARM := 0.5
 const ISLAND_CORAL := -0.15
 const ISLAND_ROCK := 0.6
 ## lay.island of the rock (see ISLAND_ROCK).
-const ISLE_ROCK := ISLE_LAND + 60
+const ISLE_ROCK := ISLE_LAND + int(ISLAND_ROCK * 100.0)
 const ISLAND_ROCK_STEP := 0.15
 ## How much the way in to the rock wobbles (a share of the way, by the shape noise).
 const ISLAND_ROCK_WOBBLE := 0.18

@@ -637,7 +637,6 @@ var _pack := []
 ## the other way. `animal_card`: the number of the one whose card is open (AnimalCard).
 func _place_flock(shot: Dictionary) -> void:
 	const Yard := preload("res://src/shared/game/yard.gd")
-	const YardMarks := preload("res://src/client/game/yard_marks.gd")
 	var life = main.session.wildlife
 	var yard = main.session.yard
 	for c in life.animals.duplicate():

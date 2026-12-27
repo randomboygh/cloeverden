@@ -100,9 +100,6 @@ static var moving_lit := false
 const MOBILE_LIGHTS := 8
 ## Whether a fire's or a torch's real shadow lights LAYER_THINGS (Settings `shadow_quality` from «среднее»).
 static var shadow_on_things := true
-## Direction of view rays in the unsheared world in the default view: down and north
-## at 45 degrees.
-const VIEW_DIR := Vector3(0.0, -0.70710678, -0.70710678)
 
 ## The camera rests turned by whole TURN_STEPs and tilted by whole TILT_STEPs
 ## (CameraRig turns and tilts between them).

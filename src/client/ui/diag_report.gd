@@ -25,7 +25,6 @@ const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const WorldAhead := preload("res://src/client/view/world_ahead.gd")
-const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const PlayLog := preload("res://src/client/game/play_log.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
 

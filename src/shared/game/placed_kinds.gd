@@ -311,13 +311,6 @@ static func turn_facing(step: Vector2i) -> int:
 	return 2 if step.y > 0 else 0
 
 
-## The boxes of the model in `img`, a row of square slices (the image's height wide),
-## one per level from the ground up, a pixel of any alpha the voxel at its x and z (z
-## down the slice), the slice's corner at the thing's north-west cell.
-static func footprint_of_image(img: Image) -> Array:
-	return footprint(voxels_of_image(img), maxi(1, ceili(img.get_height() / 8.0)))
-
-
 ## The voxels of the model in `img` (see footprint_of_image).
 ## Voxels `voxels` of the model of item `rec` as it stands shut: a door's leaf, drawn at the
 ## north edge of its row of cells (z 0, 1; open_voxels swings it from there against the

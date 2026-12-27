@@ -7,7 +7,6 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
-const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const WorldFile := preload("res://src/client/ui/world_file.gd")
 const WorldPeople := preload("res://src/client/ui/world_people.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")

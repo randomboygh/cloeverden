@@ -298,7 +298,6 @@ func pick_moss(w, at: Vector3i) -> void:
 ## column; the ground's top found), as gathering in a meadow does.
 func pick_fiber(w, at: Vector3i) -> void:
 	main.controls.put_in_hand("", -1, false)
-	var cells: Array[Vector3i] = []
 	for o: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(-1, 0),
 			Vector2i(1, -1)]:
 		var c := at + Vector3i(o.x, 0, o.y)
@@ -3030,7 +3029,6 @@ func blueprint(w, at: Vector3, bp: Dictionary, opts := {}) -> Vector3:
 	var parts: Dictionary = bp.get("parts", {})
 	var legend: Dictionary = bp.get("legend", {})
 	var layers: Array = bp.layers
-	var cut_cells: Array = []
 	for i in layers.size():
 		var y := top + i - ground
 		var rows: Array = layers[i]

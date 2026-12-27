@@ -81,7 +81,6 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				height = mini(height, size_y - 4)
 		var feature := DRY
 		var top := Mat.GRASS
-		var watery := false
 		var sheer := steep[j] >= steep_t or kind == CLIFFS or kind == HIGHLAND
 		if kind == MOUNTAIN:
 			# The foot and the woods of a mountain lie in slopes; only its rock has
@@ -133,7 +132,6 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			channel = level - sink
 		if height < sea:
 			wt = sea
-			watery = true
 			feature = OCEAN
 			height = mini(height, channel)
 		else:
@@ -147,7 +145,6 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				if in_lake > 0.0:
 					height = mini(mini(height, sea - 1 - mini(4, int(in_lake / (6.0 if level_shores else 3.0)))), channel)
 					wt = sea
-					watery = true
 					feature = LAKE
 				else:
 					# The shore at the water's level, so it slopes into the water.
@@ -160,7 +157,6 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				if d <= rw and wet_bed:
 					height = mini(height, channel)
 					wt = level
-					watery = true
 					top = beach
 					sheer = false
 					feature = RIVER

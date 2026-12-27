@@ -141,12 +141,6 @@ func met(who, kind: String, id: String, fact: String) -> void:
 				deed(who, "fished", "trophy")
 
 
-## Two players traded (Trades.swapped).
-func traded(a, b) -> void:
-	deed(a, "trade")
-	deed(b, "trade")
-
-
 ## A step of `seconds`: every LOOK seconds a look round each of the session's players, in turn.
 func step(seconds: float, session) -> void:
 	_rain(session.clock)

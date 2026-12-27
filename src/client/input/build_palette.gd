@@ -8,7 +8,6 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
-const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -327,11 +326,6 @@ func tab_has(f: String) -> bool:
 ## The item chosen on the palette (in the hand in use).
 func chosen() -> String:
 	return game.controls.held()
-
-## Whether item `id` is a block (Tools.use_of "place"); every other one, a fence too, is a
-## thing (the palette bar's frame, solid for a block, dashed for a thing).
-static func is_block(id: String) -> bool:
-	return id != "" and Tools.use_of(id) == "place"
 
 ## What taps and the eraser touch, by the tab chosen (the user's ask, 2026-12-20, in place of the
 ## setting «Blocks and things apart»): under «blocks» only the blocks (Plans.ONLY_BLOCKS), under

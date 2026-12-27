@@ -6,7 +6,6 @@ extends RefCounted
 ## from the skill's record alone.
 
 const Lang := preload("res://src/shared/content/lang.gd")
-const Measure := preload("res://src/client/common/measure.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")

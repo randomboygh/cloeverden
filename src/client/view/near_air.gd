@@ -106,7 +106,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	var shift := _shift(view)
 	if held:
 		while things.size() < MOST:
-			_add("flake", sky, clock)
+			_add("flake", clock)
 	elif not indoor:
 		_bring(delta, sky, clock)
 	else:
@@ -152,7 +152,7 @@ func _bring(delta: float, sky, clock) -> void:
 	for i in range(_coming.size() - 1, -1, -1):
 		_coming[i][0] -= delta
 		if _coming[i][0] <= 0.0:
-			_add(_coming[i][1], sky, clock)
+			_add(_coming[i][1], clock)
 			_coming.remove_at(i)
 	_next -= delta
 	if _next > 0.0:
@@ -163,7 +163,7 @@ func _bring(delta: float, sky, clock) -> void:
 		return
 	if not storm:
 		_next = _rng.randf_range(GAP.x, GAP.y)
-		_add(kind, sky, clock)
+		_add(kind, clock)
 		if DEEP.has(kind):
 			for i in _rng.randi_range(TOGETHER.x, TOGETHER.y) - 1:
 				_coming.append([_rng.randf() * TOGETHER_LASTS, kind])
@@ -196,7 +196,7 @@ func _kind(wind: float, sky, clock) -> String:
 	return ""
 
 
-func _add(kind: String, sky, clock) -> void:
+func _add(kind: String, clock) -> void:
 	if things.size() >= MOST:
 		return
 	var size := Vector2(game.view.image_size)

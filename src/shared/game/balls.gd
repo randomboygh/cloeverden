@@ -9,7 +9,6 @@ extends RefCounted
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Placed := preload("res://src/shared/game/placed_kinds.gd")
 const BallRoll := preload("res://src/shared/game/ball_roll.gd")
 
 const CELL := WorldData.CELL

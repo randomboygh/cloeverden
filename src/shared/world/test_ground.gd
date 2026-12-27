@@ -85,10 +85,6 @@ const Content := preload("res://src/shared/content/content.gd")
 ## (see plan, thing, _block). It is no kind of record: read whatever the world's bundles.
 const PLAN := "core/test_world.yaml"
 
-## Order of the grounds on the map (and in plan/design/ui.md).
-const GROUNDS := ["[steps]", "[pits]", "[cave]", "[star_cave]", "[bushes]", "[forest]", "[materials]", "[cabin]", "[pond]", "[plants]", "[relief]", "[biomes]",
-	"[stream]", "[field_of_ears]", "[grove]", "[mountain]", "[camp]", "[combinations]", "[house]", "[descent]", "[descent_at_45]", "[beach]"]
-
 const STEPS := [0, 1, 0, 2, 0, 3, 0, 5]
 ## The farm: beds in rows along x, a row of grass between them (see farm_bed).
 const FARM := Rect2i(64, 16, 16, 12)

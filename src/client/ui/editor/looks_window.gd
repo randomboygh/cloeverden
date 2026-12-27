@@ -3,10 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (CharacterPage: the figure, the name and the looks, kept on the device at every step), with the cross in the
 ## corner. Characters made after take them; one met again in its world keeps its own.
 
-const TabRow := preload("res://src/client/ui/tab_row.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
-
-const ROW_H := Kit.BUTTON_H
 
 signal closed
 
