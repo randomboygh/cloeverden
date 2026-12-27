@@ -12,7 +12,7 @@ const ServerLink := preload("res://src/client/net/server_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
-const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 
 ## A code, and who its character is to every server: players hold such codes on paper, so this never changes.

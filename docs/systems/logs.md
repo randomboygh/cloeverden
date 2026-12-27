@@ -39,7 +39,7 @@ an entry is `[ms from the start, level, category, text, detail]`.
   engine's `logs`).
 - A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
   `# <role> · <build> · started <time> · <OS>`. `Journal.line_sink` hears that first line and each line the file gets.
-- How the last run ended (`LastLog`, `src/client/ui/last_log.gd`). On a computer and on Android `user://running` lies there
+- How the last run ended (`LastLog`, `src/client/ui/debug/last_log.gd`). On a computer and on Android `user://running` lies there
   while the game runs in front: found at the next start, that run crashed (`LastLog.crashed`); what it told last is at the
   end of the engine's log of it. It also holds the last six presses and lifts of a finger or the mouse and presses of a
   key (`LastLog.pressed`, `LastLog.presses` of the run before), each written before it does its work and named as a
@@ -106,7 +106,7 @@ note that the data stay on the device; then the section «Benchmark» (`_bench_r
 the settings window (`analytics`, `details`) with the tabs of `DiagReport.tabs`, as tall as the settings, a long tab
 scrolling; the tabs are pictures (`DiagReport.TABS`, `UiStyle.ICONS`), the one shown with its name, a count beside
 freezes and errors (the user's ask 2026-12-02: six names do not stand across an upright phone); «Clear tab» (two taps) on Freezes (`FreezeLog.clear`), Errors, Journal and Marks (`DiagReport.CLEARS`: these show and copy only what came after the tap, the journal keeps it all); their contents come from
-`src/client/ui/diag_report.gd`:
+`src/client/ui/debug/diag_report.gd`:
 
 | Window | Tab | What |
 |---|---|---|
@@ -168,8 +168,8 @@ A report leaves the device only by the player's press, once they were shown the 
   a report sent brings the card back (`freeze_quiet` of the settings). The pause has «Send a report» from then on. Not
   told: a freeze of the loading, the shaders' warm-up or the benchmark, and of a browser that draws without a graphics
   card (the menu's own warning says it).
-- `ReportWindow` (`src/client/ui/report_window.gd`) says why, that GitHub shows it to everyone, what is not in it, has a
-  field «What happened?» and the whole text (`RunReport.text`, `src/client/ui/run_report.gd`): the device, how the run
+- `ReportWindow` (`src/client/ui/debug/report_window.gd`) says why, that GitHub shows it to everyone, what is not in it, has a
+  field «What happened?» and the whole text (`RunReport.text`, `src/client/ui/debug/run_report.gd`): the device, how the run
   ended, its errors, its last lines, what was pressed last, a freeze's longest ones; the anonymous part of the journal
   only. «Copy» copies it.
   «Send» copies it and opens GitHub's page of a new issue inside the same tap (a browser lets no other moment open one),
@@ -188,7 +188,7 @@ really stands still for 6 s, so the card, the report and GitHub's page can be tr
 with «a test of the report»), and under «Danger» the probe from its start and «Clear all data».
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
-`src/client/ui/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
+`src/client/ui/bench/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
 2026-12-13): the button «Quick check» (`bench_quick.gd`, below: one run of two or three minutes with what matters most),
 a switch for each other run (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
 on time and about how long on a phone, `BenchPlans.estimate`) and «Run the benchmark». Either button, on a

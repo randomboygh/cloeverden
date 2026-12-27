@@ -7,7 +7,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 ## Compiled only when a world's file was taking the place of a world as the game stopped.
-const WORLD_FILE := "res://src/client/ui/world_file.gd"
+const WORLD_FILE := "res://src/client/ui/menu/world_file.gd"
 
 var game
 var enabled := true

@@ -10,7 +10,7 @@ const Sight := preload("res://src/shared/game/sight.gd")
 const Wildfire := preload("res://src/shared/game/wildfire.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Choices := preload("res://src/client/common/choices.gd")
-const SettingsBase := preload("res://src/client/settings_base.gd")
+const SettingsBase := preload("res://src/client/ui/settings/settings_base.gd")
 
 const CELL := WorldData.CELL
 ## A name nobody else in the messages has.

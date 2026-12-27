@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (CharacterPage: the figure, the name and the looks, kept on the device at every step), with the cross in the
 ## corner. Characters made after take them; one met again in its world keeps its own.
 
-const CharacterPage := preload("res://src/client/ui/character_page.gd")
+const CharacterPage := preload("res://src/client/ui/character/character_page.gd")
 
 signal closed
 

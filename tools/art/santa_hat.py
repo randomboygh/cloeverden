@@ -1,5 +1,5 @@
 ## Draws the New Year hat worn on the corner of the last letter of the game's name in the
-## main menu, 15 December to 15 January (src/client/ui/menu_glint.gd): drawn by hand as
+## main menu, 15 December to 15 January (src/client/ui/menu/menu_glint.gd): drawn by hand as
 ## letters, leaning outwards, with a two-pixel dark outline as the name's letters have.
 ##   python3 tools/art/santa_hat.py [hat.png]   (default: assets/ui/santa_hat.png)
 import os, sys

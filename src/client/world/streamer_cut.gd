@@ -1,7 +1,7 @@
 extends "res://src/client/world/streamer_edits.gd"
 
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
-const CaveLayers := preload("res://src/client/view/cave_layers.gd")
+const CaveLayers := preload("res://src/client/world/cave_layers.gd")
 ## The chunk streamer's level cut (see chunk_streamer.gd): the automatic cut under a roof
 ## or in a cave, the level buttons, the build mode's floors, the view in layers and its
 ## solid map, and the caps over the cut on the chunks around the player.

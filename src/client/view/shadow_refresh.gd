@@ -13,7 +13,7 @@ extends RefCounted
 ## times a second it stood for up to six frames while the feet went on. Marked frame after frame a light costs one pass a
 ## frame, the tight one, so its shadow in every second frame would cost no less.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## How often a light's kept shadow is drawn again for the swaying plants, in seconds.
 const REFRESH := 0.1

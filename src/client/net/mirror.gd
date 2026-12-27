@@ -17,7 +17,7 @@ const Ice := preload("res://src/shared/game/ice.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const RemoteGen := preload("res://src/client/net/remote_gen.gd")
 
 const CELL := WorldData.CELL

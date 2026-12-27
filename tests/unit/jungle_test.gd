@@ -10,7 +10,7 @@ const Taps := preload("res://src/shared/game/taps.gd")
 const Balls := preload("res://src/shared/game/balls.gd")
 const BallRoll := preload("res://src/shared/game/ball_roll.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
-const WayWords := preload("res://src/client/ui/way_words.gd")
+const WayWords := preload("res://src/client/ui/book/way_words.gd")
 
 const CUP := "tools:latex_cup"
 const LATEX := "plants:latex"

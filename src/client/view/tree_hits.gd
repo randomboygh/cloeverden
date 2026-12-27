@@ -23,9 +23,9 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Storms := preload("res://src/shared/game/storms.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const CrownSnow := preload("res://src/client/view/crown_snow.gd")
 
 const CELL := WorldData.CELL

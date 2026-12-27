@@ -5,7 +5,7 @@ extends Node3D
 ## One MultiMesh of steam.gdshader: a quad for each cell's side along an edge, all movement in the shader, so a frame costs
 ## the CPU nothing but the search for the edges, BUDGET_US of it a frame, begun anew when the view has moved.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Eaves := preload("res://src/shared/world/eaves.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")

@@ -2,7 +2,7 @@
 
 Part of [Interface and settings](../ui.md). Files of the screens before the game.
 
-**Files** (`src/client/ui/`, except where noted)
+**Files** (`src/client/ui/menu/`; the servers' screens in `ui/server/`, the character's in `ui/character/`; except where noted)
 - Screens: `main_menu.gd` (parts by topic, decision 168: `menu_backdrop.gd` — the landscape, sky, sparrow and
   the burst of feathers ← `menu_loading.gd` — the loading screen ← `menu_pages.gd` — pages, buttons, screens
   over the menu, layout ← `main_menu.gd` — assembly, frame, keys; at the game's start it is in a scene of its own, while

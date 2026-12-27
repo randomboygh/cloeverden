@@ -4,13 +4,13 @@ extends Node3D
 ## (_emitter, _ramp, _curve, _star, _fogged, _brightness) and keep lights over their
 ## places of the world as the view turns (anchor, reanchor).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const GlowSkin := preload("res://src/client/view/glow_skin.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")

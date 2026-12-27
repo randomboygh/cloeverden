@@ -4,10 +4,10 @@ extends "res://tests/unit/test_case.gd"
 ## journal's anonymous lines hold back, and a consent given to an older version of the policy (Settings.asks_again).
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
-const RunReport := preload("res://src/client/ui/run_report.gd")
-const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
-const Settings := preload("res://src/client/settings.gd")
+const LastLog := preload("res://src/client/ui/debug/last_log.gd")
+const RunReport := preload("res://src/client/ui/debug/run_report.gd")
+const PerfPanel := preload("res://src/client/ui/debug/perf_panel.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
 
 const TOOK_TEXTURE := " 2498.771 E engine: Can't allocate a texture of 2048x2048 (at texture_2d_initialize drivers/gles3/storage/texture_storage.cpp:1127 < texture_2d_create drivers/gles3/storage/texture_storage.cpp:870)"
 
@@ -263,7 +263,7 @@ func _run_of(serious: Array) -> Dictionary:
 ## The settings that touch neither the picture nor the sound.
 func _quiet() -> GDScript:
 	var quiet := GDScript.new()
-	quiet.source_code = "extends \"res://src/client/settings.gd\"\nfunc apply() -> void:\n\tpass\n"
+	quiet.source_code = "extends \"res://src/client/ui/settings/settings.gd\"\nfunc apply() -> void:\n\tpass\n"
 	quiet.reload()
 	return quiet
 

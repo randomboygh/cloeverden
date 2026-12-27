@@ -52,7 +52,7 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   `set_color`, the request `land_color` [number]; stored with the land, comes to the client as the sixth field
   of `claims`. The colours themselves are `UiStyle.LAND_COLORS`; the «can» buttons are painted by them too
   (`UiStyle.tint`).
-- The rights are the tab «Land» of the inventory window (`src/client/ui/land_page.gd`,
+- The rights are the tab «Land» of the inventory window (`src/client/ui/people/land_page.gd`,
   `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`), or opened from the card of one's
   own post («Права и цвет земли», `InventoryWindow.show_land`, `LandPage.asked` and `claim` until the window closes), then
   of that post's land wherever the player stands. On one's own (no

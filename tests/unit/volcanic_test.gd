@@ -9,7 +9,7 @@ extends "res://tests/unit/test_case.gd"
 const CraterFires := preload("res://src/client/view/crater_fires.gd")
 const LavaVents := preload("res://src/client/view/lava_vents.gd")
 const Effects := preload("res://src/client/view/effects.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Player := preload("res://src/client/view/player.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 const Ashfall := preload("res://src/shared/game/ashfall.gd")

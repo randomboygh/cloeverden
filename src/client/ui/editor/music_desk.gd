@@ -1,4 +1,4 @@
-extends "res://src/client/ui/music_window.gd"
+extends "res://src/client/ui/things/music_window.gd"
 ## The music window with no world (page «Редакторы» of the main menu): the melodies kept on the device
 ## (Works.MELODIES, the bundles' presets at first) and the note editor, whole (`whole`): nothing to fold into, no
 ## keys played live. A melody is heard as a band plays it, each of its tracks by its own instrument, by voices of
@@ -6,7 +6,7 @@ extends "res://src/client/ui/music_window.gd"
 
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Instruments := preload("res://src/client/audio/instruments.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 signal closed
 

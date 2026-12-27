@@ -15,7 +15,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 
 const CROWN := Color(0.16, 0.36, 0.14)
 ## With `shade`: how much lighter (darker) a column is for each level it stands over (under) its north-west

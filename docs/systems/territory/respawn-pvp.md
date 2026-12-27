@@ -125,7 +125,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   no sack or cross. A win gives a little Hunting up to level 4 (`WIN`, `WIN_UNTIL`). Its name goes over the net as a key
   (`Duels.BOTS`), put into the player's language by the client. The wins by level are the device's own
   (settings `duel_bot_won`, `duel_bot_fought`). A pause of the game is not counted into the duel (`Duels.wait_out`).
-- On the screen (`src/client/ui/duel_bar.gd`, the user's picks 2026-12-22, as in a fighting game): a band across
+- On the screen (`src/client/ui/people/duel_bar.gd`, the user's picks 2026-12-22, as in a fighting game): a band across
   the top (at most `BAND_MOST` 440 UI px), the HUD's top row moving down under it while it shows
   (`HudLayout._place_top`, `DuelBar.band_height`). While it shows the HUD takes a duel's look
   (`HudLayout.set_dueling`): the state panel (the bars say the health), the minimap, the level buttons, the camera
@@ -169,7 +169,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   ([ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)).
 - Two parts of a server's `world.json`, `kills` and `fighters` (`Session.SERVER_PARTS`): the counts change at every save, the
   deaths seldom, and each part is made into text only when it changed.
-- Only the host sees it: the tab «Fights» of the running server's window (`src/client/ui/fights_page.gd`, `FightsPage`,
+- Only the host sees it: the tab «Fights» of the running server's window (`src/client/ui/server/fights_page.gd`, `FightsPage`,
   [screens.md](../ui/screens.md)) and the commands `kills [who]` and `stats [who]`
   ([COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). No event carries it to a player's game.
   Shot `host-fights`.

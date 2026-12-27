@@ -9,7 +9,7 @@ extends Node3D
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL
 ## A pixel of the world, in world units (Effects.PX).

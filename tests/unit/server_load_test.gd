@@ -6,8 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const ServerLoad := preload("res://src/server/server_load.gd")
 const Console := preload("res://src/server/console.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
-const LoadRow := preload("res://src/client/ui/load_row.gd")
-const LoadPage := preload("res://src/client/ui/load_page.gd")
+const LoadRow := preload("res://src/client/ui/server/load_row.gd")
+const LoadPage := preload("res://src/client/ui/server/load_page.gd")
 
 const SECOND := 1000000
 

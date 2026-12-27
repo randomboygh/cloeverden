@@ -3,7 +3,7 @@ extends "res://src/client/input/build_need.gd"
 ## line, a plane, a square or a cube takes and shows, a stroke replacing the material, and
 ## the double tap that turns the ghost of a slope or stairs.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## What a figure (show_stroke) or the copy held finds under it (_found_at) is looked for again this often at the most,
 ## in ms, while it stays.

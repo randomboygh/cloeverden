@@ -18,9 +18,9 @@
   `english()`), `is_key(s)` — ключ ли это, `drop()` — снять таблицу перед выходом; `written(текст)` — текст
   игрока (чат, табличка), где каждая строка, которая целиком ключ, переведена (боты плейтеста говорят и пишут
   ключами); `seen(текст)` и `keys_shown(узел)` — сторожа тестов (`watching`, `missed`, см. «Тесты»).
-- `src/client/settings.gd` — `language` (по умолчанию язык устройства), `use_language`, `set_language`;
+- `src/client/ui/settings/settings.gd` — `language` (по умолчанию язык устройства), `use_language`, `set_language`;
   «Сбросить» язык не трогает; `Settings.language_override` ставят тесты (`"ru"`).
-- `src/client/ui/settings_menu.gd` — строка «Язык».
+- `src/client/ui/settings/settings_menu.gd` — строка «Язык».
 - `tools/lang_check.py` — какие ключи кода и контента (и названия полей редактора контента, выводимые из
   `content_schema.gd`) есть в файлах языка: `--missing <код>` — список
   непереведённых, `--write <код>` — дописать их в файлы с пустым значением (и убрать ненужные),

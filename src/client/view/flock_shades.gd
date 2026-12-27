@@ -4,7 +4,7 @@ extends MultiMeshInstance3D
 ## that is out of focus casts none in it and is given here each frame (begin, add, finish): its picture from above, blurred
 ## (flock_shade.gdshader), laid where the sun or the moon throws it. All of a kind are one MultiMesh, not drawn at all with none.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ShadeShader := preload("res://shaders/flock_shade.gdshader")
 

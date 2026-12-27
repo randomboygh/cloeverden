@@ -1,8 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## The character: the bag, tool wear, vitals, the change log and death.
 
-const DeathScreen := preload("res://src/client/ui/death_screen.gd")
-const BodyState := preload("res://src/client/ui/body_state.gd")
+const DeathWords := preload("res://src/client/common/death_words.gd")
+const BodyState := preload("res://src/client/ui/character/body_state.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
@@ -10,8 +10,8 @@ const Marks := preload("res://src/shared/game/marks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
-const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
+const VitalsPanel := preload("res://src/client/ui/hud/vitals_panel.gd")
 
 
 func run() -> void:
@@ -1274,7 +1274,7 @@ func _test_vitals() -> void:
 
 ## «Что нового» shows when each change was merged, in the device's time zone.
 func _test_changes() -> void:
-	var menu: GDScript = load("res://src/client/ui/settings_menu.gd")
+	var menu: GDScript = load("res://src/client/ui/settings/settings_menu.gd")
 	var bias: int = Time.get_time_zone_from_system().get("bias", 0)
 	var shown: String = menu.merged_at({"merged": "2026-10-23T18:32:05Z", "date": "2026-10-23"})
 	var want := Time.get_datetime_string_from_unix_time(
@@ -1739,7 +1739,7 @@ func _test_sack_ends() -> void:
 
 ## Where a death's sack was once its days are up a cross stands (Placed.put_grave), in
 ## its cell or the nearest free one; it keeps who died there in the save and tells it
-## (DeathScreen.grave_text); taken up in the build mode it is gone, the bag gets nothing.
+## (DeathWords.grave_text); taken up in the build mode it is gone, the bag gets nothing.
 func _test_graves() -> void:
 	var w := WorldData.new(8, Vector2i(16, 16))
 	for z in 16:
@@ -1764,11 +1764,11 @@ func _test_graves() -> void:
 	copy.read_footprints()
 	copy.from_list(JSON.parse_string(JSON.stringify(camp.to_list())))
 	_check(copy.at(e.cell).get("grave", {}).get("name") == "Ёж" and copy.at(other.cell).has("grave"), "the save keeps it")
-	var text := DeathScreen.grave_text(e.grave)
+	var text := DeathWords.grave_text(e.grave)
 	_check(text.contains("«Ёж»") and text.contains("cold") and text.contains("2 d 6 h") and text.contains("walked 3")
 		and text.contains("jumped") and text.contains("chopped") and not text.contains("dug"),
 		"it tells who, why, how long, the way walked and the two largest counts (%s)" % text)
-	_check(DeathScreen.grave_text(Placed.grave_record({})) == "Here lies a traveller",
+	_check(DeathWords.grave_text(Placed.grave_record({})) == "Here lies a traveller",
 		"a cross of an old sack or of a world's plan names no one, and no day, life or cause")
 	var ch := Survivor.new()
 	ch.world = w

@@ -8,7 +8,7 @@ extends Node
 ## the steps not tried yet. report() lists them all, to copy and send.
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const FILE := "user://shader_probe.cfg"
 ## Frames a step is shown: the first draw compiles its shaders.

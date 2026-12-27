@@ -395,7 +395,7 @@ SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `
   (`KnownBiomes`) keeps them on the device in `user://biomes.json`, apart from the worlds, so that deleting a world closes
   nothing: the HUD tells it the biome the player stands in (`visit`: on the surface, on a server too, not in the test
   worlds); seen from afar is not enough. The worlds saved before it was kept (`old` in the file) say nothing of the kind, so
-  `src/client/ui/map_biomes.gd` (`MapBiomes`) looks through their maps, once, `BUDGET_US` a frame while «New world» is
+  `src/client/ui/map/map_biomes.gd` (`MapBiomes`) looks through their maps, once, `BUDGET_US` a frame while «New world» is
   open: the biome in the middle of every chunk the player saw themselves, as that world's generator and bundles lay it.
   `KnownBiomes.start(settings)` is the start chosen, 0 while its biome is not known or its mod is off. The host's
   `server.cfg` is not asked for any of this.

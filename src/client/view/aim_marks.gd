@@ -4,7 +4,7 @@ extends Node3D
 ## scatter), and the outline of the beast or the player aimed at (SpriteOutline), and the arc of a sword's or a knife's
 ## blow held on (aim_blow.gdshader, filled as it gathers, drawn over the beast). main_scene makes it beside the cursor.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WedgeShader := preload("res://shaders/aim_wedge.gdshader")
 const SpriteOutline := preload("res://src/client/view/sprite_outline.gd")
 const BlowShader := preload("res://shaders/aim_blow.gdshader")

@@ -9,7 +9,7 @@ extends Node3D
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const MeteorShader := preload("res://shaders/meteor.gdshader")
 ## The burning stone as it turns (tools/art/meteor/meteor.py).

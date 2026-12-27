@@ -16,7 +16,7 @@ extends Node3D
 ## picked again only when the view has moved, the glints are a few lines of the water's
 ## shader, and at most MIRRORS figures are mirrored.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")

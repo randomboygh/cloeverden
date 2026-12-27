@@ -24,8 +24,8 @@ const BROKEN := "shader_type spatial;\nvoid fragment() { ALBEDO = 1; }\n"
 ## shader_branches), drawn second for the same reason.
 const UNLAWFUL := "shader_type spatial;\nuniform sampler2D map;\nvoid fragment() {\n" \
 	+ "\tALBEDO = texelFetch(map, ivec2(UV.x < 0.5 ? int(UV.x * 7.0) : int(UV.y * 5.0), 0), 0).rgb;\n}\n"
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 ## The plants' cards of _plants: how many across and down, the pixels each has to itself, and how far off the middles
@@ -145,7 +145,7 @@ func _made() -> Dictionary:
 	var trees: GDScript = load("res://src/client/world/tree_volumes.gd")
 	var tree: Shader = load("res://shaders/tree_volume.gdshader")
 	var logo := Control.new()
-	var glint = load("res://src/client/ui/menu_glint.gd").new(logo)
+	var glint = load("res://src/client/ui/menu/menu_glint.gd").new(logo)
 	var out := {
 		"tree_volume (TUBES)": trees.variant(tree, ["TUBES"]),
 		"tree_volume (TUBES, OUTLINE)": trees.variant(tree, ["TUBES", "OUTLINE"]),
@@ -154,7 +154,7 @@ func _made() -> Dictionary:
 		"leaves (bush)": load("res://src/client/main_scene.gd").bush_variant(load("res://shaders/leaves.gdshader")),
 		"menu_glint (logo)": glint.logo_material.shader,
 		"menu_glint (glow)": glint.material.shader,
-		"vitals_panel (grey)": _shader(load("res://src/client/ui/vitals_panel.gd").GREY_SHADER),
+		"vitals_panel (grey)": _shader(load("res://src/client/ui/hud/vitals_panel.gd").GREY_SHADER),
 	}
 	glint.free()
 	logo.free()

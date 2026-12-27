@@ -11,7 +11,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 
 const CELL := WorldData.CELL

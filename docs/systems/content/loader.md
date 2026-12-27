@@ -70,7 +70,7 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   «Save» writes it as a picture (`ContentEdits.picture`). Upright, one column; sideways, three (on a screen
   too low for one column, so then wider than the editor). «Export
   zip» packs the chosen own mod (`ModZip.pack`, `src/shared/content/mod_zip.gd`: `<mod>/…`, only files a
-  mod may have) and hands it out (`ModImport.offer`, `src/client/mod_import.gd`: the browser's download,
+  mod may have) and hands it out (`ModImport.offer`, `src/client/ui/settings/mod_import.gd`: the browser's download,
   else the system's save dialog); «Import zip» takes one in (`PicturePick.pick(…, true)`,
   `ModZip.unpack_bytes` into `OwnMods.root()`, never over a mod that is not one's own) and chooses the mod
   it brought. On a server (step 7): joined to a server far away, every save puts the mod there instead of reading it here (`ContentEditor.server_mode`,
@@ -110,7 +110,7 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   made there lists and gives these files (`ContentHost`), and the settings show the folder and how many files
   it has («Your own mods», `SettingsMenu._own_mods_rows`). The folder is out of reach of the file managers of
   new Androids, so mods are brought in from a zip picked with the system's file picker («Import mods from a
-  zip», `src/client/mod_import.gd`, `ModImport.pick` by `DisplayServer.file_dialog_show`, the content:// path
+  zip», `src/client/ui/settings/mod_import.gd`, `ModImport.pick` by `DisplayServer.file_dialog_show`, the content:// path
   copied to `user://` and unpacked by `unpack`: a `content/` folder inside the zip, else one mod with its
   mod.yaml at the top named after the zip, `placing`, `mod_name`; only names `valid_path` takes, under
   `FILE_MAX`; then the mods are read again), and deleted («Delete your own mods», `ModImport.clear`;

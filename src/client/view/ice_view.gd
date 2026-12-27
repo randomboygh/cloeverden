@@ -7,7 +7,7 @@ extends Node
 ## at every LOOK seconds and when the holes change (holes_changed), set only on a change.
 ## `game` is the Main node.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL

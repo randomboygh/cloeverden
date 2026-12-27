@@ -14,7 +14,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		# every one there is without it).
 		main.settings.values.world_start = Biomes.number_of(shot.start) if shot.has("start") else 0
 		_know_biomes(shot.get("known", Array(Biomes.IDS)))
-		setup = load("res://src/client/ui/world_setup.gd").new(main)
+		setup = load("res://src/client/ui/menu/world_setup.gd").new(main)
 		main.hud.add_child(setup)
 		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").
 		if shot.has("looks"):

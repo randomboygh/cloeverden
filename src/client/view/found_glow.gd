@@ -10,7 +10,7 @@ extends Node3D
 ## mesh is made once a model, one a frame, and kept: there are a few dozen storages in the game.
 
 const GlowShader := preload("res://shaders/found_glow.gdshader")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 

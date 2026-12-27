@@ -3,7 +3,7 @@ extends MultiMeshInstance3D
 ## leaves in autumn. Its specks are laid out once; how they wind, climb and lean is whirl.gdshader's, by the time. Where
 ## it stands and how strong it is, is told each frame (`stand`) by WhirlAir.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const WhirlShader := preload("res://shaders/whirl.gdshader")
 

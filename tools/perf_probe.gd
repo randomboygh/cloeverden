@@ -27,7 +27,7 @@ const BenchLand := preload("res://src/shared/world/bench_land.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
-const SettingsFile := preload("res://src/client/settings.gd")
+const SettingsFile := preload("res://src/client/ui/settings/settings.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const CHUNK := 16
 ## The chunks made and built round each place: a square this many chunks wide.

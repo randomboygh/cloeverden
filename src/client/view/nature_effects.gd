@@ -9,8 +9,8 @@ extends Node3D
 ## Cheap: three emitters and a pool of four for the dust, three small quads for the
 ## dragonflies, their spots picked again only when the view has moved.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Mat := preload("res://src/shared/content/materials.gd")

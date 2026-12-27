@@ -791,7 +791,7 @@
 "[player_and_sky]": "Player and sky"
 "[connecting_to_the_server]": "Connecting to the server"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Import mods from a zip"
 "[editor_export_zip]": "Export zip"
 
@@ -864,7 +864,7 @@
 "[world_n2]": "world"
 "[snapshot]": "snapshot"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[cheats_you_may_not]": "The server does not let you cheat: its host picks who may in the server's settings"
 "[marking_removed_plots]": "Marking removed: %d plots"
 "[no_marking]": "No marking"
@@ -874,14 +874,14 @@
 "[host]": "Host"
 "[sent_to_the_test_server]": "Sent to the test server, the answer comes in the chat"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "The browser didn't give the game the full screen: open it in Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "You haven't died in this world yet"
 "[getting_the_place_ready]": "Getting the place ready…"
 
-# src/client/ui/build_bar.gd
+# src/client/ui/hud/build_bar.gd
 "[line_wall]": "Line: wall"
 "[plane_floor]": "Plane: floor"
 "[square_walls_around]": "Square: walls around"
@@ -1001,7 +1001,7 @@
 "[nothing_to_build_no_items]": "Nothing to build: no items"
 "[building_tab]": "Building"
 
-# src/client/ui/character_page.gd
+# src/client/ui/character/character_page.gd
 "[name]": "Name"
 "[how_others_will_see_you]": "how others will see you"
 "[body_build]": "Build"
@@ -1014,7 +1014,7 @@
 "[on_face]": "On the face"
 "[look_none]": "none"
 
-# src/client/ui/chat_box.gd
+# src/client/ui/people/chat_box.gd
 "[who_hears_it_those_nearby]": "Who hears it: those nearby, or your team"
 "[say_to_those_nearby]": "Say to those nearby…"
 "[say]": "Say"
@@ -1037,7 +1037,7 @@
 "[say_to_the_team]": "Say to the team…"
 "[team_n2]": "[team]"
 
-# src/client/ui/consent_window.gd
+# src/client/ui/settings/consent_window.gd
 "[analytics]": "Analytics"
 "[analytics_about]": "A log of errors and stutter, kept on this device"
 "[help_improve]": "Help improve the game"
@@ -1052,7 +1052,7 @@
 "[consent_again_text]": "New: with «Help improve the game» the device also keeps a summary of how you play and your last actions, after you leave the game too. You see them yourself in «How I play»; turning the option off erases them.\n\nSo your earlier consent to «%s» no longer holds. Give it again?"
 "[short_text]": "In short"
 
-# src/client/ui/code_window.gd
+# src/client/ui/character/code_window.gd
 "[character_code]": "Character code"
 "[your_code]": "Your code"
 "[your_code_about]": "Enter it on another device to go on there as the same character. Save the code in case this device is lost: it brings the character back."
@@ -1085,21 +1085,21 @@
 "[bring_back]": "Bring back"
 "[enter_a_code]": "Have a character? Enter its code"
 
-# src/client/ui/file_character.gd
+# src/client/ui/character/file_character.gd
 "[two_characters]": "Two characters"
 "[another_character_in_the_file]": "The file has another character than the one you play on servers here. Who goes on?"
 "[play_the_file_s]": "The one from the file"
 "[play_the_one_here]": "The one of this device"
 "[the_other_one_can_be_back]": "The other one is not lost: it can be brought back in “Multiplayer → Character code”."
 
-# src/client/ui/hud_menus.gd (code)
+# src/client/ui/hud/hud_menus.gd (code)
 "[save_your_code]": "Save the code of your character"
 "[save_your_code_about]": "If this device is lost, the code brings your character back to servers."
 "[open_the_code]": "Open the code"
 "[code_was_changed]": "The code of this character was changed. Enter the new one: “Character → Character code”."
 "[character_is_new_here]": "This character has not been here yet. If you played here on another device, come in from it once and the code will work. To start here anew, press “Connect” again."
 
-# src/client/ui/continue_as.gd
+# src/client/ui/character/continue_as.gd
 "[continue_as]": "Who goes on?"
 "[two_characters_here]": "You have two characters here. Now there will be one, alone and on a server."
 "[the_other_character_stays]": "The other stays in the world's folder. Land, homes and pets of both are yours."
@@ -1107,11 +1107,11 @@
 "[the_other_one_stays]": "The other one stays in the world's folder."
 "[was_played]": "Played"
 
-# src/client/ui/saved_character.gd
+# src/client/ui/character/saved_character.gd
 "[has_lived]": "Lived"
 "[n_of_n]": "%d of %d"
 
-# src/client/ui/controls_card.gd (and hud_menus.gd, settings_menu.gd)
+# src/client/ui/hud/controls_card.gd (and hud_menus.gd, settings_menu.gd)
 "[controls_card]": "Controls card"
 "[controls_card_walk]": "Walk"
 "[controls_card_act]": "Chop, dig, gather"
@@ -1132,7 +1132,7 @@
 "[controls_card_again]": "Controls card: «Settings → Controls»"
 "[controls_card_again_key]": "Controls card: key %s or «Settings → Controls»"
 
-# src/client/ui/craft_panel.gd
+# src/client/ui/bag/craft_panel.gd
 "[take_into_the_bag]": "Take into the bag"
 "[put_out]": "Put out"
 "[add_fuel]": "Add fuel"
@@ -1220,7 +1220,7 @@
 "[waiting]": "waiting"
 "[waiting_n2]": ", waiting: %s"
 
-# src/client/ui/death_screen.gd
+# src/client/ui/hud/death_screen.gd
 "[lived]": "lived"
 "[walked]": "walked"
 "[walked_s]": "walked %s"
@@ -1312,7 +1312,7 @@
 "[m_of]": "%d m %s of “%s”"
 "[you_are_alive_again]": "You are alive again"
 
-# src/client/ui/diag_report.gd
+# src/client/ui/debug/diag_report.gd
 "[system_tab]": "System"
 "[freezes_tab]": "Freezes"
 "[errors_tab]": "Errors"
@@ -3465,7 +3465,7 @@
 "[paint_free_costs]": "Dyes cost nothing here. In a world it takes a portion each, different dyes: %d"
 "[looks_for_new]": "New characters start with this name and look"
 
-# src/client/ui/fact_chips.gd
+# src/client/ui/bag/fact_chips.gd
 "[weight]": "Weight"
 "[kg]": "%.1f kg"
 "[quality]": "Quality"
@@ -3540,7 +3540,7 @@
 "[strike_power_this_much_health]": "Strike power: this much health one hit takes from an animal. %s (health %d): %d hits; against a player — the same per unit of the server's damage"
 "[strike_power]": "Strike power"
 
-# src/client/ui/farm_bar.gd
+# src/client/ui/hud/farm_bar.gd
 "[till_beds_with_a_hoe]": "Till beds (with a hoe from the bag)"
 "[sow_or_plant_the_selected]": "Sow or plant the selected one"
 "[water_the_beds_with_a]": "Water the beds (with a watering can with water)"
@@ -3557,12 +3557,12 @@
 "[nothing_to_plant_no_seeds]": "Nothing to plant: no seeds or bushes"
 "[press_again_to_remove_all_n2]": "Press again to remove all marking nearby"
 
-# src/client/ui/figure_stage.gd
+# src/client/ui/character/figure_stage.gd
 "[drag_to_turn_the_character]": "Drag to turn the character"
 "[turn_the_character_left]": "Turn the character left"
 "[turn_the_character_right]": "Turn the character right"
 
-# src/client/ui/host_screen.gd
+# src/client/ui/server/host_screen.gd
 "[off_pvp]": "off"
 "[by_territories]": "by territories"
 "[everywhere]": "everywhere"
@@ -3874,7 +3874,7 @@
 "[world_waits]": "World waits for players"
 "[world_waits_about]": "Time stops while nobody plays"
 
-# src/client/ui/hud.gd
+# src/client/ui/hud/hud.gd
 "[go_to_sleep]": "Go to sleep"
 "[statistics]": "Statistics"
 "[statistics_about]": "FPS and frame time over the game"
@@ -3908,7 +3908,7 @@
 "[cut]": "Cut\n%d"
 "[lv]": "Lv.\n%d"
 
-# src/client/ui/hud_menus.gd
+# src/client/ui/hud/hud_menus.gd
 "[boundary_post]": "Boundary post “%s”"
 "[a_boundary_post_with_no]": "A boundary post with no land: it was abandoned. Take the post and set it up again"
 "[marking_tap_the_ground_next]": "Marking: tap the ground next to yours to paint a plot, on your own to erase it; on the post or its plot to finish"
@@ -3931,10 +3931,10 @@
 "[nobody_hits_you_for]": "Nobody can hit you for %d s, unless you attack"
 "[protection_after_death_over]": "The protection after death is over"
 
-# src/client/ui/hud_parts.gd
+# src/client/ui/hud/hud_parts.gd
 "[bag_of_slots_taken_of]": "Bag: %d of %d slots taken, %.1f of %d kg"
 
-# src/client/ui/inventory_window.gd
+# src/client/ui/bag/inventory_window.gd
 "[take_in_hand]": "Take in hand"
 "[eat_one]": "Eat one"
 "[drink]": "Drink"
@@ -4028,7 +4028,7 @@
 "[bag_slots_always_with_you]": "Bag: %d slots, always with you. Wear a pouch, a bag or a backpack to get more"
 "[empty]": "%s: empty"
 
-# src/client/ui/join_screen.gd
+# src/client/ui/server/join_screen.gd
 "[join]": "Join"
 "[server_address]": "Server address"
 "[wss_or_ws_address_port]": "wss://… or ws://address:port"
@@ -4041,7 +4041,7 @@
 "[remove_the_server_from_the]": "Remove the server from the list (tap twice)"
 "[enter_a_name]": "Enter a name"
 
-# src/client/ui/keys_page.gd
+# src/client/ui/settings/keys_page.gd
 "[keys_how]": "Tap a key to change it, then press the new one."
 "[keys_press_new]": "Press the new key for “%s”. Esc — cancel, Backspace — remove."
 "[keys_taken_from]": "%s was taken from “%s”."
@@ -4053,14 +4053,14 @@
 "[previous]": "Previous"
 "[next]": "Next"
 
-# src/client/ui/land_map.gd
+# src/client/ui/map/land_map.gd
 "[the_land_round_the_middle]": "The land round the middle of the world, %s wide; the dot is where you start"
 "[move_the_map_north]": "Move the map north"
 "[move_the_map_south]": "Move the map south"
 "[move_the_map_west]": "Move the map west"
 "[move_the_map_east]": "Move the map east"
 
-# src/client/ui/land_page.gd
+# src/client/ui/people/land_page.gd
 "[take_the_post_into_the]": "Take the post into the bag"
 "[you_are_not_on_marked]": "You are not on marked land"
 "[land_n2]": "Land “%s”"
@@ -4094,7 +4094,7 @@
 "[your_lands_colour]": "Your land's colour"
 "[come_up_to_the_post]": "Come up to the post to take it"
 
-# src/client/ui/leave_server.gd
+# src/client/ui/server/leave_server.gd
 "[server_still_runs]": "The server is still running"
 "[nobody_else_on_it]": "Nobody but you is on the server «%s» now. Leave it running without the game?"
 "[players_on_it_1]": "On the server «%s» there is %d player besides you. Leave it running without the game?"
@@ -4105,7 +4105,7 @@
 "[leave_it_and_quit]": "Leave it and quit"
 "[stop_it_and_quit]": "Stop it and quit"
 
-# src/client/ui/level_up.gd
+# src/client/ui/hud/level_up.gd
 "[level_of]": "Level %d of %d"
 "[level_of_by]": "Level %d of %d, %s by %d%%"
 "[swims_faster]": "swims faster"
@@ -4116,7 +4116,7 @@
 "[no_hallmark_yet]": "no hallmark yet"
 "[new_things_better_by]": "New things come out better by %d"
 
-# src/client/ui/map_view.gd
+# src/client/ui/map/map_view.gd
 "[close_key]": "Close (%s)"
 "[larger]": "Larger"
 "[smaller]": "Smaller"
@@ -4345,13 +4345,13 @@
 "[core.tips.real_time]": "In the settings, the time of day, the season and the weather can follow real life."
 "[core.tips.saves]": "Worlds and settings can be saved to a file: «Settings» → «Other» → «Saves»."
 
-# src/client/ui/menu_loading.gd
+# src/client/ui/menu/menu_loading.gd
 "[first_start_shaders]": "First start: the shaders are built once, which takes longer than usual. The picture may freeze for a second or two, the game has not hung."
 "[first_start_after_an_update]": "First start after an update: the shaders are built anew, which takes longer than usual. The picture may freeze for a second or two, the game has not hung."
 "[cancel_loading_esc]": "Cancel loading (Esc)"
 "[the_world_is_ready]": "The world is ready"
 
-# src/client/ui/menu_pages.gd
+# src/client/ui/menu/menu_pages.gd
 "[editors]": "Editors"
 "[editors_game]": "Game and mods"
 "[editors_models]": "Models"
@@ -4402,10 +4402,10 @@
 "[title_players_of]": "%s · players %d of %d"
 "[on_the_server]": "on the server"
 
-# src/client/ui/minimap.gd
+# src/client/ui/map/minimap.gd
 "[map_key]": "Map (%s)"
 
-# src/client/ui/animal_card.gd
+# src/client/ui/things/animal_card.gd
 "[breed_s]": "Breed: %s"
 "[owner_s]": "Owner: %s"
 "[animal_lives_here]": "Lives here"
@@ -4420,7 +4420,7 @@
 "[animal_wants_water]": "Thirsty: it needs a waterer or open water near it"
 "[animal_wants_roof]": "Spent the night in the open: it needs a coop or a roof"
 
-# src/client/ui/thing_card.gd
+# src/client/ui/bag/thing_card.gd
 "[cargo_n_of_n]": "Cargo: %d of %d"
 "[taken_n_of_n]": "%d of %d slots taken"
 "[open_the_cargo]": "Open the cargo"
@@ -4431,7 +4431,7 @@
 "[take_the_post_frees_the_land]": "Take into the bag: the land will be nobody's"
 "[take_what_stuck]": "Take what stuck in it"
 
-# src/client/ui/person_card.gd
+# src/client/ui/people/person_card.gd
 "[remove_from_the_team]": "Remove from the team"
 "[in_your_team]": "In your team"
 "[invite_to_the_team]": "Invite to the team"
@@ -4440,7 +4440,7 @@
 "[accept]": "Accept"
 "[decline]": "Decline"
 
-# src/client/ui/person_panel.gd
+# src/client/ui/character/person_panel.gd
 "[head]": "Head"
 "[body]": "Body"
 "[legs]": "Legs"
@@ -4479,11 +4479,11 @@
 "[falls_ill_less]": "\nFalls ill %d%% less often"
 "[in_hand]": "\nIn hand: “%s”"
 
-# src/client/ui/quick_needs.gd
+# src/client/ui/hud/quick_needs.gd
 "[nothing_to_eat]": "Nothing to eat in the bag"
 "[nothing_to_drink]": "Nothing to drink in the bag"
 
-# src/client/ui/saves_file.gd
+# src/client/ui/settings/saves_file.gd
 "[export_saves]": "Export to a file"
 "[import_saves]": "Import from a file"
 "[no_saves_here]": "Nothing to export yet"
@@ -4491,11 +4491,11 @@
 "[not_a_file_of_saves]": "This is not a file of saves"
 "[a_file_of_one_world]": "This is one world: “Load a game” → “From a file…”"
 
-# src/client/ui/scroll_column.gd
+# src/client/ui/kit/scroll_column.gd
 "[higher]": "Higher"
 "[lower]": "Lower"
 
-# src/client/ui/settings_menu.gd
+# src/client/ui/settings/settings_menu.gd
 "[eat_and_drink_by_itself]": "Eat and drink by itself"
 "[eat_and_drink_by_itself_about]": "The character does it from the bag"
 "[new_n2]": "new"
@@ -5053,13 +5053,13 @@
 "[saves_put_in_s_d]": "In %s: %d worlds"
 "[pick_the_file_in_s]": "Pick the file in %s"
 
-# src/client/ui/sign_window.gd
+# src/client/ui/things/sign_window.gd
 "[line_n3]": "Line %d"
 "[nothing_is_written_here]": "Nothing is written here"
 "[whoever_builds_on_this_land]": "Whoever builds on this land may write"
 "[turn]": "Turn"
 
-# src/client/ui/team_page.gd
+# src/client/ui/people/team_page.gd
 "[by_territory_rights]": "by territory rights"
 "[you]": "you"
 "[leader]": "leader"
@@ -5097,7 +5097,7 @@
 "[newcomer_protection_min_more]": "Newcomer protection: %d min more"
 "[drop_the_protection]": "Drop the protection"
 
-# src/client/ui/ui_gallery.gd
+# src/client/ui/debug/ui_gallery.gd
 "[buttons]": "Buttons"
 "[rows]": "Rows"
 "[slots]": "Slots"
@@ -5194,7 +5194,7 @@
 "[from]": "from %d"
 "[kg_n3]": "%d / %d kg"
 
-# src/client/ui/hand_world.gd (and take_world.gd, world_file.gd, world_from_file.gd, world_list.gd, host_screen.gd)
+# src/client/ui/menu/hand_world.gd (and take_world.gd, world_file.gd, world_from_file.gd, world_list.gd, host_screen.gd)
 "[hand_world]": "Give the world away"
 "[hand_world_dots]": "Give away…"
 "[hand_world_tip]": "Save the world picked as a file for another player"
@@ -5246,7 +5246,7 @@
 "[make_owner]": "Make the owner"
 "[no_one_to_own]": "The role can go to someone who is on the server now"
 
-# src/client/ui/world_list.gd
+# src/client/ui/menu/world_list.gd
 "[the_land_round_your_character]": "The land round where your character stood, %s wide; the dot is the character"
 "[no_saved_worlds_yet]": "No saved worlds yet"
 "[take_the_star_off]": "Take the star off"
@@ -5260,7 +5260,7 @@
 "[custom_world]": "custom"
 "[play_on_the_server]": "Play on the server"
 
-# src/client/ui/world_setup.gd
+# src/client/ui/menu/world_setup.gd
 "[few]": "few"
 "[medium_amount]": "medium"
 "[many]": "many"
@@ -5310,7 +5310,7 @@
 "[start_farther]": "over %d m"
 "[a_hosted_world_with_this]": "A world with this seed and these settings is saved and was hosted as a server here. «Create a world» makes it anew with the mods chosen now and deletes the saved one with its players' characters; the bans, hosts and list of who may come in stay: tap it twice. To go on with the saved one, open it from the list of worlds."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Graphics lowered to keep the game smooth (%d FPS)"
 "[graphics_raised_fps]": "Graphics raised: there is room (%d FPS)"
 
@@ -5899,7 +5899,7 @@
 "[demo.inn]": "The Sleepy Boar Inn"
 "[demo.signpost]": "To the town and the castle"
 
-# src/client/ui/knowledge_book.gd
+# src/client/ui/book/knowledge_book.gd
 "[things]": "Things"
 "[search]": "Search"
 "[nothing_found]": "Nothing found"
@@ -6179,7 +6179,7 @@
 "[ago_months]": "%d months ago"
 "[ago_long]": "long ago"
 
-# src/client/ui/body_state.gd, person_effects.gd
+# src/client/ui/character/body_state.gd, person_effects.gd
 "[person_state]": "State"
 "[skills_gain]": "Gathering"
 "[skills_make]": "Crafts"
@@ -6340,7 +6340,7 @@
 "[character_slots_what_goes_there]": "Character slots: an empty one shows what goes there; what is worn has its quality; a hand its letter"
 "[state_chips_green_helps_red]": "State chips: green helps, red hinders, the window's edge for neither (a tooltip tells more)"
 
-# src/client/ui/music_window.gd
+# src/client/ui/things/music_window.gd
 "[play_live]": "Live"
 "[play_melodies]": "Melodies"
 "[play_editor]": "Editor"
@@ -6395,7 +6395,7 @@
 "[play_compact]": "Fold into a strip of keys"
 "[play_expand]": "Open the whole window"
 
-# src/client/ui/note_grid.gd
+# src/client/ui/things/note_grid.gd
 "[note_c]": "C"
 "[note_d]": "D"
 "[note_e]": "E"
@@ -6466,7 +6466,7 @@
 "[sfx_look_stars]": "Stars"
 "[sfx_look_fog]": "Fog"
 
-# src/client/ui/paint_window.gd, src/shared/game/placed.gd (paintings)
+# src/client/ui/things/paint_window.gd, src/shared/game/placed.gd (paintings)
 "[paint_n2]": "paint"
 "[paint_wipe]": "Wipe to bare canvas"
 "[paste]": "Paste"
@@ -6562,7 +6562,7 @@
 "[photo_filter_warm]": "Warm"
 "[photo_filter_silver]": "Silver"
 
-# src/client/ui/book_window.gd, bookshelf_window.gd, src/shared/game/books.gd, placed.gd (books of one's own)
+# src/client/ui/things/book_window.gd, bookshelf_window.gd, src/shared/game/books.gd, placed.gd (books of one's own)
 "[books_n2]": "books"
 "[mirror_n2]": "look in"
 "[mirror_apply]": "Change"
@@ -6806,7 +6806,7 @@
 "[album_wild_fits]": "it fits any card"
 "[look_at_the_card]": "look closer"
 
-# src/client/input/marker_walk.gd, src/client/ui/walk_panel.gd, map_view.gd (backlog 2к item 8)
+# src/client/input/marker_walk.gd, src/client/ui/hud/walk_panel.gd, map_view.gd (backlog 2к item 8)
 "[walk_here]": "Walk here"
 "[move_here]": "Move here"
 "[walk_to_safe_ground]": "Getting out to safe ground"
@@ -6832,7 +6832,7 @@
 "[too_many_bottles_at_sea]": "Too many of your bottles are at sea already"
 "[the_sea_took_the_bottle]": "The sea took the bottle. Some day a storm will bring it to someone"
 
-# src/shared/game/duels.gd, src/client/ui/duel_bar.gd, person_card.gd (backlog 2ж item 8)
+# src/shared/game/duels.gd, src/client/ui/people/duel_bar.gd, person_card.gd (backlog 2ж item 8)
 "[duels_are_off_on_this_server]": "Duels are off on this server"
 "[come_closer_to_challenge]": "Come closer to challenge them to a duel"
 "[turned_down_your_duel]": "%s turned down your duel; challenge again a little later"
@@ -6923,7 +6923,7 @@
 "[put_down]": "Put down"
 "[get_off]": "Get off"
 
-# src/client/ui/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
+# src/client/ui/server/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "No PvP"
 "[pvp_by_territory]": "PvP by territory"
 "[pvp_everywhere]": "PvP everywhere"

@@ -45,7 +45,7 @@ other control, so the hotbar, the chat and the buttons over it keep their touche
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
 The controls card (queue 2ш item 5, the owner's picks 2026-12-22): the words at the buttons themselves (`ControlsCard`,
-`src/client/ui/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
+`src/client/ui/hud/controls_card.gd`, a card of the kit's `Callouts`, [kit.md](kit.md)). On a touch screen: the stick, the
 action, the jump, the knowledge book and the bag (one tag for the two while they stand side by side), the level, the camera, a
 balloon over the character in a light («Tap a tree, a bush, the ground…»), a finger held on a button, «Got it». With a keyboard: the walking keys round the character, a hand on each
 button of the mouse, the jump and the action before the character, the parts of the screen with their keys, all as bound
@@ -57,7 +57,7 @@ never ran the game enters their first world (`controls_due`: on from a start tha
 newcomer has the list off (`show_help`), who played before the card came keeps it as it was. The game goes on under
 the card; any key of the game closes it and does its work.
 
-The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/entry_cards.gd`,
+The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/hud/entry_cards.gd`,
 `Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
@@ -251,7 +251,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     everything out of the storages near (asks first when several hold something); on the right (the kit's rule) a wide
     yellow button with an action icon (`InventoryWindow.USES`: take, eat, place, plant, put on, bandage, take off; «open»
     for a message bottle, `Protocol.OPEN`, «read» for a traveller's note or a piece of a map, which opens `NoteWindow`,
-    `src/client/ui/note_window.gd`, in the sign window's place: the note's words, or how far and which way the map's cross
+    `src/client/ui/things/note_window.gd`, in the sign window's place: the note's words, or how far and which way the map's cross
     lies, `Treasure`; a sheet of notes opens `TuneWindow` instead, [audio.md](../audio.md); a whetstone sharpens the most
     worn tool of the bag), joined to it one button that mends a worn tool (`_show_mend`) and for a light «place» (1/3
     plain and 2/3 yellow). The mending one is a knife on a whetstone, «Sharpen with a whetstone» (`Protocol.SHARPEN`), while the bag
@@ -366,7 +366,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ask, 2026-12-22): what does not show there leaves no gap over the rest. So the box of the state is hidden while
   it does not show (`Hud._fit_state`), and the two lists stand in one room, the server's under the
   toasts only while there are any (`Hud._fit_lists`).
-  The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
+  The asks of other players (`src/client/ui/people/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
   into a team, an asking to trade, to be carried and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
   player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,
   `AskList.face_of`; else the kind's icon), «Отказаться | Принять» (green for the team, a duel's burgundy with gold
@@ -613,7 +613,7 @@ recipe nearly known lacks (up to half of its things, `Knowledge.almost`, [crafti
 under the recipe, a line for each, beside the mark it has among the materials (`_missing_line`). One that a recipe known makes
 is named: its picture, «First: Planks», a row to its card (`_named`). Any other stays a red «?», its name not told, and the line
 says how to come by it: «Pull up grass», «Dug from: Stone (Plateau, Rocks, Shore)». The words are `WayWords.hint`
-(`src/client/ui/way_words.gd`):
+(`src/client/ui/book/way_words.gd`):
 - the guide's own for the things of the first day (`FirstDay.where`), else one way of `ContentWays`, told with the same texts as
   «Where to get it» (`WayWords.TEXTS`);
 - of the ways, what the world gives of itself, never a block set down by a player or a melt; first what this character can do now,
@@ -785,17 +785,17 @@ a PC, a second or two in a phone's browser) is made ahead a part a frame once th
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
 **The lock on the action button** (`WorkLock`, [work-lock.md](../interaction/work-lock.md); the look is the user's pick
-of 2026-12-25): `src/client/ui/lock_mark.gd` (`LockMark`, a child of the button, drawn past its edges). While the button is
+of 2026-12-25): `src/client/ui/hud/lock_mark.gd` (`LockMark`, a child of the button, drawn past its edges). While the button is
 held and there is work to go on with, a narrow slot stands at its upper corner (the one away from the thumb), an open lock
 in it and arrows running down; the finger pulling down (`TouchButton.pull`, `PULL` 30 pixels of the button) brings the
 lock down onto the corner, where it snaps shut and stays as a badge, and lights run round the button's edge till it is
 opened (they stand still while the body rests). The button stays pressed and says «Стоп» meanwhile. A tap shows nothing of
-it. A computer has no such button: `src/client/ui/work_panel.gd` (`WorkPanel`, under the state) says what is done and how
+it. A computer has no such button: `src/client/ui/hud/work_panel.gd` (`WorkPanel`, under the state) says what is done and how
 much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`). Of a quarry the edge shows on the
 ground too, a dashed line of the cursor's (`Cursor.show_site`), while the finger pulls the lock down and as long as it is dug.
 
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
-`fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)
+`fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud/hud_fade.gd` (`HudFade`, the HUD's `fader`)
 counts the time with no key, tap or stick (`CameraRig.idle`; 0 while the bag, the pause or a system window is open).
 After `FADE_AFTER` (30 s) the buttons, the hotbar, the minimap, the stick and the clock fade to `FADED` (30 %); the
 state's rows stay bright, its frame and background fade with the buttons (`VitalsPanel.set_frame`); a faded button
@@ -806,7 +806,7 @@ voxels by its voxel's lightness, a tree's wood and leaves by its foot, a picture
 ground all one, so its levels and soil patches draw nothing; the crowns' see-through window is off), and `aod_line`
 in `grade.gdshader` draws a grey line a world pixel wide where two flat colours meet (dimmer where only the face's
 way differs). Grass is hidden meanwhile (`RenderToggles`); it, the player's figure and the minimap go only at that half
-way, the picture black by then, so nothing vanishes from a picture still seen. Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
+way, the picture black by then, so nothing vanishes from a picture still seen. Over it `src/client/ui/hud/idle_screen.gd` (`IdleScreen`)
 draws the player as a white outline two pixels wide (the frame's pixels near its edge; the figure itself is hidden),
 the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the health as white rims with empty middles,
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time

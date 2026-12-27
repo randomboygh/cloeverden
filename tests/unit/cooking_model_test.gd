@@ -6,7 +6,7 @@ const CookingModel := preload("res://src/client/view/cooking_model.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
 const EffectsBase := preload("res://src/client/view/effects_base.gd")
 const Effects := preload("res://src/client/view/effects.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const FIRE := "core:campfire"
 const HEARTH := "tools:fireplace"

@@ -19,7 +19,7 @@ extends LineEdit
 ## in English and in the name's key (`haystack`: "iron ore" finds iron ore in any language).
 
 const Kit := preload("res://src/client/ui/kit/kit.gd")
-const TextField := preload("res://src/client/ui/text_field.gd")
+const TextField := preload("res://src/client/ui/kit/text_field.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 

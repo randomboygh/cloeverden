@@ -5,7 +5,7 @@ extends MeshInstance3D
 ## them are one draw; the shader (blown_snow.gdshader) runs the snow along it. A picture of the client only (each player
 ## sees their own). Held and stepped by NatureEffects; hidden in «Что рисуется» as its `effects: ground blizzard`.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Drifts := preload("res://src/shared/world/drifts.gd")
 const BlownShader := preload("res://shaders/blown_snow.gdshader")

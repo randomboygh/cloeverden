@@ -142,7 +142,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   puts it into a bag cell as the sixth field (`Inventory.text_of`, `[id, n, worn, null, q, text]`), such a
   stack combines only with the same inscription, is not mixed in sorting, is saved, lies on the ground
   (`drop_data` with `text`) and in a chest; `_set_down` places the sign with this inscription. In the bag
-  window the name has «· with an inscription». A tap on a sign opens the window `src/client/ui/sign_window.gd`
+  window the name has «· with an inscription». A tap on a sign opens the window `src/client/ui/things/sign_window.gd`
   (the line fields, «Save», «Turn», «Close»; without the right to build — only the text), the text above a
   sign is drawn by `src/client/view/sign_labels.gd` with a frame and the letters of notices (a panel on the
   interface layer above the sign's top on the screen) while the player is within `Placed.SIGN_READ` (3) cells,
@@ -168,10 +168,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   is a voxel and a pixel of the world: `src/client/view/painting_model.gd` lays the picture on the linen's face
   (z 0, one layer drawn by `tools/art/voxel_art.gd` `canvas`) and the frame a voxel round it and a voxel out
   (user 2026-12-16: thin), in the colour chosen, outside the model's square (drawn, takes no cell);
-  `Props._model` keeps a model a picture. A tap opens `src/client/ui/paint_window.gd` in the sign's place
+  `Props._model` keeps a model a picture. A tap opens `src/client/ui/things/paint_window.gd` in the sign's place
   (`Hud.sign_window`), a head with the cross in the corner (over unsaved changes a second tap), the grid over the
   rest upright and beside it on a wide screen (`layout`): the grid
-  (`src/client/ui/picture_grid.gd`: paint and wipe with a brush 1–3 points wide, fill, take, line, rectangle
+  (`src/client/ui/things/picture_grid.gd`: paint and wipe with a brush 1–3 points wide, fill, take, line, rectangle
   and oval outlined or filled, each stroke undone and redone, Ctrl+Z/Y), undo | redo and clearing (a second
   tap), the palette of every dye's three shades (one neither in the bag nor on the picture is dim and not
   taken, user's pick 4А), the frame's colours, what the picture will cost, copy | paste as text, the pictures kept on the device
@@ -233,7 +233,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   flipped (`seen_frame`), each corner of the upright picture moved along the view's line onto the glass's plane, so it
   lies on the glass at any camera turn and what stands in front covers it; only the figures are drawn again, nothing of
   the room. A figure farther off is seen a little deeper (`DEPTH`, not a real mirror's full depth: the whole figure shows
-  in a mirror a wall high). A tap opens `src/client/ui/mirror_window.gd` (the figure without its hat and rows of the hair
+  in a mirror a wall high). A tap opens `src/client/ui/things/mirror_window.gd` (the figure without its hat and rows of the hair
   style, hair colour, face and what is worn on it, `Looks.MIRROR`); «Сменить» sends request `mirror_looks` [cell, look]
   (paced, a mirror within reach, `Placed.at_mirror`: `Looks.at_mirror` takes only those fields, each among the options,
   the body, skin and eyes stay; a new hair colour takes one dye of its colour, `Looks.hair_dye` from player.yaml's
@@ -255,7 +255,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `book_samples` of the book item (`Books.samples`, written by `GAME_AUTHOR`, covers from
   `tools/art/books/sample_books.py`). `Props._with_books` draws a spine a book in its cover's colour on the shelves
   the models leave empty (`tools/art/voxel_furniture_art.gd` `bookcase`, `wall_shelf`). A tap on a bookcase opens
-  `src/client/ui/bookshelf_window.gd` (its books and the Library to read, the bag's to set there); a book opens
+  `src/client/ui/things/bookshelf_window.gd` (its books and the Library to read, the bag's to set there); a book opens
   in `book_window.gd` (a full window tinted in its cover's colour, `UiStyle.tinted_panel`; tabs «Обложка» first,
   «Текст»; «Место», «Дата», «Подпись» put text in at the caret; the cover drawn and recoloured in
   `book_map_window.gd`, the paint window). Shot flags `books`, `books-shelf-window`, `books-cover`, `books-write`,
@@ -271,7 +271,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   makes a written book of the same text (cover, author, parts, page) from the first blank book in the bag, which is
   used up; nothing else is paid (`Books.copy`, requests `book_copy` [slot] and `book_copy_shelf` [cell, place], paced;
   on a shelf anyone near may, it stays there; `Placed.copy_book`).
-- Notes of one's own (backlog 2о item 4, `src/shared/game/notes.gd`, `src/client/ui/own_note_window.gd`): a blank note
+- Notes of one's own (backlog 2о item 4, `src/shared/game/notes.gd`, `src/client/ui/things/own_note_window.gd`): a blank note
   (`note_to`, two by hand of a paper and a charcoal) is written in its window (request `note_write` [slot, words],
   paced): up to `note_letters` letters in `note_lines` lines, signed with the writer's number and name by itself; it
   becomes the `note` item, its text `by␞author␞words` (`Notes.make`). Only its writer changes it; anyone reads it (in
@@ -308,7 +308,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   bobs, `GardenDecor._bob`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
   one pass with each lamp's distance once, `_near_lamps`, audit REND-102; the flames farther than
   `LAMP_FLAME_REACH` do not burn; the lamps' shadow opacity is written only when it changes, `lamp_opacity`).
-- `src/client/ui/craft_panel.gd`, `inventory_window.gd` — the «Craft» tab (what it spends and what it holds
+- `src/client/ui/bag/craft_panel.gd`, `inventory_window.gd` — the «Craft» tab (what it spends and what it holds
   in the bag, the station, tools with wear, time, by-product) and the bag window. What they ask of the rules
   (start, cancel, pause, repair, take/put out/destroy a station, the bag and chests) goes by requests
   `game.net`; a chest in a request is named by the thing's cell (`Placed.at`) — [network.md](../network.md).

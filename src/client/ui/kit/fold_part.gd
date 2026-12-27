@@ -12,8 +12,8 @@ extends Container
 ## shows something else in its place.
 
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
-const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
-const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
+const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 

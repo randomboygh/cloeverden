@@ -13,7 +13,7 @@ const Bushes := preload("res://src/shared/content/bushes.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL

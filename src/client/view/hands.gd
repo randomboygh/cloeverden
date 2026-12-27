@@ -9,7 +9,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Figure := preload("res://src/client/view/figure.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 var game
 ## The hands last given to the player, "left|right|active".

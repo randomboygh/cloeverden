@@ -78,7 +78,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `death_<look>` after `LOOK_SOUND_AT`; the clock is the real one. On coming back it fades out (`FADE_OUT`).
   The death screen's red shade is drawn only without a look. Shots `death-<look>` (`death_look`, `death_step`
   a frame).
-- `src/client/ui/death_screen.gd` — the death screen (user's picks 2026-12-10): the interface hidden, no
+- `src/client/ui/hud/death_screen.gd` — the death screen (user's picks 2026-12-10): the interface hidden, no
   pause menu over it (`Hud.toggle_menu`, `Away` sent to the background); alone in one's own world the game
   stands while the character is dead (`holds`: `Runner.held` stops the server's steps as the pause does, the
   world still made; Main's clock stands), a server's world goes on. The main menu opened from it shows alone
@@ -96,7 +96,7 @@ the stone cross, the headstone and the cairn, set at turn 0 (facing the camera's
 standing keeps its look; in the sack's cell or the nearest
   free one within `Placed.GRAVE_REACH` (3) cells, a level above or below; no place — no cross). The cross's
   record (`grave`, cleaned by `Placed.grave_record`) goes into the save and to the copies as for signs; above
-  the cross within `Placed.SIGN_READ` cells `sign_labels.gd` writes `DeathScreen.grave_text`: «Here lies
+  the cross within `Placed.SIGN_READ` cells `sign_labels.gd` writes `DeathWords.grave_text`: «Here lies
   «name»», the day and how long they lived, the cause, the distance walked and the two biggest life counters
   — in the player's language; a cross no death is known of (day 0: an old sack's, a world plan's) says only
   «Here lies a traveller». While the sack still lies, it tells the same (2о item 6): `SignLabels.near_sack` finds
