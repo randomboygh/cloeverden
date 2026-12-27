@@ -42,6 +42,18 @@ const TWILIGHT_GLOW := 0.25
 ## the horizon the twilight's glow reaches.
 const SUN_SETS := 0.1
 const TWILIGHT_SPAN := 0.15
+## How high the sun goes (degrees): at the horizon and at noon, through the warm half of the year and on the shortest
+## day (Clock.low_sun; the user's pick, 2026-12-27: shadows at noon 2.7 times as long, and blue on the snow).
+const SUN_HIGH := Vector2(14.0, 55.0)
+const SUN_LOW := Vector2(11.0, 28.0)
+## The low sun's own colour, and how much stronger it shines: flat ground catches less of a slanting light, and is as
+## light as under the high sun with this.
+const SUN_COLOR := Color(1.0, 0.95, 0.85)
+const LOW_SUN_COLOR := Color(1.0, 0.9, 0.76)
+const LOW_SUN_GAIN := 1.45
+## The light of a clear sky, and as blue as it is in the shadows over snow under the low sun.
+const DAY_AMBIENT := Color(0.55, 0.62, 0.78)
+const LOW_SUN_AMBIENT := Color(0.45, 0.59, 0.9)
 ## How much of that glow there is now, 0 with the sun or the moon high, 1 as they cross the horizon.
 var twilight := 0.0
 ## A sign of nature (ideas queue 2в, item 5): the evening before a storm (Clock.storm_coming)
@@ -740,13 +752,15 @@ func _update_light(delta: float, slow := true) -> void:
 	# little every frame puts the texels of each shadow's edge in other places each time,
 	# and the edges shimmer as they creep.
 	var sun_time := floorf(time_of_day * sun_steps) / sun_steps if sun_steps > 0 else time_of_day
+	var low: float = clock.low_sun()
 	if h > 0.0:
 		# The sun crosses the southern sky from east to west, a little off south at
 		# noon so shadows fall to the side and stay visible.
-		_aim_sun((sun_time - 0.5) * 180.0 - 25.0, lerpf(14.0, 55.0, -cos(sun_time * TAU)))
-		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, sun_red)
+		var way := SUN_HIGH.lerp(SUN_LOW, low)
+		_aim_sun((sun_time - 0.5) * 180.0 - 25.0, lerpf(way.x, way.y, -cos(sun_time * TAU)))
+		sun.light_color = SUN_COLOR.lerp(LOW_SUN_COLOR, low).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, sun_red)
 		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
-		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
+		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h) * lerpf(1.0, LOW_SUN_GAIN, low)
 		if clock.eclipse > 0.0:
 			# A thin sun lights whiter and colder, and no warm haze is left in it.
 			sun.light_color = sun.light_color.lerp(ECLIPSE_SUN, 0.8 * smoothstep(0.2, 0.9, clock.eclipse))
@@ -764,7 +778,7 @@ func _update_light(delta: float, slow := true) -> void:
 	_yield_moon(h, delta)
 	# The interface's glint (UiLight): as bright as the sun's or the moon's light, dimmed by clouds.
 	if h > 0.0:
-		_ui_glow = Vector3(sun.light_energy / 0.85 * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or sun_red > 0.3 else 0.0)
+		_ui_glow = Vector3(minf(sun.light_energy / 0.85, 1.0) * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or sun_red > 0.3 else 0.0)
 	else:
 		_ui_glow = Vector3(sun.light_energy / 0.35 * 0.75, 1.0, 0.0)
 	_aim_ui()
@@ -788,7 +802,7 @@ func _update_light(delta: float, slow := true) -> void:
 	twilight = (1.0 - smoothstep(0.0, TWILIGHT_SPAN, absf(h))) * clampf(1.0 - 0.75 * overcast, 0.0, 1.0)
 	# The environment's colours and light are written only when they change: each write goes to
 	# the renderer, and by day and by night they stay as they are.
-	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, sun_red * 0.5)
+	var ambient_color := DAY_AMBIENT.lerp(LOW_SUN_AMBIENT, low * lies * (1.0 - overcast)).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, sun_red * 0.5)
 	var hidden_sun: float = smoothstep(0.93, 1.0, clock.eclipse) if h > 0.0 else 0.0
 	ambient_color = ambient_color.lerp(ECLIPSE_AMBIENT, hidden_sun)
 	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
@@ -1220,8 +1234,8 @@ func _update_fog(golden: float, moonlight: float, delta: float) -> void:
 	if wet > f.x:
 		f = Vector2(wet, 0.6)
 	_ease_mist(delta)
-	# A swamp's own mist: thin by day, thick at dawn and at dusk.
-	var t: float = clock.time_of_day
+	# A swamp's own mist: thin by day, thick at dawn and at dusk, by the sun's time.
+	var t: float = clock.sun_time()
 	var low_sun := maxf(smoothstep(0.16, 0.22, t) * (1.0 - smoothstep(0.3, 0.4, t)), smoothstep(0.72, 0.8, t) * (1.0 - smoothstep(0.88, 0.95, t)))
 	var marsh := mist * lerpf(0.45, 1.0, low_sun) * calm * clampf(1.0 - clock.storm_wind * 1.2, 0.0, 1.0)
 	if marsh > f.x:

@@ -385,6 +385,8 @@ func _test_broods() -> void:
 	_check(hen.brood == nest.cell and nest.items.count(EGG) == eggs and yard.shown(hen)[5] in [4, 5], "for a day she sits on them and lays none (%d of 10)" % yard.shown(hen)[5])
 	_check(hen.food > 0.0, "and is fed on them")
 	nest.items.remove(EGG, eggs - 2)
+	# By day: at dusk she would lie down for the night at once.
+	clock.time_of_day = 0.45
 	_go(0.05)
 	_check(hen.brood == null and not hen.still, "the eggs taken, she gets up")
 	nest.items.add(EGG, 1)
