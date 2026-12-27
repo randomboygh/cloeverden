@@ -534,7 +534,6 @@
 "[s_line_s]": "%s\n%s"
 "[read_n2]": "read"
 "[craft_n2]": "craft"
-"[pick_up_into_bag_n2]": "pick up into the bag"
 "[belongings_sack]": "Sack of belongings"
 "[item_count]": "%s ×%d"
 "[pick_up_n2]": "pick up"
@@ -833,7 +832,6 @@
 "[cheats_for_everyone]": "everyone"
 "[cheats_for_everyone_about]": "«Testing» for everyone. Its time, weather and rules are for all"
 "[invalid_server_address]": "Invalid server address"
-"[different_game_version_reload_the]": "Different game version — reload the page"
 "[the_server_s_game_is_older]": "The server runs an older game: ask its host to update it"
 "[the_server_s_game_is_older_s]": "The server runs an older game (%s, yours is %s): ask its host to update it"
 "[your_game_is_older_s_s]": "Your game is older (%s, the server runs %s): update it, or reload the page in a browser"
@@ -3319,8 +3317,6 @@
 "[field.cards.sheen.about]": "How its colours change with the light, 0 to 1: a wing, a scale, a pearl"
 "[field.cards.picture]": "Picture"
 "[field.cards.picture.about]": "The file of its picture with the depth of the scene (tools/art/cards)"
-"[field.cards.scale]": "Scale"
-"[field.cards.scale.about]": "How many points of the card a point of the picture takes"
 "[field.cards.mini]": "Small picture"
 "[field.cards.mini.about]": "12 by 18 points as letters of the cards' palette: in the bag and on a wall"
 "[field.cards.most]": "Most a day"
@@ -3911,9 +3907,6 @@
 "[cut]": "Cut\n%d"
 "[lv]": "Lv.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "W"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Boundary post “%s”"
 "[a_boundary_post_with_no]": "A boundary post with no land: it was abandoned. Take the post and set it up again"
@@ -4025,7 +4018,6 @@
 "[take_everything_from_near]": "Take everything from the chests near"
 "[press_again_to_take_all]": "Press again to take everything from every chest near"
 "[pick_an_item]": "Pick an item"
-"[pick_a_slot]": "Pick a slot"
 "[empty_pick_up_branches_and]": "Empty: pick up branches and berries"
 "[with_things]": " · with things"
 "[of_breed_s]": " · breed: %s"
@@ -4717,7 +4709,6 @@
 "[date_format]": "Date format"
 "[time_and_weather]": "Time and weather"
 "[set_by_the_server]": "On a server the time and weather are set by the server's host."
-"[picking_up]": "Picking up"
 "[auto_pickup]": "Auto pickup"
 "[auto_pickup_about]": "What lies near flies into the bag. «What's there»: more of what is in it"
 "[everything]": "everything"
@@ -5076,7 +5067,6 @@
 "[you_are_not_in_a]": "You are not in a team"
 "[player_n3]": "player %d"
 "[you_invited_waiting_for_an]": "You invited %s, waiting for an answer"
-"[to_invite_someone_to_your]": "To invite someone to your team, tap a player nearby"
 "[invite]": "Invite"
 "[waiting_for_an_answer]": "waiting for an answer"
 "[in_a_team]": "in a team"
@@ -5708,8 +5698,6 @@
 "[no_ice_here]": "No ice here"
 "[the_ice_lies_on_the_bottom]": "The ice lies on the bottom here: no fish under it"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "To place it you need a tool: %s"
 "[there_is_no_wall_in]": "There is no wall in front of you"
@@ -5846,27 +5834,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Steps"
-"[pits]": "Pits"
-"[cave]": "Cave"
-"[star_cave]": "Star cave"
-"[bushes]": "Bushes"
-"[forest]": "Forest"
 "[materials]": "Materials"
-"[cabin]": "Cabin"
-"[pond]": "Pond"
-"[plants]": "Plants"
-"[relief]": "Relief"
 "[biomes]": "Biomes"
-"[stream]": "Stream"
-"[field_of_ears]": "Field of ears"
-"[grove]": "Grove"
-"[mountain]": "Mountain"
 "[camp]": "Camp"
-"[combinations]": "Combinations"
-"[house]": "House"
-"[descent]": "Descent"
-"[descent_at_45]": "Descent at 45°"
-"[beach]": "Beach"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Manor"
@@ -6421,10 +6391,6 @@
 "[stop_playing]": "Stop"
 "[stop_to_start]": "Stop: back to the start"
 "[melody_paste_short]": "Paste"
-"[upper_octave]": "Upper octave"
-"[lower_octave]": "Lower octave"
-"[drum_rim]": "At the rim: a dry knock"
-"[drum_middle]": "In the middle: a deep boom"
 "[play_compact]": "Fold into a strip of keys"
 "[play_expand]": "Open the whole window"
 

@@ -30,8 +30,6 @@ var chunks: Array[Vector2i] = []
 var maps_failed: Array[Vector2i] = []
 ## The same for the regions of the map of the caves (CaveMap).
 var caves_failed: Array[Vector3i] = []
-## Whether world.json is part of the save.
-var has_world := false
 ## world.json in place is one read whole or written by its store, then by this save (WorldStore.move_world_at).
 var world_good := false
 ## Whether a task writes it (`start`).
@@ -90,7 +88,6 @@ func text(name: String, made: String) -> void:
 
 ## world.json from its parts' texts (WorldText.texts_of), joined by the task, and the summary of `meta` after it.
 func world(parts: Dictionary, meta: Dictionary) -> void:
-	has_world = true
 	_ops.append([JOIN, parts.duplicate()])
 	_ops.append([TEXT, dir + "/" + WorldStore.WORLD, null])
 	json(WorldStore.SUMMARY, WorldStore.summary_of(meta))

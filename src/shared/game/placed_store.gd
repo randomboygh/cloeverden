@@ -6,7 +6,6 @@ extends "res://src/shared/game/placed_kinds.gd"
 
 const Content := preload("res://src/shared/content/content.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
-const Peace := preload("res://src/shared/game/peace.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
@@ -1047,7 +1046,7 @@ func _free_at(x: int, z: int) -> int:
 ## Whether nothing hangs over the two by two cells at (x, y, z) or stands between them
 ## and the camera: no leaves, trunk or rock CAMP_SKY levels up, with a cell round them,
 ## straight over them (from two levels up) and along the line the view looks down by at
-## 3/4 (a level up is a cell south, PixelView.VIEW_DIR, the turn at the start). A thing
+## 3/4 (a level up is a cell south, PixelView, the turn at the start). A thing
 ## there is seen from the start.
 func _open_above(x: int, y: int, z: int) -> bool:
 	for dy in range(1, CAMP_SKY + 1):

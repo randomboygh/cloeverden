@@ -85,10 +85,6 @@ const Content := preload("res://src/shared/content/content.gd")
 ## (see plan, thing, _block). It is no kind of record: read whatever the world's bundles.
 const PLAN := "core/test_world.yaml"
 
-## Order of the grounds on the map (and in plan/design/ui.md).
-const GROUNDS := ["[steps]", "[pits]", "[cave]", "[star_cave]", "[bushes]", "[forest]", "[materials]", "[cabin]", "[pond]", "[plants]", "[relief]", "[biomes]",
-	"[stream]", "[field_of_ears]", "[grove]", "[mountain]", "[camp]", "[combinations]", "[house]", "[descent]", "[descent_at_45]", "[beach]"]
-
 const STEPS := [0, 1, 0, 2, 0, 3, 0, 5]
 ## The farm: beds in rows along x, a row of grass between them (see farm_bed).
 const FARM := Rect2i(64, 16, 16, 12)
@@ -1020,6 +1016,13 @@ func _sample(_lay: Dictionary, _k: int) -> void:
 
 func _lattice(_lay: Dictionary) -> void:
 	pass
+
+
+## No sea and no lake is near any of its columns (Currents._mouth_at asks this alone, with no plan laid out).
+func _lattice_row(lay: Dictionary, lz: int, from := 0, to := -1) -> void:
+	for j in range(lz * lay.w + from, lz * lay.w + (to if to >= 0 else lay.w)):
+		lay.coast[j] = 1000.0
+		lay.lake[j] = -1000.0
 
 
 func _entrances(_lay: Dictionary) -> void:

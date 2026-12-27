@@ -628,14 +628,11 @@ func _spot_in_front(who, top: int, n := 2, offsets: Array[Vector3i] = [], rest :
 	var s: Vector2i = who.facing_step()
 	# The cells it fills are aimed at, not its square: a door or a window two or three
 	# cells wide fills only a row of it, set into a wall a step ahead.
-	var mid := Vector2.ZERO
 	var lo := Vector2i(n, n)
 	var hi := Vector2i(-1, -1)
 	for o: Vector3i in offsets:
-		mid += Vector2(o.x, o.z) + Vector2(0.5, 0.5)
 		lo = lo.min(Vector2i(o.x, o.z))
 		hi = hi.max(Vector2i(o.x, o.z))
-	mid /= offsets.size()
 	# Aimed at the cells right in front: their middle as deep ahead as half of them, and a
 	# half cell more from the feet's middle.
 	var deep := (hi.x - lo.x + 1) if s.x != 0 else (hi.y - lo.y + 1)

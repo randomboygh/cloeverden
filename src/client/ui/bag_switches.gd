@@ -6,8 +6,6 @@ extends HBoxContainer
 ## the lists of the favourites and of the things not picked up.
 
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")

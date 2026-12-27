@@ -166,8 +166,7 @@ var _trail_sent := false
 var steam: CPUParticles3D
 ## The puffs of a frost's steam rising off open water (see FROST_STEAM).
 var wisps: CPUParticles3D
-## How thick a frost's steam is now (0..1), and seconds to the next look at the icy water's spots.
-var frost_steam := 0.0
+## Seconds to the next look at the icy water's spots.
 var _ice_look := 0.0
 ## A frost's steam pinned >= 0 (the benchmark's case `steam`, shots), whatever the air.
 var steam_pin := -1.0
@@ -268,13 +267,13 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_slow -= delta
 	if _slow <= 0.0:
 		_slow = SLOW_LOOK
-		_steam(sky, clock, indoor)
+		_steam(clock, indoor)
 		_glints(sky)
 	elif _torch_lit():
 		# A torch carried moves every frame: its glint on the water keeps up with it.
 		_glints(sky)
 	_waves(delta, sky)
-	_mirror(delta, sky)
+	_mirror(delta)
 	leaves.step(delta, _on(LEAVES_PART) and not indoor, clock, sky, _light())
 	springs.step(delta, _on(SPRINGS_PART) and not indoor)
 	fish.step(delta, _on(RINGS_PART), _light())
@@ -627,7 +626,7 @@ func _on_feet(at: Vector3, down: bool) -> void:
 ## Steam rising thinly off the open water near the view on cold mornings and in a frost
 ## (`steam`), and in a frost lying on it in drifting wisps and rising in puffs (`wisps`),
 ## over the polynyas and the holes of icy water too.
-func _steam(sky, clock, indoor: bool) -> void:
+func _steam(clock, indoor: bool) -> void:
 	var k := 0.0
 	var frost := 0.0
 	if _on(STEAM_PART) and not indoor:
@@ -641,7 +640,6 @@ func _steam(sky, clock, indoor: bool) -> void:
 	if steam_pin >= 0.0 and _on(STEAM_PART):
 		frost = steam_pin
 		k = maxf(k, 1.0)
-	frost_steam = frost
 	var view: Vector2 = game.view.cam_target
 	_ice_look -= SLOW_LOOK
 	var icy: bool = game.world.icy()
@@ -804,7 +802,7 @@ static func _copy_looks(from: ShaderMaterial, to: ShaderMaterial) -> void:
 
 ## The MIRRORS figures nearest the view standing by the water are mirrored in it: the
 ## player, the other players and the beasts but the birds in the air and the fish.
-func _mirror(delta: float, sky) -> void:
+func _mirror(delta: float) -> void:
 	_look -= delta
 	var on := _on(MIRRORS_PART)
 	if _look <= 0.0 or not on:

@@ -118,9 +118,9 @@ func _test_play_and_join() -> void:
 	music.started.connect(func(id: int, show: Dictionary) -> void: told.append([id, show.part, show.since]))
 	_check(not music.play(bare, 0, 10.0), "no melody without an instrument")
 	_check(music.play(lead, 0, 10.0) and lead.gesture == "play_pipe", "a melody plays, the figure playing its pipe")
-	_check(music.join(mate, lead, 12.0) and told[-1] == [2, "drum", 10.0],
+	_check(music.join(mate, lead) and told[-1] == [2, "drum", 10.0],
 		"one near joins it from where it is, on their own instrument's part: %s" % [told])
-	_check(not music.join(far, lead, 12.0) and not music.join(bare, lead, 12.0) and not music.join(mate, mate, 12.0),
+	_check(not music.join(far, lead) and not music.join(bare, lead) and not music.join(mate, mate),
 		"not from far, not with bare hands, not oneself")
 	var players := [lead, mate, far, bare]
 	music.step(players, 11.0, null)

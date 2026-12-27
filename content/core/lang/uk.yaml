@@ -411,7 +411,6 @@
 # src/client/net/server_link.gd
 "[the_server_is_moving_to_n2]": "Сервер переходить в інший світ…"
 "[invalid_server_address]": "Неправильна адреса сервера"
-"[different_game_version_reload_the]": "Версія гри інша — оновіть сторінку"
 "[the_server_host_has_banned]": "Господар сервера заблокував вас"
 "[this_server_lets_in_only]": "Сервер пускає лише своїх: попросіть господаря додати ваше ім'я"
 "[this_name_is_already_taken]": "Це ім'я вже зайняте — виберіть інше"
@@ -952,9 +951,6 @@
 "[cut]": "Зріз\n%d"
 "[lv]": "Рів.\n%d"
 
-# src/client/ui/hud_layout.gd
-"[w]": "В"
-
 # src/client/ui/hud_menus.gd
 "[boundary_post]": "Межовий стовп «%s»"
 "[a_boundary_post_with_no]": "Межовий стовп без землі: її покинули. Заберіть стовп і поставте знову"
@@ -1002,7 +998,6 @@
 "[take_from_the_chest]": "Забрати зі скрині"
 "[move_everything_to_the_chest]": "Перекласти все в скриню"
 "[kg_n2]": "%s · %.1f кг"
-"[pick_a_slot]": "Вибери комірку"
 "[empty_pick_up_branches_and]": "Порожньо: підбирай гілки й ягоди"
 "[with_things]": " · з речами"
 "[with_writing]": " · з написом"
@@ -1399,7 +1394,6 @@
 "[language]": "Мова"
 "[time_and_weather]": "Час і погода"
 "[set_by_the_server]": "На сервері час і погоду задає господар сервера."
-"[picking_up]": "Підбір"
 "[auto_pickup]": "Автопідбір"
 "[everything]": "усе"
 "[whats_there]": "що є"
@@ -1541,7 +1535,6 @@
 "[you_are_not_in_a]": "Ви не в команді"
 "[player_n3]": "гравець %d"
 "[you_invited_waiting_for_an]": "Ви покликали: %s, чекаємо відповіді"
-"[to_invite_someone_to_your]": "Щоб покликати в команду, натисніть на гравця поруч"
 "[pvp_mode]": "PvP: %s"
 "[newcomer_protection_min_more]": "Захист новачка: ще %d хв"
 "[drop_the_protection]": "Зняти захист"
@@ -2980,8 +2973,6 @@
 "[no_ice_here]": "Тут немає льоду"
 "[the_ice_lies_on_the_bottom]": "Тут лід до самого дна: риби під ним немає"
 
-# src/shared/game/inventory.gd
-
 # src/shared/game/placed_build.gd
 "[to_place_it_you_need]": "Щоб поставити, потрібен інструмент: %s"
 "[there_is_no_wall_in]": "Перед собою немає стіни"
@@ -3077,27 +3068,9 @@
 
 # src/shared/world/test_ground.gd
 "[steps]": "Сходинки"
-"[pits]": "Ями"
-"[cave]": "Печера"
-"[star_cave]": "Зоряна печера"
-"[bushes]": "Кущі"
-"[forest]": "Ліс"
 "[materials]": "Матеріали"
-"[cabin]": "Хатинка"
-"[pond]": "Ставок"
-"[plants]": "Рослини"
-"[relief]": "Рельєф"
 "[biomes]": "Біоми"
-"[stream]": "Струмок"
-"[field_of_ears]": "Поле колосків"
-"[grove]": "Гай"
-"[mountain]": "Гора"
 "[camp]": "Табір"
-"[combinations]": "Поєднання"
-"[house]": "Дім"
-"[descent]": "Спуск"
-"[descent_at_45]": "Спуск під 45°"
-"[beach]": "Пляж"
 
 # src/shared/world/test_manor.gd
 "[tg.manor]": "Садиба"
@@ -3179,10 +3152,6 @@
 "[listen]": "Слухати"
 "[nothing_plays]": "Нічого не грає"
 "[stop_playing]": "Зупинити"
-"[upper_octave]": "Верхня октава"
-"[lower_octave]": "Нижня октава"
-"[drum_rim]": "По ободу: сухе «так»"
-"[drum_middle]": "У середину: глухе «бум»"
 "[play_compact]": "Згорнути в смугу клавіш"
 "[play_expand]": "Розгорнути вікно"
 

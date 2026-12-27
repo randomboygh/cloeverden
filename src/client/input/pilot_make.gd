@@ -9,8 +9,6 @@ const FirstDay := preload("res://src/client/game/first_day.gd")
 const DEEP_MOST := 7
 ## How far a station set down is gone back to rather than another one made, cells.
 const STATION_FAR := 60.0
-## A little more than is asked for is brought from the world: how many times as much the look goes on for.
-const SPARE := 1.0
 
 ## The ids looked for in the world by the present plan, and what is not found round here: id -> till when (_leave_alone).
 var _wanted := {}

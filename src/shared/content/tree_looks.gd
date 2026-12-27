@@ -144,7 +144,7 @@ static func read(s: Dictionary) -> Dictionary:
 ## Puts the crown of look.yaml's `crown` ([x0, z0, nx, nz, spans], spans base64 of nx * nz pairs of bytes, x fastest:
 ## the lowest cell of the crown in that column of the tree's own frame, its cells over its foot's, and how many cells
 ## up from it are crown, 0 none) into `look`: crown [x0, z0, nx, nz] (columns x0.. east, z0.. south of the trunk's,
-## its own frame: to_own), spans (PackedByteArray as the file's), wide (how far from the axis its farthest column's
+## its own frame: to_world), spans (PackedByteArray as the file's), wide (how far from the axis its farthest column's
 ## middle is, cells), crown_top (its highest cell, -1 none).
 static func crown_of(look: Dictionary, c: Variant) -> void:
 	look.crown = [0, 0, 0, 0]
@@ -233,15 +233,8 @@ static func turn_angle(turn: int) -> float:
 
 
 ## Where the point `own` of the tree's own frame (x east, z south, the trunk at 0, 0) lies off its trunk in the world,
-## the tree standing turned `turn` (TURNS-ths, to_own undone).
+## the tree standing turned `turn` (TURNS-ths). The camera turned by an angle `c` shows the tree as its own frame seen turned
+## by c + turn_angle(turn) (PixelView.view_of: a turn `a` looks with right = (cos a, -sin a)).
 static func to_world(own: Vector2, turn: int) -> Vector2:
 	var a := turn_angle(turn)
 	return Vector2(own.x * cos(a) - own.y * sin(a), own.x * sin(a) + own.y * cos(a))
-
-
-## The tree's own frame turned by `turn` (TURNS-ths of a full turn): where a world offset (dx, dz) from the trunk lies
-## in it. The camera turned by an angle `c` shows the tree as its own frame seen turned by c + turn_angle(turn)
-## (PixelView.view_of: a turn `a` looks with right = (cos a, -sin a)).
-static func to_own(dx: float, dz: float, turn: int) -> Vector2:
-	var a := -turn_angle(turn)
-	return Vector2(dx * cos(a) - dz * sin(a), dx * sin(a) + dz * cos(a))

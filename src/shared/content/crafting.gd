@@ -386,14 +386,14 @@ static func take(r: Dictionary, inv, took: Variant = null, first := "") -> bool:
 		inv.remove(id, r.needs[id], took)
 	var any: Dictionary = r.get("any", {})
 	for g: String in any:
-		_take_group(r, g, any[g], inv, took, first)
+		_take_group(g, any[g], inv, took, first)
 	return true
 
 
-## Takes `n` items of group `g` for recipe `r` out of bag `inv` (its `needs` already taken): `first`, then the kind the
+## Takes `n` items of group `g` for a recipe out of bag `inv` (its `needs` already taken): `first`, then the kind the
 ## bag holds most of, so what is left stays in few stacks; ties in the order loaded; one `kept_back` only where the
 ## others run out.
-static func _take_group(r: Dictionary, g: String, n: int, inv, took: Variant, first := "") -> void:
+static func _take_group(g: String, n: int, inv, took: Variant, first := "") -> void:
 	var have := {}
 	var order := {}
 	var ids: Array = []

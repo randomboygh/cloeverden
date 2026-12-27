@@ -32,9 +32,6 @@ extends "res://src/shared/world/test_ground.gd"
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
-## Order of the new grounds (the older ones are TestGround.GROUNDS).
-const SHOWCASE := ["[tg.felling]", "[tg.dpond]", "[tg.sealake]", "[tg.caves]", "[tg.volcano]", "[tg.oasis]",
-	"[tg.curios]", "[tg.furnish]", "[tg.workshop]", "[tg.ruins]", "[tg.zoo]", "[tg.pond]"]
 ## The paths: scree over the meadow, nowhere else.
 const PATHS := [Rect2i(-102, 12, 101, 2), Rect2i(-3, -23, 2, 37), Rect2i(-102, -23, 101, 2),
 	Rect2i(-102, -96, 2, 110), Rect2i(-72, 12, 2, 129), Rect2i(-3, 12, 187, 2), Rect2i(97, -96, 2, 110),
@@ -57,7 +54,6 @@ const POSTS := [[3, 15, "[tg.j.w]", "[tg.j.e]"], [-74, 15, "[tg.j.s]", "[tg.j.n]
 	[99, -52, "[tg.workshop]", "[tg.workshop.what]"], [99, -80, "[tg.ruins]", "[tg.ruins.what]"],
 	[184, 10, "[tg.zoo]", "[tg.zoo.what]"], [-30, 11, "[tg.pond]", "[tg.pond.what]"]]
 
-const FELLING := Rect2i(-100, -12, 20, 23)
 ## A plan tree's fifth field: a stump (the lying pieces are Growth.PIECE_*).
 const STUMP := -1
 const DPOND := Vector2i(-86, 28)

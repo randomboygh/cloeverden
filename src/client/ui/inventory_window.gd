@@ -1616,7 +1616,6 @@ func put_in(e: Dictionary) -> void:
 ## stays chosen where it went, so the main button takes it back.
 func _put_chosen(e: Dictionary) -> void:
 	var chest = e.get("items")
-	var inv = game.character.inventory
 	if chest == null or taken_from == null or taken_from.slots[_at] == null:
 		return
 	if taken_from == chest:

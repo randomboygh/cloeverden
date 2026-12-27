@@ -44,6 +44,7 @@ const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -1396,7 +1397,8 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 ## Article `id`'s picture (a skill's row: SKILL_ROW, the skill's thing).
 static func article_picture(id: String) -> Texture2D:
 	if id.begins_with(SKILL_ROW):
-		return record_picture(Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {}), "star")
+		var sk: Dictionary = Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {})
+		return record_picture({"item": Mastery.sample(sk)} if Skills.is_hand(sk) else sk, "star")
 	return record_picture(Content.find("guide", id))
 
 

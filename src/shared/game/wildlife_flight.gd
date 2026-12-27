@@ -489,7 +489,7 @@ func _fly_flock(a: Animal, spec: Dictionary, delta: float) -> void:
 	var i := f.birds.find(a)
 	if i < 0 or f.state == "rest":
 		return
-	if f.state == "down" and _glide_down(a, f, spec, delta):
+	if f.state == "down" and _glide_down(a, f, delta):
 		return
 	var to := _in_rank(f, i)
 	a.state = "wedge"
@@ -514,7 +514,7 @@ func _fly_flock(a: Animal, spec: Dictionary, delta: float) -> void:
 
 ## Bird `a` of flock `f`, which comes down: straight to its place, lower and slower as it nears, its feet out at the end.
 ## False while it is still far from it and keeps its rank.
-func _glide_down(a: Animal, f: Flock, spec: Dictionary, delta: float) -> bool:
+func _glide_down(a: Animal, f: Flock, delta: float) -> bool:
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
 	var d := to.length()
 	if a.from == Vector3.INF:

@@ -411,14 +411,6 @@ func _land(job: Job, wait: bool) -> bool:
 	return true
 
 
-## Stops the worker and waits for it (the generator is let go).
-func finish_away() -> void:
-	if _task != null:
-		_task.stop()
-		WorkerThreadPool.wait_for_task_completion(_task.id)
-		_task = null
-
-
 func _notification(what: int) -> void:
 	# No method of its own can be called on an object being deleted: the members still can.
 	if what == NOTIFICATION_PREDELETE and _task != null:

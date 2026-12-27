@@ -245,11 +245,6 @@ static func _short_of(path: String) -> Dictionary:
 	return s if not s.is_empty() else read_world(path).meta
 
 
-## Writes the summary of world.json `meta` (summary_of) beside its place for `commit`.
-func put_summary(meta: Dictionary) -> bool:
-	return put_beside(SUMMARY, summary_of(meta), false)
-
-
 ## The WorldGen settings of world.json `meta`: every one there is, as saved or by default
 ## (a world saved before a setting was made has its default); the one reading of them for
 ## single player, the server and the list of worlds.
@@ -381,16 +376,6 @@ func write_chunk(key: Vector2i, d: Dictionary, beside := false) -> bool:
 func put_beside(name: String, d: Dictionary, pretty := true) -> bool:
 	var path := dir + "/" + name
 	if not write_json_beside(path, d, pretty):
-		return false
-	if not path in _beside:
-		_beside.append(path)
-	return true
-
-
-## put_beside with the file's JSON `text` made by the caller (audit NET-4).
-func put_text_beside(name: String, text: String) -> bool:
-	var path := dir + "/" + name
-	if not write_text_beside(path, text):
 		return false
 	if not path in _beside:
 		_beside.append(path)

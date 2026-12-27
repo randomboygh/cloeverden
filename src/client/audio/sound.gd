@@ -16,7 +16,6 @@ extends "res://src/client/audio/sound_base.gd"
 ## MIN_GAP is not doubled.
 
 const Mat := preload("res://src/shared/content/materials.gd")
-const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Nature := preload("res://src/client/audio/nature.gd")

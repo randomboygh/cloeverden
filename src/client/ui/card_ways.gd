@@ -5,7 +5,6 @@ extends RefCounted
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Content := preload("res://src/shared/content/content.gd")
-const Cards := preload("res://src/shared/content/cards.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")

@@ -157,7 +157,7 @@ static var forced_turns := {}
 
 
 ## How far a tree with looks in column `col` stands turned in the world: TreeLooks.TURNS-ths of a full turn
-## (TreeLooks.to_own, turn_angle), any of them since 2026-11-30 (eighths before), and so its stump, the piece of wood
+## (TreeLooks.to_world, turn_angle), any of them since 2026-11-30 (eighths before), and so its stump, the piece of wood
 ## lying there, its young tree, its sapling and a bush on its cell.
 static func turn_of(col: Vector2i) -> int:
 	if not forced_turns.is_empty() and forced_turns.has(col):
@@ -331,7 +331,7 @@ static func place_piece(w, x: int, y: int, z: int, species: int, kind: int) -> v
 
 
 ## The way (x, z) a piece lying in column `col` lies out from it: its drawing of turn 0
-## lies along its own x (east), turned in the world as a tree is (turn_of, TreeLooks.to_own).
+## lies along its own x (east), turned in the world as a tree is (turn_of, TreeLooks.to_world).
 static func piece_dir(col: Vector2i) -> Vector2:
 	return Vector2.from_angle(TreeLooks.turn_angle(turn_of(col)))
 
@@ -480,7 +480,7 @@ static func _pictured(w, x: int, y: int, z: int, s: Dictionary, scale: float) ->
 
 
 ## The points of the crown of `look` as offsets from its trunk's foot, the tree standing
-## turned `turn` (TreeLooks.TURNS-ths, TreeLooks.to_own) on a foot of parity `odd` (the points sit on
+## turned `turn` (TreeLooks.TURNS-ths, TreeLooks.to_world) on a foot of parity `odd` (the points sit on
 ## even levels), grown to `step` of its own height (own_of: its crown's columns and their
 ## heights that much larger): the crowns' lattice (every other cell across, every other
 ## level) where its own frame, shrunk back, has crown (TreeLooks.crown_of: a column's span

@@ -34,7 +34,6 @@ const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const ModImport := preload("res://src/client/mod_import.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const ModPut := preload("res://src/client/net/mod_put.gd")
-const TabRow := preload("res://src/client/ui/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const VOXEL_EDITOR := "res://src/client/ui/editor/voxel_editor.gd"

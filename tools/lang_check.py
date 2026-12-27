@@ -2,8 +2,8 @@
 """The phrases of the game and what each language lacks (decisions 183, 186, src/shared/content/lang.gd).
 
 Every text a player reads is a key in square brackets, `"[bag_is_full]"`: each such
-string literal in src/ (but logs: print, push_error...) and each `title` / `description` (and the few other words
-a player reads: YAML_FIELD) in content/. The code's go to content/core/lang/<code>.yaml, a mod's manifest's to
+string literal in src/ (but logs: print, push_error...), a pattern of keys there (`"[play_do_%s]"`: every English key
+that fits it) and each quoted key in content/ (`title` and `description`, YAML_FIELD, must be keys). The code's go to content/core/lang/<code>.yaml, a mod's manifest's to
 content/<mod>/lang/, a bundle's data and manifest's to <bundle>/lang/. A key there is
 `[<mod>.<kind>.<id>]` (`[tools.items.stone_axe]`, its description `….about`), a mod's
 `[<mod>.mod]`, a bundle's `[<mod>.<bundle>.bundle]`.
@@ -121,6 +121,25 @@ def code_phrases():
     return out
 
 
+PATTERN = re.compile(r"^\[(?=[^%\]]*[a-z]{3})[a-z0-9_.]*%[sd][a-z0-9_.]*\]$")
+
+
+def pattern_phrases():
+    """{phrase: first file:line} of the English keys the code makes by a pattern (`"[play_do_%s]" % deed`)."""
+    out = {}
+    keys = read_lang(lang_path("core", SOURCE))
+    for rel, text in code_texts():
+        for m in LITERAL.finditer(text):
+            if not PATTERN.match(m.group(1)):
+                continue
+            fits = re.compile("^" + re.sub("%[sd]", "[a-z0-9_]+", re.escape(m.group(1))) + "$")
+            where = "%s:%d" % (rel, text.count("\n", 0, m.start()) + 1)
+            for k in keys:
+                if fits.match(k):
+                    out.setdefault(k, where)
+    return out
+
+
 def russian_in_code():
     """["file:line: text"] of Russian text in the code: a player's text is a key."""
     out = []
@@ -192,8 +211,8 @@ def content_phrases():
                 owner = rel_base
             elif os.path.basename(base) == "data":
                 owner = os.path.dirname(rel_base)
-            elif rel_base == os.path.join("core", "sprites") and f == "player.yaml":
-                # The names of the looks to pick (Looks): every quoted key in the file.
+            elif rel_base == "core" or rel_base == os.path.join("core", "sprites") and f == "player.yaml":
+                # The signs of the test and the demo world; the names of the looks to pick (Looks): every quoted key.
                 with open(path, encoding="utf-8") as fh:
                     for n, raw in enumerate(fh, 1):
                         for lit in LITERAL.findall(raw):
@@ -222,14 +241,15 @@ def content_phrases():
                         key = "[breed.%s]" % word.strip()
                         if word.strip() and not any(key in o for o in out.values()):
                             out.setdefault("core", {})[key] = "%s:%d" % (os.path.relpath(path, ROOT), n)
+                    where = "%s:%d" % (os.path.relpath(path, ROOT), n)
+                    for lit in LITERAL.findall(raw if not raw.lstrip().startswith("#") else ""):
+                        if KEY.match(lit):
+                            out.setdefault(owner, {}).setdefault(lit, where)
                     m = YAML_FIELD.match(raw)
                     if not m:
                         continue
                     s = yaml_scalar(m.group(2))
-                    where = "%s:%d" % (os.path.relpath(path, ROOT), n)
-                    if KEY.match(s):
-                        out.setdefault(owner, {}).setdefault(s, where)
-                    elif s:
+                    if s and not KEY.match(s):
                         NOT_KEYS.append("%s: %s" % (where, s))
     return out
 
@@ -281,7 +301,7 @@ def field_phrases():
 def wanted():
     """{lang file dir: {phrase: where}}: every phrase and the folder whose lang/ holds it."""
     out = {"core": code_phrases()}
-    for k, v in field_phrases().items():
+    for k, v in list(field_phrases().items()) + list(pattern_phrases().items()):
         out["core"].setdefault(k, v)
     for owner, phrases in content_phrases().items():
         out.setdefault(owner, {})

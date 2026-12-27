@@ -961,7 +961,7 @@ static func _broad(job: Job, w: WorldData, tree: Array, trunks: Array, base: Col
 		return
 	var shape: String = looks.shape
 	if shape == "palm":
-		_fronds(job, at, levels, base, first_row, rng)
+		_fronds(job, at, levels, base, rng)
 		return
 	# Needles not in tiers (a pine's) take tufts, here and in the shade under them.
 	var row := first_row + 2 if looks.leaf == "needles" else first_row
@@ -1097,7 +1097,7 @@ static func _strands(job: Job, at: Vector2i, middle: Vector2, r: float, y_from: 
 ## lower (the shade of the tier), lying out to the farthest point and sinking a little
 ## at the rim; an inner ring of middle ones between them, a dark tuft at the trunk that
 ## fills the middle and a tuft on the top.
-static func _fronds(job: Job, at: Vector2i, levels: Dictionary, base: Color, row: int, rng: RandomNumberGenerator) -> void:
+static func _fronds(job: Job, at: Vector2i, levels: Dictionary, base: Color, rng: RandomNumberGenerator) -> void:
 	var top: int = levels.keys().max()
 	var axis := Vector3(at.x + 0.5, 0.0, at.y + 0.5) * CELL
 	var mid := axis + Vector3(0.0, (top + 0.5) * CELL, 0.0)

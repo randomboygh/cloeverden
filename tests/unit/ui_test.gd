@@ -788,8 +788,6 @@ func _test_bench_pace() -> void:
 	var turns := []
 	var rows := _bench_frames(func(at: float) -> float: return 1.0 if at < 1300.0 else 0.6 if at < 2900.0 else 0.85, turns)
 	var sides: Array = Pace.sides(rows, turns)
-	var bare := Benchmark._summed(sides[0])
-	var whole := Benchmark._summed(sides[1])
 	var settling: int = rows.size() - sides[0].size() - sides[1].size()
 	_check(turns.size() == Benchmark.Quick.TURNS and turns.size() % 2 == 1 and settling > 30 and sides[0].size() > 60 and sides[1].size() > 60
 		and sides[0].all(func(row: Array) -> bool: return row[3] == 100) and sides[1].all(func(row: Array) -> bool: return row[3] == 200),
@@ -3612,7 +3610,7 @@ func _test_bell_calls() -> void:
 	_check(mm.calls.size() == 1 and mm.calls[0][0] == Vector2i(200, -82) and mm.calls[0][1] > now + 80.0,
 		"a bell rung twice is one mark, kept for the later time: %s" % [mm.calls])
 	_check(mm.is_processing(), "its waves are drawn each frame while they run")
-	var ring: Array = Minimap.ring_pixels(5)
+	var ring: Array = Minimap.TeamMarksDraw.ring_pixels(5)
 	_check(ring.has(Vector2i(5, 0)) and ring.has(Vector2i(0, -5)) and ring.all(func(q: Vector2i) -> bool:
 		return absf(Vector2(q).length() - 5.0) < 1.0), "a wave is a ring of pixels round the bell")
 	mm.calls[0][2] = now - 10.0
@@ -4840,7 +4838,6 @@ func _test_atlas_reload() -> void:
 		ItemIcons.of_item(id)
 	_check(icon != null and ItemIcons.of_item(id) == icon and Vector2i(UiAtlas._x, UiAtlas._y) == end and tall > 0,
 		"and an item's icon read anew after a reload takes no more room")
-
 
 
 ## The floating stick (StickZone): a finger in its part of the screen brings the stick under

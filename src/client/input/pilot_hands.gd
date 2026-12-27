@@ -2,7 +2,6 @@ extends "res://src/client/input/pilot_look.gd"
 ## The third part of the autopilot: the work itself. A job (PilotBase._job) is brought to its end a frame at a time (_run):
 ## the body comes up to the thing, takes the tool for it and works as long as something comes of it.
 
-const Vitals := preload("res://src/shared/game/vitals.gd")
 
 ## How near its middle the hands work a thing, cells: a trunk, a bush, a plant, the ground, a thing set down; a beast, world
 ## units (less than the reach of a blow, WorldActions.STRIKE_REACH).

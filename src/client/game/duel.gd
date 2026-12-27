@@ -116,12 +116,6 @@ func rival_id() -> int:
 	return int(duel.get("with", 0))
 
 
-## Whether the duel's first blow came less than `seconds` ago.
-func just_began(seconds: float) -> bool:
-	var since := now() - float(duel.get("start", 0.0))
-	return dueling() and since >= 0.0 and since < seconds
-
-
 ## Seconds left of the duel.
 func left() -> float:
 	return maxf(0.0, float(duel.get("end", 0.0)) - maxf(now(), float(duel.get("start", 0.0))))

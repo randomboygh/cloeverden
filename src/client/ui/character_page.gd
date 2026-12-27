@@ -26,7 +26,6 @@ const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
 ## The width of the looks rows' names.
 const NAME_WIDTH := 96.0
 
-signal name_changed(name: String)
 ## A look was picked (Looks).
 signal looks_changed(looks: Dictionary)
 
@@ -65,8 +64,7 @@ func _init(rows_width: float, inset := true, scrolls := false) -> void:
 	name_field.max_length = ServerList.NAME_MAX
 	name_field.text = ServerList.player_name()
 	name_field.text_changed.connect(func(t: String) -> void:
-		ServerList.set_player_name(t.strip_edges())
-		name_changed.emit(t.strip_edges()))
+		ServerList.set_player_name(t.strip_edges()))
 	name_field.text_submitted.connect(func(_t: String) -> void: name_field.release_focus())
 	rows.add_child(name_field)
 	looks = Looks.clean(ServerList.player_looks())
@@ -164,8 +162,3 @@ func key(event: InputEvent) -> bool:
 			r.name.add_theme_color_override("font_color", UiStyle.INK)
 		return true
 	return choices.key(event)
-
-
-## The name typed, its spaces at the ends gone ("" when none).
-func character_name() -> String:
-	return name_field.text.strip_edges()

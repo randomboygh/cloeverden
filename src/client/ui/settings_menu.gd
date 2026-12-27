@@ -60,12 +60,10 @@ const ModImport := preload("res://src/client/mod_import.gd")
 ## «Сохранения» of «Другое»: the saves put into a file and taken from one.
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const FileCharacter := preload("res://src/client/ui/file_character.gd")
-const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PlayWindow := preload("res://src/client/ui/play_window.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const ConsentWindow := preload("res://src/client/ui/consent_window.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
-const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 ## A newer build, the changes it brings and those new since the build run before (changes page).
 const Updates := preload("res://src/client/net/updates.gd")

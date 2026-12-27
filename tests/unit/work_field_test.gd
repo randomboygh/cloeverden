@@ -208,9 +208,7 @@ func _test_quarry() -> void:
 	_check(dug.size() == EARTH and dug[0] == [TOP - 1, side * side] and dug[1][0] == TOP - 2 and dug[2][0] == TOP - 3,
 		"each layer whole before the next, down to the rock a shovel does not dig: %s" % [dug])
 	_check(g.hud.said == ["[lock_quarry_done]"] and lock.count == g.controls.struck.size(), "then it is done: %s" % [g.hud.said])
-	var left := 0
 	for i in dug.size():
-		left += side * side - dug[i][1]
 		_check(side * side - dug[i][1] == i, "with a step more left in each layer: %d in the one %d down" % [side * side - dug[i][1], i + 1])
 	var at: Vector3 = g.player.position / CELL
 	_check(at.y > TOP - 1.0 and not Rect2(lock.site).has_point(Vector2(at.x, at.z)) or at.y > TOP - 0.95, "by them the body came out of the pit: at %s" % at)

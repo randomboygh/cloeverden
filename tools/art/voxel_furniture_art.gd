@@ -479,7 +479,6 @@ static func bed(body: Color, dark: Color, blanket: Color, solid: bool) -> VoxelM
 			else:
 				m.set_voxel(Vector3i(x, 0, z), dark if edge else body * 0.8)
 				m.set_voxel(Vector3i(x, 1, z), body if edge else CANVAS * 0.92)
-	var base := 2 if solid else 2
 	for z in range(3, 13):
 		for x in range(1, 15):
 			var top := CANVAS * 0.95

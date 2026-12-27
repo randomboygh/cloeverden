@@ -34,7 +34,7 @@ const WAVE_GAP := 0.5
 const WAVE_FROM := 6.0
 const WAVE_TO := 18.0
 
-## The pixels of a ring of each radius (_ring).
+## The pixels of a ring of each radius (ring_pixels).
 static var _rings := {}
 
 
@@ -52,7 +52,7 @@ static func draw_here(canvas: CanvasItem, rect: Rect2, p: Vector2, px: int, sinc
 			if t < 0.0 or t >= 1.0:
 				continue
 			var color := Color(HERE_LIGHT, 0.9 * (1.0 - t))
-			for q: Vector2i in _ring(roundi(lerpf(WAVE_FROM, WAVE_TO, t) * px)):
+			for q: Vector2i in ring_pixels(roundi(lerpf(WAVE_FROM, WAVE_TO, t) * px)):
 				var at := mid + Vector2(q)
 				if rect.has_point(at):
 					canvas.draw_rect(Rect2(at, Vector2.ONE * maxi(1, px - 1)), color)
@@ -101,7 +101,7 @@ static func draw_corner(canvas: CanvasItem, box: Rect2) -> void:
 
 
 ## The pixels of a ring `r` pixels round its middle (a midpoint circle: one pixel wide, no gaps).
-static func _ring(r: int) -> Array:
+static func ring_pixels(r: int) -> Array:
 	if not _rings.has(r):
 		var out := {}
 		var x := r
