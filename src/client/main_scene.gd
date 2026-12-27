@@ -52,6 +52,7 @@ func _build_ui() -> void:
 	add_child(over)
 	var beside := KitScreen.new(hud)
 	over.add_child(beside)
+	play_log = PlayLog.new(self)
 	death_screen = DeathScreen.new(self)
 	beside.add_child(death_screen)
 	draw_census = DrawCensus.new(self)

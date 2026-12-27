@@ -91,6 +91,11 @@ func take(d: Dictionary) -> void:
 		state_changed.emit()
 
 
+## What hurt the character last, so what they died of (Vitals.hurt_by).
+func died_of() -> String:
+	return str(vitals.hurt_by)
+
+
 ## Takes the body's state a VITALS event gives.
 func take_vitals(v: Array) -> void:
 	if v.size() < 10:

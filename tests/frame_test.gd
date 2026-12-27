@@ -1125,7 +1125,7 @@ func _run_journal() -> void:
 		place_lines.append(line_label.text)
 	log_page.show_section("mods")
 	log_page.copy_tab.pressed.emit()
-	_check(log_page.tab_buttons.size() == 5 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
+	_check(log_page.tab_buttons.size() == 6 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
 		and log_page.copy_row.visible and not log_page.copy.visible and log_page.tab_text.begins_with("# Cloeverden ") and log_page.tab_text.contains("\n\n## Mods\nMods on:\ncore ")
 		and not log_page.tab_text.contains("World: ") and log_page.copy_tab.text == "[copied]",
 		"the details' tabs split them, «Скопировать вкладку» copies the tab shown: %s" % [place_lines])

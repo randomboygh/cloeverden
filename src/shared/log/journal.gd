@@ -93,6 +93,8 @@ static var trace_sink := Callable()
 ## Hears the first line of the run's file and each that comes after begin: in a browser, where the file is stored a
 ## minute at a time, LastLog keeps the last of them where a page that dies leaves them. None: nothing.
 static var line_sink := Callable()
+## Hears each entry about the player (detail), as it is told: the client's PlayLog, with the player's consent. None: nothing.
+static var detail_sink := Callable()
 static var warnings := 0
 ## When this run began, the device's clock ("2026-11-30 01:23:45").
 static var started_at := ""
@@ -219,6 +221,8 @@ static func _put(e: Array) -> void:
 	_mutex.unlock()
 	if kept != "" and line_sink.is_valid():
 		line_sink.call(kept)
+	if e[4] and detail_sink.is_valid():
+		detail_sink.call(e)
 
 
 ## Entry `e` as a line: "   12.345 W net: the server is gone", a «*» after the level of an
