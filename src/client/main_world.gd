@@ -372,6 +372,18 @@ func bell_rang(at: Vector3, reach: float, call: float, voice: String) -> void:
 		hud.minimap.call_at(at, call)
 
 
+## The lead of a hungry pack, animal `id`, howls at `at` (Protocol.HOWL): heard far off, seen howling where it is in sight.
+func pack_howls(id: int, at: Vector3) -> void:
+	var a = wildlife.by_id(id) if wildlife != null else null
+	if a == null or sound == null:
+		return
+	var voice: String = creatures.AiRules.SPECIES[a.kind].calls
+	if voice != "":
+		var said: Dictionary = sound.far(voice, at, creatures.Wildlife.HOWL_REACH, "Nature")
+		sound.mark_at(at)
+		creatures.cry(a, sound.lasts(voice, said))
+
+
 ## A teammate (or the player, `id`) called the team to column `cell` (Team.take_call): its quiet
 ## sound from there, heard as far as the call reaches, and a mark at the screen's edge when it is
 ## off the screen; the maps and the world's overlay draw it from `team.calls`.

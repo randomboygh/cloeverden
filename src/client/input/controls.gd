@@ -444,6 +444,7 @@ func update(delta: float) -> void:
 	game.cursor.show_site(work_lock.marks())
 	self_care.step(delta)
 	shield.step(delta, not covered)
+	dash.step(delta, not covered and not mode().on)
 	if shield.up:
 		act_down = false
 	aim.update(act_down and not covered)

@@ -330,6 +330,8 @@ func _init(s) -> void:
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
 	session.guards.blocked.connect(_on_blocked)
+	session.wildlife.howled.connect(_on_howled)
+	session.wildlife.spitted.connect(_on_spitted)
 	session.meteorites.flew.connect(_on_meteor)
 	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
@@ -395,6 +397,8 @@ func leave() -> void:
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
 	session.guards.blocked.disconnect(_on_blocked)
+	session.wildlife.howled.disconnect(_on_howled)
+	session.wildlife.spitted.disconnect(_on_spitted)
 	session.meteorites.flew.disconnect(_on_meteor)
 	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
@@ -2063,6 +2067,19 @@ func _on_blocked(by, id: String, from: Vector3, up: bool) -> void:
 		_push(Protocol.BLOCKED, [0, id, from, up])
 	elif _people.has(by.id):
 		_push(Protocol.BLOCKED, [_number(by), id, from, up])
+
+
+## The lead of a hungry pack howls (WildlifePack): told to all who hear it.
+func _on_howled(a, on) -> void:
+	if who.position.distance_to(a.pos) < session.wildlife.HOWL_REACH:
+		_push(Protocol.HOWL, [a.id, a.pos, on == who])
+		if on == null:
+			who.nag("howl", "[wolves_howl_near]")
+
+
+func _on_spitted(a, by) -> void:
+	if by == who or _people.has(by.id):
+		_push(Protocol.SPITTED, [a.id, by.position])
 
 
 ## A stone flies over the world (Meteorites.flew): where it comes down is told to one who sees it strike, else on which side.

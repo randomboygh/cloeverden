@@ -310,6 +310,8 @@ func apply() -> void:
 		hud.show_social(values.solo_social)
 		hud.show_stats_button(values.stats_button)
 		hud.show_second_hand(values.second_hand)
+		if game.get("controls") != null:
+			game.controls.dash.by = clampi(int(values.dash_by), 0, 1)
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
 		hud.fader.set_mode(clampi(int(values.fade_hud), 0, 2))

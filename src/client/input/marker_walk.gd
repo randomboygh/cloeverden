@@ -36,7 +36,7 @@ const BEAST_NEAR := 8.0
 const BEAST_MASS := 4.0
 const LOOK_EVERY := 0.3
 ## What a beast that means to bite is at (Wildlife.Animal.state).
-const ANGRY := ["hunt", "warn", "charge", "bite"]
+const ANGRY := ["hunt", "warn", "charge", "circle", "stalk", "windup", "rush", "bite", "spent"]
 ## Night falling (the day's light dropping under DUSK) stops a walk begun by day (the user's pick 2026-12-21); one
 ## begun at night goes on.
 const DUSK := 0.3
