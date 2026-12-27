@@ -15,9 +15,11 @@ const PING_OF := 3
 ## Seconds between two questions while fewer than FIRST answers came, and after.
 const FIRST := 4
 const FIRST_EVERY := 1.0
-const EVERY := 10.0
+const EVERY := 5.0
 ## Seconds after which a question not answered is asked again.
 const GIVE_UP := 5.0
+## Seconds a question waits before the wait counts as the ping (`ping_now`).
+const HELD := 0.5
 
 ## [seconds the answer took, the server's clock less this device's] of the last answers.
 var samples: Array = []
@@ -83,10 +85,11 @@ func ping() -> float:
 	return last[last.size() / 2] if not last.is_empty() else 0.0
 
 
-## The ping as it stands this moment: a question that waits for its answer longer than the ping counts already, so a link
-## that slowed down is told at once; 0 unknown.
+## The ping as it stands this moment: a question that has waited for its answer longer than HELD counts already, so a link
+## that got stuck is told at once (one a little late is not: the mark would blink); 0 unknown.
 func ping_now() -> float:
-	return maxf(ping(), now() - _asked_at if _waiting and known() else 0.0)
+	var waits := now() - _asked_at if _waiting and known() else 0.0
+	return maxf(ping(), waits) if waits > HELD else ping()
 
 
 ## The server's clock less this device's (seconds), by the quickest answer kept; 0 unknown.

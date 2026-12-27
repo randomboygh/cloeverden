@@ -32,7 +32,7 @@ func _init() -> void:
 
 ## The connection of `game` now: {"ms" (-1 not measured), "quiet" (seconds the server is silent), "state"}; {} where there is none.
 static func told(game) -> Dictionary:
-	if game.host != null or game.net == null or game.link.made_here() != null:
+	if game.host != null or game.net == null or game.link.mine() != null:
 		return {}
 	var ms: int = game.instruments.ping_ms()
 	var quiet: float = game.link.quiet()

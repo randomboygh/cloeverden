@@ -109,7 +109,7 @@ enters under the name from `ServerList`.
 and the game's over a wire inside the test, the game playing with the files taken, the cache). `tests/server_test.gd`
 (`_mods`: the refusal `mods`, the list and files over a socket, `enter` again on the same link, a reload told to
 the players; `_reload_reaches`: a game in the world takes a reload; `_run_load_page`: the load counted while a game is in and
-the page of the window that shows it; `_typed`: a server in a process of its own does the commands typed into it at once;
+the page of the window that shows it; `_run_link_mark`: the mark of the connection, its card, the ping beside a player and in «Copy all»; `_typed`: a server in a process of its own does the commands typed into it at once;
 `_game_takes_mods`: the game joins a server
 with other files, takes them, restarts its scene and plays with them; and the server's scene in the test's process, bots through `socket.gd`: the entry
 and the welcome with the world, the entry events — `you`, `clock`, `props`, `teleport`, each animal once;
