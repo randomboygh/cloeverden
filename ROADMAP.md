@@ -10,7 +10,7 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 ## Now
 
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and a faster way from the menu into the world.
-- 📜 **Traces for strangers.** Bury a treasure and leave a map to it, pin notes to a shared board.
+- 📜 **Traces for strangers.** Pin notes to a shared board.
 
 ## Next
 

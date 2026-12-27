@@ -1,6 +1,6 @@
 # Riding: the horse
 
-Part of [Beasts](../wildlife.md). How a tame horse is saddled, ridden and loaded (backlog 2х.13, decision 370).
+Part of [Beasts](../wildlife.md). How a tame horse is saddled, ridden and loaded (backlog 2х.13, decision 239).
 
 **Purpose.** Late in the game the ways are long: a horse of one's own goes them faster than one's feet, does not tire its
 rider and bears a second bag. The horse itself is a kept animal like the cow ([yard.md](yard.md)): it is tamed by hand, eats,

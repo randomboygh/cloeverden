@@ -64,8 +64,8 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 - Caught hare `tools:live_rabbit`, Live rooster `animals:live_rooster`
 - Salmon `animals:salmon`, Pink salmon in spawning dress `animals:spawning_pink`
 - Cabbage white `animals:butterfly_white`, Brimstone `animals:butterfly_yellow`, Small tortoiseshell `animals:butterfly_orange`, Common blue `animals:butterfly_blue`, Purple emperor `animals:butterfly_purple`, Ladybird `animals:ladybird`, Stag beetle `animals:stag_beetle`, Rose chafer `animals:rose_chafer`, Grasshopper `animals:grasshopper`, Dragonfly `animals:dragonfly`
+- Treasure map `tools:cache_map`, Traveller's note `resources:traveller_note`, Sheet of notes `resources:sea_tune`, Piece of a map `resources:treasure_map`
 - Bottle with a message `resources:message_bottle`, Bottle for a message `resources:post_bottle`, Bottle with a message `resources:sealed_bottle`
-- Traveller's note `resources:traveller_note`, Sheet of notes `resources:sea_tune`, Piece of a map `resources:treasure_map`
 - Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`
 - Wreath of wild flowers `plants:wild_wreath`, Flower wreath `plants:flower_wreath`
 - Thyme tea `plants:thyme_tea`, Mint tea `plants:mint_tea`

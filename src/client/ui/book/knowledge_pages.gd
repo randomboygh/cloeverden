@@ -39,7 +39,7 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
 ## it becomes: a row of its own each.
 const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "ripen": "[into_ripen_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
-	"spoil": "[into_spoil_s]", "write": "[into_write_s]", "open": "[into_open_s]", "cast": "[into_cast_s]",
+	"spoil": "[into_spoil_s]", "write": "[into_write_s]", "open": "[into_open_s]", "cast": "[into_cast_s]", "bury": "[into_bury_s]",
 	"treasure": "[into_treasure_s]", "melt": "[into_melt_s]", "burn": "[into_burn_s]", "eat": "[into_eat_s]",
 	"hive": "[into_hive_s]", "trap": "[into_trap_s]"}
 ## The most things a way shows as rows of their own, and the most names in its line (then «…»).

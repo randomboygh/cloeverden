@@ -1,0 +1,21 @@
+# Items of the "Treasure of one's own" bundle of the "Tools and crafting" mod (backlog 2о item 8, OwnTreasure): a
+# little chest with things in it is buried from the bag where its owner stands (a shovel in the bag), and turns into the
+# map of the place (`buries_to`): a drawing of the land round it, a cross on the map of whoever holds it and a hint its
+# maker writes (`own_map`). Whoever digs there first gets the chest with all that is in it. Set down it is a small chest.
+- id: cache_box
+  title: "[tools.items.cache_box]"
+  description: "[tools.items.cache_box.about]"
+  weight: 2.0
+  stack: 1
+  icon: cache_box
+  model: cache_box
+  prop: cache_box
+  storage: 6
+  buries_to: cache_map
+- id: cache_map
+  title: "[tools.items.cache_map]"
+  description: "[tools.items.cache_map.about]"
+  weight: 0.02
+  stack: 1
+  icon: cache_map
+  own_map: true
