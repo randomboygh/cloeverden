@@ -85,6 +85,8 @@ const PVP_TITLES := ["[off_pvp]", "[by_territories]", "[everywhere]"]
 ## The width of the button beside a name («Доступ»), of «Выгнать» and «В бан».
 const NAME_BUTTON := 124
 const PLAYER_BUTTON := 72
+## The room of a player's ping before them.
+const PING_WIDTH := 48
 const OWNER_BUTTON := 148
 ## Players a server may be set to take.
 const PLAYER_COUNTS := [2, 4, 8, 16, 32]
@@ -238,6 +240,8 @@ var _start_button: Button = null
 var _asks := TwoTap.new()
 var _clock := 0.0
 var _shown_people = null
+## The label of each player's ping, by their number.
+var _pings := {}
 var _log_scroll: ScrollContainer
 ## Where `_button` puts its buttons: the page being made, else the rows.
 var _into: VBoxContainer = null
@@ -1319,21 +1323,33 @@ func _refresh() -> void:
 	if people != _shown_people:
 		_shown_people = people
 		Kit.clear(_people)
+		_pings.clear()
 		if people.is_empty():
 			_people.add_child(Kit.caption("[nobody_yet]"))
 		for p: Array in people:
 			var row := Kit.row(4)
 			var l := UiStyle.label("%s%s" % [p[0], "" if p[2] else Lang.t("[no_connection]")])
-			l.custom_minimum_size = Vector2(WIDTH - 2 * PLAYER_BUTTON - 8, ROW_H)
+			l.custom_minimum_size = Vector2(WIDTH - 2 * PLAYER_BUTTON - PING_WIDTH - 12, ROW_H)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.clip_text = true
 			row.add_child(l)
 			var id: int = p[1]
+			var ping := UiStyle.label()
+			ping.custom_minimum_size.x = PING_WIDTH
+			ping.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			ping.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(ping)
+			_pings[id] = ping
 			row.add_child(Kit.button("[kick]", _run.bind("kick %d" % id), PLAYER_BUTTON, ROW_H))
 			row.add_child(_bans.guard(Kit.button("[ban_player]", Callable(), PLAYER_BUTTON, ROW_H), _run.bind("ban %d" % id)))
 			_people.add_child(row)
 		fit.call_deferred()
+	# By the server's own numbers: a server that runs apart (ApartServer) tells them the same.
+	for r: Array in node.load_told().get("players", []):
+		if _pings.has(r[0]):
+			_pings[r[0]].text = Lang.f("[load_ms]", [r[2]]) if r[2] >= 0 else ""
+			_pings[r[0]].add_theme_color_override("font_color", LoadRow.ping_color(r[2]))
 	var acc: Dictionary = net.access
 	var blocked: Array = acc.banned_names.duplicate()
 	for key in acc.banned_keys:

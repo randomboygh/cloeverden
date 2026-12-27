@@ -171,6 +171,11 @@ func poll() -> void:
 		closed.emit(close_code, close_reason)
 
 
+## Seconds since the server was last heard.
+func quiet() -> float:
+	return (Time.get_ticks_msec() - _heard_at) / 1000.0
+
+
 ## The connection is given up without waiting for the socket to close: `closed` with -1.
 func _lost() -> void:
 	_open = false

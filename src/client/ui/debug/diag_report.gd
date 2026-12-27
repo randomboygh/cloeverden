@@ -392,6 +392,8 @@ func _system() -> Array:
 		out.append("Server: %s, requests %d, bytes out %d, in %d, coding %.1f ms, waiting %d" % [
 			"over the net" if game.link.socket != null else "in the game (loop)", game.net.requests, game.net.sent_bytes,
 			game.net.received_bytes, game.net.coding_us / 1000.0, game.net.pending()])
+		if game.host == null:
+			out.append(_connection())
 	if not ShaderProbe.results().is_empty():
 		out.append_array(ShaderProbe.report().split("\n"))
 	var journal := "Journal: %d errors, %d warnings this run" % [Journal.errors, Journal.warnings]
@@ -401,6 +403,16 @@ func _system() -> Array:
 			"off the frame" if Journal.can_thread() else "in the frame", Journal.slowest_write_us / 1000.0]
 	out.append(journal)
 	return out
+
+
+## The way to a server of another's: its ping as the mark by the clock tells it (LinkMark), and the last answers it is made of.
+func _connection() -> String:
+	var clock = game.instruments.clock
+	if not clock.known():
+		return "Ping: not measured yet"
+	return "Ping: %d ms, the last answers %s ms, heard %.1f s ago" % [game.instruments.ping_ms(),
+		", ".join(clock.samples.map(func(s: Array) -> String: return str(roundi(s[0] * 1000.0)))),
+		game.link.quiet()]
 
 
 ## The settings of `keys` there are: "pixel_scale 2, shadows true, …".
