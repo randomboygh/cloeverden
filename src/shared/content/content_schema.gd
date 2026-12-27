@@ -828,6 +828,11 @@ const SCHEMAS := {
 		# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
 		# put into it; opened it gives them and its `opens_to` (the empty bottle).
 		"sea_post": {"type": "bool", "default": false},
+		# A little chest a player buries with things in it from the bag (OwnTreasure): the map of the place they are
+		# given (its `own_map`).
+		"buries_to": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "bury"},
+		# The map of a treasure a player buried: its slot's text keeps the spot, a drawing of it and its maker's hint.
+		"own_map": {"type": "bool", "default": false},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
@@ -2113,7 +2118,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

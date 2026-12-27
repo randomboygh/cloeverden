@@ -9,6 +9,8 @@ const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 
@@ -38,6 +40,7 @@ func run() -> void:
 	_test_shellfish()
 	_test_message_bottle()
 	_test_sea_post()
+	_test_own_treasure()
 
 
 func _test_felling() -> void:
@@ -1366,3 +1369,77 @@ func _test_sea_post() -> void:
 		and Notes.read(Inventory.text_of(b.inventory.slots[note])).author == "Anna" and b.inventory.count("animals:pearl") == 1
 		and b.inventory.count("resources:glass_bottle") == 1 and b.inventory.count("resources:sealed_bottle") == 0,
 		"opened, it gives the note signed by its writer, the pearl and the empty bottle: %s" % [b.inventory.slots])
+
+
+## A treasure of one's own (OwnTreasure, backlog 2о item 8): a chest with things in it buried with a shovel turns into
+## the map of the place, its grass left bare; saved and dug up by whoever comes first it holds what was put into it,
+## food aged; the map is spent. Not empty, not without a shovel, not on stone, not beside another, not under a roof.
+func _test_own_treasure() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			for y in 20:
+				w.set_cell(x, y, z, Mat.STONE)
+			w.set_cell(x, 20, z, Mat.STONE if x < 8 else Mat.WATER if x > 40 else Mat.GRASS)
+			w.set_natural(x, 20, z, true)
+	var clock := Clock.new()
+	clock.world = w
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var a := Sailor.new()
+	a.id = 1
+	a.player_name = "Anna"
+	a.position = Vector3(20.5, 21.0, 20.5) * WorldData.CELL
+	a.inventory.add("tools:cache_box", 1)
+	_check(actions.bury(a, 0).is_empty() and OwnTreasure.why_not(a, 0, w) == "[put_things_into_the_chest_first]", "an empty chest is not buried")
+	var held := Inventory.new(6)
+	held.add("animals:pearl", 2)
+	held.add("plants:raspberry", 3)
+	var box := Inventory.stack("tools:cache_box", 1, 0, held.to_dict())
+	a.inventory.slots[0] = box.duplicate(true)
+	_check(OwnTreasure.why_not(a, 0, w) == "[take_a_shovel_to_bury]", "nor without a shovel")
+	a.inventory.add(Items.with_tool("shovel"), 1)
+	a.position.x = 3.5 * WorldData.CELL
+	_check(OwnTreasure.why_not(a, 0, w) == "[bury_in_open_ground]", "nor in stone")
+	a.position = Vector3(20.5, 10.0, 20.5) * WorldData.CELL
+	_check(OwnTreasure.why_not(a, 0, w) == "[bury_in_open_ground]", "nor under the ground")
+	a.position.y = 21.0 * WorldData.CELL
+	var done := actions.bury(a, 0)
+	_check(done.has("swing") and w.buried.has(Vector2i(20, 20)) and a.inventory.count("tools:cache_box") == 0,
+		"with a shovel on grass it goes into the ground: %s" % [done])
+	_check(w.get_cell(20, 20, 20) == Mat.tread_to[Mat.GRASS] and w.wear_at(Vector2i(20, 20))[2] == Mat.IDS[Mat.GRASS],
+		"the grass there is bare till it grows over")
+	var map := Inventory.text_of(a.inventory.slots[0])
+	var m := OwnTreasure.read(map)
+	_check(a.inventory.slots[0][0] == "tools:cache_map" and Treasure.spot_of(a.inventory.slots[0]) == Vector2i(20, 20) and m.by == 1
+		and m.author == "Anna" and Treasure.spots_in(a.inventory) == [[0, Vector2i(20, 20)]], "the map marks the spot and says whose it is")
+	_check(m.sketch.length() == OwnTreasure.SIDE * OwnTreasure.SIDE and map.length() < Inventory.TEXT_MOST and "w" in m.sketch.to_lower()
+		and "g" in m.sketch.to_lower() and "r" in m.sketch.to_lower(), "the place is drawn: water, grass and rock")
+	_check(OwnTreasure.write(a, 0, "у воды") and OwnTreasure.read(Inventory.text_of(a.inventory.slots[0])).hint == "у воды", "the hint is written")
+	a.inventory.add("tools:cache_box", 1, 0, held.to_dict())
+	var second: int = a.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == "tools:cache_box")
+	a.position.x = 21.5 * WorldData.CELL
+	_check(OwnTreasure.why_not(a, second, w) == "[something_is_buried_here]", "not beside another")
+	for k in OwnTreasure.OWN_MOST - 1:
+		w.buried[Vector2i(100 + k * 9, 0)] = {"item": "tools:cache_box", "by": 1, "held": {}, "q": 50, "text": "", "day": 0.0}
+	a.position.x = 30.5 * WorldData.CELL
+	_check(OwnTreasure.why_not(a, second, w) == "[too_many_treasures_buried]", "no more than so many of one player")
+	# Saved, its owner under another number, and loaded, junk left out.
+	var meta: Dictionary = JSON.parse_string(JSON.stringify({"buried": Treasure.to_saved(w) + [[1, 2, "tools:cache_box", 1, "x", 1, "", 0]]}))
+	OwnPlayer.renumber(meta, [1], 5)
+	var n := w.buried.size()
+	Treasure.from_saved(w, meta.buried)
+	_check(w.buried.size() == n and w.buried[Vector2i(20, 20)].by == 5, "the chests are kept in the save with who buried them: %s" % [w.buried.size()])
+	# Dug up by another with the map given to them.
+	var b := Sailor.new()
+	b.id = 2
+	b.inventory.slots[0] = a.inventory.slots[0].duplicate(true)
+	clock.day += 3
+	actions.dig(b, [Vector3i(20, 20, 20)] as Array[Vector3i], 1.0)
+	var got: int = b.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == "tools:cache_box")
+	var found := Inventory.new(6)
+	if got >= 0:
+		found.from_dict(b.inventory.contents(got))
+	_check(got >= 0 and found.count("animals:pearl") == 2 and found.count("plants:raspberry") == 3 and b.inventory.count("tools:cache_map") == 0
+		and not w.buried.has(Vector2i(20, 20)), "whoever digs there first has the chest with all in it, the map spent: %s" % [b.inventory.slots])
+	var berry: int = found.slots.find_custom(func(s) -> bool: return s != null and s[0] == "plants:raspberry")
+	_check(berry >= 0 and Inventory.worn_of(found.slots[berry]) > 0, "food aged in the ground")

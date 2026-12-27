@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/cache/bundle.yaml
+"[tools.cache.bundle]": "Свой клад"
+
+# content/tools/cache/data/items.yaml
+"[tools.items.cache_box]": "Сундучок для клада"
+"[tools.items.cache_box.about]": "Маленький сундучок для своего клада. Положи в него вещи и закопай из сумки там, где стоишь: получишь карту этого места. Клад достанется тому, кто первым там копнёт."
+"[tools.items.cache_map]": "Карта клада"
+"[tools.items.cache_map.about]": "Карта клада, который кто-то закопал, с красным крестом и подсказкой. Пока она в сумке, крест виден на миникарте: копай там лопатой. Карту можно отдать, оставить в сундуке или отправить в бутылке."
+
+# content/tools/cache/data/recipes.yaml
+"[tools.recipes.cache_box]": "Сундучок для клада"

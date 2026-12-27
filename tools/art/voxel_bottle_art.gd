@@ -37,11 +37,9 @@ static func message_bottle(note := true) -> VoxelModel:
 
 ## The traveller's little chest (prop treasure_box, on two by two cells, the front to the
 ## south): dark old wood, a rounded lid, iron on the corners and a brass lock on the front;
-## half the chest's size. The same model lies on the ground where it was dug up.
-static func treasure_box() -> VoxelModel:
+## half the chest's size; a player's own (cache_box) of new light planks (`wood`, `seam`). The same model lies on the ground where it was dug up.
+static func treasure_box(wood := Color(0.42, 0.27, 0.16), seam := Color(0.26, 0.16, 0.09)) -> VoxelModel:
 	var m := VoxelModel.new()
-	var wood := Color(0.42, 0.27, 0.16)
-	var seam := Color(0.26, 0.16, 0.09)
 	var iron := Color(0.3, 0.3, 0.33)
 	var brass := Color(0.88, 0.7, 0.3)
 	var x0 := 3
