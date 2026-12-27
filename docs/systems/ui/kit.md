@@ -187,7 +187,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   `scrolled`. `fitting` — how many cells fit.
 - `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
   the hands' tools and weapons (`hand_tools.gd`), what a slot of the character may wear (`wear_list.gd`) and the food
-  and drinks of the quick buttons (`quick_needs.gd`).
+  and drinks of the state's tiles (`quick_needs.gd`).
   A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon
   twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
   use now (`off`: a bow without arrows) is faint. At the row's right end stand its `facts`, small pictures with a number
@@ -201,7 +201,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   it, under the mouse, and while a tap presses it. The list follows that finger itself (`follow`, in `_input`, before
   the GUI: on the APK the rows were never lit while the slide went through the opening button's `gui_input`): let go
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
-  button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
+  button, it stays for a tap. The owner only places it (over the hotbar, under the need's tile). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
 - `hold_button.gd` — `HoldButton`, a button that does its one thing by a tap and lists its other ways by a hold (the
   owner's ask 2026-12-22): the finger or the mouse still on it for `HOLD_MS` opens a `HoldList` over it and hands it that

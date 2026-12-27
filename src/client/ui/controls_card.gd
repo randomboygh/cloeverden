@@ -29,7 +29,7 @@ const OK := &"controls_card_ok"
 ## The keys that do not close it: those that do nothing of the game on the screen.
 const IDLE_KEYS := ["", "sneak", "action_hint", "stats", "ai_debug", "next_season", "rain", "fast_time"]
 ## The controls the tags keep off while they are left dark (the HUD's fields).
-const DARK := ["hotbar", "clock_panel", "_bag_meter", "minimap", "menu_button", "photo_side", "vitals", "quick", "walk_panel", "_keys"]
+const DARK := ["hotbar", "clock_panel", "_bag_meter", "minimap", "menu_button", "photo_side", "vitals", "walk_panel", "_keys"]
 
 var hud
 ## The middle of the character on the screen and how far the light reaches, as laid out for.

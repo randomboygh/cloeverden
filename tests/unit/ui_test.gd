@@ -2008,7 +2008,7 @@ func _blinks(cell: HotbarSlot, seconds: float, every: float) -> Array:
 	return out
 
 
-## The quick buttons' choice from the bag: a tap eats the food that spoils soonest, drinks from the vessel
+## The choice from the bag of a need's tile: a tap eats the food that spoils soonest, drinks from the vessel
 ## of water; a hold lists all the food, the stalest first.
 func _test_quick_choice() -> void:
 	var inv := Inventory.new()
@@ -2349,25 +2349,8 @@ func _test_vitals() -> void:
 	_check(panel.columns == ["water"], "a low one shows alone")
 	thirsty.water = 8.0
 	panel.update(thirsty, 0.1, false)
-	_check(panel.columns.is_empty() and panel.visible, "urgent, its quick button takes over from the bar; the panel stays")
-	var quick := QuickNeeds.new()
-	quick._ready()
-	quick.update(thirsty, 0.1)
-	_check(quick.shown == ["water"] and quick.visible, "the quick button of the urgent need alone")
-	thirsty.water = 30.0
-	quick.update(thirsty, 0.1)
-	_check(quick.shown.is_empty() and not quick.visible, "no quick button above the urgent level")
-	quick.pinned = true
-	quick.update(thirsty, 0.1)
-	panel.pinned = true
-	panel.update(thirsty, 0.1, false)
-	_check(quick.shown.size() == 3 and panel.columns == ["warmth"], "the bag open: every quick button, the warmth's bar")
-	var wide := func() -> float: return quick._buttons.water.custom_minimum_size.x
-	_check(quick.fit(98.0) and wide.call() == QuickNeeds.WIDTH and quick.fit(86.0) and wide.call() == 30.0,
-		"the quick buttons a little narrower where the room beside the state is: %.0f" % wide.call())
-	_check(not quick.fit(60.0) and wide.call() == QuickNeeds.WIDTH_LEAST and quick.fit(200.0) and wide.call() == QuickNeeds.WIDTH,
-		"no narrower than their pictures: then they go under it")
-	quick.free()
+	_check(panel.columns == ["water"] and panel.visible and panel._ramp("water", VitalsPanel.BLUE) == VitalsPanel.RED, "urgent, it stays and is red")
+	_check_needs_tapped(panel, thirsty)
 	panel.pinned = false
 	var hardy := Vitals.new()
 	panel.update(hardy, 0.1, false)
@@ -2375,9 +2358,81 @@ func _test_vitals() -> void:
 	hardy.set_most(120.0)
 	hardy.fortify(15.0, 60.0)
 	panel.update(hardy, 0.1, false)
-	_check(panel.cells == 12 and panel.gold_cells == 2 and canvas.custom_minimum_size.x == ten + 4 * (VitalsPanel.CELL + VitalsPanel.GAP),
+	_check(panel.cells == 12 and panel.gold_cells == 2 and canvas.custom_minimum_size.x == ten + 4 * VitalsPanel.CELL,
 		"a hardier body has more cells, golden health more after them, and the row grows")
+	_check_vitals_air(panel)
+	_check_vitals_fit(panel)
 	panel.free()
+
+
+## «Поесть», «попить», «поспать» on the tiles of the state panel: each part lies right over its tile, and only over those shown.
+func _check_needs_tapped(panel: VitalsPanel, thirsty: Vitals) -> void:
+	var quick := QuickNeeds.new(null, panel)
+	panel.over_tiles(quick)
+	quick._ready()
+	_check(quick.shown == ["water"], "the need shown can be tapped, it alone")
+	panel.pinned = true
+	panel.update(thirsty, 0.1, false)
+	_check(quick.shown.size() == 3 and panel.columns == ["satiety", "water", "warmth", "energy"], "the bag open: every need and the warmth")
+	var end := 0.0
+	for what: String in quick.shown:
+		var part: Control = quick._parts[what]
+		_check(part.visible and Rect2(part.position, part.size) == panel.tile_rect(what) and part.position.x >= end and part.size.x == VitalsPanel.TILE
+			and part.size.y == VitalsPanel.HEIGHT + 12, "a part lies over the tile of %s, as tall as the panel" % what)
+		end = part.position.x + part.size.x
+	quick._press("energy", -2, Vector2.ZERO)
+	_check(panel.pressed == "energy", "the tile under the finger is lit")
+	quick._let_go("energy", quick._parts.energy, Vector2(-500, -500))
+	_check(panel.pressed == "", "and goes out let go off it")
+
+
+## The breath of a diver on the state panel: its tile while under the water, red and drawn anew with little left.
+func _check_vitals_air(panel: VitalsPanel) -> void:
+	var diver := Vitals.new()
+	diver.air_most = 60.0
+	diver.air = 40.0
+	panel.under = true
+	panel.update(diver, 0.1, false)
+	_check(panel.columns == ["air"] and panel.visible and is_equal_approx(panel._share("air"), 40.0 / 60.0), "under the water the breath stands in the panel")
+	_check(panel._ramp("air", VitalsPanel.AIR) == VitalsPanel.AIR, "in its own colour while there is enough")
+	diver.air = 60.0 * VitalsPanel.LITTLE_AIR - 1.0
+	panel.update(diver, 0.1, false)
+	_check(panel._ramp("air", VitalsPanel.AIR) in [VitalsPanel.RED, VitalsPanel.AMBER], "and red with little left")
+	panel.under = false
+	panel.update(diver, 0.1, false)
+	_check(panel.columns.is_empty(), "gone with the breath back")
+
+
+## The state panel in a short room: a button tall whatever it shows, its tiles narrower first, then its cells, and what acts on
+## the body goes under it last.
+func _check_vitals_fit(panel: VitalsPanel) -> void:
+	var worst := Vitals.new()
+	worst.set_most(150.0)
+	worst.fortify(30.0, 60.0)
+	for k: String in ["satiety", "water", "energy"]:
+		worst.set(k, 30.0)
+	worst.warmth = 10.0
+	worst.wet = 0.5
+	worst.stamina = 2.0
+	panel.under = true
+	panel.update(worst, 0.1, true)
+	panel.fit(INF)
+	var frame: Vector2 = panel._frame_box.get_minimum_size()
+	var whole := panel._wide()
+	_check(panel._canvas.custom_minimum_size.y == VitalsPanel.HEIGHT and panel._cell_wide == VitalsPanel.CELL, "with room enough all is whole, a button tall")
+	panel.fit(whole + frame.x - 20.0)
+	_check(panel._cell_wide == VitalsPanel.CELL and panel._tile_wide < VitalsPanel.TILE and panel._tile_wide >= VitalsPanel.TILE_SHORT,
+		"in a shorter room the tiles come first, all alike: %d" % panel._tile_wide)
+	whole -= panel.columns.size() * (VitalsPanel.TILE - VitalsPanel.TILE_SHORT)
+	panel.fit(whole + frame.x - 20.0)
+	_check(panel._cell_wide < VitalsPanel.CELL and panel._tile_wide == VitalsPanel.TILE_SHORT and panel._wide() <= whole - 20.0 and not panel._effects_below,
+		"then the cells of health: %d" % panel._cell_wide)
+	panel.fit(whole + frame.x - 85.0)
+	_check(panel._cell_wide == VitalsPanel.CELL_LEAST and panel._tile_wide < VitalsPanel.TILE_SHORT and not panel._effects_below, "then the tiles again: %d" % panel._tile_wide)
+	panel.fit(150.0)
+	_check(panel._effects_below and panel._canvas.custom_minimum_size.y > VitalsPanel.HEIGHT, "last, the effects go under the rest")
+	panel.fit(INF)
+	_check(panel._wide() == whole + panel.columns.size() * (VitalsPanel.TILE - VitalsPanel.TILE_SHORT) and not panel._effects_below, "and all comes back with the room")
 
 
 ## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets

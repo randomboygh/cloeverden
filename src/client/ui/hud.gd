@@ -98,8 +98,8 @@ func take_sleepers(list: Array) -> void:
 	sleep.take_sleepers(list)
 
 
-## The column on the left: the clock with the wind, the state (VitalsPanel) with the quick
-## «поесть, попить, поспать» beside it (QuickNeeds), the toasts and the server's notices; and the statistics panel.
+## The column on the left: the clock with the wind, the state (VitalsPanel) with
+## «поесть, попить, поспать» on its tiles (QuickNeeds), the toasts and the server's notices; and the statistics panel.
 func _build_left() -> void:
 	_left = VBoxContainer.new()
 	_left.add_theme_constant_override("separation", 6)
@@ -125,23 +125,20 @@ func _build_left() -> void:
 	row.add_child(_wind)
 	_clock = UiStyle.label()
 	row.add_child(_clock)
-	# The quick needs beside the state, or under it where the top row leaves them no room (_fit_state).
-	var state := BoxContainer.new()
-	state.add_theme_constant_override("separation", STATE_GAP)
+	# The state in a box of its own, hidden in a duel (_fit_state).
+	var state := HBoxContainer.new()
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(state)
 	vitals = VitalsPanel.new()
 	state.add_child(vitals)
 	vitals.mouse_filter = Control.MOUSE_FILTER_STOP
 	vitals.gui_input.connect(_on_vitals_input)
-	quick = QuickNeeds.new(game)
+	quick = QuickNeeds.new(game, vitals)
 	quick.host = self
-	quick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	state.add_child(quick)
-	# What they show changes with the body's needs, and so do their widths.
-	for part: Control in [vitals, quick]:
-		part.minimum_size_changed.connect(_fit_state)
-		part.visibility_changed.connect(_fit_state)
+	vitals.over_tiles(quick)
+	# What it shows changes with the body's needs, and so does its width.
+	vitals.minimum_size_changed.connect(_fit_state)
+	vitals.visibility_changed.connect(_fit_state)
 	walk_panel = WalkPanel.new(game)
 	_left.add_child(walk_panel)
 	work_panel = WorkPanel.new(game)
@@ -565,8 +562,6 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
-	_air = AirBar.new(game)
-	add_child(_air)
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -955,8 +950,10 @@ func update_state(all := false) -> void:
 	vitals.pinned = bag.visible
 	var own = game.character.inventory
 	vitals.shield = minf(1.0, game.team.shield / maxf(1.0, float(game.rules.revive_shield)))
+	vitals.shield_left = game.team.shield
+	var body = game.character.vitals
+	vitals.under = not game.character.is_dead() and (game.player.dived() or body.air < body.air_most - 0.5)
 	vitals.update(game.character.vitals, passed, own.overloaded())
-	quick.pinned = bag.visible
 	quick.update(game.character.vitals, passed)
 	if bag.visible:
 		bag.refresh_state()

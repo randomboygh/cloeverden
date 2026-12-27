@@ -18,7 +18,6 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
-const AirBar := preload("res://src/client/ui/air_bar.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
@@ -132,7 +131,7 @@ var next_step: NextStep
 var book_hint: BookHint
 ## The dimmed screen while the character sleeps (SleepScreen).
 var sleep: SleepScreen
-## The quick «поесть, попить, поспать» beside the state, shown when low (QuickNeeds).
+## The quick «поесть, попить, поспать» on the tiles of the state (QuickNeeds).
 var quick: QuickNeeds
 ## The list of tools a held hand of the hotbar opens (HandTools).
 var hand_tools: HandTools
@@ -266,8 +265,6 @@ var action_button: Button
 ## The lock on it: its work goes on by itself (WorkLock).
 var lock_mark: LockMark
 var _jump: Button
-## The breath of a diver over the head (AirBar).
-var _air: AirBar
 var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).

@@ -345,7 +345,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 			await process_frame
 		if shot.has("quick_list"):
-			# The list a hold of a quick button opens (QuickNeeds.open_list): "satiety" or "water".
+			# The list a hold of a need's tile opens (QuickNeeds.open_list): "satiety" or "water".
 			main.hud.quick.open_list(shot.quick_list)
 			# `quick_list_lit` lights its row so many from the top (the finger over it).
 			if shot.has("quick_list_lit") and main.hud.quick.list != null:

@@ -2723,10 +2723,13 @@ func _large_interface(main: Node) -> void:
 				hud.bag.show_tab(tab)
 				hud.update_state(true)
 				await _frames(3)
-				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag.panel, hud.top_row, hud.vitals, hud.quick, hud.minimap,
+				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag.panel, hud.top_row, hud.vitals, hud.minimap,
 					hud.hotbar, hud.clock_panel, hud._bag_meter])
-				_check(hud.quick.visible and not hud.quick.get_global_rect().intersects(hud.top_row.get_global_rect()),
-					"the quick needs clear of the buttons, %s: %s %s, %s" % [at, hud.quick.visible, hud.quick.get_global_rect(), hud.top_row.get_global_rect()])
+				_check(hud.quick.shown.size() == 3 and hud.quick._parts.values().all(func(c: Control) -> bool:
+						return c.is_visible_in_tree() and hud.vitals.get_global_rect().grow(1.0).encloses(c.get_global_rect())),
+					"every need on the state to be tapped, %s: %s in %s" % [at, hud.quick.shown, hud.vitals.get_global_rect()])
+				_check(not hud.vitals.get_global_rect().intersects(hud.top_row.get_global_rect()),
+					"the state clear of the buttons, %s: %s, %s" % [at, hud.vitals.get_global_rect(), hud.top_row.get_global_rect()])
 			hud.toggle_bag()
 			# The newcomer's line, with all it may say.
 			hud.next_step.set_process(false)
@@ -2891,7 +2894,6 @@ func _left_corner(main: Node) -> void:
 	hud.next_step.set_process(false)
 	var show := func(state: bool, step: bool) -> void:
 		hud.vitals.visible = state
-		hud.quick.visible = false
 		hud.next_step.visible = step
 	var level := func(what: String, c: Control) -> void:
 		var r := c.get_global_rect()
@@ -9998,7 +10000,7 @@ func _run_duel_hud() -> void:
 	await _frames(2)
 	# (The state is back where the body has something to tell: _left_corner.)
 	_check(not hud.dueling and not hud.duel_bar.visible and hud.minimap.visible
-		and hud.vitals.get_parent().visible == (hud.vitals.visible or hud.quick.visible) and hud.one_hand()
+		and hud.vitals.get_parent().visible == hud.vitals.visible and hud.one_hand()
 		and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
 	_check(hud.slot_of(hud.hotbar_slots[0]) == 0 and hud.drop_cells().size() > 2, "the hotbar is the bag's first row again")
 	hud.fit(was)
