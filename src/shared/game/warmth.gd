@@ -47,6 +47,8 @@ const STONE_HEAT := Vector2(0.15, 0.6)
 const LAMP_REACH := 2.5
 ## A roof overhead keeps rain, snow and wind off and holds this much warmth.
 const ROOF := 3.0
+## A room shut in all round (Rooms) holds this much more, with no fire in it.
+const ROOM_SHUT := 3.0
 ## A warm room (warm_room): under a roof that goes on ROOM_RING cells round the body
 ## (ROOM_ROOFED of the eight cells that far roofed too, as a room's are, not a porch's
 ## eaves) with a burning fire under a roof within ROOM_REACH world units (a hearth, a
@@ -183,6 +185,16 @@ static func lamp_heat(placed, p: Vector3) -> float:
 		if d < LAMP_REACH:
 			best = maxf(best, Items.get_item(e.item).heats * (1.0 - d / LAMP_REACH))
 	return best
+
+
+## The degrees shut room `room` (Rooms.Room, null for none) adds to the feel `feel_t` of a body under its roof that a fire
+## beside it warms by `fire`: what any shut room holds and what its fires warmed it over that. It only takes the cold
+## away, never past Vitals.COMFY_HIGH: people air a room too warm. None with a door open but what is still held.
+static func room_gain(room, fire: float, feel_t: float) -> float:
+	if room == null:
+		return 0.0
+	var gain: float = (ROOM_SHUT if room.shut else 0.0) + maxf(0.0, room.heat - fire)
+	return clampf(Vitals.COMFY_HIGH - feel_t, 0.0, gain)
 
 
 ## Whether world point `p` (a body's feet) is in a warm room (ROOM_REACH): under a roof

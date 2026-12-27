@@ -203,7 +203,7 @@ func _states() -> Array:
 	v.wet = 0.7
 	ill.walk_toil = 0.3
 	ill.sources = {"warm": "plants:thyme_tea", "gold": "animals:roasted_meat", "fireside": ""}
-	ill.felt = [-20.0, 12.0, 8.0, true, -12.0, false]
+	ill.felt = [-20.0, 12.0, 8.0, true, -12.0, false, 9.0]
 	ill.give("resources:stone", 400)
 	var fine := Survivor.new()
 	fine.vitals.satiety = Vitals.MAX
@@ -212,7 +212,7 @@ func _states() -> Array:
 	fine.vitals.asleep = true
 	fine.vitals.table_dishes = 1
 	fine.vitals.damp = 100.0
-	fine.felt = [18.0, 0.0, 0.0, false, 20.0, true]
+	fine.felt = [18.0, 0.0, 0.0, false, 20.0, true, 0.0]
 	return [ill, fine]
 
 
