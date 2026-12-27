@@ -1700,9 +1700,10 @@ func _tunnel() -> void:
 	var lost := 'ERR Register tunnel error from server side error="Unauthorized: Tunnel not found"\n'
 	_check(Tunnel.refused(Tunnel.CONNECTED + "\n" + lost) and not Tunnel.refused(lost + Tunnel.CONNECTED) and not Tunnel.refused(""),
 		"a tunnel Cloudflare has forgotten is told from one connected again")
-	var sent := SharePage.address("telegram", "Дача & сад", true, "https://a.b/?server=wss://c.d")
-	_check(sent.begins_with("https://t.me/share/url?url=https%3A%2F%2Fa.b%2F%3Fserver%3Dwss%3A%2F%2Fc.d&text=") and sent.count("&") == 1,
-		"an invitation goes into an address whole: %s" % sent)
+	var sent := SharePage.invitation("Дача", true, "https://a.b/?server=wss://c.d")
+	_check(sent.contains("Дача") and sent.contains(Lang.t("[invitation_password]")) and sent.ends_with("\nhttps://a.b/?server=wss://c.d")
+		and not SharePage.invitation("Дача", false, "x").contains(Lang.t("[invitation_password]")),
+		"an invitation says where, that a password is asked, and the link: %s" % sent)
 	if not OS.has_feature("linux"):
 		return
 	var program := ("#!/bin/sh\nd=$(dirname \"$0\")\necho x >> \"$d/runs\"\nn=$(wc -l < \"$d/runs\" | tr -d ' ')\n"
