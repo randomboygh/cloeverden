@@ -115,7 +115,8 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
 | | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail; the minute's fps line only the last time), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out; its fps lines only the last, the lines the journal's last lines hold left out, `RunReport.not_in`; in a browser what the page kept); `RunReport.last_run` gathers it, for the report below too |
 | | Benchmark | only after a run (`DiagReport.BENCH_TAB`): the last report, a short line a case on the tab, the whole copied |
-| Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
+| Detailed data | Game | how it is played (`PlayLog`, below): what the time goes to, what was tried and left or never tried, the first times, deaths and refusals, the last visits, then the last actions, those before a crash too; «Clear tab» erases it all |
+| | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
 | | Mods | the mods on, their versions and bundles, the files' hash |
 | | Settings | the settings changed from their defaults (`Settings.DEFAULTS`), a line each, the test settings changed |
 | | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the shaders' summaries («System»: the warm-up's; in the browser how those built beside the world went, `ShaderQueue`; what the menu made ahead, `WorldAhead`) |
@@ -135,6 +136,24 @@ browser it goes through `navigator.share`, and one that shares no files saves it
 browser Xiaomi puts on its phones, 2026-12-26; Firefox on a PC) the button is «Download report» and saves it
 (`Share.takes_file`). In the Android app it goes through the system chooser, the file lent from the game's own folder
 ([android.md](android.md) «Files of the shared storage»).
+
+### How it is played
+
+`PlayLog` (`src/client/game/play_log.gd`, `game.play_log`; the user's picks of 2026-12-27) counts, over all worlds of the
+device and only with «Help improve the game», what the player does. It is the client's alone and asks nothing of the server:
+
+- An ask answered with something (`Connection.answered`) is a deed (`ASKS`; the blow's and the action button's by the tool
+  in hand, `HELD`) and keeps the time on it for `GOES_ON` s; between deeds the time goes to the bag, walking or standing.
+  A new request the player makes by hand gets a line in `ASKS`, a new deed also `[play_do_<deed>]`.
+- A message of the screen within `SAID_MS` of an ask refused is why: only its key is kept, never the values (a name).
+- Likes and dislikes are a guess: the time, what was done at most `FEW` times long ago (`left`), what never (`untried`).
+- Not counted: the benchmark's world, a bot, the time under the menus.
+- Files in `user://play/`: `play.json` every 30 s of play; the player's lines of the journal (`Journal.detail_sink`) every
+  10 s, 60 s in the browser, in `FILES` files of 15 minutes, so 30 to 45 minutes outlive a crash. The consent taken back
+  erases them (`forget`).
+
+The player sees the summary in their own language in «How I play» (`play_window.gd`, `play_page.gd`), opened from «Debug» and
+from the button under the figure on the bag's character tab, both there only with the consent.
 
 ### The report after a crash or a long freeze
 

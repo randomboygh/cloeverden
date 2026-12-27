@@ -46,6 +46,8 @@ class Reply extends RefCounted:
 
 ## An event from the server (Protocol: YOU, SHOP, SAY…), for the client's copies.
 signal event(kind: String, args: Variant)
+## Request `kind` with `args` was answered with `value` (PlayLog).
+signal answered(kind: String, args: Array, value: Variant)
 ## A request is about to go out: what the server should know first (the body and the
 ## hands, Mirror.send_input) goes before it.
 signal sending
@@ -80,6 +82,7 @@ func request(kind: String, args: Array) -> Reply:
 	requests += 1
 	var reply := Reply.new()
 	_waiting[_seq] = reply
+	reply.then(func(v: Variant) -> void: answered.emit(kind, args, v))
 	var t := Time.get_ticks_usec()
 	var bytes := Protocol.encode(Protocol.request(kind, _seq, args))
 	coding_us += Time.get_ticks_usec() - t

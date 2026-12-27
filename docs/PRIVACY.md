@@ -1,16 +1,16 @@
 # Privacy policy
 
-Status: ACTIVE, version 2 (`Settings.PRIVACY_VERSION`). The text the player reads is the key
+Status: ACTIVE, version 3 (`Settings.PRIVACY_VERSION`). The text the player reads is the key
 `[privacy_policy_text]` of `content/core/lang/` (English and Russian); this page says the same for whoever
 reads the repository, and must change together with it. A change of what is collected raises
 `PRIVACY_VERSION`: the consents are taken back and the player is asked again. How it works in the code:
-[systems/logs.md](systems/logs.md). Version 2 (2026-12) added the report after a crash.
+[systems/logs.md](systems/logs.md). Version 2 (2026-12) added the report after a crash, version 3 (2026-12) how the player plays.
 
 **Who.** The developer of Cloeverden. Contact: the project's page github.com/randomboygh/cloeverden.
 
 **What the game always keeps.** For its own work and to sort out crashes the game keeps a technical log on the
 device: what it does, its errors and how fast it runs (`user://journal/`, the last 3 runs), and while the game is
-open also the player's actions in it (in memory only, gone when the game closes). It stays on the device and is
+open also the player's actions in it (in memory only, gone when the game closes, but with «Help improve the game» below). It stays on the device and is
 sent nowhere by itself. Without consent only the report after a crash shows it. In a browser the page keeps the last
 lines of the log in its own store (`localStorage`) while the game is open, so that they outlive a page that dies.
 
@@ -23,7 +23,10 @@ included: the name, the world and the place in it, the server's address, the cha
 coordinates, camera, time, weather), the mods, all the settings, the log of the player's actions and the
 server's answers for the last 10 minutes, the server's address, the game's and the server's messages (they may
 hold players' names), the player's «Report a problem» marks with their words. The texts of the chat and of signs
-are not kept.
+are not kept. While the option is on the device also keeps, after the game is closed too, a summary of how the player
+plays (what the time goes to, what they did and when first, what was refused, what they died of, the last visits; no
+names) and their actions of the last 45 minutes (`user://play/`). The player sees the summary themselves in «How I
+play». Turning the option off erases both.
 
 **The report after a crash (no consent needed, the player sends it).** When the game closed by itself or froze for
 longer than 5 seconds, it offers «Send a report». The window shows the whole report: the same anonymous data as in

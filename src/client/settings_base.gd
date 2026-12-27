@@ -520,7 +520,7 @@ var values := {}
 static var testing_unlocked := false
 ## The policy's version the consents were given to (docs/PRIVACY.md): a newer text of the
 ## policy takes them back, the player is asked again (asks_again).
-const PRIVACY_VERSION := 2
+const PRIVACY_VERSION := 3
 ## The player's consents of «Конфиденциальность» (the settings' «Другое», docs/PRIVACY.md):
 ## «Аналитика» shows the anonymous part of the journal (src/shared/log/journal.gd) in the
 ## settings' «Отладка», «Помощь в улучшении» (only with it) the details too. Saved apart from
