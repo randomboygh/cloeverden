@@ -109,7 +109,19 @@ start, duels, the host's journal of fights, the decay of abandoned land.
 - The event `duel` [challenges, [other, name, seconds to the first blow, seconds left, the other's health and
   most], challenged] on each change and every second of a duel → `game.duel` (`src/client/game/duel.gd`, its
   clock `Duel.now`, a shot sets its own); `duel_over` ["won" | "lost" | "draw" | "off"] (`Duels.over`) to each
-  duellist at the end.
+  duellist at the end. `Duels.fought` tells of a duel of two people fought to its end (the card «Duel»), never of
+  one broken off or with a bot.
+- A duel with a bot («Testing → Player → Duel with a bot», the user's picks 2026-12-27): `duel_bot` [level 0–2]
+  (SPARING; only for one who may cheat, `Requests.may_cheat`, and while `Rules.duels` is on) → `DuelBots.call_rival`
+  (`src/server/duel_bots.gd`, `Session.duel_bots`, stepped before the duels; `MOST` 4 at a time). The bot
+  (`src/server/duel_bot.gd`) is a `Player` of the session with no socket, its number from `FIRST_ID` up, so the
+  others see it as any player; it comes up some 7 cells away, challenged and accepted at once, and leaves `STAYS`
+  3 s after the end with what it shot. Its health and blows are a player's; `LEVELS` (Novice, Fighter, Master) differ in
+  what it sees late, aims, dodges, answers and backs off by. Its weapon is of a random kind, as strong as the best in
+  the player's bag (fists with none); an archer draws a blade close by; it bandages itself once. A fall kills it with
+  no sack or cross. A win gives a little Hunting up to level 4 (`WIN`, `WIN_UNTIL`). Its name goes over the net as a key
+  (`Duels.BOTS`), put into the player's language by the client. The wins by level are the device's own
+  (settings `duel_bot_won`, `duel_bot_fought`). A pause of the game is not counted into the duel (`Duels.wait_out`).
 - On the screen (`src/client/ui/duel_bar.gd`, the user's picks 2026-12-22, as in a fighting game): a band across
   the top (at most `BAND_MOST` 440 UI px), the HUD's top row moving down under it while it shows
   (`HudLayout._place_top`, `DuelBar.band_height`). While it shows the HUD takes a duel's look

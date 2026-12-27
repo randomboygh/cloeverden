@@ -236,6 +236,26 @@ func slow_death() -> void:
 	game.hud.close_windows()
 
 
+## Calls the rival picked («Дуэль с ботом», Protocol.DUEL_BOT), the windows out of the way of the duel.
+func call_duel_bot() -> void:
+	if game.net == null or not may_cheat():
+		game.character.say("[cheats_you_may_not]")
+		return
+	if game.character.is_dead() or game.duel.dueling():
+		return
+	game.hud.close_windows()
+	game.duel.call_bot(values.duel_bot)
+
+
+## A duel with the rival of level `level` was fought to its end, `won` or not.
+func count_duel(level: int, won: bool) -> void:
+	for k: String in ["duel_bot_fought", "duel_bot_won"] if won else ["duel_bot_fought"]:
+		var counts: Array = values[k].duplicate()
+		counts[level] += 1
+		values[k] = counts
+	save()
+
+
 func go_to_death() -> void:
 	var c = game.character
 	if c.is_dead() or not may_cheat():
