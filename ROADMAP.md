@@ -5,24 +5,24 @@ thing comes out when it is good, and what has come out is told every week in
 [What's new](README.md#whats-new). What players say changes these plans:
 [Discussions](https://github.com/randomboygh/cloeverden/discussions) is the place for ideas.
 
-Updated on December 26, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
+Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Now
 
 - 🐎 **Farm animals.** After the hens, the sheep and the cows, a horse to ride comes to the yard.
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and a faster way from the menu into the world.
-- 🎶 **More music.** New instruments to play, and a richer sound for those you know.
+- 📜 **Traces for strangers.** Pin notes to a shared board.
 
 ## Next
 
 - 📶 **Friends without the fuss.** Playing over the internet without setting anything up by hand, and
-  a badge that tells how good the connection is.
-- 📜 **Traces for strangers.** Pin notes to a shared board.
+  a badge that tells how good the connection is. What you do answers at once even over a slow one.
 
 ## Later
 
 - 🤝 Alliances between teams.
 - 🛡️ A shield for the second hand.
+- 🤿 Sunken boats with chests on the bed of lakes and seas.
 - 🔎 A layout of its own for the larger sizes of the interface, with everything in the windows larger too.
 
 ## On pause
