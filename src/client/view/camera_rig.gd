@@ -1283,6 +1283,9 @@ func set_look(i: int, palette: int, pixel: int) -> void:
 			var v: Variant = grade_mat.get_shader_parameter(u.name)
 			if v != null:
 				lcd_mat.set_shader_parameter(u.name, v)
+	if lcd > 0:
+		for mat: ShaderMaterial in [lcd_ink_mat, lcd_mat]:
+			mat.set_shader_parameter("lilac_on", Crt.is_lilac(lcd))
 	send_flat()
 	_place_grade()
 
@@ -1320,6 +1323,7 @@ func show_aod(on: bool) -> void:
 ## Whether the inverted LCD look is inverted here and now: by the sky's light that comes down to the player.
 func _turn_lcd() -> void:
 	var sky: float = game.sky.light_at(game.player.position.y) if game.sky != null and game.world != null and game.player != null else 1.0
+	PixelView.give(lcd_ink_mat, &"night", 1.0 if sky < Crt.LCD_NIGHT.y else 0.0)
 	var inverted := Crt.lcd_inverted(lcd, sky, _lcd_inverted)
 	if inverted != _lcd_inverted:
 		_lcd_inverted = inverted

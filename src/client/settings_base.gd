@@ -154,12 +154,12 @@ const DEFAULTS := {
 	# it was off by default under the key `edge_haze`, which saved files still hold and
 	# load ignores, so every player gets it on once.
 	"edge_mist": true,
-	# The retro palette of the world (Crt.PALETTES: none, NES, 1 bit, CGA) and the size of
+	# The retro palette of the world (Crt.PALETTES: none, NES, 1 bit, CGA, lilac) and the size of
 	# its pixels (Crt.PIXELS: 1×, 2×, 4×). Not part of the quality presets.
 	"palette": 0,
 	"retro_pixel": 0,
 	# The screen effect over the world (Crt.LOOKS): 0 off, 1..3 the old screens (soft, old, tape), 4 and 5 the LCD
-	# (plain, inverted). Not part of the quality presets.
+	# (plain, inverted), 6 the ink drawing. Not part of the quality presets.
 	"crt": 0,
 	# Red and blue drifting apart towards the screen's edges (grade.gdshader `chroma`, Crt.CHROMA). Not part of the
 	# quality presets.

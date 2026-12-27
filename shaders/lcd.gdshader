@@ -8,6 +8,8 @@ uniform vec3 paper = vec3(0.729, 0.765, 0.627);
 uniform vec3 ink = vec3(0.110, 0.129, 0.078);
 // 1 inverted: the ink light and the glass dark.
 uniform float inverted = 0.0;
+// The ink drawing (Crt.INK_DRAWING): lcd_ink.gdshader gives its colours, shown as they are, without shadow or grain.
+uniform bool lilac_on = false;
 // Behind a system menu and on the way to the always-on screen, as in grade.gdshader, 0..1.
 uniform float menu_blur = 0.0;
 uniform float aod = 0.0;
@@ -42,7 +44,7 @@ void fragment() {
 	glass += (fract(sin(dot(floor(FRAGCOORD.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * GRAIN;
 	glass *= 1.0 - (dark ? SHADE_DARK : SHADE) * shade;
 	glass += dark ? mark * SHINE * shade : vec3(0.0);
-	vec3 c = mix(glass, mark, a);
+	vec3 c = lilac_on ? texelFetch(TEXTURE, clamp(ivec2(floor(at)), ivec2(0), last), 0).rgb : mix(glass, mark, a);
 	if (photo_on) {
 		c = photo_look(c, UV);
 	}

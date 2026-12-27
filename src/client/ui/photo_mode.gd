@@ -126,8 +126,8 @@ const GLASSES := [["[photo_glass_clear]", {}], ["[photo_glass_drops]", {"drops":
 	["[photo_glass_frost]", {"frost": 1.0}]]
 ## The screen's effects (Crt, as «Графика → Ретро-экран» has them): the looks, the palettes, the pixel's sizes.
 const CRT_LOOKS := ["[photo_filter_none]", "[photo_crt_soft]", "[photo_crt_old]", "[photo_crt_tape]", "[photo_crt_lcd]",
-	"[photo_crt_lcd_dark]"]
-const PALETTES := ["[photo_filter_none]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"]
+	"[photo_crt_lcd_dark]", "[photo_crt_ink]"]
+const PALETTES := ["[photo_filter_none]", "[fx_nes]", "[fx_1bit]", "[fx_cga]", "[fx_lilac]"]
 const PIXEL_NAMES := ["1×", "2×", "4×"]
 ## UI pixels a side of the small pictures of the filters and the sky: as big as the buttons (Kit.framed_button).
 const TILE_SIDE := 40.0

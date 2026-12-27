@@ -107,7 +107,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   a computer's «VSync» (`vsync`: on, adaptive, off; `Settings.set_vsync` gives only a change, so the benchmark's
   «vsync off» holds).
 - `src/client/view/crt.gd` — three settings of «Graphics», any mix of them works: «Screen effect» (key `crt`: off,
-  soft CRT, old CRT, VHS tape, LCD, dark LCD; `LOOKS`), «Palette» (key `palette`: none, NES, 1 bit, CGA; `PALETTES`) and «Pixel size»
+  soft CRT, old CRT, VHS tape, LCD, dark LCD, ink drawing; `LOOKS`), «Palette» (key `palette`: none, NES, 1 bit, CGA, lilac; `PALETTES`) and «Pixel size»
   (key `retro_pixel`: 1×, 2×, 4×; `PIXELS`). Saved screen effects 4..6 of the first build (#726) turn into a palette
   with 2× pixels (`Settings.load`). All of it is counted in the colour-correction pass (`grade.gdshader`), with no pass of
   its own; the interface on top stays sharp.
@@ -128,6 +128,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   pattern; CGA — black, cyan, magenta, white, the two nearest colours mixed by the dither in the same five steps.
   For 1 bit and CGA the night's darks are lifted by a gamma (`retro_lift`, set by `Sky._update_grade` from
   `sky_light`), else the world is all black outside a fire's light.
+  Lilac (`RETRO_LILAC`, the user's picture 2026-12-27) goes by brightness alone: six tones from black through violet and
+  lilac to cream (`lilac.gdshaderinc`), along a curve of its own by day and by night (`lilac_color`, by `retro_lift`).
   The LCD looks (`Crt.LCD`, the user's pick 2026-12-26: the always-on screen's outlines on a pocket game's screen) are
   played in two colours. `CameraRig.set_look` sets the global `aod_flat` to 2: the 3D shaders then draw each thing in one
   flat tone, lit and shadowed as ever, in red alone, and the number of the thing and of its face in green and blue
@@ -140,6 +142,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   photo's filters and the menu's dark do; from the always-on screen's black half on the grade is back
   (`CameraRig.show_aod`). The inverted look is dark by day and turns plain where little of the sky's light comes, at night
   and in caves (`Crt.LCD_NIGHT`), so it stays dark there and a torch lights. Shots `lcd-*`, the benchmark's novelty «LCD look».
+  The ink drawing (`Crt.INK_DRAWING`) is the same two passes with `lilac_on`: `lcd_ink.gdshader` gives the lilac palette's
+  colours itself (cream paper, lilac dots in the shade, violet lines, violet ground with lilac lines in the dark, the
+  player in black) and `lcd.gdshader` shows them with no shadow or grain. Shots `lilac-*`, `ink-*`, the novelty «ink drawing».
   Two more settings beside them, off by default and not in the presets: «Chromatic aberration» (key `chroma`,
   `Crt.set_chroma`): red and blue apart over the whole picture, `CHROMA.x` (0.5) of its pixels sideways and
   `CHROMA.y` (2.5) more outwards in a corner, growing with the cube of the distance from the middle (`chroma` in
