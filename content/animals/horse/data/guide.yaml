@@ -1,0 +1,14 @@
+# The knowledge book's articles on horses: how they are tamed and kept, and how one rides. They open with the first station
+# set down, as the articles on the cows do (fields as for the core's guide.yaml).
+- id: horses
+  title: "[animals.guide.horses]"
+  description: "[animals.guide.horses.about]"
+  order: 45
+  opens: station
+  icon: paw
+- id: riding
+  title: "[animals.guide.riding]"
+  description: "[animals.guide.riding.about]"
+  order: 45
+  opens: station
+  item: saddle

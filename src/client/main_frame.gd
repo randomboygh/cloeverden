@@ -180,7 +180,7 @@ func _leave_footprints(delta: float) -> void:
 	tracks.trails.reach = character.skills.trail_reach() * CELL
 	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
-	if player.riding != "" or player.mount != null or player.water_depth() > 0.0:
+	if player.riding != "" or player.mount != null or not player.seat.is_empty() or player.water_depth() > 0.0:
 		footfalls.rest(player.position, player.riding != "")
 	else:
 		footfalls.go(player.feet(), player.body.on_ground and not player.leaping(), player.skating(), player.steering(), delta)
@@ -286,7 +286,8 @@ func _drive_body(delta: float, playing: bool) -> bool:
 	var jump: bool = controls.jump() and playing and (player.body.air_jumps or character.can_jump())
 	jump = controls.dive(jump, playing)
 	character.jump_off(controls.jump() and playing)
-	player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor() * character.carry_pace()
+	horseback.gait(delta, player.body)
+	player.body.load_scale = character.load_pace()
 	player.body.swim_scale = character.skills.boost("swim")
 	character.fit_worn(player.body)
 	var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}

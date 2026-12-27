@@ -35,6 +35,8 @@ INKS = {
     "i": ("#59aeca",) * 3,
     "e": PLAIN_DARK,
     "t": ORANGE,
+    "p": ("#7a4526", "#b06f3e", "#dba066"),
+    "m": ("#33231c", "#4a352b", "#6b5040"),
     "w": WHITE,
 }
 ART = {
@@ -143,6 +145,20 @@ ART = {
         "..ciiic...",
         "...cccc...",
     ],
+    "steed": [
+        "......p....",
+        ".....ppp...",
+        "...ppppmm..",
+        "..ppeppmmm.",
+        ".ppppppmmm.",
+        "pppppppmmm.",
+        "epppppppmmm",
+        ".ppp.pppmmm",
+        ".....ppppmm",
+        "....pppppmm",
+        "....pppppp.",
+        "...ppppppp.",
+    ],
 }
 # The pictures in their order in the row: the art, and the letters drawn in another ramp.
 PICTURES = [
@@ -157,6 +173,7 @@ PICTURES = [
     ("warmth", {"t": BLUE}),
     ("warmth", {"t": RED}),
     ("energy", {}),
+    ("steed", {}),
 ]
 AROUND = ((1, 0), (-1, 0), (0, 1), (0, -1))
 

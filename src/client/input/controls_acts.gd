@@ -170,14 +170,14 @@ func jump() -> bool:
 
 ## The jump button of a swimmer: a press of it dives, the next one comes up (the user's pick 2026-12-27), and it does not
 ## jump there. `jump`: what the body would be told; returns what it is told now. Under a window or the menu (`playing`
-## false) nothing changes: the breath still goes.
+## false) nothing changes: the breath still goes. A horse under its rider does not dive.
 func dive(jump: bool, playing: bool) -> bool:
 	var pressed := _own_jump() and playing
 	var fresh := (pressed or _jump_tapped and playing) and not _dive_was
 	_jump_tapped = false
 	_dive_was = pressed
 	var body = game.player.body
-	if not body.swimming or game.character.riding != "":
+	if not body.swimming or game.character.riding != "" or game.character.steed != 0:
 		return jump
 	if fresh:
 		if body.dives:

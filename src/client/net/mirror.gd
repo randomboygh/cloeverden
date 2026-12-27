@@ -141,7 +141,7 @@ func _known_as(was: int, id: int) -> void:
 func take_moves(list: Array) -> Array:
 	var out := []
 	for m: Variant in list:
-		if m is Array and m.size() == 16 and m[0] is int and m[5] is int and m[15] is int:
+		if m is Array and m.size() == 17 and m[0] is int and m[5] is int and m[15] is int and m[16] is int:
 			_moves[m[0]] = m
 			if _persons.has(m[0]):
 				out.append(_entry(m))
@@ -156,7 +156,7 @@ func _entry(m: Array) -> Array:
 	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
-		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14], m[15]]
+		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14], m[15], m[16]]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -188,13 +188,13 @@ func _on_event(kind: String, args: Variant) -> void:
 				Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE, Protocol.VESSEL_CARGO:
 			_take_things(kind, args)
 		Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.STEP, Protocol.TRAIL, Protocol.TAME, \
-				Protocol.MINDS:
+				Protocol.PACK, Protocol.MINDS:
 			_take_animals(kind, args)
 		Protocol.MELODIES, Protocol.MUSIC, Protocol.MUSIC_STOP, Protocol.MUSIC_NOTE, Protocol.MUSIC_AT:
 			_take_music(kind, args)
 		Protocol.PERSON, Protocol.PEOPLE, Protocol.PERSON_GONE, Protocol.HEARD, Protocol.TEAM, Protocol.MATES, \
 				Protocol.SLEEPERS, Protocol.ROSTER, Protocol.CALLED, Protocol.MAP_PIECE, Protocol.TEAM_MARKS, \
-				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, \
+				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.RIDE, \
 				Protocol.CLAIMS, Protocol.SQUARES, Protocol.LAND, Protocol.FIGHT, Protocol.CREW, \
 				Protocol.CREW_SWING:
 			_take_people(kind, args)
@@ -491,6 +491,9 @@ func _take_animals(kind: String, args: Variant) -> void:
 		Protocol.TAME:
 			if args is Array:
 				game.wildlife.take_tame(args)
+		Protocol.PACK:
+			if args is Array:
+				game.wildlife.take_pack(args)
 		Protocol.MINDS:
 			if args is Array:
 				game.wildlife.take_minds(args)
@@ -580,6 +583,10 @@ func _take_people(kind: String, args: Variant) -> void:
 		Protocol.CARRY:
 			if args is Array and args.size() == 4 and args[0] is Array and args[1] is int and args[2] is String and args[3] is int:
 				game.carry.take(args[0], args[1], args[2], args[3])
+		Protocol.RIDE:
+			if args is Array and args.size() == 5 and args[0] is int and args[1] is String and args[2] is int and args[3] is bool \
+					and args[4] is float:
+				game.horseback.take(args)
 		Protocol.CLAIMS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.land.take_claims(args[0])

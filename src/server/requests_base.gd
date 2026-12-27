@@ -88,10 +88,11 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
 	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK]
-## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries).
+## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
+## to one in the saddle (Riding).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]
 ## What one carried or carrying does only once they are parted, which it does first: sitting, lying down, falling asleep,
-## boarding.
+## boarding; one in the saddle gets off first.
 const PARTS := [Protocol.SIT_ON, Protocol.LIE_IN, Protocol.SLEEP, Protocol.VESSEL_BOARD, Protocol.VESSEL_LAUNCH]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0
@@ -225,7 +226,7 @@ static func _now() -> float:
 ## The bag `where` names: the player's for null, a chest's for the cell of the thing
 ## that holds it, a bag or chest lying in the player's bag for its slot (opened, see
 ## Inventory.open; its things go back after the request), a raft's or boat's cargo for its id
-## as a String (ActionsBoat.cargo); null for a cell with no such
+## as a String (ActionsBoat.cargo), a tame animal's saddlebags for "a" and its id (Riding.bags); null for a cell with no such
 ## thing within reach, or a slot without one.
 func _bag(where: Variant):
 	if where == null:
@@ -248,6 +249,8 @@ func _bag(where: Variant):
 	# A raft's or boat's cargo, by its id (Protocol.BAG_PUT).
 	if where is String and where.is_valid_int():
 		return session.actions.cargo(who, where.to_int())
+	if where is String and where.begins_with("a") and where.length() < 20 and where.substr(1).is_valid_int():
+		return session.riding.bags(who, where.substr(1).to_int())
 	return null
 
 

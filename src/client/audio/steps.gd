@@ -93,7 +93,8 @@ func update(delta: float) -> void:
 			_stroke = STROKE
 			sound.play("swim", p)
 		return
-	if not body.on_ground:
+	# Under a rider the hooves are heard (Horseback), their splashes as anybody's.
+	if not body.on_ground or game.character.steed != 0 and not in_water:
 		return
 	_walked += moved
 	if body.skate > 0.0 and body.on_ice(p / CELL):

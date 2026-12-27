@@ -157,6 +157,21 @@ func carry_pace() -> float:
 	return lerpf(BACK_PACE, BACK_PACE_MOST, skills.share_of("carry")) if carries != 0 else 1.0
 
 
+## The share of the walking pace on the back of the animal ridden (Riding): its species' `ride_walk`, or `ride_run`, slower by
+## its load, at a gallop; what the rider themselves carries does not slow it.
+func steed_pace() -> float:
+	var spec: Dictionary = AiRules.SPECIES.get(steed_kind, {})
+	if spec.is_empty():
+		return 1.0
+	var walk := float(spec.ride_walk)
+	return maxf(walk, float(spec.ride_run) * steed_slow) if gallop and not steed_tired else walk
+
+
+## The share of the walking pace the body goes at with all it bears (Body.load_scale).
+func load_pace() -> float:
+	return steed_pace() if steed != 0 else inventory.speed_factor() * vitals.speed_factor() * carry_pace()
+
+
 ## Carried on another's back to `at` (Carries): no walk of their own, nor a fall.
 func carry_to(at: Vector3) -> void:
 	_last_at = at

@@ -338,6 +338,14 @@ class Animal:
 	## Its droppings not left yet, in pieces, and whether it left them since the last midnight (Yard, its species' `dung`).
 	var dung := 0.0
 	var fouled := false
+	## Ridden (Riding, its species' `rides`): the number of the player on it (0 none), the saddle on it (a slot of a bag, []
+	## none), its saddlebags (their slot, and an Inventory of what they hold, null none; Tack), and the share of its strength
+	## for a gallop left, 0..1.
+	var rider := 0
+	var saddle: Array = []
+	var bag_slot: Array = []
+	var bags = null
+	var breath := 1.0
 	## A beast that came by night for a tame one asleep in the open (Yard): that one, null for none; whether no
 	## fence stops it on the way there and back.
 	var raid: Animal = null

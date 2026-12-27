@@ -124,6 +124,8 @@ func _make_input_and_settings() -> void:
 	trade = Trade.new(self)
 	duel = Duel.new(self)
 	carry = Carry.new(self)
+	horseback = Horseback.new(self)
+	add_child(horseback)
 	hidden = Hidden.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)

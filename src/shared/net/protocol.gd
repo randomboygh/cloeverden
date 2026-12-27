@@ -56,7 +56,8 @@ extends RefCounted
 ## 35: the front of a downpour in the clock's snapshot (Clock.front_gone).
 ## 36: a player carried on another's back (CARRY_ASK, CARRY_ANSWER, CARRY_DOWN, CARRY; who carries them in PEOPLE).
 ## 37: what a closed room adds to its roof in the weather of EFFECTS (Character.felt).
-const VERSION := 37
+## 38: riding (RIDE_OFF, RIDE, PACK; what a tame animal wears in TAME; whom others ride in PEOPLE).
+const VERSION := 38
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -465,6 +466,8 @@ const DUEL_BOT := "duel_bot"
 const CARRY_ASK := "carry_ask"
 const CARRY_ANSWER := "carry_answer"
 const CARRY_DOWN := "carry_down"
+## The player gets off the animal they ride (Riding): []. They get on one by TEND or ANIMAL_ASK.
+const RIDE_OFF := "ride_off"
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
@@ -665,6 +668,9 @@ const ANIMAL_GONE := "animal_gone"
 ## its owner's number, the name the owner goes by ("" not known), whether it stays where it was told
 ## to (else it follows), how it is (Yard.shown)].
 const TAME := "tame"
+## What the saddlebags of a tame animal hold (Tack), told to those who keep it, once it is within the zone and when that
+## changes: [its id, Inventory.to_dict ({}: it has none)]. Its bags are named in the requests of a bag (BAG_PUT) "a<id>".
+const PACK := "pack"
 ## Where the animals that moved are, every tick: [[id, position, lift, facing, flying,
 ## perched, moving, hop, left, near, state], …] (the fields of Wildlife.Animal).
 const SNAP := "snap"
@@ -692,7 +698,8 @@ const PERSON := "person"
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
 ## is up (flag KITE_UP), which float is on their line (1..Fishing.FLOATS), on whose
-## back they are carried (their number, 0 nobody: Carries); flag HELPING: they help another one's work (Crews), so their axe's
+## back they are carried (their number, 0 nobody: Carries), the animal they ride (its id, 0 none the player knows of: Riding);
+## flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
 ## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe); flag BITING: a fish
 ## bites at their float], …].
@@ -758,6 +765,9 @@ const DUEL_OVER := "duel_over"
 ## Who carries the player and whom they carry (Carries.view): [askings waiting for them [[id, name]…], who carries them
 ## (0 nobody), that one's name, whom they carry (0 nobody)]; when it changes.
 const CARRY := "carry"
+## The animal the player rides (Riding.view): [its id (0 none), its kind, its strength in twentieths, whether it is spent and
+## only walks, the share of its gallop it keeps with its load]; when it changes.
+const RIDE := "ride"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and
 ## when one is made or gone, a team changes or an owner sets their rights or colour.

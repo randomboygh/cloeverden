@@ -55,6 +55,9 @@ content/animals/
   cow/                            the "Cows" bundle: the cow, the bull and the calf of five breeds, wild herds of the brown one in the forest-steppe,
                                   now and then in the steppe; milked once a day with the bucket of "Tools" in the hand (`milk`, `milk_most`), the
                                   picture shows the udder full or not; the wild bull butts only when hit (`patient`); `joins: true`
+  horse/                          the "Horses" bundle: the horse and the foal of six coats, wild herds of the wild one in the steppe, now and then in the
+                                  forest-steppe; ridden under a saddle (`rides`, docs/systems/wildlife/riding.md), the saddle and the saddlebags;
+                                  `joins: true`
   milk/                           the "Milk and cheese" bundle: milk that turns sour, the churn and the cheese press (made at the workbench),
                                   butter, cottage cheese, cheese ripening in the press (`ferments_in`) into an aged one that never spoils,
                                   milk porridge, pancakes, syrniki, a cheese flatbread and cocoa with milk

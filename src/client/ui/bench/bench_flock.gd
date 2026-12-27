@@ -4,6 +4,8 @@ extends RefCounted
 ## rules while the case is timed and are taken out of the world after it.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -16,7 +18,7 @@ var _put := []
 
 
 ## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
-## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`; null where no bundle has one.
+## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, one that `rides`, under a saddle and bags; null where no bundle has one.
 static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:
@@ -37,8 +39,22 @@ static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 		var a = out._life.release(kind, at, owner, i % looks)
 		a.stay = at
 		a.food = 0.0
+		if AiRules.SPECIES[kind].rides:
+			for wears: Array in _tack():
+				Tack.put_on(a, wears)
 		out._put.append(a)
 		yard.tell(a)
+	return out
+
+
+## A saddle and saddlebags, a slot of a bag each.
+static func _tack() -> Array:
+	var out := []
+	for wanted: String in ["saddle", "bags"]:
+		for id: String in Items.BY_ID:
+			if Tack.kind_of(id) == wanted:
+				out.append([id, 1])
+				break
 	return out
 
 

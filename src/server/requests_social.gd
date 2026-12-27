@@ -69,6 +69,9 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.CARRY_DOWN:
 			if _fit(args, []):
 				return session.carries.put_down(who, session.players, _now())
+		Protocol.RIDE_OFF:
+			if _fit(args, []):
+				return session.riding.get_off(who)
 		Protocol.TEAM_ACCEPT:
 			if _fit(args, [TYPE_INT]):
 				return session.teams.accept(who.id, who.player_name, args[0], _now())

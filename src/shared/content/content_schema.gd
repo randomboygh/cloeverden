@@ -616,6 +616,10 @@ const SCHEMAS := {
 		# `cargo_full` kg and past it, in even steps below.
 		"cargo_full": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"cargo_slow": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
+		# Put on a tame animal that is ridden (a creature's `rides`, Riding): a `saddle` lets one ride it, saddlebags on a
+		# saddled one hold `pack_slots` slots of things, which slow its gallop by `cargo_slow` at `cargo_full` kg.
+		"saddle": {"type": "bool", "default": false},
+		"pack_slots": {"type": "int", "min": 0, "max": 32, "default": 0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1150,6 +1154,23 @@ const SCHEMAS := {
 		"raid_days": {"type": "float", "min": 1.0, "default": 1.0},
 		"raid_least": {"type": "float", "min": 0.0, "default": 0.0},
 		"raid_fenced": {"type": "bool", "default": false},
+		# One that is ridden (Riding): saddled with an item that is a `saddle`, a tame one carries its owner or one of
+		# their team at `ride_walk` of a walker's pace, and at `ride_run` while it has strength for it: `ride_wind` seconds
+		# of a gallop. The rider sits `seat_up` pixels over the ground and `seat_back` behind its middle, higher by a pixel
+		# for each of `seat_walk` and `seat_run`, one for each frame of the walk and the run. `ridden`: its picture's frames
+		# past all others, under a rider from the front and from behind (standing, the walk's, the run's; in the side's row
+		# the head alone from the front, drawn over the rider). `tack`: the picture sprites/creatures/<tack>.png of what it
+		# wears, laid over any breed: the same frames in the rows of the views, for the saddle and then with its bags.
+		"rides": {"type": "bool", "default": false},
+		"ride_walk": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.3},
+		"ride_run": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.7},
+		"ride_wind": {"type": "float", "min": 1.0, "max": 600.0, "default": 40.0},
+		"ridden": {"type": "int", "min": 0, "default": 0},
+		"tack": {"type": "string", "default": ""},
+		"seat_up": {"type": "int", "min": 0, "max": 64, "default": 16},
+		"seat_back": {"type": "int", "min": -32, "max": 32, "default": 0},
+		"seat_walk": {"type": "list", "of": "int", "default": []},
+		"seat_run": {"type": "list", "of": "int", "default": []},
 		# The live animal a baited trap turns it into (ActionsTame.step_traps), "" none.
 		"trapped": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "trap"},
 		# A baited trap far from every player, on the ground of one of its biomes, catches

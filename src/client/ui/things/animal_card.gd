@@ -11,6 +11,7 @@ extends "res://src/client/ui/kit/tap_card.gd"
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -188,6 +189,13 @@ func asks(a) -> Array:
 		out.append(["follow", "[call]", true] if a.waits else ["stay", "[stay]", true])
 		if Items.has(AiRules.SPECIES[a.kind].trapped):
 			out.append(["take", "[take_into_the_bag]", true])
+		if a.tack != Tack.BARE:
+			if a.id == game.character.steed:
+				return [["off", "[dismount]", true]] + ([["open", "[open_the_bags]", true]] if not a.store.is_empty() else [])
+			out.append(["mount", "[get_on]", game.character.steed == 0])
+			if not a.store.is_empty():
+				out.append(["open", "[open_the_bags]", true])
+			out.append(["unsaddle", "[take_off_the_bags]" if a.tack == Tack.PACKED else "[unsaddle]", true])
 	return out
 
 
@@ -222,8 +230,15 @@ func _lets(a) -> bool:
 func _ask(what: String) -> void:
 	var a = animal
 	close()
-	if a != null and not a.gone:
-		game.controls.tend(a, what)
+	if a == null or a.gone:
+		return
+	match what:
+		"off":
+			game.horseback.off()
+		"open":
+			game.hud.open_store(a.store)
+		_:
+			game.controls.tend(a, what)
 
 
 ## The row of bar `b` (bars): its picture, its word, how full it is.

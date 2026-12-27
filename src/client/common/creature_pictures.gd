@@ -27,7 +27,17 @@ static func missing(spec: Dictionary) -> Texture2D:
 
 ## The picture of species `spec` in the air (its `aloft`), null for none.
 static func aloft(spec: Dictionary) -> Texture2D:
-	var path := Content.asset(spec, "sprites/creatures/%s.png" % spec.aloft)
+	return _beside(spec, spec.aloft)
+
+
+## The picture of what one of species `spec` that is ridden wears (its `tack`), laid over it frame by frame: a row for each of
+## its views under the saddle, then those with the bags on it; null for none.
+static func tack(spec: Dictionary) -> Texture2D:
+	return _beside(spec, spec.tack) if str(spec.get("tack", "")) != "" else null
+
+
+static func _beside(spec: Dictionary, sprite: String) -> Texture2D:
+	var path := Content.asset(spec, "sprites/creatures/%s.png" % sprite)
 	var at := Content.real(path)
 	if Content.live or not at.begins_with("res://"):
 		var img := Content.picture(path)
@@ -43,7 +53,7 @@ static func picture_path(spec: Dictionary) -> String:
 ## How many frames of species `spec`'s picture are its walk (or wing beat).
 static func walk_frames(spec: Dictionary) -> int:
 	var walk: int = spec.get("walk", -1)
-	var most: int = spec.frames - 1 - spec.get("leap", 0)
+	var most: int = spec.frames - 1 - spec.get("leap", 0) - spec.get("ridden", 0)
 	return most if walk < 0 else mini(walk, most)
 
 

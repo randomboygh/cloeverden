@@ -593,6 +593,7 @@ func _test_requests() -> void:
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_carry()
+	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -1551,6 +1552,15 @@ func _test_requests_carry() -> void:
 	_check(req._rule(Protocol.CARRY_DOWN, []) == false, "with nobody on the back nobody is put down")
 	_check(req.SPARING.has(Protocol.CARRY_ASK) and not req.WHILE_DEAD.has(Protocol.CARRY_ASK),
 		"asking over and over is spared, and the dead take nobody up")
+
+
+## Riding: one on foot gets off nothing, the bags of an animal that is not there, not theirs, or named by no number are
+## nobody's, and the work of the hands is none of a rider's.
+func _test_requests_ride() -> void:
+	_check(req._rule(Protocol.RIDE_OFF, []) == false and req._rule(Protocol.RIDE_OFF, [1]) == null, "one on foot gets off nothing")
+	for where: String in ["a", "a1", "a-1", "a99999999999999999999999999", "ax", "a1.5"]:
+		_check(req._bag(where) == null, "no bag by the name %s" % where)
+	_check(not req.WHILE_DEAD.has(Protocol.RIDE_OFF), "the dead ride no more")
 
 
 ## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;

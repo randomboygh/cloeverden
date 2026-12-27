@@ -21,6 +21,7 @@ const PlacedScript := preload("res://src/shared/game/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
 
 const CELL := WorldData.CELL
 ## Seconds between two looks at an animal of the yard.
@@ -308,7 +309,7 @@ func _look_round(a) -> void:
 ## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
 ## has grown in tenths: its wool or its milk, its next egg, a young one itself (-1 for one that gives nothing), how far
 ## the eggs it sits on are brooded or its next young one is carried in tenths (-1: neither), in how many days it dies of
-## hunger (-1: it has something in it, or bears any hunger)].
+## hunger (-1: it has something in it, or bears any hunger), what it wears (Tack.look)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var gives := -1.0
@@ -319,11 +320,12 @@ func shown(a) -> Array:
 	elif spec.lays != "":
 		gives = 1.0 if a.due else fposmod(a.good / float(spec.lays_days), 1.0)
 	if not kept(a):
-		return [-1, -1, "", false, tenths(gives), -1, -1]
+		return [-1, -1, "", false, tenths(gives), -1, -1, Tack.look(a)]
 	return [ceili(a.food / full(spec) * 10.0), ceili(a.drink / CARRIES * 10.0) if float(spec.get("drinks", 0.0)) > 0.0 else -1,
 		needs(a), clock.now() - a.stroked_at < STROKED_DAYS, tenths(gives),
 		tenths(a.brooded / float(spec.broods_days)) if a.brood != null else (tenths(a.bears / float(spec.bears_days)) if a.bears > 0.0 else -1),
-		ceili(float(spec.starves_days) - a.hungry) if a.food <= 0.0 and float(spec.get("starves_days", 0.0)) > 0.0 else -1]
+		ceili(float(spec.starves_days) - a.hungry) if a.food <= 0.0 and float(spec.get("starves_days", 0.0)) > 0.0 else -1,
+		Tack.look(a)]
 
 
 ## Share `x` (0..1, more is the whole) in whole tenths, -1 for one below none.

@@ -282,7 +282,8 @@ func may_here(claim: Dictionary) -> Array:
 ## Whether the land lets the player into storage `e` (Territory "chests"), a thing set down or a boat's cargo
 ## (Boats.store_of): asked as the server asks it (Placed.may_open, ActionsBoat.cargo).
 func may_open(e: Dictionary) -> bool:
-	if Items.get_item(e.item).open_to_all or copy.squares.is_empty():
+	# Told only to those who keep the animal (Protocol.PACK).
+	if e.has("beast") or Items.get_item(e.item).open_to_all or copy.squares.is_empty():
 		return true
 	if e.has("vessel"):
 		return allowed(copy.claim_at(Vector3i((game.boats.vessels[e.vessel].at / WorldData.CELL).floor())), "chests")

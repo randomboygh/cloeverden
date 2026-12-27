@@ -1,0 +1,115 @@
+# The horses (backlog 2х.13, decision 239): the horse and the foal. The fields are the same as for all creatures
+# (content/core/data/creatures.yaml), kept they live by the yard's rules (docs/systems/wildlife/yard.md) as the cows do.
+# Wild ones graze the steppe in herds, now and then with a foal (`wild_young`), and seldom the forest-steppe (`strays_to`,
+# `strays`); all of them of the wild coat, the other `breeds` come with the foals. They grow tame from the hand (`tame_food`,
+# `tame_feeds`) and are never carried in the bag. Two in one yard (`mate`: itself) bear a foal every `bears_days` days.
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_horse.py from frames as letters: rows
+# for the side, the front and the back, once for each of the `breeds` in their order; the columns as the cow's, and past them
+# the horse's `ridden` ones: standing, the walk and the run under a rider from the front and from behind, the side's row
+# holding the head alone that goes over the rider. `tack` is the picture of the saddle and the bags laid over any coat.
+# Ridden (`rides`, Riding, docs/systems/wildlife/riding.md): saddled with an item that is a `saddle` it carries its owner or
+# one of their team, at `ride_walk` of a walker's pace, and at `ride_run` while it has strength for it, `ride_wind` seconds of a
+# gallop. The rider sits `seat_up` pixels over the ground and `seat_back` behind the middle, and goes up and down with the
+# frames of the walk and the run (`seat_walk`, `seat_run`: pixels up).
+- id: horse
+  title: "[animals.creatures.horse]"
+  mass: 380
+  diet: [plants]
+  speed: 5.6
+  sight: 12
+  human_wariness: 0.8
+  active: day
+  count: 6
+  brood: 0.8
+  sprite: horse
+  frames: 45
+  shade: 0.72
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  ridden: 13
+  idle_anim: true
+  views: 3
+  breeds: [wild, bay, chestnut, pinto, grey, black]
+  flock: [4, 6]
+  wild_young: 0.2
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:steppe]
+  strays_to: [biomes:forest_steppe]
+  strays: 0.1
+  calls: horse
+  alarm: horse_snort
+  health: 36
+  coat: fur
+  track: hoof
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 8
+  grazes: 1
+  drinks: 10
+  starves_days: 10
+  dung: manure
+  dung_days: 0.5
+  mate: horse
+  young: foal
+  bears_days: 10
+  rides: true
+  ride_walk: 1.3
+  ride_run: 1.7
+  ride_wind: 40
+  tack: horse_tack
+  seat_up: 16
+  seat_back: 3
+  seat_walk: [0, 1, 0, 0, 1, 0]
+  seat_run: [2, 1, 0, 2, 1, 1]
+- id: foal
+  title: "[animals.creatures.foal]"
+  mass: 60
+  diet: [plants]
+  speed: 5.2
+  sight: 10
+  human_wariness: 0.8
+  active: day
+  count: 0
+  sprite: foal
+  frames: 32
+  shade: 0.72
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  breeds: [wild, bay, chestnut, pinto, grey, black]
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:steppe]
+  strays_to: [biomes:forest_steppe]
+  strays: 0.1
+  calls: foal
+  alarm: foal
+  health: 18
+  coat: fur
+  track: hoof
+  carcass: small_carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 4
+  grazes: 1
+  drinks: 5
+  starves_days: 10
+  dung: manure
+  dung_days: 1
+  grows_to: [horse]
+  grows_days: 8

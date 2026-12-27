@@ -1,0 +1,31 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/horse/bundle.yaml
+"[animals.horse.bundle]": "Horses"
+
+# content/animals/horse/data/creatures.yaml
+"[animals.creatures.horse]": "Horse"
+"[animals.creatures.foal]": "Foal"
+
+# content/animals/horse/data/guide.yaml
+"[animals.guide.horses]": "Horses"
+"[animals.guide.horses.about]": "Wild horses graze in herds in the steppe, and now and then in the forest-steppe. Feed one mown grass, grain or apples from your hand eight times, and it is yours. It does not go into the bag: lead it after you or call it with a whistle. From spring to autumn a horse feeds itself wherever grass grows, and in winter it eats hay from a feeder or a haystack. It always needs water, and after ten days without food it dies. Two well-fed horses in one yard have a foal: every ten days in spring, and in the other seasons only if the mare sleeps under a roof. All wild horses are dun, but a foal may be born bay, chestnut, pinto, grey or black. It grows up in eight well-fed days."
+"[animals.guide.riding]": "Riding"
+"[animals.guide.riding.about]": "Take a saddle in your hand, go up to your own grown horse and saddle it: after that you can ride it. A horse walks faster than you do and never tires of it. Push the stick all the way, and in a moment it breaks into a gallop. A gallop takes the horse's strength, not yours, and the bar of its strength is seen while you ride. When the strength is spent, the horse goes on at a walk and rests. In the saddle you can eat, drink and carry a torch, but to work or fight you have to dismount. Saddlebags hold 16 slots of things, and the horse carries their weight, but a laden horse gallops slower. Only you and your team can ride your horse. If it dies, the saddle and everything in the bags stay on the ground."
+
+# content/animals/horse/data/items.yaml
+"[animals.items.saddle]": "Saddle"
+"[animals.items.saddle.about]": "Put it on your tame grown horse, and you can ride it."
+"[animals.items.saddlebags]": "Saddlebags"
+"[animals.items.saddlebags.about]": "Put them on a saddled horse, and it carries 16 slots of your things. A laden horse gallops slower."
+
+# content/animals/horse/data/recipes.yaml
+"[animals.recipes.saddle]": "Saddle"
+"[animals.recipes.saddlebags]": "Saddlebags"
+
+# content/animals/horse/data/sounds.yaml
+"[animals.sounds.horse]": "Horse: a neigh"
+"[animals.sounds.horse_snort]": "Horse: a snort"
+"[animals.sounds.foal]": "Foal: a neigh"
+"[animals.sounds.hoof]": "Horse: a hoofbeat"

@@ -42,6 +42,8 @@ var _settling := {}
 var hives
 ## The yard, which keeps the tame animals (Yard: fed and stroked by ActionsTame); null for none.
 var yard
+## Players on their own horses, and what those wear (Riding); null for none.
+var riding
 ## What is taken by themselves and how many ids are marked «Не подбирать» (Choices).
 const PICKUP_ALL := Choices.PICKUP_ALL
 const PICKUP_KNOWN := Choices.PICKUP_KNOWN

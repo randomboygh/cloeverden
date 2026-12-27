@@ -400,6 +400,10 @@ const RIDE_BOB := [0, -1, 0, -1]
 ## How much nearer the camera than its carrier it is drawn, seen from behind (as STUMP_LIFT; as much farther from the front):
 ## so little that the one in front throws no shadow of the sun on the other.
 const RIDE_LIFT := 0.015
+## How it sits on an animal it rides (Horseback), [] for one on foot: [the way both go on the screen ("n", "s", "e", "w"), how
+## many pixels up from the ground, how many to the right, whether at a gallop]; so much nearer the camera than the animal.
+var seat: Array = []
+const SEAT_LIFT := 0.01
 ## Another is on this figure's back (Others): its silhouette through what hides it is left out, else it shows over them.
 var bears := false
 ## Whether it sits at the oars (the rower, ActionsBoat seat 0), not carried behind.
@@ -713,6 +717,12 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		facing = SpriteSheet.direction_of(body.glide)
 	elif dir.length() > 0.1:
 		facing = SpriteSheet.direction_of(dir)
+	if not seat.is_empty():
+		work_kind = ""
+		gesture = ""
+		anim = "ride"
+		anim_time = 1.5 / sheet.animations.ride.fps if seat[3] else 0.0
+		return
 	if work_kind != "" and _throw_build == null:
 		# A work plays once over its length, then the body walks or stands again.
 		var held_still := minf(_work_hold, delta)
@@ -964,6 +974,9 @@ func place_sprite() -> void:
 	if mount != null:
 		drawn_at += PixelView.up_drawn((RIDE_UP - _ride_bob()) / PixelView.PIXELS_PER_UNIT) \
 			+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * float(RIDE_BACK[way_drawn]) / PixelView.PIXELS_PER_UNIT
+	if not seat.is_empty():
+		drawn_at += PixelView.up_drawn(seat[1] / PixelView.PIXELS_PER_UNIT) \
+			+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * float(seat[2]) / PixelView.PIXELS_PER_UNIT
 	if leaping():
 		drawn_at = feet()
 	if anim in DEATHS:
@@ -982,6 +995,8 @@ func place_sprite() -> void:
 	var lift := STUMP_LIFT if body.world != null and body.on_trunk(position) else 0.0
 	if mount != null:
 		lift = mount._lift + (RIDE_LIFT if way_drawn in ["n", "ne", "nw"] else -RIDE_LIFT)
+	if not seat.is_empty():
+		lift = SEAT_LIFT
 	if lift != _lift:
 		_lift = lift
 		sprite.material_override.set_shader_parameter("depth_lift", lift)
@@ -1392,6 +1407,10 @@ static func _prone(way: String) -> Array:
 ## The way the body faces on the screen: `facing` is a way of the world, the camera
 ## may be turned.
 func drawn_facing() -> String:
+	return seat[0] if not seat.is_empty() else facing_on_screen()
+
+
+func facing_on_screen() -> String:
 	var way := facing
 	if anim == "sleep":
 		if bed_head == Vector2i.ZERO:
