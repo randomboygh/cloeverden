@@ -77,7 +77,11 @@ const PALETTE := {
 	"w": INK, "m": MUTED, "a": ACCENT, "y": Color("#f6d27a"), "b": Color("#9fd2f7"),
 	"g": Color("#a9b0b4"), "d": Color("#6f777b"), "r": Color("#8a5a2b"), "k": DARK_INK,
 	"e": GOOD, "n": DANGER, "o": ACCENT_DARK,
+	# The shades of the others, right and below (`m` of `w`, `o` of `a`, `d` of `g`), and a line within a cream shape.
+	"c": Color("#5f9cc9"), "q": GOOD_DARK, "h": DANGER_DARK, "s": Color("#5f3d1c"), "l": Color("#8f7d60"),
 }
+## The side of an icon's drawing: one of this size is shown as it is drawn, its clear edges too.
+const ICON_SIDE := 12
 
 static var _font: FontFile
 static var _icons := {}
@@ -122,9 +126,9 @@ static func icon(name: String) -> Texture2D:
 			for x in row.length():
 				if PALETTE.has(row[x]):
 					img.set_pixel(x, y, PALETTE[row[x]])
-		# Drawn shapes a doubled middle would break (KEPT, the gestures) get a clear column
-		# (row) instead.
-		var even := _even(img, not (table != null and name in table.KEPT or name.begins_with("g_")))
+		# One of another size (what is drawn for paper) is made even, by a clear column or row where a doubled one
+		# would break its shape (KEPT).
+		var even := img if img.get_size() == Vector2i(ICON_SIDE, ICON_SIDE) else _even(img, not (table != null and name in table.KEPT))
 		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]
@@ -197,7 +201,7 @@ static func centred(texture: Texture2D) -> Texture2D:
 	if not _centred.has(key):
 		var img := _pixels(texture)
 		var used := img.get_used_rect()
-		if used.position == Vector2i.ZERO and used.size == img.get_size() and used.size.x % 2 == 0 and used.size.y % 2 == 0:
+		if _icons.values().has(texture) or used.position == Vector2i.ZERO and used.size == img.get_size() and used.size.x % 2 == 0 and used.size.y % 2 == 0:
 			_centred[key] = texture
 		else:
 			var even := _even(img)

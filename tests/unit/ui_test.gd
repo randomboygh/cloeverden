@@ -173,6 +173,7 @@ func run() -> void:
 	_test_last_log_errors()
 	_test_start_kept()
 	_test_start_alone()
+	_test_icons_alike()
 	_test_script_order()
 	_test_leftovers()
 	_test_touch_guard()
@@ -202,6 +203,26 @@ const START_LINES := 26000
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
 ## window or a rule it needs only later comes by path; and it stands in for Main with every field its scripts name.
+## The icons not 12 by 12: arrows in a line or a low button, what is drawn for paper or over the world (docs/systems/ui/kit.md).
+const ICONS_APART := ["next", "prev", "ask", "up", "down", "prev_up", "next_down", "lock_way", "minus", "build_height", "build_thick", "finger",
+	"mouse_big_left", "mouse_big_right", "work_lock", "work_lock_open"]
+
+
+## Every icon of the interface has one size and only the letters of the palette.
+func _test_icons_alike() -> void:
+	var other := []
+	for table: Dictionary in [UiStyle.ICONS, load(UiStyle.LATER).ICONS]:
+		for name: String in table:
+			var rows: Array = table[name]
+			var side := UiStyle.ICON_SIDE
+			if name not in ICONS_APART and (rows.size() != side or UiStyle.icon(name).get_size() != Vector2(side, side)):
+				other.append("%s: size" % name)
+			for row: String in rows:
+				if row.length() != rows[0].length() or Array(row.split("")).any(func(c: String) -> bool: return c != "." and not UiStyle.PALETTE.has(c)):
+					other.append("%s: %s" % [name, row])
+	_check(other.is_empty(), "the interface's icons are 12 by 12, in the palette's letters: %s" % [other])
+
+
 func _test_start_alone() -> void:
 	var loaded := {}
 	var ways := ["res://src/client/start.gd"]

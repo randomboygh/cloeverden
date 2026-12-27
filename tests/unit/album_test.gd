@@ -263,6 +263,7 @@ class AlbumPlayer extends Who:
 	var clock = null
 	var world = null
 	var placed = null
+	var rooms = null
 	var wildfire = null
 	var rules = null
 	var album := AlbumScript.new()

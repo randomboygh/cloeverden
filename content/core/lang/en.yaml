@@ -6325,6 +6325,8 @@
 "[fx_fire_does]": "Warms by %d° and dries you faster"
 "[fx_fireside]": "By the fire"
 "[fx_fireside_does]": "Warmth and drying ×%d, wounds heal while you are not starving, golden health grows up to %d, the frost does not hurt"
+"[fx_room]": "In a closed room"
+"[fx_room_does]": "%d° warmer while the doors are shut. A fireplace or a stove warms the room, and it cools slowly"
 "[fx_roof]": "Under a roof"
 "[fx_roof_does]": "%d° warmer, no rain, you dry faster and sleep better"
 "[fx_wet]": "Wet"

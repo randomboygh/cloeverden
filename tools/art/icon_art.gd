@@ -26,11 +26,13 @@ const FlockArt := preload("res://tools/art/icon_flock_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 const GemArt := preload("res://tools/art/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icon_meteor_art.gd")
+const LayerArt := preload("res://tools/art/icon_layer_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
-## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt, MeteorArt]
+## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
+## laid of several drawings (see laid).
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt, MeteorArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -214,6 +216,17 @@ const RAMPS := {
 	# The faint pictures of the character's empty slots (slot_<place>), shown at 0.6.
 	"ghost": ["#2e3236", "#5e646a", "#848a90", "#a9b0b4", "#d0d4d6"],
 	"ghostdark": ["#23262a", "#464b50", "#5e646a", "#7a8086", "#9ea4a8"],
+	# Lighter copies of dark ramps: their own sink into the dark cells of the bag (the user's pick 2026-12-27).
+	"tarlit": ["#4a3a32", "#3c2a20", "#553c2e", "#7d5f4a", "#ecd8c0"],
+	"coalit": ["#383444", "#413c4c", "#5c566a", "#837c92", "#d2ccdc"],
+	"berry": ["#3a2454", "#573478", "#7a4c9c", "#a078c4", "#dcc4f4"],
+	"obsidianlit": ["#252047", "#403c5f", "#564f7b", "#827bc0", "#edebff"],
+	"mussellit": ["#483b54", "#675e67", "#7f756f", "#9b907b", "#c5b899"],
+	"compost": ["#67412b", "#7f543a", "#986c49", "#b1885d", "#cba578"],
+	"rotlit": ["#544129", "#675238", "#7f6844", "#988257", "#b09f71"],
+	"bootlit": ["#46301e", "#5e3c20", "#6a4424", "#8a5a30", "#c89a64"],
+	"rubberlit": ["#354d41", "#496559", "#5f7c6c", "#7d9a88", "#b0ccb9"],
+	"tarclothlit": ["#3f2f1e", "#5c4c31", "#74603e", "#8f7951", "#b39d73"],
 }
 
 ## The letters of the interface's pictures (PICTURES).
@@ -226,7 +239,6 @@ const PALETTE := {
 }
 
 const PICTURES := {
-	# State icons of the vitals panel, 9 pixels.
 	"sack": [
 		"............",
 		"....t..t....",
@@ -241,180 +253,241 @@ const PICTURES := {
 		"...BBBBBB...",
 		"............",
 	],
+}
+
+## The small pictures of the states and of the facts of a thing, in the letters of UiStyle.PALETTE and the look of the
+## interface's icons (ui_icons_later.gd).
+const STATES := {
 	"heart": [
-		".hh...hh.",
-		"hhhh.hhhh",
-		"hhhhhhhhh",
-		"hhhhhhhhh",
-		".hhhhhhh.",
-		"..hhhhh..",
-		"...hhh...",
-		"....h....",
-		".........",
+		"............",
+		"..nnh..nnh..",
+		".nnnnnnnnnh.",
+		"nnwwnnnnnnnh",
+		"nnwnnnnnnnnh",
+		"hnnnnnnnnnnh",
+		".hnnnnnnnnh.",
+		"..hnnnnnnh..",
+		"...hnnnnh...",
+		"....hnnh....",
+		".....hh.....",
+		"............",
 	],
 	## The big heart before the health bar (VitalsPanel), with a shine.
 	"heart_big": [
-		"..hhh...hhh..",
-		".hhhhh.hhhhh.",
-		"hhwwhhhhhhhhh",
-		"hhwhhhhhhhhhh",
-		"hhhhhhhhhhhhh",
-		"hhhhhhhhhhhhh",
-		".hhhhhhhhhhh.",
-		"..hhhhhhhhh..",
-		"...hhhhhhh...",
-		"....hhhhh....",
-		".....hhh.....",
-		"......h......",
+		"............",
+		"..nnh..nnh..",
+		".nnnnnnnnnh.",
+		"nnwwnnnnnnnh",
+		"nnwnnnnnnnnh",
+		"hnnnnnnnnnnh",
+		".hnnnnnnnnh.",
+		"..hnnnnnnh..",
+		"...hnnnnh...",
+		"....hnnh....",
+		".....hh.....",
+		"............",
+	],
+	"heart_gold": [
+		"............",
+		"..aao..aao..",
+		".aaaaaaaaao.",
+		"aawwaaaaaaao",
+		"aawaaaaaaaao",
+		"oaaaaaaaaaao",
+		".oaaaaaaaao.",
+		"..oaaaaaao..",
+		"...oaaaao...",
+		"....oaao....",
+		".....oo.....",
+		"............",
 	],
 	"food": [
-		"....l....",
-		"...lL....",
-		"..aaaa...",
-		".aaaaaa..",
-		".aawaaa..",
-		".aaaaaa..",
-		".aaaaaa..",
-		"..aaaa...",
-		".........",
+		".....e.eq...",
+		".....eeq....",
+		"..aaaeaao...",
+		".aaaaaaaaao.",
+		"aayyaaaaaaao",
+		"aayaaaaaaaao",
+		"aaaaaaaaaaao",
+		"aaaaaaaaaaao",
+		"oaaaaaaaaaao",
+		".oaaaaaaaao.",
+		"..oaaaaaao..",
+		"...oooooo...",
 	],
 	"bolt": [
-		".....gg..",
-		"....gg...",
-		"...gg....",
-		"..gggggg.",
-		".....gg..",
-		"....gg...",
-		"...gg....",
-		"..g......",
-		".........",
+		"......eeq...",
+		".....eeq....",
+		"....eeq.....",
+		"...eeq......",
+		"..eeeeeeq...",
+		"..qqqeeq....",
+		".....eeq....",
+		"....eeq.....",
+		"...eeq......",
+		"...eq.......",
+		"..eq........",
+		"..q.........",
 	],
 	"thermo": [
-		"...www...",
-		"...wcw...",
-		"...wcw...",
-		"...wcw...",
-		"...wrw...",
-		"..wrrrw..",
-		"..wrrrw..",
-		"...www...",
-		".........",
-	],
-	"sleep": [
-		"...mmmm..",
-		"..mmm....",
-		".mmm.....",
-		".mmm.....",
-		".mmm.....",
-		".mmm.....",
-		"..mmm....",
-		"...mmmm..",
-		".........",
-	],
-	"water": [
-		".jjjjjj..",
-		".jZZZZjj.",
-		".jUzUUj.j",
-		".jUUUUj.j",
-		".jUUUUjj.",
-		".jUUUUj..",
-		".jUUUUj..",
-		"..jjjj...",
-		".........",
+		"....wwwm....",
+		"...ww..wm...",
+		"...w....w...",
+		"...w....w...",
+		"...w.nn.w...",
+		"...w.nn.w...",
+		"...w.nn.w...",
+		"..ww.nn.wm..",
+		"..w.nnnn.w..",
+		"..w.nnnn.w..",
+		"..mw.nn.wm..",
+		"...mwmmwm...",
 	],
 	"drop": [
-		"....U....",
-		"....Z....",
-		"...UZU...",
-		"..UZZZU..",
-		"..UZUZU..",
-		".UZZZZUU.",
-		".UZZZUUU.",
-		"..UUUUU..",
-		".........",
+		".....b......",
+		".....bc.....",
+		"....bbbc....",
+		"....bbbc....",
+		"...bbbbbc...",
+		"..bbbbbbbc..",
+		"..bbbbbbbc..",
+		"..bbbbbwbc..",
+		"..bbbbbwbc..",
+		"..cbbbwwbc..",
+		"...cbbbbc...",
+		"....cccc....",
+	],
+	"water": [
+		"wwwwwwwwm...",
+		"wbbbbbbbm...",
+		"wbbbbbbbwwwm",
+		"wbbbbbbbw..w",
+		"wbbbbbbbw..w",
+		"wbbbbbbbw..w",
+		"wbbbbbbbwwwm",
+		"wbbbbbbbm...",
+		"wbbbbbbbm...",
+		"wwwwwwwwm...",
+		"mmmmmmmmm...",
+		"............",
+	],
+	"sleep": [
+		"....wwwwm...",
+		"...wwm......",
+		"..wwm.......",
+		".wwm........",
+		".wwm........",
+		".wwm........",
+		".wwm........",
+		".mwwm.......",
+		"..mwwm...wm.",
+		"...mwwwwwm..",
+		"....mmmmm...",
+		"............",
 	],
 	## Ill (an illness, Vitals.sick): a queasy green face, eyes squeezed, mouth wavy.
 	"sick": [
-		"..SSSSS..",
-		".SsssssS.",
-		"SsSSsSSsS",
-		"SsssssssS",
-		"SsssssssS",
-		"SsSsSsSsS",
-		"SssSsSssS",
-		".SsssssS.",
-		"..SSSSS..",
+		"...eeeeeq...",
+		"..eeeeeeeq..",
+		".eeeeeeeeeq.",
+		"eekkeeeekkeq",
+		"eeeekeekeeeq",
+		"eeeeeeeeeeeq",
+		"eeeeeeeeeeeq",
+		"eeeekkkkeeeq",
+		"qeekeeeekeeq",
+		".qeeeeeeeeq.",
+		"..qeeeeeeq..",
+		"...qqqqqq...",
 	],
 	## A cold (the illness `cold`): a pale face, eyes squeezed shut, a drop at the nose.
 	"sneezy": [
-		"..UUUUU..",
-		".UZZZZZU.",
-		"UZUUZUUZU",
-		"UZZZZZZZU",
-		"UZZZjZZZU",
-		"UZZZUZZZU",
-		"UZZjjjZZU",
-		".UZZZZZU.",
-		"..UUUUU..",
-	],
-	## Taking a chill, wet in the cold (Vitals.damp, towards a cold): a drop and a snowflake.
-	"chilled": [
-		"......Z.Z",
-		"...U...Z.",
-		"...Z..Z.Z",
-		"..UZU....",
-		".UZZZU...",
-		".UZUZU...",
-		"UZZZZUU..",
-		"UZZZUUU..",
-		".UUUUU...",
+		"...bbbbbc...",
+		"..bbbbbbbc..",
+		".bbbbbbbbbc.",
+		"bbkkbbbbkkbc",
+		"bbbbkbbkbbbc",
+		"bbbbbbbbbbbc",
+		"bbbbbnnbbbbc",
+		"bbbbbnnbbbbc",
+		"cbbbbbbbbbbc",
+		".cbbkkkkbbc.",
+		"..cbbbbbbc..",
+		"...cccccc...",
 	],
 	## Sitting by a fire (Vitals.fireside): a flame over two logs.
 	"fireside": [
-		"....a....",
-		"...aa....",
-		"...aha.a.",
-		"..ahha.a.",
-		".ahhwhaa.",
-		".ahwwwha.",
-		"..hwwwh..",
-		"BtBtBtBtB",
-		".B.....B.",
+		".....n......",
+		".....nh.....",
+		"...n.nnh....",
+		"...nnnnh....",
+		"..nnnaanh...",
+		"..nnaaanh...",
+		"..hnayanh...",
+		"...hayyh....",
+		"....ayy.....",
+		".rrrrrrrrrs.",
+		"rrrssssssrrs",
+		".ss......ss.",
 	],
 	## A rested morning (Vitals.rested): the sun rising over the land.
 	"rested": [
-		".........",
-		"....y....",
-		".y.....y.",
-		"...aaa...",
-		"..ayyya..",
-		"y.ayyya.y",
-		"ggggggggg",
-		".........",
-		".........",
+		".....yy.....",
+		".a...yy...a.",
+		"..a......a..",
+		"....aaao....",
+		"...ayyaao...",
+		"..ayyaaaao..",
+		"a.ayaaaaao.a",
+		"o.oooooooo.o",
+		"............",
+		"eeeeeeeeeeeq",
+		"qqqqqqqqqqqq",
+		"............",
 	],
 	## A hearty table (Vitals.table): a steaming bowl of soup.
 	"hearty": [
-		"...Z..Z..",
-		"..Z..Z...",
-		"..Z..Z...",
-		"...Z..Z..",
-		"BaayaayaB",
-		"BtttttttB",
-		".BtttttB.",
-		"..BBBBB..",
-		".........",
+		"...w..w.....",
+		"..w..w..w...",
+		"..m..m..m...",
+		"...w..w.....",
+		"............",
+		"rrrrrrrrrrrs",
+		"rayaayaayaas",
+		"srrrrrrrrrrs",
+		".srrrrrrrrs.",
+		"..srrrrrrs..",
+		"...ssssss...",
+		"............",
+	],
+	## Taking a chill, wet in the cold (Vitals.damp, towards a cold): a drop and a snowflake.
+	"chilled": [
+		"........b.b.",
+		"...b.....b..",
+		"...bc...b.b.",
+		"..bbc.......",
+		"..bbbc......",
+		".bbbbbc.....",
+		".bbbbbbc....",
+		"bbbbbwbc....",
+		"bbbbbwbc....",
+		"cbbbwwbc....",
+		".cbbbbc.....",
+		"..cccc......",
 	],
 	"weight": [
-		"...mmm...",
-		"..m...m..",
-		"..m...m..",
-		".mmmmmmm.",
-		"mmmmmmmmm",
-		"mmmmmmmmm",
-		"mmmmmmmmm",
-		".mmmmmmm.",
-		".........",
+		"....wwwm....",
+		"...ww..wm...",
+		"...mw..wm...",
+		"....wwwm....",
+		"..wwwwwwwm..",
+		".wwwwwwwwwm.",
+		".wwwwwwwwwm.",
+		"wwwwwwwwwwwm",
+		"wwwwwwwwwwwm",
+		"wwwwwwwwwwwm",
+		"mmmmmmmmmmmm",
+		"............",
 	],
 }
 
@@ -430,23 +503,13 @@ static func dye_picture(shades: Array) -> Image:
 	return drawn(bowl[1], [RAMPS[bowl[0][0]], dye])
 
 
-## Pictures drawn as another one with some colours swapped: name -> [the picture,
-## {letter: letter}] (the golden heart).
-const RECOLOURED := {
-	"heart_gold": ["heart", {"h": "a"}],
-}
-
-
-## The picture `name` as an image (see PARTS, then PICTURES), null for a name not drawn here.
+## The picture `name` as an image (see PARTS, then PICTURES and STATES), null for a name not drawn here.
 static func picture(name: String) -> Image:
 	var styled := _styled(name)
 	if styled != null:
 		return styled
-	var rows: Array = PICTURES.get(name, [])
-	var swap: Dictionary = {}
-	if RECOLOURED.has(name):
-		rows = PICTURES[RECOLOURED[name][0]]
-		swap = RECOLOURED[name][1]
+	var rows: Array = PICTURES.get(name, STATES.get(name, []))
+	var palette: Dictionary = PALETTE if PICTURES.has(name) else UiStyle.PALETTE
 	if rows.is_empty():
 		return null
 	var img := Image.create_empty(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
@@ -454,14 +517,18 @@ static func picture(name: String) -> Image:
 	for y in rows.size():
 		var row: String = rows[y]
 		for x in row.length():
-			var letter: String = swap.get(row[x], row[x])
-			if PALETTE.has(letter):
-				img.set_pixel(x, y, PALETTE[letter])
+			if palette.has(row[x]):
+				img.set_pixel(x, y, palette[row[x]])
 	return img
 
 
 ## The picture `name` of the parts (PARTS), null for one they do not draw.
 static func _styled(name: String) -> Image:
+	if LayerArt.LAYERS.has(name):
+		var layers := []
+		for l: Array in LayerArt.LAYERS[name]:
+			layers.append([LayerArt.GRIDS[l[0]], l[1].map(func(r: String) -> Array: return RAMPS[r]), l[2], l[3], l[4]])
+		return laid(layers, 12, 12)
 	var key := name
 	var swap := {}
 	for part in PARTS:
@@ -484,51 +551,81 @@ static func _styled(name: String) -> Image:
 ## is filled: an empty pixel beside a filled one (by a side) takes the darkest outline of
 ## the ramps it touches.
 static func drawn(rows: Array, ramps: Array) -> Image:
-	var h := rows.size()
-	var w: int = (rows[0] as String).length()
+	return laid([[rows, ramps, 0, 0, false]], (rows[0] as String).length(), rows.size())
+
+
+## Drawings laid over each other in a picture `w` by `h`, from the back: each [its rows, its ramps, its column, its row,
+## whether what it lies on is drawn in its outline beside it], with one outline round them all (see drawn).
+static func laid(layers: Array, w: int, h: int) -> Image:
 	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# The ramp of each filled pixel, -1 where none is.
-	var ramp_at := PackedInt32Array()
-	ramp_at.resize(w * h)
-	ramp_at.fill(-1)
+	# The outline of each filled pixel's ramp, clear where none is.
+	var edges := PackedColorArray()
+	edges.resize(w * h)
+	edges.fill(Color(0, 0, 0, 0))
+	# Where an outline is drawn: `.` and `#` of the front drawings.
+	var asked := PackedStringArray()
+	asked.resize(w * h)
+	asked.fill(".")
+	for layer: Array in layers:
+		var rows: Array = layer[0]
+		var ramps: Array = layer[1]
+		var filled := {}
+		for y in rows.size():
+			var row: String = rows[y]
+			for x in row.length():
+				var ch := row[x]
+				var at := Vector2i(x + layer[2], y + layer[3])
+				if at.x < 0 or at.y < 0 or at.x >= w or at.y >= h or ch == ".":
+					continue
+				var i := at.y * w + at.x
+				if ch == "," or ch == "#":
+					if edges[i].a == 0.0:
+						asked[i] = ch
+					continue
+				var known := false
+				for g in GROUPS.size():
+					var tone: int = (GROUPS[g] as String).find(ch)
+					if tone >= 0:
+						img.set_pixelv(at, Color(ramps[g][tone + 1]))
+						filled[at] = Color(ramps[g][0])
+						known = true
+						break
+					if ch == (GROUPS[g] as String)[0].to_upper():
+						img.set_pixelv(at, Color(ramps[g][0]))
+						edges[i] = Color(0, 0, 0, 0)
+						asked[i] = ","
+						known = true
+						break
+				if not known:
+					push_error("a letter of no ramp: %s" % ch)
+		if layer[4]:
+			for at: Vector2i in filled:
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var by := at + d
+					if by.x < 0 or by.y < 0 or by.x >= w or by.y >= h or filled.has(by) or img.get_pixelv(by).a == 0.0:
+						continue
+					img.set_pixelv(by, filled[at])
+					edges[by.y * w + by.x] = Color(0, 0, 0, 0)
+					asked[by.y * w + by.x] = ","
+		for at: Vector2i in filled:
+			edges[at.y * w + at.x] = filled[at]
 	for y in h:
-		var row: String = rows[y]
 		for x in w:
-			var ch := row[x]
-			if ch == "." or ch == "," or ch == "#":
+			var i := y * w + x
+			if asked[i] == "," or edges[i].a > 0.0:
 				continue
-			var known := false
-			for g in GROUPS.size():
-				var tone: int = (GROUPS[g] as String).find(ch)
-				if tone >= 0:
-					img.set_pixel(x, y, Color(ramps[g][tone + 1]))
-					ramp_at[y * w + x] = g
-					known = true
-					break
-				if ch == (GROUPS[g] as String)[0].to_upper():
-					img.set_pixel(x, y, Color(ramps[g][0]))
-					known = true
-					break
-			if not known:
-				push_error("a letter of no ramp: %s" % ch)
-	for y in h:
-		var row: String = rows[y]
-		for x in w:
-			var ch := row[x]
-			if ch != "." and ch != "#":
-				continue
-			var edge := _edge(ramp_at, ramps, x, y, w, h, false)
-			if edge.a == 0.0 and ch == "#":
-				edge = _edge(ramp_at, ramps, x, y, w, h, true)
+			var edge := _edge(edges, x, y, w, h, false)
+			if edge.a == 0.0 and asked[i] == "#":
+				edge = _edge(edges, x, y, w, h, true)
 			if edge.a > 0.0:
 				img.set_pixel(x, y, edge)
 	return img
 
 
-## The darkest outline of the ramps of the filled pixels beside (x, y): by a side, or also
+## The darkest outline (`edges`) of the filled pixels beside (x, y): by a side, or also
 ## by a corner (`corners`); transparent where none is.
-static func _edge(ramp_at: PackedInt32Array, ramps: Array, x: int, y: int, w: int, h: int, corners: bool) -> Color:
+static func _edge(edges: PackedColorArray, x: int, y: int, w: int, h: int, corners: bool) -> Color:
 	var best := Color(0, 0, 0, 0)
 	var sides := [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 	if corners:
@@ -536,9 +633,9 @@ static func _edge(ramp_at: PackedInt32Array, ramps: Array, x: int, y: int, w: in
 	for d: Vector2i in sides:
 		var nx := x + d.x
 		var ny := y + d.y
-		if nx < 0 or ny < 0 or nx >= w or ny >= h or ramp_at[ny * w + nx] < 0:
+		if nx < 0 or ny < 0 or nx >= w or ny >= h or edges[ny * w + nx].a == 0.0:
 			continue
-		var c := Color(ramps[ramp_at[ny * w + nx]][0])
+		var c := edges[ny * w + nx]
 		if best.a == 0.0 or c.get_luminance() < best.get_luminance():
 			best = c
 	return best

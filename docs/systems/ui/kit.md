@@ -295,6 +295,21 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
+## The icons' look
+
+Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and facts' small pictures `STATES` of
+`tools/art/icon_art.gd`, `assets/ui/`) is drawn in one look and size (user 2026-12-27):
+
+- 12 by 12 (`UiStyle.ICON_SIDE`), as the things' pictures, shown as drawn and not cut. Smaller ones are only arrows, «?» and the
+  minus, which stand in a line or a low button; larger ones are what is drawn for paper or over the world (`finger`,
+  `mouse_big_*`, `work_lock*`). `ui_test` holds the list (`ICONS_APART`).
+- Cream (`w`) with an amber part (`a`); blue, green, red, brown and steel only where the colour says something (water, a
+  plant, a refusal, earth, a tool's head).
+- The light falls from the upper left: the right and the lower edges take the shade of their colour (`m`, `o`, `c`, `q`,
+  `h`, `s`, `d`), one pixel wide. An arrow or a cross is shaded only below, so both its halves are the same.
+- An icon that stands on a lit button is darkened whole there (`TabRow.dark_icon`): what must be seen in it is a hole
+  (`.`), not a darker line.
+
 ## Dots and novelty marks
 
 **One rule for every dot** (the owner's picks, 2026-12-22). A dot says: behind this closed door — a button, a tab, a

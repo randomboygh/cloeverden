@@ -116,10 +116,10 @@ var ropes: Array = []
 var cups: Array = []
 ## The balls (an item's `ball`) by their cells: those a walker comes upon are looked up there (Balls).
 var balls := {}
-## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses and tables alone: role -> chunk
+## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses, tables and openings (is_opening) alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -1145,7 +1145,7 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
-## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables") whose north-west cell lies
+## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables", "openings") whose north-west cell lies
 ## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
 func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 	var chunks: Dictionary = _role_chunks[role]
@@ -1219,6 +1219,8 @@ func _index(e: Dictionary) -> void:
 	if is_seat(e):
 		seated.append(e)
 		_add_to(_role_chunks.seated, chunk, e)
+	if is_opening(e.item):
+		_add_to(_role_chunks.openings, chunk, e)
 	if is_greenhouse(e):
 		_add_to(_role_chunks.greenhouses, chunk, e)
 	var rec := Items.get_item(e.item)
@@ -1287,7 +1289,7 @@ func _reindex() -> void:
 	ropes = []
 	cups = []
 	balls = {}
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 
