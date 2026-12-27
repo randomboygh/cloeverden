@@ -5,10 +5,10 @@ extends SceneTree
 ## icon) in core, held/<tool>.png in the bundle of the item that names the sprite,
 ## worn/<look>.png (clothes on the figure) in the bundle of the item of that look, and
 ## for the body's builds player/forms/<build>/<layer>.png and worn/<look>/<build>.png;
-## and the animals drawn from the user's references (ANIMALS) as their species' pictures,
+## and the birds of tools/art/<bird>_art.gd (ANIMALS) as their species' pictures,
 ## sprites/creatures/<sprite>.png in the bundle of the species. A picture made or finished
 ## by hand is named in its bundle's `hand` list and left as it is (tools/hand_art.gd); name
-## the pictures to make (an animal by its file, boar.png) or make them all:
+## the pictures to make (a bird by its file, crow.png) or make them all:
 ## godot --headless --path . --script res://tools/make_sprites.gd -- <picture ...> | --all
 
 const Figure := preload("res://src/client/view/figure.gd")
@@ -21,17 +21,11 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
 ## The animals drawn here, by their species' `sprite`: the art module of each (a `sheet()`).
 const ANIMALS := {
-	"bear": preload("res://tools/art/bear_art.gd"),
-	"boar": preload("res://tools/art/boar_art.gd"),
-	"deer": preload("res://tools/art/deer_art.gd"),
-	"fox": preload("res://tools/art/fox_art.gd"),
-	"rabbit": preload("res://tools/art/rabbit_art.gd"),
 	"grouse": preload("res://tools/art/grouse_art.gd"),
 	"sparrow": preload("res://tools/art/sparrow_art.gd"),
 	"crow": preload("res://tools/art/crow_art.gd"),
 	"duck": preload("res://tools/art/duck_art.gd"),
 	"owl": preload("res://tools/art/owl_art.gd"),
-	"squirrel": preload("res://tools/art/squirrel_art.gd"),
 }
 
 ## Clothes as worn on the figure, by the items' `look`: the shape (PlayerArt.SHAPES)

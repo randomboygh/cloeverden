@@ -1,7 +1,10 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
-# is derived from mass and diet by general rules, not written down. The species' picture —
-# sprites/creatures/<sprite>.png of this bundle, three frames (standing and two steps); biomes — where it lives
-# (soft references to "Biomes"; without them — everywhere); voices (calls, alarm) — its sounds.yaml.
+# is derived from mass and diet by general rules, not written down. The species' picture — sprites/creatures/<sprite>.png
+# of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
+# back; in each the cat standing, the walk's six frames, the idle's six (one animation: its head goes down to the ground
+# and up again), the spring's four (`attack`), asleep (`sit`), the run's six, the blow's three, the death's five; killed,
+# it lies on the last till its carcass is taken. Biomes — where it lives (soft references to "Biomes"; without them —
+# everywhere); voices (calls, alarm) — its sounds.yaml.
 - id: cat
   title: "[animals.creatures.cat]"
   mass: 4
@@ -13,9 +16,14 @@
   count: 4
   brood: 2
   sprite: cat
-  frames: 10
-  walk: 4
-  attack: 3
+  frames: 32
+  walk: 6
+  attack: 4
+  sit: 1
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
   views: 3
   biomes: [biomes:forest, biomes:meadow]
   calls: cat
