@@ -1707,7 +1707,8 @@ func _dig_for(id: String, mats: Array[int]) -> bool:
 				var x := feet.x + cols[i].x
 				var z := feet.z + cols[i].y
 				var top: int = w.surface_y(x, z) - 1
-				if top < 1 or _near_camp(x, z) or w.trees.has(Vector2i(x, z)):
+				# Nor under a thing set down (WorldActions.dig_targets): one at the camp's corner stands past _near_camp.
+				if top < 1 or _near_camp(x, z) or w.trees.has(Vector2i(x, z)) or w.blocker_top(x, top + 1, z) > 0.0:
 					continue
 				for depth in DEPTH:
 					var y := top - depth
