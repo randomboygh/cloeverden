@@ -25,7 +25,6 @@ from PIL import Image, ImageDraw, ImageFont
 import hand_art  # noqa: E402  (the pictures made by hand are left as they are)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "art", "logo"))
-import backdrop  # noqa: E402
 import make_logo  # noqa: E402
 
 FONT = "assets/fonts/PressStart2P.ttf"
@@ -37,13 +36,15 @@ APP = "assets/app"
 # 66 % of them, so the clover keeps inside a circle of 288 px.
 LAUNCHER = 192
 LAYER = 432
-CARD_W, CARD_H = 1200, 630
-CARD_PX = 3
+# What is under the logo on the link's card, 1200 x 630: the shot `link-card` of tools/shot.gd taken at that
+# size; and a screen pixel of the line's letters, as large as the game's own there.
+CARD_GROUND = "tools/art/logo/card_ground.png"
+CARD_PX = 4
 TAGLINE = "A survival sandbox"
-# The picture of the game's account in a social network, which shows its middle circle, and a pixel
-# of what is behind the clover.
+# The picture of the game's account in a social network, which shows its middle circle, and the square of
+# the card's ground behind the clover: its left, top and side.
 AVATAR = 1080
-AVATAR_PX = 12
+AVATAR_FROM = (700, 20, 360)
 EDGE = (0x1A, 0x10, 0x14)
 # The dark blue behind the clover.
 NIGHT = (0x1A, 0x26, 0x44)
@@ -85,31 +86,28 @@ def monochrome(icon: Image.Image) -> Image.Image:
 
 
 def avatar(icon: Image.Image) -> Image.Image:
-	"""The clover against the sunset of the link's card, large enough to read in a circle of a phone's list."""
-	side = AVATAR // AVATAR_PX
-	view = backdrop.landscape(CARD_W // CARD_PX, CARD_H // CARD_PX)
-	left, top = round(view.width * 0.6) - side // 2, round(view.height * 0.62) - side // 2
-	c = view.crop((left, top, left + side, top + side)).convert("RGBA").resize((AVATAR, AVATAR), Image.NEAREST)
-	c.alpha_composite(on_night(icon, AVATAR, AVATAR_PX * 2, back=False))
+	"""The clover over the surf of the link's card, large enough to read in a circle of a phone's list."""
+	x, y, side = AVATAR_FROM
+	c = Image.open(CARD_GROUND).convert("RGBA").crop((x, y, x + side, y + side)).resize((AVATAR, AVATAR), Image.NEAREST)
+	c.alpha_composite(on_night(icon, AVATAR, 24, back=False))
 	return c
 
 
 def card() -> Image.Image:
-	"""The picture a messenger shows under a link: the evening landscape of tools/art/logo/backdrop.py,
-	the logo and a line under it. Drawn CARD_PX times smaller and scaled up, so all its pixels are as coarse."""
-	w, h = CARD_W // CARD_PX, CARD_H // CARD_PX
-	c = backdrop.landscape(w, h).convert("RGBA")
-	d = ImageDraw.Draw(c)
-	logo = make_logo.picture()
-	if logo.width > w:
-		raise SystemExit("the logo is wider than the card: a smaller CARD_PX")
-	top = 16
-	c.alpha_composite(logo, ((w - logo.width) // 2, top))
-	font = ImageFont.truetype(FONT, 16)
+	"""The picture a messenger shows under a link: a still of the game, the logo and a line under it."""
+	c = Image.open(CARD_GROUND).convert("RGBA")
+	logo = make_logo.picture_for(c.width)
+	top = 24
+	c.alpha_composite(logo, ((c.width - logo.width) // 2, top))
+	font = ImageFont.truetype(FONT, 8)
+	line = Image.new("RGBA", (int(font.getlength(TAGLINE)) + 8, 16), (0, 0, 0, 0))
+	d = ImageDraw.Draw(line)
 	d.fontmode = "1"
-	x = (w - int(d.textlength(TAGLINE, font=font))) // 2
-	d.text((x, top + logo.height + 6), TAGLINE, font=font, fill=(0xFF, 0xF3, 0xD6), stroke_width=2, stroke_fill=EDGE)
-	return c.resize((w * CARD_PX, h * CARD_PX), Image.NEAREST)
+	d.text((4, 4), TAGLINE, font=font, fill=(0xFF, 0xF3, 0xD6), stroke_width=1, stroke_fill=EDGE)
+	line = line.crop(line.getbbox())
+	line = line.resize((line.width * CARD_PX, line.height * CARD_PX), Image.NEAREST)
+	c.alpha_composite(line, ((c.width - line.width) // 2, top + logo.height + 12))
+	return c
 
 
 def main() -> None:
