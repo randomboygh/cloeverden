@@ -57,7 +57,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `actions_fight.gd`, frame 3 of the slash; a shot's flight; at most `LANDS_MOST`): till then it goes on as it
   went, so it does not bolt before the blade reaches it; without health it is removed (`gone`) at once. The blow is dealt by `WorldActions.strike` (the action button: a sword and a
   knife hit the beast ahead first, anything else in the hand — first only a beast point-blank,
-  `STRIKE_CLOSE`, and a far one — when there is nothing else to do), it also puts the kind's carcass
+  `STRIKE_CLOSE`, or, with a working tool, one that attacks (`AiRules.attacks`) as far as a sword reaches, and a far
+  one at peace — when there is nothing else to do), it also puts the kind's carcass
   (`carcass`) on the ground; a kind with frames of death (`death`, the boar, the fox, the deer) lies there itself until the carcass is
   taken (the user's rule, 2026-11-20) by a hand: a tap on it (`pick_up`, hit round its middle) or the action button
   before it («Pick up», `body_ahead`, `take_body`; the user's pick, 2026-11-21), which waits while it falls and takes it

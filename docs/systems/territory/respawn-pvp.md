@@ -27,8 +27,11 @@ start, duels, the host's journal of fights, the decay of abandoned land.
 **How it is built (Т5: PvP)**
 - `src/shared/game/fights.gd` (`Session.fights`): a player hits a player. A blow — by the action button
   (`WorldActions.strike`): with a sword and a knife at `STRIKE_REACH` 1.4 units, with a fist — only one standing
-  point-blank; a working tool (an axe, a pickaxe, a shovel, a scythe) does not hit players, so that work next
-  to them does not wound. A blow of a sword or a knife held on before it is let go
+  point-blank; a working tool (`Tools.fights`: an axe, a pickaxe, a shovel, a scythe, a sickle, a hoe, an ice pick)
+  hits a player only in a fight with them (`Fights.in_fight`: both tagged, or their duel; the user's ask 2026-12-27), so
+  that work next to others does not wound and a fight is not begun with one. In a fight it reaches as far as a sword and
+  has its item's power, but a blow takes at least `TOOL_BLOW` 0.5 s, about half of what the sword of its metal does; a
+  foe up to `MISS_BY` out of reach is missed (`miss_with_tool`), no hole is dug. A blow of a sword or a knife held on before it is let go
   (`Protocol.DRAW`, `ActionsFight.drawn_blow`) is up to `STRONG_BLOW` (1.5) times as strong after the item's `draw`
   seconds. A shot (`WorldActions.shoot`: a spear, a sling, a bow, drawn as long as the press is held) hits the
   nearest on its scattered line — a player or a beast. The damage is `Rules.pvp_damage` (4; skills do not strengthen a blow at a player,
@@ -128,7 +131,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   (`HudLayout.set_dueling`): the state panel (the bars say the health), the minimap, the level buttons, the camera
   cross and the photo button hide (the top row with the bag, the chat and the menu stays); the hotbar shows both
   hands, even on a phone held upright, and in place of the bag's first row only the bag's weapons (`Tools.weapon`)
-  and medicine (it heals and is neither food nor drink: bandages, poultices), each once with how many there are
+  (with none, the tools that may fight) and medicine (it heals and is neither food nor drink: bandages, poultices), each once with how many there are
   (`Hud.duel_items`; a tap or a number key takes it into the hand in use, `Controls.select_slot`; nothing from the
   bag is let go on them); the hotbar's bottom edge, the bar between its hands and things and the action button are
   burgundy (`UiStyle.DUEL_LOOK`, gold letters); the build and farming modes are left. A duel's lesser parts share

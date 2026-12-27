@@ -7,6 +7,7 @@ const FightLog := preload("res://src/shared/game/fight_log.gd")
 const FightsPage := preload("res://src/client/ui/fights_page.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
+const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## The flat world of the tests: SIZE by SIZE cells, feet on FEET; the fights are at HERE, the others stand ASIDE.
@@ -16,6 +17,9 @@ const HERE := Vector3i(20, FEET, 20)
 const ASIDE := Vector3i(20, FEET, 40)
 const SWORD := "tools:wooden_sword"
 const BOW := "tools:wooden_bow"
+const AXE := "tools:stone_axe"
+const SHOVEL := "tools:steel_shovel"
+const ICE_PICK := "tools:ice_pick"
 
 var s: Session
 var rules: Rules
@@ -31,6 +35,8 @@ func run() -> void:
 	_test_row()
 	_test_other_causes()
 	_test_blows()
+	_test_tools()
+	_test_tool_lock()
 	_test_shots()
 	_test_duel()
 	_test_limits()
@@ -212,6 +218,102 @@ func _test_blows() -> void:
 	_check(missed.call(1) == 2, "an arm too tired to swing misses nobody")
 	_check(is_equal_approx(fight_log.hit_share(1), 1.0 / 3.0) and fight_log.hit_share(3) == -1.0, "the share that met: one of three; of none, none")
 	_end()
+
+
+## A working tool strikes a player only in a fight with them, as far as a sword and no faster than TOOL_BLOW, and a beast
+## that attacks as far.
+func _test_tools() -> void:
+	_begin()
+	var far := floori((s.fights.STRIKE_REACH + s.fights.RADIUS) / WorldData.CELL)
+	_check(not _strikes(a, b, AXE) and s.fights.tag_left(2) == 0.0, "an axe hits nobody out of a fight")
+	_check(_strikes(b, a, SWORD), "one is attacked")
+	_check(_strikes(a, b, AXE, far), "and strikes back with the axe in the hand, as far as a sword reaches")
+	_check(not _strikes(a, c, AXE), "but not a third who is in no fight")
+	_check(_strikes(a, b, SHOVEL) and a.requests.last_reply[1].swing >= s.actions.TOOL_BLOW,
+		"a shovel strikes no faster than TOOL_BLOW: %s" % [a.requests.last_reply])
+	_check(_strikes(a, b, ICE_PICK), "an ice pick strikes the foe, not the ice")
+	var ground: int = s.world.get_cell(HERE.x + 1, FEET - 1, HERE.z)
+	var missed: int = fight_log.counts[1].missed
+	_check(not _strikes(a, b, SHOVEL, far + 1) and fight_log.counts[1].missed == missed + 1
+		and s.world.get_cell(HERE.x + 1, FEET - 1, HERE.z) == ground, "a foe a step out of reach is missed, no hole is dug")
+	_kills(a, b, AXE)
+	_check(fight_log.deaths[-1].item == AXE, "the journal names the tool")
+	_end()
+
+
+## A tool in the hand locks (WeaponAim.melee) only on a beast that attacks or a player in a fight, a sword on any.
+func _test_tool_lock() -> void:
+	var game := _AimGame.new()
+	var aim := WeaponAim.new(game)
+	var locks := func(item: String) -> bool:
+		game.controls.item = item
+		return aim.melee()
+	_check(locks.call(SWORD) and not locks.call(AXE), "a deer at peace is a sword's, not an axe's")
+	game.beast.state = "charge"
+	_check(locks.call(AXE) and aim.melee_locked() and not aim.begin_blow(), "a beast that attacks is an axe's too, struck at once")
+	_check(not locks.call(""), "the bare hand locks on nobody")
+	game.beast.pos.z = -10.0
+	game.others.people[2] = true
+	_check(not locks.call(AXE), "a player beside is not aimed at")
+	game.team.fight = 20
+	_check(locks.call(AXE) and aim.target == {"person": 2}, "in a fight they are")
+
+
+class _AimControls:
+	var item := ""
+	var touch := false
+
+	func held() -> String:
+		return item
+
+	func step() -> Vector2i:
+		return Vector2i(0, -1)
+
+
+class _AimBeast:
+	var id := 1
+	var kind := "animals:deer"
+	var gone := false
+	var flying := false
+	var lift := 0.0
+	var state := "wander"
+	var pos := Vector3(0.0, 0.0, -1.0)
+
+
+class _AimOthers:
+	var people := {}
+
+	func position_of(_id: int) -> Vector3:
+		return Vector3(0.0, 0.0, -1.0)
+
+	func teammate(_id: int) -> bool:
+		return false
+
+	func safe(_id: int) -> bool:
+		return false
+
+	func figure_of(_id: int) -> Variant:
+		return null
+
+
+class _AimGame:
+	var controls := _AimControls.new()
+	var beast := _AimBeast.new()
+	var others := _AimOthers.new()
+	var team := {"fight": 0}
+	var player := {"position": Vector3.ZERO, "facing": ""}
+	var wildlife := self
+	var animals := [beast]
+	var aim_marks := self
+	var hud = null
+	var duel = null
+	var creatures = null
+
+	func by_id(_id: int) -> _AimBeast:
+		return beast
+
+	func outline(_sprite: Variant) -> void:
+		pass
 
 
 ## A shot at a player: one that met them, one that flew by, one at nobody.

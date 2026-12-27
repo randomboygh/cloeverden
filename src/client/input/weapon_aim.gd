@@ -10,7 +10,8 @@ extends RefCounted
 ## to them and the button held on charges the blow (`begin_blow`), shown as an arc before the body, over the beast,
 ## that fills across as a dial and warms from red to pale blue, struck as it is let go up to ActionsFight.STRONG_BLOW times as hard (the server times it, as
 ## a draw). A sword held on at no one charges the same arc for a strong blow at what is before it (Tools.strong,
-## WorldActions.strong_blow: an arc of grass, a tree). On a touch screen the stick aims while the action button draws
+## WorldActions.strong_blow: an arc of grass, a tree). A working tool locks so only in a fight (`_fighting`) and strikes at
+## once, with nothing to charge. On a touch screen the stick aims while the action button draws
 ## (the user's ask 2026-12-22): the wedge, the arc and the lock follow the way it points (look_way). Walking the shot
 ## goes wider (ActionsFight.WALK_SPREAD, the server's) and over rough ground the wedge sways by itself (`_sway`).
 ## Controls owns it and tells it the presses.
@@ -22,6 +23,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
+const Fights := preload("res://src/shared/game/fights.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -33,6 +35,8 @@ const ACTION := -1
 const LOCK_CONE := 0.7
 ## How far a sword or a knife locks on, world units past the body (a few steps more than a blow reaches).
 const MELEE_LOCK := 2.5
+## The same for a working tool in a fight (Tools.fights): no farther than its blow reaches, past that it works.
+const TOOL_LOCK := Fights.STRIKE_REACH + Fights.RADIUS
 ## How far the wedge starts before the feet, world units (the bow is held out).
 const WEDGE_FROM := 0.15
 ## How far past its reach (shot_reach, or MELEE_LOCK) a target locked on stays locked as it moves off.
@@ -231,14 +235,15 @@ func cancel() -> void:
 
 ## The beast or the other player nearest the way the player looks (or the stick points, look_way) within `reach`
 ## world units (LOCK_CONE wide),
-## the nearer and the straighter ahead the likelier: {"animal": id}, {"person": id} or {}.
-func lock_ahead(reach: float) -> Dictionary:
+## the nearer and the straighter ahead the likelier: {"animal": id}, {"person": id} or {}. With `fight` only a beast that
+## attacks and a player in a fight (_fighting).
+func lock_ahead(reach: float, fight := false) -> Dictionary:
 	var me: Vector3 = game.player.position
 	var way := look_way()
 	var best := {}
 	var best_score := INF
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or not _huntable(a.kind):
+		if a.gone or a.flying or not _huntable(a.kind) or fight and not AiRules.attacks(a):
 			continue
 		var score := _score(me, way, a.pos, reach)
 		if score < best_score:
@@ -246,7 +251,7 @@ func lock_ahead(reach: float) -> Dictionary:
 			best = {"animal": a.id}
 	if game.others != null:
 		for id: int in game.others.people:
-			if _spared(id):
+			if _spared(id) or fight and not _fighting(id):
 				continue
 			var score := _score(me, way, game.others.position_of(id), reach)
 			if score < best_score:
@@ -255,13 +260,28 @@ func lock_ahead(reach: float) -> Dictionary:
 	return best
 
 
-## A sword or a knife pressed at someone near ahead (lock_ahead within MELEE_LOCK): locked on and outlined while
-## the action button is held, the body turned to them. Whether someone was locked.
+## Whether a blow at player `id` would be one of a fight, as far as the client knows: their duel, or the player's own
+## fight goes on (Team.fight; the server knows whether the other is in it, Fights.in_fight).
+func _fighting(id: int) -> bool:
+	return game.duel != null and game.duel.against(id) or game.team != null and game.team.fight > 0
+
+
+## How far the hand in use locks on (melee): MELEE_LOCK with a sword or a knife, TOOL_LOCK with a tool that may fight, 0
+## with anything else.
+func _melee_reach() -> float:
+	if Tools.hunts(Tools.weapon(game.controls.held())):
+		return MELEE_LOCK
+	return TOOL_LOCK if Tools.fights(Tools.of(game.controls.held())) else 0.0
+
+
+## A sword, a knife or, in a fight, a tool pressed at someone near ahead (lock_ahead within _melee_reach): locked on and
+## outlined while the action button is held, the body turned to them. Whether someone was locked.
 func melee() -> bool:
-	if not Tools.hunts(Tools.weapon(game.controls.held())):
+	var reach := _melee_reach()
+	if reach <= 0.0:
 		return false
 	_way = stick_way()
-	target = lock_ahead(MELEE_LOCK)
+	target = lock_ahead(reach, reach == TOOL_LOCK)
 	_melee = not target.is_empty()
 	if _melee:
 		_turn_to(_target_at())
@@ -271,9 +291,9 @@ func melee() -> bool:
 
 ## Begins to hold a blow of the sword or the knife locked on someone (melee) to strike harder: the server times it
 ## (Protocol.DRAW, ActionsFight.drawn_blow); it is struck as the button lifts (Controls.blow_now). A sword (strong)
-## charges so at no one too. False when no one is locked and the hand holds no sword.
+## charges so at no one too. False when no one is locked and the hand holds no sword, and with a working tool.
 func begin_blow() -> bool:
-	if charging or not _melee and not strong():
+	if charging or not _melee and not strong() or Tools.weapon(game.controls.held()).is_empty():
 		return false
 	if not _melee:
 		_way = stick_way()
@@ -339,10 +359,15 @@ func _show_blow() -> void:
 	game.player.draw_at = at if at.is_finite() else me + Vector3(way.x, 0.6, way.y)
 
 
+## Whether the action button is locked on someone with a sword, a knife or a tool now (melee).
+func melee_locked() -> bool:
+	return _melee
+
+
 func _melee_step(act_down: bool) -> void:
 	var at := _target_at()
-	if not (act_down or pinned >= 0.0) or not at.is_finite() or not Tools.hunts(Tools.weapon(game.controls.held())) \
-			or Vector2(at.x - game.player.position.x, at.z - game.player.position.z).length() > MELEE_LOCK * LOCK_KEEP:
+	if not (act_down or pinned >= 0.0) or not at.is_finite() \
+			or Vector2(at.x - game.player.position.x, at.z - game.player.position.z).length() > _melee_reach() * LOCK_KEEP:
 		_melee = false
 		target = {}
 		game.aim_marks.outline(null)

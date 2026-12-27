@@ -236,6 +236,12 @@ static func hunts(t: Dictionary) -> bool:
 	return t.get("tool", "") in ["sword", "knife"]
 
 
+## Whether tool record `t` (Tools.of) may strike in a fight though it is no weapon (ActionsFight.strike): any tool of the
+## world with a power (an axe, a pickaxe, a shovel, a scythe, a sickle, a hoe, an ice pick), not the bare hand.
+static func fights(t: Dictionary) -> bool:
+	return t.tool != "hand" and not t.tool in WEAPON_KINDS and int(t.get("power", 0)) > 0
+
+
 ## Whether tool record `t` (Tools.of) strikes a strong blow at no one when it is held on (its `strong_area` or
 ## `strong_chop`, WorldActions.strong_blow): a sword.
 static func strong(t: Dictionary) -> bool:

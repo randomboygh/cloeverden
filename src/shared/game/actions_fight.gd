@@ -8,6 +8,9 @@ const Placed := preload("res://src/shared/game/placed_kinds.gd")
 signal attacked(who)
 ## The wait after the action button found nothing to do, in seconds.
 const IDLE_SWING := 0.3
+## The least seconds a blow of a working tool at a player takes (Tools.fights): a shovel digs eight times a second, and an
+## axe is as strong as the sword of its metal, so a tool does about half of what that sword does.
+const TOOL_BLOW := 0.5
 ## The animals (Wildlife) blows land on; null where there are none (a client's copy of
 ## the rules), and then no blow lands.
 var wildlife
@@ -28,7 +31,7 @@ func swing_air(who, at: Vector3) -> Dictionary:
 
 ## A blow of the hand in use, a weapon or the bare hand, at another player in front of
 ## `who` whom they may hit (Fights), else at the animal in front (Wildlife.in_front; only one right by the body
-## unless `far`), with the hand's power: the player is wounded (Fights.strike); the animal
+## unless `far`; any tool reaches as far as a sword at one that attacks, AiRules.attacks), with the hand's power: the player is wounded (Fights.strike); the animal
 ## flees, or dies and leaves its carcass (its species' `carcass`) on the ground where it
 ## fell. {} with no one there; a blow at an animal names it (`animal`, its id). `dir`
 ## turns the blow another way than the body faces (a tap on an animal, see
@@ -36,25 +39,30 @@ func swing_air(who, at: Vector3) -> Dictionary:
 func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	var way: Vector2 = Vector2(who.facing_step()) if dir == Vector2.ZERO else dir
 	var at: Vector3 = who.position
-	# Only a weapon or a fist hits a player: one working with a tool beside another does not.
+	# A weapon or a fist hits a player any time; a working tool only one in the same fight (Fights.in_fight), so that
+	# work beside another wounds nobody.
 	var weapon := Tools.weapon(who.held())
-	var fist: bool = weapon.is_empty() and who.tool().tool == "hand"
-	var other = _foe(who, way, fights.STRIKE_REACH if far else STRIKE_CLOSE, fights.STRIKE_CONE) \
-		if fights != null and (fist or not weapon.is_empty()) else null
+	var with_tool: bool = weapon.is_empty() and Tools.fights(who.tool())
+	var other = null
+	if with_tool:
+		other = _fought(who, way)
+	elif fights != null and (not weapon.is_empty() or who.tool().tool == "hand"):
+		other = _foe(who, way, fights.STRIKE_REACH if far else STRIKE_CLOSE, fights.STRIKE_CONE)
 	if other != null:
 		if not who.act("swing"):
 			return {}
 		attacked.emit(who)
 		var tool: Dictionary = weapon if not weapon.is_empty() else who.tool()
-		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at, who.held() if not weapon.is_empty() else "")
+		var landed: bool = fights.strike(who, other, drawn_blow(who, tool, tool.power), at,
+				who.held() if with_tool or not weapon.is_empty() else "")
 		if tool.tool != "hand":
 			who.use_tool()
-		var blow := _work(tool.swing, "", other.position + Vector3(0.0, 0.6, 0.0))
+		var blow := _work(maxf(tool.swing, TOOL_BLOW) if with_tool else float(tool.swing), "", other.position + Vector3(0.0, 0.6, 0.0))
 		blow.hit = landed
 		return blow
 	if wildlife == null:
 		return {}
-	var a = wildlife.in_front(at, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
+	var a = _beast(who, way, far)
 	if a == null:
 		return _strike_dummy(who, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
 	if not who.act("swing", "hunt"):
@@ -76,6 +84,36 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	# The animal struck, so the client draws it flinching (Creatures.flinch).
 	done.animal = a.id
 	return done
+
+
+## The animal before `who` along `way` a blow of the hand in use meets (strike): within the reach of a sword when `far`,
+## else one right by the body, or, with a tool that may fight (Tools.fights), one that attacks within that reach too.
+func _beast(who, way: Vector2, far: bool):
+	var a = wildlife.in_front(who.position, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
+	if a == null and not far and Tools.fights(who.tool()):
+		a = wildlife.in_front(who.position, way, wildlife.STRIKE_REACH, wildlife.STRIKE_CONE, false, AiRules.attacks)
+	return a
+
+
+## The player before `who` along `way` a working tool may strike: one in the same fight (Fights.in_fight) whom they may
+## hit, `past` world units farther than a blow reaches; null for none.
+func _fought(who, way: Vector2, past := 0.0):
+	if fights == null or people.size() < 2:
+		return null
+	var foes := people.filter(func(p) -> bool: return fights.in_fight(who, p) and fights.why_not(who, p).is_empty())
+	return fights.in_front(who, foes, way, fights.STRIKE_REACH + past)
+
+
+## A press with a working tool in a fight whose foe stands only a little out of reach (MISS_BY): a swing at the air that
+## missed them, not a hole dug before the feet. {} for none there.
+func miss_with_tool(who) -> Dictionary:
+	if not Tools.fights(who.tool()):
+		return {}
+	var foe = _fought(who, Vector2(who.facing_step()), MISS_BY)
+	if foe == null or not who.act("swing"):
+		return {}
+	_note_missed(who, foe)
+	return _work(maxf(who.tool().swing, TOOL_BLOW), "", foe.position + Vector3(0.0, 0.6, 0.0))
 
 
 ## A blow of the hand in use of `who` (a weapon or the bare hand) at a straw dummy (Placed.trains, not a target) along

@@ -2858,6 +2858,8 @@ func _test_duel_things() -> void:
 		["tools:wooden_sword", 1]]
 	_check(Duel.things(bag, 8) == ["tools:wooden_sword", "plants:bandage"],
 		"a duel's hotbar shows the bag's weapons, then its medicine: %s" % [Duel.things(bag, 8)])
+	_check(Duel.things([["tools:stone_axe", 1], ["plants:bandage", 2], ["resources:branch", 5]], 8) == ["tools:stone_axe", "plants:bandage"],
+		"with no weapon the tools that may fight stand there")
 	var arms := Array(Items.IDS).filter(func(id: String) -> bool: return not Tools.weapon(id).is_empty())
 	var full := arms.map(func(id: String) -> Array: return [id, 1]) + [["plants:bandage", 1]]
 	var shown := Duel.things(full, 8)
