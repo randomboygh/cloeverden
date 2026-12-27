@@ -12,6 +12,10 @@ the Windows preset), android_192.png (an Android launcher's plain icon) and
 android_front.png, android_back.png (the two layers of its adaptive icon, which the phone
 cuts round or square), android_mono.png (its one-colour layer for themed icons), named by
 the Android preset's launcher_icons/*.
+
+    python3 tools/make_icon.py --avatar <file.png>
+
+writes only the picture for the game's account in a social network.
 """
 
 import math
@@ -36,7 +40,10 @@ LAUNCHER = 192
 LAYER = 432
 CARD_W, CARD_H = 1200, 630
 CARD_PX = 3
-TAGLINE = ["Неспешное выживание", "в пиксельном мире"]
+TAGLINE = ["A survival sandbox"]
+# The picture of the game's account in a social network, which shows its middle circle, and a pixel of its sky.
+AVATAR = 1080
+AVATAR_PX = 12
 EDGE = (0x1A, 0x10, 0x14)
 WOOD = [(0xC8, 0x8A, 0x52), (0x9A, 0x5E, 0x34), (0x6E, 0x3E, 0x24), (0x4A, 0x28, 0x18)]
 PINE = [(0x5C, 0xB0, 0x5A), (0x2E, 0x84, 0x4A), (0x1C, 0x5A, 0x3C), (0x12, 0x3C, 0x2E)]
@@ -154,20 +161,35 @@ def monochrome(icon: Image.Image) -> Image.Image:
 	return out
 
 
-def card() -> Image.Image:
-	"""The picture a messenger shows under a link: a night sky in bands as the loading
-	page's, stars, spruces along the bottom, the logo and a line under it.
-	Drawn CARD_PX times smaller and scaled up, so all its pixels are as coarse."""
-	w, h = CARD_W // CARD_PX, CARD_H // CARD_PX
+def sky(w: int, h: int, stars: int, rng: random.Random) -> Image.Image:
+	"""The night sky in bands with stars over its upper part."""
 	c = Image.new("RGBA", (w, h), NIGHT[3] + (255,))
 	d = ImageDraw.Draw(c)
 	bands = [NIGHT[3], NIGHT[2], NIGHT[1], NIGHT[0], (0x4F, 0x6C, 0x96)]
 	for i, col in enumerate(bands):
 		d.rectangle((0, i * h // 7, w, h), fill=col)
-	rng = random.Random(7)
-	for i in range(80):
+	for i in range(stars):
 		x, y = rng.randrange(w), rng.randrange(h * 3 // 5)
 		c.putpixel((x, y), MOON[i % 2] + (255,))
+	return c
+
+
+def avatar(icon: Image.Image) -> Image.Image:
+	"""The clover over the night sky, large enough to read in a circle of a phone's list."""
+	side = AVATAR // AVATAR_PX
+	c = sky(side, side, 34, random.Random(4)).resize((AVATAR, AVATAR), Image.NEAREST)
+	c.alpha_composite(on_night(icon, AVATAR, AVATAR_PX * 2, back=False))
+	return c
+
+
+def card() -> Image.Image:
+	"""The picture a messenger shows under a link: a night sky in bands as the loading
+	page's, stars, spruces along the bottom, the logo and a line under it.
+	Drawn CARD_PX times smaller and scaled up, so all its pixels are as coarse."""
+	w, h = CARD_W // CARD_PX, CARD_H // CARD_PX
+	rng = random.Random(7)
+	c = sky(w, h, 80, rng)
+	d = ImageDraw.Draw(c)
 	# A row of spruces on a dark hill along the bottom, the near ones taller.
 	trees = Canvas(w, 56)
 	x = -4
@@ -181,7 +203,7 @@ def card() -> Image.Image:
 	logo = make_logo.picture()
 	if logo.width > w:
 		raise SystemExit("the logo is wider than the card: a smaller CARD_PX")
-	top = 32
+	top = 42
 	c.alpha_composite(logo, ((w - logo.width) // 2, top))
 	font = ImageFont.truetype(FONT, 16)
 	d.fontmode = "1"
@@ -193,6 +215,9 @@ def card() -> Image.Image:
 
 def main() -> None:
 	icon = make_logo.icon_picture(32)
+	if len(sys.argv) > 2 and sys.argv[1] == "--avatar":
+		avatar(icon).convert("RGB").save(sys.argv[2])
+		return
 	icon.save("icon.png")
 	hand_art.save(on_night(icon, TOUCH, 5), os.path.join(WEB, "apple-touch-icon.png"))
 	hand_art.save(card().convert("RGB"), os.path.join(WEB, "og.png"))
