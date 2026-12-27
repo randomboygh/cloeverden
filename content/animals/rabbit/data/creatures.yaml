@@ -1,10 +1,11 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
-# is derived from mass and diet by general rules, not written down. The species' picture —
-# sprites/creatures/<sprite>.png of this bundle, drawn from the user's reference by tools/make_sprites.gd
-# (tools/art/rabbit_art.gd): rows for the side, the front and the back, in each sitting, the hop (walk), the
-# idle's other frames (one animation), the bounding run, the hurt and the death, four frames each; killed, it
-# lies on its last frame of death till its carcass is taken. Biomes — where it lives (soft references to
-# "Biomes"; without them — everywhere); voices (calls, alarm) — its sounds.yaml. Taming:
+# is derived from mass and diet by general rules, not written down. The species' picture — sprites/creatures/<sprite>.png
+# of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
+# back; in each the hare sitting, the hop's six frames, the idle's six (one animation: it nibbles), the limp's six, asleep
+# (`sit`), the bounding run's six, the blow's three, the death's five; killed, it lies on the last till its carcass is
+# taken. Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices (calls, alarm) — its
+# sounds.yaml.
+# Taming:
 # tame_food — what it is fed by hand with (it does not run from one holding it), tame_feeds — how many times, wool — what
 # a tame one gives once every wool_days days: wool_most pieces with shears, half of them with a knife, breed_days — once
 # every how many days a pair of tame ones left together and fed within a day brings a leveret, while there are fewer than
@@ -24,12 +25,15 @@
   count: 14
   brood: 4
   sprite: rabbit
-  frames: 20
-  walk: 4
-  run: 4
-  hurt: 4
-  death: 4
+  frames: 34
+  walk: 6
+  limp: 6
+  sit: 1
+  run: 6
+  hurt: 3
+  death: 5
   idle_anim: true
+  graze: [8, 3]
   views: 3
   likes: [plants:tuft, plants:flowers, plants:clover]
   loves: [plants:clover]

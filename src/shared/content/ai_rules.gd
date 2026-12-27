@@ -100,9 +100,9 @@ static func check() -> PackedStringArray:
 			out.append("creatures: `%s` hops in %d frames, after its walk, of %d" % [id, SPECIES[id].hop, SPECIES[id].frames])
 		if id != HUMAN and SPECIES[id].attack > 0 and maxi(SPECIES[id].walk, 0) + SPECIES[id].hop + SPECIES[id].attack >= SPECIES[id].frames:
 			out.append("creatures: `%s` has %d attack frames, after its walk and hop, of %d" % [id, SPECIES[id].attack, SPECIES[id].frames])
-		var tail: int = SPECIES[id].call + SPECIES[id].sit + SPECIES[id].run + SPECIES[id].hurt + SPECIES[id].death
+		var tail: int = SPECIES[id].limp + SPECIES[id].call + SPECIES[id].sit + SPECIES[id].run + SPECIES[id].hurt + SPECIES[id].death
 		if id != HUMAN and tail > 0 and maxi(SPECIES[id].walk, 0) + SPECIES[id].hop + SPECIES[id].attack + tail >= SPECIES[id].frames:
-			out.append("creatures: `%s` has %d frames of its cry, sitting, run, hurt and death, after its walk, hop and attack, of %d" \
+			out.append("creatures: `%s` has %d frames of its limp, cry, sitting, run, hurt and death, after its walk, hop and attack, of %d" \
 				% [id, tail, SPECIES[id].frames])
 		if SPECIES[id].flock[0] > SPECIES[id].flock[1]:
 			out.append("creatures: `%s`: flock [from, to] has from above to" % id)

@@ -2272,6 +2272,8 @@
 "[field.creatures.attack.about]": "Кадры нападения"
 "[field.creatures.warns]": "Кадры угрозы"
 "[field.creatures.warns.about]": "Сколько первых кадров атаки повторяет, пока предупреждает (бык роет землю копытом)"
+"[field.creatures.limp]": "Кадры хромоты"
+"[field.creatures.limp.about]": "Кадры шага, когда здоровья осталась половина или меньше; без них он приседает через шаг"
 "[field.creatures.call]": "Кадры крика"
 "[field.creatures.call.about]": "Кадры крика (петух кукарекает, овца блеет, волк воет), показываются, когда слышен его голос"
 "[field.creatures.call_aside]": "Кричит боком"

@@ -15,23 +15,20 @@ row `frames` frames — standing, `walk` frames of a step or wing strokes, the l
 the ground (crouched, in the air; a flyer without `hop` is a butterfly, `Wildlife.sits_still` — does not walk
 on the ground and is not pushed: it either flies or sits in place with folded wings and now and then, each at
 its own time, flaps them (`SIT_GAP`, `SIT_FLUTTER`, `SIT_FLAP_RATE`)), after them `attack` — an attack (a
-dash to a bite, the first — while the beast warns; with `warns` the first so many, over and over, `WARN_FRAME` each: a bull pawing the ground), then `call`, `sit`, `run`, `hurt` and `death`, the others (after the step) — of
+dash to a bite, the first — while the beast warns; with `warns` the first so many, over and over, `WARN_FRAME` each: a bull pawing the ground), then `limp` (a round of the walk of one badly hurt), `call`, `sit`, `run`, `hurt` and `death`, the others (after the step) — of
 rest (drawn by `tools/make_creatures.py`
-with `tools/creature_kit.py`, the frog — `tools/make_frog.py`, fish — `tools/make_fish.py` (the salmon of the run — `tools/art/animals/salmon_run.py`), the boar,
-the fox, the black grouse, the deer and the hare — `tools/make_sprites.gd` from `tools/art/boar_art.gd`, `tools/art/fox_art.gd`,
-`tools/art/grouse_art.gd`, `tools/art/deer_art.gd` and `tools/art/rabbit_art.gd` (the user's references,
-the way the player is drawn), the sparrow, the crow, the owl, the duck and the squirrel — also `tools/make_sprites.gd`,
-from `tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd` and
-`tools/art/squirrel_art.gd` (drawn by hand in the same style), the bear — also `tools/make_sprites.gd`, from `tools/art/bear_art.gd`
-(the user's reference at x1), the wolf — `tools/art/animals/write_wolf.py` (drawn by hand, four coats), the hens, the
+with `tools/creature_kit.py`, fish — `tools/make_fish.py` (the salmon of the run — `tools/art/animals/salmon_run.py`), the bear,
+the deer, the boar, the fox, the hare, the squirrel, the wildcat, the hedgehog and the frog — `tools/art/animals/write_beasts.py`
+(one kit: parts as letters in `beasts.py`, moved by `beast_moves.py`), the black grouse, the sparrow, the crow, the owl and the
+duck — `tools/make_sprites.gd` from `tools/art/grouse_art.gd` (the user's reference), `tools/art/sparrow_art.gd`,
+`tools/art/crow_art.gd`, `tools/art/owl_art.gd` and `tools/art/duck_art.gd` (drawn by hand in the same style), the wolf — `tools/art/animals/write_wolf.py` (drawn by hand, four coats), the hens, the
 sheep and the cattle — `tools/art/animals/write_hens.py`, `write_sheep.py` and `write_cattle.py` from frames as letters, the goose, the
-crane and the swan — `tools/art/animals/write_flocks.py` (on the ground from letters, in the air from bodies worked out in numbers), the wild cat —
-`tools/make_cat.py`, the hedgehog — `tools/make_hedgehog.py`).
+crane and the swan — `tools/art/animals/write_flocks.py` (on the ground from letters, in the air from bodies worked out in numbers)).
 `creatures.gd` chooses the side by the movement on screen (`TURN_BIAS`), a step — by the path walked (a
 flyer's hops — `HOP_STEP`; a flyer with `walks`, the black grouse, steps on the ground through its `hop` frames by the
 path walked as a walker does, with no sitting frame between), the frames of rest — now and then (`IDLE_GAP`, `IDLE_HOLD`, the last —
 `IDLE_LONG`; with `idle_anim` they play through in order, `IDLE_FRAME` each). After the attack frames come, for a
-kind drawn with them (the boar, the fox, the deer; the fox and the deer have no attack frames), `run` frames of a gallop, by the path walked (a round of them is `RUN_ROUND` rounds
+kind drawn with them (the wild beasts, the wolf, the cattle, the horse; the fox, the deer and the other timid ones have no attack frames), `run` frames of a gallop, by the path walked (a round of them is `RUN_ROUND` rounds
 of the walk) while it flees, hunts or charges (`RUNS`), `hurt` frames played as a blow lands (`HURT_FRAME` each,
 with the flinch) and `death` frames; the last of all are a fish's `leap` frames, out of the water (rising, level, falling: the
 salmon of the run). A killed one (its carcass naming it, see Hunting) is a `Body`: `Props.show_drops`

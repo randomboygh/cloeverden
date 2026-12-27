@@ -29,6 +29,6 @@ noticed somebody before it runs. The rules are one for all walkers; a kind diffe
   `limp`.
 
 **On the screen** (`Creatures._frame`): `alert` is the standing frame, turned to the player if they are within its sight; `drink` the
-frames the kind names in `graze`, else its idle ones; a limping one goes a pixel lower on every other step (`_on_bad_leg`).
+frames the kind names in `graze`, else its idle ones; a limping one walks in its `limp` frames, or without them goes a pixel lower on every other step (`_on_bad_leg`).
 
 **Test.** `tests/unit/wildlife_day_test.gd`; the event and the trail: `net_requests_test.gd` (`_test_requests_trail`).
