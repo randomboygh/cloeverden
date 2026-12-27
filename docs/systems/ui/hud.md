@@ -332,7 +332,11 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   first tap (the panel says what is there), the next changes what is worn for the next thing for that place
   from the bag, after the last takes it off (`_next_wear`). The clock: the season, the air temperature
   (`Hud.air`, `Warmth.air` without fires and clothes; the line is updated 4 times a second, `CLOCK_EVERY`), the
-  day and the time, its right edge on the hotbar's (`_align_clock`).
+  day and the time, its right edge on the hotbar's (`_align_clock`). On a server of another's its last part is the mark of
+  the connection (`link_mark.gd`, `LinkMark`; backlog 2п item 6, the user's pick 2026-12-27: by the clock, always shown there): three
+  bars green under 100 ms, two amber, one red from 250 ms (`LoadRow.SLOW_PING`, `BAD_PING`, as the host sees them) or with the
+  server silent for `QUIET` 2 s; none in single player and on the server made here. A tap on the clock then opens its
+  numbers in words (`link_card.gd`, `LinkCard`, a kit's `TapCard`), one more puts them away.
   Build mode (`build_bar.gd`, [interaction.md](../interaction.md)): the hotbar is replaced by a palette of all
   the bag's blocks and things in one row, made as a hotbar without hands (the same cells, arrows, finger
   scrolling and width: up to 10 cells, in portrait up to 6; no filters yet; the same for farm mode), above it a

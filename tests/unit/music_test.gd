@@ -171,6 +171,11 @@ func _test_server_time() -> void:
 	d.update(net)
 	_check(is_equal_approx(d.ping(), 0.07) and net.asked == [[Protocol.TIME, []], [Protocol.TIME, [d.ping()]]],
 		"the middle one of the last three goes to the server with the next question: %s" % [net.asked])
+	# A question that waits longer than the ping counts at once.
+	d._asked_at = ServerTime.now() - 1.5
+	_check(d.ping_now() >= 1.5 and is_equal_approx(d.ping(), 0.07), "a slowed link is told before its answer: %s" % d.ping_now())
+	d._waiting = false
+	_check(is_equal_approx(d.ping_now(), 0.07), "and as the ping once it came: %s" % d.ping_now())
 
 
 ## Two clients hear a melody and one joined to it at the same step whatever their delay:
