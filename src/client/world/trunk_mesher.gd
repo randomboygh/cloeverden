@@ -4,7 +4,7 @@ extends "res://src/client/world/mesh_faces.gd"
 ## Called by ChunkMesher a column at a time. A species with a bark of its own
 ## (PixelTextures.bark_material) is drawn with that in place of the log's texture.
 
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 
 

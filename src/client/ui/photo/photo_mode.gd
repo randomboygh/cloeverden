@@ -15,7 +15,7 @@ extends Control
 ##
 ## Made by the HUD on first use (Hud.open_photo) in its layer, beside it, as it hides the HUD.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")

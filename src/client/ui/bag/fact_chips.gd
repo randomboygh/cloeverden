@@ -7,7 +7,7 @@ extends HFlowContainer
 ## Short ones read red. A finger held on a well shows its tooltip (TapWell).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")

@@ -6,7 +6,7 @@ extends PanelContainer
 ## screen, clear of the finger, and goes with the stroke. `game` is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## UI pixels between the panel and the figure, between the panel and the screen's edges, and from a finger up to it.

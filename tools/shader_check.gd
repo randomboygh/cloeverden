@@ -24,8 +24,8 @@ const BROKEN := "shader_type spatial;\nvoid fragment() { ALBEDO = 1; }\n"
 ## shader_branches), drawn second for the same reason.
 const UNLAWFUL := "shader_type spatial;\nuniform sampler2D map;\nvoid fragment() {\n" \
 	+ "\tALBEDO = texelFetch(map, ivec2(UV.x < 0.5 ? int(UV.x * 7.0) : int(UV.y * 5.0), 0), 0).rgb;\n}\n"
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 ## The plants' cards of _plants: how many across and down, the pixels each has to itself, and how far off the middles

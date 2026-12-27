@@ -7,7 +7,7 @@ extends "res://src/client/ui/bag/slot_list.gd"
 ## (Controls.put_in_hand: what the hand held goes back as with any change). A tap on the cell while it is open closes it
 ## (Hud.tap_hand). The action button is left as it is.
 
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const FactChips := preload("res://src/client/ui/bag/fact_chips.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")

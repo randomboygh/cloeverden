@@ -11,7 +11,7 @@ extends "res://src/client/ui/kit/tap_card.gd"
 ## the world, as a mode or a window opens, or when the thing is gone.
 
 const Items := preload("res://src/shared/content/items.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")

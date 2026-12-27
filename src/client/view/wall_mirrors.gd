@@ -10,7 +10,7 @@ extends Node3D
 const Placed := preload("res://src/shared/game/placed.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")

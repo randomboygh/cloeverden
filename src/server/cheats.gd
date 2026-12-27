@@ -1,7 +1,7 @@
 extends RefCounted
 ## The switches of «Тестирование» on a server: the game of a player who may cheat there
 ## (Config.cheats, Server.may_cheat) sends those changed (Protocol.CHEATS, Requests.may_cheat,
-## src/client/settings_apply.gd `send_cheats`); the game in one's own world sends them the
+## src/client/ui/settings/settings_apply.gd `send_cheats`); the game in one's own world sends them the
 ## same way to its server in the game (LocalHost), so this is the one place they take
 ## effect. Their own (OWN; `put_back` once they may cheat no more): the pace of walking and work, jumps in the
 ## air, the walk through everything («noclip», Body.noclip), the rate of skills, overload, endless resources (Inventory.endless: what is spent stays in the bag), hunger, thirst, illness, fatigue, cold, fall damage, harm

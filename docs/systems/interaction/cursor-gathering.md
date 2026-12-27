@@ -9,7 +9,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ask, 2026-12-07), so a wall drawn taller than the floor shown stays whole while the finger is down.
   `show_sheets` — the farming mode's strokes: the ground cells as flat sheets a hair over their tops, following
   the slope as a road's ghost does, with the same tints and rim (`PlanGhost.sheets`; user 2026-12-19, until then cubes).
-- `src/client/view/plan_view.gd` — the blueprint's ghost near the player (2026-11-22, until then frames round
+- `src/client/game/plan_view.gd` — the blueprint's ghost near the player (2026-11-22, until then frames round
   its cells): its blocks as they will stand built (`plan_blocks.gd`: the blocks in a world of their own,
   `ChunkMesher` meshing it a chunk at a time, `COLUMNS` columns a frame, the chunks round the player drawn by a copy
   of `world.gdshader` made see-through and tinted cold blue, first only into depth so only the nearest faces show);

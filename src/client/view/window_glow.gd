@@ -8,7 +8,7 @@ extends RefCounted
 ## the glow eases to it in between, and a window that does not glow draws nothing.
 ## Effects owns it and calls update with its fires and lights set down.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const WindowGlowShader := preload("res://shaders/window_glow.gdshader")

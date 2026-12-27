@@ -6,7 +6,7 @@ extends "res://src/client/ui/things/music_window.gd"
 
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Instruments := preload("res://src/client/audio/instruments.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 signal closed
 

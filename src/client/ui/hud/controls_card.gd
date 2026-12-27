@@ -11,7 +11,7 @@ extends "res://src/client/ui/kit/callouts.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Keys := preload("res://src/client/input/keys.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

@@ -3,7 +3,7 @@
 A page of the system [interaction.md](../interaction.md): the player that plays by itself, for testing. The user's ask of
 2026-12-26, the look approved 2026-12-27.
 
-«Testing» → «Player» → «Autopilot» (`SettingsMenu._pilot_rows` → `set_autopilot` of `src/client/settings_playtest.gd`; for whoever
+«Testing» → «Player» → «Autopilot» (`SettingsMenu._pilot_rows` → `set_autopilot` of `src/client/ui/settings/settings_playtest.gd`; for whoever
 may cheat, `may_cheat`). It is not kept in the settings: a new start of the game begins with it off. Everything it does goes
 the way a tap goes: the body walks by `TapWalk`, the hands ask by `Controls` and the requests of the protocol. The server sees a
 player at work, nothing is new in the protocol and no rule is bent for it, so it plays on a server too.

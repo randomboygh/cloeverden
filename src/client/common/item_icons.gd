@@ -16,9 +16,8 @@ const Specimens := preload("res://src/shared/game/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
-const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
 
 ## The interface's own pictures (see picture), among them the bare hands (`hand` the right one,
 ## `hand_left`) and the empty slots of the character (`slot_<place>`, Inventory's places).
@@ -188,10 +187,10 @@ static func glow_of(s) -> int:
 		return -1
 	if CardThings.is_card(s[0]):
 		var c := CardThings.read(Inventory.text_of(s))
-		return HotbarSlot.CARD_TINTS + c[1] if not c.is_empty() else -1
+		return Quality.GRADES.size() + c[1] if not c.is_empty() else -1
 	var fine := Specimens.grade_of(s[0], Inventory.text_of(s))
 	if fine > 0:
-		return HotbarSlot.CARD_TINTS + fine
+		return Quality.GRADES.size() + fine
 	return Quality.grade(Inventory.quality(s))
 
 

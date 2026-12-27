@@ -14,7 +14,7 @@ extends Node3D
 ## picture makes anyway, set only when they change; the breath is a few short puffs from a small pool of emitters, looked for five
 ## times a second and only in the cold.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const GlassDrops := preload("res://src/client/view/glass_drops.gd")
 const GlassFrost := preload("res://assets/glass_frost.png")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")

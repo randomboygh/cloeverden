@@ -7,7 +7,7 @@ extends Control
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Measure := preload("res://src/client/common/measure.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const TeamMarksDraw := preload("res://src/client/ui/map/team_marks_draw.gd")
 
 ## UI pixels a pixel of the mark; how far over the spot it hangs (world units up the picture, at any tilt of the camera) and

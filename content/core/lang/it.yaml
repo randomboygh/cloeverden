@@ -380,7 +380,7 @@
 "[player_and_sky]": "Giocatore e cielo"
 "[connecting_to_the_server]": "Connessione al server"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Importa mod da uno zip"
 "[editor_export_zip]": "Esporta zip"
 
@@ -433,7 +433,7 @@
 "[map]": "mappa"
 "[world_n2]": "mondo"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "Marcatura rimossa: %d lotti"
 "[no_marking]": "Nessuna marcatura"
 "[press_run_workflow_then_join]": "Premi «Run workflow», poi entra tra 2–3 minuti"
@@ -442,10 +442,10 @@
 "[host]": "Host"
 "[sent_to_the_test_server]": "Inviato al server di prova, la risposta arriva in chat"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Il browser non ha dato al gioco lo schermo intero: aprilo in Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "In questo mondo non sei ancora morto"
 "[getting_the_place_ready]": "Preparo il luogo…"
 
@@ -1656,7 +1656,7 @@
 "[choose_the_mods_of_the]": "Scegli i mod del nuovo mondo"
 "[a_hosted_world_with_this]": "Un mondo con questo seme e queste impostazioni è salvato ed è stato ospitato qui come server. «Crea un mondo» lo rifà con le mod scelte ora ed elimina quello salvato con i personaggi dei giocatori; i ban, gli host e l'elenco di accesso restano: tocca due volte. Per continuare quello salvato, aprilo dall'elenco dei mondi."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Grafica ridotta per tenere il gioco fluido (%d FPS)"
 "[graphics_raised_fps]": "Grafica aumentata: c'è margine (%d FPS)"
 

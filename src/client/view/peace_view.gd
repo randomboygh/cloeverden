@@ -7,7 +7,7 @@ extends Node3D
 ## round the stones (WorldData.low_grass). `game` is the Main node.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")

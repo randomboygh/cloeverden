@@ -23,7 +23,7 @@ extends VBoxContainer
 ## holds them (search_names); when none does, the recipes that use such a thing (search_uses).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
 const ThingLink := preload("res://src/client/ui/bag/thing_link.gd")

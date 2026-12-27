@@ -1,4 +1,4 @@
-extends "res://src/client/settings_base.gd"
+extends "res://src/client/ui/settings/settings_base.gd"
 ## Game settings, part 2 (see settings.gd): reading and saving user://settings.cfg (the old
 ## keys taken over), the consents, the playtest switches kept by «Сохранить», the language,
 ## and the choices for new worlds.

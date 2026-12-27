@@ -6,7 +6,7 @@ extends MultiMeshInstance3D
 ## how hard it snows (Clock.snowing): a light snow, a snowfall, a blizzard (whose driven flakes are Effects.blizzard's).
 ## Held by Effects (`snowfall`).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const SnowfallShader := preload("res://shaders/snowfall.gdshader")
 const NearFlakes := preload("res://assets/snowflakes.png")
 

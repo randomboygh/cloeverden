@@ -1,4 +1,4 @@
-extends "res://src/client/settings_fullscreen.gd"
+extends "res://src/client/ui/settings/settings_fullscreen.gd"
 ## Game settings, part 5 (see settings.gd): the developer mode and the playtest switches of
 ## «Тестирование» (the clock, the weather, the survival switches).
 

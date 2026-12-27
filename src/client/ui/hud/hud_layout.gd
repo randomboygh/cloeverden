@@ -4,7 +4,7 @@ extends "res://src/client/ui/hud/hud_messages.gd"
 ## scrolling, the bag's tab, the clock, the key hints, and the hotbar shown anew: the bag's
 ## first row, the hands and the action button; a duel's hotbar (set_dueling).
 
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/bag/fact_chips.gd")
 const Choices := preload("res://src/client/common/choices.gd")

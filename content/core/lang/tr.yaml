@@ -380,7 +380,7 @@
 "[player_and_sky]": "Oyuncu ve gökyüzü"
 "[connecting_to_the_server]": "Sunucuya bağlanılıyor"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Zip dosyasından mod içe aktar"
 "[editor_export_zip]": "Zip olarak dışa aktar"
 
@@ -433,7 +433,7 @@
 "[map]": "harita"
 "[world_n2]": "dünya"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "İşaretler kaldırıldı: %d parsel"
 "[no_marking]": "İşaret yok"
 "[press_run_workflow_then_join]": "“Run workflow” düğmesine bas, sonra 2–3 dakika içinde katıl"
@@ -442,10 +442,10 @@
 "[host]": "Ev sahibi"
 "[sent_to_the_test_server]": "Test sunucusuna gönderildi, yanıt sohbette gelecek"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Tarayıcı oyuna tam ekran vermedi: oyunu Chrome'da aç"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "Bu dünyada henüz ölmedin"
 "[getting_the_place_ready]": "Yer hazırlanıyor…"
 
@@ -1657,7 +1657,7 @@
 "[choose_the_mods_of_the]": "Yeni dünyanın modlarını seç"
 "[a_hosted_world_with_this]": "Bu tohum ve bu ayarlarla bir dünya kayıtlı ve burada sunucu olarak çalıştı. «Bir dünya oluştur» onu şimdi seçilen modlarla yeniden yapar ve kayıtlı olanı oyuncuların karakterleriyle birlikte siler; yasaklar, ev sahipleri ve giriş listesi kalır: iki kez dokun. Kayıtlı olana devam etmek için onu dünyalar listesinden aç."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Oyun akıcı kalsın diye grafik düşürüldü (%d FPS)"
 "[graphics_raised_fps]": "Grafik yükseltildi: pay var (%d FPS)"
 

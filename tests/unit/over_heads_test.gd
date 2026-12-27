@@ -5,7 +5,7 @@ extends "res://tests/unit/test_case.gd"
 ## world is not. So do the breath at a mouth and the midges over a head (particle.gdshader `over_feet`). The names of the
 ## other players are in server_test, in a real game.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const PixelMarks := preload("res://src/client/game/pixel_marks.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const Others := preload("res://src/client/view/others.gd")

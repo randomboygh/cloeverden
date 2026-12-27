@@ -11,7 +11,7 @@ const LocalHost := preload("res://src/client/net/local_host.gd")
 const MeteorView := preload("res://src/client/view/meteor_view.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 const ID := "biomes:meteorite"

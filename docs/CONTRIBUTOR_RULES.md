@@ -14,8 +14,7 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   `content/`; `src/server/` loads only `src/shared/`; the client loads `src/server/` only from
   `src/client/net/local_host.gd` (tested too). Inside `src/client/` the folders load in the order `common` ←
   `world` ← `view` ← `net` ← `game` ← `input` ← `audio` ← `ui` ← the root: a folder loads only from itself and
-  the folders before it, a helper every folder needs goes into `common/` (`content_test.gd`, `CLIENT_LAYERS`;
-  the old back edges are listed in `CLIENT_BACK_EDGES` until fixed).
+  the folders before it, a helper every folder needs goes into `common/` (`content_test.gd`, `CLIENT_LAYERS`).
 - A rule takes the one acting as `who` (on the server `src/server/player.gd`, which extends
   `src/shared/game/character.gd`: the body, the hands, the bag; `src/client/game/character.gd` is the
   client's copy of it) and tells what it changed through signals the client's views connect to

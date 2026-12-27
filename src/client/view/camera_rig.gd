@@ -4,7 +4,7 @@ extends RefCounted
 ## follows the player, and the part of the screen the interface may use (the safe
 ## rect under browser toolbars). `game` is the Main node that owns the scene.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const GradeShader := preload("res://shaders/grade.gdshader")
 const LcdInkShader := preload("res://shaders/lcd_ink.gdshader")

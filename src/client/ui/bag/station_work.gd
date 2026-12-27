@@ -8,7 +8,7 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed.gd")

@@ -3,7 +3,7 @@
 Part of [The picture](../rendering.md). Files: the view, the camera, auto quality, CRT, sky, particles and effects.
 
 **Files**
-- `src/client/view/pixel_view.gd` — the low-resolution picture and the 3/4 view: `shear(pos)`, `view_ray`,
+- `src/client/common/pixel_view.gd` — the low-resolution picture and the 3/4 view: `shear(pos)`, `view_ray`,
   `set_view(turn, tilt)`, `world_dir` / `screen_dir`, `light_range`, the safe area, layers (`LAYER_*`).
 - `src/client/view/camera_rig.gd` — SubViewport and the camera. The 3D view's image is graded at its own size (optimization row 20, SHADERS-5A): `graded` (a TextureRect in `graded_vp`, the 3D viewport under it) draws it with `grade.gdshader` and the container only scales the result up; while an effect needs the screen's own pixels (the tube, `sway`/`trip`/`dream`, the blur behind a menu, the drops, the snow and the rainbow on the glass) `_place_grade` moves the material back onto the container, every screen pixel as before (`force_whole`: the benchmark's `grade on every screen pixel, as before`). The camera: a turn by steps of 45° (holding turns it
   smoothly, releasing brings it to a step; the view glides to a step on a damped spring, `ease_to`: about
@@ -84,7 +84,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   shear all round (ground at 12–20 units): 356 chunk parts in view instead of 91 (134 with the window), twice
   the draw calls in the phone's browser. An animal's sprite is fitted again only when its height changes by
   `Creatures.FIT_SLACK` (the shear moves a box by its height alone).
-- `src/client/view/auto_quality.gd` — «Quality → Auto» (Graphics, on by default; a preset saved before it
+- `src/client/ui/settings/auto_quality.gd` — «Quality → Auto» (Graphics, on by default; a preset saved before it
   becomes Auto, a mix of one's own stays): Main calls `update` every frame of the game, it counts the frames on
   the clock in windows of 5 s (not the loading, the shader warm-up, the menu, the death screen, frames over
   250 ms, nor a game the tests and tools run: Main not the current scene) and moves the graphics settings

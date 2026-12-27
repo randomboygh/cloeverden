@@ -5,7 +5,7 @@ extends Node3D
 ## runs it (`update`); Props.fly_shot tells it of the shots. Only the drawing: what they set alight is the server's
 ## (ActionsFight.shoot).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const PX := 1.0 / PixelView.PIXELS_PER_UNIT
 ## At most this many of them light the world at once, the newest first (a phone gives each mesh few lights,

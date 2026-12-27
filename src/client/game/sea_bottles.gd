@@ -8,7 +8,7 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0

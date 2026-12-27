@@ -23,8 +23,8 @@ const ContentGraph := preload("res://src/shared/content/content_graph.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 
 func _init() -> void:

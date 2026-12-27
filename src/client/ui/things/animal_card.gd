@@ -10,7 +10,7 @@ extends "res://src/client/ui/kit/tap_card.gd"
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")

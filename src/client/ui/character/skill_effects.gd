@@ -12,7 +12,7 @@ const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 ## The shares a level adds to that are told in percents: the skill's field, the caption, the sign of the number, its line
 ## in words, the picture, the same as a thing's wells have for it (FactChips.item_groups).

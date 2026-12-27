@@ -3,7 +3,7 @@ extends "res://src/client/ui/editor/content_editor.gd"
 ## the items that have a model of their own, each with its picture and id; a tap opens it at once (VoxelEditor),
 ## «Сохранить» there writes it into the own mod chosen on top, as a record's «Изменить модель» does.
 
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 
 func _ready() -> void:

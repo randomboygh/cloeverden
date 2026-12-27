@@ -8,7 +8,7 @@ const BookHint := preload("res://src/client/ui/book/book_hint.gd")
 const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const Character := preload("res://src/shared/game/character.gd")
 const Notice := preload("res://src/shared/game/notice.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 const HUNGER := "core:hunger"

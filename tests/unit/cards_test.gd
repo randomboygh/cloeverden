@@ -7,7 +7,7 @@ const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const EntryCards := preload("res://src/client/ui/hud/entry_cards.gd")
-const Settings := preload("res://src/client/settings.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const ControlsCard := preload("res://src/client/ui/hud/controls_card.gd")
 
@@ -335,7 +335,7 @@ func _test_first_start() -> void:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	var quiet := GDScript.new()
-	quiet.source_code = "extends \"res://src/client/settings.gd\"\nfunc apply() -> void:\n\tpass\n"
+	quiet.source_code = "extends \"res://src/client/ui/settings/settings.gd\"\nfunc apply() -> void:\n\tpass\n"
 	quiet.reload()
 	var s = quiet.new(null)
 	s.load()

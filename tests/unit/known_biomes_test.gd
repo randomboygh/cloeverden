@@ -6,7 +6,7 @@ extends "res://tests/unit/test_case.gd"
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const MapBiomes := preload("res://src/client/ui/map/map_biomes.gd")
 const Minimap := preload("res://src/client/ui/map/minimap.gd")
-const Settings := preload("res://src/client/settings.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
 const StartPage := preload("res://src/client/ui/menu/start_page.gd")
 
 const FILE := "user://test_known_biomes.json"

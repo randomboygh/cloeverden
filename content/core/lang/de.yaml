@@ -380,7 +380,7 @@
 "[player_and_sky]": "Spieler und Himmel"
 "[connecting_to_the_server]": "Verbinde mit dem Server"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Mods aus einer Zip-Datei importieren"
 "[editor_export_zip]": "ZIP exportieren"
 
@@ -433,7 +433,7 @@
 "[map]": "Karte"
 "[world_n2]": "Welt"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "Markierung entfernt: %d Parzellen"
 "[no_marking]": "Keine Markierung"
 "[press_run_workflow_then_join]": "Drück „Run workflow“ und tritt in 2–3 Minuten bei"
@@ -442,10 +442,10 @@
 "[host]": "Gastgeber"
 "[sent_to_the_test_server]": "An den Testserver geschickt, die Antwort kommt im Chat"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Der Browser hat dem Spiel keinen Vollbildmodus gegeben: öffne es in Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "In dieser Welt bist du noch nicht gestorben"
 "[getting_the_place_ready]": "Der Ort wird vorbereitet…"
 
@@ -1656,7 +1656,7 @@
 "[choose_the_mods_of_the]": "Mods der neuen Welt wählen"
 "[a_hosted_world_with_this]": "Eine Welt mit diesem Seed und diesen Einstellungen ist gespeichert und lief hier als Server. «Welt erstellen» erschafft sie neu mit den jetzt gewählten Mods und löscht die gespeicherte samt den Figuren der Spieler; Sperren, Hosts und die Zugangsliste bleiben: zweimal tippen. Um die gespeicherte fortzusetzen, öffne sie aus der Liste der Welten."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Grafik gesenkt, damit das Spiel flüssig läuft (%d FPS)"
 "[graphics_raised_fps]": "Grafik erhöht: es ist Luft da (%d FPS)"
 

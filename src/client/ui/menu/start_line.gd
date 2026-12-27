@@ -5,7 +5,7 @@ extends HFlowContainer
 ## hovered. While the start is looked for the line says so.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")

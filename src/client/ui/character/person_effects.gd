@@ -8,7 +8,7 @@ extends VBoxContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const BodyState := preload("res://src/client/ui/character/body_state.gd")
 const TapWell := preload("res://src/client/ui/kit/tap_well.gd")
 

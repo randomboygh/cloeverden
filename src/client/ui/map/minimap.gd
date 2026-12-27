@@ -23,10 +23,10 @@ extends Control
 
 const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const TeamMarksDraw := preload("res://src/client/ui/map/team_marks_draw.gd")

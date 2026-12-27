@@ -7,7 +7,7 @@ extends RefCounted
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const DeathScreen := preload("res://src/client/ui/hud/death_screen.gd")
+const DeathWords := preload("res://src/client/common/death_words.gd")
 
 ## Marks shown on the screen at the most, the newest sacks'.
 const MOST := 3
@@ -86,7 +86,7 @@ func facts(i: int) -> String:
 	var left := ends(i) - float(game.clock.now())
 	# A sack of an old save has no end.
 	if is_finite(left):
-		out.append(Lang.f("[lies_for_more]", [DeathScreen.lasts(maxf(left, 0.0))]))
+		out.append(Lang.f("[lies_for_more]", [DeathWords.lasts(maxf(left, 0.0))]))
 	return " · ".join(out)
 
 

@@ -380,7 +380,7 @@
 "[player_and_sky]": "Joueur et ciel"
 "[connecting_to_the_server]": "Connexion au serveur"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Importer des mods depuis un zip"
 "[editor_export_zip]": "Exporter en zip"
 
@@ -433,7 +433,7 @@
 "[map]": "carte"
 "[world_n2]": "monde"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "Marquage retiré : %d parcelles"
 "[no_marking]": "Pas de marquage"
 "[press_run_workflow_then_join]": "Appuyez sur « Run workflow », puis rejoignez dans 2–3 minutes"
@@ -442,10 +442,10 @@
 "[host]": "Hôte"
 "[sent_to_the_test_server]": "Envoyé au serveur de test, la réponse arrive dans le chat"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Le navigateur n'a pas donné le plein écran au jeu : ouvrez-le dans Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "Vous n'êtes pas encore mort dans ce monde"
 "[getting_the_place_ready]": "Préparation de l'endroit…"
 
@@ -1656,7 +1656,7 @@
 "[choose_the_mods_of_the]": "Choisir les mods du nouveau monde"
 "[a_hosted_world_with_this]": "Un monde avec cette graine et ces réglages est sauvegardé et a servi de serveur ici. «Créer un monde» le refait avec les mods choisis maintenant et supprime la sauvegarde avec les personnages des joueurs ; les bannissements, les hôtes et la liste d'accès restent : touchez deux fois. Pour continuer la sauvegarde, ouvrez-la depuis la liste des mondes."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Graphismes baissés pour que le jeu reste fluide (%d FPS)"
 "[graphics_raised_fps]": "Graphismes relevés : il y a de la marge (%d FPS)"
 

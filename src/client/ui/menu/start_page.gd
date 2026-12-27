@@ -8,7 +8,7 @@ extends VBoxContainer
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const Lang := preload("res://src/shared/content/lang.gd")

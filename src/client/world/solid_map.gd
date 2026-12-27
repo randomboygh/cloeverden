@@ -7,7 +7,7 @@ extends RefCounted
 ## Made again round the player a few rows a frame once they near its edge (the old one
 ## shows meanwhile); a changed cell is written at once (touch).
 
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 
 const SIZE := 64
 const LEVELS := 32

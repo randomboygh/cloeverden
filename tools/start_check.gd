@@ -14,7 +14,7 @@ extends SceneTree
 
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
-const Settings := preload("res://src/client/settings_base.gd")
+const Settings := preload("res://src/client/ui/settings/settings_base.gd")
 const StartFinder := preload("res://src/shared/world/start_finder.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")

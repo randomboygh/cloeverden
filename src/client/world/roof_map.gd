@@ -20,7 +20,7 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Eaves := preload("res://src/client/world/eaves.gd")

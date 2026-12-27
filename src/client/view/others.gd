@@ -26,7 +26,7 @@ extends Node3D
 const PlayerScript := preload("res://src/client/view/player.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const SpriteOutline := preload("res://src/client/view/sprite_outline.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/body.gd")

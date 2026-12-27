@@ -14,7 +14,7 @@ extends PanelContainer
 ## appears only on significant change or in a critical state"), or while pinned.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Content := preload("res://src/shared/content/content.gd")

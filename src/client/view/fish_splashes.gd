@@ -9,7 +9,7 @@ extends MultiMeshInstance3D
 ## They all go on a picture at the same time, FLIES a second, so nothing is told to the screen between two of them, and with none
 ## about it is not drawn at all. Held by WaterEffects (its part RINGS_PART, setting «Вода» 1 and up), stepped by it.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const Sheet := preload("res://assets/fish_splashes.png")

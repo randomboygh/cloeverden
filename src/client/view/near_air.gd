@@ -7,7 +7,7 @@ extends Node2D
 ## Whatever is close passes by faster than the ground as the camera moves (NEAR_PACE), and keeps off the middle of the picture,
 ## where the player is (CLEAR). Held by Effects (`near`), stepped by Sky; with the setting «Жизнь в воздухе» (`on`).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## The part's name in «Что рисуется» (parts).
 const PART := "effects: things before the lens"

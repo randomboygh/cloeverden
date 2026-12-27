@@ -12,9 +12,9 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const WorldList := preload("res://src/client/ui/menu/world_list.gd")
-const DeathScreen := preload("res://src/client/ui/hud/death_screen.gd")
+const DeathWords := preload("res://src/client/common/death_words.gd")
 
 ## The page's width.
 const WIDTH := Kit.ROW
@@ -33,7 +33,7 @@ const COLUMNS := [["[fights_killed]", 44], ["[fights_died]", 52], ["[fights_aim]
 const NUMBERS := 6
 const ROW_H := 24
 ## What a death in a fight that was not of the blow itself says (FightLog's `cause`); of the others, their word
-## (DeathScreen.cause_word).
+## (DeathWords.cause_word).
 const CAUSES := {"fall": "[died_of_a_fall]", "fire": "[died_of_fire]", "water": "[died_of_water]"}
 
 ## The journal shown (FightLog).
@@ -284,7 +284,7 @@ func _death(d: Dictionary, at: int) -> Control:
 		box.add_child(Kit.note(Lang.f("[in_a_row_in_min]", [d.n, maxi(1, int((d.at - d.from) / 60.0))]), WIDTH, UiStyle.ACCENT))
 	var parts := [Lang.t(Items.title(d.item)) if d.item != "" else Lang.t("[bare_hands]")]
 	if d.cause != "":
-		parts.append(Lang.t(CAUSES[d.cause]) if CAUSES.has(d.cause) else Lang.f("[died_of]", [DeathScreen.cause_word(d.cause)]))
+		parts.append(Lang.t(CAUSES[d.cause]) if CAUSES.has(d.cause) else Lang.f("[died_of]", [DeathWords.cause_word(d.cause)]))
 	if d.land != "":
 		parts.append(Lang.f("[land_of]", [d.land]))
 	# Never cut in two by the line's end (no-break spaces).

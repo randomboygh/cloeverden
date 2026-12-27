@@ -1,4 +1,4 @@
-extends "res://src/client/settings_apply.gd"
+extends "res://src/client/ui/settings/settings_apply.gd"
 ## Game settings, part 4 (see settings.gd): the full screen, on a computer and through
 ## the browser's JavaScript; the computer's window and vsync.
 

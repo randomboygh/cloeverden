@@ -96,7 +96,7 @@ the stone cross, the headstone and the cairn, set at turn 0 (facing the camera's
 standing keeps its look; in the sack's cell or the nearest
   free one within `Placed.GRAVE_REACH` (3) cells, a level above or below; no place — no cross). The cross's
   record (`grave`, cleaned by `Placed.grave_record`) goes into the save and to the copies as for signs; above
-  the cross within `Placed.SIGN_READ` cells `sign_labels.gd` writes `DeathScreen.grave_text`: «Here lies
+  the cross within `Placed.SIGN_READ` cells `sign_labels.gd` writes `DeathWords.grave_text`: «Here lies
   «name»», the day and how long they lived, the cause, the distance walked and the two biggest life counters
   — in the player's language; a cross no death is known of (day 0: an old sack's, a world plan's) says only
   «Here lies a traveller». While the sack still lies, it tells the same (2о item 6): `SignLabels.near_sack` finds

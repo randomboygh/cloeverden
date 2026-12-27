@@ -17,7 +17,7 @@ const Boats := preload("res://src/client/view/boats.gd")
 const HullShade := preload("res://src/client/view/hull_shade.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 
 

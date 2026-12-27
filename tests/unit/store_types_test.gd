@@ -6,7 +6,7 @@ const StoreHeads := preload("res://src/client/ui/bag/store_heads.gd")
 const HeadStrip := preload("res://src/client/ui/kit/head_strip.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Settings := preload("res://src/client/settings.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
 
 
 ## What of the game the headings look at.

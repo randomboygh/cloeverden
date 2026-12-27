@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 
 const SummerSteam := preload("res://src/shared/game/summer_steam.gd")
 const Steam := preload("res://src/client/view/steam.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 
 class _Fx:

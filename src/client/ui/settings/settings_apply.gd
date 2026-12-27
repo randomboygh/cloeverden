@@ -1,10 +1,10 @@
-extends "res://src/client/settings_store.gd"
+extends "res://src/client/ui/settings/settings_store.gd"
 ## Game settings, part 3 (see settings.gd): apply, which pushes every setting into the
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
 ## Loaded when a world is there: the main menu's scene reads the settings without the view, the trees and the things'
 ## meshes (src/client/start.gd).
-const PIXEL_VIEW := "res://src/client/view/pixel_view.gd"
+const PIXEL_VIEW := "res://src/client/common/pixel_view.gd"
 const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"

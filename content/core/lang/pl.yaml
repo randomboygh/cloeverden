@@ -380,7 +380,7 @@
 "[player_and_sky]": "Gracz i niebo"
 "[connecting_to_the_server]": "Łączenie z serwerem"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Importuj mody z pliku zip"
 "[editor_export_zip]": "Eksportuj zip"
 
@@ -433,7 +433,7 @@
 "[map]": "mapa"
 "[world_n2]": "świat"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[marking_removed_plots]": "Usunięto oznaczenia: %d działek"
 "[no_marking]": "Brak oznaczeń"
 "[press_run_workflow_then_join]": "Naciśnij „Run workflow”, potem dołącz za 2–3 minuty"
@@ -442,10 +442,10 @@
 "[host]": "Gospodarz"
 "[sent_to_the_test_server]": "Wysłano do serwera testowego, odpowiedź przyjdzie na czacie"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Przeglądarka nie dała grze pełnego ekranu: otwórz ją w Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "W tym świecie jeszcze nie umarłeś"
 "[getting_the_place_ready]": "Przygotowywanie miejsca…"
 
@@ -1656,7 +1656,7 @@
 "[choose_the_mods_of_the]": "Wybierz mody nowego świata"
 "[a_hosted_world_with_this]": "Świat z tym ziarnem i tymi ustawieniami jest zapisany i działał tu jako serwer. «Utwórz świat» stworzy go od nowa z wybranymi teraz modami i usunie zapisany razem z postaciami graczy; bany, gospodarze i lista dostępu zostaną: dotknij dwa razy. Aby kontynuować zapisany, otwórz go z listy światów."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Grafika uproszczona, żeby gra szła płynnie (%d FPS)"
 "[graphics_raised_fps]": "Grafika lepsza: jest zapas (%d FPS)"
 

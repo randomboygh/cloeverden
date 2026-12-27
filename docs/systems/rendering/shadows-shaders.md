@@ -31,7 +31,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   0.1 s for the swaying plants, in every frame a player's figure moves in them (`follow`); it runs the shaders' clock too.
   `src/client/view/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only
   from what it reaches in the world. Both in [pitfalls.md](pitfalls.md).
-- `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
+- `src/client/common/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
   materials after the real ones, the marks under them ([marks.md](marks.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
   `content/<mod>/models/<model>.png` (`VoxelModel.from_image`), in the code only a lump of a block, a sack and
@@ -133,7 +133,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/debug/leftovers.gd`;
   `draw_census.gd` — the count of draw calls; `render_toggles.gd` — «Testing» → «Debug» → «What is drawn»: hides a part of the picture (a census group, everything drawn with one shader, the lights, the sun's shadow, fog, glow) until shown again or the world is left, to find which part draws a fault on a device (parts that come later, new chunks, are hidden as they come); its row «environment: background magenta» draws the background magenta (`Sky.magenta`) so a hole in the ground shows bright, also `tools/shot.gd --magenta`.
-- `src/client/view/cave_layers.gd` — the cave view by layers for choosing cells (the same as the shaders
+- `src/client/world/cave_layers.gd` — the cave view by layers for choosing cells (the same as the shaders
   hide), `src/client/world/solid_map.gd` — the map of solid cells around the player for the slice of rock
   with which the layers fill what is removed; `plan_view.gd` — the blueprint's ghost
   ([interaction.md](../interaction.md)); `land_view.gd` — the borders of plots ([territory.md](../territory.md)).

@@ -12,7 +12,7 @@ const CardMaking := preload("res://src/client/ui/book/card_making.gd")
 const CardSheet := preload("res://src/client/ui/book/card_sheet.gd")
 const CardStage := preload("res://src/client/ui/book/card_stage.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 const BEAR := "core:bear"

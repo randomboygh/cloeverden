@@ -25,7 +25,7 @@ extends PanelContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const Figure := preload("res://src/client/view/figure.gd")

@@ -6,8 +6,8 @@ extends Node3D
 const Whirls := preload("res://src/shared/game/whirls.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const DustDevil := preload("res://src/client/view/dust_devil.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
+const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

@@ -16,11 +16,11 @@ extends Control
 ## told of out of sight as well, paler, with an arrow up or down for one on another floor.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const PlaceMarks := preload("res://src/client/game/place_marks.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const StoreSeek := preload("res://src/client/ui/bag/store_seek.gd")

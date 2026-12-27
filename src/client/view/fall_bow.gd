@@ -6,7 +6,7 @@ extends MeshInstance3D
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Falls := preload("res://src/shared/world/falls.gd")
 const SprayBow := preload("res://src/shared/game/spray_bow.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const BowShader := preload("res://shaders/fall_bow.gdshader")
 
 const CELL := WorldData.CELL

@@ -791,7 +791,7 @@
 "[player_and_sky]": "Player and sky"
 "[connecting_to_the_server]": "Connecting to the server"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Import mods from a zip"
 "[editor_export_zip]": "Export zip"
 
@@ -863,7 +863,7 @@
 "[world_n2]": "world"
 "[snapshot]": "snapshot"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[cheats_you_may_not]": "The server does not let you cheat: its host picks who may in the server's settings"
 "[marking_removed_plots]": "Marking removed: %d plots"
 "[no_marking]": "No marking"
@@ -873,10 +873,10 @@
 "[host]": "Host"
 "[sent_to_the_test_server]": "Sent to the test server, the answer comes in the chat"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "The browser didn't give the game the full screen: open it in Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "You haven't died in this world yet"
 "[getting_the_place_ready]": "Getting the place ready…"
 
@@ -5309,7 +5309,7 @@
 "[start_farther]": "over %d m"
 "[a_hosted_world_with_this]": "A world with this seed and these settings is saved and was hosted as a server here. «Create a world» makes it anew with the mods chosen now and deletes the saved one with its players' characters; the bans, hosts and list of who may come in stay: tap it twice. To go on with the saved one, open it from the list of worlds."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Graphics lowered to keep the game smooth (%d FPS)"
 "[graphics_raised_fps]": "Graphics raised: there is room (%d FPS)"
 

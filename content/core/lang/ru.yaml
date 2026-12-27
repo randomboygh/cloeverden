@@ -791,7 +791,7 @@
 "[player_and_sky]": "Игрок и небо"
 "[connecting_to_the_server]": "Связь с сервером"
 
-# src/client/mod_import.gd
+# src/client/ui/settings/mod_import.gd
 "[import_mods_from_a_zip]": "Импортировать моды из zip"
 "[editor_export_zip]": "Экспорт в zip"
 
@@ -863,7 +863,7 @@
 "[world_n2]": "мир"
 "[snapshot]": "снимок"
 
-# src/client/settings.gd
+# src/client/ui/settings/settings.gd
 "[cheats_you_may_not]": "Сервер не разрешает вам читы. Кому можно, решает хозяин сервера"
 "[marking_removed_plots]": "Разметка убрана: %d участков"
 "[no_marking]": "Разметки нет"
@@ -873,10 +873,10 @@
 "[host]": "Хозяин"
 "[sent_to_the_test_server]": "Отправлено тестовому серверу, ответ — в чате"
 
-# src/client/settings_fullscreen.gd
+# src/client/ui/settings/settings_fullscreen.gd
 "[the_browser_didnt_give_the]": "Браузер не дал игре весь экран: откройте её в Chrome"
 
-# src/client/settings_playtest.gd
+# src/client/ui/settings/settings_playtest.gd
 "[you_havent_died_in_this]": "В этом мире вы ещё не умирали"
 "[getting_the_place_ready]": "Готовлю место…"
 
@@ -5309,7 +5309,7 @@
 "[start_farther]": "> %d м"
 "[a_hosted_world_with_this]": "Мир с этим зерном и настройками уже сохранён, и на нём здесь работал сервер. «Создать мир» сделает его заново с выбранными сейчас модами, а сохранённый удалит вместе с персонажами игроков; баны, хосты и список допуска останутся: нажмите дважды. Чтобы продолжить сохранённый, откройте его из списка миров."
 
-# src/client/view/auto_quality.gd
+# src/client/ui/settings/auto_quality.gd
 "[graphics_lowered_fps]": "Графика попроще, чтобы игра шла плавно (%d FPS)"
 "[graphics_raised_fps]": "Графика получше: запас есть (%d FPS)"
 

@@ -14,7 +14,7 @@ extends "res://src/client/ui/hud/hud_menus.gd"
 ## buttons on its left and the camera cross under it, each of them hidden and the map
 ## sized by the settings (set_corner).
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const GlintLines := preload("res://src/client/common/glint_lines.gd")
 const PerfPanel := preload("res://src/client/ui/debug/perf_panel.gd")

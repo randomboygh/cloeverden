@@ -5,7 +5,7 @@ extends "res://src/client/ui/bag/slot_list.gd"
 ## (FactChips.worn_wells), what is worn in its place among them in amber, and «Снять» last. The list stands beside the
 ## cell, over the figure, and goes down from it. With nothing worn and nothing to wear it says so and does not open.
 
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const FactChips := preload("res://src/client/ui/bag/fact_chips.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")

@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 
 const GlowSkin := preload("res://src/client/view/glow_skin.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const FLOOR := 5
 const KEY := Vector2i(1, 1)

@@ -11,9 +11,9 @@ extends Control
 ## Drawn under the rest of the interface, over the whole screen. `game` is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")

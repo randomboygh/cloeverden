@@ -8,7 +8,7 @@ extends Control
 ## eats and drinks by itself when hungry or thirsty (update). The user's picks, 2026-12-19; on the tiles and no buttons
 ## of their own: 2026-12-27.
 
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")

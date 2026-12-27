@@ -18,7 +18,7 @@ const Trades := preload("res://src/shared/game/trades.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 
 const WIDTH := Kit.WIDTH

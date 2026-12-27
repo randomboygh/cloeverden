@@ -10,7 +10,7 @@ const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
@@ -56,7 +56,7 @@ const Crt := preload("res://src/client/view/crt.gd")
 const TiltShift := preload("res://src/client/view/tilt_shift.gd")
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
 const PhotoMode := preload("res://src/client/ui/photo/photo_mode.gd")
-const Settings := preload("res://src/client/settings.gd")
+const Settings := preload("res://src/client/ui/settings/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ScreenEffects := preload("res://src/client/ui/settings/screen_effects.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
@@ -3008,7 +3008,7 @@ func _test_dropped_setting() -> void:
 func _test_simple_mode() -> void:
 	# The settings without a game: applying and saving left out.
 	var quiet := GDScript.new()
-	quiet.source_code = "extends \"res://src/client/settings.gd\"\nfunc apply() -> void:\n\tpass\nfunc save() -> void:\n\tpass\n"
+	quiet.source_code = "extends \"res://src/client/ui/settings/settings.gd\"\nfunc apply() -> void:\n\tpass\nfunc save() -> void:\n\tpass\n"
 	quiet.reload()
 	var s = quiet.new(null)
 	_check(s.simple_mode() == -1, "as the game comes some automations are on and some off")

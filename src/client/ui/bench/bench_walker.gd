@@ -7,7 +7,7 @@ extends RefCounted
 ## second; with `PixelView.moving_lit` (the case «as before») the real shadow lights it and the cube is drawn every
 ## frame, as when the animals stood on LAYER_THINGS.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 ## How far from where the player stands it walks, and how long a round takes.
 const RADIUS := 1.5

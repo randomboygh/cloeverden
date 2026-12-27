@@ -9,7 +9,7 @@ extends SceneTree
 const Items := preload("res://src/shared/content/items.gd")
 const IconArt := preload("res://tools/art/icon_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
 

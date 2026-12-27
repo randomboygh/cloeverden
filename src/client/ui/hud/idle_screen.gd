@@ -9,7 +9,7 @@ extends Control
 ## the game (HudFade.wake); the screen then fades away and the next one acts.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")

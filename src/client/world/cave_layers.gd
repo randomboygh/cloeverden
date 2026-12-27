@@ -9,7 +9,7 @@ extends RefCounted
 ## it for picking cells (Controls.pick passes through what is mostly gone). The steps the test settings choose from:
 ## Choices.LAYER_FIRSTS and on.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 
 

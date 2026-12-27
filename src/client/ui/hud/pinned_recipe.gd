@@ -10,7 +10,7 @@ extends PanelContainer
 ## (BookMarks.section_of), and pinned again once that world's knowledge has come.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")

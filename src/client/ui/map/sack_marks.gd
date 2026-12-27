@@ -8,7 +8,7 @@ extends Control
 ## opens the sack's card (SackCard). Under the rest of the interface, as HereMarks. `game` is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
 const PICTURE := preload("res://assets/ui/sack_mark.png")

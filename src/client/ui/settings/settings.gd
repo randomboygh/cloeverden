@@ -1,4 +1,4 @@
-extends "res://src/client/settings_playtest.gd"
+extends "res://src/client/ui/settings/settings_playtest.gd"
 ## Game settings: what the player can change and keep between runs (time speed,
 ## graphics, interface, the world made at the start) and the playtest switches that
 ## are not saved (season, weather, time of day, fast forward, player speed, free building). Every value lives here;

@@ -25,7 +25,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## Opens over the running world, which goes on; taps inside it do not reach the world.
 
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const ThingLink := preload("res://src/client/ui/bag/thing_link.gd")
 const BookMarks := preload("res://src/client/ui/book/book_marks.gd")

@@ -14,7 +14,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const BookWindow := preload("res://src/client/ui/things/book_window.gd")
 
 const WIDTH := Kit.WIDTH

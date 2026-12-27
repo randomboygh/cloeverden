@@ -7,7 +7,7 @@ extends RefCounted
 ## Owned by Props.
 
 const PixelMarks := preload("res://src/client/game/pixel_marks.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

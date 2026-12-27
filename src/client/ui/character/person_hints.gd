@@ -15,7 +15,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SkillEffects := preload("res://src/client/ui/character/skill_effects.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## The most names told of what the next level opens.

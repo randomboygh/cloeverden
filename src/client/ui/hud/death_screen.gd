@@ -19,14 +19,12 @@ extends "res://src/client/ui/kit/window.gd"
 ## The languages that write a decimal comma.
 const Journal := preload("res://src/shared/log/journal.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const CharacterScript := preload("res://src/client/game/character.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Measure := preload("res://src/client/common/measure.gd")
-const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const Plants := preload("res://src/shared/content/plants.gd")
+const DeathWords := preload("res://src/client/common/death_words.gd")
 
 const SLOT := 32
 const COLUMNS := 8
@@ -40,21 +38,7 @@ const ASIDE := 16
 const STATS_WIDTH := 200
 ## At most this many rows of the things lost show at once; more scroll.
 const LOST_ROWS := 2
-## The statistics shown, in order, as [name in Character.life, caption, the forms of
-## the noun counted (one, two, five), the cross's phrase with the value as %s]; "days"
-## and "walked" always, the rest when there are any.
-const STATS := [["days", "[lived]", [], ""], ["walked", "[walked]", [], "[walked_s]"],
-	["dug", "[dug]", ["[block_1]", "[block_2]", "[block_5]"], "[dug_s]"],
-	["built", "[built]", ["[block_1]", "[block_2]", "[block_5]"], "[built_s]"],
-	["trees", "[chopped]", ["[tree_1]", "[tree_2]", "[tree_5]"], "[chopped_s]"],
-	["got", "[mined]", ["[item_1]", "[item_2]", "[item_5]"], "[mined_s]"],
-	["crafted", "[crafted]", ["[item_1]", "[item_2]", "[item_5]"], "[crafted_s]"],
-	["eaten", "[ate]", ["[time_1]", "[time_2]", "[time_5]"], "[ate_s]"],
-	["jumps", "[jumped]", ["[time_1]", "[time_2]", "[time_5]"], "[jumped_s]"]]
 const SHADE := Color(0.10, 0.02, 0.02, 0.4)
-## The causes of death (Vitals.hurt_by) as a cross names them (grave_text).
-const GRAVE_CAUSES := {"hunger": "[hunger_n2]", "thirst": "[thirst_n2]", "cold": "[cold]", "fire": "[fire]",
-	"water": "[water_n2]", "fall": "[a_fall_from_a_height]"}
 ## What stays with the fallen player, by what a death takes (Rules.death_loss).
 const STAYS := {"nothing": "[stays_everything]", "bag": "[stays_what_you_wear]", "all": "[stays_what_you_know]"}
 ## Farther than this (world units) from where the character fell the sack does not wait there: it was
@@ -250,47 +234,6 @@ func _hold(on: bool) -> void:
 	Journal.info("game", "the world stands while the death screen waits" if on else "the world goes on")
 
 
-## What a cross says of the one who died there (`g`, Placed.grave_record), in the language
-## in use: their name, the day they died and how long they lived, the cause, how far they
-## walked, then the two largest counts of that life on a line. A cross no death is known of
-## (day 0: one set down by a world's plan, the demo world's churchyard) names only a traveller.
-static func grave_text(g: Dictionary) -> String:
-	var called := str(g.get("name", ""))
-	var lines: Array[String] = [Lang.f("[here_lies]", [called]) if called != "" else Lang.t("[here_lies_a_traveller]")]
-	if int(g.get("day", 0)) <= 0 and called == "":
-		return lines[0]
-	lines.append(Lang.f("[day_lived]", [int(g.get("day", 0)), _days(float(g.get("days", 0.0)))]))
-	lines.append(Lang.f("[cause]", [cause_word(str(g.get("cause", "")))]))
-	var life: Dictionary = g.get("life", {})
-	var counts: Array = []
-	for st: Array in STATS:
-		if st[0] != "days" and st[0] != "walked" and float(life.get(st[0], 0.0)) > 0.0:
-			counts.append(st)
-	counts.sort_custom(func(a: Array, b: Array) -> bool: return float(life[a[0]]) > float(life[b[0]]))
-	if float(life.get("walked", 0.0)) > 0.0:
-		lines.append(Lang.f(STATS[1][3], [_value("walked", float(life.walked), [])]))
-	var said: Array[String] = []
-	for st: Array in counts.slice(0, 2):
-		said.append(Lang.f(st[3], [_value(st[0], float(life[st[0]]), st[2])]))
-	if not said.is_empty():
-		lines.append(" · ".join(said))
-	return "\n".join(lines)
-
-
-## The cause of a death (Vitals.hurt_by) as a cross and the host's journal (FightsPage) say it, a noun: «голод», «волк»,
-## «игрок «Имя»».
-static func cause_word(cause: String) -> String:
-	if cause.begins_with("player:"):
-		var by := cause.substr(7)
-		return Lang.f("[player]", [by]) if by != "" else Lang.t("[another_player]")
-	if cause.begins_with("animal:"):
-		var spec: Dictionary = AiRules.SPECIES.get(cause.substr(7), {})
-		return Lang.t(str(spec.get("title", "[beast]"))).to_lower()
-	if cause.begins_with("plant:"):
-		return Lang.t(str(Plants.BY_ID.get(cause.substr(6), {}).get("title", "[unknown]"))).to_lower()
-	return Lang.t(GRAVE_CAUSES.get(cause, "[unknown]"))
-
-
 ## «2 суток», «1 сутки», «5 суток» for `days` game days.
 static func _days_text(days: float) -> String:
 	var n := maxi(1, roundi(days))
@@ -369,14 +312,14 @@ func _fill_stats(death: Dictionary) -> void:
 	_stats_panel.visible = lived is Dictionary
 	if not (lived is Dictionary):
 		return
-	for st: Array in STATS:
+	for st: Array in DeathWords.STATS:
 		var v: float = lived.get(st[0], 0.0)
 		if v <= 0.0 and not st[0] in ["days", "walked"]:
 			continue
 		var tile := VBoxContainer.new()
 		tile.add_theme_constant_override("separation", 2)
 		tile.custom_minimum_size = Vector2((STATS_WIDTH - 8) / 2.0, 0)
-		var value := UiStyle.label(_value(st[0], v, st[2]), UiStyle.INK)
+		var value := UiStyle.label(DeathWords.value(st[0], v, st[2]), UiStyle.INK)
 		tile.add_child(value)
 		tile.add_child(UiStyle.label(st[1], UiStyle.MUTED))
 		_stats.add_child(tile)
@@ -388,35 +331,8 @@ func _fill_stats(death: Dictionary) -> void:
 	elif days > best:
 		_record.text = Lang.f("[death_in_this_world_a]", [n])
 	else:
-		_record.text = Lang.f("[death_in_this_world_life]", [n, _days(best)])
+		_record.text = Lang.f("[death_in_this_world_life]", [n, DeathWords.lasts(best)])
 	_record.add_theme_color_override("font_color", UiStyle.ACCENT if n > 1 and days > best else UiStyle.MUTED)
-
-
-## A statistic `v` of `name` as it is shown: time lived, a distance, else a count of
-## the noun in `forms`.
-static func _value(name: String, v: float, forms: Array) -> String:
-	match name:
-		"days":
-			return _days(v)
-		"walked":
-			return Measure.distance(v)
-	var n := roundi(v)
-	return "%d %s" % [n, Lang.t(Lang.counted(n, forms))]
-
-
-## `d` game days as "2 дн 5 ч", "5 ч 20 мин" or "40 мин".
-static func _days(d: float) -> String:
-	var minutes := roundi(d * 24.0 * 60.0)
-	if minutes >= 24 * 60:
-		return Lang.f("[d_h]", [minutes / (24 * 60), (minutes / 60) % 24])
-	if minutes >= 60:
-		return Lang.f("[h_min]", [minutes / 60, minutes % 60])
-	return Lang.f("[min]", [minutes])
-
-
-## `d` game days as this screen writes them, for others: «4 дн 20 ч», «3 ч 5 мин» (SackWay).
-static func lasts(d: float) -> String:
-	return _days(d)
 
 
 ## "в 40 м к северо-востоку от точки «У своего костра»", from respawn point `point` ([title,

@@ -12,7 +12,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Land := preload("res://src/client/game/land.gd")
 const Team := preload("res://src/client/game/team.gd")
 const PeaceView := preload("res://src/client/view/peace_view.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 

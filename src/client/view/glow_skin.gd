@@ -11,7 +11,7 @@ extends Node3D
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const SkinShader := preload("res://shaders/glow_skin.gdshader")
 
 const CHUNK := WorldData.CHUNK

@@ -5,7 +5,7 @@ extends RefCounted
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const StationWork := preload("res://src/client/ui/bag/station_work.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")

@@ -3,7 +3,7 @@ extends "res://src/client/ui/debug/load_sheet.gd"
 ## when each thing was first done, what was hard and what is still untried.
 
 const PlayLog := preload("res://src/client/game/play_log.gd")
-const DeathScreen := preload("res://src/client/ui/hud/death_screen.gd")
+const DeathWords := preload("res://src/client/common/death_words.gd")
 
 ## The rows shown of what the time goes to, and of what was refused.
 const MOST_DEEDS := 8
@@ -35,7 +35,7 @@ func _init(log: PlayLog) -> void:
 		_group(firsts.map(func(f: String) -> Array: return [f, "[play_first_%s]" % f]))
 		for f: String in firsts:
 			_put(f, spent(d.first[f]))
-	var hard := log.died().map(func(c: Array) -> Array: return [Lang.f("[play_died]", [DeathScreen.cause_word(c[0])]), c[1]])
+	var hard := log.died().map(func(c: Array) -> Array: return [Lang.f("[play_died]", [DeathWords.cause_word(c[0])]), c[1]])
 	hard += log.refused().slice(0, MOST_REFUSED).map(func(r: Array) -> Array: return [Lang.t(r[0]).replace("%s", "…").replace("%d", "…"), r[1]])
 	if not hard.is_empty():
 		add_child(Kit.section("warning", "", "[play_hard]"))

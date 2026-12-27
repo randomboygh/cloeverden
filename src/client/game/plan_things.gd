@@ -10,7 +10,7 @@ extends Node3D
 ## PlanView shows them in the build mode only. `game` is the Main node, its `plans` the
 ## client's copy.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const Props := preload("res://src/client/game/props.gd")

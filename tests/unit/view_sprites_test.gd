@@ -6,7 +6,7 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 ## Adds to `found` the colours of `keys` that `img` has in its first COLOURS_SEEN
 ## pixels across (the stand, the walk: every part of the figure shows there; the whole

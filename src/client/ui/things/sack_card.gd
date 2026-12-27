@@ -5,7 +5,7 @@ extends "res://src/client/ui/kit/tap_card.gd"
 ## the sack is taken.
 
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
 ## Seconds the card shows, and how often the way left is written again, ms.
 const SHOW_TIME := 10.0

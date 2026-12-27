@@ -87,7 +87,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   setting `map_hidden` (comma-separated, the same in every world, read by `Hud._build_map`); a new marker placed while
   the markers are off switches them on again. The same switches stand on the settings' tab «Interface» under the strip
   «Show on the map» (`SettingsMenu._interface_rows`, `Settings.show_on_map`; applied by `Hud.set_map_hidden`).
-- Settings: `src/client/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
+- Settings: `src/client/ui/settings/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
   (load, save, old keys, consents) ← `settings_apply` (`apply`) ← `settings_fullscreen` ← `settings_playtest` (the
   switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded

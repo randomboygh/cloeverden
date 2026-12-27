@@ -17,7 +17,7 @@ extends Control
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
-const ItemIcons := preload("res://src/client/ui/bag/item_icons.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")

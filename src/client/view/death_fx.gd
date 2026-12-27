@@ -11,7 +11,7 @@ extends Control
 ## The clock is the real one, so the slowing does not slow the look. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 
 ## The looks, in the order of grade.gdshader's `death_look` (1-based).
