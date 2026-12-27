@@ -154,7 +154,7 @@ static func _need(key: String, kind: int, name: String, does: String, picture :=
 
 static func _weather(who, v, out: Array) -> void:
 	var felt: Array = who.felt
-	if felt.size() == 6:
+	if felt.size() == CharacterBase.FELT_PARTS:
 		var feel := int(felt[4])
 		var kind := PLAIN
 		var says := [Lang.f("[fx_feel_does]", [feel, roundi(Vitals.COMFY_LOW), roundi(Vitals.COMFY_HIGH)])]
@@ -186,8 +186,11 @@ static func _weather(who, v, out: Array) -> void:
 				out.append(state("fireside", GOOD, ItemIcons.picture("heart_gold"), "x%d" % pace, "[fx_fireside]",
 					[Lang.f("[fx_fireside_does]", [pace, roundi(CharacterBase.FIRE_SLEEP_GOLD)])]))
 		if bool(felt[3]):
-			var roof := roundi(Warmth.ROOF)
-			out.append(state("roof", GOOD, UiStyle.icon("roof"), Measure.warmer(roof), "[fx_roof]", [Lang.f("[fx_roof_does]", [roof])]))
+			# In a shut room (Rooms) the roof's degrees and the room's are told as one.
+			var room := int(felt[6])
+			var roof := roundi(Warmth.ROOF) + room
+			out.append(state("roof", GOOD, UiStyle.icon("roof"), Measure.warmer(roof), "[fx_room]" if room > 0 else "[fx_roof]",
+				[Lang.f("[fx_room_does]" if room > 0 else "[fx_roof_does]", [roof])]))
 	if v.wet > WET_SHOWN:
 		out.append(state("wet", BAD, ItemIcons.picture("drop"), "%d%%" % roundi(v.wet * 100.0), "[fx_wet]",
 			[Lang.f("[fx_wet_does]", [roundi(Warmth.WET_CHILL * v.wet)])]))

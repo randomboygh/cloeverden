@@ -211,3 +211,16 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   of the `warmth` of what is worn), `feel` (fire, clothes — wet by half, a wet body −`WET_CHILL`, a roof
   +`ROOF`, in water colder than air). Counted by the character's step (`_warm`; rain and snow wet the body less by the best `rain_guard` worn, `Character.rain_guard`: a tarred cloak; one below 0 takes the rain up, a down jacket: half as wet again, but under a cloak; under the open sky by day the best `sun_guard` worn takes that many degrees of heat off, less under clouds, never below `COMFY_HIGH`, `Warmth.sun_shade`: a straw hat); the tile with a thermometer
   and the drop in `vitals_panel.gd`.
+- `src/shared/game/rooms.gd` — the warmth of a home (`Session.rooms`, the server's alone, not saved). A room is the air
+  shut in round a body: a flood through the columns' bits from its cell, stopped by blocks, water and shut doors, windows and
+  hatches (`Placed.near_role("openings")`, `opening_cells`); where it reaches the open sky (leaves hold nothing in) or goes
+  over `MAX_COLUMNS` it is no room. It goes on `COLUMNS_A_STEP` columns a step, one look at a time: as `Character._warm`
+  asks (`ask`, only under a roof), again every `LOOK_HOME` / `LOOK_AWAY` seconds for the walls and at once when an opening
+  near changes (`touched`). A look makes the `Room` anew and shares the held warmth out by cells, so an inner door opened
+  mixes two rooms and shut parts them; do not keep a `Room` between steps. The fires in it (`Warmth.strength`: burning, or
+  a stove's warm stone) warm it up to `HEAT` 14° in `COZY` 160 cells of air, less in a bigger one, over `WARMS` 90 s; with the
+  fires out it cools over `COOLS` 600 s, with a door open over `LEAKS` 20 s. `Warmth.room_gain` is what the body feels of
+  it over the roof: `ROOM_SHUT` 3° in any shut room, and the held warmth over what a fire beside gives already, never past
+  `COMFY_HIGH`; the held warmth dries as a fire's does. It is the seventh part of `Character.felt`, told with the
+  roof's as one tile of the person tab (`BodyState`, `[fx_room]`). `Warmth.warm_room` is the client's own rough guess
+  for steam and prints. In a session younger than `YOUNG` 60 s a room is found as warm as its fire makes it.

@@ -16,7 +16,6 @@ Updated on December 26, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 ## Next
 
 - ❄️ **More winter.** Short days and long nights.
-- 🔥 **A warm home.** A closed room with a fireplace keeps its warmth, and an open door lets it out.
 - 📶 **Friends without the fuss.** Playing over the internet without setting anything up by hand, and
   a badge that tells how good the connection is.
 - 📜 **Traces for strangers.** Bury a treasure and leave a map to it, pin notes to a shared board.

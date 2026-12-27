@@ -93,6 +93,8 @@ var world
 var clock
 var body
 var placed
+## The rooms of the session (Rooms), null for one outside it (a client's copy).
+var rooms
 ## The forest fire (Wildfire) whose flames burn the body standing in them; null where the
 ## world's rules do not run (a client's copy).
 var wildfire
@@ -216,10 +218,11 @@ var carries := 0
 var flow := Vector2.ZERO
 ## What the weather does to the body now (the person tab's state, Protocol.EFFECTS): the
 ## felt parts of the last warmth step (_warm: air, fire, clothes, roof, felt in all, in
-## degrees, swimming), [] before the first; how far walking into the weather holds the body
+## degrees, swimming, what a shut room adds to its roof), [] before the first; how far walking into the weather holds the body
 ## back (0..1, Vitals.step's toil); and the thing that gave each timed effect of food or
 ## drink (Vitals: "gold", "warm", "vigor", "calm", "visions", "mend", "drunk", and "spores" in the eyes -> its id, "" for no
 ## thing: golden health asleep by a fire). Not saved: a loaded world shows plain pictures.
+const FELT_PARTS := 7
 var felt: Array = []
 var walk_toil := 0.0
 var sources := {}

@@ -1970,7 +1970,7 @@ func _test_effects() -> void:
 		ch.eat(ch.inventory.slots.find(ch.inventory.slots.filter(func(s: Variant) -> bool: return s != null and s[0] == id)[0]))
 	_check(ch.sources.get("warm", "") == "plants:thyme_tea" and ch.sources.get("gold", "") == "animals:roasted_meat",
 		"what gave each effect is noted: %s" % [ch.sources])
-	ch.felt = [-3.0, 12.4, 4.6, true, 16.0, false]
+	ch.felt = [-3.0, 12.4, 4.6, true, 16.0, false, 4.0]
 	ch.vitals.wet = 0.5
 	var told: Array = ch.effects_now()
 	var copy := Survivor.new()
@@ -1979,7 +1979,7 @@ func _test_effects() -> void:
 	copy.vitals.extra = ch.vitals.extra
 	_check(JSON.stringify(copy.effects_now()) == JSON.stringify(told),
 		"a copy takes what the server tells: %s / %s" % [copy.effects_now(), told])
-	_check(copy.vitals.tea_heat_time > 0.0 and copy.sources.gold == "animals:roasted_meat" and copy.felt.size() == 6,
+	_check(copy.vitals.tea_heat_time > 0.0 and copy.sources.gold == "animals:roasted_meat" and copy.felt.size() == Survivor.FELT_PARTS,
 		"the copy has the tea's time, the meat and the weather")
 	copy.vitals.wet = 0.5
 	var list: Array = BodyState.list(copy)
@@ -1993,9 +1993,11 @@ func _test_effects() -> void:
 			and tea.left == Lang.f("[time_left_s]", [BodyState._clock(copy.vitals.tea_heat_time)]) \
 			and tea.tip == "\n".join([Lang.t("[fx_warm]"), warmth, tea.left]) and tea.letters.ends_with(BodyState._clock(copy.vitals.tea_heat_time)),
 		"the tea says what it is, does and how long: %s" % [tea])
+	var roof: Dictionary = list.filter(func(s: Dictionary) -> bool: return s.key == "roof")[0]
+	_check(roof.name == "[fx_room]" and roof.does == [Lang.f("[fx_room_does]", [7])], "a shut room is told with its roof: %s" % [roof])
 	copy.take_effects(["x"])
 	copy.take_effects([1, 2, 3])
-	_check(copy.felt.size() == 6, "a broken message is left out")
+	_check(copy.felt.size() == Survivor.FELT_PARTS, "a broken message is left out")
 
 
 ## Herbal teas (plants/herbal_tea), drunk thirsty or not: thyme tea makes the cold felt

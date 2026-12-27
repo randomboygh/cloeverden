@@ -45,6 +45,7 @@ const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
 const RainFront := preload("res://src/shared/game/rain_front.gd")
+const Rooms := preload("res://src/shared/game/rooms.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -177,6 +178,8 @@ var sacks := Sacks.new()
 var deeds := CardDeeds.new()
 ## Which of the others a player sees in the dark (Sight): PlayerLink tells of no more.
 var sight := Sight.new()
+## The shut rooms people are in and the warmth they hold (Rooms).
+var rooms := Rooms.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -258,6 +261,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	placed.territory = territory
 	placed.plans = plans
 	placed.removed.connect(territory.thing_removed)
+	rooms.world = world
+	rooms.placed = placed
+	for changed: Signal in [placed.added, placed.removed, placed.opened]:
+		changed.connect(rooms.touched)
 	actions = WorldActions.new(world, clock, rules)
 	actions.territory = territory
 	fights.rules = rules
@@ -521,6 +528,7 @@ func add_player(who, workshop) -> void:
 	who.world = world
 	who.clock = clock
 	who.placed = placed
+	who.rooms = rooms
 	who.wildfire = wildfire
 	who.rules = rules
 	players.append(who)
@@ -713,7 +721,7 @@ func step_players(delta: float) -> void:
 	carries.step(players, Time.get_ticks_msec() / 1000.0)
 
 
-## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);
+## The lights set down and the campfires burn, the rain falling on the fires (Placed.step), the rooms warm and cool (Rooms.step);
 ## the beds get wet and dry, their crops grow (WorldActions.step_fields: those near the
 ## players every time, the far ones now and then, GAME-10); nature grows
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
@@ -729,6 +737,7 @@ func step_things(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
 	placed.step(d, rain, clock.storm_wind)
+	rooms.step(d)
 	actions.step_fields(delta, clock.rain, players)
 	actions.step_nature(d)
 	actions.step_spring()
