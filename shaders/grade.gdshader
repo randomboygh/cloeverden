@@ -172,7 +172,7 @@ uniform float crt_noise = 0.0;
 #include "res://shaders/photo_look.gdshaderinc"
 // The retro palette (crt.gd PALETTES, setting «Палитра»), 0 none: the colours brought to
 // it with ordered dithering by big pixels: 1 the NES's (55 colours), 2 black and white,
-// 3 CGA (black, cyan, magenta, white).
+// 3 CGA (black, cyan, magenta, white), 4 the lilac one (lilac.gdshaderinc).
 uniform int retro = 0;
 // The pixel's size (crt.gd PIXELS, setting «Размер пикселя»): how many pixels of the
 // picture make one big pixel, on the world's grid so they do not crawl as the view moves.
@@ -184,6 +184,7 @@ uniform sampler2D retro_lut : filter_nearest;
 uniform float retro_lift = 1.0;
 // The tilt shift: the picture comes blurred already (TiltShift), here its pixels melt together where it is.
 #include "res://shaders/tilt.gdshaderinc"
+#include "res://shaders/lilac.gdshaderinc"
 vec3 cga(int i) {
 	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
 	const vec3 CGA[4] = vec3[](vec3(0.0), vec3(0.333, 1.0, 1.0), vec3(1.0, 0.333, 1.0), vec3(1.0));
@@ -467,6 +468,27 @@ vec3 frosted(vec3 c, vec2 p, vec2 size, float dull, float dither, vec3 light) {
 	return c;
 }
 
+// Colour `c` in the lilac palette, `d` as in retro_color: by its brightness alone, along a curve that makes a lit lawn cream
+// with lilac dots by day and leaves the night violet (retro_lift tells how much of the day there is).
+vec3 lilac_color(vec3 c, float d) {
+	const float FROM[7] = float[](0.0, 0.2, 0.38, 0.5, 0.6, 0.72, 1.0);
+	const float DAY[7] = float[](0.0, 0.0, 0.26, 0.55, 0.76, 0.95, 1.0);
+	const float NIGHT[7] = float[](0.0, 0.06, 0.2, 0.48, 0.71, 0.91, 1.0);
+	float day = clamp((retro_lift - 0.45) / 0.55, 0.0, 1.0);
+	float l = pow(dot(c, vec3(0.299, 0.587, 0.114)), mix(0.5, 0.62, day));
+	float t = 1.0;
+	for (int i = 0; i < 6; i++) {
+		if (l < FROM[i + 1]) {
+			t = mix(mix(NIGHT[i], DAY[i], day), mix(NIGHT[i + 1], DAY[i + 1], day), (l - FROM[i]) / (FROM[i + 1] - FROM[i]));
+			break;
+		}
+	}
+	t *= 5.0;
+	float low = floor(t);
+	// Between two tones in steps, as the greys of 1 bit.
+	return lilac(min(int(low) + (floor((t - low) * 4.0 + 0.5) / 4.0 > d ? 1 : 0), 5));
+}
+
 // Brings colour `c` to the retro palette (`retro`), `d` the big pixel's ordered dither
 // threshold, 0..1.
 vec3 retro_color(vec3 c, float d) {
@@ -486,6 +508,9 @@ vec3 retro_color(vec3 c, float d) {
 		float l = dot(c, vec3(0.299, 0.587, 0.114));
 		l = clamp((l - 0.45) * 1.7 + 0.5, 0.0, 1.0);
 		return vec3(step(d, floor(l * 4.0 + 0.5) / 4.0));
+	}
+	if (retro == 4) {
+		return lilac_color(c, d);
 	}
 	// Colours a little richer and harder first: the palette is far from the picture's.
 	float g = dot(c, vec3(0.299, 0.587, 0.114));
@@ -916,7 +941,7 @@ void fragment() {
 	if (retro > 0) {
 		// The dither by big pixels, on the world's grid as they are.
 		ivec2 rb = ivec2(mod(floor(px / retro_px), 4.0));
-		if (retro > 1) {
+		if (retro == 2 || retro == 3) {
 			// Four colours lose a dark picture whole: by night its darks are lifted by the
 			// sky's light (retro_lift, a gamma), so the ground still shows dim round a fire's
 			// patch while the patch itself does not go all white.

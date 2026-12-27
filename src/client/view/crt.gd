@@ -3,7 +3,7 @@ extends RefCounted
 ## («Эффект экрана», LOOKS: soft and old tube, tape): scanlines with interlace, the glow
 ## of bright pixels, the colour channels a little apart, the curve of the tube, dark
 ## corners, flicker and the phosphor stripes; the palette («Палитра», PALETTES: NES, 1 bit,
-## CGA): the colours brought to a small palette with ordered dithering; and the pixel's
+## CGA, lilac): the colours brought to a small palette with ordered dithering; and the pixel's
 ## size («Размер пикселя», PIXELS: 1×, 2×, 4×). Any mix of them works. They run in the
 ## colour grade's pass (shaders/grade.gdshader, the `crt_*` and `retro*` uniforms), so they
 ## cost no pass of their own; the interface stays sharp over them. The LCD looks (LCD) are drawn in passes of their own.
@@ -24,7 +24,7 @@ const LOOKS := [
 	{"scan": 0.1, "lines": 480.0, "interlace": 0.04, "glow": 0.5, "threshold": 0.65, "rgb": 0.0015,
 		"curve": 0.02, "vignette": 0.3, "flicker": 0.01, "mask": 0.0, "jitter": 0.0012, "bleed": 0.004,
 		"band": 1.0, "noise": 0.03},
-	{"lcd": true}, {"lcd": true, "inverted": true},
+	{"lcd": true}, {"lcd": true, "inverted": true}, {"lcd": true, "lilac": true},
 ]
 ## The first of the LCD looks in LOOKS: the world in ink of one colour on the glass of another, as on a pocket game's
 ## screen (the user's pick 2026-12-26), and the same inverted. The 3D shaders draw flat tones for them (the global
@@ -32,6 +32,9 @@ const LOOKS := [
 ## paints those on the screen (CameraRig.set_look). The palettes, the big pixels and the tube have no part in them.
 const LCD := 4
 const LCD_FLAT := 2.0
+## The last of them, the ink drawing: the same outlines and dots in the lilac palette (RETRO_LILAC), on cream paper by day and
+## violet in the dark, with the player in black (the user's pick 2026-12-27).
+const INK_DRAWING := 6
 ## The inverted look is dark by day; where less of the sky's light comes than LCD_NIGHT.x (a night, a cave) it is the plain
 ## look, dark there of itself with the lamps shining, and again inverted over LCD_NIGHT.y (the user's pick 2026-12-26).
 const LCD_NIGHT := Vector2(0.2, 0.3)
@@ -44,11 +47,13 @@ const CHROMA := Vector2(0.5, 2.5)
 const SOFT_GLOWS := [0.0, 0.3, 0.6]
 ## The palettes, by the setting's index (`retro` in grade.gdshader, 0 none): the NES's
 ## (55 colours, looked up in NES_LUT), black and white with the greys dithered, CGA
-## (black, cyan, magenta, white).
-const PALETTES := ["none", "nes", "1bit", "cga"]
+## (black, cyan, magenta, white), and the lilac one (six tones by how light a pixel is, from black through violet and lilac
+## to cream; the user's picture 2026-12-27).
+const PALETTES := ["none", "nes", "1bit", "cga", "lilac"]
 const RETRO_NES := 1
 const RETRO_1BIT := 2
 const RETRO_CGA := 3
+const RETRO_LILAC := 4
 ## The pixel's size, by the setting's index: how many pixels of the picture make one.
 const PIXELS := [1, 2, 4]
 const NES_LUT := preload("res://assets/nes_lut.png")
@@ -79,6 +84,11 @@ static func apply(mat: ShaderMaterial, i: int, palette: int, pixel: int, tex: Te
 ## Whether look `i` (an index into LOOKS) is one of the LCD's.
 static func is_lcd(i: int) -> bool:
 	return i >= LCD and i < LOOKS.size()
+
+
+## Whether look `i` is the ink drawing in the lilac palette.
+static func is_lilac(i: int) -> bool:
+	return is_lcd(i) and LOOKS[i].get("lilac", false)
 
 
 ## Whether look `i` is drawn inverted where `sky` (0..1) of the sky's light comes, being so (`now`) or not a frame ago.

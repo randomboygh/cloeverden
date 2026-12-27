@@ -1820,7 +1820,7 @@ func _graphics_rows() -> Array:
 			func(i: int) -> void: s.set_value("edge_mist", i == 1)],
 		# The retro looks go last: few players use them.
 		_section("cells", "[retro_screen]"),
-		["[screen_effect]", ["[off]", "[crt_soft]", "[crt_old]", "[crt_tape]", "[crt_lcd]", "[crt_lcd_dark]"],
+		["[screen_effect]", ["[off]", "[crt_soft]", "[crt_old]", "[crt_tape]", "[crt_lcd]", "[crt_lcd_dark]", "[crt_ink]"],
 			func() -> int: return s.values.crt,
 			func(i: int) -> void: s.set_value("crt", i)],
 		["[chromatic_aberration]", ["[off]", "[on]"],
@@ -1832,7 +1832,7 @@ func _graphics_rows() -> Array:
 		["[tilt_shift]", ["[off]", "[glow_weak]", "[glow_strong]"],
 			func() -> int: return s.values.tilt_shift,
 			func(i: int) -> void: s.set_value("tilt_shift", i)],
-		["[palette]", ["[off]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"],
+		["[palette]", ["[off]", "[fx_nes]", "[fx_1bit]", "[fx_cga]", "[fx_lilac]"],
 			func() -> int: return s.values.palette,
 			func(i: int) -> void: s.set_value("palette", i)],
 		["[retro_pixel]", ["1×", "2×", "4×"],

@@ -2441,7 +2441,10 @@ func _check_vitals_fit(panel: VitalsPanel) -> void:
 func _test_lcd_looks() -> void:
 	var limits := Settings._index_limits()
 	_check(int(limits.crt) == PhotoMode.CRT_LOOKS.size(), "the photo mode names every screen effect")
-	_check(not Crt.is_lcd(3) and Crt.is_lcd(Crt.LCD) and Crt.is_lcd(Crt.LCD + 1) and not Crt.is_lcd(Crt.LOOKS.size()), "the last two looks are the LCD's")
+	_check(not Crt.is_lcd(3) and Crt.is_lcd(Crt.LCD) and Crt.is_lcd(Crt.LCD + 1) and not Crt.is_lcd(Crt.LOOKS.size()), "the last looks are the LCD's")
+	_check(Crt.is_lcd(Crt.INK_DRAWING) and Crt.is_lilac(Crt.INK_DRAWING) and not Crt.is_lilac(Crt.LCD) and not Crt.lcd_inverted(Crt.INK_DRAWING, 1.0, false),
+		"the ink drawing is one of them, in its own colours and never inverted")
+	_check(int(limits.palette) == PhotoMode.PALETTES.size() and Crt.PALETTES[Crt.RETRO_LILAC] == "lilac", "the photo mode names every palette")
 	_check(not Crt.lcd_inverted(Crt.LCD, 1.0, false), "the plain one is never inverted")
 	_check(Crt.lcd_inverted(Crt.LCD + 1, 1.0, false) and not Crt.lcd_inverted(Crt.LCD + 1, 0.0, true), "the other is by day and not at night")
 	var mid := (Crt.LCD_NIGHT.x + Crt.LCD_NIGHT.y) * 0.5

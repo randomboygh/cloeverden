@@ -287,6 +287,14 @@ const SHOTS := {
 	"lcd-home-dark": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true, "settings": {"crt": 5}},
 	"lcd-night": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hands": {"tool": "tools:torch", "facing": "s"}, "settings": {"crt": 4}},
 	"lcd-cave": {"time": 0.45, "season": 1, "cave_kind": "deep_cave", "cave_mark": "deepstone", "hands": {"tool": "tools:torch", "facing": "s"}, "settings": {"crt": 5}},
+	# The lilac palette and the ink drawing (Crt.RETRO_LILAC, INK_DRAWING): a home by day, a fire at night, a lake, snow, a cave.
+	"lilac-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true, "settings": {"palette": 4}},
+	"lilac-fire": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "settings": {"palette": 4}},
+	"ink-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true, "settings": {"crt": 6}},
+	"ink-fire": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "settings": {"crt": 6}},
+	"ink-lake": {"time": 0.42, "season": 1, "weather": "clear", "place": "lake", "water": 1, "settings": {"crt": 6}},
+	"ink-snow": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "settings": {"crt": 6}},
+	"ink-cave": {"time": 0.45, "season": 1, "cave_kind": "deep_cave", "cave_mark": "deepstone", "hands": {"tool": "tools:torch", "facing": "s"}, "settings": {"crt": 6}},
 	# The retro palettes (Crt.PALETTES, pixels 2×; then tube + NES + 4×): by day, and by a fire at night.
 	"retro-8bit": {"time": 0.45, "season": 1, "trees": true, "settings": {"palette": 1, "retro_pixel": 1}},
 	"retro-1bit": {"time": 0.45, "season": 1, "trees": true, "settings": {"palette": 2, "retro_pixel": 1}},

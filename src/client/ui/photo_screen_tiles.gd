@@ -10,6 +10,9 @@ const CGA := [Color(0, 0, 0), Color(0.33, 1.0, 1.0), Color(1.0, 0.33, 1.0), Colo
 ## The LCD look's paper and ink (lcd.gdshader).
 const LCD_PAPER := Color(0.729, 0.765, 0.627)
 const LCD_INK := Color(0.11, 0.129, 0.078)
+## The lilac palette, the darkest first (lilac.gdshaderinc).
+const LILAC := [Color(0.016, 0.016, 0.047), Color(0.29, 0.141, 0.863), Color(0.494, 0.424, 0.949), Color(0.659, 0.557, 0.98),
+	Color(0.82, 0.686, 0.996), Color(0.988, 0.89, 0.784)]
 ## Ordered dithering's thresholds, 4×4.
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
@@ -24,13 +27,13 @@ static func base(world: Image) -> Image:
 
 
 ## Look `i` of Crt.LOOKS (0 none, 1 a soft tube, 2 an old tube, 3 a tape, 4 and 5 the LCD, plain
-## and inverted) over `src`.
+## and inverted, 6 the ink drawing) over `src`.
 static func look(src: Image, i: int) -> Texture2D:
 	var img := src.duplicate()
 	if i == 0:
 		return ImageTexture.create_from_image(img)
 	if i >= 4:
-		return _lcd(src, i == 5)
+		return _lcd(src, i == 5, LILAC[5] if i == 6 else LCD_PAPER, LILAC[1] if i == 6 else LCD_INK)
 	var scan: float = [0.0, 0.15, 0.4, 0.12][i]
 	var vignette: float = [0.0, 0.2, 0.5, 0.35][i]
 	var shift: int = [0, 0, 1, 1][i]
@@ -57,9 +60,8 @@ static func look(src: Image, i: int) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## The LCD look over `src`: two colours, lines where the picture steps and dots in its darks (LCD_PAPER, LCD_INK as
-## lcd.gdshader's).
-static func _lcd(src: Image, inverted: bool) -> Texture2D:
+## The LCD look over `src`: two colours, `paper` and `dark`, lines where the picture steps and dots in its darks.
+static func _lcd(src: Image, inverted: bool, paper: Color, dark: Color) -> Texture2D:
 	var img := src.duplicate()
 	for y in SIZE:
 		for x in SIZE:
@@ -67,11 +69,11 @@ static func _lcd(src: Image, inverted: bool) -> Texture2D:
 			var step := maxf(absf(src.get_pixel(mini(x + 1, SIZE - 1), y).get_luminance() - l),
 				absf(src.get_pixel(x, mini(y + 1, SIZE - 1)).get_luminance() - l))
 			var ink := step > 0.12 or (l < 0.3 and (x + y) % 2 == 0)
-			img.set_pixel(x, y, LCD_INK if ink != inverted else LCD_PAPER)
+			img.set_pixel(x, y, dark if ink != inverted else paper)
 	return ImageTexture.create_from_image(img)
 
 
-## Palette `p` of Crt.PALETTES (0 none, 1 NES, 2 one bit, 3 CGA) over `src`.
+## Palette `p` of Crt.PALETTES (0 none, 1 NES, 2 one bit, 3 CGA, 4 lilac) over `src`.
 static func palette(src: Image, p: int) -> Texture2D:
 	var img := src.duplicate()
 	if p == 0:
@@ -94,6 +96,8 @@ static func palette(src: Image, p: int) -> Texture2D:
 						if _far(c, CGA[k], t) < _far(c, CGA[best], t):
 							best = k
 					c = CGA[best]
+				4:
+					c = LILAC[clampi(roundi(pow(c.get_luminance(), 0.55) * 5.8 + t), 0, 5)]
 			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
 

@@ -122,6 +122,7 @@ const AGAIN_AFTER := 8
 const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}],
 	["novelties, day: LCD look", {"look": 4}],
+	["novelties, day: ink drawing", {"look": 6}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
 	# A morning's dew held (Sky.dew_pin): the drops on every blade, the webs, the glints.
 	["novelties, day: dew held", {"dew": 1.0}],
