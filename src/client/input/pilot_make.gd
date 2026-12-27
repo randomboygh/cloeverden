@@ -14,6 +14,8 @@ const SPARE := 1.0
 
 ## The ids looked for in the world by the present plan, and what is not found round here: id -> till when (_leave_alone).
 var _wanted := {}
+## The columns the house takes with two cells round it (PilotHouse): nothing is set down there.
+var _site_rect := Rect2i()
 
 
 ## Works at having `n` of item `id` at hand: "have" when they are there, "busy" when a job was taken up or the look for it
@@ -275,9 +277,13 @@ func _level_ground(col: Vector2i, n: int) -> int:
 		for dx in n:
 			var x := col.x + dx
 			var z := col.y + dz
-			if w.surface_y(x, z) != y or w.trees.has(Vector2i(x, z)) or w.bushes.has(Vector3i(x, y, z)) or Vector2i(x, z) == _col() \
+			if _site_rect.has_point(Vector2i(x, z)) or w.surface_y(x, z) != y or w.trees.has(Vector2i(x, z)) or w.bushes.has(Vector3i(x, y, z)) or Vector2i(x, z) == _col() \
 					or not Mat.is_solid(w.get_cell(x, y - 1, z)) or not game.placed.at(Vector3i(x, y, z)).is_empty():
 				return 0
+	# (The whole square out of the land kept round a server's start, not its corner alone.)
+	var peace = game.land.peace
+	if peace.keeps_any(Vector3i(col.x, y, col.y), Vector3i(col.x + n - 1, y, col.y + n - 1)):
+		return 0
 	return y if _may(Vector3i(col.x, y, col.y), "build") else 0
 
 

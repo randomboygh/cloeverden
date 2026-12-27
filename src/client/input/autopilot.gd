@@ -9,9 +9,7 @@ const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 
 ## Seconds the autopilot keeps still after the player's own hand.
 const YIELDS := 2.0
-## How often what to do next is thought over with nothing found to do, seconds, and how long an aim that cannot be come to is
-## left alone, ms.
-const THINKS := 1.5
+## How long an aim that cannot be come to is left alone, ms.
 const AIM_LEFT_MS := 300000
 ## Food kept in the bag for the way, and the free slots under which the bag is emptied.
 const FOOD_KEPT := 4
@@ -46,12 +44,14 @@ func turn(to: bool) -> void:
 	doing = ""
 	doing_what = ""
 	if to:
-		# The tables of what gives what are made now, not at the first step.
+		# The tables of what gives what and the book's steps are made now, not at the first step.
 		sources("")
+		_steps_at = -1000000
+		_book_steps()
 		var lock = game.controls.work_lock
 		lock.let_go()
 		var fire := _placed_near(func(e: Dictionary) -> bool: return Placed.is_fire(e), 48.0)
-		_camp = Placed.center(fire) if not fire.is_empty() else Vector3.INF
+		_camp = Placed.center(fire) if not fire.is_empty() and _on_open_land(fire.cell) else Vector3.INF
 	Journal.info("game", "autopilot: %s" % ("on" if to else "off"))
 	changed.emit()
 
@@ -125,7 +125,17 @@ func _next() -> void:
 		return
 	if _sets_station() or _empties_bag() or _dresses():
 		return
-	for aim: Array in _aims():
+	if _comes_nearer(_aims()) or _comes_nearer(_book_aims()):
+		return
+	if goal != "":
+		goal = ""
+		changed.emit()
+	_wander()
+
+
+## Works at the first of `aims` that can be come nearer to; false with none.
+func _comes_nearer(aims: Array) -> bool:
+	for aim: Array in aims:
 		var key: String = "aim " + aim[0]
 		if _left_alone(key):
 			continue
@@ -134,12 +144,9 @@ func _next() -> void:
 			if goal != aim[0]:
 				goal = aim[0]
 				changed.emit()
-			return
+			return true
 		_leave_alone(key, AIM_LEFT_MS if how == "no" else 3000)
-	if goal != "":
-		goal = ""
-		changed.emit()
-	_wander()
+	return false
 
 
 ## The aims in the order they are gone for: [the thing it is for (an item id, or a key), the work at it].
@@ -158,9 +165,12 @@ func _aims() -> Array:
 	if chest != "" and _placed_near(func(e: Dictionary) -> bool: return e.item == chest, STATION_FAR).is_empty():
 		out.append([chest, _placed.bind(chest)])
 	out.append(["[pilot_house]", _house])
-	for s: Dictionary in _book_steps():
-		out.append([_canon(s.item), _get_thing.bind(_canon(s.item), 1)])
 	return out
+
+
+## The aims after all those: the nearest steps of the knowledge book.
+func _book_aims() -> Array:
+	return _book_steps().map(func(s: Dictionary) -> Array: return [_canon(s.item), _get_thing.bind(_canon(s.item), 1)])
 
 
 ## The milestone `s` of the first day: its thing had, or set down too where the milestone is done by that.

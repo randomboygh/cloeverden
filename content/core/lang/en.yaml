@@ -6852,7 +6852,7 @@
 "[duel_draw]": "Draw"
 "[autopilot]": "Autopilot"
 "[autopilot_plays]": "The player plays by itself"
-"[autopilot_plays_about]": "The player gathers, crafts, eats, sleeps and explores by itself. The stick takes over for a while."
+"[autopilot_plays_about]": "Gathers, crafts and builds. The stick takes over."
 "[autopilot_stop]": "Turn the autopilot off"
 "[pilot_aim]": "Goal: %s"
 "[pilot_food]": "food for the road"

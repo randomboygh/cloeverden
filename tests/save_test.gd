@@ -8579,6 +8579,31 @@ func _work_lock(main: Node) -> void:
 ## The other works that go on by themselves («Автоматическая работа»), in the game: a quarry begun by the lock's key takes the
 ## earth round the cell before the shovel, its edge marked on the ground till the lock opens, and a worn tool is sharpened
 ## with the bag's whetstone once that is switched on.
+## «Testing» → «Player» → «Autopilot»: turned on, the body goes to work by itself and the panel tells it; the stick takes the
+## body over for a while; the panel's cross ends it.
+func _autopilot(main: Node) -> void:
+	var c = main.controls
+	var pilot = c.pilot
+	main.settings.set_autopilot(true)
+	_check(pilot.on, "the switch turns the autopilot on")
+	var works: int = c.works
+	var at: Vector3 = main.player.position
+	var until := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and c.works == works and main.player.position.distance_to(at) < 1.0:
+		await process_frame
+	_check(c.works > works or main.player.position.distance_to(at) >= 1.0, "it goes somewhere or works at something: %s %s" % [pilot.doing, pilot.doing_what])
+	_check(main.hud.pilot_panel.visible and pilot.doing != "", "the panel tells what it does")
+	c.bench_move = Vector2(0.0, 1.0)
+	c.read_move()
+	pilot.step(0.02, true)
+	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
+	c.bench_move = Vector2.ZERO
+	c.read_move()
+	main.settings.set_autopilot(false)
+	await _frames(2)
+	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
 func _work_by_itself(main: Node) -> void:
 	var c = main.controls
 	var lock = c.work_lock
@@ -10413,6 +10438,7 @@ func _run_clear_data() -> void:
 	await _first_day(main)
 	await _book_hint(main)
 	await _book_hint_room(main)
+	await _autopilot(main)
 	main.queue_free()
 	await process_frame
 	WorldStore.new(ROOT).erase()

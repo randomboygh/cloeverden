@@ -1,5 +1,5 @@
 extends RefCounted
-## The first part of the autopilot (Autopilot: pilot_base ← pilot_look ← pilot_hands ← pilot_make ← pilot_house ← pilot_body ←
+## The first part of the autopilot (Autopilot: pilot_base ← pilot_look ← pilot_hands ← pilot_make ← pilot_body ← pilot_house ←
 ## autopilot): what it is about, how the body gets somewhere and what the hand holds. Everything goes the way a player's own
 ## tap goes: the body walks by TapWalk, the hands ask by Controls and the protocol's requests, so the server sees a player at
 ## work and nothing new. `game` is the Main node.
@@ -241,5 +241,13 @@ func _may(cell: Vector3i, action := "harvest") -> bool:
 	var land = game.actions.territory
 	if land == null:
 		return true
+	if action == "build" and not _on_open_land(cell):
+		return false
 	var claim: Dictionary = land.claim_at(cell)
 	return claim.is_empty() or land.allowed(claim, int(game.character.id), action)
+
+
+## Whether cell `cell` lies out of the land a server keeps round its start (Peace), where nobody digs or builds.
+func _on_open_land(cell: Vector3i) -> bool:
+	var peace = game.land.peace
+	return peace.lets_build(cell)

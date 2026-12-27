@@ -20,6 +20,9 @@ const DANGER := 9.0
 const WOUNDED := 35.0
 ## Seconds the fallen lie before they come back.
 const LIES := 5.0
+## How far from the place of the fall its sack may have come to lie, world units, and how many times it is gone for.
+const SACK_NEAR := 3.0
+const SACK_TRIES := 6
 ## The look for open water: how far, cells, and every how many of them.
 const WATER_FAR := 60
 const WATER_STEP := 2
@@ -27,6 +30,7 @@ const WATER_STEP := 2
 var _dead_for := 0.0
 ## Where the sack was left, INF for none.
 var _sack := Vector3.INF
+var _sack_tries := 0
 ## The body warms by the fire till it is WARMED.
 var _warming := false
 ## The rings of the look for water: the one looked at now, -1 for no look going on.
@@ -306,6 +310,7 @@ func _dead(delta: float) -> void:
 	_tell("[pilot_fell]")
 	if _dead_for == 0.0:
 		_sack = _feet()
+		_sack_tries = 0
 		_done()
 	_dead_for += delta
 	if _dead_for > LIES and _dead_for < 900.0:
@@ -315,12 +320,19 @@ func _dead(delta: float) -> void:
 		_dead_for = LIES
 
 
+## Goes for the sack of the last death by day: up to it, then takes it by hand, SACK_TRIES times at the most.
 func _fetches_sack() -> bool:
-	if not _sack.is_finite() or not _job.is_empty():
+	if not _sack.is_finite() or not _job.is_empty() or _is_night() or _left_alone("sack"):
 		return false
-	var at := _sack
-	_sack = Vector3.INF
-	if _is_night():
+	var lies := {}
+	for d: Array in game.world.drops_at(WorldData.chunk_key(floori(_sack.x / CELL), floori(_sack.z / CELL))):
+		if d[0] == Items.SACK and _flat(d[1], _sack) < SACK_NEAR:
+			lies = {"what": "take", "at": d[1], "cell": Vector3i((d[1] / CELL).floor()), "item": Items.SACK}
+	_sack_tries += 1
+	if _sack_tries > SACK_TRIES or lies.is_empty() and _flat(_sack, _feet()) < SACK_NEAR:
+		_sack = Vector3.INF
 		return false
-	_take_up({"what": "sack", "at": at, "cell": Vector3i((at / CELL).floor()), "reach": 1.0})
+	_leave_alone("sack", 1500)
+	_take_up(lies if not lies.is_empty() else {"what": "sack", "at": _sack + HANDS_UP, "cell": Vector3i((_sack / CELL).floor())})
+	_tell("[pilot_sack]")
 	return true
