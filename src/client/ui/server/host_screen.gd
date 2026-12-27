@@ -1038,6 +1038,8 @@ func _ask_tunnel(s: Dictionary) -> void:
 	tunnel_entry = TunnelAsk.new()
 	tunnel_entry.cancelled.connect(_close_tunnel_ask)
 	tunnel_entry.answered.connect(func(fetch: bool) -> void:
+		if tunnel_entry == null:
+			return
 		_close_tunnel_ask()
 		s.tunnel_fetch = fetch
 		s.tunnel = fetch
@@ -1045,9 +1047,11 @@ func _ask_tunnel(s: Dictionary) -> void:
 	_cover(tunnel_entry)
 
 
+## A window left lives on till the frame's end, so a second key or tap of that frame comes from it too.
 func _close_tunnel_ask() -> void:
-	_uncover(tunnel_entry)
-	tunnel_entry = null
+	if tunnel_entry != null:
+		_uncover(tunnel_entry)
+		tunnel_entry = null
 
 
 func _go_on(s: Dictionary) -> void:
@@ -1064,8 +1068,9 @@ func _go_on(s: Dictionary) -> void:
 func _ask_who(two: Dictionary, s: Dictionary) -> void:
 	who_entry = ContinueAs.new(two)
 	who_entry.cancelled.connect(func() -> void:
-		_uncover(who_entry)
-		who_entry = null)
+		if who_entry != null:
+			_uncover(who_entry)
+			who_entry = null)
 	who_entry.chosen.connect(func(which: String) -> void:
 		# This scene is left: what it plays is written now, and nothing of it after the choice.
 		game.save.flush()
