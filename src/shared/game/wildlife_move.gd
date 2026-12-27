@@ -566,7 +566,7 @@ func _jostle() -> void:
 	pushes.fill(Vector3.ZERO)
 	var low: Array[Animal] = []
 	for a in animals:
-		if a.near and not a.aloft() and not a.gone and not (a.run != "" and a.hop > 0.0) and not sits_still(AiRules.SPECIES[a.kind]):
+		if a.near and a.rider == 0 and not a.aloft() and not a.gone and not (a.run != "" and a.hop > 0.0) and not sits_still(AiRules.SPECIES[a.kind]):
 			low.append(a)
 	if low.is_empty():
 		return

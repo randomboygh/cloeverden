@@ -15,6 +15,8 @@ extends RefCounted
 ## asks this copy for the animal ahead as the server asks its own, in_front).
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const BeastWay := preload("res://src/shared/game/beast_way.gd")
 
@@ -58,6 +60,10 @@ class Animal:
 	var gives := -1
 	var broods := -1
 	var dies := -1
+	## What it wears (Tack.look), and what its saddlebags hold where the player may reach into them (Protocol.PACK): an entry as
+	## a chest's for the bag window, {} for none.
+	var tack := 0
+	var store := {}
 	## The way it came by, as far back as the player's skill shows its trail (Protocol.TRAIL); null: none told.
 	var way: BeastWay = null
 	## The look of its wool or its udder (AiRules.wool_look; 0: it has it whole, or none to see).
@@ -149,14 +155,14 @@ func take_gone(args: Array) -> void:
 
 
 ## Whose a tame animal is and how it is kept (Protocol.TAME): [id, owner's number, their name, whether
-## it stays, [food, water, what it wants, stroked, what it gives, what it broods or bears, when it dies of hunger]].
+## it stays, [food, water, what it wants, stroked, what it gives, what it broods or bears, when it dies of hunger, what it wears]].
 func take_tame(args: Array) -> void:
 	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is int) or not (args[2] is String) \
 			or not (args[3] is bool) or not (args[4] is Array):
 		return
 	var how: Array = args[4]
-	if how.size() != 7 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
-			or not (how[4] is int) or not (how[5] is int) or not (how[6] is int):
+	if how.size() != 8 or not (how[0] is int) or not (how[1] is int) or not (how[2] is String) or not (how[3] is bool) \
+			or not (how[4] is int) or not (how[5] is int) or not (how[6] is int) or not (how[7] is int):
 		return
 	var a: Animal = _by_id[args[0]]
 	a.owner = args[1]
@@ -170,12 +176,51 @@ func take_tame(args: Array) -> void:
 	a.broods = clampi(how[5], -1, 10)
 	a.dies = maxi(how[6], -1)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var tack: int = clampi(how[7], Tack.BARE, Tack.PACKED) if spec.get("tack", "") != "" else Tack.BARE
+	if tack != a.tack:
+		a.tack = tack
+		a.frame = -1
+		a.fresh = true
 	var wool := AiRules.wool_look(spec, a.gives / 10.0) if AiRules.grown(spec) != "" and a.gives >= 0 else 0
 	if wool != a.wool:
 		# Shorn or milked, or it grew again: its picture is another at once.
 		a.wool = wool
 		a.fresh = true
 	tended.emit(a)
+
+
+## What the saddlebags of a tame animal hold (Protocol.PACK): [id, Inventory.to_dict (without slots: none)].
+func take_pack(args: Array) -> void:
+	if args.size() != 2 or not _by_id.has(args[0]) or not (args[1] is Dictionary):
+		return
+	var a: Animal = _by_id[args[0]]
+	var slots: Variant = args[1].get("slots")
+	if not slots is Array or slots.size() > PACK_MOST:
+		a.store = {}
+		return
+	var item: String = Tack.bags_item(slots.size())
+	if item == "":
+		return
+	if a.store.is_empty():
+		a.store = {"item": item, "items": Inventory.new(slots.size()), "cell": "a%d" % a.id, "beast": a.id}
+	a.store.items.from_dict(args[1])
+
+
+## The most slots of saddlebags a client takes.
+const PACK_MOST := 64
+
+
+## The saddlebags the player may reach into within `reach` world units of `at`, and those of the one they ride (`ridden`),
+## each with its distance: [[distance, entry]...] (as Boats.stores_near).
+func stores_near(at: Vector3, reach: float, ridden: int) -> Array:
+	var out := []
+	for a in animals:
+		if a.store.is_empty():
+			continue
+		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length() - a.radius
+		if a.id == ridden or d <= reach and absf(a.pos.y - at.y) < 2.0:
+			out.append([0.0 if a.id == ridden else maxf(d, 0.0), a.store])
+	return out
 
 
 ## Where the animals that moved are (Protocol.SNAP): one entry each.

@@ -19,7 +19,7 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Blueprint never finished | error | 0 | a ready blueprint asks for a block or a thing no one can make or find (what only a special source gives counts as such): its ghost stays a ghost | another block or thing in the blueprint, or a recipe or a source in the world for what it asks for |
 | Closed circle | error | 0 | each thing of the circle needs the next, and the circle cannot be entered from outside | a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier |
 | Era before its way | error | 0 | the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it | raise the item's `era`, give it an earlier way or fix the era of what it needs |
-| Dead end | warning | 6 | the thing can be had, but no recipe uses it up, nothing is mended with it, and it is for nothing itself: no tool, station, block, seed, food, cure, fuel or light | a recipe that uses it up, or a use; or take it out of its source |
+| Dead end | warning | 8 | the thing can be had, but no recipe uses it up, nothing is mended with it, and it is for nothing itself: no tool, station, block, seed, food, cure, fuel or light | a recipe that uses it up, or a use; or take it out of its source |
 | Station of one recipe | warning | 12 | the station makes one recipe or none | more recipes at the station, or move the recipe to another |
 | Twins | warning | 10 | the things are alike in all they do and in what needs them | tell their properties or uses apart, or keep one |
 | Profitable circle | warning | 0 | a circle of recipes gives back more of a thing than it took (the other materials of its recipes not counted): an endless source | even out the amounts in the circle's recipes |
@@ -31,10 +31,12 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 
 ## Found
 
-### Dead end (6)
+### Dead end (8)
 
 - Blank book `tools:blank_book`
 - Book `tools:book`
+- Saddle `animals:saddle`
+- Saddlebags `animals:saddlebags`
 - Rope with a grappling hook `tools:grapple`
 - Fire arrow `tools:fire_arrow`
 - Kite `tools:kite`
@@ -62,8 +64,8 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 - Caught hare `tools:live_rabbit`, Live rooster `animals:live_rooster`
 - Salmon `animals:salmon`, Pink salmon in spawning dress `animals:spawning_pink`
 - Cabbage white `animals:butterfly_white`, Brimstone `animals:butterfly_yellow`, Small tortoiseshell `animals:butterfly_orange`, Common blue `animals:butterfly_blue`, Purple emperor `animals:butterfly_purple`, Ladybird `animals:ladybird`, Stag beetle `animals:stag_beetle`, Rose chafer `animals:rose_chafer`, Grasshopper `animals:grasshopper`, Dragonfly `animals:dragonfly`
+- Treasure map `tools:cache_map`, Traveller's note `resources:traveller_note`, Sheet of notes `resources:sea_tune`, Piece of a map `resources:treasure_map`
 - Bottle with a message `resources:message_bottle`, Bottle for a message `resources:post_bottle`, Bottle with a message `resources:sealed_bottle`
-- Traveller's note `resources:traveller_note`, Sheet of notes `resources:sea_tune`, Piece of a map `resources:treasure_map`
 - Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`
 - Wreath of wild flowers `plants:wild_wreath`, Flower wreath `plants:flower_wreath`
 - Thyme tea `plants:thyme_tea`, Mint tea `plants:mint_tea`

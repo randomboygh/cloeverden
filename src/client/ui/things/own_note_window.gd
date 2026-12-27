@@ -1,7 +1,7 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window of a player's note (backlog 2о item 4, Notes): opened from the bag (`slot`: a blank note or a written
-## one), from a note lying on the ground (`drop`: its chunk and place in WorldData.drops) or from one hung on a wall
-## or a trunk (`cell`: Placed.is_note). In the bag a blank note, or one the player wrote, is written in a box of a
+## one), from a note lying on the ground (`drop`: its chunk and place in WorldData.drops) from one hung on a wall
+## or a trunk (`cell`: Placed.is_note) or from one on a board (`cell` and `pin`, NoteBoardWindow). In the bag a blank note, or one the player wrote, is written in a box of a
 ## few lines, its letters counted; «Сохранить» (on the right) writes it through the server (Protocol.NOTE_WRITE),
 ## green once the bag holds it, and it is signed by itself. Anyone else reads its words and who signed them. A note
 ## on the ground is taken into the bag by «Взять» (on the right, Protocol.GATHER of the drop: a written note is
@@ -27,6 +27,8 @@ var game
 var slot := -1
 var drop: Array = []
 var cell := Vector3i.ZERO
+## Its place on the board at `cell` (Placed.pin_note), -1 for one that hangs by itself.
+var pin := -1
 ## The note's item and text as the window opened (or last saved).
 var item := ""
 var text := ""
@@ -59,6 +61,13 @@ static func hung(g, at: Vector3i):
 	return w
 
 
+## The note in place `k` of the board at `at` (Placed.is_note_board).
+static func on_board(g, at: Vector3i, k: int):
+	var w = hung(g, at)
+	w.pin = k
+	return w
+
+
 func _init(g) -> void:
 	game = g
 
@@ -78,6 +87,9 @@ func stack():
 		var said: String = str(data.get("text", "")) if data is Dictionary else ""
 		return Inventory.stack(str(d[0]), 1, 0, null, Inventory.NORMAL, said) if Notes.is_note(str(d[0])) else null
 	var e: Dictionary = game.placed.at(cell)
+	if pin >= 0:
+		var notes: Array = e.get("notes", [])
+		return Inventory.stack(Notes.written_item(), 1, 0, null, Inventory.NORMAL, notes[pin]) if pin < notes.size() and notes[pin] != "" else null
 	return Inventory.stack(e.item, 1, 0, null, Inventory.NORMAL, e.get("text", "")) if not e.is_empty() and Notes.is_note(e.item) else null
 
 
@@ -226,7 +238,11 @@ func take() -> void:
 
 ## «Снять»: the hung note into the bag; the window closes.
 func take_down() -> void:
-	game.net.request(Protocol.PROP_TAKE, [cell])
+	if pin >= 0:
+		if stack() != null and Inventory.text_of(stack()) == text:
+			game.net.request(Protocol.NOTE_UNPIN, [cell, pin])
+	else:
+		game.net.request(Protocol.PROP_TAKE, [cell])
 	close()
 
 

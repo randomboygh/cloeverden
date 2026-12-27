@@ -389,6 +389,13 @@ const SCHEMAS := {
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
 		"note_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"note": {"type": "bool", "default": false},
+		# A notice board for anyone's notes (backlog 2о item 9, Placed.pin_note): a place for each four numbers of
+		# `note_spots`: x, y (the lowest voxel), width and height in voxels of a sheet on the unturned model, `note_front`
+		# its z.
+		"note_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		"note_front": {"type": "int", "min": 0, "max": 31, "default": 0},
+		# How many notes of their own one who may not build there hangs on the board at once (0: as many as fit).
+		"note_each": {"type": "int", "min": 0, "max": 64, "default": 0},
 		# A collectible card out of the album (CardThings): its slot's text says which card and grade it is.
 		"card": {"type": "bool", "default": false},
 		"note_letters": {"type": "int", "min": 20, "max": 600, "default": 300},
@@ -609,6 +616,10 @@ const SCHEMAS := {
 		# `cargo_full` kg and past it, in even steps below.
 		"cargo_full": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"cargo_slow": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
+		# Put on a tame animal that is ridden (a creature's `rides`, Riding): a `saddle` lets one ride it, saddlebags on a
+		# saddled one hold `pack_slots` slots of things, which slow its gallop by `cargo_slow` at `cargo_full` kg.
+		"saddle": {"type": "bool", "default": false},
+		"pack_slots": {"type": "int", "min": 0, "max": 32, "default": 0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},
@@ -828,6 +839,11 @@ const SCHEMAS := {
 		# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
 		# put into it; opened it gives them and its `opens_to` (the empty bottle).
 		"sea_post": {"type": "bool", "default": false},
+		# A little chest a player buries with things in it from the bag (OwnTreasure): the map of the place they are
+		# given (its `own_map`).
+		"buries_to": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "bury"},
+		# The map of a treasure a player buried: its slot's text keeps the spot, a drawing of it and its maker's hint.
+		"own_map": {"type": "bool", "default": false},
 		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
 		# charcoal, ash); 0: none.
 		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
@@ -1138,6 +1154,23 @@ const SCHEMAS := {
 		"raid_days": {"type": "float", "min": 1.0, "default": 1.0},
 		"raid_least": {"type": "float", "min": 0.0, "default": 0.0},
 		"raid_fenced": {"type": "bool", "default": false},
+		# One that is ridden (Riding): saddled with an item that is a `saddle`, a tame one carries its owner or one of
+		# their team at `ride_walk` of a walker's pace, and at `ride_run` while it has strength for it: `ride_wind` seconds
+		# of a gallop. The rider sits `seat_up` pixels over the ground and `seat_back` behind its middle, higher by a pixel
+		# for each of `seat_walk` and `seat_run`, one for each frame of the walk and the run. `ridden`: its picture's frames
+		# past all others, under a rider from the front and from behind (standing, the walk's, the run's; in the side's row
+		# the head alone from the front, drawn over the rider). `tack`: the picture sprites/creatures/<tack>.png of what it
+		# wears, laid over any breed: the same frames in the rows of the views, for the saddle and then with its bags.
+		"rides": {"type": "bool", "default": false},
+		"ride_walk": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.3},
+		"ride_run": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.7},
+		"ride_wind": {"type": "float", "min": 1.0, "max": 600.0, "default": 40.0},
+		"ridden": {"type": "int", "min": 0, "default": 0},
+		"tack": {"type": "string", "default": ""},
+		"seat_up": {"type": "int", "min": 0, "max": 64, "default": 16},
+		"seat_back": {"type": "int", "min": -32, "max": 32, "default": 0},
+		"seat_walk": {"type": "list", "of": "int", "default": []},
+		"seat_run": {"type": "list", "of": "int", "default": []},
 		# The live animal a baited trap turns it into (ActionsTame.step_traps), "" none.
 		"trapped": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "trap"},
 		# A baited trap far from every player, on the ground of one of its biomes, catches
@@ -2148,7 +2181,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

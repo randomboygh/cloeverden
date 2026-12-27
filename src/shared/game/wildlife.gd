@@ -90,6 +90,10 @@ func update(delta: float) -> void:
 		var a: Animal = all[(start + i) % n]
 		if a.gone:
 			continue
+		if a.rider != 0:
+			# It goes where its rider does (Riding).
+			moved.append(a)
+			continue
 		var dt := delta
 		if a.owner >= 0 and not a.near and world.chunk_at(floori(a.pos.x / CELL), floori(a.pos.z / CELL)) == null:
 			# A tamed one waits where its land was forgotten until it is made again.

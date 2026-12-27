@@ -31,3 +31,7 @@ func _to_stroke(a) -> bool:
 
 func _waits(a) -> bool:
 	return a.waits
+
+
+func _worn(a) -> int:
+	return a.tack

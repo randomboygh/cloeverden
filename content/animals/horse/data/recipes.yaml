@@ -1,0 +1,20 @@
+# Recipes of the "Horses" bundle: the saddle and the saddlebags, of leather, wood, iron and cloth ("Materials"), sewn with a
+# needle at the workbench ("Tools"). Recipe fields: docs/DATA_MODEL.md.
+- id: saddle
+  title: "[animals.recipes.saddle]"
+  makes: saddle
+  level: 1
+  needs: {materials:leather: 5, materials:planks: 2, materials:iron_bar: 2, materials:cord: 2}
+  tools: [needle]
+  wear: 4
+  at: tools:workbench
+  time: 18
+- id: saddlebags
+  title: "[animals.recipes.saddlebags]"
+  makes: saddlebags
+  level: 1
+  needs: {materials:leather: 3, materials:cloth: 3, materials:cord: 3}
+  tools: [needle]
+  wear: 3
+  at: tools:workbench
+  time: 14

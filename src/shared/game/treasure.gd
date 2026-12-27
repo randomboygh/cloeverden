@@ -24,6 +24,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const SeaTune := preload("res://src/shared/game/sea_tune.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 
 ## How many spots are tried for a map before the last one tried is taken as it is.
 const TRIES := 24
@@ -33,7 +34,7 @@ const NEAR := 1
 ## How many levels under the top of its column a dug cell still finds it.
 const DEEP := 4
 ## The most chests a world keeps buried (a save is checked against it).
-const MOST := 4096
+const MOST := OwnTreasure.MOST
 
 
 ## Whether item `id` is opened from the bag (`opens_to`).
@@ -41,9 +42,10 @@ static func opens(id: String) -> bool:
 	return not Items.get_item(id).get("opens_to", {}).is_empty()
 
 
-## Whether item `id` is a piece of a map with a spot on it (`treasure_map`).
+## Whether item `id` is a piece of a map with a spot on it (`treasure_map`), or the map of a player's own treasure
+## (`own_map`, OwnTreasure).
 static func is_map(id: String) -> bool:
-	return not Items.get_item(id).get("treasure_map", []).is_empty()
+	return not Items.get_item(id).get("treasure_map", []).is_empty() or OwnTreasure.is_map(id)
 
 
 ## Whether item `id` is a sheet of notes with a tune on it (`tune_titles`).
@@ -69,11 +71,11 @@ static func tune_of(s) -> Variant:
 	return SeaTune.compose(number, str(titles[posmod(number, titles.size())]))
 
 
-## The spot of the map in slot array `s` (its text "x,z"), null for none.
+## The spot of the map in slot array `s` (its text "x,z", an own map's first part), null for none.
 static func spot_of(s) -> Variant:
 	if s == null or not is_map(s[0]):
 		return null
-	var parts := Inventory.text_of(s).split(",")
+	var parts := Inventory.text_of(s).get_slice(OwnTreasure.SEP, 0).split(",")
 	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
 		return null
 	return Vector2i(int(parts[0]), int(parts[1]))
@@ -180,9 +182,9 @@ static func _fits(world, territory, gen, at: Vector2i) -> bool:
 ## Cell `c` was dug by `who`: when a chest lies buried in its column or one beside it
 ## (WorldData.buried, within NEAR) and the cell is no deeper than DEEP under the column's
 ## top, it comes up full (fill) into the bag, or is laid at `at` with its things beside it
-## when the bag has no room, and a map of that spot in the bag is spent. The item found,
-## "" for none.
-static func dug(who, c: Vector3i, world, at: Vector3) -> String:
+## when the bag has no room, and a map of that spot in the bag is spent. A chest a player buried (OwnTreasure) comes
+## up with what they put in it, aged to day `now` (Clock.now; -1: as it was). The item found, "" for none.
+static func dug(who, c: Vector3i, world, at: Vector3, now := -1.0) -> String:
 	if world.buried.is_empty():
 		return ""
 	var spot_at = null
@@ -195,7 +197,8 @@ static func dug(who, c: Vector3i, world, at: Vector3) -> String:
 	var top: int = world.surface_y(c.x, c.z)
 	if top > 0 and c.y < top - 1 - DEEP:
 		return ""
-	var box: String = str(world.buried[spot_at])
+	var own: Variant = world.buried[spot_at] if world.buried[spot_at] is Dictionary else null
+	var box: String = str(world.buried[spot_at] if own == null else Items.canon(own.item))
 	world.buried.erase(spot_at)
 	var inv = who.get("inventory")
 	if inv != null:
@@ -205,13 +208,21 @@ static func dug(who, c: Vector3i, world, at: Vector3) -> String:
 				break
 	if box == "" or not Items.has(box):
 		return ""
-	var things := fill(box)
+	box = Items.get_item(box).id
 	var held = Inventory.new(int(Items.get_item(box).get("storage", 4)))
-	for t: Array in things:
-		held.add(t[0], t[1])
-	_measure(held, things)
-	if inv == null or inv.add(box, 1, 0, held.to_dict()) < 1:
-		world.heap_drop(box, at, 1, Dice.angle())
+	if own == null:
+		var things := fill(box)
+		for t: Array in things:
+			held.add(t[0], t[1])
+		_measure(held, things)
+	else:
+		held.from_dict(own.held)
+		if now > own.day:
+			held.spoil(now - own.day, Inventory.DEEP_RATE)
+	var q: int = Inventory.NORMAL if own == null else own.q
+	var text: String = "" if own == null else own.text
+	if inv == null or inv.add(box, 1, 0, held.to_dict(), q, text) < 1:
+		world.add_drop(box, at, Dice.angle(), Inventory.drop_data(Inventory.stack(box, 1, 0, null, q, text)))
 		for s: Array in held.take_all():
 			world.add_drop(s[0], at, Dice.angle(), Inventory.drop_data(s))
 	if who.has_method("say"):
@@ -228,11 +239,13 @@ static func _measure(held, things: Array) -> void:
 				held.add(t[0], 1, 0, null, Inventory.NORMAL, text)
 
 
-## The chests buried (WorldData.buried) as world.json keeps them: [[x, z, item]...].
+## The chests buried (WorldData.buried) as world.json keeps them: [[x, z, item]...], a player's own [x, z, item, by,
+## held, quality, text, day] (OwnTreasure.to_saved).
 static func to_saved(world) -> Array:
 	var out := []
 	for col: Vector2i in world.buried:
-		out.append([col.x, col.y, world.buried[col]])
+		var b: Variant = world.buried[col]
+		out.append([col.x, col.y] + (OwnTreasure.to_saved(b) if b is Dictionary else [b]))
 	return out
 
 
@@ -242,9 +255,11 @@ static func from_saved(world, list: Variant) -> void:
 	if not (list is Array):
 		return
 	for e in list:
-		if e is Array and e.size() == 3 and (e[0] is int or e[0] is float) and (e[1] is int or e[1] is float) \
+		if e is Array and e.size() in [3, 8] and (e[0] is int or e[0] is float) and (e[1] is int or e[1] is float) \
 				and e[2] is String and world.buried.size() < MOST:
-			world.buried[Vector2i(int(e[0]), int(e[1]))] = e[2]
+			var b: Variant = e[2] if e.size() == 3 else OwnTreasure.from_saved(e.slice(2))
+			if b != null:
+				world.buried[Vector2i(int(e[0]), int(e[1]))] = b
 
 
 ## What chest `box` is found holding: `loot_count` things, each picked by the `loot`

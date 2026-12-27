@@ -55,6 +55,7 @@ func run() -> void:
 	_test_note_write()
 	_test_note_lying()
 	_test_note_hung()
+	_test_note_board()
 	_test_bookcase()
 	_test_guest_book()
 	_test_banners()
@@ -715,6 +716,66 @@ func _test_note_write() -> void:
 	_check(Notes.write(who, note, "Вода у ели") and Notes.read(Inventory.text_of(who.inventory.slots[note])).body == "Вода у ели",
 		"its writer changes it")
 	_check(Notes.clean_text("tools:note", "broken") == "" and Notes.read("a\u001eb").body == "", "a broken text has no words")
+
+
+## A board for notes (backlog 2о item 9): whoever may build there pins any written note while there is room; a passer-by
+## only their own, `note_each` at once, on another's land too; a note is taken off by its writer and by whoever may build
+## there, the others stay in their places; the board keeps its notes when saved and gives them back taken up.
+func _test_note_board() -> void:
+	for id: String in ["tools:note_board", "tools:wall_note_board"]:
+		_check(Placed.note_room(id) == 12 and Items.get_item(id).note_each == 3, "%s has 12 places, 3 for a passer-by" % id)
+	var w := _flat(32)
+	var placed := _placed(w)
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	placed.territory = t
+	var guest := Writer.new()
+	guest.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	var host := Writer.new()
+	host.id = 0
+	host.player_name = "Аня"
+	host.position = guest.position
+	var at := Vector3i(10, 1, 10)
+	placed.put("tools:note_board", at)
+	t.add_claim(0, {"cell": at}, "Аня")
+	var note := func(by: int, words: String) -> Array:
+		return Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, Notes.make("tools:note", by, "x", words))
+	guest.inventory.add("tools:blank_note", 1)
+	_check(not placed.pin_note(guest, placed.at(at), _slot_of(guest, "tools:blank_note")), "a blank note is not pinned")
+	guest.inventory.slots[0] = note.call(7, "чужая")
+	_check(not placed.pin_note(guest, placed.at(at), 0) and guest.inventory.slots[0] != null, "a passer-by pins no note of another's")
+	for k in 4:
+		guest.inventory.slots[0] = note.call(3, "Т%d" % k)
+		_check(placed.pin_note(guest, placed.at(at), 0) == (k < 3), "a passer-by pins three of their own: %d" % k)
+	_check(guest.inventory.slots[0] != null and Placed.notes_left(placed.at(at), 3) == 0 and Placed.notes_left(placed.at(at), 8) == 3,
+		"the fourth stays in the bag, another has places yet")
+	host.inventory.slots[0] = note.call(7, "найдена")
+	_check(placed.pin_note(host, placed.at(at), 0) and Notes.read(placed.at(at).notes[3]).body == "найдена",
+		"whoever may build there pins any note")
+	_check(not placed.unpin_note(guest, placed.at(at), 3) and not placed.unpin_note(guest, placed.at(at), 5), "a passer-by takes no other's note off")
+	guest.inventory.slots[0] = null
+	_check(placed.unpin_note(guest, placed.at(at), 1) and guest.inventory.count("tools:note") == 1 and placed.at(at).notes[1] == ""
+		and Notes.read(placed.at(at).notes[2]).body == "Т2", "but their own, the others stay in their places")
+	_check(placed.unpin_note(host, placed.at(at), 0) and host.inventory.count("tools:note") == 1, "whoever may build there takes any off")
+	for k in 10:
+		host.inventory.slots[0] = note.call(0, "Х%d" % k)
+		_check(placed.pin_note(host, placed.at(at), 0), "the host fills the board: %d" % k)
+	host.inventory.slots[0] = note.call(0, "лишняя")
+	_check(not placed.pin_note(host, placed.at(at), 0) and placed.at(at).notes.size() == 12, "a full board takes no more")
+	var again := _placed(w)
+	again.from_list(JSON.parse_string(JSON.stringify(placed.to_list())))
+	_check(again.at(at).get("notes", []) == placed.at(at).notes, "saved and loaded with its notes")
+	var before: int = host.inventory.count("tools:note")
+	var lying := func() -> int:
+		var n := 0
+		for key: Vector2i in w.drops:
+			n += w.drops_at(key).filter(func(d: Array) -> bool: return d[0] == "tools:note").size()
+		return n
+	_check(placed.take_up(host, placed.at(at)) and host.inventory.count("tools:note") + lying.call() == before + 12,
+		"taken up, it gives its notes back")
+	again.put_plan(["tools:note_board", Vector3i(20, 1, 20), 0, -1.0, {"notes": 5}])
+	_check(again.at(Vector3i(20, 1, 20)).notes.count("") == 7, "a planned board (the benchmark's novelties) stands with its notes")
 
 
 func _test_note_lying() -> void:

@@ -192,6 +192,11 @@ var _trade := true
 var _duel := true
 ## Who carries the player or whom they carry changed, or an asking (Carries.changed): a CARRY is due.
 var _carry := true
+## The animal the player rides, or its strength, changed (Riding.changed): a RIDE is due.
+var _ride := true
+## The tame animals whose saddlebags are to be told of (Protocol.PACK), and those whose were, by id.
+var _packs := {}
+var _pack_told := {}
 ## The claims are told again (made, gone, a team changed); squares changed since the last
 ## flush (all of them when `_squares_all`); the land told last ([used, budget]).
 var _claims := true
@@ -364,6 +369,8 @@ func _init(s) -> void:
 	session.duels.ended.connect(_on_duel_ended)
 	session.duels.over.connect(_on_duel_over)
 	session.carries.changed.connect(_on_carry)
+	session.riding.changed.connect(_on_ride)
+	session.riding.packed.connect(_on_tame)
 	session.teams.near_changed.connect(_on_near_changed)
 	session.teams.called.connect(_on_called)
 	session.teams.map_passed.connect(_on_map_passed)
@@ -416,6 +423,8 @@ func leave() -> void:
 	session.duels.ended.disconnect(_on_duel_ended)
 	session.duels.over.disconnect(_on_duel_over)
 	session.carries.changed.disconnect(_on_carry)
+	session.riding.changed.disconnect(_on_ride)
+	session.riding.packed.disconnect(_on_tame)
 	session.teams.near_changed.disconnect(_on_near_changed)
 	session.teams.called.disconnect(_on_called)
 	session.teams.map_passed.disconnect(_on_map_passed)
@@ -450,6 +459,8 @@ func rejoin() -> void:
 	_trade = true
 	_duel = true
 	_carry = true
+	_ride = true
+	_pack_told.clear()
 	_claims = true
 	_claims_told = null
 	_squares_all = true
@@ -641,6 +652,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _carry:
 		_carry = false
 		out.append(_event(Protocol.CARRY, session.carries.view(who.id, session.players)))
+	if _ride:
+		_ride = false
+		out.append(_event(Protocol.RIDE, session.riding.view(who.id)))
 	if _claims or _squares_all or not _squares.is_empty():
 		_land_events(out)
 	var now_land := Time.get_ticks_msec() / 1000.0
@@ -766,6 +780,8 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if not _tames.is_empty() and (_tames_sent < 0.0 or now - _tames_sent >= TAMES_EVERY):
 		_tames_sent = now
 		_tame_events(out)
+	if not _packs.is_empty():
+		_pack_events(out)
 	if room != 0 and (_trails_sent < 0.0 or now - _trails_sent >= TRAILS_EVERY):
 		_trails_sent = now
 		_trail_events(out)
@@ -1249,7 +1265,8 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
 			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float,
-			_number(_player_of(p.carried_by)) if p.carried_by != 0 and _player_of(p.carried_by) != null else 0]
+			_number(_player_of(p.carried_by)) if p.carried_by != 0 and _player_of(p.carried_by) != null else 0,
+			p.steed if not send_world or _beasts.has(p.steed) else 0]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)
@@ -1381,6 +1398,10 @@ func _on_team(ids: Array) -> void:
 		_team = true
 		_invites = true
 		_tell_ours()
+		# Whose saddlebags the player reaches into changed with it.
+		for a in session.riding.wearing.values():
+			if a.bags != null:
+				_packs[a.id] = a
 	# The dead may come back at other fires now (Character.find_respawns).
 	if who.is_dead():
 		_you = true
@@ -1415,6 +1436,12 @@ func _on_duel(ids: Array) -> void:
 func _on_carry(ids: Array) -> void:
 	if ids.has(who.id):
 		_carry = true
+
+
+## What player `id` rides, or its strength, changed (Riding.changed).
+func _on_ride(id: int) -> void:
+	if id == who.id:
+		_ride = true
 
 
 ## A duel of players `ids` ended near this player (Duels.HEARD), who was not in it: a line of
@@ -1485,6 +1512,7 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 			if _beasts.has(a.id) and (hidden or _far(a, home, reach + BEAST_LEFT)):
 				_beasts.erase(a.id)
 				_snapped.erase(a.id)
+				_pack_told.erase(a.id)
 				out.append(_event(Protocol.ANIMAL_GONE, [a.id]))
 			continue
 		if send_world and not _beasts.has(a.id):
@@ -1492,7 +1520,7 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 			out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
 			# The client forgot whose it is and the way it came by with ANIMAL_GONE.
 			if Yard.tended(a):
-				_tames[a.id] = a
+				_on_tame(a)
 			_mark_trail(a, 0)
 		var old: Variant = _snapped.get(a.id)
 		if old != null and (a.away != 0.0 or _same_snap(old, a)):
@@ -1506,8 +1534,10 @@ func _snap(out: Array[PackedByteArray]) -> Array:
 
 ## Whether animal `a` goes with a stranger of whom the player does not know who they are (Sight: out of sight in the
 ## dark, or a shape with no name): it would show where they are, and whose it is would tell who, so it is not told of
-## until they are known.
+## until they are known. The same with one they ride, whosever it is.
 func _with_unknown(a) -> bool:
+	if a.rider != 0:
+		return a.rider != who.id and not (_seen.has(a.rider) and _numbers.get(a.rider) == a.rider)
 	if a.owner < 0 or a.owner == who.id or a.stay.is_finite() or _seen.has(a.owner) and _numbers.get(a.owner) == a.owner:
 		return false
 	var p = _player_of(a.owner)
@@ -1558,6 +1588,25 @@ func _tame_events(out: Array[PackedByteArray]) -> void:
 		elif not _far(a, home, reach):
 			_tames.erase(a.id)
 			out.append(_event(Protocol.TAME, [a.id, a.owner, a.owner_name, a.stay.is_finite(), session.yard.shown(a)]))
+
+
+## Tells what the saddlebags whose contents changed hold (Protocol.PACK), to those who keep the animal: once it is within the
+## player's zone, and that they are off it.
+func _pack_events(out: Array[PackedByteArray]) -> void:
+	var home := WorldData.chunk_key(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
+	var reach := Session.reach_for(who.view_half) + 1
+	for a in _packs.values():
+		if a.gone or send_world and not _beasts.has(a.id):
+			_packs.erase(a.id)
+		elif not _far(a, home, reach):
+			_packs.erase(a.id)
+			var holds: bool = a.bags != null and session.actions.keeps(who, a)
+			if holds or _pack_told.has(a.id):
+				out.append(_event(Protocol.PACK, [a.id, a.bags.to_dict() if holds else {}]))
+			if holds:
+				_pack_told[a.id] = true
+			else:
+				_pack_told.erase(a.id)
 
 
 ## Whether animal `a` is more than `reach` chunks from chunk `home` (each way).
@@ -2082,7 +2131,7 @@ func _on_chest(cell: Vector3i) -> void:
 func _on_born(a) -> void:
 	_born.append(a)
 	# One let out of the hand or born tame: whose it is is known by the next flush.
-	_tames[a.id] = a
+	_on_tame(a)
 	# On joining the next flush names every animal there is (the server lets them in
 	# with the first player): not twice. Over a socket each is named once near (_snap).
 	if not _all and not send_world:
@@ -2090,15 +2139,20 @@ func _on_born(a) -> void:
 		_mark_trail(a, 0)
 
 
-## Tame animal `a` is another's, stays or follows, or is kept otherwise (Yard.changed).
+## Tame animal `a` is another's, stays or follows, or is kept otherwise (Yard.changed), or its saddlebags hold something else
+## (Riding.packed).
 func _on_tame(a) -> void:
 	_tames[a.id] = a
+	if a.bags != null or _pack_told.has(a.id):
+		_packs[a.id] = a
 
 
 func _on_gone(a) -> void:
 	_snapped.erase(a.id)
 	_far_ones.erase(a.id)
 	_tames.erase(a.id)
+	_packs.erase(a.id)
+	_pack_told.erase(a.id)
 	if not send_world or _beasts.erase(a.id):
 		_push(Protocol.ANIMAL_GONE, [a.id])
 

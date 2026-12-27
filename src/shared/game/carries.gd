@@ -97,7 +97,7 @@ func fit(who) -> bool:
 
 
 func _able(who) -> bool:
-	return not who.is_dead() and not who.asleep() and who.vessel == 0 and who.riding == "" \
+	return not who.is_dead() and not who.asleep() and who.vessel == 0 and who.riding == "" and who.steed == 0 \
 		and not (who.body != null and who.body.swimming) and not (duels != null and duels.in_duel(who.id))
 
 

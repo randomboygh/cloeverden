@@ -165,6 +165,11 @@ const SOUNDS := {
 	"bull": ["animals/cow", 3, false],
 	"bull_snort": ["animals/cow", 3, false],
 	"calf": ["animals/cow", 3, false],
+	"horse": ["animals/horse", 3, false],
+	"horse_snort": ["animals/horse", 3, false],
+	"foal": ["animals/horse", 3, false],
+	# A hoof of one ridden coming down (Horseback).
+	"hoof": ["animals/horse", 4, false],
 	# A jet of milk into the pail (Controls._did).
 	"milk_jet": ["animals/milk", 4, false],
 	# Music: notes the music plays at other pitches (src/client/audio/music.gd).
@@ -1837,6 +1842,89 @@ func _bull_snort(_v: int) -> PackedFloat32Array:
 	scrape.call(1.0)
 	snort.call(rng.randf_range(0.26, 0.32), 0.7, 1.22)
 	return Synth.normalize(b, 0.5)
+
+
+## A whinny of highest pitch `f`, `d` seconds long: it leaps up from the throat, hangs there and comes down shaking, the
+## shake (`shakes` a second) wider and slower the lower it is, breathier to the end, where it is only a nicker; the bands of
+## the throat and the nose stand `throat` times higher in a small one.
+func _whinny(f: float, d: float, throat: float, shakes: float) -> PackedFloat32Array:
+	var harm := []
+	for h in range(1, 13):
+		harm.append([float(h), pow(h, -0.55), 0.0])
+	var a := rng.randf() * TAU
+	var wide := rng.randf_range(0.9, 1.15)
+	# How far the shake has gone at `t`: it slows down, so its phase is summed up, not its rate multiplied by the time.
+	var turn := func(t: float) -> float: return TAU * shakes * (t - 0.16 * t * t / d) + a
+	var hz := func(t: float) -> float:
+		var x := t / d
+		var at := lerpf(0.46, 1.0, smoothstep(0.0, 0.13, x)) * (1.0 - 0.12 * smoothstep(0.2, 0.45, x) - 0.5 * smoothstep(0.4, 1.0, x))
+		return f * at * (1.0 + 0.075 * wide * smoothstep(0.1, 0.4, x) * sin(turn.call(t)))
+	var voice := Synth.normalize(Synth.tone(d, hz, harm), 1.0)
+	# A second, higher voice of the same throat on top of the first, as horses have, gone before the end.
+	var second := Synth.tone(d, func(t: float) -> float: return hz.call(t) * 2.72, [[1.0, 1.0, 0.0], [2.0, 0.3, 0.0]])
+	voice = Synth.mix(voice, Synth.shape(Synth.normalize(second, 1.0), func(t: float, l: float) -> float:
+		return smoothstep(0.05, 0.2, t / l) * smoothstep(0.7, 0.4, t / l)), 0.16)
+	var breath := Synth.shape(Synth.normalize(Synth.highpass(Synth.white(d, rng), 700.0), 1.0), func(t: float, l: float) -> float:
+		return 0.5 + 0.9 * smoothstep(0.45, 1.0, t / l))
+	voice = Synth.mix(voice, breath, 0.13)
+	voice = Synth.shape(voice, func(t: float, l: float) -> float:
+		var x := t / l
+		# In the shake the voice nearly stops at the bottom of each swing.
+		var beat := 1.0 - 0.72 * smoothstep(0.15, 0.6, x) * (0.5 - 0.5 * sin(turn.call(t) + 0.5))
+		return beat * smoothstep(0.0, 0.05, t) * smoothstep(1.0, 0.72, x) * (0.6 + 0.4 * smoothstep(0.0, 0.18, x)))
+	var b := Synth.gain(Synth.lowpass(voice, 420.0 * throat), 0.3)
+	for band: Array in [[760.0, 2.2, 0.8], [1450.0, 3.0, 1.0], [2550.0, 4.0, 0.55], [3900.0, 5.0, 0.25]]:
+		b = Synth.mix(b, Synth.bandpass(voice, band[0] * throat, band[1]), band[2])
+	return b
+
+
+## A horse's: a whole whinny, or every third time a low nicker, with its lips hardly open.
+func _horse(v: int) -> PackedFloat32Array:
+	if v % 3 == 2:
+		return Synth.normalize(_nicker(rng.randf_range(100.0, 118.0), rng.randf_range(0.7, 0.85), 1.0), 0.45)
+	return Synth.normalize(_whinny(rng.randf_range(820.0, 960.0), rng.randf_range(1.5, 1.9), 1.0, rng.randf_range(11.0, 13.0)), 0.5)
+
+
+## A foal's: shorter, higher and thinner.
+func _foal(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_whinny(rng.randf_range(1250.0, 1450.0), rng.randf_range(0.8, 1.05), 1.28, rng.randf_range(14.0, 16.0)), 0.42)
+
+
+## A nicker of pitch `f`: soft pulses through the nose, a dozen or so a second, up and down again.
+func _nicker(f: float, d: float, throat: float) -> PackedFloat32Array:
+	var harm := []
+	for h in range(1, 20):
+		harm.append([float(h), pow(h, -0.9), 0.0])
+	var rate := rng.randf_range(13.0, 15.5)
+	var hz := func(t: float) -> float: return f * (0.9 + 0.22 * sin(PI * t / d))
+	var voice := Synth.mix(Synth.normalize(Synth.tone(d, hz, harm), 1.0), Synth.normalize(Synth.lowpass(Synth.white(d, rng), 1300.0), 1.0), 0.22)
+	voice = Synth.shape(voice, func(t: float, l: float) -> float:
+		return pow(0.5 + 0.5 * sin(TAU * rate * t - PI * 0.5), 1.6) * smoothstep(0.0, 0.16, t) * smoothstep(l, l * 0.6, t))
+	var b := Synth.gain(Synth.lowpass(voice, 300.0 * throat), 0.8)
+	for band: Array in [[430.0, 3.0, 0.8], [980.0, 4.0, 0.4], [1900.0, 5.0, 0.14]]:
+		b = Synth.mix(b, Synth.bandpass(voice, band[0] * throat, band[1]), band[2])
+	return b
+
+
+## A horse blows through its nose: one long puff, its nostrils fluttering slower and slower.
+func _horse_snort(_v: int) -> PackedFloat32Array:
+	var d := rng.randf_range(0.6, 0.8)
+	var flutter := rng.randf_range(27.0, 32.0)
+	var puff := Synth.mix(Synth.bandpass(Synth.white(d, rng), 480.0, 1.3), Synth.bandpass(Synth.white(d, rng), 1700.0, 1.1), 0.7)
+	puff = Synth.mix(puff, Synth.highpass(Synth.white(d, rng), 3200.0), 0.12)
+	return Synth.normalize(Synth.shape(puff, func(t: float, l: float) -> float:
+		var beat := 0.5 + 0.5 * sin(TAU * flutter * (t - 0.22 * t * t / l))
+		return smoothstep(0.0, 0.05, t) * pow(1.0 - t / l, 1.2) * lerpf(1.0, 0.18 + 0.82 * beat * beat, smoothstep(0.05, 0.22, t))), 0.48)
+
+
+## A hoof on the ground: a dull thud, the hollow knock of the horn over it, a little earth.
+func _hoof(v: int) -> PackedFloat32Array:
+	var low := [78.0, 86.0, 72.0, 92.0][v % 4] as float
+	var thud := Synth.env(Synth.tone(0.16, func(t: float) -> float: return low * (1.0 + 0.9 * exp(-t / 0.012))), 0.002, 0.034)
+	var knock := Synth.env(Synth.bandpass(Synth.white(0.1, rng), 520.0 + 45.0 * v, 5.0), 0.001, 0.016)
+	var earth := Synth.env(Synth.bandpass(Synth.white(0.14, rng), 1500.0, 0.8), 0.004, 0.026)
+	var b := Synth.mix(Synth.normalize(thud, 1.0), Synth.normalize(knock, 1.0), 0.5)
+	return Synth.normalize(Synth.fade(Synth.mix(b, Synth.normalize(earth, 1.0), 0.14)), 0.55)
 
 
 ## A jet of milk into the pail: a hiss that rises a little, the staves of the pail ringing under it.

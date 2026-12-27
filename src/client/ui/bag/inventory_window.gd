@@ -544,6 +544,8 @@ func refresh_state() -> void:
 				found.append([d, e])
 	# The cargo of the rafts and boats within reach, and of the one sat in.
 	found.append_array(game.boats.stores_near(here, game.gathering.STORES_REACH, game.character.vessel))
+	# The saddlebags of the player's horses.
+	found.append_array(game.wildlife.stores_near(here, game.gathering.STORES_REACH, game.character.steed))
 	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
 	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var near := found.map(func(f: Array) -> Dictionary: return f[1])

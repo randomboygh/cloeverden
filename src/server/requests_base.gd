@@ -18,6 +18,7 @@ const Kites := preload("res://src/shared/game/kites.gd")
 const Ropes := preload("res://src/shared/game/ropes.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
@@ -62,7 +63,8 @@ const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Pr
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.VESSEL_BOARD, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
-	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.ROPE_THROW]
+	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.ROPE_THROW,
+	Protocol.BURY, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
@@ -86,10 +88,11 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
 	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK]
-## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries).
+## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
+## to one in the saddle (Riding).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]
 ## What one carried or carrying does only once they are parted, which it does first: sitting, lying down, falling asleep,
-## boarding.
+## boarding; one in the saddle gets off first.
 const PARTS := [Protocol.SIT_ON, Protocol.LIE_IN, Protocol.SLEEP, Protocol.VESSEL_BOARD, Protocol.VESSEL_LAUNCH]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0
@@ -223,7 +226,7 @@ static func _now() -> float:
 ## The bag `where` names: the player's for null, a chest's for the cell of the thing
 ## that holds it, a bag or chest lying in the player's bag for its slot (opened, see
 ## Inventory.open; its things go back after the request), a raft's or boat's cargo for its id
-## as a String (ActionsBoat.cargo); null for a cell with no such
+## as a String (ActionsBoat.cargo), a tame animal's saddlebags for "a" and its id (Riding.bags); null for a cell with no such
 ## thing within reach, or a slot without one.
 func _bag(where: Variant):
 	if where == null:
@@ -246,6 +249,8 @@ func _bag(where: Variant):
 	# A raft's or boat's cargo, by its id (Protocol.BAG_PUT).
 	if where is String and where.is_valid_int():
 		return session.actions.cargo(who, where.to_int())
+	if where is String and where.begins_with("a") and where.length() < 20 and where.substr(1).is_valid_int():
+		return session.riding.bags(who, where.substr(1).to_int())
 	return null
 
 

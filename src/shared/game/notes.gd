@@ -35,6 +35,14 @@ static func is_note(id: String) -> bool:
 	return id != "" and Items.get_item(id).get("note", false)
 
 
+## The written note's item ("" where the mods have none).
+static func written_item() -> String:
+	for id: String in Items.IDS:
+		if is_note(id):
+			return id
+	return ""
+
+
 ## Whether item `id` is a note, blank or written.
 static func any_note(id: String) -> bool:
 	return is_blank(id) or is_note(id)

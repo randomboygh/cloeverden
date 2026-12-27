@@ -205,6 +205,8 @@ static func _picture_of(e: Dictionary) -> String:
 	# A raft's or boat's cargo (or one in the bag): a boat under sail.
 	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
 		return "boat"
+	if e.has("beast"):
+		return "sack"
 	for kind: String in [rec.get("prop", "none"), rec.get("icon", "none")]:
 		if UiStyle.has_icon(kind):
 			return kind

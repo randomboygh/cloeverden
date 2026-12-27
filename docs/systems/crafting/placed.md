@@ -281,6 +281,24 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   keeps its text (`Placed.sign_text` → `Notes.clean_text`), is read at a tap (`Placed.is_note`) and taken down by
   «Снять» by whoever may build there and by its writer even on another's land (`Placed.take_up`). It lies rolled up
   (`model`) and hangs flat (`placed_model`: `VoxelProps.prop` and the boxes read that model). Shots `notes-*`.
+- Boards for notes (backlog 2о item 9, the "Notes" bundle: `tools:note_board` on two posts, `tools:wall_note_board` on a
+  wall): an item with `note_spots` (x, y, width, height of each sheet on the model, at depth `note_front`) keeps a note's
+  text a place in its record as `notes` ("" an empty place, so the rest stay where they hang). Requests `note_pin` [cell,
+  slot] and `note_unpin` [cell, place], paced (`Placed.pin_note`, `unpin_note`): whoever may build there pins any written
+  note while there is room, a passer-by on another's land only their own, `note_each` at once (`Placed.notes_left`); a
+  note is taken off by its writer and by whoever may build there. The sheets are drawn into the board's model by
+  `Props._with_notes` (a model a set of places); a tap opens `src/client/ui/things/note_board_window.gd`, a note there
+  `own_note_window.gd` (`on_board`). Tests: `signs_test` `_test_note_board`, `security_test`; shots `note-board*`.
+- A treasure of one's own (backlog 2о item 8, bundle `tools/cache`, `src/shared/game/own_treasure.gd`): a little chest
+  (`buries_to`, by hand of 4 planks and a paper) with things in it is buried from the bag (request `bury` [slot],
+  `ActionsDig.bury`) where its owner stands, a shovel in the bag: under the open sky, in natural ground a shovel digs,
+  where they may build, `APART` columns from any other, at most `OWN_MOST` a player. It lies in `WorldData.buried` with what
+  it holds, beside the travellers' chests, and `Treasure.dug` gives it to whoever digs there first, food aged at a
+  cellar's pace; grass over it is left as a trodden path (`WorldData.wear`) until it grows over. In its slot comes the map
+  (`own_map`), its text the spot, who made it, the hint and a sketch of `SIDE` × `SIDE` marks of the ground, a column in
+  `STEP`; the cross shows on the holder's maps as a bottle's piece does (`Treasure.spots_in`). Its window
+  (`src/client/ui/things/own_map_window.gd`, the picture drawn by `map_sketch.gd`) lets its maker write the hint (request
+  `map_write` [slot, words], `OwnTreasure.write`); others read it.
 - On a tree's trunk (`src/client/view/bark_hang.gd`): what hangs on a wall (`wall`, a light hung on one) hangs on a trunk
   too, its record in the cell beside the trunk's, while the bark is drawn up to 17 pixels from the trunk's middle and
   hid it (the cell's face is 4 from it). So the client draws it `BarkHang.off` from its cell: its back out of the

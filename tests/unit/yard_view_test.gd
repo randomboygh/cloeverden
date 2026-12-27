@@ -166,7 +166,7 @@ func _test_wool_looks() -> void:
 	var seen := []
 	for grown: int in [0, 3, 6, 10]:
 		a.fresh = false
-		life.take_tame([4, 1, "", true, [8, 9, "", false, grown, -1, -1]])
+		life.take_tame([4, 1, "", true, [8, 9, "", false, grown, -1, -1, 0]])
 		seen.append([a.wool, a.fresh])
 	_check(seen == [[2, true], [2, false], [1, true], [0, true]], "shorn, half grown, whole; drawn anew as it changes: %s" % [seen])
 	var spec: Dictionary = AiRules.SPECIES[EWE]

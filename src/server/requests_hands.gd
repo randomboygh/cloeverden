@@ -74,6 +74,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.SEA_CAST:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return SeaPost.cast(who, args[0], session.world, session.clock)
+		Protocol.BURY:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return actions.bury(who, args[0])
 		Protocol.THROW:
 			if _fit(args, [TYPE_INT, TYPE_INT]) and _slot(who.inventory, args[0]):
 				who.throw_away(args[0], args[1])

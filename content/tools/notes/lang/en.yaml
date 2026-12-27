@@ -9,6 +9,12 @@
 "[tools.items.blank_note.about]": "Write a few lines on it and sign it, then leave it for someone: drop it, hang it on a wall or a tree, or put it in a chest."
 "[tools.items.note]": "Note"
 "[tools.items.note.about]": "A note written by hand and signed. Anyone can read it; only its writer can change it. Lying on the ground it is taken only by a tap."
+"[tools.items.note_board]": "Note board"
+"[tools.items.note_board.about]": "A board on two posts under a little roof. Anyone passing pins a note to it."
+"[tools.items.wall_note_board]": "Wall note board"
+"[tools.items.wall_note_board.about]": "A wide board for a wall. Anyone passing pins a note to it."
 
 # content/tools/notes/data/recipes.yaml
 "[tools.recipes.blank_note]": "Blank notes"
+"[tools.recipes.note_board]": "Note board"
+"[tools.recipes.wall_note_board]": "Wall note board"

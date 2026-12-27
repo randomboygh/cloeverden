@@ -44,6 +44,7 @@ const STAMINA_TALL := DEEP - HEALTH_TALL - 1
 const COLUMNS := [
 	["air", "air", AIR],
 	["shield", "shield", STEEL],
+	["steed", "steed", GREEN],
 	["satiety", "food", ORANGE],
 	["water", "water", BLUE],
 	["warmth", "warmth", ORANGE],
@@ -69,7 +70,7 @@ const PRESSED := Color(1.0, 0.95, 0.8, 0.28)
 ## The pictures and the digits (tools/art/vitals/make_vitals.py): a row of cells SHEET_CELL wide, then the digits.
 const SHEET := "res://assets/ui/state_panel.png"
 const SHEET_CELL := 18
-const PICTURES := ["heart", "bolt", "bolt_tired", "air", "shield", "food", "water", "warmth", "warmth_cold", "warmth_hot", "energy"]
+const PICTURES := ["heart", "bolt", "bolt_tired", "air", "shield", "food", "water", "warmth", "warmth_cold", "warmth_hot", "energy", "steed"]
 ## A digit's picture with its outline, and how far the next one stands.
 const DIGIT := 10
 const DIGIT_STEP := 8
@@ -131,6 +132,9 @@ var shield := 0.0
 var shield_left := 0
 ## Whether the breath is to be seen: the head is under the water, or the breath is not back yet.
 var under := false
+## The share of its strength the horse under the player has (Horseback), -1 for one on foot; whether it is spent.
+var steed := -1.0
+var steed_spent := false
 ## The panel's room across, frame and all (fit), and what came of it: a cell's and a tile's width, and whether what acts
 ## on the body stands in a row under the rest, the last way out on a large interface.
 var _room := INF
@@ -172,7 +176,7 @@ func _ready() -> void:
 
 ## Takes the state of `vitals` for this frame, and whether the bag is over its limit.
 func update(vitals, delta: float, overloaded := false) -> void:
-	var low := shield > 0.0 or under
+	var low := shield > 0.0 or under or steed >= 0.0
 	var before: float = _values.get("health", vitals.health)
 	for k: String in WATCHED:
 		var v: float = vitals.get(k)
@@ -184,6 +188,7 @@ func update(vitals, delta: float, overloaded := false) -> void:
 		low = low or critical(k, v)
 	_tell("wet", vitals.wet, 20.0)
 	_tell("shield", shield, DEEP)
+	_tell("steed", steed * Vitals.MAX, 1.0)
 	_tell("shield_left", shield_left, 1.0)
 	if under:
 		_tell("air", vitals.air, 1.0)
@@ -208,6 +213,7 @@ func update(vitals, delta: float, overloaded := false) -> void:
 		match c[0]:
 			"air": on = under
 			"shield": on = shield > 0.0
+			"steed": on = steed >= 0.0
 			_: on = bar_shown(c[0], _values[c[0]], pinned)
 		if on:
 			shown_columns.append(c[0])
@@ -430,6 +436,7 @@ func _share(what: String) -> float:
 	match what:
 		"air": return _values.get("air", 0.0) / maxf(_values.get("air_most", 1.0), 1.0)
 		"shield": return shield
+		"steed": return maxf(steed, 0.0)
 		"warmth": return _values.get("warmth", Vitals.COMFORT) / Vitals.COMFORT
 	return _values.get(what, Vitals.MAX) / Vitals.MAX
 
@@ -441,6 +448,8 @@ func _ramp(what: String, own: Array) -> Array:
 	if what == "warmth":
 		var v: float = _values.get("warmth", Vitals.COMFORT)
 		return BLUE if v < Vitals.COLD else (RED if v > Vitals.HOT else own)
+	if what == "steed":
+		return AMBER if steed_spent else own
 	return RED if urgent(what, _values.get(what, Vitals.MAX)) else own
 
 

@@ -5,6 +5,7 @@ extends "res://src/client/ui/bag/inventory_stores.gd"
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 const WearList := preload("res://src/client/ui/bag/wear_list.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 ## The buzz of a stack taken up by the finger, ms.
@@ -359,6 +360,42 @@ func _check_launch() -> void:
 	else:
 		_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character, _launch_item).is_empty()
 	_launch_look = Time.get_ticks_msec()
+
+
+## How long the map of a chest buried is waited for in the bag (_buried).
+const MAP_WAIT_MS := 2000
+
+
+## Whether slot `i` of the bag holds a little chest to bury with things in it (OwnTreasure).
+func _buries(i: int) -> bool:
+	var inv = game.character.inventory
+	if taken_from != inv or i < 0 or i >= inv.slots.size() or inv.slots[i] == null or not OwnTreasure.buries(inv.slots[i][0]):
+		return false
+	var inside: Variant = inv.contents(i)
+	return inside is Dictionary and inside.get("slots", []).any(func(t: Variant) -> bool: return t is Array and not t.is_empty())
+
+
+## Buries the little chest in slot `i` under the player: the server says why it may not; when it may, the bag is shut,
+## the player is seen digging and the map opens for its hint.
+func _bury(i: int) -> void:
+	if OwnTreasure.why_not(game.character, i, game.world) == "":
+		close()
+	game.net.request(Protocol.BURY, [i]).then(_buried.bind(i))
+
+
+## The server buried the chest of slot `i` (`done`: what the hands did): its map opens once the bag has it, which a
+## server far away may tell a little after its answer.
+func _buried(done: Variant, i: int) -> void:
+	if not game.controls.take_on(done):
+		return
+	var inv = game.character.inventory
+	var until := Time.get_ticks_msec() + MAP_WAIT_MS
+	while Time.get_ticks_msec() < until:
+		var s = inv.slots[i]
+		if s != null and OwnTreasure.is_map(s[0]):
+			game.hud.open_treasure_map(inv, i)
+			return
+		await get_tree().process_frame
 
 
 ## Throws the bottle in slot `i` into the sea (SeaPost.cast): the server says why it may not go; when it may, the

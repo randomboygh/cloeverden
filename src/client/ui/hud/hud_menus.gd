@@ -169,6 +169,15 @@ func open_bookcase(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
+## Opens board `e` with the notes on it (Placed.is_note_board, NoteBoardWindow).
+func open_note_board(e: Dictionary) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = NoteBoardWindow.new(game, e)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the window of mirror `e` (Placed.is_mirror, MirrorWindow): the hair and the face to change.
 func open_mirror(e: Dictionary) -> void:
 	if sign_window != null:
@@ -213,6 +222,15 @@ func open_note(s: Array) -> void:
 	if sign_window != null:
 		sign_window.close()
 	sign_window = TuneWindow.new(game, s) if Treasure.is_tune(s[0]) else NoteWindow.new(game, s)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
+## Opens the map of a player's own treasure in slot `i` of bag `bag_of` (OwnMapWindow), in the sign window's place.
+func open_treasure_map(bag_of, i: int) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = OwnMapWindow.new(game, bag_of, i)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 

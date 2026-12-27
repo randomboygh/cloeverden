@@ -29,6 +29,7 @@ const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
@@ -592,6 +593,7 @@ func _test_requests() -> void:
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_carry()
+	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -599,6 +601,7 @@ func _test_requests() -> void:
 	_test_requests_light_at()
 	_test_requests_open()
 	_test_requests_sea_cast()
+	_test_requests_bury()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	host = null
 	a = null
@@ -916,6 +919,22 @@ func _test_requests_signs() -> void:
 	_check(req._rule(Protocol.NOTE_WRITE, [ns, "моё"]) == false and Notes.read(Inventory.text_of(a.inventory.slots[ns])).body == "его",
 		"another's note is not changed")
 	_check(req.PACED.has(Protocol.NOTE_WRITE), "writing a note takes the hands' time")
+	# A board for notes (Protocol.NOTE_PIN, NOTE_UNPIN, backlog 2о item 9): the right types, a slot of the bag, a board
+	# within reach, a place with a note.
+	var board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(9, 2, 16))
+	var far_board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(28, 2, 32))
+	var hung_text := Inventory.text_of(a.inventory.slots[ns])
+	_check(req._rule(Protocol.NOTE_PIN, [board.cell, "0"]) == null and req._rule(Protocol.NOTE_PIN, [board.cell, 9999]) == null
+		and req._rule(Protocol.NOTE_PIN, [ns, ns]) == null and req._rule(Protocol.NOTE_UNPIN, [board.cell, "0"]) == null
+		and req._rule(Protocol.NOTE_UNPIN, [board.cell]) == null, "a board for notes: the right types, a slot of the bag")
+	_check(req._rule(Protocol.NOTE_PIN, [far_board.cell, ns]) == false and req._rule(Protocol.NOTE_PIN, [gshelf.cell, ns]) == false
+		and req._rule(Protocol.NOTE_UNPIN, [board.cell, 0]) == false and req._rule(Protocol.NOTE_UNPIN, [board.cell, -1]) == false
+		and req._rule(Protocol.NOTE_UNPIN, [board.cell, 99]) == false and Inventory.text_of(a.inventory.slots[ns]) == hung_text,
+		"out of reach, no board, an empty place or none: nothing")
+	_check(req._rule(Protocol.NOTE_PIN, [board.cell, ns]) == true and p[0].placed.at(board.cell).notes[0] == hung_text
+		and a.inventory.slots[ns] == null and req._rule(Protocol.NOTE_UNPIN, [board.cell, 0]) == true
+		and p[0].placed.at(board.cell).notes[0] == "", "a note pinned on a board near and taken off")
+	_check(req.PACED.has(Protocol.NOTE_PIN) and req.PACED.has(Protocol.NOTE_UNPIN), "a board's notes take the hands' time")
 
 
 func _test_requests_table() -> void:
@@ -1533,6 +1552,15 @@ func _test_requests_carry() -> void:
 	_check(req._rule(Protocol.CARRY_DOWN, []) == false, "with nobody on the back nobody is put down")
 	_check(req.SPARING.has(Protocol.CARRY_ASK) and not req.WHILE_DEAD.has(Protocol.CARRY_ASK),
 		"asking over and over is spared, and the dead take nobody up")
+
+
+## Riding: one on foot gets off nothing, the bags of an animal that is not there, not theirs, or named by no number are
+## nobody's, and the work of the hands is none of a rider's.
+func _test_requests_ride() -> void:
+	_check(req._rule(Protocol.RIDE_OFF, []) == false and req._rule(Protocol.RIDE_OFF, [1]) == null, "one on foot gets off nothing")
+	for where: String in ["a", "a1", "a-1", "a99999999999999999999999999", "ax", "a1.5"]:
+		_check(req._bag(where) == null, "no bag by the name %s" % where)
+	_check(not req.WHILE_DEAD.has(Protocol.RIDE_OFF), "the dead ride no more")
 
 
 ## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;
@@ -3735,6 +3763,32 @@ func _test_requests_sea_cast() -> void:
 	_check(req._rule(Protocol.SEA_CAST, [i]) == false and a.inventory.count("resources:post_bottle") == 1
 		and req.session.world.sea_post.is_empty(), "an empty bottle is not thrown")
 	a.inventory.remove("resources:post_bottle", 1)
+
+
+## A chest is buried only from the bag's own slots, only one to bury with things in it (ActionsDig.bury), and a map says
+## only what its maker writes, cut and made safe (OwnTreasure.write).
+func _test_requests_bury() -> void:
+	_check(req._rule(Protocol.BURY, [999]) == null and req._rule(Protocol.BURY, ["0"]) == null and req._rule(Protocol.BURY, [-1]) == null
+		and req._rule(Protocol.MAP_WRITE, [999, "x"]) == null and req._rule(Protocol.MAP_WRITE, [0, 5]) == null
+		and req._rule(Protocol.MAP_WRITE, [0, "x".repeat(Requests.NOTE_MAX + 1)]) == null, "burying: a slot of the bag, words not too long")
+	a.give("tools:cache_box", 1)
+	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:cache_box")[0])
+	var before: int = req.session.world.buried.size()
+	_check(req._rule(Protocol.BURY, [i]) == {} and a.inventory.count("tools:cache_box") == 1 and req.session.world.buried.size() == before,
+		"an empty chest is not buried")
+	_check(req._rule(Protocol.MAP_WRITE, [i, "x"]) == false, "a chest is no map to write on")
+	var own := OwnTreasure.SEP.join(PackedStringArray(["3,4", str(a.id), "A", "", ""]))
+	var other := OwnTreasure.SEP.join(PackedStringArray(["3,4", "777", "B", "his", ""]))
+	a.inventory.slots[i] = Inventory.stack("tools:cache_map", 1, 0, null, Inventory.NORMAL, own)
+	_check(req._rule(Protocol.MAP_WRITE, [i, "Под\u202e" + OwnTreasure.SEP + "9,9\n" + "y".repeat(500)]) == true, "its maker writes the hint")
+	var said := OwnTreasure.read(Inventory.text_of(a.inventory.slots[i]))
+	_check(said.at == "3,4" and said.by == a.id and said.hint.length() <= OwnTreasure.LETTERS and said.hint.begins_with("Под")
+		and not "\u202e" in said.hint, "the hint is made safe and cut, the spot stays: %s" % [said])
+	a.inventory.slots[i] = Inventory.stack("tools:cache_map", 1, 0, null, Inventory.NORMAL, other)
+	_check(req._rule(Protocol.MAP_WRITE, [i, "mine"]) == false and Inventory.text_of(a.inventory.slots[i]) == other,
+		"another's map is not written on")
+	_check(req.PACED.has(Protocol.BURY) and req.PACED.has(Protocol.MAP_WRITE), "burying and writing take the hands' time")
+	a.inventory.slots[i] = null
 
 
 ## Water poured into what is dug (ActionsDig.flood_cells, decision 214) is bounded: a dig

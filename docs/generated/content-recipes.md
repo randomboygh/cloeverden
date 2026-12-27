@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 351 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 356 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -101,6 +101,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Grass bedding `tools:grass_mat` | Grass bedding ×1 | Fiber ×10, Cord ×2 | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
 | Blank book `tools:blank_book` | Blank book ×1 | Paper ×6, Leather ×1, Cloth ×1 | Workbench | — | 6 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
+| Treasure chest `tools:cache_box` | Treasure chest ×1 | Planks ×4, Paper ×1 | hands | — | 2 s | — | 5 | 2. Wood, bone and leather | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
 | Pumpkin lantern `plants:pumpkin_lantern` | Pumpkin lantern ×1 | Pumpkin ×1, Tallow candle ×1 | hands | knife | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Pumpkin scarecrow `plants:pumpkin_scarecrow` | Pumpkin scarecrow ×1 | Planks ×2, Fiber ×6, Cloth ×2, Pumpkin ×1 | Workbench | — | 12 s | Farm 2 | 7 | 2. Wood, bone and leather | — |
@@ -118,6 +119,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fireplace `tools:fireplace` | Fireplace ×1 | Brick ×8, Stone ×4, Clay ×2 | Workbench | — | 10 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
 | Floating lanterns `tools:floating_lantern` | Floating lantern ×2 | Cloth ×1, Branch ×2, Tallow candle ×1 | hands | — | 5 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Forge `tools:forge` | Forge ×1 | Brick ×12, Stone ×8, Clay ×4 | Workbench | — | 12 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
+| Saddle `animals:saddle` | Saddle ×1 | Leather ×5, Planks ×2, Iron ingot ×2, Cord ×2 | Workbench | bone needle (wear 4) | 18 s | Craftsmanship 1 | 13 | 5. Iron | — |
+| Saddlebags `animals:saddlebags` | Saddlebags ×1 | Leather ×3, Cloth ×3, Cord ×3 | Workbench | bone needle (wear 3) | 14 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Bottle for a message `resources:post_bottle` | Bottle for a message ×1 | Glass bottle ×1, Branch ×1 | hands | — | 1 s | — | 1 | 0. Survival without tools | — |
 | Anvil `tools:anvil` | Anvil ×1 | Iron ingot ×5, Log ×1 | Workbench | — | 10 s | Smithing 7 | 13 | 5. Iron | — |
 | Gold block `materials:gold_block` | Gold block ×1 | Gold ingot ×3 | Anvil | — | 5 s | Smithing 8 | 14 | 5. Iron | — |
@@ -217,6 +220,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Singing bowl `tools:singing_bowl` | Singing bowl ×1 | Meteoric iron ×4, Cloth ×1 | Anvil | — | 12 s | Smithing 7 | 15 | 5. Iron | — |
 | Piece of the sky `tools:sky_shard` | Piece of the sky ×1 | Meteoric iron ×1, Planks ×1 | Anvil | — | 6 s | Smithing 7 | 15 | 5. Iron | — |
 | Blank notes `tools:blank_note` | Blank note ×2 | Paper ×1, Charcoal ×1 | hands | — | 1 s | — | 5 | 3. Pottery and early metalworking | — |
+| Note board `tools:note_board` | Note board ×1 | Planks ×5, Branch ×2 | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
+| Wall note board `tools:wall_note_board` | Wall note board ×1 | Planks ×4 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Obsidian knife `tools:obsidian_knife` | Obsidian knife ×1 | Obsidian ×1, Branch ×1, Cord ×1 | Workbench | — | 5 s | Craftsmanship 4 | 15 | 6. Steel | — |
 | Obsidian sword `tools:obsidian_sword` | Obsidian sword ×1 | Obsidian ×4, Planks ×1, Cord ×1 | Workbench | — | 6 s | Craftsmanship 4 | 15 | 6. Steel | — |
 | Obsidian mirror `tools:mirror_obsidian` | Obsidian mirror ×1 | Obsidian ×4, Sand ×2 | Workbench | — | 6 s | Craftsmanship 4 | 15 | 6. Steel | — |

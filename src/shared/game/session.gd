@@ -37,6 +37,7 @@ const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Carries := preload("res://src/shared/game/carries.gd")
+const Riding := preload("res://src/shared/game/riding.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Taps := preload("res://src/shared/game/taps.gd")
 const Balls := preload("res://src/shared/game/balls.gd")
@@ -163,6 +164,8 @@ var duels := Duels.new()
 var duel_bots
 ## Players carried on the back of others (Carries).
 var carries := Carries.new()
+## Players on their own horses, and what those wear (Riding).
+var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
 ## The cups hung on the trunks of rubber trees, the sap running into them (Taps).
@@ -341,6 +344,11 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.strewn.connect(actions.drops_changed.emit)
 	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
+	riding.wildlife = wildlife
+	riding.yard = yard
+	riding.world = world
+	riding.dropped.connect(actions.drops_changed.emit)
+	actions.riding = riding
 	ways.wildlife = wildlife
 	wildlife.stepped.connect(ways.stepped)
 	wildlife.gone.connect(ways.forget)
@@ -560,6 +568,7 @@ func remove_player(who) -> void:
 	trades.forget(who, players)
 	duels.forget(who, players)
 	carries.forget(who, players)
+	riding.forget(who)
 	sight.forget(who)
 	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
@@ -725,6 +734,7 @@ func step_players(delta: float) -> void:
 		duel_bots.step(d)
 	duels.step(players, Time.get_ticks_msec() / 1000.0)
 	carries.step(players, Time.get_ticks_msec() / 1000.0)
+	riding.step(players, d)
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step), the rooms warm and cool (Rooms.step);
@@ -766,6 +776,7 @@ func step_things(delta: float) -> void:
 	if _slow_wait >= SLOW_THINGS:
 		placed.step_spoil(_slow_days, clock.season == clock.WINTER, _slow_wait, players)
 		actions.vessels.spoil(_slow_days, clock.season == clock.WINTER)
+		riding.spoil(_slow_days, clock.season == clock.WINTER)
 		placed.melt(_slow_days, clock)
 		placed.wilt(clock.now())
 		_slow_wait = 0.0

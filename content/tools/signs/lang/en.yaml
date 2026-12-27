@@ -10,7 +10,7 @@
 "[tools.items.signpost]": "Signpost"
 "[tools.items.signpost.about]": "An arrow on a post. Two lines of text; the arrow can be turned any way."
 "[tools.items.notice_board]": "Wall board"
-"[tools.items.notice_board.about]": "A big board hung on a wall. Six lines of text — for rules, notices and notes."
+"[tools.items.notice_board.about]": "A big board hung on a wall. Six lines of text — for rules and notices."
 
 # content/tools/signs/data/recipes.yaml
 "[tools.recipes.sign]": "Sign"

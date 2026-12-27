@@ -147,7 +147,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -365,7 +365,7 @@ func _make(at: Vector3) -> Dictionary:
 	var out := _make_line()
 	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "hush": hush, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
-		"rides": 0, "flames": [], "flicker": 1.0, "feet": Footfalls.new(game.tracks),
+		"rides": 0, "steed": 0, "flames": [], "flicker": 1.0, "feet": Footfalls.new(game.tracks),
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
 		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0, "loaded": ""})
 	return out
@@ -614,6 +614,8 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.line_float = e[28] if e.size() > 28 and e[28] is int else 1
 	# On another's back (Carries): placed there once everybody is drawn (_seat_riders).
 	one.rides = e[29] if e.size() > 29 and e[29] is int else 0
+	# On a horse (Riding): Horseback seats them on it.
+	one.steed = e[30] if e.size() > 30 and e[30] is int else 0
 	# Their kite, up or reeled in, in the wind where they stand, of its dye.
 	f.kite_up = e.size() > 20 and e[20] is bool and e[20]
 	f.kite_dye = str(e[21]) if e.size() > 21 else ""
@@ -697,8 +699,8 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.place_sprite()
 	_draw_contour(one, now)
 	if one.gone == INF:
-		_leave_prints(one, at, not f.body.swimming and f.riding == "" and one.rides == 0, _down(a[1], e, at), bool(e[6]), delta)
-	one.head = at + Vector3(0.0, head, 0.0)
+		_leave_prints(one, at, not f.body.swimming and f.riding == "" and one.rides == 0 and one.steed == 0, _down(a[1], e, at), bool(e[6]), delta)
+	one.head = at + Vector3(0.0, head + (PixelView.height_drawn(f.seat[1] / PixelView.PIXELS_PER_UNIT) if not f.seat.is_empty() else 0.0), 0.0)
 
 
 ## What `one` has ready in the other hand for the weapon drawn (Tools.loads, `e` their snapshot): their fire arrow burns on

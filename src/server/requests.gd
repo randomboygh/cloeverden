@@ -44,7 +44,7 @@ func _do(kind: String, args: Array) -> Variant:
 	_opened.clear()
 	if who.is_dead() and not kind in WHILE_DEAD:
 		# Not flagged: a request sent in the moment of dying is no cheat.
-		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
+		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND, Protocol.BURY] else false
 	if kind in SPARING and _too_often():
 		return false
 	if Carries.busy(who):
@@ -52,11 +52,17 @@ func _do(kind: String, args: Array) -> Variant:
 			session.carries.put_down(who, session.players, _now())
 		elif kind in PACED or kind in HANDS:
 			who.nag("carry", "[hands_are_full_of_another]" if who.carries != 0 else "[you_are_carried]")
-			return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
+			return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND, Protocol.BURY] else false
+	if who.steed != 0:
+		if kind in PARTS:
+			session.riding.dismount(who)
+		elif kind in PACED or kind in HANDS:
+			who.nag("ride", "[get_off_the_horse_first]")
+			return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND, Protocol.BURY] else false
 	var timed := paced and kind in PACED
 	if timed and _ahead() > WORK_AHEAD:
 		flagged.emit("pace", "%s: %.1f s of work ahead" % [kind, _owed])
-		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
+		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND, Protocol.BURY] else false
 	var tool_swing: float = who.tool().get("swing", WORK_STEP) if kind == Protocol.GATHER else WORK_STEP
 	# Work of one's own ends one's help to another (Crews).
 	if kind in PACED and session.crews.helps.has(who.id):

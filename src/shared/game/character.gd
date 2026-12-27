@@ -84,19 +84,19 @@ func update(delta: float) -> void:
 			vitals.sleep(false)
 			say("[rested_morning]" if good else "[you_slept_well]")
 	_endure(delta)
-	if (carries != 0 or inventory.heavy and share >= CARRY_FROM) and stride > STILL and stride < STRIDE_MAX:
+	if steed == 0 and (carries != 0 or inventory.heavy and share >= CARRY_FROM) and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
-	body.load_scale = inventory.speed_factor() * vitals.speed_factor() * carry_pace()
+	body.load_scale = load_pace()
 	fit_worn(body)
 	body.swim_scale = skills.boost("swim")
 	var held_up := buoyed()
-	vitals.swim_effort = skills.effort("swim") * (1.0 - held_up)
+	vitals.swim_effort = skills.effort("swim") * (1.0 - held_up) if steed == 0 else 0.0
 	vitals.floats = held_up > 0.0
 	body.vessel = vessel_pace()
 	body.windage = windage()
 	body.hull = hull()
 	# Swimming somewhere, or rowing, is the work of the skill of swimming.
-	if (body.swimming or riding != "") and stride > STILL and stride < STRIDE_MAX:
+	if (body.swimming and steed == 0 or riding != "") and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("swim", delta)
 	if body.jumped:
 		note("jumps")

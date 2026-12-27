@@ -484,6 +484,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
+	if note_room(item) > 0:
+		e.notes = _note_list(more.get("notes", []), note_room(item))
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
 			or rec.get("note", false) or rec.get("card", false) or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
@@ -572,6 +574,16 @@ static func _book_list(list: Variant, most: int) -> Array:
 	return out
 
 
+## The notes on a board of `most` places (Placed.pin_note): a note's text a place (Notes.clean_text), "" an empty one.
+static func _note_list(list: Variant, most: int) -> Array:
+	var out: Array = []
+	var note := Notes.written_item()
+	for i in most:
+		var t: Variant = list[i] if list is Array and i < list.size() else ""
+		out.append(Notes.clean_text(note, t) if t is String and t != "" and note != "" else "")
+	return out
+
+
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
 ## the lit ones `top_lit` (a bit a slot, only those with `top_light`), and `top_since` the game day each was set
 ## there (-1 not known yet; Placed.wilt); a case for insects its insects.
@@ -623,7 +635,8 @@ func put_plan(t: Array) -> void:
 		text = Picture.made(t[0])
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
 		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
-		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", []))})
+		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", [])),
+		"notes": _plan_notes(t[0], int(more.get("notes", 0)))})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
@@ -637,6 +650,14 @@ static func _plan_books(item: String, dyes: Variant) -> Array:
 		return out
 	for d: Variant in dyes:
 		out.append(Books.make(Books.written_item(), str(d), 0, "", str(out.size() + 1), "", ""))
+	return out
+
+
+## The notes on a planned board: `n` of them (BenchLand's rows), numbered.
+static func _plan_notes(item: String, n: int) -> Array:
+	var out := []
+	for i in mini(n, note_room(item)):
+		out.append(Notes.make(Notes.written_item(), 0, "", str(i + 1)))
 	return out
 
 
@@ -681,6 +702,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.stuck = d.stuck
 	if d.get("books") is Array:
 		more.books = d.books
+	if d.get("notes") is Array:
+		more.notes = d.notes
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	if not more.has("set_day"):

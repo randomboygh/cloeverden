@@ -238,6 +238,8 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "", true]
 		if Placed.is_sign(e) or Placed.is_note(e):
 			return [title, "[read_n2]", true]
+		if Placed.is_note_board(e):
+			return [title, "[notes_n2]", true]
 		if Placed.is_card(e):
 			var named := CardThings.title(e.get("text", ""))
 			return [Lang.t(named) if named != "" else title, "[look_at_the_card]", named != ""]
@@ -441,6 +443,9 @@ func gather(target: Dictionary) -> bool:
 		return true
 	if target.has("prop") and Placed.is_note(target.prop):
 		game.hud.open_own_note(target.prop.cell)
+		return true
+	if target.has("prop") and Placed.is_note_board(target.prop):
+		game.hud.open_note_board(target.prop)
 		return true
 	if target.has("prop") and Placed.is_card(target.prop):
 		# A collectible card hung: looked at on the whole screen, then back to where it hangs.

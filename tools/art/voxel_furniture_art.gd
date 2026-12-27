@@ -63,6 +63,10 @@ static func prop(model: String):
 			return bookcase(2)
 		"wall_shelf":
 			return wall_shelf()
+		"note_board":
+			return note_board(true)
+		"wall_note_board":
+			return note_board(false)
 		"log_hive":
 			return log_hive()
 		"frame_hive":
@@ -818,6 +822,37 @@ static func wall_shelf() -> VoxelModel:
 	_box(m, Vector3i(6, 10, 1), Vector3i(8, 12, 3), clay, false)
 	m.set_voxel(Vector3i(6, 12, 2), clay * 0.8)
 	m.set_voxel(Vector3i(7, 12, 1), clay * 1.1)
+	return m
+
+
+## A board for the notes of anyone passing (the items' `note_spots`, drawn by Props), two cells wide, facing south: pale
+## planks in a dark frame, empty; on two posts under a little plank roof (`posts`), or flat on a wall.
+static func note_board(posts: bool) -> VoxelModel:
+	var m := VoxelModel.new()
+	var dark := Color(0.4, 0.27, 0.15)
+	var wood := Color(0.58, 0.41, 0.25)
+	var back := 3 if posts else 0
+	for y in range(3, 14):
+		for x in range(1, 15):
+			var frame := y == 3 or y == 13 or x == 1 or x == 14
+			m.set_voxel(Vector3i(x, y, back), dark)
+			# Upright planks, every third a seam.
+			var plank := Color(0.7, 0.55, 0.36) * (0.88 if x % 4 == 1 else 1.0 + 0.04 * (x / 4 % 2))
+			m.set_voxel(Vector3i(x, y, back + 1), wood if frame else plank)
+	if not posts:
+		for x in range(0, 16):
+			m.set_voxel(Vector3i(x, 14, back), wood * 1.15)
+			m.set_voxel(Vector3i(x, 14, back + 1), wood * 1.15)
+		return m
+	for x in [0, 15]:
+		_box(m, Vector3i(x, 0, 3), Vector3i(x + 1, 15, 5), dark * 1.15)
+	# The roof: two slopes of planks and a ridge.
+	for x in 16:
+		var k := 0.86 if x % 4 == 3 else 1.0
+		for z in range(1, 7):
+			m.set_voxel(Vector3i(x, 14, z), wood * 0.8 * k)
+		for z in range(2, 6):
+			m.set_voxel(Vector3i(x, 15, z), wood * 1.1 * k)
 	return m
 
 

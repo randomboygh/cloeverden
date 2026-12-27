@@ -591,7 +591,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 	var g := {"line": line, "lift": null, "put": null, "fire": StationSlots.fit_strip(game, line, e, _fire_away.bind(e)) if station else {}}
 	# A station that works by itself, or a store a recipe lays things into, set down: a button opens its recipes (what
 	# to lay in it).
-	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
+	if station or e.has("cell") and not e.has("vessel") and not e.has("beast") and Crafting.put_store(e.item):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
 	if not station and not StationSlots.is_packed(e):
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
@@ -600,7 +600,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, a campfire's own button does it
 	# (fit_strip), and a server's start has one that is everyone's.
 	if not e.has("packed") and g.fire.get("douse") == null and (not e.has("vessel") or e.vessel != game.character.vessel) \
-			and (game.land == null or not game.land.everyones(e)):
+			and not e.has("beast") and (game.land == null or not game.land.everyones(e)):
 		g.lift = line.add_button("take", "[take_the_vessel_into_the_bag]" if e.has("vessel") else "[take_the_chest_into_the]", _take_up.bind(e))
 	return g
 
@@ -609,7 +609,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 ## cellar bin) than in a plain chest in the open (PlacedFires.keep_rate); 0 for none (a
 ## bag in the bag, a hive whose honey never spoils).
 func _keeps_longer(e: Dictionary) -> float:
-	if e.has("packed") or e.has("vessel") or not e.has("cell"):
+	if e.has("packed") or e.has("vessel") or e.has("beast") or not e.has("cell"):
 		return 0.0
 	var rate: float = game.placed.keep_rate(e)
 	return 1.0 / rate if rate > 0.0 else 0.0

@@ -942,6 +942,8 @@ func update_state(all := false) -> void:
 	vitals.shield = minf(1.0, game.team.shield / maxf(1.0, float(game.rules.revive_shield)))
 	vitals.shield_left = game.team.shield
 	var body = game.character.vitals
+	vitals.steed = game.horseback.breath if game.horseback != null and game.horseback.busy() else -1.0
+	vitals.steed_spent = game.character.steed_tired
 	vitals.under = not game.character.is_dead() and (game.player.dived() or body.air < body.air_most - 0.5)
 	vitals.update(game.character.vitals, passed, own.overloaded())
 	quick.update(game.character.vitals, passed)
