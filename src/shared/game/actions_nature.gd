@@ -305,6 +305,8 @@ func _scorch_back(key: Vector2i) -> void:
 		if next >= 0:
 			if now - r[0] >= Mat.RECORDS[m].regrow_days:
 				world.set_scorch(col, [now, r[1]])
+				# What was picked on this stage (morels) does not keep the next one's plants away.
+				world.set_turf(cell, null)
 				world.set_material(col.x, y, col.y, next)
 				_changed(cell)
 				_burn_sapling(cell, Mat.RECORDS[next].saplings)
@@ -312,6 +314,7 @@ func _scorch_back(key: Vector2i) -> void:
 		var days: float = Mat.RECORDS[m].overgrow_days
 		if days > 0.0 and now - r[0] >= days:
 			world.set_scorch(col, null)
+			world.set_turf(cell, null)
 			world.set_material(col.x, y, col.y, from)
 			_changed(cell)
 

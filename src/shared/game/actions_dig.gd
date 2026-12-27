@@ -455,11 +455,16 @@ func _deposit_gives(who, t: Dictionary, cell: Vector3i) -> Dictionary:
 	return out
 
 
-## Ground `cell` the world grew was opened from above: a deposit there (deposit_at) comes only in spring, or a pit dug
-## in basalt would turn up another every few cells.
+## Ground `cell` was opened from above or laid by hand: a deposit there (deposit_at) and a plant of bare ground (wild_on)
+## come only in spring, or a pit dug in basalt would turn up another deposit every few cells, and sand dug or laid where a
+## cactus grows another cactus each time.
 func _lay_bare(cell: Vector3i) -> void:
-	if Grass.deposit_ground(world.get_cell(cell.x, cell.y, cell.z), world.biome_at(cell.x, cell.z)) \
-			and world.is_natural(cell.x, cell.y, cell.z) and world.turf_at(cell) == null:
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	if world.turf_at(cell) != null or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR:
+		return
+	if Grass.deposit_ground(m, world.biome_at(cell.x, cell.z)) and world.is_natural(cell.x, cell.y, cell.z) \
+			or Tools.mown(m) < 0 and m != Mat.WATER and world.field_at(cell) == null \
+			and not Grass.plants_on(world, cell.x, cell.y, cell.z).is_empty():
 		world.set_turf(cell, "")
 		grass_changed.emit(cell)
 
@@ -505,8 +510,8 @@ func found_here(id: String, cell: Vector3i, t := {}) -> bool:
 
 
 ## Whether the grass on top of `cell` can be cut: a material with a top to cut (see
-## Tools.mown) or stone with moss on it (Grass.stone_moss), open to the air above, with
-## no bush on it; by tool `t` when given, which may cut only what grows tall on it (see
+## Tools.mown), stone with moss on it (Grass.stone_moss) or bare ground with a plant on it
+## (wild_on: a cactus on sand), open to the air above, with no bush on it; by tool `t` when given, which may cut only what grows tall on it (see
 ## Tools.mows_low).
 func can_mow(cell: Vector3i, t := {}) -> bool:
 	# Air, or a cell under another (most of the cells the action button looks over, at
@@ -520,11 +525,37 @@ func can_mow(cell: Vector3i, t := {}) -> bool:
 	if m == Mat.WATER:
 		# A water lily is picked off the still water it floats on (Grass.floating).
 		return not Grass.floating(world, cell.x, cell.y, cell.z).is_empty()
-	if Tools.mown(m) < 0 and not Grass.stone_moss(world, cell.x, cell.y, cell.z) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
-			or world.bushes.has(up) or world.blocker_top(up.x, up.y, up.z) > 0.0:
+	if world.bushes.has(up) or world.blocker_top(up.x, up.y, up.z) > 0.0:
 		return false
+	if Tools.mown(m) < 0 and not Grass.stone_moss(world, cell.x, cell.y, cell.z):
+		return wild_on(cell) and deposit_at(cell) == ""
 	# A deposit in the grass is broken off with its tool (deposit_at), not cut down with it.
 	return (t.is_empty() or Tools.mows_low(t) or Grass.has_tall(world, cell)) and deposit_at(cell) == ""
+
+
+## Whether a wild plant stands now on ground `cell` that has no grass to cut (a cactus on sand, morels on an old burn,
+## reeds on clay): it is cut off and the ground stays, its turf "" until spring. Not on a bed or where something was sown
+## (reap). Kept WILD_KEPT_MS a cell, as deposit_at keeps its.
+func wild_on(cell: Vector3i) -> bool:
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	if not Mat.can_slope(m) and not Grass.rock_ground(m) or Mat.is_bed(m) or world.turf_at(cell) != null or world.field_at(cell) != null:
+		return false
+	var now := Time.get_ticks_msec()
+	var season: int = clock.season
+	var kept: Array = _wild.get(cell, [])
+	if not kept.is_empty() and now - int(kept[0]) < WILD_KEPT_MS and kept[1] == m and kept[2] == season:
+		return kept[3]
+	var found := not in_season(Grass.plants_on(world, cell.x, cell.y, cell.z), cell).is_empty()
+	if _wild.size() >= WILD_KEPT:
+		_wild.clear()
+	_wild[cell] = [now, m, season, found]
+	return found
+
+
+const WILD_KEPT_MS := 2000
+const WILD_KEPT := 1024
+## What wild_on keeps: cell -> [msec, material, season, whether a plant stands there].
+var _wild := {}
 
 
 ## The item bare hands (tool `t`, any when not given) gather off the top of `cell`
@@ -670,11 +701,10 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 			continue
 		var m: int = world.get_cell(c.x, c.y, c.z)
 		var to := Tools.mown(m)
-		if to < 0 and not Grass.stone_moss(world, c.x, c.y, c.z) and m != Mat.WATER:
-			continue
 		var plants := in_season(Grass.plants_on(world, c.x, c.y, c.z), c)
 		var tall := plants.filter(func(id: String) -> bool: return id != Plants.TUFT)
 		if tall.is_empty() and to < 0:
+			# Nothing to cut on moss picked bare, on water or on bare ground.
 			continue
 		var gives := {}
 		for id: String in tall:
