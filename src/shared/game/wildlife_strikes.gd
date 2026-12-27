@@ -10,7 +10,7 @@ extends "res://src/shared/game/wildlife_pack.gd"
 ## (spitted: ActionsFight wounds it, a client shows it).
 
 ## The part of the wind-up's end in which the blow's way is fixed (seconds), and how far ahead of a walker it aims (seconds).
-const LOCKS := 0.18
+const LOCKS := 0.2
 const LEADS := 0.25
 ## A rush: from how far it is begun, its pace, how far past the one aimed at it goes and the longest it is (seconds); the
 ## seconds it is out of breath, and stunned when something stopped it.
@@ -25,8 +25,8 @@ const MEETS := 0.08
 const SPEAR_LONG := 0.7
 ## A sweep: how far past both bodies one is begun and one lands, how wide (the cosine of the half angle), its seconds, the
 ## moment it lands (a share of them), the pace it comes on at while it rears up and as it strikes, its breath after.
-const SWEEP_FROM := 0.35
-const SWEEP_REACH := 0.75
+const SWEEP_FROM := 0.7
+const SWEEP_REACH := 1.0
 const SWEEP_CONE := 0.35
 const SWEEP_TIME := 0.42
 const SWEEP_LANDS := 0.3
@@ -178,8 +178,12 @@ func _fight_step(a: Animal, spec: Dictionary, dt: float) -> void:
 			if not _reachable(a, a.foe):
 				return
 			a.target = a.foe.position
-			if a.bite_wait <= 0.0 and _begins(a, spec):
-				_wind_up(a, spec)
+			if _begins(a, spec):
+				if a.bite_wait <= 0.0:
+					_wind_up(a, spec)
+				else:
+					# Near enough: it waits there.
+					a.target = a.pos
 
 
 ## Notes how the one `a` goes for moves.
@@ -282,7 +286,7 @@ func _rush_step(a: Animal, spec: Dictionary, dt: float) -> void:
 	var stopped := a.vel == Vector2.ZERO and a.bite < RUSH_MOST and a.target == a.pos
 	a.bite -= dt
 	if stopped or a.bite <= 0.0:
-		_out_of_breath(a, STUNNED if stopped else RUSH_SPENT, 0.2)
+		_out_of_breath(a, STUNNED if stopped else RUSH_SPENT, 0.0)
 		return
 	_head_on(a)
 	_meet(a, spec)

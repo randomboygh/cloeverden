@@ -58,6 +58,7 @@ func _set_upon(a: Animal, spec: Dictionary, who) -> void:
 		_go_for(a, who, true)
 		return
 	var lead := _lead(a)
+	var anew := pack.all(func(o: Animal) -> bool: return o.foe != who)
 	for i in pack.size():
 		var o := pack[i]
 		if o.foe != null or o.hurt > 0.0 or o.calm > 0.0 or o.state in STRIKES:
@@ -71,6 +72,8 @@ func _set_upon(a: Animal, spec: Dictionary, who) -> void:
 		o.pace = STALK_PACE
 		if o == lead:
 			o.idle = HOWLS
+	if not anew:
+		return
 	if lead != null and lead.foe != null:
 		howled.emit(lead, who)
 	if who.has_method("nag"):
