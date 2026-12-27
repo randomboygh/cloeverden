@@ -1121,6 +1121,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icon_flock_art.gd`: The pictures of what the flight of the flocks gives (backlog 2х item 7, the user's pick 2026-12-23): the bird call, the goose down, the down jacket, a goose taken and one roasted with apples.
 - `tools/art/icon_gem_art.gd`: The pictures of the gems (resources/caves: small druses, each in the habit its cave's druses have, tools/art/voxel_gem_art.gd) and of the ornaments made of them (tools/gems), drawn by…
 - `tools/art/icon_jungle_art.gd`: The pictures of what the jungle gives (cocoa, rubber, a ceiba's fluff, mahogany) and of what is made of it, drawn by tools/art/icon_art.gd (its GROUPS and RAMPS explain the letters).
+- `tools/art/icon_layer_art.gd`: The items' pictures laid of several drawings (see icon_art.gd, LAYERS): seeds under what grows of them, a cup, a bowl, a jar or a jug with what it was made from, a bush with its berries, so that…
 - `tools/art/icon_material_art.gd`: The pictures of materials: ores and metals, cloth, cord, leather, glass, the finds in stone and the blocks, drawn by tools/art/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 - `tools/art/icon_meteor_art.gd`: The pictures of a meteorite's metal and of what is made of it (resources/stone, tools/meteorite; backlog 2х item 8).
 - `tools/art/icon_milk_art.gd`: The pictures of the milk and what is made of it (backlog 2x item 12), the churn, the cheese press, the dishes of milk: a part of the items' pictures (IconArt.PARTS, its format there).
