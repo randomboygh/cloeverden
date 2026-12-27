@@ -23,6 +23,7 @@
   groups: 0.5
   group_size: [2, 3]
   group_gap: 2
+  pick: true
   gives: {resources:fiber: 1}
   finds: {cactus_fruit: 0.4, cactus_seeds: 0.2}
   winter: false

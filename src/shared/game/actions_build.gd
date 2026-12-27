@@ -44,6 +44,7 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 			who.inventory.remove(item, 1)
 		if build_cell(cell, block):
 			fresh += 1
+		_lay_bare(cell)
 		placed += 1
 	if placed > 0:
 		var done := _work(building(who, PLACE_SWING, fresh), "reach",
