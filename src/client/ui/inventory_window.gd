@@ -343,6 +343,8 @@ var _strips_due := false
 ## whose text takes less room when the head would be wider than the window (_fit_head).
 var _head: HBoxContainer
 var _tabs_row: HBoxContainer
+## «Как я играю» (PlayWindow) by the cross, on the tab «Персонаж» with the player's consent (PlayLog).
+var play: Button
 ## The storage (a record of Props.placed) or the type of them (StoreTypes.TYPES) the bag's list glides to once it is laid
 ## out (_glide), null for none.
 var _glide_to: Variant = null
@@ -379,6 +381,9 @@ func _ready() -> void:
 	_build_pages(tabs)
 	head.add_child(craft.station_buttons)
 	head.add_child(land_page.head_buttons)
+	play = TabRow.icon_button(UiStyle.icon("chart"), "[how_i_play]", func() -> void: game.hud.open_play())
+	play.custom_minimum_size = Vector2(30, 30)
+	head.add_child(play)
 	var shut := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
 	shut.custom_minimum_size = Vector2(30, 30)
 	head.add_child(shut)
@@ -904,6 +909,7 @@ func show_tab(tab: String) -> void:
 	land_page.visible = tab == "land"
 	land_page.head_buttons.visible = false
 	team_page.visible = tab == "team"
+	_show_play()
 	TabRow.light(_person_tab, tab == "person")
 	TabRow.light(_bag_tab, tab == "bag")
 	TabRow.light(_craft_tab, tab == "craft")
@@ -956,6 +962,10 @@ func _show_team_tab() -> void:
 		_label_tabs()
 
 
+func _show_play() -> void:
+	play.visible = _tab == "person" and game.settings.improve
+
+
 ## What Escape does (KitWindow).
 func back() -> void:
 	close()
@@ -969,6 +979,7 @@ func open() -> void:
 	move_to_front()
 	_chests_seen = "-"
 	_order_due = true
+	_show_play()
 	refresh_team()
 	refresh()
 	craft.refresh_now()
