@@ -101,6 +101,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return cellar_bin()
 		"treasure_box":
 			return BottleArt.treasure_box()
+		"cache_box":
+			return BottleArt.treasure_box(Color(0.74, 0.54, 0.32), Color(0.5, 0.33, 0.18))
 		"greenhouse":
 			return greenhouse()
 		"forge":

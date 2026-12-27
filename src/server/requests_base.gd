@@ -18,6 +18,7 @@ const Kites := preload("res://src/shared/game/kites.gd")
 const Ropes := preload("res://src/shared/game/ropes.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
@@ -62,8 +63,8 @@ const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Pr
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.VESSEL_BOARD, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
-	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.NOTE_PIN,
-	Protocol.NOTE_UNPIN, Protocol.ROPE_THROW]
+	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.ROPE_THROW,
+	Protocol.BURY, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).

@@ -29,6 +29,7 @@ const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
@@ -599,6 +600,7 @@ func _test_requests() -> void:
 	_test_requests_light_at()
 	_test_requests_open()
 	_test_requests_sea_cast()
+	_test_requests_bury()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	host = null
 	a = null
@@ -3751,6 +3753,32 @@ func _test_requests_sea_cast() -> void:
 	_check(req._rule(Protocol.SEA_CAST, [i]) == false and a.inventory.count("resources:post_bottle") == 1
 		and req.session.world.sea_post.is_empty(), "an empty bottle is not thrown")
 	a.inventory.remove("resources:post_bottle", 1)
+
+
+## A chest is buried only from the bag's own slots, only one to bury with things in it (ActionsDig.bury), and a map says
+## only what its maker writes, cut and made safe (OwnTreasure.write).
+func _test_requests_bury() -> void:
+	_check(req._rule(Protocol.BURY, [999]) == null and req._rule(Protocol.BURY, ["0"]) == null and req._rule(Protocol.BURY, [-1]) == null
+		and req._rule(Protocol.MAP_WRITE, [999, "x"]) == null and req._rule(Protocol.MAP_WRITE, [0, 5]) == null
+		and req._rule(Protocol.MAP_WRITE, [0, "x".repeat(Requests.NOTE_MAX + 1)]) == null, "burying: a slot of the bag, words not too long")
+	a.give("tools:cache_box", 1)
+	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:cache_box")[0])
+	var before: int = req.session.world.buried.size()
+	_check(req._rule(Protocol.BURY, [i]) == {} and a.inventory.count("tools:cache_box") == 1 and req.session.world.buried.size() == before,
+		"an empty chest is not buried")
+	_check(req._rule(Protocol.MAP_WRITE, [i, "x"]) == false, "a chest is no map to write on")
+	var own := OwnTreasure.SEP.join(PackedStringArray(["3,4", str(a.id), "A", "", ""]))
+	var other := OwnTreasure.SEP.join(PackedStringArray(["3,4", "777", "B", "his", ""]))
+	a.inventory.slots[i] = Inventory.stack("tools:cache_map", 1, 0, null, Inventory.NORMAL, own)
+	_check(req._rule(Protocol.MAP_WRITE, [i, "Под\u202e" + OwnTreasure.SEP + "9,9\n" + "y".repeat(500)]) == true, "its maker writes the hint")
+	var said := OwnTreasure.read(Inventory.text_of(a.inventory.slots[i]))
+	_check(said.at == "3,4" and said.by == a.id and said.hint.length() <= OwnTreasure.LETTERS and said.hint.begins_with("Под")
+		and not "\u202e" in said.hint, "the hint is made safe and cut, the spot stays: %s" % [said])
+	a.inventory.slots[i] = Inventory.stack("tools:cache_map", 1, 0, null, Inventory.NORMAL, other)
+	_check(req._rule(Protocol.MAP_WRITE, [i, "mine"]) == false and Inventory.text_of(a.inventory.slots[i]) == other,
+		"another's map is not written on")
+	_check(req.PACED.has(Protocol.BURY) and req.PACED.has(Protocol.MAP_WRITE), "burying and writing take the hands' time")
+	a.inventory.slots[i] = null
 
 
 ## Water poured into what is dug (ActionsDig.flood_cells, decision 214) is bounded: a dig

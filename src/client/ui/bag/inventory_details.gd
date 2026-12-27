@@ -34,6 +34,7 @@ const USES := {
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
 	"album": ["cards", "[album_put]"], "sharpen": ["act_sharpen", "[sharpen_the_most_worn_tool]"],
+	"bury": ["act_bury", "[bury_the_treasure]"], "write_hint": ["act_read", "[write_the_hint]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
 }
@@ -228,6 +229,10 @@ func _build_use() -> void:
 				game.net.request(Protocol.SHARPEN, [worst])
 		elif Treasure.opens(id):
 			game.net.request(Protocol.OPEN, [_at])
+		elif _buries(_at):
+			_bury(_at)
+		elif OwnTreasure.is_map(id):
+			game.hud.open_treasure_map(taken_from, _at)
 		elif Treasure.reads(id):
 			game.hud.open_note(taken_from.slots[_at].duplicate())
 		elif FarmMode.farms_with(id):
@@ -358,6 +363,8 @@ func _show_info(inv) -> void:
 		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
 			# A note by who signed it (Notes).
 			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), Notes.read(Inventory.text_of(s)).author])
+		elif OwnTreasure.is_map(id) and OwnTreasure.read(Inventory.text_of(s)).author != "":
+			_info.text = Lang.f("[note_named]", [Lang.t(Items.title(id)), OwnTreasure.read(Inventory.text_of(s)).author])
 		elif CardThings.is_card(id) and CardThings.title(Inventory.text_of(s)) != "":
 			# A collectible card by its name and its grade.
 			_info.text = Lang.t(CardThings.title(Inventory.text_of(s)))
@@ -406,6 +413,13 @@ func _show_info(inv) -> void:
 		# A whetstone sharpens the tool of the bag nearest to breaking (Whetstone.worst).
 		_show_use("sharpen")
 		_use.disabled = not mine or Whetstone.worst(inv, s[0]) < 0
+	elif s != null and mine and _buries(_at):
+		# A little chest with things in it goes into the ground under the player (OwnTreasure); an empty one is set down.
+		_show_use("bury")
+		_use.disabled = false
+	elif s != null and OwnTreasure.is_map(s[0]):
+		_show_use("write_hint" if mine and OwnTreasure.read(Inventory.text_of(s)).by == game.link.my_id(0) else "read")
+		_use.disabled = false
 	elif s != null and (Treasure.opens(s[0]) or Treasure.reads(s[0])):
 		# A bottle is opened, a note or a piece of a map read (Treasure).
 		_show_use("open" if Treasure.opens(s[0]) else "read")

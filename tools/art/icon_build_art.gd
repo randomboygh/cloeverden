@@ -1725,6 +1725,7 @@ const ART := {
 }
 
 const VARIANTS := {
+	"cache_box": ["treasure_box", {"wood": "planks", "gold": "red"}],
 	"raw_pot": ["pot", {"clay": "rawclay"}],
 	"silver_goblet": ["gold_goblet", {"gold": "silver"}],
 	"stone_bench": ["wooden_bench", {"planks": "stone"}],

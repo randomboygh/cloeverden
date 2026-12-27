@@ -226,6 +226,15 @@ func open_note(s: Array) -> void:
 	add_child(sign_window)
 
 
+## Opens the map of a player's own treasure in slot `i` of bag `bag_of` (OwnMapWindow), in the sign window's place.
+func open_treasure_map(bag_of, i: int) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = OwnMapWindow.new(game, bag_of, i)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Play begins on a server the player joined (entered_world): its card is asked for when it has something new to say to
 ## them (ServerCard.news), after the controls card (EntryCards), else the server's message of the day goes to the chat,
 ## a line that fades. Once a game. The host is not told their own words; a game that joined again by itself, its

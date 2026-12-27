@@ -19,7 +19,8 @@ var _patches := {}
 var _patch_count := 0
 const PATCHES_MOST := 4096
 ## The traveller's chests buried where a piece of a map marks them (Treasure): column ->
-## true, dug up by whoever digs there first; saved with the world ("buried" of world.json).
+## the chest's item, and those players buried (OwnTreasure): column -> {"item", "by", "held", "q", "text", "day"};
+## dug up by whoever digs there first; saved with the world ("buried" of world.json).
 var buried := {}
 ## The bottles players sent by sea, still sailing (SeaPost): [{"item", "text", "by", "due", "home"}...]; saved
 ## with the world ("sea_post" of world.json).

@@ -1,0 +1,7 @@
+# Recipe of the "Treasure of one's own" bundle: a little chest of planks with a sheet of paper for its map
+# ("Materials"), by hand, without a station.
+- id: cache_box
+  title: "[tools.recipes.cache_box]"
+  makes: cache_box
+  needs: {materials:planks: 4, materials:paper: 1}
+  time: 2

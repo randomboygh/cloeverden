@@ -2767,6 +2767,21 @@ const ICONS := {
 		"bbccbbbccbbc",
 		"cc..ccc..ccc",
 	],
+	# Bury: a shovel stuck into a heap of earth (OwnTreasure).
+	"act_bury": [
+		"....aaao....",
+		".....wm.....",
+		".....wm.....",
+		".....wm.....",
+		".....wm.....",
+		"...wwwwwm...",
+		"...wwwwwm...",
+		"...wwwwwm...",
+		"..rrwwwmrs..",
+		".rrrrrrrrrs.",
+		"rrrrrrrrrrrs",
+		"rrrrrrrrrrrs",
+	],
 	# Read: a sheet with lines of writing, its corner folded.
 	"act_read": [
 		".wwwwwwm....",

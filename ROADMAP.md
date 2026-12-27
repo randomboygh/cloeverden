@@ -11,7 +11,6 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 - 🐎 **Farm animals.** After the hens, the sheep and the cows, a horse to ride comes to the yard.
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers, and a faster way from the menu into the world.
-- 📜 **Traces for strangers.** Bury a treasure and leave a map to it.
 
 ## Next
 

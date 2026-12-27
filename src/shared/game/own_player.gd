@@ -18,6 +18,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
 
 const FILE := WorldStore.PLAYERS + "/local.json"
 ## What the record says of whose it is, not of the character; `was`: the numbers of the character not chosen, theirs too.
@@ -219,6 +220,12 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 	for v: Dictionary in _dicts(meta.get("vessels")):
 		_change(v, "by", from, to)
 		_renumber_bag(v.get("items"), from, to)
+	# A chest a player buried (OwnTreasure.to_saved after its column): who did, and what they wrote in it.
+	for b: Variant in meta.get("buried") if meta.get("buried") is Array else []:
+		if b is Array and b.size() == 8:
+			if (b[3] is int or b[3] is float) and int(b[3]) in from:
+				b[3] = to
+			_renumber_bag(b[4], from, to)
 	for e: Dictionary in _dicts(meta.get("sea_post")):
 		_change(e, "by", from, to)
 		if e.get("text") is String:
@@ -239,6 +246,8 @@ static func signed_anew(id: String, text: String, from: Array, to: int) -> Strin
 		return Notes.signed_anew(text, from, to)
 	if Books.is_book(id):
 		return Books.signed_anew(text, from, to)
+	if OwnTreasure.is_map(id):
+		return OwnTreasure.signed_anew(text, from, to)
 	return SeaPost.signed_anew(text, from, to) if SeaPost.sealed(id) else text
 
 

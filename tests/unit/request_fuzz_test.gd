@@ -77,7 +77,7 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
-	+ "sea_post opens_to treasure_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
+	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
@@ -104,6 +104,8 @@ const MEANT := {
 	Protocol.REFUEL: ["refills_to + lamp_oil", "slot"],
 	Protocol.OPEN: ["opens_to loot treasure_map sea_post", "slot"],
 	Protocol.SEA_CAST: ["casts_to sea_post", "slot"],
+	Protocol.BURY: ["buries_to + tool", "slot"],
+	Protocol.MAP_WRITE: ["own_map", "slot", "words"],
 	Protocol.MEND: ["", "crack"],
 	Protocol.WEAR: ["wear_on bag_slots", "slot"],
 	Protocol.TAKE_OFF: ["", "worn"],
@@ -218,6 +220,8 @@ const MAKES := {
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
 	Protocol.BOOK_WRITE: "book", Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
+	# The map of a chest buried.
+	Protocol.BURY: "own_map",
 	# A collectible card out of the album.
 	Protocol.ALBUM_TAKE: "card",
 }
@@ -227,7 +231,7 @@ const MAKES := {
 const SPENDS := {
 	# What the hands work with: a block, a seed, an insect let go, a tool that breaks; a spear or an arrow shot over the edge
 	# of this small world.
-	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map", Protocol.SHOOT: "range ammo",
+	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map own_map", Protocol.SHOOT: "range ammo",
 	Protocol.GATHER: "durability crop", Protocol.FARM_WORK: "durability crop plant tree sow fertilises",
 	Protocol.PLANT: "crop plant tree sow fertilises", Protocol.PLANT_AT: "crop plant tree sow fertilises",
 	Protocol.PLACE: "place", Protocol.BUILD: "place durability",
@@ -246,6 +250,8 @@ const SPENDS := {
 	# One thing made of another: a bottle opened, a book or a note written, a card put into the album.
 	Protocol.OPEN: "opens_to loot treasure_map sea_post", Protocol.BOOK_WRITE: "writes_to dye", Protocol.BOOK_COPY: "writes_to",
 	Protocol.BOOK_COPY_SHELF: "writes_to", Protocol.NOTE_WRITE: "note_to", Protocol.ALBUM_PUT: "card",
+	# A little chest into the ground with what is in it, by a shovel that may break.
+	Protocol.BURY: "",
 	# Sent off by sea with what is in it, thrown away for good.
 	Protocol.SEA_CAST: "", Protocol.BAG_DESTROY: "",
 }
