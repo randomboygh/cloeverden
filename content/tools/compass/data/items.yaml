@@ -8,6 +8,7 @@
   era: core:steel
   weight: 0.2
   stack: 1
+  category: tools
   icon: compass
   compass: true
 # The water compass, of the first era (backlog 2к item 2): a sliver of lodestone ("Materials", the "Finds" bundle)
@@ -19,6 +20,7 @@
   era: core:primitive
   weight: 0.6
   stack: 1
+  category: tools
   icon: water_compass
   compass: true
   compass_keeps: [bed, fire]

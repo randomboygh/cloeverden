@@ -406,7 +406,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:gold_pan` | Gold pan | Tools | A wide shallow bowl carved of wood. Hold it facing a river and wash the sand of its bed: now and then grains of gold are left at the bottom. Rivers in the hills are richer than those near the sea, and a stretch of river runs out of gold for the day after a few grains. | `tools/gold_pan` | 1. Primitive tools | 6 / 4 | ok |
 | `tools:copper_gold_pan` | Copper gold pan | Tools | A wide shallow pan beaten of copper. It washes river sand for gold like the wooden one, a little quicker, and wears out far slower. | `tools/gold_pan` | 5. Iron | 6 / 1 | ok |
 | `tools:gold_grain` | Grains of gold | Materials | Tiny lumps of gold washed out of river sand. Six of them melt into a gold bar in the forge. | `tools/gold_pan` | 1. Primitive tools | 1 / 6 | ok |
-| `tools:grapple` | Rope with a grappling hook | Materials | A copper hook on a long cord. Take it in hand and tap a cliff up to 4 cells high: the hook catches on the edge and you climb the rope like a ladder. From the top, tap the edge to climb down. The rope stays hanging until you tap it to take it back. | `tools/grapple` | 3. Pottery and early metalworking | 1 / 3 | warnings: 1 |
+| `tools:grapple` | Rope with a grappling hook | Tools | A copper hook on a long cord. Take it in hand and tap a cliff up to 4 cells high: the hook catches on the edge and you climb the rope like a ladder. From the top, tap the edge to climb down. The rope stays hanging until you tap it to take it back. | `tools/grapple` | 3. Pottery and early metalworking | 1 / 3 | warnings: 1 |
 | `tools:greenhouse` | Greenhouse | Stations | Glass panes in a plank frame, set down over beds. Crops under it grow a little faster in the warm seasons and in winter too, at half their pace. No rain gets in: water the beds yourself. | `tools/greenhouse` | 3. Pottery and early metalworking | 0 / 2 | warnings: 1 |
 | `tools:hatch` | Hatch | Construction | A plank lid for a hole in a floor or ceiling. A tap opens and closes it. | `tools/hatch` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:hatch_2x2` | Hatch 2×2 | Construction | A wide plank lid for a hole in the floor, two cells wide and two deep. | `tools/hatch` | 1. Primitive tools | 0 / 1 | ok |
@@ -450,11 +450,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:hair_feather` | Feather ornament | Clothes and bags | A bird's feather tied to a cord, worn stuck in the hair. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:kiln` | Kiln | Stations |  | `tools/kiln` | 3. Pottery and early metalworking | 1 / 16 | ok |
 | `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 9 | ok |
-| `tools:raft` | Raft | Materials | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 3 | ok |
-| `tools:boat` | Rowing boat | Materials | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 4 | ok |
+| `tools:raft` | Raft | Tools | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 3 | ok |
+| `tools:boat` | Rowing boat | Tools | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 4 | ok |
 | `tools:drip_barrel` | Drip barrel | Stations | A barrel on a stand with tarred pipes. Once a day it waters the planted beds within two cells of it. Rain fills it, or pour in a bucket or a watering can. | `tools/drip_barrel` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:fire_arrow` | Fire arrow | Materials | A tarred rag round the head takes light as the bow is drawn: hold these in the other hand, by the bow. It lights the dark, sets dry grass and trees on fire and lights campfires from afar. | `tools/fire_arrow` | 3. Pottery and early metalworking | 2 / 1 | warnings: 1 |
-| `tools:kite` | Kite | Materials | Cloth on a cross of sticks, with a tail of bows. Take it in hand outdoors and tap to launch it: it flies downwind, the higher the stronger the wind. In still air it falls. | `tools/kite` | 2. Wood, bone and leather | 1 / 2 | warnings: 1 |
+| `tools:kite` | Kite | Tools | Cloth on a cross of sticks, with a tail of bows. Take it in hand outdoors and tap to launch it: it flies downwind, the higher the stronger the wind. In still air it falls. | `tools/kite` | 2. Wood, bone and leather | 1 / 2 | warnings: 1 |
 | `tools:lantern` | Lantern | Light | Glass in a copper frame with tar burning inside. Shines farther than a torch and burns much longer. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 3 | ok |
 | `tools:lantern_empty` | Empty lantern | Light | A lantern with its tar burned out. Refill it with tar or fat and it shines again. | `tools/lantern` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:leather_bag` | Leather bag | Clothes and bags | A bag sewn of leather with a shoulder strap. Worn on the back, it gives 16 more slots. | `tools/leather_bag` | 2. Wood, bone and leather | 0 / 2 | ok |
@@ -532,7 +532,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rocking_chair` | Rocking chair | Furniture | A mahogany chair on rockers. Sit down, and your strength comes back three times as fast. | `tools/mahogany` | 5. Iron | 0 / 1 | ok |
 | `tools:canopy_bed` | Canopy bed | Furniture | Tall posts, curtains and a feather bed. No other bed gives a better sleep. The dye vat can recolour it. | `tools/mahogany` | 5. Iron | 0 / 1 | ok |
 | `tools:tall_clock` | Grandfather clock | Decor | A tall clock with a pendulum. Touch it to learn the time, by night and under clouds too. It strikes every hour, three times at noon and at midnight. | `tools/mahogany` | 5. Iron | 0 / 1 | ok |
-| `tools:canoe` | Canoe | Materials | A light narrow boat of mahogany. A third faster than a rowing boat, but it carries half as much. | `tools/mahogany` | 5. Iron | 0 / 1 | ok |
+| `tools:canoe` | Canoe | Tools | A light narrow boat of mahogany. A third faster than a rowing boat, but it carries half as much. | `tools/mahogany` | 5. Iron | 0 / 1 | ok |
 | `tools:mirror_bronze` | Bronze mirror | Decor | An oval of polished bronze. Hang it on a wall: it shows you a little dim and warm. Tap it to change your hair and face. | `tools/mirrors` | 4. Bronze | 1 / 2 | ok |
 | `tools:mirror_silver` | Silver mirror | Decor | Polished silver in a silver frame. Hang it on a wall: it shows you bright and clear. Tap it to change your hair and face. | `tools/mirrors` | 4. Bronze | 1 / 1 | ok |
 | `tools:mirror_glass` | Glass mirror | Decor | Glass in a wooden frame, as tall as a wall. Hang it on a wall: it shows you clearest of all. Tap it to change your hair and face. | `tools/mirrors` | 4. Bronze | 1 / 1 | ok |
@@ -541,8 +541,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_needle` | Bronze needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_needle` | Iron needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 5. Iron | 1 / 2 | ok |
 | `tools:steel_needle` | Steel needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 6. Steel | 1 / 1 | ok |
-| `tools:compass` | Compass | Materials | An iron needle on a copper case under glass. Kept in the bag, it keeps the marks of your bed, fire, chest and station (the nearest of each) and of your land at the edge of the minimap when you wander off, and shows the north. | `tools/compass` | 6. Steel | 1 / 4 | ok |
-| `tools:water_compass` | Water compass | Materials | A sliver of lodestone floating in a wooden bowl of water. Kept in the bag, it keeps the marks of your bed and campfire at the edge of the minimap when you wander off. | `tools/compass` | 1. Primitive tools | 1 / 2 | ok |
+| `tools:compass` | Compass | Tools | An iron needle on a copper case under glass. Kept in the bag, it keeps the marks of your bed, fire, chest and station (the nearest of each) and of your land at the edge of the minimap when you wander off, and shows the north. | `tools/compass` | 6. Steel | 1 / 4 | ok |
+| `tools:water_compass` | Water compass | Tools | A sliver of lodestone floating in a wooden bowl of water. Kept in the bag, it keeps the marks of your bed and campfire at the edge of the minimap when you wander off. | `tools/compass` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:oil_lamp` | Oil lamp | Light | A fired clay lamp with fat burning on a wick. Shines brighter and longer than a candle. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:oil_lamp_empty` | Empty oil lamp | Light | An oil lamp with its fat burned out. Refill it with fat and it shines again. | `tools/oil_lamp` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:raw_oil_lamp` | Raw oil lamp | Materials | A clay lamp shaped on the potter's wheel. Fire it in the kiln. | `tools/oil_lamp` | 1. Primitive tools | 0 / 2 | ok |
@@ -647,15 +647,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:tent` | Canvas tent | Furniture | Canvas on poles. Inside it the rain and snow do not wet you, it is warmer, and you sleep on the hay as fast as under a roof. Light to carry. Fold it back into the bag in the build mode. | `tools/tent` | 2. Wood, bone and leather | 1 / 2 | ok |
 | `tools:straw_target` | Straw target | Furniture | A round mat of coiled straw on a stand. Shoot at it with a bow, a sling or a spear to learn Hunting, up to level 4. What hits it sticks in it: touch the target to take it back. | `tools/training` | 1. Primitive tools | 0 / 3 | warnings: 1 |
 | `tools:straw_dummy` | Straw dummy | Furniture | A sack stuffed with straw on a post. Strike it with a weapon or your fists to learn Hunting, up to level 4. | `tools/training` | 1. Primitive tools | 0 / 2 | warnings: 1 |
-| `tools:watering_can` | Watering can | Materials | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 1. Primitive tools | 1 / 2 | ok |
+| `tools:watering_can` | Watering can | Tools | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:watering_can_full` | Watering can with water | Tools | Waters the beds. The water lasts for ten cells. | `tools/watering_can` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:copper_watering_can` | Copper watering can | Materials | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 3. Pottery and early metalworking | 1 / 2 | ok |
+| `tools:copper_watering_can` | Copper watering can | Tools | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:copper_watering_can_full` | Copper watering can with water | Tools | Waters three beds at a swing. The water lasts for twenty cells. | `tools/watering_can` | 3. Pottery and early metalworking | 1 / 1 | ok |
-| `tools:iron_watering_can` | Iron watering can | Materials | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 5. Iron | 1 / 2 | ok |
+| `tools:iron_watering_can` | Iron watering can | Tools | Empty. Take it in hand and touch fresh water to fill it. | `tools/watering_can` | 5. Iron | 1 / 2 | ok |
 | `tools:iron_watering_can_full` | Iron watering can with water | Tools | Waters five beds at a swing. The water lasts for forty cells. | `tools/watering_can` | 5. Iron | 1 / 1 | ok |
-| `tools:waterskin` | Waterskin | Materials | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 44 | ok |
-| `tools:waterskin_full` | Waterskin with water | Materials | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 46 | ok |
-| `tools:waterskin_sea` | Waterskin with sea water | Materials | Salty, not for drinking. Boil it on a campfire: right in the waterskin half boils off, in a clay pot little. | `tools/waterskin` | 2. Wood, bone and leather | 1 / 3 | ok |
+| `tools:waterskin` | Waterskin | Tools | A leather bag for water. Take it in hand and touch fresh water to fill it. | `tools/waterskin` | 2. Wood, bone and leather | 3 / 44 | ok |
+| `tools:waterskin_full` | Waterskin with water | Tools | A full waterskin. Quenches thirst far from water. | `tools/waterskin` | 2. Wood, bone and leather | 2 / 46 | ok |
+| `tools:waterskin_sea` | Waterskin with sea water | Tools | Salty, not for drinking. Boil it on a campfire: right in the waterskin half boils off, in a clay pot little. | `tools/waterskin` | 2. Wood, bone and leather | 1 / 3 | ok |
 | `animals:egg` | Egg | Food | Laid by your hens. Raw it hardly fills you; boiled or fried it is far better. | `animals/chicken` | 0. Survival without tools | 1 / 8 | ok |
 | `animals:boiled_egg` | Boiled egg | Food | Keeps for several days and is handy on the road. | `animals/chicken` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `animals:fried_eggs` | Fried eggs | Food | Two eggs fried in fat. A quick breakfast that warms you. | `animals/chicken` | 3. Pottery and early metalworking | 1 / 1 | ok |
@@ -781,8 +781,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:boiled_crayfish` | Boiled crayfish | Food | Red from the pot, salty and sweet. A small, tasty bite. | `tools/crayfish_trap` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:crayfish_soup` | Crayfish soup | Food | A red broth of crayfish and carrot. Filling and warming. | `tools/crayfish_trap` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `tools:well` | Well | Stations | A stone well with a windlass. Never runs dry: with a bucket in the bag, drink your fill and top up every vessel. | `tools/well` | 1. Primitive tools | 1 / 2 | ok |
-| `tools:bucket` | Bucket | Materials | A wooden bucket. Draw water at a well, or fill it at fresh water. | `tools/well` | 1. Primitive tools | 1 / 3 | ok |
-| `tools:bucket_full` | Bucket of water | Materials | A full bucket: lots of water, but heavy. | `tools/well` | 1. Primitive tools | 1 / 2 | ok |
+| `tools:bucket` | Bucket | Tools | A wooden bucket. Draw water at a well, or fill it at fresh water. | `tools/well` | 1. Primitive tools | 1 / 3 | ok |
+| `tools:bucket_full` | Bucket of water | Tools | A full bucket: lots of water, but heavy. | `tools/well` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:wind_chime` | Wind chime | Decor | Copper tubes hanging from a post. They swing in the wind and ring softly: the stronger the wind, the more often. Heard only nearby. | `tools/wind_chime` | 1. Primitive tools | 0 / 2 | warnings: 1 |
 | `tools:window` | Window | Construction | A frame with glass for an opening in a wall. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_1x2` | Window 1×2 | Construction | A tall glass window, one cell wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
@@ -958,7 +958,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:gold_pan_from_planks` | Gold pan of planks | Tools |  | `tools/gold_pan` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:copper_gold_pan` | Copper gold pan | Tools |  | `tools/gold_pan` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:gold_bar_from_gold_grain` | Gold bar from grains | Materials |  | `tools/gold_pan` | 3. Pottery and early metalworking | 4 / 0 | ok |
-| `tools:grapple` | Rope with a grappling hook | Materials |  | `tools/grapple` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:grapple` | Rope with a grappling hook | Tools |  | `tools/grapple` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:greenhouse` | Greenhouse | Stations |  | `tools/greenhouse` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:hatch` | Hatch | Construction |  | `tools/hatch` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:hatch_2x2` | Hatch 2×2 | Construction |  | `tools/hatch` | 1. Primitive tools | 3 / 0 | ok |
@@ -1003,11 +1003,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:brick` | Brick | Blocks |  | `tools/kiln` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:charcoal` | Charcoal | Materials |  | `tools/kiln` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `materials:tar` | Tar | Materials |  | `materials/tar` | 3. Pottery and early metalworking | 4 / 0 | ok |
-| `tools:raft` | Raft | Materials |  | `tools/boats` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:boat` | Rowing boat | Materials |  | `tools/boats` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:raft` | Raft | Tools |  | `tools/boats` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:boat` | Rowing boat | Tools |  | `tools/boats` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:drip_barrel` | Drip barrel | Stations |  | `tools/drip_barrel` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:fire_arrow` | Fire arrows | Materials |  | `tools/fire_arrow` | 3. Pottery and early metalworking | 5 / 0 | ok |
-| `tools:kite` | Kite | Materials |  | `tools/kite` | 2. Wood, bone and leather | 5 / 0 | ok |
+| `tools:kite` | Kite | Tools |  | `tools/kite` | 2. Wood, bone and leather | 5 / 0 | ok |
 | `tools:lantern` | Lantern | Light |  | `tools/lantern` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:leather_bag` | Leather bag | Clothes and bags |  | `tools/leather_bag` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `tools:leather_sling` | Leather sling | Tools |  | `tools/leather_sling` | 2. Wood, bone and leather | 3 / 0 | ok |
@@ -1086,7 +1086,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rocking_chair` | Rocking chair | Furniture |  | `tools/mahogany` | 5. Iron | 3 / 0 | ok |
 | `tools:canopy_bed` | Canopy bed | Furniture |  | `tools/mahogany` | 5. Iron | 5 / 0 | ok |
 | `tools:tall_clock` | Grandfather clock | Decor |  | `tools/mahogany` | 5. Iron | 5 / 0 | ok |
-| `tools:canoe` | Canoe | Materials |  | `tools/mahogany` | 5. Iron | 4 / 0 | ok |
+| `tools:canoe` | Canoe | Tools |  | `tools/mahogany` | 5. Iron | 4 / 0 | ok |
 | `tools:mirror_bronze` | Bronze mirror | Decor |  | `tools/mirrors` | 4. Bronze | 3 / 0 | ok |
 | `tools:mirror_silver` | Silver mirror | Decor |  | `tools/mirrors` | 4. Bronze | 3 / 0 | ok |
 | `tools:mirror_glass` | Glass mirror | Decor |  | `tools/mirrors` | 3. Pottery and early metalworking | 4 / 0 | ok |
@@ -1095,9 +1095,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_needle` | Bronze needle | Tools |  | `tools/needle` | 4. Bronze | 3 / 0 | ok |
 | `tools:iron_needle` | Iron needle | Tools |  | `tools/needle` | 5. Iron | 3 / 0 | ok |
 | `tools:steel_needle` | Steel needle | Tools |  | `tools/needle` | 6. Steel | 3 / 0 | ok |
-| `tools:compass` | Compass | Materials |  | `tools/compass` | 5. Iron | 5 / 0 | ok |
-| `tools:water_compass` | Water compass | Materials |  | `tools/compass` | 1. Primitive tools | 3 / 0 | ok |
-| `tools:water_compass_from_bone_needle` | Water compass (needle) | Materials |  | `tools/compass` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:compass` | Compass | Tools |  | `tools/compass` | 5. Iron | 5 / 0 | ok |
+| `tools:water_compass` | Water compass | Tools |  | `tools/compass` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:water_compass_from_bone_needle` | Water compass (needle) | Tools |  | `tools/compass` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:raw_oil_lamp` | Raw oil lamp | Materials |  | `tools/oil_lamp` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:oil_lamp_empty` | Oil lamp | Light |  | `tools/oil_lamp` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 5 / 0 | ok |
@@ -1198,11 +1198,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:tent` | Canvas tent | Furniture |  | `tools/tent` | 2. Wood, bone and leather | 4 / 0 | ok |
 | `tools:straw_target` | Straw target | Furniture |  | `tools/training` | 1. Primitive tools | 5 / 0 | ok |
 | `tools:straw_dummy` | Straw dummy | Furniture |  | `tools/training` | 1. Primitive tools | 5 / 0 | ok |
-| `tools:watering_can` | Watering can | Materials |  | `tools/watering_can` | 1. Primitive tools | 4 / 0 | ok |
-| `tools:copper_watering_can` | Copper watering can | Materials |  | `tools/watering_can` | 3. Pottery and early metalworking | 3 / 0 | ok |
-| `tools:iron_watering_can` | Iron watering can | Materials |  | `tools/watering_can` | 5. Iron | 3 / 0 | ok |
-| `tools:waterskin` | Waterskin | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `tools:waterskin_full_from_waterskin_sea` | Waterskin with water (boil sea water) | Materials |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `tools:watering_can` | Watering can | Tools |  | `tools/watering_can` | 1. Primitive tools | 4 / 0 | ok |
+| `tools:copper_watering_can` | Copper watering can | Tools |  | `tools/watering_can` | 3. Pottery and early metalworking | 3 / 0 | ok |
+| `tools:iron_watering_can` | Iron watering can | Tools |  | `tools/watering_can` | 5. Iron | 3 / 0 | ok |
+| `tools:waterskin` | Waterskin | Tools |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
+| `tools:waterskin_full_from_waterskin_sea` | Waterskin with water (boil sea water) | Tools |  | `tools/waterskin` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `animals:nest` | Nest | Stations |  | `animals/chicken` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:coop_hut` | Wicker coop | Stations |  | `animals/chicken` | 0. Survival without tools | 3 / 0 | ok |
 | `animals:coop_house` | Plank coop | Stations |  | `animals/chicken` | 1. Primitive tools | 5 / 0 | ok |
@@ -1298,13 +1298,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:mushroom_stew` | Mushroom stew | Food |  | `plants/stew` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:shchi` | Shchi | Food |  | `plants/stew` | 3. Pottery and early metalworking | 7 / 0 | ok |
 | `plants:borscht` | Borscht | Food |  | `plants/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
-| `tools:waterskin_full_from_pot` | Waterskin with water (boil sea water in a pot) | Materials |  | `tools/boiled_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:waterskin_full_from_pot` | Waterskin with water (boil sea water in a pot) | Tools |  | `tools/boiled_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:crayfish_trap` | Crayfish trap | Stations |  | `tools/crayfish_trap` | 1. Primitive tools | 3 / 0 | ok |
 | `tools:boiled_crayfish` | Boiled crayfish | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:crayfish_soup` | Crayfish soup | Food |  | `tools/crayfish_trap` | 3. Pottery and early metalworking | 6 / 0 | ok |
-| `tools:waterskin_full_from_snow` | Waterskin with water (melt snow in a pot) | Materials |  | `tools/snow_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:waterskin_full_from_snow` | Waterskin with water (melt snow in a pot) | Tools |  | `tools/snow_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:well` | Well | Stations |  | `tools/well` | 1. Primitive tools | 6 / 0 | ok |
-| `tools:bucket` | Bucket | Materials |  | `tools/well` | 1. Primitive tools | 4 / 0 | ok |
+| `tools:bucket` | Bucket | Tools |  | `tools/well` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:wind_chime` | Wind chime | Decor |  | `tools/wind_chime` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `tools:wind_chime_from_seashell` | Wind chime of shells | Decor |  | `tools/wind_chime` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:window` | Window | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |

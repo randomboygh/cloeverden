@@ -48,6 +48,7 @@
   description: "[tools.items.canoe.about]"
   weight: 7.0
   stack: 1
+  category: tools
   icon: canoe
   model: canoe
   vessel: 1.05

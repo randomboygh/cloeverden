@@ -107,6 +107,14 @@ func _test_inventory() -> void:
 	_check(Items.category("tools:table_vase") == "decor" and Items.category("tools:door_wreath") == "decor",
 		"a thing only for its looks (set on a table, hung on a door) is decor")
 	_check(Items.of_category("building") == "tools:door", "the item marked tab_icon stands for its kind")
+	for k: String in ["tools", "stations", "materials", "food", "gear", "plants", "furniture", "decor", "music"]:
+		_check(Items.IDS.has(Items.of_category(k)) and Items.get_item(Items.of_category(k)).get("tab_icon", false),
+			"a picture is picked for the tab of %s, not the first item's" % k)
+		var picked := Array(Items.IDS).filter(func(id: String) -> bool: return Items.category(id) == k and Items.get_item(id).get("tab_icon", false))
+		_check(picked.size() == 1, "one item stands for %s: %s" % [k, picked])
+	for id: String in ["tools:waterskin", "tools:waterskin_full", "tools:watering_can", "tools:bucket", "tools:boat", "tools:canoe", "tools:grapple"]:
+		_check(Items.category(id) == "tools" and not Marks.marked(id), "%s is a tool, unsigned: it comes back new from its use" % id)
+	_check(Items.category("tools:compass") == "tools" and Marks.marked("tools:compass"), "a compass is a tool and is signed")
 	var mess := Inventory.new(8)
 	mess.slots = [["resources:fiber", 1], null, ["resources:stone", 3], ["resources:fiber", 2], null, ["tools:stone_axe", 1, 5],
 		["plants:raspberry", 4], ["resources:fiber", 4]]

@@ -24,8 +24,8 @@ const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 ## A row was tapped: the page of `what` `id` (KnowledgeBook.go_card).
 signal picked(what: String, id: String)
 
-## The kinds of the column after «All» (""): what came into the bag; what is new to the character (a level, a card's
-## part, an article, a recipe); what the server told its host; the rest.
+## The kinds of the column after «All» (""): what is new to the character (a level, a card's part, an article, a
+## recipe); what came into the bag; what the server told its host; the rest.
 const TABS := ["new", "got", "server", "rest"]
 const TAB_NAMES := {"": "[all]", "got": "[notices_got]", "new": "[notices_new]", "server": "[notices_server]",
 	"rest": "[notices_rest]"}

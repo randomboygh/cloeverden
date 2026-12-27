@@ -108,7 +108,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   quality).
 - `src/shared/game/marks.gd` — maker's marks (backlog 2о item 5): a thing made by hand that is a tool or a weapon,
   clothes or a bag, an instrument or furniture (`Marks.marked`: `Items.category` in `KINDS`, nothing whose text says
-  something else: signs, canvases, books, notes, trophies) carries its maker's name (`Player.player_name`, made safe,
+  something else: signs, canvases, books, notes, trophies; nor what comes back new from its use, `PASSING`: a vessel for
+  water, a boat, a rope) carries its maker's name (`Player.player_name`, made safe,
   24 letters). It is kept after the slot's own text (`Inventory.text_of`: a dye's id or nothing) past the control mark
   `MARK`, so it goes wherever a slot's text goes (a chest, the ground, a save, the craft panel's dye); what reads the
   dye reads `Marks.own` of it (`Inventory.dye_of`), the maker is `Inventory.maker_of`. Things of two makers do not

@@ -163,7 +163,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   fit) ← `build_mode.gd` (`_left`, `update`, `start_stroke`). The text below names the mode as a whole.
 - `src/client/input/build_mode.gd` — build mode (`game.build`): entry from the bag («Build») or from a panel
   cell with a block or thing, exit (the hands return what they held), the palette (`palette`, under one of
-  the tabs `FILTERS`: «Blocks» / «Furniture» / «Decor» / «Light» / «Building», `tab_of`: a block by
+  the tabs `FILTERS`: «Blocks» / «Building» / «Furniture» / «Light» / «Decor», `tab_of`: a block by
   `Tools.use_of` "place", a thing by `Items.category`, stations and the other kinds under «Furniture»; a light
   (`Placed.is_light_item`: a torch, a candle, a lantern) is on the palette too (`on_palette`, not `builds_with`:
   from the hotbar it still goes lit into the hand), under «Light», carried and set down as a thing new from the bag is
