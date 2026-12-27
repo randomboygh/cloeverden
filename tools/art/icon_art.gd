@@ -26,11 +26,13 @@ const FlockArt := preload("res://tools/art/icon_flock_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 const GemArt := preload("res://tools/art/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icon_meteor_art.gd")
+const LayerArt := preload("res://tools/art/icon_layer_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
-## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt, MeteorArt]
+## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
+## laid of several drawings (see laid).
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt, MeteorArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -214,6 +216,17 @@ const RAMPS := {
 	# The faint pictures of the character's empty slots (slot_<place>), shown at 0.6.
 	"ghost": ["#2e3236", "#5e646a", "#848a90", "#a9b0b4", "#d0d4d6"],
 	"ghostdark": ["#23262a", "#464b50", "#5e646a", "#7a8086", "#9ea4a8"],
+	# Lighter copies of dark ramps: their own sink into the dark cells of the bag (the user's pick 2026-12-27).
+	"tarlit": ["#4a3a32", "#3c2a20", "#553c2e", "#7d5f4a", "#ecd8c0"],
+	"coalit": ["#383444", "#413c4c", "#5c566a", "#837c92", "#d2ccdc"],
+	"berry": ["#3a2454", "#573478", "#7a4c9c", "#a078c4", "#dcc4f4"],
+	"obsidianlit": ["#252047", "#403c5f", "#564f7b", "#827bc0", "#edebff"],
+	"mussellit": ["#483b54", "#675e67", "#7f756f", "#9b907b", "#c5b899"],
+	"compost": ["#67412b", "#7f543a", "#986c49", "#b1885d", "#cba578"],
+	"rotlit": ["#544129", "#675238", "#7f6844", "#988257", "#b09f71"],
+	"bootlit": ["#46301e", "#5e3c20", "#6a4424", "#8a5a30", "#c89a64"],
+	"rubberlit": ["#354d41", "#496559", "#5f7c6c", "#7d9a88", "#b0ccb9"],
+	"tarclothlit": ["#3f2f1e", "#5c4c31", "#74603e", "#8f7951", "#b39d73"],
 }
 
 ## The letters of the interface's pictures (PICTURES).
@@ -462,6 +475,11 @@ static func picture(name: String) -> Image:
 
 ## The picture `name` of the parts (PARTS), null for one they do not draw.
 static func _styled(name: String) -> Image:
+	if LayerArt.LAYERS.has(name):
+		var layers := []
+		for l: Array in LayerArt.LAYERS[name]:
+			layers.append([LayerArt.GRIDS[l[0]], l[1].map(func(r: String) -> Array: return RAMPS[r]), l[2], l[3], l[4]])
+		return laid(layers, 12, 12)
 	var key := name
 	var swap := {}
 	for part in PARTS:
@@ -484,51 +502,81 @@ static func _styled(name: String) -> Image:
 ## is filled: an empty pixel beside a filled one (by a side) takes the darkest outline of
 ## the ramps it touches.
 static func drawn(rows: Array, ramps: Array) -> Image:
-	var h := rows.size()
-	var w: int = (rows[0] as String).length()
+	return laid([[rows, ramps, 0, 0, false]], (rows[0] as String).length(), rows.size())
+
+
+## Drawings laid over each other in a picture `w` by `h`, from the back: each [its rows, its ramps, its column, its row,
+## whether what it lies on is drawn in its outline beside it], with one outline round them all (see drawn).
+static func laid(layers: Array, w: int, h: int) -> Image:
 	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# The ramp of each filled pixel, -1 where none is.
-	var ramp_at := PackedInt32Array()
-	ramp_at.resize(w * h)
-	ramp_at.fill(-1)
+	# The outline of each filled pixel's ramp, clear where none is.
+	var edges := PackedColorArray()
+	edges.resize(w * h)
+	edges.fill(Color(0, 0, 0, 0))
+	# Where an outline is drawn: `.` and `#` of the front drawings.
+	var asked := PackedStringArray()
+	asked.resize(w * h)
+	asked.fill(".")
+	for layer: Array in layers:
+		var rows: Array = layer[0]
+		var ramps: Array = layer[1]
+		var filled := {}
+		for y in rows.size():
+			var row: String = rows[y]
+			for x in row.length():
+				var ch := row[x]
+				var at := Vector2i(x + layer[2], y + layer[3])
+				if at.x < 0 or at.y < 0 or at.x >= w or at.y >= h or ch == ".":
+					continue
+				var i := at.y * w + at.x
+				if ch == "," or ch == "#":
+					if edges[i].a == 0.0:
+						asked[i] = ch
+					continue
+				var known := false
+				for g in GROUPS.size():
+					var tone: int = (GROUPS[g] as String).find(ch)
+					if tone >= 0:
+						img.set_pixelv(at, Color(ramps[g][tone + 1]))
+						filled[at] = Color(ramps[g][0])
+						known = true
+						break
+					if ch == (GROUPS[g] as String)[0].to_upper():
+						img.set_pixelv(at, Color(ramps[g][0]))
+						edges[i] = Color(0, 0, 0, 0)
+						asked[i] = ","
+						known = true
+						break
+				if not known:
+					push_error("a letter of no ramp: %s" % ch)
+		if layer[4]:
+			for at: Vector2i in filled:
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var by := at + d
+					if by.x < 0 or by.y < 0 or by.x >= w or by.y >= h or filled.has(by) or img.get_pixelv(by).a == 0.0:
+						continue
+					img.set_pixelv(by, filled[at])
+					edges[by.y * w + by.x] = Color(0, 0, 0, 0)
+					asked[by.y * w + by.x] = ","
+		for at: Vector2i in filled:
+			edges[at.y * w + at.x] = filled[at]
 	for y in h:
-		var row: String = rows[y]
 		for x in w:
-			var ch := row[x]
-			if ch == "." or ch == "," or ch == "#":
+			var i := y * w + x
+			if asked[i] == "," or edges[i].a > 0.0:
 				continue
-			var known := false
-			for g in GROUPS.size():
-				var tone: int = (GROUPS[g] as String).find(ch)
-				if tone >= 0:
-					img.set_pixel(x, y, Color(ramps[g][tone + 1]))
-					ramp_at[y * w + x] = g
-					known = true
-					break
-				if ch == (GROUPS[g] as String)[0].to_upper():
-					img.set_pixel(x, y, Color(ramps[g][0]))
-					known = true
-					break
-			if not known:
-				push_error("a letter of no ramp: %s" % ch)
-	for y in h:
-		var row: String = rows[y]
-		for x in w:
-			var ch := row[x]
-			if ch != "." and ch != "#":
-				continue
-			var edge := _edge(ramp_at, ramps, x, y, w, h, false)
-			if edge.a == 0.0 and ch == "#":
-				edge = _edge(ramp_at, ramps, x, y, w, h, true)
+			var edge := _edge(edges, x, y, w, h, false)
+			if edge.a == 0.0 and asked[i] == "#":
+				edge = _edge(edges, x, y, w, h, true)
 			if edge.a > 0.0:
 				img.set_pixel(x, y, edge)
 	return img
 
 
-## The darkest outline of the ramps of the filled pixels beside (x, y): by a side, or also
+## The darkest outline (`edges`) of the filled pixels beside (x, y): by a side, or also
 ## by a corner (`corners`); transparent where none is.
-static func _edge(ramp_at: PackedInt32Array, ramps: Array, x: int, y: int, w: int, h: int, corners: bool) -> Color:
+static func _edge(edges: PackedColorArray, x: int, y: int, w: int, h: int, corners: bool) -> Color:
 	var best := Color(0, 0, 0, 0)
 	var sides := [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 	if corners:
@@ -536,9 +584,9 @@ static func _edge(ramp_at: PackedInt32Array, ramps: Array, x: int, y: int, w: in
 	for d: Vector2i in sides:
 		var nx := x + d.x
 		var ny := y + d.y
-		if nx < 0 or ny < 0 or nx >= w or ny >= h or ramp_at[ny * w + nx] < 0:
+		if nx < 0 or ny < 0 or nx >= w or ny >= h or edges[ny * w + nx].a == 0.0:
 			continue
-		var c := Color(ramps[ramp_at[ny * w + nx]][0])
+		var c := edges[ny * w + nx]
 		if best.a == 0.0 or c.get_luminance() < best.get_luminance():
 			best = c
 	return best
