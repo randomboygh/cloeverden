@@ -17,6 +17,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const RuleChoices := preload("res://src/shared/game/choices.gd")
+const Duels := preload("res://src/shared/game/duels.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -116,7 +117,7 @@ const DEFAULTS := {
 	# the ground (FireShadows); SHADOWS_MEDIUM the nearest light's real one too (Effects.SHADOW_FIRE_REACH), the
 	# slowest thing to draw at night, falling on the things set down and the animals too (PixelView.shadow_on_things,
 	# the row «Тень на вещах» before); SHADOWS_HIGH «realistic»: the bushes and the crowns cast their own from the
-	# sun (ChunkStreamer.shadows_all), every other light near the player's real shadow (Effects.real_all);
+	# sun (ChunkStreamer.shadows_all), the next nearest light the player's real shadow (Effects.real_all);
 	# SHADOWS_VERY_HIGH every light near casts a real shadow of everything (Effects.all_real), the torch beside a fire
 	# too, the tall grass and the ears cast theirs from the lights with a real shadow (ChunkStreamer.grass_shadows,
 	# user 2026-12-11: on high only), the sun's map at least VERY_HIGH_MAP. High by
@@ -320,6 +321,10 @@ const DEFAULTS := {
 	"bag_put": 0,
 	# The types of storages (StoreTypes) the bag shows folded under their headings. Never changed in place.
 	"bag_types_folded": [],
+	# The rival of «Дуэль с ботом» picked (Duels.BOTS), the duels fought to their end with each and those won.
+	"duel_bot": 0,
+	"duel_bot_fought": [0, 0, 0],
+	"duel_bot_won": [0, 0, 0],
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,
@@ -442,7 +447,7 @@ static func _index_limits() -> Dictionary:
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
-		"soft_glow": Crt.SOFT_GLOWS.size(), "tilt_shift": TiltShift.LEVELS.size(),
+		"duel_bot": Duels.BOTS.size(), "soft_glow": Crt.SOFT_GLOWS.size(), "tilt_shift": TiltShift.LEVELS.size(),
 		"units": 3, "clock_format": 3, "date_format": 5,
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": Choices.LAYER_FIRSTS.size(), "layer_front_stretch": Choices.LAYER_STRETCHES.size(),

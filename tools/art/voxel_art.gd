@@ -400,6 +400,8 @@ static func drop(model: String) -> VoxelModel:
 			return _bow(Color(0.45, 0.3, 0.16), Color(0.92, 0.9, 0.82))
 		"arrow":
 			return _arrow()
+		"fire_arrow":
+			return _fire_arrow()
 		"small_carcass":
 			return _carcass(Color(0.55, 0.45, 0.36), Vector3i(3, 2, 1))
 		"carcass":
@@ -2599,6 +2601,16 @@ static func _arrow() -> VoxelModel:
 	for x in [-5, -4]:
 		m.set_voxel(Vector3i(x, 0, -1), Color(0.85, 0.82, 0.76))
 		m.set_voxel(Vector3i(x, 0, 1), Color(0.85, 0.82, 0.76))
+	return m
+
+
+## A fire arrow lying flat: an arrow whose head is wrapped in a tarred rag, two voxels thick.
+static func _fire_arrow() -> VoxelModel:
+	var m := _arrow()
+	for x in range(2, 5):
+		for z in [-1, 0]:
+			for y in 2:
+				m.set_voxel(Vector3i(x, y, z), Color(0.2, 0.15, 0.1) if (x + y + z) % 2 == 0 else Color(0.32, 0.25, 0.16))
 	return m
 
 

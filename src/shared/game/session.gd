@@ -35,6 +35,7 @@ const Music := preload("res://src/shared/game/music.gd")
 const Crews := preload("res://src/shared/game/crews.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
+const Carries := preload("res://src/shared/game/carries.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
 const Taps := preload("res://src/shared/game/taps.gd")
 const Balls := preload("res://src/shared/game/balls.gd")
@@ -154,6 +155,10 @@ var crews := Crews.new()
 var trades := Trades.new()
 ## Duels by consent between two players (Duels, queue 2ж item 8).
 var duels := Duels.new()
+## The rivals the server plays in duels (src/server/duel_bots.gd), null until one is called (Requests).
+var duel_bots
+## Players carried on the back of others (Carries).
+var carries := Carries.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
 ## The cups hung on the trunks of rubber trees, the sap running into them (Taps).
@@ -262,6 +267,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	fights.peace = peace
 	fight_log.watch(fights, territory)
 	duels.rules = rules
+	carries.teams = teams
+	carries.duels = duels
 	actions.fights = fights
 	actions.people = players
 	actions.plans = plans
@@ -280,6 +287,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	storms = Storms.new(world, clock, actions)
 	wildfire = Wildfire.new(world, clock, actions)
 	wildfire.placed = placed
+	actions.wildfire = wildfire
 	wildlife = Wildlife.new()
 	wildlife.world = world
 	wildlife.gen = gen
@@ -347,7 +355,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# What the players do gives them parts of collectible cards.
 	actions.did.connect(_on_did)
 	trades.swapped.connect(_on_swapped)
-	duels.over.connect(_on_duel_over)
+	duels.fought.connect(_on_duel_fought)
 	crews.helped.connect(_on_helped)
 	plans.ready_laid.connect(deeds.laid)
 	plans.changed.connect(_on_plans_changed)
@@ -537,6 +545,7 @@ func remove_player(who) -> void:
 	crews.forget(who)
 	trades.forget(who, players)
 	duels.forget(who, players)
+	carries.forget(who, players)
 	sight.forget(who)
 	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
@@ -549,10 +558,15 @@ func remove_player(who) -> void:
 ## the players are let go. A character holds parts of the session (Wildfire, whose actions see
 ## the same players as people), a cycle of references nothing would free.
 func close() -> void:
+	if duel_bots != null:
+		duel_bots.close()
+		duel_bots = null
 	for i in players.size():
 		deeds.leave(players[i], workshops[i])
 	players.clear()
 	workshops.clear()
+	# It holds the actions in turn.
+	actions.wildfire = null
 
 
 ## How many times faster time goes now: SLEEP_SPEED while every living player sleeps
@@ -617,10 +631,9 @@ func _on_swapped(ids: Array) -> void:
 		deeds.deed(person(id), "trade")
 
 
-## A duel of player `id` ended (Duels.over): one fought to its end is a deed, won or lost.
-func _on_duel_over(id: int, outcome: String) -> void:
-	if outcome != "off":
-		deeds.deed(person(id), "duel")
+## Player `id` fought a duel to its end (Duels.fought): a deed, won or lost.
+func _on_duel_fought(id: int) -> void:
+	deeds.deed(person(id), "duel")
 
 
 ## Player `id` helped at another's work (Crews.helped).
@@ -694,7 +707,10 @@ func step_players(delta: float) -> void:
 	music.step(players, Time.get_ticks_msec() / 1000.0, placed)
 	crews.step(players, workshops, placed, Time.get_ticks_msec() / 1000.0, d)
 	trades.step(players, Time.get_ticks_msec() / 1000.0)
+	if duel_bots != null:
+		duel_bots.step(d)
 	duels.step(players, Time.get_ticks_msec() / 1000.0)
+	carries.step(players, Time.get_ticks_msec() / 1000.0)
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);
@@ -807,8 +823,10 @@ func step_storms(delta: float) -> void:
 		SeaPost.step(world, clock, players, actions)
 
 
-## Lightning and the forest fires round the players (Wildfire.step_around).
+## What the burning shots set alight as they come down, lightning and the forest fires round the players
+## (Wildfire.step_around).
 func step_fires(delta: float) -> void:
+	actions.step_burning_shots(delta)
 	var around: Array = []
 	for who in players:
 		around.append(who.position)

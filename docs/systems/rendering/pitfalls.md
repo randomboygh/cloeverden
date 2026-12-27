@@ -47,10 +47,13 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   lie over the grass in depth too, `FireShadows.GRASS_OVER`, or the grass standing in them stayed lit);
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
-  «realistic») adds the crowns' and bushes' own shadows from the sun (`shadows_all`) and every other fire and light set down near
-  the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) whose light reaches the view casts a real shadow of the
-  player alone (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on
-  a meadow, the player alone about none but its light's pass) and draws the rest of its shadows (`FireShadows._real`);
+  «realistic») adds the crowns' and bushes' own shadows from the sun (`shadows_all`) and the next nearest fire or light set down near
+  the view (`Effects.REAL_ALL_REACH`) whose light reaches the view casts a real shadow of the player alone
+  (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow) and
+  draws the rest of its shadows (`FireShadows._real`), as the lights after it draw all of theirs. Two real ones in all,
+  the torch's among them (`NEAR_REAL`; user 2026-12-27, it was every light near): a light with a real shadow draws all it
+  lights once more, so a camp of six lights took 442 draw calls with four of them, 402 with two, and is a little dimmer
+  with fewer (a real shadow's pass adds light). The second keeps its own till another is nearer by `REAL_KEEPS`;
   on «medium» and «high» the player's own torch gives its real shadow of everything to a fire or a light set down
   only where the player stands in that light (`Effects.lights_view`, its reach in the world; user 2026-12-11: a
   campfire 24 units off, out of the screen, took it a step or two on and the grass round the player lost its shadows);

@@ -51,6 +51,8 @@ static var _icons := {}
 ## The brightest pixel of each frame of a sheet held, by "path|column|row|flipped"
 ## (see _brightest).
 static var _bright := {}
+## The head of the arrow in each frame of a bow's sheet (_head_of), by "path|column|row".
+static var _heads := {}
 
 var target: SpriteSheet
 var look: Array
@@ -814,6 +816,25 @@ static func _farthest(picture: Image, from: Vector2i) -> Vector2i:
 	return best
 
 
+## The colours of an arrow's head on a bow drawn (ToolArt.INK A and a).
+const HEAD_INK := [Color("c3c8cc"), Color("8a8f97")]
+
+
+## The pixel of an arrow's head (HEAD_INK) in `picture` farthest from `from`, null with no arrow on the bow.
+static func _head_of(picture: Image, from: Vector2i) -> Variant:
+	var best: Variant = null
+	var most := -1
+	for y in picture.get_height():
+		for x in picture.get_width():
+			var c := picture.get_pixel(x, y)
+			if c.a > 0.5 and HEAD_INK.any(func(h: Color) -> bool: return c.is_equal_approx(h)):
+				var d := (Vector2i(x, y) - from).length_squared()
+				if d > most:
+					most = d
+					best = Vector2i(x, y)
+	return best
+
+
 ## The pixel in the middle of what is drawn in `picture`.
 static func _middle_of(picture: Image) -> Vector2i:
 	var r := picture.get_used_rect()
@@ -990,6 +1011,13 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 				var tip: Vector2i = at + _far[key] - frame.position + Vector2i.ONE
 				if Rect2i(Vector2i.ZERO, size).has_point(tip):
 					_row_tips[col] = tip
+			# The head of the arrow on a bow drawn: a fire arrow burns there (Player.shot_head).
+			if right and thing.get("bow", false) and working:
+				var key := "%s|%d|%d" % [thing.sprite, pic_col, trow_of]
+				if not _heads.has(key):
+					_heads[key] = _head_of(pic, hold)
+				if _heads[key] != null:
+					_row_tips[col] = at + _heads[key] - frame.position + Vector2i.ONE
 			# A kite's cord runs from its reel in the hand in use.
 			if right and not thing.get("kite", {}).is_empty():
 				var key := "%s|%d|%d|%s" % [thing.get("sprite", ""), pic_col, trow_of, right]

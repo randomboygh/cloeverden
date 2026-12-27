@@ -1,0 +1,8 @@
+# Recipes of the "Fire arrows" bundle: plain arrows wrapped in cloth and dipped in tar, at the workbench.
+- id: fire_arrow
+  title: "[tools.recipes.fire_arrow]"
+  makes: fire_arrow
+  count: 6
+  needs: {arrow: 6, materials:cloth: 1, materials:tar: 1}
+  at: workbench
+  time: 4

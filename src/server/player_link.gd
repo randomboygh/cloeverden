@@ -190,6 +190,8 @@ var _invites := true
 var _trade := true
 ## The player's duel or challenges changed (Duels.changed): a DUEL is due.
 var _duel := true
+## Who carries the player or whom they carry changed, or an asking (Carries.changed): a CARRY is due.
+var _carry := true
 ## The claims are told again (made, gone, a team changed); squares changed since the last
 ## flush (all of them when `_squares_all`); the land told last ([used, budget]).
 var _claims := true
@@ -361,6 +363,7 @@ func _init(s) -> void:
 	session.duels.changed.connect(_on_duel)
 	session.duels.ended.connect(_on_duel_ended)
 	session.duels.over.connect(_on_duel_over)
+	session.carries.changed.connect(_on_carry)
 	session.teams.near_changed.connect(_on_near_changed)
 	session.teams.called.connect(_on_called)
 	session.teams.map_passed.connect(_on_map_passed)
@@ -412,6 +415,7 @@ func leave() -> void:
 	session.duels.changed.disconnect(_on_duel)
 	session.duels.ended.disconnect(_on_duel_ended)
 	session.duels.over.disconnect(_on_duel_over)
+	session.carries.changed.disconnect(_on_carry)
 	session.teams.near_changed.disconnect(_on_near_changed)
 	session.teams.called.disconnect(_on_called)
 	session.teams.map_passed.disconnect(_on_map_passed)
@@ -445,6 +449,7 @@ func rejoin() -> void:
 	_invites = true
 	_trade = true
 	_duel = true
+	_carry = true
 	_claims = true
 	_claims_told = null
 	_squares_all = true
@@ -633,6 +638,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _duel:
 		_duel = false
 		out.append(_event(Protocol.DUEL, session.duels.view(who.id, session.players, Time.get_ticks_msec() / 1000.0)))
+	if _carry:
+		_carry = false
+		out.append(_event(Protocol.CARRY, session.carries.view(who.id, session.players)))
 	if _claims or _squares_all or not _squares.is_empty():
 		_land_events(out)
 	var now_land := Time.get_ticks_msec() / 1000.0
@@ -1240,7 +1248,8 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 			| (Protocol.BITING if p.bite else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
-			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float]
+			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float,
+			_number(_player_of(p.carried_by)) if p.carried_by != 0 and _player_of(p.carried_by) != null else 0]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)
@@ -1400,6 +1409,12 @@ func _on_invited(to: int, from: int, _name: String) -> void:
 func _on_duel(ids: Array) -> void:
 	if ids.has(who.id):
 		_duel = true
+
+
+## Who carries whom, or an asking to, changed for players `ids`: this player's when among them.
+func _on_carry(ids: Array) -> void:
+	if ids.has(who.id):
+		_carry = true
 
 
 ## A duel of players `ids` ended near this player (Duels.HEARD), who was not in it: a line of

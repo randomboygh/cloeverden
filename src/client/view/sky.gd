@@ -975,6 +975,7 @@ func hold_way_back(to: Vector3) -> void:
 func _hold_flames() -> void:
 	var player = game.player
 	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, _held)
+	game.effects.nock_shot(0, player.shot_head())
 
 
 ## The sky's light that comes down to height `y`, 0..1 (see lamp_gain).

@@ -672,6 +672,7 @@ func _run_game_joins() -> void:
 		_check(server.session.players[1].position == walked and borya.of(Protocol.TELEPORT).size() == leaps,
 			"a walk at the body's pace is taken as told (%s vs %s)" % [server.session.players[1].position, walked])
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
+		await _run_carry()
 	if main.ready_to_play:
 		await _greeted()
 		await _run_bag_order()
@@ -796,6 +797,40 @@ func _run_hidden() -> void:
 	_check(await _until(func() -> bool: return said.done and heard.call("три слова") == 1 and not him.hush.visible) and ink.call().is_equal_approx(Color.WHITE),
 		"and he is heard as before")
 	_check(await _until(func() -> bool: return main.team.invites.is_empty()), "the invitation turned down is off his list at once")
+
+
+## One player on another's back (Carries) in the game itself: Боря asks and takes the game's player up, who goes where he goes
+## till a step gets off; then the game's player asks him by his card, carries him and puts him down by the action button.
+func _run_carry() -> void:
+	var hud = main.hud
+	var him: Dictionary = main.others.people[2]
+	var me: int = main.link.my_id()
+	await _walks(main.player.position + Vector3(2.0 * WorldData.CELL, 0.0, 0.0))
+	var asked = borya.socket.net.request(Protocol.CARRY_ASK, [me])
+	_check(await _until(func() -> bool: return asked.done and hud.asks.waiting().has(["carry", 2, "Боря"])) and asked.value == true,
+		"a player not of the team is asked: %s, %s" % [asked.value, hud.asks.waiting()])
+	hud.asks.answer(true, "carry", 2)
+	_check(await _until(func() -> bool: return main.character.carried_by == 2 and main.player.mount == him.figure), "agreed, and is on his back")
+	var from: Vector3 = main.player.position
+	await _walks(from + Vector3(4.0 * WorldData.CELL, 0.0, 0.0))
+	_check(await _until(func() -> bool: return main.player.position.distance_to(from) > 3.0 * WorldData.CELL) and main.player.anim == "idle",
+		"goes where he goes, with still legs: %.1f cells" % (main.player.position.distance_to(from) / WorldData.CELL))
+	_check(main.controls.action_name() == "[get_off]", "the action button gets off: %s" % main.controls.action_name())
+	main.carry.ride(Vector2.ZERO, false)
+	main.carry.ride(Vector2.RIGHT, false)
+	_check(await _until(func() -> bool: return main.character.carried_by == 0 and main.player.mount == null), "a step gets off")
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	var found: Array = hud.person.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[take_on_the_back]")
+	_check(found.size() == 1, "the card of a player has «Взять на спину»")
+	if found.is_empty():
+		return
+	found[0].pressed.emit()
+	_check(await _until(func() -> bool: return borya.of(Protocol.CARRY).any(func(e: Array) -> bool: return e[1][0].size() == 1)), "he is asked")
+	borya.socket.net.request(Protocol.CARRY_ANSWER, [me, true])
+	_check(await _until(func() -> bool: return main.character.carries == 2 and him.figure.mount == main.player), "and is on the player's back")
+	_check(main.character.carry_pace() < 1.0 and main.controls.action_name() == "[put_down]", "who goes slower, and the action button puts him down")
+	main.carry.put_down()
+	_check(await _until(func() -> bool: return main.character.carries == 0 and him.figure.mount == null), "put down")
 
 
 ## «Идти следом» on the card of another player (FollowWalk): Боря goes off from `aside`, the game's body goes after him by

@@ -169,6 +169,8 @@ const MEANT := {
 	Protocol.TRADE_PUT: ["", "0..15", "0..5"],
 	Protocol.DUEL_ASK: ["", "who"],
 	Protocol.DUEL_ANSWER: ["", "who", "yes"],
+	Protocol.CARRY_ASK: ["", "who"],
+	Protocol.CARRY_ANSWER: ["", "who", "yes"],
 	Protocol.TEAM_INVITE: ["", "who"],
 	Protocol.TEAM_ACCEPT: ["", "who"],
 	Protocol.TEAM_DECLINE: ["", "who"],
@@ -179,11 +181,11 @@ const WHERE := {
 	Protocol.REPAIR: "station:repairs", Protocol.REDYE: "station:washes", Protocol.REDYE_THING: "station:washes",
 	Protocol.CRAFT: "station", Protocol.VESSEL_TAKE: "boat", Protocol.VESSEL_BOARD: "boat", Protocol.VESSEL_LAUNCH: "water", Protocol.SEA_CAST: "water",
 	Protocol.ROPE_THROW: "wall", Protocol.CREW_JOIN: "friend", Protocol.PLAY_JOIN: "friend", Protocol.TRADE_ASK: "friend",
-	Protocol.DUEL_ASK: "friend", Protocol.MAP_PIECE: "friend",
+	Protocol.DUEL_ASK: "friend", Protocol.CARRY_ASK: "friend", Protocol.MAP_PIECE: "friend",
 }
 ## The playtest's requests and the one that puts a mod on the server: nothing to a player without the right.
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
-	Protocol.GIVE_ALL, Protocol.MOD_PUT]
+	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT]
 ## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
 ## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud.
 const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD]

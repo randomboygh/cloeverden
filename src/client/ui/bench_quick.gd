@@ -61,8 +61,8 @@ const STOPS_TOLD := 6
 const TREES := ["chunks: trees", "chunks: tree shadows"]
 const WATER := ["chunks: water", "effects: sun path on water", "effects: reflections in water",
 	"effects: lights glittering on water", "effects: waves on water", "effects: rings and splashes"]
-## The step of «Качество теней» (Settings `shadow_quality`) from which every light near casts a real shadow, not the nearest
-## alone: there what those after the nearest cost is timed too (Effects.nearest_alone).
+## The step of «Качество теней» (Settings `shadow_quality`) from which more lights than the nearest cast a real
+## shadow: there what those after the nearest cost is timed too (Effects.nearest_alone).
 const MANY_SHADOWS_FROM := 3
 
 

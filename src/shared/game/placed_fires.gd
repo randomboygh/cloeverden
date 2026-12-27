@@ -135,6 +135,29 @@ func light(who, e: Dictionary) -> bool:
 	return true
 
 
+## How many cells up from its floor a cold fire is met by a burning shot.
+const SHOT_HIGH := 2
+
+
+## The cold fire with fuel left in it that a burning shot through cell `c` meets, {} for none.
+func cold_fire_at(c: Vector3i) -> Dictionary:
+	for e: Dictionary in near(Vector2i(c.x, c.z), Vector2i(c.x, c.z)):
+		if is_fire(e) and not e.lit and e.get("fuel", 1.0) > 0.0 and c.y >= e.cell.y and c.y < e.cell.y + SHOT_HIGH:
+			return e
+	return {}
+
+
+## A burning shot of `who` came down in cell `c`: the cold fire there takes light (cold_fire_at), where the land lets
+## them build. True if one did.
+func light_by_shot(who, c: Vector3i) -> bool:
+	var e := cold_fire_at(c)
+	if e.is_empty() or not lets(who, e, "build"):
+		return false
+	_kindle(e)
+	world.note_edit(e.cell.x, e.cell.z)
+	return true
+
+
 ## Fire `e`, cold till now, burns from this moment on (burned).
 func _kindle(e: Dictionary) -> void:
 	e.wet = 0.0

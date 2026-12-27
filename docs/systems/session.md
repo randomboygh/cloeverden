@@ -18,7 +18,7 @@ that the rules read as is.
   `remove_player(who)` (a character gets the world, the clock and things; beasts see the characters as
   people); `close()` when the session ends (`LocalHost.stop`, the server's exit or world swap) lets the
   players go: a character holds the wildfire, whose actions see the same players as people, a reference
-  cycle that kept the whole world in memory after every exit or return to the menu; `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and the world's one weather; a desert
+  cycle (and the actions hold the wildfire, let go there) that kept the whole world in memory after every exit or return to the menu; `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and the world's one weather; a desert
   feels its own, `Clock.felt`) → `step_players` (each character and its workshop, a
   frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost; the sack of one who
   died in it is looked after at once, `Sacks.fell`; the same seconds are added to `Clock.ran`, the seconds of play the

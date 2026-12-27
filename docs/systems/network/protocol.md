@@ -40,14 +40,16 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 → the event `map_piece` to that teammate: version 10; trading `trade_ask`, `trade_answer`, `trade_put`,
 `trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
 [point aimed at] (PACED), the time between them the draw the server counts: version 12, [territory/teams-land.md](../territory/teams-land.md); duels
-`duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
+`duel_ask`, `duel_answer`, `duel_yield` (and `duel_bot` [level], a bot called by one who may cheat) → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
 that is the place itself] as it flies over: came right after version 32), the eclipse in the clock's snapshot (`Clock.eclipse_at`): version 33; the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
 [cards.md](../cards.md); the things of the collections got, `finds` [[item, its size, whether its card is new to them], …], and a thing taken off a case or
 a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md](../cards.md) «Collections»; a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
-[crafting/workshop.md](../crafting/workshop.md); `knowledge` with only the parts of it that changed: version 34; what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
+[crafting/workshop.md](../crafting/workshop.md); `knowledge` with only the parts of it that changed: version 34; a player on another's back, `carry_ask` [number], `carry_answer` [number, yes],
+`carry_down` → `carry` [the askings, who carries me, their name, whom I carry], and in `people` the number of the one who carries them: version 36,
+[territory/teams-land.md](../territory/teams-land.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,

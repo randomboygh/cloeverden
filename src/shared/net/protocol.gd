@@ -54,7 +54,8 @@ extends RefCounted
 ## 33: the eclipse in the clock's snapshot (Clock.eclipse_at).
 ## 34: KNOWLEDGE has only the parts of what is known that changed.
 ## 35: the front of a downpour in the clock's snapshot (Clock.front_gone).
-const VERSION := 35
+## 36: a player carried on another's back (CARRY_ASK, CARRY_ANSWER, CARRY_DOWN, CARRY; who carries them in PEOPLE).
+const VERSION := 36
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -447,6 +448,14 @@ const TRADE_CANCEL := "trade_cancel"
 const DUEL_ASK := "duel_ask"
 const DUEL_ANSWER := "duel_answer"
 const DUEL_YIELD := "duel_yield"
+## A rival of level [level] (Duels.BOTS) called to a duel by one who may cheat here (src/server/duel_bots.gd,
+## Requests.may_cheat): true when it came and the duel counts down.
+const DUEL_BOT := "duel_bot"
+## One player on another's back (Carries): takes the player numbered [id] up, at once in one's own team, else asks them;
+## answers the asking of [id] [id, yes]; puts down the one carried or gets off the one who carries: [].
+const CARRY_ASK := "carry_ask"
+const CARRY_ANSWER := "carry_answer"
+const CARRY_DOWN := "carry_down"
 const TEAM_INVITE := "team_invite"
 const TEAM_ACCEPT := "team_accept"
 const TEAM_DECLINE := "team_decline"
@@ -673,7 +682,8 @@ const PERSON := "person"
 ## SWIMMING, ON_GROUND), work kind, work length, work count, work at, where the float of
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
-## is up (flag KITE_UP), which float is on their line (1..Fishing.FLOATS); flag HELPING: they help another one's work (Crews), so their axe's
+## is up (flag KITE_UP), which float is on their line (1..Fishing.FLOATS), on whose
+## back they are carried (their number, 0 nobody: Carries); flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
 ## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe); flag BITING: a fish
 ## bites at their float], …].
@@ -736,6 +746,9 @@ const TRADE := "trade"
 const DUEL := "duel"
 ## How the player's duel ended for them (Duels.over): ["won" | "lost" | "draw" | "off"].
 const DUEL_OVER := "duel_over"
+## Who carries the player and whom they carry (Carries.view): [askings waiting for them [[id, name]…], who carries them
+## (0 nobody), that one's name, whom they carry (0 nobody)]; when it changes.
+const CARRY := "carry"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and
 ## when one is made or gone, a team changes or an owner sets their rights or colour.

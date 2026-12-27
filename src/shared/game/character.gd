@@ -84,9 +84,9 @@ func update(delta: float) -> void:
 			vitals.sleep(false)
 			say("[rested_morning]" if good else "[you_slept_well]")
 	_endure(delta)
-	if inventory.heavy and stride > STILL and stride < STRIDE_MAX and share >= CARRY_FROM:
+	if (carries != 0 or inventory.heavy and share >= CARRY_FROM) and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
-	body.load_scale = inventory.speed_factor() * vitals.speed_factor()
+	body.load_scale = inventory.speed_factor() * vitals.speed_factor() * carry_pace()
 	fit_worn(body)
 	body.swim_scale = skills.boost("swim")
 	var held_up := buoyed()

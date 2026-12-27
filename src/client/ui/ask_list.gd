@@ -32,11 +32,13 @@ const MOST := 3
 const INVITE_TIME := 30.0
 const TRADE_TIME := 30.0
 const DUEL_TIME := 30.0
+const CARRY_TIME := 30.0
 ## The kinds of asks: [the card's line, its icon when the asker is not near].
 const KINDS := {
 	"team": ["[invites_you_to_their_team]", "team"],
 	"trade": ["[offers_you_a_trade]", "swap"],
 	"duel": ["[challenges_you_to_a_duel]", "duel"],
+	"carry": ["[wants_to_carry_you]", "person"],
 }
 ## The part of a figure's frame drawn in a card's head, 1 to 1 (FigureStage.CROP less the sides).
 const FACE := Rect2i(6, 12, 20, 20)
@@ -74,6 +76,8 @@ func _ready() -> void:
 		game.trade.changed.connect(_on_trade)
 	if game.duel != null:
 		game.duel.changed.connect(_on_duel)
+	if game.get("carry") != null:
+		game.carry.changed.connect(_on_carry)
 	if game.get("hidden") != null:
 		game.hidden.changed.connect(_on_hidden)
 
@@ -123,6 +127,9 @@ func waiting() -> Array:
 	if game.duel != null:
 		for e: Array in _seen(game.duel.asks):
 			out.append(["duel", e[0], str(e[1])])
+	if game.get("carry") != null:
+		for e: Array in _seen(game.carry.asks):
+			out.append(["carry", e[0], str(e[1])])
 	return out
 
 
@@ -140,6 +147,8 @@ func _on_hidden(_id: int) -> void:
 		_on_trade()
 	if game.duel != null:
 		_on_duel()
+	if game.get("carry") != null:
+		_on_carry()
 
 
 ## A card for ask `kind` (one of KINDS) from player `id` named `who`, with its answers; a challenge to a
@@ -185,6 +194,8 @@ func answer(yes: bool, kind: String, id: int) -> void:
 			game.trade.answer(id, yes)
 		"duel":
 			game.duel.answer(id, yes)
+		"carry":
+			game.carry.answer(id, yes)
 	_drop(kind + ":" + str(id))
 
 
@@ -204,6 +215,10 @@ func _on_duel() -> void:
 				_missed[key] = true
 			_drop(key)
 	_sync("duel", _seen(game.duel.asks), DUEL_TIME)
+
+
+func _on_carry() -> void:
+	_sync("carry", _seen(game.carry.asks), CARRY_TIME)
 
 
 func _fighting() -> bool:
