@@ -45,9 +45,9 @@ const FROST_WARN_DAYS := 2.0
 ## Days from one full moon to the next. The first night of a world is a bright one.
 const MOON_DAYS := 8.0
 const MOON_START := 0.75
-## The share of the day the sun is up on the shortest day (midwinter, 8 hours) and on
-## the longest (midsummer, 16 hours); half a day at mid-spring and mid-autumn.
-const DAY_SHARE := Vector2(8.0 / 24.0, 16.0 / 24.0)
+## The share of the day the sun is up on the shortest day (midwinter, 7 hours: the user's pick,
+## 2026-12-27) and on the longest (midsummer, 16 hours); half a day at mid-spring and mid-autumn.
+const DAY_SHARE := Vector2(7.0 / 24.0, 16.0 / 24.0)
 ## The longest day of the calendar (June 21) and of the game's year (mid-summer), as a
 ## day of the year and as a share of the year from the first day of spring.
 const SOLSTICE_DAY := 172
@@ -496,7 +496,14 @@ func day_share() -> float:
 		off = (Time.get_date_dict_from_system().get("yday", SOLSTICE_DAY) - SOLSTICE_DAY) / 365.0
 	else:
 		off = (season + clampf(season_clock / season_days, 0.0, 1.0)) / 4.0 - SOLSTICE_YEAR
-	return lerpf(DAY_SHARE.x, DAY_SHARE.y, 0.5 + 0.5 * cos(off * TAU))
+	# Each half of the year goes from the equinox to its own solstice: both equinoxes are half a day.
+	var tilt := cos(off * TAU)
+	return lerpf(0.5, DAY_SHARE.y if tilt > 0.0 else DAY_SHARE.x, absf(tilt))
+
+
+## How low the sun of the season goes, 0 from the spring's equinox to the autumn's .. 1 on the shortest day.
+func low_sun() -> float:
+	return smoothstep(0.0, 1.0, clampf((0.5 - day_share()) / (0.5 - DAY_SHARE.x), 0.0, 1.0))
 
 
 ## The time of day as the sun sees it: the hours of today's daylight stretched or
@@ -1009,12 +1016,12 @@ func air_pinned() -> bool:
 
 ## The fog lying on the ground now: x how thick (0..1), y how deep it is above the
 ## ground, in world units. The weather's fog, or the morning fog of the day around
-## sunrise, thinning out by mid-morning (a thick one later), in still air when nothing
+## sunrise (by the sun's time, so in any season), thinning out by mid-morning (a thick one later), in still air when nothing
 ## falls.
 func ground_fog() -> Vector2:
 	var kind := morning_fog()
 	var look: Vector2 = MORNING_FOG_LOOK[kind]
-	var t := time_of_day
+	var t := sun_time()
 	var morning := smoothstep(0.17, 0.23, t) * (1.0 - smoothstep(0.3 + 0.05 * kind, 0.4 + 0.07 * kind, t))
 	var falling := rain + snowing + hail + sand
 	var calm := clampf(1.0 - falling * 3.0, 0.0, 1.0) * clampf(1.0 - storm_wind * 1.2, 0.0, 1.0)

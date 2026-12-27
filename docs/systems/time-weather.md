@@ -14,7 +14,7 @@ device's time, the season by the calendar and real weather.
   `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
-  catchers, the events noticed), `daylight()` (what an eclipse leaves of it, `eclipse`: [phenomena.md](phenomena.md)), `day_share()`,
+  catchers, the events noticed), `daylight()` (what an eclipse leaves of it, `eclipse`: [phenomena.md](phenomena.md)), `day_share()`, `low_sun()`,
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
   bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
   `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,
@@ -262,8 +262,11 @@ puffballs come up in about half the time, and an animal that fears people notice
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
 MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
-**Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
-middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
+**Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8:30–15:30 in winter, 6–18 in the
+middle of spring and autumn (`Clock.DAY_SHARE`). From the autumn's equinox to the spring's the sun also goes lower (`Clock.low_sun`,
+`Sky.SUN_LOW`): shadows at noon 2.7 times as long at midwinter, blue on the snow under a clear sky (`LOW_SUN_AMBIENT`), the sun
+warmer and stronger (`LOW_SUN_GAIN`), as flat ground catches less of a slanting light. The morning fog and the swamps' mist go by
+the sun's time (`sun_time`), not the clock's. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
 **Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`),
 `rain_front_test.gd` (`rain_front`), `heat_lightning_test.gd` (`heat_lightning`), `summer_steam_test.gd` (`summer_steam`).
