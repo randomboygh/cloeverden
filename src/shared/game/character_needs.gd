@@ -40,6 +40,10 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming) + build_warmth
 	if not roofed and not body.swimming:
 		feel = Warmth.sun_shade(clock, sun_guard(), feel)
+	# A shut room (Rooms) holds the warmth of its fires, and a little with none.
+	var room = rooms.ask(p) if rooms != null and roofed and not body.swimming else null
+	var gain := Warmth.room_gain(room, fire, feel)
+	feel += gain
 	if body.swimming and world != null and world.icy():
 		feel = minf(feel, Warmth.ICE_WATER)
 	var rain := 0.0
@@ -52,12 +56,12 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 		var guard := 1.0 - rain_guard()
 		rain *= guard
 		snow *= guard
-	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
+	vitals.warm(days, feel, rain, snow, body.swimming, roofed, maxf(fire, room.heat) if room != null else fire)
 	_wade_dew(p, roofed, seconds)
 	_chill_through(feel - (vitals.sick_chill if vitals.cold_sick > 0.0 else 0.0), fire, seconds)
 	_sneezes(seconds)
 	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
-		roofed, feel, body.swimming]
+		roofed, feel, body.swimming, gain]
 	if vitals.asleep and hearth > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
 		sources.gold = ""
 	if vitals.fireside:

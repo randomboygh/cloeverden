@@ -55,7 +55,8 @@ extends RefCounted
 ## 34: KNOWLEDGE has only the parts of what is known that changed.
 ## 35: the front of a downpour in the clock's snapshot (Clock.front_gone).
 ## 36: a player carried on another's back (CARRY_ASK, CARRY_ANSWER, CARRY_DOWN, CARRY; who carries them in PEOPLE).
-const VERSION := 36
+## 37: what a closed room adds to its roof in the weather of EFFECTS (Character.felt).
+const VERSION := 37
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"

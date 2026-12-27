@@ -134,7 +134,7 @@ const ART := {
 		"............",
 		"............",
 	]],
-	"charcoal": [["coal"], [
+	"charcoal": [["coalit"], [
 		"............",
 		"............",
 		"............",
@@ -292,7 +292,7 @@ const ART := {
 	]],
 	# A lodestone (materials/finds): a black chunk of magnetite with a metal glint, a few iron filings standing
 	# on it.
-	"lodestone": [["coal", "iron"], [
+	"lodestone": [["coalit", "iron"], [
 		"............",
 		"............",
 		"....h.h.....",
@@ -307,7 +307,7 @@ const ART := {
 		"............",
 	]],
 	# The volcano's finds (resources/volcanic).
-	"obsidian": [["obsidian"], [
+	"obsidian": [["obsidianlit"], [
 		"............",
 		"......cb....",
 		"....cddcb...",
@@ -478,7 +478,7 @@ const ART := {
 		"............",
 		"............",
 	]],
-	"tar": [["tar"], [
+	"tar": [["tarlit"], [
 		"............",
 		"............",
 		".....cb.....",
@@ -497,11 +497,8 @@ const ART := {
 const VARIANTS := {
 	"copper_bar": ["iron_bar", {"iron": "copper"}],
 	"raw_crucible": ["crucible", {"clay": "rawclay"}],
-	"iron_ore": ["copper_ore", {"copper": "clay"}],
 	"gold_ore": ["copper_ore", {"copper": "gold"}],
-	"tin_ore": ["copper_ore", {"rock": "coal", "copper": "tin"}],
 	"silver_ore": ["copper_ore", {"copper": "silver"}],
-	"platinum_ore": ["copper_ore", {"copper": "platinum"}],
 	"bronze_bar": ["iron_bar", {"iron": "bronze"}],
 	"gold_bar": ["iron_bar", {"iron": "gold"}],
 	"platinum_bar": ["iron_bar", {"iron": "platinum"}],
