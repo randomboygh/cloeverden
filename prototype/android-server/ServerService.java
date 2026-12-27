@@ -22,6 +22,7 @@ import android.util.Log;
 import org.godotengine.godot.Godot;
 import org.godotengine.godot.GodotLib;
 
+import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -92,9 +93,13 @@ public class ServerService extends Service {
 		return failed;
 	}
 
-	/** Where the APK's native libraries lie: the only place an app may run a program from (Android 10+). */
-	public static String libraries(Context context) {
-		return context.getApplicationInfo().nativeLibraryDir;
+	/**
+	 * The path of the program `name` among the APK's native libraries, the only place an app may run one from (Android
+	 * 10+), "" when it is not there. Asked here: Godot's FileAccess on Android does not see that folder.
+	 */
+	public static String program(Context context, String name) {
+		File f = new File(context.getApplicationInfo().nativeLibraryDir, name);
+		return f.canExecute() ? f.getAbsolutePath() : "";
 	}
 
 	@Override

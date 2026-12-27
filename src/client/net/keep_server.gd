@@ -17,6 +17,8 @@ var _service: JavaClass
 var _activity: JavaObject
 ## The server kept, null while there is none.
 var _kept: Node = null
+## Its number, 0 for none: a node that was freed is no longer told from none by itself.
+var _id := 0
 var _away := false
 var _gone_at := 0
 var _told_at := 0
@@ -44,14 +46,15 @@ static func watch(root: Node) -> void:
 static func cloudflared() -> String:
 	if one == null:
 		return ""
-	var path := str(one._service.libraries(one._activity)).path_join(CLOUDFLARED)
-	return path if FileAccess.file_exists(path) else ""
+	return str(one._service.program(one._activity, CLOUDFLARED))
 
 
 ## `hosted` is the server made here now, null when it is gone.
 func keep(hosted: Node) -> void:
-	if hosted == _kept:
+	var id := hosted.get_instance_id() if hosted != null else 0
+	if id == _id:
 		return
+	_id = id
 	_kept = hosted
 	if hosted == null:
 		_service.end(_activity)
@@ -67,7 +70,7 @@ func away() -> bool:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED and _kept != null and not _away:
+	if what == NOTIFICATION_APPLICATION_PAUSED and _id != 0 and not _away:
 		_away = true
 		RenderingServer.render_loop_enabled = false
 		_gone_at = Time.get_ticks_msec()
@@ -84,8 +87,9 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	keep(_kept if is_instance_valid(_kept) else null)
-	if _kept == null:
+	if _id != 0 and not is_instance_valid(_kept):
+		keep(null)
+	if _id == 0:
 		return
 	if _service.stopAsked():
 		_kept.command("stop")
