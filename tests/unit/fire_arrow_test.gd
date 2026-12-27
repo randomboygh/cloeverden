@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The shots that burn (an item's `burning_shot`: a fire arrow): which arrow a bow takes (Tools.shot_of), what they set
-## alight and when (ActionsFight.step_burning_shots), what is left of them and what others see of them (Others).
+## alight and when (ActionsFight.step_shots), what is left of them and what others see of them (Others).
 
 const Wildfire := preload("res://src/shared/game/wildfire.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
@@ -88,9 +88,9 @@ func _test_alight() -> void:
 		if absf(done.shot[2].x - at.x) < WorldData.CELL * 0.5:
 			break
 	_check(done.shot[0] == FIRE and not fire.lit, "a fire arrow lights nothing while it flies")
-	actions.step_burning_shots(done.shot[3] * 0.8)
+	actions.step_shots(done.shot[3] * 0.8)
 	_check(not fire.lit, "nor just before it is there")
-	actions.step_burning_shots(done.shot[3] * 0.3)
+	actions.step_shots(done.shot[3] * 0.3)
 	_check(fire.lit and fires.is_empty(), "the campfire takes light as it comes down")
 	var left := 0
 	for key in m.w.drops:
@@ -135,7 +135,7 @@ func _shoot_all(m: Dictionary, times: int) -> void:
 	for i in times:
 		Dice.reseed(i)
 		m.actions.shoot(m.who, Vector3(20.5, 2.0, 18.5) * WorldData.CELL, 1.0)
-		m.actions.step_burning_shots(10.0)
+		m.actions.step_shots(10.0)
 
 
 func _sure_shot() -> void:

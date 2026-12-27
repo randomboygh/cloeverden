@@ -458,6 +458,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "праща"
+"[tool.snowball]": "снежок"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "костяная игла"
@@ -674,6 +675,7 @@
 "[reel_in]": "Смотать"
 "[cast]": "Закинуть"
 "[throw]": "Метнуть"
+"[throw_snowball]": "Бросить"
 "[shoot]": "Стрелять"
 "[level_n2]": "%s · уровень %d"
 "[lmb_s]": "ЛКМ %s"
@@ -1592,6 +1594,12 @@
 "[field.items.shot_power.about]": "Насколько сильнее бьёт оружие этим, чем обычным снарядом."
 "[field.items.spent]": "Что остаётся от выстрела"
 "[field.items.spent.about]": "Предмет, который остаётся там, где упал горящий снаряд; пусто, если ничего."
+"[field.items.bursts]": "Рассыпается на"
+"[field.items.bursts.about]": "Бросают для забавы: там, куда попал, рассыпается на крошки этого материала, никого не ранит, и ничего не остаётся лежать."
+"[field.items.hit_wets]": "Мочит того, в кого попал"
+"[field.items.hit_wets.about]": "Насколько мокрее становится игрок, от 0 до 1."
+"[field.items.hit_chills]": "Холодит того, в кого попал"
+"[field.items.hit_chills.about]": "Сколько тепла теряет игрок."
 "[field.items.lure]": "Приманка"
 "[field.items.lure.about]": "Во сколько раз охотнее клюёт рыба"
 "[field.items.repair]": "Чинится"
@@ -5626,6 +5634,8 @@
 "[no_strength_you_need_to]": "Нет сил, нужно отдышаться"
 "[overload_of_kg]": "Перегруз: %.1f из %d кг"
 "[the_bag_is_full]": "Сумка полна"
+"[a_snowball_from]": "Снежок от игрока %s!"
+"[a_snowball_hit_you]": "В вас попал снежок!"
 "[the_poultice_is_still_healing]": "Припарка ещё лечит"
 "[warmth_spreads_through_the_body]": "По телу разливается тепло"
 "[the_cold_goes_through_you]": "Холод пробирает насквозь"

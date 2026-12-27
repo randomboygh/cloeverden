@@ -138,6 +138,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "fronde"
+"[tool.snowball]": "boule de neige"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "aiguille en os"
@@ -272,6 +273,7 @@
 "[reel_in]": "Remonter"
 "[cast]": "Lancer"
 "[throw]": "Jeter"
+"[throw_snowball]": "Lancer"
 "[shoot]": "Tirer"
 "[level_n2]": "%s · niveau %d"
 "[lmb_s]": "G %s"
@@ -2907,6 +2909,8 @@
 "[no_strength_you_need_to]": "Plus de forces, il faut reprendre son souffle"
 "[overload_of_kg]": "Surcharge : %.1f sur %d kg"
 "[the_bag_is_full]": "Le sac est plein"
+"[a_snowball_from]": "Une boule de neige de %s !"
+"[a_snowball_hit_you]": "Une boule de neige t’a touché !"
 "[the_poultice_is_still_healing]": "Le cataplasme soigne encore"
 "[warmth_spreads_through_the_body]": "La chaleur se répand dans le corps"
 "[strength_comes_back]": "Les forces reviennent"

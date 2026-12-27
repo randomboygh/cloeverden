@@ -238,6 +238,12 @@ const SCHEMAS := {
 		"burning_shot": {"type": "float", "min": 0.0, "max": 60.0, "default": 0.0},
 		"shot_power": {"type": "int", "min": 0, "max": 20, "default": 0},
 		"spent": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A thing thrown for fun (a snowball): it breaks up into bits of this material where it meets something, hurts no
+		# one and leaves nothing lying there; another player hit is wet by `hit_wets` (0..1) and loses `hit_chills` of the
+		# body's warmth, never past what a game may do to them (Character.pelted).
+		"bursts": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes"},
+		"hit_wets": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"hit_chills": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		# Seconds the weapon that shoots takes to draw (a bow's string, a sling's swing, a spear drawn back) to its
 		# whole power, range and aim (ActionsFight.shoot: a shot let go sooner is weaker, shorter and wider).
 		"draw": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},

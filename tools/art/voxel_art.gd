@@ -394,6 +394,8 @@ static func drop(model: String) -> VoxelModel:
 			return _sling(Color(0.42, 0.27, 0.16), Color(0.62, 0.44, 0.28))
 		"sling_stone":
 			return _pebbles()
+		"snowball":
+			return _snowball()
 		"wooden_bow":
 			return _bow(Color(0.55, 0.38, 0.2), Color(0.55, 0.38, 0.2))
 		"composite_bow":
@@ -2576,6 +2578,17 @@ static func _pebbles() -> VoxelModel:
 		m.set_voxel(o, grey)
 		m.set_voxel(o + Vector3i(1, 0, 0), grey * 0.85)
 		m.set_voxel(o + Vector3i(0, 0, 1), grey * 0.9)
+	return m
+
+
+## A ball of snow: 3 voxels wide without its corners, a higher one in its middle, so that it is round as the world is seen.
+static func _snowball() -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in 3:
+		for z in 3:
+			if x == 1 or z == 1:
+				m.set_voxel(Vector3i(x - 1, 0, z - 1), Color(0.88, 0.92, 0.98))
+	m.set_voxel(Vector3i(0, 1, 0), Color(0.98, 0.99, 1.0))
 	return m
 
 

@@ -138,6 +138,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "proca"
+"[tool.snowball]": "śnieżka"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "igła z kości"
@@ -272,6 +273,7 @@
 "[reel_in]": "Zwiń"
 "[cast]": "Zarzuć"
 "[throw]": "Rzuć"
+"[throw_snowball]": "Rzuć"
 "[shoot]": "Strzelaj"
 "[level_n2]": "%s · poziom %d"
 "[lmb_s]": "LPM %s"
@@ -2907,6 +2909,8 @@
 "[no_strength_you_need_to]": "Brak sił, trzeba złapać oddech"
 "[overload_of_kg]": "Przeciążenie: %.1f z %d kg"
 "[the_bag_is_full]": "Torba jest pełna"
+"[a_snowball_from]": "Śnieżka od gracza %s!"
+"[a_snowball_hit_you]": "Trafiła cię śnieżka!"
 "[the_poultice_is_still_healing]": "Okład jeszcze leczy"
 "[warmth_spreads_through_the_body]": "Ciepło rozlewa się po ciele"
 "[strength_comes_back]": "Siły wracają"

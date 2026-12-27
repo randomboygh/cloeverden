@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Nieve"
 "[resources.items.snow.about]": "Un puñado quita un poco la sed, pero te enfría. Derrítela en una olla de barro en la hoguera para llenar un odre."
+"[resources.items.snowball]": "Bola de nieve"
+"[resources.items.snowball.about]": "Lánzala a quien quieras: no hace daño, solo moja y enfría un poco. Un animal se asusta y huye."
 "[resources.items.ice]": "Hielo"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Nieve"
 "[resources.materials.ice]": "Hielo"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Bola de nieve"

@@ -159,6 +159,17 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 	return false
 
 
+## Animal `a` is hit by something that does not hurt (a snowball) from world point `from`, meeting it in `lands` seconds:
+## a wild one takes fright and runs; a tame one, one that would fight back and one already after somebody mind it not.
+func spook(a: Animal, from: Vector3, lands := 0.0) -> void:
+	if a.gone or a.owner >= 0 or a.foe != null or _fighter(a, AiRules.SPECIES[a.kind]):
+		return
+	a.hurt = HURT_FLEE
+	a.hurt_from = from
+	a.idle = 0.0
+	a.think = clampf(lands, 0.0, LANDS_MOST)
+
+
 ## Whether the animals may go for the people now (the rules' `animal_attacks`).
 func _attacks_on() -> bool:
 	return rules == null or not "animal_attacks" in rules or rules.animal_attacks

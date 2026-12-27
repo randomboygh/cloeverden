@@ -454,9 +454,9 @@ static func _huntable(kind: String) -> bool:
 
 
 ## Whether player `id` is never locked on: one of the player's own team, and one nobody may hit now (Others.safe);
-## the other of a duel is a target whoever they are.
+## the other of a duel is a target whoever they are, and everybody is one for a snowball.
 func _spared(id: int) -> bool:
-	if game.duel != null and game.duel.against(id):
+	if game.duel != null and game.duel.against(id) or Tools.bursts(Tools.weapon(game.controls.held())):
 		return false
 	return game.others.teammate(id) or game.others.safe(id)
 

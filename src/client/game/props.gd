@@ -2228,6 +2228,10 @@ func fly_shot(shot: Array, later := 0.0) -> Node3D:
 	tween.tween_method(func(k: float) -> void:
 		node.position = from.lerp(to, k) + Vector3(0.0, sin(k * PI) * arc, 0.0), 0.0, 1.0, maxf(0.05, float(shot[3])))
 	tween.tween_callback(node.queue_free)
+	if Tools.bursts(item):
+		# A snowball breaks up where it hits, nothing lies there.
+		tween.tween_callback(_burst_there.bind(item, to))
+		return node
 	# The thing the server laid where it lands waits for it (_flying_to), drawn again as it gets there.
 	var key := Vector2i(floori(to.x / CELL) >> WorldData.SHIFT, floori(to.z / CELL) >> WorldData.SHIFT)
 	# (What lies there is what is left of a shot that burns, `spent`.)
@@ -2242,6 +2246,16 @@ func fly_shot(shot: Array, later := 0.0) -> Node3D:
 	if game.effects != null and game.effects.water != null:
 		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
 	return node
+
+
+## A thrown thing (item record `item`) breaks up at world point `at` into bits of its material (`bursts`), a soft thud
+## of snow with it.
+func _burst_there(item: Dictionary, at: Vector3) -> void:
+	var m: int = Mat.index(item.bursts)
+	if m >= 0 and game.effects != null:
+		game.effects.splat(at, m)
+	if game.sound != null:
+		game.sound.play("land_snow", at, 0.8, randf_range(1.25, 1.5))
 
 
 ## Culls `node`, which flies from `from` to `to` (its model there already), at most `arc` over the straight way, by the

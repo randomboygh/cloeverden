@@ -189,7 +189,7 @@ func _pace_back() -> void:
 ## has a tail of its own (BurningShots).
 func trail(node: Node3D, to: Vector3, what: String) -> void:
 	if strength != OFF:
-		_shots.append({"node": node, "points": [], "to": to, "hit": false, "bare": float(Items.get_item(what).get("burning_shot", 0.0)) > 0.0})
+		_shots.append({"node": node, "points": [], "to": to, "hit": Tools.bursts(Items.get_item(what)), "bare": float(Items.get_item(what).get("burning_shot", 0.0)) > 0.0})
 
 
 ## One's own blow or shot (`done`, the server's reply; Controls._did) lands in `lands` seconds; `share` how long a blade
@@ -201,7 +201,7 @@ func struck(done: Dictionary, lands: float, share := 0.0, node: Node3D = null) -
 	var is_shot := done.has("shot")
 	if is_shot and node != null:
 		trail(node, done.shot[2], done.shot[0])
-		_shots.back().hit = done.get("hit", false)
+		_shots.back().hit = _shots.back().hit or done.get("hit", false)
 	var at: Vector3 = done.at if done.get("at", Vector3.INF).is_finite() else me
 	if not is_shot and game.player.work_kind == "slash":
 		var toward := Vector2(at.x - me.x, at.z - me.z)

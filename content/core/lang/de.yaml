@@ -138,6 +138,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "Schleuder"
+"[tool.snowball]": "Schneeball"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "Knochennadel"
@@ -272,6 +273,7 @@
 "[reel_in]": "Einholen"
 "[cast]": "Auswerfen"
 "[throw]": "Werfen"
+"[throw_snowball]": "Werfen"
 "[shoot]": "Schießen"
 "[level_n2]": "%s · Stufe %d"
 "[lmb_s]": "LMT %s"
@@ -2907,6 +2909,8 @@
 "[no_strength_you_need_to]": "Keine Kraft, du musst Luft holen"
 "[overload_of_kg]": "Überladen: %.1f von %d kg"
 "[the_bag_is_full]": "Die Tasche ist voll"
+"[a_snowball_from]": "Ein Schneeball von %s!"
+"[a_snowball_hit_you]": "Ein Schneeball hat dich getroffen!"
 "[the_poultice_is_still_healing]": "Der Umschlag heilt noch"
 "[warmth_spreads_through_the_body]": "Wärme breitet sich im Körper aus"
 "[strength_comes_back]": "Die Kräfte kehren zurück"

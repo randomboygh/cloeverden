@@ -7,8 +7,13 @@
 # content/resources/snow/data/items.yaml
 "[resources.items.snow]": "Śnieg"
 "[resources.items.snow.about]": "Garść trochę gasi pragnienie, ale wychładza ciało. Stop go w glinianym garnku na ognisku, by napełnić bukłak."
+"[resources.items.snowball]": "Śnieżka"
+"[resources.items.snowball.about]": "Rzuć w kogo chcesz: nie rani, tylko trochę moczy i ziębi. Zwierzę spłoszy się i ucieknie."
 "[resources.items.ice]": "Lód"
 
 # content/resources/snow/data/materials.yaml
 "[resources.materials.snow]": "Śnieg"
 "[resources.materials.ice]": "Lód"
+
+# content/resources/snow/data/recipes.yaml
+"[resources.recipes.snowball]": "Śnieżka"

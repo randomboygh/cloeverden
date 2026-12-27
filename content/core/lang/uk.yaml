@@ -138,6 +138,7 @@
 
 # content/tools/leather_sling/data/items.yaml
 "[tool.sling]": "праща"
+"[tool.snowball]": "сніжка"
 
 # content/tools/needle/data/items.yaml
 "[tool.needle]": "кістяна голка"
@@ -272,6 +273,7 @@
 "[reel_in]": "Змотати"
 "[cast]": "Закинути"
 "[throw]": "Метнути"
+"[throw_snowball]": "Кинути"
 "[shoot]": "Стріляти"
 "[level_n2]": "%s · рівень %d"
 "[lmb_s]": "ЛКМ %s"
@@ -2915,6 +2917,8 @@
 "[no_strength_you_need_to]": "Немає сил, треба віддихатися"
 "[overload_of_kg]": "Перевантаження: %.1f з %d кг"
 "[the_bag_is_full]": "Сумка повна"
+"[a_snowball_from]": "Сніжка від гравця %s!"
+"[a_snowball_hit_you]": "У вас влучила сніжка!"
 "[the_poultice_is_still_healing]": "Припарка ще лікує"
 "[warmth_spreads_through_the_body]": "Тілом розливається тепло"
 "[strength_comes_back]": "Сили повертаються"

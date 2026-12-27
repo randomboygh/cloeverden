@@ -82,7 +82,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   the shot, half the swing later). Other players see the shot fly too (`Others._shot_of`). A weapon shoots its plain `ammo`
   unless the other hand holds what `stands_for` it (`Tools.shot_of`; a tap puts arrows there by the bow,
   `Controls.put_in_hand`, `Tools.loads`): a fire arrow ("Tools" `fire_arrow/`) hits harder by its `shot_power`, comes down
-  where it is aimed, leaves its `spent` (a plain arrow), and as it gets there (`step_burning_shots`, by the seconds of its
+  where it is aimed, leaves its `spent` (a plain arrow), and as it gets there (`step_shots`, by the seconds of its
   flight) sets light to a cold campfire with fuel where the shooter may build (`placed_fires.gd`, `light_by_shot`), else
   to the grass or the tree there by `Wildfire.dryness` (`_set_light`; land claimed is kept off by the wildfire's own rules).
   Its fire on the bow, in flight and where it fell: `burning_shots.gd`
