@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/banner` Team banner, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/books` Books, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drip_barrel` Drip barrel, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/fire_arrow` Fire arrows, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/gems` Gem jewellery, `tools/glow_lamp` Mushroom lamp, `tools/gold_pan` Gold panning, `tools/grapple` Rope with a grappling hook, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_carving` Ice carving, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/ivory` Mammoth ivory, `tools/jewellery` Jewellery, `tools/kapok` Things of kapok, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/leister` Fish spear, `tools/loom` Loom, `tools/mahogany` Things of mahogany, `tools/meteorite` Meteorite, `tools/mirrors` Mirrors, `tools/needle` Needle, `tools/notes` Notes, `tools/obsidian` Things of obsidian, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/rubber` Rubber, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shears` Shears, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snow_water` Melted snow, `tools/snowshoes` Snowshoes, `tools/soapstone` Soapstone, `tools/spear` Spear, `tools/spinning_wheel` Spinning wheel, `tools/stairs` Stairs, `tools/sulfur_light` Sulphur lights, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/whetstone` Whetstone, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench, `tools/woven_rugs` Woven rugs
 
-## Items (`items`, 770)
+## Items (`items`, 771)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -136,7 +136,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:moss_seeds` | Moss spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/moss` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 10 | ok |
-| `resources:snow` | Snow | Blocks | A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin. | `resources/snow` | 0. Survival without tools | 1 / 3 | ok |
+| `resources:snow` | Snow | Blocks | A handful quenches a little but chills you. Melt it in a clay pot on a campfire to fill a waterskin. | `resources/snow` | 0. Survival without tools | 1 / 4 | ok |
+| `resources:snowball` | Snowball | Tools | Throw it at anyone: it hurts no one, only wets and chills a little. An animal takes fright and runs. | `resources/snow` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:ice` | Ice | Blocks | Blue ice of a glacier. A knife cuts a lantern and sculptures out of it, and berries are frozen in it. In the bag and set down it does not melt. | `resources/snow` | 1. Primitive tools | 1 / 7 | ok |
 | `resources:mammoth_tusk` | Mammoth tusk | Materials | It lay in the frozen ground for thousands of years. Makes handles for steel tools, a flute, figurines and an arch. An iron pickaxe frees it from the ground of the tundra and the ice waste, a steel one from the ice of a glacier. | `resources/snow` | 5. Iron | 1 / 13 | ok |
 | `resources:soapstone` | Soapstone | Materials | A soft greenish stone, smooth to the touch, that takes the heat in and is slow to give it back: good for a stove and a lamp. Lies in the stony tundra; an iron pickaxe or a better one breaks it. | `resources/snow` | 5. Iron | 0 / 3 | ok |
@@ -798,7 +799,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 514)
+## Recipes (`recipes`, 515)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -811,6 +812,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:table_coral` | Coral on a stand | Decor |  | `materials/coral` | 1. Primitive tools | 3 / 0 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 3 / 0 | ok |
 | `plants:poultice` | Poultice | Healing |  | `plants/moss` | 0. Survival without tools | 4 / 0 | ok |
+| `resources:snowball` | Snowball | Tools |  | `resources/snow` | 0. Survival without tools | 2 / 0 | ok |
 | `resources:campfire` | Campfire | Stations |  | `resources/wood` | 0. Survival without tools | 3 / 0 | ok |
 | `animals:feeder` | Feeder | Stations |  | `animals/yard` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:waterer` | Waterer | Stations |  | `animals/yard` | 1. Primitive tools | 2 / 0 | ok |
@@ -1337,7 +1339,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:moss_ground` | Moss | moss |  | `plants/moss` | 4 / 5 | ok |
 | `resources:peat` | Peat | peat |  | `resources/peat`; patches: `materials/finds` | 2 / 1 | ok |
 | `resources:salt` | Salt | salt |  | `resources/salt` | 1 / 1 | ok |
-| `resources:snow` | Snow | snow |  | `resources/snow` | 1 / 2 | ok |
+| `resources:snow` | Snow | snow |  | `resources/snow` | 1 / 3 | ok |
 | `resources:ice` | Ice | ice |  | `resources/snow` | 2 / 1 | ok |
 | `resources:sand` | Sand | beach |  | `resources/soil`; patches: `materials/finds` | 6 / 6 | ok |
 | `resources:clay` | Clay | bank |  | `resources/soil`; patches: `materials/finds` | 3 / 7 | ok |

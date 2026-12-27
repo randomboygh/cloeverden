@@ -37,7 +37,8 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   nearest on its scattered line — a player or a beast. The damage is `Rules.pvp_damage` (4; skills do not strengthen a blow at a player,
   `docs/balance/GAME_BALANCE_DESIGN.md`) per each unit of the weapon's strength (`Vitals.wound`, the cause
   `player:<name>` — on the death screen «You were killed · player «…»»), a blow knocks back (`Body.knock`), to
-  the one hit — the line «… hit you».
+  the one hit — the line «… hit you». A snowball is no blow: it may be thrown at anyone anywhere
+  ([wildlife/rules.md](../wildlife/rules.md)).
 - Whether one may hit (`why_not`): the server's mode `Rules.pvp` — `off` (nowhere), `land` (by default:
   outside claims everywhere, in a claim — if the owner gave the right «Hit players», `Territory.allowed`),
   `all` (everywhere); one's own by team — never (the blow just goes past, to a beast or work); a newcomer —

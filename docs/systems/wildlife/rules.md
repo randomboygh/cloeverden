@@ -86,7 +86,14 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   flight) sets light to a cold campfire with fuel where the shooter may build (`placed_fires.gd`, `light_by_shot`), else
   to the grass or the tree there by `Wildfire.dryness` (`_set_light`; land claimed is kept off by the wildfire's own rules).
   Its fire on the bow, in flight and where it fell: `burning_shots.gd`
-  ([camera-effects.md](../rendering/camera-effects.md)). Tests: `fire_arrow_test.gd`. A blow or a
+  ([camera-effects.md](../rendering/camera-effects.md)). Tests: `fire_arrow_test.gd`.
+  A snowball ("Resources" `snow/`, `Tools.bursts`: the item's `bursts`) is thrown as a spear is but is a game, not an
+  attack: no damage, no hunting, no fight's tag, no lost protection (`_burst_on`). It breaks up where it hits
+  (`Props._burst_there`, `Effects.splat`) and lies nowhere; as it gets there (`step_shots`) a wild beast that would not
+  fight back takes fright (`Wildlife.spook`) and any other player, whoever they are and whatever the server's mode, is wet
+  and chilled a little by `hit_wets`, `hit_chills`, never past `PELTED_WET` and `PELTED_WARMTH` (`Character.pelted`).
+  Tests: `snowball_test.gd`.
+  A blow or a
   shot that hits names the beast in the answer (`animal`, its id), and the client draws it flinching as the
   blow meets it, an arrow as it arrives (`Creatures.flinch`, see below).
 - The beasts among themselves (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2). **Packs:** prey too big for one
