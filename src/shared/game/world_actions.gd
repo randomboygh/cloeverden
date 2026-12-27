@@ -35,7 +35,7 @@ var _spring_keys: Array = []
 ## The action button: works in front of `who` with the hand in use (placing nothing higher
 ## than level `top`). With a block in hand it builds the blueprint's ghost cells within
 ## reach (Plans.build), else the block is placed in front (filling a hole first), seeds and bushes
-## planted. A weapon strikes an animal in front, or shoots; a beast's body lying before the
+## planted. A weapon strikes an animal in front, or shoots; a tool strikes a foe of a fight or a beast that attacks; a beast's body lying before the
 ## feet is taken up (take_body). A tool or bare hands first work the nearest tree or bush in front that they
 ## can do something to (see useful: an axe chops, hands gather, a sword knocks berries
 ## off, a shovel digs a bush out) after the farming work in front (a hoe tills, a can
@@ -74,7 +74,7 @@ func act_in_front(who, top: int) -> Dictionary:
 		return pan_wash(who)
 	if is_insect(who.held()):
 		return let_go(who)
-	if Tools.cuts_ice(t):
+	if Tools.cuts_ice(t) and not _attacked_ahead(who):
 		return cut_ice(who)
 	if fireflies_near(who):
 		return catch_fireflies(who)
@@ -95,6 +95,9 @@ func act_in_front(who, top: int) -> Dictionary:
 	if not blow.is_empty():
 		return blow
 	miss(who)
+	var missed := miss_with_tool(who)
+	if not missed.is_empty():
+		return missed
 	var strong := strong_blow(who)
 	if not strong.is_empty():
 		return strong
@@ -409,7 +412,7 @@ func front_kind(who) -> String:
 		return "hit"
 	if pans(who):
 		return "pan"
-	if Tools.cuts_ice(t):
+	if Tools.cuts_ice(t) and not _attacked_ahead(who):
 		return "ice"
 	if fireflies_near(who):
 		return "catch"
@@ -454,9 +457,17 @@ func _someone_in_front(who, far: bool) -> bool:
 		var other = fights.in_front(who, people, dir, fights.STRIKE_REACH if far else STRIKE_CLOSE, fights.STRIKE_CONE)
 		if other != null and fights.why_not(who, other).is_empty():
 			return true
-	if wildlife == null:
-		return false
-	return wildlife.in_front(who.position, dir, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE) != null
+	elif Tools.fights(who.tool()) and _fought(who, dir) != null:
+		return true
+	return wildlife != null and _beast(who, dir, far) != null
+
+
+## Whether a foe of `who`'s fight or a beast that attacks stands before them within a blow's reach: an ice pick strikes
+## then, not the ice.
+func _attacked_ahead(who) -> bool:
+	var dir := Vector2(who.facing_step())
+	return _fought(who, dir) != null or wildlife != null \
+			and wildlife.in_front(who.position, dir, wildlife.STRIKE_REACH, wildlife.STRIKE_CONE, false, AiRules.attacks) != null
 
 
 ## Places the block in hand round `who` (front_place_cells), in the hole it faces first.

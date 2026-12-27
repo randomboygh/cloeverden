@@ -602,6 +602,11 @@ func _test_training() -> void:
 		"a fist at the dummy teaches half a blow's points (%.2f)" % who.skills.points_of(hunt.id))
 	who.hands[0] = "tools:stone_axe"
 	_check(actions.strike(who).is_empty(), "an axe does not strike the dummy")
+	var boar = life._add("animals:boar", who.at + Vector3(0.0, 0.0, -1.5))
+	_check(actions.strike(who, false).is_empty(), "nor, at its work, a boar at peace a step away")
+	boar.state = "charge"
+	_check(actions.strike(who, false).get("animal", 0) == boar.id, "one that attacks is struck as far as a sword reaches")
+	life.animals.clear()
 	who.hands[0] = ""
 	who.skills.gain("hunt", Skills.need(hunt, 4) - who.skills.points_of(hunt.id))
 	var at_four: float = who.skills.points_of(hunt.id)

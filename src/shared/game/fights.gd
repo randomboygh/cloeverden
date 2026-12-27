@@ -201,6 +201,12 @@ func dueling(who, other) -> bool:
 	return duels != null and duels.fighting(_id(who), _id(other), _now())
 
 
+## Whether `who` and `other` are in a fight now: in their duel, or both tagged by blows of players. Only then does a
+## working tool strike a player (ActionsFight.strike), so work beside others wounds nobody.
+func in_fight(who, other) -> bool:
+	return dueling(who, other) or tag_left(_id(who)) > 0.0 and tag_left(_id(other)) > 0.0
+
+
 ## `who` hits `other` with `power` (that of weapon `item`, "" a bare hand) from world point `from`: when they may
 ## (why_not; else a word to `who`), `other` loses `pvp_damage` × power health, is thrown
 ## back and hears who hit them; both are tagged; `who` loses their protection. Whether

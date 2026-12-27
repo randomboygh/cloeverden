@@ -171,3 +171,8 @@ static func is_active(kind: String, daylight: float) -> bool:
 		"night":
 			return daylight < 0.75
 	return true
+
+
+## Whether animal `a` (the client's copy too) makes ready to attack a person or attacks one now.
+static func attacks(a) -> bool:
+	return a.state in ["warn", "charge", "bite"]

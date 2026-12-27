@@ -850,8 +850,11 @@ func _test_pvp() -> void:
 	_check(Protocol.KNOCK in events and Protocol.FIGHT in events, "the one hit is thrown back and told of the fight")
 	var health := b.who.vitals.health
 	a.who.hands = ["tools:stone_axe", ""]
+	var tags: Dictionary = s.fights.tags.duplicate()
+	s.fights.tags.erase(2)
 	face.call()
-	_check(not s.actions.strike(a.who).get("hit", false) and b.who.vitals.health == health, "a work tool does not hit a player beside")
+	_check(not s.actions.strike(a.who).get("hit", false) and b.who.vitals.health == health, "a work tool does not hit a player beside out of a fight")
+	s.fights.tags = tags
 	a.who.hands = ["", ""]
 	s.teams.of[1] = 7
 	s.teams.of[2] = 7
