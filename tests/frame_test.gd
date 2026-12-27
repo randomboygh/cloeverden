@@ -123,6 +123,8 @@ var flips := 0
 ## Things taken up from the ground, and the frames in which it was dug, while a scenario counts them (_on_taken, _on_dug).
 var taken := 0
 var dug := {}
+## What lay in the bag before the mowing, by id (_put_by_finds).
+var kit: Array = []
 var clock := 0.0
 ## Each scenario's name, frame times and the budgeted part of each, judged once the
 ## idle frame of the finished map is known; which frames came just after a jump while
@@ -649,6 +651,7 @@ func _run_surface() -> void:
 func _run_mowing() -> void:
 	# Grass in front cut with the scythe held in the right hand: fibre falls and flies
 	# into the bag, dirt shows where the grass was.
+	kit = inv.slots.filter(func(x) -> bool: return x != null).map(func(x) -> String: return x[0])
 	c.put_in_hand("tools:stone_scythe", 1)
 	await _dressed()
 	var mown: Dictionary = main.actions.front_work(main.host.player, c.tool_record())
@@ -746,10 +749,19 @@ func _run_chest() -> void:
 	main.host.place(main.player.position)
 
 
+## Takes out of the bag what the mowing and the digging gave by chance (seeds, flowers, flint, a feather): with two cells
+## free or fewer the workbench made goes into the chest near, as in the game, and what follows looks for it in the bag.
+func _put_by_finds() -> void:
+	for x in inv.slots.duplicate():
+		if x != null and not x[0] in kit and not x[0] in ["resources:fiber", "resources:dirt"]:
+			inv.remove(x[0], inv.count(x[0]))
+
+
 func _run_crafting() -> void:
 	# Crafting as a player does, with the jobs cut short: cord and a workbench by hand,
 	# the workbench placed in front, a stone axe made at it, with the craft tab open.
 	var shop = main.host.workshop
+	_put_by_finds()
 	inv.add("resources:fiber", 9)
 	inv.add("resources:branch", 10)
 	inv.add("resources:flint", 1)
