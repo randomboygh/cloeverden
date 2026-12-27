@@ -409,13 +409,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   sack's own words stand there (`SignLabels.near_sack`). For 10 s after a death it says «Ваш мешок». A tap on it opens
   `sack_card.gd` (`SackCard`): «Идти к мешку» (`MarkerWalk`) or «Скрыть метку» (`Markers.put_sack_off`, saved with the
   markers), brought back in the sack's window on the map. `vitals_panel.gd` (the state in the
-  top left corner: a big heart and health as a row of rounded cells, `Vitals.CELL` = 10 health each, as many
-  as `Vitals.most` holds (more with Hardiness), then golden ones for `Vitals.extra` (the row grows), with
-  a thinner stamina bar under it, then standing bars: what is left of the protection after a death, a shield first of
-  them while it lasts (`VitalsPanel.shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), warmth while too cold or hot (and while the bag is
-  open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
-  and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
-  the panel is as wide as what it shows), `slot_list.gd` (`SlotList`, the list any slot of the character opens when
+  top left corner, exactly a button tall and joined to its frame; the user's pick of 2026-12-27): health as a row of
+  raised cells, `Vitals.CELL` = 10 health each, as many as `Vitals.most` holds (more with Hardiness), then golden ones
+  for `Vitals.extra`, health just lost pale for a moment, and stamina as a row under it, both with a picture and a
+  number. Then standing tiles filled from the foot, a picture over a number (`COLUMNS`): a diver's breath
+  (`VitalsPanel.under`, red and blinking under `LITTLE_AIR`), the seconds left of the protection after a death
+  (`shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), satiety, water and sleep from `SHOW_FROM` (40) down to
+  `QUICK_UNDER` (10, `VitalsPanel.bar_shown`), warmth while too cold or hot (and while the bag is open). Last what acts
+  on the body, two in a column, green under what helps and red under what hinders: sitting by a fire, a rested morning
+  and a hearty table, then ill, wet, out of breath, overloaded (`VitalsPanel.debuffs_of`). The panel is as wide as what
+  it shows; in a short room (`fit`, called by `HudLayout._fit_state`) the cells narrow, then the tiles, and on a large
+  interface what acts on the body goes in a row under the rest. Its pictures and digits are one sheet,
+  `assets/ui/state_panel.png`, drawn by `tools/art/vitals/`), `slot_list.gd` (`SlotList`, the list any slot of the character opens when
   held 0.35 s (`HotbarSlot.holds`, `hold_ms`), the kit's `HoldList` by the slot: the finger slides to a row, lit by a
   frame, and lets go to take it; let go on the slot, it stays for a tap; a press elsewhere, a tap on the slot, the slot
   out of sight and the screen turned close it; the tab the slot stands in does not scroll with that finger; `attach` a
@@ -793,7 +798,7 @@ ground too, a dashed line of the cursor's (`Cursor.show_site`), while the finger
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)
 counts the time with no key, tap or stick (`CameraRig.idle`; 0 while the bag, the pause or a system window is open).
 After `FADE_AFTER` (30 s) the buttons, the hotbar, the minimap, the stick and the clock fade to `FADED` (30 %); the
-state's bars stay bright, its frame and background fade with the buttons (`VitalsPanel.set_frame`); a faded button
+state's rows stay bright, its frame and background fade with the buttons (`VitalsPanel.set_frame`); a faded button
 takes a tap as it is. After `AOD_AFTER` (60 s), with «Fade, then clock», the always-on screen comes over `AOD_IN`: the
 grade's `aod` first turns the picture black, then from half way (`AOD_FLAT`) the global `aod_flat` has the 3D shaders
 draw every thing in one flat colour (`aod_flat_look` in `common.gdshaderinc`: a built block by its material, a thing of

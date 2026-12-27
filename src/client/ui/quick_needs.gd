@@ -97,6 +97,11 @@ func fit(room: float) -> bool:
 	return n * wide - (n - 1) * OVERLAP <= room
 
 
+## The least width the buttons shown take side by side (fit).
+func least() -> float:
+	return shown.size() * WIDTH_LEAST - (shown.size() - 1) * OVERLAP
+
+
 ## Takes the state of `vitals` (and the bag, for the body eating by itself) for this
 ## moment, `delta` seconds after the last.
 func update(vitals, delta: float) -> void:

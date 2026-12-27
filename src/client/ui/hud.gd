@@ -565,8 +565,6 @@ func _build_touch() -> void:
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
-	_air = AirBar.new(game)
-	add_child(_air)
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -955,6 +953,9 @@ func update_state(all := false) -> void:
 	vitals.pinned = bag.visible
 	var own = game.character.inventory
 	vitals.shield = minf(1.0, game.team.shield / maxf(1.0, float(game.rules.revive_shield)))
+	vitals.shield_left = game.team.shield
+	var body = game.character.vitals
+	vitals.under = not game.character.is_dead() and (game.player.dived() or body.air < body.air_most - 0.5)
 	vitals.update(game.character.vitals, passed, own.overloaded())
 	quick.pinned = bag.visible
 	quick.update(game.character.vitals, passed)

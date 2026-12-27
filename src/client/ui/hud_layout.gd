@@ -824,6 +824,9 @@ func _fit_state() -> void:
 	state.visible = not dueling and (vitals.visible or quick.visible)
 	var room: float = size.x - MARGIN - top_row.first_width() - 6 - _left.position.x
 	if vitals.visible:
+		# The state narrows for the quick needs to stand beside it, else it takes the room alone.
+		if not quick.visible or not vitals.fit(room - STATE_GAP - quick.least()):
+			vitals.fit(room)
 		room -= vitals.get_combined_minimum_size().x + STATE_GAP
 	state.vertical = not quick.fit(room)
 	if state.vertical:

@@ -2375,9 +2375,56 @@ func _test_vitals() -> void:
 	hardy.set_most(120.0)
 	hardy.fortify(15.0, 60.0)
 	panel.update(hardy, 0.1, false)
-	_check(panel.cells == 12 and panel.gold_cells == 2 and canvas.custom_minimum_size.x == ten + 4 * (VitalsPanel.CELL + VitalsPanel.GAP),
+	_check(panel.cells == 12 and panel.gold_cells == 2 and canvas.custom_minimum_size.x == ten + 4 * VitalsPanel.CELL,
 		"a hardier body has more cells, golden health more after them, and the row grows")
+	_check_vitals_air(panel)
+	_check_vitals_fit(panel)
 	panel.free()
+
+
+## The breath of a diver on the state panel: its tile while under the water, red and drawn anew with little left.
+func _check_vitals_air(panel: VitalsPanel) -> void:
+	var diver := Vitals.new()
+	diver.air_most = 60.0
+	diver.air = 40.0
+	panel.under = true
+	panel.update(diver, 0.1, false)
+	_check(panel.columns == ["air"] and panel.visible and is_equal_approx(panel._share("air"), 40.0 / 60.0), "under the water the breath stands in the panel")
+	_check(panel._ramp("air", VitalsPanel.AIR) == VitalsPanel.AIR, "in its own colour while there is enough")
+	diver.air = 60.0 * VitalsPanel.LITTLE_AIR - 1.0
+	panel.update(diver, 0.1, false)
+	_check(panel._ramp("air", VitalsPanel.AIR) in [VitalsPanel.RED, VitalsPanel.AMBER], "and red with little left")
+	panel.under = false
+	panel.update(diver, 0.1, false)
+	_check(panel.columns.is_empty(), "gone with the breath back")
+
+
+## The state panel in a short room: a button tall whatever it shows, its cells narrower first, then its tiles, and what acts on
+## the body goes under it last.
+func _check_vitals_fit(panel: VitalsPanel) -> void:
+	var worst := Vitals.new()
+	worst.set_most(150.0)
+	worst.fortify(30.0, 60.0)
+	for k: String in ["satiety", "water", "energy"]:
+		worst.set(k, 30.0)
+	worst.warmth = 10.0
+	worst.wet = 0.5
+	worst.stamina = 2.0
+	panel.under = true
+	panel.update(worst, 0.1, true)
+	panel.fit(INF)
+	var frame: Vector2 = panel._frame_box.get_minimum_size()
+	var whole := panel._wide()
+	_check(panel._canvas.custom_minimum_size.y == VitalsPanel.HEIGHT and panel._cell_wide == VitalsPanel.CELL, "with room enough all is whole, a button tall")
+	panel.fit(whole + frame.x - 20.0)
+	_check(panel._cell_wide < VitalsPanel.CELL and panel._tile_wide == VitalsPanel.TILE and panel._wide() <= whole - 20.0 and not panel._effects_below,
+		"in a shorter room the cells of health are narrower: %d" % panel._cell_wide)
+	panel.fit(whole + frame.x - 85.0)
+	_check(panel._cell_wide == VitalsPanel.CELL_LEAST and panel._tile_wide < VitalsPanel.TILE and not panel._effects_below, "then the tiles: %d" % panel._tile_wide)
+	panel.fit(150.0)
+	_check(panel._effects_below and panel._canvas.custom_minimum_size.y > VitalsPanel.HEIGHT, "last, the effects go under the rest")
+	panel.fit(INF)
+	_check(panel._wide() == whole and not panel._effects_below, "and all comes back with the room")
 
 
 ## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets

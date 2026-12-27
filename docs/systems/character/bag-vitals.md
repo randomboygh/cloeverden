@@ -100,7 +100,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   Under the water with the head (`Body.under`) the breath goes (`air`, `Vitals._breathe`: `AIR` 30 s, with the Swimming
   skill up to a minute, `air_most`); there strength is neither spent nor comes back; with no breath left health goes as in
   drowning. Over the water it comes back in a few seconds (`AIR_BACK`). The client gets both as the 16th and 17th fields of
-  `VITALS`; `air_bar.gd` shows them as bubbles over the head.
+  `VITALS`; the state panel shows them as a tile (`VitalsPanel.under`).
   A poultice (`heal` with `heal_time`,
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
@@ -209,5 +209,5 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   everywhere, still cooled by night and weather, on the server's
   clock: `Settings.AIR_TEMPS`, cheat `air_temp`; «Wind strength» and «Wind direction» next to it pin `Clock.wind_pin` and `Clock.wind_dir_pin` the same way, cheats `wind`, `wind_dir`), `fire_heat` (a burning campfire within `FIRE_REACH`, weaker as the fuel runs out, `strength`; a stove whose stone took the heat in, `Placed.stone_warmth`, after its fire is out: `STONE_HEAT` of a fire's), `lamp_heat` (a lamp set down that warms a little, its item's `heats` degrees at the flame, nothing `LAMP_REACH` off: the greater of it and the fire's counts, but a lamp is no fireside), `clothes` (the sum
   of the `warmth` of what is worn), `feel` (fire, clothes — wet by half, a wet body −`WET_CHILL`, a roof
-  +`ROOF`, in water colder than air). Counted by the character's step (`_warm`; rain and snow wet the body less by the best `rain_guard` worn, `Character.rain_guard`: a tarred cloak; one below 0 takes the rain up, a down jacket: half as wet again, but under a cloak; under the open sky by day the best `sun_guard` worn takes that many degrees of heat off, less under clouds, never below `COMFY_HIGH`, `Warmth.sun_shade`: a straw hat); the strip with a thermometer
-  and a drop in `vitals_panel.gd`.
+  +`ROOF`, in water colder than air). Counted by the character's step (`_warm`; rain and snow wet the body less by the best `rain_guard` worn, `Character.rain_guard`: a tarred cloak; one below 0 takes the rain up, a down jacket: half as wet again, but under a cloak; under the open sky by day the best `sun_guard` worn takes that many degrees of heat off, less under clouds, never below `COMFY_HIGH`, `Warmth.sun_shade`: a straw hat); the tile with a thermometer
+  and the drop in `vitals_panel.gd`.
