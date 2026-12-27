@@ -209,6 +209,9 @@ var looks_life := {}
 var build_warmth := 0.0
 var vessel := 0
 var seat := 0
+## Who carries this player on their back and whom they carry (numbers of players, 0 nobody; Carries). Not kept in the save.
+var carried_by := 0
+var carries := 0
 ## The current of the river where the body is (Currents), in cells a second: set on
 ## the server's (Session), told to the client's copy (Protocol.FLOW); Body.flow.
 var flow := Vector2.ZERO
@@ -262,6 +265,9 @@ const ENDURE_HARDSHIP := 0.25
 ## Strength (the skill of role `carry`) grows by a point a second of walking with at
 ## least CARRY_FROM of the carrying limit on the back, CARRY_OVER points past the limit.
 const CARRY_FROM := 0.7
+## The share of the walking pace left to one with another player on their back, with no strength and with the most.
+const BACK_PACE := 0.55
+const BACK_PACE_MOST := 0.85
 const CARRY_OVER := 2.0
 ## Asleep by a fire, the body gets FIRE_SLEEP_GOLD golden health that lasts
 ## FIRE_SLEEP_TIME seconds (Vitals.fortify).
@@ -448,6 +454,11 @@ func overlaps_cell(_cell: Vector3i) -> bool:
 
 ## The item in the hand in use, "" for nothing.
 func held() -> String:
+	return ""
+
+
+## The item in the hand not in use, "" for nothing.
+func other_hand() -> String:
 	return ""
 
 

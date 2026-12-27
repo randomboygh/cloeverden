@@ -73,7 +73,7 @@ func look(id: String) -> Dictionary:
 				"high": item.kite_high, "gale": item.kite_gale, "cloth": item.get("cloth", []), "trim": item.kite_trim}
 	if item.sprite != "":
 		return {"sprite": Content.asset(item, "sprites/held/%s.png" % item.sprite), "anim": item.anim,
-				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "trail": trail, "kite": kite}
+				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "bow": item.get("tool", "") == "bow", "trail": trail, "kite": kite}
 	if not _pictures.has(id):
 		_pictures[id] = ItemIcons.image_of(id)
 	return {"icon": id, "picture": _pictures[id], "anim": item.anim, "light": item.get("light", 0.0) > 0.0, "trail": trail,

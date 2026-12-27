@@ -704,6 +704,8 @@
       item: resources:post_bottle
     - description: "[core.tips.duel]"
       icon: duel
+    - description: "[core.tips.carry]"
+      icon: person
 - id: tips_controls
   title: "[core.guide.tips_controls]"
   order: 13

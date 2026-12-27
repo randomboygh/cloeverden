@@ -259,6 +259,40 @@ static func shoots(t: Dictionary) -> bool:
 	return t.get("range", 0) > 0
 
 
+## The items weapon record `t` can shoot: its `ammo` and what stands for it (`stands_for`: a fire arrow for an arrow), or
+## the weapon itself when it is thrown.
+static func shots_of(t: Dictionary) -> Array:
+	if t.get("ammo", "") == "":
+		return [t.id]
+	var out: Array = [t.ammo]
+	for id: String in Items.IDS:
+		if Items.get_item(id).get("stands_for", "") == t.ammo:
+			out.append(id)
+	return out
+
+
+## What weapon record `t` shoots out of a bag, `count` telling how many of an item it holds (a Callable): what the other
+## hand holds (`other`) when the weapon can shoot it and there is any, else its own `ammo` (a weapon thrown: itself).
+static func shot_of(t: Dictionary, count: Callable, other := "") -> String:
+	if other != "" and other in shots_of(t) and count.call(other) > 0:
+		return other
+	return t.id if t.get("ammo", "") == "" else t.ammo
+
+
+## A shot the bag holds (`count`) that weapon record `t` takes only out of the other hand (shot_of), "" for none.
+static func other_shot(t: Dictionary, count: Callable) -> String:
+	for id: String in shots_of(t).slice(1):
+		if count.call(id) > 0:
+			return id
+	return ""
+
+
+## Whether item `id` is what the weapon `weapon_id` shoots, held in the other hand for it (shot_of): an arrow by a bow.
+static func loads(id: String, weapon_id: String) -> bool:
+	var t := weapon(weapon_id)
+	return id != "" and t.get("ammo", "") != "" and id in shots_of(t)
+
+
 ## Seconds weapon record `t` takes to draw to its whole power (its `draw`).
 static func draw_time(t: Dictionary) -> float:
 	return maxf(0.1, float(t.get("draw", 1.0)))

@@ -55,6 +55,8 @@ var territory
 ## The players in the world (Session.players): blows and shots at them (ActionsFight), the
 ## owner of a sack another takes whole (ActionsGather._take); none in a copy.
 var people: Array = []
+## The forest fire (Wildfire): what a burning shot sets alight.
+var wildfire
 ## Players fighting players (Fights): for blows and shots at them (ActionsFight), and for a stranger's sack taken
 ## (ActionsGather._take); none in a copy.
 var fights

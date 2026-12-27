@@ -27,6 +27,7 @@ const NextStep := preload("res://src/client/ui/next_step.gd")
 const BookHint := preload("res://src/client/ui/book_hint.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
 const SleepScreen := preload("res://src/client/ui/sleep_screen.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
@@ -240,6 +241,8 @@ var _hand_right
 var _hands_shown := [["", 0, -1.0], ["", 0, -1.0]]
 ## The setting «Вторая рука»: the right hand shows on a phone held upright too.
 var second_hand := false
+## Whether arrows lie ready in the hand by the bow (_look_loaded): both hands show.
+var _loaded := false
 ## The setting «Раскладка» «Для левши»: the stick on the right, the buttons on the left.
 var left_handed := false
 ## The setting «Стик» «Плавающий»: a finger in the stick's part of the screen (StickZone)

@@ -1585,6 +1585,14 @@
 "[field.items.strong_chop.about]": "Удар, задержанный не по цели, рубит дерево с этой долей своей силы"
 "[field.items.ammo]": "Снаряды"
 "[field.items.ammo.about]": "Чем стреляет; пусто — бросается сам"
+"[field.items.stands_for]": "Вместо чего стреляет"
+"[field.items.stands_for.about]": "Предмет, вместо которого оружие стреляет этим, пока оно в другой руке: огненная стрела вместо стрелы."
+"[field.items.burning_shot]": "Горит, где упал, с"
+"[field.items.burning_shot.about]": "Летит горящим, столько секунд горит там, где упал, и поджигает потухший костёр, сухую траву и деревья."
+"[field.items.shot_power]": "Добавка к силе выстрела"
+"[field.items.shot_power.about]": "Насколько сильнее бьёт оружие этим, чем обычным снарядом."
+"[field.items.spent]": "Что остаётся от выстрела"
+"[field.items.spent.about]": "Предмет, который остаётся там, где упал горящий снаряд; пусто, если ничего."
 "[field.items.lure]": "Приманка"
 "[field.items.lure.about]": "Во сколько раз охотнее клюёт рыба"
 "[field.items.repair]": "Чинится"
@@ -4273,6 +4281,7 @@
 "[core.tips.travel_box]": "Ящик для путников открыт каждому: оставьте в нём подарок тем, кто пройдёт мимо."
 "[core.tips.bottle]": "Напишите записку, положите её в бутылку и бросьте в море: шторм вынесет её к другому игроку."
 "[core.tips.duel]": "Вызовите игрока рядом на дуэль: бой идёт до последней единицы здоровья, без смерти и потерь."
+"[core.tips.carry]": "Друга можно понести: «Взять на спину» в карточке игрока. Чем выше навык «Ноша», тем быстрее вы идёте."
 "[core.guide.tips_controls]": "Управление и настройки"
 "[core.tips.walk]": "Коснитесь дерева, сундука или вещи вдали: персонаж дойдёт и сделает дело сам."
 "[core.tips.follow]": "Коснитесь земли и не отпускайте: персонаж пойдёт за пальцем или мышью."
@@ -5439,6 +5448,7 @@
 
 # src/shared/game/actions_fight.gd
 "[nothing_to_shoot_needs]": "Нечем стрелять: нужно «%s»"
+"[take_in_other_hand_to_shoot]": "Нечем стрелять: возьми «%s» в другую руку"
 
 # src/shared/game/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Куст: руки собирают, топор рубит, лопата выкапывает"
@@ -6841,6 +6851,19 @@
 "[duel_master]": "Мастер"
 "[too_many_duel_bots]": "Здесь сейчас слишком много дуэлей с ботами"
 "[no_room_for_a_duel]": "Здесь нет места для дуэли: найдите ровное сухое место"
+
+# src/shared/game/carries.gd, src/client/game/carry.gd, person_card.gd
+"[come_closer_to_carry]": "Подойдите ближе, чтобы взять на спину"
+"[cannot_be_carried_now]": "%s: сейчас нести нельзя"
+"[does_not_want_to_be_carried]": "%s не хочет, чтобы его несли"
+"[hands_are_full_of_another]": "Руки заняты: сначала опустите игрока"
+"[you_are_carried]": "Вас несут: слезть — прыжок или шаг"
+"[s_carries_you]": "%s несёт вас: слезть — прыжок или шаг"
+"[wants_to_carry_you]": "%s хочет понести вас на спине"
+"[take_on_the_back]": "Взять на спину"
+"[carry_asked]": "%s: просьба понести отправлена"
+"[put_down]": "Опустить"
+"[get_off]": "Слезть"
 
 # src/client/ui/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "Без PvP"

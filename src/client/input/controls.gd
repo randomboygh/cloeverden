@@ -656,6 +656,12 @@ func update(delta: float) -> void:
 			if stroke.has("plan"):
 				mode().end_stroke(stroke)
 			stroke = {}
+	elif act_down and game.carry != null and game.carry.busy():
+		# The action button puts down the one on the back, or gets off it, once a press.
+		if not covered and not _action_was:
+			game.carry.put_down()
+		_action_was = true
+		_hold_off = true
 	elif mode().on:
 		# The action button of the build or the farming mode is pressed once: it works
 		# until the last cell.
@@ -756,13 +762,20 @@ func use_of(hand := -1) -> String:
 
 
 ## Puts item `id` ("" for nothing) into hand `hand` (the hand in use for -1), which is
-## then the hand in use; a tool the bag holds one of leaves the other hand.
+## then the hand in use; a tool the bag holds one of leaves the other hand. What the weapon in the other hand shoots
+## (Tools.loads: an arrow by a bow) lies ready beside it, the weapon's hand in use still; taken so again (-1), it is
+## put away.
 func put_in_hand(id: String, hand := -1, say := true) -> void:
 	var h := active if hand < 0 else hand
+	if hand < 0 and Tools.loads(id, hands[active]):
+		h = 1 - active
+		if hands[h] == id:
+			id = ""
+	var loaded := Tools.loads(id, hands[1 - h]) or hand < 0 and h != active
 	if id != "" and hands[1 - h] == id and _kept_in_hand(id) and game.character.count(id) < 2:
 		hands[1 - h] = ""
 	hands[h] = id
-	active = h
+	active = 1 - h if loaded else h
 	game.hud.refresh_hands()
 	game.hud.refresh_bag()
 	if say:
@@ -948,6 +961,11 @@ func _kept_in_hand(id: String) -> bool:
 			or item.get("kite_line", 0.0) > 0.0 or item.get("bird_call", 0) > 0
 
 
+## The walk by itself (TapWalk) ends.
+func stop_walk() -> void:
+	tap_walk.stop()
+
+
 ## The brush the server places blocks with (one of Tools.BRUSHES).
 func brush_record() -> Dictionary:
 	return Tools.BRUSHES[brush]
@@ -957,6 +975,8 @@ func brush_record() -> Dictionary:
 ## front of the player now (WorldActions.front_kind: drink at the water, gather berries
 ## with a torch in hand, dig once all round is gathered), else what the hand's tool is for.
 func action_name() -> String:
+	if game.carry != null and game.carry.busy():
+		return game.carry.word()
 	if work_lock.on:
 		return "[stop]"
 	if game.build.on:

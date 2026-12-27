@@ -231,6 +231,13 @@ const SCHEMAS := {
 		# it out of the bag a shot; none: the weapon itself is thrown).
 		"range": {"type": "int", "min": 0, "default": 0},
 		"ammo": {"type": "ref:items", "default": "", "rel": "consumes"},
+		# What a weapon shoots in place of its `ammo` (a fire arrow for an arrow): the ammo it stands for.
+		"stands_for": {"type": "ref:items", "default": "", "rel": "stands_for"},
+		# A shot that burns: it takes light as the weapon is drawn, flies burning and burns this many seconds where it
+		# fell (0: no such one), then what is left of it lies there (`spent`, "" nothing).
+		"burning_shot": {"type": "float", "min": 0.0, "max": 60.0, "default": 0.0},
+		"shot_power": {"type": "int", "min": 0, "max": 20, "default": 0},
+		"spent": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# Seconds the weapon that shoots takes to draw (a bow's string, a sling's swing, a spear drawn back) to its
 		# whole power, range and aim (ActionsFight.shoot: a shot let go sooner is weaker, shorter and wider).
 		"draw": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
@@ -2078,6 +2085,7 @@ const RELATIONS := {
 	"brings": "brings the named creatures while it runs",
 	"produces": "makes the named item",
 	"consumes": "uses the named items up",
+	"stands_for": "is shot in place of the named item",
 	"requires": "needs the named items in the bag and does not use them up",
 	"requires_station": "is made at the named station",
 	"serves": "does the work of the named stations: their recipes are made at it too",

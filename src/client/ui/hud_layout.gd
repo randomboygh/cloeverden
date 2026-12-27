@@ -506,9 +506,21 @@ func _place_keys() -> void:
 
 
 ## Whether the hotbar shows the left hand only: a touch screen held upright with the
-## setting «Вторая рука» off (Settings `second_hand`), out of a duel (both hands show in one).
+## setting «Вторая рука» off (Settings `second_hand`), out of a duel (both hands show in one) and with no arrows ready
+## beside the bow (Tools.loads).
 func one_hand() -> bool:
-	return touch and portrait and not second_hand and not dueling
+	return touch and portrait and not second_hand and not dueling and not _loaded
+
+
+## Whether the hand not in use holds what the weapon in the other shoots: it is shown then (one_hand).
+func _look_loaded() -> void:
+	var c = game.controls
+	var now: bool = c != null and Tools.loads(c.hands[1 - c.active], c.hands[c.active])
+	if now == _loaded:
+		return
+	_loaded = now
+	if size != Vector2.ZERO:
+		_place()
 
 
 ## The floating stick's part of the screen (StickZone): the strip under the hotbar `bar_y`
@@ -1026,6 +1038,7 @@ func _action_latched() -> bool:
 
 ## The hands and the hotbar anew: a step «hotbar» of a tap timed (PerfPanel.step_in).
 func refresh_hands() -> void:
+	_look_loaded()
 	perf.step_in("hotbar")
 	_update_hands()
 	perf.step_out()

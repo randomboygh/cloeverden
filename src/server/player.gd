@@ -144,6 +144,13 @@ func take_input(args: Array) -> void:
 		# A dead body does not walk, whatever the client claims (2026-12-03 audit GAME-101).
 		is_moving = false
 		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
+	elif carried_by != 0:
+		# On another's back they are where that one is (Carries), whatever the client says.
+		is_moving = false
+		on_ground = true
+		body.swimming = false
+		body.jumped = false
+		body.move_input = Vector2.ZERO
 	elif check_moves and body.world != null:
 		# The server's own step of the body told (_take_claim) starts Body.bumped afresh; where
 		# the client's step stopped short is what walk_open and the hazards ask after it. A body
@@ -234,6 +241,19 @@ func _where() -> Vector3:
 	return at
 
 
+func carry_to(to: Vector3) -> void:
+	super(to)
+	at = to
+	_sim = to
+	feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
+
+
+## Their own game takes the body up again where it was carried to: what it says before it knows of it is no walk.
+func let_down() -> void:
+	super()
+	teleport(at)
+
+
 func say(text: String) -> void:
 	said.emit(text)
 
@@ -280,6 +300,10 @@ func overlaps_cell(cell: Vector3i) -> bool:
 
 func held() -> String:
 	return in_hands()[active]
+
+
+func other_hand() -> String:
+	return in_hands()[1 - active]
 
 
 ## The record of the tool in the hand in use, its swing by its quality (Quality).

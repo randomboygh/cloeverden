@@ -9,6 +9,7 @@ extends Node2D
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
@@ -184,10 +185,11 @@ func _pace_back() -> void:
 		Engine.time_scale = 1.0
 
 
-## A shot's model `node` begins its flight to `to` (Props.fly_shot): it leaves a streak.
-func trail(node: Node3D, to: Vector3) -> void:
+## A shot's model `node` begins its flight to `to` (Props.fly_shot): it leaves a streak, but `what` burns: that one
+## has a tail of its own (BurningShots).
+func trail(node: Node3D, to: Vector3, what: String) -> void:
 	if strength != OFF:
-		_shots.append({"node": node, "points": [], "to": to, "hit": false})
+		_shots.append({"node": node, "points": [], "to": to, "hit": false, "bare": float(Items.get_item(what).get("burning_shot", 0.0)) > 0.0})
 
 
 ## One's own blow or shot (`done`, the server's reply; Controls._did) lands in `lands` seconds; `share` how long a blade
@@ -198,7 +200,7 @@ func struck(done: Dictionary, lands: float, share := 0.0, node: Node3D = null) -
 	var me: Vector3 = game.player.position
 	var is_shot := done.has("shot")
 	if is_shot and node != null:
-		trail(node, done.shot[2])
+		trail(node, done.shot[2], done.shot[0])
 		_shots.back().hit = done.get("hit", false)
 	var at: Vector3 = done.at if done.get("at", Vector3.INF).is_finite() else me
 	if not is_shot and game.player.work_kind == "slash":
@@ -513,7 +515,7 @@ func _step_shots(delta: float) -> void:
 		if not flies and s.points.is_empty():
 			_shots.remove_at(i)
 			continue
-		if s.points.size() < 2:
+		if s.bare or s.points.size() < 2:
 			continue
 		if not any:
 			_streak_lines.surface_begin(Mesh.PRIMITIVE_LINES)

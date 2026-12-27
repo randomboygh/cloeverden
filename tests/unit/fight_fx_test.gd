@@ -111,7 +111,7 @@ var fx
 
 func run() -> void:
 	PixelView.set_view(0.0, 0.0)
-	for part: Callable in [_test_setting, _test_blow, _test_struck_player, _test_chase, _test_no_chase, _test_brought_back, _test_draw,
+	for part: Callable in [_test_setting, _test_blow, _test_struck_player, _test_chase, _test_streak, _test_no_chase, _test_brought_back, _test_draw,
 			_test_wary, _test_last_blow, _test_duel, _test_off]:
 		game = _Game.new()
 		fx = FightFx.new(game)
@@ -187,6 +187,26 @@ func _test_chase() -> void:
 	node.free()
 	_go(4.0)
 	_check(not fx.away() and not game.view.follow.is_finite() and is_equal_approx(game.view.zoom, 1.0), "and comes back by itself")
+
+
+func _test_streak() -> void:
+	for what: String in ["tools:arrow", _burning()]:
+		var node := Node3D.new()
+		game.world_root.add_child(node)
+		fx.trail(node, FAR, what)
+		_go(0.1)
+		_check(fx._streak.visible == (what == "tools:arrow"), "%s: %s" % [what, "a streak behind it" if what == "tools:arrow" else "its own fire's tail, no streak"])
+		node.free()
+		_go(1.0)
+		_check(fx._shots.is_empty() and not fx._streak.visible, "%s: gone once it has landed" % what)
+
+
+## A shot that burns, whatever it is called.
+func _burning() -> String:
+	for id: String in Items.IDS:
+		if float(Items.get_item(id).get("burning_shot", 0.0)) > 0.0:
+			return id
+	return ""
 
 
 func _test_no_chase() -> void:

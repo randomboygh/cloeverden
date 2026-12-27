@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fire_arrow/bundle.yaml
+"[tools.fire_arrow.bundle]": "Огненные стрелы"
+
+# content/tools/fire_arrow/data/items.yaml
+"[tools.items.fire_arrow]": "Огненная стрела"
+"[tools.items.fire_arrow.about]": "Просмолённая тряпка на наконечнике вспыхивает, когда натягиваешь лук. Держи их в другой руке, рядом с луком. Освещает темноту, поджигает сухую траву и деревья и зажигает костры издалека."
+
+# content/tools/fire_arrow/data/recipes.yaml
+"[tools.recipes.fire_arrow]": "Огненные стрелы"

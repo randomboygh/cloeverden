@@ -78,7 +78,14 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   there, `Props._flying_to`) (shot out of a tree, the arrow and the body fall beside the trunk
   toward the shooter, through the leaves: `fall_spot`, `fall_through`), and the client draws its
   flight from the answer (`shot`, `Props.fly_shot`; an arrow leaves as the bow is loosed, on the third frame of
-  the shot, half the swing later). Other players see only the wounded beast and the fallen arrow. A blow or a
+  the shot, half the swing later). Other players see the shot fly too (`Others._shot_of`). A weapon shoots its plain `ammo`
+  unless the other hand holds what `stands_for` it (`Tools.shot_of`; a tap puts arrows there by the bow,
+  `Controls.put_in_hand`, `Tools.loads`): a fire arrow ("Tools" `fire_arrow/`) hits harder by its `shot_power`, comes down
+  where it is aimed, leaves its `spent` (a plain arrow), and as it gets there (`step_burning_shots`, by the seconds of its
+  flight) sets light to a cold campfire with fuel where the shooter may build (`placed_fires.gd`, `light_by_shot`), else
+  to the grass or the tree there by `Wildfire.dryness` (`_set_light`; land claimed is kept off by the wildfire's own rules).
+  Its fire on the bow, in flight and where it fell: `burning_shots.gd`
+  ([camera-effects.md](../rendering/camera-effects.md)). Tests: `fire_arrow_test.gd`. A blow or a
   shot that hits names the beast in the answer (`animal`, its id), and the client draws it flinching as the
   blow meets it, an arrow as it arrives (`Creatures.flinch`, see below).
 - The beasts among themselves (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2). **Packs:** prey too big for one

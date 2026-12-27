@@ -123,6 +123,7 @@ func _make_input_and_settings() -> void:
 	crew = Crew.new(self)
 	trade = Trade.new(self)
 	duel = Duel.new(self)
+	carry = Carry.new(self)
 	hidden = Hidden.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)
@@ -363,7 +364,7 @@ func _process(delta: float) -> void:
 			player.body.move_input = controls.read_move() if playing else Vector2.ZERO
 		var jump: bool = controls.jump() and playing and (player.body.air_jumps or character.can_jump())
 		character.jump_off(controls.jump() and playing)
-		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor()
+		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor() * character.carry_pace()
 		player.body.swim_scale = character.skills.boost("swim")
 		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
@@ -391,11 +392,21 @@ func _process(delta: float) -> void:
 			# Carried in someone's vessel: the body sits where its seat is.
 			player.body.move_input = Vector2.ZERO
 			player.position = WorldActions.seat_at(boats.vessels[character.vessel], 1)
-		if character.riding == "" and not player.body.climbing:
+		var mount = carry.carrier()
+		if character.carried_by != 0:
+			# On another's back: a push of the stick or a jump gets off.
+			carry.ride(player.body.move_input, controls.jump() and playing)
+			player.body.move_input = Vector2.ZERO
+			jump = false
+		player.mount = mount
+		if character.riding == "" and not player.body.climbing and character.carried_by == 0:
 			# Others are not walked through: the body makes way out of them (Body.parting).
 			player.body.nudge += others.parting(player.position, minf(delta, 0.05))
 		t = perf.note("player", t)
-		player.step(minf(delta, 0.05), jump)
+		if mount != null:
+			player.ride(delta)
+		elif character.carried_by == 0:
+			player.step(minf(delta, 0.05), jump)
 		t = perf.note("body", t)
 		character.update(delta)
 		workshop.update(delta)

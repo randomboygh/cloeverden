@@ -47,6 +47,12 @@ func _do(kind: String, args: Array) -> Variant:
 		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
 	if kind in SPARING and _too_often():
 		return false
+	if Carries.busy(who):
+		if kind in PARTS:
+			session.carries.put_down(who, session.players, _now())
+		elif kind in PACED or kind in HANDS:
+			who.nag("carry", "[hands_are_full_of_another]" if who.carries != 0 else "[you_are_carried]")
+			return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND] else false
 	var timed := paced and kind in PACED
 	if timed and _ahead() > WORK_AHEAD:
 		flagged.emit("pace", "%s: %.1f s of work ahead" % [kind, _owed])

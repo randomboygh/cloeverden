@@ -416,7 +416,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   - One's own blow or shot comes by `struck` (from `Controls._did`, with the seconds till it lands): the arc of a swung blade; as it lands
     (`_land`, `MEETS` later, when the figure's frame shows it) the jolt (`CameraRig.push`; none with «Screen shake» off), the standstill of both
     (`Player.hold_work`, `Creatures.hold`; only their pictures), a star, sparks and the ground's dust.
-  - `trail(node, to)`: the streak behind a shot in flight, one's own or another player's (`Others`), a mesh in the world, so trees hide it, and dust where it misses.
+  - `trail(node, to, what)`: the streak behind a shot in flight, one's own or another player's (`Others`), a mesh in the world, so trees hide it, and dust where it misses; a shot that burns has its own tail (`burning_shots.gd`) and no streak.
   - A shot that kills past `FAR_SHARE` of the weapon's range is followed by the camera (`chase`, `CameraRig.follow`), never with a beast after the
     player or in a duel. A touch, a key, a beast or the player walking off brings it back (`let_go`); meanwhile a tap on the world does
     nothing else (`away`, `Controls`).
@@ -566,6 +566,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
   points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
   fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
+- `src/client/view/burning_shots.gd` (held by `Effects.burning_shots`) — the fire of a shot that burns (an item's `burning_shot`,
+  a fire arrow): a flame on the head of the arrow drawn (`Effects.nock_shot`, `Player.shot_head`; a figure's key each, the
+  others' too), one flying with it with a tail and sparks (`fly_burning` from `Props.fly_shot`), one burning down where it
+  fell, but in water. A light of its own for the newest `LIGHTS` (3), without shadows. `Effects.hold_burning` holds them
+  for the benchmark.
 - `src/client/view/meteor_view.gd` (held by `Effects.meteor`, moved by `Effects.step_meteor` before the sky's light is worked
   out) — a stone falls from the sky ([phenomena.md](../phenomena.md) «A stone from the sky»). Three quads of one shader
   (`shaders/meteor.gdshader`, `blast` 0 the flight, 1 the blow, 2 the hot stone's smoke) laid in the plane of the picture, in whole
