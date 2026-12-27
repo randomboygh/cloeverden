@@ -123,6 +123,8 @@ var log_lines: Array[String] = []
 var meter := ServerLoad.new()
 ## The tunnel from the internet (С7), null without `tunnel` in the settings.
 var tunnel: Tunnel
+## Its state as the log told it last (_tell_tunnel).
+var _tunnel_was := Tunnel.OFF
 ## The server's card in the home network (LanBeacon): null when Config.lan is off or it
 ## listens only on this machine.
 var beacon: LanBeacon
@@ -261,6 +263,12 @@ func apply_settings(values: Dictionary) -> void:
 		config.wait_empty = bool(values.wait_empty)
 	if values.has("motd"):
 		config.motd = str(values.motd)
+	if values.has("tunnel_fetch"):
+		# The host agreed to the download while the server runs: a tunnel that waits for the program goes on.
+		config.tunnel_fetch = bool(values.tunnel_fetch)
+		if config.tunnel_fetch and tunnel != null and tunnel.state == Tunnel.MISSING:
+			close_tunnel()
+			open_tunnel()
 	if values.get("rules") is Dictionary:
 		config.rules.merge(values.rules, true)
 	if session != null:
@@ -540,10 +548,26 @@ func open_tunnel() -> void:
 	if tunnel != null:
 		return
 	tunnel = Tunnel.new()
-	if tunnel.start(config.port, config.cloudflared):
-		say("tunnel: starting %s…" % tunnel.program)
-	else:
-		say("tunnel: " + tunnel.failed)
+	tunnel.fetches = config.tunnel_fetch
+	tunnel.host = self
+	tunnel.start(config.port, config.cloudflared)
+	_tell_tunnel(Tunnel.OFF)
+	_tunnel_was = tunnel.state
+
+
+## Says in the log how the tunnel stands when that is another than `was`.
+func _tell_tunnel(was: String) -> void:
+	if tunnel.state == was:
+		return
+	match tunnel.state:
+		Tunnel.FETCHING:
+			say("tunnel: downloading cloudflared from github.com/cloudflare/cloudflared…")
+		Tunnel.STARTING:
+			say("tunnel: starting %s…" % tunnel.program)
+		Tunnel.MISSING:
+			say("tunnel: %s%s" % [tunnel.failed, "; or start with --tunnel-fetch to have it downloaded" if Tunnel.must_ask(config.cloudflared) else ""])
+		Tunnel.AGAIN:
+			say("tunnel: %s; again in %d s" % [tunnel.failed, tunnel.wait()])
 
 
 ## Starts answering the games of the home network (LanBeacon), unless Config.lan is off,
@@ -684,12 +708,12 @@ func _process(delta: float) -> void:
 	_wait_for_players()
 	if beacon != null and not server.stopping:
 		beacon.poll(_lan_card, Time.get_ticks_msec() / 1000.0)
-	if tunnel != null and tunnel.failed == "":
+	if tunnel != null and not server.stopping:
 		if tunnel.poll():
 			say("from the internet: %s" % tunnel.url)
 			say("link for friends: %s" % tunnel.link())
-		elif tunnel.failed != "":
-			say("tunnel: " + tunnel.failed)
+		_tell_tunnel(_tunnel_was)
+		_tunnel_was = tunnel.state
 	if saves != null and not server.stopping:
 		t = Time.get_ticks_usec()
 		saves.update(delta, server)

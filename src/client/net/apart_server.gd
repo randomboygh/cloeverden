@@ -133,11 +133,14 @@ class Fights extends RefCounted:
 ## Its way from the internet (Tunnel).
 class Way extends RefCounted:
 	var url := ""
-	var failed := ""
-	var _link := ""
+	var links := 0
+	var _told := {}
 
 	func link() -> String:
-		return _link
+		return str(_told.get("link", ""))
+
+	func told() -> Dictionary:
+		return _told
 
 
 func _init() -> void:
@@ -403,8 +406,8 @@ func _heard_all(said: Dictionary) -> void:
 	if said.get("tunnel") is Dictionary:
 		tunnel = Way.new()
 		tunnel.url = str(said.tunnel.get("url", ""))
-		tunnel.failed = str(said.tunnel.get("failed", ""))
-		tunnel._link = str(said.tunnel.get("link", ""))
+		tunnel.links = int(said.tunnel.get("links", 0))
+		tunnel._told = said.tunnel
 	if said.get("fights") is Array and said.fights.size() == 2:
 		session.fight_log.from_saved(said.fights[0], said.fights[1])
 		session.stamp = said.get("stamp")

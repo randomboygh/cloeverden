@@ -79,6 +79,9 @@ var _input_at := -INPUT_EVERY_MS
 ## changed since the last time.
 func send_input() -> void:
 	var p = game.player
+	if p == null:
+		# Something is asked while the world is still being made (the settings put back to their defaults).
+		return
 	var c = game.controls
 	# The hands are copied: an Array made of the controls' shares their data, so the
 	# last input sent would change with them and never differ.

@@ -263,6 +263,20 @@ func _on_loss_changed(loss: String) -> void:
 	chat.hear(0, "[server_name]", Lang.line("[server_loss_changed]", [ServerWords.LOSSES[loss]]))
 
 
+## On a computer: once a second, whether the hosted server has a new address from the internet (ServerLink.tunnel_news). The
+## friends' games cannot learn it by themselves, so the host is told.
+func _watch_tunnel() -> void:
+	if not OS.has_feature("pc"):
+		return
+	var clock := Timer.new()
+	clock.timeout.connect(func() -> void:
+		var news: String = game.link.tunnel_news()
+		if news != "":
+			toast("[tunnel_link_ready]" if news == "first" else "[tunnel_link_new]"))
+	add_child(clock)
+	clock.start(1.0)
+
+
 ## Opens the whole card of the server the player is on for one who asks for it: the tab «Команда».
 func open_server_card() -> void:
 	_server_card_whole = true

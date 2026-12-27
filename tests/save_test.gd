@@ -2031,6 +2031,15 @@ func _every_window(main: Node) -> void:
 		"the novelty is lit in the server's window, a dot on its tab: %s" % [lit.map(func(r: Dictionary) -> String: return r.name.text)])
 	NewsMarks.marks = NewsMarks.MARKS
 	NewsMarks.all_shown = false
+	# The question about cloudflared, left twice in one frame (Escape and «Отмена», CI's hands at random): nothing starts.
+	host._ask_tunnel({})
+	await _sweep("the question about cloudflared")
+	var ask = host.tunnel_entry
+	ask.back()
+	ask.back()
+	ask.answered.emit(true)
+	_check(host.tunnel_entry == null and host.visible and main.link.made_here() == null, "the question left twice in a frame is left once")
+	await _frames(2)
 	# «Читы»: for nobody as it comes; what is picked goes to the server's settings.
 	_check(host.settings().cheats == "off", "a new server lets nobody cheat")
 	for whom: String in main.link.CHEATS:

@@ -83,7 +83,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   (`HostScreen.ABOUT`); it begins with the main ones, the rest open under the strip «More settings» (`MainOptions`, `_shows`, [maps-settings-debug.md](maps-settings-debug.md)); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
-  lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →
+  lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel; where the program is not here, `tunnel_ask.gd` asks at the start whether to download it), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →
   `ServerLink.host_server`, or `host_apart`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
   «Server», «Settings», «Access» and «Fights»; «Server»: the line «Load 12% · ping up to 187 ms» (`load_row.gd`, `LoadRow`: a square
   green, amber from a load of 60 % or under 25 ticks a second, red from 90 % or under 15), which opens the page «Server load»
@@ -92,8 +92,10 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   player's ping, traffic and cost, the traffic, the memory and the world held, the saves ([server.md](../network/server.md), «the
   load»); under it the line «World backups · last yesterday», which opens the page «World backups» the same way (`backups_page.gd`,
   `BackupsPage`): how often they are made, «Make a backup now» and the copies with the day of the world and the size, each
-  with «Go back» (two touches; [server.md](../network/server.md), «the copies of the world»); «Copy the address», «From the internet:» (the tunnel's address, «still
-  starting…» or why not) and «Copy the link», players with their ping, «Kick» and «Ban» (two touches), the log (12 lines) and the
+  with «Go back» (two touches; [server.md](../network/server.md), «the copies of the world»); «Copy the address» and, where the device has
+  sharing of its own (`Share`: the Android app), «Share the address», «From the internet:» (the tunnel's address, or how
+  it stands: downloaded so far, on its way, tried again in so many seconds, «Download cloudflared» where there is none), «Share the link»
+  (`share_page.gd`, `SharePage`: an invitation to copy, and to send by that sharing where there is one) and «Copy the link», players with their ping, «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
   it is «chosen players»), the sections parted by `Kit.section`; «Access»: «Whitelist only», the list with «Remove» and the field «Add», the banned with

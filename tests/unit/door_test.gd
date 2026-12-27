@@ -421,8 +421,13 @@ func _test_apart() -> void:
 	_check(a.session.stamp == 4 and a.tunnel == null and a.saves != null and a.load_told() == {"ticks": 60.0}
 		and a.backups_told() == {"keep": 7}, "and its fights, how it keeps up and the copies of its world")
 	_check(not HostDoor.new(m).answer({"ask": Door.LOOK}).has("load"), "which the short look leaves out")
+	m.tunnel = load("res://src/server/tunnel.gd").new()
+	m.tunnel.url = "wss://a.trycloudflare.com"
+	m.tunnel.links = 2
 	a._heard(HostDoor.new(m).answer({"ask": Door.LOOK, "all": true, "stamp": 4}))
 	_check(changes[0] == 1 and a.session.stamp == 4, "nothing new, nothing told")
+	_check(a.tunnel.links == 2 and a.tunnel.link().ends_with("?server=wss://a.trycloudflare.com") and a.tunnel.told() == m.tunnel.told(),
+		"its way from the internet is told whole")
 	a._forget()
 	_check(not a.up() and a.world_dir() == "" and a.server.online() == 0 and a.server.players().is_empty(), "gone, it is forgotten")
 	a.free()

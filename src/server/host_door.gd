@@ -79,7 +79,7 @@ func _look(all: bool, stamp: Variant) -> Dictionary:
 	out.load = node.load_told()
 	out.backups = node.backups_told()
 	if node.tunnel != null:
-		out.tunnel = {"url": node.tunnel.url, "failed": node.tunnel.failed, "link": node.tunnel.link()}
+		out.tunnel = node.tunnel.told()
 	var fights = node.session.fight_log
 	out.stamp = fights.stamp
 	if stamp != fights.stamp:
