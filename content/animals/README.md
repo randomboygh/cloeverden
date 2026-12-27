@@ -119,13 +119,13 @@ content/animals/
   animation played through); for a flyer with `hop` the last `hop` frames are hops on the ground (crouched, in the air), or with `walks: true` steps of a walk (the black grouse, the crow, the duck);
   after them `attack` frames of its attack, then `run` frames of a gallop (as it flees, hunts or charges), `hurt` frames of
   its flinch at a blow and `death` frames: a beast with them, killed, lies where it fell on its last frame of death until
-  its carcass is taken (5 frames: the wolf; 4: the bear, boar, deer, fox, rabbit and black grouse; 1: the crow, duck, owl, sparrow and
-  squirrel); with one frame the beast is not animated.
+  its carcass is taken (5 frames: the wolf, bear, boar, deer, fox, rabbit, squirrel, wildcat and hedgehog; 4: the black grouse; 1: the crow, duck, owl
+  and sparrow); with one frame the beast is not animated.
   A fish's `leap` frames, out of the water, are the last of all (the run's salmon, drawn by `tools/art/animals/salmon_run.py`).
   A bird of the flocks has a second picture for the air (`aloft`: goose, crane, swan, drawn by `tools/art/animals/write_flocks.py`).
-  They can be redrawn in any editor; any size. The sparrow, the crow, the owl, the duck and the squirrel are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`, `tools/art/squirrel_art.gd`, in the style of the animals redrawn from the user's references),
-  the frog by `tools/make_frog.py`, the fish by `tools/make_fish.py`
-  (a dark outline around the whole beast), the boar, the fox, the black grouse, the deer, the hare (rabbit) and the bear by `tools/make_sprites.gd` (`tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd`, `tools/art/bear_art.gd`, their letters from the user's references), the wolf by `tools/art/animals/write_wolf.py`, the wildcat by `tools/make_cat.py`, the hedgehog by `tools/make_hedgehog.py`, the other beasts by
+  They can be redrawn in any editor; any size. The sparrow, the crow, the owl and the duck are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`),
+  the fish by `tools/make_fish.py`
+  (a dark outline around the whole beast), the black grouse by `tools/make_sprites.gd` (`tools/art/grouse_art.gd`, its letters from the user's reference), the bear, the deer, the boar, the fox, the hare (rabbit), the squirrel, the wildcat, the hedgehog and the frog by `tools/art/animals/write_beasts.py`, the wolf by `tools/art/animals/write_wolf.py`, the other beasts by
   `tools/make_creatures.py`: the picture is written there as text, a pixel is a letter, and the shadows, light and outline
   in a dark shade of its colour are laid by `tools/creature_kit.py`.
   What the bundle's folder lacks, the game looks for in the mod's `common/`.

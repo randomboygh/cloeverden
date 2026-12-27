@@ -16,14 +16,10 @@
 изредка, каждая в своё время, хлопает ими (`SIT_GAP`, `SIT_FLUTTER`, `SIT_FLAP_RATE`)), за ними `attack` —
 нападение (рывок к укусу, первый — пока зверь предупреждает), затем `run`, `hurt` и `death`, остальные (после
 шага) — покоя (рисует `tools/make_creatures.py`
-с `tools/creature_kit.py`, лягушку — `tools/make_frog.py`, рыб — `tools/make_fish.py`, кабана,
-лису, тетерева, оленя и зайца — `tools/make_sprites.gd` по `tools/art/boar_art.gd`, `tools/art/fox_art.gd`,
-`tools/art/grouse_art.gd`, `tools/art/deer_art.gd` и `tools/art/rabbit_art.gd` (образцы пользователя,
-так же, как рисуется игрок), воробья, ворону, сову, утку и белку — тоже `tools/make_sprites.gd`,
-по `tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd` и
-`tools/art/squirrel_art.gd` (нарисованы вручную в том же стиле), медведя — тоже `tools/make_sprites.gd`, по `tools/art/bear_art.gd`
-(образец пользователя в x1), волка —
-`tools/art/animals/write_wolf.py`, дикую кошку — `tools/make_cat.py`, ежа — `tools/make_hedgehog.py`).
+с `tools/creature_kit.py`, рыб — `tools/make_fish.py`, медведя, оленя, кабана, лису, зайца, белку, дикую кошку, ежа и
+лягушку — `tools/art/animals/write_beasts.py` (части буквами в `beasts.py`, движения в `beast_moves.py`), тетерева, воробья,
+ворону, сову и утку — `tools/make_sprites.gd` по `tools/art/grouse_art.gd`, `tools/art/sparrow_art.gd`,
+`tools/art/crow_art.gd`, `tools/art/owl_art.gd` и `tools/art/duck_art.gd`, волка — `tools/art/animals/write_wolf.py`).
 `creatures.gd` выбирает сторону по движению на экране (`TURN_BIAS`), шаг — по пройденному пути (прыжки
 летающего — `HOP_STEP`; летающий с `walks`, тетерев, ступает по земле кадрами `hop` по пройденному пути, как
 ходок, без сидячего кадра между шагами), кадры покоя — изредка (`IDLE_GAP`, `IDLE_HOLD`, последний —
