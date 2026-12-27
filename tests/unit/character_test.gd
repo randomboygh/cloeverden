@@ -2320,12 +2320,18 @@ func _test_cold() -> void:
 ## save from before the looks has none (the server gives the player's then).
 func _test_looks() -> void:
 	var ch := Survivor.new()
-	ch.looks = {"build": "stocky", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 4, "eyes": 2, "face": "scar", "on_face": "", "tan": 1}
+	ch.looks = {"build": "stocky", "skin": 6, "hair": "braids", "hair_colour": 4, "eyes": 2, "eye_gap": "close", "face": "scar", "on_face": "", "tan": 1}
 	ch.looks_life = {"weight": 1.7, "home": 1.0, "sun": 0.3, "hair_seen": "braids", "hair_days": 2.5}
 	var copy := Survivor.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ch.to_dict())))
 	_check(copy.looks == ch.looks, "the looks come back from the save: %s" % [copy.looks])
 	_check(copy.looks_life == ch.looks_life, "the looks' life comes back from the save: %s" % [copy.looks_life])
+	# A save of before 2026-12-27 names the body's figure and not how far apart the eyes are.
+	var before: Dictionary = JSON.parse_string(JSON.stringify(ch.to_dict()))
+	before.looks.erase("eye_gap")
+	before.looks.figure = "curvy"
+	copy.from_dict(before)
+	_check(copy.looks == ch.looks.merged({"eye_gap": "wide"}, true), "an old look is read without its figure, the eyes wide apart: %s" % [copy.looks])
 	var old := Survivor.new()
 	old.from_dict({"deaths": 1})
 	_check(old.looks.is_empty(), "a save from before the looks has none")

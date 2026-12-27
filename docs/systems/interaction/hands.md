@@ -250,8 +250,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   when there is no water, and looks again every `LAUNCH_LOOK_MSEC` while the window is open, so it lights up
   as the player walks up to the water); every change of seat (sat down, got out, moved) at once sends the client
   `state_changed` (`_told`), otherwise the client for a moment still drew the character in the vessel on the
-  shore; on screen one sitting in a vessel is the frame `sit`, a rower on the move — `row` (`player.gd`; its
-  frames drawn whole, the fists on the oars' handles: `tools/art/player_row_art.gd`), the
+  shore; on screen one sitting in a vessel is the frame `sit`, a rower on the move — `row` (`player.gd`; as
+  high as one stands, the hands on the oars: [figure.md](../character/figure.md)), the
   boat's oars (`oars` 2 of the item: they come with the boat, no item of their own) swing in time in
   `boats.gd` (`stroke`, `ROW_PERIOD`; each vessel's `phase` runs as fast as the vessel really goes against its item's
   `vessel` pace, `stroke_pace` between `STROKE_LEAST` and `STROKE_MOST`, as the walk follows `Player.gait`; the rower's

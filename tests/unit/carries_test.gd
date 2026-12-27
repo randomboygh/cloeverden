@@ -210,7 +210,7 @@ func _test_told() -> void:
 	_end()
 
 
-## The one carried goes down with the carrier's shoulders: the table against the walk as it is drawn, each way.
+## The one carried goes up and down with the carrier's head: the table against the walk as it is drawn, each way.
 func _test_bob() -> void:
 	var d := Figure.data()
 	var body := Figure.layer("body")
@@ -218,8 +218,8 @@ func _test_bob() -> void:
 	for row in d.directions.size():
 		var tops: Array = d.animations.walk.frames.map(func(col: int) -> int:
 			return body.get_region(Rect2i(Vector2i(col, row) * size, size)).get_used_rect().position.y)
-		var least: int = tops.min()
-		_check(tops.map(func(y: int) -> int: return y - least) == PlayerView.RIDE_BOB, "%s: %s" % [d.directions[row], tops])
+		var standing: int = body.get_region(Rect2i(Vector2i(d.animations.idle.frames[0], row) * size, size)).get_used_rect().position.y
+		_check(tops.map(func(y: int) -> int: return y - standing) == PlayerView.RIDE_BOB, "%s: %s" % [d.directions[row], tops])
 
 
 static func _of(l: PlayerLink, kind: String) -> Array:

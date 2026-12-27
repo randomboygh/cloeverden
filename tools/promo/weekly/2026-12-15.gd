@@ -13,7 +13,7 @@ static var SHOTS := {
 	# a poncho and glasses on the gusli).
 	"week-music": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "warm": true,
 		"team": "band", "melody": "tools:pipe", "frames_every": 170,
-		"looks": {"figure": "curvy", "skin": 1, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles"},
+		"looks": {"skin": 1, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles"},
 		"wear": ["plants:flower_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:shell_beads", "tools:bracelet"],
 		"band": [
 			[{"body": "tools:leather_vest", "legs": "tools:leather_trousers", "feet": "tools:high_boots",
@@ -21,7 +21,7 @@ static var SHOTS := {
 				{"build": "stocky", "skin": 7, "hair": "mohawk", "hair_colour": 11, "eyes": 1, "face": "beard"}],
 			[{"head": "tools:hood", "body": "animals:poncho", "legs": "tools:linen_trousers", "feet": "tools:moccasins",
 				"neck": "tools:amber_pendant"},
-				{"build": "thin", "figure": "bust", "skin": 4, "hair": "long", "hair_colour": 9, "eyes": 4, "on_face": "glasses"}]]}),
+				{"build": "thin", "skin": 4, "hair": "long", "hair_colour": 9, "eyes": 4, "on_face": "glasses"}]]}),
 	# A dry thunderstorm (#1286): lightning, and the forest burning at night.
 	"week-fire": CLIP.merged({"time": 0.92, "season": 1, "weather": "dry_storm", "forest": true, "warm": true,
 		"looks": {"build": "stocky", "skin": 5, "hair": "short", "hair_colour": 8, "eyes": 5, "face": "long_beard"},
@@ -31,7 +31,7 @@ static var SHOTS := {
 	# Tents (#1342) in the rain at dusk, the player between them, a campfire before them casting the tents' and the
 	# player's real shadows («very high» shadows; a downpour would put the fire out), lightning striking near and the lightning striking near.
 	"week-tent": CLIP.merged({"time": 0.75, "season": 1, "moon": 1.0, "weather": "rain", "find": "lawn", "find_margin": 6,
-		"warm": true, "looks": {"figure": "bust", "skin": 9, "hair": "bun", "hair_colour": 0, "eyes": 2, "on_face": "earrings"},
+		"warm": true, "looks": {"skin": 9, "hair": "bun", "hair_colour": 0, "eyes": 2, "on_face": "earrings"},
 		"wear": ["tools:tarred_cloak", "tools:linen_trousers", "tools:high_boots"],
 		"step": Vector3(0.0, 0.0, -2.5),
 		"put": [["tools:tent", [3.0, -2.0]], ["tools:hide_tent", [-3.0, -2.0]], ["core:campfire", [0.0, 3.0], {"fuel": 2000.0}]],
@@ -52,12 +52,12 @@ static var SHOTS := {
 		"frames_every": 155}),
 	# Water lilies drift apart before a boat (#1361), grown thick for the shot.
 	"week-lilies": CLIP.merged({"time": 0.42, "season": 1, "weather": "clear", "place": "lake", "water": 2, "nudge": [0, 13],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 0, "hair": "bob", "hair_colour": 6, "eyes": 4, "on_face": "dark_glasses"},
+		"looks": {"build": "normal", "skin": 0, "hair": "bob", "hair_colour": 6, "eyes": 4, "on_face": "dark_glasses"},
 		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals", "tools:amber_pendant"],
 		"lilies": 0.8, "ride": "tools:boat", "walk": 0.4, "walk_way": [0, 1], "track": 2, "frames_every": 155}),
 	# Smokehouse (#1326) at dusk, smoke from its ridge; the video's end card comes over it.
 	"week-smoke": CLIP.merged({"time": 0.78, "season": 1, "find": "meadow", "warm": true,
-		"looks": {"build": "stocky", "figure": "bust", "skin": 8, "hair": "buzz", "hair_colour": 1, "eyes": 1, "face": "war_paint"},
+		"looks": {"build": "stocky", "skin": 8, "hair": "buzz", "hair_colour": 1, "eyes": 1, "face": "war_paint"},
 		"wear": ["tools:apron", "tools:leather_trousers", "tools:bast_shoes", "tools:bone_amulet"],
 		"put": [["animals:smokehouse", [1.0, -3.0], {"fuel": 2000.0}]], "frames_every": 245}),
 }

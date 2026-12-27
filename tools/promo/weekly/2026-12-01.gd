@@ -26,7 +26,7 @@ static var SHOTS := {
 		"bushes": [["plants:shrub", -7, -7], ["plants:raspberry", 8, -2], ["plants:shrub", 4, 2], ["plants:currant", -5, 1],
 			["plants:rosehip", 10, -10], ["plants:shrub", -8, -12]],
 		"stock": [["materials:planks", 200], ["resources:dirt", 60]],
-		"looks": {"build": "thin", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 3, "face": "freckles"},
+		"looks": {"build": "thin", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 3, "face": "freckles"},
 		"wear": ["tools:bandana", "tools:apron", "tools:linen_trousers", "tools:moccasins"],
 		"acts": [[0, 0, "haste", 5.0], [10, 180, "build"]], "frames_every": 180}),
 	# Wind waves running over a meadow's grass and ears (#909), the oaks and birches behind swaying clump by clump
@@ -49,7 +49,7 @@ static var SHOTS := {
 	"week-grave": CLIP.merged({"time": 0.72, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 6, "warm": true,
 		"clear_trees": [-12, -8, 16, 16], "trodden": [16, 0],
 		"put": [["core:grave_headstone", [6.0, -1.5]], ["core:grave", [9.0, -1.5]]],
-		"looks": {"build": "stocky", "figure": "curvy", "skin": 9, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "earrings"},
+		"looks": {"build": "stocky", "skin": 9, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "earrings"},
 		"wear": ["tools:tarred_cloak", "tools:linen_trousers", "tools:high_boots", "tools:crystal_pendant"],
 		"walk": 0.25, "walk_ease": [20, 60], "track": 2, "frames_every": 125}),
 	# Fog glowing warm round fires and lanterns (#934): a thick fog at night by spruces, the player walking past a
@@ -59,7 +59,7 @@ static var SHOTS := {
 		"plant": [["plants:spruce", -9, -7], ["plants:pine", -3, -9], ["plants:spruce", 4, -8], ["plants:spruce", 10, -7]],
 		"put": [["core:campfire", [6.0, 2.0], {"fuel": 2000.0, "near": 2}], ["tools:lantern", [-4.0, -3.0], {"near": 3}],
 			["tools:lantern", [14.0, -4.0], {"near": 3}]], "clear_path": [4, 20, 2],
-		"looks": {"build": "normal", "figure": "bust", "skin": 5, "hair": "braids", "hair_colour": 11, "eyes": 1, "face": "war_paint"},
+		"looks": {"build": "normal", "skin": 5, "hair": "braids", "hair_colour": 11, "eyes": 1, "face": "war_paint"},
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots"],
 		"walk": 0.25, "track": 2, "shadow_quality": 4, "frames_every": 155}),
 	# The surf (#1006) at golden hour: waves coming in sets, breaking into white water that runs up the sand and
@@ -68,7 +68,7 @@ static var SHOTS := {
 		"plant": [["plants:willow", -12, -6], ["plants:oak", -7, -8], ["plants:willow", -2, -7], ["plants:oak", 3, -8],
 			["plants:willow", 8, -7], ["plants:oak", 13, -8]],
 		"bushes": [["plants:shrub", -9, -5], ["plants:shrub", 0, -5], ["plants:shrub", 6, -5], ["plants:shrub", 11, -5]],
-		"looks": {"build": "normal", "figure": "curvy", "skin": 3, "hair": "bob", "hair_colour": 5, "eyes": 3, "face": "blush"},
+		"looks": {"build": "normal", "skin": 3, "hair": "bob", "hair_colour": 5, "eyes": 3, "face": "blush"},
 		"wear": ["tools:bandana", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:bracelet"],
 		"frames_every": 230}),
 	# A well in a log cabin's yard (#981): endless water, drawn with a bucket; the player walks up to it.

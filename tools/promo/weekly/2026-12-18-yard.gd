@@ -18,7 +18,7 @@ static var SHOTS := {
 	# A kite (#1418) on a summer meadow: launched in a breeze, it climbs higher as the wind freshens (eased in small steps: a
 	# sudden change of the wind made the kite jump in one frame).
 	"yard-kite": CLIP.merged({"time": 0.42, "season": 1, "weather": "partly_cloudy", "find": "meadow", "warm": true,
-		"looks": {"build": "thin", "figure": "straight", "skin": 2, "hair": "ponytail", "hair_colour": 6, "eyes": 2, "face": "freckles"},
+		"looks": {"build": "thin", "skin": 2, "hair": "ponytail", "hair_colour": 6, "eyes": 2, "face": "freckles"},
 		"wear": ["tools:bandana", "tools:linen_shirt", "tools:linen_trousers", "tools:sandals", "tools:shell_beads"],
 		"mow": [-8, -6, 8, 6], "wind": -PI / 4, "gust": 0.45, "hands": {"tool": "tools:kite", "facing": "n", "launch": true},
 		"gusts": [[20, 0.450], [22, 0.452], [24, 0.458], [26, 0.467], [28, 0.479], [30, 0.495], [32, 0.514], [34, 0.535], [36, 0.559], [38, 0.586], [40, 0.614], [42, 0.645], [44, 0.677], [46, 0.711], [48, 0.746], [50, 0.782], [52, 0.820], [54, 0.858], [56, 0.897], [58, 0.936], [60, 0.975], [62, 1.014], [64, 1.053], [66, 1.092], [68, 1.130], [70, 1.168], [72, 1.204], [74, 1.239], [76, 1.273], [78, 1.305], [80, 1.336], [82, 1.364], [84, 1.391], [86, 1.415], [88, 1.436], [90, 1.455], [92, 1.471], [94, 1.483], [96, 1.492], [98, 1.498], [100, 1.500]], "frames_every": 150}),
@@ -32,13 +32,13 @@ static var SHOTS := {
 		"frames_every": 138}),
 	# A wind chime (#1397) swinging in a fresh wind and a sundial's shadow in the late-morning sun before a log cabin; the player stands by.
 	"yard-garden": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "forest": true, "cabin": true, "warm": true,
-		"looks": {"build": "normal", "figure": "curvy", "skin": 8, "hair": "bun", "hair_colour": 10, "eyes": 3, "on_face": "nose_ring"},
+		"looks": {"build": "normal", "skin": 8, "hair": "bun", "hair_colour": 10, "eyes": 3, "on_face": "nose_ring"},
 		"wear": ["plants:wild_wreath", "tools:fiber_tunic", "tools:kilt", "tools:bast_shoes", "tools:silver_ring"],
 		"wind": 0.3, "gust": 1.0,
 		"put": [["tools:wind_chime", [-3.0, -1.0], {"near": 2}], ["tools:sundial", [3.0, -1.0], {"near": 2}]], "frames_every": 138}),
 	# Team banners (#1430), three sizes, painted, blowing out as the wind veers round.
 	"yard-banner": CLIP.merged({"time": 0.45, "season": 1, "weather": "partly_cloudy", "find": "lawn", "find_margin": 7, "warm": true,
-		"looks": {"build": "stocky", "figure": "bust", "skin": 3, "hair": "braids", "hair_colour": 0, "eyes": 4, "face": "war_paint"},
+		"looks": {"build": "stocky", "skin": 3, "hair": "braids", "hair_colour": 0, "eyes": 4, "face": "war_paint"},
 		"wear": ["tools:leather_hat", "tools:leather_vest", "tools:leather_trousers", "tools:fur_boots", "tools:tooth_necklace", "tools:hair_feather"],
 		"wind": 0.0, "gust": 1.0, "wind_turn": [PI * 0.3, 16, 120], "clear_trees": [-12, -12, 12, 8], "mow": [-8, -7, 8, 6],
 		"put": [["tools:banner_large", [-4.0, -3.0], {"text": TEAL_RIVER}], ["tools:banner", [0.0, -4.0], {"text": VIOLET_DIAMOND}],
@@ -53,7 +53,7 @@ static var SHOTS := {
 		"walk": 0.2, "walk_way": [1, 0], "track": 1, "frames_every": 138}),
 	# Floating lanterns (#1411) on a lake on a summer night, a boat drifting among them; the end card comes over it.
 	"yard-floating": CLIP.merged({"time": 0.9, "season": 1, "moon": 0.5, "weather": "clear", "place": "lake", "water": 2, "nudge": [0, 13],
-		"looks": {"build": "thin", "figure": "bust", "skin": 5, "hair": "long", "hair_colour": 11, "eyes": 3, "on_face": "earrings"},
+		"looks": {"build": "thin", "skin": 5, "hair": "long", "hair_colour": 11, "eyes": 3, "on_face": "earrings"},
 		"wear": ["plants:flower_wreath", "animals:poncho", "tools:linen_trousers", "tools:moccasins", "animals:pearl_necklace"],
 		"wind": 0.0, "gust": 0.1, "ride": "tools:boat", "walk": 0.25, "walk_way": [0, 1], "track": 2,
 		"put_float": [["tools:floating_lantern", [-2.0, -1.0]], ["tools:floating_lantern", [2.0, 1.0]], ["tools:floating_lantern", [-3.0, 3.0]],

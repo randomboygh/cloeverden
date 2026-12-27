@@ -12,7 +12,7 @@ static var SHOTS := {
 	"week-petals": CLIP.merged({"time": 0.42, "season": 0, "season_part": 0.54, "weather": "clear", "find": "lawn",
 		"find_margin": 6, "gust": 1.2, "wind": PI / 4, "clear_trees": [-14, -1, 14, 18],
 		"plant": [["plants:cherry", -4, -3], ["plants:cherry", 1, -4], ["plants:apple", 5, -3], ["plants:cherry", 9, -4]],
-		"looks": {"build": "thin", "figure": "bust", "skin": 2, "hair": "long", "hair_colour": 7, "eyes": 2, "face": "blush"},
+		"looks": {"build": "thin", "skin": 2, "hair": "long", "hair_colour": 7, "eyes": 2, "face": "blush"},
 		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:crystal_pendant"],
 		"walk": 0.25, "track": 2, "frames_every": 155}),
 	# The sea's shore after a storm (#1112): driftwood, seaweed, shells and amber at the water's line, the surf coming in
@@ -27,7 +27,7 @@ static var SHOTS := {
 	# Moths round a campfire on a warm summer night (#1164, #1186), the grass casting the fire's shadows (#1189).
 	"week-moths": CLIP.merged({"time": 0.95, "season": 1, "moon": 0.3, "air": 24.0, "weather": "clear", "find": "lawn",
 		"find_margin": 6, "clear_trees": [-10, -10, 10, 14],
-		"looks": {"figure": "curvy", "skin": 8, "hair": "braids", "hair_colour": 3, "eyes": 3, "on_face": "earrings"},
+		"looks": {"skin": 8, "hair": "braids", "hair_colour": 3, "eyes": 3, "on_face": "earrings"},
 		"wear": ["tools:hood", "tools:leather_vest", "tools:linen_trousers", "tools:moccasins", "tools:gold_ring"],
 		"put": [["core:campfire", [2.0, 1.0], {"fuel": 2000.0, "moths": true}]], "shadow_quality": 4, "frames_every": 155}),
 	# Autumn leaves carried down a river (#1162), rowed through in a boat, the banks in their autumn colours (#1067).
@@ -39,7 +39,7 @@ static var SHOTS := {
 	"week-snow": CLIP.merged({"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "find": "lawn", "find_margin": 6,
 		"gust": 1.5, "wind": PI / 4, "clear_trees": [-14, 0, 14, 18],
 		"plant": [["plants:spruce", 2, -1], ["plants:spruce", 5, -2], ["plants:fir", 8, -1], ["plants:spruce", -2, -2]],
-		"looks": {"build": "stocky", "figure": "straight", "skin": 0, "hair": "buzz", "hair_colour": 2, "eyes": 0, "face": "long_beard"},
+		"looks": {"build": "stocky", "skin": 0, "hair": "buzz", "hair_colour": 2, "eyes": 0, "face": "long_beard"},
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:fur_boots", "tools:wicker_bag"],
 		"walk": 0.25, "track": 2, "frames_every": 155}),
 	# Thin ice on a wide frozen river (#1113): the player walks onto it, slows to a stop, and it gives way.
@@ -50,7 +50,7 @@ static var SHOTS := {
 		"frames_every": 170}),
 	# The demo world (#1065): an island with a walled town, in through its gate; the end card comes over it.
 	"week-town": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "world": [-2, {}], "at": [492, 1734], "step": Vector3(-3.0, 0.0, -4.0),
-		"looks": {"build": "normal", "figure": "curvy", "skin": 1, "hair": "ponytail", "hair_colour": 5, "eyes": 1, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 1, "hair": "ponytail", "hair_colour": 5, "eyes": 1, "face": "freckles"},
 		"wear": ["tools:gold_circlet", "tools:linen_shirt", "tools:kilt", "tools:high_boots", "tools:amber_pendant"],
 		"walk": 0.2, "track": 2, "frames_every": 245}),
 }

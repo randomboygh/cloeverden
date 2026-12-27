@@ -1508,7 +1508,7 @@ const SHOTS := {
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
 	"shellfish-person": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
 		"wear": ["tools:linen_shirt", "tools:linen_trousers", "animals:pearl_necklace", "animals:pearl_ring"],
-		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"}},
+		"looks": {"build": "normal", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"}},
 	"shellfish-dig": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "shellfish_dig": true},
 	"shellfish-close": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
@@ -2333,7 +2333,7 @@ const SHOTS := {
 	# at the bottom: the cape, «Снять»); then a spear held, the figure turned to the east.
 	"bag-person": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes", "tools:shell_beads", "tools:bracelet", "tools:hair_feather"], "hold": ["tools:torch", "tools:stone_axe"],
-		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"},
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
 	# The tab «Персонаж»'s «Состояние»: roasted meat (golden health), thyme and mint teas, wet,
 	# hungry, a campfire beside, warm clothes.
@@ -3566,7 +3566,7 @@ const SHOTS := {
 	# The first screen (the world to make) and the whole map of what is explored.
 	"ui-setup-character": {"time": 0.45, "season": 1, "touch": true, "setup": "character"},
 	"ui-setup-looks": {"time": 0.45, "season": 1, "touch": true, "setup": "character",
-		"looks": {"build": "thin", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles", "on_face": "earrings"}},
+		"looks": {"build": "thin", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles", "on_face": "earrings"}},
 	"ui-setup": {"time": 0.45, "season": 1, "touch": true, "setup": true},
 	"ui-setup-start": {"time": 0.45, "season": 1, "touch": true, "setup": true, "start": "biomes:taiga"},
 	"ui-setup-starts": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "start": "biomes:taiga"},

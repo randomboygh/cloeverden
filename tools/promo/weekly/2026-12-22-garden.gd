@@ -54,7 +54,7 @@ static var SHOTS := {
 	# Bigger cans (#1513): two neighbours come down a field side by side, three beds a swing from the copper can, five
 	# from the iron one.
 	"garden-cans": CLIP.merged({"at": [320, -316], "time": 0.45, "season": 1, "weather": "clear",
-		"looks": {"build": "normal", "figure": "bust", "skin": 1, "hair": "braids", "hair_colour": 6, "eyes": 2, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 1, "hair": "braids", "hair_colour": 6, "eyes": 2, "face": "freckles"},
 		"wear": ["tools:straw_hat", "tools:apron", "tools:linen_trousers", "tools:bast_shoes"],
 		"stock": [["tools:iron_watering_can_full", 1]],
 		"hands": {"tool": "tools:iron_watering_can_full", "facing": "s", "stay": true},
@@ -74,7 +74,7 @@ static var SHOTS := {
 	# The farming mode's marks (#1553): a blue drop over each dry bed, a golden sparkle over each ripe one; watering and
 	# reaping take them off.
 	"garden-marks": CLIP.merged({"at": [1164, -808], "time": 0.66, "season": 1, "weather": "clear",
-		"looks": {"build": "thin", "figure": "curvy", "skin": 3, "hair": "long", "hair_colour": 9, "eyes": 3},
+		"looks": {"build": "thin", "skin": 3, "hair": "long", "hair_colour": 9, "eyes": 3},
 		"wear": ["plants:flower_wreath", "tools:fiber_tunic", "tools:kilt", "tools:sandals"],
 		"stock": [["tools:iron_watering_can_full", 1], ["tools:iron_sickle", 1]],
 		"hands": {"tool": "tools:iron_watering_can_full", "facing": "s", "stay": true},
@@ -92,7 +92,7 @@ static var SHOTS := {
 		"frames_every": 142}),
 	# Weeds on the beds (#1432): they come up through their three looks, then the player walks along hoeing them out.
 	"garden-weeds": CLIP.merged({"at": [-632, -932], "time": 0.55, "season": 0, "season_part": 0.9, "weather": "clear",
-		"looks": {"build": "stocky", "figure": "curvy", "skin": 2, "hair": "bun", "hair_colour": 3, "eyes": 0, "on_face": "glasses"},
+		"looks": {"build": "stocky", "skin": 2, "hair": "bun", "hair_colour": 3, "eyes": 0, "on_face": "glasses"},
 		"wear": ["tools:leather_vest", "tools:linen_trousers", "tools:high_boots", "tools:amber_pendant"],
 		"stock": [["tools:iron_hoe", 1]], "hands": {"tool": "tools:iron_hoe", "facing": "n", "stay": true},
 		"clear_trees": [-14, -18, 5, 26], "clear_leaves": true, "level": [-13, -16, 5, 12], "houses": [["core:brick_house", -5, -9], ["core:well_roof", -10, 9]],
@@ -123,7 +123,7 @@ static var SHOTS := {
 	# Pear and plum trees (#1564): white blossom in spring, fruit in summer; the pears shaken off.
 	"garden-fruit": CLIP.merged({"at": [928, -1168], "time": 0.54, "season": 0, "season_part": 0.3, "weather": "clear", "gust": 0.6,
 		"wind": 0.8,
-		"looks": {"build": "thin", "figure": "curvy", "skin": 6, "hair": "ponytail", "hair_colour": 1, "eyes": 2, "on_face": "earrings"},
+		"looks": {"build": "thin", "skin": 6, "hair": "ponytail", "hair_colour": 1, "eyes": 2, "on_face": "earrings"},
 		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "materials:coral_beads"],
 		"hands": {"tool": "", "facing": "n", "stay": true}, "pickup": false, "dice": 4,
 		"clear_trees": [-14, -22, 14, 32], "clear_leaves": true, "level": [-12, -20, 12, 16], "houses": [["core:mud_hut", 0, -14]],

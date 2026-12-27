@@ -18,7 +18,7 @@ static var SHOTS := {
 		"shake_tree": -1, "nest": true, "slow": 1.0, "acts": [[20, 20, "shake"]], "frames_every": 200}),
 	# The insect net (#1406): on a summer meadow the net swings and takes a butterfly out of the air.
 	"nature-net": CLIP.merged({"time": 0.45, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 7, "warm": true,
-		"looks": {"build": "normal", "figure": "bust", "skin": 1, "hair": "braids", "hair_colour": 2, "eyes": 3, "face": "freckles"},
+		"looks": {"build": "normal", "skin": 1, "hair": "braids", "hair_colour": 2, "eyes": 3, "face": "freckles"},
 		"wear": ["plants:wild_wreath", "tools:fiber_tunic", "tools:kilt", "tools:sandals", "tools:shell_beads"],
 		"hands": {"tool": "animals:cord_net", "other": "tools:glow_lamp_empty", "facing": "e"},
 		"beasts": [["animals:butterfly", 2, 0, "wander"], ["animals:butterfly", 4, -3, "wander", "free"],
@@ -36,7 +36,7 @@ static var SHOTS := {
 		"frames_every": 165}),
 	# Flowers over ore (#1427): a patch of goldbloom on a meadow, gold in the stone under it.
 	"nature-ore": CLIP.merged({"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:goldbloom", "warm": true,
-		"looks": {"build": "thin", "figure": "curvy", "skin": 8, "hair": "long", "hair_colour": 7, "eyes": 4, "on_face": "nose_ring"},
+		"looks": {"build": "thin", "skin": 8, "hair": "long", "hair_colour": 7, "eyes": 4, "on_face": "nose_ring"},
 		"wear": ["tools:bandana", "tools:leather_vest", "tools:linen_trousers", "tools:high_boots", "tools:gold_ring", "tools:leather_bag"],
 		"hands": {"tool": "tools:stone_pickaxe", "facing": "s", "stay": true}, "frames_every": 150}),
 	# Autumn mushrooms (#1408): a glade of felled trees in autumn woods, honey fungus by the stumps and the trunks,
@@ -50,7 +50,7 @@ static var SHOTS := {
 	"nature-leaves": CLIP.merged({"time": 0.5, "season": 2, "season_part": 0.6, "weather": "clear", "place": "birch_grove",
 		"woods": true, "wind": PI / 4, "gust": 0.2, "gusts": [[50, 1.0], [100, 2.5]], "clear_trees": [-7, -6, 7, 14],
 		"trodden": [12, 1, 0],
-		"looks": {"build": "stocky", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 9, "eyes": 2, "face": "blush"},
+		"looks": {"build": "stocky", "skin": 3, "hair": "ponytail", "hair_colour": 9, "eyes": 2, "face": "blush"},
 		"wear": ["tools:fiber_hat", "tools:apron", "tools:leg_wraps", "tools:bast_shoes", "tools:amber_pendant"],
 		"frames_every": 160}),
 	# Northern lights (#1400): a clear winter night over the tundra, the curtains rippling over the snow; the end
