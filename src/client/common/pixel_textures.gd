@@ -1126,8 +1126,8 @@ static func _paired(img: Image, format: Image.Format) -> Image:
 
 ## Sets the shaders' global texture `param` to `texture`, keeping the one it replaces
 ## alive HOLD_SCENES scenes more (see _replaced).
-static func set_global(param: StringName, texture: Texture2D) -> void:
-	var held: Texture2D = _globals.get(param)
+static func set_global(param: StringName, texture: Texture) -> void:
+	var held: Texture = _globals.get(param)
 	if held != null and held != texture:
 		_replaced.append([held, _scene])
 	_globals[param] = texture

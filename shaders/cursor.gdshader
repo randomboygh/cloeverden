@@ -21,11 +21,12 @@ varying vec3 world_pos;
 
 void vertex() {
 	world_pos = VERTEX;
-	VERTEX = shear(VERTEX);
+	vec3 aside = ground_way(VERTEX);
+	VERTEX = shear(VERTEX + aside);
 	if (strips) {
 		mat4 to_clip = PROJECTION_MATRIX * VIEW_MATRIX;
 		vec4 c = to_clip * vec4(VERTEX, 1.0);
-		vec4 on = to_clip * vec4(shear(world_pos + NORMAL * 0.05), 1.0);
+		vec4 on = to_clip * vec4(shear(world_pos + aside + NORMAL * 0.05), 1.0);
 		vec2 px = (c.xy / c.w * 0.5 + 0.5) * VIEWPORT_SIZE;
 		vec2 way = (on.xy / on.w * 0.5 + 0.5) * VIEWPORT_SIZE - px;
 		// An upright side seen end on (no shear in the first-person view): any way will do.

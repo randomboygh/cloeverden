@@ -16,6 +16,7 @@ const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
 const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
@@ -256,6 +257,7 @@ func _init(g) -> void:
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
 	floor_shade = FloorShade.new(g)
+	GroundShift.held = _things_on
 
 
 ## The ball lying in `cell` was kicked at world point `at` (Protocol.BALL): it rolls (BallView.kicked).
@@ -559,6 +561,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
 	floor_shade.changed(e)
+	GroundShift.thing_changed(_stands_on(e))
 	if Placed.is_ball(e) and balls.add(e, node):
 		# It rolled here: it goes on, it does not drop.
 		return
@@ -636,6 +639,21 @@ func _add_rope(e: Dictionary, still: bool) -> void:
 ## boats: the player's reflection, drawn with no depth test, keeps off it by that mark only.
 func _material_of(id: String) -> Material:
 	return game.low_mat if Placed.rest_of(id) == Placed.IN_WATER else game.world_mat
+
+
+## The columns thing `e` stands on.
+func _stands_on(e: Dictionary) -> Rect2i:
+	return Rect2i(e.cell.x, e.cell.z, 1, 1).grow_individual(0, 0, Placed.size_of(e.item) - 1, Placed.size_of(e.item) - 1)
+
+
+## The columns of the things drawn between the columns `lo` and `hi`: the ground's outlines are not smoothed there
+## (GroundShift.held).
+func _things_on(lo: Vector2i, hi: Vector2i) -> Array:
+	var out := []
+	for e: Dictionary in game.placed.near(lo, hi):
+		if _nodes.has(e.cell):
+			out.append(_stands_on(e))
+	return out
 
 
 ## The model `model` of thing `e` drawn by `node`, whole, or cut at the build mode's cut of
@@ -1375,6 +1393,7 @@ func _on_removed(e: Dictionary) -> void:
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
 		floor_shade.changed(e)
+		GroundShift.thing_changed(_stands_on(e))
 	game.effects.remove_window(e.cell)
 	if Placed.is_greenhouse(e):
 		_roof_over(e, -1.0)

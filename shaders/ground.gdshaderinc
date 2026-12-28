@@ -1,6 +1,6 @@
 // What lies on the ground and warms it: the fires' warmth (heat_map), the biomes' tints
-// (biome_map, biome_tints) and the footprints and wood chips (print_map). Split off
-// common.gdshaderinc (REND-7) so a shader that draws none of it does not pay for its four
+// (biome_map, biome_tint_of) and the footprints and wood chips (print_map). Split off
+// common.gdshaderinc (REND-7) so a shader that draws none of it does not pay for its three
 // samplers (MAX_SAMPLERS in tools/lint.py): include it after common.gdshaderinc.
 
 // Warmth around fires, one texel per world unit: r = heat 0..1, g = height of the
@@ -12,8 +12,10 @@ global uniform sampler2D heat_map : filter_nearest;
 // in a desert's hills), see roof_map.gd.
 global uniform sampler2D biome_map : filter_nearest;
 // What each biome does to the colour of each material: texel (material, biome) holds
-// the factor over 4, 0.25 none (see roof_map.gd, Biomes.tints).
-global uniform sampler2D biome_tints : filter_nearest;
+// the factor over 4, 0.25 none (see roof_map.gd, Biomes.tints), in the last layers of common's array (GroundShift.prepare).
+vec4 biome_tint_of(int m, int b) {
+	return texelFetch(land_layers, ivec3(m, b & 127, 64 + (b >> 7)), 0);
+}
 
 // heat_map where the ground's texel at `xz` begins, blended between its own texels.
 vec4 heat_texel(vec2 xz) {
@@ -120,7 +122,7 @@ vec3 biome_tint(int mat, vec2 xz) {
 	vec2 off = vec2(hash12(t + 3.7), hash12(t + 19.1)) - 0.5;
 	vec2 col = floor(xz / CELL + off * 1.5);
 	int b = int(land_of(col).r * 255.0 + 0.5);
-	vec3 f = texelFetch(biome_tints, ivec2(mat, b), 0).rgb;
+	vec3 f = biome_tint_of(mat, b).rgb;
 	// No tints given yet (a texture not set reads black): the colour as it is.
 	return f.r + f.g + f.b > 0.0 ? f * 4.0 : vec3(1.0);
 }

@@ -303,6 +303,7 @@ func _process(delta: float) -> void:
 	chunks.update_cut(delta)
 	_step_chunks()
 	t = perf.note("chunks", t)
+	GroundShift.flush()
 	if roof.flush():
 		perf.mark("roofs")
 	if hud.minimap.flush():
