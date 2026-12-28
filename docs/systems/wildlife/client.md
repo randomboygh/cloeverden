@@ -57,6 +57,12 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
 - A fish by a vessel (`Creatures._under_hulls`: within `HULL_PAST` of a hull, `Boats.keels`, `covers`) is drawn under all of it, the rower
   and the oars too: a fish's picture stands up from where it swims, so one beneath the hull showed over the seats. Its sprite is told by
   `BY_HULL` more in its scale along y, and `sprite_water.gdshader` lays it right under the surface, in depth only.
+- On a slope or half in the water by a bank a beast's flat picture stood in the ground with its uphill half: its depth is that of the
+  middle of its feet. `Creatures._lay_over` asks the ground along its length (`src/client/game/incline.gd`: a rise steeper than `WALL` is a
+  wall or a roof and lifts nothing) and draws the ends of the picture nearer the camera by as much, its depth alone
+  (`PixelView.incline_sprite`, `shaders/sprite_incline.gdshaderinc`): anew after `AGAIN_AFTER` of its way, a turn or `AGAIN_IN` seconds. The
+  lifts ride in the first two numbers of the sprite's z axis, so an animal's sprite is mirrored and scaled by its `basis`, never by
+  `scale`. Bodies are laid so too, and a rider goes nearer with the horse (`rider_lift`).
 - The fish on the water (`src/client/view/effects/fish_splashes.gd`, held by `WaterEffects`; [camera-effects.md](../rendering/camera-effects.md)): a leap's
   splash and the plunge back, a small dip where a common fish jumps (`leaps(a)`: one with no `leap` of its own), where one flees
   (`state` `flee`) and where a leister's points go in, and a small wake behind the tail (`Creatures.tail`) of one swimming no deeper
