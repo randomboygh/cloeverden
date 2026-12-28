@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_day.gd"
+extends "res://src/shared/game/wildlife_homes.gd"
 ## Wildlife, the birds that keep their owner company (the raven; decision 375, backlog 2ав line 12): how one is won over
 ## and how it moves once tame. A companion is a flyer whose species `brings` things, `watches` for beasts or `heals_days`
 ## (data; Companions has what it brings, what it warns of and how it heals).

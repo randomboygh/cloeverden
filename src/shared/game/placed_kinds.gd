@@ -431,11 +431,11 @@ static func beside(n: int) -> Array[Vector3i]:
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "sap" the portions run into a cup (Taps), "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
 ## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "notes" the notes on a board ("" an empty place, Placed.pin_note), "text" for a sign written or a thing dyed, "mark" the signature of whoever made it (Marks), "quality" how good such a thing came out when not plain, "grave" for a cross,
-## "cut" for an opening: the blocks it took out, see cut_from_list, "set_day" the game day it was set down on (Placed.put)}.
+## "cut" for an opening: the blocks it took out, see cut_from_list, "set_day" the game day it was set down on (Placed.put), "empty" the days a beast's home has stood with nobody in it}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
 const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0, "guest": 0.0, "honey": 0.01, "bloom": 0.01, "rope": 0.0, "warm": 1.0, "set_day": 0.0, "quality": 0.0,
-	"sap": 0.001}
+	"sap": 0.001, "empty": 0.01}
 ## When a fire was last lit and when it went out, by the seconds its world has run (Placed.burned). Only the save keeps
 ## them (saved, more_of): they say nothing to a client nor in another world, so a thing's record is without them.
 const FIRE_TIMES := ["lit_at", "out_at"]
@@ -761,6 +761,11 @@ static func is_grave(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("grave", false)
 
 
+## True for the home of a wild beast (its item's `lair`, WildlifeHomes).
+static func is_lair(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("lair", false)
+
+
 ## Who died at a cross as the cross keeps it (Character.grave_of), whatever a save or the
 ## server gave: a name of at most GRAVE_NAME letters made safe, a cause, the day, the days
 ## lived and at most GRAVE_COUNTS counts of that life, numbers only.
@@ -830,7 +835,7 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
 ## campfire, a cross, a ball or a boundary post.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or is_grave(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or is_grave(e) or is_lair(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true
@@ -842,9 +847,9 @@ static func movable(e: Dictionary) -> bool:
 
 
 ## True for a thing set down that goes into the bag as it is (take_up): not a campfire, only taken apart where it burned, nor
-## a cross, which nobody keeps.
+## a cross, which nobody keeps, nor the home of a beast.
 static func goes_into_bag(e: Dictionary) -> bool:
-	return not e.is_empty() and not is_grave(e) and (not is_fire(e) or is_hearth(e))
+	return not e.is_empty() and not is_grave(e) and not is_lair(e) and (not is_fire(e) or is_hearth(e))
 
 
 ## True for thing `id` set down facing the camera when the client names the view's turn

@@ -423,7 +423,7 @@ func plan_things() -> Array:
 		var rec := Items.get_item(id)
 		if rec.get("wreath", false) and wreath == "":
 			wreath = id
-		if not rec.get("furniture", false) or rec.get("sign_lines", 0) > 0 or rec.get("grave", false):
+		if not rec.get("furniture", false) or rec.get("sign_lines", 0) > 0 or rec.get("grave", false) or rec.get("lair", false):
 			continue
 		if rec.get("wall", false):
 			hung.append(id)

@@ -6,6 +6,7 @@
 
 # content/animals/boar/data/creatures.yaml
 "[animals.creatures.boar]": "Кабан"
+"[animals.creatures.piglet]": "Поросёнок кабана"
 
 # content/animals/boar/data/sounds.yaml
 "[animals.sounds.boar]": "Хрюканье кабана"

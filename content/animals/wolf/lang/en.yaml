@@ -6,6 +6,7 @@
 
 # content/animals/wolf/data/creatures.yaml
 "[animals.creatures.wolf]": "Wolf"
+"[animals.creatures.wolf_pup]": "Wolf pup"
 
 # content/animals/wolf/data/sounds.yaml
 "[animals.sounds.wolf_howl]": "Wolf howl"

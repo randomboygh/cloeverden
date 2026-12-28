@@ -6,6 +6,7 @@
 
 # content/animals/boar/data/creatures.yaml
 "[animals.creatures.boar]": "Boar"
+"[animals.creatures.piglet]": "Piglet"
 
 # content/animals/boar/data/sounds.yaml
 "[animals.sounds.boar]": "Boar grunt"

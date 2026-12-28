@@ -76,7 +76,7 @@ func _populate_chunk(key: Vector2i) -> void:
 	_settled[key] = shares
 	var cells := Rect2i(key * WorldData.CHUNK, Vector2i(WorldData.CHUNK, WorldData.CHUNK))
 	for kind in AiRules.SPECIES:
-		if kind == AiRules.HUMAN:
+		if kind == AiRules.HUMAN or AiRules.BORN.has(kind):
 			continue
 		var swims: bool = AiRules.SPECIES[kind].swims
 		if swims and waters.is_empty():
@@ -96,8 +96,13 @@ func _populate_chunk(key: Vector2i) -> void:
 		var flock: Array = AiRules.SPECIES[kind].flock
 		var groups := wanted(kind) * share * present(kind, district_of_chunk(key)) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
-		for i in n:
+		for i in _families(kind, key, n):
 			_spawn_group(kind, 1 << 20, cells, START_AWAY)
+
+
+## How many groups of `kind` come into chunk `key`, where the dice say `n`: those whose homes are there (WildlifeHomes).
+func _families(_kind: String, _key: Vector2i, n: int) -> int:
+	return n
 
 
 ## The share of chunk `key` that is water a fish can live in (at least two cells deep,
@@ -267,7 +272,7 @@ func _thin(kind: String, n: int, around: Vector3) -> void:
 	for a in animals.duplicate():
 		if n <= 0:
 			return
-		if a.kind == kind and not a.near and a.owner < 0 and a.run == "" and _within(a.pos, around, ROAM):
+		if a.kind == kind and not a.near and a.owner < 0 and a.run == "" and a.den == null and _within(a.pos, around, ROAM):
 			_remove(a)
 			n -= 1
 

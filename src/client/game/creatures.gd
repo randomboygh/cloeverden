@@ -834,6 +834,9 @@ func _process(delta: float) -> void:
 		if look.ridden:
 			continue
 		var a = look.animal
+		if look.sprite.visible == (a.state == "den"):
+			# In its home nothing is seen of it.
+			look.sprite.visible = a.state != "den"
 		if a.fresh:
 			a.fresh = false
 			var sprite := look.sprite

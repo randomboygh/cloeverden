@@ -15,6 +15,7 @@ only the page the change reaches.
 |---|---|
 | `wildlife.gd` and its chain of parts. | [wildlife/rules.md](wildlife/rules.md) |
 | A beast's day: hunger, water, rest, rain, looking up, limping. | [wildlife/day.md](wildlife/day.md) |
+| Homes, the winter sleep, the young in spring and the mother that keeps them. | [wildlife/homes.md](wildlife/homes.md) |
 | How a beast strikes, the dash out of its way, the wolf pack in winter. | [wildlife/strikes.md](wildlife/strikes.md) |
 | Rules by properties, the client's copy, drawing, voices. | [wildlife/client.md](wildlife/client.md) |
 | The kind `creatures` and its fields. | [wildlife/data.md](wildlife/data.md) |
@@ -35,7 +36,7 @@ movement, the server does not know it. The voices are brought by a bundle as rea
 table in `tools/make_sounds.gd`).
 
 **Tests.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
-`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_day_test.gd` (the day), `tests/unit/wildlife_strikes_test.gd` (the blows, the spear, the pack), `tests/unit/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot, crows at the beds and the scarecrow; a pack waits for the ticks of
+`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_day_test.gd` (the day), `tests/unit/wildlife_homes_test.gd` (homes and young), `tests/unit/wildlife_strikes_test.gd` (the blows, the spear, the pack), `tests/unit/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot, crows at the beds and the scarecrow; a pack waits for the ticks of
 thinking, not for the order of random numbers), `tests/unit/yard_test.gd` and `tests/unit/yard_flock_test.gd` (the yard), `tests/unit/raven_test.gd` (the raven); the drawn ones: `tests/unit/view_creatures_test.gd` (`animal_flinch`,
 `boar_states`: the boar's frames and its body, `fox_states`: the fox's, `grouse_states`: the grouse's wing beats and steps, `deer_states`: the deer's).
 

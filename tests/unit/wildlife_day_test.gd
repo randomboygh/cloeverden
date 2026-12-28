@@ -98,14 +98,14 @@ func _test_water() -> void:
 	var mate: Wildlife.Animal = by[2]
 	_check(_run(life, 40.0, func() -> bool: return lead.state == "drink"), "a thirsty herd goes to the water at dusk (%s, %s)" % [lead.state, lead.pos / CELL])
 	_check(life._by_bank(lead.pos), "its lead stands at the bank")
-	# The mate shuffles about its place by the dice, not always near enough to drink: ten herds.
+	# The mate shuffles about its place by the dice, not always near enough to drink (nine herds of ten, of 150): forty of them.
 	var drank := 0
-	for i in 10:
+	for i in 40:
 		var herd := _by_pond(100 + i)
 		_run(herd[0], 40.0, func() -> bool: return herd[1].state == "drink")
 		_run(herd[0], 12.0, func() -> bool: return herd[2].state == "drink" or herd[1].state != "drink")
 		drank += int(herd[2].state == "drink")
-	_check(drank >= 7, "a mate drinks beside its lead (%d of 10)" % drank)
+	_check(drank >= 29, "a mate drinks beside its lead (%d of 40)" % drank)
 	_run(life, 12.0)
 	_check(lead.state != "drink" and lead.thirst < 0.1, "then it has drunk (%.2f)" % lead.thirst)
 	lead.thirst = 0.8

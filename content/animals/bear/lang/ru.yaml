@@ -6,6 +6,7 @@
 
 # content/animals/bear/data/creatures.yaml
 "[animals.creatures.bear]": "Медведь"
+"[animals.creatures.bear_cub]": "Медвежонок"
 
 # content/animals/bear/data/sounds.yaml
 "[animals.sounds.bear]": "Рёв медведя"

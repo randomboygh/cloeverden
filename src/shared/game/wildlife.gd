@@ -32,7 +32,8 @@ extends "res://src/shared/game/wildlife_company.gd"
 ## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
 ## wildlife_move (senses and bodies) ← wildlife_fight (hunting and who is gone for) ← wildlife_pack (wolves
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
-## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← wildlife_company (the birds that keep
+## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← wildlife_homes (their
+## homes and their young) ← wildlife_company (the birds that keep
 ## their owner company) ← this one, which runs them (update) and decides what each does (_decide).
 
 
@@ -67,6 +68,7 @@ func update(delta: float) -> void:
 	_refill_some(REFILL_MOST)
 	step_runs(delta)
 	step_flocks(delta)
+	step_homes(delta)
 	_step_howls(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
@@ -161,6 +163,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	if a.state in STRIKES:
 		# A blow of its own under way (_fight_step): nothing else for that moment.
 		return
+	if a.inside() and _stays_in(a, spec):
+		return
 	if a.still and a.hurt <= 0.0:
 		# A tame one asleep or on its eggs (Yard): it sits on, whatever comes by.
 		a.state = "rest"
@@ -187,7 +191,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		# A person within its notice (WARY of its sight, less for one stalking) startles
 		# it; once fleeing it stays wary until they are out of sight, so it does not
 		# wander back at the edge of its fear. One that is tamed by hand does not flee
-		# from a person holding its food.
+		# from a person holding its food. A mother does not leave her young: she looks at them, and keeps them off (_fights).
+		var stays := _guards(a) and _fighter(a, spec) and a.hurt <= 0.0
 		for who in people:
 			if not spec.tame_food.is_empty() and a.hurt <= 0.0 and who.held() in spec.tame_food:
 				continue
@@ -196,7 +201,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			# person by the trunk keeps it up there (it ran down and up again).
 			var d := (a.foot if a.foot.is_finite() else a.pos).distance_to(at)
 			var frightens := notice(a, sight, who)
-			if d < frightens and d < threat_d:
+			if d < frightens and d < threat_d and not stays:
 				threat_pos = at
 				threat_d = d
 				threat_what = "person"
@@ -238,7 +243,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if what == NOBODY and lead == null:
 			continue
 		for o: Animal in by_kind.get(kind, []):
-			if o == a or o.gone or (what == NOBODY and o.state != "flee"):
+			if o == a or o.gone or o.inside() or (what == NOBODY and o.state != "flee"):
 				continue
 			var d2 := a.pos.distance_squared_to(o.pos)
 			if d2 > sight2:
@@ -305,6 +310,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				a.target = tree
 				a.climb = true
 				return
+		if _hides_behind(a, threat_pos):
+			return
 		# As far as the land or the water goes (see _move).
 		a.target = a.pos + away.normalized() * FLEE_FAR if spec.get("step_cells", 1) <= 1 else _flee_up(a, spec, away.normalized())
 		return
@@ -312,6 +319,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		_keep_by_owner(a)
 		return
 	if _raids(a):
+		return
+	if _goes_home(a, spec):
 		return
 	if not AiRules.is_active(a.kind, _daylight):
 		# Flyers sleep in the crowns, near their lead, climbers up a tree near; one
@@ -422,9 +431,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			a.idle = rng.randf_range(LINGER.x, LINGER.y)
 
 
-## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night.
+## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night. Nor does any
+## a young one of the wild.
 static func _kept_one(o: Animal) -> bool:
-	return o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
+	return AiRules.BORN.has(o.kind) or o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
 
 
 ## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
