@@ -1,0 +1,61 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/ostrich.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_dry.py, dry_moves.py): rows for
+# the side, the front and the back, once for the cock and once for the hen (`breeds`; `wild_breeds`: how many are hens); in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# Runs from people, but a family keeps them off its nest (`den`, `guards_den`) with a kick. An egg (`lays`) comes into the nest every
+# `lays_days`, while there are fewer than `clutch` in it.
+- id: ostrich
+  title: "[animals.creatures.ostrich]"
+  mass: 110
+  diet: [plants]
+  speed: 7.2
+  stamina: 50
+  sight: 14
+  human_wariness: 0.8
+  active: day
+  count: 6
+  brood: 2
+  sprite: ostrich
+  frames: 61
+  walk: 12
+  attack: 6
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 1.0
+  breathes: true
+  kneel: 2
+  breeds: [ostrich_cock, ostrich_hen]
+  wild_breeds:
+    - {breed: ostrich_hen, share: 0.6}
+  flock: [2, 4]
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna]
+  calls: ostrich
+  alarm: ostrich_hiss
+  health: 22
+  coat: feathers
+  track: bird
+  carcass: ostrich_carcass
+  bite: 10
+  windup: 0.6
+  rears: 2
+  bites_for_young: true
+  den: ostrich_nest
+  guards_den: true
+  lays: ostrich_egg
+  lays_days: 2
+  clutch: 4
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [plants:grain, plants:apple]
+  trap_days: 4
+  tears_days: 0.3

@@ -1104,6 +1104,9 @@ const SCHEMAS := {
 		"litter": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [0, 0]},
 		"mother": {"type": "string", "default": ""},
 		"bites_for_young": {"type": "bool", "default": false},
+		# A family keeps people off its home too while something lies in it: an ostrich off its eggs (what it `lays`, one every
+		# `lays_days` into a `den` that has `storage`, up to its `clutch`).
+		"guards_den": {"type": "bool", "default": false},
 		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
 		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
 		# much, and a beast may come by night and take it. `fold`: a tame one lies down under a roof near where it
@@ -1141,6 +1144,8 @@ const SCHEMAS := {
 		# when hit; a meat eater hunts a person when hungry and its flock is strong enough. A `patient` one lets those
 		# who come near be: it goes for no one but who hit it, and warns them first (a bull).
 		"bite": {"type": "float", "min": 0.0, "default": 0.0},
+		# What its bite makes one ill with (a scorpion's sting), nothing where a shield took the blow.
+		"bite_ill": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
 		"patient": {"type": "bool", "default": false},
 		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
 		# the ring it goes round them at, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
@@ -1213,6 +1218,8 @@ const SCHEMAS := {
 		"eats": {"type": "float", "min": 0.0, "default": 0.0},
 		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
+		# How many days it goes on having drunk its fill, which is `drinks` for each of them (a camel).
+		"dry_days": {"type": "float", "min": 0.1, "max": 30.0, "default": 1.0},
 		# After how many days with nothing to eat it dies, 0: never (thirst alone never kills). Only the days its
 		# owner or one of their team is in the world count, and the owner is told two days before (Yard).
 		"starves_days": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1612,7 +1619,7 @@ const SCHEMAS := {
 	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it). An illness with
 	# a `chill` is held beside another one at once (Vitals.cold_illness): the air feels that many degrees
 	# colder, its `hunger` and `effort` unused; it sneezes once in `sneeze`[0]..`sneeze`[1] seconds
-	# (Gestures.SNEEZE; 0: never).
+	# (Gestures.SNEEZE; 0: never). One with a `pace` under 1 slows the walk to that share (Vitals.speed_factor).
 	"illnesses": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
@@ -1622,6 +1629,7 @@ const SCHEMAS := {
 		"time": {"type": "float", "min": 1.0, "max": 1800.0, "default": 480.0},
 		"hunger": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"effort": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
+		"pace": {"type": "float", "min": 0.2, "max": 1.0, "default": 1.0},
 		"damp_wet": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"damp_below": {"type": "float", "min": -40.0, "max": 40.0, "default": 12.0},
 		"damp_time": {"type": "float", "min": 10.0, "max": 3600.0, "default": 180.0},

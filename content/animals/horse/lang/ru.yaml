@@ -16,9 +16,9 @@
 
 # content/animals/horse/data/items.yaml
 "[animals.items.saddle]": "Седло"
-"[animals.items.saddle.about]": "Наденьте его на свою взрослую ручную лошадь, и на ней можно будет ездить."
+"[animals.items.saddle.about]": "Наденьте его на свою взрослую ручную лошадь или верблюда, и на них можно будет ездить."
 "[animals.items.saddlebags]": "Седельные сумки"
-"[animals.items.saddlebags.about]": "Наденьте их на осёдланную лошадь, и она повезёт 16 ячеек ваших вещей. Гружёная лошадь скачет медленнее."
+"[animals.items.saddlebags.about]": "Наденьте их на осёдланную лошадь или верблюда, и они повезут 16 ячеек ваших вещей. Гружёное животное скачет медленнее."
 
 # content/animals/horse/data/recipes.yaml
 "[animals.recipes.saddle]": "Седло"

@@ -1,0 +1,10 @@
+# A scorpion's sting (`bite_ill` of the scorpion): for a minute the step is slower (`pace`) and work costs a little more
+# stamina (fields in content_schema.gd).
+- id: scorpion_sting
+  title: "[animals.illnesses.scorpion_sting]"
+  description: "[animals.illnesses.scorpion_sting.about]"
+  icon: sick
+  time: 60
+  hunger: 1.0
+  effort: 1.2
+  pace: 0.65

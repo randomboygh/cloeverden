@@ -69,7 +69,7 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 			and (a.state == "stalk" or _guarded(a, spec, a.foe)) and _stalk_step(a, spec, 0.0):
 		return true
 	if a.foe != null:
-		if a.rage > 0.0 and _reachable(a, a.foe):
+		if a.rage > 0.0 and _reachable(a, a.foe) and not _driven_off(a):
 			a.idle = 0.0
 			if spec.get("patient", false) and not a.state in AiRules.ATTACKS:
 				_warn_off(a, spec, a.foe)
@@ -93,6 +93,7 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 	var near_who = null
 	var guarded := INF
 	var from_young = null
+	var keeps := _guards(a)
 	for who in people:
 		if not _reachable(a, who):
 			continue
@@ -100,8 +101,8 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		if d < near_d:
 			near_d = d
 			near_who = who
-		if not a.litter.is_empty():
-			# A mother keeps them off her young, whoever she fears.
+		if keeps:
+			# A mother keeps them off her young, a family off its nest, whoever they fear.
 			var off := _from_young(a, who.position)
 			if off < GUARDS and off < guarded:
 				guarded = off
@@ -398,10 +399,12 @@ func _in_reach(a: Animal, who, more := 1.0) -> bool:
 
 
 ## Animal `a` bites `who`: they lose its kind's `bite` of health, less what a raised shield takes (Guards), and are thrown back;
-## one that hunts is furious anew, one that defends is done after DEFEND_BITES.
+## one that hunts is furious anew, one that defends is done after DEFEND_BITES, one with venom after one bite.
 func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 	var kept: float = guards.take(who, a.pos) if guards != null else 0.0
 	who.vitals.wound(float(spec.bite) * (1.0 - kept), "animal:" + a.kind)
+	if spec.get("bite_ill", "") != "" and kept < 1.0 and who.has_method("fall_ill"):
+		who.fall_ill(spec.bite_ill)
 	var away := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
 	if away.length() > 0.01 and "body" in who and who.body != null:
 		who.body.knock(away, KNOCK * (1.0 - kept), KNOCK_HOP * (1.0 - kept))
@@ -411,5 +414,5 @@ func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 	bit.emit(a, who)
 	if a.hunting:
 		a.rage = maxf(a.rage, HUNT_RAGE)
-	elif a.bites >= DEFEND_BITES:
+	elif a.bites >= DEFEND_BITES or spec.get("bite_ill", "") != "":
 		_calm_down(a)

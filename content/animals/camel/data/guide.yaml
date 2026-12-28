@@ -1,0 +1,8 @@
+# The knowledge book's article on camels; it opens with the first station set down, as those on the horses do (fields as for the
+# core's guide.yaml).
+- id: camels
+  title: "[animals.guide.camels]"
+  description: "[animals.guide.camels.about]"
+  order: 45
+  opens: station
+  icon: paw

@@ -5,7 +5,7 @@ Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_strikes.gd` (the blo
 Backlog 2ав.2, decision 375; the look approved by the user from a film on 2026-12-28.
 
 **Purpose.** Each kind has a blow of its own, made ready in plain sight: whoever steps out of its way in time is whole. How much a
-bite takes is as it was (`bite`).
+bite takes is as it was (`bite`). One with `bite_ill` (the scorpion) gives that illness too, unless a shield took all of it, and is done after one bite.
 
 - **A blow** goes `charge` (gets near) → `windup` (`windup` seconds, turned to its foe, the first `rears` attack frames) → `rush`
   or `bite` → `spent` (out of breath). Its way (`Animal.aim`) is fixed `LOCKS` 0.2 s before the wind-up ends, a little ahead of one

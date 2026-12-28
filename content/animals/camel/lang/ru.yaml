@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/camel/bundle.yaml
+"[animals.camel.bundle]": "Верблюды"
+
+# content/animals/camel/data/creatures.yaml
+"[animals.creatures.camel]": "Верблюд"
+"[animals.creatures.camel_calf]": "Верблюжонок"
+
+# content/animals/camel/data/guide.yaml
+"[animals.guide.camels]": "Верблюды"
+"[animals.guide.camels.about]": "Дикие верблюды бродят по пустыням небольшими стадами. Покормите верблюда восемь раз с руки скошенной травой, зерном или яблоками, и он станет вашим. Содержат его так же, как лошадь, только засуху он переносит гораздо лучше: напившись, он пять суток обходится без воды, а без корма держится две недели. Траву он ест сам там, где она растёт, а в пустыне и зимой ему нужна кормушка или стог сена. У двух сытых верблюдов в одном дворе рождается верблюжонок, вырастает он за восемь сытых суток. Верблюду подходит обычное седло, а к седлу можно добавить седельные сумки или вьюки. Шагает он чуть медленнее лошади, зато бежит втрое дольше, поэтому он хорош для дальних дорог. В телегу его не запрягают."
+
+# content/animals/camel/data/sounds.yaml
+"[animals.sounds.camel]": "Верблюд: рёв"
+"[animals.sounds.camel_snort]": "Верблюд: фырканье"
+"[animals.sounds.camel_calf]": "Верблюжонок: крик"

@@ -1,0 +1,36 @@
+# An ostrich killed is plucked and butchered with a knife; its egg is fried in a pot on the core's campfire, in fat ("Game
+# animals") or butter (the "Milk" bundle), or made into an omelette with any mushrooms, for four. Fields: docs/DATA_MODEL.md.
+- id: raw_meat_from_ostrich_carcass
+  title: "[animals.recipes.raw_meat_from_ostrich_carcass]"
+  makes: raw_meat
+  count: 5
+  needs: {ostrich_carcass: 1}
+  also:
+    - {item: materials:feather, count: 8}
+    - {item: hide, count: 1}
+    - {item: bone, count: 2}
+    - {item: fat, count: 1}
+  tools: [knife]
+  wear: 2
+  time: 10
+- id: fried_eggs_from_ostrich_egg
+  title: "[animals.recipes.fried_eggs_from_ostrich_egg]"
+  makes: fried_eggs
+  count: 4
+  needs: {ostrich_egg: 1}
+  any: {frying: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: omelette_from_ostrich_egg
+  title: "[animals.recipes.omelette_from_ostrich_egg]"
+  makes: omelette
+  level: 2
+  count: 3
+  needs: {ostrich_egg: 1}
+  any: {mushrooms: 4}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 8

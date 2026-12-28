@@ -14,6 +14,8 @@ const Horseback := preload("res://src/client/game/horseback.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 
 const HORSE := "animals:horse"
+const CAMEL := "animals:camel"
+const LOAD := "animals:packs"
 const FOAL := "animals:foal"
 const SADDLE := "animals:saddle"
 const BAGS := "animals:saddlebags"
@@ -41,6 +43,8 @@ func run() -> void:
 	_test_dies()
 	_test_foal()
 	_test_picture()
+	_test_picture(CAMEL)
+	_test_camel()
 
 
 ## Two players, a team or not, and the first one's horse beside them.
@@ -384,14 +388,27 @@ func _test_foal() -> void:
 	_end()
 
 
+## A camel takes the horse's saddle, then the packs over it, and goes for longer.
+func _test_camel() -> void:
+	_begin(true, 0)
+	var camel := s.wildlife._add(CAMEL, horse.pos)
+	camel.owner = 1
+	_check(Riding.fits(camel, LOAD, Tack.look(camel)) == "", "a camel bears no packs without a saddle")
+	Tack.put_on(camel, [SADDLE, 1])
+	_check(Riding.fits(camel, LOAD, Tack.look(camel)) != "", "over a saddle it does")
+	_check(s.riding.mount(a.who, camel) and a.who.steed == camel.id, "and it is ridden")
+	_check(AiRules.SPECIES[CAMEL].ride_wind > AiRules.SPECIES[HORSE].ride_wind * 2.0, "it runs far longer than a horse")
+	_end()
+
+
 ## The columns of the picture are there for all it does (Creatures.astride), and the figure is lifted by whole tables.
-func _test_picture() -> void:
-	var spec: Dictionary = AiRules.SPECIES[HORSE]
+func _test_picture(kind := HORSE) -> void:
+	var spec: Dictionary = AiRules.SPECIES[kind]
 	_check(spec.ridden == 1 + spec.walk + spec.run and spec.seat_walk.size() == spec.walk and spec.seat_run.size() == spec.run, "a frame and a height of the seat for each step")
 	var tex := CreaturePictures.picture(spec)
 	var tack := CreaturePictures.tack(spec)
 	_check(tack != null and tack.get_width() == tex.get_width() and tack.get_height() * CreaturePictures.rows_of(spec) == tex.get_height() * spec.views * 3,
-		"the saddle's picture is laid over the horse's frame by frame")
+		"the saddle's picture is laid over %s frame by frame" % kind)
 
 
 ## The last event of each kind `l` is sent now.

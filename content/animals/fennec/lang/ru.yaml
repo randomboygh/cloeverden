@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/fennec/bundle.yaml
+"[animals.fennec.bundle]": "Фенеки"
+
+# content/animals/fennec/data/creatures.yaml
+"[animals.creatures.fennec]": "Фенек"
+
+# content/animals/fennec/data/items.yaml
+"[animals.items.fennec_den]": "Нора фенека"
+"[animals.items.fennec_den.about]": "Небольшая нора в песке. Фенеки спят в ней днём и выходят ночью. Громкий шаг рядом их разбудит."
+
+# content/animals/fennec/data/sounds.yaml
+"[animals.sounds.fennec]": "Фенек: тявканье"
