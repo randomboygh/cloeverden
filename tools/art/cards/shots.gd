@@ -14,8 +14,9 @@ const FUR := ["tools:fur_hat", "tools:fur_coat", "tools:fur_boots"]
 const GEAR := {"body": "tools:linen_shirt", "legs": "tools:leather_trousers", "feet": "tools:high_boots"}
 ## No frost at the edges of the picture in winter.
 const COLD := {"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0]}
-const LAND := {"time": 0.42, "season": 1, "weather": "clear", "hide": ["player"]}
-const LAWN := {"time": 0.45, "season": 1, "weather": "clear", "find": "lawn", "clear_trees": [-16, -14, 16, 16], "clear_leaves": true}
+## Outdoors every crown is filmed whole, none gives way over the one filmed (under the earth the roof must: `shot`).
+const LAND := {"time": 0.42, "season": 1, "weather": "clear", "whole_crowns": true, "hide": ["player"]}
+const LAWN := {"time": 0.45, "whole_crowns": true, "season": 1, "weather": "clear", "find": "lawn", "clear_trees": [-16, -14, 16, 16], "clear_leaves": true}
 ## The trees taken away round the beasts of a wood, farthest towards the camera: their crowns would stand before them.
 const GLADE := [-6, -4, 8, 21]
 ## The same for a wide open place without a shadow on it.
@@ -27,6 +28,8 @@ const HOUSE := {"time": 0.7, "season": 1, "weather": "clear", "find": "lawn", "c
 
 
 static func shot(base: Dictionary, more := {}) -> Dictionary:
+	if more.has("cave_kind"):
+		more = more.merged({"whole_crowns": false})
 	return more.merged(base).merged(B)
 
 
@@ -51,7 +54,7 @@ static var SHOTS := {
 	"red_rocks": shot(LAND, {"place": "red_rocks", "time": 0.7}),
 	"salt_flat": shot(LAND, {"place": "salt_flat"}),
 	"desert": shot(LAND, {"place": "desert", "grove_of": "plants:cactus", "time": 0.66}),
-	"savanna": shot(LAND, {"place": "savanna", "time": 0.68}),
+	"savanna": shot(LAND, {"search_from": [-4464, -1776], "place": "savanna", "time": 0.68}),
 	"maple_wood": shot(LAND, {"place": "maple_wood", "season": 2}),
 	"birch_grove": shot(LAND, {"place": "birch_grove", "season": 0}),
 	"pine_wood": shot(LAND, {"place": "pine_wood", "time": 0.32}),
@@ -63,7 +66,7 @@ static var SHOTS := {
 	"swamp": shot(LAND, {"place": "swamp", "time": 0.32}),
 	"palm_beach": shot(LAND, {"place": "sea_palms"}),
 	"island": shot(LAND, {"place": "tropical_island"}),
-	"alpine_meadow": shot(LAND, {"place": "alpine_meadow", "clear_trees": [-6, -9, 7, 8]}),
+	"alpine_meadow": shot(LAND, {"place": "plateau", "clear_trees": [-6, -9, 7, 8]}),
 	"ice_waste": shot(LAND, COLD.merged({"place": "ice_waste", "season": 3, "snow": 1.0})),
 	"oasis": shot(LAND, {"at": [-3761, -1540]}),
 	"glacier": shot(LAND, {"at": [3568, -3950]}),
@@ -83,13 +86,16 @@ static var SHOTS := {
 	"fireflies": shot(LAND, {"time": 0.84, "moon": 0.5, "place": "lake", "shore": true, "hide": [], "looks": WOMAN, "wear": MILD,
 		"hands": {"tool": "tools:firefly_jar", "facing": "s"}, "hero": ["player"]}),
 	"tulips": shot(LAND, {"season": 0, "place": "steppe", "phenomenon": "biomes:tulip_bloom"}),
-	"poppies": shot(LAND, {"season": 1, "place": "steppe", "phenomenon": "biomes:poppy_bloom", "time": 0.7}),
+	"poppies": shot(LAND, {"season": 1, "place": "steppe", "phenomenon": "biomes:poppy_bloom", "time": 0.7, "hide": ["player", "animals"]}),
 	"feathers": shot(LAND, {"season": 1, "place": "steppe", "phenomenon": "biomes:feather_bloom", "time": 0.7}),
 	"sandstorm": shot(LAND, {"weather": "sandstorm", "place": "desert"}),
-	"wildfire": shot(LAND, {"time": 0.92, "forest": true, "warm": true, "wildfire": [70.0, 2, 3], "hide": ["player", "chunks: grass"]}),
+	"wildfire": shot(LAND, {"time": 0.92, "forest": true, "warm": true, "wildfire": [40.0, 2, 3], "hide": ["player", "chunks: grass"]}),
 	"snowfall": shot(LAND, COLD.merged({"weather": "snow", "season": 3, "snow": 0.6, "forest": true})),
 	"blizzard": shot(LAWN, COLD.merged({"weather": "blizzard", "season": 3, "snow": 1.0, "looks": MAN, "wear": FUR, "hero": ["player"]})),
 	"aurora": shot(LAND, COLD.merged({"time": 0.97, "season": 3, "at": [3272, -1352], "aurora": 1.0, "moon": 0.5, "snow": 0.8})),
+	"eclipse": shot(LAND, {"time": 0.36, "place": "beach", "eclipse": 0.75, "clear_trees": OPEN, "plant": [["plants:oak", 2, -4], ["plants:oak", 8, -1]], "hide": ["player", "chunks: grass"]}),
+	"meteorite": shot(LAND, {"time": 0.95, "moon": 0.6, "place": "taiga", "beasts": [], "hide": ["player", "chunks: grass"], "meteor": 1.3}),
+	"bird_flight": shot(LAND, {"season": 2, "at": [1150, -492], "phenomenon": "animals:flight_south", "wedge": ["animals:goose", 7, 3], "hero": ["animals"]}),
 	# Beasts: each kind is filmed alone (a run of its own), or those of the shot before stand in its picture.
 	"bear": beasts(LAND, "bear", [[0, 0, "stand"]], {"place": "taiga", "clear_trees": GLADE}),
 	"boar": beasts(LAND, "boar", [[-1, 0, "stand"], [2, 2, "eat"]], {"place": "maple_wood", "clear_trees": GLADE, "season": 2, "no_leaves": false}),
@@ -109,6 +115,44 @@ static var SHOTS := {
 	"crow": beasts(LAWN, "crow", [[0, 0, "stand"], [2, 1, "eat"], [-2, 2, "eat"]], {"season": 2}),
 	"sparrow": beasts(LAWN, "sparrow", [[0, 0, "stand"], [1, 1, "eat"], [-1, 1, "eat"], [0, 2, "stand"]]),
 	"wolf": beasts(LAWN, "wolf", [[0, 0, "stand"], [3, 2, "stand"]], COLD.merged({"time": 0.36, "season": 3, "snow": 0.8, "coats": [0, 0]})),
+	# Of the dry lands.
+	"lion": beasts(LAND, "lion", [[-1, 0, "stand"], [2, 2, "rest"]], {"search_from": [-4464, -1776], "place": "savanna", "clear_trees": GLADE, "time": 0.7, "coats": [0, 1]}),
+	"gazelle": beasts(LAND, "gazelle", [[0, 0, "stand"], [3, 2, "eat"], [-3, 2, "stand"]], {"search_from": [-4464, -1776], "place": "savanna", "clear_trees": GLADE, "time": 0.36}),
+	"zebra": beasts(LAND, "zebra", [[-1, 0, "stand"], [2, 2, "eat"]], {"search_from": [-4464, -1776], "place": "savanna", "clear_trees": GLADE}),
+	"ostrich": beasts(LAND, "ostrich", [[-1, 5, "stand"], [3, 6, "eat"]], {"search_from": [-4464, -1776], "place": "savanna", "clear_trees": GLADE, "coats": [0, 1], "put": [["animals:ostrich_nest", [0.0, 7.0]]]}),
+	"fennec": beasts(LAND, "fennec", [[0, 0, "stand"], [2, 1, "stand"]], {"place": "desert", "grove_of": "plants:cactus", "time": 0.36, "put": [["animals:fennec_den", [-3.0, -1.0]]]}),
+	"monitor": beasts(LAND, "monitor", [[0, 0, "stand"]], {"place": "red_rocks", "clear_trees": GLADE}),
+	"scorpion": beasts(LAND, "scorpion", [[0, 0, "stand"], [2, 2, "stand"]], {"place": "red_rocks", "clear_trees": GLADE, "time": 0.72}),
+	"camel": beasts(LAND, "camel", [[-1, 0, "stand"], [3, 2, "stand"]], {"at": [-3761, -1540], "clear_trees": GLADE, "time": 0.68}),
+	# Of the swamps.
+	"moose": beasts(LAND, "moose", [[-1, 0, "stand"], [3, 2, "eat"]], {"place": "swamp", "clear_trees": GLADE, "coats": [0, 1], "time": 0.34, "season": 2}),
+	"beaver": beasts(LAND, "beaver", [[0, 1, "stand"], [2, 2, "eat"]], {"place": "river", "shore": true, "clear_trees": OPEN, "put": [["animals:beaver_lodge", [-2.0, -3.0]]]}),
+	"heron": beasts(LAND, "heron", [[2, 1, "stand"]], {"place": "river", "shore": true, "time": 0.32, "clear_trees": OPEN, "beasts_held": true}),
+	"crocodile": beasts(LAND, "crocodile", [[0, 0, "stand"]], {"place": "mangrove", "shore": true, "clear_trees": GLADE}),
+	"viper": beasts(LAWN, "viper", [[0, 0, "stand"]], {"hide": ["player", "chunks: grass"]}),
+	"grass_snake": beasts(LAND, "grass_snake", [[0, 0, "stand"]], {"place": "river", "shore": true, "clear_trees": GLADE, "hide": ["player", "chunks: grass"]}),
+	"turtle": beasts(LAND, "turtle", [[0, 0, "stand"], [2, 1, "stand"]], {"place": "river", "shore": true, "clear_trees": OPEN, "hide": ["player", "chunks: grass"]}),
+	# Of the mountains.
+	"snow_leopard": beasts(LAND, "snow_leopard", [[0, 0, "stand"]], COLD.merged({"place": "rock", "season": 3, "snow": 0.9, "time": 0.68, "clear_trees": GLADE})),
+	"ibex": beasts(LAND, "ibex", [[-1, 0, "stand"], [2, 2, "stand"]], {"place": "rock", "clear_trees": GLADE, "coats": [0, 1]}),
+	"yak": beasts(LAND, "yak", [[-1, 0, "stand"], [3, 2, "eat"]], {"place": "plateau", "clear_trees": GLADE}),
+	"marmot": beasts(LAND, "marmot", [[0, 0, "stand"], [3, 2, "stand"]], {"place": "plateau", "clear_trees": GLADE, "put": [["animals:marmot_burrow", [-2.0, 1.0]]]}),
+	"pika": beasts(LAND, "pika", [[0, 0, "stand"], [1, 2, "stand"]], {"place": "alpine_meadow", "clear_trees": GLADE, "season": 2, "put": [["animals:pika_hay", [-2.0, 0.0]]]}),
+	"eagle": beasts(LAND, "eagle", [[0, 0, "stand"]], {"place": "rock", "clear_trees": GLADE, "time": 0.34, "put": [["animals:eagle_nest", [2.0, 0.0]]]}),
+	"ptarmigan": beasts(LAWN, "ptarmigan", [[0, 0, "stand"], [2, 1, "stand"], [-2, 2, "stand"]], COLD.merged({"season": 3, "snow": 0.9, "time": 0.36, "coats": [1, 1, 1]})),
+	# Those that people keep, wild and tame.
+	"horse": beasts(LAND, "horse", [[-1, 0, "stand"], [3, 2, "eat"]], {"place": "steppe", "clear_trees": GLADE, "time": 0.7, "coats": [1, 3]}),
+	"cow": beasts(LAWN, "cow", [[-1, 0, "stand"], [3, 2, "eat"]], {"coats": [1, 3]}),
+	"sheep": beasts(LAND, "sheep", [[0, 0, "stand"], [3, 1, "eat"], [-2, 2, "eat"]], {"place": "alpine_meadow", "clear_trees": GLADE, "coats": [1, 2, 4]}),
+	"goat": beasts(LAND, "goat", [[0, 0, "stand"], [2, 2, "eat"]], {"place": "plateau", "clear_trees": GLADE, "coats": [2, 4]}),
+	"hen": shot(LAWN, {"time": 0.33, "beasts": [["animals:rooster", 0, 0, "stand"], ["animals:hen", 2, 1, "eat"], ["animals:hen", -2, 2, "eat"]], "coats": [1, 4, 2],
+		"put": [["animals:coop_hut", [3.0, -2.0]]], "hide": ["player"], "hero": ["animals"]}),
+	"donkey": beasts(LAWN, "donkey", [[-1, 0, "stand"], [3, 2, "eat"]], {"coats": [1, 2]}),
+	"dog": beasts(LAWN, "dog", [[0, 0, "stand"], [2, 2, "stand"]], {"coats": [0, 6], "season": 2, "time": 0.7}),
+	"raven": beasts(LAND, "raven", [[0, 0, "stand"], [2, 2, "eat"]], {"place": "pine_wood", "clear_trees": GLADE, "season": 2, "hide": ["player", "chunks: grass"]}),
+	"goose": shot(LAND, {"place": "lake", "water": 2, "season": 2, "beasts": [["animals:goose", 0, 0, "stand"], ["animals:goose", 2, 1, "stand"], ["animals:goose", -2, 2, "stand"]], "hero": ["animals"]}),
+	"swan": shot(LAND, {"place": "lake", "water": 2, "time": 0.3, "beasts": [["animals:swan", 0, 0, "stand"], ["animals:swan", 3, 2, "stand"]], "hero": ["animals"]}),
+	"crane": beasts(LAND, "crane", [[0, 0, "stand"], [2, 2, "eat"]], {"find": "meadow", "clear_trees": GLADE, "time": 0.45, "season": 0}),
 	"duck": shot(LAND, {"place": "lake", "water": 2, "beasts": [["animals:duck", 0, 0, "stand"], ["animals:duck", 2, 1, "stand"], ["animals:duck", -2, 2, "stand"]], "hero": ["animals"]}),
 	"lake_water": shot(LAND, {"place": "lake", "water": 5, "time": 0.45}),
 	# Crafts.
@@ -130,6 +174,8 @@ static var SHOTS := {
 	"against_wolf": shot(LAWN, COLD.merged({"time": 0.36, "season": 3, "snow": 0.8, "beasts": [["animals:wolf", 3, -1, "warn"], ["animals:wolf", 4, 2, "stand"]], "coats": [0, 0], "beasts_held": true,
 		"hands": {"tool": "tools:torch", "facing": "e", "in_right": true}, "looks": MAN, "wear": FUR, "hero": ["animals", "player"]})),
 	"against_boar": shot(LAWN, {"season": 2, "beasts": [["animals:boar", 3, 0, "attack"]], "beasts_held": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "work": "", "strike": true}, "looks": WOMAN, "wear": MILD, "hero": ["animals", "player"]}),
+	"against_lion": shot(LAND, {"search_from": [-4464, -1776], "place": "savanna", "clear_trees": OPEN, "time": 0.7, "beasts": [["animals:lion", 4, 0, "attack"]], "coats": [0], "beasts_held": true, "hands": {"tool": "tools:iron_spear", "facing": "e", "work": "", "strike": true}, "looks": WOMAN, "wear": MILD, "hide": [], "hero": ["animals", "player"]}),
+	"against_crocodile": shot(LAND, {"place": "beach", "clear_trees": OPEN, "beasts": [["animals:crocodile", 4, 0, "attack"]], "beasts_held": true, "hands": {"tool": "tools:flint_spear", "facing": "e", "work": "", "strike": true}, "looks": MAN, "wear": MILD, "hide": [], "hero": ["animals", "player"]}),
 	"archer": shot(LAWN, {"season": 2, "hands": {"tool": "tools:wooden_bow", "facing": "e"}, "put": [["tools:straw_target", [5.0, 0.0]]], "looks": WOMAN, "wear": MILD, "hero": ["player"]}),
 	"swordsman": shot(LAWN, {"hands": {"tool": "tools:wooden_sword", "facing": "e", "work": "slash", "strike": true}, "put": [["tools:straw_dummy", [2.0, 0.0]]], "looks": MAN, "wear": WORK, "hero": ["player"]}),
 	"spearman": shot(LAWN, {"season": 2, "beasts": [["animals:wolf", 3, 0, "warn"]], "coats": [0], "beasts_held": true, "hands": {"tool": "tools:iron_spear", "facing": "e", "work": "", "strike": true}, "looks": MAN, "wear": MILD, "hero": ["animals", "player"]}),
@@ -144,6 +190,7 @@ static var SHOTS := {
 	"raft": shot(LAND, {"place": "river", "water": 2, "ride": "tools:raft", "hide": [], "looks": WOMAN, "wear": MILD, "hero": ["boats", "player"]}),
 	"rope": shot(LAND, {"rope_cliff": "climb", "hide": ["chunks: grass"], "looks": MAN, "wear": MILD, "hero": ["player"]}),
 	"underground": shot(LAND, {"cave_kind": "deep_cave", "cave_mark": "deepstone", "hide": [], "looks": MAN, "wear": MILD, "hands": {"tool": "tools:torch", "facing": "s", "stay": true}}),
+	"rider": shot(LAND, {"place": "steppe", "clear_trees": OPEN, "time": 0.7, "steed": ["animals:horse", 2, "animals:saddle"], "strides": [1, 0], "hide": [], "looks": WOMAN, "wear": MILD, "hero": ["player", "animals"]}),
 	"heights": shot(LAND, {"place": "peak", "hide": ["chunks: grass"], "looks": MAN, "wear": MILD, "hero": ["player"]}),
 	"rain_way": shot(LAND, {"weather": "rain", "find": "meadow", "clear_trees": OPEN, "trodden": [26, 5, 0], "puddles": 0.8, "strides": [1, 0.8], "hide": [], "looks": WOMAN, "wear": ["tools:hood", "tools:tarred_cloak", "tools:high_boots"], "hero": ["player"]}),
 	# Buildings.
@@ -175,6 +222,8 @@ static var SHOTS := {
 	"honey": trade("", [["plants:frame_hive", [-2.0, -2.0]], ["plants:frame_hive", [1.0, -2.0]], ["plants:log_hive", [4.0, -1.0]]], {"season": 0, "find": "meadow", "hide": [], "looks": WOMAN}),
 	"barrel": trade("materials:boardwalk", [["plants:fermenting_barrel", [-1.0, -2.0]], ["plants:fermenting_barrel", [1.0, -2.0]], ["tools:barrel", [3.0, -2.0]], ["tools:stool", [-3.0, 0.0]]], {"season": 2}),
 	"stew": trade("resources:path", [["core:campfire", [1.0, -1.0], {"fuel": 2000.0}], ["tools:stool", [3.0, 0.0]], ["tools:table", [-3.0, -2.0]]], {"time": 0.78}),
+	"cheese": trade("materials:boardwalk", [["animals:cheese_press", [1.0, -2.0]], ["animals:churn", [-2.0, -2.0]], ["tools:barrel", [3.0, -2.0]], ["tools:table", [-3.0, 0.0]]], {"looks": WOMAN}),
+	"trapper": trade("", [["tools:big_snare", [2.0, 0.0]], ["tools:pit_cover", [-3.0, 1.0]]], {"season": 2, "place": "maple_wood", "find": "", "clear_trees": GLADE}),
 	"smoked": trade("resources:path", [["animals:smokehouse", [0.0, -3.0], {"fuel": 2000.0}], ["tools:drying_rack", [3.0, -2.0]], ["tools:barrel", [-3.0, -2.0]]]),
 	"scarecrow": shot(LAWN, {"warm": true, "hide": ["player"], "ripe_beds": [[-6, -5, 5, 10, "plants:grain"], [2, -5, 5, 10, "plants:carrot_seeds"]],
 		"put": [["tools:scarecrow", [0.0, 0.0]]]}),

@@ -232,6 +232,18 @@
   mini: "#b52823416430151630e8ba856370457c8668244d1f10434d34534f32446ffff4a922514b52615b1f2630f67b3fad977a:222222222d22114111166d22777b6565c1d27777677f98d27b7448c39162b7b54bc48d667713181bffd1784111115f9d8ccc14414e09ccc444445eefccc45511f33fccc44514ff3a5fc85f11f33a33f556dd6666ff544d2222225566d2222ddd66222d2ddd22d66ddddd2d22"
   ways:
     - {event: land, biome: biomes:flooded_cave}
+- id: gem_cave
+  title: "[core.cards.gem_cave]"
+  description: "[core.cards.gem_cave.about]"
+  category: place
+  order: 260
+  picture: cards/gem_cave.png
+  ways:
+    - {event: land, biome: biomes:amethyst_cave}
+    - {event: land, biome: biomes:emerald_cave}
+    - {event: land, biome: biomes:topaz_cave}
+    - {event: land, biome: biomes:ruby_cave}
+    - {event: land, biome: biomes:turquoise_cave}
 - id: rainbow
   title: "[core.cards.rainbow]"
   description: "[core.cards.rainbow.about]"
@@ -387,6 +399,34 @@
   most: 8
   ways:
     - {event: sky, word: wildfire, parts: 4}
+- id: eclipse
+  title: "[core.cards.eclipse]"
+  description: "[core.cards.eclipse.about]"
+  category: sky
+  order: 170
+  picture: cards/eclipse.png
+  most: 8
+  ways:
+    - {event: phenomenon, phenomenon: core:eclipse, parts: 4}
+- id: meteorite
+  title: "[core.cards.meteorite]"
+  description: "[core.cards.meteorite.about]"
+  category: sky
+  order: 180
+  picture: cards/meteorite.png
+  most: 8
+  ways:
+    - {event: phenomenon, phenomenon: biomes:meteorite, parts: 4}
+- id: bird_flight
+  title: "[core.cards.bird_flight]"
+  description: "[core.cards.bird_flight.about]"
+  category: sky
+  order: 190
+  picture: cards/bird_flight.png
+  most: 8
+  ways:
+    - {event: phenomenon, phenomenon: animals:flight_south, parts: 4}
+    - {event: phenomenon, phenomenon: animals:flight_north, parts: 4}
 - id: bear
   title: "[core.cards.bear]"
   description: "[core.cards.bear.about]"
@@ -549,11 +589,316 @@
   mini: "#b289a967a435c9d8c34e4b2a2d6613e8642f7bbf3a91d13feeccfeffc8cfb3da88994522f2a73e094003ee8584bea359:667666666661161611616666616616141661161117444666666661440361641664b590a1ad4661bead61808467133d461df01614de014c90344b59066f214444b01766144401aa66a86db59076662a1450847667667710677766668677667766666777777777667776776776"
   ways:
     - {event: near, creature: animals:sparrow}
+- id: lion
+  title: "[core.cards.lion]"
+  description: "[core.cards.lion.about]"
+  category: beast
+  order: 160
+  picture: cards/lion.png
+  ways:
+    - {event: near, creature: animals:lion}
+    - {event: killed, creature: animals:lion}
+- id: gazelle
+  title: "[core.cards.gazelle]"
+  description: "[core.cards.gazelle.about]"
+  category: beast
+  order: 170
+  picture: cards/gazelle.png
+  ways:
+    - {event: near, creature: animals:gazelle}
+    - {event: killed, creature: animals:gazelle}
+- id: zebra
+  title: "[core.cards.zebra]"
+  description: "[core.cards.zebra.about]"
+  category: beast
+  order: 180
+  picture: cards/zebra.png
+  ways:
+    - {event: near, creature: animals:zebra}
+    - {event: killed, creature: animals:zebra}
+- id: ostrich
+  title: "[core.cards.ostrich]"
+  description: "[core.cards.ostrich.about]"
+  category: beast
+  order: 190
+  picture: cards/ostrich.png
+  ways:
+    - {event: near, creature: animals:ostrich}
+    - {event: killed, creature: animals:ostrich}
+- id: fennec
+  title: "[core.cards.fennec]"
+  description: "[core.cards.fennec.about]"
+  category: beast
+  order: 200
+  picture: cards/fennec.png
+  ways:
+    - {event: near, creature: animals:fennec}
+    - {event: killed, creature: animals:fennec}
+- id: monitor
+  title: "[core.cards.monitor]"
+  description: "[core.cards.monitor.about]"
+  category: beast
+  order: 210
+  picture: cards/monitor.png
+  ways:
+    - {event: near, creature: animals:monitor}
+    - {event: killed, creature: animals:monitor}
+- id: scorpion
+  title: "[core.cards.scorpion]"
+  description: "[core.cards.scorpion.about]"
+  category: beast
+  order: 220
+  picture: cards/scorpion.png
+  ways:
+    - {event: near, creature: animals:scorpion}
+    - {event: killed, creature: animals:scorpion}
+- id: camel
+  title: "[core.cards.camel]"
+  description: "[core.cards.camel.about]"
+  category: beast
+  order: 230
+  picture: cards/camel.png
+  ways:
+    - {event: near, creature: animals:camel}
+    - {event: killed, creature: animals:camel}
+    - {event: tamed, creature: animals:camel, parts: 4}
+- id: moose
+  title: "[core.cards.moose]"
+  description: "[core.cards.moose.about]"
+  category: beast
+  order: 240
+  picture: cards/moose.png
+  ways:
+    - {event: near, creature: animals:moose}
+    - {event: killed, creature: animals:moose}
+- id: beaver
+  title: "[core.cards.beaver]"
+  description: "[core.cards.beaver.about]"
+  category: beast
+  order: 250
+  picture: cards/beaver.png
+  ways:
+    - {event: near, creature: animals:beaver}
+    - {event: killed, creature: animals:beaver}
+- id: heron
+  title: "[core.cards.heron]"
+  description: "[core.cards.heron.about]"
+  category: beast
+  order: 260
+  picture: cards/heron.png
+  ways:
+    - {event: near, creature: animals:heron}
+    - {event: killed, creature: animals:heron}
+- id: crocodile
+  title: "[core.cards.crocodile]"
+  description: "[core.cards.crocodile.about]"
+  category: beast
+  order: 270
+  picture: cards/crocodile.png
+  ways:
+    - {event: near, creature: animals:crocodile}
+    - {event: killed, creature: animals:crocodile}
+- id: viper
+  title: "[core.cards.viper]"
+  description: "[core.cards.viper.about]"
+  category: beast
+  order: 280
+  picture: cards/viper.png
+  ways:
+    - {event: near, creature: animals:viper}
+    - {event: killed, creature: animals:viper}
+- id: grass_snake
+  title: "[core.cards.grass_snake]"
+  description: "[core.cards.grass_snake.about]"
+  category: beast
+  order: 290
+  picture: cards/grass_snake.png
+  ways:
+    - {event: near, creature: animals:grass_snake}
+    - {event: killed, creature: animals:grass_snake}
+- id: turtle
+  title: "[core.cards.turtle]"
+  description: "[core.cards.turtle.about]"
+  category: beast
+  order: 300
+  picture: cards/turtle.png
+  ways:
+    - {event: near, creature: animals:turtle}
+    - {event: killed, creature: animals:turtle}
+- id: snow_leopard
+  title: "[core.cards.snow_leopard]"
+  description: "[core.cards.snow_leopard.about]"
+  category: beast
+  order: 310
+  picture: cards/snow_leopard.png
+  ways:
+    - {event: near, creature: animals:snow_leopard}
+    - {event: killed, creature: animals:snow_leopard}
+- id: ibex
+  title: "[core.cards.ibex]"
+  description: "[core.cards.ibex.about]"
+  category: beast
+  order: 320
+  picture: cards/ibex.png
+  ways:
+    - {event: near, creature: animals:ibex}
+    - {event: killed, creature: animals:ibex}
+- id: yak
+  title: "[core.cards.yak]"
+  description: "[core.cards.yak.about]"
+  category: beast
+  order: 330
+  picture: cards/yak.png
+  ways:
+    - {event: near, creature: animals:yak}
+    - {event: killed, creature: animals:yak}
+    - {event: tamed, creature: animals:yak, parts: 4}
+- id: marmot
+  title: "[core.cards.marmot]"
+  description: "[core.cards.marmot.about]"
+  category: beast
+  order: 340
+  picture: cards/marmot.png
+  ways:
+    - {event: near, creature: animals:marmot}
+    - {event: killed, creature: animals:marmot}
+- id: pika
+  title: "[core.cards.pika]"
+  description: "[core.cards.pika.about]"
+  category: beast
+  order: 350
+  picture: cards/pika.png
+  ways:
+    - {event: near, creature: animals:pika}
+    - {event: killed, creature: animals:pika}
+- id: eagle
+  title: "[core.cards.eagle]"
+  description: "[core.cards.eagle.about]"
+  category: beast
+  order: 360
+  picture: cards/eagle.png
+  ways:
+    - {event: near, creature: animals:eagle}
+    - {event: killed, creature: animals:eagle}
+- id: ptarmigan
+  title: "[core.cards.ptarmigan]"
+  description: "[core.cards.ptarmigan.about]"
+  category: beast
+  order: 370
+  picture: cards/ptarmigan.png
+  ways:
+    - {event: near, creature: animals:ptarmigan}
+    - {event: killed, creature: animals:ptarmigan}
+- id: horse
+  title: "[core.cards.horse]"
+  description: "[core.cards.horse.about]"
+  category: beast
+  order: 380
+  picture: cards/horse.png
+  ways:
+    - {event: near, creature: animals:horse}
+    - {event: killed, creature: animals:horse}
+    - {event: tamed, creature: animals:horse, parts: 4}
+- id: cow
+  title: "[core.cards.cow]"
+  description: "[core.cards.cow.about]"
+  category: beast
+  order: 390
+  picture: cards/cow.png
+  ways:
+    - {event: near, creature: animals:cow}
+    - {event: killed, creature: animals:cow}
+    - {event: tamed, creature: animals:cow, parts: 4}
+- id: sheep
+  title: "[core.cards.sheep]"
+  description: "[core.cards.sheep.about]"
+  category: beast
+  order: 400
+  picture: cards/sheep.png
+  ways:
+    - {event: near, creature: animals:sheep}
+    - {event: killed, creature: animals:sheep}
+    - {event: tamed, creature: animals:sheep, parts: 4}
+- id: goat
+  title: "[core.cards.goat]"
+  description: "[core.cards.goat.about]"
+  category: beast
+  order: 410
+  picture: cards/goat.png
+  ways:
+    - {event: near, creature: animals:goat}
+    - {event: killed, creature: animals:goat}
+    - {event: tamed, creature: animals:goat, parts: 4}
+- id: hen
+  title: "[core.cards.hen]"
+  description: "[core.cards.hen.about]"
+  category: beast
+  order: 420
+  picture: cards/hen.png
+  ways:
+    - {event: near, creature: animals:hen}
+    - {event: killed, creature: animals:hen}
+    - {event: tamed, creature: animals:hen, parts: 4}
+    - {event: near, creature: animals:rooster}
+- id: donkey
+  title: "[core.cards.donkey]"
+  description: "[core.cards.donkey.about]"
+  category: beast
+  order: 430
+  picture: cards/donkey.png
+  ways:
+    - {event: near, creature: animals:donkey}
+    - {event: killed, creature: animals:donkey}
+    - {event: tamed, creature: animals:donkey, parts: 4}
+- id: dog
+  title: "[core.cards.dog]"
+  description: "[core.cards.dog.about]"
+  category: beast
+  order: 440
+  picture: cards/dog.png
+  most: 8
+  ways:
+    - {event: tamed, creature: animals:dog, parts: 4}
+- id: raven
+  title: "[core.cards.raven]"
+  description: "[core.cards.raven.about]"
+  category: beast
+  order: 450
+  picture: cards/raven.png
+  ways:
+    - {event: near, creature: animals:raven}
+    - {event: killed, creature: animals:raven}
+    - {event: tamed, creature: animals:raven, parts: 4}
+- id: goose
+  title: "[core.cards.goose]"
+  description: "[core.cards.goose.about]"
+  category: beast
+  order: 460
+  picture: cards/goose.png
+  ways:
+    - {event: near, creature: animals:goose}
+    - {event: killed, creature: animals:goose}
+- id: swan
+  title: "[core.cards.swan]"
+  description: "[core.cards.swan.about]"
+  category: beast
+  order: 470
+  picture: cards/swan.png
+  ways:
+    - {event: near, creature: animals:swan}
+- id: crane
+  title: "[core.cards.crane]"
+  description: "[core.cards.crane.about]"
+  category: beast
+  order: 480
+  picture: cards/crane.png
+  ways:
+    - {event: near, creature: animals:crane}
 - id: butterfly
   title: "[core.cards.butterfly]"
   description: "[core.cards.butterfly.about]"
   category: beast
-  order: 160
+  order: 560
   picture: cards/butterfly.png
   mini: "#32562393a3ea68a089364cb8d070213118519dbe7377a74268364a4b6c5c051e0b08302af7ae475a842ebf97448d673a:6976929f6666133170b966662539d2bb07603993d7f0bbb09dd07ffdd7ff7d7f8508fd77998ec58ce8ddb0cce58cccd7000cc58cc007dddf4554f00dd74cc88cc40d265c4004c8d0222b00005590d22d00d70aa0866d0d70ffae2227d770ccfcdd777d0ffc8e9990d70bee0c"
   ways:
@@ -567,7 +912,7 @@
   title: "[core.cards.roach]"
   description: "[core.cards.roach.about]"
   category: beast
-  order: 170
+  order: 570
   picture: cards/roach.png
   mini: "#caeaad699a7a9fcb9b001d2c94c2935aada97bad882f838e6649299faaa745624e4d9a956638197bb99bb0daa5cccdc9:b5b64442006655b4444420611771d44420419bbdd22220e13ad5d4424001575d64ee200655bd642eee0277bdd181e20e7bbdc9f9140077b58fff4400775bd6aa140077b51aaaa6e077bd116a640077b56d24240077bb1dde24e677bb6dd424497755164424ea77bb6664e400"
   ways:
@@ -576,7 +921,7 @@
   title: "[core.cards.perch]"
   description: "[core.cards.perch.about]"
   category: beast
-  order: 180
+  order: 580
   picture: cards/perch.png
   mini: "#5d9f8aa5cf9ccaeaaa2e7e87905a32618c6659a9a742959481b58c87a474365a3995c393468e82348890466d51b8dda1:666667733d33cc66677ddd3398bc33d333339bb80c77c333a91880c7733d1b188800c7dd1bb1888cc77cbbbb854eccccf1184959e70dffb94bf9cc6cff5bfbea500c222f5eeaa03322f2b19ebb00fff222f1b800222f22f11b5522f222fb119922fff2bb1f9af22ff2fff1bb"
   ways:
@@ -585,7 +930,7 @@
   title: "[core.cards.pike]"
   description: "[core.cards.pike.about]"
   category: beast
-  order: 190
+  order: 590
   picture: cards/pike.png
   mini: "#86ad699fca9ad3f1bb5a9c860331003f9e03c5e7ab8385749ad46f76b09161874fb0d8a27376428fbb902e4f31b1a980:99ddd1d266d7391dd1d62697a39d11d66b32099d11d66b13ee9d11db6b6639d91bd8666639931bd86866393d0ae005b6931ec0aac006391e7ffff11639bb1047a0223911e4eaaa66391d0d7000263911b6b50226391b1bb188a0991b1b125a0dddbbb3d2660ad311dd668022"
   ways:
@@ -594,7 +939,7 @@
   title: "[core.cards.tench]"
   description: "[core.cards.tench.about]"
   category: beast
-  order: 200
+  order: 600
   picture: cards/tench.png
   mini: "#9bca98479086024d0068b44133593aa1a96a59b4ae66a48bc9e2ad428c3862966faed7a283b48a1427109e8c24527656:111166177c00761111177c0ba11139117cbb511399170c0b4f777a700cbb07777770c7b0bca111c010bbbc0007da08b08c0cdeeeab0bbbccd5550bb8bb0cca4fcbbc7b0ba4ff4c07ccbb0ccf0bcbc7cbbbbbb0abcca5cbbbbacaca4f08a7a0c5cca20303980fcccf355b3388"
   ways:
@@ -603,7 +948,7 @@
   title: "[core.cards.burbot]"
   description: "[core.cards.burbot.about]"
   category: beast
-  order: 210
+  order: 610
   picture: cards/burbot.png
   mini: "#6faf9c4293a01c4e5561b6bb361300a06c31a2d3ac2c707b3888955e846e4fa0a88cc3a291967e80baa0541700021f22:a1a811aa10d61aa81111a0b67138888a0db691188831addb22a88a333ddd88881881a0db888811aaaddb1a3787271dd6818e4555480b8117795cf3db88118822700b81182222220b11a88887a90b1a11188aa00b18188888339911188888aa9988888888a099a1118881100d"
   ways:
@@ -612,7 +957,7 @@
   title: "[core.cards.catfish]"
   description: "[core.cards.catfish.about]"
   category: beast
-  order: 220
+  order: 620
   picture: cards/catfish.png
   mini: "#9ccea475b8a33f756c4ca2a82833163e939f3c8d963484915d4d320e3f4451989168a690256b762a77875f7f6521575b:557753661100537567561b10276767731110e23557361b109f767763b11055566653ab1033565533ab116555d99ca11065748888821066d9eeee4a00a6557c9ffa0ba65c99ffffbb1a5667cfa210aaaaa3a33b00aaaaaaaabbbebaaaa1aa1beebabaa31ab1eebb1babbab100"
   ways:
@@ -621,7 +966,7 @@
   title: "[core.cards.salmon]"
   description: "[core.cards.salmon.about]"
   category: beast
-  order: 230
+  order: 630
   picture: cards/salmon.png
   mini: "#bfe2a87a787861a0889cc8997fab84cc9f6fbfddd9b277577cba9be1f0ed2f5a4e57adae4e765d3d929b2c8190605743:7777363000447777920300321111923330045996b2333004aabb24333004ddbb23333303edbd88333303edeedcfc3300eeda7755f400eedcf5554300dbbbb2ac4000dedbaaacac00eedd222c4330ddee88830330eedeb2833331eeed28833345eeddb243334aeeed22833330"
   ways:
@@ -637,7 +982,7 @@
   title: "[core.cards.cod]"
   description: "[core.cards.cod.about]"
   category: beast
-  order: 240
+  order: 640
   picture: cards/cod.png
   mini: "#0d86e6044f91fff4ae0578d8c79341804e271fa9fe2181d7288de68d93920363b90d44804c6a9525589fb57210be9f7f:033600737333383770377333c08033333330970330700303b1300873808733770080703300700033033033303d5d3333303ce4445303033cf222906300333abb138303381111b1307337aa111a303333030003383737033333dc3808333800c90733703303ab700373330307"
   ways:
@@ -646,7 +991,7 @@
   title: "[core.cards.parrotfish]"
   description: "[core.cards.parrotfish.about]"
   category: beast
-  order: 250
+  order: 650
   picture: cards/parrotfish.png
   mini: "#70dccd49a6e97ae7dd1e605ea3f1e3a2315e54a3a181c8c85dbff97aa5ba64c7bc72ac8e02a19685eeea4b82929d7787:02e772a07b02020772022200600172d0002ba0297220218b36269d22217d40022900029040ddd978a76a4d22065eb02004205ccc310b4090f444a29b0062dae367a7722da3333a4108dddae362d17177d4dddd2d4897dd4d2276a2dd2ddd2d774ddddd2dd20342ddd2dd928d"
   ways:
@@ -763,6 +1108,15 @@
   ways:
     - {event: made, item: tools:boat, parts: 4}
     - {event: made, item: tools:raft, parts: 4}
+- id: trapper
+  title: "[core.cards.trapper]"
+  description: "[core.cards.trapper.about]"
+  category: craft
+  order: 120
+  picture: cards/trapper.png
+  ways:
+    - {event: made, item: tools:pit_cover, parts: 4}
+    - {event: made, item: tools:big_snare, parts: 4}
 - id: against_bear
   title: "[core.cards.against_bear]"
   description: "[core.cards.against_bear.about]"
@@ -796,6 +1150,26 @@
   ways:
     - {event: killed, creature: animals:boar, parts: 4}
     - {event: bitten, creature: animals:boar}
+- id: against_lion
+  title: "[core.cards.against_lion]"
+  description: "[core.cards.against_lion.about]"
+  category: fight
+  order: 33
+  picture: cards/against_lion.png
+  most: 8
+  ways:
+    - {event: killed, creature: animals:lion, parts: 4}
+    - {event: bitten, creature: animals:lion}
+- id: against_crocodile
+  title: "[core.cards.against_crocodile]"
+  description: "[core.cards.against_crocodile.about]"
+  category: fight
+  order: 36
+  picture: cards/against_crocodile.png
+  most: 8
+  ways:
+    - {event: killed, creature: animals:crocodile, parts: 4}
+    - {event: bitten, creature: animals:crocodile}
 - id: archer
   title: "[core.cards.archer]"
   description: "[core.cards.archer.about]"
@@ -934,6 +1308,14 @@
   mini: "#bdbbbc5c4f45fafbfaf0f2f48e9399cdd7e2453932746457737071cccbcadfe4eda2adb84e5964b8c6d6b3adacac9f95:555d046611772e232299b9873239a3340baea2d3533a04e089da52aa32e02e34e35a30e03e3a532aae00daa239255e093532ac22300fad3228f244f1aaa329929077533532335e77a55333332d085ad3a3333529b3a3a3355332ed23aaad333300a52aa533338fe09a5aa0a3"
   ways:
     - {event: road, word: heights}
+- id: rider
+  title: "[core.cards.rider]"
+  description: "[core.cards.rider.about]"
+  category: road
+  order: 120
+  picture: cards/rider.png
+  ways:
+    - {event: road, word: ride}
 - id: hut
   title: "[core.cards.hut]"
   description: "[core.cards.hut.about]"
@@ -1203,6 +1585,15 @@
   mini: "#6b401c7d5137f6ae70f4ab2eede3b8c1650be4a86391623ec08c595e6a6d89b12c542521965523b6743ffdc77ef7f8e7:62621cc0c2172662d10cbe1782268755bed7d22dc1d5be80c228c9739e6dde26007e822d222865d8e276626c4e33d78828303e335d0d86ee6d285cb168ff44ff58d16884484d00d8660bbb01110162271111728026221880222a226aa6266628aaaaaaaaaa62aaaaaaaaaaaa"
   ways:
     - {event: station, item: animals:smokehouse}
+- id: cheese
+  title: "[core.cards.cheese]"
+  description: "[core.cards.cheese.about]"
+  category: food
+  order: 105
+  picture: cards/cheese.png
+  ways:
+    - {event: station, item: animals:cheese_press}
+    - {event: made, item: animals:butter}
 - id: scarecrow
   title: "[core.cards.scarecrow]"
   description: "[core.cards.scarecrow.about]"

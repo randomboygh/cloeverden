@@ -2,6 +2,8 @@ extends "res://tools/shot.gd"
 ## The shot tool, and with each shot the same standing frame twice more: its colour before the grade and its depth
 ## (12 bits, a bit a channel, four passes, so no colour conversion can spoil them).
 
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
+
 const CODE := "shader_type spatial;
 render_mode unshaded, fog_disabled, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, ambient_light_disabled;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
@@ -94,11 +96,16 @@ func _bank_by(w, x: int, y: int, z: int) -> Vector3i:
 
 
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
+	if shot.has("steed"):
+		_mount(shot.steed)
 	if shot.has("moor"):
 		# A vessel lies on the water: [what, cells east and south of the one filmed, how it is turned].
 		var at: Vector3 = main.player.position + Vector3(shot.moor[1], 0.0, shot.moor[2]) * CELL
 		at.y = main.session.wildlife.water_top(at.x, at.z)
 		main.session.actions.vessels.launch(shot.moor[0], at, shot.moor[3], 0)
+	# No sign over a beast (what it wants, how far it trusts).
+	main.props.yard_marks._look_at = INF
+	main.props.yard_marks.marks.clear()
 	_still = 0
 	process_frame.connect(_wake)
 	await super(shot_name, shot)
@@ -116,6 +123,12 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		RenderingServer.render_loop_enabled = true
 	for i in 4:
 		await process_frame
+	if shot.has("wedge"):
+		# The flock of the shot itself is far gone by now. In focus, however high it is (Creatures._focus).
+		var sky = main.creatures.sky
+		main.creatures.sky = null
+		await _fly_over(shot)
+		main.creatures.sky = sky
 	main.hud.visible = false
 	Engine.time_scale = 0.0
 	paused = true
@@ -147,6 +160,17 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.render_toggles.show_all()
 	await process_frame
 	RenderingServer.render_loop_enabled = false
+
+
+## The one filmed rides: `steed` [kind, breed, the saddle].
+func _mount(steed: Array) -> void:
+	var who = main.session.players[0]
+	var one = main.session.wildlife._add(steed[0], who.position, steed[1])
+	one.owner = main.session.actions.owner_id(who)
+	one.think = 100000.0
+	Tack.put_on(one, Inventory.stack(steed[2], 1))
+	if not main.session.riding.mount(who, one):
+		printerr("nobody rides ", steed[0])
 
 
 ## The beasts have been about their life since they were put there: put back where the shot has them, stirring no more.
@@ -188,6 +212,10 @@ func _pair(shot_name: String) -> void:
 	quad.position = Vector3(0, 0, -main.view.camera.near - 1.0)
 	mat.set_shader_parameter("near_at", main.view.camera.near)
 	mat.set_shader_parameter("far_at", main.view.camera.far)
+	# The depth is the same without the shadows, which are most of a frame's time in a software renderer.
+	var lamps := root.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.shadow_enabled)
+	for l: Light3D in lamps:
+		l.shadow_enabled = false
 	var parts: Array[Image] = []
 	for part in 6:
 		mat.set_shader_parameter("part", part)
@@ -196,6 +224,8 @@ func _pair(shot_name: String) -> void:
 		var img := vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
 		parts.append(img)
+	for l: Light3D in lamps:
+		l.shadow_enabled = true
 	var w := parts[0].get_width()
 	var h := parts[0].get_height()
 	# Bits put together: high byte in red, low byte in green.

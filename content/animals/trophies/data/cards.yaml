@@ -1,0 +1,132 @@
+# The cards of this bundle's collection (Cards.COLLECTIONS, docs/systems/cards.md): what the thing `of` looks like on the
+# whole screen, on a wall and in the book. The pictures (cards/<id>.png) are drawn by tools/art/cards/make_cards.py things.
+- id: stag_antlers
+  title: "[animals.items.stag_antlers]"
+  description: "[animals.items.stag_antlers.about]"
+  category: trophy
+  order: 300
+  of: animals:stag_antlers
+  size: [35.0, 115.0]
+  unit: cm
+  picture: cards/stag_antlers.png
+  gloss: 0.4
+- id: moose_antlers
+  title: "[animals.items.moose_antlers]"
+  description: "[animals.items.moose_antlers.about]"
+  category: trophy
+  order: 310
+  of: animals:moose_antlers
+  size: [60.0, 190.0]
+  unit: cm
+  picture: cards/moose_antlers.png
+  gloss: 0.4
+- id: ibex_horns
+  title: "[animals.items.ibex_horns]"
+  description: "[animals.items.ibex_horns.about]"
+  category: trophy
+  order: 320
+  of: animals:ibex_horns
+  size: [40.0, 130.0]
+  unit: cm
+  picture: cards/ibex_horns.png
+  gloss: 0.4
+- id: gazelle_horns
+  title: "[animals.items.gazelle_horns]"
+  description: "[animals.items.gazelle_horns.about]"
+  category: trophy
+  order: 330
+  of: animals:gazelle_horns
+  size: [15.0, 42.0]
+  unit: cm
+  picture: cards/gazelle_horns.png
+  gloss: 0.4
+- id: yak_horns
+  title: "[animals.items.yak_horns]"
+  description: "[animals.items.yak_horns.about]"
+  category: trophy
+  order: 340
+  of: animals:yak_horns
+  size: [45.0, 105.0]
+  unit: cm
+  picture: cards/yak_horns.png
+  gloss: 0.4
+- id: boar_tusks
+  title: "[animals.items.boar_tusks]"
+  description: "[animals.items.boar_tusks.about]"
+  category: trophy
+  order: 350
+  of: animals:boar_tusks
+  size: [8.0, 28.0]
+  unit: cm
+  picture: cards/boar_tusks.png
+  gloss: 0.4
+- id: bear_claw
+  title: "[animals.items.bear_claw]"
+  description: "[animals.items.bear_claw.about]"
+  category: trophy
+  order: 360
+  of: animals:bear_claw
+  size: [45.0, 150.0]
+  unit: mm
+  picture: cards/bear_claw.png
+  gloss: 0.4
+- id: wolf_fang
+  title: "[animals.items.wolf_fang]"
+  description: "[animals.items.wolf_fang.about]"
+  category: trophy
+  order: 370
+  of: animals:wolf_fang
+  size: [25.0, 70.0]
+  unit: mm
+  picture: cards/wolf_fang.png
+  gloss: 0.4
+- id: crocodile_skull
+  title: "[animals.items.crocodile_skull]"
+  description: "[animals.items.crocodile_skull.about]"
+  category: trophy
+  order: 380
+  of: animals:crocodile_skull
+  size: [30.0, 85.0]
+  unit: cm
+  picture: cards/crocodile_skull.png
+  gloss: 0.4
+- id: lion_mane
+  title: "[animals.items.lion_mane]"
+  description: "[animals.items.lion_mane.about]"
+  category: trophy
+  order: 390
+  of: animals:lion_mane
+  size: [12.0, 42.0]
+  unit: cm
+  picture: cards/lion_mane.png
+  gloss: 0.4
+- id: ostrich_plume
+  title: "[animals.items.ostrich_plume]"
+  description: "[animals.items.ostrich_plume.about]"
+  category: trophy
+  order: 400
+  of: animals:ostrich_plume
+  size: [25.0, 75.0]
+  unit: cm
+  picture: cards/ostrich_plume.png
+  gloss: 0.4
+- id: eagle_feather
+  title: "[animals.items.eagle_feather]"
+  description: "[animals.items.eagle_feather.about]"
+  category: trophy
+  order: 410
+  of: animals:eagle_feather
+  size: [25.0, 68.0]
+  unit: cm
+  picture: cards/eagle_feather.png
+  gloss: 0.4
+- id: viper_slough
+  title: "[animals.items.viper_slough]"
+  description: "[animals.items.viper_slough.about]"
+  category: trophy
+  order: 420
+  of: animals:viper_slough
+  size: [35.0, 90.0]
+  unit: cm
+  picture: cards/viper_slough.png
+  gloss: 0.4

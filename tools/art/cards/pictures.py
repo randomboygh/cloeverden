@@ -236,8 +236,10 @@ def falling(kind, front, back, m, k):
 def swimmer(path, frame, times):
     """A frame of a fish's drawing seen from the side, `times` (1, 2) as large: its colours and where it is."""
     a = np.array(Image.open(path).convert('RGBA')).astype(int)
-    wide = a.shape[1] // 6
-    a = a[:8, wide * frame:wide * (frame + 1)]
+    # Ten frames of it swimming, the row seen from the side the first of three.
+    wide = a.shape[1] // 10
+    a = a[:a.shape[0] // 3, wide * frame:wide * (frame + 1)]
+    a = a[a[..., 3].any(axis=1)]
     p = np.where(a[..., 3:] > 0, a[..., :3], -300).astype(float)
     if times == 2:
         p = twice(np.pad(p, ((1, 1), (1, 1), (0, 0)), constant_values=-300))
