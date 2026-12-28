@@ -2,7 +2,7 @@
 
 Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, voxel models, shaders, shader globals.
 
-- `src/client/view/fire_shadows.gd` — the shadows from fire drawn on the ground (in two passes: on what is not drawn
+- `src/client/view/light/fire_shadows.gd` — the shadows from fire drawn on the ground (in two passes: on what is not drawn
   low, and over what is, stencil 2: the grass, bushes, boats, a fish trap and the snowdrifts, as high in depth as the snowdrifts stand, `DRIFT_OVER` x `drift_size`, so a trunk's
   collar of snow takes its shadow instead of hiding it, and at least `GRASS_OVER`, so the grass standing in it goes
   dark too, the tall blades' tips lit, as in a real shadow: on the ground alone a meadow all but hid it; `over_low`;
@@ -28,19 +28,19 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   buffer data, so laying out copies whole trees whose box shows in the picture; at a player's step by `MOVE`
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
-- `src/client/view/shadow_refresh.gd` (held by `Effects`) — when the kept real shadows of the lights are drawn again: every
+- `src/client/view/light/shadow_refresh.gd` (held by `Effects`) — when the kept real shadows of the lights are drawn again: every
   0.1 s for the swaying plants, in every frame a player's figure moves in them (`follow`); it runs the shaders' clock too.
-  `src/client/view/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only
+  `src/client/view/light/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only
   from what it reaches in the world. Both in [pitfalls.md](pitfalls.md).
 - `src/client/common/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
   materials after the real ones, the marks under them ([marks.md](marks.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
-- `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
+- `src/client/view/models/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
   `content/<mod>/models/<model>.png` (`VoxelModel.from_image`), in the code only a lump of a block, a sack and
   a bundle. `build_mesh` draws a quad for every open voxel face; `build_merged_mesh` merges the open faces of one
   side, layer, colour and flag into rectangles (optimization row 16, DRAW-6A: all things' models 125,552 → 44,000
   triangles), with `shape_only` whatever their colour (13,236: a caster for the sun, DRAW-6C). A thing set down has its
   faces merged board by board (`voxel_boards.gd`, [marks.md](marks.md)).
-- `src/client/view/voxel_contour.gd` — the contour round every thing of voxels: placed, hung, held up in the build mode,
+- `src/client/view/models/voxel_contour.gd` — the contour round every thing of voxels: placed, hung, held up in the build mode,
   lying, thrown, a vessel with its oars and cargo, a campfire's logs (the user's ask 2026-12-22). A line a pixel of the
   picture wide where the thing ends on the screen, of the colour of the voxels it runs along: 0.57 of it, 0.78 on the
   side of the sun or the moon (`CONTOUR_DARK`, `CONTOUR_LIT` of `world.gdshader`, his pick of three).
@@ -62,9 +62,9 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   - «Object outlines» in «Graphics» (Settings `contour`, `VoxelContour.on`) off: the meshes are made without the strips,
     what is drawn already is made anew, the nearest first (`Props.recontour`, `Boats.recontour`). In the heat, where a
     thing sways row by row, its strips are a voxel long (`EACH`).
-  - `tests/unit/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
+  - `tests/unit/view/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
     line is unbroken in the four straight views and all but unbroken in the four aslant (a pixel or two at a corner).
-- `src/client/view/found_glow.gd` (`shaders/found_glow.gdshader`) — the glow round the storages that hold what the search in
+- `src/client/view/effects/found_glow.gd` (`shaders/found_glow.gdshader`) — the glow round the storages that hold what the search in
   the bag looks for (the user's pick, 2026-12-25; which and when: [hud.md](../ui/hud.md)): an amber light `WIDE` 6 pixels
   of the picture out of the thing, `FALL` of it left a pixel farther, that begins past the contour and leaves it as it is.
   - Each has a twin with a mesh of its own: the strips of the model's contour (`VoxelContour.lay`, whether outlines are on
@@ -81,10 +81,10 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   - One mesh a model, made one a frame and kept. A boat's twin follows it.
   - It is unshaded on `PixelView.LAYER_UNLIT` and casts nothing, so it is one program for all; `ShaderWarmup` draws its
     copy, a MultiMesh too.
-- `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
+- `src/client/view/figures/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
   pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
   at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).
-- `src/client/view/flock_shades.gd` (`shaders/flock_shade.gdshader`) — the soft shadows of the birds high in the air ([client.md](../wildlife/client.md)).
+- `src/client/view/light/flock_shades.gd` (`shaders/flock_shade.gdshader`) — the soft shadows of the birds high in the air ([client.md](../wildlife/client.md)).
   The map of the sun's shadows has sharp ones only, so a bird out of focus casts none there and is given to `FlockShades` each frame
   (`begin`, `add`, `finish`): its picture from above laid flat where the sun or the moon throws it, blurred by `BLUR_RISE` pixels a unit
   of its height (`BLUR_MOST` 7.7, more than the bird itself), multiplied into the ground, the water and what stands low there; fainter
@@ -92,7 +92,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   air. The bird itself out of focus is `shaders/sprite_soft.gdshader`: `sprite.gdshader`'s light, see-through at its edges, no depth
   written (so no silhouette of the player behind it). Both blur by `shaders/soft.gdshaderinc` (`soft_frame`: sixteen looks at the
   picture round the point, the quad `SOFT_REACH` 8 pixels larger than the frame).
-- `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
+- `src/client/view/light/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
   face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
   (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,
   `AZ_STEPS` 64 round, `EL_STEPS` 32 up; `CACHE` ways kept), only for the faces some voxel stands before (`_open`:
@@ -117,7 +117,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   one mesh (`mesh_of`: four corners a face and an index), which casts its shadow itself. Sixty branches after a storm
   are 80 thousand vertices and 3.6 MB so; of unmerged faces, six corners each, they were 143 thousand and 5.6 MB
   (2026-12-22).
-- `src/client/view/voxel_shade.gd`, `src/client/game/floor_shade.gd`, `src/client/view/floor_shade_mesh.gd`
+- `src/client/view/models/voxel_shade.gd`, `src/client/game/floor_shade.gd`, `src/client/view/light/floor_shade_mesh.gd`
   (`shaders/floor_shade.gdshader`): the contact shadow of what is set down, in its creases and on the floor at its feet
   ([rules.md](rules.md), «What is set down»). The floor's: a
   quad a cell whose corners carry the cell's 8 x 8 steps as eight numbers (`rows_of`: `CUSTOM0`, `CUSTOM1`; a row a number, 3
@@ -125,9 +125,9 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   beside it comes, goes or changes its look and when its ground changes, one a frame in play, all of them in its
   first, behind the loading screen yet. A yard of 32 things and a fence has 4 % more triangles by the creases and a draw
   call a chunk (2026-12-25).
-- `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
+- `src/client/view/figures/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
-- `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
+- `src/client/view/shaders/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
   making of the world begins and built beside it (the page's part: `tools/web_programs.js`; `tools/web_texts.js` keeps
   them for the next start, whose page builds them before the engine is there); `world_ahead.gd` — the materials
   and, in the browser and on Android's renderer, the shaders they bring made behind the main menu; `build_queue.gd` — tells when

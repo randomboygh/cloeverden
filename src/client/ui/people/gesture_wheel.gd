@@ -10,7 +10,7 @@ extends Control
 const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Gestures := preload("res://src/shared/game/gestures.gd")
+const Gestures := preload("res://src/shared/game/people/gestures.gd")
 
 ## The buttons' size and how far from the middle they stand, in interface pixels; the
 ## circle shrinks on a narrow screen.

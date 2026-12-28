@@ -8,7 +8,7 @@ user's picks 1А 2А 3А 4А 5А, 2026-11-21). Screenshots: library `survivium-b
 ## Done
 
 - #821: hats (straw/brim, wreath, bandana, hood, leather dome hat) and body clothes (fiber tunic, linen shirt,
-  leather vest, poncho, apron). Hats are drawn by way in `tools/art/player_wear_art.gd`; body shapes are cut out
+  leather vest, poncho, apron). Hats are drawn by way in `tools/art/player/player_wear_art.gd`; body shapes are cut out
   of the frame's shirt/trousers in `PlayerArt._garments`.
 - #831: kilt, linen trousers, sandals, moccasins, high boots (`PlayerArt._legwear`).
 - Jewellery commit (the PR after #831): `Inventory.WEAR_SLOTS` + neck, wrists, ornament (looks only, no warmth);
@@ -38,7 +38,7 @@ blue woad leaves, purple murex), boiled like the first five. Chalk, ochre, murex
 `found_in` (biomes; `ActionsDig.found_here`). Ash: a fire's `ashes` (patched on the campfire and the fireplace),
 dropped by `WorldActions.leave_ashes` on `Placed.burnt_down`. Nettle gives `nettle_leaves`; new bundles
 `plants/madder` (a plant's `root`, given when the cell under it is dug) and `plants/woad`. Pictures:
-`tools/make_dye_art.py`.
+`tools/art/make_dye_art.py`.
 
 ## Dye vat (PR 4b)
 
@@ -73,7 +73,7 @@ is done with it.
 
 ## How to check
 
-`tools/make_sprites.gd -- --all` (~1.5 min), `--import`, `tools/make_icons.gd -- <names>`; a figure sheet dump
+`tools/art/make_sprites.gd -- --all` (~1.5 min), `--import`, `tools/art/make_icons.gd -- <names>`; a figure sheet dump
 like `Figure.new(Figure.dressed(gear, {}), {})` with `keep_image` and `step()` until done; shot `bag-person` with
 `--phone` for the inventory tab. Content changes: content_report, balance_report, `content_test` counts the tools
 bundles and lists the later additive ones.

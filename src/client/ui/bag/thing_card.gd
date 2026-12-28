@@ -12,10 +12,10 @@ extends "res://src/client/ui/kit/tap_card.gd"
 
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Notes := preload("res://src/shared/game/notes.gd")
+const Notes := preload("res://src/shared/game/people/notes.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

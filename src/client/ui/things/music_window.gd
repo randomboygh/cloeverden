@@ -30,8 +30,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## The main menu's music editor is this window `whole` (MusicDesk): «Мелодии» and «Редактор»
 ## only, nothing to fold into and no keys played live.
 
-const Melody := preload("res://src/shared/game/melody.gd")
-const MelodyAbc := preload("res://src/shared/game/melody_abc.gd")
+const Melody := preload("res://src/shared/game/people/melody.gd")
+const MelodyAbc := preload("res://src/shared/game/people/melody_abc.gd")
 const NoteGrid := preload("res://src/client/ui/things/note_grid.gd")
 const PianoKeys := preload("res://src/client/ui/things/piano_keys.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")

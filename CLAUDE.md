@@ -27,11 +27,11 @@ caught up by the weekly thread. Code, comments, commits and PRs are in English.
 ```
 scenes/start.tscn  the main menu alone (src/client/start.gd: up before the rest of the scripts compile), then main.tscn (Main,
                    src/client/main.gd builds the modules and runs the frame)
-src/shared/        content/ (mods), world/, game/ (rules, session), net/ (protocol): what the server runs
+src/shared/        content/ (mods), world/, game/ (rules by topic, session), net/ (protocol): what the server runs
 src/server/        the server: tick node, player, requests, sockets, saving, tunnel
 src/client/        world/ view/ input/ game/ audio/ ui/ net/: drawing, input, sound, UI, copies of server state
 content/<mod>/     the mods' data and assets, a folder per bundle
-shaders/ assets/ tests/ tools/   3D shaders; pictures, fonts; headless tests; lint, validator, screenshots
+shaders/ assets/ tests/ tools/   3D shaders; pictures, fonts; headless tests (unit/<folder>/); lint, validator, screenshots
 ```
 
 ## How to work on a task
@@ -76,7 +76,7 @@ A bundle is a switchable part of a mod (`content/animals/wolf/`, id `animals/wol
 `docs/systems/content.md`. What the user's spec `plan/history/tasks/bundles.md` (decision 152) calls a bundle is a
 record (`mod:name`); no technologies, eras are labels the content graph checks. Read
 `docs/specifications/BUNDLE_SYSTEM.md` before changing content kinds, recipes, stations or tools;
-`tests/unit/bundle_system_test.gd` must keep loading and playing.
+`tests/unit/content/bundle_system_test.gd` must keep loading and playing.
 
 ## Version and changes
 

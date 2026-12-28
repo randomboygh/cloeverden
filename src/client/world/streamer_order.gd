@@ -136,7 +136,7 @@ var stashed: ChunkJob
 ## The chunk being streamed: picked by next_chunk, built by `job` once the session has
 ## made it. An edit may drop its job, and it is started again. While a job is built,
 ## has_target is true exactly when the job is neither an edit nor built to keep, and
-## `target` is then its key (tests/unit/chunk_job_test.gd checks this every step).
+## `target` is then its key (tests/unit/world/chunk_job_test.gd checks this every step).
 var has_target := false
 var target := Vector2i.ZERO
 ## Chunks whose ground and water are shown and whose plants are still to be built

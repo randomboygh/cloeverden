@@ -2,7 +2,7 @@
 
 Written by `tools/balance_report.gd` from the data of every mod by the same formulas as the game's rules; do not
 edit by hand (`-- --check` checks it is fresh). The formulas and what they mean: [GAME_BALANCE_DESIGN.md](GAME_BALANCE_DESIGN.md);
-the bounds the tables must keep within: `tests/unit/balance_test.gd`. Time is seconds of real time,
+the bounds the tables must keep within: `tests/unit/content/balance_test.gd`. Time is seconds of real time,
 «S0» no skill, «S5» and «S10» the fifth and the last level of the skill of the work; stamina out of 100.
 
 ## Tools by class

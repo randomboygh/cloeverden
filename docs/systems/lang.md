@@ -83,7 +83,7 @@ is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, 
 - A `line` string cannot be compared with a key: tests compare `Lang.t(said)` with `Lang.t(expected)`.
 - Long English words do not fit narrow strips: the skills' names are shorter, the strip cuts with «.».
 
-**Tests.** `tests/unit/lang_test.gd` (lines, languages, `is_key`, number forms, the watchman); unit tests go
+**Tests.** `tests/unit/content/lang_test.gd` (lines, languages, `is_key`, number forms, the watchman); unit tests go
 without a language, that is in English. The completeness of English and Russian — `tools/lang_check.py
 --strict en,ru`. The tests' scenes play in Russian (`language_override`). The watchman of the untranslated:
 the tests' scenes (`progress_test`, `save_test`, `server_test`, `frame_test`) set `Lang.watching`, and every

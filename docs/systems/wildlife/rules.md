@@ -2,7 +2,7 @@
 
 Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
 
-- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_herds.gd` (how many live in each district, see «Numbers by districts» below), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_hulls.gd` (round the boats, see «Round a hull» below), `wildlife_run.gd` (see «Runs up a river» below), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them; the birds that peck the ripe beds, `_pecks`, and the scarecrows that keep them off, `_kept`, `_scarecrow_near`), `wildlife_forage.gd` (who comes to food: [food.md](food.md)), `wildlife_day.gd` (hunger, water, rest, rain, looking up: [day.md](day.md)), `wildlife_homes.gd` (homes and young: [homes.md](homes.md)), `wildlife_company.gd` (the birds that keep their owner company: [companions.md](companions.md)), `wildlife_dog.gd` (dogs: [dogs.md](dogs.md)), `wildlife_traps.gd` (caught in a pit or a snare: [traps.md](traps.md)), `wildlife_shore.gd` (freezing, fishing on foot: [bog.md](bog.md)), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
+- `src/shared/game/beasts/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_herds.gd` (how many live in each district, see «Numbers by districts» below), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_hulls.gd` (round the boats, see «Round a hull» below), `wildlife_run.gd` (see «Runs up a river» below), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them; the birds that peck the ripe beds, `_pecks`, and the scarecrows that keep them off, `_kept`, `_scarecrow_near`), `wildlife_forage.gd` (who comes to food: [food.md](food.md)), `wildlife_day.gd` (hunger, water, rest, rain, looking up: [day.md](day.md)), `wildlife_homes.gd` (homes and young: [homes.md](homes.md)), `wildlife_company.gd` (the birds that keep their owner company: [companions.md](companions.md)), `wildlife_dog.gd` (dogs: [dogs.md](dogs.md)), `wildlife_traps.gd` (caught in a pit or a snare: [traps.md](traps.md)), `wildlife_shore.gd` (freezing, fishing on foot: [bog.md](bog.md)), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
   `people` — all the players. Beasts belong to the ground: each chunk made to the end (`_made`: the stage
   `SHAPED`) in the square `SPAWN_REACH` of 80 cells around a player gets its own (`_settle_new` once per
   `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 2 chunks a frame (6 until WA-034: some 15 ms a frame on a phone): after a
@@ -121,7 +121,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   foot, so the crown's height does not take it out of their sight (it used to run down and up again on tall
   trees, flickering on the tops); once the threat is gone it sits `STAY_UP` 4–10 s and comes down the trunk
   the same way, back up if a threat comes again on the way.
-- Fishing: `src/shared/game/fishing.gd` (`Fishing`, the session's step in `step_things`) — lines in the water.
+- Fishing: `src/shared/game/hands/fishing.gd` (`Fishing`, the session's step in `step_things`) — lines in the water.
   `WorldActions.fish`: a rod (the class `rod`, `Tools.can_fish`) without a line casts a float with the action
   button (by a tap on water — where it was tapped) into open water within `range` cells (`water_ahead`,
   farther from the shore by `CAST_OUT` cells, `_cast_out`), with one bait from the bag on the hook (the rod's
@@ -142,7 +142,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   with the rod by itself into a chest, a trade, the ground, a save; the maker's name and what a whetstone has ground off stand beside it
   (`Inventory.set_own`). Of several rods the one that wears next is cast (`Inventory.next_of`). `Character.line_float` says which one lies on
   the water. It says nothing of the catch.
-- Fish ponds (`src/shared/game/actions_pond.gd`, a part of the hands' chain; backlog 2г item 18, the user's picks
+- Fish ponds (`src/shared/game/hands/actions_pond.gd`, a part of the hands' chain; backlog 2г item 18, the user's picks
   2026-12-17): a full vessel with `fills_ponds` (the well's bucket) held, the action button pours it into the pit in
   front (`pit_cells`: the lowest open level of the column ahead and the air cells joined to it, on ground or water,
   closed all round, at most `POND_MOST` 64); the level turns to water at once when as many are poured as it has
@@ -206,7 +206,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   shadow on the bed. Only a fish near the surface jumps (`WaterEffects.FISH_JUMP_DEPTH`). Under ice the fish shows
   faint (every other texel, tinted to the ice: `ice_amount`), darker but whole under clear ice, as is in an open hole.
   The shots `fish-depths`, `fish-ice`, `ice-holes`.
-- Winter fishing (the user's ask of 2026-11-15): `src/shared/game/ice.gd` (`Ice`, the session's `ice`, a step of
+- Winter fishing (the user's ask of 2026-11-15): `src/shared/game/nature/ice.gd` (`Ice`, the session's `ice`, a step of
   `step_things`) keeps the holes in the ice, `WorldData.ice_holes` (column → the day it was cut, -1 for a crust;
   saved in world.json as `ice_holes`, `Ice.to_saved`/`from_saved`). A tool of class `ice` (`Tools.cuts_ice`: the ice pick of stick and stone, the copper ice auger of power 2
   twice as fast; bundle `tools/ice_fishing`) cuts the column of frozen water ahead (`ActionsWater.ice_ahead`,
@@ -217,7 +217,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `HOLE_REACH` cells (`_fish_hole`), the float in the middle of the hole. A hole skins over `SKIN_DAYS` after it
   was cut, one blow breaks the crust; the water thawed, the holes are gone; at most `MOST`, the oldest crusts go
   first. The server sends them by the event `ICE_HOLES` (`Ice.to_list`/`take_list`, checked, those in the client's chunks;
-  nothing over the loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
+  nothing over the loop, where the world is shared); `src/client/view/effects/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
   nearest burning fires to `water.gdshader` and the fish (`shaders/ice.gdshaderinc`): the ice is drawn with clear
   patches a little darker than the rest (`ice_clear`, a fifth or so), clear round a fire (`THAW_REACH`), an open hole as water with a rim
   of broken ice, a crust grey; a hole with another beside it (`IceView._beside`: thin ice given way, `Ice.break_at`)
@@ -230,7 +230,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   wounded, sight, at what distance it fears people and growls, whether it thinks every step), `minds_near(at,
   reach)` — all near. The server sends them by the event `MINDS` once per `PlayerLink.MINDS_EVERY` 0.25 s
   within `MINDS_REACH` 30 units while the player asked (`AI_DEBUG`: in single player always, on a server only
-  to the host — `Requests.may_debug`). `src/client/view/ai_debug.gd` (`AiDebug`, the switch «Beasts' AI
+  to the host — `Requests.may_debug`). `src/client/view/shaders/ai_debug.gd` (`AiDebug`, the switch «Beasts' AI
   debugging» in «Debug», F4) draws over the beasts a caption (what it does and why, hunger, health; the
   interface's letters, outlined, the size of the names over the people, on a layer under the HUD) and lines:
   to the goal (grey), from what it flees or whom it goes at (red, orange on a hunt, green to a float), to the
@@ -257,7 +257,7 @@ chunks). Only districts short of full (`herds`) or frightened (`fear`) are kept;
   (`_food_in`: its prey's numbers weighed by how many the district holds of each) is under half leaves, up to
   `HUNGRY_LEAVE` 0.1 a day; fear fades by `FEAR_FADE` 0.23 a day (half in three days).
 - Saved with the world as `herds` in world.json (`herds_to_dict`, `herds_from_dict`: a row not of its shape is left out).
-  Tests: `tests/unit/wildlife_herds_test.gd`.
+  Tests: `tests/unit/beasts/wildlife_herds_test.gd`.
 
 ## Runs up a river
 
@@ -288,7 +288,7 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
   river, its water carrying it over the falls, till no one sees it.
 - **Caught**: `eager` (creatures) multiplies the chance of a float and of a fish trap near; it bites at any hour. A trap far from everyone
   asks `run_kinds(cell)`. `speared`: how surely a leister takes it, 0.75 (an ordinary fish 0.4): see below.
-- Test `tests/unit/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`), standing water of it, and the
+- Test `tests/unit/beasts/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`), standing water of it, and the
   middle of rivers of the real land.
 
 ## Up the rocks
@@ -302,7 +302,7 @@ down that many (`WildlifeMove._step_of`), so it gets away over ledges from what 
 - **A kept one** told to stay goes up one cell like the others, so a wall of two holds it; one that follows its owner climbs. A fence
   holds them all, wild ones too: they do not climb what is set down.
 - Pushed aside (`_shove`) and looking for a way home (`WayHome`) it keeps to one cell.
-- Test `tests/unit/yard_goat_test.gd` (`_test_ledge`, `_test_kept_down`, `_test_flees_up`).
+- Test `tests/unit/beasts/yard_goat_test.gd` (`_test_ledge`, `_test_kept_down`, `_test_flees_up`).
 
 ## Round a hull
 
@@ -321,7 +321,7 @@ people (`Wildlife.vessels`, the session's `Vessels`), moored or under way: fish,
   ([client.md](client.md)).
 - No leap of a run is made that would come over a hull (`_over_hull`), and a bird coming down on the water comes down beside one
   (`_beside_hulls`, called by `_fly`).
-- Test `tests/unit/wildlife_hulls_test.gd`: a raft, a boat and a canoe rowed into a shoal, a boat moored across a river and one that
+- Test `tests/unit/beasts/wildlife_hulls_test.gd`: a raft, a boat and a canoe rowed into a shoal, a boat moored across a river and one that
   takes the whole of it, a way that leads past a hull, ducks, frogs and roach on a lake.
 
 ## The flight of the flocks
@@ -357,14 +357,14 @@ feet out), `patter` (running over the water to rise).
   (`DOWN_INSIDE`: the client tells its screen 4 units wider than it is). Who blew is told whether it comes, goes on, has nowhere to
   come down, or that none hears.
 - Held by the playtest page (`Calendar.PINNED`) a flock comes every `FLOCK_PINNED` 20 seconds, and comes down only while none rests.
-- Test `tests/unit/wildlife_flight_test.gd`: a meadow with a lake of its own.
+- Test `tests/unit/beasts/wildlife_flight_test.gd`: a meadow with a lake of its own.
 
 ## A leister
 
 `actions_leister.gd` (a part of the actions between the net's and the pond's), a tool of class `leister` (`content/tools/leister`): the action
 button, or a tap on the water, thrusts it at a fish in water no deeper than `Fishing.LEISTER_DEEP` 3 cells or up in a leap
 (`Fishing.leister_takes`), within the tool's `reach`, two cells over the ground from the feet (the user's pick 2026-12-22: one wades
-in after it): the one nearest the spot tapped, else the nearest ahead (`Fishing.leister_fish`; the client asks the same of its copy and outlines that one, `src/client/input/fish_aim.gd`).
+in after it): the one nearest the spot tapped, else the nearest ahead (`Fishing.leister_fish`; the client asks the same of its copy and outlines that one, `src/client/input/work/fish_aim.gd`).
 - **The strike** (`thrust`): whether it hits is rolled at once, `Fishing.leister_chance`: the kind's `speared`, the misses made fewer by
   the skill of Fishing (its `aim`, `SkillSet.aim`). The points are in the water `LEISTER_LANDS` 0.5 of the swing later (`step_thrusts`, each
   tick: `Session.step_wildlife`), and only then is the fish out of the water and in the bag, as one off a rod (`Fishing.land`, `_landed`:
@@ -376,4 +376,4 @@ in after it): the one nearest the spot tapped, else the nearest ahead (`Fishing.
 - A thrust costs a swing's stamina; one at a fish wears the tool and teaches Fishing, one at water with none does neither. The server checks
   the reach before it looks at the water there (`_thrust_water`, `security_test.gd`).
 - The request is the action button's own (`DIG` at a spot, `FRONT` ahead), its reply says `at` (where the points come down), `fish` and
-  `caught`, and the client splashes by them ([client.md](client.md)). Test `tests/unit/leister_test.gd`.
+  `caught`, and the client splashes by them ([client.md](client.md)). Test `tests/unit/hands/leister_test.gd`.

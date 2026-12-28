@@ -28,7 +28,7 @@ three years, everywhere («An eclipse of the sun» below).
   and the year's plan: `plan(seed, year, season)` works out from the world's seed and the year (`Clock.springs`) alone
   what comes in a season and when, so nothing of it is saved and every machine would find the same. `turn_of` — whose
   year it is in a group; `wave(r, start, part)` — how far one has come, 0..1; `check()` — what the validator says.
-- `src/shared/game/calendar.gd` — `Clock.calendar`: the phenomena that run (`running`: [id, the share of its season it
+- `src/shared/game/nature/calendar.gd` — `Clock.calendar`: the phenomena that run (`running`: [id, the share of its season it
   began at]), looked at with each step of the server's clock (`Clock.look_at_calendar`); the signal `changed`; `wave(id, clock)`,
   `going(id, clock)` (on its last days), `bloom(clock)` (the furthest wave of those with plants), `planted()` (those with plants, as
   places in `ALL`); `pin` — one the playtest page holds; `take(list)` — the client's copy, a checked list.
@@ -36,7 +36,7 @@ three years, everywhere («An eclipse of the sun» below).
   `phenomena` [[[id, start], …]] to one who comes in and at each change (protocol version 18); each client counts the
   wave by its own copy of the clock. An entry of one that fell from the sky is [id, the day it did, x, z of the middle of its
   circle].
-- `src/shared/game/eclipses.gd` — `Session.eclipses`: when an eclipse comes; `Calendar.eclipse` names the one going on.
+- `src/shared/game/nature/eclipses.gd` — `Session.eclipses`: when an eclipse comes; `Calendar.eclipse` names the one going on.
 
 **When one comes.** `season`, `from`..`to` — the shares of the season its beginning is rolled between; `days`, `rise`,
 `fall` — how long it lasts, comes and goes, in days of a season of 14 (a world's longer or shorter seasons stretch them);
@@ -83,9 +83,9 @@ days only has its time to come opened by the plan (`Calendar.waiting`): the hour
 
 **A stone from the sky** (the meteorite, 2х item 8; the user's picks 2026-12-26: once a year of the game, each time in another season;
 some 500–1200 cells off, now and then right before one's eyes and without harm; no place on the map but a circle; a crater 20 cells wide
-with the wood down as far as 34; its look in the game's own flat pixels). `Meteorites` (`src/shared/game/meteorites.gd`,
+with the wood down as far as 34; its look in the game's own flat pixels). `Meteorites` (`src/shared/game/nature/meteorites.gd`,
 `Session.meteorites`, a step of `Session.step_storms`) says when and where, `Meteor` (`meteor.gd`) what it does to the land, `MeteorView`
-(`src/client/view/meteor_view.gd`) shows it.
+(`src/client/view/effects/meteor_view.gd`) shows it.
 - When: from the share of its season rolled for the year it `waits` 9 days for a clear dark night with somebody awake under the open
   sky (`clear_night`, on the average `SOON` of such a night); past `LATE` of that time any hour and weather will do, past `LAST` anybody.
   A year it missed (nobody played) is gone.
@@ -142,7 +142,7 @@ influence on the world; four minutes in all at the default pace of the day, a mi
   dawn (`Voices`, `Nature`). It is no night for the book, the cards, a newcomer's steps and the meteorite (they look at `eclipse`).
 - What is seen: the view shows no sky. `Sky` makes the sun's light whiter and weaker (`eclipse_sun`, never quite none, so that no
   other shaders are asked for by day). In the shade of the trees the flecks turn into crescents (`EclipseSuns`,
-  `src/client/view/eclipse_suns.gd`, `SunRays`: a pinhole's picture of the sun, on spots of the ground that a tree shades; the way there is
+  `src/client/view/light/eclipse_suns.gd`, `SunRays`: a pinhole's picture of the sun, on spots of the ground that a tree shades; the way there is
   the drawn shadows' way, `shadow_way`, not the light's). The moon's shadow runs over the land as the last of the sun goes and off it
   as the first comes back (`Sky._run_umbra`, `umbra` of `grade.gdshader`).
 - Saved in `world.json` (`eclipses`: the year it came last, the one going on).

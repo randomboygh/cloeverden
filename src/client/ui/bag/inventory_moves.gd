@@ -3,9 +3,9 @@ extends "res://src/client/ui/bag/inventory_stores.gd"
 ## cast or launched, its page of the book opened.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const CardThings := preload("res://src/shared/game/card_things.gd")
-const SeaPost := preload("res://src/shared/game/sea_post.gd")
-const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
+const CardThings := preload("res://src/shared/game/player/card_things.gd")
+const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
+const OwnTreasure := preload("res://src/shared/game/placed/own_treasure.gd")
 const WearList := preload("res://src/client/ui/bag/wear_list.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 ## The buzz of a stack taken up by the finger, ms.

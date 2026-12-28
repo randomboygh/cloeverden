@@ -68,7 +68,7 @@ ROADMAP.md               что задумано, словами для игро
 | `src/shared/world/world_data.gd` | мир, его ячейки и формы (больше 50 зависимых) |
 | `src/shared/world/world_gen.gd` | генератор по стадиям и заданиям |
 | `src/client/world/chunk_streamer.gd` | что и когда строится в кадре: бюджеты, срез уровней |
-| `src/shared/game/world_actions.gd` | всё, что руки делают с миром (части по темам — `actions_*.gd`, см. [systems/interaction.md](systems/interaction_RU.md)) |
+| `src/shared/game/hands/world_actions.gd` | всё, что руки делают с миром (части по темам — `actions_*.gd`, см. [systems/interaction.md](systems/interaction_RU.md)) |
 | `src/shared/game/session.gd` | сеанс мира: правила над миром, игроки, тик (то, что крутит сервер) |
 | `src/shared/net/protocol.gd` | протокол: виды запросов клиента к правилам и сообщения в байты |
 | `src/client/save_game.gd` | когда и что сохраняется (переводы старых сохранений — `world_store.gd`); карта игрока, в любом мире, — `map_keeper.gd` |
@@ -87,7 +87,7 @@ ROADMAP.md               что задумано, словами для игро
 | Числа и записи контента | YAML мода и схема в `content_schema.gd`, не константы кода ([DATA_MODEL.md](DATA_MODEL_RU.md)) |
 | Новое существо, растение, инструмент, биом | папка-бандл в своём моде (`content/animals/<имя>/` …), см. README мода |
 | 3D-шейдер | `shaders/`, с `#include "res://shaders/common.gdshaderinc"` ([systems/rendering.md](systems/rendering_RU.md)) |
-| Тест правила | `tests/unit/<тема>_test.gd`, `tests/run_tests.gd` находит его сам; генеративный — `tests/unit/properties_test.gd` ([testing/TESTING_GUIDE.md](testing/TESTING_GUIDE_RU.md)) |
+| Тест правила | `tests/unit/<тема>_test.gd`, `tests/run_tests.gd` находит его сам; генеративный — `tests/unit/content/properties_test.gd` ([testing/TESTING_GUIDE.md](testing/TESTING_GUIDE_RU.md)) |
 | Инструмент разработки | `tools/` (рисовалки — `tools/art/`, звук — `tools/sound/`) |
 | Источник рисунка (кадры как строки букв, генератор на Python) | `tools/art/<тема>/` с README его команд и `.gdignore` (Godot его не импортирует и не экспортирует); никогда не только в библиотеке |
 | Картинка или звук, сделанные или доведённые вручную | список `hand` своего бандла (`bundle.yaml`, `mod.yaml`, `assets/hand.yaml`): генераторы оставляют их как есть (`tools/hand_art.gd`, `tools/hand_art.py`) |
@@ -106,13 +106,13 @@ ROADMAP.md               что задумано, словами для игро
 - `content/**/sounds/*.wav`, `content/**/*.png`, `assets/`: бинарные ассеты; их делают `tools/make_*`, кроме тех, что названы в списке `hand`.
 - `tools/art/animals/`, `tools/art/trees/`, `tools/art/ground_marks/`, `tools/art/cards/`: рисунки как данные и их
   генераторы (в их README сказано, что делает каждый).
-- `tools/make_sown_art.gd`: посевы из семян диких растений (`sown_<plant>`, четыре стадии по картинке дикого растения) и модели их семян.
-- `tools/art/icon_art.gd` с частями `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build;
+- `tools/art/make_sown_art.gd`: посевы из семян диких растений (`sown_<plant>`, четыре стадии по картинке дикого растения) и модели их семян.
+- `tools/art/icons/icon_art.gd` с частями `tools/art/icons/icon_*_art.gd` (nature, materials, tools, wear, build;
   `icon_layer_art.gd`: картинки, сложенные из нескольких рисунков, — горка семян под своим растением, чашка со своей
-  травой): значки предметов, рисует `tools/make_icons.gd`.
-- `tools/art/voxel_insect_art.gd`: насекомые, пойманные сачком (сетки букв), сачок и пробковая задняя стенка ящика для них (бэклог 2г пункт 12).
-- `tools/art/painting_art.gd`: картины, с которыми приходят холсты, пишутся в их `canvas_picture` скриптом `tools/make_paintings.gd`.
-- `tools/art/*.gd`, `tools/make_plant_art.py`: инструменты рисования ассетов, большие таблицы пикселей (звери рисуются
+  травой): значки предметов, рисует `tools/art/make_icons.gd`.
+- `tools/art/voxels/voxel_insect_art.gd`: насекомые, пойманные сачком (сетки букв), сачок и пробковая задняя стенка ящика для них (бэклог 2г пункт 12).
+- `tools/art/things/painting_art.gd`: картины, с которыми приходят холсты, пишутся в их `canvas_picture` скриптом `tools/art/make_paintings.gd`.
+- `tools/art/*.gd`, `tools/art/make_plant_art.py`: инструменты рисования ассетов, большие таблицы пикселей (звери рисуются
   в `tools/art/animals/`).
 - `src/shared/world/test_ground.gd`: площадки тестового мира, нужен только для них.
 - `src/shared/world/test_showcase.gd`: площадки тестового мира версии 0.3 и позже, его дорожки и таблички.

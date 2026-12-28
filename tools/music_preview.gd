@@ -17,10 +17,10 @@ extends SceneTree
 
 const Score := preload("res://src/client/audio/music_score.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
-const Melody := preload("res://src/shared/game/melody.gd")
+const Melody := preload("res://src/shared/game/people/melody.gd")
 const SOUNDS := ["res://content/music/data/sounds.yaml", "res://content/tools/instruments/data/sounds.yaml",
 	"res://content/tools/ivory/data/sounds.yaml"]
-const SeaTune := preload("res://src/shared/game/sea_tune.gd")
+const SeaTune := preload("res://src/shared/game/people/sea_tune.gd")
 
 const RATE := 22050
 const VOICES := 8

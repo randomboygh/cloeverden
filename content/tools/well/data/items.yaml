@@ -1,6 +1,6 @@
 # Items of the "Well" bundle of the "Tools and crafting" mod. The well (prop: well) stands on two by two cells: endless
 # fresh water, drawn up only with a bucket in the bag (`draws_with`): a tap there drinks one's fill and tops up every
-# vessel of fresh water in the bag (src/shared/game/placed_fires.gd, draw_from_well). The bucket is a vessel like the
+# vessel of fresh water in the bag (src/shared/game/placed/placed_fires.gd, draw_from_well). The bucket is a vessel like the
 # waterskin ("Waterskin" bundle), filled at fresh water, at a well or by the rain and drunk from the bag, holding more
 # and heavy when full. Empty in the hand it milks a tame cow (`milks`; the "Cow" bundle of "Animals"). Fields are as for the
 # core items (content/core/data/items.yaml).

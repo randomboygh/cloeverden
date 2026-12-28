@@ -3,7 +3,7 @@
 # comes to the smell from afar (`trap` - how many cells), eats the bait and stays in the cage
 # caught: a live item, which the creature names in its `trapped` field. It is taken from the cage
 # into the bag and released with the action button - the released one is already tame and follows its owner
-# (src/shared/game/actions_tame.gd).
+# (src/shared/game/hands/actions_tame.gd).
 - id: trap
   title: "[tools.items.trap]"
   description: "[tools.items.trap.about]"

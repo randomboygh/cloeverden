@@ -120,7 +120,7 @@ own by the share `Wildlife.wanted` and its biomes, with the forgotten ground the
 (`Wildlife._settle_new`, `_leave`), the eaten are refilled by `_refill`. Real weather is the server's service
 `src/server/real_weather.gd` on the session's clock ([time-weather.md](time-weather.md)).
 
-**Tests.** `tests/unit/session_test.gd` (`rules`: the dictionary and back, free building; `session`: the tick
+**Tests.** `tests/unit/net/session_test.gd` (`rules`: the dictionary and back, free building; `session`: the tick
 moves the time, both characters and both workshops, beasts at both players, the wind in turn, pushes, a
 player's leaving; `away`: the terrain made by the generator's worker thread — the task held at the lock, its chunk
 neither forgotten nor started twice, the zone made, the world the same to the bit, a job asked to finish, a task
@@ -130,5 +130,5 @@ than `DROP` after leaving, no players — nothing to do; `saved`: a session save
 one, the teams read alone too but written only by a server, a pre-placing save gets its chest back on both, a new world its
 camp; `old_stairs`: the old stairs of a demo or test world left out, a player's own and those of a changed chunk kept);
 `tests/save_test.gd` (the server node under the root
-and leaves with the scene); `tests/unit/body_test.gd` (the things' shapes read by the session from models
-match the models); `tests/unit/net_requests_test.gd` (copies through the loop).
+and leaves with the scene); `tests/unit/player/body_test.gd` (the things' shapes read by the session from models
+match the models); `tests/unit/net/net_requests_test.gd` (copies through the loop).

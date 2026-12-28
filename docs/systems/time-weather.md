@@ -9,7 +9,7 @@ sea's sandy shore; a wind carries seeds downwind; by the setting «as in life» 
 device's time, the season by the calendar and real weather.
 
 **Files**
-- `src/shared/game/clock.gd` — the world's clock: `step(delta)` (one weather for the whole world by the ordinary
+- `src/shared/game/nature/clock.gd` — the world's clock: `step(delta)` (one weather for the whole world by the ordinary
   climate, audit SIM-107), `felt(biome)` / `felt_at(world, p)` (the weather felt there: in a biome with
   `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
@@ -42,18 +42,18 @@ device's time, the season by the calendar and real weather.
 - The light snow (`light_snow`, winter only, a little rarer than the snowfall): hardly any wind, half the snowfall's strength,
   so it whitens the ground four times slower; the real weather's slight snow and snow showers (WMO 71, 85) are it. How the
   snow is drawn: `Snowfall` ([camera-effects.md](rendering/camera-effects.md)).
-- Ash by a volcano (decision 323, item 14; `src/shared/game/ashfall.gd`): once in `PERIOD` seconds of play (a game day of the
+- Ash by a volcano (decision 323, item 14; `src/shared/game/nature/ashfall.gd`): once in `PERIOD` seconds of play (a game day of the
   default length) grey flakes fall for `FALLS` seconds and lie `GOES` more, on the volcanic land and ever less as far as `FAR`
   cells from it (`near`, by the biomes round the place). Nothing of it is kept or sent: `since` works it out of the clock,
   the same on the server and every client; rain washes it off. Under the open sky the stamina comes back `REST` slower while
   it falls (`Character.ash_rest`, the state «Ash in the air» of the person tab), and bare hands gather the ash that lies
-  (`WorldActions.snow_gathered`). `src/client/view/ash_fall.gd` (`Effects.ash_fall`) draws it over `HailGround`: two
+  (`WorldActions.snow_gathered`). `src/client/view/effects/ash_fall.gd` (`Effects.ash_fall`) draws it over `HailGround`: two
   emitters of flakes and small flecks strewn a chunk at a time, thinner away from the volcanic land; `Sky.ash` hazes and dims the day.
   No two flecks are quite of one grey (`_tint`, by the fleck, the picture and the place). On the trees and the bushes it lies by
   the shader (the global `ash_lies`, `AshFall.on_trees`; `ash_over` of `tree_seasons.gdshaderinc`): flecks on what of a crown and
   of the wood faces up, some clumps with more than others, off again sooner than off the ground.
   `Effects.hold_ash` holds it on any land (the benchmark, the shot `volcano-ash`).
-- Dew and spiders' webs (`src/shared/game/dew.gd`, decision 323): after a clear still mild night dew lies from the evening
+- Dew and spiders' webs (`src/shared/game/nature/dew.gd`, decision 323): after a clear still mild night dew lies from the evening
   till the sun dries it by mid-morning (`Dew.lies`: the clock and the air, the same on the server and the clients; none in
   winter, frost, rain, wind, under clouds). Bare feet walking on dewy grass get up to `WETS` (a quarter) wet
   (`Character._wade_dew`), anything worn on the feet keeps them dry. A web hangs between two bushes each the nearest to the
@@ -71,14 +71,14 @@ device's time, the season by the calendar and real weather.
 - Hail on the ground (decision 323, item 12): `hail_lies` 0..1 gathers in `HAIL_LIES` seconds of hail and melts in
   `HAIL_MELTS` after it (`_change_weather`; saved, in the snapshot), none in a land of sand storms (`hail_on`). While it
   lies the air is up to `Warmth.HAIL_CHILL` colder under the open sky, and bare hands gather it as snow
-  (`WorldActions.snow_gathered`). `src/client/view/hail_ground.gd` (held by `Effects.hail_ground`) draws it: a MultiMesh a
+  (`WorldActions.snow_gathered`). `src/client/view/effects/hail_ground.gd` (held by `Effects.hail_ground`) draws it: a MultiMesh a
   chunk of upright clumps (`particle.gdshader`, no program of its own; `CLUMPS` pictures made by numbers, some mirrored),
   strewn `BUDGET_US` a frame, the nearest chunk first, looked over again every `LOOK_AGAIN` seconds for what was dug or
   built. Each clump shows from its own share on (`shown`) and melts through `MELT_STEPS` pictures (`flips`), so nothing is
   laid anew. Thicker in some places (`_lie`, a noise) and at the foot of steps, thinner on steep roofs and under crowns,
   none by a burning fire (`WARM`) and where the surf runs (`_washed`). `Effects.hail_hops`: stones hopping as they land.
   The shot `hail-ground`.
-- `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
+- `calendar` (`src/shared/game/nature/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
   step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
   sky: `Meteorites` keeps that and puts it there); `bloom_size`,
   `bloom_place` — how grown their plants are on a column. All of it in [phenomena.md](phenomena.md).
@@ -130,7 +130,7 @@ device's time, the season by the calendar and real weather.
   (`LocalHost.real_weather`, a node under `ServerRunner`) — by the game's setting «Weather: as in life»
   (`Settings.apply`), that is the weather where the device is. For a player on another's server this setting
   is dimmed: the host decides the weather.
-- `src/shared/game/storms.gd` — what a strong wind does: by a chunk around a place per tick (`TICK` 0.25 s;
+- `src/shared/game/nature/storms.gd` — what a strong wind does: by a chunk around a place per tick (`TICK` 0.25 s;
   `step_around(delta, places)` — the players in turn, `last_at`; called by the world session), the rules —
   `WorldActions.blow_branch` / `blow_berries`; the branches, the ripe fruit fallen (`drop_fruit`) and the berries a
   storm knocks off lie their item's `lies_days` (3 by default, `WorldActions.lies_until`; `expire_sacks` takes them, looking only at the chunks of `WorldData.timed`, audit SIM-102)
@@ -153,8 +153,8 @@ device's time, the season by the calendar and real weather.
   a day of full wind, and every item with `washes_up` (driftwood and seaweed of `resources/flotsam`, a seashell and
   amber of `materials/finds`) comes with that chance (`WorldActions.wash_up`, at most `WASH_MOST` a chunk). It is a
   drop with its day to go (`now + washed_days`), so `expire_sacks` takes it back as it does a death's sack; the
-  content graph counts it as a source (`wash`). Rarely the sea brings a message bottle (`resources/bottle`): opened in the bag it gives a note (or, in a third, a sheet of notes with a tune, [audio.md](audio.md)) and a piece of a map whose cross lies `treasure_map` cells away on dry land the world grew, laid out by the generator, where the chest is buried (`src/shared/game/treasure.gd`, `WorldData.buried`; whoever digs there first finds it). A thing lying there whose item has a `glint` (the bottle) twinkles now and then, a white star on its glass, while the player walks within `DropGlints.REACH` of it (`src/client/game/drop_glints.gd`, owned by `Props`; `Effects.glint`). A player sends a bottle of their own (`resources:post_bottle`, made by hand of an empty bottle and a branch; an empty bottle is blown of 2 glass in a forge): a written note and at most one thing of `cast_weight` (a book with its words too, unless they are more than a slot's text holds, `Inventory.TEXT_MOST`) dragged into it as into a little chest, «Бросить в море» in the bag within `SeaPost.REACH` columns of the sea's water throws it (`Protocol.SEA_CAST`, `SeaPost.cast`; once the server has taken it `Props.cast` turns the player to the water and swings the arm, the bottle leaving the hand at the strike, `Player.throw`, and coming down up to `SeaPost.OUT` columns past the nearest water, the most open way, `SeaPost.lands`; the others see the same by the work `throw` that `input` and `people` carry); it sails in `WorldData.sea_post` (saved as "sea_post" of world.json) and in the first storm (`Storms.GALE`) `sails_days` after, `Session.step_storms` washes it up (`SeaPost.step`, every `LOOK_EVERY` s) on the sand `NEAR`..`FAR` columns from a player other than its thrower (the thrower only after `sails_home_days` with nobody else in the world), lying as `resources:sealed_bottle` (outside like the traveller's bottle) `washed_days`; unpicked the sea takes it back and it sails again (`SeaPost.back` from `expire_sacks`); opened in the bag (through `Treasure.open`) it gives the empty bottle, the signed note and the thing. The first storm (`Notice.STORM`) opens the book's article `storm`.
-- `src/shared/game/wildfire.gd` — lightning and the forest fire (session step `step_fires`, server runner step
+  content graph counts it as a source (`wash`). Rarely the sea brings a message bottle (`resources/bottle`): opened in the bag it gives a note (or, in a third, a sheet of notes with a tune, [audio.md](audio.md)) and a piece of a map whose cross lies `treasure_map` cells away on dry land the world grew, laid out by the generator, where the chest is buried (`src/shared/game/placed/treasure.gd`, `WorldData.buried`; whoever digs there first finds it). A thing lying there whose item has a `glint` (the bottle) twinkles now and then, a white star on its glass, while the player walks within `DropGlints.REACH` of it (`src/client/game/drop_glints.gd`, owned by `Props`; `Effects.glint`). A player sends a bottle of their own (`resources:post_bottle`, made by hand of an empty bottle and a branch; an empty bottle is blown of 2 glass in a forge): a written note and at most one thing of `cast_weight` (a book with its words too, unless they are more than a slot's text holds, `Inventory.TEXT_MOST`) dragged into it as into a little chest, «Бросить в море» in the bag within `SeaPost.REACH` columns of the sea's water throws it (`Protocol.SEA_CAST`, `SeaPost.cast`; once the server has taken it `Props.cast` turns the player to the water and swings the arm, the bottle leaving the hand at the strike, `Player.throw`, and coming down up to `SeaPost.OUT` columns past the nearest water, the most open way, `SeaPost.lands`; the others see the same by the work `throw` that `input` and `people` carry); it sails in `WorldData.sea_post` (saved as "sea_post" of world.json) and in the first storm (`Storms.GALE`) `sails_days` after, `Session.step_storms` washes it up (`SeaPost.step`, every `LOOK_EVERY` s) on the sand `NEAR`..`FAR` columns from a player other than its thrower (the thrower only after `sails_home_days` with nobody else in the world), lying as `resources:sealed_bottle` (outside like the traveller's bottle) `washed_days`; unpicked the sea takes it back and it sails again (`SeaPost.back` from `expire_sacks`); opened in the bag (through `Treasure.open`) it gives the empty bottle, the signed note and the thing. The first storm (`Notice.STORM`) opens the book's article `storm`.
+- `src/shared/game/nature/wildfire.gd` — lightning and the forest fire (session step `step_fires`, server runner step
   «fires»). In a weather with `lightning` out of winter (a thunderstorm, the summer's `dry_storm` «Dry thunderstorm»:
   wind and lightning, hardly any rain) lightning strikes about `STRIKES` times a game day round each player, within
   `STRIKE_REACH` cells, on the tallest tree within `STRIKE_TREE` of where it falls (else the ground;
@@ -191,7 +191,7 @@ device's time, the season by the calendar and real weather.
   set of emitters, the squares of grass sharing `GRASS_SETS` sets (a set's room not burning has its points out of
   sight; a square's points are made again only when its cells change), emitters handed round, one light without a
   shadow in the nearest burning crown.
-- `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
+- `src/client/view/light/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); what moves on the screen goes every frame (the clouds, the wind's gusts, the surf, the drifting fog and haze, lightning, the torch's flames, the particles following the view: `_update_wind`, `Effects.update`), what changes over minutes `SLOW_STEP` (0.1 s) apart by the time gone since (the light and its colours, the torch's light, the grade, the fog's colour, the season's tints and the slow globals, the emitters turned on and off and lit: `_update_light`, `_slow_weather`, `Effects._slow_light`; optimization row 21, CPU-2), and at once when a switch changes (`slow_due`: a lightning flash, going under a roof, a cut level, the first-person view, the light held, the settings; `slow_now` asks for it; `every_frame` for the benchmark's `sky worked out every frame, as before`); a moonless night is dark blue, not black (the ambient light, the background and the
   grade's `shadow_tint` of `_update_light` / `_update_grade`), a moonlit one lighter and greyer blue; a night over snow is calmer (`SNOW_MOON`, `SNOW_AMBIENT`, `SNOW_TINT`; user 2026-12-26: the snow glared blue and a fire on it was lilac), its fires a little yellower (`Effects.SNOW_FLAME`); at dawn and dusk, while neither the sun nor the moon is high, the sun keeps its light and long shadows till it is nearly down (`SUN_SETS`), then a short, dim warm glow (`TWILIGHT_AMBIENT`, `TWILIGHT_GLOW`, `TWILIGHT_SPAN`, `twilight`) holds the night's blue off a while; a sun or a moon dimmer than `SHADOW_LEAST` (a moonless or clouded night, both near the horizon) casts from nothing (`Sky.sun_casters`: its caster mask 0, its shadow left on so the shaders stay those the warm-up built), where its pass drew the whole wood's casters for no shadow to be seen; at no light at all (a moonless night) it is put out on Compatibility (`Sky.hide_dark`, `dark`; `keep_dark` for the benchmark's `fire, moonless night: dark sun kept`), where a light with a shadow costs a pass over everything a fire's real shadow lights whatever its energy, `sun_shadowed` staying 1 so the shaders take its light as before; a light of no energy and no shadow stands far under the world on Compatibility (`Sky.ever_light`, `keeps_ever_light`), so nothing is drawn without a positional light and the warm-up builds half the combinations (rendering pitfalls); while a fire, a light set down or the torch casts a real shadow (`Effects.casting`), the moon's shadow fades out over `MOON_FADE` and is put off on Compatibility under «Shadow quality» «high» (`Sky.moon_yields`, `moon_gives`, `_yield_moon`, `moon_yielded`; the moon keeps its light, `sun_shadowed` 0 so `compat_sun` adds it as the base pass does; the user's pick 2026-12-13: its shadow made the fire's the second light with a shadow, a pass over all the fire lights; on «high» and above it keeps its shadow (user 2026-12-13: not as pretty without it); `keep_moon_shadow` for the benchmark's `fire, full moon, shadows medium: moon's shadow kept`, shot `moon-fire-N[-kept]`); the settings set the sun's shadow through `Sky.set_shadows` (`shadows_on`, what `sun_shadows` tells); the environment's ambient light and background, the water's `ice_amount` and the torch flames' `behind` are written only when they change (each write reaches the renderer; a material's parameters are packed for the GPU whole again), the weather's emitters are pointed again only when the wind changed, and the fires near the player are looked at for the torch only in the dark; a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,
   [camera-effects](rendering/camera-effects.md)); `src/client/audio/nature.gd` — how it sounds. The sun is aimed in
@@ -214,7 +214,7 @@ device's time, the season by the calendar and real weather.
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.
 
-**The front of a downpour** (`src/shared/game/rain_front.gd`, decision 323, item 7). A downpour and a thunderstorm (the
+**The front of a downpour** (`src/shared/game/nature/rain_front.gd`, decision 323, item 7). A downpour and a thunderstorm (the
 weathers with `front`) do not begin everywhere at once: when the weather changes to one out of a dry one (not in winter, not
 with nobody in the world), a line sets out `LEAD` world units upwind of the first of the players and goes with the wind at
 `PACE`, a little slower than one runs; there is a line every `APART`, so those far apart wait two minutes at most. Before the
@@ -227,7 +227,7 @@ wet of the ground as they were till the line is past its player; the front is he
 Weather set at once (`settle_weather`: photos, the benchmark) has none. Drawing: `rain_wall.gd`
 ([camera-effects.md](rendering/camera-effects.md)).
 
-**Heat lightning** (`src/shared/game/heat_lightning.gd`, decision 323, item 8). `FORE` 0.1 of a day before a thunderstorm (the
+**Heat lightning** (`src/shared/game/nature/heat_lightning.gd`, decision 323, item 8). `FORE` 0.1 of a day before a thunderstorm (the
 dry one too) comes, and while its front is still on the way, the edge of the picture on the side it comes from flashes without a
 sound. `HeatLightning.near` tells how near the storm is to a place, 0..1, out of the clock alone (`storm_in`, `storm_kind`, the
 front), so nothing of it is saved or sent; none in winter, nor with the weather pinned (no storm is rolled then). The storm's own
@@ -236,7 +236,7 @@ world units of it (`waits`). While it plays (`plays`) the crops on wet ground gr
 saplings; `WorldActions._ripened`, caught up by the far beds as the days are), and a fish comes to a float `LURE` 1.2 times as
 often; it opens the book's article `weather_signs`. Drawing: `heat_flashes.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
-**Whirls of wind** (`src/shared/game/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
+**Whirls of wind** (`src/shared/game/nature/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
 the deserts spring and autumn too), and in autumn whirls of fallen leaves through the woods. Nothing of them is saved
 or sent: the land is laid out in tiles of `TILE`, every `PERIOD` seconds of play a tile may give one, and its place, size
 and strength follow from the world's clock alone, so the server and every client have the same whirl in the same place.
@@ -245,14 +245,14 @@ strong wind, over water, a roof or what is built, nor while the world's time sta
 carried round and along with it by about a cell a second at most, unhurt (`Whirls.push`, `Body.whirl_drift`,
 [body.md](character/body.md)). Drawing: `whirl_air.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
-**A waterfall's rainbow** (`src/shared/game/spray_bow.gd`). By day under a clear sky a small rainbow stands in the spray of
+**A waterfall's rainbow** (`src/shared/game/nature/spray_bow.gd`). By day under a clear sky a small rainbow stands in the spray of
 a waterfall (a drop of `Falls.DROP` 2 levels or more, `src/shared/world/falls.gd`); none at night, under clouds, in rain,
 snow or fog, in an eclipse, nor over ice. `SprayBow.strength` tells it from the clock alone, so nothing of it is saved or sent. Who
 stays within `BY` 8 cells of the fall for `STAY` 10 s grows calm as from a tea (`Vitals.calm`, `CALM` 180 s, kept up while
 they stay: sleep rests faster), and a fish comes to a float that near `LURE` 1.15 times as often (`Fishing.step`).
 Drawing: `fall_bow.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
-**Steam after a summer rain** (`src/shared/game/summer_steam.gd`, decision 323 item 9). When the sun comes out by day while water still
+**Steam after a summer rain** (`src/shared/game/nature/summer_steam.gd`, decision 323 item 9). When the sun comes out by day while water still
 runs off the roofs (`Clock.dripping`, a little over two minutes after a summer rain), the ground and the roofs steam; none under
 clouds, in rain, in a strong wind or in a land of sand storms. `SummerSteam.strength` tells it from the clock alone, so
 nothing of it is saved or sent. A whole steam makes up `SHROOMS` 0.6 of the growth of the plants with `after_rain` (`Clock.shrooms`), so
@@ -268,7 +268,7 @@ middle of spring and autumn (`Clock.DAY_SHARE`). From the autumn's equinox to th
 warmer and stronger (`LOW_SUN_GAIN`), as flat ground catches less of a slanting light. The morning fog and the swamps' mist go by
 the sun's time (`sun_time`), not the clock's. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`),
+**Tests.** `tests/unit/nature/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`),
 `rain_front_test.gd` (`rain_front`), `heat_lightning_test.gd` (`heat_lightning`), `summer_steam_test.gd` (`summer_steam`).
 
 **In more detail.** `plan/design/time-seasons.md`.

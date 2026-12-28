@@ -6,7 +6,7 @@ fireweed (a tall red stem with narrow willow leaves and a spike of pink-purple f
 its top, on a burn that greens over), morels in the "Mushrooms" bundle (content/plants/mushrooms),
 fireweed in the "Herbal tea" one (content/plants/herbal_tea), and the voxel model (a row of 16x16 slices) of fireweed
 tea, a clay cup like the herbal teas'. Their icons are drawn in the items' style by
-tools/make_icons.gd (tools/art/icon_nature_art.gd). Run from the repo:
+tools/art/make_icons.gd (tools/art/icons/icon_nature_art.gd). Run from the repo:
     python3 tools/art/plants/fireweed.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -16,6 +16,7 @@ import sys
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 import herbal_tea  # noqa: E402
 import hand_art  # noqa: E402

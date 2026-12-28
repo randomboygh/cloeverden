@@ -2,7 +2,7 @@
 # "Jungle trees" bundle) gives its sap into a cup, smoked it is rubber. Fields are as for the core items
 # (content/core/data/items.yaml).
 # The cup hangs on the trunk of a tree with `sap` (`taps`: how many portions it holds, filled in `tap_days` of the game;
-# src/shared/game/taps.gd), under a cut made with a knife (`place_tool`), a cup a tree; a tap takes the sap out of it.
+# src/shared/game/placed/taps.gd), under a cut made with a knife (`place_tool`), a cup a tree; a tap takes the sap out of it.
 - id: latex_cup
   title: "[tools.items.latex_cup]"
   description: "[tools.items.latex_cup.about]"
@@ -37,7 +37,7 @@
   wade_walk: 0.85
   rain_guard: 0.3
 # A ball (`ball`, how fast a kick sends it, world units a second): it lies on the ground, who walks into it kicks it, and
-# it rolls and bounces off the walls (src/shared/game/balls.gd); a tap takes it back into the bag.
+# it rolls and bounces off the walls (src/shared/game/placed/balls.gd); a tap takes it back into the bag.
 - id: rubber_ball
   title: "[tools.items.rubber_ball]"
   description: "[tools.items.rubber_ball.about]"

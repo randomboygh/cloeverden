@@ -11,7 +11,7 @@ const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 

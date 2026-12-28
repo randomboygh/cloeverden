@@ -4,7 +4,7 @@
     python3 tools/art/logo/make_logo.py                 # the game's own: logo.svg, icon.svg beside this file, assets/ui/logo*.png
     python3 tools/art/logo/make_logo.py <folder> [--config file.json] [--set brandName="MY GAME"] [--set clover.size=53]
 
-The splash, the programs' icons, the link's card (tools/make_splash.py, tools/make_icon.py) and the videos' end card
+The splash, the programs' icons, the link's card (tools/art/make_splash.py, tools/art/make_icon.py) and the videos' end card
 (tools/promo) take the logo from here too: `picture`, `icon_picture`.
 
 README.md beside this file tells what each number does."""

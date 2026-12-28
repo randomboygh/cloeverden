@@ -135,7 +135,7 @@ content/<мод>/common/             ассеты, общие для бандл�
 |---|---|---|---|
 | Текстура материала | `textures/<id>.png` (кора — `textures/<bark>.png`) | 48×16: верх, бока, низ | `PixelTextures`, `Mat.texture_path` |
 | Модель вещи | `models/<model>.png` (`<model>_1` … `_n`: хранилище, в котором видно столько-то вещей или насколько оно полно, его `fill_models`; `<model>_2`, `_3` …: кучка из стольких штук, лежащая на земле, его `heap_models`) | ряд квадратных срезов по уровню, альфа 128 — лист | `VoxelModel.from_image` |
-| Иконка предмета | `icons/<icon>.png` (рисует `tools/make_icons.gd` из `tools/art/icon_*_art.gd`; у блочного предмета без неё показывается куб его текстуры) | 12×12 | `ItemIcons` |
+| Иконка предмета | `icons/<icon>.png` (рисует `tools/art/make_icons.gd` из `tools/art/icons/icon_*_art.gd`; у блочного предмета без неё показывается куб его текстуры) | 12×12 | `ItemIcons` |
 | Спрайт существа | `sprites/creatures/<sprite>.png` | ряд на сторону (`views`: 1 или 3), ряды по разу на каждую из его пород (`breeds`), друг под другом; в ряду `frames` кадров (`walk` из них — шаг, последние `hop` — прыжки летающего по земле, за ними `attack` — нападение, `call` — крик, `sit` — сидит, `run`, `hurt`, `death`) | `creatures.gd` |
 | Спрайт растения | `sprites/plants/<sprite>.png` | кадры 8×24 | `Foliage`, `Plants` |
 | Предмет в руке | `sprites/held/<sprite>.png` | кадр ношения + по кадру работы | `Figure` |

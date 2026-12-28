@@ -36,15 +36,15 @@ const CreaturePictures := preload("res://src/client/common/creature_pictures.gd"
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
-const PlayerScript := preload("res://src/client/view/player.gd")
+const PlayerScript := preload("res://src/client/view/figures/player.gd")
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
-const FlockShades := preload("res://src/client/view/flock_shades.gd")
+const FlockShades := preload("res://src/client/view/light/flock_shades.gd")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
-const Wildlife := preload("res://src/shared/game/wildlife.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
+const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Boats := preload("res://src/client/view/boats.gd")
+const Boats := preload("res://src/client/view/models/boats.gd")
 const CELL := WorldData.CELL
 ## Past this scale along y a fish's picture is drawn behind the vessel over it (sprite_water.gdshader BY_HULL; no fish swims as
 ## deep, Wildlife.DEEPEST): one that comes this near a hull (its oars and half a fish), standing so far up the screen from where

@@ -18,8 +18,8 @@ nearest script loading it that a test does name, or «no test reaches it».
 | Compilation | each of ~200 GDScript scripts compiles, also those that no test loads | `tools/parse_check.gd` |
 | Documents | the paths in `docs/` exist, the code index is fresh | `tools/doc_index.py --check` |
 | Data | schemas, references, each bundle separately, assets, the content graph, eras | `tools/validate.gd`, `tools/content_report.gd --check` |
-| Modular | rules, the generator, meshes, data, the network — by topic | `tests/run_tests.gd` + `tests/unit/*_test.gd` |
-| Generative | the bag under random actions; the graph of recipes on random sets; the requests of a hacked client | `tests/unit/properties_test.gd`, `request_fuzz_test.gd` |
+| Modular | rules, the generator, meshes, data, the network — by topic | `tests/run_tests.gd` + `tests/unit/*/*_test.gd` |
+| Generative | the bag under random actions; the graph of recipes on random sets; the requests of a hacked client | `tests/unit/content/properties_test.gd`, `request_fuzz_test.gd` |
 | Integration | saving and loading the game, the server and clients over the network | `tests/save_test.gd`, `tests/server_test.gd` |
 | System | the path from an empty bag to every recipe by the game's calls; frames in the game's scenarios | `tests/progress_test.gd`, `tests/frame_test.gd` |
 | End-to-end | the web build in Chrome as PC, phone (twice in one browser), upright phone | `tests/browser_smoke.mjs` (CI) |
@@ -53,7 +53,7 @@ ordinary. The goal is what must be covered automatically.
 | The interface | О | `ui_test` (25), `cards_test` (9: the words at the controls, the line of cards at the entry), `first_day_test` (9: a newcomer's milestones, what is left of each, their line on the screen), `book_hint_test` (12: the line of the article needed now: what is news, how it comes and goes, what it waits for, its mark in the book), `message_log_test` (12: what was told on the screen: what counts on in one entry, how many are kept, the file, a spoiled one, the list, its pages and its search, a full log measured as it is scrolled), `chest_marks_test` (11: the pins telling what the chests hold: the thing pictured, when they come and go, the chests that have none, crowded ones apart; the storages a search in the bag finds: which, how long, through walls or not, their glow), `frame_test` (a part of the HUD), `save_test` (every window, every card of the knowledge book: content and no raw key; the controls card at every size of the interface), `browser_smoke`, `parse_check` | by hand: see below |
 | Sound | О | `sound_test`, `validate` (the sounds' files) | the ear — by hand |
 
-The numbers in brackets are the `_test_*` functions in the file (`grep -c "^func _test" tests/unit/<topic>_test.gd`).
+The numbers in brackets are the `_test_*` functions in the file (`grep -c "^func _test" tests/unit/*/<topic>_test.gd`).
 
 ## What is checked only by hand and why
 

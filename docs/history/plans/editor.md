@@ -22,7 +22,7 @@ the hand-off note (2026-11-16) of the thread «Сделать внутриигр
   in place, else a patch — `undo`), `src/client/ui/editor/record_form.gd` (switch, row of values, text field;
   lists and mappings as one line of YAML), `content_editor.gd` (mod row with «+», Save, Undo, `join` puts the
   mod's bundles into `Content.BUNDLES` and `game.world_mods`, then `ModReload.reload`), main menu button.
-  Tests `tests/unit/editor_test.gd`; shots `editor-items`, `editor-wolf`, `editor-wolf-wrong` (`editor`,
+  Tests `tests/unit/content/editor_test.gd`; shots `editor-items`, `editor-wolf`, `editor-wolf-wrong` (`editor`,
   `record`, `editor_mod`, `edit`, `edit_check` keys of `tools/shot/shots.gd`).
 
 - Step 3: `ContentEdits.copy` («Copy», a new record of the mod from any), `delete` («Delete» one's own record

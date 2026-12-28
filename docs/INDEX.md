@@ -142,7 +142,7 @@ mods from `modding.md` — `plan/history/modding.md`; the done backlog items —
 ## How to search without reading everything
 
 - A file by meaning: [generated/code-index.md](generated/code-index.md), then `git grep`.
-- Who uses a file: `python3 tools/doc_index.py uses src/shared/game/inventory.gd`.
+- Who uses a file: `python3 tools/doc_index.py uses src/shared/game/player/inventory.gd`.
 - What decision no. N does: `grep -n '^| N |' plan/decisions/*.md`; the list by number and by topic is `plan/decisions.md`.
 - How it looked: `cloeverden-builds/<section>/README.md`.
 

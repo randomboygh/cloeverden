@@ -2,7 +2,7 @@
 """Draws what the cold lands give (tundra, stony tundra, ice waste; backlog 2х item 2): the sprites in
 content/resources/snow/sprites/plants/: mammoth tusks thawed out of the frozen ground and a mammoth's skull with its
 tusks (three cells wide), cloudberries, golden root and lumps of soapstone. Their icons are drawn in the items' style
-by tools/make_icons.gd. Run from the repo:
+by tools/art/make_icons.gd. Run from the repo:
     python3 tools/art/plants/northern.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -15,6 +15,7 @@ from PIL import Image
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
 import hand_art  # noqa: E402
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 
 BUNDLE = os.path.join("..", "resources", "snow")

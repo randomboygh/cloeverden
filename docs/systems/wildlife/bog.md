@@ -19,7 +19,7 @@ from, one big prey. All of them live by the rules every beast lives by; a kind i
 
 The turtle, the snakes and the heron are away in winter (`winter: false`).
 
-**Rules.** `src/shared/game/wildlife_shore.gd`: freezing (the state `freeze`, for `SHELL_STAYS` or `DEAD_LIES` seconds; no beast hunts a
+**Rules.** `src/shared/game/beasts/wildlife_shore.gd`: freezing (the state `freeze`, for `SHELL_STAYS` or `DEAD_LIES` seconds; no beast hunts a
 frozen one; in the water both swim off instead) and the fishing bird (it goes only for prey nearer than `FISHES_FROM`, on the bank or in water no
 deeper than its `wades`, at `FISHING_PACE`; its prey does not see it while it is on foot). The floor under a wader and one that lies low, and the
 water round a point (`shallows`, `by_water`): `wildlife_base.gd`. Those that `basks` or `wades` get over a bank a cell higher than any
@@ -29,7 +29,7 @@ other step (`_bank_step`, `wildlife_move.gd`). A swimmer's home is laid only by 
 `call_beat` goes round and round (the beaver at its twig). `voices.gd`: one with cry frames is silent while it swims.
 
 **Pictures.** `tools/art/animals/write_beasts.py`: the parts in `beasts_bog.py`, the movements in `bog_moves.py`; the lodge, the bed and
-the body in `tools/art/voxel_bog_art.gd` and `icon_bog_art.gd`. **Voices**: `tools/make_sounds.gd` out of
+the body in `tools/art/voxels/voxel_bog_art.gd` and `icon_bog_art.gd`. **Voices**: `tools/make_sounds.gd` out of
 `tools/sound/animal_voices.py` ([audio.md](../audio.md)).
 
-**Test.** `tests/unit/wildlife_bog_test.gd`.
+**Test.** `tests/unit/beasts/wildlife_bog_test.gd`.

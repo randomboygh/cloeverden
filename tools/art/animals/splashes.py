@@ -1,4 +1,4 @@
-"""Draws the splashes the fish make on the water (src/client/view/fish_splashes.gd) into assets/fish_splashes.png:
+"""Draws the splashes the fish make on the water (src/client/view/effects/fish_splashes.gd) into assets/fish_splashes.png:
 python3 -I -B tools/art/animals/splashes.py [another file]
 
 They are made of what the game's own water is made of (WaterEffects.splash, water.gdshader `boat_waves`): drops of one pixel

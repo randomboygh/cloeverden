@@ -3,7 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (Bonds.NAMES), and the button that asks the server to name it so (Protocol.NAME_ANIMAL). A name of those given, left as
 ## it is, is not sent as typed: it stays a key, which every player reads in their own language.
 
-const Bonds := preload("res://src/shared/game/bonds.gd")
+const Bonds := preload("res://src/shared/game/beasts/bonds.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 

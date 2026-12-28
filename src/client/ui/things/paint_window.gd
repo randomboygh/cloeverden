@@ -18,7 +18,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Picture := preload("res://src/shared/game/picture.gd")
+const Picture := preload("res://src/shared/game/people/picture.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")

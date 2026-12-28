@@ -41,7 +41,8 @@ SCENE_LOAD = re.compile(r'path="res://([^"]+\.gd)"')
 SENTENCE = 200
 # The drawings kept as data (tools/art/<topic>/: modules of rows of letters and the generators that read them) are
 # listed by their folder, with the first sentence of its README after the title.
-DATA_ART = re.compile(r"^(tools/art/[^/]+/)")
+# The folders of drawings as Godot scripts (icons/, voxels/, player/, things/) are listed file by file.
+DATA_ART = re.compile(r"^(tools/art/(?!(?:icons|voxels|player|things)/)[^/]+/)")
 
 
 def tracked() -> list:

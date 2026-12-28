@@ -10,7 +10,7 @@ extends RefCounted
 ## body for the action button, outward from it so the body is dug under last), and the
 ## shapes of the brush blocks are placed with. What a tool can get out of the world
 ## (can_dig, can_chop, can_dig_out, can_gather, mows) the hands' rules
-## (src/shared/game/world_actions.gd) and the content graph ask alike. A tool's class is an
+## (src/shared/game/hands/world_actions.gd) and the content graph ask alike. A tool's class is an
 ## open word: the engine knows the work in the world of WORLD_KINDS, and a tool of any other
 ## class (a knife, a hammer) works there as bare hands and is asked for by recipes and
 ## stations. Shared, so the server can check the same rules.

@@ -30,7 +30,7 @@ extends "res://src/client/ui/book/knowledge_list.gd"
 ## of the window an earlier part declares empty (go_card).
 
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
-const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
+const NearestSteps := preload("res://src/shared/game/player/nearest_steps.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")

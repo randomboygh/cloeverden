@@ -15,8 +15,8 @@ extends Control
 ## not drawn lately (RING, IDLE_FRAMES): neither a texture made anew nor the one shown, which the graphics card may still
 ## be drawing frames behind.
 
-const Figure := preload("res://src/client/view/figure.gd")
-const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const Figure := preload("res://src/client/view/figures/figure.gd")
+const SpriteSheet := preload("res://src/client/view/figures/sprite_sheet.gd")
 const PreviewShader := preload("res://shaders/figure_preview.gdshader")
 
 ## Pixels of drag that turn it a step.

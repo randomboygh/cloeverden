@@ -4,7 +4,7 @@ extends SceneTree
 ## res://tools/art/blueprints/demo_export.gd (after the demo world changes).
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 # name: [x0, z0, x1, z1 (inclusive), base level or -1 (the building's floor)]
 const BOXES := {

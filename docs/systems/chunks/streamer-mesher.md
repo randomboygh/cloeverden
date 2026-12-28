@@ -14,7 +14,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   `PLANTS_ONLY`, then the finishing parts), the kept jobs an edit patches (`old_mesh`, `old_plants`) and the
   budget it had when set aside. The chunk being streamed is `has_target` with `target` (it may wait for the
   session, or start over after an edit drops its job); while a job is built, `has_target` holds exactly when
-  it is neither an edit nor built to keep. `tests/unit/chunk_job_test.gd` drives `run_jobs` over a small
+  it is neither an edit nor built to keep. `tests/unit/world/chunk_job_test.gd` drives `run_jobs` over a small
   world with a stand-in for Main (edit during a stream, unload during a job, lag then plants) and checks that
   invariant at every step.
 - `src/client/world/chunk_workers.gd` — **worker threads** (optimization row 12a, WORLD-1A): on a PC and in the
@@ -241,12 +241,12 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   drawn, it shows in single dark pixels along their joint); a cube next to a shape draws a face towards it if that side
   of the shape is not whole, `covers_side`; the cells at the shapes are candidates, `_take_forms`; `Job.levels` leaves the cells of some
   levels only as neighbours, so a copy held in the build mode is meshed in two parts that meet as one,
-  `src/client/view/copy_ghost.gd`), and the cells of a material with
+  `src/client/view/marks/copy_ghost.gd`), and the cells of a material with
   `models` (the druses of rock crystal and of the coloured gems): `_model_cell` draws one of its voxel models in place of the cube, picked and
   turned by the cell, standing on a floor or hanging under a roof with no floor, and, the cell covering its neighbours
   as a cube does, their faces toward it; the models' merged faces in cell units, each model's kept once, and the eight
   ways they are turned as they are laid (`MeshBuffers.append_turned`) are made on the main thread by
-  `src/client/view/model_cells.gd` into `MeshFaces.model_cells` (`Caches.forget_materials`, `forget_files`), which the
+  `src/client/view/models/model_cells.gd` into `MeshFaces.model_cells` (`Caches.forget_materials`, `forget_files`), which the
   job copies as it starts and its workers only read; such a cell is never marked built
   (its colours are its voxels'). Such materials are numbered after all others and have no tile in the atlas (`Mat.TILED`),
   so no face may name one as its neighbour (`_side_tiles`, `_tile_beside`); a druse's faces carry in UV where in the cell

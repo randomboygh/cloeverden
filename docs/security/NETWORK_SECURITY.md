@@ -250,12 +250,12 @@ the dark»).
 | Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
 | Who laid in what a kiln or a rack works on, and who is owed points for what is done there | not told, to anyone (`Inventory.nameless`) |
 
-The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
+The test is `tests/unit/net/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
 anything the server sent. In `request_fuzz_test.gd` a stranger far off listens while thousands of requests are played: no
 event may name a place there. A new kind of thing in the world goes into the first one's `_base` and `SECRETS`; a new event
 that names a place asks `PlayerLink._sent` first.
 
-For those in the dark they are `tests/unit/sight_test.gd` (the rule, what each event says of a shape) and, in
+For those in the dark they are `tests/unit/people/sight_test.gd` (the rule, what each event says of a shape) and, in
 `request_fuzz_test.gd`, a listener near by on nights with no moon: no event may hold the number of a player they do not
 know by name. A new event that names a player says `PlayerLink._number(p)`, never `p.id`, and a request that names one
 finds them by `Requests._told`.

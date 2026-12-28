@@ -139,7 +139,7 @@ PROPOSED или DRAFT описывает замысел, а не код: что 
 ## Как искать, не читая всё
 
 - Файл по смыслу: [generated/code-index.md](generated/code-index.md), затем `git grep`.
-- Кто использует файл: `python3 tools/doc_index.py uses src/shared/game/inventory.gd`.
+- Кто использует файл: `python3 tools/doc_index.py uses src/shared/game/player/inventory.gd`.
 - Что делает решение № N: `plan/decisions.md`, таблица «Журнал решений».
 - Как выглядело: `cloeverden-builds/README.md`.
 

@@ -1,7 +1,7 @@
 # A server to play on from a phone, for a playtest (stage 1, item 8): run by hand from
 # Actions → «Playtest server» → Run workflow. It runs the game's headless server here, on
 # GitHub's machine, behind a Cloudflare quick tunnel (src/server/tunnel.gd), for the
-# minutes asked, with bots as extra players (src/client/input/bot.gd: they walk about the
+# minutes asked, with bots as extra players (src/client/input/pilot/bot.gd: they walk about the
 # spawn, talk, make gestures, throw things out, set signs and campfires, fell trees and
 # hunt; more are added and taken away in the game, PlaytestHost), so the server runs with
 # "Free items" (free_items).

@@ -19,7 +19,7 @@
   winter: false
   sway: 0.3
 # Copperwort sown from its seeds (copperwort_seeds, found now and then on the wild one): a crop on a bed or untilled
-# ground, anywhere, ore or not; its picture by tools/make_sown_art.gd.
+# ground, anywhere, ore or not; its picture by tools/art/make_sown_art.gd.
 - id: sown_copperwort
   kind: crop
   title: "[materials.plants.copperwort]"

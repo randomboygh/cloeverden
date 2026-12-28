@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## A step is a static func `_world_<n>` / `_player_<n>` taking the save of format `n` to
 ## `n + 1`, called in order by world() / player(). A new step: raise FORMAT, add the
-## func and its line there, and a check in tests/unit/store_test.gd (`migrations`).
+## func and its line there, and a check in tests/unit/world/store_test.gd (`migrations`).
 ##
 ## What else old saves need, read by the content as it loads rather than by format:
 ## renamed records by their `was` field (Content.canon: items, materials, recipes); the

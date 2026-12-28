@@ -1,7 +1,7 @@
 # How beasts strike
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_strikes.gd` (the blows) over `wildlife_pack.gd` (the pack) over
-`wildlife_fight.gd` (whom they go for, [rules.md](rules.md)); `src/shared/game/dashes.gd`, `src/client/input/dash.gd` (the dash).
+Part of [Beasts](../wildlife.md). `src/shared/game/beasts/wildlife_strikes.gd` (the blows) over `wildlife_pack.gd` (the pack) over
+`wildlife_fight.gd` (whom they go for, [rules.md](rules.md)); `src/shared/game/player/dashes.gd`, `src/client/input/work/dash.gd` (the dash).
 Backlog 2ав.2, decision 375; the look approved by the user from a film on 2026-12-28.
 
 **Purpose.** Each kind has a blow of its own, made ready in plain sight: whoever steps out of its way in time is whole. How much a
