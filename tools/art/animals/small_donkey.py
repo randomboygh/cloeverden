@@ -315,5 +315,6 @@ HARNESS = [
 """),
 ]
 
-# What each picture of the gear lays over the donkey: the collar and the straps alone, the pack bags on their blanket.
-GEAR = {"harness": [HARNESS], "packs": [BLANKET, PACKS]}
+# What each look of the gear lays over the donkey, in the order of Tack: nothing for a saddle, which it does not wear, the pack
+# bags on their blanket, the collar and the straps of a cart.
+GEAR = {"saddle": [], "packs": [BLANKET, PACKS], "harness": [HARNESS]}

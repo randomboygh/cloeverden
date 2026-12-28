@@ -1,7 +1,8 @@
 extends RefCounted
-## Voxel models of the cart a donkey draws: its body with the shafts, one wheel, and what it carries, in rows by how full it is.
-## Along its length (z, front to the south), the ground at y 0 and the axle at z 0; 8 voxels a cell.
-## Called by `VoxelArt.prop`.
+## Voxel models of the cart a donkey or a horse draws (`drop`, centred on the origin): its body with the shafts, one wheel, and
+## what it carries by how full it is, along its length (z, front to the south), the ground at y 0 and the axle at z 0, 8 voxels
+## a cell, put together by the game (src/client/game/carts.gd); the cart whole as it lies on the ground; and a donkey's packs.
+## Called by `VoxelArt.drop`.
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
@@ -16,6 +17,8 @@ const SACK := Color(0.76, 0.64, 0.44)
 const SACK_DARK := Color(0.6, 0.48, 0.31)
 const CRATE := Color(0.55, 0.38, 0.23)
 const HAY := Color(0.82, 0.68, 0.32)
+const STRAP := Color(0.45, 0.26, 0.15)
+const BLANKET := Color(0.42, 0.55, 0.36)
 
 ## Half its bed's width, its back and front ends, the bed's height, the wheel's radius and how far it stands from the middle,
 ## the shafts' distance from the middle and how far ahead they reach.
@@ -27,6 +30,48 @@ const WHEEL := 6
 const WHEEL_X := 9
 const SHAFT_X := 6
 const SHAFT_TO := 22
+
+
+static func drop(model: String):
+	match model:
+		"cart":
+			return whole()
+		"cart_body":
+			return body()
+		"cart_wheel":
+			return wheel()
+		"cart_load_1", "cart_load_2", "cart_load_3":
+			return cargo(int(model.right(1)))
+		"packs":
+			return packs()
+	return null
+
+
+## The cart on its wheels, nothing in it.
+static func whole() -> VoxelModel:
+	var m := body()
+	var round := wheel()
+	for x: int in [-WHEEL_X, WHEEL_X - 1]:
+		for p: Vector3i in round.voxels:
+			m.set_voxel(p + Vector3i(x, 0, 0), round.voxels[p])
+	return m
+
+
+## Two pack bags joined by the blanket that lies on the donkey's back, strapped twice each.
+static func packs() -> VoxelModel:
+	var m := VoxelModel.new()
+	for side in [-1, 1]:
+		for x in range(-2, 2):
+			for y in 5:
+				for z in range(-4, 4):
+					if (y == 0 or y == 4) and (x in [-2, 1] and z in [-4, 3]):
+						continue
+					var strap := z in [-2, 1]
+					m.set_voxel(Vector3i(x + side * 4, y, z), STRAP if strap else (SACK_DARK if y == 0 else SACK))
+	for x in range(-5, 5):
+		for z in range(-3, 3):
+			m.set_voxel(Vector3i(x, 5 if absi(x * 2 + 1) > 4 else 4, z), BLANKET if z not in [-3, 2] else BLANKET * 0.85)
+	return m
 
 
 ## The body: the bed of planks, boarded sides with posts, the seat across at the front, the axle, the shafts and the bar
@@ -62,7 +107,7 @@ static func body() -> VoxelModel:
 	return m
 
 
-## A wheel about the origin, its axle along x: an iron tyre, a rim, spokes and a hub, a voxel thick.
+## A wheel standing on the ground, its axle along x: a rim, spokes and a hub, a voxel thick.
 static func wheel() -> VoxelModel:
 	var m := VoxelModel.new()
 	for y in range(-WHEEL, WHEEL):
@@ -77,12 +122,12 @@ static func wheel() -> VoxelModel:
 			elif far <= WHEEL - 1.0 and (absf(at.x) < 0.8 or absf(at.y) < 0.8):
 				c = SPOKE
 			if c.a > 0.0:
-				m.set_voxel(Vector3i(0, y, z), c)
+				m.set_voxel(Vector3i(0, y + WHEEL, z), c)
 	return m
 
 
 ## What lies in the bed: `full` 1 two sacks, 2 sacks and a crate, 3 heaped over the sides.
-static func load(full: int) -> VoxelModel:
+static func cargo(full: int) -> VoxelModel:
 	var m := VoxelModel.new()
 	_sack(m, Vector3i(-6, BED + 1, BACK + 1))
 	_sack(m, Vector3i(1, BED + 1, BACK + 2))

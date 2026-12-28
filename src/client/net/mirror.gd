@@ -596,8 +596,8 @@ func _take_people(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 4 and args[0] is Array and args[1] is int and args[2] is String and args[3] is int:
 				game.carry.take(args[0], args[1], args[2], args[3])
 		Protocol.RIDE:
-			if args is Array and args.size() == 5 and args[0] is int and args[1] is String and args[2] is int and args[3] is bool \
-					and args[4] is float:
+			if args is Array and args.size() == 6 and args[0] is int and args[1] is String and args[2] is int and args[3] is bool \
+					and args[4] is float and args[5] is bool:
 				game.horseback.take(args)
 		Protocol.CLAIMS:
 			if args is Array and args.size() == 1 and args[0] is Array:

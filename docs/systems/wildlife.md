@@ -19,7 +19,7 @@ only the page the change reaches.
 | The kind `creatures` and its fields. | [wildlife/data.md](wildlife/data.md) |
 | The yard: how the kept tame animals eat, drink, give, breed and sleep. | [wildlife/yard.md](wildlife/yard.md) |
 | How an animal comes to trust people, its name, its nature and its parents. | [wildlife/bonds.md](wildlife/bonds.md) |
-| Riding: the saddle, the bags, the pace and the strength of a horse. | [wildlife/riding.md](wildlife/riding.md) |
+| Riding: the saddle, the bags, the pace and the strength of a horse; the donkey's packs and the cart. | [wildlife/riding.md](wildlife/riding.md) |
 | Trails: the way a wild beast came by, as far back as the hunter's skill shows it. | [wildlife/trails.md](wildlife/trails.md) |
 
 **Who uses it.** The world session (`session.gd`: creates, `start_wildlife` after the world is ready, the step

@@ -59,7 +59,8 @@ extends RefCounted
 ## 38: riding (RIDE_OFF, RIDE, PACK; what a tame animal wears in TAME; whom others ride in PEOPLE).
 ## 39: the trust, the nature, the name and the parents of a tame animal in TAME, told of a wild one being tamed too; NAME_ANIMAL.
 ## 40: a shield held up (GUARD, BLOCKED; flag GUARDING in PEOPLE).
-const VERSION := 40
+## 41: a cart drawn by a tame animal, and how full it is, in TAME; whether one drives in RIDE.
+const VERSION := 41
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -775,7 +776,7 @@ const DUEL_OVER := "duel_over"
 ## (0 nobody), that one's name, whom they carry (0 nobody)]; when it changes.
 const CARRY := "carry"
 ## The animal the player rides (Riding.view): [its id (0 none), its kind, its strength in twentieths, whether it is spent and
-## only walks, the share of its gallop it keeps with its load]; when it changes.
+## only walks, the share of its gallop it keeps with its load, whether the player drives it from a cart]; when it changes.
 const RIDE := "ride"
 ## The claims of land (Territory.claims_view): [[[id, centre cell, by, name, the owner's
 ## rights [team mask, others mask], the owner's colour]…]], all of them, on joining and

@@ -74,6 +74,8 @@ const FIT_GROW := FIT_SLACK * 2.0
 ## How much more one way on the screen than the other a move must go to turn the animal
 ## from the side to the front or back and again (between the two it keeps its view).
 const TURN_BIAS := 1.5
+## How far a cart behind an animal comes round for each world unit it goes (radians).
+const CART_TURNS := 2.5
 ## A move longer than this (world units) between two draws is a jump (a snapshot after
 ## a gap), not a walk: it turns the animal but plays no steps.
 const JUMP := 3.0
@@ -229,7 +231,7 @@ class Kind:
 	## The frames of one that is ridden (`ridden` of its species), the last of all: standing, its walk and its run with a rider,
 	## from the front and from behind; in the side's row the head alone, laid over the rider from the front (astride).
 	var ridden := 0
-	## What it wears (`tack`), as a kind whose looks of the wool are the saddle and the bags on it; null for none.
+	## What it wears (`tack`), as a kind whose looks of the wool are the saddle, the bags and the harness on it; null for none.
 	var tack: Kind = null
 	## The materials of the head alone, by frame and tint.
 	var heads := {}
@@ -413,6 +415,8 @@ class Look:
 	var tack: MeshInstance3D = null
 	var head: MeshInstance3D = null
 	var ridden := false
+	## The way the cart behind it goes (world xz), which it faces itself; zero till first asked for (heading).
+	var heading := Vector2.ZERO
 	## Seconds since it last went anywhere under its rider.
 	var rests := 0.0
 	## The body lying where it fell (show_bodies), waiting for it to go; null.
@@ -613,7 +617,8 @@ static func _tack_of(k: Kind) -> Kind:
 	t.tex = tex
 	t.frames = k.frames
 	t.views = k.views
-	t.wools = 2
+	# The saddle, the bags, the harness of a cart: as many of them as the picture has.
+	t.wools = maxi(1, tex.get_height() * CreaturePictures.rows_of(k.spec) / k.tex.get_height() / k.views)
 	t.tints = [Color.WHITE]
 	t.lift = TACK_LIFT
 	t.mesh = k.mesh
@@ -820,6 +825,9 @@ static func _on_bad_leg(a, look: Look) -> bool:
 
 ## Turns animal `a` toward whom it looks at (`alert`): the player where they are near, else the way the server faces it.
 func _look_up(a, look: Look, views: int) -> void:
+	if a.tack >= Tack.CARTED:
+		# It cannot turn round in the shafts.
+		return
 	var to := Vector2(a.facing, 0.0)
 	if tracks != null:
 		var off := Vector2(tracks.focus.x - a.pos.x, tracks.focus.z - a.pos.z)
@@ -851,21 +859,56 @@ func _went(a, look: Look, flip: float) -> void:
 		return
 	if moved < JUMP:
 		look.walked += moved
+	var views: int = looks[a.kind].views
+	if a.tack >= Tack.CARTED:
+		_steer(a, look, d, views)
+		return
 	var s := PixelView.screen_dir(d)
 	if a.flying and looks[a.kind].wings != null:
 		var turn := fposmod(s.angle() / (PI * 0.25), 8.0)
 		var off := absf(fposmod(turn - look.octant + 4.0, 8.0) - 4.0)
 		if off > OCTANT_KEEP:
 			look.octant = int(roundf(turn)) % 8
-	var views: int = looks[a.kind].views
+	_face_along(look, s, views)
+	if look.side == 0.0:
+		look.side = a.facing * flip
+
+
+## Turns `look` of `views` views to look along `s` over the screen; near a diagonal it keeps the view it has.
+static func _face_along(look: Look, s: Vector2, views: int) -> void:
 	if views >= 2 and absf(s.y) > absf(s.x) * TURN_BIAS:
 		look.view = FRONT if s.y > 0.0 or views < 3 else BACK
 	elif absf(s.x) > absf(s.y) * TURN_BIAS or views < 2:
 		look.view = SIDE
-	if absf(s.x) > 0.05 * moved:
+	if absf(s.x) > 0.05 * s.length():
 		look.side = signf(s.x)
-	elif look.side == 0.0:
-		look.side = a.facing * flip
+
+
+## Animal `a` in the shafts moved by `d` (world xz): the cart comes round by CART_TURNS at most, and it faces the way the cart goes.
+func _steer(a, look: Look, d: Vector2, views: int) -> void:
+	var way := heading(a)
+	var most := minf(d.length(), JUMP) * CART_TURNS
+	look.heading = way.rotated(clampf(way.angle_to(d), -most, most)).normalized()
+	_face_along(look, PixelView.screen_dir(look.heading), views)
+
+
+## The way the cart behind animal `a` goes (world xz, a unit long).
+func heading(a) -> Vector2:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return Vector2.RIGHT
+	if look.heading == Vector2.ZERO:
+		# Put to it as it stands on the screen.
+		look.heading = {FRONT: -PixelView.up, BACK: PixelView.up}.get(look.view, PixelView.right * (-1.0 if look.side < 0.0 else 1.0)).normalized()
+	return look.heading
+
+
+## The way animal `a` faces on the screen: "n", "s", "e", "w".
+func way_of(a) -> String:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return "e"
+	return "s" if look.view == FRONT else "n" if look.view == BACK else "w" if look.side < 0.0 else "e"
 
 
 ## The frame of its row animal `a` shows now.
@@ -1048,6 +1091,8 @@ func _show_tack(a, k: Kind, shown: int) -> void:
 	var look: Look = _looks.get(a)
 	if look == null:
 		return
+	if a.tack < Tack.CARTED:
+		look.heading = Vector2.ZERO
 	if a.tack == Tack.BARE:
 		if look.tack != null:
 			look.tack.visible = false
@@ -1055,7 +1100,7 @@ func _show_tack(a, k: Kind, shown: int) -> void:
 	if look.tack == null:
 		look.tack = _laid_over(look.sprite, k)
 	look.tack.visible = true
-	look.tack.material_override = k.tack.material(0, k.tack.shown(a.tack - Tack.SADDLED, (shown / k.frames) % k.views, shown % k.frames))
+	look.tack.material_override = k.tack.material(0, k.tack.shown(mini(a.tack - Tack.SADDLED, k.tack.wools - 1), (shown / k.frames) % k.views, shown % k.frames))
 
 
 ## A picture laid over `sprite` of kind `k`, as big as it: turned with it, it casts no shadow of its own.
@@ -1072,7 +1117,7 @@ static func _laid_over(sprite: MeshInstance3D, k: Kind) -> MeshInstance3D:
 ## Draws animal `a` under its rider at `at`, going `way` on the screen ("n", "s", "e", "w"), at a gallop or not, `delta`
 ## seconds after the last time: by the way it covered, no frames of its own ones it stands or walks in alone. Gives how many
 ## pixels the rider sits up over the ground and to which side (over the screen), and how far it is in a round of its steps
-## (0..1). [] when it is not drawn here.
+## (0..1). [] when it is not drawn here. One put to a cart is driven, not ridden: it faces the way the cart goes, in its own frames.
 func astride(a, at: Vector3, way: String, gallops: bool, delta: float) -> Array:
 	var look: Look = _looks.get(a)
 	if look == null:
@@ -1084,13 +1129,19 @@ func astride(a, at: Vector3, way: String, gallops: bool, delta: float) -> Array:
 		look.last = at
 		look.idle = 0
 		look.on_eggs = false
-	var moved := Vector2(at.x - look.last.x, at.z - look.last.z).length()
+	var went := Vector2(at.x - look.last.x, at.z - look.last.z)
+	var moved := went.length()
 	look.last = at
 	look.rests = 0.0 if moved > 0.0005 else look.rests + delta
 	if moved < JUMP:
 		look.walked += moved
-	look.view = {"n": BACK, "s": FRONT}.get(way, SIDE)
-	look.side = -1.0 if way == "w" else 1.0
+	var driven: bool = a.tack >= Tack.CARTED
+	if driven:
+		if moved > 0.0005:
+			_steer(a, look, went, k.views)
+	else:
+		look.view = {"n": BACK, "s": FRONT}.get(way, SIDE)
+		look.side = -1.0 if way == "w" else 1.0
 	a.moving = look.rests < RIDE_RESTS
 	a.pos = at
 	a.fresh = false
@@ -1099,29 +1150,32 @@ func astride(a, at: Vector3, way: String, gallops: bool, delta: float) -> Array:
 		_fit(look.sprite)
 	var side := look.view == SIDE
 	var step := 0.25 + 0.3 * clampf(0.5 + spec.mass / 80.0, 0.5, 1.0)
+	# From the front and from behind one under a rider has frames of its own.
+	var own: bool = side or driven or k.ridden == 0
 	var last := k.frames - k.ridden
-	var frame := 0 if side else last
+	var frame := 0 if own else last
 	var up: int = spec.seat_up + (0 if side else 1)
 	# As its own walk and run go (_frame): two steps a round of the walk, RUN_ROUND of those a round of the run.
 	var round := look.walked / (step * 2.0 * (RUN_ROUND if gallops else 1.0))
 	if a.moving and gallops and k.run > 0:
 		var i := int(round * k.run) % k.run
-		frame = (last - k.hurt - k.death - k.run + i) if side else last + 1 + k.walk + i
+		frame = (last - k.hurt - k.death - k.run + i) if own else last + 1 + k.walk + i
 		up += _seat(spec.seat_run, i)
 	elif a.moving and k.walk > 0:
 		var i := int(look.walked / step * maxf(k.walk / 2.0, 1.0)) % k.walk
-		frame = 1 + i if side else last + 1 + i
+		frame = 1 + i if own else last + 1 + i
 		up += _seat(spec.seat_walk, i)
 	var shown := k.shown(a.wool, look.view, frame)
 	if shown != a.frame:
 		a.frame = shown
 		_show(a, look.sprite, shown)
-		if look.view == FRONT:
+		var over: bool = look.view == FRONT and not own
+		if over:
 			if look.head == null:
 				look.head = _laid_over(look.sprite, k)
 			look.head.material_override = k.head(a.tint, frame)
 		if look.head != null:
-			look.head.visible = look.view == FRONT
+			look.head.visible = over
 	var sx := look.side if side else 1.0
 	if sx != look.flip:
 		look.flip = sx

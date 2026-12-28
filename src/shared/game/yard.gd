@@ -229,6 +229,11 @@ func _sleep(a, midnight: bool, walks: bool) -> void:
 func _fold(a, midnight: bool, walks: bool) -> void:
 	if midnight and _known(a.pos):
 		a.rough = not roofed(a.pos)
+	if Tack.draws(a):
+		# It does not lie down in the shafts, nor takes the cart under a roof by itself.
+		a.home_way = null
+		a.still = false
+		return
 	var up: bool = AiRules.is_active(a.kind, clock.daylight()) or not a.stay.is_finite() or a.hurt > 0.0
 	if a.home_way != null and a.home_way.out != up:
 		# The morning came, or it was woken, before it was home; or the night before it was out.

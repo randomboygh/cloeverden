@@ -1,3 +1,11 @@
+# The donkeys (idea 20 of the animals, decision 375): the donkey and its foal. The fields are the same as for all creatures
+# (content/core/data/creatures.yaml), kept they live by the yard's rules (docs/systems/wildlife/yard.md) as the horses do.
+# Wild ones live in the dry lands: the savanna, the rocky desert, the red rocks; the other `breeds` come with the foals.
+# Nobody rides a donkey (no `rides`): it carries packs on its bare back (`packs`, an item with `pack_slots`) or draws a cart (`draws`,
+# an item that is a `cart`; the number is the share of the cart's `cargo_full` it takes), Riding, docs/systems/wildlife/riding.md.
+# From the cart it is driven at `ride_walk` and `ride_run` of a walker's pace, `ride_wind` seconds at the run: slower than a horse, but it
+# lasts longer. `tack` is the picture of what it wears laid over any coat: nothing for a saddle, the packs, the harness. The pictures
+# are drawn by tools/art/animals/write_small.py (small_donkey.py).
 - id: donkey
   title: "[animals.creatures.donkey]"
   mass: 180
@@ -6,7 +14,7 @@
   sight: 12
   human_wariness: 0.8
   active: day
-  count: 6
+  count: 4
   brood: 0.8
   sprite: donkey
   frames: 32
@@ -19,16 +27,14 @@
   death: 5
   idle_anim: true
   views: 3
-  breeds: [wild, brown, dark, white]
-  flock: [4, 6]
+  breeds: [jack_wild, jack_brown, jack_dark, jack_white]
+  flock: [2, 4]
   wild_young: 0.2
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
-  biomes: [biomes:steppe]
-  strays_to: [biomes:forest_steppe]
-  strays: 0.1
-  calls: horse
-  alarm: horse_snort
+  biomes: [biomes:savanna, biomes:rocky_desert, biomes:red_rocks]
+  calls: donkey
+  alarm: donkey_snort
   health: 28
   coat: fur
   track: hoof
@@ -46,6 +52,11 @@
   mate: donkey
   young: donkey_foal
   bears_days: 10
+  packs: true
+  draws: 1.0
+  ride_walk: 1.15
+  ride_run: 1.4
+  ride_wind: 90
   tack: donkey_tack
 - id: donkey_foal
   title: "[animals.creatures.donkey_foal]"
@@ -67,14 +78,12 @@
   death: 5
   idle_anim: true
   views: 3
-  breeds: [wild, brown, dark, white]
+  breeds: [jack_wild, jack_brown, jack_dark, jack_white]
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
-  biomes: [biomes:steppe]
-  strays_to: [biomes:forest_steppe]
-  strays: 0.1
-  calls: foal
-  alarm: foal
+  biomes: [biomes:savanna, biomes:rocky_desert, biomes:red_rocks]
+  calls: donkey_foal
+  alarm: donkey_foal
   health: 18
   coat: fur
   track: hoof

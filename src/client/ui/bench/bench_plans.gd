@@ -174,6 +174,7 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
 	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
 	["novelties, day: a yard of 24 saddled horses", {"flock": 24, "flock_gives": ["rides"]}],
+	["novelties, day: 12 donkeys with laden carts", {"flock": 12, "flock_gives": ["packs", "draws"]}],
 	# The trails a hunter reads (BenchTrails): beasts walking past, the prints and the trodden grass behind each.
 	["novelties, day: trails of 12 beasts", {"trails": 12}],
 	# Kites flown by several at once (BenchKites): each moved, its cord and tail laid anew every frame.

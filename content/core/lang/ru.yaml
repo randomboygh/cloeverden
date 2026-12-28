@@ -587,6 +587,12 @@
 "[breed.chestnut]": "рыжая"
 "[breed.pinto]": "пегая"
 
+# content/animals/donkey/data/creatures.yaml (breeds)
+"[breed.jack_wild]": "дикий"
+"[breed.jack_brown]": "бурый"
+"[breed.jack_dark]": "тёмный"
+"[breed.jack_white]": "белый"
+
 # content/animals/cow/data/creatures.yaml (breeds)
 "[breed.pied]": "чёрно-пёстрая"
 "[breed.red_pied]": "рыже-пёстрая"
@@ -2007,6 +2013,8 @@
 "[field.items.cargo.about]": "Ячейки для вещей: едут с судном и остаются в нём у берега"
 "[field.items.saddle]": "Седло"
 "[field.items.saddle.about]": "Надевается на ручное ездовое животное"
+"[field.items.cart]": "Телега"
+"[field.items.cart.about]": "Её везёт ручное упряжное животное, возница сидит на ней"
 "[field.items.pack_slots]": "Ячейки седельных сумок"
 "[field.items.pack_slots.about]": "Надеваются на осёдланное животное"
 "[field.items.cargo_full]": "Полная загрузка"
@@ -2409,6 +2417,10 @@
 "[field.creatures.milk_most.about]": "Сколько крынок выходит за одну дойку"
 "[field.creatures.rides]": "Ездовое"
 "[field.creatures.rides.about]": "Ручное можно оседлать, и оно везёт хозяина"
+"[field.creatures.packs]": "Вьючное"
+"[field.creatures.packs.about]": "Ручное носит сумки без седла"
+"[field.creatures.draws]": "Возит телегу"
+"[field.creatures.draws.about]": "Какую долю полной загрузки телеги берёт; 0 не возит"
 "[field.creatures.ride_walk]": "Скорость шагом"
 "[field.creatures.ride_walk.about]": "Во сколько раз быстрее пешего везёт всадника"
 "[field.creatures.ride_run]": "Скорость галопом"
@@ -7252,10 +7264,14 @@
 "[hang_the_bags]": "Повесить сумки"
 "[open_the_bags]": "Открыть сумки"
 "[take_off_the_bags]": "Снять сумки"
+"[put_to_the_cart]": "Запрячь в телегу"
+"[get_on_the_cart]": "Сесть на телегу"
+"[open_the_cart]": "Открыть телегу"
+"[unhitch]": "Распрячь"
 "[unsaddle]": "Расседлать"
 "[put_a_saddle_on_it]": "Сначала нужно седло"
-"[somebody_rides_it]": "На ней уже кто-то едет"
-"[get_off_the_horse_first]": "Сначала спешьтесь"
+"[somebody_rides_it]": "Место уже занято"
+"[get_off_the_horse_first]": "Сначала слезьте"
 "[lower_the_shield_first]": "Сначала опустите щит"
 
 # src/client/ui/server/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)

@@ -160,6 +160,7 @@ func reload() -> void:
 		game.sound.read_records()
 	if game.creatures != null:
 		game.creatures.relook()
+		game.carts.reread()
 	if game.props != null and game.ready_to_play:
 		game.props.remodel()
 	if game.character != null:

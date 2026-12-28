@@ -147,7 +147,7 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if kind != "":
 		return kind
 	if Tools.weapon(who.held()).is_empty():
-		if _worn(a) != Tack.BARE and keeps(who, a):
+		if Tack.carries(AiRules.SPECIES[a.kind], worn(a)) and keeps(who, a):
 			return "mount"
 		if _to_stroke(a):
 			return "stroke"
@@ -156,7 +156,7 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 
 
 ## What the thing in the hand of `who` does to animal `seen`: "feed" (its food), "shear" (shears or a knife at the wool it
-## has grown), "milk" (an empty pail at a full udder), "saddle" and "bags" (put on it, Riding), "" for nothing. `seen` may be the client's copy: in one's own world
+## has grown), "milk" (an empty pail at a full udder), "saddle", "bags" and "cart" (put on it, Riding), "" for nothing. `seen` may be the client's copy: in one's own world
 ## the rules have their own by its number.
 func by_hand(who, seen) -> String:
 	var a = wildlife.by_id(seen.id) if wildlife != null else null
@@ -165,7 +165,7 @@ func by_hand(who, seen) -> String:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if who.held() in spec.tame_food:
 		return "feed"
-	var tack: String = Riding.fits(a, who.held(), _worn(a))
+	var tack: String = Riding.fits(a, who.held(), worn(a))
 	if tack != "":
 		return tack if keeps(who, a) else ""
 	var held := Items.get_item(who.held())
@@ -183,7 +183,7 @@ func _waits(a) -> bool:
 
 
 ## What tame animal `a` wears (Tack.look).
-func _worn(a) -> int:
+func worn(a) -> int:
 	return Tack.look(a)
 
 
@@ -263,7 +263,7 @@ func _tend(who, a, kind: String) -> Dictionary:
 		"mount":
 			if riding == null or not riding.mount(who, a):
 				return {"swing": IDLE_SWING}
-		"saddle", "bags":
+		"saddle", "bags", "cart":
 			if riding == null or not riding.put_on(who, a):
 				return {}
 			a.idle = 1.5

@@ -101,12 +101,16 @@ def beast(name):
 
 def horse(gear=""):
     """The horse's rows in each coat, its last columns under a rider: from the front and from behind in the saddle, its head
-    lower; in the side's row the head alone from the front, laid over the rider. `gear`: what the "saddle" or the "bags" (with
-    the saddle) lay over those rows of any coat."""
+    lower; in the side's row the head alone from the front, laid over the rider. `gear`: what the "saddle", the "bags" (with
+    the saddle) or the "harness" lay over those rows of any coat."""
     if gear:
         out = [ridden("wild", view, gear) for view in range(3)]
         for row, under in zip(out, [ridden("wild", view, "") for view in range(3)]):
             row.frames = [{at: c for at, c in f.items() if g.get(at) != c} for f, g in zip(row.frames, under.frames)]
+            if gear == "harness":
+                # Its driver sits on the cart: nothing of it is seen in the columns under a rider.
+                own = sum(len(small_rider.horse("wild", 0, "")[0][state]) for state in small_moves.COLUMNS["horse"])
+                row.frames[own:] = [{} for _ in row.frames[own:]]
             letters = {c for f in row.frames for c in f.values()}
             assert letters <= set(inks.GEAR) | {OUTLINE}, "a coat's ink in the gear"
         return out
@@ -189,20 +193,20 @@ def drawn(name):
     if name == "horse_tack":
         # In the cells of the horse's own sheet.
         bare = horse()
-        both = sheet(bare + horse("saddle") + horse("bags"))
-        assert both.height % (len(bare) + 6) == 0
-        cell = both.height // (len(bare) + 6)
+        both = sheet(bare + horse("saddle") + horse("bags") + horse("harness"))
+        assert both.height % (len(bare) + 9) == 0
+        cell = both.height // (len(bare) + 9)
         return both.crop((0, cell * len(bare), both.width, both.height))
     if name == "donkey_tack":
         # In the cells of the donkey's own sheet.
         bare = beast("donkey")
         both = sheet(bare + donkey_gear())
-        cell = both.height // (len(bare) + 6)
+        cell = both.height // (len(bare) + 9)
         return both.crop((0, cell * len(bare), both.width, both.height))
     if name == "donkey":
         bare = beast("donkey")
         both = sheet(bare + donkey_gear())
-        return both.crop((0, 0, both.width, both.height // (len(bare) + 6) * len(bare)))
+        return both.crop((0, 0, both.width, both.height // (len(bare) + 9) * len(bare)))
     if name in small_birds.BIRDS:
         return sheet(land_bird(name))
     if name == "butterfly":

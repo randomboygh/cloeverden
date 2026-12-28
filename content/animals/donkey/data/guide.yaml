@@ -1,0 +1,8 @@
+# The knowledge book's article on donkeys, their packs and the cart; it opens with the first station set down, as those on the
+# horses do (fields as for the core's guide.yaml).
+- id: donkeys
+  title: "[animals.guide.donkeys]"
+  description: "[animals.guide.donkeys.about]"
+  order: 45
+  opens: station
+  item: cart

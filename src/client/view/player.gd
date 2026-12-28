@@ -404,7 +404,8 @@ const RIDE_BOB := [0, -1, 0, -1]
 ## so little that the one in front throws no shadow of the sun on the other.
 const RIDE_LIFT := 0.015
 ## How it sits on an animal it rides (Horseback), [] for one on foot: [the way both go on the screen ("n", "s", "e", "w"), how
-## many pixels up from the ground, how many to the right, whether at a gallop]; so much nearer the camera than the animal.
+## many pixels up from the ground, how many to the right, whether at a gallop], and on a cart how far it is from where it
+## stands to the seat (a Vector3 in the world); so much nearer the camera than the animal.
 var seat: Array = []
 const SEAT_LIFT := 0.01
 ## Another is on this figure's back (Others): its silhouette through what hides it is left out, else it shows over them.
@@ -991,6 +992,8 @@ func place_sprite() -> void:
 	if not seat.is_empty():
 		drawn_at += PixelView.up_drawn(seat[1] / PixelView.PIXELS_PER_UNIT) \
 			+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * float(seat[2]) / PixelView.PIXELS_PER_UNIT
+		if seat.size() > 4:
+			drawn_at += seat[4]
 	if leaping():
 		drawn_at = feet()
 	if anim in DEATHS:

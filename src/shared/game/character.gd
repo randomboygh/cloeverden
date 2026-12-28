@@ -87,6 +87,7 @@ func update(delta: float) -> void:
 	if steed == 0 and (carries != 0 or inventory.heavy and share >= CARRY_FROM) and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
 	body.load_scale = load_pace()
+	body.wheels = steed_cart
 	fit_worn(body)
 	body.swim_scale = skills.boost("swim")
 	var held_up := buoyed()

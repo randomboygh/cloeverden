@@ -223,6 +223,8 @@ var steed := 0
 var steed_kind := ""
 var steed_tired := false
 var steed_slow := 1.0
+## Whether they drive it from a cart (Body.wheels).
+var steed_cart := false
 var gallop := false
 ## The current of the river where the body is (Currents), in cells a second: set on
 ## the server's (Session), told to the client's copy (Protocol.FLOW); Body.flow.

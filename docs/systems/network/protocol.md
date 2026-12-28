@@ -50,7 +50,7 @@ a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md]
 [crafting/workshop.md](../crafting/workshop.md); `knowledge` with only the parts of it that changed: version 34; a player on another's back, `carry_ask` [number], `carry_answer` [number, yes],
 `carry_down` → `carry` [the askings, who carries me, their name, whom I carry], and in `people` the number of the one who carries them: version 36,
 [territory/teams-land.md](../territory/teams-land.md); a horse ridden, `ride_off` → `ride`, its bags in `pack`, what it wears in `tame`, whom others
-ride in `people`: version 38, [wildlife/riding.md](../wildlife/riding.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
+ride in `people`: version 38, whether they drive it from its cart: version 41, [wildlife/riding.md](../wildlife/riding.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,

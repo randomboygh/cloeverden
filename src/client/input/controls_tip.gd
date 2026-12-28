@@ -26,7 +26,7 @@ func action_name() -> String:
 	if game.carry != null and game.carry.busy():
 		return game.carry.word()
 	if game.horseback != null and game.horseback.busy():
-		return "[eat]" if game.horseback.eats() else "[dismount]"
+		return "[eat]" if game.horseback.eats() else ("[get_off]" if game.character.steed_cart else "[dismount]")
 	if work_lock.on:
 		return "[stop]"
 	if game.build.on:
@@ -83,10 +83,10 @@ func action_name() -> String:
 			return "[reap]"
 		"weed":
 			return "[weed]"
-		"feed", "shear", "milk", "saddle", "bags":
+		"feed", "shear", "milk", "saddle", "bags", "cart":
 			return TENDED[kind]
 		"mount":
-			return "[get_on]"
+			return "[get_on_the_cart]" if _carted() else "[get_on]"
 		"stroke":
 			return "[stroke]"
 		"stay":
@@ -160,8 +160,14 @@ func use_word() -> String:
 			return "[blow_the_bird_call]"
 	return ""
 
+## Whether the animal the action button would do something to is put to a cart.
+func _carted() -> bool:
+	var a = game.actions.tended(game.character)
+	return a != null and game.actions.worn(a) >= Tack.CARTED
+
+
 ## The words of what a hand does to an animal (by_hand).
-const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]", "saddle": "[to_saddle]", "bags": "[hang_the_bags]"}
+const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]", "saddle": "[to_saddle]", "bags": "[hang_the_bags]", "cart": "[put_to_the_cart]"}
 
 
 ## The cells the action button would work on now, for the cursor frame.

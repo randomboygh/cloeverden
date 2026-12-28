@@ -126,6 +126,8 @@ func _make_input_and_settings() -> void:
 	carry = Carry.new(self)
 	horseback = Horseback.new(self)
 	add_child(horseback)
+	carts = Carts.new(self)
+	add_child(carts)
 	hidden = Hidden.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)

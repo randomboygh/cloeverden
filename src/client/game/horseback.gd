@@ -4,12 +4,14 @@ extends Node
 ## Player.seat). And the ride of the player's own as the server tells it (Protocol.RIDE): what they ride and by which
 ## numbers (Character.steed), its strength going down between the server's words as the server counts it, and when it
 ## gallops: the stick pushed to its end for GALLOP_AFTER seconds, while it has strength, never in the water. Spent, it
-## walks till it has Riding.FRESH of its strength back.
+## walks till it has Riding.FRESH of its strength back. One who drives a cart sits on it, behind the animal (Carts).
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Riding := preload("res://src/shared/game/riding.gd")
+const Tack := preload("res://src/shared/game/tack.gd")
+const Carts := preload("res://src/client/game/carts.gd")
 
 ## The push of the stick from which it is taken as pushed to its end, and how long till the horse gallops.
 const FULL_PUSH := 0.95
@@ -46,7 +48,9 @@ func _init(g = null) -> void:
 func take(args: Array) -> void:
 	var who = game.character
 	var was: int = who.steed
-	who.steed = args[0] if AiRules.SPECIES.has(args[1]) and AiRules.SPECIES[args[1]].rides else 0
+	var spec: Dictionary = AiRules.SPECIES.get(args[1], {})
+	who.steed = args[0] if not spec.is_empty() and (float(spec.draws) > 0.0 if args[5] else spec.rides) else 0
+	who.steed_cart = args[5] and who.steed != 0
 	who.steed_kind = args[1] if who.steed != 0 else ""
 	who.steed_tired = args[3]
 	who.steed_slow = clampf(args[4], 0.0, 1.0)
@@ -133,7 +137,11 @@ func _seat(a, figure, delta: float) -> void:
 	var sits: Array = game.creatures.astride(a, figure.position, way, gallops, delta)
 	if sits.is_empty():
 		return
-	figure.seat = [way, sits[0], sits[1], gallops and a.moving]
+	if a.tack >= Tack.CARTED:
+		# On the seat of the cart behind it, facing where the cart goes.
+		figure.seat = [game.creatures.way_of(a), Carts.SEAT_UP, 0, false, game.carts.seat(a)]
+	else:
+		figure.seat = [way, sits[0], sits[1], gallops and a.moving]
 	if a.moving:
 		_tread(a, figure, gallops, float(_rounds.get(a.id, sits[2])), sits[2])
 	_rounds[a.id] = sits[2]
