@@ -409,7 +409,7 @@ func _reach() -> float:
 		"back":
 			return BY_WORK
 		"chest":
-			return WorldActions.HAND_REACH / CELL if _from_afar else BY_CHEST + Placed.size_of(game.placed.at(_job.cell).item) * 0.5
+			return WorldActions.STORE_REACH / CELL if _from_afar else BY_CHEST + Placed.size_of(game.placed.at(_job.cell).item) * 0.5
 	return BY_BUSH
 
 

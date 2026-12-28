@@ -727,7 +727,7 @@ its slots (`most_in`: in as many slots, what there are more of) and a tip on the
 `ChestMarks`, the HUD's `chest_marks`: over the world, under the rest of the interface).
 - With the bag open every such chest on the screen has one, at once; that of the storage lit in the window
   (`InventoryWindow.lit_chest`) is ringed amber. With it shut the chests near
-  (`ChestMarks.SHOWN`, 12 cells) have theirs once the player has stood `STAND_MSEC` (2 s) within `NEAR` (5 cells) of
+  (`ChestMarks.SHOWN` = `Stock.REACH`, 10 cells, as far as the bag shows them and a tap opens them) have theirs once the player has stood `STAND_MSEC` (2 s) within `NEAR` (5 cells) of
   one of them, and `STAY_MSEC` (4 s) longer as they walk on: time to go to the one found.
 - They wait (`Hud._pins_wait`) under any window but the bag's; with the bag shut also while anything else is over the game,
   in the build and the farming mode and while the interface, left alone, has faded.

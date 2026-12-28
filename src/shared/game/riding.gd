@@ -21,10 +21,10 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
 const Bonds := preload("res://src/shared/game/bonds.gd")
+const ActionsBase := preload("res://src/shared/game/actions_base.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-## How near its rider gets on, and how near its bags are reached into (world units over the ground, past its body); how far
-## the two may be apart before it ends.
+## How near its rider gets on (world units over the ground, past its body); how far the two may be apart before it ends.
 const REACH := 2.0
 const PARTED := 4.0
 ## How far past the animal's body its rider gets off, and the ways tried (world xz).
@@ -217,7 +217,7 @@ func bags(who, id: int):
 	var a = wildlife.by_id(id) if wildlife != null else null
 	if a == null or a.gone or a.bags == null or who.is_dead() or yard == null or not yard.actions.keeps(who, a):
 		return null
-	if who.steed != id and (Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length() - a.radius > REACH \
+	if who.steed != id and (Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length() - a.radius > ActionsBase.STORE_REACH + ActionsBase.REACH_SLACK \
 			or absf(a.pos.y - who.position.y) > 2.0):
 		return null
 	return a.bags

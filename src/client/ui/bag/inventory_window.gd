@@ -539,7 +539,7 @@ func refresh_state() -> void:
 	var here: Vector3 = game.player.position
 	for e: Dictionary in game.placed.things:
 		if e.items != null:
-			var d: float = game.placed.center(e).distance_to(here)
+			var d: float = game.placed.center(e).distance_to(here + Vector3(0.0, 0.5, 0.0))
 			if d <= game.gathering.STORES_REACH:
 				found.append([d, e])
 	# The cargo of the rafts and boats within reach, and of the one sat in.
