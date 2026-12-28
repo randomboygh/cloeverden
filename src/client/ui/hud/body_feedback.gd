@@ -14,8 +14,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
-const Body := preload("res://src/shared/game/body.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## What a change of each kind looks like: frame and number colour, and icon.

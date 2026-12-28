@@ -125,8 +125,8 @@
   `set_form` / `form_at`, любой `set_cell` возвращает куб; сохраняются в `pack_chunk` («forms»),
   по сети — в `CELLS` (`материал | форма << 8`). Тело и `ground_height` идут по ним через `form_top`.
 
-**Тесты.** `tests/unit/shapes_test.gd` (`corners`, `shapes`, диагональные гребни и берега с заплатами
-мешера), `tests/unit/body_test.gd` (`raycast`,
-`slopes`, `steps`, `ground`), `tests/unit/generation_test.gd`.
+**Тесты.** `tests/unit/world/shapes_test.gd` (`corners`, `shapes`, диагональные гребни и берега с заплатами
+мешера), `tests/unit/player/body_test.gd` (`raycast`,
+`slopes`, `steps`, `ground`), `tests/unit/world/generation_test.gd`.
 
 **Подробнее.** `plan/architecture/simulation.md` (раздел «Хранение мира»), `plan/design/landscape.md`.

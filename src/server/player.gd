@@ -1,4 +1,4 @@
-extends "res://src/shared/game/character.gd"
+extends "res://src/shared/game/player/character.gd"
 ## A player's character on the server (plan/architecture/server.md, decision 153): the
 ## one acting (`who`) for the rules, with the body and the hands as the client last
 ## told them (Protocol.INPUT: the client moves its own body, 3А). Over a socket the
@@ -11,7 +11,7 @@ extends "res://src/shared/game/character.gd"
 
 const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const BodyScript := preload("res://src/shared/game/body.gd")
+const BodyScript := preload("res://src/shared/game/player/body.gd")
 
 ## A line for the player (say).
 signal said(text: String)
@@ -85,7 +85,7 @@ var resow := true
 ## The server's stand-in for the client's body: what the rules read of it comes with
 ## INPUT; a knock goes back to the client as an event (a signal, not a reference back
 ## to the player: that would be a cycle never freed).
-class ServerBody extends "res://src/shared/game/body.gd":
+class ServerBody extends "res://src/shared/game/player/body.gd":
 	signal thrown(dir: Vector2, speed: float, hop: float)
 
 	func knock(dir: Vector2, speed: float, hop: float) -> void:

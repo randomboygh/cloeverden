@@ -6,11 +6,11 @@ extends RefCounted
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const FigurePreview := preload("res://src/client/ui/character/figure_preview.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const Figure := preload("res://src/client/view/figures/figure.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
 
 ## UI px between a row's caption and its words.
 const ROW_GAP := 6

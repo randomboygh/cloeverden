@@ -19,8 +19,8 @@ extends RefCounted
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
-const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
-const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
+const VoxelContour := preload("res://src/client/view/models/voxel_contour.gd")
+const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 
 ## Model -> its merged mesh, its caster, its unmerged mesh.
 var _merged := {}

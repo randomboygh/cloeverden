@@ -40,7 +40,7 @@ the room between them (`Hud._controls_gap`, `bottom_bar_rect`), the chat stands 
 The floating stick (queue 2м item 4): «Controls → Stick» floating makes a finger pressed anywhere in the strip under
 the hotbar on the stick's side (up to the middle of the free span before the buttons) bring the stick under itself,
 whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.set_floating_stick`,
-`Hud._place_stick_zone`, `stick_home`). The strip is a `StickZone` (`src/client/input/stick_zone.gd`) under every
+`Hud._place_stick_zone`, `stick_home`). The strip is a `StickZone` (`src/client/input/touch/stick_zone.gd`) under every
 other control, so the hotbar, the chat and the buttons over it keep their touches; it hands its finger's events to
 the stick (`TouchStick.take`), which takes none of its own while floating.
 
@@ -107,7 +107,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   last ones come back for 12 s; in single player one's own line goes into the chat at once,
   with no server; the field is opened by Enter or the chat button at the top — seen only on a server; while the
   field has the cursor, keys do not move the character, `Controls._typing`; a line said nearby (another's or one's own) is seen over
-  the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/others.gd`; quick phrases, backlog 2ж item 2: the bubble button left of the field opens a column of 12 phrases (`ChatBox.PHRASES`, `Kit.glass_button`) at the left edge over it, a tap says one at once to whom the «Рядом»/«Команде» button chooses; a phrase goes as its key in an ordinary chat line, and every client reads it in its own language (`Lang.written`); on a touch screen the chat button opens the field without the keyboard, a tap in the field brings it), `gesture_wheel.gd` (the gesture circle, decision 183: a
+  the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/figures/others.gd`; quick phrases, backlog 2ж item 2: the bubble button left of the field opens a column of 12 phrases (`ChatBox.PHRASES`, `Kit.glass_button`) at the left edge over it, a tap says one at once to whom the «Рядом»/«Команде» button chooses; a phrase goes as its key in an ordinary chat line, and every client reads it in its own language (`Lang.written`); on a touch screen the chat button opens the field without the keyboard, a tap in the field brings it), `gesture_wheel.gd` (the gesture circle, decision 183: a
   button with a palm in the top row next to the chat, the key C; in single player chat and gestures are hidden
   until the setting «Game» → «Chat and gestures» is «always», `Hud.show_social`, the gestures also once the player has an animal of their own to whistle to, `Hud.watch`; nine round buttons with
   an icon and a word, the digits 1–8 and J for the whistle, a touch outside or Escape closes; only the circle under the icons is
@@ -407,7 +407,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `sack_way.gd` (`SackWay`) knows each sack lying (`Character.sacks`, `sack_ends`) in words («103 м · 20 м ниже ·
   пролежит ещё 4 дн 20 ч»). `sack_marks.gd` (`SackMarks`, under the rest of the HUD) draws the marks of the newest
   `MOST` (3): an amber plate with the sack (`assets/ui/sack_mark.png`, 64 turns of its tip, drawn by
-  `tools/art/sack_mark.py`) with the metres under it. Off the screen it stands where the way to the sack leaves the
+  `tools/art/things/sack_mark.py`) with the metres under it. Off the screen it stands where the way to the sack leaves the
   screen's free part, off its edge and off every part of the HUD that stands there (`free_way`, `Hud.standing_parts`: a
   new part of the HUD goes into that list); on the screen it hangs over the sack; within `SackWay.FOUND` it is gone, the
   sack's own words stand there (`SignLabels.near_sack`). For 10 s after a death it says «Ваш мешок». A tap on it opens
@@ -524,7 +524,7 @@ the skill's record: its `grows` text, the character's level and what it does now
 row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
 `guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), «Cards», the album of
 collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search, and
-«Notices», what was told on the screen (below); the server notes what is met (`src/shared/game/notice.gd`: once a
+«Notices», what was told on the screen (below); the server notes what is met (`src/shared/game/player/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).

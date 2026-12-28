@@ -25,7 +25,7 @@ thread (PR #803, columns 34-37). What follows from several threads drawing at on
   (`make_sprites.gd -- --all`, `--import`) and check that against main only your columns differ
   (`python3 colcheck.py origin/main` from the repo's root, in the library: the columns changed in each
   picture). The pictures are made only from the art's text, which git merges.
-- A new animation's frames are a file of their own (`tools/art/player_<name>_art.gd`); in `PlayerArt` it
+- A new animation's frames are a file of their own (`tools/art/player/player_<name>_art.gd`); in `PlayerArt` it
   adds only a case to `whole_frame` and to `frame_letters`. Its checks in `view_test.gd` are a block of
   their own, and in this doc it writes only its own section.
 - In the library keep your files under the animation's name (`reach-all.gif`, the data module
@@ -65,7 +65,7 @@ thread (PR #803, columns 34-37). What follows from several threads drawing at on
 
 ## How the frames are made
 
-- `tools/art/player_art.gd` (PlayerArt): `HEAD`, the stand `BODY`, the arms from shoulder to hand
+- `tools/art/player/player_art.gd` (PlayerArt): `HEAD`, the stand `BODY`, the arms from shoulder to hand
   (`SHOULDER`, `REST`, `ARMS`), the hands of each pose by view (`MOVES`), the works (`WORKS`), the side
   legs (`SIDE_LEGS`). `pose` and `frame_letters` build a frame from these.
 - Frames drawn whole under the head: the walk (`player_walk_art.gd`, copied from the reference)
@@ -80,7 +80,7 @@ thread (PR #803, columns 34-37). What follows from several threads drawing at on
   (the jump: from its first drawn row) to the waist, thin with one-pixel hands, a bust's shade, hips.
 - The sheet's layout is `content/core/sprites/player.yaml`: idle 0-1, walk 2-7, jump 8-9, swim 10-13
   (5 a second), works 14-41, sleep 42, sit 43, row 44-47, gestures 48-59.
-- Regenerate with `godot --headless --path . --script res://tools/make_sprites.gd -- --all` (about five
+- Regenerate with `godot --headless --path . --script res://tools/art/make_sprites.gd -- --all` (about five
   minutes), then `--import`; check that only the animation's columns changed in the pictures.
 
 ## Tools

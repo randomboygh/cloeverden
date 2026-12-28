@@ -3,8 +3,8 @@ extends RefCounted
 ## their defaults and tables, the playtest switches' fields, and the readers of the values
 ## every later part uses.
 
-const Crt := preload("res://src/client/view/crt.gd")
-const TiltShift := preload("res://src/client/view/tilt_shift.gd")
+const Crt := preload("res://src/client/view/camera/crt.gd")
+const TiltShift := preload("res://src/client/view/camera/tilt_shift.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -16,7 +16,7 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Choices := preload("res://src/client/common/choices.gd")
-const RuleChoices := preload("res://src/shared/game/choices.gd")
+const RuleChoices := preload("res://src/shared/game/player/choices.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const Keys := preload("res://src/client/input/keys.gd")

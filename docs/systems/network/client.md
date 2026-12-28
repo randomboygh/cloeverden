@@ -144,7 +144,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   (`join_server`, a scene restart) or `--join <url>` with `--name`, `--password` at the first start; a test
   sets `join_url` itself; `leave_server` clears `join`, and the next start is one's own world; on the web
   `?server=` only opens «Join» with the address, `ServerLink.offered`; with `--bot` the game plays itself —
-  `src/client/input/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with this device's key
+  `src/client/input/pilot/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with this device's key
   (`src/client/net/player_key.gd`, [identity.md](identity.md); a browser makes the first one in the background, `wait_welcome` asks
   again meanwhile) and the code of the character (`player_code.gd`), `src/client/net/server_list.gd` (`user://servers.cfg` — recent servers with the title from
   the welcome (`title`), by which code each met the player (`met`), what each last told of its fights and what its card last showed

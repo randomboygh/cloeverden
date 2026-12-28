@@ -367,7 +367,7 @@ const SCHEMAS := {
 		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
 		"canvas_frames": {"type": "list", "of": "color", "default": []},
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;
-		# tools/make_paintings.gd writes it from tools/art/painting_art.gd); "" bare.
+		# tools/art/make_paintings.gd writes it from tools/art/things/painting_art.gd); "" bare.
 		"canvas_picture": {"type": "string", "default": ""},
 		# A canvas not hung on a wall (not `wall`) lies flat on the floor, a woven rug (backlog 2г
 		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
@@ -2328,7 +2328,7 @@ const RELATIONS := {
 	"earned_by": "is a card whose parts are got for what one does with the named records (nothing in play)",
 }
 ## The actions a link comes about by (`via`): the rules of the hands
-## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
+## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
 const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers

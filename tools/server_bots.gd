@@ -1,7 +1,7 @@
 extends SceneTree
 ## Light players for the server's nightly run (tools/long_server.py; docs/testing/CI_PIPELINE.md, «The nightly run»): many of
 ## them in this one process, each over a socket of its own as a game's (src/client/net/socket.gd), with no picture and no
-## copy of the world but the land under its feet. The bots of a playtest are whole games (src/client/input/bot.gd), and
+## copy of the world but the land under its feet. The bots of a playtest are whole games (src/client/input/pilot/bot.gd), and
 ## sixteen of those would take the machine from the server they are to load.
 ##
 ## Each is put down at a camp of its own (CAMPS_APART), so that everyone's land is the server's to make and keep, and lives
@@ -23,12 +23,12 @@ const Seal := preload("res://src/shared/net/seal.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const ServerTime := preload("res://src/client/net/server_time.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Body := preload("res://src/shared/game/body.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
-const Brain := preload("res://src/shared/game/bot_brain.gd")
+const Brain := preload("res://src/shared/game/player/bot_brain.gd")
 
 const CELL := WorldData.CELL
 ## Cells between two camps: a lap's square and the land the server keeps round a player (Session.DROP) on both sides fit in.

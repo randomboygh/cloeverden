@@ -3,7 +3,7 @@
 # the code's; what is put on it is named here, so the code names no thing of a mod but the core's (audit DATA-10).
 # Read once through Content (TestGround.plan); it is no kind of record, so the world's set of bundles does not
 # decide whether it is read: a thing of a bundle the world is without is left out where it would be. x is east,
-# z south of the spawn, in cells; turn 0..3 as Placed.put. tests/unit/content_test.gd checks every id here is
+# z south of the spawn, in cells; turn 0..3 as Placed.put. tests/unit/content/content_test.gd checks every id here is
 # a record of some mod (an item, a tree, a bush, a plant or a creature).
 
 # What the code puts by a role of its own: the house's windows, the manor's fence, gate and

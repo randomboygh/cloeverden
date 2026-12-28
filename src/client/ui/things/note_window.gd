@@ -7,8 +7,8 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Treasure := preload("res://src/shared/game/treasure.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
+const Treasure := preload("res://src/shared/game/placed/treasure.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
 
 const WIDTH := Kit.WIDTH
 ## Directions from the player to the cross, clockwise from north (-z).

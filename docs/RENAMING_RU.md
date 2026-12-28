@@ -15,8 +15,8 @@
 - CI (`.github/workflows/build.yml`, задачи `pc` и `publish`) — имена программ `<Имя>.exe`,
   `<Имя>.console.exe`, `<Имя>.x86_64`, архивов `<имя>-windows.zip`, `<имя>-linux.tar.gz` и текст релиза;
 - рисовалки: `tools/art/logo/make_logo.py` (логотип, имя заглавными на своей доске: `assets/ui/logo*.png` главного
-  меню и `src/client/ui/menu/logo_places.gd`), `tools/make_splash.py` (заставка `assets/splash.png`) и
-  `tools/make_icon.py` (карточка превью ссылки `assets/web/og.png`), которые берут логотип оттуда;
+  меню и `src/client/ui/menu/logo_places.gd`), `tools/art/make_splash.py` (заставка `assets/splash.png`) и
+  `tools/art/make_icon.py` (карточка превью ссылки `assets/web/og.png`), которые берут логотип оттуда;
 - презентация `tools/promo/make_promo.py`: финальная карточка тизера и ключевой арт (`docs/media/key-art.png` в
   README) рисуются с логотипом; после переименования `build` делает их заново из отснятых скриншотов (сначала `shoot`,
   если их нет, см. `tools/promo/README.md`).

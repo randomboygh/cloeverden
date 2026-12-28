@@ -1,4 +1,4 @@
-extends "res://src/shared/game/clock.gd"
+extends "res://src/shared/game/nature/clock.gd"
 ## The client's copy of the clock (Clock), fed by the server's snapshots
 ## (Protocol.CLOCK; Mirror) a few times a second: the time, the season, the weather and
 ## what it leaves on the ground, for the sky, the sounds and the interface, which read

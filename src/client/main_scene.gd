@@ -2,7 +2,7 @@ extends "res://src/client/main_base.gd"
 ## The game's scene, part 2 (see main.gd): the interface, the materials and meshes the
 ## views draw with, and the 3D scene built around the world.
 
-const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
+const PlanBlocks := preload("res://src/client/view/marks/plan_blocks.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Content := preload("res://src/shared/content/content.gd")
 

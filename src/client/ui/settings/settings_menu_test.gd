@@ -2,12 +2,12 @@ extends "res://src/client/ui/settings/settings_menu_options.gd"
 ## The settings window's part (SettingsMenu) with the rows of «Тестирование»: Мир, Игрок, Пещеры, Маркеры, Сервер, and
 ## the fields that take the player to a place.
 
-const Duels := preload("res://src/shared/game/duels.gd")
+const Duels := preload("res://src/shared/game/people/duels.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
-const Calendar := preload("res://src/shared/game/calendar.gd")
+const Calendar := preload("res://src/shared/game/nature/calendar.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Moving := preload("res://src/client/game/moving.gd")
-const Relocation := preload("res://src/shared/game/relocation.gd")
+const Relocation := preload("res://src/shared/game/people/relocation.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const HOURS := ["[night]", "[morning]", "[day_n5]", "[evening]"]

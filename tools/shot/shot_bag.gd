@@ -2,7 +2,7 @@ extends "res://tools/shot/shot_screens.gd"
 ## The bag, chests, fires, vats and the craft window in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
-const StationLoads := preload("res://src/shared/game/station_loads.gd")
+const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 
 ## The bag's slot of a bottle to throw into the sea as the frames begin (`sea_cast`, shot.gd); -1 for none.
 var cast_slot := -1
@@ -334,7 +334,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				hp.vitals.rested = float(fx.rested)
 			if fx.get("sit", false):
 				# Sitting down where it stands (the gesture «sit»): by the fire it warms faster and heals.
-				preload("res://src/shared/game/gestures.gd").make(hp, "sit", Time.get_ticks_msec() / 1000.0)
+				preload("res://src/shared/game/people/gestures.gd").make(hp, "sit", Time.get_ticks_msec() / 1000.0)
 			var since := Time.get_ticks_msec()
 			while Time.get_ticks_msec() - since < int(fx.get("wait", 2200)):
 				await process_frame

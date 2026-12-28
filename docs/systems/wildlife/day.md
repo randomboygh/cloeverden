@@ -1,6 +1,6 @@
 # The day of a beast
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_day.gd`, a part of the chain between the coming to food and the homes.
+Part of [Beasts](../wildlife.md). `src/shared/game/beasts/wildlife_day.gd`, a part of the chain between the coming to food and the homes.
 
 **Purpose.** Hunger, water, rest and the weather give a beast's day a shape a player can learn, and a wary one shows that it has
 noticed somebody before it runs. The rules are one for all walkers; a kind differs by its data (`hunger_days`, `waters`, `naps`,
@@ -31,4 +31,4 @@ noticed somebody before it runs. The rules are one for all walkers; a kind diffe
 **On the screen** (`Creatures._frame`): `alert` is the standing frame, turned to the player if they are within its sight; `drink` the
 frames the kind names in `graze`, else its idle ones; a limping one walks in its `limp` frames, or without them goes a pixel lower on every other step (`_on_bad_leg`).
 
-**Test.** `tests/unit/wildlife_day_test.gd`; the event and the trail: `net_requests_test.gd` (`_test_requests_trail`).
+**Test.** `tests/unit/beasts/wildlife_day_test.gd`; the event and the trail: `net_requests_test.gd` (`_test_requests_trail`).

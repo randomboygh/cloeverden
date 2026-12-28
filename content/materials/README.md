@@ -76,8 +76,8 @@ texel on a face; a world cell takes 8×8 texels, so the picture covers 2×2 cell
 repeats further. A texture can be drawn in any editor. The average colour of the top becomes the
 material's colour on the minimap, on the map and in the particles when digging.
 
-The prototype's textures are drawn by code (`tools/art/texture_art.gd`) and written into the mods by the command
-`godot --headless --path . --script res://tools/make_textures.gd -- [material ...]` (with no names —
+The prototype's textures are drawn by code (`tools/art/things/texture_art.gd`) and written into the mods by the command
+`godot --headless --path . --script res://tools/art/make_textures.gd -- [material ...]` (with no names —
 all of them; a hand-drawn texture is overwritten, so name what to redo).
 
 ## How it works

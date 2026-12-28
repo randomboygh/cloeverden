@@ -104,7 +104,7 @@ shared `WorldData` (server and client agree, no save conversion), rounding and b
 - Meshes: `slope_mesher.gd` (removed) (the curved patches), `chunk_mesher.gd` (40 KB, cubes and sides,
   `_side_tiles`), `form_mesher.gd` (build forms), `water_mesher.gd` (diagonal water edges, #706), shader
   `world.gdshader` (slopes use `screen_plane` texels and the foot shade of #449).
-- Tests: `tests/unit/shapes_test.gd`, `body_test.gd` (`slopes`, `ground`), test world ground «Сочетания»
+- Tests: `tests/unit/world/shapes_test.gd`, `body_test.gd` (`slopes`, `ground`), test world ground «Сочетания»
   (`test_ground.gd`, [relief-combos memory]) for shots.
 
 ## Proposed PRs (architecture — confirm with the user first, CLAUDE.md step 3)

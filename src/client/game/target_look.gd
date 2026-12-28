@@ -4,7 +4,7 @@ extends RefCounted
 ## of voxels at least MAT_DEEP deep front to back, their middle and their front face.
 
 const Items := preload("res://src/shared/content/items.gd")
-const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 
 ## How deep (voxels, front to back) a column of the model is to be the mat's.
 const MAT_DEEP := 3

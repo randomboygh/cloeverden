@@ -18,7 +18,7 @@ only the page the change reaches.
 | The autopilot of «Testing»: the player that plays by itself. | [interaction/autopilot.md](interaction/autopilot.md) |
 | The cursor frame, the blueprint's ghost, gathering and props. | [interaction/cursor-gathering.md](interaction/cursor-gathering.md) |
 
-**The `who` contract** (the shared `src/shared/game/character.gd` and its heirs). `inventory`, `position`,
+**The `who` contract** (the shared `src/shared/game/player/character.gd` and its heirs). `inventory`, `position`,
 `held_back`, `feet()`, `facing_step()`, `moving()`, `overlaps_cell(cell)`, `held()`, `tool()`, `brush()`,
 `act(action)` (pays with stamina, false — no strength), `give(id, n, worn)`, `use_tool()` (wear),
 `nag(reason, text)`, `say(text)`, `note(stat, n)` (life statistics), `is_dead()`, `sacks` (where the sacks lie
@@ -57,21 +57,21 @@ touch in the browser also arrives as `InputEventMouseMotion`: `controls.input` t
 only when there is no finger and more than 1 s has passed since the touch. The joystick and `TouchButton`
 follow their own touch index so that two fingers work.
 
-**Tests.** `tests/unit/boat_test.gd` (launching, also on the sea's flush water, moving on water, two in a boat, the shore, a vessel at the
+**Tests.** `tests/unit/player/boat_test.gd` (launching, also on the sea's flush water, moving on water, two in a boat, the shore, a vessel at the
 shore and into the bag, the boat's oars and old oars as planks, the leap off, saving, ice, death),
-`tests/unit/farming_test.gd` (a bed, sowing, watering, rain, growth, winter, harvest, saving),
-`tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
+`tests/unit/hands/farming_test.gd` (a bed, sowing, watering, rain, growth, winter, harvest, saving),
+`tests/unit/hands/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
 `actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
 `actions_doors_test.gd` (`openings`), `finds_test.gd` (the average and the longest wait of what is found now and then),
 `volcanic_test.gd` (deposits on the ground and in cave walls, the tools they need, sulfur's blue flames, a crater's fires),
 `northern_test.gd` (the tundra's and the ice waste's deposits and berries, what is made of them),
 `jungle_test.gd` (the cocoa, the hevea's sap in its cup, mahogany's hardness, the ball, what is made of them),
 `gem_caves_test.gd` (the gems' caves and druses, the tools they need, the ornaments made of them),
-`tests/unit/plans_test.gd` (the blueprint's shapes, building by cells from the bag, erasing, saving, ghost
+`tests/unit/hands/plans_test.gd` (the blueprint's shapes, building by cells from the bag, erasing, saving, ghost
 things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`; every kind of roof and every
 ready blueprint built to its end, its stairs walked up, `_test_roofs_built`, `_test_ready_built`; the demo world's houses
 copied and built the same, `_test_copy_of_demo`),
-`tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (the whole way of the game from bare hands to
+`tests/unit/content/content_test.gd` (`tools`), `tests/progress_test.gd` (the whole way of the game from bare hands to
 all recipes through the same calls). After an edit of tools, materials, stations, recipes or hands —
 `progress_test` is a must.
 

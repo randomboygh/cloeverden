@@ -17,10 +17,10 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const Picture := preload("res://src/shared/game/picture.gd")
-const Melody := preload("res://src/shared/game/melody.gd")
-const Music := preload("res://src/shared/game/music.gd")
-const Books := preload("res://src/shared/game/books.gd")
+const Picture := preload("res://src/shared/game/people/picture.gd")
+const Melody := preload("res://src/shared/game/people/melody.gd")
+const Music := preload("res://src/shared/game/people/music.gd")
+const Books := preload("res://src/shared/game/people/books.gd")
 
 const PATH := "user://works.json"
 const PICTURES := "pictures"

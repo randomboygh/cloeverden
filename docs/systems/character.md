@@ -23,7 +23,7 @@ top of satiety: roast heals and quenches a little, `Character.eat`); the creatur
 figure — `Figure.dressed(gear)`: the bare layers of `player.yaml` `naked` (body, loincloth, hair), between
 them the pictures of what is worn `sprites/worn/<look>.png` of the thing's bundle (the field `look`): legs,
 feet, the body and the neck under the hair, the head and its ornament on top, the wrists over the fists
-(`Figure.LAST`, marked `Figure.AFTER_FISTS` in the look: a bracelet on a hand in front of the body); they are drawn by `tools/make_sprites.gd` (`WORN`: the shape
+(`Figure.LAST`, marked `Figure.AFTER_FISTS` in the look: a bracelet on a hand in front of the body); they are drawn by `tools/art/make_sprites.gd` (`WORN`: the shape
 `PlayerArt.SHAPES` and three colours, then two of a trim: a band, a hem, laces, which a dye will leave as
 they are). Dyes (character editor PR 5, the user's plan 1А–5А of 2026-11-21): a thing with `cloth` (its three
 colours, light, middle, dark: clothes and jewellery of cloth, linen, wool, fiber, straw, leather, beads; not fur,
@@ -59,21 +59,21 @@ picture uses only its slot's keys and no other picture uses any). Icons are reco
 so an icon of a dyeable thing is drawn in its `cloth` colours (`character_test`). The dyes of what others wear come as the 20th
 field of `PERSON` (index 5; index 19 of the entry `Mirror` makes for `Others`). The shapes of the body's clothes follow the rows of the trunk (`PlayerArt._clothes`; the sweater's and the
 jacket's sleeves are a picture of their own over the hands, `Figure.SLEEVES`); the hats that are more than the top of the hair (a brim, a dome, a
-wreath, a bandana, a hood) are drawn by way in `tools/art/player_wear_art.gd` and laid over the head as it bobs. What other players wear comes as the 14th field of `PEOPLE`, their
+wreath, a bandana, a hood) are drawn by way in `tools/art/player/player_wear_art.gd` and laid over the head as it bobs. What other players wear comes as the 14th field of `PEOPLE`, their
 looks as the 19th (index 18). The
 figure's layers and works — `content/core/sprites/player.yaml`, the tools' sheets in the hand —
 `sprites/held/` of the tool's bundle. The parts `inventory`, `vitals`, `character` (from the server's
 character, `game.host.player`), `hands` (from the client) are saved.
 
 **Pitfalls.** Connect the bag's and queue's signals by a method, not by a lambda with `self` (a cycle of
-references, the RefCounted is not freed — see the comment in `src/shared/game/character_base.gd`). `var i := expr`
+references, the RefCounted is not freed — see the comment in `src/shared/game/player/character_base.gd`). `var i := expr`
 where `expr` is a Variant (a field of an untyped object) is a parse error: type it explicitly; `typed_array =
 expr if c else []` is a runtime error that silently cuts off the function.
 
-**Tests.** `tests/unit/skills_test.gd` (levels, experience for work, crafting, land),
-`tests/unit/character_test.gd` (`inventory`, `wear`, `gear` (bags on the back), `torch`, `spoil`, `vitals`,
+**Tests.** `tests/unit/player/skills_test.gd` (levels, experience for work, crafting, land),
+`tests/unit/player/character_test.gd` (`inventory`, `wear`, `gear` (bags on the back), `torch`, `spoil`, `vitals`,
 `warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`, `fermenting`),
-`actions_water_test.gd` (`drinking`), `tests/unit/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
+`actions_water_test.gd` (`drinking`), `tests/unit/player/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
 `ground`), `tests/save_test.gd`, `tools/sheet.gd` (the sheet of frames to PNG).
 
 **In more detail.** `plan/design/character.md`, `plan/design/ui.md` (the bag, death).

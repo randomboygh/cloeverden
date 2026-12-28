@@ -8,9 +8,9 @@ extends Node
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
-const Riding := preload("res://src/shared/game/riding.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
+const SpriteSheet := preload("res://src/client/view/figures/sprite_sheet.gd")
+const Riding := preload("res://src/shared/game/beasts/riding.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
 const Carts := preload("res://src/client/game/carts.gd")
 
 ## The push of the stick from which it is taken as pushed to its end, and how long till the horse gallops.

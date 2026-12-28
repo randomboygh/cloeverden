@@ -16,8 +16,8 @@ The name is written in one place: `config/name` in `project.godot`. It is taken 
   `<Name>.console.exe`, `<Name>.x86_64`, of the archives `<name>-windows.zip`, `<name>-linux.tar.gz` and the
   release text;
 - the drawing tools: `tools/art/logo/make_logo.py` (the logo, the name in capitals on its board: the main menu's
-  `assets/ui/logo*.png` and `src/client/ui/menu/logo_places.gd`), `tools/make_splash.py` (the splash `assets/splash.png`) and
-  `tools/make_icon.py` (the link preview card `assets/web/og.png`), which take the logo from it;
+  `assets/ui/logo*.png` and `src/client/ui/menu/logo_places.gd`), `tools/art/make_splash.py` (the splash `assets/splash.png`) and
+  `tools/art/make_icon.py` (the link preview card `assets/web/og.png`), which take the logo from it;
 - the presentation `tools/promo/make_promo.py`: the teaser's end card and the key art (`docs/media/key-art.png`
   on the README) are drawn with the logo; after a rename `build` makes them again from the rendered shots
   (`shoot` first when they are gone, see `tools/promo/README.md`).

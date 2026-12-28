@@ -100,9 +100,9 @@ built cell: a building up there wears only the season's snow); `is_solid`, `bloc
   `form_at`, any `set_cell` returns a cube; they are saved in `pack_chunk` («forms»), over the network — in
   `CELLS` (`material | shape << 8`). The body and `ground_height` go by them through `form_top`.
 
-**Tests.** `tests/unit/shapes_test.gd` (`corners`, `shapes`, diagonal ridges and shores, with the mesher's
-patches), `tests/unit/body_test.gd` (`raycast`, `slopes`,
-`steps`, `ground`), `tests/unit/generation_test.gd`.
+**Tests.** `tests/unit/world/shapes_test.gd` (`corners`, `shapes`, diagonal ridges and shores, with the mesher's
+patches), `tests/unit/player/body_test.gd` (`raycast`, `slopes`,
+`steps`, `ground`), `tests/unit/world/generation_test.gd`.
 
 **In more detail.** `plan/architecture/simulation.md` (the section «Storing the world»),
 `plan/design/landscape.md`.

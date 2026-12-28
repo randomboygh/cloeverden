@@ -10,7 +10,7 @@ extends RefCounted
 ## Owned by Props.
 
 const Mat := preload("res://src/shared/content/materials.gd")
-const Shellfish := preload("res://src/shared/game/shellfish.gd")
+const Shellfish := preload("res://src/shared/game/nature/shellfish.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 

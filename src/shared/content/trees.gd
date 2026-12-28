@@ -3,7 +3,7 @@ extends RefCounted
 ## generator (per biome). A species gives the shape of the trunk and crown, the leaves
 ## (broad leaves or needles), the tints of its trees and what it does in winter.
 ## This is the registry; growing a tree into the world is Growth's
-## (src/shared/world/growth.gd), felling one Felling's (src/shared/game/felling.gd).
+## (src/shared/world/growth.gd), felling one Felling's (src/shared/game/hands/felling.gd).
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")

@@ -26,7 +26,7 @@
 фигуре — `Figure.dressed(gear)`: голые слои `player.yaml` `naked` (тело, набедренная повязка, волосы), между ними
 картинки надетого `sprites/worn/<look>.png` бандла вещи (поле `look`): ноги, обувь, тело и шея под волосами, голова и
 её украшение поверх, запястья поверх кулаков (`Figure.LAST`, помечено в `look` как `Figure.AFTER_FISTS`: браслет на
-руке перед телом); рисует их `tools/make_sprites.gd` (`WORN`: форма `PlayerArt.SHAPES` и три цвета, затем два цвета
+руке перед телом); рисует их `tools/art/make_sprites.gd` (`WORN`: форма `PlayerArt.SHAPES` и три цвета, затем два цвета
 отделки: ленты, подола, шнуровки, которые краситель оставит как есть). Красители (редактор персонажа, PR 5, план
 пользователя 1А–5А от 2026-11-21): вещь с `cloth` (её три цвета: светлый, средний, тёмный; одежда и украшения из
 ткани, льна, шерсти, волокна, соломы, кожи, бусин; не мех, не кость, не металл) можно покрасить предметом с `dye` (его
@@ -63,20 +63,20 @@
 полем `PERSON` (индекс 5; индекс 19 записи, которую `Mirror` делает для `Others`). Формы одежды на теле следуют рядам
 туловища (`PlayerArt._clothes`; рукава свитера и куртки — отдельная картинка поверх рук, `Figure.SLEEVES`); шапки,
 которые больше, чем верх волос (поля, купол, венок, бандана, капюшон), рисуются по-своему в
-`tools/art/player_wear_art.gd` и кладутся поверх головы, пока та покачивается. Надетое других игроков приходит 14-м
+`tools/art/player/player_wear_art.gd` и кладутся поверх головы, пока та покачивается. Надетое других игроков приходит 14-м
 полем `PEOPLE`, их `look` — 19-м (индекс 18). Слои и работы фигуры — `content/core/sprites/player.yaml`, листы
 инструментов в руке — `sprites/held/` бандла инструмента. Сохраняются части `inventory`, `vitals`, `character` (с
 серверного персонажа, `game.host.player`), `hands` (с клиента).
 
 **Подводные камни.** Сигналы сумки и очереди подключайте методом, не лямбдой с `self` (цикл ссылок,
-RefCounted не освободится — см. комментарий в `src/shared/game/character_base.gd`). `var i := expr`, где
+RefCounted не освободится — см. комментарий в `src/shared/game/player/character_base.gd`). `var i := expr`, где
 `expr` — Variant (поле нетипизированного объекта), — ошибка разбора: тип указывается явно;
 `typed_array = expr if c else []` — ошибка времени выполнения, которая молча обрывает функцию.
 
-**Тесты.** `tests/unit/skills_test.gd` (уровни, опыт за работу, крафт, земля),
-`tests/unit/character_test.gd` (`inventory`, `wear`, `gear` (сумки за спиной), `torch`, `spoil`, `vitals`,
+**Тесты.** `tests/unit/player/skills_test.gd` (уровни, опыт за работу, крафт, земля),
+`tests/unit/player/character_test.gd` (`inventory`, `wear`, `gear` (сумки за спиной), `torch`, `spoil`, `vitals`,
 `warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`, `fermenting`),
-`actions_water_test.gd` (`drinking`), `tests/unit/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
+`actions_water_test.gd` (`drinking`), `tests/unit/player/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
 `ground`), `tests/save_test.gd`, `tools/sheet.gd` (лист кадров в PNG).
 
 **Подробнее.** `plan/design/character.md`, `plan/design/ui.md` (сумка, смерть).

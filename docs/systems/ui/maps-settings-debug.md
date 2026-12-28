@@ -175,7 +175,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   was around the player where that changed from the line below, `FreezeLog.scene`: daylight, weather, water,
   roof, cut view, fires, animals drawn, screen effects; the frames of the world's building and of the shader
   warm-up ahead stand behind the loading screen and are left out: `PerfPanel.reset` on both, the warm-up's slow
-  frames are in its own summary), `src/client/view/draw_census.gd`; «Analytics» → «System» has the memory once a
+  frames are in its own summary), `src/client/view/shaders/draw_census.gd`; «Analytics» → «System» has the memory once a
   minute since the start (`PerfPanel.memory_line`: the page's heap and the engine's WebAssembly memory in the
   browser, `GlWatch.memory`, `window.cloeverden_wasm` from `tools/web_patch.py`; video memory and objects everywhere);
   The journal's windows «Analytics» and «Detailed data» (pages `analytics`, `details` of the settings window,

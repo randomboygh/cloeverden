@@ -9,16 +9,16 @@ extends RefCounted
 ## the felt parts of its warmth (Character.felt), what gave each timed effect
 ## (Character.sources). Each is a dictionary (`state`).
 
-const Vitals := preload("res://src/shared/game/vitals.gd")
-const Warmth := preload("res://src/shared/game/warmth.gd")
-const Ashfall := preload("res://src/shared/game/ashfall.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
+const Warmth := preload("res://src/shared/game/player/warmth.gd")
+const Ashfall := preload("res://src/shared/game/nature/ashfall.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
-const CharacterBase := preload("res://src/shared/game/character_base.gd")
+const CharacterBase := preload("res://src/shared/game/player/character_base.gd")
 
 const GOOD := 1
 const BAD := -1

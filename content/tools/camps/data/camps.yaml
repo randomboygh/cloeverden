@@ -1,4 +1,4 @@
-# The camps a traveller left (decision 226, backlog 2о item 10; src/shared/game/camps.gd): a cold fire, a shelter, a chest
+# The camps a traveller left (decision 226, backlog 2о item 10; src/shared/game/placed/camps.gd): a cold fire, a shelter, a chest
 # with simple things and a note, very far from the world's start (`far`, cells) and once in a long while (`rest`, seasons
 # after the last one). The fields are told in src/shared/content/content_schema.gd (`camps`). The traveller is Abel, the one
 # whose bottles the sea brings (content/resources/bottle).

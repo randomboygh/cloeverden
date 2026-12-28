@@ -57,16 +57,16 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
 - A fish by a vessel (`Creatures._under_hulls`: within `HULL_PAST` of a hull, `Boats.keels`, `covers`) is drawn under all of it, the rower
   and the oars too: a fish's picture stands up from where it swims, so one beneath the hull showed over the seats. Its sprite is told by
   `BY_HULL` more in its scale along y, and `sprite_water.gdshader` lays it right under the surface, in depth only.
-- The fish on the water (`src/client/view/fish_splashes.gd`, held by `WaterEffects`; [camera-effects.md](../rendering/camera-effects.md)): a leap's
+- The fish on the water (`src/client/view/effects/fish_splashes.gd`, held by `WaterEffects`; [camera-effects.md](../rendering/camera-effects.md)): a leap's
   splash and the plunge back, a small dip where a common fish jumps (`leaps(a)`: one with no `leap` of its own), where one flees
   (`state` `flee`) and where a leister's points go in, and a small wake behind the tail (`Creatures.tail`) of one swimming no deeper
   than `WAKE_DEEP` near the view's middle: a piece of it every `WAKE_STEP` of its way, none within `WAKE_CLEAR` of a hull.
-- The line and its float, one's own and another player's: `src/client/view/fishing_line.gd` (`FishingLine`, held by the figure) draws the line
+- The line and its float, one's own and another player's: `src/client/view/models/fishing_line.gd` (`FishingLine`, held by the figure) draws the line
   (white, with a one-sided translucent dark edge so it shows over any water, `shaders/fishing_line.gdshader`) from the rod's tip
   (`SpriteSheet.tips`) to the top of the float, tighter at a bite (`SAG_BITE`), taut with the float pulled under (`SAG_TAUT`); it is laid
   anew only when an end of it, its sag or the view changes. At night it is as dim as the sky (`light`, down to `NIGHT` with no moon; the
   user's word: not so white at night), by a torch or a fire warm and light: the shader's `sky`, and the lamps' `fog_glow`. A kite's
-  string (`KiteView._draw_cords`) is lit by the same shader. The float is its child `bob` (`src/client/view/fishing_float.gd`,
+  string (`KiteView._draw_cords`) is lit by the same shader. The float is its child `bob` (`src/client/view/models/fishing_float.gd`,
   `FishingFloat`): it lies quite still (the user's word), and while a fish bites goes by the poses of `BITE`, 12 a second for the 2.5 s of
   `Fishing.BITE`: bobs, is pulled under and aside, comes up leaning, is pulled under again; let go, it bobs once more (`SETTLE`). A pose is
   a cell of `assets/fishing_float.png` (`tools/art/animals/fishing_float.py`, a row for each of the four floats): how far it leans, how many
@@ -82,7 +82,7 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   - High over the ground it is out of focus, as what is close before the lens (the user's ask 2026-12-23): `_focus`, from `SHARP_UNDER`
     0.8 units up by `BLUR_RISE` pixels a unit, `BLUR_MOST` 4.4 at most, by a material of its own (`sprite_soft.gdshader`); coming down it
     sharpens as it nears the ground. The height it is drawn for follows its own no faster than `OVER_EASE`: over a tree it would jump.
-  - Its shadow then is not in the map of the sun's shadows but a soft one of `FlockShades` (`src/client/view/flock_shades.gd`;
+  - Its shadow then is not in the map of the sun's shadows but a soft one of `FlockShades` (`src/client/view/light/flock_shades.gd`;
     [shadows-shaders.md](../rendering/shadows-shaders.md)), softer than the bird.
   - Swimming it leaves a wake all its way (`floats`, `FishSplashes._wake_behind`). Shots `flight-*`.
 - A leister thrust, one's own and another player's, is the figure's work `thrust` with the tool in its hands as any other's
