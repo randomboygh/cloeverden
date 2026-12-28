@@ -29,6 +29,15 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   over it. Small pictures in the world go through `PixelMarks`: each stands at its thing's own point, so the cut of the
   levels takes it only with the thing. Particles at a figure's mouth or round its head (breath, midges) stand at their own
   height and tell `particle.gdshader` it, `over_feet`. `over_heads_test` measures them all at every tilt.
+- The outlines of the natural ground (shores, lake beds, cliffs, slopes) are drawn smooth by the vertex shaders alone: the
+  cells, the bodies, the picking and the server know nothing of it. `ground_way(p)` in `common.gdshaderinc` tells how far
+  aside (x and z, under 0.55 of a cell) a point of the land is drawn, from the layers 0–63 of the global `land_layers`:
+  a texel for every corner of the columns, wrapping at 512, with two outlines a corner (the lower and the upper one of a
+  tall cliff) and the levels they stand on. A mesh of the land moves vertex by vertex, a thing whole with the ground under
+  it; whatever is drawn ON the ground adds the same way, or it slides off its cell. `world_pos` and every look-up by
+  place stay the cells' own, so the patterns and the maps do not move. On the CPU the twin is `GroundShift.way` (figures'
+  sprites), and picking a cell casts the ray through `GroundShift.undone`. `shift_strength` 0 is the setting «Shores and
+  cliffs» off. How the map is worked out: [streamer-mesher.md](../chunks/streamer-mesher.md) «Smooth outlines».
 - Ambient occlusion (the contact shadow) is baked into the chunk mesh, never a screen pass (Compatibility and Mobile
   have no SSAO) nor a texture (`world.gdshader` is at 12 of 13 samplers). A face carries it in two places: the edge code
   `CONTACT` (`MeshFaces`, 2 bits an edge in `UV2.x`) along its straight creases, and a code of 6 bits in the blue of its
@@ -77,7 +86,8 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   when it shows it over another place's slot (`_check_roof`, `_roof_of`), and `touch`/`cover` skip such a chunk.
 - The colour of soil and water by biome (white sand, the turquoise water of the tropics, the yellow grass of a
   savanna) is `biome_tint(mat, xz)` in `ground.gdshaderinc`: the column's biome from `biome_map`, the
-  multiplier from `biome_tints` (a texel material × biome, in linear colour, divided by 4); at a border of
+  multiplier from `biome_tint_of` (a texel material × biome, in linear colour, divided by 4, in the last two layers of
+  `land_layers`); at a border of
   biomes the column is taken with a random shift of a texel, so the colours pass by dithering. It is called by
   `world` (tiles) and `grass` (blades). Water takes its colour from `water_tint` in `water.gdshader` instead: the
   biome's tint with the body's (sea, river, lake) and a slow shading, a texel per `RoofMap.LOW`² columns in
