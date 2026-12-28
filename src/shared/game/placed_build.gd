@@ -71,7 +71,7 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 	var spot: Variant = _spot_in_front(who, top, n, shape.offsets, rest, shape.high)
 	if spot == null:
 		who.nag("put", "[there_is_no_wall_in]" if rest == ON_WALL else "[needs_shallow_water_in]" if rest == IN_WATER \
-			else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
+			else "[needs_a_pit]" if rest == OVER_PIT else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
 		return false
 	if rest == ON_WALL:
 		turn = wall_turn(item.id, spot, turn)
@@ -111,7 +111,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	var shape := _shape_of(item.id, turn)
 	var cuts: bool = Items.cuts_wall(item)
 	if spot == null:
-		who.nag("put", why_no_trunk(item.id, aim) if rest == ON_TRUNK else Lang.line("[no_room_here]", [Items.title(id)]))
+		who.nag("put", why_no_trunk(item.id, aim) if rest == ON_TRUNK else "[needs_a_pit]" if rest == OVER_PIT else Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
 	if hangs_back(item.id):
 		turn = wall_turn(item.id, spot, turn)
@@ -283,6 +283,10 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 		elif had.has(c - spot):
 			cut[c - spot] = had[c - spot]
 	var taken: Array = inv.use_slot(slot, 1)
+	if rest_of(item.id) == OVER_PIT:
+		var broken := broken_cover(spot)
+		if not broken.is_empty():
+			_clear_cover(broken)
 	for o: Vector3i in offsets:
 		# What only takes its cell (a cup on a trunk, a ball) needs no level ground.
 		if not is_soft(item) and world.is_solid(spot.x + o.x, spot.y - 1, spot.z + o.z):
@@ -324,6 +328,15 @@ func take_up(who, e: Dictionary) -> bool:
 		return true
 	if is_lair(e):
 		return _dig_away(who, e)
+	if is_big_trap(e) and e.sprung:
+		if not e.held.is_empty():
+			who.nag("take", "[a_beast_is_in_it]")
+			return false
+		if is_pit(e):
+			# What is left of the cover is good for nothing.
+			_clear_cover(e)
+			who.say("[broken_cover_cleared]")
+			return true
 	if is_fire(e) and not is_hearth(e):
 		who.nag("take", Lang.line("[cant_be_carried_put_it]", [Items.title(e.item)]))
 		return false
@@ -598,6 +611,12 @@ func lay_beside(e: Dictionary, stacks: Array) -> void:
 		var spot := stand_by(e)
 		world.add_drop(s[0], spot, Dice.angle(), Inventory.drop_data(s))
 		drops_changed.emit(WorldData.chunk_key(floori(spot.x / CELL), floori(spot.z / CELL)))
+
+
+## What is left of the cover `e` of a pit goes, the bait in it lies on the pit's edge.
+func _clear_cover(e: Dictionary) -> void:
+	lay_beside({"item": e.item, "cell": e.cell + Vector3i.UP}, e.items.take_all())
+	_remove(e)
 
 
 ## Destroys campfire `e` that has been put out: nothing is left of it (a fireplace is
