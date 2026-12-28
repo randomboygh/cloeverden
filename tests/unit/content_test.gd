@@ -362,7 +362,7 @@ func _test_old_worlds() -> void:
 		"a bundle of items, recipes, eras, starts and sounds only adds things to make; one with cells, trees or creatures does not")
 	# Bundles of things to make that came after world.json kept the bundles a world knew
 	# (the fish bundle has its fish swimming since, so it is no longer only things to make).
-	var since := ["animals/chicken", "animals/cow", "animals/dens", "animals/donkey", "animals/flocks", "animals/game", "animals/goat", "animals/horse", "animals/manure", "animals/milk", "animals/raven", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
+	var since := ["animals/chicken", "animals/cow", "animals/dens", "animals/dog", "animals/donkey", "animals/flocks", "animals/game", "animals/goat", "animals/horse", "animals/manure", "animals/milk", "animals/raven", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
 		"plants/roasted_acorns", "tools/anvil", "tools/bloomery", "tools/bow", "tools/candle", "tools/composite_bow", "tools/drying_rack", "tools/fire_arrow", "tools/fishing_rod", "tools/knife", "tools/leather_sling", "tools/needle", "tools/lantern", "tools/sling", "tools/spear", "tools/loom", "tools/potters_wheel", "tools/tar_torch",
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
@@ -398,8 +398,8 @@ func _test_old_worlds() -> void:
 		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
 			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
-	# (the cows, the goats, the ravens and the sheep say they `joins` and need nothing of any other mod, the dens are only things; the horses' saddle is of "Materials").
-	_check(bare == ["core", "animals/cow", "animals/dens", "animals/goat", "animals/raven", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
+	# (the cows, the dogs, the goats, the ravens and the sheep say they `joins` and need nothing of any other mod, the dens are only things; the horses' saddle is of "Materials").
+	_check(bare == ["core", "animals/cow", "animals/dens", "animals/dog", "animals/goat", "animals/raven", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
 	var fine := true
 	for content in range(1, 10):

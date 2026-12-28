@@ -400,6 +400,19 @@ func _struck_by(a: Animal) -> Array:
 	return people + [a.foe] if a.foe is Animal else people
 
 
+## Two beasts at each other keep their eyes on one another: a leap follows the one it is aimed at (a person has to dodge it,
+## a beast does not).
+func _strike_step(a: Animal, spec: Dictionary, dt: float) -> void:
+	if a.foe is Animal and not a.struck and spec.strike == "leap":
+		_aim_at(a)
+		if a.pos.distance_to(a.foe.pos) <= _catch_reach(a, a.foe):
+			# Their bodies keep them farther apart than a person's would.
+			a.struck = true
+			_land_bite(a, spec, a.foe)
+	if a.foe != null:
+		super(a, spec, dt)
+
+
 func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 	if not who is Animal:
 		if a.owner < 0:
