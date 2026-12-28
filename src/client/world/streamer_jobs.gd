@@ -191,6 +191,7 @@ func build_chunk(key: Vector2i) -> void:
 	_whole = false
 	var t0 := Time.get_ticks_usec()
 	var jm := ChunkMesher.start(world, key.x * CHUNK, key.y * CHUNK, CHUNK)
+	_smoothen(jm)
 	while not ChunkMesher.step(jm, 1 << 30):
 		pass
 	var meshes: Array = ChunkMesher.finish(jm)
@@ -242,6 +243,13 @@ func build_around() -> void:
 		_unload_some()
 	game.world_maker.forget_far(1 << 30)
 	game.roof.flush()
+	GroundShift.flush()
+
+
+## Has mesh job `jm` draw the ground's outlines smooth when the setting asks for it (ChunkMesher.smoothen).
+func _smoothen(jm: ChunkMesher.Job, was: ChunkMesher.Job = null) -> void:
+	if GroundShift.strength > 0.0:
+		ChunkMesher.smoothen(jm, was)
 
 
 ## Adds `us` to the time spent on a kind of work (see work_us).
@@ -441,6 +449,7 @@ func _build_away(j: ChunkJob) -> bool:
 			else:
 				# The tables changed under it (a reload of the mods): anew.
 				j.mesh = ChunkMesher.start(world, x, z, CHUNK)
+				_smoothen(j.mesh)
 			j.mesh_task = null
 	if not j.plants_built and (plants_only or not j.ground or not lagging or j.plants_task != null):
 		if j.plants_task == null:
@@ -744,6 +753,7 @@ func run_jobs(spent := 0) -> void:
 				job.old_mesh = kept[key][0]
 				job.old_plants = kept[key][1]
 				job.mesh = ChunkMesher.start_rect(world, rect.position.x, rect.position.y, rect.end.x, rect.end.y, true)
+				_smoothen(job.mesh, job.old_mesh)
 				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect, wet or plants_all_round))
 			elif keep and regrow.has(key):
 				job.again = true
@@ -766,6 +776,7 @@ func run_jobs(spent := 0) -> void:
 				job.part = ChunkJob.PLANTS_ONLY
 			else:
 				job.mesh = ChunkMesher.start(world, x, z, CHUNK)
+				_smoothen(job.mesh)
 				job.plants = Foliage.start(world, x, z, CHUNK)
 				# Not on screen yet: the ground first, the plants after.
 				job.ground = not edit and not keep and not chunk_nodes.has(key)
@@ -982,6 +993,7 @@ func _free_chunk(key: Vector2i) -> void:
 	plants_wait.erase(key)
 	parked.erase(key)
 	_unstash(key)
+	GroundShift.forget(key)
 	chunk_freed.emit(key)
 	glows_found.emit(key, PackedVector3Array())
 	lights_found.emit(key, PackedVector3Array(), PackedByteArray())

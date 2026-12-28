@@ -16,14 +16,14 @@
 | Очередь и бюджеты стройки чанков, меш чанка. | [chunks/streamer-mesher.md](chunks/streamer-mesher_RU.md) |
 | Трава, растения и кроны, стоящие деревья, дымка на краю, буферы. | [chunks/foliage-trees.md](chunks/foliage-trees_RU.md) |
 
-**Интерфейс.** `ChunkStreamer.prepare(gen)`, `build_near(n)`, `run_jobs(spent)`, `gen_budgets()`,
-`take_work()`, `set_focus(at)` (чанки строятся вокруг `at`: туда, где игрок возвращается из-за экрана смерти,
-или куда идёт `Trip`; чанки на его экране в бюджете отставания, `focus_built()` — их доля построена),
-`update_cut(delta)`, `update_caps()`, `refit_boxes(gradual)`, `on_cell_changed(cell)`, `remesh_chunk(key)`,
-`set_holes(cells)`; стример не лезет в другие модули: он сообщает им сигналами (`counted`, `painted`, `touched`,
-`glows_found`, `lights_found`, `tree_felled`, `cell_changed`, `chunk_freed`, `boxes_refit`), которые соединяет
-`Main._connect_chunks` (`main_scene.gd`); `ChunkMesher.start` / `start_rect` / `step` / `finish` / `patch` / `reach`,
-`Foliage.start` / `start_part` / `part_columns` / `step` / `finish` / `patch`.
+**Интерфейс.** `ChunkStreamer.prepare(gen)`, `build_near(n)`, `run_jobs(spent)`, `gen_budgets()`, `take_work()`,
+`set_focus(at)` (чанки строятся вокруг `at`: туда, где игрок возвращается из-за экрана смерти, или куда идёт `Trip`;
+чанки на его экране в бюджете отставания, `focus_built()` — их доля построена), `update_cut(delta)`, `update_caps()`,
+`refit_boxes(gradual)`, `on_cell_changed(cell)`, `on_chunk_changed(key)`, `remesh_chunk(key)`, `set_holes(cells)`;
+стример не лезет в другие модули: он сообщает им сигналами (`counted`, `painted`, `touched`, `glows_found`,
+`lights_found`, `tree_felled`, `trees_drawn`, `cell_changed`, `chunk_shown`, `chunk_freed`, `ground_kept`,
+`boxes_refit`), которые соединяет `Main._connect_chunks` (`main_scene.gd`); `ChunkMesher.start` / `start_rect` /
+`step` / `finish` / `patch` / `reach`, `Foliage.start` / `start_part` / `part_columns` / `step` / `finish` / `patch`.
 
 **Зависит от.** `Session` (зоны, бюджеты, `make_chunk`, `forget_far`), `WorldGen` (`needed`, `made`),
 `WorldData` (ячейки, формы), `PixelView` (сдвиг и коробки отсечения), `PixelTextures` (атлас, кора), реестры
@@ -50,11 +50,17 @@
 - Рендерер Compatibility освещает объект не больше чем `max_lights_per_object` (32) огнями: меш чанка — один
   объект, за пределом соседние чанки освещены разными огнями.
 
-**Тесты.** `tests/unit/mesher_test.gd` (`mesher`, `cap`, `patch`: деревья в лесу, тайге и джунглях срублены по
-одному, вскопанная клетка — склейка равна полной перестройке), `tests/unit/view_test.gd` (`edge_haze`: дымка
-сразу цела над отсутствующим чанком, над построенным растворяется, и её квад; кадр, где ничего не изменилось, не осматривает ни чанки, ни землю вокруг),
-`tests/frame_test.gd` (предел
-шага — с `LAG_BUDGET_US` и `JUMP_BUDGET_US` для кадров сразу после прыжка, пока экран отстаёт),
-`tools/bench_mesh.gd`, `tools/bench_edit.gd`, `tools/bench_turn.gd`, `tools/profile.gd`.
+**Тесты.** `tests/unit/mesher_test.gd` (`mesher`, `cap`, `patch`: деревья в лесу, тайге и джунглях срублены по одному,
+вскопанная клетка, положенный и убранный ствол — склейка равна полной перестройке; `closed`: маленькие куски земли,
+осмотренные вдоль взгляда восьми поворотов, где ни один луч не должен пройти между двумя гранями и увидеть изнанку
+грани или пустоту: новая форма земли получает там свой случай), `tests/unit/contact_shadow_test.gd` (что грани несут
+от контактной тени, на маленьких мирах высот), `tests/unit/ground_shift_test.gd` (плавные очертания: какие углы
+сдвигаются и насколько, что они держатся у вскопанного, построенного и поставленного, что чанки сходятся по краям, что
+путь туда и обратно сходится), `tests/unit/wood_shade_test.gd` (тень вокруг стволов, пней, молодых деревьев и лежащих
+брёвен: метки на верхних гранях, прочитанные так, как их читает шейдер, против коры), `tests/unit/view_test.gd`
+(`edge_haze`: дымка сразу цела над отсутствующим чанком, над построенным растворяется, и её квад; кадр, где ничего не
+изменилось, не осматривает ни чанки, ни землю вокруг), `tests/frame_test.gd` (предел шага — с `LAG_BUDGET_US` и
+`JUMP_BUDGET_US` для кадров сразу после прыжка, пока экран отстаёт), `tools/bench_mesh.gd`, `tools/bench_edit.gd`,
+`tools/bench_turn.gd`, `tools/profile.gd`.
 
 **Подробнее.** `plan/architecture/performance.md`, `plan/architecture/rendering.md`.

@@ -37,7 +37,7 @@ void vertex() {
 		vec2 to = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xz
 			: INV_VIEW_MATRIX[3].xz - shear(center).xz;
 		vec2 side = dot(to, to) > 1e-6 ? normalize(vec2(to.y, -to.x)) : vec2(1.0, 0.0);
-		VERTEX = shear(vec3(center.x + side.x * o.x, center.y - o.y, center.z + side.y * o.x));
+		VERTEX = shear(vec3(center.x + side.x * o.x, center.y - o.y, center.z + side.y * o.x) + ground_way(center));
 		// Its ragged edge as the disc's lying flat would have it.
 		world_pos = center + vec3(o.x, 0.0, o.y);
 	} else {

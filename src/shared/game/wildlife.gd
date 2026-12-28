@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_homes.gd"
+extends "res://src/shared/game/wildlife_company.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -32,8 +32,9 @@ extends "res://src/shared/game/wildlife_homes.gd"
 ## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
 ## wildlife_move (senses and bodies) ← wildlife_fight (hunting and who is gone for) ← wildlife_pack (wolves
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
-## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger, water, rest, rain, looking up) ← wildlife_homes (their
-## homes and their young) ← this one, which runs them (update) and decides what each does (_decide).
+## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger,
+## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
+## their owner company) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 ## How often the fires that keep the animals off are looked for again, in seconds.
@@ -166,6 +167,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.state = "rest"
 		a.cause = "yard"
 		a.target = a.pos
+		return
+	if a.owner >= 0 and Companions.keeps_company(spec):
+		# It flees from nobody: it warns, and gets away wounded.
+		_keep_by_owner(a)
 		return
 	if a.flock > 0 and a.flying:
 		return
@@ -341,6 +346,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			a.target = a.pos
 		return
 	if watch_d < INF and _alerted(a, spec, watch, watch_what):
+		return
+	if _lured(a, spec):
 		return
 	if a.foot.is_finite():
 		# Safe and awake: a climber comes down its trunk, once it has sat a while.

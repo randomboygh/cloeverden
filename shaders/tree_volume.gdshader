@@ -671,9 +671,11 @@ void vertex() {
 	// snapped to a new fraction of a pixel each frame of a turn and its trunk jumped to and fro, 2026-12-13). Taken
 	// a hair over (FOOT_BIAS): a foot right on a pixel's corner, as one right under that point is all the turn
 	// round, flipped between two pixels with the last bits of the floats.
-	vec2 sp = grid_plane(foot) * TEXELS;
+	// (With the ground it stands on: ground_way.)
+	vec3 aside = ground_way(foot);
+	vec2 sp = grid_plane(foot + aside) * TEXELS;
 	vec2 fix = (floor(sp + FOOT_BIAS) + 0.5 - sp) / TEXELS;
-	vec3 shift = vec3(right2.x * fix.x - view_up.x * fix.y, 0.0, right2.y * fix.x - view_up.y * fix.y);
+	vec3 shift = aside + vec3(right2.x * fix.x - view_up.x * fix.y, 0.0, right2.y * fix.x - view_up.y * fix.y);
 	// A shaken tree leans in whole pixels, the more the higher.
 	shift += right * (round(lean * clamp(high / (bush ? BUSH_SHAKE_RISE : SHAKE_RISE), 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;

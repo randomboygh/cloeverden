@@ -14,7 +14,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 ## Mods and bundles
 
 - `core` Core
-- `animals` Animals: `animals/bear` Bear, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/cat` Wild cat, `animals/chicken` Hens, `animals/cow` Cows, `animals/crow` Crow, `animals/deer` Deer, `animals/dens` Dens and burrows, `animals/donkey` Donkeys, `animals/duck` Duck, `animals/fish` Fish, `animals/flocks` Migrating birds, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/goat` Goats, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/horse` Horses, `animals/insects` Insects, `animals/manure` Manure, `animals/milk` Milk and cheese, `animals/owl` Owl, `animals/perch` Perch, `animals/rabbit` Hare, `animals/roe` Red roe, `animals/salting` Salting, `animals/sheep` Sheep, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/wolf` Wolf, `animals/wool` Wool, `animals/yard` Yard
+- `animals` Animals: `animals/bear` Bear, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/cat` Wild cat, `animals/chicken` Hens, `animals/cow` Cows, `animals/crow` Crow, `animals/deer` Deer, `animals/dens` Dens and burrows, `animals/donkey` Donkeys, `animals/duck` Duck, `animals/fish` Fish, `animals/flocks` Migrating birds, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/goat` Goats, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/horse` Horses, `animals/insects` Insects, `animals/manure` Manure, `animals/milk` Milk and cheese, `animals/owl` Owl, `animals/perch` Perch, `animals/rabbit` Hare, `animals/raven` Raven, `animals/roe` Red roe, `animals/salting` Salting, `animals/sheep` Sheep, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/wolf` Wolf, `animals/wool` Wool, `animals/yard` Yard
 - `biomes` Biomes: `biomes/alpine_meadow` Alpine meadow, `biomes/beach` Shore, `biomes/birch_grove` Birch grove, `biomes/cave` Cave, `biomes/crystal_cave` Crystal cave, `biomes/deep_cave` Deep cave, `biomes/desert` Desert, `biomes/flooded_cave` Flooded cave, `biomes/floodplain` Floodplain, `biomes/forest` Forest, `biomes/forest_steppe` Forest steppe, `biomes/glacier` Glacier, `biomes/ice_waste` Ice waste, `biomes/island` Far islands, `biomes/jungle` Jungle, `biomes/lava_cave` Lava cave, `biomes/mangrove` Mangroves, `biomes/maple_wood` Maple wood, `biomes/meadow` Meadow, `biomes/mushroom_cave` Mushroom cave, `biomes/oasis` Oasis, `biomes/peat_bog` Peat bog, `biomes/pine_wood` Pine forest, `biomes/plateau` Plateau, `biomes/red_rocks` Red rocks, `biomes/rock` Rocks, `biomes/rocky_desert` Rocky desert, `biomes/salt_flat` Salt flat, `biomes/savanna` Savanna, `biomes/sea` Sea, `biomes/steppe` Steppe, `biomes/stony_tundra` Stony tundra, `biomes/swamp` Swamp, `biomes/taiga` Taiga, `biomes/tropical_beach` Tropical shore, `biomes/tropical_sea` Tropical sea, `biomes/tundra` Tundra, `biomes/volcanic` Volcanic land
 - `materials` Materials: `materials/bone_glue` Bone glue, `materials/brick` Brick, `materials/bronze` Bronze, `materials/charcoal` Charcoal, `materials/cloth` Cloth, `materials/copper` Copper, `materials/coral` Corals, `materials/cord` Cord, `materials/cut_basalt` Cut basalt, `materials/cut_stone` Cut stone, `materials/finds` Finds, `materials/glass` Glass, `materials/gold` Gold, `materials/iron` Iron, `materials/leather` Leather, `materials/log_wall` Log wall, `materials/paper` Paper, `materials/planks` Planks, `materials/platinum` Platinum, `materials/roof_tiles` Roof tiles, `materials/silver` Silver, `materials/steel` Steel, `materials/tar` Tar, `materials/tin` Tin, `materials/wattle` Wattle
 - `music` Music
@@ -61,7 +61,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:cactus_fruit` | Prickly pear fruit | Food | Sweet and juicy under its prickly skin: a little food in the desert. | `plants/cactus` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:cactus_seeds` | Cactus seeds | Planting | Hard black seeds. Sow them on sand or stone; they need no watering. | `plants/cactus` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:cattail_seeds` | Cattail seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/cattail` | 0. Survival without tools | 1 / 2 | ok |
-| `plants:clover_seeds` | Clover seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/clover` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:clover_seeds` | Clover seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/clover` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:cranberry` | Cranberry | Food |  | `plants/cranberry` | 0. Survival without tools | 2 / 3 | ok |
 | `plants:cranberry_frosted` | Frosted cranberries | Food | Picked after the frost: sweeter and more filling than in autumn, and they keep longer. | `plants/cranberry` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:cranberry_seeds` | Cranberry seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/cranberry` | 0. Survival without tools | 1 / 2 | ok |
@@ -72,7 +72,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sedge_seeds` | Sedge seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:tall_grass_seeds` | Tall grass seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:herbs_seeds` | Meadow herb seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 4 | ok |
-| `plants:flowers_seeds` | Yellow flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:flowers_seeds` | Yellow flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:flowers_seeds_white` | White flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 4 / 2 | ok |
 | `plants:flowers_seeds_red` | Red flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 4 / 3 | ok |
 | `plants:flowers_seeds_pink` | Pink flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 1 | ok |
@@ -158,14 +158,14 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:leaf_fossil` | Leaf imprint | Decor | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
 | `materials:lodestone` | Lodestone | Materials | A heavy black stone that iron sticks to, found now and then digging stone. A sliver of it floating on water turns to the north. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
 | `materials:geode` | Geode | Decor | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1. Primitive tools | 0 / 3 | ok |
-| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 8 | ok |
-| `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 6 | ok |
-| `materials:feather` | Feather | Materials | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 0. Survival without tools | 0 / 8 | ok |
+| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 9 | ok |
+| `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 7 | ok |
+| `materials:feather` | Feather | Materials | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 0. Survival without tools | 0 / 10 | ok |
 | `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 3 | ok |
 | `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
 | `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 3 | ok |
 | `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 21 | ok |
-| `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 30 | ok |
+| `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 31 | ok |
 | `resources:meteoric_iron` | Meteoric iron | Materials |  | `resources/stone` | 5. Iron | 0 / 10 | ok |
 | `resources:obsidian` | Obsidian | Decor | Volcanic glass, its edge keener than any metal. Lies on the slopes of a volcano and in the walls of a lava cave; only a steel pickaxe breaks it off. | `resources/volcanic` | 6. Steel | 1 / 7 | ok |
 | `resources:basalt` | Basalt | Blocks | The dark stone of cooled lava. Only an iron pickaxe or a better one takes it. | `resources/volcanic` | 5. Iron | 1 / 2 | ok |
@@ -201,7 +201,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:fan_palm_fruit` | Fan palm fruit | Planting |  | `plants/fan_palm` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:fir_cone` | Fir cone | Planting |  | `plants/fir` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:larch_cone` | Larch cone | Planting |  | `plants/larch` | 0. Survival without tools | 2 / 1 | ok |
-| `plants:linden_nut` | Linden nutlets | Planting |  | `plants/linden` | 0. Survival without tools | 2 / 1 | ok |
+| `plants:linden_nut` | Linden nutlets | Planting |  | `plants/linden` | 0. Survival without tools | 2 / 2 | ok |
 | `plants:mangrove_propagule` | Mangrove propagule | Planting |  | `plants/mangrove` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:maple_samara` | Maple samara | Planting |  | `plants/maple` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:acorn` | Acorn | Planting |  | `plants/oak` | 0. Survival without tools | 1 / 5 | ok |
@@ -219,7 +219,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:spruce_wreath` | Spruce wreath | Decor | A thick ring of spruce twigs with cones and rowan berries. Hang it on a wall for the winter. | `plants/winter_decor` | 1. Primitive tools | 0 / 1 | ok |
 | `plants:spruce_garland` | Spruce garland | Decor | Spruce twigs bound on a cord with cones and rowan berries, two cells long. Hang it along a wall. | `plants/winter_decor` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:boundary_post` | Boundary post | Construction |  | `tools/boundary_post` | 1. Primitive tools | 1 / 3 | ok |
-| `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:wicket` | Wicket | Construction | A pole leaf in a fence line, one cell wide. A tap opens and closes it. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:gate` | Gate | Construction | Two pole leaves in a fence line, two cells wide. A tap opens both. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:fiber_hat` | Woven hat | Clothes and bags | A hat woven of dry grass. Warms the head a little. | `tools/fiber_clothes` | 0. Survival without tools | 0 / 1 | ok |
@@ -243,7 +243,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:whetstone` | Whetstone | Tools | Sharpens blades and points anywhere, with no workbench. A little of the tool is ground away each time; only a workbench makes it whole again. | `tools/whetstone` | 0. Survival without tools | 1 / 2 | ok |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 191 | ok |
-| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 5 | ok |
+| `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
 | `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
 | `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | warnings: 1 |
 | `animals:spawning_sockeye` | Sockeye in spawning dress | Food | A male of the salmon run in the mountain rivers: red, with a green head and a hooked jaw. The heaviest go on a trophy board. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
@@ -258,7 +258,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:catfish` | Catfish | Food | A big fish of warm swamps and rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
 | `animals:burbot` | Burbot | Food | A cold-water fish of the north that bites on winter nights. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
 | `animals:tench` | Tench | Food | A slow golden-green fish of summer swamps and backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 3 | ok |
-| `animals:perch` | Perch | Food | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 5 | ok |
+| `animals:perch` | Perch | Food | A striped fish of rivers and lakes. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 6 | ok |
 | `animals:roasted_fish` | Roast fish | Food | Fish roasted on a campfire. Filling. | `animals/fish` | 1. Primitive tools | 1 / 1 | ok |
 | `animals:trophy_board` | Trophy board | Decor | A wooden shield for the wall, for the pride of an angler. Tap it with a fish in hand whose trophy is in your bag to hang the heaviest one; a heavier one takes its place. Tap it with an empty hand to see its card, hold it to take it down. | `animals/fish` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:cord_net` | Insect net | Tools | A light bag of cord on a hoop. Swing it at a butterfly to catch it; swept over tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly. | `animals/insects` | 1. Primitive tools | 2 / 2 | ok |
@@ -297,9 +297,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:door_2x3` | Door 2×3 | Construction | A tall double door, two cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_3x3` | Gate 3×3 | Construction | Big double plank gates for an opening in a wall, three cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it by itself: no need to stand by, come back for it later. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 17 | ok |
-| `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 24 | ok |
+| `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 25 | ok |
 | `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 14 | ok |
-| `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 11 | ok |
+| `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 12 | ok |
 | `animals:roasted_meat` | Roast meat | Food | Meat roasted on a campfire. Very filling. | `animals/game` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:hide` | Hide | Materials | An animal's raw hide. | `animals/game` | 0. Survival without tools | 0 / 14 | ok |
 | `animals:bone` | Bone | Materials |  | `animals/game` | 0. Survival without tools | 0 / 12 | ok |
@@ -350,7 +350,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:cache_box` | Treasure chest | Furniture | A little chest for a treasure of your own. Put things in it and bury it from the bag where you stand: you get a map of the place. Whoever digs there first finds it. | `tools/cache` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:cache_map` | Treasure map | Materials | A map of a treasure somebody buried, with a red cross and a hint. While it is in the bag, the cross shows on the minimap: dig there with a shovel. Give it away, leave it in a chest or send it in a bottle. | `tools/cache` | 2. Wood, bone and leather | 0 / 1 | warnings: 1 |
 | `tools:tallow_candle` | Tallow candle | Light | A wick in fat. Gives less light than a torch, but burns longer. | `tools/candle` | 1. Primitive tools | 0 / 8 | ok |
-| `plants:pumpkin_seeds` | Pumpkin seeds | Planting | Flat pale seeds of the wild pumpkin. Sow them on a bed in spring. | `plants/pumpkin` | 0. Survival without tools | 1 / 3 | ok |
+| `plants:pumpkin_seeds` | Pumpkin seeds | Planting | Flat pale seeds of the wild pumpkin. Sow them on a bed in spring. | `plants/pumpkin` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:pumpkin` | Pumpkin | Food | A big heavy orange pumpkin. Keeps all winter; baked by the fire it feeds more. | `plants/pumpkin` | 0. Survival without tools | 1 / 6 | ok |
 | `plants:baked_pumpkin` | Baked pumpkin | Food | A sweet soft slice baked by the fire. Warms a little. | `plants/pumpkin` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:pumpkin_lantern` | Pumpkin lantern | Light | A hollow pumpkin with a face cut in it and a candle inside. Its face glows in the autumn dark until the candle burns down. | `plants/pumpkin` | 1. Primitive tools | 1 / 2 | ok |
@@ -649,7 +649,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:wild_flowers` | Wild flowers | Materials | Picked on a flower patch. Tie them into a bouquet or a wreath before they wilt. | `plants/bouquets` | 0. Survival without tools | 1 / 24 | ok |
 | `plants:bouquet` | Bouquet | Materials | Wild flowers tied with fibre. Put it in a pot for a vase on a table; it wilts in a few days. | `plants/bouquets` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:wild_wreath` | Wreath of wild flowers | Clothes and bags | A bright wreath of wild flowers. Only for beauty. | `plants/bouquets` | 0. Survival without tools | 0 / 1 | warnings: 1 |
-| `plants:grain` | Seed | Planting |  | `plants/ears` | 0. Survival without tools | 1 / 24 | ok |
+| `plants:grain` | Seed | Planting |  | `plants/ears` | 0. Survival without tools | 1 / 25 | ok |
 | `plants:flour` | Flour | Materials |  | `plants/ears` | 0. Survival without tools | 0 / 8 | ok |
 | `plants:flatbread` | Flatbread | Food |  | `plants/ears` | 3. Pottery and early metalworking | 0 / 7 | ok |
 | `animals:salted_roe` | Salted roe | Food | Red roe in salt. It keeps for forty days and is good on a flatbread. | `animals/roe` | 1. Primitive tools | 1 / 2 | ok |
@@ -661,7 +661,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:evening_primrose_seeds` | Evening primrose seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/evening_primrose` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:poppy_bun` | Poppy-seed roll | Food | Baked in the oven from flour and the poppy seeds of the steppe in bloom. Filling. | `plants/poppy_baking` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `plants:quern` | Hand quern | Stations | Two round millstones on a board: grain poured into the eye of the upper one is ground as its handle turns it. Flour comes faster and twice as much as from grinding by hand. | `plants/quern` | 1. Primitive tools | 0 / 6 | ok |
-| `plants:sunflower_seeds` | Sunflower seeds | Food | Striped seeds. Nibble them, sow them on a bed, roast them or press oil from them. | `plants/sunflower` | 0. Survival without tools | 1 / 8 | ok |
+| `plants:sunflower_seeds` | Sunflower seeds | Food | Striped seeds. Nibble them, sow them on a bed, roast them or press oil from them. | `plants/sunflower` | 0. Survival without tools | 1 / 9 | ok |
 | `plants:roasted_seeds` | Roasted seeds | Food | A handful of sunflower seeds roasted by the fire. Filling. | `plants/sunflower` | 0. Survival without tools | 0 / 1 | ok |
 | `plants:sunflower_oil` | Sunflower oil | Materials | Golden oil pressed at the quern. Refills an empty lamp or lantern. | `plants/sunflower` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:tar_torch` | Tar torch | Light | A branch wrapped in tarred cloth. Burns three times longer than a plain torch and shines farther. | `tools/tar_torch` | 3. Pottery and early metalworking | 0 / 1 | ok |
@@ -1601,7 +1601,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_mint` | Mint | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 | `plants:sown_fireweed` | Fireweed | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 
-## Creatures (`creatures`, 55)
+## Creatures (`creatures`, 56)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1629,6 +1629,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:owl` | Owl |  |  | `animals/owl`; patches: `biomes/birch_grove`, `biomes/pine_wood` | 5 / 1 | ok |
 | `animals:perch` | Perch |  |  | `animals/perch` | 1 / 0 | ok |
 | `animals:rabbit` | Hare |  |  | `animals/rabbit`; patches: `biomes/birch_grove`, `biomes/steppe` | 14 / 3 | ok |
+| `animals:raven` | Raven |  |  | `animals/raven` | 20 / 0 | ok |
 | `animals:sheep` | Sheep |  |  | `animals/sheep` | 13 / 2 | ok |
 | `animals:ram` | Ram |  |  | `animals/sheep` | 11 / 2 | ok |
 | `animals:lamb` | Lamb |  |  | `animals/sheep` | 7 / 1 | ok |
@@ -1679,7 +1680,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:desert` | Desert | climate |  | `biomes/desert` | 2 / 6 | ok |
 | `biomes:flooded_cave` | Flooded cave | cave |  | `biomes/flooded_cave` | 0 / 1 | ok |
 | `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 8 / 20 | ok |
-| `biomes:forest` | Forest | climate |  | `biomes/forest` | 13 / 31 | ok |
+| `biomes:forest` | Forest | climate |  | `biomes/forest` | 13 / 32 | ok |
 | `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 30 | ok |
 | `biomes:glacier` | Glacier | glacier |  | `biomes/glacier` | 0 / 8 | ok |
 | `biomes:ice_waste` | Ice waste | climate |  | `biomes/ice_waste` | 0 / 8 | ok |
@@ -1694,10 +1695,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:mushroom_cave` | Mushroom cave | cave |  | `biomes/mushroom_cave` | 1 / 1 | ok |
 | `biomes:oasis` | Oasis | by_water |  | `biomes/oasis` | 4 / 8 | ok |
 | `biomes:peat_bog` | Peat bog | climate |  | `biomes/peat_bog` | 5 / 18 | ok |
-| `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 6 / 22 | ok |
-| `biomes:plateau` | Plateau | plateau |  | `biomes/plateau` | 2 / 13 | ok |
+| `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 6 / 23 | ok |
+| `biomes:plateau` | Plateau | plateau |  | `biomes/plateau` | 2 / 14 | ok |
 | `biomes:red_rocks` | Red rocks | climate |  | `biomes/red_rocks` | 2 / 8 | ok |
-| `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 11 | ok |
+| `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 12 | ok |
 | `biomes:rocky_desert` | Rocky desert | climate |  | `biomes/rocky_desert` | 1 / 5 | ok |
 | `biomes:salt_flat` | Salt flat | climate |  | `biomes/salt_flat` | 0 / 4 | ok |
 | `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 12 | ok |
@@ -1705,10 +1706,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:steppe` | Steppe | climate |  | `biomes/steppe` | 2 / 36 | ok |
 | `biomes:stony_tundra` | Stony tundra | climate |  | `biomes/stony_tundra` | 3 / 13 | ok |
 | `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 16 | ok |
-| `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 29 | ok |
+| `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 30 | ok |
 | `biomes:tropical_beach` | Tropical shore | beach |  | `biomes/tropical_beach` | 1 / 4 | ok |
 | `biomes:tropical_sea` | Tropical sea | sea |  | `biomes/tropical_sea` | 0 / 3 | ok |
-| `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 18 | ok |
+| `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 19 | ok |
 | `biomes:volcanic` | Volcanic land | volcanic |  | `biomes/volcanic` | 5 / 1 | ok |
 
 ## Start (`starts`, 1)
@@ -1729,7 +1730,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 141)
+## Sounds (`sounds`, 142)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1751,6 +1752,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:hedgehog` | Hedgehog snort |  |  | `animals/hedgehog` | 0 / 0 | ok |
 | `animals:owl` | Owl |  |  | `animals/owl` | 0 / 0 | ok |
 | `animals:rabbit` | Rabbit squeak |  |  | `animals/rabbit` | 0 / 0 | ok |
+| `animals:raven` | Raven: croaking |  |  | `animals/raven` | 0 / 0 | ok |
 | `animals:sheep` | Sheep: a bleat |  |  | `animals/sheep` | 0 / 0 | ok |
 | `animals:lamb` | Lamb: a bleat |  |  | `animals/sheep` | 0 / 0 | ok |
 | `animals:sparrow` | Chirping |  |  | `animals/sparrow` | 0 / 0 | ok |
@@ -1875,7 +1877,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:milk_jet` | Milking: a jet into the bucket |  |  | `animals/milk` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 82)
+## Knowledge book articles (`guide`, 83)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1945,7 +1947,7 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `core:tips_body` | Body and health |  |  | `core` | 4 / 0 | ok |
 | `core:tips_food` | Food and water |  |  | `core` | 7 / 0 | ok |
 | `core:tips_weather` | Weather and seasons |  |  | `core` | 7 / 0 | ok |
-| `core:tips_garden` | Garden and orchard |  |  | `core` | 11 / 0 | ok |
+| `core:tips_garden` | Garden and orchard |  |  | `core` | 12 / 0 | ok |
 | `core:tips_fishing` | Fishing and water |  |  | `core` | 11 / 0 | ok |
 | `core:tips_hunting` | Hunting and animals |  |  | `core` | 10 / 0 | ok |
 | `core:tips_building` | Building |  |  | `core` | 4 / 0 | ok |
@@ -1957,6 +1959,7 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `animals:calves` | Calves and bulls |  | With a bull in the herd a fed and watered cow bears a calf: every eight days in spring, and in the other seasons only if she sleeps under a roof. A calf takes the coat of one of its parents, rarely a new one, and grows up in six well-fed days. With eight cows about they raise no more. A wolf leaves cows and bulls alone, but it may carry off a calf if the fence has a gap or its gate is open. A wild bull never attacks first. If someone hits it, it paws the ground, and that is the time to run: then it charges and butts. A tame bull does not butt. | `animals/cow` | 0 / 0 | ok |
 | `animals:goats` | Goats |  | Wild goats live in flocks on the rocks and alpine meadows, and now and then on plateaus, with a billy goat in every flock. Feed a goat mown grass or grain from the hand five times and it is yours. It is too big for the bag: lead it behind you, and call the whole flock with a whistle. From spring to autumn goats feed themselves where grass grows, and in winter they eat hay from a feeder or a haystack. They always need water, and with nothing to eat a goat dies after ten days. A fed goat can be milked once a day: take an empty bucket in your hand and walk up to her. She gives half as much milk as a cow, and eats half as much. The billy goat gives no milk, but he grows long warm down in three days: shears take all of it, a knife half. Yarn is spun from the down, and a shawl is knitted from it. | `animals/goat` | 1 / 0 | ok |
 | `animals:kids` | Kids and billy goats |  | With a billy goat in the flock a fed and watered goat bears a kid: every six days in spring, and in the other seasons only if she sleeps under a roof. The kid takes the coat of one of its parents, now and then a new one, and is grown up after five well-fed days. Once there are ten goats, they have no more young. Goats jump up ledges two blocks high, where a wolf can't follow. Your own goat climbs rocks after you too, but told to stay it keeps to its place, and a fence holds it. At night a wolf may come for a goat if the fence has a gap or the gate is open. A wild billy goat never attacks first. If you hit him, he lowers his horns, and that is the time to run: then he charges. A tame one doesn't butt. | `animals/goat` | 0 / 0 | ok |
+| `animals:ravens` | Ravens |  | Ravens are rare and live in pairs in the woods, in the mountains, on plateaus and in the tundra. A raven is bigger than a crow and black with a blue sheen. Take raw meat, a perch, a roach or grain in your hand and stand calmly: the bird comes down to you by itself. Feed it five times from the hand, and the raven is yours. It does not perch on you, but flies after you and keeps near. One raven goes with a player at a time, the others wait where you left them. About once a day, in daylight, the raven flies off and brings a trifle in its beak: seeds, a feather, a seashell and, once it is used to you, flint and now and then amber. The more it trusts you, the more often it brings things and the better they are. When a dangerous beast is near, the raven cries and circles over you, and a red mark shows which side the beast is on. It does not warn of people. A wounded raven does not die: it flies away and is back a day later, healed. | `animals/raven` | 1 / 0 | ok |
 | `animals:sheep` | Sheep |  | Wild sheep graze in flocks on alpine meadows and plateaus, and now and then on ordinary meadows. Feed one mown grass or grain from your hand five times, and it is yours. It does not go into the bag: lead it after you, and call the whole flock with a whistle. From spring to autumn sheep feed themselves wherever grass grows, and in winter they eat hay from a feeder or a haystack. They always need water, and after ten days without food a sheep dies. In three well-fed days its whole fleece grows back, and you can see it on the sheep. Shears are quick and take all the wool, a knife only half. Wool is spun into yarn, and a spinning wheel gets more out of it than bare hands. | `animals/sheep` | 1 / 0 | ok |
 | `animals:lambs` | Lambs |  | With a ram in the flock a fed and watered ewe bears a lamb: every five days in spring, and in the other seasons only if she sleeps under a roof. At dusk sheep go under a roof near them or into a shed by themselves, if there is a way in. A lamb takes the breed of one of its parents, rarely a new one, and grows up in four well-fed days. With twelve sheep about they raise no more. A wolf comes now and then for a flock that sleeps in the open. A whole fence with its gate shut keeps it out, but it finds any gap or open gate. Come up to it or keep a fire close by, and it runs away. | `animals/sheep` | 0 / 0 | ok |
 | `biomes:steppe_bloom` | The steppe in bloom |  | Once a year the steppe is covered in flowers for a few days, and each year in other ones: tulips, poppies with flax, or feather grass with sage and adonis. The day is never the same: tulips open in the middle of spring, feather grass towards its end, poppies early in summer. Whoever has been in a steppe hears of it at once, and while it blooms a flower stands over it on their map. | `biomes/steppe` | 4 / 0 | ok |

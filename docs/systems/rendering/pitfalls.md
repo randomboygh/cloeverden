@@ -578,8 +578,9 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   `tools/lint.py` holds every shader to `MAX_SAMPLERS` (13); declare a sampler only one shader reads
   in that shader, not in `common.gdshaderinc`, and one a few
   read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
-  `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
-  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` is at 11, `grass` at 12).
+  `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
+  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` is at 11, `grass` at 12). Two tables of numbers may share one
+  `sampler2DArray` (`land_layers`: the ground's outlines and, in its last layers, the biomes' tints).
 - A question to WebGL in a frame's way stops the page till the browser's graphics process has done every call sent
   before it: `getParameter` of what Chrome does not keep on the page's side (the scissor, blending, the masks;
   `isEnabled` it does keep), `checkFramebufferStatus`, `readPixels`, `getBufferSubData`. The engine's own page asked one

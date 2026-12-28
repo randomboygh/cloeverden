@@ -727,7 +727,10 @@ void vertex() {
 			}
 		}
 	}
-	VERTEX = shear(VERTEX);
+	// The ground is drawn aside for its smooth outlines, corner by corner (a chunk's meshes lie at the world's origin), a
+	// thing whole with the ground under it. Everything told of the place goes by world_pos, the cells as they are.
+	vec3 aside = ground_way(MODEL_MATRIX[3].xyz == vec3(0.0) ? VERTEX : MODEL_MATRIX[3].xyz);
+	VERTEX = shear(VERTEX + aside);
 	light_xz = VERTEX.xz;
 	if (is_contour(UV2.x)) {
 		// A strip of a thing's contour (VoxelContour): its outer corners go a pixel out of the thing on the screen
@@ -920,7 +923,7 @@ vec4 ground_marks(int kind, bool wall, vec2 w, vec3 p, vec3 n) {
 		} else if (!wall && (kind == MARKS_TURF || kind == MARKS_MOSS) && fract(m.z * 57.0) <= LAND_SHARE) {
 			// One of the land's own, by the biome at its middle, if that has any.
 			int b = int(land_of(floor(m.xy / CELL_TEXELS)).r * 255.0 + 0.5);
-			int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
+			int land = int(biome_tint_of(GRASS, b).a * 255.0 + 0.5);
 			if (land > 0) {
 				at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
 				many = 8;
@@ -1270,9 +1273,23 @@ vec2 contact_shadow(vec2 p, int walls, int shade, bool top, int under, float woo
 // each way a standing one's column is told in, and the first code of a lying one.
 const int WOOD_REACH = 3;
 const int WOOD_LONG = 4096;
+// How far out from the bark the shadow of wood goes, texels: WOOD_OUT_MIN and WOOD_OUT_BY more for each texel of its
+// radius, WOOD_OUT at most, so a thick trunk's is wide and a twig's a narrow rim. A thin one's is paler too: it starts as
+// a wall's does WOOD_PALE texels out, WOOD_PALE_BY fewer for each texel of its radius (the user's pick 2026-12-28).
+const float WOOD_OUT = 10.5;
+const float WOOD_OUT_MIN = 2.2;
+const float WOOD_OUT_BY = 0.6;
+const float WOOD_PALE = 2.4;
+const float WOOD_PALE_BY = 0.4;
 
-// Texels from point `p` of a cell's top (texels from its corner) to the bark of the standing wood of code `k`, 0 for
-// none, under 0 inside it.
+// The texels from a wall where its shadow is as dark as that of wood `r` texels in radius is `gap` texels from its bark.
+float wood_tone_gap(float gap, float r) {
+	float pale = clamp(WOOD_PALE - WOOD_PALE_BY * r, 0.0, 2.0);
+	return pale + max(gap, 0.0) * (CONTACT_REACH - pale) / min(WOOD_OUT_MIN + WOOD_OUT_BY * r, WOOD_OUT);
+}
+
+// How far point `p` of a cell's top (texels from its corner) is from the bark of the standing wood of code `k` (0 for
+// none), as wood_tone_gap counts it.
 float round_gap(int k, vec2 p) {
 	if (k == 0) {
 		return 1000.0;
@@ -1282,7 +1299,8 @@ float round_gap(int k, vec2 p) {
 	vec2 v = p - (vec2(float(c % side - WOOD_REACH), float(c / side - WOOD_REACH)) + 0.5) * CELL_TEXELS;
 	int r = (k - 1) / (side * side);
 	// A pillar of logs has no radius: a square of 6 texels.
-	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : length(v) - float(r) * 0.25;
+	float thick = float(r) * 0.25;
+	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : wood_tone_gap(length(v) - thick, thick);
 }
 
 // The same to the nearer of the woods whose codes a top carries: two standing ones, or one lying.
@@ -1301,8 +1319,9 @@ float wood_gap(ivec2 wood, vec2 p) {
 	vec2 v = p - 0.5 * CELL_TEXELS;
 	int end = kx / 64;
 	float along = end == 63 ? -1000.0 : dot(v, way) - float(end - 40) * 0.5;
-	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - float(ky / 128) * 0.5;
-	return length(max(vec2(along, side), vec2(0.0)));
+	float thick = float(ky / 128) * 0.5;
+	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - thick;
+	return wood_tone_gap(length(max(vec2(along, side), vec2(0.0))), thick);
 }
 
 // Where on the roof map a top at `p` (flags `flag`) looks for
@@ -1946,11 +1965,24 @@ void fragment() {
 	// The contact shadow, by the code the face carries in its colour's blue (MeshFaces.shaded).
 	float ao = 1.0;
 	int walls = edges & (edges >> 1) & 0x55;
+	if (shift_strength > 0.0 && !top && !built && tile != NONE && abs(world_normal.y) < 0.5) {
+		// A wall that turned with its smooth outline is lit by the way it is drawn, and has no corner beside it to be in the
+		// shade of. The way is the drawn face's own: a vertex between two walls knows neither, and what it told for both stood
+		// in the smooth cliff as dark stripes. The shear leaves the way of a normal along the ground.
+		vec2 drawn_way = (INV_VIEW_MATRIX * vec4(cross(dFdx(VERTEX), dFdy(VERTEX)), 0.0)).xz;
+		float turn = dot(drawn_way, world_normal.xz);
+		if (abs(turn) < 0.9995 * length(drawn_way) * length(world_normal.xz)) {
+			drawn_way = normalize(drawn_way) * (turn < 0.0 ? -1.0 : 1.0);
+			NORMAL = (VIEW_MATRIX * vec4(drawn_way.x, 0.0, drawn_way.y, 0.0)).xyz;
+			drawn_way = abs(drawn_way);
+			walls = min(drawn_way.x, drawn_way.y) > 0.12 * max(drawn_way.x, drawn_way.y) ? walls & 5 : walls;
+		}
+	}
 	int shade = tile == NONE || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
 	vec2 contact = vec2(1.0, NO_CREASE);
 	if (walls != 0 || shade != 0 || under >= 0 || by_wood) {
 		// (Round a trunk's bark too, along a log's: WoodShade.)
-		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under, by_wood ? max(wood_gap(wood, vec2(t) + 0.5), 0.0) : NO_CREASE);
+		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under, by_wood ? wood_gap(wood, vec2(t) + 0.5) : NO_CREASE);
 	}
 	if (contact.x < 1.0) {
 		ao = 1.0 - CONTACT_SKY * pow(clamp(1.0 - floor(contact.y) / CONTACT_REACH, 0.0, 1.0), 1.7);

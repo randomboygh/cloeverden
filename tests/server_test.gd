@@ -573,12 +573,17 @@ func _run_game_joins() -> void:
 		var whole := func(e: Dictionary) -> bool:
 			var own: Dictionary = main.placed.at(e.cell)
 			return not own.is_empty() and own.item == e.item and own.lit == e.lit and (e.items == null or own.items.slots == e.items.slots)
+		# A beast's home (WildlifeHomes) is told of with its chunk alone: the server may lay one where the client has no land.
+		var told := func() -> Array:
+			var placed = server.session.placed
+			return placed.things.filter(func(e: Dictionary) -> bool: return not placed.lairs.has(e) \
+				or main.world.chunk_at(e.cell.x, e.cell.z) != null or not main.placed.at(e.cell).is_empty())
 		var full := func() -> bool:
-			var things: Array = server.session.placed.things
+			var things: Array = told.call()
 			return main.placed.things.size() == things.size() and things.all(whole) and main.wildlife.animals.size() == link._beasts.size()
 		_check(await _until(full) and main.placed.things.size() > 0 and main.clock.season == server.session.clock.season,
 			"the copies of the things, the animals near and the clock are full (%d things of %d, %d animals of %d)" % [main.placed.things.size(),
-			server.session.placed.things.size(), main.wildlife.animals.size(), link._beasts.size()])
+			told.call().size(), main.wildlife.animals.size(), link._beasts.size()])
 		var one: Vector3i = Vector3i((at / WorldData.CELL).floor()) + Vector3i(1, -1, 0)
 		var before: int = main.world.get_cell(one.x, one.y, one.z)
 		var dug = back.socket.net.request(Protocol.DIG, [one, Vector3i.UP])
@@ -1481,7 +1486,7 @@ func _run_goodbye() -> void:
 	_check(anya_looks is Dictionary and Looks.clean(anya_looks) == Looks.default_look(),
 		"their looks are saved with them, the default's when they came with none (%s)" % [anya_looks])
 	var dug_at: int = server.session.world.get_cell(ground.x, ground.y, ground.z)
-	var things: int = server.session.placed.things.size()
+	var things: int = server.session.placed.things.size() - server.session.placed.lairs.size()
 	var dir: String = server.store.dir
 	server.command("stop")
 	_check(net.stopping and not net.listening, "stop closes the port")
@@ -1555,8 +1560,8 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 		"a mark left by the run before says it was cut short, in the log and the window, and when the world was saved")
 	_check(FileAccess.get_file_as_string(dir.path_join(RunMark.FILE)).contains(str(OS.get_process_id())),
 		"and this run's mark takes its place")
-	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
-		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
+	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() - server.session.placed.lairs.size() == things,
+		"the cell dug and the things placed, but for the homes of beasts, are as they were (%d things)" % server.session.placed.things.size())
 	var fight_log = server.session.fight_log
 	_check(fight_log.deaths.size() == 1 and fight_log.deaths[0].whom == "Боря" and fight_log.counts[3].killed == 1 and fight_log.counts[3].time > 0.0,
 		"so is the journal of the fights: %s" % [fight_log.deaths])

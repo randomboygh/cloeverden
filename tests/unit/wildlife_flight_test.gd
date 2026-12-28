@@ -211,13 +211,15 @@ func _test_down(w: WorldData) -> void:
 	var water: float = life.water_top(LAKE.x * WorldData.CELL, LAKE.y * WorldData.CELL)
 	_check(f.birds.all(func(a) -> bool: return not a.flying and life._can_rest(AiRules.SPECIES[GOOSE], _xz(a.pos)) and absf(a.pos.y - water) < 0.3),
 		"every bird is on the water: %s" % [f.birds.map(func(a) -> float: return a.pos.y)])
-	# Two of one flock may come down side by side: a little later their bodies have pushed them apart.
+	# Two of one flock may come down side by side: a little later their bodies have pushed them apart, once somebody looks at them
+	# (off every screen nothing pushes them, WildlifeMove._jostle).
 	var near := []
 	for roll in range(12, 15):
 		var other := _life(w)
 		other.rng.seed = roll
 		var g := _send(other, GOOSE, 9, true)
 		_run_for(other, 60.0, func() -> bool: return g.state == "rest")
+		other.look_from([[g.to, Vector2.RIGHT, Vector2(9.0, 9.0)]])
 		_run_for(other, 3.0)
 		near.append(snappedf(_nearest(g.birds), 0.01))
 	_check(near.min() > 0.2, "each in a place of its own: %s" % [near])

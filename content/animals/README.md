@@ -55,6 +55,8 @@ content/animals/
   goat/                           the "Goats" bundle: the goat, the billy goat and the kid of five breeds, wild flocks in the rocks and on alpine meadows,
                                   now and then on a plateau, up and down ledges of two cells (`step_cells`); she is milked (`milk`), half a cow's,
                                   he gives down (`wool`); the billy goat butts only when hit (`patient`); `joins: true`
+  raven/                          the "Raven" bundle: a rare bird in pairs, won over with meat, fish or grain; tame it keeps near its owner,
+                                  brings trifles (`brings`), warns of beasts (`watches`) and heals instead of dying (`heals_days`); `joins: true`
   cow/                            the "Cows" bundle: the cow, the bull and the calf of five breeds, wild herds of the brown one in the forest-steppe,
                                   now and then in the steppe; milked once a day with the bucket of "Tools" in the hand (`milk`, `milk_most`), the
                                   picture shows the udder full or not; the wild bull butts only when hit (`patient`); `joins: true`

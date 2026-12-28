@@ -1,0 +1,54 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml).
+# The raven: rare, in pairs, bigger than the crow; the one bird that is won over with food and keeps its owner company
+# (Companions, WildlifeCompany; decision 375, the user's picks 2026-12-28): it never sits on them, brings a trifle about once a
+# day, warns of beasts that go for people, and wounded flies away for a day instead of dying. The pictures are drawn by
+# tools/art/animals/write_small.py: sprites/creatures/raven.png (the frames as the crow's, and `call` ones of its cry before the
+# last) and raven_catch.png, the thing in its beak laid over them (`tack`).
+- id: raven
+  title: "[animals.creatures.raven]"
+  mass: 1.2
+  diet: [plants, meat]
+  speed: 8.5
+  sight: 14
+  human_wariness: 0.8
+  active: day
+  count: 2
+  brood: 0.8
+  sprite: raven
+  frames: 28
+  walk: 8
+  hop: 8
+  walks: true
+  call: 4
+  call_aside: true
+  death: 1
+  idle_anim: true
+  views: 3
+  graze: [11, 2]
+  bow: 2
+  flies: true
+  flock: [2, 2]
+  roost: trees
+  biomes: [biomes:forest, biomes:taiga, biomes:pine_wood, biomes:plateau, biomes:rock, biomes:tundra]
+  calls: raven
+  alarm: raven
+  health: 4
+  coat: feathers
+  carcass: small_carcass
+  tame_food: [animals:raw_meat, animals:perch, animals:roach, plants:grain]
+  tame_feeds: 5
+  sex: male
+  tack: raven_catch
+  brings:
+    - {item: "materials:feather", share: 3}
+    - {item: "plants:flowers_seeds", share: 3}
+    - {item: "plants:clover_seeds", share: 2}
+    - {item: "plants:linden_nut", share: 2}
+    - {item: "materials:seashell", share: 3}
+    - {item: "resources:flint", share: 2, trust: 0.15}
+    - {item: "plants:sunflower_seeds", share: 1.5, trust: 0.15}
+    - {item: "plants:pumpkin_seeds", share: 1.5, trust: 0.15}
+    - {item: "materials:amber", share: 0.6, trust: 0.45}
+  brings_days: 1
+  watches: 22
+  heals_days: 1

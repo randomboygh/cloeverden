@@ -86,6 +86,7 @@ const SunRaysScript := preload("res://src/client/view/sun_rays.gd")
 const TracksScript := preload("res://src/client/world/tracks.gd")
 const Footfalls := preload("res://src/client/world/footfalls.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const MainMenu := preload("res://src/client/ui/menu/main_menu.gd")
 const DeathScreen := preload("res://src/client/ui/hud/death_screen.gd")
 const KitScreen := preload("res://src/client/ui/kit/screen.gd")
@@ -322,6 +323,8 @@ var phase := Phase.NONE
 ## The game reached phase `p` (Phase): a module waiting for the world can connect here
 ## instead of asking every frame whether it is there.
 signal phase_reached(p: int)
+## The player's tame bird warns of beast `id` of `kind`, now at `at` (Protocol.WARNED): BeastMarks.
+signal warned_of(id: int, kind: String, at: Vector3)
 ## The main menu's own scene (start.gd) while this one is built behind it, a step a frame (rest.gd); null once Main has
 ## taken its menu over (take_over), or for a scene that starts by itself.
 var behind: Node = null

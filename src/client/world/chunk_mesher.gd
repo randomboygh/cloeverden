@@ -22,6 +22,8 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Forms := preload("res://src/client/world/form_mesher.gd")
 const WoodShade := preload("res://src/client/world/wood_shade.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
+const OutlineShift := preload("res://src/client/world/outline_shift.gd")
 
 ## Per direction: [corners, uvs, normal] of a whole cell face.
 static var _cell_faces: Array = []
@@ -132,6 +134,12 @@ class Job extends RefCounted:
 	## The columns of the logs and fallen trunks lying in the job's columns -> the columns their shadow may reach
 	## (Rect2i), kept for the edits: once one is taken away, that ground is built again (ChunkStreamer).
 	var lying := {}
+	## Whether the outlines of the chunk's ground are drawn smooth (`smoothen`), how far its corners are moved then (a `part`
+	## has the whole chunk's too; empty where none is), and the work that tells it, kept for the edits; whether it is done.
+	var smooth := false
+	var shift := PackedByteArray()
+	var outlines: OutlineShift.Work
+	var outlines_done := true
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -195,6 +203,22 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int, part :=
 	job.water_falls = PackedInt32Array()
 	job.water_banks = PackedInt32Array()
 	return job
+
+
+## Has `job`, just started, draw the outlines of its chunk's ground smooth (GroundShift). An edit's part of a chunk goes on
+## from `was`, the job the chunk was built by: the outlines of the land stay, what was dug or built holds the ground round it.
+static func smoothen(job: Job, was: Job = null) -> void:
+	job.smooth = true
+	var x0 := job.x0 & ~WorldData.MASK
+	var z0 := job.z0 & ~WorldData.MASK
+	var whole := job.x1 - job.x0 == WorldData.CHUNK and job.z1 - job.z0 == WorldData.CHUNK
+	if was != null and was.smooth and not whole:
+		job.outlines = OutlineShift.again(job.w, x0, z0, was.outlines.bare, was.outlines.fixed,
+			Rect2i(job.x0, job.z0, job.x1 - job.x0, job.z1 - job.z0))
+		job.shift = job.outlines.record
+		return
+	job.outlines = OutlineShift.Work.new(job.w, x0, z0)
+	job.outlines_done = false
 
 
 ## Copies the cells of the chunk and its border into the job, part `i` of PREP_STEPS
@@ -276,6 +300,14 @@ static func step(job: Job, columns: int) -> bool:
 		_prepare(job, job.prep)
 		job.prep -= 1
 		columns -= 1
+	while columns > 0 and not job.outlines_done:
+		# (The world as the job has it now: a worker's copy.)
+		job.outlines.w = job.w
+		job.outlines_done = OutlineShift.step(job.outlines)
+		if job.outlines_done:
+			job.shift = job.outlines.record
+			job.outlines = job.outlines.kept()
+		columns -= 1
 	while columns > 0 and not job.wood_cols.is_empty():
 		WoodShade.take(job)
 		columns -= 1
@@ -308,9 +340,9 @@ static func step(job: Job, columns: int) -> bool:
 	while columns > 0 and job.z >= job.z1 and (job.plain_j < job.plain.size() or job.water_j < job.water_plain.size()
 			or job.falls_j < job.water_falls.size() or job.banks_j < job.water_banks.size()):
 		if job.plain_j < job.plain.size():
-			job.plain_j = _plain_rows(job.solid, job.plain, job.x0, job.z0, false, job.plain_j, PLAIN_RUNS)
+			job.plain_j = _plain_rows(job.solid, job.plain, job.x0, job.z0, false, job.plain_j, PLAIN_RUNS, job.shift)
 		elif job.water_j < job.water_plain.size():
-			job.water_j = _plain_rows(job.water, job.water_plain, job.x0, job.z0, true, job.water_j, PLAIN_RUNS)
+			job.water_j = _plain_rows(job.water, job.water_plain, job.x0, job.z0, true, job.water_j, PLAIN_RUNS, job.shift)
 		elif job.falls_j < job.water_falls.size():
 			job.falls_j = Water.fall_faces(job.water, job.faces, job.water_falls, job.x0, job.z0, job.falls_j, PLAIN_RUNS)
 		else:
@@ -897,8 +929,11 @@ static func patch(old: Job, part: Job) -> Job:
 				job.ends[to * 4 + k + 1] = e[c * 4 + k + 1] + ishift
 	job.plain = _merged_keys(old.plain, part.plain, old, part)
 	job.water_plain = _merged_keys(old.water_plain, part.water_plain, old, part)
-	_plain_rows(job.solid, job.plain, job.x0, job.z0)
-	_plain_rows(job.water, job.water_plain, job.x0, job.z0, true)
+	job.smooth = part.smooth
+	job.outlines = part.outlines
+	job.shift = part.shift
+	_plain_rows(job.solid, job.plain, job.x0, job.z0, false, 0, 1 << 30, job.shift)
+	_plain_rows(job.water, job.water_plain, job.x0, job.z0, true, 0, 1 << 30, job.shift)
 	job.water_falls = _merged_keys(old.water_falls, part.water_falls, old, part)
 	Water.fall_faces(job.water, face_table(), job.water_falls, job.x0, job.z0)
 	job.plain_j = job.plain.size()
@@ -1178,9 +1213,10 @@ static func cracked_color(v: int) -> Color:
 ## Draws the plain tops (sorted keys from build_chunk: level, top material or water depth, z
 ## and x in the chunk) as one quad per row of neighbours with the same tile, up to
 ## `runs` quads from key `from` on; returns the key to go on from. The shaders texture
-## tops by their world position, so a long quad looks the same as the cells it covers.
+## tops by their world position, so a long quad looks the same as the cells it covers. A cell with a corner that
+## `shift` moves (GroundShift) is a quad of its own: a long one cannot bend with the cells beside it.
 static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: int, water := false, from := 0,
-		runs := 1 << 30) -> int:
+		runs := 1 << 30, shift := PackedByteArray()) -> int:
 	var corners: Array = face_table()[FACE_TOP].corners
 	var white := Color(1, 1, 1)
 	var no_tiles := float(NO_TILES)
@@ -1190,8 +1226,11 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 		runs -= 1
 		var first := keys[j]
 		var end := j + 1
-		while end < n and keys[end] == first + (end - j) and (first & 63) + (end - j) < 64:
-			end += 1
+		var bends := not shift.is_empty()
+		if not bends or not GroundShift.cell_moves(shift, first & 63, first >> 6 & 63):
+			while end < n and keys[end] == first + (end - j) and (first & 63) + (end - j) < 64 \
+					and not (bends and GroundShift.cell_moves(shift, (first & 63) + end - j, first >> 6 & 63)):
+				end += 1
 		var length := end - j
 		var lx := first & 63
 		var lz := first >> 6 & 63
@@ -1702,7 +1741,9 @@ static func build_cap(w: WorldData, level: int, x0 := 0, z0 := 0, size := WorldD
 						and not (built and c.natural[i + layer] & WorldData.WILD != 0):
 					tile = cells[i] * 3
 			# (A run is marked by its tile: x may be negative.)
-			if tile != run_tile and run_tile >= 0:
+			# (Where the ground's outline is drawn smooth a cell is a quad of its own, as in _plain_rows.)
+			var bends := run_tile >= 0 and tile == run_tile and (GroundShift.moves(x, z) or GroundShift.moves(x - 1, z))
+			if run_tile >= 0 and (tile != run_tile or bends):
 				var base := Vector3(run_x, level - CAP_SINK, z)
 				var pts := []
 				var uvs := []

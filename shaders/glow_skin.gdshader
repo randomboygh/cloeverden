@@ -34,7 +34,7 @@ void vertex() {
 	world_pos = VERTEX;
 	world_normal = NORMAL;
 	face = UV2;
-	VERTEX = shear(VERTEX);
+	VERTEX = shear(VERTEX + ground_way(VERTEX));
 	// After the shear the height changes only the depth: the same place on the screen.
 	VERTEX.y += LIFT;
 }

@@ -44,6 +44,8 @@ var hives
 var yard
 ## Players on their own horses, and what those wear (Riding); null for none.
 var riding
+## The tame birds that keep their owners company (Companions).
+var companions
 ## What is taken by themselves and how many ids are marked «Не подбирать» (Choices).
 const PICKUP_ALL := Choices.PICKUP_ALL
 const PICKUP_KNOWN := Choices.PICKUP_KNOWN
