@@ -770,6 +770,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/beasts/beast_way.gd`: The way one wild beast came by, for those who read its trail (SkillSet.trail_reach): a point about every STRIDE world units, the oldest first.
 - `src/shared/game/beasts/beast_ways.gd`: The ways the wild beasts came by (BeastWay), for the trails hunters read (SkillSet.trail_reach); PlayerLink tells each player as much of them as their skill shows.
 - `src/shared/game/beasts/bonds.gd`: What binds a tame animal to its owner (decision 375, backlog 2ав line 6): its trust, its name and its nature, and whose young it is.
+- `src/shared/game/beasts/cave_way.gd`: The way through the air of a cave from where a flock hangs to the open sky (WildlifeCaves, the bats): looked for a few places at a time, over a grid of STEP cells, the nearest first.
 - `src/shared/game/beasts/companions.gd`: The tame birds that keep their owner company (the raven; decision 375, backlog 2ав line 12): what they bring, whom they warn of and how they heal.
 - `src/shared/game/beasts/dogs.gd`: What tells the dogs (WildlifeDog) from the other tame animals, and what a save keeps of them.
 - `src/shared/game/beasts/hives.gd`: Beehives (decision 210, backlog 2в.11): a thing set down whose item has `hive` is a store bees settle in and fill with honeycombs.
@@ -780,6 +781,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/beasts/way_in.gd`: The way of a beast that a fence stops (its species' `raid_fenced`: a wolf come by night, Yard) to a tame animal asleep in the open.
 - `src/shared/game/beasts/wildlife.gd`: The animals of the world.
 - `src/shared/game/beasts/wildlife_base.gd`: The first part of Wildlife (wildlife.gd is the last and tells what the animals do): the numbers of how they live and move, the Animal itself, the world they are in, and what the other parts ask of…
+- `src/shared/game/beasts/wildlife_caves.gd`: Wildlife, the beasts of the caves (decision 375, backlog 2ав line 13; docs/systems/wildlife/caves.md).
 - `src/shared/game/beasts/wildlife_company.gd`: Wildlife, the birds that keep their owner company (the raven; decision 375, backlog 2ав line 12): how one is won over and how it moves once tame.
 - `src/shared/game/beasts/wildlife_day.gd`: Wildlife, the day of a beast (plan/design/creatures-ai.md: rules for all, kinds differ only by their data): it grows hungry over a day of the game, not over a minute, so a hunter hunts once or twice…
 - `src/shared/game/beasts/wildlife_dog.gd`: Wildlife, the dog raised from a wolf's pup (decision 375, backlog 2ав line 7).
@@ -1005,6 +1007,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/beasts/riding_test.gd`: Riding one's own horse (Riding, Tack): it takes a saddle, then bags; its owner and their team get on, one at a time, and it goes where they do, faster than on foot, at a gallop while it has strength;…
 - `tests/unit/beasts/wasps_test.gd`: Shaking trees and their wasps (backlog 2г.2; ActionsGather._from_tree, Wasps): bare hands shake a tree's things down under its crown, not into the bag; a broadleaf crown in leaf now and then drops a…
 - `tests/unit/beasts/wildlife_bog_test.gd`: The beasts of the swamps (backlog 2ав line 13): the crocodile that lies in wait in the water, the viper that hisses before it bites and whose venom keeps wounds open, the heron that fishes on foot,…
+- `tests/unit/beasts/wildlife_caves_test.gd`: The beasts of the caves (WildlifeCaves, backlog 2ав line 13): they come and walk in the halls and know nothing of the land over them; the bats sleep under the vault, fly out at night by a way through…
 - `tests/unit/beasts/wildlife_day_test.gd`: The day of a beast (WildlifeDay): hungry over a day, not a minute; to the water at dusk, lying up at noon and when fed, under the trees in the rain; it looks up at whoever comes near before it runs…
 - `tests/unit/beasts/wildlife_dry_test.gd`: The beasts of the desert and the savanna (backlog 2ав line 13): the ostriches' nest and its eggs, which they keep people off, the scorpion's sting that slows the step, the pride that hunts what one…
 - `tests/unit/beasts/wildlife_feed_test.gd`: The beasts among themselves (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2): a pack takes prey one alone could not, a chase tires, a hunter's kill leaves a body it eats a while, scavengers…
@@ -1221,6 +1224,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icons/icon_bog_art.gd`: The pictures of what the swamps' beasts leave and live in (backlog 2ав line 13): the beaver's lodge, the moose's bed and its body.
 - `tools/art/icons/icon_build_art.gd`: The pictures of what is built and placed: fires, stations, furniture, chests, doors, windows, fences, boats and signs, drawn by tools/art/icons/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 - `tools/art/icons/icon_cart_art.gd`: The pictures of a donkey's packs and of the cart: a part of the items' pictures (IconArt.PARTS, its format there).
+- `tools/art/icons/icon_cave_art.gd`: The pictures of what the beasts of the caves leave (backlog 2ав line 13): the heap under the bats and its droppings, the molehill, the spider's web and its silk, the blind fish.
 - `tools/art/icons/icon_den_art.gd`: The pictures of the wild beasts' homes (content/animals/dens).
 - `tools/art/icons/icon_dry_art.gd`: The pictures of what the dry lands' beasts leave and live in (backlog 2ав line 13): the ostrich's egg, nest and body, the fennec's burrow.
 - `tools/art/icons/icon_flock_art.gd`: The pictures of what the flight of the flocks gives (backlog 2х item 7, the user's pick 2026-12-23): the bird call, the goose down, the down jacket, a goose taken and one roasted with apples.
@@ -1292,6 +1296,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/voxels/voxel_bog_art.gd`: Voxel models of the swamps' beasts (backlog 2ав line 13): the beaver's lodge and the moose's bed (prop), a moose killed (drop).
 - `tools/art/voxels/voxel_bottle_art.gd`: The voxel models of the message bottle (resources/bottle, backlog 2г item 29): the bottle a storm washes up, lying on the sand, and the traveller's little chest dug up where the map shows.
 - `tools/art/voxels/voxel_cart_art.gd`: Voxel models of the cart a donkey or a horse draws (`drop`, centred on the origin): its body with the shafts, one wheel, and what it carries by how full it is, along its length (z, front to the…
+- `tools/art/voxels/voxel_cave_art.gd`: Voxel models of the beasts of the caves (backlog 2ав line 13): the heap that grows under a flock of bats, the mole's heap of loose earth and the web of a cave spider.
 - `tools/art/voxels/voxel_crystal_art.gd`: The voxel models of the rock crystal's druses (resources/caves, the crystal cave): a few six-sided points of pale, almost white crystal growing out of a little heap of dark rubble, the middle one…
 - `tools/art/voxels/voxel_den_art.gd`: Voxel models of where the wild beasts live (backlog 2ав line 4): the wolf's den, the fox's burrow, the hare's hole, the bear's winter den, the deer's lay and the boar's bed.
 - `tools/art/voxels/voxel_dry_art.gd`: Voxel models of the dry lands' beasts (backlog 2ав line 13): the fennec's burrow and the ostrich's nest, bare and with one egg to four in it (prop), and what lies on the ground: an ostrich's egg, an…

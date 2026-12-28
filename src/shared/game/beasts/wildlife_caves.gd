@@ -31,6 +31,10 @@ const VAULT := Vector2i(4, 9)
 const HANG_LOW := 0.75
 const BAT_HIGH := Vector2(1.4, 3.0)
 const BAT_ROAM := 9.0
+## Two flocks by mouths are at least so far from each other, and a flock with no way out hunts so far round its place in the
+## hall (world units).
+const FLOCKS_APART := 20.0
+const HALL_ROAM := 4.0
 ## What rouses the flock: a light held, or a loud step or a blow, so near under it; for how long it circles, how far round
 ## the head and how high over it, and how long it minds nobody after that (seconds).
 const ROUSED_LIGHT := 3.2
@@ -65,6 +69,8 @@ var _deep_people := []
 var _swapped := false
 ## What kinds of cave the chunk being settled has (_populate_chunk): a biome or NONE for each column looked at.
 var _cave_here := []
+## Whether a way into the ground opens in that chunk: a flock of bats sleeps behind it, whatever kind of cave it is.
+var _mouth_here := false
 ## The ways out being looked for or found: the id of a flock's lead -> CaveWay.
 var _cave_ways := {}
 
@@ -228,13 +234,23 @@ func _sees(kind: String) -> Dictionary:
 ## What kind of cave each column looked at in chunk `key` has a hall of, NONE for no hall.
 func _caves_of(key: Vector2i) -> Array:
 	var out := []
+	_mouth_here = false
 	for j in range(CAVE_SAMPLE / 2, WorldData.CHUNK, CAVE_SAMPLE):
 		for i in range(CAVE_SAMPLE / 2, WorldData.CHUNK, CAVE_SAMPLE):
 			var x := key.x * WorldData.CHUNK + i
 			var z := key.y * WorldData.CHUNK + j
 			var levels := _halls_at(x, z, false)
 			out.append(_cave_at(x, levels[0], z) if not levels.is_empty() else Biomes.NONE)
+			_mouth_here = _mouth_here or not levels.is_empty() and _opens(x, levels[-1], z)
 	return out
+
+
+## Whether the open sky is a step or two from the hall's floor at cell x, y, z, on its level.
+func _opens(x: int, y: int, z: int) -> bool:
+	for d: Vector2i in [Vector2i(CAVE_SAMPLE, 0), Vector2i(-CAVE_SAMPLE, 0), Vector2i(0, CAVE_SAMPLE), Vector2i(0, -CAVE_SAMPLE)]:
+		if world.chunk_at(x + d.x, z + d.y) != null and absi(world.roof_level(x + d.x, z + d.y) + 1 - y) <= 2:
+			return true
+	return false
 
 
 ## The kind of cave at cell x, y, z, NONE where no layout tells.
@@ -264,6 +280,17 @@ func _populate_chunk(key: Vector2i) -> void:
 	super(key)
 
 
+## A flock that hangs is behind every mouth but one with another flock by it.
+func _families(kind: String, key: Vector2i, n: int) -> int:
+	if not _mouth_here or not AiRules.SPECIES[kind].hangs:
+		return super(kind, key, n)
+	var middle := (Vector2(key) + Vector2(0.5, 0.5)) * WorldData.CHUNK * CELL
+	for a in animals:
+		if a.kind == kind and Vector2(a.pos.x, a.pos.z).distance_to(middle) < FLOCKS_APART:
+			return 0
+	return 1
+
+
 ## A kind of the caves has the share of the chunk's columns that are halls of its caves.
 func _biome_share(kind: String, biomes: Array) -> float:
 	if not AiRules.CAVERS.has(kind):
@@ -271,6 +298,8 @@ func _biome_share(kind: String, biomes: Array) -> float:
 	var sum := 0.0
 	for b: int in _cave_here:
 		sum += lives_in(AiRules.SPECIES[kind], b)
+	if _mouth_here and AiRules.SPECIES[kind].hangs:
+		sum = maxf(sum, 1.0)
 	return sum / maxf(1.0, _cave_here.size())
 
 
@@ -294,7 +323,7 @@ func _spawn(kind: String, cells: Rect2i, away: float) -> Animal:
 		if levels.is_empty():
 			continue
 		var y: int = levels[rng.randi() % levels.size()]
-		if gen != null and lives_in(spec, _cave_at(x, y, z)) <= 0.0:
+		if gen != null and lives_in(spec, _cave_at(x, y, z)) <= 0.0 and not (spec.hangs and _mouth_here):
 			continue
 		var pos := Vector3(x + 0.5, y, z + 0.5) * CELL
 		if _near_people(pos, away):
@@ -352,10 +381,15 @@ func _settle_home(a: Animal, spec: Dictionary) -> void:
 	if not AiRules.CAVERS.has(a.kind):
 		super(a, spec)
 		return
+	if spec.hangs and not a.roost.is_finite():
+		return
+	# One left by a family before, on its level: a home stays when its beasts are forgotten with their land.
+	for e: Dictionary in placed.role_round("lairs", a.pos / CELL, HOME_REACH):
+		if e.item == spec.den and _family_of(e.cell) == null and absf(e.cell.y * CELL - _hall_y) < CAVE_MEETS * (2.0 if spec.hangs else 1.0):
+			_take_home(a, spec, e)
+			return
 	var from := floori(_hall_y / CELL + 0.01)
 	if spec.hangs:
-		if not a.roost.is_finite():
-			return
 		from = floori(a.roost.y / CELL) - VAULT.x + 1
 	var n := Placed.size_of(spec.den)
 	var reach := 1 if spec.hangs else CAVE_HOME
@@ -366,10 +400,22 @@ func _settle_home(a: Animal, spec: Dictionary) -> void:
 	if y < 0 or gen != null and lives_in(spec, _cave_at(corner.x, y, corner.y)) <= 0.0:
 		return
 	var e := lay_home(spec.den, Vector3i(corner.x, y, corner.y))
-	if e.is_empty():
-		return
+	if not e.is_empty():
+		_take_home(a, spec, e)
+
+
+## The family of `a` has home `e`: those that live inside one are in it at once; a flock that hangs hangs over it.
+func _take_home(a: Animal, spec: Dictionary, e: Dictionary) -> void:
 	a.den = e.cell
 	e.empty = 0.0
+	if spec.hangs and not a.near and Vector2(Placed.center(e).x - a.roost.x, Placed.center(e).z - a.roost.z).length() > 2.0:
+		for o in _family(a):
+			var off := Vector3(_home_dice.randf_range(-1.0, 1.0), 0.0, _home_dice.randf_range(-1.0, 1.0))
+			var up := _vault_over(Vector3(0.0, e.cell.y * CELL, 0.0) + Vector3(Placed.center(e).x, 0.0, Placed.center(e).z) + off)
+			if up.is_finite():
+				o.pos = up
+				o.target = up
+				o.roost = up
 	if Items.get_item(spec.den).get("lair_inside", false):
 		for o in _family(a):
 			_lie_in(o, e)
@@ -484,6 +530,12 @@ func _flutters(a: Animal, spec: Dictionary) -> bool:
 		return true
 	if a.cause in ["out", "back"]:
 		return true
+	if night and lead.trail.is_empty() and _cave_ways.has(lead.id) and _cave_ways[lead.id].done:
+		# No way out of its hall: it hunts in there.
+		a.cause = "midges"
+		_drops(a)
+		_hunts_midges(a, lead)
+		return true
 	if night and not lead.trail.is_empty():
 		if a.near or _seen_from(a.pos) or _seen_from(lead.trail[-1]):
 			a.cause = "out"
@@ -560,8 +612,12 @@ func _airy(at: Vector3) -> Vector3:
 
 ## `a` zigzags after midges over the land round the mouth of its cave.
 func _hunts_midges(a: Animal, lead: Animal) -> void:
-	var mouth: Vector3 = lead.trail[-1]
 	a.think = rng.randf_range(0.35, 0.9)
+	if lead.trail.is_empty():
+		var off := Vector3(rng.randf_range(-HALL_ROAM, HALL_ROAM), rng.randf_range(-1.2, 0.1), rng.randf_range(-HALL_ROAM, HALL_ROAM))
+		a.target = _airy(a.roost + off)
+		return
+	var mouth: Vector3 = lead.trail[-1]
 	var to := mouth + Vector3(rng.randf_range(-BAT_ROAM, BAT_ROAM), 0.0, rng.randf_range(-BAT_ROAM, BAT_ROAM))
 	var was := _hall_y
 	_hall_y = INF

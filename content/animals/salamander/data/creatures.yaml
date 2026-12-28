@@ -14,7 +14,7 @@
   active: any
   waters: false
   hunger_days: 4
-  count: 70
+  count: 220
   brood: 3
   sprite: salamander
   frames: 45

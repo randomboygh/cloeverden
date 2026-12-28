@@ -12,7 +12,7 @@
   human_wariness: 0.6
   fire_wariness: 0.0
   active: any
-  count: 30
+  count: 300
   brood: 2
   sprite: cave_fish
   frames: 10

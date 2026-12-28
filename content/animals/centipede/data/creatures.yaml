@@ -14,7 +14,7 @@
   active: any
   waters: false
   hunger_days: 1.5
-  count: 70
+  count: 120
   brood: 2
   sprite: centipede
   frames: 51

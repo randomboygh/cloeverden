@@ -14,7 +14,7 @@
   fire_wariness: 0.0
   active: night
   waters: false
-  count: 260
+  count: 320
   brood: 1
   flock: [4, 7]
   sprite: bat

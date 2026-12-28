@@ -14,7 +14,7 @@
   active: any
   waters: false
   hunger_days: 2
-  count: 90
+  count: 450
   brood: 3
   sprite: mole
   frames: 54

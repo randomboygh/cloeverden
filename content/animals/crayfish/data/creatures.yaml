@@ -14,7 +14,7 @@
   fire_wariness: 0.0
   patient: true
   active: any
-  count: 110
+  count: 2500
   brood: 4
   sprite: crayfish
   frames: 51

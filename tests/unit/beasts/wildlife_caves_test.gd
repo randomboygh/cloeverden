@@ -159,6 +159,24 @@ func _test_bats() -> void:
 	_check(back, "by day they are back under the vault (%s)" % [flock.map(func(a) -> String: return "%s %s" % [a.cause, a.pos / CELL])])
 
 
+	life = _hall()
+	for z in range(SHAFT.position.y, SHAFT.end.y):
+		for x in range(SHAFT.position.x, SHAFT.end.x):
+			life.world.set_cell(x, ROOF, z, Mat.STONE)
+			life.world.set_natural(x, ROOF, z, true)
+	# The land goes on past the edge of the world the test has: walls there.
+	for i in WorldData.CHUNK * 6:
+		for y in range(FLOOR, ROOF):
+			for at: Vector2i in [Vector2i(i, 30), Vector2i(i, 66), Vector2i(30, i), Vector2i(66, i)]:
+				life.world.set_cell(at.x, y, at.y, Mat.STONE)
+	flock = _flock(life, 48.5, 47.5)
+	life.people = [_caver(56, 47)]
+	life.clock.time_of_day = life.clock.time_at_sun(NIGHT)
+	_check(_run(life, 40.0, func() -> bool: return flock.all(func(a) -> bool: return a.flying)), "in a hall with no way out they hunt under the vault (%s)" % flock[0].cause)
+	_run(life, 15.0)
+	_check(flock.all(func(a) -> bool: return a.pos.y < ROOF * CELL and a.pos.distance_to(a.roost) < 9.0), "and stay in it")
+
+
 func _test_roused() -> void:
 	var life := _hall()
 	var flock := _flock(life, 48.5, 47.5)

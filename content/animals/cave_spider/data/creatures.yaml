@@ -14,7 +14,7 @@
   active: any
   waters: false
   hunger_days: 6
-  count: 60
+  count: 110
   brood: 2
   sprite: cave_spider
   frames: 51
