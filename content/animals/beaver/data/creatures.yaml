@@ -42,7 +42,7 @@
   biomes: [biomes:swamp, biomes:floodplain]
   calls: beaver_gnaw
   alarm: beaver_slap
-  health: 10
+  health: 20
   coat: fur
   carcass: small_carcass
   den: beaver_lodge

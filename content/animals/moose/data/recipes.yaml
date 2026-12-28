@@ -2,10 +2,10 @@
 - id: raw_meat_from_moose_carcass
   title: "[animals.recipes.raw_meat_from_moose_carcass]"
   makes: raw_meat
-  count: 10
+  count: 9
   needs: {moose_carcass: 1}
   also:
-    - {item: hide, count: 3}
+    - {item: hide, count: 2}
     - {item: bone, count: 5}
     - {item: fat, count: 3}
   tools: [knife]
