@@ -600,6 +600,13 @@ func world_covered() -> bool:
 	return _menu_seen and view != null and view.menu_blur >= 1.0 and not draw_behind_menu
 
 
+## Whether that is so behind a collectible card on the whole screen: there the 3D view is not drawn over a world that goes
+## on either (a server's), the card alone being dear enough for a phone. The world itself, its sounds and what the server
+## sends go on; the card on its way off, it is drawn again.
+func card_covers() -> bool:
+	return card_window != null and is_instance_valid(card_window) and not card_window.leaving() and world_covered()
+
+
 func _process(delta: float) -> void:
 	var view = game.get("view") if game != null else null
 	if view == null:

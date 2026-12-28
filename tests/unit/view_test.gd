@@ -44,6 +44,25 @@ class FakeSettings:
 		pass
 
 
+## The game as AutoQuality asks it whether a frame counts, its own tree and HUD too; `card`: a card covers the world.
+class FakeCoveredGame:
+	extends RefCounted
+	var settings
+	var hud
+	var menu = null
+	var warmup = null
+	var character = null
+	var ready_to_play := true
+	var current_scene = self
+	var card := false
+
+	func get_tree():
+		return self
+
+	func card_covers() -> bool:
+		return card
+
+
 ## The link and the game's parts the others' view asks of, for the own balloon.
 class FakeLink:
 	var welcome := {"id": 5}
@@ -1094,6 +1113,19 @@ func _test_auto_quality() -> void:
 	s.values.merge(high, true)
 	var auto := AutoQuality.new({"settings": s, "hud": null})
 	_check(auto.step() == 0, "the defaults are the first step")
+	# Behind a card on the whole screen the world is not drawn (Hud.card_covers): such frames are not counted.
+	var covered := FakeCoveredGame.new()
+	covered.settings = s
+	covered.hud = covered
+	auto.game = covered
+	var counted: Array = [auto._counting()]
+	covered.card = true
+	counted.append(auto._counting())
+	auto.game = {"settings": s, "hud": null}
+	# It holds itself: let go of, or it would never be freed.
+	covered.hud = null
+	covered.current_scene = null
+	_check(counted == [true, false], "frames behind a card do not count for the quality chosen by itself: %s" % [counted])
 	# The light trees on by default and in every preset, «высокое» too (user 2026-12-11); a file saved before that
 	# with them off (v0.5.1241's «высокое») loads them on, else «Авто» found the settings on none of its steps; one
 	# saved after keeps the player's «подробные».

@@ -4277,6 +4277,7 @@ func _album_by_hand(main: Node) -> void:
 	hud.close_windows()
 	_check(hud.card_window == null and seen != null and not seen.visible and not seen.landed and Kit.place_of(hud.bag.slots[at]) == Rect2(),
 		"every window closed, it is gone at once")
+	await _card_over_going_world(main, id)
 	hud.toggle_bag()
 	hud.bag.show_tab("bag")
 	await _frames(3)
@@ -4385,6 +4386,27 @@ func _finds_by_hand(main: Node) -> void:
 	placed.take_away(placed.at(at))
 	who.inventory.remove(BEETLE, 99)
 	await _frames(2)
+
+
+## A card looked at while the world goes on, as a server's does: once the blur is whole the world is not drawn
+## (Hud.card_covers); the card on its way off, it is drawn again.
+func _card_over_going_world(main: Node, id: String) -> void:
+	var hud = main.hud
+	var port: SubViewport = main.view.viewport
+	var card: Control = hud.show_card(id, 0)
+	main.get_tree().paused = false
+	await _frames(2)
+	_check(port.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE and not hud.card_covers(),
+		"the world that goes on is drawn while it blurs behind a card")
+	await _until(func() -> bool: return hud.card_covers(), 5000)
+	await _frames(3)
+	_check(hud.card_covers() and not main.get_tree().paused and port.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+		"and stands still behind it, the world going on: mode %d" % port.render_target_update_mode)
+	card.close()
+	await _frames(2)
+	_check(card.leaving() and port.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE, "the card on its way off, the world is drawn again")
+	_check(await _is_freed(card) and hud.card_window == null, "and it is gone")
+
 
 
 ## Puts the card of viewer `show` away: is it on its way till it comes to `place`, a rectangle of the canvas?
