@@ -34,9 +34,6 @@ var marks := 0
 ## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in). Set, as `marks`, on a
 ## model of one's own.
 var goes_on := 0
-## Whether it has no contour at all (VoxelContour.add): a web, whose threads are thinner than the line round them would be. Set,
-## as `marks`, on a model of one's own.
-var no_contour := false
 ## Its colours that are wood and iron (VoxelBoards.colours), when it is a thing set down whose wood is drawn board by board, each
 ## such thing unlike the next: in its merged mesh and, in the heat, in the unmerged one (VoxelContour.EACH). Set, as `marks`,
 ## on a model of one's own.
@@ -212,7 +209,6 @@ func marked(bits: int):
 	out.glints = glints
 	out.marks = bits
 	out.goes_on = goes_on
-	out.no_contour = no_contour
 	out.boards = boards
 	out.creases = creases
 	return out
@@ -225,7 +221,6 @@ func cut_below(rows: int):
 	var out = get_script().new()
 	out.marks = marks
 	out.goes_on = goes_on
-	out.no_contour = no_contour
 	out.boards = boards
 	out.creases = creases
 	for p: Vector3i in voxels:

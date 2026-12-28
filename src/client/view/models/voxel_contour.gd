@@ -156,7 +156,7 @@ static func _steps(strides: Vector3i) -> Array:
 
 ## Adds the contour of `model` to `buf` while there is one (`on`), as `lay` does; returns how many strips it took.
 static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
-	return lay(model, buf, how, sunk) if on and how != NONE and not model.no_contour else 0
+	return lay(model, buf, how, sunk) if on and how != NONE else 0
 
 
 ## Lays the contour of `model` (VoxelModel) into `buf` in strips as `how` says (LONG, EACH), switched on or not (the glow

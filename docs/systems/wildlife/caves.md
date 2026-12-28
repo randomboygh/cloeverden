@@ -44,7 +44,8 @@ neither it stays (`placed_build.gd` `_clear_web`). Two threads of silk are spun 
 hear a beast of the caves through the rock (`ROCK_BETWEEN`).
 
 **Pictures.** `tools/art/animals/write_beasts.py`: the parts in `beasts_cave.py`, the movements in `cave_moves.py`, the fish in
-`small_fish.py`; the heaps and the web in `tools/art/voxels/voxel_cave_art.gd` and `icon_cave_art.gd`. **Voices**: `tools/make_sounds.gd`, out
+`small_fish.py`; the heaps in `tools/art/voxels/voxel_cave_art.gd` and `icon_cave_art.gd`; the web, a see-through picture (`picture`, drawn by
+`sprite_soft.gdshader`) like the dewy ones on the bushes, in `tools/art/things/web_sprite.py`. **Voices**: `tools/make_sounds.gd`, out
 of near voices in `tools/sound/animal_voices.py`; the centipede's feet are built from nothing ([audio.md](../audio.md)).
 
 **Test.** `tests/unit/beasts/wildlife_caves_test.gd`.

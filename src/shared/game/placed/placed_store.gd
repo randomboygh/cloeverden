@@ -134,6 +134,8 @@ static var widest := 2
 const BLOW_REACH := 1.6
 ## The cells a side of a pit's cover, and what is left of a broken one: its cells taken, nothing in them.
 const PIT_WIDE := 3
+## How many cells across a web takes (`web`).
+const WEB_WIDE := 3
 const BROKEN_COVER := [[], [], [], [], [], [], [], [], []]
 ## What a station at work goes before one gone cold by among those with a slot free (alone_station), in slots.
 const WARM_FIRST := 1000
@@ -243,6 +245,17 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		to.sizes[kind] = 1
 		to.middles[kind] = SIDES.map(func(d: Vector3i) -> Vector2: return Vector2(0.5 + d.x * by, 0.5 + d.z * by))
 		return
+	if float(rec.get("web", 0.0)) > 0.0:
+		# A web, a picture across WEB_WIDE by WEB_WIDE cells: it takes them and stops nobody (Placed.web_at).
+		var open := []
+		for i in WEB_WIDE * WEB_WIDE:
+			open.append([])
+		var across := Vector2(WEB_WIDE, WEB_WIDE) * 0.5
+		to.footprints[kind] = open
+		to.turned[kind] = [open, open, open, open]
+		to.sizes[kind] = WEB_WIDE
+		to.middles[kind] = [across, across, across, across]
+		return
 	if rec.get("picture", "") != "":
 		# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
 		to.footprints[kind] = [SPRITE_BOX]
@@ -285,9 +298,6 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		var boxes := footprint(turned_voxels, n, rec.get("steps", false))
 		if rec.get("fence", false):
 			boxes = _fenced(boxes)
-		if float(rec.get("web", 0.0)) > 0.0:
-			# A web takes its cells and stops nobody (Placed.web_at).
-			boxes = boxes.map(func(_box) -> Array: return [])
 		if rec.get("seat", 1.0) > 1.0:
 			spots.append(seat_spots(turned_voxels, n))
 			boxes = _seat_boxes(boxes, spots[-1])

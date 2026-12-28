@@ -1284,6 +1284,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/things/snowman_sprite.py`: (no description)
 - `tools/art/things/texture_art.gd`: The textures of the prototype's cell materials, each three tiles of TILE px side by side (the top, the sides, the underside), drawn from a seeded noise per texel: `tools/art/make_textures.gd` writes…
 - `tools/art/things/tool_art.gd`: The sheets of the tools held in a hand, drawn pixel by pixel; tools/art/make_sprites.gd saves them as the core mod's pictures (content/core/sprites/held/<sprite>.png), which can be painted over by…
+- `tools/art/things/web_sprite.py`: (no description)
 
 ## tools/art
 
@@ -1296,7 +1297,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/voxels/voxel_bog_art.gd`: Voxel models of the swamps' beasts (backlog 2ав line 13): the beaver's lodge and the moose's bed (prop), a moose killed (drop).
 - `tools/art/voxels/voxel_bottle_art.gd`: The voxel models of the message bottle (resources/bottle, backlog 2г item 29): the bottle a storm washes up, lying on the sand, and the traveller's little chest dug up where the map shows.
 - `tools/art/voxels/voxel_cart_art.gd`: Voxel models of the cart a donkey or a horse draws (`drop`, centred on the origin): its body with the shafts, one wheel, and what it carries by how full it is, along its length (z, front to the…
-- `tools/art/voxels/voxel_cave_art.gd`: Voxel models of the beasts of the caves (backlog 2ав line 13): the heap that grows under a flock of bats, the mole's heap of loose earth and the web of a cave spider.
+- `tools/art/voxels/voxel_cave_art.gd`: Voxel models of the beasts of the caves (backlog 2ав line 13): the heap that grows under a flock of bats and the mole's heap of loose earth.
 - `tools/art/voxels/voxel_crystal_art.gd`: The voxel models of the rock crystal's druses (resources/caves, the crystal cave): a few six-sided points of pale, almost white crystal growing out of a little heap of dark rubble, the middle one…
 - `tools/art/voxels/voxel_den_art.gd`: Voxel models of where the wild beasts live (backlog 2ав line 4): the wolf's den, the fox's burrow, the hare's hole, the bear's winter den, the deer's lay and the boar's bed.
 - `tools/art/voxels/voxel_dry_art.gd`: Voxel models of the dry lands' beasts (backlog 2ав line 13): the fennec's burrow and the ostrich's nest, bare and with one egg to four in it (prop), and what lies on the ground: an ostrich's egg, an…
