@@ -1,0 +1,101 @@
+# The music of the video «Nature» (2026-12-28-nature.json), written out note by note and played with the game's own
+# notes by tools/music_preview.gd --score. A section a scene, 8 steps a second, the end card over the last section.
+#  1 the trees: the kalimba grows upward branch by branch under a flute tune at a walking pace, C major
+#  2 sunlight on the grass: small bells drop in one by one like the spots of sun, F lydian
+#  3 the shore: strums rock like a boat, the flute draws one long bending line over them, G
+#  4 the dive: at the eighth step a run plunges two octaves down, then a held choir with bubbles rising, A minor
+#  5 the leaves: the pipe's phrases and plucks flutter downward, D dorian
+#  6 the winter sun: long low tones and lone bells, the first tune comes back slowly and rests on C
+step: 0.125
+key: 0
+lead: 0.0
+tail: 3.0
+echo: [0.375, 0.24]
+sections: [40, 40, 40, 48, 40, 64]
+tracks:
+  - sound: note_flute
+    loud: 0.52
+    cut: true
+    notes:
+      - "4:4 7:2 8:2 9:6 8:2 7:4 5:4 6:2 7:2 8:4 9:8"
+      - "-:16 10?:4 9?:2 7?:2 8?:8 -:8"
+      - "6:6 7:2 8:8 11:6 10:2 9:8 8:4 6:4"
+      - "9:4 8:3 -:25 5?:6 7?:2 9?:8"
+      - "-:24 8?:4 5?:4 3?:8"
+      - "-:16 4:6 7:4 8:2 9:12 8:4 7:4 5:4 7:12"
+  - sound: pipe_note
+    octave: -1
+    cut: true
+    loud: 0.4
+    notes:
+      - "-:40"
+      - "-:40"
+      - "-:40"
+      - "-:48"
+      - "12:3 11:1 10:4 8:4 11:3 10:1 8:4 7:4 8:4 5:4 8:8"
+      - "-:64"
+  - sound: note_kalimba
+    loud: 0.48
+    notes:
+      - "0:2 2:2 4:2 7:2 3:2 5:2 7:2 10:2 5:2 7:2 9:2 12:2 4:2 6:2 8:2 11:2 7:2 9:2 11:2 14:2"
+      - "3?:4 7?:4 4?:4 8?:4 3?:4 7?:4 4?:4 8?:4 3?:4 7?:4"
+      - "-:40"
+      - "-:7 14!:1 12:1 11:1 9:1 7:1 5:1 4:1 2:1 0:1 -:6 2?:1 5?:1 9?:3 -:4 4?:1 7?:1 11?:3 -:3 5?:1 9?:1 12?:3"
+      - "-:2 15?:1 14?:1 12?:4 -:2 14?:1 12?:1 11?:4 -:2 12?:1 11?:1 8?:4 -:2 11?:1 10?:1 8?:4 -:2 8?:1 7?:1 5?:4"
+      - "-:40 0?:2 2?:2 4?:2 7?:2 3?:2 5?:2 7?:2 10?:2 7?:8"
+  - sound: note_bell
+    loud: 0.4
+    notes:
+      - "-:36 14?:4"
+      - "14:5 12:4 17:6 13:3 11:6 16:4 14:5 18:7"
+      - "-:40"
+      - "-:44 16?:4"
+      - "-:40"
+      - "14:8 12:8 11?:8 16?:8 14?:8 -:8 14?:4 16?:4 21?:8"
+  - sound: gusli_note
+    loud: 0.35
+    notes:
+      - "0+4:4 4:4 3+5:4 5:4 5+7:4 7:4 4+6:4 6:4 0+2+4:8"
+      - "-:40"
+      - "4+6+8:3 6:3 8:2 4+6+8:3 6:3 8:2 0+4+7:3 4:3 7:2 1+3+5:3 3:3 5:2 4+6+8:8"
+      - "5+7+9:7 -:41"
+      - "1+3+5:8 0+2+4:8 -1+1+3:8 0+2+4:8 1+3+5:8"
+      - "-:40 0+2+4:8 3+5+7:8 0+2+4+7:8"
+  - sound: note_pluck
+    loud: 0.4
+    notes:
+      - "-:40"
+      - "-3:8 -:8 -3:8 -:8 -3:8"
+      - "-3:8 -3:8 0:8 1:8 -3:8"
+      - "-:48"
+      - "1:8 0:8 -1:8 0:8 1:8"
+      - "-:64"
+  - sound: drum_boom
+    loud: 0.42
+    bend: 0.333
+    notes:
+      - "0?:8 0?:8 0?:8 0?:8 0?:8"
+      - "-:40"
+      - "0?:8 0?:8 0?:8 0?:8 0?:8"
+      - "-:16 0!:16 0?:16"
+      - "0?:8 0?:8 0?:8 0?:8 0?:8"
+      - "0?:16 -:24 0?:16 0?:8"
+  - sound: pad
+    held: true
+    loud: 0.22
+    notes:
+      - "0+4:8 3+7:8 5+9:8 4+8:8 0+4:8"
+      - "3+7:8 4+8:8 3+7:8 4+8:8 3+7:8"
+      - "4+8:16 0+4:8 1+5:8 4+8:8"
+      - "5+9:7 -2+2:25 3+7:16"
+      - "1+5:8 0+4:8 -1+3:8 0+4:8 1+5:8"
+      - "-2+2:16 3+7:16 4+8:8 0+4:8 3+7:8 0+4:8"
+  - sound: note_choir
+    loud: 0.28
+    notes:
+      - "-:40"
+      - "7+10?:16 -:24"
+      - "-:40"
+      - "-:16 5+7+9:16 3+5+7:16"
+      - "-:40"
+      - "5+7+9:16 3+5+7:16 4+6+8:8 4+7+9:8 3+5+7:8 4+7+9:8"
