@@ -384,9 +384,15 @@ func near_progress() -> float:
 	return 1.0 - left / maxf(near.size() * (WorldGen.SHAPED + 1.0), 1.0)
 
 
-## The chunks play starts with that the session has not made to the end, the nearest first.
+## The chunks play starts with that the session has not made to the end, the nearest first. Then those of the save: they are
+## SHAPED at once, but built only among neighbours with their trees, and left out, the neighbours beyond the screen's edge
+## were never made and the loading had no end (2026-12-28).
 func _near_wanted() -> Array[Vector2i]:
-	return _near_chunks().filter(func(key: Vector2i) -> bool: return gen.stages.get(key, 0) < WorldGen.SHAPED)
+	var near := _near_chunks()
+	var out := near.filter(func(key: Vector2i) -> bool: return gen.stages.get(key, 0) < WorldGen.SHAPED)
+	if out.is_empty():
+		out = near.filter(func(key: Vector2i) -> bool: return not chunk_nodes.has(key) and not gen.needed(key).is_empty())
+	return out
 
 
 ## The chunks play starts with (_is_near), the nearest first. Picked again only once the player or the screen has moved:
