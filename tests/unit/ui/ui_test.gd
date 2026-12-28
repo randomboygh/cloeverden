@@ -186,6 +186,7 @@ func run() -> void:
 	_test_bench_torch()
 	_test_bench_kinds()
 	_test_bench_quick()
+	_test_bench_scale()
 	_test_bench_pace()
 	_test_bench_ever_light()
 	_test_bench_shaders()
@@ -716,6 +717,31 @@ func _test_bench_kinds() -> void:
 		"a case's code says what of it is budgeted, its drawing what the CPU and the GPU took and what waited")
 	bench._kinds = ["general"]
 	bench.free()
+
+
+## The short check «Scale» (BenchScale, the user's ask 2026-12-29): the smaller pixels against the normal one by turns, on the
+## walk too, the parts hidden at the smallest set against the forest at that scale; none of it in the other runs, through in
+## the time of a short check; gone where the scale is the smallest already.
+func _test_bench_scale() -> void:
+	var Quick := Benchmark.Quick
+	var bench = Benchmark.new(_BenchGame.new())
+	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
+	bench._cheats = true
+	bench._kinds = ["scale"]
+	var plan: Array = bench._plan()
+	var own := plan.filter(func(c: Dictionary) -> bool: return c.of == "scale")
+	_check(plan[0].base and own.size() + 1 == plan.size() and own.any(func(c: Dictionary) -> bool: return c.get("walk", false) and Quick.by_turns(c))
+		and own.filter(func(c: Dictionary) -> bool: return c.has("hide")).all(func(c: Dictionary) -> bool:
+			return c.kept == {"pixel_scale": 0} and Quick.by_turns(c)) and own.back().place == Quick.CAMP,
+		"the scale's check: the forest, the walk and the camp's night: %s" % [names.call(plan)])
+	_check(bench._quick() and bench.estimate(["scale"])[1] <= 3 and Benchmark.short_of(["general"]) == "",
+		"it goes as a short check, %s minutes" % [bench.estimate(["scale"])])
+	for kinds: Array in [Benchmark.KINDS, [Quick.KIND]]:
+		bench._kinds = kinds
+		_check(bench._plan().all(func(c: Dictionary) -> bool: return c.of != "scale"), "none of its cases is in %s" % [kinds])
+	bench.game.settings.values.pixel_scale = 0
+	bench._kinds = ["scale"]
+	_check(names.call(bench._plan()) == ["forest, day"], "nothing to set against the smallest scale")
 
 
 ## The benchmark's quick check (BenchQuick, the user's ask 2026-12-26): the cases marked for it in the long runs, under

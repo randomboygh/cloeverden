@@ -129,12 +129,12 @@ func can_start() -> bool:
 	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
 
 
-## Starts a run of the kinds `kinds` (BenchPlans.KINDS, any of them together; or the quick check alone, Quick.KIND) from
+## Starts a run of the kinds `kinds` (BenchPlans.KINDS, any of them together; or one short check alone, SHORT) from
 ## the menu.
 func run(kinds: Array) -> void:
 	if running or _queued:
 		return
-	_kinds = [Quick.KIND] if Quick.KIND in kinds else KINDS.filter(func(k: String) -> bool: return k in kinds)
+	_kinds = [short_of(kinds)] if short_of(kinds) != "" else KINDS.filter(func(k: String) -> bool: return k in kinds)
 	if _kinds.is_empty():
 		return
 	start()
@@ -377,7 +377,7 @@ func _run() -> void:
 			var way := -WALK_WAY if c.get("back", false) else WALK_WAY
 			if c.has("to"):
 				way = _way_to(c.to)
-			walked = await _walk(Vector2(way.y, way.x) if c.get("side", false) else way, c.get("ms", WALK_MS))
+			walked = await _walk(Vector2(way.y, way.x) if c.get("side", false) else way, c.get("ms", WALK_MS), c if by_turns else {})
 			r = walked[0]
 		elif c.get("windows", false):
 			_window_at = 0
@@ -449,6 +449,9 @@ func _run() -> void:
 			# By turns: against its own frames with the part shown.
 			r.ref = r.ref.merged(r.shown, true)
 			r.erase("shown")
+			if walk:
+				# A walk has no case it stands against but itself: the summary tells its change under its own scene.
+				r.ref.name = r.name
 		if c.get("pace", false) and not r.ref.is_empty():
 			r.name = "%s (held to %s, uneven frames %d %% against %d %%)" % [c.name,
 				"none" if Engine.max_fps == 0 else str(Engine.max_fps), roundi(r.uneven * 100.0), roundi(r.ref.uneven * 100.0)]

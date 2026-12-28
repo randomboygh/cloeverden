@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 const CreaturesView := preload("res://src/client/game/creatures.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const Incline := preload("res://src/client/game/incline.gd")
 
 
 func run() -> void:
@@ -27,6 +28,7 @@ func run() -> void:
 		_test_hand_bird_states(bird[0], bird[1], bird[2])
 	_test_salmon_leap()
 	_test_by_hull()
+	_test_incline()
 
 
 ## An animal struck flinches as the blow lands, not before: its picture jerks up and away
@@ -745,3 +747,45 @@ func _test_by_hull() -> void:
 	_check(told.call() == [1.25, 1.25], "the hull gone on, no more: %s" % [told.call()])
 	_check(CreaturesView.UnderwaterShader.code.contains("const float BY_HULL = %.1f;" % CreaturesView.BY_HULL), "the shader reads the same scale")
 	c.free()
+
+
+## Ground told by its height in cells at each column along x: water (its surface at 1) where `wet`.
+class Hill:
+	var height: Callable
+	var wet: Callable = func(_x: int) -> bool: return false
+
+	func ground_height(x: float, _z: float) -> float:
+		return -1.0 if wet.call(floori(x)) else float(height.call(x))
+
+	func water_col(x: int, _z: int) -> int:
+		return 0b10 if wet.call(x) else 0
+
+
+## A long body is drawn nearer by as much as the ground rises under its length, at the end that is uphill, none on the flat,
+## down a slope or by a wall; and its flash, shade and mirroring keep that.
+func _test_incline() -> void:
+	var cell := WorldData.CELL
+	var hill := Hill.new()
+	var at := Vector3(10.0, 5.0 * cell, 10.0)
+	hill.height = func(_x) -> float: return 5.0
+	_check(Incline.lifts(hill, at, 1.25, 1.5) == Vector3.ZERO, "on the flat nothing is lifted")
+	var middle := at.x / cell
+	hill.height = func(x: float) -> float: return 5.0 + (x - middle) * 0.5
+	var lift := Incline.lifts(hill, at, 1.25, 1.25)
+	var up := lift.z if PixelView.right.x > 0.0 else lift.x
+	var down := lift.x if PixelView.right.x > 0.0 else lift.z
+	_check(up >= 0.625 and up < 0.75 and down <= lift.y and lift.y < 0.1, "up a slope the end uphill is lifted by its rise (%s)" % lift)
+	hill.height = func(x: float) -> float: return 5.0 if x < middle + 1.0 else 9.0
+	_check(Incline.lifts(hill, at, 1.25, 1.25) == Vector3.ZERO, "by a wall it is not drawn over it")
+	hill.height = func(_x) -> float: return 2.0
+	hill.wet = func(x: int) -> bool: return x < middle + 1.0
+	var low := Vector3(at.x, 1.0 * cell, at.z)
+	_check(Incline.lifts(hill, low, 1.25, 1.25).length() > cell, "in the water by the bank its end over the sand is lifted to it")
+	var sprite := MeshInstance3D.new()
+	PixelView.incline_sprite(sprite, Vector3(0.5, 0.125, 1.25))
+	PixelView.flash_sprite(sprite, 2)
+	PixelView.shade_sprite(sprite, 0.3)
+	sprite.basis.x.x = -1.0
+	_check(PixelView.sprite_incline(sprite) == Vector3(0.5, 0.125, 1.25) and PixelView.sprite_flash(sprite) == 2
+		and absf(PixelView.sprite_shade(sprite) - 0.3) < 1e-4, "the lift, the flash and the shade are told side by side")
+	sprite.free()

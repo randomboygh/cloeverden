@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## at most.
 
 const Dew := preload("res://src/shared/game/nature/dew.gd")
+const DewView := preload("res://src/client/view/effects/dew.gd")
 const Warmth := preload("res://src/shared/game/player/warmth.gd")
 const CELL := WorldData.CELL
 
@@ -12,6 +13,7 @@ func run() -> void:
 	_test_when()
 	_test_where()
 	_test_torn()
+	_test_parts()
 	_test_taken()
 	_test_wet_feet()
 
@@ -114,6 +116,30 @@ func _test_torn() -> void:
 	clock.day += 1
 	_check(not Dew.torn(w, clock, web[0]), "whole again the next morning")
 	_check(Dew.crossed(w, mid - Vector3(0, 0, 9), mid + Vector3(0, 0, 9)).is_empty(), "a leap from place to place tears nothing")
+
+
+## A web torn before the eyes parts over some frames and then is gone; one found torn already is not drawn at all.
+func _test_parts() -> void:
+	var w := _meadow()
+	var web := _with_web(w)
+	var glints := CPUParticles3D.new()
+	var view := DewView.new(glints)
+	view.world = w
+	view.clock = _dawn()
+	view._ready()
+	view.update(0.05, 1.0, 0.0, web[1], true)
+	var hung := view.webs.size()
+	w.web_torn[web[0]] = Dew.morning(view.clock)
+	view.update(DewView.TEAR_LOOK * 2.0, 1.0, 0.0, web[1], true)
+	_check(view.webs.size() == hung - 1 and view.parting.size() == 1, "a web torn before the eyes parts")
+	for i in 30:
+		view.update(0.05, 1.0, 0.0, web[1], true)
+	_check(view.parting.is_empty(), "and is gone in a while")
+	view.update(0.05, 0.0, 0.0, web[1], true)
+	view.update(0.05, 1.0, 0.0, web[1], true)
+	_check(view.webs.size() == hung - 1 and view.parting.is_empty(), "one found torn is not drawn")
+	view.free()
+	glints.free()
 
 
 func _test_taken() -> void:

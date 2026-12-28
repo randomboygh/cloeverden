@@ -38,8 +38,9 @@ const LIGHT_LOW := 0.7
 ## Its colours far off, by the horizon, and overhead.
 const FAR_COLOR := Color(1.0, 0.5, 0.26)
 const NEAR_COLOR := Color(0.95, 1.0, 0.93)
-## The flash from beyond the horizon as it bursts there: its beats [seconds after it is gone, how bright, how long].
-const BURSTS := [[0.0, 2.6, 0.6], [0.45, 1.8, 0.5], [0.85, 4.4, 2.3]]
+## The glow from beyond the horizon as it bursts there: the seconds it takes to come up and to die down, and how bright. One, and
+## soft: three flashes one after another read as the light blinking (the user, 2026-12-29).
+const BURST := [0.85, 2.6, 3.0]
 ## Its thunder comes after the last of them, the later the farther off it struck: so many world units a second, between so many
 ## seconds; the picture trembles with it (pixels, seconds) and a gust goes over the wood.
 const SOUND_SPEED := 60.0
@@ -204,7 +205,7 @@ func begin(place: Vector3, near: bool) -> void:
 	if near:
 		way = way.rotated(ASLANT if posmod(hash(place), 2) == 0 else -ASLANT)
 	fall = {"place": place, "near": near, "way": way, "seconds": 0.0, "struck": -1.0, "eye": p}
-	fall.boom = INF if near else (BEFORE + PAST) / SPEED + BURSTS[-1][0] + clampf(to.length() / SOUND_SPEED, SOUND_LATE.x, SOUND_LATE.y)
+	fall.boom = INF if near else (BEFORE + PAST) / SPEED + BURST[0] + clampf(to.length() / SOUND_SPEED, SOUND_LATE.x, SOUND_LATE.y)
 	var mat := _trail.material_override as ShaderMaterial
 	mat.set_shader_parameter(&"lasts", LASTS)
 	mat.set_shader_parameter(&"speed", _speed() / PX)
@@ -508,16 +509,13 @@ func _light(s: float) -> Array:
 		var far := Vector2(aside.length(), HEIGHT).length()
 		var to := Vector3(aside.x, maxf(HEIGHT, aside.length() * LIGHT_LOW), aside.y)
 		var e := LIGHT / (1.0 + pow(maxf(far - HEIGHT, 0.0) / LIGHT_HALF, 2.0))
-		e *= smoothstep(0.0, 1.1, s) * (1.0 + 0.09 * sin(s * 31.0) * sin(s * 13.0))
+		e *= smoothstep(0.0, 1.1, s) * (1.0 + 0.03 * sin(s * 31.0) * sin(s * 13.0))
 		e *= 1.0 - 0.75 * smoothstep(PAST - 14.0, PAST, gone)
 		var near := clampf(1.0 - (far - HEIGHT) / 34.0, 0.0, 1.0)
 		return [to.normalized(), FAR_COLOR.lerp(NEAR_COLOR, near), e]
-	# It bursts beyond the horizon: the land is lit from there once more, in beats.
+	# It bursts beyond the horizon: the land is lit from there once more.
 	var after := s - (BEFORE + PAST) / SPEED
-	var e := 0.0
-	for b: Array in BURSTS:
-		if after >= b[0]:
-			e = maxf(e, b[1] * exp(-(after - b[0]) / b[2] * 3.0) * smoothstep(0.0, 0.05, after - b[0]))
+	var e: float = BURST[2] * smoothstep(0.0, BURST[0], after) * (1.0 - smoothstep(BURST[0], BURST[0] + BURST[1], after))
 	if e < 0.02:
 		return []
 	return [Vector3(fall.way.x, 0.9, fall.way.y).normalized(), Color(1.0, 0.72, 0.42), e]
