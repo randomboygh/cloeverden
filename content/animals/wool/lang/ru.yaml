@@ -9,6 +9,8 @@
 "[animals.items.rabbit_fluff.about]": "Мягкий пух ручного зайца. Его срезают ножом или ножницами и прядут в пряжу."
 "[animals.items.sheep_wool]": "Овечья шерсть"
 "[animals.items.sheep_wool.about]": "Шерсть ручной овцы. Из неё прядут пряжу, руками или на прялке, и валяют валенки."
+"[animals.items.goat_down]": "Козий пух"
+"[animals.items.goat_down.about]": "Мягкий пух ручного козла. Из него прядут пряжу или вяжут платок."
 "[animals.items.wool_yarn]": "Шерстяная пряжа"
 "[animals.items.wool_yarn.about]": "Тёплая пряжа из овечьей шерсти или заячьего пуха. Из неё вяжут тёплую одежду, а на ткацком станке ткут ткань."
 "[animals.items.poncho]": "Пончо"
@@ -19,6 +21,8 @@
 "[animals.items.wool_hat.about]": "Тёплая шерстяная шапка с отворотом."
 "[animals.items.wool_scarf]": "Шарф"
 "[animals.items.wool_scarf.about]": "Длинный шерстяной шарф вокруг шеи. С ним ещё немного теплее."
+"[animals.items.down_shawl]": "Пуховый платок"
+"[animals.items.down_shawl.about]": "Лёгкий пушистый платок на плечи. Теплее для шеи ничего нет."
 "[animals.items.felt_boots]": "Валенки"
 "[animals.items.felt_boots.about]": "Высокие сапоги из валяной шерсти. Теплее обуви нет."
 
@@ -30,4 +34,5 @@
 "[animals.recipes.wool_sweater]": "Свитер"
 "[animals.recipes.wool_hat]": "Вязаная шапка"
 "[animals.recipes.wool_scarf]": "Шарф"
+"[animals.recipes.down_shawl]": "Пуховый платок"
 "[animals.recipes.felt_boots]": "Валенки"

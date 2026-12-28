@@ -16,6 +16,8 @@ const WOOD_DARK := Color(0.45, 0.27, 0.16)
 const IRON := Color(0.5, 0.52, 0.58)
 const WOOL := Color(0.96, 0.93, 0.85)
 const WOOL_DARK := Color(0.82, 0.77, 0.67)
+const DOWN := Color(0.61, 0.58, 0.61)
+const DOWN_DARK := Color(0.49, 0.46, 0.5)
 const CORD := Color(0.86, 0.79, 0.62)
 
 
@@ -38,7 +40,9 @@ static func prop(model: String):
 static func drop(model: String):
 	match model:
 		"sheep_wool":
-			return _wool()
+			return _wool(WOOL, WOOL_DARK)
+		"goat_down":
+			return _wool(DOWN, DOWN_DARK)
 		"bronze_shears":
 			return _shears(Color(0.72, 0.5, 0.26))
 		"iron_shears":
@@ -49,7 +53,7 @@ static func drop(model: String):
 
 
 ## A flat armful of curly wool.
-static func _wool() -> VoxelModel:
+static func _wool(light: Color, dark: Color) -> VoxelModel:
 	var m := VoxelModel.new()
 	for y in 4:
 		for x in range(-5, 6):
@@ -59,7 +63,7 @@ static func _wool() -> VoxelModel:
 				if d > (1.0 if n < 70 else 0.86):
 					continue
 				var curl := posmod(hash(Vector2i(floori((x + y) / 2.0), floori((z + y) / 2.0))), 100)
-				m.set_voxel(Vector3i(x, y, z), WOOL_DARK if curl < 34 or y == 0 else WOOL)
+				m.set_voxel(Vector3i(x, y, z), dark if curl < 34 or y == 0 else light)
 	return m
 
 

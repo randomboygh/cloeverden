@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/goat/bundle.yaml
+"[animals.goat.bundle]": "Goats"
+
+# content/animals/goat/data/creatures.yaml
+"[animals.creatures.goat]": "Goat"
+"[animals.creatures.billy_goat]": "Billy goat"
+"[animals.creatures.kid]": "Kid"
+
+# content/animals/goat/data/guide.yaml
+"[animals.guide.goats]": "Goats"
+"[animals.guide.goats.about]": "Wild goats live in flocks on the rocks and alpine meadows, and now and then on plateaus, with a billy goat in every flock. Feed a goat mown grass or grain from the hand five times and it is yours. It is too big for the bag: lead it behind you, and call the whole flock with a whistle. From spring to autumn goats feed themselves where grass grows, and in winter they eat hay from a feeder or a haystack. They always need water, and with nothing to eat a goat dies after ten days. A fed goat can be milked once a day: take an empty bucket in your hand and walk up to her. She gives half as much milk as a cow, and eats half as much. The billy goat gives no milk, but he grows long warm down in three days: shears take all of it, a knife half. Yarn is spun from the down, and a shawl is knitted from it."
+"[animals.guide.kids]": "Kids and billy goats"
+"[animals.guide.kids.about]": "With a billy goat in the flock a fed and watered goat bears a kid: every six days in spring, and in the other seasons only if she sleeps under a roof. The kid takes the coat of one of its parents, now and then a new one, and is grown up after five well-fed days. Once there are ten goats, they have no more young. Goats jump up ledges two blocks high, where a wolf can't follow. Your own goat climbs rocks after you too, but told to stay it keeps to its place, and a fence holds it. At night a wolf may come for a goat if the fence has a gap or the gate is open. A wild billy goat never attacks first. If you hit him, he lowers his horns, and that is the time to run: then he charges. A tame one doesn't butt."
+
+# content/animals/goat/data/sounds.yaml
+"[animals.sounds.goat]": "Goat: a bleat"
+"[animals.sounds.billy_goat]": "Billy goat: a bleat"
+"[animals.sounds.kid]": "Kid: a bleat"

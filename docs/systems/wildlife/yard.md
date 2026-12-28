@@ -1,7 +1,8 @@
 # The yard: kept animals
 
 Part of [Beasts](../wildlife.md). How the tame animals that are kept live (decision 239, backlog 2х.10; the sheep: 2х.11,
-decision 271; the cows: 2х.12, decision 288; the horses: 2х.13, ridden: [riding.md](riding.md)).
+decision 271; the cows: 2х.12, decision 288; the horses: 2х.13, ridden: [riding.md](riding.md);
+the goats: 2ав.9).
 
 **Purpose.** A tame animal whose species `eats` is kept: it lives off what its owner sets down near the place where it
 was told to stay, gives something by itself for good keeping, has its young there and sleeps there. Badly kept it gives
@@ -44,9 +45,11 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   (`Tools.wool_off`), a `tend_swing` for each, with shears `SHEARS_PACE` a third of that. A species with `wool_looks` 3 is
   seen in it (`Wildlife.wool_of`, told as the tenths grown, `gives`): its picture has the breeds' rows once for the whole
   fleece, once for one half grown, once for one just shorn. A wild one, and one tamed just now, has it whole.
-- **Milk** (`milk`, `milk_days`, `milk_most`: the cow) grows by the same meter as wool (`AiRules.grown`, `grown_days`), calf or
+- **Milk** (`milk`, `milk_days`, `milk_most`: the cow, the goat) grows by the same meter as wool (`AiRules.grown`, `grown_days`), calf or
   no calf. A bucket that `milks` (an item's field: the empty one) in the hand takes all of it, a `tend_swing` for each jug: the
   jugs go into the bag, the bucket stays empty. `wool_looks` 2 are her udder full and milked.
+  One thing grows on one kind: of the goats she gives milk, the billy goat his down (`wool: goat_down`, `wool_looks` 2: long and
+  combed).
 - **Droppings** (`dung`, an item; `Animal.dung`): a piece grows in `dung_days` of good keeping, none while it sits on
   eggs. It leaves the whole ones once a night, after midnight (`_foul`): one that sleeps in a coop, or would, in the heap
   beside that coop (`_heap_by`: the first free side of `DUNG_SIDES`, on the coop's level), any other where it lies. One heap
@@ -59,7 +62,7 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   one sits down on them (`BROODY` times a day on average), sits `broods_days` warm and fed days and lays nothing. Then
   as many `young` hatch, each of her breed or the mate's, `NEW_BREED` a tenth of them of any. The eggs taken, the nest
   gone, struck or called away, she gets up (`get_up`). None sits down where the family would grow past `herd`.
-- **Young born alive** (`bears_days`: the sheep, the cows, the horses). With its `mate` (another of its own kind for a horse) in the family and room for one more (`herd`) a kept one
+- **Young born alive** (`bears_days`: the sheep, the goats, the cows, the horses). With its `mate` (another of its own kind for a horse) in the family and room for one more (`herd`) a kept one
   carries its next `young` (`Animal.bears`, days of good keeping): in spring anywhere, in the other seasons only after a
   night under a roof (not `rough`). After `bears_days` of them one is born beside it, of a breed as those hatched; the
   owner is told.
@@ -68,7 +71,7 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   number in the morning, one a look: `let_out`); the young take no room. Else it sleeps by a nest under a roof, else
   where it is. At midnight it is seen whether a roof is over it (`roofed`); if not it is `rough` till the next midnight:
   half the pace, and it wants a roof (`needs`).
-- **The night of the sheep, the cows and the horses** (`roost: fold`). At dusk one told to stay goes to the nearest place under a roof and lies
+- **The night of the sheep, the goats, the cows and the horses** (`roost: fold`). At dusk one told to stay goes to the nearest place under a roof and lies
   down there (`_fold`, `Animal.home_way`: `WayHome`): over the ground it walks, round a hay stack, in by a doorway or an
   open door, not through a shut one, within 16 cells of where it stays. Its whole body lies under the roof and clear of the
   walls and of the others, where there is such a place (`_end`, `is_free`). With no roof it lies down where it is; that
@@ -88,7 +91,7 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   sheds stays; what is too heavy (`carries_off`) it kills and eats there. The owner is told. A person, a fire or a blow
   frightens it off for that night. No other beast hunts a kept animal.
   - The fox comes for birds and passes any fence (`Animal.over_fences`).
-  - The wolf comes for sheep and lambs, one night in four of those a fox would come in, and a fence stops it
+  - The wolf comes for sheep, goats and their young, one night in four of those a fox would come in, and a fence stops it
     (`raid_fenced`): it goes in only by a gap or an open gate (`WayIn`), looked for from the sheep outwards; a gate shut
     before its nose makes it look anew. With no way in it goes round outside the fence and gives up after `RAID_TIME` 45 s.
     Of the cattle it takes the calves alone: a cow and a bull are too heavy for it, as they are for its pack in the wild.
@@ -148,6 +151,6 @@ droppings; it hears the whistle by itself, `whistle_reach`), a store with `feede
 a bed, the brooding hen), `tests/unit/wildlife_test.gd` (`_test_whistle`), `save_test.gd`
 (`_yard_by_tap`: the card by a tap in the game; `_shear_by_button`: a sheep shorn by the button and by a tap, fed by a
 tap; `_milk_by_button`: a cow milked by both), `tests/unit/yard_sheep_test.gd` (shears, the fleece, lambs, the fold and the ways to it, the wolf and the fence, the
-hay stack), `tests/unit/yard_cow_test.gd` (milking, the udder, the wild herd, taming, calves, the bull, what a wolf takes, a big body's way into a barn), `tests/unit/session_test.gd` (`_test_yard_ways`), `tests/unit/yard_test.gd` (food, water, the hare), `tests/unit/yard_flock_test.gd` (eggs, droppings, hunger, growing up,
+hay stack), `tests/unit/yard_cow_test.gd` (milking, the udder, the wild herd, taming, calves, the bull, what a wolf takes, a big body's way into a barn), `tests/unit/yard_goat_test.gd` (milk and down, the wild flock, taming, kids, the ledges, the fence, the billy goat), `tests/unit/session_test.gd` (`_test_yard_ways`), `tests/unit/yard_test.gd` (food, water, the hare), `tests/unit/yard_flock_test.gd` (eggs, droppings, hunger, growing up,
 brooding, breeds, the coop, the roof, the beast, saving; kinds of its own, so the game's numbers may change),
 `net_requests_test.gd` (`tame`, `tend`), `security_test.gd` (`requests_tend`).
