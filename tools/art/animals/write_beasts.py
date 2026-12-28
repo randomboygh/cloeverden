@@ -20,9 +20,9 @@ from beasts import PALETTES  # noqa: E402
 
 CONTENT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The squirrel and the hedgehog have too little health to limp (Wildlife.LIMP_LEAST).
-SMALL = ["stand", "walk", "idle", "sleep", "run", "hurt", "death"]
-QUIET = ["stand", "walk", "idle", "limp", "sleep", "run", "hurt", "death"]
-FIGHTS = ["stand", "walk", "idle", "attack", "limp", "sleep", "run", "hurt", "death"]
+SMALL = ["stand", "walk", "idle", "kneel", "sleep", "run", "hurt", "death"]
+QUIET = ["stand", "walk", "idle", "limp", "kneel", "sleep", "run", "hurt", "death"]
+FIGHTS = ["stand", "walk", "idle", "attack", "limp", "kneel", "sleep", "run", "hurt", "death"]
 STATES = {
     "bear": FIGHTS,
     "bear_cub": QUIET,
@@ -36,8 +36,8 @@ STATES = {
     "squirrel": SMALL,
     "cat": FIGHTS,
     "hedgehog": SMALL,
-    # Its leap is the game's (`hops`: it lifts the frog itself), so a frame in the air and one coming down are enough; nobody
-    # strikes it.
+    # Its leap is the game's (`hops`: it lifts the frog itself), so its frames are those in the air alone, set on the
+    # ground; nobody strikes it.
     "frog": ["stand", "leap", "idle"],
 }
 # The bundle of a young one is its mother's.
@@ -47,10 +47,10 @@ LOOKS = {"deer": ["deer", "doe"]}
 
 
 def leaps(moves):
-    """The frog in the air and coming down, both set on the ground."""
+    """The frog leaping off, stretched in the air, reaching for the ground and down, all set on the ground."""
     ground = bounds(moves["stand"])[3]
     out = []
-    for frame in (moves["walk"][3], moves["walk"][4]):
+    for frame in (moves["walk"][3], moves["walk"][5], moves["walk"][8], moves["walk"][9]):
         up = ground - bounds([frame])[3]
         out.append({(x, y + up): c for (x, y), c in frame.items()})
     return out

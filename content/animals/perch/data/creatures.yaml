@@ -1,7 +1,7 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture —
 # sprites/creatures/<sprite>.png of this bundle (drawn by tools/art/animals/write_small.py):
-# three species, frames: standing, tail ×4, fins; voices (calls, alarm) — its sounds.yaml.
+# three species, frames: standing, the tail's beat, fins; voices (calls, alarm) — its sounds.yaml.
 # A fish (swims): lives in the open water of rivers and lakes a little under the surface, in a school; it cannot be reached from the shore,
 # from the air — birds reach it. catch — what it turns into in the bag when it is pulled out with a rod (an item of the "Fish" bundle).
 - id: perch
@@ -16,8 +16,8 @@
   count: 8
   brood: 4
   sprite: perch
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   tints: ["#ffffff", "#ffd860", "#d89a6c", "#a8c8f0"]

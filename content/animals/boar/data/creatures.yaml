@@ -1,9 +1,10 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture — sprites/creatures/<sprite>.png
 # of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
-# back; in each the boar standing, the walk's six frames, the idle's six (one animation: its snout goes down to the ground
-# and up again), the attack's six (it paws the ground through the first three as it warns one off, `warns`, then runs its
-# tusks in), the limp's six, asleep (`sit`), the run's six, the blow's three, the death's five; killed, it lies on the
+# back; in each the boar standing, the walk, standing about (its snout goes down to the ground through the `bow`
+# frames, those of `graze`; its tail; its head up), the attack (it paws the ground through the first three as it warns
+# one off, `warns`, then runs its tusks in), the limp, lying down (`kneel`), asleep (`sit`, breathing), the run, the
+# blow, the death; killed, it lies on the
 # last till its carcass is taken. Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices
 # (calls, alarm) — its sounds.yaml.
 # A herd of boars: a leader and the others behind it (flock); hardly fears people.
@@ -20,18 +21,22 @@
   brood: 2
   sprite: boar
   biomes: [biomes:forest, biomes:swamp]
-  frames: 40
-  walk: 6
+  frames: 61
+  walk: 12
   attack: 6
   warns: 3
-  limp: 6
-  sit: 1
-  run: 6
+  limp: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  stride: 0.75
+  breathes: true
+  kneel: 2
+  bow: 2
   flock: [2, 4]
   likes: [plants:mushrooms]
   calls: boar
@@ -59,16 +64,20 @@
   active: any
   count: 0
   sprite: piglet
-  frames: 34
-  walk: 6
-  limp: 6
-  sit: 1
-  run: 6
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  bow: 2
   likes: [plants:mushrooms]
   biomes: [biomes:forest, biomes:swamp]
   calls: boar

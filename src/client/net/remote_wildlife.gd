@@ -26,6 +26,16 @@ const BeastWay := preload("res://src/shared/game/beast_way.gd")
 const GLIDE_MOST := 3.0
 const GLIDE_SHORTEST := 0.05
 const GLIDE_LONGEST := 0.3
+## An animal is drawn as if a spring drew it after the way between the snapshots, so it starts, turns and stops softly and an
+## uneven frame or a late snapshot does not jerk it: how stiff the spring is (a second; it lags about a snapshot behind), and
+## how near and how slow it is at rest.
+const FOLLOW := 12.0
+const FOLLOWED := 0.002
+const RESTS := 0.03
+## A glide lasts this many times the usual time between snapshots, so one that comes a frame late finds the animal still
+## going; how fast that usual time follows the last ones.
+const GLIDE_SPARE := 1.25
+const EACH_EASE := 0.25
 
 ## An animal as the client knows it (see Wildlife.Animal for what each field means).
 class Animal:
@@ -93,6 +103,10 @@ class Animal:
 	var since := 0.0
 	var span := 0.0
 	var gliding := false
+	## How fast it is drawn going (world units a second), how fast the server moves it, and the usual time between its snapshots.
+	var pace := Vector3.ZERO
+	var pace_to := Vector3.ZERO
+	var each := 0.0
 
 	## Whether it sits on eggs now (not one that carries its young).
 	func on_eggs() -> bool:
@@ -150,6 +164,7 @@ func take_born(args: Array) -> void:
 	a.kind = args[1]
 	a.tint = args[2]
 	a.pos = args[3]
+	a.to = args[3]
 	a.since = clock
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	a.radius = Wildlife.radius(spec)
@@ -256,14 +271,11 @@ func take_snap(list: Array) -> void:
 			a.pos = to
 			a.lift = float(s[2])
 			a.gliding = false
-		else:
-			a.from = a.pos
-			a.lift_from = a.lift
 			a.to = to
+			a.pace = Vector3.ZERO
+		else:
+			_begin_glide(a, to, now)
 			a.lift_to = float(s[2])
-			a.span = clampf(now - a.since, GLIDE_SHORTEST, GLIDE_LONGEST)
-			a.since = now
-			a.gliding = true
 		a.facing = float(s[3])
 		a.flying = bool(s[4])
 		a.perched = bool(s[5])
@@ -275,6 +287,23 @@ func take_snap(list: Array) -> void:
 		a.fresh = true
 
 
+## A glide of `a` begins, from where the snapshot before put it to where this one does (`to`).
+func _begin_glide(a: Animal, to: Vector3, now: float) -> void:
+	var gap := now - a.since
+	if a.each == 0.0 or gap > GLIDE_LONGEST:
+		# It stood: its snapshots come anew.
+		a.each = clampf(gap, GLIDE_SHORTEST, GLIDE_SHORTEST * 2.0)
+	else:
+		a.each = lerpf(a.each, maxf(gap, GLIDE_SHORTEST), EACH_EASE)
+	a.from = a.to
+	a.lift_from = a.lift
+	a.to = to
+	a.span = minf(a.each * GLIDE_SPARE, GLIDE_LONGEST)
+	a.pace_to = (to - a.from) / a.each
+	a.since = now
+	a.gliding = true
+
+
 ## Moves each gliding animal to where it is now on its way, `delta` seconds after the
 ## last call (see the top).
 func glide(delta: float) -> void:
@@ -284,10 +313,21 @@ func glide(delta: float) -> void:
 		if not a.gliding:
 			continue
 		var k := clampf((now - a.since) / a.span, 0.0, 1.0)
-		a.pos = a.from.lerp(a.to, k)
+		# The critically damped spring, worked out whole for the time of the frame, however long.
+		var goes := a.pace_to if k < 1.0 else Vector3.ZERO
+		var at := a.from.lerp(a.to, k)
+		var off := a.pos + goes * delta - at
+		var slip := a.pace - goes
+		var pull := (slip + off * FOLLOW) * delta
+		var fade := exp(-FOLLOW * delta)
+		a.pace = goes + (slip - pull * FOLLOW) * fade
+		a.pos = at + (off + pull) * fade
 		a.lift = lerpf(a.lift_from, a.lift_to, k)
 		a.fresh = true
-		a.gliding = k < 1.0
+		if k >= 1.0 and a.pos.distance_squared_to(a.to) < FOLLOWED * FOLLOWED and a.pace.length_squared() < RESTS * RESTS:
+			a.pos = a.to
+			a.pace = Vector3.ZERO
+			a.gliding = false
 
 
 ## A paw came down: [id, at, dir, left, size].

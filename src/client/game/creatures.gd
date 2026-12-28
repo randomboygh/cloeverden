@@ -52,12 +52,15 @@ const BY_HULL := 4.0
 const HULL_PAST := 1.3
 const FISH_TALL := 1.0
 
-## Frames of a wing beat a second.
-const FLAP_RATE := 12.0
+## Wing beats a second; a bird of GLIDER_MASS kg or more glides on spread wings for the last GLIDES of each GLIDE_BEATS of them.
+const FLAP_RATE := 3.0
+const GLIDER_MASS := 0.4
+const GLIDE_BEATS := 7.0
+const GLIDES := 2.0
 ## Frames a second of the wing beat of a flyer sitting still (see Wildlife.sits_still),
 ## seconds it sits with its wings still between two flutters, and how long a flutter lasts:
 ## each on its own clock, so they do not all flap at once.
-const SIT_FLAP_RATE := 4.0
+const SIT_FLAP_RATE := 8.0
 const SIT_GAP := Vector2(3.0, 9.0)
 const SIT_FLUTTER := Vector2(0.5, 1.2)
 ## World units round a sprite's culling box for what the shaders move a little (the
@@ -101,6 +104,28 @@ const HOP_STEP := 0.36
 ## Seconds each frame of an idle animation shows (a species with `idle_anim`), and each of a warning of several (`warns`).
 const IDLE_FRAME := 0.35
 const WARN_FRAME := 0.25
+## Seconds each frame of its head going down or up shows (`bow`), and of its lying down or getting up (`kneel`); how long it
+## holds its head at the ground and how long each of those frames, and how long a breath of one asleep is.
+const BOW_FRAME := 0.07
+const KNEEL_FRAME := 0.14
+const GRAZES := Vector2(2.0, 6.0)
+const CHEWS := Vector2(0.22, 0.65)
+const BREATH := 1.3
+## The share of the idles with its head down; the rest are stirrings (its tail, its head up), frames of STIR seconds.
+const GRAZES_OFTEN := 0.6
+const STIR := 0.17
+const STIRS := 5
+## Seconds after it stopped till its first idle.
+const FIRST_IDLE := Vector2(0.3, 1.6)
+## Rounds of its walk a second in which it finishes the step it stopped in, and where in a round its feet are under it.
+const SETTLES := 1.5
+const FEET_UNDER := [0.3, 0.8]
+## Turning about it shows its front or its back for so many seconds between its sides.
+const PASSES := 0.13
+## How much of its way (world units) the way it is drawn facing takes to follow the one it goes.
+const WAY_EASE := 0.14
+## How far one that goes in leaps (`bounds`) keeps to its place on the ground between them in a run (1 wholly, as in the walk).
+const RUN_BOUNDS := 0.45
 ## The states in which one with `run` frames gallops: at its full speed, as it flees,
 ## hunts or charges (it goes about at a third of it, Wildlife._move).
 const RUNS := ["flee", "hunt", "charge", "rush", "gallop"]
@@ -228,6 +253,16 @@ class Kind:
 	var run := 0
 	var hurt := 0
 	var death := 0
+	## The first frame with its head down at the ground and how many, the idle ones before them of it going down; those of it
+	## lying down, right before `sit`; whether the last but one of `sit` is a breath; the way a round of its walk covers (world
+	## units); from when to when in a round one that goes in leaps is in the air (zero: it walks).
+	var low := 0
+	var lows := 0
+	var bow := 0
+	var kneel := 0
+	var breathes := false
+	var stride := 1.0
+	var bounds := Vector2.ZERO
 	## Whether its cry is drawn from the side alone: it turns so to cry (cry).
 	var cry_aside := false
 	## Whether its idle frames are one animation.
@@ -387,6 +422,25 @@ class Look:
 	var view := SIDE
 	## 1 facing right on the screen, -1 left (the side view mirrored).
 	var side := 0.0
+	## The way it goes over the screen, eased; the view it passes through as it turns about, till when (0: none).
+	var way := Vector2.ZERO
+	var pass_view := SIDE
+	var pass_till := 0.0
+	## The way it goes over the ground (a unit long), for one that goes in leaps.
+	var along := Vector2.ZERO
+	## Its step is not done yet (_settle), and when it was last looked at.
+	var stepping := false
+	var step_at := 0.0
+	## How far its head is on its way down (0 up, Kind.bow + 1 at the ground), till when it stays there; how far it lies
+	## (0 up, Kind.kneel lying); how many frames of a stirring are left and which.
+	var bowed := 0
+	var bowed_till := 0.0
+	var chews := 0
+	var knelt := -1
+	## When the next frame of either comes.
+	var pose_at := 0.0
+	var stirs := 0
+	var stir := 0
 	var last := Vector3.ZERO
 	var walked := 0.0
 	var idle := 0
@@ -594,6 +648,19 @@ func _build_looks() -> void:
 		k.rears = clampi(spec.get("rears", 1), 1, maxi(1, k.attack - 1))
 		k.windup = float(spec.get("windup", 0.5))
 		k.cry = mini(spec.get("call", 0), after)
+		var graze: Array = spec.get("graze", [])
+		if graze.size() == 2 and int(graze[1]) > 0:
+			k.low = graze[0]
+			k.lows = graze[1]
+			k.bow = clampi(spec.get("bow", 0), 0, maxi(0, k.low - 1 - k.walk))
+		k.kneel = mini(spec.get("kneel", 0), after)
+		k.breathes = spec.get("breathes", false) == true and int(spec.get("sit", 0)) > 1
+		k.stride = float(spec.get("stride", 0.0))
+		if k.stride <= 0.0:
+			k.stride = 2.0 * (0.25 + 0.3 * clampf(0.5 + spec.mass / 80.0, 0.5, 1.0))
+		var air: Array = spec.get("bounds", [])
+		if air.size() == 2 and float(air[1]) > float(air[0]):
+			k.bounds = Vector2(air[0], air[1])
 		k.cry_aside = spec.get("call_aside", false) == true
 		k.sit = mini(spec.get("sit", 0), after)
 		k.run = mini(spec.get("run", 0), after)
@@ -774,6 +841,9 @@ func _process(delta: float) -> void:
 			a.fresh = false
 			var sprite := look.sprite
 			# One gliding less than a pixel since its picture was last put (most fish, most frames) is where it was.
+			if looks[a.kind].bounds != Vector2.ZERO:
+				# Where its picture is goes by how far it is in its leap.
+				_went(a, look, flip)
 			if _put(a, look) or a.hop > 0.0 or look.leaping or not _fitted.has(sprite):
 				if look.depth >= 0.0:
 					_leap_look(a, look)
@@ -783,7 +853,7 @@ func _process(delta: float) -> void:
 		elif not a.near:
 			# Off every screen (Wildlife.look_from): its picture waits for its next step.
 			continue
-		elif not (a.flying or a.hop > 0.0) and now < look.change_at:
+		elif not (a.flying or a.hop > 0.0) and now < look.change_at and (look.pass_till == 0.0 or now < look.pass_till):
 			# Its walk goes by the way it covered, which changes only when it is fresh.
 			continue
 		var wings: Wings = looks[a.kind].wings
@@ -793,11 +863,17 @@ func _process(delta: float) -> void:
 		if look.aloft:
 			_landed(a, look)
 		var frame := _frame(a, look, beat, now)
-		var shown: int = looks[a.kind].shown(a.wool, look.view, frame)
+		var view := look.view
+		if look.pass_till > 0.0:
+			if now < look.pass_till and view == SIDE and a.hop <= 0.0 and not a.state in ["rest", "bite", "windup"]:
+				view = look.pass_view
+			else:
+				look.pass_till = 0.0
+		var shown: int = looks[a.kind].shown(a.wool, view, frame)
 		if shown != a.frame:
 			a.frame = shown
 			_show(a, look.sprite, shown)
-		var sx := look.side if look.view == SIDE else 1.0
+		var sx := look.side if view == SIDE else 1.0
 		if sx != look.flip:
 			look.flip = sx
 			look.sprite.scale.x = sx
@@ -823,11 +899,24 @@ func _put(a, look: Look) -> bool:
 		at.y -= looks[a.kind].wings.half
 	if a.limps and a.moving and looks[a.kind].limp == 0 and _on_bad_leg(a, look):
 		at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LIMP_PX / PixelView.PIXELS_PER_UNIT
+	if look.stepping and looks[a.kind].bounds != Vector2.ZERO:
+		var ahead := _leap_ahead(a, look, looks[a.kind])
+		at += Vector3(look.along.x, 0.0, look.along.y) * ahead
 	at = PixelView.snap(at)
 	if at == look.sprite.position:
 		return false
 	look.sprite.position = at
 	return true
+
+
+## How far ahead of its place (world units, under 0 behind) `look`, one of kind `k` that goes in leaps, is drawn: it stays where
+## it landed till it leaps again, though the rules move it evenly.
+static func _leap_ahead(a, look: Look, k: Kind) -> float:
+	var runs: bool = k.run > 0 and a.state in RUNS
+	var way: float = k.stride * (RUN_ROUND if runs else 1.0)
+	var t := fposmod(look.walked / way, 1.0)
+	return (smoothstep(k.bounds.x - 0.1, k.bounds.y + 0.1, t) if runs else clampf((t - k.bounds.x) / (k.bounds.y - k.bounds.x), 0.0, 1.0)) * way \
+			* (RUN_BOUNDS if runs else 1.0) - t * way * (RUN_BOUNDS if runs else 1.0)
 
 
 ## Whether limping animal `a` is on its bad leg now: a step of two, the shorter one.
@@ -846,7 +935,10 @@ func _look_up(a, look: Look, views: int) -> void:
 		var off := Vector2(tracks.focus.x - a.pos.x, tracks.focus.z - a.pos.z)
 		if off.length() < float(AiRules.SPECIES[a.kind].sight):
 			to = off
+	var side := look.side
 	_turn(look, to, views)
+	look.way = PixelView.screen_dir(to).normalized()
+	_pass(look, side, views)
 
 
 ## Turns animal `a` the way it moved since it was last drawn, and counts its walk.
@@ -872,6 +964,7 @@ func _went(a, look: Look, flip: float) -> void:
 		return
 	if moved < JUMP:
 		look.walked += moved
+		look.along = d / moved if look.along == Vector2.ZERO else look.along.lerp(d / moved, 1.0 - exp(-moved / WAY_EASE)).normalized()
 	var views: int = looks[a.kind].views
 	if a.tack >= Tack.CARTED:
 		_steer(a, look, d, views)
@@ -882,7 +975,11 @@ func _went(a, look: Look, flip: float) -> void:
 		var off := absf(fposmod(turn - look.octant + 4.0, 8.0) - 4.0)
 		if off > OCTANT_KEEP:
 			look.octant = int(roundf(turn)) % 8
-	_face_along(look, s, views)
+	# Not every shove or turn of its way at once: the way it goes in the last of its steps.
+	look.way = s.normalized() if look.way == Vector2.ZERO else look.way.lerp(s.normalized(), 1.0 - exp(-moved / WAY_EASE))
+	var side := look.side
+	_face_along(look, look.way, views)
+	_pass(look, side, views)
 	if look.side == 0.0:
 		look.side = a.facing * flip
 
@@ -895,6 +992,13 @@ static func _face_along(look: Look, s: Vector2, views: int) -> void:
 		look.view = SIDE
 	if absf(s.x) > 0.05 * s.length():
 		look.side = signf(s.x)
+
+
+## `look` faced the other way (`side`) before: it turns about through its front, or its back if it goes away from the camera.
+static func _pass(look: Look, side: float, views: int) -> void:
+	if views >= 3 and look.view == SIDE and side != 0.0 and look.side != side and look.flip != 0.0:
+		look.pass_view = BACK if look.way.y < 0.0 else FRONT
+		look.pass_till = Time.get_ticks_msec() * 0.001 + PASSES
 
 
 ## Animal `a` in the shafts moved by `d` (world xz): the cart comes round by CART_TURNS at most, and it faces the way the cart goes.
@@ -938,7 +1042,14 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	# The limp, the cry, the sitting, the run, the hurt and the death come last in the row (see looks).
 	var run: int = k.run
 	var hurt: int = k.hurt
-	var tail: int = k.limp + k.cry + k.sit + run + hurt + k.death
+	var tail: int = k.limp + k.cry + k.kneel + k.sit + run + hurt + k.death
+	if a.moving:
+		if not look.stepping:
+			look.stepping = true
+			look.stirs = 0
+		look.step_at = now
+	if look.bowed > 0 and (a.flying or a.hop > 0.0 or a.state in RUNS or a.state in FIGHTS or look.hurt_at >= 0.0 or look.cry_at >= 0.0):
+		look.bowed = 0
 	if look.hurt_at >= 0.0 and hurt > 0:
 		# Flinching at a blow (_flinch_step): its hurt frames one after another.
 		var at := int((now - look.hurt_at) / HURT_FRAME)
@@ -953,12 +1064,30 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	if look.on_eggs != broods:
 		look.on_eggs = broods
 		_put(a, look)
+	if k.kneel > 0:
+		if look.knelt < 0:
+			# First seen: as it is.
+			look.knelt = k.kneel if lies else 0
+		elif lies and look.knelt < k.kneel or not lies and look.knelt > 0:
+			if a.state in RUNS or a.state in FIGHTS or a.flying:
+				look.knelt = 0
+			else:
+				# On its way to the ground, or up from it.
+				look.idle = 0
+				look.bowed = 0
+				look.stepping = false
+				if now >= look.pose_at:
+					look.pose_at = now + KNEEL_FRAME
+					look.knelt += 1 if lies else -1
+				look.change_at = look.pose_at
+				return frames - run - hurt - k.death - k.sit - k.kneel + clampi(look.knelt - (1 if lies else 0), 0, k.kneel - 1)
 	if lies:
 		# Lying down: on its eggs, awake, in its first sitting frame, asleep in its last. Whether it sits on
 		# eggs may change as it lies there (RemoteWildlife.tended): looked at again in a while.
 		look.idle = 0
+		look.stepping = false
 		look.change_at = now + SIT_AGAIN
-		return frames - run - hurt - k.death - (k.sit if broods else 1)
+		return frames - run - hurt - k.death - (k.sit if broods else 2 if k.breathes and posmod(int(now / BREATH) + a.id, 2) == 0 else 1)
 	if look.cry_at >= 0.0:
 		# Crying out (cry): its frames one after another, while it stands in peace.
 		var gone := now - look.cry_at
@@ -974,9 +1103,15 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		# posmod: an instance id may be negative, and % of a negative number is negative,
 		# which picked frames off the end of the sheet (another view's), so a flyer seemed
 		# to spin in the air.
-		return 1 + posmod(int(beat) + a.get_instance_id(), walk)
+		var own: float = beat + fposmod(a.id * 0.37, 1.0)
+		if spec.mass >= GLIDER_MASS and a.state != "flee" and fposmod(own + a.id, GLIDE_BEATS) >= GLIDE_BEATS - GLIDES:
+			return 1 + walk / 4
+		return 1 + int(own * walk) % walk
 	if a.hop > 0.0 and walk > 1:
 		look.idle = 0
+		look.stepping = false
+		if walk > 2:
+			return 1 + mini(int(a.hop * walk), walk - 1)
 		return 1 if a.hop > 0.2 and a.hop < 0.8 else 2
 	var hop: int = k.hop
 	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0:
@@ -989,7 +1124,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			look.flutter_end = now + _rng.randf_range(SIT_FLUTTER.x, SIT_FLUTTER.y)
 		if now < look.flutter_end:
 			look.change_at = now + 1.0 / SIT_FLAP_RATE
-			return 1 if posmod(int(now * SIT_FLAP_RATE), 2) == 0 else 0
+			return 1 + posmod(int(now * SIT_FLAP_RATE), walk)
 		look.flutter_end = 0.0
 		look.change_at = now + _rng.randf_range(SIT_GAP.x, SIT_GAP.y)
 		return 0
@@ -1012,6 +1147,9 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		var blows: int = attack - k.rears
 		return frames - tail - blows + mini(int(gone / (Wildlife.blow_time(spec) / blows)), blows - 1)
 	look.bite_at = -1.0
+	if look.bowed > 0 and k.bow > 0 and a.state != "drink" and (a.moving or a.state in ["alert", "spent"]):
+		# Its head comes up as it starts off.
+		return _bow(k, look, false, now)
 	if attack > 0 and a.state == "warn":
 		# Warning one off: turned to them, crouched, its first attack frame, or those of its warning over and over.
 		_turn(look, Vector2(a.facing, 0.0), k.views)
@@ -1035,6 +1173,9 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		_turn(look, Vector2(a.facing, 0.0), k.views)
 		look.idle = 0
 		look.change_at = now + DRINK_FRAME
+		if k.bow > 0:
+			look.stepping = false
+			return _bow(k, look, true, now)
 		if down.size() == 2 and down[1] > 0:
 			return down[0] + int(now / DRINK_FRAME) % int(down[1])
 		var some := frames - 1 - walk - hop - attack - tail
@@ -1060,16 +1201,21 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		# RUN_ROUND of those.
 		look.idle = 0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
-		var size: float = clampf(0.5 + spec.mass / 80.0, 0.5, 1.0)
-		var step := 0.25 + 0.3 * size
 		if k.limp > 0 and a.limps:
-			return frames - tail + int(look.walked / (step * 2.0) * k.limp) % k.limp
+			return frames - tail + int(look.walked / k.stride * k.limp) % k.limp
 		if run > 0 and a.state in RUNS:
-			return frames - run - hurt - k.death + int(look.walked / (step * 2.0 * RUN_ROUND) * run) % run
-		return 1 + int(look.walked / step * maxf(walk / 2.0, 1.0)) % walk
+			return frames - run - hurt - k.death + int(look.walked / (k.stride * RUN_ROUND) * run) % run
+		return 1 + int(look.walked / k.stride * walk) % walk
+	if look.stepping and walk > 0 and not spec.flies and not k.fish and not a.hop > 0.0:
+		var at := _settle(a, look, k, now)
+		if at >= 0:
+			return at
+	look.stepping = false
 	var idles := frames - 1 - walk - hop - attack - tail
 	if idles <= 0 or now < look.change_at:
 		return look.idle
+	if k.bow > 0:
+		return _stand(k, look, 1 + walk + idles, now)
 	if k.idle_anim:
 		# One idle animation: played through now and then, back to standing.
 		if look.idle == 0:
@@ -1090,6 +1236,82 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 1 + walk + pick
 		var hold: Vector2 = IDLE_LONG if pick == idles - 1 and idles > 1 and not spec.flies else IDLE_HOLD
 		look.change_at = now + _rng.randf_range(hold.x, hold.y)
+	return look.idle
+
+
+## The frame of `look`, of kind `k`, that stopped in the middle of a step: it goes on till its feet are under it (one that goes in
+## leaps, till it has landed); -1 once it stands.
+func _settle(a, look: Look, k: Kind, now: float) -> int:
+	var t := fposmod(look.walked / k.stride, 1.0)
+	var on := t + SETTLES * clampf(now - look.step_at, 0.0, 0.05)
+	look.step_at = now
+	look.change_at = now
+	var ends: Array = [1.0] if k.bounds != Vector2.ZERO else FEET_UNDER
+	for end: float in ends:
+		if t <= end + 0.02 and on >= end - 0.04:
+			look.walked = fposmod(end, 1.0) * k.stride
+			look.stepping = false
+			look.change_at = now + _rng.randf_range(FIRST_IDLE.x, FIRST_IDLE.y)
+			_put(a, look)
+			return -1
+	look.walked = on * k.stride
+	if k.bounds != Vector2.ZERO:
+		_put(a, look)
+	if k.limp > 0 and a.limps:
+		return k.frames - k.leap - k.ridden - k.limp - k.cry - k.kneel - k.sit - k.run - k.hurt - k.death + int(fposmod(on, 1.0) * k.limp)
+	return 1 + int(fposmod(on, 1.0) * k.walk) % k.walk
+
+
+## The frame of `look`, of kind `k`, whose head goes `down` to the ground, or up from there: a frame every BOW_FRAME, then those
+## at the ground at random, each for a while of its own.
+func _bow(k: Kind, look: Look, down: bool, now: float) -> int:
+	if now >= look.pose_at or not down and look.bowed > k.bow:
+		if down and look.bowed > k.bow:
+			look.chews = (look.chews + _rng.randi_range(1, maxi(1, k.lows - 1))) % k.lows
+			look.pose_at = now + _rng.randf_range(CHEWS.x, CHEWS.y)
+		else:
+			look.bowed += 1 if down else -1
+			look.chews = 0
+			look.pose_at = now + BOW_FRAME
+	look.change_at = look.pose_at
+	look.idle = 0 if look.bowed == 0 else k.low + look.chews if look.bowed > k.bow else k.low - k.bow - 1 + look.bowed
+	return look.idle
+
+
+## The frame of `look`, of kind `k` with frames of its head going down, standing in peace: now and then it lowers its head and
+## keeps it there a while, or stirs (its tail, its head up); `past` is the frame past its idle ones.
+func _stand(k: Kind, look: Look, past: int, now: float) -> int:
+	if look.bowed > 0:
+		var frame := _bow(k, look, now < look.bowed_till, now)
+		if look.bowed == 0:
+			look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y) * 0.5
+		return frame
+	var first := k.low + k.lows
+	var stirring := past - first
+	if look.stirs > 0:
+		look.stirs -= 1
+		look.change_at = now + STIR
+		if look.stirs == 0:
+			look.idle = 0
+			look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y) * 0.5
+			return 0
+		look.idle = first + look.stirs % maxi(1, stirring - 1) if look.stir == 0 else 0
+		return look.idle
+	if stirring <= 0 or _rng.randf() < GRAZES_OFTEN:
+		look.bowed_till = now + _rng.randf_range(GRAZES.x, GRAZES.y)
+		return _bow(k, look, true, now)
+	if stirring > 1 and _rng.randf() < 0.6:
+		# Its tail to and fro.
+		look.stir = 0
+		look.stirs = STIRS
+		look.idle = first
+		look.change_at = now + STIR
+		return look.idle
+	# Its head up for a while.
+	look.stir = 1
+	look.stirs = 1
+	look.idle = past - 1
+	look.change_at = now + _rng.randf_range(IDLE_HOLD.x, IDLE_HOLD.y) * 1.5
 	return look.idle
 
 
@@ -1175,20 +1397,19 @@ func astride(a, at: Vector3, way: String, gallops: bool, delta: float) -> Array:
 	if absf(_fitted.get(look.sprite, INF) - look.sprite.position.y) > FIT_SLACK:
 		_fit(look.sprite)
 	var side := look.view == SIDE
-	var step := 0.25 + 0.3 * clampf(0.5 + spec.mass / 80.0, 0.5, 1.0)
 	# From the front and from behind one under a rider has frames of its own.
 	var own: bool = side or driven or k.ridden == 0
 	var last := k.frames - k.ridden
 	var frame := 0 if own else last
 	var up: int = spec.seat_up + (0 if side else 1)
 	# As its own walk and run go (_frame): two steps a round of the walk, RUN_ROUND of those a round of the run.
-	var round := look.walked / (step * 2.0 * (RUN_ROUND if gallops else 1.0))
+	var round := look.walked / (k.stride * (RUN_ROUND if gallops else 1.0))
 	if a.moving and gallops and k.run > 0:
 		var i := int(round * k.run) % k.run
 		frame = (last - k.hurt - k.death - k.run + i) if own else last + 1 + k.walk + i
 		up += _seat(spec.seat_run, i)
 	elif a.moving and k.walk > 0:
-		var i := int(look.walked / step * maxf(k.walk / 2.0, 1.0)) % k.walk
+		var i := int(round * k.walk) % k.walk
 		frame = 1 + i if own else last + 1 + i
 		up += _seat(spec.seat_walk, i)
 	var shown := k.shown(a.wool, look.view, frame)

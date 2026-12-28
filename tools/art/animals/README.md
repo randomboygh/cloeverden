@@ -14,5 +14,9 @@ Run from this folder (`python3 -I -B`: the writers find their modules beside the
 | the float of a fishing line | `assets/fishing_float.png` itself | `python3 -I -B fishing_float.py` | in it: the four floats as letters, each leaned, lowered and cut at the water's line cell by cell; the numbers of the sheet are in `src/client/view/fishing_float.gd` too |
 | bear, deer, boar, fox, hare, squirrel, wildcat, hedgehog, frog | the sheets themselves, `content/animals/<beast>/sprites/creatures/` | `python3 -I -B write_beasts.py [bear fox ...]` | `beasts.py` (each beast's palette and its parts as letters, in three views), `beast_moves.py` (the walk, the run, the idle, asleep, the attack, the limp, the blow and the death: one set of movements for those on four legs, one for those that hop), `beast_kit.py` (how the parts are laid and outlined) |
 
+How they move is shared: `gaits.py` gives where a foot, a back, a head and a tail are at a phase of the walk, of the gallop and of a
+leap, and how many frames each has (`WALK` 12, `RUN` 10, `SHORT` 8). A new animal takes its movements from there (`small_moves.py`,
+`beast_moves.py`), so it goes as smoothly as the others.
+
 A sheet's columns and rows are what `creatures.yaml` of its bundle says (`frames`, `walk`, `breeds` and so on,
 `docs/systems/wildlife/data.md`): a frame added here is added there. The horse's `seat_*` are measured from its back here.
