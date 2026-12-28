@@ -190,7 +190,7 @@ func _test_mods_closure() -> void:
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
 		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 39 and Mods.bundles("plants").size() == 80
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
-		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 110 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
+		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 112 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
 	for i in Content.loaded.size():
 		for need in Content.deps(Content.loaded[i]):
@@ -364,7 +364,7 @@ func _test_old_worlds() -> void:
 	# (the fish bundle has its fish swimming since, so it is no longer only things to make).
 	var since := ["animals/chicken", "animals/cow", "animals/dens", "animals/dog", "animals/donkey", "animals/flocks", "animals/game", "animals/goat", "animals/horse", "animals/manure", "animals/milk", "animals/raven", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
 		"plants/roasted_acorns", "tools/anvil", "tools/bloomery", "tools/bow", "tools/candle", "tools/composite_bow", "tools/drying_rack", "tools/fire_arrow", "tools/fishing_rod", "tools/knife", "tools/leather_sling", "tools/needle", "tools/lantern", "tools/sling", "tools/spear", "tools/loom", "tools/potters_wheel", "tools/tar_torch",
-		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
+		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/big_snare", "tools/pit_trap", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
 		"resources/flotsam", "animals/salting", "animals/stew", "plants/stew", "tools/oil_lamp", "tools/glow_lamp", "tools/snowshoes", "tools/tarred_cloak", "plants/quern", "tools/bellows", "tools/precious", "tools/compass", "tools/bell", "animals/smoking", "tools/fish_trap", "plants/compost", "plants/dried_fruit", "tools/instruments", "tools/tent", "tools/weather_vane",
 		"plants/fermenting", "plants/marinade", "tools/leister", "plants/poppy_baking", "animals/roe", "tools/snare", "tools/cache", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/whetstone", "tools/shears", "tools/spinning_wheel", "plants/cocoa", "tools/rubber", "tools/kapok", "tools/mahogany", "tools/gems", "tools/meteorite", "tools/camps", "tools/shield"]
@@ -864,7 +864,7 @@ func _test_crafting() -> void:
 	knows.learned.connect(func(id: String) -> void: heard.append(id))
 	inv.add("resources:fiber", 7)
 	knows.look_at(inv)
-	_check(knows.knows(cord) and "materials:cord" in heard and heard.size() == 4, "a recipe is learned when its materials have been in the bag: %s" % [heard])
+	_check(knows.knows(cord) and "materials:cord" in heard and heard.size() == 6, "a recipe is learned when its materials have been in the bag: %s" % [heard])
 	_check(Lang.t(Workshop.learned_line(PackedStringArray(["materials:cord"]))) == "New recipe: Cord"
 		and Lang.t(Workshop.learned_line(PackedStringArray(["materials:cord", "tools:workbench", "resources:campfire", "tools:torch"]))).begins_with("New recipes: Cord, ")
 		and Lang.t(Workshop.learned_line(PackedStringArray(["materials:cord", "tools:workbench", "resources:campfire", "tools:torch"]))).ends_with(" and 2 more"),

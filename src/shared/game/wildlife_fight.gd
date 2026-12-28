@@ -130,6 +130,9 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 		_remove(a)
 		return true
 	_see_limp(a)
+	if a.trap != null:
+		# It has nowhere to run.
+		return false
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if by != null and _fights_back(a, spec, by):
 		var roused: bool = a.foe == null
@@ -164,12 +167,20 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 ## Animal `a` is hit by something that does not hurt (a snowball) from world point `from`, meeting it in `lands` seconds:
 ## a wild one takes fright and runs; a tame one, one that would fight back and one already after somebody mind it not.
 func spook(a: Animal, from: Vector3, lands := 0.0) -> void:
-	if a.gone or a.owner >= 0 or a.foe != null or _fighter(a, AiRules.SPECIES[a.kind]):
+	if a.gone or a.owner >= 0 or a.trap != null or a.foe != null or _fighter(a, AiRules.SPECIES[a.kind]):
 		return
 	a.hurt = HURT_FLEE
 	a.hurt_from = from
 	a.idle = 0.0
 	a.think = clampf(lands, 0.0, LANDS_MOST)
+
+
+## Something burst at world point `at` (x, z): the beasts within `reach` world units run from there for `seconds`.
+func startle(at: Vector2, reach: float, seconds := 12.0) -> void:
+	for a: Animal in animals:
+		if not a.gone and a.trap == null and Vector2(a.pos.x, a.pos.z).distance_to(at) < reach:
+			a.hurt = maxf(a.hurt, seconds)
+			a.hurt_from = Vector3(at.x, a.pos.y, at.y)
 
 
 ## Whether the animals may go for the people now (the rules' `animal_attacks`).

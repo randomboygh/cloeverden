@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/pit_trap/bundle.yaml
+"[tools.pit_trap.bundle]": "Trap pit"
+
+# content/tools/pit_trap/data/items.yaml
+"[tools.items.pit_cover]": "Pit cover"
+"[tools.items.pit_cover.about]": "Sticks and grass to hide a pit. Dig a pit 3 by 3 cells and 2 deep, lay the cover over it and bait it: fruit or roots for a deer or a boar, meat for a wolf or a bear. A large beast that steps on it falls in and climbs out only a day later. People and tame animals walk over it safely. After a catch the pit needs a new cover."
+
+# content/tools/pit_trap/data/recipes.yaml
+"[tools.recipes.pit_cover]": "Pit cover"

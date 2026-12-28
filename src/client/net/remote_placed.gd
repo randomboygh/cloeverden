@@ -76,7 +76,7 @@ func _fill(e: Dictionary, d: Dictionary) -> void:
 			differs.append(k)
 	if differs.is_empty():
 		return
-	var swung: bool = "open" in differs
+	var swung: bool = "open" in differs or "sprung" in differs
 	if swung:
 		_unblock(e)
 	for k: String in differs:

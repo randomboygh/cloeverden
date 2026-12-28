@@ -104,7 +104,7 @@ func picture() -> Texture2D:
 
 
 ## The line under the name: how many slots of a store or a cargo are taken, how long a fire burns on, whose a boundary post
-## is, that a thing of snow melts and is not taken any more; "" with nothing to say.
+## is, that a thing of snow melts and is not taken any more, that a trap for large beasts went off; "" with nothing to say.
 func facts() -> String:
 	if target.has("vessel"):
 		var store: Dictionary = game.boats.store_of(target.vessel)
@@ -120,6 +120,8 @@ func facts() -> String:
 		return _fire_words(e)
 	if Placed.melt_stage(e) > 0:
 		return Lang.f("[1_is_melting_it_cant_be_taken]", [Lang.t(Items.title(e.item))])
+	if e.get("sprung", false):
+		return Lang.t("[cover_is_broken]" if Placed.is_pit(e) else "[snare_went_off]")
 	return _full("[taken_n_of_n]", e.items) if e.items != null and not StationSlots.is_station(e) and land.may_open(e) else ""
 
 
@@ -203,6 +205,10 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		# Nobody carries it: an empty one is dug away with a shovel (Placed.take_up says why not).
 		if builds:
 			out.append(["take", "[dig_it_away]", true])
+		return
+	if e.get("sprung", false) and Placed.is_pit(e):
+		if builds:
+			out.append(["take", "[clear_it_away]", true])
 		return
 	if not Placed.goes_into_bag(e):
 		if builds and Placed.is_fire(e) and not e.lit:

@@ -45,7 +45,7 @@ const DAWN_EVERY := 20.0
 const CRY_GAP := 40.0
 const DAWN_GAP := 4.0
 ## What keeps one with frames of its cry from calling on the screen.
-const BUSY := ["flee", "hunt", "eat", "warn", "charge", "circle", "windup", "rush", "bite", "spent"]
+const BUSY := ["flee", "hunt", "eat", "warn", "charge", "circle", "windup", "rush", "bite", "spent", "held", "pit"]
 ## The animals are listened to over this many frames, a share each frame.
 const SLICES := 8
 

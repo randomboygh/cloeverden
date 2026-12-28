@@ -205,12 +205,12 @@ func _at_beast(a: Animal, spec: Dictionary, b: Animal) -> void:
 		_go_for(b, a, false)
 
 
-## The nearest wild beast within `reach` of `post` dog `a` goes for, null for none.
+## The nearest wild beast within `reach` of `post` dog `a` goes for, null for none; one caught in a trap it lets be.
 func _intruder(a: Animal, _spec: Dictionary, post: Vector3, reach: float) -> Animal:
 	var best: Animal = null
 	var best_d := reach
 	for b in animals:
-		if b.owner >= 0 or b.gone or b.health <= 0 or b.aloft() or b.hurt > 0.0 or AiRules.BORN.has(b.kind):
+		if b.owner >= 0 or b.gone or b.health <= 0 or b.aloft() or b.hurt > 0.0 or b.trap != null or AiRules.BORN.has(b.kind):
 			continue
 		var d := _flat(post, b.pos)
 		if d >= best_d or not _reachable(a, b):

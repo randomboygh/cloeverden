@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/pit_trap/bundle.yaml
+"[tools.pit_trap.bundle]": "Ловчая яма"
+
+# content/tools/pit_trap/data/items.yaml
+"[tools.items.pit_cover]": "Настил ловчей ямы"
+"[tools.items.pit_cover.about]": "Прутья и трава, чтобы скрыть яму. Выкопайте яму 3 на 3 клетки глубиной 2, накройте настилом и положите приманку: плоды или корнеплоды для оленя и кабана, мясо для волка и медведя. Крупный зверь провалится и выберется только через сутки. Люди и ручные животные проходят по настилу. После поимки яме нужен новый настил."
+
+# content/tools/pit_trap/data/recipes.yaml
+"[tools.recipes.pit_cover]": "Настил ловчей ямы"

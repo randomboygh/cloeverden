@@ -13,6 +13,7 @@ extends RefCounted
 ## Shared, so the server can check the same rules.
 
 const Content := preload("res://src/shared/content/content.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 ## The names of the seasons by index, as Clock.SEASON_IDS.
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 const Items := preload("res://src/shared/content/items.gd")
@@ -71,14 +72,18 @@ static func refresh() -> void:
 ## trap (`fish_bait`) and of a crayfish trap (`night_bait`); a hive's colony (`hive_bees`, a
 ## colony carried to another hive); the bait of the animals a trap catches (`trap`: their
 ## `trap_bait`, else their `tame_food`; a snare, `trap_picky`, only those whose `trap_in`
-## names it, any other trap those with a `trapped` item whose `trap_in` names it or none, as
+## names it, one for large beasts, `big_trap`, any of those, any other trap those with a `trapped` item whose `trap_in` names it or none, as
 ## ActionsTame.trap_takes). Each pair gets a recipe of its own (_put_recipe).
 static func put_ins() -> Array:
 	var out := []
 	var fermenting: Array = Items.IDS.duplicate()
 	fermenting = fermenting.filter(func(id: String) -> bool:
 		return Items.get_item(id).get("ferments_to", "") != "" and float(Items.get_item(id).get("ferments", 0.0)) > 0.0)
-	for store: String in Items.IDS:
+	# (Those for large beasts after the others: a food's recipe for the trap it was first for keeps its name.)
+	var stores: Array = []
+	for large in [false, true]:
+		stores.append_array(Array(Items.IDS).filter(func(id: String) -> bool: return (Items.get_item(id).get("big_trap", "") != "") == large))
+	for store: String in stores:
 		var s := Items.get_item(store)
 		if int(s.get("storage", 0)) <= 0 or s.get("prop", "none") == "none":
 			continue
@@ -92,7 +97,7 @@ static func put_ins() -> Array:
 			for c: Dictionary in Content.records("creatures"):
 				var named: String = c.get("trap_in", "")
 				var caught: String = c.get("trapped", "")
-				if named == store if s.get("trap_picky", false) else caught != "" and Items.has(caught) and named in ["", store]:
+				if AiRules.is_large(c.id, c) if s.get("big_trap", "") != "" else named == store if s.get("trap_picky", false) else caught != "" and Items.has(caught) and named in ["", store]:
 					var bait: Array = c.get("trap_bait", [])
 					takes.append_array(bait if not bait.is_empty() else c.get("tame_food", []))
 		var seen := {}

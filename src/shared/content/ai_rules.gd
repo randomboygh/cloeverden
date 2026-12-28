@@ -126,6 +126,17 @@ static func check() -> PackedStringArray:
 	return out
 
 
+## The least mass (kg) of a beast that falls into a pit or is held by a noose for large ones (Items' `big_trap`).
+const LARGE := 30.0
+
+
+## Whether kind `id` of species `spec` is caught by the traps for large beasts: it walks, is heavy enough and
+## no young one of a wild family (BORN).
+static func is_large(id: String, spec: Dictionary) -> bool:
+	return id != HUMAN and float(spec.get("mass", 0.0)) >= LARGE and not spec.get("swims", false) and not spec.get("flies", false) \
+			and spec.get("roost", "") != "trees" and not BORN.has(id)
+
+
 ## A predator takes prey up to this share of its own mass.
 const PREY_RATIO := 0.8
 ## A meat eater this much heavier is dangerous even if it would not hunt you.
