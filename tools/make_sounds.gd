@@ -1501,7 +1501,7 @@ func _pigling(v: int) -> PackedFloat32Array:
 	var b := _row("boar", says)
 	if v % 3 == 1:
 		b = _add(b, _row("squeal", [[1, 1.7, 0.5, 0.6, 0.0]]), 0.5, float(b.size()) / Synth.RATE * 0.7)
-	return Synth.normalize(b, 0.42)
+	return Synth.normalize(b, 0.8)
 
 
 ## A bear's roar: one breath of it swelling into the next.
