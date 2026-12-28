@@ -132,7 +132,8 @@ screen»).
   in its picture; uniform `box`), a fifth of the work of the whole canvas. A cover of the whole screen that has gone clear
   (`CardMaking._flash`, the light behind) is hidden: clear, it is still drawn at every pixel.
 - In a world of one's own the game is paused under the card and the world is not drawn once it is blurred
-  (`Main._still_behind_menu`); on a server it goes on and is drawn.
+  (`Main._still_behind_menu`); on a server it goes on, but its picture stands still under the blur just the same
+  (`Hud.card_covers`; on the card's way off it is drawn again), and «Авто» counts none of those frames (`AutoQuality`).
 - `CardStage` moves the card: its own rocking by grade, a spring after the finger, the phone's tilt from
   `Input.get_gravity()` in the APK alone (`project.godot` `sensors/enable_gravity.android`), taken from how the phone was held as the
   card was opened, with a slow drift back to the middle.

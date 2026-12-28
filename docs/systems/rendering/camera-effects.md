@@ -71,7 +71,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `MENU_DARK` darkens it. There is one darkening only: the pause's shade is clear (it only stops taps), and a kit
   window's shade fades away as the world blurs (`Shade.world_blur`, `over_blur`: 0.55 → 0).
   Once the blur is whole over the paused game on this device (`Hud.world_covered`; not over a server's game, whose
-  world goes on, nor on «Графика»), the 3D view is no longer drawn (`Main._still_behind_menu`, from the tree's
+  world goes on, but for a card on the whole screen, `Hud.card_covers`; nor on «Графика»), the 3D view is no longer drawn (`Main._still_behind_menu`, from the tree's
   `process_frame`, which comes while paused): it is drawn once more, then `UPDATE_DISABLED` keeps its last picture,
   which the grade pass goes on blurring, so a menu frame costs no world drawing (optimization row 8, UIAUDIO-1A). A
   view resized meanwhile is drawn once at its new size; unpaused, `Main._process` draws it again. Only the shaders'
