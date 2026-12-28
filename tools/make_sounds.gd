@@ -1831,50 +1831,21 @@ func _horse_snort(v: int) -> PackedFloat32Array:
 		return smoothstep(0.0, 0.05, t) * pow(1.0 - t / l, 1.2) * lerpf(1.0, 0.18 + 0.82 * beat * beat, smoothstep(0.05, 0.22, t))), 0.48)
 
 
-## A donkey's bray: it saws in and out, a thin squeal of the breath drawn in ("hee") and a loud hoarse bark of the breath let out
-## ("haw"), `times` over, the first ones held back, the last ones dying away; `f` the pitch of the squeal, `throat` how high
-## its throat rings beside a grown one's.
-func _bray(f: float, times: int, throat: float) -> PackedFloat32Array:
-	var b := Synth.silence(0.1)
-	var at := 0.0
-	for i in times:
-		var x := float(i) / maxi(1, times - 1)
-		var level := smoothstep(-0.35, 0.3, x) * lerpf(1.0, 0.45, smoothstep(0.55, 1.0, x))
-		var hee := rng.randf_range(0.2, 0.26) * lerpf(0.85, 1.1, x)
-		b = _add(b, _saw(f * rng.randf_range(0.96, 1.04), hee, 0.12, 0.55, throat), 0.5 * level, at)
-		at += hee + 0.02
-		var haw := rng.randf_range(0.3, 0.38) * lerpf(1.0, 0.9, x)
-		b = _add(b, _saw(f * 0.47 * rng.randf_range(0.97, 1.03) * lerpf(1.0, 0.9, x), haw, -0.2, 0.2, throat), level, at)
-		at += haw + 0.04
-	return b
-
-
-## One stroke of a bray: a hoarse voice of pitch `f` that slides by share `slide` of it in `d` seconds, `air` of it breath.
-func _saw(f: float, d: float, slide: float, air: float, throat: float) -> PackedFloat32Array:
-	var harm := []
-	for h in range(1, 17):
-		harm.append([float(h), pow(h, -0.4), 0.0])
-	var rough := rng.randf_range(58.0, 70.0)
-	var a := rng.randf() * TAU
-	var hz := func(t: float) -> float: return f * (1.0 + slide * (t / d - 0.3)) * (1.0 + 0.035 * sin(TAU * rough * t + a))
-	var voice := Synth.normalize(Synth.tone(d, hz, harm), 1.0)
-	voice = Synth.mix(voice, Synth.normalize(Synth.bandpass(Synth.white(d, rng), 1500.0 * throat, 0.8), 1.0), air)
-	voice = Synth.shape(voice, func(t: float, l: float) -> float:
-		return (0.72 + 0.28 * sin(TAU * rough * 0.5 * t + a)) * smoothstep(0.0, 0.035, t) * smoothstep(l, l * 0.72, t))
-	var b := Synth.gain(Synth.lowpass(voice, 380.0 * throat), 0.35)
-	for band: Array in [[720.0, 2.4, 1.0], [1250.0, 3.0, 0.9], [2300.0, 4.0, 0.45], [3300.0, 5.0, 0.2]]:
-		b = Synth.mix(b, Synth.bandpass(voice, band[0] * throat, band[1]), band[2])
-	return Synth.normalize(b, 1.0)
-
-
-## A donkey's: the whole bray, or every third time only a couple of strokes of it.
+## A donkey's bray: a hoarse gasp in ("hee") and a loud long cry out ("haw"), over and over till only gasps are left; every third
+## time a short one.
 func _donkey(v: int) -> PackedFloat32Array:
-	return Synth.normalize(_bray(rng.randf_range(560.0, 640.0), 2 if v % 3 == 2 else 4, 1.0), 0.5)
+	var says: Array = [
+		[[3, 1.0, 0.7, 0.45, 0.02], [0, 1.0, 0.72, 1.0, 0.03], [2, 1.0, 0.65, 0.5, 0.02], [0, 0.97, 0.62, 0.9, 0.05], [5, 1.0, 0.9, 0.45, 0.12], [7, 0.95, 0.9, 0.35, 0.0]],
+		[[2, 1.0, 0.65, 0.45, 0.02], [1, 0.97, 0.7, 1.0, 0.04], [3, 1.0, 0.65, 0.5, 0.1], [4, 1.0, 1.0, 0.4, 0.12], [5, 0.95, 0.9, 0.35, 0.0]],
+		[[5, 1.0, 1.0, 0.45, 0.03], [0, 1.0, 0.62, 1.0, 0.05], [6, 1.0, 1.0, 0.4, 0.0]],
+	][v % 3]
+	return Synth.normalize(_row("donkey", says), 0.5)
 
 
 ## A donkey's foal's: higher, thinner and short.
-func _donkey_foal(_v: int) -> PackedFloat32Array:
-	return Synth.normalize(_bray(rng.randf_range(840.0, 940.0), 2, 1.3), 0.42)
+func _donkey_foal(v: int) -> PackedFloat32Array:
+	var high: float = [1.55, 1.7, 1.6][v % 3]
+	return Synth.normalize(_row("donkey", [[5, 1.4, 0.7, 0.45, 0.02], [0, high, 0.42, 1.0, 0.03], [4 + 2 * (v % 2), 1.4, 0.8, 0.4, 0.02], [0, high * 1.03, 0.3, 0.8, 0.0]]), 0.42)
 
 
 ## A donkey startled: it blows through its nose as a horse does, shorter.

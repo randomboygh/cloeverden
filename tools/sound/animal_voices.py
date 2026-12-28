@@ -34,6 +34,7 @@ RECORDINGS = {
     "birds_4": 'opengameart.org, "Forest bird sounds", 4',
     "birds_5": 'opengameart.org, "Forest bird sounds", 5',
     "com_wolf": "commons.wikimedia.org/wiki/File:Wolf_howls.ogg",
+    "com_donkey": "commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
     "dog_growl": 'opengameart.org, "Dog Snarl Grunt Grumble", growl',
     "dog_grumble": 'opengameart.org, "Dog Snarl Grunt Grumble", grumble',
     "dog_snarl": 'opengameart.org, "Dog Snarl Grunt Grumble", snarl',
@@ -190,6 +191,16 @@ CALLS = {
     ],
     "foal": [
         {"from": "baby_whinny", "at": (0.05, 1.5), "pitch": (240, 1300), "harmonics": 9},
+    ],
+    "donkey": [
+        {"from": "com_donkey", "at": (3.7, 5.12), "pitch": (145, 215), "harmonics": 36},
+        {"from": "com_donkey", "at": (6.36, 8.54), "pitch": (145, 215), "harmonics": 36},
+        {"from": "com_donkey", "at": (5.24, 6.0), "hop": 0.004},
+        {"from": "com_donkey", "at": (8.72, 9.4), "hop": 0.004},
+        {"from": "com_donkey", "at": (9.7, 9.92), "hop": 0.004},
+        {"from": "com_donkey", "at": (10.13, 10.5), "hop": 0.004},
+        {"from": "com_donkey", "at": (10.7, 10.94), "hop": 0.004},
+        {"from": "com_donkey", "at": (11.13, 11.55), "hop": 0.004},
     ],
     "owl": [
         {"from": "gse_owl-1", "at": (0.32, 1.5), "pitch": (640, 940), "harmonics": 5, "hop": 0.008, "periods": 12, "cut": (300, 4000)},
