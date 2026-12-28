@@ -12,7 +12,7 @@ extends TextureRect
 ## keeps it under the band only.
 ## The New Year hat: from 15 December to 15 January by the device's clock (`hat_season`)
 ## the far end of the board wears a hat, leaning outwards (the picture
-## assets/ui/santa_hat.png, drawn by tools/art/santa_hat.py).
+## assets/ui/santa_hat.png, drawn by tools/art/player/santa_hat.py).
 ## The pictures and the places in them (LogoPlaces) are made by tools/art/logo/make_logo.py.
 
 const Calm := preload("res://src/client/common/calm.gd")

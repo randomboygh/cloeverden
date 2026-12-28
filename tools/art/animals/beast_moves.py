@@ -2,20 +2,27 @@
 
 FRAMES[name][view][state] is a list of frames, each {(column, row): letter} with the outline laid (beast_kit.drawn); the views
 are 0 the side, 1 the front, 2 the back. The states: stand, walk, run, limp (as many frames as gaits.py says), idle (the head on
-its way down in two frames, at the ground in three, then the tail one way and the other, the head up), kneel (on its way to the
-ground, two frames), sleep (two: breathing out and in), attack (only the bear, the boar and the wildcat), hurt, death (the last
-two frames lie still).
+its way down in two frames, in STOOPS where it is drawn anew at the ground, at the ground in three, then the tail one way and the other, the head up), kneel (on its way to the
+ground, two frames), sleep (two: breathing out and in), attack (only the bear, the boar and the wildcat), hurt, death (DEATH
+frames, the last lies still).
 """
 from math import cos, pi, sin
 
 import beast_kit
 import gaits
 from beast_joints import risen
-from beast_kit import far, moved, part
+from beast_kit import clipped, far, moved, part, raised, turned
 from beasts import PARTS
 
 SIDE, FRONT, BACK = 0, 1, 2
 FRAMES = {}
+# The frames of a death: struck, its knees giving way, down on the ground, the head sinking after it.
+DEATH = 7
+# The frames of a head that is drawn anew at the ground on its way there, and how far a falling neck is turned (degrees).
+STOOPS = 5
+DROOPS = (14, 34, 58)
+# How far the head at the ground is turned up from there in the last frame before it.
+LIFTED = 20
 
 
 def all_moved(parts, dx=0, dy=0):
@@ -103,20 +110,21 @@ def lying(p, x, y, left=False):
     return (x, y, [r[::-1] for r in rows] if left else rows)
 
 
-def four_legged(name, step, graze, sinks, attack=None, grazing_head=None, falls=3, hips=False, curled=False, dead_head=None, worn=()):
+def four_legged(name, step, graze, sinks, attack=None, grazing_head=None, falls=3, hips=False, curled=False, dead_head=None, worn=(), stoop=(58, 0)):
     """The movements of a beast on four legs. step: how far a paw reaches; graze: (columns, rows) its head is moved by to the
     ground, `grazing_head` drawn there instead where given; sinks: how many rows lower it lies; falls: how much lower than its
     body the head of a dead one is; attack: side_attack, front_attack of the beast; hips: its legs in the side view are drawn from
     the hip and the shoulder down and swing from there; curled: its long legs and its neck fold under it as it sleeps;
-    dead_head: its head and its neck along the ground; worn: what hangs on its side over the legs."""
+    dead_head: its head and its neck along the ground; worn: what hangs on its side over the legs; stoop: how far its neck is turned (degrees) and lowered
+    (rows) on the way to `grazing_head`: little for one with great antlers."""
     FRAMES[name] = [
-        four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head, worn),
-        four_legged_facing(name, FRONT, graze, sinks, attack),
-        four_legged_facing(name, BACK, graze, sinks, attack),
+        four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head, worn, stoop),
+        four_legged_facing(name, FRONT, graze, sinks, attack, STOOPS if grazing_head else 2),
+        four_legged_facing(name, BACK, graze, sinks, attack, STOOPS if grazing_head else 2),
     ]
 
 
-def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head, worn):
+def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head, worn, stoop):
     back, body, near, head = PARTS[name][SIDE]
     ground = ground_of(PARTS[name][SIDE])
     far_hind, far_fore, *tail = back
@@ -173,9 +181,15 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
     out["limp"] = [limps(t) for t in gaits.rounds(gaits.WALK)]
     out["run"] = [runs(t) for t in gaits.rounds(gaits.RUN)]
     down = grazing_head or all_moved(head, *graze)
-    out["idle"] = [
+    stoops = [
         pose(head_by=(round(graze[0] * 0.3), max(1, round(graze[1] * 0.3)))),
         pose(head_by=(round(graze[0] * 0.7), max(1, round(graze[1] * 0.7)))),
+    ]
+    if grazing_head:
+        shares = [(i + 1) / (STOOPS - 1) for i in range(STOOPS - 1)]
+        stoops = [pose(heads=turned(head, stoop[0] * k), head_by=(0, round(stoop[1] * k))) for k in shares]
+        stoops.append(pose(heads=raised(grazing_head, 26)))
+    out["idle"] = stoops + [
         pose(heads=down),
         pose(heads=all_moved(down, 0, -1)),
         pose(heads=down, tail_by=(0, 1)),
@@ -219,17 +233,28 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
         [lying(shins[0], shins[0][0] + 3, floor - 2), lying(shins[1], shins[1][0] + 3, floor - 2)] + laden(0, low),
         dead_head or all_moved(asleep, 1, low + falls),
     )
+    # Where its head is as it lies there, share by share; a long neck falls along the ground from where it stood.
+    sagging = [all_moved(asleep, 1, low + falls - more) for more in (3, 2, 1)]
+    if dead_head:
+        sagging = [turned(clipped(all_moved(asleep, 0, low + 2), floor), by * stoop[0] / 58) for by in DROOPS[:2]]
+        sagging.append(turned(dead_head, -LIFTED))
+
+    def lies(down, up, heads):
+        return on_ground(
+            ground,
+            all_moved(tail, 0, down),
+            all_moved(body, 0, down),
+            [lying(shins[0], shins[0][0] + 2, floor - up), lying(shins[1], shins[1][0] + 2, floor - up)] + laden(0, down),
+            heads,
+        )
+
     out["death"] = [
         pose(((1, 1), (1, 1)), ((0, 1), (0, 1)), (-1, 1), (-1, 1), heads=asleep, kneels=True),
         pose(((1, 2), (1, 2)), ((2, 2), (2, 2)), (0, 2), (0, 2), heads=asleep, kneels=True),
-        on_ground(
-            ground,
-            all_moved(tail, 0, sinks),
-            all_moved(body, 0, sinks - 1),
-            [lying(shins[0], shins[0][0] + 2, floor - 3), lying(shins[1], shins[1][0] + 2, floor - 3)] + laden(0, sinks - 1),
-            all_moved(asleep, 1, low + falls - 2),
-        ),
-        dead,
+        folded(max(2.4, (sinks + 1.4) / 2) / sinks, all_moved(asleep, 0, 2)),
+        lies(sinks - 1, 3, sagging[0]),
+        lies(low, 2, sagging[1]),
+        lies(low, 2, sagging[2]),
         dead,
     ]
     if attack:
@@ -237,8 +262,8 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
     return out
 
 
-def four_legged_facing(name, view, graze, sinks, attack):
-    """The same seen from the front or the back, `view`."""
+def four_legged_facing(name, view, graze, sinks, attack, stoops):
+    """The same seen from the front or the back, `view`; `stoops`: the frames of its head on the way down, as many as from the side."""
     back, body, near, head = PARTS[name][view]
     ground = ground_of(PARTS[name][view])
     left, right = near
@@ -276,9 +301,8 @@ def four_legged_facing(name, view, graze, sinks, attack):
         for t in gaits.rounds(gaits.RUN)
     ]
     down = graze[1] + (1 if front else 2)
-    out["idle"] = [
-        pose(head_by=max(1, round(down * 0.3))),
-        pose(head_by=max(1, round(down * 0.7))),
+    shares = (0.3, 0.7) if stoops == 2 else [(i + 1) / (stoops + 1) for i in range(stoops)]
+    out["idle"] = [pose(head_by=max(1, round(down * share))) for share in shares] + [
         pose(head_by=down),
         pose(head_by=down - 1),
         pose(head_by=down, tail_by=1),
@@ -309,11 +333,17 @@ def four_legged_facing(name, view, graze, sinks, attack):
         [lying(left, left[0] - len(left[2]) + 1, floor - 2, left=True), lying(right, right[0] + 1, floor - 2)],
         all_moved(asleep, 0, low + 3) if front else all_moved(tail, 0, low - 1),
     )
+
+    def sinking(down, nod):
+        return pose(body_by=down, head_by=nod, heads=asleep, legs=False)
+
     out["death"] = [
         pose(body_by=1, heads=asleep),
         pose((2, 2), 2, 1, heads=asleep, kneels=True),
-        pose(body_by=sinks - 1, head_by=2, heads=asleep, legs=False),
-        dead,
+        pose((max(2, sinks // 2),) * 2, max(2, sinks // 2), 2, heads=asleep, kneels=True),
+        sinking(sinks - 1, 2),
+        sinking(sinks, 2),
+        sinking(low, 2),
         dead,
     ]
     if attack:
@@ -348,14 +378,16 @@ def cat_side(pose, _ground):
     """It crouches and springs."""
     return [
         pose(body_by=(-1, 1), head_by=(0, 2)),
+        pose(((-2, 0), (-2, 0)), ((2, 2), (3, 2)), (1, -1), (0, 0)),
         pose(((-3, 1), (-3, 1)), ((4, 1), (5, 1)), (3, -3), (1, 0)),
+        pose(((-1, 0), (-1, 0)), ((4, 0), (5, 0)), (4, -1), (1, 1)),
         pose(fores=((3, 0), (4, 0)), body_by=(4, 0), head_by=(1, 2)),
         pose(body_by=(1, 0), head_by=(0, 1)),
     ]
 
 
 def cat_facing(pose, _ground, _view):
-    return [pose(body_by=1, head_by=1), pose(body_by=-3), pose(head_by=2), pose(head_by=1)]
+    return [pose(body_by=1, head_by=1), pose(body_by=-1), pose(body_by=-3), pose(body_by=-1, head_by=1), pose(head_by=2), pose(head_by=1)]
 
 
 def deer_side(pose, _ground):
@@ -381,31 +413,52 @@ def deer_facing(pose, _ground, _view):
     ]
 
 
-# The bear's blow (beast_joints.risen): it pushes itself up and stands with one paw drawn back (held till the blow); that one
-# comes out ahead and down, and it drops on its fore paws after it. An arm: the turns of the upper arm, the forearm and the paw,
-# each (up from ahead, out from its middle), or where on the ground its paw is.
-BEAR_BLOW = [
-    dict(hip=(5.4, 9.2), lean=54, look=42, right=((-60, 24), (0, 8), (-22, 8)), left=((-40, 24), (18, 8), (-6, 8))),
+# The bear's blow (beast_joints.risen): it pushes itself up, stands with both paws raised and draws one back (held till the
+# blow); that one comes over its head, out ahead and down, and it drops after it. An arm: the turns of the upper arm, the
+# forearm and the paw, each (up from ahead, out from its middle).
+BEAR_RISES = [
+    dict(hip=(6.0, 7.8), lean=16, look=12, right=18, left=((-66, 0), (-36, 0), (-20, 0))),
+    dict(hip=(5.6, 8.8), lean=42, look=32, right=((-62, 15), (-25, 5), (-55, 5)), left=((-48, 15), (-10, 5), (-40, 5))),
+    dict(hip=(5.2, 9.6), lean=64, look=50, right=((-62, 30), (18, 10), (0, 10)), left=((-35, 30), (38, 10), (15, 10))),
+    dict(hip=(5.0, 10.0), lean=78, look=60, right=((-120, 45), (48, 25), (80, 5)), left=((-18, 45), (58, 15), (80, 5))),
     dict(hip=(5.0, 10.0), lean=84, look=62, right=((150, 40), (80, 15), (88, 0)), left=((-20, 40), (45, 10), (60, 5))),
+]
+BEAR_STRIKES = [
+    dict(hip=(5.4, 9.8), lean=73, look=40, right=((98, 40), (62, 15), (35, 10)), left=((-40, 35), (15, 0), (10, 0))),
     dict(
         hip=(6.0, 9.4), lean=59, look=30, right=((12, 20), (-8, 5), (-25, 5)), left=((-75, 25), (-20, 0), (-30, 0)),
         facing=dict(right=((0, 55), (-60, -50), (-60, -40)), left=((-75, 25), (-40, 0), (-60, 0))),
     ),
     dict(
-        hip=(6.4, 8.8), lean=38, look=14, right=((-32, -8), (-50, -20), (-64, -20)), left=((-80, 20), (-46, 0), (-40, 0)),
-        facing=dict(right=((-56, 10), (-35, -66), (-60, -50)), left=((-80, 20), (-50, 0), (-50, 0))),
+        hip=(6.4, 9.0), lean=45, look=18, right=((-18, -10), (-38, -25), (-55, -25)), left=((-80, 20), (-42, 0), (-40, 0)),
+        facing=dict(right=((-50, 20), (-25, -72), (-60, -50)), left=((-80, 20), (-50, 0), (-50, 0))),
     ),
-    dict(hip=(6.2, 8.8), lean=14, look=4, right=21, left=22, facing=dict(right=18, left=18)),
+    dict(
+        hip=(6.4, 8.4), lean=27, look=12, right=((-60, -5), (-55, -5), (-20, -5)), left=((-58, 5), (-48, 0), (-15, 0)),
+        facing=dict(lean=18, right=18, left=18),
+    ),
 ]
 
 
 def bear_side(pose, _ground):
-    """It gathers (the first), rises, strikes and drops on its fore paws."""
-    return [pose(body_by=(-1, 1), head_by=(0, 2)), *[risen(SIDE, **at) for at in BEAR_BLOW]]
+    """It gathers (the first), rises, strikes, lands on its fore paws and gets up."""
+    return [
+        pose(body_by=(-1, 1), head_by=(0, 2)),
+        *[risen(SIDE, **at) for at in BEAR_RISES + BEAR_STRIKES],
+        pose(fores=((5, 0), (3, 0)), body_by=(2, 1), head_by=(1, 3)),
+        pose(fores=((3, 0), (2, 0)), body_by=(1, 1), head_by=(1, 2)),
+        pose(body_by=(1, 0), head_by=(0, 1)),
+    ]
 
 
 def bear_facing(pose, _ground, view):
-    return [pose(body_by=1, head_by=1), *[risen(view, **at) for at in BEAR_BLOW]]
+    return [
+        pose(body_by=1, head_by=1),
+        *[risen(view, **at) for at in BEAR_RISES + BEAR_STRIKES],
+        pose(body_by=1, head_by=3),
+        pose(body_by=1, head_by=2),
+        pose(head_by=1),
+    ]
 
 
 # When in a round of its leaps a hopper is down again.
@@ -423,15 +476,19 @@ def hopper(name, hinds, fores, tails, sinks, graze, high):
         side = view == SIDE
         nape = view == BACK and len(body) > 1  # its head is among the parts of the body, behind the rump
 
-        def pose(up=0, legs=0, stretched=0, head_by=(0, 0), heads=None, paws=None):
-            """legs: which of `hinds` and `fores` (of these `paws` where given); stretched: which of `tails`."""
+        def pose(up=0, legs=0, stretched=0, head_by=(0, 0), heads=None, paws=None, tilt=0):
+            """legs: which of `hinds` and `fores` (of these `paws` where given); stretched: which of `tails`; tilt: how many degrees
+            its nose is down."""
             dx, dy = head_by[0], head_by[1] - up
             if side:
                 trunk = ([tails[stretched]] if tails else []) + [body[-1]]
                 ahead = fores[legs if paws is None else paws]
                 behind = [far(p, 1, 0) for p in ahead]
                 shown = all_moved(heads or head, dx, dy)
-                return on_ground(ground, all_moved(behind, 0, -up), all_moved(trunk, 0, -up), all_moved(hinds[legs] + ahead, 0, -up), shown)
+                layers = [all_moved(behind, 0, -up), all_moved(trunk, 0, -up), all_moved(hinds[legs] + ahead, 0, -up), shown]
+                if tilt:
+                    layers = [turned(parts, tilt, (3, ground - 3)) for parts in layers]
+                return on_ground(ground, *layers)
             if nape:
                 trunk = all_moved(heads or body[:1], dx, dy) + all_moved(body[1:], 0, -up)
                 return on_ground(ground, all_moved(back, 0, -up), trunk, all_moved(near, 0, -up), all_moved(head, 0, -up))
@@ -470,20 +527,33 @@ def hopper(name, hinds, fores, tails, sinks, graze, high):
         lower = [(x, y, rows[: len(rows) - sinks]) for x, y, rows in body]
         if side:
 
-            def lies(stretched, paws, head_x, breathes=False):
-                trunk = ([tails[stretched]] if tails else []) + (swollen(lower[-1:]) if breathes else lower[-1:])
-                return on_ground(ground, [], all_moved(trunk, 0, sinks), paws, all_moved(asleep, head_x, graze[1]))
+            def lies(stretched, paws, head_x, breathes=False, down=sinks, nod=graze[1]):
+                cut = [(x, y, rows[: len(rows) - down]) for x, y, rows in body[-1:]]
+                trunk = ([tails[stretched]] if tails else []) + (swollen(cut) if breathes else cut)
+                return on_ground(ground, [], all_moved(trunk, 0, down), paws, all_moved(asleep, head_x, nod))
 
             dead = lies(1, hinds[1] + fores[1], 1)
             moves["sleep"] = [lies(0, hinds[0], 0, True), lies(0, hinds[0], 0)]
-            moves["death"] = [pose(head_by=(0, 1), heads=asleep), pose(1, 1, 1, (0, 1), asleep), dead, dead, dead]
+            falls = [
+                lies(1, hinds[2] + fores[2], 0, down=max(0, sinks - 2), nod=max(1, graze[1] - 2)),
+                lies(1, hinds[1] + fores[1], 1, down=max(0, sinks - 1), nod=max(1, graze[1] - 1)),
+            ]
+            leaps = [pose(1, 0, 0, (0, 1), asleep), pose(2, 1, 1, (0, 1), asleep), pose(1, 2, 1, (0, 2), asleep)]
+            moves["death"] = [pose(head_by=(0, 1), heads=asleep)] + leaps + falls + [dead]
         else:
             trunk = [shut(p) for p in lower] if view == FRONT else lower
             shown = all_moved(asleep, 0, min(graze[1], 2)) if view == FRONT else all_moved(head, 0, sinks)
             paws = near if name == "frog" else []
-            asleep_there = on_ground(ground, [], all_moved(trunk, 0, sinks), paws, shown)
-            moves["sleep"] = [on_ground(ground, [], all_moved(swollen(trunk), 0, sinks), paws, shown), asleep_there]
-            moves["death"] = [pose(head_by=(0, 1), heads=asleep), pose(1, heads=asleep)] + [asleep_there] * 3
+            # Its tail is behind it as it lies too.
+            behind = all_moved(back, 0, sinks) if name == "squirrel" else []
+            asleep_there = on_ground(ground, behind, all_moved(trunk, 0, sinks), paws, shown)
+            moves["sleep"] = [on_ground(ground, behind, all_moved(swollen(trunk), 0, sinks), paws, shown), asleep_there]
+            moves["death"] = [pose(head_by=(0, 1), heads=asleep), pose(1, heads=asleep), pose(2, heads=asleep), pose(1, heads=asleep)]
+            moves["death"] += [pose(head_by=(0, 1), heads=asleep), pose(head_by=(0, 2), heads=asleep), asleep_there]
+        if name == "frog":
+            # Its nose up as it springs off, down as it comes to the ground.
+            tilts = ((1, -15), (1, -9), (1, -4), (1, 0), (1, 8), (2, 14), (2, 6), (0, 0))
+            moves["leap"] = [pose(0 if legs == 0 else 1, legs, 1, tilt=by) for legs, by in tilts]
         moves["hurt"] = [pose(head_by=(-1 if side else 0, 1), heads=asleep), pose(2, 1, heads=asleep, paws=0), pose()]
         out.append(moves)
     FRAMES[name] = out
@@ -522,7 +592,8 @@ msmsmsmsmd
         moves["kneel"] = [pose(head_by=(-1, 1)), pose(head_by=(-2, 1), heads=asleep)]
         moves["sleep"] = [on_ground(ground, [], swollen([ball]), [], []), rolled]
         moves["hurt"] = [pose(head_by=(-1, 0), heads=asleep), rolled, rolled]
-        moves["death"] = [pose(heads=asleep)] + [rolled] * 4
+        bounced = {(x, y - 1): c for (x, y), c in rolled.items()}
+        moves["death"] = [pose(heads=asleep), *moves["kneel"], rolled, bounced, rolled, rolled]
         out.append(moves)
     FRAMES["hedgehog"] = out
 
@@ -554,8 +625,8 @@ FAWN_GRAZING = [
 """),
 ]
 four_legged("bear", 2, (1, 6), 7, attack=(bear_side, bear_facing))
-four_legged("deer", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING, falls=5)
-four_legged("doe", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING[1:], falls=5)
+four_legged("deer", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING, falls=5, stoop=(44, 2))
+four_legged("doe", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING[1:], falls=5, stoop=(44, 2))
 four_legged("boar", 2, (1, 3), 3, attack=(boar_side, boar_facing))
 four_legged("fox", 2, (1, 3), 3)
 four_legged("bear_cub", 1.5, (1, 4), 4, falls=2)

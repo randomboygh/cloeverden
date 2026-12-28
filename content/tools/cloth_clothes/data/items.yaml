@@ -1,6 +1,6 @@
 # Items of the "Cloth clothes" bundle of the "Tools and crafting" mod: light clothes sewn with a needle at the
 # workbench from cloth ("Materials", woven of linen or fluffy yarn) and rope. wear_on - the body slot, warmth - how
-# many degrees warmer you are in it (src/shared/game/warmth.gd; wet clothes warm by half).
+# many degrees warmer you are in it (src/shared/game/player/warmth.gd; wet clothes warm by half).
 - id: bandana
   title: "[tools.items.bandana]"
   description: "[tools.items.bandana.about]"

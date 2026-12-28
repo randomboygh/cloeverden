@@ -5,7 +5,7 @@ extends "res://src/client/ui/settings/settings_menu_files.gd"
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
 const PlayWindow := preload("res://src/client/ui/debug/play_window.gd")
-const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
+const ShaderProbe := preload("res://src/client/view/shaders/shader_probe.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/debug/ui_gallery.gd"
 const SCREEN_EFFECTS := "res://src/client/ui/settings/screen_effects.gd"

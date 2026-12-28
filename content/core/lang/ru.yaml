@@ -583,6 +583,10 @@
 "[breed.lioness]": "львица"
 "[breed.ostrich_cock]": "самец"
 "[breed.ostrich_hen]": "самка"
+"[breed.ibex]": "козёл"
+"[breed.ibex_nanny]": "коза"
+"[breed.ptarmigan]": "в летнем пере"
+"[breed.ptarmigan_white]": "в зимнем пере"
 "[breed.moose_bull]": "лось"
 "[breed.moose_cow]": "лосиха"
 "[breed.brown]": "бурая"
@@ -711,20 +715,20 @@
 "[light_blue]": "голубой"
 "[purple]": "фиолетовый"
 
-# src/client/input/build_blueprint.gd
+# src/client/input/building/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Здесь нечего заменить: коснитесь построенного блока другого материала"
 "[a_blueprint_cant_be_drawn]": "Внутри блоков чертёж не рисуется"
 "[a_banner_stands_only_on_your_land]": "Знамя ставится только на своей земле"
 "[uneven_ground_nothing_under_the]": "Неровная поверхность: под красными клетками пусто"
 
-# src/client/input/build_mode.gd
+# src/client/input/building/build_mode.gd
 "[blueprint_built]": "Чертёж построен"
 
-# src/client/input/build_need.gd
+# src/client/input/building/build_need.gd
 "[no_blocks_in_the_bag_or_chests]": "Нет блоков для чертежа ни в сумке, ни в сундуках рядом"
 "[no_blueprint_draw_one_on]": "Нет чертежа: нарисуйте его на земле"
 
-# src/client/input/build_palette.gd
+# src/client/input/building/build_palette.gd
 "[in_a_chest_near_not_in_the_bag]": "%s в сундуке рядом: возьмите в сумку, чтобы рисовать"
 
 # src/client/input/controls.gd
@@ -799,7 +803,7 @@
 "[too_hard_n2]": "слишком твёрдо"
 "[cant_dig_n2]": "не копается"
 
-# src/client/input/farm_mode.gd
+# src/client/input/building/farm_mode.gd
 "[sow]": "Посеять"
 "[work]": "Работать"
 "[no_marking_draw_it_on]": "Нет разметки: нарисуйте её на земле"
@@ -2359,6 +2363,10 @@
 "[field.creatures.leap.about]": "Кадры прыжка из воды у рыбы на нересте"
 "[field.creatures.idle_anim]": "Покой одной анимацией"
 "[field.creatures.idle_anim.about]": "Кадры покоя время от времени проигрываются по порядку, а не по одному наугад"
+"[field.creatures.idle_times]": "Кадры покоя, с"
+"[field.creatures.idle_times.about]": "Сколько секунд длится каждый кадр покоя, по числу на кадр (цапля долго ждёт и быстро бьёт); пусто: все одинаково"
+"[field.creatures.coils]": "Сворачивается кольцами"
+"[field.creatures.coils.about]": "Прежде чем пугать или бить, сворачивается через кадры, которыми ложится (гадюка)"
 "[field.creatures.shade]": "Тень картинки"
 "[field.creatures.shade.about]": "Насколько картинка темнее, чем зверь выглядит под солнцем: светлый слился бы в белое пятно; в книге и на карточке она на столько же светлее"
 "[field.creatures.flies]": "Летает"
@@ -2587,6 +2595,20 @@
 "[field.creatures.mother.about]": "Какая из его пород приносит детёнышей (пусто: любая)"
 "[field.creatures.bites_for_young]": "Бьётся только за детёныша"
 "[field.creatures.bites_for_young.about]": "Нападает, только пока рядом его детёныш, иначе убегает"
+"[field.creatures.aloof]": "Сторонится людей"
+"[field.creatures.aloof.about]": "Уходит от людей и нападает только на одинокого, и только голодным"
+"[field.creatures.soars]": "Парит"
+"[field.creatures.soars.about]": "Птица, которая подолгу кружит высоко и бросается на добычу оттуда"
+"[field.creatures.sentry]": "Часовой"
+"[field.creatures.sentry.about]": "Первый из семьи, кто кого-то увидел, свистит, и все прячутся в свой дом"
+"[field.creatures.hoards]": "Делает запасы"
+"[field.creatures.hoards.about]": "По охапке носит в свой дом то, что запасает"
+"[field.creatures.spars]": "Бодается"
+"[field.creatures.spars.about]": "Порода, самцы которой осенью сталкиваются рогами"
+"[field.creatures.clash]": "Удар рогами"
+"[field.creatures.clash.about]": "Звук, с которым самцы сталкиваются рогами"
+"[field.creatures.winter_breed]": "Зимний вид"
+"[field.creatures.winter_breed.about]": "Та из пород, как которая он выглядит всю зиму"
 "[field.creatures.guards_den]": "Охраняет дом"
 "[field.creatures.guards_den.about]": "Семья не подпускает людей к дому, пока в нём что-то лежит: страус к яйцам"
 "[field.creatures.grows_days]": "Дней до взрослого"
@@ -5695,7 +5717,7 @@
 "[graphics_lowered_fps]": "Графика попроще, чтобы игра шла плавно (%d FPS)"
 "[graphics_raised_fps]": "Графика получше: запас есть (%d FPS)"
 
-# src/client/view/sky.gd
+# src/client/view/light/sky.gd
 "[spring_has_come]": "Наступила весна"
 "[summer_has_come]": "Наступило лето"
 "[autumn_has_come]": "Наступила осень"
@@ -5831,24 +5853,24 @@
 "[needs_an_axe]": "%s: нужен топор"
 "[dug_by_hand_with_a]": "%s: копают руками, лопатой или киркой"
 
-# src/shared/game/actions_boat.gd
+# src/shared/game/hands/actions_boat.gd
 "[now_you_are_rowing]": "Теперь гребёте вы"
 "[take_the_vessel_into_the_bag]": "Забрать в сумку"
 
-# src/shared/game/actions_build.gd
+# src/shared/game/hands/actions_build.gd
 "[not_in_the_bag]": "В сумке нет: %s"
 "[too_far]": "Слишком далеко"
 "[you_can_plant_on_level]": "Сажать можно на ровную траву рядом"
 "[you_can_sow_on_bare]": "Сеять можно на голую землю рядом"
 "[cant_plant_here]": "Сюда не посадить"
 
-# src/shared/game/actions_dig.gd
+# src/shared/game/hands/actions_dig.gd
 "[trees_are_chopped_with_an]": "Дерево рубят топором"
 "[water_would_flood_too_far]": "Вода зальёт здесь слишком много: пустота за стенкой слишком велика"
 "[broke]": "Сломалось: %s"
 "[spores_in_the_eyes]": "Споры дождевика попали в глаза: всё плывёт"
 
-# src/shared/game/actions_farm.gd
+# src/shared/game/hands/actions_farm.gd
 "[cant_be_cut_with_a]": "%s косой не срезать: соберите руками или серпом"
 "[not_ripe_yet]": "Ещё не созрело: %s, %d%%"
 "[not_ripe_yet_fertilised]": "Ещё не созрело: %s, %d%% (удобрено)"
@@ -5869,11 +5891,11 @@
 "[flowers_crossed_sprout]": "Цветы скрестились: рядом взошёл росток нового оттенка"
 "[flowers_crossed_seed]": "Цветы скрестились: рядом упали семена нового оттенка (посейте их на свободную грядку)"
 
-# src/shared/game/actions_fight.gd
+# src/shared/game/hands/actions_fight.gd
 "[nothing_to_shoot_needs]": "Нечем стрелять: нужно «%s»"
 "[take_in_other_hand_to_shoot]": "Нечем стрелять: возьми «%s» в другую руку"
 
-# src/shared/game/actions_gather.gd
+# src/shared/game/hands/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Куст: руки собирают, топор рубит, лопата выкапывает"
 "[the_bag_is_heavy_things]": "Сумка тяжёлая: вещи больше не поднимаются сами"
 "[things_taken_from_the_sack]": "Вещи из мешка забраны"
@@ -5885,7 +5907,7 @@
 "[without_berries]": "%s без ягод"
 "[nothing_more_until_spring]": "%s: больше ничего до весны"
 
-# src/shared/game/actions_tame.gd
+# src/shared/game/hands/actions_tame.gd
 "[tame_now_named]": "%s: теперь с вами. Имя: %s"
 "[pour_water]": "Вылить воду"
 "[the_stone_hisses_and_goes_dark]": "Камень зашипел и потемнел"
@@ -5905,14 +5927,14 @@
 "[wait_here_n]": "Ждут здесь: %d"
 "[none_hears_the_whistle]": "На свист никто не отозвался"
 
-# src/shared/game/wildlife_flight.gd
+# src/shared/game/beasts/wildlife_flight.gd
 "[the_flock_is_coming]": "Стая услышала вас и поворачивает"
 "[the_flock_is_here]": "Стая уже здесь"
 "[the_flock_goes_on]": "Эта стая уже отдохнула и летит дальше"
 "[none_hears_the_bird_call]": "Рядом нет стаи, которая услышала бы манок"
 "[nowhere_to_come_down]": "Стае негде сесть рядом с вами"
 
-# src/shared/game/bonds.gd
+# src/shared/game/beasts/bonds.gd
 "[animal_name.daisy]": "Ромашка"
 "[animal_name.dawn]": "Зорька"
 "[animal_name.brownie]": "Бурёнка"
@@ -5974,10 +5996,10 @@
 "[animal_name.moth]": "Мотылёк"
 "[animal_name.amber]": "Янтарь"
 
-# src/shared/game/yard_flock.gd
+# src/shared/game/beasts/yard_flock.gd
 "[hatched_in_the_yard]": "У вас во дворе вылупились: %s ×%d"
 
-# src/shared/game/yard.gd
+# src/shared/game/beasts/yard.gd
 "[carried_off_by_night]": "Ночной гость (%s) унёс: %s"
 "[killed_by_night]": "Ночной гость (%s) загрыз: %s"
 "[is_uneasy_by_night]": "%s беспокоится: кто-то бродит у двора"
@@ -5999,7 +6021,7 @@
 "[animal_lies_hurt]": "Ранена, лежит и поправляется. От еды встанет раньше"
 "[starved_in_the_yard]": "Смерть от голода у вас во дворе: %s"
 
-# src/shared/game/actions_water.gd
+# src/shared/game/hands/actions_water.gd
 "[this_cannot_hold_sea_water]": "В это морскую воду не набрать"
 "[the_vessel_is_full]": "Ёмкость полна"
 "[sea_water_is_salty_you]": "Морская вода солёная: пить её нельзя"
@@ -6016,12 +6038,12 @@
 "[no_bite]": "Не клюнуло"
 "[it_got_away]": "Сорвалась"
 
-# src/shared/game/away_work.gd
+# src/shared/game/player/away_work.gd
 "[made_while_away]": "Пока вас не было, сделано: %s"
 "[made_while_away_two]": "Пока вас не было, сделано: %s, %s"
 "[made_while_away_and_more]": "Пока вас не было, сделано: %s, %s и ещё %d"
 
-# src/shared/game/bot_brain.gd
+# src/shared/game/player/bot_brain.gd
 "[hi]": "Привет!"
 "[anyone_here]": "Кто-нибудь тут есть?"
 "[look_what_i_found]": "Смотри, что я нашёл"
@@ -6038,7 +6060,7 @@
 "[to_the_river]": "К реке →"
 "[do_not_cut]": "Не рубить!"
 
-# src/shared/game/character.gd
+# src/shared/game/player/character.gd
 "[you_woke_up]": "Вы проснулись"
 "[you_slept_well]": "Вы выспались"
 "[looks_thinner]": "Вы немного похудели"
@@ -6068,10 +6090,10 @@
 "[fell_from_a_great_height]": "упали с большой высоты"
 "[you_perished]": "Вы погибли"
 
-# src/shared/game/character_hazards.gd
+# src/shared/game/player/character_hazards.gd
 "[fall_from_a_height_health]": "Падение с высоты: −%d здоровья"
 
-# src/shared/game/character_lights.gd
+# src/shared/game/player/character_lights.gd
 "[is_burning_out]": "%s догорает"
 "[burned_out]": "Догорело: %s"
 "[refuel_n2]": "заправить"
@@ -6080,7 +6102,7 @@
 "[nothing_to_refill_it_needs]": "Нечем заправить, нужно: %s"
 "[refilled_with]": "%s заправлен: −1 %s"
 
-# src/shared/game/character_needs.gd
+# src/shared/game/player/character_needs.gd
 "[no_strength_you_need_to]": "Нет сил, нужно отдышаться"
 "[no_strength_to_hold_the_shield]": "Не хватает сил удержать щит"
 "[overload_of_kg]": "Перегруз: %.1f из %d кг"
@@ -6108,7 +6130,7 @@
 "[no_free_slot_for_the_bag]": "Снятую сумку некуда положить: освободи одну из первых %d ячеек"
 "[a_chest_with_things_cant]": "Сундук с вещами не бросить: поставь его"
 
-# src/shared/game/clock.gd
+# src/shared/game/nature/clock.gd
 "[spring]": "Весна"
 "[summer]": "Лето"
 "[autumn]": "Осень"
@@ -6131,7 +6153,7 @@
 "[partly_cloudy]": "Облачно"
 "[drizzle]": "Морось"
 
-# src/shared/game/fights.gd
+# src/shared/game/people/fights.gd
 "[pvp_is_off_on_this]": "На этом сервере PvP выключен"
 "[the_player_has_newcomer_protection]": "Игрок под защитой новичка ещё %d мин"
 "[territory_not_allowed_here_hitting]": "Территория «%s»: здесь нельзя — бить игроков"
@@ -6144,7 +6166,7 @@
 "[the_player_just_came_back]": "Игрок только что вернулся к жизни: под защитой ещё %d с"
 "[fight_for_s_no_circle]": "Бой ещё %d с: в мирный круг сейчас нельзя"
 
-# src/shared/game/gestures.gd
+# src/shared/game/people/gestures.gd
 "[wave]": "Помахать"
 "[yes]": "Да"
 "[no]": "Нет"
@@ -6155,12 +6177,12 @@
 "[whistle]": "Свистнуть"
 "[sit]": "Сесть"
 
-# src/shared/game/ice.gd
+# src/shared/game/nature/ice.gd
 "[the_water_is_not_frozen]": "Вода не замёрзла"
 "[no_ice_here]": "Здесь нет льда"
 "[the_ice_lies_on_the_bottom]": "Здесь лёд до самого дна: рыбы под ним нет"
 
-# src/shared/game/placed_build.gd
+# src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Чтобы поставить, нужен инструмент: %s"
 "[there_is_no_wall_in]": "Перед собой нет стены"
 "[needs_a_level_space_in]": "Нужно ровное место %d×%d перед собой"
@@ -6176,7 +6198,7 @@
 "[1_with_things]": "+1 %s с вещами"
 "[nowhere_to_place_it_needs]": "Некуда поставить: нужна свободная клетка на земле перед собой"
 
-# src/shared/game/placed_fires.gd
+# src/shared/game/placed/placed_fires.gd
 "[to_light_it_you_need]": "Чтобы разжечь, нужна ветка или другое топливо"
 "[to_light_it_you_need_coal]": "Чтобы разжечь, нужен уголь"
 "[the_campfire_is_already_burning]": "Костёр и так горит в полную силу"
@@ -6189,13 +6211,13 @@
 "[a_bucket_in_the_bag_is_needed_to_draw_water]": "Чтобы набрать воды, нужно ведро в сумке"
 "[not_thirsty_and_every_vessel_is_full]": "Пить не хочется, и все ёмкости полны"
 
-# src/shared/game/placed_store.gd
+# src/shared/game/placed/placed_store.gd
 "[the_start_camp_is_everyones]": "Костёр и сундук старта общие: их нельзя забрать"
 
-# src/shared/game/plan_history.gd
+# src/shared/game/plans/plan_history.gd
 "[come_closer_to_undo_that]": "Подойдите ближе, чтобы это отменить"
 
-# src/shared/game/plans_blueprint.gd
+# src/shared/game/plans/plans_blueprint.gd
 "[the_blueprint_is_too_big]": "Слишком большой чертёж"
 "[too_many_blueprints]": "Слишком много чертежей"
 "[a_fence_is_drawn_as]": "Забор рисуется линией или квадратом"
@@ -6205,7 +6227,7 @@
 "[blueprint_first_what_to_stand]": "Чертёж: сначала то, на чём стоять"
 "[not_in_the_bag_or_chests]": "Нет ни в сумке, ни в сундуках рядом: %s"
 
-# src/shared/game/plans_farm.gd
+# src/shared/game/plans/plans_farm.gd
 "[the_marking_is_too_big]": "Слишком большая разметка"
 "[choose_what_to_plant]": "Выберите, что сажать"
 "[too_much_marking]": "Слишком много разметки"
@@ -6215,7 +6237,7 @@
 "[not_ripe_yet_n2]": "Ещё не созрело"
 "[no_hoe_to_till_a]": "Нет тяпки: вскопать грядку"
 
-# src/shared/game/quality.gd
+# src/shared/game/craft/quality.gd
 "[poor]": "плохое"
 "[plain]": "простое"
 "[ordinary]": "обычное"
@@ -6224,11 +6246,11 @@
 "[masterpiece]": "шедевр"
 "[a_masterpiece]": "Шедевр"
 
-# src/shared/game/ropes.gd
+# src/shared/game/placed/ropes.gd
 "[rope_no_edge]": "Крюку там не за что зацепиться"
 "[rope_too_high]": "Слишком высоко: верёвка короче"
 
-# src/shared/game/territory.gd
+# src/shared/game/people/territory.gd
 "[walk]": "Ходить"
 "[build_and_break]": "Строить и ломать"
 "[open_doors]": "Открывать двери"
@@ -6248,11 +6270,11 @@
 "[no_claims_in_the_peace_circle_go]": "В мирном круге землю не занимают: отойдите на %d м %s"
 "[no_claims_in_the_peace_circle]": "В мирном круге землю не занимают"
 
-# src/shared/game/wildlife_fight.gd
+# src/shared/game/beasts/wildlife_fight.gd
 "[is_threatening_step_back]": "%s угрожает: отойдите"
 "[attacks]": "%s нападает!"
 
-# src/shared/game/workshop.gd
+# src/shared/game/craft/workshop.gd
 "[new_recipe]": "Новый рецепт: %s"
 "[new_recipes]": "Новые рецепты: %s, %s"
 "[new_recipes_and_more]": "Новые рецепты: %s, %s и ещё %d"
@@ -6285,13 +6307,13 @@
 "[washed_s]": "Отмыто: %s"
 "[repaired]": "Починено: %s"
 
-# src/shared/game/whetstone.gd
+# src/shared/game/craft/whetstone.gd
 "[nothing_to_sharpen]": "Точить нечего"
 "[a_whetstone_does_not_take_it]": "Точильный камень это не точит"
 "[still_keen]": "Точить рано: инструмент ещё острый"
 "[sharpened]": "Наточено: %s"
 
-# src/shared/game/world_actions.gd
+# src/shared/game/hands/world_actions.gd
 "[nowhere_nearby_to_place_it]": "Рядом некуда ставить"
 
 # src/shared/world/test_ground.gd
@@ -6953,7 +6975,7 @@
 "[sfx_look_stars]": "Звёзды"
 "[sfx_look_fog]": "Туман"
 
-# src/client/ui/things/paint_window.gd, src/shared/game/placed.gd (paintings)
+# src/client/ui/things/paint_window.gd, src/shared/game/placed/placed.gd (paintings)
 "[paint_n2]": "рисовать"
 "[paint_wipe]": "Стереть до холста"
 "[paste]": "Вставить"
@@ -7049,7 +7071,7 @@
 "[photo_filter_warm]": "Тёплый"
 "[photo_filter_silver]": "Серебро"
 
-# src/client/ui/things/book_window.gd, bookshelf_window.gd, src/shared/game/books.gd, placed.gd (books of one's own)
+# src/client/ui/things/book_window.gd, bookshelf_window.gd, src/shared/game/people/books.gd, placed.gd (books of one's own)
 "[books_n2]": "книги"
 "[mirror_n2]": "посмотреться"
 "[mirror_apply]": "Сменить"
@@ -7312,7 +7334,7 @@
 "[album_wild_fits]": "подходит к любой карточке"
 "[look_at_the_card]": "рассмотреть"
 
-# src/client/input/marker_walk.gd, src/client/ui/hud/walk_panel.gd, map_view.gd (backlog 2к item 8)
+# src/client/input/pilot/marker_walk.gd, src/client/ui/hud/walk_panel.gd, map_view.gd (backlog 2к item 8)
 "[walk_here]": "Идти сюда"
 "[move_here]": "Переместиться сюда"
 "[walk_to_safe_ground]": "Выхожу на безопасное место"
@@ -7338,7 +7360,7 @@
 "[too_many_bottles_at_sea]": "В море уже слишком много твоих бутылок"
 "[the_sea_took_the_bottle]": "Море унесло бутылку. Когда-нибудь шторм вынесет её кому-то"
 
-# src/shared/game/duels.gd, src/client/ui/people/duel_bar.gd, person_card.gd (backlog 2ж item 8)
+# src/shared/game/people/duels.gd, src/client/ui/people/duel_bar.gd, person_card.gd (backlog 2ж item 8)
 "[duels_are_off_on_this_server]": "Дуэли на этом сервере выключены"
 "[come_closer_to_challenge]": "Подойдите ближе, чтобы вызвать на дуэль"
 "[turned_down_your_duel]": "%s отказывается от дуэли; вызовите чуть позже"
@@ -7416,7 +7438,7 @@
 "[too_many_duel_bots]": "Здесь сейчас слишком много дуэлей с ботами"
 "[no_room_for_a_duel]": "Здесь нет места для дуэли: найдите ровное сухое место"
 
-# src/shared/game/carries.gd, src/client/game/carry.gd, person_card.gd
+# src/shared/game/people/carries.gd, src/client/game/carry.gd, person_card.gd
 "[come_closer_to_carry]": "Подойдите ближе, чтобы взять на спину"
 "[cannot_be_carried_now]": "%s: сейчас нести нельзя"
 "[does_not_want_to_be_carried]": "%s не хочет, чтобы его несли"

@@ -7,7 +7,7 @@ import math
 
 from art import Art, GREY, blob, crack, pebble
 
-# The tile's own rows (tools/art/texture_art.gd _bed): what a factor over them starts from.
+# The tile's own rows (tools/art/things/texture_art.gd _bed): what a factor over them starts from.
 ROWS = (1.12, 1.0, 0.82, 0.7)
 CLOD = (1.3, 1.08, 0.78)
 

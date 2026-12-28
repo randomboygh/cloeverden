@@ -18,21 +18,21 @@
   count: 5
   brood: 0.8
   sprite: camel
-  frames: 78
+  frames: 83
   walk: 12
   limp: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   ridden: 23
   idle_anim: true
   views: 3
   stride: 1.0
   breathes: true
   kneel: 2
-  graze: [15, 3]
-  bow: 2
+  graze: [18, 3]
+  bow: 5
   flock: [2, 4]
   wild_young: 0.2
   roost: fold
@@ -78,20 +78,20 @@
   waters: false
   count: 0
   sprite: camel_calf
-  frames: 55
+  frames: 60
   walk: 12
   limp: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   views: 3
   stride: 0.75
   breathes: true
   kneel: 2
-  graze: [15, 3]
-  bow: 2
+  graze: [18, 3]
+  bow: 5
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
   biomes: [biomes:desert, biomes:rocky_desert, biomes:oasis]

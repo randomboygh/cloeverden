@@ -10,7 +10,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const Figure := preload("res://src/client/view/figures/figure.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const LooksBoard := preload("res://src/client/ui/character/looks_board.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")

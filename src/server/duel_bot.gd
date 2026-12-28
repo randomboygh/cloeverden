@@ -6,7 +6,7 @@ extends "res://src/server/player.gd"
 ## sleep) stand still while it is here, and it leaves no sack nor cross when a beast or lava ends it.
 
 const DuelItems := preload("res://src/shared/content/items.gd")
-const Fights := preload("res://src/shared/game/fights.gd")
+const Fights := preload("res://src/shared/game/people/fights.gd")
 
 ## The levels, in the order of Duels.BOTS: `react` seconds it sees the other late; `gap` between two bouts of
 ## blows; `bout` blows in one; `early` the share of its blows begun out of reach; `aim` radians its shots go wide at most;

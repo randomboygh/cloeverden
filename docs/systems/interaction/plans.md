@@ -8,7 +8,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   blocks put, set and taken off; `cell_of`, `take`) ← `plans_things.gd` (the ghost things) ← `plans_blueprint.gd`
   (`draw`, `replace`, `earthwork`, levelling, `sort`, `near`, `build`) ← `plans_farm.gd` (`mark`, `farm`) ←
   `plans_copy.gd` (the copy of a building: `capture`, `turned`, `paste`) ← `plans.gd` (the save: `to_list`, `from_list`, `take_all`). The text below names the blueprint as a whole.
-- `src/shared/game/plans.gd` — the blueprint (decision 163, build mode 2026-11-06): ghost cells with a block
+- `src/shared/game/plans/plans.gd` — the blueprint (decision 163, build mode 2026-11-06): ghost cells with a block
   or a fence link in each (`cells`; a fence is `is_fence`, drawn only by a line and a square of one link in
   height and thickness, `build` puts the link as a thing `Placed.put` facing the player, `_put_fence`; a road,
   `is_road` — paving, a boardwalk, decision 210, the user's picks of 2026-12-16 — is drawn only by a line, a

@@ -10,8 +10,8 @@ const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const StationLoads := preload("res://src/shared/game/station_loads.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 
 const CELL := WorldData.CELL
 ## What every scene has: the land settled first, close up (×7 on 9:16), high-quality shadows.

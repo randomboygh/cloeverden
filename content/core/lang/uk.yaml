@@ -228,15 +228,15 @@
 "[light_blue]": "блакитний"
 "[purple]": "фіолетовий"
 
-# src/client/input/build_blueprint.gd
+# src/client/input/building/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Тут нічого замінювати: торкніться збудованого блока з іншого матеріалу"
 "[a_blueprint_cant_be_drawn]": "Усередині блоків креслення не малюється"
 "[uneven_ground_nothing_under_the]": "Нерівна поверхня: під червоними клітинками порожньо"
 
-# src/client/input/build_mode.gd
+# src/client/input/building/build_mode.gd
 "[blueprint_built]": "Креслення збудовано"
 
-# src/client/input/build_need.gd
+# src/client/input/building/build_need.gd
 "[no_blueprint_draw_one_on]": "Немає креслення: намалюйте його на землі"
 
 # src/client/input/controls.gd
@@ -295,7 +295,7 @@
 "[dig_n2]": "копати%s"
 "[slowly_by_hand]": " (руками повільно)"
 
-# src/client/input/farm_mode.gd
+# src/client/input/building/farm_mode.gd
 "[sow]": "Посіяти"
 "[work]": "Працювати"
 "[no_marking_draw_it_on]": "Немає розмітки: намалюйте її на землі"
@@ -1665,7 +1665,7 @@
 "[graphics_lowered_fps]": "Графіка простіша, щоб гра йшла плавно (%d FPS)"
 "[graphics_raised_fps]": "Графіка краща: є запас (%d FPS)"
 
-# src/client/view/sky.gd
+# src/client/view/light/sky.gd
 "[spring_has_come]": "Настала весна"
 "[summer_has_come]": "Настало літо"
 "[autumn_has_come]": "Настала осінь"
@@ -2788,23 +2788,23 @@
 "[needs_an_axe]": "%s: потрібна сокира"
 "[dug_by_hand_with_a]": "%s: копають руками, лопатою або кайлом"
 
-# src/shared/game/actions_boat.gd
+# src/shared/game/hands/actions_boat.gd
 "[now_you_are_rowing]": "Тепер веслуєте ви"
 
-# src/shared/game/actions_build.gd
+# src/shared/game/hands/actions_build.gd
 "[not_in_the_bag]": "У сумці немає: %s"
 "[too_far]": "Надто далеко"
 "[you_can_plant_on_level]": "Садити можна на рівну траву поруч"
 "[you_can_sow_on_bare]": "Сіяти можна на голу землю поруч"
 "[cant_plant_here]": "Сюди не посадити"
 
-# src/shared/game/actions_dig.gd
+# src/shared/game/hands/actions_dig.gd
 "[trees_are_chopped_with_an]": "Дерево рубають сокирою"
 "[water_would_flood_too_far]": "Вода заллє тут забагато: порожнина за стінкою завелика"
 "[broke]": "Зламалося: %s"
 "[spores_in_the_eyes]": "Спори дощовика потрапили в очі: усе пливе"
 
-# src/shared/game/actions_farm.gd
+# src/shared/game/hands/actions_farm.gd
 "[cant_be_cut_with_a]": "%s косою не зрізати: зберіть руками чи серпом"
 "[not_ripe_yet]": "Ще не достигло: %s, %d%%"
 "[not_ripe_yet_fertilised]": "Ще не достигло: %s, %d%% (удобрено)"
@@ -2820,10 +2820,10 @@
 "[this_bed_is_fertilised]": "Ця грядка вже удобрена"
 "[the_watering_can_is_empty]": "Лійка спорожніла: наберіть води"
 
-# src/shared/game/actions_fight.gd
+# src/shared/game/hands/actions_fight.gd
 "[nothing_to_shoot_needs]": "Нічим стріляти: потрібно «%s»"
 
-# src/shared/game/actions_gather.gd
+# src/shared/game/hands/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Кущ: руки збирають, сокира рубає, лопата викопує"
 "[the_bag_is_heavy_things]": "Сумка важка: речі більше не підбираються самі"
 "[things_taken_from_the_sack]": "Речі з мішка забрано"
@@ -2834,11 +2834,11 @@
 "[without_berries]": "%s без ягід"
 "[nothing_more_until_spring]": "%s: більше нічого до весни"
 
-# src/shared/game/actions_tame.gd
+# src/shared/game/hands/actions_tame.gd
 "[stays_here]": "%s лишається тут"
 "[follows_you]": "%s іде за вами"
 
-# src/shared/game/actions_water.gd
+# src/shared/game/hands/actions_water.gd
 "[this_cannot_hold_sea_water]": "Це не вміщує морської води"
 "[the_vessel_is_full]": "Посудина повна"
 "[sea_water_is_salty_you]": "Морська вода солона: пити її не можна"
@@ -2853,7 +2853,7 @@
 "[no_bite]": "Не клюнуло"
 "[it_got_away]": "Зірвалася"
 
-# src/shared/game/bot_brain.gd
+# src/shared/game/player/bot_brain.gd
 "[hi]": "Привіт!"
 "[anyone_here]": "Є тут хтось?"
 "[look_what_i_found]": "Дивись, що я знайшов"
@@ -2870,7 +2870,7 @@
 "[to_the_river]": "До річки →"
 "[do_not_cut]": "Не рубати!"
 
-# src/shared/game/character.gd
+# src/shared/game/player/character.gd
 "[you_woke_up]": "Ви прокинулися"
 "[you_slept_well]": "Ви виспалися"
 "[at_the_starting_campfire]": "Біля багаття старту"
@@ -2895,10 +2895,10 @@
 "[fell_from_a_great_height]": "впали з великої висоти"
 "[you_perished]": "Ви загинули"
 
-# src/shared/game/character_hazards.gd
+# src/shared/game/player/character_hazards.gd
 "[fall_from_a_height_health]": "Падіння з висоти: −%d здоров'я"
 
-# src/shared/game/character_lights.gd
+# src/shared/game/player/character_lights.gd
 "[is_burning_out]": "%s догорає"
 "[burned_out]": "Догоріло: %s"
 "[refuel_n2]": "заправити"
@@ -2906,7 +2906,7 @@
 "[no_lamp_oil]": "Нема чим заправити: потрібна смола або жир"
 "[refilled_with]": "%s заправлено: −1 %s"
 
-# src/shared/game/character_needs.gd
+# src/shared/game/player/character_needs.gd
 "[no_strength_you_need_to]": "Немає сил, треба віддихатися"
 "[overload_of_kg]": "Перевантаження: %.1f з %d кг"
 "[the_bag_is_full]": "Сумка повна"
@@ -2926,7 +2926,7 @@
 "[no_free_slot_in_the]": "Немає вільної комірки в сумці"
 "[a_chest_with_things_cant]": "Скриню з речами не кинути: постав її"
 
-# src/shared/game/clock.gd
+# src/shared/game/nature/clock.gd
 "[spring]": "Весна"
 "[summer]": "Літо"
 "[autumn]": "Осінь"
@@ -2945,7 +2945,7 @@
 "[partly_cloudy]": "Мінлива хмарність"
 "[drizzle]": "Мряка"
 
-# src/shared/game/fights.gd
+# src/shared/game/people/fights.gd
 "[pvp_is_off_on_this]": "На цьому сервері PvP вимкнено"
 "[the_player_has_newcomer_protection]": "Гравець під захистом новачка ще %d хв"
 "[territory_not_allowed_here_hitting]": "Територія «%s»: тут не можна — бити гравців"
@@ -2955,7 +2955,7 @@
 "[fight_for_s_you_cant]": "Бій: %d с не можна піти на землю, де не б'ються"
 "[fight_for_s_more_you]": "Бій ще %d с: на землю «%s» зараз не можна"
 
-# src/shared/game/gestures.gd
+# src/shared/game/people/gestures.gd
 "[wave]": "Помахати"
 "[yes]": "Так"
 "[no]": "Ні"
@@ -2965,12 +2965,12 @@
 "[clap]": "Плескати"
 "[sit]": "Сісти"
 
-# src/shared/game/ice.gd
+# src/shared/game/nature/ice.gd
 "[the_water_is_not_frozen]": "Вода не замерзла"
 "[no_ice_here]": "Тут немає льоду"
 "[the_ice_lies_on_the_bottom]": "Тут лід до самого дна: риби під ним немає"
 
-# src/shared/game/placed_build.gd
+# src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Щоб поставити, потрібен інструмент: %s"
 "[there_is_no_wall_in]": "Перед собою немає стіни"
 "[needs_a_level_space_in]": "Потрібне рівне місце %d×%d перед собою"
@@ -2983,7 +2983,7 @@
 "[1_with_things]": "+1 %s з речами"
 "[nowhere_to_place_it_needs]": "Нікуди поставити: потрібна вільна клітинка на землі перед собою"
 
-# src/shared/game/placed_fires.gd
+# src/shared/game/placed/placed_fires.gd
 "[to_light_it_you_need_coal]": "Щоб запалити, потрібне вугілля"
 "[to_light_it_you_need]": "Щоб розпалити, потрібна гілка чи інше паливо"
 "[the_campfire_is_already_burning]": "Багаття й так горить на повну силу"
@@ -2994,10 +2994,10 @@
 "[a_bucket_in_the_bag_is_needed_to_draw_water]": "Щоб набрати води, потрібне відро в сумці"
 "[not_thirsty_and_every_vessel_is_full]": "Спраги немає, і всі посудини повні"
 
-# src/shared/game/plan_history.gd
+# src/shared/game/plans/plan_history.gd
 "[come_closer_to_undo_that]": "Підійдіть ближче, щоб це скасувати"
 
-# src/shared/game/plans_blueprint.gd
+# src/shared/game/plans/plans_blueprint.gd
 "[the_blueprint_is_too_big]": "Завелике креслення"
 "[too_many_blueprints]": "Забагато креслень"
 "[a_fence_is_drawn_as]": "Паркан малюється лінією або квадратом"
@@ -3005,7 +3005,7 @@
 "[its_already_level_here]": "Тут уже рівно"
 "[blueprint_first_what_to_stand]": "Креслення: спершу те, на чому стояти"
 
-# src/shared/game/plans_farm.gd
+# src/shared/game/plans/plans_farm.gd
 "[the_marking_is_too_big]": "Завелика розмітка"
 "[choose_what_to_plant]": "Виберіть, що садити"
 "[too_much_marking]": "Забагато розмітки"
@@ -3015,14 +3015,14 @@
 "[not_ripe_yet_n2]": "Ще не достигло"
 "[no_hoe_to_till_a]": "Немає сапи: скопати грядку"
 
-# src/shared/game/quality.gd
+# src/shared/game/craft/quality.gd
 "[poor]": "погана"
 "[plain]": "проста"
 "[ordinary]": "звичайна"
 "[good]": "добра"
 "[excellent]": "відмінна"
 
-# src/shared/game/territory.gd
+# src/shared/game/people/territory.gd
 "[walk]": "Ходити"
 "[build_and_break]": "Будувати й ламати"
 "[open_doors]": "Відчиняти двері"
@@ -3037,11 +3037,11 @@
 "[no_plots_left_of]": "Ділянок не лишилося: %d з %d"
 "[the_territory_is_protected_again]": "Територія знову під охороною"
 
-# src/shared/game/wildlife_fight.gd
+# src/shared/game/beasts/wildlife_fight.gd
 "[is_threatening_step_back]": "%s погрожує: відійдіть"
 "[attacks]": "%s нападає!"
 
-# src/shared/game/workshop.gd
+# src/shared/game/craft/workshop.gd
 "[new_recipe]": "Новий рецепт: %s"
 "[new_recipes]": "Нові рецепти: %s, %s"
 "[new_recipes_and_more]": "Нові рецепти: %s, %s і ще %d"
@@ -3060,7 +3060,7 @@
 "[washed_s]": "Змито: %s"
 "[repaired]": "Полагоджено: %s"
 
-# src/shared/game/world_actions.gd
+# src/shared/game/hands/world_actions.gd
 "[nowhere_nearby_to_place_it]": "Поруч нікуди ставити"
 
 # src/shared/world/test_ground.gd

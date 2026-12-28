@@ -15,7 +15,7 @@ which loads the data as the game does. The README's news are the weeks of docs/W
 (tools/readme_news.py). The check also reads the Markdown pages of the root (ROOT_DOCS), docs/ and
 the mods' READMEs for paths of the repository (a file or a folder/ under src/, content/...
 and markdown links) and fails on one that does not exist; the audit reports under
-docs/audit/ and docs/reports/ name the paths of before on purpose and are left out. CI runs --check; run the
+docs/history/audit/ and docs/reports/ name the paths of before on purpose and are left out. CI runs --check; run the
 script without arguments after adding, moving or describing a file and after a change of
 docs/WEEKLY_NEWS.md. Run from the repo root.
 """
@@ -41,7 +41,8 @@ SCENE_LOAD = re.compile(r'path="res://([^"]+\.gd)"')
 SENTENCE = 200
 # The drawings kept as data (tools/art/<topic>/: modules of rows of letters and the generators that read them) are
 # listed by their folder, with the first sentence of its README after the title.
-DATA_ART = re.compile(r"^(tools/art/[^/]+/)")
+# The folders of drawings as Godot scripts (icons/, voxels/, player/, things/) are listed file by file.
+DATA_ART = re.compile(r"^(tools/art/(?!(?:icons|voxels|player|things)/)[^/]+/)")
 
 
 def tracked() -> list:
@@ -151,7 +152,7 @@ def code_index(files: list) -> str:
 
 
 def docs(files: list) -> list:
-    return [f for f in files if f.endswith(".md") and not f.startswith(("docs/audit/", "docs/reports/", "docs/generated/"))
+    return [f for f in files if f.endswith(".md") and not f.startswith(("docs/history/audit/", "docs/reports/", "docs/generated/"))
             and (f in ROOT_DOCS or f.startswith("docs/") or re.match(r"content/.*README\.md$", f))]
 
 

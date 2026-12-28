@@ -7,7 +7,7 @@ extends RefCounted
 ## it of each nest that comes to lie (stir).
 
 const Items := preload("res://src/shared/content/items.gd")
-const Wasps := preload("res://src/shared/game/wasps.gd")
+const Wasps := preload("res://src/shared/game/beasts/wasps.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
 const PX := 1.0 / 16.0

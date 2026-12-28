@@ -32,7 +32,7 @@ content/core/
                          и вехи первого дня новичка (`steps`, `finds`; решение 242)
   sprites/               персонаж (player.yaml: раскладка листов, работы рук), свёрток в руке
   icons/, textures/      иконки костра, гнили и могил, текстуры ячеек основы
-  models/                модели могил (grave.png нарисована руками; grave_*.png — tools/make_models.gd -- <модель>)
+  models/                модели могил (grave.png нарисована руками; grave_*.png — tools/art/make_models.gd -- <модель>)
   lang/                  фразы кода и записей основы, файл на язык (en.yaml, ru.yaml...)
   test_world.yaml        план тестового мира (seed -1): что стоит, лежит, растёт и живёт на его площадках,
                          по id всех модов; не вид записей, читается TestGround.plan (аудит DATA-10)

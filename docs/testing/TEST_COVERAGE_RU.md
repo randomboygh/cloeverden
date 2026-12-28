@@ -20,7 +20,7 @@ untested [lines]` перечисляет скрипты `src/` длиннее 30
 | Документы | пути в `docs/` существуют, индекс кода свежий | `tools/doc_index.py --check` |
 | Данные | схемы, ссылки, каждый бандл отдельно, ассеты, граф контента, эпохи | `tools/validate.gd`, `tools/content_report.gd --check` |
 | Модульные | правила, генератор, меши, данные, сеть — по темам | `tests/run_tests.gd` + `tests/unit/*_test.gd` |
-| Генеративные | сумка под случайными действиями; граф рецептов на случайных наборах; запросы взломанного клиента | `tests/unit/properties_test.gd`, `request_fuzz_test.gd` |
+| Генеративные | сумка под случайными действиями; граф рецептов на случайных наборах; запросы взломанного клиента | `tests/unit/content/properties_test.gd`, `request_fuzz_test.gd` |
 | Интеграционные | сохранение и загрузка игры, сервер и клиенты по сети | `tests/save_test.gd`, `tests/server_test.gd` |
 | Системные | путь от пустой сумки до каждого рецепта вызовами игры; кадры в сценариях игры | `tests/progress_test.gd`, `tests/frame_test.gd` |
 | End-to-end | web-сборка в Chrome как ПК, телефон (дважды в одном браузере), телефон стоя | `tests/browser_smoke.mjs` (CI) |

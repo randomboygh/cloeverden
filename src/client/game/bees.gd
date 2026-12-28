@@ -8,8 +8,8 @@ extends RefCounted
 ## Owned by Props, which tells it of the hives as they come and go.
 
 const Items := preload("res://src/shared/content/items.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const Hives := preload("res://src/shared/game/hives.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Hives := preload("res://src/shared/game/beasts/hives.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")

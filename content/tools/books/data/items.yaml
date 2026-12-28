@@ -1,7 +1,7 @@
 # Items of the "Books" bundle of the "Tools and crafting" mod (backlog 2г item 27, user's picks 2026-12-17): a blank
 # book, its leather cover dyed like cloth (`cloth`), is written in a window of its own: a title, a text and a page
 # drawn with the dyes' shades (a map). Written, it becomes the book (`writes_to`): its words, its page and who wrote
-# it kept as the slot's text (src/shared/game/books.gd); only the writer changes it. Set on a bookcase (the
+# it kept as the slot's text (src/shared/game/people/books.gd); only the writer changes it. Set on a bookcase (the
 # furniture's `book_spots`) it stands there as a spine in its cover's colour, read by anyone near.
 - id: blank_book
   title: "[tools.items.blank_book]"

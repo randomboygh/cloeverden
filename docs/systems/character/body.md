@@ -7,7 +7,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `body_trunks.gd` (trunks standing, logs and stumps lying, posts, `solid_near`) ← `body_collide.gd` (`_collides`,
   the ground's top, `_try_move`, ladders and climbing) ← `body_sail.gd` (a vessel afloat: hull, sail, oars) ←
   `body.gd` (`step`, `_step_cells`, `speed_at`, the weather's pace). The text below names the body as a whole.
-- `src/shared/game/body.gd` — the body on the grid: `step(at, delta, jump)` (a longer `delta` is walked in
+- `src/shared/game/player/body.gd` — the body on the grid: `step(at, delta, jump)` (a longer `delta` is walked in
   steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), walls and blocks (a step is tried along x, then z; one stopped
   by a wall with the body's middle within `ASSIST` of its column's middle lines it up with a gap of one cell, `_line_up`,
   but not back against the way it goes across when that is at least `CROSS_KEEP` of the way ahead, so walking on a slant
@@ -105,11 +105,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/client/game/character.gd` (inherits the shared one) — the character's copy on the client: the bag,
   strengths, death from the server's events (`take`, `take_vitals`), the player's place, the hands (from
   `controls`), the lines under the clock, the death screen, `go_to_column` («Testing»); it runs no rules.
-- `src/client/view/player.gd` — the player on screen: moves the body (standing still on the ground with nothing pushing it, a whole step at most
+- `src/client/view/figures/player.gd` — the player on screen: moves the body (standing still on the ground with nothing pushing it, a whole step at most
   every `REST_MS` 200 ms: each step asks the ground round it again, several ms a frame on a phone), draws the sprite by the body's state;
   `player.work` begins a stroke (`work_n` counts them, `work_at` — where it is turned: the server tells the
   other players about them), `player.throw` the swing of a thing thrown out of the bag ([figure.md](figure.md)).
-- `src/client/view/others.gd` — other players on screen (С3.3): a figure `player.gd` for each of the server's
+- `src/client/view/figures/others.gd` — other players on screen (С3.3): a figure `player.gd` for each of the server's
   snapshots `people` (drawn `DELAY` 0.1 s behind them, between the two nearest), the hands through
   `game.hands.look`, strokes by count (a `throw`: `Props.cast`, their bottle in the hand and flying to `work_at`), the name above the head in the interface's ordinary font (a Label in
   the HUD layer, set every frame at the screen's point above the head, `View.screen_of`, without smoothing)
@@ -155,7 +155,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   two side by side; out of a jump the blades cut in for `CUT` each way. The figure of another on skates walks while they
   are told moving (their stick pushed) and glides standing between two pushes (`Others._draw`; their `Body.skate` from
   what they wear on the feet).
-- Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
+- Gestures (decision 183): `src/shared/game/people/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
   clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own
   animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `BIRD_CALL` (not on the wheel: made by the action button with a bird
@@ -186,7 +186,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   furniture that stores nothing does nothing at a tap; it is taken up in the build mode. The figure (`player.gd`, `set_gesture`) plays its animation
   standing, above the head — the icon `UiStyle.icon("g_<name>")` for the first `Gestures.ICON_TIME` 2.5 s
   (for others — above the name); movement or work interrupt it. The gestures' frames are poses
-  of `tools/art/player_moves_art.gd` (`_gesture`; [figure.md](figure.md)): the wave a hand up by the head, a pixel out and back;
+  of `tools/art/player/player_moves_art.gd` (`_gesture`; [figure.md](figure.md)): the wave a hand up by the head, a pixel out and back;
   the nod the head a pixel down; the shake the head turned one way and the other; the point and the beckon a hand out
   beside the body, only the round hand, never an arm; the bow the head down with the eyes shut; the clap the hands together
   and apart. The hand that waves, points or beckons holds nothing meanwhile. The wheel of gestures —
@@ -212,4 +212,4 @@ The user's picks of 2026-12-27: light water, one button, half a minute of breath
   mouth. The global `dive` (how far under, the surface's height) makes the water clear with a net of light on it
   (`water.gdshader`) and the land over the surface dark (`veil_ahead`); the picture sways a little (`CameraRig.sway`). The
   benchmark holds it on (`dive` of a case).
-- Tests: `tests/unit/dive_test.gd`, `run_tests -- dive leister security`.
+- Tests: `tests/unit/player/dive_test.gd`, `run_tests -- dive leister security`.

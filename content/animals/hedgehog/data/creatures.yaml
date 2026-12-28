@@ -19,12 +19,12 @@
   brood: 3
   sprite: hedgehog
   biomes: [biomes:meadow, biomes:forest]
-  frames: 43
+  frames: 45
   walk: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   graze: [15, 3]
   views: 3

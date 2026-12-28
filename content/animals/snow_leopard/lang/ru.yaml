@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/snow_leopard/bundle.yaml
+"[animals.snow_leopard.bundle]": "Снежные барсы"
+
+# content/animals/snow_leopard/data/creatures.yaml
+"[animals.creatures.snow_leopard]": "Снежный барс"
+
+# content/animals/snow_leopard/data/items.yaml
+"[animals.items.leopard_lay]": "Лёжка барса"
+"[animals.items.leopard_lay.about]": "Сухое место под каменной плитой, на земле клочья густой серой шерсти. Кто спит здесь днём, в сумерках выходит на охоту. Людей он сторонится, но вечером в одиночку сюда лучше не ходить."
+
+# content/animals/snow_leopard/data/sounds.yaml
+"[animals.sounds.snow_leopard]": "Барс: фырканье"
+"[animals.sounds.snow_leopard_growl]": "Барс: рычание"

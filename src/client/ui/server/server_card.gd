@@ -15,7 +15,7 @@ extends "res://src/client/ui/kit/callouts.gd"
 ## stand side by side if there is the width; a large interface draws it smaller before anything is out of sight.
 
 const Words := preload("res://src/client/ui/server/server_words.gd")
-const Character := preload("res://src/shared/game/character_base.gd")
+const Character := preload("res://src/shared/game/player/character_base.gd")
 
 ## The width of a column of words where the screen has the room (the sheet is then as wide as a window of the kit), and
 ## the least of one of two side by side.

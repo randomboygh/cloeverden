@@ -8,8 +8,8 @@ extends RefCounted
 ## alike in single player and on a server.
 
 const DuelBot := preload("res://src/server/duel_bot.gd")
-const Duels := preload("res://src/shared/game/duels.gd")
-const Workshop := preload("res://src/shared/game/workshop.gd")
+const Duels := preload("res://src/shared/game/people/duels.gd")
+const Workshop := preload("res://src/shared/game/craft/workshop.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")

@@ -4,7 +4,7 @@ extends "res://src/client/ui/bench/bench_words.gd"
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")

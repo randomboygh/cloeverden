@@ -33,10 +33,10 @@ const Bushes := preload("res://src/shared/content/bushes.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
-const Workshop := preload("res://src/shared/game/workshop.gd")
-const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const CraftQueue := preload("res://src/shared/game/craft/craft_queue.gd")
+const Workshop := preload("res://src/shared/game/craft/workshop.gd")
+const SpriteSheet := preload("res://src/client/view/figures/sprite_sheet.gd")
 const CELL := WorldData.CELL
 const CHUNK := WorldData.CHUNK
 ## Columns searched around the player for what is wanted, before going further.
@@ -100,7 +100,7 @@ var raw := {}
 ## in the bag rather than dug for, a seashell in 30 cells of sand is no test of the walk.
 var lucky := {}
 ## What the world gives in a way this run does not play out, with how (`_raw`): the ash a
-## fire leaves when it burns down, the root dug up under a plant (tests/unit/actions_test.gd
+## fire leaves when it burns down, the root dug up under a plant (tests/unit/hands/actions_test.gd
 ## plays both), what a storm washes up (clock_test); given when needed.
 var given := {}
 ## Of those, what only comes now and then on the side of a recipe that makes something else (a
@@ -243,7 +243,7 @@ func _raw() -> Dictionary:
 		if str(b.get("crystals", "")) != "":
 			cave_grown[Mat.index(b.crystals)] = str(b.id)
 	# Volcanic land and the glaciers lie thousands of cells from the start, past the trips of this run: what their grounds
-	# give (basalt, blue ice) is given too, unless the world gives it some other way (tests/unit/volcanic_test.gd and
+	# give (basalt, blue ice) is given too, unless the world gives it some other way (tests/unit/world/volcanic_test.gd and
 	# northern_test.gd dig them with the tools they take).
 	var far := {}
 	for b: Dictionary in Biomes.RECORDS:
@@ -252,7 +252,7 @@ func _raw() -> Dictionary:
 				far[Mat.index(str(b.get(field, "")))] = "volcanic land"
 		elif str(b.where) == "glacier":
 			far[Mat.of_role("ice", -1)] = "the ice of a glacier"
-	# A stone from the sky comes down once a game year (tests/unit/meteor_test.gd lets one fall and breaks it): given too.
+	# A stone from the sky comes down once a game year (tests/unit/nature/meteor_test.gd lets one fall and breaks it): given too.
 	for role: String in Phenomena.FALLEN:
 		far[Mat.of_role(role, -1)] = "a meteorite's crater"
 	for i in Mat.RECORDS.size():
@@ -288,7 +288,7 @@ func _raw() -> Dictionary:
 				given[Items.get_item(id).get("id", id)] = "picked on %s" % ", ".join(grounds)
 		for id in p.get("root", {}):
 			given[Items.get_item(id).get("id", id)] = "dug up under %s" % p.get("title", p.id)
-		# A crop grows only on a garden bed (tests/unit/farming_test.gd sows and reaps one):
+		# A crop grows only on a garden bed (tests/unit/hands/farming_test.gd sows and reaps one):
 		# given, unless the world gives it some other way too.
 		if p.kind == "crop":
 			for id in p.gives:
@@ -630,7 +630,7 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	if Items.get_item(r.makes).get("prop", "none") != "none" and crafting.size() > 1 and _materials(crafting[-2]).has(r.makes):
 		return true
 	made[r.id] = true
-	# A hatch goes into a floor of blocks (tests/unit/fences_test.gd), not on the camp's ground.
+	# A hatch goes into a floor of blocks (tests/unit/hands/fences_test.gd), not on the camp's ground.
 	if Items.get_item(r.makes).get("prop", "none") != "none" and not Items.get_item(r.makes).get("hatch", false) \
 			and not await _place(r.makes):
 		return false
@@ -1048,13 +1048,13 @@ func _gather(id: String) -> bool:
 			return await _fish(id)
 	for kind: String in AiRules.SPECIES:
 		if kind != AiRules.HUMAN and AiRules.SPECIES[kind].get("wool", "") == id:
-			# Shorn off a tame animal (tests/unit/wildlife_test.gd tames and shears one):
+			# Shorn off a tame animal (tests/unit/beasts/wildlife_test.gd tames and shears one):
 			# here it is given, the run is about what is made of it.
 			print("given %s ×8 (shorn off a tame %s)" % [Items.title(id), AiRules.SPECIES[kind].title])
 			main.host.player.give(id, 8)
 			return true
 		if kind != AiRules.HUMAN and AiRules.SPECIES[kind].get("trapped", "") == id:
-			# Caught in a baited trap (tests/unit/wildlife_test.gd catches one): given here.
+			# Caught in a baited trap (tests/unit/beasts/wildlife_test.gd catches one): given here.
 			print("given %s (caught in a trap)" % Items.title(id))
 			main.host.player.give(id, 1)
 			return true

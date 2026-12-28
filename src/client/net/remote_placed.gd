@@ -1,4 +1,4 @@
-extends "res://src/shared/game/placed.gd"
+extends "res://src/shared/game/placed/placed.gd"
 ## The client's copy of the things placed on cells (Placed), fed by the server's events
 ## (Protocol.PROPS, PROP, PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; Mirror): the same records and the
 ## same signals, so what draws the things (Props), looks for them (Gathering, the

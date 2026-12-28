@@ -571,13 +571,22 @@ def bird(name, v):
         hop = [posed(1), posed(0)] + [posed(-up, stands=shifted(legs, 0, -up)) for up in (2, 3, 4, 3, 1)] + [posed(1)]
     sunk = ground - bottom(body)
     low = ground - sunk - bottom(head)
+
+    def sinks(by):
+        """Its body lower on legs that much shorter, its eyes shut."""
+        shins = [(x, y + by, drawn[: len(drawn) - by] if len(drawn) > by else drawn[-1:]) for x, y, drawn in legs]
+        return laid(shins, by, (0, 0), shut)
+
+    # Struck, it sinks and its head after it.
+    falls = [posed(-1, (-forward[0], 0), heads=shut), sinks(min(1, sunk))]
+    falls += [laid([], sunk, (round(forward[0] * k), round(low * k)), shut) for k in (0, 0.35, 0.7)]
     out = {
         "stand": [posed()],
         # The flight's pictures are about the bird's middle, over the ground it stands on.
         "fly": [{(x, y - 6 + ground // 2): c for (x, y), c in f.items()} for f in flight_birds.strokes(name)[v]],
         "idle": idle,
         "hop": hop,
-        "dead": [laid([], sunk, (forward[0], low), shut)],
+        "dead": falls + [laid([], sunk, (forward[0], low), shut)],
     }
     if name == "raven":
         cry = [CRIES[v]]
@@ -585,11 +594,6 @@ def bird(name, v):
     if name == "grouse":
         back = (-1 if side else 0, 1)
         out["hurt"] = [posed(1, heads=shut), posed(1, back, heads=shut), posed(heads=shut), posed(1)]
-        out["dead"] = [
-            posed(1, (0, 1), heads=shut),
-            laid([], sunk, (0, 1), shut),
-            laid([], sunk, (forward[0], low - 1), shut),
-        ] + out["dead"]
     return out
 
 

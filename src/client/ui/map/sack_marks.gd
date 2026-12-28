@@ -1,6 +1,6 @@
 extends Control
 ## The marks of one's own sacks on the screen (backlog 2р item 5, the user's pick): an amber plate with the sack on it
-## (assets/ui/sack_mark.png, drawn by tools/art/sack_mark.py), its tip towards the sack, and under it how far it is
+## (assets/ui/sack_mark.png, drawn by tools/art/things/sack_mark.py), its tip towards the sack, and under it how far it is
 ## («103 м»; «20 м ниже» for one in a cave). A sack off the screen keeps its mark where the way to it leaves the free
 ## part of the screen: off its edge and off the HUD's own parts (Hud.standing_parts), sliding along as the player goes
 ## round; one on the screen has the mark over it, the tip down. By the sack (SackWay.FOUND) the mark is gone: the words over the

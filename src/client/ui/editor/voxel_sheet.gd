@@ -5,7 +5,7 @@ extends RefCounted
 ## none, alpha FOLIAGE_ALPHA for a leaf the season tints. Each change before it is kept to
 ## take back (`undo`).
 
-const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const VoxelModel := preload("res://src/client/view/models/voxel_model.gd")
 
 ## The narrowest and widest slice, and the most levels.
 const SIDE_MIN := 4

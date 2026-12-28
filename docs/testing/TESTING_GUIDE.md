@@ -25,7 +25,7 @@ Without the import the HUD scripts fail with null errors that look like code bug
 | 5. Everything | `GODOT=… tests/run_all.sh` | ~20–30 min on 4 cores | before a big PR; CI does it on every push |
 | 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone; every night half an hour of the game, hands at random and the server with 16 players: `nightly.yml`) | 3–6 min | the client, shaders, export |
 
-A unit-test topic is the file's name `tests/unit/<topic>_test.gd` without `_test.gd`: `-- graph properties`
+A unit-test topic is the file's name `tests/unit/<folder>/<topic>_test.gd` without the folder and `_test.gd` (no two files share a name): `-- graph properties`
 runs two files. Each file prints its checks and seconds. In the tables below `run_tests` alone means all of them.
 
 ## What to run when a system changes
@@ -65,7 +65,7 @@ CI runs everything all the same; the table is so as not to wait for the extra lo
 
 ## How to add a test
 
-- **A rule of the game** — a function `_test_<what>()` in `tests/unit/<topic>_test.gd` (it inherits
+- **A rule of the game** — a function `_test_<what>()` in `tests/unit/<folder>/<topic>_test.gd` (it inherits
   `tests/unit/test_case.gd`: `_check(condition, "what must be")`, a temporary mod `_write_file`/`_remove`,
   a world `_land(seed)`), a call in its `run()`. A new file is found by
   `tests/run_tests.gd` itself, after those of its `FILES`; it goes with the part `game`, one of the land or the picture
@@ -76,7 +76,7 @@ CI runs everything all the same; the table is so as not to wait for the extra lo
   …; a scene test's `_run` → `_run_<part>`), with what the parts share as the file's members declared above
   it. A runtime error then skips only its part, and the failure names it. A topic past ~1,000 lines gets
   files of its own named `<topic>_<subtopic>_test.gd` (`view_trees_test`, `actions_doors_test`).
-- **A generative test** — `tests/unit/properties_test.gd`: random cases from pinned seeds, a check of what is
+- **A generative test** — `tests/unit/content/properties_test.gd`: random cases from pinned seeds, a check of what is
   always true; on a failure the seed and the step are printed.
 - **A regression of a bug** — a test that fails on the old code, in the topic's file; in the description —
   what broke.
@@ -305,3 +305,12 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `start_check.gd` — the starts of new worlds over many seeds, kinds of world and biomes: in how many a place fit for one
   is found, how far water, clay, woods and food are, how long the search takes; run it after a change of the biomes, the
   climate or the start's numbers (about a minute for 20 worlds; `-- --kinds 0 --biomes taiga --rows`: only those, every start).
+- Smaller ones, each with its use in its first lines. Looking: `cave_map.gd` (the caves of a patch of land),
+  `escape_map.gd` (places a body falls into and cannot walk out of), `music_preview.gd` (pieces of music to WAV).
+  Making: `make_paintings.gd` (the pictures canvases come with), `make_sown_art.gd`, `make_curio_art.py`,
+  `make_dye_art.py` (plants, curiosities, the dyes' sources), `make_nes_lut.py` (the colours of «8 bit»), `tree_fit.gd`
+  (a tree's `look.yaml` from its 3D looks); `hand_art.gd` keeps them all off what was finished by hand. The build:
+  `content_cache.gd` (the mods' YAML parsed ahead), `script_order.gd` (the order the menu loads the scripts in),
+  `shader_names.gd` (the engine's names for the shaders' programs). CI and the repository: `docs_only.py` (does a merge
+  need a release), `release_notes.py`, `prune_releases.py`, `readme_news.py` (the README's news, called by
+  `doc_index.py`), `library_check.py` (what is out of order in the project's library).

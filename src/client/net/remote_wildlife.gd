@@ -15,11 +15,11 @@ extends RefCounted
 ## asks this copy for the animal ahead as the server asks its own, in_front).
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
-const Wildlife := preload("res://src/shared/game/wildlife.gd")
-const Bonds := preload("res://src/shared/game/bonds.gd")
-const BeastWay := preload("res://src/shared/game/beast_way.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
+const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
+const Bonds := preload("res://src/shared/game/beasts/bonds.gd")
+const BeastWay := preload("res://src/shared/game/beasts/beast_way.gd")
 
 ## A snapshot farther than this (world units) from where the animal is drawn puts it
 ## there at once; a glide takes the time between two snapshots, within these bounds.

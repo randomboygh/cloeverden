@@ -1,6 +1,6 @@
 # Kite (backlog 2г item 23): in the hand in use, a tap launches it and another reels it in (Kites); up, it flies on
 # its cord downwind of the one holding it, the higher the harder the wind blows, and falls in still air or under a roof (`kite_*`; KiteView,
-# src/client/view/kite_view.gd); the hand holds the reel of its cord (sprites/held/kite_reel.png). A toy: it does
+# src/client/view/models/kite_view.gd); the hand holds the reel of its cord (sprites/held/kite_reel.png). A toy: it does
 # nothing else. Fields are as for the core items (content/core/data/items.yaml).
 - id: kite
   title: "[tools.items.kite]"

@@ -6,8 +6,8 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
-const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
+const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
+const FloorShadeMesh := preload("res://src/client/view/light/floor_shade_mesh.gd")
 
 const CHUNK := WorldData.CHUNK
 ## How far (cells) from a changed cell the shape of the ground may change with it (WorldData.shapes).

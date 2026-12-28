@@ -1,8 +1,8 @@
-extends "res://src/shared/game/bot_brain.gd"
+extends "res://src/shared/game/player/bot_brain.gd"
 ## A bot the server plays itself (TestCommands, Server.add_bot): where no process of the
 ## game can be started for a bot (a server made on a phone), a player with no connection
 ## whose body the server walks and whose requests it makes, as the game's own bot does
-## from a client (src/client/input/bot.gd: the same tasks, lines and pace). It walks
+## from a client (src/client/input/pilot/bot.gd: the same tasks, lines and pace). It walks
 ## about its spawn, talks in the chat, makes gestures, throws things out, sets signs down
 ## and writes on them, lights campfires, fells trees and hunts the animals near, accepts
 ## invitations to a team and comes back to life by itself. What it works with it is given
@@ -10,10 +10,10 @@ extends "res://src/shared/game/bot_brain.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Gestures := preload("res://src/shared/game/gestures.gd")
+const Gestures := preload("res://src/shared/game/people/gestures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Body := preload("res://src/shared/game/body.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
 
 const CELL := WorldData.CELL
 ## The longest step of the body in one go (a slow frame is cut into steps).

@@ -6,17 +6,17 @@ extends RefCounted
 ## lantern), which bob on its waves and glide apart before a boat or a swimmer as the water lilies do; and the banners' cloths (an item's `banner`, BannerModel), blown out downwind
 ## from their poles and waving the faster the harder it blows; and the clocks of a room (an item's `strikes`: a tall
 ## clock), whose pendulum swings and which strike every hour. Their models are drawn apart from the thing's (VoxelProps.of_item:
-## `<model>_swing`, `<model>_shadow`, tools/art/voxel_garden_art.gd) and put on its node. Owned by Props, which
+## `<model>_swing`, `<model>_shadow`, tools/art/voxels/voxel_garden_art.gd) and put on its node. Owned by Props, which
 ## tells it of the things as they come and go.
 
 const Items := preload("res://src/shared/content/items.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
-const VoxelProps := preload("res://src/client/view/voxel_props.gd")
-const BannerModel := preload("res://src/client/view/banner_model.gd")
-const KiteView := preload("res://src/client/view/kite_view.gd")
+const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
+const BannerModel := preload("res://src/client/view/models/banner_model.gd")
+const KiteView := preload("res://src/client/view/models/kite_view.gd")
 
 const CELL := WorldData.CELL
 ## Where a chime's tubes hang from in its post's voxels (VoxelGardenArt.chime: the hook under the arm's end), and

@@ -7,7 +7,7 @@ extends Node
 ## what they answer happens (see Vibration). A child of the HUD; `game` is the Main node.
 
 const Vibration := preload("res://src/client/common/vibration.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 ## Seconds between two tap-taps while a fish bites.
 const BITE_AGAIN := 1.0

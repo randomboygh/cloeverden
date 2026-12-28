@@ -10,7 +10,7 @@ nothing, and a hen dies after a week with nothing to eat. The yard lives by the 
 the frames: one far from every player, on ground not in memory, goes on the same, so a feeder filled for a week feeds for a
 week.
 
-**Files.** `src/shared/game/yard.gd` is the last of a chain (callers preload it): `yard_base.gd` (whether one is kept or
+**Files.** `src/shared/game/beasts/yard.gd` is the last of a chain (callers preload it): `yard_base.gd` (whether one is kept or
 tended, food, water, the land round, the pace, what is told) ← `yard_flock.gd` (what it gives, its young) ← `yard.gd` (the
 step, the night, the beast of the night). Ways with corners are looked for by `way_in.gd` (a wolf's, through a gap in the
 fence) and its kin `way_home.gd` (a sheep's, to a place under a roof and out again). The session makes the yard
@@ -148,10 +148,10 @@ coop it is in, its bond (`bond`). The state of a raid and the ways are not saved
 **A new kept animal** is data: `eats` and what it gives in its `creatures.yaml` (`dung: animals:manure` and `dung_days` for
 droppings; it hears the whistle by itself, `whistle_reach`), a store with `feeder`, `nest` or `coop` for its things. In a bundle whose `bundle.yaml` says `joins: true` it comes into the worlds already begun.
 
-**Tests.** `tests/unit/yard_view_test.gd` (the card and its whistle, the marks, the nest and the feeder, the heap, the crumbs on
-a bed, the brooding hen), `tests/unit/wildlife_test.gd` (`_test_whistle`), `save_test.gd`
+**Tests.** `tests/unit/beasts/yard_view_test.gd` (the card and its whistle, the marks, the nest and the feeder, the heap, the crumbs on
+a bed, the brooding hen), `tests/unit/beasts/wildlife_test.gd` (`_test_whistle`), `save_test.gd`
 (`_yard_by_tap`: the card by a tap in the game; `_shear_by_button`: a sheep shorn by the button and by a tap, fed by a
-tap; `_milk_by_button`: a cow milked by both), `tests/unit/yard_sheep_test.gd` (shears, the fleece, lambs, the fold and the ways to it, the wolf and the fence, the
-hay stack), `tests/unit/yard_cow_test.gd` (milking, the udder, the wild herd, taming, calves, the bull, what a wolf takes, a big body's way into a barn), `tests/unit/yard_goat_test.gd` (milk and down, the wild flock, taming, kids, the ledges, the fence, the billy goat), `tests/unit/session_test.gd` (`_test_yard_ways`), `tests/unit/yard_test.gd` (food, water, the hare), `tests/unit/yard_flock_test.gd` (eggs, droppings, hunger, growing up,
+tap; `_milk_by_button`: a cow milked by both), `tests/unit/beasts/yard_sheep_test.gd` (shears, the fleece, lambs, the fold and the ways to it, the wolf and the fence, the
+hay stack), `tests/unit/beasts/yard_cow_test.gd` (milking, the udder, the wild herd, taming, calves, the bull, what a wolf takes, a big body's way into a barn), `tests/unit/beasts/yard_goat_test.gd` (milk and down, the wild flock, taming, kids, the ledges, the fence, the billy goat), `tests/unit/net/session_test.gd` (`_test_yard_ways`), `tests/unit/beasts/yard_test.gd` (food, water, the hare), `tests/unit/beasts/yard_flock_test.gd` (eggs, droppings, hunger, growing up,
 brooding, breeds, the coop, the roof, the beast, saving; kinds of its own, so the game's numbers may change),
 `net_requests_test.gd` (`tame`, `tend`), `security_test.gd` (`requests_tend`).

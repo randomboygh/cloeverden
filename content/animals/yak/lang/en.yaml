@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/yak/bundle.yaml
+"[animals.yak.bundle]": "Yaks"
+
+# content/animals/yak/data/creatures.yaml
+"[animals.creatures.yak]": "Yak"
+"[animals.creatures.yak_calf]": "Yak calf"
+
+# content/animals/yak/data/guide.yaml
+"[animals.guide.yaks]": "Yaks"
+"[animals.guide.yaks.about]": "Wild yaks graze the plateaus and the alpine meadows in small herds. They let people be, but whoever hits one is butted hard. Feed a yak mown grass, grain or apples from your hand eight times, and it is yours. It is kept as a cow is: it needs grass or hay and always water, and the cold does it no harm. A yak is not ridden, but it carries packs on its bare back without any saddle: 24 slots of things. Every three well-fed days it can be sheared: up to five pieces of wool with shears, half as many with a knife. Two well-fed yaks in one yard have a calf, which grows up in eight well-fed days."
+
+# content/animals/yak/data/sounds.yaml
+"[animals.sounds.yak]": "Yak: a grunt"
+"[animals.sounds.yak_snort]": "Yak: a snort"
+"[animals.sounds.yak_calf]": "Yak calf: a grunt"

@@ -5,7 +5,7 @@
 # streets and builds the town, the castle and the farms round them. Read once through Content (DemoLand.plan);
 # it is no kind of record. x is east, z south, in cells (a cell is half a metre); levels are cells over the
 # world's bottom (the sea is 20); turn 0..3 as Placed.put (0 faces south, then clockwise). A thing of a bundle
-# the world is without is left out. tests/unit/content_test.gd checks the ids and the sizes.
+# the world is without is left out. tests/unit/content/content_test.gd checks the ids and the sizes.
 
 seed: 45
 settings: {size: 0, water: 2, mountains: 1, rivers: 1, biomes: 1, caves: 0, relief: 1, climate: 1, cave_shape: 2, landscape: 1, slopes: 1, shores: 1}

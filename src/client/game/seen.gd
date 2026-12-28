@@ -9,10 +9,10 @@ extends RefCounted
 ## wherever they are; a teammate's, told the same way, are remembered but not drawn (`_ours`). `game` is the Main node.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Territory := preload("res://src/shared/game/territory.gd")
+const Territory := preload("res://src/shared/game/people/territory.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const Vessels := preload("res://src/shared/game/vessels.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Vessels := preload("res://src/shared/game/placed/vessels.gd")
 
 ## The most kept of each: what the player has not come by for the longest goes first.
 const THINGS_MOST := 4096

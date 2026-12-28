@@ -1,7 +1,7 @@
 # Where the wild beasts live (WildlifeHomes; a species' `den` names its home). The world itself lays a home on the land of a
 # family, out of everybody's sight; nobody carries it, one left empty is dug away with a shovel or grows over in a season.
 # lair — such a home; lair_inside — they sleep in it, out of sight, else on it. While snow lies those with a `<model>_snow` are
-# drawn so. Drawn by tools/art/voxel_den_art.gd. Found, it is on the player's map (Places).
+# drawn so. Drawn by tools/art/voxels/voxel_den_art.gd. Found, it is on the player's map (Places).
 - id: wolf_den
   title: "[animals.items.wolf_den]"
   description: "[animals.items.wolf_den.about]"

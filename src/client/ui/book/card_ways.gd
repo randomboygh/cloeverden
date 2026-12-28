@@ -6,8 +6,8 @@ extends RefCounted
 const Lang := preload("res://src/shared/content/lang.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
-const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
+const CardDeeds := preload("res://src/shared/game/player/card_deeds.gd")
 
 ## The line of each deed done with a thing, named in it.
 const LINES := {"land": "[card_way_land_s]", "weather": "[card_way_weather_s]", "phenomenon": "[card_way_phenomenon_s]",

@@ -26,7 +26,7 @@ the fields is a comment at the start of each YAML and the schema in `content.gd`
 - A field: a row in `SCHEMAS[kind]` (type, `default`, `min`/`max`, `soft` for a soft reference; for a
   reference — the kind of link `rel` from `RELATIONS` and, if the link gives an action, `via` from `ACTIONS`,
   otherwise the test will not pass), reading in the registry, a comment in YAML, a check in
-  `tests/unit/content_test.gd`.
+  `tests/unit/content/content_test.gd`.
 - A kind of data: a schema in `SCHEMAS`, a new registry with `refresh()` and `check()`, its place in
   `Mods.REGISTRIES` (refreshed and checked from that one list; the set to load is set by `Mods.activate`, or
   `Mods.choose` before a `rescan`, never by writing `Content.BUNDLES`); every reference field is a row in
@@ -63,7 +63,7 @@ languages (`exclude_filter` of the Web preset, 27 files of 45 MB and 2470 of 3.7
 sends them to its clients), and `Content.exists` /
 `file_exists` answer for a left-out built-in file from PATHS (`built_has`). A file beside the game on a PC, one's own mod and a server's files are
 still checked by their text. What was unpacked is let go once the start has read
-everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes._read_once`; on a server
+everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes`; on a server
 of its own once its world is open). In a browser the memory at the menu went from 412 to 344 MB with the groups. A later
 read (a hot reload of the mods, another language) reads it from disk again (about 0.1 s on a PC, 0.5 s with the
 whole reload) and lets it go at the end of that frame (`Content.parsed_reads` counts the reads). The bundle's `data/` files are learned by one listing of
@@ -92,19 +92,19 @@ the folder. In the container's browser on 2026-11-01 on 419 records the reading 
   `MeshFaces.pack`; `uniform int material_bits[63]` in `world.gdshader`); 58 are used (49 materials and 9
   barks, 2026-12-23), 5 are free. More — fails `validate.gd`. A material with `models` takes none (`Mat.TILED`).
 
-**Tests.** `tests/unit/editor_test.gd` (writing YAML back, one's own mods), `tests/unit/content_test.gd` (`yaml`, `content`, `schemas` — the kind of link at every reference,
+**Tests.** `tests/unit/content/editor_test.gd` (writing YAML back, one's own mods), `tests/unit/content/content_test.gd` (`yaml`, `content`, `schemas` — the kind of link at every reference,
 `mods` — and the chain of the cause of a dropped bundle, `old_worlds` — supplementing bundles and worlds of
 the marks `content` 1–9, `parsed_cache` — parsed YAML from `content_cache.bin`, `parsed_packed` — its groups:
 the same values, unpacked only when asked for, a file of another make passed over, `records` — the common fields,
 replacements, warnings, `renames` — `was` and the records' origin, `starts` — the start, its patch and the
 fields of `entries`, `items`, `tools`, `crafting` — and a recipe without a tool in the world,
 `recipe_mistakes` — the recipes' errors by id and field, `layers` — and the layers inside `src/shared/`),
-`tests/unit/properties_test.gd` (the graph of recipes on random sets of bundles), `tests/unit/graph_test.gd`
+`tests/unit/content/properties_test.gd` (the graph of recipes on random sets of bundles), `tests/unit/content/graph_test.gd`
 (the graph: the full set with no errors, the depth of what is got with a tool, the spec's dead ends of
 section 18 on the test mod's bundles, circles, twins, a profitable circle, a station instead of a station,
 what a recipe holds in the bag, the classes of its tools and the by-product; the eras of the full set and of
 the test mod: the derived era, an era earlier than the path, a long chain, two eras of one order),
-`tests/unit/bundle_system_test.gd` (the acceptance of the bundle system: an example mod written by the README
+`tests/unit/content/bundle_system_test.gd` (the acceptance of the bundle system: an example mod written by the README
 — flax with two sources, a knife of a new class, a loom instead of a workbench, a recipe with a by-product
 and a non-consumed one, an alternative by hands, an era — passes loading, the graph and the game; each bundle
 alone), `tools/content_report.gd -- --check` (the reports are fresh), `tools/validate.gd` (each bundle
