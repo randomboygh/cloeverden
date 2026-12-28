@@ -143,8 +143,10 @@ influence on the world; four minutes in all at the default pace of the day, a mi
 - What is seen: the view shows no sky. `Sky` makes the sun's light whiter and weaker (`eclipse_sun`, never quite none, so that no
   other shaders are asked for by day). In the shade of the trees the flecks turn into crescents (`EclipseSuns`,
   `src/client/view/light/eclipse_suns.gd`, `SunRays`: a pinhole's picture of the sun, on spots of the ground that a tree shades; the way there is
-  the drawn shadows' way, `shadow_way`, not the light's). The moon's shadow runs over the land as the last of the sun goes and off it
-  as the first comes back (`Sky._run_umbra`, `umbra` of `grade.gdshader`).
+  the drawn shadows' way, `shadow_way`, not the light's; `eclipse_suns.gdshader` asks the sun's own shadow and draws nothing of them on a
+  place the sun lights). The moon's shadow runs over the land as the last of the sun goes and off it
+  as the first comes back (`Sky._run_umbra`, `umbra` of `grade.gdshader`); behind its edge the land is as dark at once as in the middle, and as the light
+  itself goes that shadow gives way by just as much (`umbra_strength`), so the land darkens once and lights up once.
 - Saved in `world.json` (`eclipses`: the year it came last, the one going on).
 
 **To add one**: a record in the bundle of what it concerns, its `title` and `news` in en and ru, a `mark` (a picture of

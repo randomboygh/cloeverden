@@ -128,15 +128,18 @@ vec2 side_spread(vec3 to_light) {
 // all of the picture drawn but its lowest pixel (at two pixels its feet were in its own
 // shadow).
 const float CARD_LIFT = 0.0625;
+// How much of its height each point keeps: the card rises a little away from the feet, over ground that is higher there (the
+// smooth bank behind one standing by the water, 2026-12-28: a level card lay under it and the shadow went out).
+const float CARD_RISE = 0.2;
 
 // The turned card stands off the drawn one, and points of it a little nearer the light
 // than the drawn picture shaded its far half in a dither. Each point slides along the
-// light down (or up) to CARD_LIFT over the foot: the card lies flat under the picture,
+// light down (or up) to CARD_LIFT over the foot (and CARD_RISE): the card lies nearly flat under the picture,
 // its shadow on the ground just where the light laid it, and the picture above its feet
 // takes none of it. Only while the card is turned; then the body's shadow no longer
 // climbs a wall or a step beside it.
 vec3 lay_flat(vec3 p, float foot_y, vec3 to_light) {
-	return p - to_light * ((p.y - foot_y - CARD_LIFT) / to_light.y);
+	return p - to_light * (((p.y - foot_y) * (1.0 - CARD_RISE) - CARD_LIFT) / to_light.y);
 }
 
 void vertex() {

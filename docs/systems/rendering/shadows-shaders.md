@@ -161,10 +161,11 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   like any real shadow, always from the feet; when the shadow of its height falls along the picture's width
   (the camera turned east or west, the sun about south) the width turns the shorter way about the middle
   column, `side_spread`, so the columns never fall on one line (`SIDE_SPREAD`, the least sine kept), and the
-  turned card slides along the light to lie flat a pixel over the foot (`lay_flat`, `CARD_LIFT`), so the
+  turned card slides along the light to lie nearly flat a pixel over the foot (`lay_flat`, `CARD_LIFT`; `CARD_RISE` lifts its
+  far end over ground that is higher there), so the
   picture takes none of its own shadow (it no longer climbs a wall then); a fire's light still finds it
   turned to face the fire), `sprite_water`, `sprite_xray`,
-  `particle`, `blown_snow` (a ground blizzard's trickles), `snowfall` (the falling snow), `near_fall` (rain, hail, sand and ash before the viewer), `track`, `fire_shadow`, `sun_rays`, `grade` (colour correction), `map_ground` (the map), `map_sky` (the stars round its explored land),
+  `particle`, `blown_snow` (a ground blizzard's trickles), `snowfall` (the falling snow), `near_fall` (rain, hail, sand and ash before the viewer), `track`, `fire_shadow`, `sun_rays`, `eclipse_suns`, `grade` (colour correction), `map_ground` (the map), `map_sky` (the stars round its explored land),
   `cursor` (and the blueprint's ghost), `land` (the plots' borders), `floor_shade` (the shade on the floor round a thing).
   And `glow_skin` (the light of lava and crystals on the ground).
 - `project.godot`, the section `[shader_globals]`: the global parameters the code changes (`cut_height`,

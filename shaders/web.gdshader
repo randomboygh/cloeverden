@@ -1,7 +1,8 @@
 // The spiders' webs between the bushes on a dewy morning (Dew): upright cards standing in the world, each from one bush
 // to the other, their threads strung with drops that catch the sun. The picture's alpha says what a texel is: a thread
 // (as dense as it is drawn) or a drop on one (whole).
-// INSTANCE_CUSTOM: x the web's picture (its row), y its own chance, w its width in texels.
+// INSTANCE_CUSTOM: x the web's picture (its row), y its own chance, z how far it has parted (torn: 0 whole .. 1 gone),
+// w its width in texels.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, cull_disabled, blend_mix, shadows_disabled, depth_draw_never;
 
@@ -31,12 +32,24 @@ void fragment() {
 	float strength = length(wind);
 	float sway = sin(game_time * 1.7 + one.y * 40.0) * (0.45 + 0.4 * strength);
 	at.y += round(sway * (1.0 - min(abs(at.x - size.x * 0.5) / 14.0, 1.0)));
+	if (one.z > 0.0) {
+		// Torn: its halves draw apart from the middle, fast at first, and swing down to hang from their bushes.
+		float off = at.x - size.x * 0.5;
+		float gone = 1.0 - (1.0 - one.z) * (1.0 - one.z);
+		float gap = gone * 9.0;
+		if (abs(off) < gap) {
+			discard;
+		}
+		at.x -= sign(off) * gap;
+		at.y -= gone * 11.0 * (1.0 - min(abs(off) / 26.0, 1.0));
+	}
 	ivec2 px = ivec2(floor(at + 0.002));
 	if (px.y < 0 || px.y >= int(size.y) || px.x < 0 || px.x >= int(size.x)) {
 		discard;
 	}
 	vec4 t = texelFetch(webs, px + ivec2(0, int(one.x + 0.5) * int(size.y)), 0);
-	if (t.a < 0.05 || dew.x < 0.02) {
+	// The last of it goes texel by texel.
+	if (t.a < 0.05 || hash12(vec2(px) + one.y * 31.0) < smoothstep(0.35, 1.0, one.z) || dew.x < 0.02) {
 		discard;
 	}
 	bool drop = t.a > 0.8;

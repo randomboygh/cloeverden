@@ -616,7 +616,7 @@ func _test_things() -> void:
 ## swept as fast as it falls there; far off it bursts beyond the horizon and the thunder comes after. Then all is still.
 func _test_shown() -> void:
 	_check(absf(MeteorView.DROP_FROM / MeteorView.DROP_SPEED - Meteorites.DROPS) < 0.05, "near by it is seen to strike as it does")
-	_check(absf((MeteorView.BEFORE + MeteorView.PAST) / MeteorView.SPEED + MeteorView.BURSTS[-1][0] - Meteorites.FLIES) < 0.1, "far off too")
+	_check(absf((MeteorView.BEFORE + MeteorView.PAST) / MeteorView.SPEED + MeteorView.BURST[0] - Meteorites.FLIES) < 0.1, "far off too")
 	_check(MeteorView.WAVE.is_equal_approx(Vector2(Meteor.WAVE, Meteor.SPARED) * WorldData.CELL), "the blow goes over the wood as fast and as far as it falls")
 	for near: bool in [true, false]:
 		var g := FakeGame.new()
