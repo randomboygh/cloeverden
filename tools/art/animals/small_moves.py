@@ -7,6 +7,7 @@ sheets. Nothing of a frame goes below the ground the animal stands on.
 import gaits
 import small_donkey
 import small_goats  # noqa: F401 (puts the goats among BEASTS)
+import small_pigs
 from small_kit import frame, half, moved, part, recoloured
 from small_parts import BARE, BEASTS
 
@@ -16,6 +17,7 @@ DONKEYS = ["wild", "brown", "dark", "white"]
 CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
 SHEEP = ["wild", "white", "faced", "grey", "black"]
 GOATS = ["wild", "white", "brown", "black", "pinto"]
+PIGS = ["pink", "spotted", "black", "ginger", "belted", "wild"]
 HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],
@@ -34,6 +36,9 @@ BREEDS = {
     "goat": GOATS,
     "buck": GOATS,
     "kid": GOATS,
+    "sow": PIGS,
+    "hog": PIGS,
+    "piglet": PIGS,
     "hen": HENS,
     "rooster": HENS,
     "chick": HENS,
@@ -99,7 +104,7 @@ def eyes_shut(p, fur):
     x, y, r = p
     g = [list(q) for q in r]
     hh = len(g)
-    a, b = {"wolf": ("n", "n"), "cattle": ("C", "k"), "goat": ("C", "k"), "sheep": ("F", "k")}[fur]
+    a, b = {"wolf": ("n", "n"), "cattle": ("C", "k"), "goat": ("C", "k"), "pig": ("C", "k"), "sheep": ("F", "k")}[fur]
     for j in range(hh):
         for i, c in enumerate(g[j]):
             if fur == "wolf":
@@ -129,6 +134,9 @@ FURS = {
     "goat": "goat",
     "buck": "goat",
     "kid": "goat",
+    "sow": "pig",
+    "hog": "pig",
+    "piglet": "pig",
 }
 # How many pixels a foot reaches, where the head goes to graze, how many rows the body sinks lying down.
 MEASURES = {
@@ -148,6 +156,9 @@ MEASURES = {
     "goat": (2, (1, 5), 4),
     "buck": (2, (1, 5), 4),
     "kid": (1.6, (1, 4), 2),
+    "sow": (1.6, (1, 3), 2),
+    "hog": (1.8, (1, 3), 2),
+    "piglet": (1.1, (1, 2), 1),
 }
 # The heads drawn anew for the ground.
 GRAZING = {
@@ -469,6 +480,8 @@ mlww.....
             posed(heads=[howling_shut]),
             posed(heads=[rising]),
         ]
+    if fur == "pig":
+        small_pigs.side_moves(kind, states, posed, head)
     if kind in ("horse", "foal", "donkey", "donkey_foal"):
 
         def neigh(p, wide):
@@ -723,6 +736,8 @@ DDDd
     states["call"] = [posed(nod=-1, heads=cry), posed(nod=-2, heads=cry), posed(nod=-1, heads=cry)]
     if short:
         states["call"] = states["call"][:1]
+    if fur == "pig":
+        small_pigs.end_moves(kind, states, posed, v)
     return states, {"stand": lambda i, low=0: posed(nod=low), "walk": walking, "run": running}
 
 
@@ -740,6 +755,8 @@ COLUMNS = {
     "bull": ["stand", "walk", "idle", "butt", "call", "kneel", "lie", "run", "hurt", "death"],
 }
 COLUMNS["buck"] = COLUMNS["bull"]
+COLUMNS["hog"] = COLUMNS["bull"] + ["root"]
+COLUMNS["sow"] = COLUMNS["piglet"] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death", "root"]
 for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf", "goat", "kid"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death"]
 for kind in ("sheep", "ram", "lamb"):
