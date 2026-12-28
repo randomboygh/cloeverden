@@ -576,7 +576,7 @@ fields:
 # THE TREES: the orchards [[species...], x, z, w, d, spacing] (a tree every `spacing` cells, the rows shifted by
 # half, the species in turn) and single trees [species, x, z].
 orchards:
-  - [[plants:apple, plants:cherry, plants:apple, plants:bird_cherry], 453, 1666, 13, 34, 7]
+  - [[plants:apple, plants:cherry, plants:apple, plants:bird_cherry], 455, 1666, 13, 34, 7]
   - [[plants:apple, plants:pear, plants:cherry, plants:plum], 506, 1756, 34, 32, 7]
 trees:
   - [plants:linden, 428, 1665]
@@ -588,8 +588,8 @@ trees:
   - [plants:poplar, 494, 1794]
   - [plants:poplar, 502, 1794]
   - [plants:oak, 528, 1648]
-  - [plants:oak, 531, 1671]
-  - [plants:birch, 529, 1690]
+  - [plants:oak, 534, 1671]
+  - [plants:birch, 532, 1690]
   - [plants:oak, 348, 1648]
   - [plants:linden, 360, 1640]
   - [plants:willow, 346, 1746]

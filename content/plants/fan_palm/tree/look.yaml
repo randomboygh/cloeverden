@@ -9,27 +9,27 @@
 # fruit in summer and how many px across (none: no fruit); evergreen: it
 # keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
 # looks came with.
-leaves: ["#163422", "#255434", "#336c38", "#568a3d", "#769f3d", "#91af43", "#a5b85f"]
-bark: ["#411f1f", "#664038", "#945a3e", "#c88a40"]
+leaves: ["#254515", "#315520", "#336c38", "#568a3d", "#769f3d", "#91af43", "#a5b85f"]
+bark: ["#542f25", "#6f4434", "#945a3e", "#c88a40"]
 evergreen: true
-since: 5
+since: 6
 looks:
-  - {size: 0.42, variant: 0, trunk: 2, ring: [[0, 0, 0, 4.5], [14.2, 0, 0, 4.6]], crown: [-2, -2, 5, 5, "AAACAQIBAgEAAAIBAgECAQIBAgECAQIBAgICAQIBAgECAQIBAgECAQAAAgECAQIBAAA="]}
-  - {size: 0.42, variant: 1, trunk: 2, ring: [[0, 0, 0, 4.5], [14.2, 0, 0, 4.6]], crown: [-2, -2, 5, 5, "AAACAQIBAgEAAAIBAgECAQIBAgECAQIBAgICAQIBAgECAQIBAgECAQAAAgECAQIBAAA="]}
-  - {size: 0.68, variant: 0, trunk: 3, ring: [[0, 0, 0, 6.2], [22.2, 0, 0, 6.4]], crown: [-3, -3, 7, 7, "AAAAAAMBAwEDAQAAAAAAAAMBAwEDAQMBAwEAAAICAwEDAgMCAwIDAQICAgIDAQMCAwIDAgMBAwECAgMBAwIDAgMCAwECAgAAAwEDAQMBAwEDAQAAAAAAAAMBAwEDAQAAAAA="]}
-  - {size: 0.68, variant: 1, trunk: 3, ring: [[0, 0, 0, 6.2], [22.2, 0, 0, 6.4]], crown: [-3, -3, 7, 7, "AAAAAAMBAgICAQAAAAAAAAMBAwEDAQMBAwEAAAMBAwEDAgMCAwIDAQMBAwEDAQMCAwIDAgMBAgIDAQMBAwIDAgMCAwECAgAAAwEDAQMBAwEDAQAAAAAAAAICAgICAgAAAAA="]}
-  - {size: 1.00, variant: 0, trunk: 5, ring: [[0, 0, 0, 8], [31.3, 0, 0, 8.3]], crown: [-4, -4, 9, 9, "AAAAAAAABAEEAQQBAAAAAAAAAAAEAQQBBAIEAgQCBAEEAQAAAAAEAQQCBAIFAQQCBAIEAgAABAEEAgQCBQEFAQUBBAIEAgQBAAAEAgQCBQEEAwUBBAIEAgQBAAAEAgQCBQEFAQUBBAIEAQAAAAAEAQQCBAIFAQQCBAIEAQAAAAAAAAQCBAIEAgQCBAIEAQAAAAAAAAAABAEEAQQBAAAAAAAA"]}
-  - {size: 1.00, variant: 1, trunk: 5, ring: [[0, 0, 0, 8], [31.3, 0, 0, 8.3]], crown: [-3, -4, 8, 9, "AAAAAAQBBAEEAQAAAAAAAAAABAEEAgQCBAIEAQAAAAAEAgQCBAIEAgQCBAIEAQAABAIEAgUBBQEFAQQCBAIEAQQCBAIFAQQDBQEEAgQCBAEEAQQCBQEFAQUBBQEEAgAABAEEAgQCBQEEAgQCBAEAAAQBBAIEAQQCBAIEAgAAAAAAAAAABAEEAQAAAAAAAAAA"]}
+  - {size: 0.42, variant: 0, trunk: 2, ring: [[0, 0.1, 0, 4.4], [8.1, 0.3, -0.2, 3.4], [16, 0.4, -0.4, 3.2]], crown: [-3, -3, 6, 7, "AAAAAAAAAAACAQAAAAACAQICAgICAwICAwECAgIDAgMCAwIDAAACAwIDAgMCAwICAAACAgIDAgMCAwICAAAAAAICAgICAwICAAAAAAMBAAAAAAAA"]}
+  - {size: 0.42, variant: 1, trunk: 2, ring: [[0, 0, 0, 4.4], [8.2, -0.1, 0, 3.4], [16, 0.2, 0, 3.2]], crown: [-3, -3, 7, 7, "AAAAAAAAAAADAQAAAAAAAAMBAgICAwICAgIAAAAAAgICAwIDAgMCAgMBAAACAwICAgICAwICAgICAQIDAgMCAwIDAgICAQAAAAACAgICAgMCAgAAAAAAAAIBAgICAgAAAAA="]}
+  - {size: 0.68, variant: 0, trunk: 3, ring: [[0, 0.1, 0.1, 6.1], [7.9, 0.5, 0.5, 4.9], [24, 1.1, 1.7, 4.5]], crown: [-3, -3, 8, 8, "AAAAAAMDAwIDAQQCAAAAAAMBAwMCBAIEAgQDAwMBAAADAQIFAgUCBQIFAgUDAwAAAwICBAIFAwMDAwIFAwMDAwMBAgQCBAMDAwMCBAMDBAEDAgMDAgUCBQIEAgQDAwAABAEDAwIEAgQCBAMDAAAAAAAAAAAAAAAAAwIAAAAAAAA="]}
+  - {size: 0.68, variant: 1, trunk: 3, ring: [[0, -0.1, 0, 6.1], [8, -0.5, 0.1, 4.9], [24, -1.2, -0.4, 4.5]], crown: [-4, -4, 9, 8, "AAAAAAAAAAAFAQAAAAAAAAAAAAAAAAMBAgQCBAMDAwEAAAAAAAADAwIFAgQCBQIEAwQFAQAAAAADAwIFAwMDAwIFAgQDAgAAAwECBAIEAwQDAwMEAgQDAwMBAwEDAgIEAwQDBAIFAgUDAwAAAAADAQIEAgUCBAIEAwMDAQAAAAAAAAMBAwMCBAMBBAEAAAAA"]}
+  - {size: 1.00, variant: 0, trunk: 5, ring: [[0, 0.1, 0, 8], [9, 0.5, 0.2, 6.4], [30.8, 2.9, 1.1, 5.8], [40, 4.1, 2.5, 5.6]], crown: [-4, -4, 10, 10, "AAAAAAYBBQIEAwcBBAIGAQAAAAAAAAQBBAMEBAIHAwUCBgQDAAAAAAAABQMCBgIHBAQDBgMEAwQEAQQBAAAEAwMFBAUEBAQFAwYCBgIHBAQGAQcBAgUFBAQEBAMEBAIHBAQEBAAAAgYCBgQFBAQEBAQFAgYDBQQDBAQDBQMFAwYEBQQFAwQDBQIGBAEAAAIGBAQCBgMFAwYDBQUDBQMAAAAAAAAAAAQFAwUDBAIGBQEFAQAAAAAAAAAABQMEAQUDBAEHAQAAAAA="]}
+  - {size: 1.00, variant: 1, trunk: 5, ring: [[0, -0.1, -0.1, 8], [9, -0.7, -0.4, 6.4], [40, -2.6, -2.4, 5.6]], crown: [-5, -5, 11, 11, "AAAAAAYBBgEEAwcBBgEAAAAAAAAAAAAAAAAGAQQEAgYEBAQEBAEGAQAAAAAAAAQEAwQDBAIHAwYCBgIGBAMAAAAABgEEBAIGAwUDBQQFBAMDBQIFBgEAAAQDBAMDBgQFBAQFAwQFAwUCBQUCAAAAAAQEAgcEBQQFBAQEBQMGAgcEAQQBBAECBQIFAwQEBQQFAwYDBQIFBQEAAAAABAMCBQIFBAQDBgMFBAQFAgAAAAAAAAYBBAQEBAMDAgYCBgUBBQEAAAAAAAAAAAQBAAAEBAUBBQIEAQQBAAAAAAAAAAAAAAAAAAAGAQAAAAAAAAAAAAA="]}
 wood: ["#563d33", "#705344", "#846556", "#977b68", "#b4987c", "#cab194", "#e0a040"]
 # The stump a felled tree leaves, one a look: top (px its cut stands over its foot, where the exporter
 # cuts it), ring (its bark as a tree's), which hold a body off (Body).
 stumps:
-  - {size: 0.42, variant: 0, top: 5.5, ring: [[0, 0, 0, 4.5], [5.5, 0, 0, 4.5]]}
-  - {size: 0.42, variant: 1, top: 5.5, ring: [[0, 0, 0, 4.5], [5.5, 0, 0, 4.5]]}
-  - {size: 0.68, variant: 0, top: 6.5, ring: [[0, 0, 0, 6.2], [6.5, 0, 0, 6.2]]}
-  - {size: 0.68, variant: 1, top: 6.5, ring: [[0, 0, 0, 6.2], [6.5, 0, 0, 6.2]]}
-  - {size: 1.00, variant: 0, top: 6.5, ring: [[0, 0, 0, 8], [6.5, 0, 0, 8.1]]}
-  - {size: 1.00, variant: 1, top: 6.5, ring: [[0, 0, 0, 8], [6.5, 0, 0, 8.1]]}
+  - {size: 0.42, variant: 0, top: 5.5, ring: [[0, 0.1, 0, 4.3], [5.5, 0.3, -0.2, 3.5]]}
+  - {size: 0.42, variant: 1, top: 5.5, ring: [[0, -0.1, 0, 4.3], [5.5, -0.2, 0, 3.5]]}
+  - {size: 0.68, variant: 0, top: 6.5, ring: [[0, 0.1, 0.1, 6], [6.5, 0.4, 0.4, 5]]}
+  - {size: 0.68, variant: 1, top: 6.5, ring: [[0, -0.1, 0, 6], [6.5, -0.4, 0.1, 5]]}
+  - {size: 1.00, variant: 0, top: 6.5, ring: [[0, 0.1, 0, 7.9], [6.5, 0.4, 0.2, 6.6]]}
+  - {size: 1.00, variant: 1, top: 6.5, ring: [[0, -0.1, -0.1, 7.9], [6.5, -0.5, -0.3, 6.6]]}
 # The pieces lying in the woods (Growth.place_piece): logs and twigs, what the axe makes of it; reach, cells
 # it lies out from its column at most; axis, the line a log's and a fallen trunk's bark lies along ([x, y,
 # z, radius], px, its own frame: x along its way); a broken trunk's top and ring, as a stump's (Body).

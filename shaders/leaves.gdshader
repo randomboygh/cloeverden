@@ -257,7 +257,7 @@ void fragment() {
 	// BUNDLE_DARKEST -4 .. BUNDLE_LIGHTEST 1), the darks cooler, toward blue.
 	float off = berry ? 0.0 : round(m.g * 5.0) - 4.0;
 	// The darkest step is the rim of the leaves, kept soft: a little under the shade.
-	vec3 tone = off < -3.5 ? vec3(0.45, 0.55, 0.8) : (off < -2.5 ? vec3(0.53, 0.64, 0.92) :
+	vec3 tone = off < -3.5 ? vec3(0.50, 0.62, 0.68) : (off < -2.5 ? vec3(0.58, 0.70, 0.78) :
 		(off < -1.5 ? vec3(0.78, 0.88, 1.05) : (off < -0.5 ? vec3(1.0) :
 		(off < 0.5 ? vec3(1.25, 1.22, 1.0) : vec3(1.6, 1.52, 1.05)))));
 	tone = mix(vec3(dot(tone, vec3(0.333))), tone, hue_shift);
@@ -305,6 +305,8 @@ void fragment() {
 		float sun_side = dot(normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), sun_view);
 		col *= mix(mix(vec3(0.7), vec3(0.6, 0.62, 0.86), hue_shift), vec3(1.0), smoothstep(-0.35, 0.15, sun_side));
 	}
+	// No black among the leaves (user 2026-12-28): the darkest are raised, their hue kept.
+	col *= max(1.0, 0.22 / max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.02));
 	col *= 1.0 - 0.25 * wetness;
 	vec4 veiled = veil(center, depth_fade(center.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
@@ -348,8 +350,8 @@ void light() {
 			float step_n = (ndl > 0.6 ? 3.0 : (ndl > 0.38 ? 2.0 : (ndl > 0.08 ? 1.0 : 0.0))) - (1.0 - shadow);
 			// Steps a notch of the ramp apart (the dark, middle and light variants of a
 			// bundle, SLYNYRD), the half light and the shade cooler.
-			vec3 half_light = mix(vec3(0.8), vec3(0.74, 0.82, 0.96), hue_shift);
-			vec3 shade = mix(vec3(0.5), vec3(0.42, 0.48, 0.74), hue_shift);
+			vec3 half_light = mix(vec3(0.84), vec3(0.8, 0.86, 0.94), hue_shift);
+			vec3 shade = mix(vec3(0.68), vec3(0.55, 0.62, 0.6), hue_shift);
 			vec3 band = step_n > 2.5 ? mix(vec3(1.4), vec3(1.46, 1.4, 0.98), hue_shift) : (step_n > 1.5 ? vec3(1.0) : (step_n > 0.5 ? half_light : shade));
 			DIFFUSE_LIGHT += compat_sun(LIGHT_COLOR * band / PI, ALBEDO);
 		} else {

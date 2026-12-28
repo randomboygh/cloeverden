@@ -515,18 +515,24 @@ func _patch_place(place: String) -> void:
 	var gen := WorldGen.new(42)
 	var near := Vector2i(gen.spawn_guess.x, gen.spawn_guess.z)
 	var at: Vector2i = gen.find_place(place, near)
-	var key := WorldData.chunk_key(at.x, at.y)
-	for dz in range(-2, 3):
-		for dx in range(-2, 3):
-			_ensure_stage(gen, key + Vector2i(dx, dz), WorldGen.SHAPED)
+	# A top dug beside a wood (a crown within WOODS_EDGE, none over it): the plants of the
+	# woods round it follow the crowns, which did not change (Foliage.part_columns). In a wood grown close a chunk may have
+	# none: the ones beside it are looked at too.
 	var w: WorldData = gen.world
+	var key := Vector2i.ZERO
+	var edge := Vector3i(1 << 20, 0, 0)
+	for off: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+		key = WorldData.chunk_key(at.x, at.y) + off
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				_ensure_stage(gen, key + Vector2i(dx, dz), WorldGen.SHAPED)
+		edge = _top_where(w, key.x * 16, key.y * 16, func(x: int, z: int) -> bool:
+			return w.leaf_col(x, z) == 0 and w.log_col(x, z) == 0 and Grass._near_crown(w, x, z))
+		if edge.x != 1 << 20:
+			break
 	var x0 := key.x * 16
 	var z0 := key.y * 16
 	var built := _built(w, key, Rect2i())
-	# A top dug beside a wood (a crown within WOODS_EDGE, none over it): the plants of the
-	# woods round it follow the crowns, which did not change (Foliage.part_columns).
-	var edge := _top_where(w, x0, z0, func(x: int, z: int) -> bool:
-		return w.leaf_col(x, z) == 0 and w.log_col(x, z) == 0 and Grass._near_crown(w, x, z))
 	_check(edge.x != 1 << 20, "%s: a top beside a wood" % place)
 	if edge.x != 1 << 20:
 		w.set_cell(edge.x, edge.y, edge.z, Mat.AIR)
