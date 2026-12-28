@@ -157,7 +157,7 @@ const SOUNDS := {
 	"bird_call": ["animals/flocks", 3, false],
 	"crane": ["animals/flocks", 5, false],
 	"swan": ["animals/flocks", 4, false],
-	"frog": ["animals/frog", 4, false],
+	"frog": ["animals/frog", 3, false],
 	"hen": ["animals/chicken", 4, false],
 	"hen_alarm": ["animals/chicken", 2, false],
 	"rooster": ["animals/chicken", 3, false],
@@ -1512,6 +1512,11 @@ func _call(kind: String, i: int, pitch: float, slow: float) -> PackedFloat32Arra
 	return _even(Synth.fade(b, 0.003, end))
 
 
+## How far the animals' voices are from the recordings they were measured from, 0 as they were to 1: less breath and sharpness,
+## a smoother pitch and loudness. The user found them too real beside the drawn animals (2026-12-28).
+var tame := 0.5
+
+
 ## Call `i` of `voice` as a real animal's was measured (tools/sound/animal_voices.gd), `pitch` times as high and `slow` times as
 ## long: the harmonics of its gliding pitch, if it has one, and the breath in each band, each as loud as it was. A smaller
 ## animal of the same kind is the same call higher and shorter. All calls come out equally loud.
@@ -1524,7 +1529,10 @@ func _said(voice: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat32Arr
 	var end := 0.02
 	var b := Synth.silence(last * step / Synth.RATE + end)
 	if real.has("hz"):
-		var hz: Array = real.hz
+		var hz := _tamed(PackedFloat32Array(real.hz), 0.06 / real.hop)
+		var highest := 0.0
+		for pitch_then in hz:
+			highest = maxf(highest, pitch_then)
 		var turns := PackedFloat64Array()
 		turns.resize(b.size())
 		var turn := 0.0
@@ -1533,9 +1541,9 @@ func _said(voice: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat32Arr
 			turn = fmod(turn + TAU * pitch / Synth.RATE * lerpf(hz[m], hz[mini(m + 1, last)], clampf(s / step - m, 0.0, 1.0)), TAU)
 			turns[s] = turn
 		for k in real.tones.size():
-			if hz.max() * pitch * (k + 1) > Synth.RATE * 0.47:
+			if highest * pitch * (k + 1) > Synth.RATE * 0.47:
 				break
-			var loud := _loudness(real.tones[k])
+			var loud := _tamed(_loudness(real.tones[k], _dulled(highest * pitch * (k + 1))), 0.015 / real.hop)
 			var from: float = real.turn[k]
 			for s in b.size():
 				var m := mini(int(s / step), last)
@@ -1545,7 +1553,10 @@ func _said(voice: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat32Arr
 		var hi := minf(AnimalVoices.EDGES[k + 1] * pitch, Synth.RATE * 0.47)
 		if lo > hi * 0.9:
 			break
-		var loud := _loudness(real.noise[k])
+		var loud := _loudness(real.noise[k], _dulled(sqrt(lo * hi)))
+		# A grunt or a growl is breath alone: its quick beats stay, or it would be the hiss of wind.
+		if real.has("hz"):
+			loud = Synth.gain(_tamed(loud, 0.015 / real.hop), 1.0 - 0.8 * tame)
 		var breath := _band_noise(b.size(), lo, hi)
 		for s in b.size():
 			var m := mini(int(s / step), last)
@@ -1564,6 +1575,25 @@ func _row(voice: String, says: Array, uneven := 0.03) -> PackedFloat32Array:
 		b = _add(b, said, one[3], at)
 		at += said.size() / float(Synth.RATE) + one[4] * rng.randf_range(0.8, 1.2)
 	return b
+
+
+## What was measured moment by moment, `row`, evened out over `over` moments as far as the voices are `tame`.
+func _tamed(row: PackedFloat32Array, over: float) -> PackedFloat32Array:
+	var half := int(over / 2.0)
+	var out := row.duplicate()
+	if half < 1:
+		return out
+	for i in row.size():
+		var sum := 0.0
+		for k in range(-half, half + 1):
+			sum += row[clampi(i + k, 0, row.size() - 1)]
+		out[i] = lerpf(row[i], sum / (2 * half + 1), tame)
+	return out
+
+
+## How much of a voice at `hz` is left of its sharpness, as far as the voices are `tame`: the high ones fade.
+func _dulled(hz: float) -> float:
+	return 1.0 / (1.0 + tame * pow(hz / 3000.0, 2.0))
 
 
 ## How loud a measured row of letters is at each moment, `most` for a letter as loud as the loudest harmonic of the call.
@@ -1655,7 +1685,7 @@ func _swan(v: int) -> PackedFloat32Array:
 
 ## A frog: a dry trill, faster at first and louder to its end, or two or three round croaks.
 func _frog(v: int) -> PackedFloat32Array:
-	var says: Array = [[[0, 0.95, 1.0, 1.0, 0.0]], [[4, 0.9, 0.9, 1.0, 0.16], [5, 0.9, 0.9, 0.9, 0.0]], [[2, 0.9, 1.05, 1.0, 0.0]], [[5, 0.82, 1.0, 1.0, 0.14], [5, 0.84, 0.9, 0.9, 0.14], [4, 0.82, 0.9, 0.8, 0.0]]][v % 4]
+	var says: Array = [[[0, 0.95, 1.0, 1.0, 0.0]], [[4, 0.9, 0.9, 1.0, 0.16], [5, 0.9, 0.9, 0.9, 0.0]], [[2, 0.9, 1.05, 1.0, 0.0]]][v % 3]
 	return Synth.normalize(_row("frog", says), 0.5)
 
 
