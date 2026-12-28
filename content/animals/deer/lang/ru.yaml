@@ -6,6 +6,7 @@
 
 # content/animals/deer/data/creatures.yaml
 "[animals.creatures.deer]": "Олень"
+"[animals.creatures.fawn]": "Оленёнок"
 
 # content/animals/deer/data/sounds.yaml
 "[animals.sounds.deer]": "Крик оленя"

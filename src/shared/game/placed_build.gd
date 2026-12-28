@@ -322,6 +322,8 @@ func take_up(who, e: Dictionary) -> bool:
 		_remove(e)
 		who.say("[cross_removed]")
 		return true
+	if is_lair(e):
+		return _dig_away(who, e)
 	if is_fire(e) and not is_hearth(e):
 		who.nag("take", Lang.line("[cant_be_carried_put_it]", [Items.title(e.item)]))
 		return false
@@ -378,6 +380,19 @@ func take_up(who, e: Dictionary) -> bool:
 	_remove(e)
 	_note_lifted(e.cell)
 	_leave_ghosts(hole)
+	return true
+
+
+## `who` digs away the home of a beast (is_lair) that nobody lives in, with a shovel in the hand.
+func _dig_away(who, e: Dictionary) -> bool:
+	if float(e.get("empty", 0.0)) <= 0.0:
+		who.nag("take", "[somebody_lives_here]")
+		return false
+	if Tools.of(str(who.held())).tool != "shovel":
+		who.nag("take", "[dug_away_with_a_shovel]")
+		return false
+	_remove(e)
+	who.say("[home_dug_away]")
 	return true
 
 

@@ -187,6 +187,7 @@ func _spoil(p: Vector3, days: float) -> void:
 ## too tired.
 func act(action: String, role := "") -> bool:
 	if vitals.spend(action, skills.effort(role) if role != "" else 1.0):
+		worked_at = Time.get_ticks_msec()
 		if COUNTED.has(action):
 			note(COUNTED[action])
 		return true

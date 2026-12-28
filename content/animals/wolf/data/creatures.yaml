@@ -59,3 +59,40 @@
   strike: leap
   windup: 0.55
   rears: 2
+  den: wolf_den
+  young: wolf_pup
+  litter: [2, 3]
+# Its pup: born in spring in the den of a pack (the wolf's `litter`), of its mother's coat (the same `breeds`), and is grown
+# by autumn (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it.
+- id: wolf_pup
+  title: "[animals.creatures.wolf_pup]"
+  mass: 8
+  diet: [meat]
+  speed: 4.8
+  sight: 9
+  human_wariness: 0.8
+  active: night
+  count: 0
+  sprite: wolf_pup
+  frames: 43
+  walk: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.6
+  breathes: true
+  kneel: 2
+  bow: 2
+  breeds: [grey, black, brown, white]
+  biomes: [biomes:taiga, biomes:forest, biomes:tundra]
+  calls: wolf_growl
+  alarm: wolf_growl
+  health: 8
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  grows_to: [wolf]

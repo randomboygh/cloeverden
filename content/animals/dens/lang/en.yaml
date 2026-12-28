@@ -1,0 +1,19 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/dens/bundle.yaml
+"[animals.dens.bundle]": "Dens and burrows"
+
+# content/animals/dens/data/items.yaml
+"[animals.items.wolf_den]": "Wolf den"
+"[animals.items.wolf_den.about]": "A burrow under a bank where a wolf family sleeps and brings up its pups"
+"[animals.items.fox_den]": "Fox den"
+"[animals.items.fox_den.about]": "A fox sleeps here by day"
+"[animals.items.hare_hole]": "Rabbit burrow"
+"[animals.items.hare_hole.about]": "A rabbit hides and sleeps here"
+"[animals.items.bear_den]": "Bear den"
+"[animals.items.bear_den.about]": "A bear sleeps the whole winter here. Go by with a quiet step"
+"[animals.items.deer_lay]": "Deer bed"
+"[animals.items.deer_lay.about]": "Grass pressed flat where a herd of deer sleeps"
+"[animals.items.boar_bed]": "Boar bed"
+"[animals.items.boar_bed.about]": "A heap of leaves and twigs where boars sleep"

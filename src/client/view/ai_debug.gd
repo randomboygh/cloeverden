@@ -259,7 +259,11 @@ static func doing(m: Array) -> String:
 		"hunt":
 			return Lang.t("comes for one asleep in a yard") if cause == "raid" else Lang.f("hunts: %s", [_kind_title(cause)])
 		"rest":
+			if cause == "home":
+				return Lang.t("asleep on its bed")
 			return Lang.t("in its yard: asleep or on its eggs") if cause == "yard" else Lang.t("sleeps: not its time")
+		"den":
+			return Lang.t("asleep in its home")
 		"warn":
 			return Lang.t("growls at a person")
 		"charge":

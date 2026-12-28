@@ -9,6 +9,7 @@
 # sounds.yaml.
 # The heaviest beast: omnivorous, hunts everything up to 200 kg, does not fear people; likes mushroom places.
 # Does not fear people: warns one who comes close with a growl and attacks (bite), fights back when wounded.
+# It sleeps in its den (`den`), the whole winter through (`winters`): a noise by it or a blow wakes it.
 - id: bear
   title: "[animals.creatures.bear]"
   mass: 250
@@ -47,3 +48,42 @@
   strike: sweep
   windup: 0.85
   rears: 3
+  den: bear_den
+  winters: true
+  young: bear_cub
+  litter: [1, 2]
+# Its cub: born in spring in the den of a family (the bear's `litter`), goes with its mother and is grown by autumn
+# (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it.
+- id: bear_cub
+  title: "[animals.creatures.bear_cub]"
+  mass: 25
+  diet: [plants]
+  speed: 4.6
+  sight: 9
+  human_wariness: 0.8
+  active: any
+  count: 0
+  sprite: bear_cub
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.65
+  breathes: true
+  kneel: 2
+  bow: 2
+  likes: [plants:mushrooms]
+  biomes: [biomes:forest, biomes:taiga]
+  calls: bear
+  alarm: bear
+  health: 16
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  grows_to: [bear]
