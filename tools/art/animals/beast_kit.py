@@ -39,8 +39,8 @@ def mirrored(p, wide):
     return (wide - p[0] - len(p[2][0]), p[1], [r[::-1] for r in p[2]])
 
 
-def drawn(back, body, near, head, arms=()):
-    """The parts laid one over another with the outline: {(column, row): letter}. `arms`: laid last, outlined over what is behind."""
+def drawn(back, body, near, head):
+    """The parts laid one over another with the outline: {(column, row): letter}."""
     cells = {}
 
     def lay(p, over=()):
@@ -63,8 +63,6 @@ def drawn(back, body, near, head, arms=()):
         lay(p, behind)
     for p in head:
         lay(p)
-    for p in arms:
-        lay(p, set(cells))
     for a, b in list(cells):
         for i, j in AROUND:
             cells.setdefault((a + i, b + j), "k")
