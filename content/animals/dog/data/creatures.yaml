@@ -1,0 +1,103 @@
+# The dog and its pup (the fields are the same as for all creatures, content/core/data/creatures.yaml; docs/systems/wildlife/dogs.md).
+# None is met in the wild: a wolf's pup (`raised` of the "Wolf" bundle) taken up in its lair or by its mother is a dog's pup
+# from then on, carried alive in the bag (`trapped`) and let out at home. It is of its own coat and, by chance, of one of three
+# looks (`breeds`: a laika, a yard dog with hanging ears, a shepherd dog), which it keeps when grown (`grows_to`).
+# Their pictures are drawn by tools/art/animals/write_small.py: rows for the side, the front and the back of each of the
+# `breeds`; in each the dog standing, the walk, standing about, the bite, the bark (`call`), lying down, asleep, the run, the
+# blow, lying wounded (`death`), and last sitting up with its tail going (`sits_up`) and the walk with prey in its mouth
+# (`fetching`).
+# It neither hunts nor flees: it goes with its owner, or keeps the spot it was told to stay on. Beaten it lies `heals_days`
+# days and gets up. Within `guards` it goes for the beasts that are at its owner's or come for the tame ones: it bites one no
+# heavier than it `dares`, the fox and the wolf, and runs barking round the boar and the bear. It `watches` for the beasts that
+# go for people, finds one within `searches` when told to, and brings a kill no heavier than it `fetches`.
+- id: dog
+  title: "[animals.creatures.dog]"
+  mass: 26
+  diet: [meat]
+  speed: 6.4
+  sight: 14
+  human_wariness: 1
+  active: any
+  count: 0
+  sprite: dog
+  frames: 68
+  walk: 12
+  attack: 5
+  rears: 2
+  call: 4
+  kneel: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  sits_up: 4
+  fetching: 12
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.75
+  breathes: true
+  breeds: [laika_grey, laika_black, laika_brown, laika_white, yard_grey, yard_black, yard_brown, yard_white, shepherd_grey, shepherd_black, shepherd_brown, shepherd_white]
+  step_cells: 2
+  calls: dog_bark
+  alarm: dog_bark
+  health: 24
+  coat: fur
+  bite: 5
+  strike: leap
+  windup: 0.4
+  tame_food: [raw_meat, roasted_meat, perch, roach]
+  tame_feeds: 5
+  breed_days: 0
+  herd: 4
+  eats: 1
+  mate: dog
+  young: dog_pup
+  bears_days: 8
+  heals_days: 1
+  guards: 11
+  dares: 45
+  watches: 14
+  searches: 70
+  fetches: 8
+# Grown in `grows_days` well fed days. It neither guards nor searches yet.
+- id: dog_pup
+  title: "[animals.creatures.dog_pup]"
+  mass: 7
+  diet: [meat]
+  speed: 5.4
+  sight: 9
+  human_wariness: 1
+  active: any
+  count: 0
+  sprite: dog_pup
+  frames: 51
+  walk: 12
+  call: 4
+  kneel: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  sits_up: 4
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.6
+  breathes: true
+  breeds: [laika_grey, laika_black, laika_brown, laika_white, yard_grey, yard_black, yard_brown, yard_white, shepherd_grey, shepherd_black, shepherd_brown, shepherd_white]
+  step_cells: 2
+  calls: pup_yap
+  alarm: pup_yap
+  health: 8
+  coat: fur
+  trapped: live_pup
+  tame_food: [raw_meat, roasted_meat, perch, roach]
+  tame_feeds: 5
+  breed_days: 0
+  eats: 1
+  grows_to: [dog]
+  grows_days: 5
+  heals_days: 1

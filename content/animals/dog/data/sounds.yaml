@@ -1,0 +1,9 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: dog_bark
+  title: "[animals.sounds.dog_bark]"
+  variants: 4
+  volume: 0.8
+- id: pup_yap
+  title: "[animals.sounds.pup_yap]"
+  variants: 3
+  volume: 0.5

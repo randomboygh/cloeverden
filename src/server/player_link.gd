@@ -333,6 +333,7 @@ func _init(s) -> void:
 	session.wildlife.howled.connect(_on_howled)
 	session.companions.warned.connect(_on_warned)
 	session.wildlife.spitted.connect(_on_spitted)
+	session.wildlife.nipped.connect(_on_nipped)
 	session.meteorites.flew.connect(_on_meteor)
 	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
@@ -401,6 +402,7 @@ func leave() -> void:
 	session.wildlife.howled.disconnect(_on_howled)
 	session.companions.warned.disconnect(_on_warned)
 	session.wildlife.spitted.disconnect(_on_spitted)
+	session.wildlife.nipped.disconnect(_on_nipped)
 	session.meteorites.flew.disconnect(_on_meteor)
 	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
@@ -2072,6 +2074,12 @@ func _on_blocked(by, id: String, from: Vector3, up: bool) -> void:
 
 
 ## The lead of a hungry pack howls (WildlifePack): told to all who hear it.
+## A dog and a beast at each other: the bitten one flinches as one run upon a spear does.
+func _on_nipped(a, other) -> void:
+	if _beasts.has(other.id) if send_world else other.near:
+		_push(Protocol.SPITTED, [other.id, a.pos])
+
+
 func _on_howled(a, on) -> void:
 	if who.position.distance_to(a.pos) < session.wildlife.HOWL_REACH:
 		_push(Protocol.HOWL, [a.id, a.pos, on == who])

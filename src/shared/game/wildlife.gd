@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_company.gd"
+extends "res://src/shared/game/wildlife_dog.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -34,7 +34,7 @@ extends "res://src/shared/game/wildlife_company.gd"
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
 ## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger,
 ## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
-## their owner company) ← this one, which runs them (update) and decides what each does (_decide).
+## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 ## How often the fires that keep the animals off are looked for again, in seconds.
@@ -172,6 +172,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		# It flees from nobody: it warns, and gets away wounded.
 		_keep_by_owner(a)
 		return
+	if a.owner >= 0 and Dogs.goes(spec):
+		_dog(a, spec)
+		return
 	if a.flock > 0 and a.flying:
 		return
 	if a.run != "" and a.flock == 0 and a.hurt <= 0.0 and _run_on(a):
@@ -244,6 +247,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				continue
 			var d2 := a.pos.distance_squared_to(o.pos)
 			if d2 > sight2:
+				continue
+			if what == THREAT and Dogs.is_one(o) and (a.owner >= 0 or o.foe != a):
+				# A dog frightens the wild beast it is at, no other.
 				continue
 			var d := sqrt(d2)
 			if what == THREAT and a.state != "flee" and d > sight * ALERT_FAR and o.state != "hunt" and not spec.swims and not spec.flies:
@@ -413,6 +419,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			var land: bool = rng.randf() < (SHORE_HOP if spec.hops else SHORE_SWIM)
 			var near: Variant = _place(spec, a.pos, SHORE_WALK * 2.0, false, 8, a.home) if land \
 					else _place(spec, a.pos, SHORE_WALK, false, 4)
+			if near == null and water_top(a.pos.x, a.pos.z) == -INF and Vector2(a.home.x - a.pos.x, a.home.z - a.pos.z).length() > SHORE:
+				# Frightened far off its water: back to it.
+				near = a.home
 			a.target = near if near != null else a.pos
 			return
 		# A grazer looks for what it likes now and then (looking is the dear part of a

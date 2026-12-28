@@ -14,7 +14,7 @@ const SADDLED := 1
 const PACKED := 2
 const CARTED := 3
 const FILLS := 3
-## A tame bird with a thing in its beak (Companions): the one look of its `tack`.
+## A tame bird with a thing in its beak (Companions), the one look of its `tack`; a dog with prey in its mouth (WildlifeDog).
 const HOLDS := 1
 
 

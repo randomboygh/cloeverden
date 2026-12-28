@@ -323,7 +323,7 @@ func _strike_step(a: Animal, spec: Dictionary, dt: float) -> void:
 			_head_on(a)
 			a.pace = _sweep_pace(a)
 			if was > lands and a.bite <= lands:
-				for who in people:
+				for who in _struck_by(a):
 					var off := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
 					if a.foe != null and off.length() < a.radius + PERSON_RADIUS + SWEEP_REACH and absf(who.position.y - a.pos.y) <= BITE_HIGH \
 							and (off.length() < a.radius or off.normalized().dot(a.aim) > SWEEP_CONE) and _reachable(a, who):
@@ -352,11 +352,16 @@ func _out_of_breath(a: Animal, seconds: float, wait: float) -> void:
 	a.target = a.pos
 
 
+## Whom the blow of `a` may land on.
+func _struck_by(_a: Animal) -> Array:
+	return people
+
+
 ## Whoever is in the way of the rush or the leap of `a` now is hit, once; or stops it with a spear.
 func _meet(a: Animal, spec: Dictionary) -> void:
 	if a.struck:
 		return
-	for who in people:
+	for who in _struck_by(a):
 		var off := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
 		var d := off.length() - a.radius - PERSON_RADIUS
 		if d > SPEAR_LONG or absf(who.position.y - a.pos.y) > BITE_HIGH or not _reachable(a, who):

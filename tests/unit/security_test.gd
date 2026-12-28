@@ -1535,7 +1535,7 @@ func _test_requests_tend() -> void:
 	a.hands = [food, ""]
 	a.active = 0
 	var bag: Dictionary = a.inventory.to_dict()
-	for what: String in ["hand", "stroke", "stay", "follow", "take"]:
+	for what: String in ["hand", "stroke", "stay", "follow", "take", "search"]:
 		_check(req._rule(Protocol.TEND, [hare.id, what]) == {}, "another's animal does not «%s»" % what)
 	hare.owner = -1
 	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stay"]) == {},

@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/dog/bundle.yaml
+"[animals.dog.bundle]": "Dog"
+
+# content/animals/dog/data/creatures.yaml
+"[animals.creatures.dog]": "Dog"
+"[animals.creatures.dog_pup]": "Puppy"
+
+# content/animals/dog/data/guide.yaml
+"[animals.guide.dogs]": "Dogs"
+"[animals.guide.dogs.about]": "A dog is raised from a wolf's pup. In spring and in summer wolves have pups by their lairs. Come up to the lair or to a pup and take it in your arms: the whole pack wakes and goes for you, so think of the way home first. At home let the pup out with the action button, and it is yours. It becomes a laika, a yard dog with hanging ears or a shepherd dog, whichever it happens to be, and keeps its coat. Fed with meat or fish, it is grown in about five days. A dog goes with you, or guards the place where you told it to stay. It bites foxes and wolves; round a boar or a bear it runs barking and draws them off you. It brings a small kill to your feet and sits barking by a big one. Told to stay, it barks at strangers but never bites people. The \"Search\" button on its card makes it lead you to the nearest beast. A beaten dog does not die: it lies for a day and gets up, sooner if you feed it. A hungry dog neither guards nor searches. Two dogs that live in one place have puppies."
+
+# content/animals/dog/data/items.yaml
+"[animals.items.live_pup]": "Puppy in your arms"
+"[animals.items.live_pup.about]": "A wolf's pup, a dog to be. Let it out where it is going to live."
+
+# content/animals/dog/data/sounds.yaml
+"[animals.sounds.dog_bark]": "Dog: barking"
+"[animals.sounds.pup_yap]": "Puppy: yapping"

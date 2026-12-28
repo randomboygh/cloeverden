@@ -1,5 +1,5 @@
 """Draws the sheets of the animals into content/animals/*/sprites/creatures/ from their drawings as letters: the wolf, the horse
-with the foal and its gear, the cattle, the sheep, the goats, the hens, the birds of the flocks and of the land, the fish, the butterfly.
+with the foal and its gear, the cattle, the sheep, the goats, the dogs, the hens, the birds of the flocks and of the land, the fish, the butterfly.
 
     python3 -I -B write_small.py [sheet ...]
 
@@ -22,6 +22,7 @@ import flight_birds  # noqa: E402
 import hand_art  # noqa: E402
 import inks  # noqa: E402
 import small_birds  # noqa: E402
+import small_dogs  # noqa: E402
 import small_donkey  # noqa: E402
 import small_fish  # noqa: E402
 import small_moves  # noqa: E402
@@ -32,14 +33,15 @@ OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
     "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
-    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven",
+    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven", "dog_pup": "dog",
 }
 FLOCKS = list(flight_birds.FLOCKS)
 RUN = ["%s_%s" % (look, kind) for kind in small_fish.RUN for look in ("spawning", "roe")]
 FISH = [name for name in small_fish.FISH] + RUN
-# The drawings one under another in a sheet, by what grows on the animal.
+# The drawings one under another in a sheet, by what grows on the animal (of the dogs, the `breeds` of each look).
 LOOKS = {"cow": ["cow", "milked"], "goat": ["goat doe", "goat milked"], "buck": ["buck downy", "buck combed"],
-    "sheep": ["sheep full", "sheep half", "sheep shorn"], "ram": ["ram full", "ram half", "ram shorn"]}
+    "sheep": ["sheep full", "sheep half", "sheep shorn"], "ram": ["ram full", "ram half", "ram shorn"],
+    "dog": ["dog " + look for look in small_dogs.LOOKS], "dog_pup": ["dog_pup " + look for look in small_dogs.LOOKS]}
 
 
 def box(cells):
@@ -250,6 +252,28 @@ def drawn(name):
     return sheet(fish(name) if name in FISH else beast(name))
 
 
+def pup_icons():
+    """The pup in the arms (the icon of its live item), from the front, one for each of its breeds and one for them all."""
+    im = drawn("dog_pup")
+    rows = len(small_dogs.LOOKS) * len(small_moves.BREEDS["dog_pup"])
+    high = im.height // (rows * 3)
+    wide = im.width // len(sheet_columns("dog_pup"))
+    names = ["%s_%s" % (look, coat) for look in small_dogs.LOOKS for coat in small_moves.BREEDS["dog_pup"]]
+    for i, name in enumerate(names):
+        cell = im.crop((0, (i * 3 + 1) * high, wide, (i * 3 + 2) * high))
+        x0, y0, x1, _ = cell.getbbox()
+        icon = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+        icon.paste(cell.crop((x0, y0, x1, y0 + 12)), ((12 - x1 + x0) // 2, 0))
+        for file in ["live_pup_" + name] + (["live_pup"] if i == 0 else []):
+            hand_art.save(icon, os.path.join(OUT, "dog", "icons", file + ".png"))
+
+
+def sheet_columns(name):
+    """The frames of a row of the sheet of beast `name`."""
+    states = small_moves.build(LOOKS.get(name, [name])[0])[0]
+    return [f for state in small_moves.COLUMNS[name] for f in states[state]]
+
+
 def main():
     names = ["horse_tack", "donkey_tack", "raven_catch"] + list(small_moves.COLUMNS) + [name + "_flight" for name in FLOCKS] + list(small_birds.BIRDS) + FISH
     names = [name for name in names + ["butterfly"] if name != "milked"]
@@ -259,6 +283,8 @@ def main():
         im = drawn(name)
         hand_art.save(im, os.path.join(OUT, bundle, "sprites", "creatures", name + ".png"))
         print(name, im.size)
+        if name == "dog_pup":
+            pup_icons()
 
 
 if __name__ == "__main__":
