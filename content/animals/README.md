@@ -20,18 +20,23 @@ environment (`flies`, `swims`) of each kind. From a burning campfire and a torch
 content/animals/
   mod.yaml                        id: animals, title, version, api
   README.md                       this file
-  rabbit/                         the "Rabbit" bundle; likewise squirrel, cat, deer, wolf
+  rabbit/                         the "Rabbit" bundle; likewise squirrel/, cat/, deer/, wolf/
     bundle.yaml                   title: "[animals.rabbit.bundle]"
     lang/en.yaml, ru.yaml ...     the texts of the bundle's keys in each language
     data/creatures.yaml           the kind animals:rabbit and its properties
     data/sounds.yaml              its voices: sound entries
-    sprites/creatures/rabbit.png  the picture: three rows (side, front, back) of 20 frames (see `frames` below)
+    sprites/creatures/rabbit.png  the picture: three rows (side, front, back) of frames (see `frames` below)
     sounds/rabbit_1.wav ...       the voice files
   sparrow/                        the "Sparrow" bundle with a README on how to make a creature (the former "Birds" mod)
   fox/, boar/, bear/, hedgehog/   likewise; the boar and the fox are drawn by tools/make_sprites.gd from the user's references
-  crow/, owl/, duck/, butterfly/  flyers (flies); the sparrow, crow, owl and duck have 13 frames: sitting, four flaps, three rests, four hops
-                                  (the crow and the duck walk them: `walks`), one of death; the duck also swims
+  crow/, owl/, duck/, butterfly/  flyers (flies); how many frames of sitting, flapping, rest, hops (steps with `walks`) and death each has
+                                  is in its data/creatures.yaml; the duck also swims
   grouse/                         the black grouse, a flyer drawn by tools/make_sprites.gd from the user's reference: it walks on the ground (`walks`: its four `hop` frames are steps), flies off low, roosts in crowns
+  lion/, gazelle/, zebra/, ostrich/, fennec/, monitor/, scorpion/, camel/   the beasts of the dry lands (docs/systems/wildlife/dry-lands.md);
+                                  the ostrich's nest and egg, the scorpion's sting that slows, the camel ridden and laden
+  dens/                           the "Dens" bundle: the homes the world lays for its beasts (`lair`; a species' `den` names its own)
+  insects/                        the "Insects" bundle: a cord net, the insects caught with it, a frame and a case they are pinned in
+  manure/                         the "Manure" bundle: what kept animals leave by night, put on a bed or into the compost bin
   perch/, frog/                   swimmers (swims): live in open water; the frames are tail or paw strokes
   game/                           the "Game" bundle: small carcass, carcass, raw, roast and dried meat, hide, bone, fat, tooth, butchering, roasting and drying
   wool/                           the "Wool" bundle: the tame rabbit's down, the sheep's wool and the billy goat's down, yarn spun of any by hand or, more of it,

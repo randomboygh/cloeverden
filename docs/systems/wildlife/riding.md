@@ -68,7 +68,7 @@ frames of the steps (`seat_walk`, `seat_run`). The strength is a tile of the sta
 along it, not along its step, in its own frames (no `ridden` ones). The axle is `REACH` behind the animal, on the ground there, the
 shafts tipped to the animal's height, the wheels turned by the way rolled. The driver is moved to the seat by the fifth field of
 `Player.seat`. The harness is the third look of the `tack` sheet, after the saddle and the bags (a donkey's first one is empty). A tap on the cart is a tap
-on its animal (`ControlsAim._beast_at`).
+on its animal (`_beast_at` of `controls_aim.gd`).
 
 **Saving.** With the tame ones (`Tack.to_data`): the saddle, the bags with what they hold, the strength. Who rides is not saved.
 

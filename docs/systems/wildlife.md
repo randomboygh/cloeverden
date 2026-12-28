@@ -43,7 +43,7 @@ table in `tools/make_sounds.gd`).
 **Tests.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
 `fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_day_test.gd` (the day), `tests/unit/wildlife_forage_test.gd` (coming to food), `tests/unit/wildlife_traps_test.gd` (the pit and the big snare), `tests/unit/wildlife_homes_test.gd` (homes and young), `tests/unit/wildlife_strikes_test.gd` (the blows, the spear, the pack), `tests/unit/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot, crows at the beds and the scarecrow; a pack waits for the ticks of
 thinking, not for the order of random numbers), `tests/unit/yard_test.gd` and `tests/unit/yard_flock_test.gd` (the yard), `tests/unit/raven_test.gd` (the raven), `tests/unit/dog_test.gd` (the dog); the drawn ones: `tests/unit/view_creatures_test.gd` (`animal_flinch`,
-`boar_states`: the boar's frames and its body, `fox_states`: the fox's, `grouse_states`: the grouse's wing beats and steps, `deer_states`: the deer's).
+`boar_states`: the boar's frames and its body, `drawn_states`: the others', the fox's first, `grouse_states`: the grouse's wing beats and steps).
 
 **In more detail.** `plan/design/creatures-ai.md`; `plan/architecture/ai.md` — the idea of the behaviour
 engine (the formulas are marked as a draft, in the code it is simpler).

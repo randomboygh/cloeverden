@@ -157,7 +157,7 @@ alone, so it sees neither the forge (Crafting 2) and the charcoal it burns, of a
 Chopping 3 until decision 255), nor the fermenting barrel (Crafting 2, a store and no station) and the brines (Cooking 1).
 What these levels add to the road to each metal and to a house is counted in `docs/balance/GAME_BALANCE_TABLES.md`
 («The price of a step»): look there before a recipe gets a level or a skill other points. The character tab's hint names
-what the next level opens (`PersonPanel._next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
+what the next level opens (`PersonHints.next_opens`: up to 4 recipes the things seen would open, `Knowledge.locked`,
 and how many more), and the craft tab at a station with no recipe open yet shows those that wait for a level, pale, with
 the level and the skill (`CraftPanel`, `docs/systems/ui/hud.md`): see
 `docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a

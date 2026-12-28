@@ -208,8 +208,8 @@ the team passed on to its own people (`map_piece`, `marks_share`). The maps of a
 
 Who may give which is one table (`Server.refusal`): `COMMANDS`, and for `test` by its first word `TEST_ROLES`
 (`world`, `new`, `mod`, `stop` the owner's, the rest a host's; anyone on a playtest server); `TestCommands` only
-does the work. A key's hash (`kept`) is computed once per player here (`_kept_of`), not on every message (audit
-NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers are read up to 64 KB, and the
+does the work. The hash of a key from before protocol 16 (`ServerAccess.kept`) is computed as the lists
+are read, not on every message (audit NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers are read up to 64 KB, and the
 setting's hint names the services the server's address goes to (audit NET-20). A new player's record is written
 only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
 NET-17).

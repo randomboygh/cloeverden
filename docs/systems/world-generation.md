@@ -37,7 +37,7 @@ same.
 - `src/shared/world/land_layout.gd` — the layout from noises: slow noises on a lattice through `LATTICE`
   cells, the distances to the shore and a river; each row of a window in two passes, `_water_row` (relief, sea,
   lakes, rivers, deltas) then `_cover_row` (climate, ground, biome); continents, mountains with scree and snow above
-  `WorldData.SNOW_LINE`, rivers by steps (rapids, waterfalls), deltas, lakes (no nearer than `LAKE_SHORE` to
+  `WorldData.SNOW_LINE`, rivers by steps (rapids, waterfalls), deltas, lakes (no nearer than `lake_shore` to
   the sea: a low shore stays between a lake and the sea, a lake does not cut into the shallows deeper than
   it), the climate (warmth, moisture), caves (`_tunnels`, the number by the setting `caves`; with the setting
 `cave_shape` 1 (worlds before the grottos; 0 — old ones, hollows of 3D noise with pits and slits for mouths) halls of two
@@ -76,19 +76,19 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 (`GlowSkin`, and `GlowLights` for people and things). Water is still, so nothing yet turns lava under water to stone; with the
   setting `relief` 1 (new worlds; 0 — old ones) ridges, gorges and outliers where it is cool and damp, mesas
   with striped walls and canyons where it is hot and dry (`_ranges_and_mesas`); with the setting `climate` 1
-  (new worlds; 0 — old ones) warmth goes by climate zones: the slow noise of a zone (`n_zone`, `ZONE_SLOWER`
-  times slower than the former warmth noise), which the former noise only stirs by `ZONE_SPREAD` (`_zoned`),
+  (new worlds; 0 — old ones) warmth goes by climate zones: the slow noise of a zone (`n_zone`, `zone_slower`
+  times slower than the former warmth noise), which the former noise only stirs by `zone_spread` (`_zoned`),
   so the biomes of one zone lie in patches side by side, and the cold ones far from the hot; with height it
   gets cold half as strongly; with the setting `landscape` 1 (new worlds; 0 — old ones, the stage 2 landscape)
-  the noises of warmth, moisture and zones run `BIG_BIOMES` times slower with `BIG_BIOMES_OCTAVES` more octaves
+  the noises of warmth, moisture and zones run `big_biomes` times slower with `big_biomes_octaves` more octaves
   and their field bent by `WARP` cells (`_warp`, scaled with the window's step in `_sample`), so a biome takes
-  minutes to walk across and its edges still wind; the river noises run `RIVER_LONGER` times slower (fewer,
-  longer, straighter rivers), a river is 1 to `RIVER_WIDEST` times wider by the moisture of its land (`RIVER_DRY`..`RIVER_WET`: narrow through deserts and tundra, wide through forests, swamps and jungle), widens over `MOUTH_REACH_WIDE` cells before
-  its mouth and its bed sinks a level every `RIVER_SINK` cells in from the bank, to `RIVER_DEEP`; lakes are
-  fewer and bigger (`LAKES_WIDER`) and the land dries away from water more slowly (`WET_FADE_WIDE`), so no
+  minutes to walk across and its edges still wind; the river noises run `river_longer` times slower (fewer,
+  longer, straighter rivers), a river is 1 to `river_widest` times wider by the moisture of its land (`river_dry`..`river_wet`: narrow through deserts and tundra, wide through forests, swamps and jungle), widens over `river_mouth_wide` cells before
+  its mouth and its bed sinks a level every `river_sink` cells in from the bank, to `river_deep`; lakes are
+  fewer and bigger (`lakes_wider`) and the land dries away from water more slowly (`wet_fade_wide`), so no
   ring of another biome lies round every pond. Also with `landscape` 1: land of a climate biome with `by_water` within its
   `by_water_reach` cells of a lake (a low one in the plains, as lakes are laid) or of a river that carries water
-  (`OASIS_FLOW` over the river noise's start; dry beds do not count) is that biome (a desert's oasis); a swamp's level
+  (`oasis_flow` over the river noise's start; dry beds do not count) is that biome (a desert's oasis); a swamp's level
   open ground stands a level up in a hummock on the share `hummocks` of its columns; the plateau and the alpine
   meadow show their record's stone and `clay_as` patches (`_patches`, scree among them: the ground name `scree`). Also with
   `landscape` 1, volcanic land (`Biomes.VOLCANIC`, a biome `where: volcanic`; none without its bundle): where the region
@@ -103,7 +103,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   [rendering/camera-effects.md](rendering/camera-effects.md) `lava_vents.gd`, `crater_fires.gd`); the cuts `CONE` and `CRATER` keep rivers, lakes and cave mouths off
   it. Hot springs lie in the deepest hollows of the low patches, where the soil noise is under `springs_below`: a pool
   a level or two into the ground, on black sand, its water tinted by the record. What the land gives, and the tools it
-  takes: [interaction/hands.md](interaction/hands.md) «Deposits». With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `SHORE_LOW` levels lower, down to the sea's level, fading out `SHORE_FADE_FROM`..`SHORE_FADE_TO` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `SHALLOWS_WIDE` cells, and a lake's shore rises a level every `LAKE_SHORE_RUN` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
+  takes: [interaction/hands.md](interaction/hands.md) «Deposits». With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `shore_low` levels lower, down to the sea's level, fading out `shore_fade_from`..`shore_fade_to` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `shallows_wide` cells, and a lake's shore rises a level every `lake_shore_run` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
   water above the sea rises to its level (`_banks`), and farther goes down a level per column, up to
   `BANK_SLOPE` columns: the bank of a river above a rapid, going past land laid out lower, is a slope, not a
   wall of one column. Beyond its banks a river digs the land into a valley that rises a level a column; a
@@ -148,7 +148,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   the steppe takes the dry side of the warm land and the forest steppe its wetter edge. A warmth below 0 (cold
   polar mountains) is picked as 0, not as no biome. And the biome a lake or a river
   greens (`by_water`, the oasis) is asked of the biome of the column's moisture away from water (`OASIS_LOOK`): land
-  by the water is wetter by up to `WET_FADE_WIDE` × 5, which took it out of the desert's window first, so no oasis grew.
+  by the water is wetter by up to `wet_fade_wide` × 5, which took it out of the desert's window first, so no oasis grew.
 - With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
   hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
   tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
@@ -159,17 +159,17 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   by a chunk's edge a column may come out a little differently from the next window (a cube left, never a hole).
 - With the setting `edges` 1 (new worlds; 0 — old ones) two climate biomes meet in a band of patches 20–30
   cells wide, not on a line: the warmth and the moisture a climate biome is picked by (`_cover_row`, `Biomes.pick`)
-  are stirred by the noise `n_edge` (`noise_edge` of `terrain.yaml`, its window grid `edge_grid`) by up to `EDGE_FRAY` either way,
+  are stirred by the noise `n_edge` (`noise_edge` of `terrain.yaml`, its window grid `edge_grid`) by up to `edge_fray` either way,
   warmer as drier, so a wood's trees, grass and ground run into a meadow in tongues and islands (the user's pick
   2026-12-02; a wider band, 0.02, broke the biomes up into crumbs). Only the climate's pick: relief biomes,
   glaciers, alpine meadows and the snow of dry beds keep the warmth unstirred. Test `generation_test._test_edges`.
 - With the setting `grounds` 1 (new worlds; 0 — old ones) the ground follows the biome more (`_cover_row`,
   `_ground_of`; the user's pick 2026-12-02): a climate biome's grass is its `moss` material (`plants:moss_ground`
   in the woods, role `moss`, `Mat.MOSS_GROUND`: `Grass.kinds` grows on it `CARPET_CARDS` cards of the dense moss pile
-  `Grass.CARPET`, blades 1–2 texels high, the user's pick) where the soil noise is over its `moss_above`; clay (the `bank` role) within `CLAY_REACH` cells
+  `Grass.CARPET`, blades 1–2 texels high, the user's pick) where the soil noise is over its `moss_above`; clay (the `bank` role) within `clay_reach` cells
   (+ up to `CLAY_FRAY` by chance) of a lake or a river that carries water (`fresh_reach`) where the soil noise
-  is over `CLAY_SOIL`; a wooded mountainside shows scree where the steep noise is over `STEEP_STONE` and
-  stone over `STEEP_ROCK`. The woods' darker grass is their `tints` (every world). Test
+  is over `clay_soil`; a wooded mountainside shows scree where the steep noise is over `steep_stone` and
+  stone over `steep_rock`. The woods' darker grass is their `tints` (every world). Test
   `generation_test._test_grounds`.
 - With the setting `islands` 1 (new worlds; 0 — old ones; the user's picks 2026-12-17) rare groups of one to three far
   islands rise out of the open sea (`_lattice_row`, `_island_at`, `_find_islands`, cached in `islands` by square): one
@@ -185,15 +185,15 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   levels down) get the `coral` role material on their floor, raised to `ISLAND_REEF_TOP` below the sea, on which the
   coral plants grow (`grows: seafloor`, [world-data.md](world-data.md)). Test `generation_test._test_islands`.
 - A body walks out of whatever it falls into (it climbs one level, `tools/escape_map.gd` checks a patch):
-  ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
+  ravines (`_ravine`) are `ravine_depth` deep on a floor `ravine_floor` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a
-  gorge (relief 1) goes down to its floor in such terraces too (`GORGE_*`); a swamp's pools and mires lie only
+  gorge (relief 1) goes down to its floor in such terraces too (`gorge_*`); a swamp's pools and mires lie only
   on ground at the sea's level (with `swamps` 1 on any level ground of the swamp, its shore at the water's level
-  or a level over it) and `POOL_SHORE` cells from the water a beach lies along (a pool by the beach was
+  or a level over it) and `pool_shore` cells from the water a beach lies along (a pool by the beach was
   held by a one-column rim of sand); a hollow of a few columns two levels or more below all round, with no way out
   within `PIT_REACH` columns, rises to a level under its lowest rim (`_fill_pits`, before the banks); a
   hollow among mesas walled round by a higher tier, or the lowland ringed by mesas, rises to the lowest tier
-  round it (`_mesa_wall`: eight rays to `MESA_HOLLOW` cells over the tiers of every second column, kept in
+  round it (`_mesa_wall`: eight rays to `mesa_hollow` cells over the tiers of every second column, kept in
   `mesa_tiers`). What is left: now and then a slot of a mesa's tier a couple of cells long, joined to the
   rest only across a corner.
 - `src/shared/world/world_gen.gd` (inherits the layout) — writes the cells: `TERRAIN` (stone, ore, soil, top,
@@ -330,7 +330,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   two levels, `flat`), the roads (a band of a block, stepped between two levels), each building's plot levelled;
   no wild tree, bush or wood lying within `margin` of the town, the roads and the fields, no cave mouth within
   `cave_margin`; it sows the plan's `fields`, plants its `orchards`, `trees` and `hedges` and its flower beds
-  (`flowers`). `DemoBuild` lays the walls (a line of [x, z, top], `thick`, merlons on the outer side, round
+  (`flowers`). `demo_build.gd` lays the walls (a line of [x, z, top], `thick`, merlons on the outer side, round
   `towers` with merlons or a slate cone, `gates`) and the `buildings` as `extras` rows: each its `use` (`uses`:
   storeys, roof gable, pyramid or flat, a door and windows by bays, `windows` 2 in every other, a chimney, a
   belfry, stalls on posts) in its `style` (`styles`: the blocks of the walls, the frame, the roof, the floors),
@@ -439,7 +439,7 @@ record's warmth window. A column's moisture is never below 0.2 (`m` in `_cover_r
 on the world's map — by a script over `gen.lay_out` with a step (like `tools/map.gd`). With `climate` 1 the
 mountain zone is relief biomes: the rocks of mountains in the warmth window of the biome `glacier` — a glacier
 (snow on slopes, ice in walls, a mammoth's tusk in it now and then; what the tundras and the ice waste give:
-[interaction/hands.md](interaction/hands.md) «Deposits»), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
+[interaction/hands.md](interaction/hands.md) «Deposits»), open slopes up to `alpine_below` levels under the line of rocks without a
 forest in the window `alpine` — an alpine meadow; a dry channel in a land under snow (an icy waste) — snow,
 not sand. A relief record (`beach`, `swamp`…) with its own warmth or moisture window is its variant
 (`Biomes.VARIANTS`, `Biomes.relief`): with `climate` 1 a shore and a swamp in this window take it (a tropical
@@ -449,12 +449,12 @@ it is saved and goes to the client with the chunk; a chunk saved earlier has it 
 step (`_biome_row`). Beside it the chunk keeps each column's frost (`Chunk.frost`, 0..255): how much of the
 snow of the heights over `WorldData.SNOW_LINE` lies there by the column's warmth at the sea, none from the warmth
 of a biome with `snowless_peaks` (a desert, `Biomes.SNOWLESS_FROM`) and up, thinning out over
-`LandLayout.SNOWLESS_FADE` (so the hills of a hot land, of whatever biome their height cools them into, stay bare);
+`snowless_fade` of `terrain.yaml` (so the hills of a hot land, of whatever biome their height cools them into, stay bare);
 `WorldData.peak_snow(y, x, z)` and the world shader (`biome_map`'s g) read it. By the biome the client paints the soil and water (the biome's `tints`), and plants with a list
 `biomes` grow only there. The rules ask for the biome through `WorldGen.biome_of(x, z)`: from the chunk, and
 without it — by the layout of one column (the same, generation_test checks it). Trees grow on grass and on
-the soils from the biome's `trees_on` (`Biomes.tree_grounds`: palms on sand; a palm's crown is one flat round
-tier of points on the top, `Growth._palm`, the client draws it as a tier of a spruce, `Foliage._fronds`). A
+the soils from the biome's `trees_on` (`Biomes.tree_grounds`: palms on sand); a palm's crown is laid by its 3D looks
+as any other tree's ([chunks/foliage-trees.md](chunks/foliage-trees.md)). A
 chunk is made only by stages and in pieces: no generation of a whole chunk in a frame
 (`tests/frame_test.gd`).
 

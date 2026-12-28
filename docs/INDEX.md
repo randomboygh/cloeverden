@@ -33,6 +33,8 @@ edited by hand.
 | [WEEKLY_NEWS.md](WEEKLY_NEWS.md) | the week in brief: the texts and videos the game's «What's new» and the README show, and how a week is written | ACTIVE | write a week's news |
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | what the game is, what is done and what is not, the engine, limits | ACTIVE | the first time in the project |
 | [PROJECT_MAP.md](PROJECT_MAP.md) | the tree of folders, key files, where to put new ones, what not to read | ACTIVE | find a file's place |
+| [PRIVACY.md](PRIVACY.md) | what the game collects and sends, by which consent | ACTIVE | a player; a change of what is collected |
+| [`../LICENSING.md`](../LICENSING.md), [`../THIRD_PARTY.md`](../THIRD_PARTY.md) | the licences of the code and the art, and of what others made | ACTIVE | use the code or the art; add a font, a library, a picture |
 
 **Architecture and decisions**
 
@@ -49,7 +51,7 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [SYSTEMS.md](SYSTEMS.md) | the catalog of systems: main files, context, tests; what is not there yet | ACTIVE | any task: find your system |
-| [systems/](systems/) | the context of each system (20 files; the ten largest, `network`, `ui`, `rendering`, `character`, `interaction`, `chunks`, `crafting`, `content`, `wildlife`, `territory`, are a short overview plus pages in a folder of their name): purpose, files, interfaces, data, pitfalls, tests | ACTIVE | before editing a system — its overview and only the page the change reaches |
+| [systems/](systems/) | the context of each system (a file each; the ten largest, `network`, `ui`, `rendering`, `character`, `interaction`, `chunks`, `crafting`, `content`, `wildlife`, `territory`, are a short overview plus pages in a folder of their name): purpose, files, interfaces, data, pitfalls, tests | ACTIVE | before editing a system — its overview and only the page the change reaches |
 | [CONTRIBUTOR_RULES.md](CONTRIBUTOR_RULES.md) | the full text of the rules and gotchas that `CLAUDE.md` keeps in one line | ACTIVE | before a change to layers, requests, `main.gd`, content kinds, audio, saves |
 
 **The data model, bundles, recipes and production**
@@ -102,7 +104,7 @@ edited by hand.
 |---|---|---|---|
 | [reports/weekly-audits/INDEX.md](reports/weekly-audits/INDEX.md), [reports/weekly-audits/OPEN_ISSUES.md](reports/weekly-audits/OPEN_ISSUES.md) | the weekly audits (Fridays, since 2026-11-14): a dated report each, their chronology, and the register of the problems still open | ACTIVE (the register); the reports ARCHIVED | what is broken or risky now, before planning a week |
 | [audit/SECURITY_AUDIT.md](audit/SECURITY_AUDIT.md), [audit/SECURITY_REMEDIATION_REPORT.md](audit/SECURITY_REMEDIATION_REPORT.md) | stage 7 (2026-11-06): the security audit, 22 findings, fixes, tests, residual risks | ARCHIVED | the history of the server's defence, what is left |
-| [audit/DOCUMENTATION_AUDIT.md](audit/DOCUMENTATION_AUDIT.md), [audit/DOCUMENTATION_UPDATE_REPORT.md](audit/DOCUMENTATION_UPDATE_REPORT.md) | stage 6 (2026-11-05): the documentation audit, what was fixed, discrepancies and questions | ACTIVE until the open questions are settled | what is still unchecked |
+| [audit/DOCUMENTATION_AUDIT.md](audit/DOCUMENTATION_AUDIT.md), [audit/DOCUMENTATION_UPDATE_REPORT.md](audit/DOCUMENTATION_UPDATE_REPORT.md) | stage 6 (2026-11-05): the documentation audit, what was fixed, discrepancies and questions | ARCHIVED | the history of the documentation |
 | [audit/TESTING_CI_AUDIT.md](audit/TESTING_CI_AUDIT.md), [planning/archive/TESTING_CI_ROADMAP.md](planning/archive/TESTING_CI_ROADMAP.md), [audit/TESTING_CI_REPORT.md](audit/TESTING_CI_REPORT.md) | stage 5 (2026-11-03): the audit of tests and CI, the plan (the «Next» section holds the open tasks), the result with measurements | ARCHIVED; the plan is DONE | the history and next steps of tests and CI |
 | [audit/CODEBASE_AUDIT.md](audit/CODEBASE_AUDIT.md), [planning/archive/REFACTORING_ROADMAP.md](planning/archive/REFACTORING_ROADMAP.md), [audit/REFACTORING_REPORT.md](audit/REFACTORING_REPORT.md), [audit/PERFORMANCE_REPORT.md](audit/PERFORMANCE_REPORT.md) | stage 4 (2026-11-01): 131 findings by system, the refactoring plan (what waits for the user's decision), what was done, measurements | ARCHIVED; the plan and reports are DONE | the code's technical debt, before fixing a system |
 | [audit/full-audit-2026-12-03/AUDIT.md](audit/full-audit-2026-12-03/AUDIT.md) | the full audit of 2026-12-03 (Godot run, failing scratch tests and measurements): 68 findings on bottlenecks and corner cases (10 High, no Critical), the fix order, the owner's decisions; the evidence by area in `areas/` | REPORT (dated; the open rows are the plan) | before touching world growth and chunk life, joins and rejoins, per-frame scans, death, beds and seats, snowdrifts, the knowledge book |
@@ -116,12 +118,12 @@ edited by hand.
 
 | What | Where |
 |---|---|
-| The index and the decision journal (no. 1–189) | `plan/README.md` and `plan/decisions.md` |
+| The index and the decision journal | `plan/README.md` and `plan/decisions.md` |
 | The MVP stages and their state | `plan/mvp.md` |
 | The backlog (the only task list, GitHub Issues are not kept) | `plan/backlog.md` |
 | Game design by topic | `plan/design/*.md` |
 | Implementation details: rendering, performance, mods, the server | `plan/architecture/rendering.md`, `performance.md`, `modding.md`, `server.md` (the server is built, stages С1–С7) |
-| Ideas not done yet: the editor, builds and hosting (apart from Pages and PC) | `plan/architecture/editor.md` (PROPOSED), `deployment.md` (PROPOSED); the early idea of the network `networking.md` is DEPRECATED, replaced by `server.md` |
+| The editor's design; builds and hosting | `plan/architecture/editor.md` (built, [systems/content.md](systems/content.md) has the code), `deployment.md`; the early idea of the network `networking.md` is DEPRECATED, replaced by `server.md` |
 | The history of closed topics (variants, rounds, old measurements, finished plans) | `plan/history/*.md` |
 | Screenshots by topic (the index is in its README) | `cloeverden-builds/` |
 | The stages' specs: 0 (audit), the bundle system, 4 (refactoring), 5 (tests and CI), 6 (documentation), 7 (security), balance | `audition.md`, `bundles.md`, `refactoring.md`, `testing_ci.md`, `documentation_audit.md`, `security_audit.md`, `game_balance.md` (ARCHIVED, in the library's `plan/history/tasks/`) |

@@ -80,7 +80,7 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 (bundles nature, player, ui), the notes and the themes (kind `music`, `data/music.yaml`) — `content/music/`; a material's `step` and `hit`, a creature's
 `calls` and `alarm` say who sounds. A reference to a sound does not link bundles.
 
-- `Sound.hush(level)` turns the buses Sounds and Music down (a death, `DeathFx`) in steps of `HUSH_STEP_DB`;
+- `Volumes.hush(level)` turns the buses Sounds and Music down (a death, `DeathFx`) in steps of `HUSH_STEP_DB`;
   UI, which is under Sounds, is lifted by as much, so the interface's own sounds stay as loud. A death's
   sounds (`death`, `death_<look>`, bundle `sounds/player`) are the interface's. So is a tool breaking in the hand (`tool_break`, the server's
   «[broke]» line, `Character.say`), heard with the buzz.
@@ -191,7 +191,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
   here. The main menu's music editor has an `Instruments` of its own, `flat`: with no world and no ear its notes come
   from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
-- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, `PlayArt`) as a gesture
+- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, drawn by `tools/art/player_moves_art.gd`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
   note heard (`Instruments._rise`, not for the editor's own notes), at most one each `TUNE_GAP` (0.25 s), and one each
@@ -231,4 +231,4 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 **In more detail.** The READMEs of the mods `content/sounds/` and `content/music/`, decisions 89 and 143 in
 `plan/decisions.md`.
 
-- Music ducks nature: while a piece plays, the Nature bus is held `MUSIC_DUCK_DB` (-10 dB) down (1.5 s in, 3 s out, `Sound._duck_nature`); steps, voices of the player and the UI are untouched.
+- Music ducks nature: while a piece plays, the Nature bus is held `MUSIC_DUCK_DB` (-10 dB) down (1.5 s in, 3 s out, `Volumes`, `src/client/common/volumes.gd`); steps, voices of the player and the UI are untouched.
