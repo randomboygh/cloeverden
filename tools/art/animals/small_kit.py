@@ -3,7 +3,7 @@
 A part is (column, row, rows of letters), "." empty; a letter is an ink of the animal's palette (inks.py). A frame is
 {(column, row): letter}.
 """
-from beast_kit import halved as half, mirrored, moved, part, rows_of as rows  # noqa: F401 (the others take them from here)
+from beast_kit import clipped, drawn_in, halved as half, mirrored, moved, part, raised, rows_of as rows, turned  # noqa: F401 (the others take them from here)
 
 OUTLINE = "k"
 
