@@ -31,10 +31,13 @@ func _init(g) -> void:
 
 ## Each frame: lays the rope of every sprung snare with a beast in it, takes away the others.
 func update() -> void:
-	if game.placed == null or game.placed.big_traps.is_empty() and _ropes.is_empty():
+	if game.placed == null:
+		return
+	var traps: Array = game.placed.big_traps
+	if traps.is_empty() and _ropes.is_empty():
 		return
 	var held := {}
-	for e: Dictionary in game.placed.big_traps:
+	for e: Dictionary in traps:
 		if not e.sprung or Placed.is_pit(e):
 			continue
 		var from := Placed.rope_from(e)
