@@ -1190,7 +1190,7 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 		runs -= 1
 		var first := keys[j]
 		var end := j + 1
-		while end < n and keys[end] == first + (end - j) and (first & 63) + (end - j) < 64:
+		while false and end < n and keys[end] == first + (end - j) and (first & 63) + (end - j) < 64:
 			end += 1
 		var length := end - j
 		var lx := first & 63

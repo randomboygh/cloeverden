@@ -249,6 +249,22 @@ global uniform vec2 light_side;
 // the world (light_stretch), so their light stays round them however the view tilts.
 global uniform float light_reach;
 
+// PROTOTYPE: how far the ground's outlines are moved to run smooth, a texel per corner of the columns, 128 none.
+global uniform sampler2D warp_map : filter_nearest;
+global uniform vec4 warp_rect;
+vec3 warped(vec3 p) {
+	if (warp_rect.w <= 0.0) {
+		return p;
+	}
+	vec2 q = p.xz / 0.5 - warp_rect.xy;
+	vec2 a = clamp(floor(q), vec2(0.0), vec2(warp_rect.z - 2.0));
+	vec2 f = clamp(q - a, 0.0, 1.0);
+	ivec2 i = ivec2(a);
+	vec2 d = mix(mix(texelFetch(warp_map, i, 0).rg, texelFetch(warp_map, i + ivec2(1, 0), 0).rg, f.x),
+		mix(texelFetch(warp_map, i + ivec2(0, 1), 0).rg, texelFetch(warp_map, i + ivec2(1, 1), 0).rg, f.x), f.y);
+	return p + vec3(d.x, 0.0, d.y) * (0.5 * warp_rect.w);
+}
+
 // Where the world point p is drawn: moved up the image by its height (PixelView.shear). The tops are never stretched
 // along it: PixelView.view_of gives a view_squash of 1 at any tilt.
 vec3 shear(vec3 p) {

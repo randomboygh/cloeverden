@@ -582,7 +582,7 @@ void vertex() {
 		NORMAL = vec3(0.0, 1.0, 0.0);
 		world_normal = NORMAL;
 	}
-	VERTEX = shear(VERTEX);
+	VERTEX = shear(warped(VERTEX));
 	light_xz = VERTEX.xz;
 }
 

@@ -727,6 +727,14 @@ void vertex() {
 			}
 		}
 	}
+	if (int(round(UV2.x)) % 64 != NO_MATERIAL) {
+		if (abs(NORMAL.y) < 0.5 && warp_rect.w > 0.0) {
+			vec3 ex = warped(VERTEX + vec3(0.25, 0.0, 0.0)) - warped(VERTEX - vec3(0.25, 0.0, 0.0)) - vec3(0.5, 0.0, 0.0);
+			vec3 ez = warped(VERTEX + vec3(0.0, 0.0, 0.25)) - warped(VERTEX - vec3(0.0, 0.0, 0.25)) - vec3(0.0, 0.0, 0.5);
+			NORMAL = normalize(NORMAL - 2.0 * vec3(dot(ex, NORMAL), 0.0, dot(ez, NORMAL)));
+		}
+		VERTEX = warped(VERTEX);
+	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
 	if (is_contour(UV2.x)) {
@@ -1946,6 +1954,9 @@ void fragment() {
 	// The contact shadow, by the code the face carries in its colour's blue (MeshFaces.shaded).
 	float ao = 1.0;
 	int walls = edges & (edges >> 1) & 0x55;
+	if (warp_rect.w > 0.0 && !top && !built) {
+		walls &= 5;
+	}
 	int shade = tile == NONE || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
 	vec2 contact = vec2(1.0, NO_CREASE);
 	if (walls != 0 || shade != 0 || under >= 0 || by_wood) {

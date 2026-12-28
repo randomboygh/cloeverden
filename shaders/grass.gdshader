@@ -457,7 +457,7 @@ void vertex() {
 			}
 		}
 	}
-	VERTEX = shear(VERTEX);
+	VERTEX = shear(VERTEX + warped(root) - root);
 	if (IN_SHADOW_PASS) {
 		// What stands higher than the light is laid at its height (as the trees' casters, OMNI_ROOF): seen edge-on
 		// from it, it throws no shadow up onto nothing. Below it, a plant casts only its lower OMNI_TALL (user
