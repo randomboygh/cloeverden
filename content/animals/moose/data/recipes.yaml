@@ -1,0 +1,13 @@
+# A moose killed is butchered with a knife: the most meat of all game. Fields: docs/DATA_MODEL.md.
+- id: raw_meat_from_moose_carcass
+  title: "[animals.recipes.raw_meat_from_moose_carcass]"
+  makes: raw_meat
+  count: 9
+  needs: {moose_carcass: 1}
+  also:
+    - {item: hide, count: 2}
+    - {item: bone, count: 5}
+    - {item: fat, count: 3}
+  tools: [knife]
+  wear: 3
+  time: 16

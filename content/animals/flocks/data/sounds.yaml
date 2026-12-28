@@ -6,11 +6,11 @@
 - id: bird_call
   title: "[animals.sounds.bird_call]"
   variants: 3
-  volume: 0.8
+  volume: 0.55
 - id: crane
   title: "[animals.sounds.crane]"
   variants: 5
-  volume: 0.95
+  volume: 0.6
 - id: swan
   title: "[animals.sounds.swan]"
   variants: 4

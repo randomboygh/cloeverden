@@ -12,7 +12,7 @@ extends Node
 ## by Hud. The map of the caves (CaveMap) goes the same way, its pieces (Vector3i) among the land's by where they lie,
 ## laid only where the player saw nothing of that band (CaveMap.take).
 
-const Teams := preload("res://src/shared/game/teams.gd")
+const Teams := preload("res://src/shared/game/people/teams.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Lang := preload("res://src/shared/content/lang.gd")

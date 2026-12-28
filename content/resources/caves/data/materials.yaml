@@ -21,7 +21,7 @@
   step: step_dirt
   hit: dig
 # Rock crystal: a druse of pale, almost white crystal points grown on the floor and from the ceiling of a crystal
-# cave, drawn as one of its `models` (tools/art/voxel_crystal_art.gd) on a whole cell; it glows. Broken with a pickaxe
+# cave, drawn as one of its `models` (tools/art/voxels/voxel_crystal_art.gd) on a whole cell; it glows. Broken with a pickaxe
 # it gives rock crystal, which is set down again as a glowing druse.
 - id: crystal
   title: "[resources.materials.crystal]"
@@ -37,7 +37,7 @@
   models: [crystal_druse_1, crystal_druse_2, crystal_druse_3]
   step: step_stone
 # Gems: druses of the coloured stones on the floors of their caves (biomes: the crystal cave's bundle), each glowing in its
-# own colour, drawn as one of its `models` (tools/art/voxel_gem_art.gd). Only a good pickaxe breaks them; the stone is set
+# own colour, drawn as one of its `models` (tools/art/voxels/voxel_gem_art.gd). Only a good pickaxe breaks them; the stone is set
 # down again as a glowing druse.
 - id: amethyst
   title: "[resources.materials.amethyst]"

@@ -17,16 +17,16 @@
   count: 12
   brood: 1.5
   sprite: gazelle
-  frames: 55
+  frames: 60
   walk: 12
   limp: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
-  graze: [15, 3]
-  bow: 2
+  graze: [18, 3]
+  bow: 5
   views: 3
   stride: 0.9
   breathes: true

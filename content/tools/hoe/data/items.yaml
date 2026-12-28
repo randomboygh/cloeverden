@@ -1,5 +1,5 @@
 # Items of the "Hoe" bundle of the "Tools and crafting" mod: a hoe turns grass or bare soil
-# into a bed (src/shared/game/actions_farm.gd), area - how many cells per swing. Fields are as for the
+# into a bed (src/shared/game/hands/actions_farm.gd), area - how many cells per swing. Fields are as for the
 # core items (content/core/data/items.yaml); repair - what mends it.
 - id: stone_hoe
   title: "[tools.items.stone_hoe]"

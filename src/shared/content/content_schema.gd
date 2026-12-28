@@ -367,7 +367,7 @@ const SCHEMAS := {
 		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
 		"canvas_frames": {"type": "list", "of": "color", "default": []},
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;
-		# tools/make_paintings.gd writes it from tools/art/painting_art.gd); "" bare.
+		# tools/art/make_paintings.gd writes it from tools/art/things/painting_art.gd); "" bare.
 		"canvas_picture": {"type": "string", "default": ""},
 		# A canvas not hung on a wall (not `wall`) lies flat on the floor, a woven rug (backlog 2г
 		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
@@ -1015,12 +1015,18 @@ const SCHEMAS := {
 		"limp": {"type": "int", "min": 0, "default": 0},
 		"call": {"type": "int", "min": 0, "default": 0},
 		"call_aside": {"type": "bool", "default": false},
+		# Seconds a frame of its `call`, over and over while the voice lasts (a beaver gnawing); 0: once through.
+		"call_beat": {"type": "float", "min": 0.0, "max": 2.0, "default": 0.0},
 		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
 		"death": {"type": "int", "min": 0, "default": 0},
 		"leap": {"type": "int", "min": 0, "default": 0},
 		"idle_anim": {"type": "bool", "default": false},
+		# Seconds each of the idle frames shows, where they are not alike (a heron waits long and strikes quickly; []: all alike),
+		# and whether it goes into its rings through its `kneel` frames before it warns or strikes (a viper).
+		"idle_times": {"type": "list", "of": "float", "default": []},
+		"coils": {"type": "bool", "default": false},
 		# Of its idle frames those with its head down at the ground: [the first one's number in the row, how many], shown as
 		# it drinks ([]: all the idle ones).
 		"graze": {"type": "list", "of": "int", "default": []},
@@ -1040,6 +1046,18 @@ const SCHEMAS := {
 		"menu": {"type": "bool", "default": false},
 		"swims": {"type": "bool", "default": false},
 		"ashore": {"type": "bool", "default": false},
+		# The share of its strolls that take one that swims and comes `ashore` onto the bank (0: Wildlife.SHORE_SWIM, SHORE_HOP).
+		"basks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# How deep under the surface its feet are as one that swims lies in the water, in cells (0: Wildlife.DIP, as a duck): a
+		# crocodile shows its eyes and its back alone. In shallower water it is on the bed.
+		"sinks": {"type": "float", "min": 0.0, "max": 3.0, "default": 0.0},
+		# How deep the water is that one that does not swim walks through on the bed, in cells (a moose, a heron); 0: none.
+		"wades": {"type": "int", "min": 0, "max": 3, "default": 0},
+		# A bird that eats only what swims, going up to it on foot in the shallows it `wades`, where it likes to stand (WildlifeShore).
+		"fishes": {"type": "bool", "default": false},
+		# What a frightened one on land does instead of running: draws into its `shell`, or plays `dead` before one come right up
+		# to it (WildlifeShore); shown by the last of its `sit` or `death` frames.
+		"freezes": {"type": "enum", "values": ["", "shell", "dead"], "default": ""},
 		"hops": {"type": "bool", "default": false},
 		# A flyer whose `hop` frames are a walk on the ground, not a hop (the black grouse): played
 		# by the path walked as a walker's steps, with no sitting frame between them.
@@ -1085,6 +1103,8 @@ const SCHEMAS := {
 			"share": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "lives_in"},
 		}},
+		# The one of its `breeds` it looks like all the winter (a ptarmigan turns white); drawn so by the client alone.
+		"winter_breed": {"type": "string", "default": ""},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
@@ -1147,10 +1167,24 @@ const SCHEMAS := {
 		# What its bite makes one ill with (a scorpion's sting), nothing where a shield took the blow.
 		"bite_ill": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
 		"patient": {"type": "bool", "default": false},
+		# One that swims and `bites` lies in wait (WildlifeStrikes): it goes with no warning for whoever in its `sight` is in the
+		# water or within so many world units of it, and lets them be farther from it. 0: it does not.
+		"ambush": {"type": "float", "min": 0.0, "max": 8.0, "default": 0.0},
+		# The ways of the mountains' beasts (WildlifeHeights). `aloof`: it walks off from people and goes only for one who is alone,
+		# and only hungry. `soars`: a flyer that circles high for a while and comes down on its prey. `sentry`: the first of a
+		# family to see somebody whistles (its `alarm`, its `call` frames), then all hide in their home. `hoards`: it carries what
+		# it `lays` into its home by the mouthful (its `fetching` frames). `spars`: the breed whose males clash horns in autumn
+		# (their `attack` frames, the sound `clash`).
+		"aloof": {"type": "bool", "default": false},
+		"soars": {"type": "bool", "default": false},
+		"sentry": {"type": "bool", "default": false},
+		"hoards": {"type": "bool", "default": false},
+		"spars": {"type": "string", "default": ""},
+		"clash": {"type": "sound", "default": ""},
 		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
-		# the ring it goes round them at, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
+		# the ring it goes round them at, a `lunge` straight at them, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
 		# of its `attack` that show it (the rest are the blow).
-		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap"], "default": ""},
+		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap", "lunge"], "default": ""},
 		"windup": {"type": "float", "min": 0.1, "max": 3.0, "default": 0.5},
 		"rears": {"type": "int", "min": 1, "default": 1},
 		# Seconds of a hard run (fleeing or hunting) before it tires and slows (Wildlife.STAMINA,
@@ -1619,7 +1653,8 @@ const SCHEMAS := {
 	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it). An illness with
 	# a `chill` is held beside another one at once (Vitals.cold_illness): the air feels that many degrees
 	# colder, its `hunger` and `effort` unused; it sneezes once in `sneeze`[0]..`sneeze`[1] seconds
-	# (Gestures.SNEEZE; 0: never). One with a `pace` under 1 slows the walk to that share (Vitals.speed_factor).
+	# (Gestures.SNEEZE; 0: never). One with a `pace` under 1 slows the walk to that share (Vitals.speed_factor); with `heals` false the
+	# body does not mend by itself meanwhile (bandages and poultices still do).
 	"illnesses": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
@@ -1630,6 +1665,7 @@ const SCHEMAS := {
 		"hunger": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"effort": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"pace": {"type": "float", "min": 0.2, "max": 1.0, "default": 1.0},
+		"heals": {"type": "bool", "default": true},
 		"damp_wet": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"damp_below": {"type": "float", "min": -40.0, "max": 40.0, "default": 12.0},
 		"damp_time": {"type": "float", "min": 10.0, "max": 3600.0, "default": 180.0},
@@ -2305,7 +2341,7 @@ const RELATIONS := {
 	"earned_by": "is a card whose parts are got for what one does with the named records (nothing in play)",
 }
 ## The actions a link comes about by (`via`): the rules of the hands
-## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
+## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
 const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers

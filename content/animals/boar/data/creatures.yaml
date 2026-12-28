@@ -21,7 +21,7 @@
   brood: 2
   sprite: boar
   biomes: [biomes:forest, biomes:swamp]
-  frames: 61
+  frames: 63
   walk: 12
   attack: 6
   warns: 3
@@ -29,7 +29,7 @@
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   graze: [15, 3]
   views: 3
@@ -72,13 +72,13 @@
   active: any
   count: 0
   sprite: piglet
-  frames: 55
+  frames: 57
   walk: 12
   limp: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   graze: [15, 3]
   views: 3

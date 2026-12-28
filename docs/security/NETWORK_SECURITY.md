@@ -208,8 +208,8 @@ the team passed on to its own people (`map_piece`, `marks_share`). The maps of a
 
 Who may give which is one table (`Server.refusal`): `COMMANDS`, and for `test` by its first word `TEST_ROLES`
 (`world`, `new`, `mod`, `stop` the owner's, the rest a host's; anyone on a playtest server); `TestCommands` only
-does the work. A key's hash (`kept`) is computed once per player here (`_kept_of`), not on every message (audit
-NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers are read up to 64 KB, and the
+does the work. The hash of a key from before protocol 16 (`ServerAccess.kept`) is computed as the lists
+are read, not on every message (audit NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers are read up to 64 KB, and the
 setting's hint names the services the server's address goes to (audit NET-20). A new player's record is written
 only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
 NET-17).
@@ -250,12 +250,12 @@ the dark»).
 | Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
 | Who laid in what a kiln or a rack works on, and who is owed points for what is done there | not told, to anyone (`Inventory.nameless`) |
 
-The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
+The test is `tests/unit/net/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
 anything the server sent. In `request_fuzz_test.gd` a stranger far off listens while thousands of requests are played: no
 event may name a place there. A new kind of thing in the world goes into the first one's `_base` and `SECRETS`; a new event
 that names a place asks `PlayerLink._sent` first.
 
-For those in the dark they are `tests/unit/sight_test.gd` (the rule, what each event says of a shape) and, in
+For those in the dark they are `tests/unit/people/sight_test.gd` (the rule, what each event says of a shape) and, in
 `request_fuzz_test.gd`, a listener near by on nights with no moon: no event may hold the number of a player they do not
 know by name. A new event that names a player says `PlayerLink._number(p)`, never `p.id`, and a request that names one
 finds them by `Requests._told`.

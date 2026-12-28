@@ -12,10 +12,10 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const Body := preload("res://src/shared/game/body.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
-const Felling := preload("res://src/shared/game/felling.gd")
+const Felling := preload("res://src/shared/game/hands/felling.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
@@ -24,24 +24,24 @@ const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
-const Storms := preload("res://src/shared/game/storms.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const Picture := preload("res://src/shared/game/picture.gd")
-const Workshop := preload("res://src/shared/game/workshop.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
-const Wildlife := preload("res://src/shared/game/wildlife.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
+const Quality := preload("res://src/shared/game/craft/quality.gd")
+const Storms := preload("res://src/shared/game/nature/storms.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Picture := preload("res://src/shared/game/people/picture.gd")
+const Workshop := preload("res://src/shared/game/craft/workshop.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
+const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Session := preload("res://src/shared/game/session.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
-const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
-const Knowledge := preload("res://src/shared/game/knowledge.gd")
-const Finds := preload("res://src/shared/game/finds.gd")
+const CraftQueue := preload("res://src/shared/game/craft/craft_queue.gd")
+const Knowledge := preload("res://src/shared/game/player/knowledge.gd")
+const Finds := preload("res://src/shared/game/player/finds.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 
 var checks := 0
@@ -146,7 +146,7 @@ func _same_view(gen, a: WorldData, b: WorldData, keys: Array) -> bool:
 
 ## The one acting, for the rules in src/shared/game/ without the client (see WorldActions).
 ## A character standing at `at` (see Character).
-class Survivor extends "res://src/shared/game/character.gd":
+class Survivor extends "res://src/shared/game/player/character.gd":
 	var at := Vector3.ZERO
 	var back_at := Vector3.ZERO
 	## What the hands hold; the first is the hand in use.
@@ -321,7 +321,7 @@ func _placed(w: WorldData) -> Placed:
 ## The land (Territory) where player `by` holds the cells from `lo` to `hi` (x and z, whole squares of two by two:
 ## `lo` even, `hi` odd) round level 1; the others may only walk there.
 func _held(by: int, lo: Vector2i, hi: Vector2i):
-	var land = load("res://src/shared/game/territory.gd").new()
+	var land = load("res://src/shared/game/people/territory.gd").new()
 	var id: int = land.add_claim(by, {"cell": Vector3i(lo.x, 1, lo.y)}, "Аня")
 	var all := []
 	for z in range(lo.y >> 1, (hi.y >> 1) + 1):

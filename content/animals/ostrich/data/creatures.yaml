@@ -18,17 +18,17 @@
   count: 6
   brood: 2
   sprite: ostrich
-  frames: 61
+  frames: 66
   walk: 12
   attack: 6
   limp: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
-  graze: [15, 3]
-  bow: 2
+  graze: [18, 3]
+  bow: 5
   views: 3
   stride: 1.0
   breathes: true

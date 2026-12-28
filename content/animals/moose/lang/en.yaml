@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/moose/bundle.yaml
+"[animals.moose.bundle]": "Moose"
+
+# content/animals/moose/data/creatures.yaml
+"[animals.creatures.moose]": "Moose"
+"[animals.creatures.moose_calf]": "Moose calf"
+
+# content/animals/moose/data/items.yaml
+"[animals.items.moose_lay]": "Moose's bed"
+"[animals.items.moose_lay.about]": "Moss and grass pressed flat by something very big. If there is a calf with the cow, go round."
+"[animals.items.moose_carcass]": "Moose's body"
+"[animals.items.moose_carcass.about]": "Butcher it with a knife: meat for many days and big hides."
+
+# content/animals/moose/data/recipes.yaml
+"[animals.recipes.raw_meat_from_moose_carcass]": "Raw meat (butcher a moose)"
+
+# content/animals/moose/data/sounds.yaml
+"[animals.sounds.moose]": "Moose: a low"
+"[animals.sounds.moose_calf]": "Moose calf: a bleat"

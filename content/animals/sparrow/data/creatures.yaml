@@ -19,13 +19,13 @@
   count: 18
   brood: 3
   sprite: sparrow
-  frames: 24
-  walk: 8
+  frames: 33
+  walk: 12
   hop: 8
-  death: 1
+  death: 6
   idle_anim: true
   views: 3
-  graze: [11, 2]
+  graze: [15, 2]
   bow: 2
   flies: true
   coat: feathers

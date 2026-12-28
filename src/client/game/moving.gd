@@ -10,8 +10,8 @@ extends RefCounted
 ## checks that every block, thing, light and bed is there, tells the player and the journal, and saves.
 ## `game` is the Main node.
 
-const Relocation := preload("res://src/shared/game/relocation.gd")
-const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const Relocation := preload("res://src/shared/game/people/relocation.gd")
+const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Journal := preload("res://src/shared/log/journal.gd")

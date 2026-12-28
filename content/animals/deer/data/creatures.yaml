@@ -19,7 +19,7 @@
   count: 8
   brood: 1
   sprite: deer
-  frames: 61
+  frames: 66
   walk: 12
   attack: 6
   warns: 2
@@ -27,14 +27,14 @@
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
-  graze: [15, 3]
+  graze: [18, 3]
   views: 3
   stride: 0.95
   breathes: true
   kneel: 2
-  bow: 2
+  bow: 5
   breeds: [stag, doe]
   wild_breeds:
     - {breed: doe, share: 0.6}
@@ -72,20 +72,20 @@
   active: day
   count: 0
   sprite: fawn
-  frames: 55
+  frames: 60
   walk: 12
   limp: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
-  graze: [15, 3]
+  graze: [18, 3]
   views: 3
   stride: 0.7
   breathes: true
   kneel: 2
-  bow: 2
+  bow: 5
   likes: [plants:tuft, plants:tall_grass, plants:clover]
   biomes: [biomes:meadow, biomes:forest, biomes:taiga]
   calls: deer

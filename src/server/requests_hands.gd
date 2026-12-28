@@ -4,7 +4,7 @@ extends "res://src/server/requests_base.gd"
 ## fights and coming back.
 
 
-const Dashes := preload("res://src/shared/game/dashes.gd")
+const Dashes := preload("res://src/shared/game/player/dashes.gd")
 
 
 ## Does request `kind` with `args` when it is one of this part's; what the rule gave

@@ -9,8 +9,8 @@ extends Control
 ## Points are bytes as Picture.read gives them, but of the game's whole palette (Picture.palette):
 ## 0 bare, else 1 + 3 × the dye's place + its shade. Each stroke can be undone and redone.
 
-const Picture := preload("res://src/shared/game/picture.gd")
-const PaintingModel := preload("res://src/client/view/painting_model.gd")
+const Picture := preload("res://src/shared/game/people/picture.gd")
+const PaintingModel := preload("res://src/client/view/models/painting_model.gd")
 
 enum Tool { PAINT, ERASE, FILL, TAKE, LINE, RECT, OVAL }
 

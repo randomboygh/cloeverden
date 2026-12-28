@@ -9,11 +9,11 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Plans := preload("res://src/shared/game/plans.gd")
+const Plans := preload("res://src/shared/game/plans/plans.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
-const Felling := preload("res://src/shared/game/felling.gd")
+const Felling := preload("res://src/shared/game/hands/felling.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -22,9 +22,9 @@ const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Drifts := preload("res://src/shared/world/drifts.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Picture := preload("res://src/shared/game/picture.gd")
+const Picture := preload("res://src/shared/game/people/picture.gd")
 const CELL := 0.5
 ## How far around the player (in cells) the shore, water and lone tree searches look:
 ## the world has no edge, only the chunks generated around.
@@ -1941,7 +1941,7 @@ func orchard(w, at: Vector3i) -> void:
 	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
-## The crops sown from the wild plants' seeds (tools/make_sown_art.gd: `plants:sown_*`) on
+## The crops sown from the wild plants' seeds (tools/art/make_sown_art.gd: `plants:sown_*`) on
 ## flat bare earth at `at` (nothing wild grows on it), a column 2 cells apart west to east
 ## for each, its four stages in rows 2 cells apart north of the player: on a wet bed, a
 ## water lily's on a pool of water, a cactus's on sand. `only`: these crops instead (ids), 3 cells apart.
@@ -2938,7 +2938,7 @@ func water_trench(w, actions, feet: Vector3i, spec: Dictionary) -> Vector3:
 ## Returns where the player stands: "foot" before the rope, "climb" on it half way up, "top" on the cliff by
 ## the hook, "below" a few cells back looking at both.
 func rope_cliff(w, at: Vector3, stand: String, high := 4) -> Vector3:
-	var Ropes = load("res://src/shared/game/ropes.gd")
+	var Ropes = load("res://src/shared/game/placed/ropes.gd")
 	var p = main.session.placed
 	# The ropes of an earlier shot of the run would hang in the air.
 	for e: Dictionary in p.ropes.duplicate():

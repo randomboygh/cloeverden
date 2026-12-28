@@ -10,8 +10,8 @@ extends Control
 
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const VitalsPanel := preload("res://src/client/ui/hud/vitals_panel.gd")

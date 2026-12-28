@@ -28,7 +28,7 @@ The four of the lock's works are faded while the lock is off. One turned off whi
 
 ## The lock
 
-`src/client/input/work_lock.gd` (`WorkLock`, `Controls.work_lock`), a chain: `work_base.gd` (what of the land it takes, tools, what stops
+`src/client/input/work/work_lock.gd` (`WorkLock`, `Controls.work_lock`), a chain: `work_base.gd` (what of the land it takes, tools, what stops
 it, rest) ← `work_haul.gd` (what fell, the bag, the chest) ← `work_dig.gd` (ore, the quarry, the way out of a pit) ← `work_field.gd`
 (plants, seeds, fishing) ← `work_lock.gd` (the work it is at, a frame of it). `work_search.gd` (`WorkSearch`) finds the nearest
 tree, bush and ore and how high a body climbs out of a pit.
@@ -78,7 +78,7 @@ no drop it could not climb back. Wild ground dug turns into slopes, steeper betw
 
 ## What the body sees to by itself
 
-`src/client/input/self_care.gd` (`SelfCare`, `Controls.self_care`) looks round every `LOOK_EVERY` seconds, with the lock or without it, and does one
+`src/client/input/work/self_care.gd` (`SelfCare`, `Controls.self_care`) looks round every `LOOK_EVERY` seconds, with the lock or without it, and does one
 thing at a time, asked as the bag's own buttons ask:
 
 - the whetstone (`dull`): the tool nearest to breaking with `WORN` (a fifth) of its strokes left or less, between two blows
@@ -91,7 +91,7 @@ thing at a time, asked as the bag's own buttons ask:
 
 ## Following a player
 
-`src/client/input/follow_walk.gd` (`FollowWalk`, extends `marker_walk.gd`, the instance `Controls.tap_walk`): «Follow» on the
+`src/client/input/pilot/follow_walk.gd` (`FollowWalk`, extends `marker_walk.gd`, the instance `Controls.tap_walk`): «Follow» on the
 card of a player tapped (`PersonCard`) → `follow(id, name)`. The body goes in their steps (`_note`: their trail), stands within `KEEP` cells of
 them and sets out at `AWAY`, slower as it comes up. The HUD's `walk_panel.gd` says after whom, its cross stops it, and so do the stick, a
 jump, a tap, a wound and a beast that means to bite; not nightfall, nor a herd they pass: they lead. It ends when they are out of

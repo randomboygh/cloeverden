@@ -34,7 +34,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   `logo_glow.png`) and the places of its parts (`logo_places.gd`), all written by `tools/art/logo/make_logo.py`; it is
   drawn a UI pixel a pixel, twice as large where there is room (`MenuPages._fit`); the sparrow walks along its board.
   From 15 December to 15 January the far end of the board wears a New Year hat
-  (`assets/ui/santa_hat.png`, drawn by `tools/art/santa_hat.py`); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
+  (`assets/ui/santa_hat.png`, drawn by `tools/art/player/santa_hat.py`); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
   «Load world». An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
   the «Testing» buttons (a flask icon and a line of the menu over the game, `Settings.testing_unlocked`, static: it holds on
   a move to another world, to a server and on creating a server; before that they are not there, and it is not

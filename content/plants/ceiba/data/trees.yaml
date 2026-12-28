@@ -26,7 +26,7 @@
   seed_chance: 0.8
   seed_fall: [1, 3]
 # Hevea, the rubber tree: tall, straight and grey, a light crown high up. It is not felled for what it gives: a cup hung
-# on its trunk ("Tools", the "Rubber" bundle) fills with its white `sap` day after day (src/shared/game/taps.gd). The
+# on its trunk ("Tools", the "Rubber" bundle) fills with its white `sap` day after day (src/shared/game/placed/taps.gd). The
 # jungle's own trees live in the ceiba's bundle, which every world begun has: a bundle new to one never brings it trees.
 - id: hevea
   title: "[plants.trees.hevea]"

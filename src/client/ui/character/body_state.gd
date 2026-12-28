@@ -9,16 +9,16 @@ extends RefCounted
 ## the felt parts of its warmth (Character.felt), what gave each timed effect
 ## (Character.sources). Each is a dictionary (`state`).
 
-const Vitals := preload("res://src/shared/game/vitals.gd")
-const Warmth := preload("res://src/shared/game/warmth.gd")
-const Ashfall := preload("res://src/shared/game/ashfall.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
+const Warmth := preload("res://src/shared/game/player/warmth.gd")
+const Ashfall := preload("res://src/shared/game/nature/ashfall.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Measure := preload("res://src/client/common/measure.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
-const CharacterBase := preload("res://src/shared/game/character_base.gd")
+const CharacterBase := preload("res://src/shared/game/player/character_base.gd")
 
 const GOOD := 1
 const BAD := -1
@@ -104,8 +104,10 @@ static func _timed(who, v, out: Array) -> void:
 	if v.sick > 0.0:
 		var ill := Illnesses.get_record(v.illness)
 		out.append(state("ill", BAD, _illness(ill), "", ill.get("title", "[fx_ill]"),
-			[Lang.f("[fx_ill_does]", [roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0)])] \
-				+ ([Lang.f("[fx_ill_slows]", [roundi((1.0 - v.ill_pace()) * 100.0)])] if v.ill_pace() < 1.0 else []), v.sick))
+			([Lang.f("[fx_ill_does]", [roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0)])] \
+				if v.sick_hunger > 1.0 or v.sick_effort > 1.0 or v.ill_heals() else []) \
+				+ ([Lang.f("[fx_ill_slows]", [roundi((1.0 - v.ill_pace()) * 100.0)])] if v.ill_pace() < 1.0 else []) \
+				+ ([] if v.ill_heals() else [Lang.t("[fx_ill_no_healing]")]), v.sick))
 	# A cold, held beside the other (Vitals.cold_sick): the air colder.
 	if v.cold_sick > 0.0:
 		var ill := Illnesses.get_record(v.cold_illness)

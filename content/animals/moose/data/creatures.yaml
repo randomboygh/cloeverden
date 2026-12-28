@@ -1,0 +1,99 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/moose.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_bog.py, bog_moves.py): rows for
+# the side, the front and the back, once for the bull and once for the cow (`breeds`; `wild_breeds`: how many are cows); in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it
+# lives; voices (calls, alarm): its sounds.yaml.
+# It lets people be, but warns whoever comes right up to it and strikes with its hooves; the cow keeps them off her calf
+# (`litter`, `mother`). It walks through water two cells deep (`wades`).
+- id: moose
+  title: "[animals.creatures.moose]"
+  mass: 380
+  diet: [plants]
+  speed: 5.8
+  stamina: 40
+  sight: 11
+  human_wariness: 0.45
+  active: any
+  count: 3
+  brood: 0.8
+  sprite: moose
+  frames: 66
+  walk: 12
+  attack: 6
+  warns: 2
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [18, 3]
+  views: 3
+  stride: 1.3
+  breathes: true
+  kneel: 2
+  bow: 5
+  breeds: [moose_bull, moose_cow]
+  wild_breeds:
+    - {breed: moose_cow, share: 0.55}
+  flock: [1, 2]
+  wades: 2
+  likes: [plants:tuft, plants:tall_grass]
+  biomes: [biomes:swamp, biomes:peat_bog]
+  strays_to: [biomes:taiga, biomes:floodplain]
+  strays: 0.2
+  calls: moose
+  alarm: moose
+  health: 46
+  coat: fur
+  track: hoof
+  carcass: moose_carcass
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [plants:apple, plants:carrot]
+  trap_days: 5
+  tears_days: 0.25
+  bite: 15
+  windup: 0.7
+  rears: 2
+  den: moose_lay
+  young: moose_calf
+  litter: [1, 1]
+  mother: moose_cow
+# The calf: with its mother till the autumn.
+- id: moose_calf
+  title: "[animals.creatures.moose_calf]"
+  mass: 70
+  diet: [plants]
+  speed: 5.4
+  sight: 9
+  human_wariness: 0.8
+  active: any
+  count: 0
+  sprite: moose_calf
+  frames: 60
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [18, 3]
+  views: 3
+  stride: 0.9
+  breathes: true
+  kneel: 2
+  bow: 5
+  wades: 1
+  likes: [plants:tuft, plants:tall_grass]
+  biomes: [biomes:swamp, biomes:peat_bog]
+  calls: moose_calf
+  alarm: moose_calf
+  health: 20
+  coat: fur
+  track: hoof
+  carcass: carcass
+  grows_to: [moose]

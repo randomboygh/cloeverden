@@ -10,9 +10,9 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Notes := preload("res://src/shared/game/notes.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
+const Notes := preload("res://src/shared/game/people/notes.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const OwnNoteWindow := preload("res://src/client/ui/things/own_note_window.gd")
 

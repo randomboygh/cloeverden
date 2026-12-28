@@ -19,7 +19,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
-const Territory := preload("res://src/shared/game/territory.gd")
+const Territory := preload("res://src/shared/game/people/territory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 

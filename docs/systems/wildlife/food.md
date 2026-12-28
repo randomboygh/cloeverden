@@ -1,6 +1,6 @@
 # Beasts that come to food
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_forage.gd`, a part of the chain between the feeding
+Part of [Beasts](../wildlife.md). `src/shared/game/beasts/wildlife_forage.gd`, a part of the chain between the feeding
 (`wildlife_feed.gd`) and the day.
 
 **Purpose.** Food left lying and a ripe bed draw the bear, the boar and the fox from afar, so a player learns to keep meat in a
@@ -26,4 +26,4 @@ decision 375 (2ав line 5).
 
 **Bait.** A trap that is to draw a large beast lays an item with `lures`, or gives the beast a `Fare` of its own.
 
-**Test.** `tests/unit/wildlife_forage_test.gd`.
+**Test.** `tests/unit/beasts/wildlife_forage_test.gd`.

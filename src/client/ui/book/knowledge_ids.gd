@@ -10,11 +10,11 @@ const Content := preload("res://src/shared/content/content.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const Knowledge := preload("res://src/shared/game/player/knowledge.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const AlbumGrid := preload("res://src/client/ui/book/album_grid.gd")
-const Album := preload("res://src/shared/game/album.gd")
+const Album := preload("res://src/shared/game/player/album.gd")
 ## The card a row of each tab opens.
 const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
 	"world": "guide", "tips": "guide", "album": "card", "messages": "message"}

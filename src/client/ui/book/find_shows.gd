@@ -7,7 +7,7 @@ extends Node
 ## into the hand, and a while after a blow they took. Several go one after another. As it comes by itself, presses do nothing
 ## in its first moments (CardViewer.guard), and where the world does not stand still behind it a blow puts it away.
 
-const Specimens := preload("res://src/shared/game/specimens.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
 ## Seconds from when a thing was got to its show, and from the last blow that took HURT of the health or more.
 const AFTER := 0.5

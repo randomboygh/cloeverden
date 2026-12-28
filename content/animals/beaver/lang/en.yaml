@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/beaver/bundle.yaml
+"[animals.beaver.bundle]": "Beavers"
+
+# content/animals/beaver/data/creatures.yaml
+"[animals.creatures.beaver]": "Beaver"
+
+# content/animals/beaver/data/items.yaml
+"[animals.items.beaver_lodge]": "Beaver lodge"
+"[animals.items.beaver_lodge.about]": "A house of sticks and mud by the water. The beavers sleep in it, and in winter they do not come out at all."
+
+# content/animals/beaver/data/sounds.yaml
+"[animals.sounds.beaver_gnaw]": "Beaver: gnawing"
+"[animals.sounds.beaver_slap]": "Beaver: a slap of the tail"

@@ -3,7 +3,7 @@
 # 2026-12-10 for its pine wood, its meadow, its lake, its sea and its field of ears within 300 cells of one another. The benchmark
 # goes there from wherever it is started, times its cases at the places below and goes back; the world is
 # made anew for each run and never saved. Read once through Content (BenchLand.plan); it is no kind of record.
-# x is east, z south, in cells (a cell is half a metre). tests/unit/generation_test.gd checks that each place
+# x is east, z south, in cells (a cell is half a metre). tests/unit/world/generation_test.gd checks that each place
 # is still what its name says (a change of the generator moves them: look for them again with tools/map.gd).
 
 seed: 14

@@ -7,7 +7,7 @@ extends HBoxContainer
 
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")

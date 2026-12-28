@@ -116,6 +116,9 @@ static func check() -> PackedStringArray:
 			out.append("creatures: `%s`: litter [from, to] has from above to" % id)
 		if SPECIES[id].mother != "" and not SPECIES[id].mother in SPECIES[id].breeds:
 			out.append("creatures: `%s`: its mother is `%s`, none of its breeds" % [id, SPECIES[id].mother])
+		for breed: String in [SPECIES[id].spars, SPECIES[id].winter_breed]:
+			if breed != "" and not breed in SPECIES[id].breeds:
+				out.append("creatures: `%s` names `%s`, none of its breeds" % [id, breed])
 		if SPECIES[id].wool != "" and SPECIES[id].milk != "":
 			out.append("creatures: `%s` gives both wool and milk: one thing grows on a tame animal" % id)
 		if SPECIES[id].warns > maxi(1, SPECIES[id].attack):
@@ -153,7 +156,7 @@ static func reaches(hunter: String, other: String) -> bool:
 static func is_food(eater: String, target: String) -> bool:
 	var a: Dictionary = SPECIES[eater]
 	var b: Dictionary = SPECIES[target]
-	return "meat" in a.diet and b.mass <= a.mass * PREY_RATIO and reaches(eater, target)
+	return "meat" in a.diet and b.mass <= a.mass * PREY_RATIO and reaches(eater, target) and (not a.get("fishes", false) or b.swims)
 
 
 ## Whether a pack of `eater` (its whole `flock` together) could take `target`, which one
@@ -180,6 +183,14 @@ static func is_threat(self_kind: String, other: String) -> bool:
 ## Whether a species lays item `id` (its `lays`): an egg.
 static func is_laid(id: String) -> bool:
 	return SPECIES.values().any(func(s: Dictionary) -> bool: return s.lays == id)
+
+
+## The most of what they lay (`clutch`) a family has in its home, item `den`; 0 for a home of none that lays.
+static func most_laid(den: String) -> int:
+	for s: Dictionary in SPECIES.values():
+		if s.den == den and s.lays != "":
+			return s.clutch
+	return 0
 
 
 ## Whether an animal kept in a yard (its species `eats`) eats item `id` (its `tame_food`).

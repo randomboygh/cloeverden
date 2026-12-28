@@ -1,0 +1,22 @@
+# What the moose leaves and where it lies: the bed a family lays on its land (`lair`, the fields as in content/animals/dens), the bull or
+# cow killed, the largest game there is. Drawn by tools/art/voxels/voxel_bog_art.gd.
+- id: moose_lay
+  title: "[animals.items.moose_lay]"
+  description: "[animals.items.moose_lay.about]"
+  weight: 100.0
+  stack: 1
+  icon: moose_lay
+  model: moose_lay
+  prop: moose_lay
+  furniture: true
+  lair: true
+  source: special
+- id: moose_carcass
+  title: "[animals.items.moose_carcass]"
+  description: "[animals.items.moose_carcass.about]"
+  weight: 30.0
+  lures: meat
+  stack: 1
+  model: moose_carcass
+  icon: moose_carcass
+  gnawed: small_carcass

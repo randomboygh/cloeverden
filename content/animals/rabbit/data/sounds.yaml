@@ -2,4 +2,4 @@
 - id: rabbit
   title: "[animals.sounds.rabbit]"
   variants: 2
-  volume: 0.5
+  volume: 1

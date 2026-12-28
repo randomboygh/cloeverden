@@ -73,7 +73,7 @@ content/plants/
                         into slices (cooking 1); a pumpkin scarecrow (farming 2, `scares_birds`: see tools/scarecrow); carved with a knife round a candle in autumn into a pumpkin lantern
                         (crafting 1), whose face glows (`glow_inside`); burned down it is an empty one a new candle lights
                         (`refill_with`); a giant pumpkin as the giant turnip. Pictures: tools/art/plants/pumpkin_sunflower.py,
-                        the lantern tools/art/voxel_seasonal_art.gd, the giants tools/art/plants/giant_crops.py
+                        the lantern tools/art/voxels/voxel_seasonal_art.gd, the giants tools/art/plants/giant_crops.py
   potato/, cabbage/,    "Potato", "Cabbage", "Onion", "Beet" (backlog 2и item 9): crops as the turnip's, with giants; the seed
   onion/, beet/         potato comes with the harvest, the other seeds also from cutting herbs or tall grass and off the wild
                         plants: wild onion (ramsons) in leafy woods and floodplains, wild cabbage and sea beet by the water
@@ -166,12 +166,14 @@ content/plants/
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
   winter_decor/         "Winter decor": a spruce wreath and a spruce garland two cells wide of twigs, cones and rowan
                         berries, bound in winter only (`seasons`; gathering 1 and 2); hung on a wall (`wall`).
-                        Models: tools/art/voxel_seasonal_art.gd
+                        Models: tools/art/voxels/voxel_seasonal_art.gd
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet
                         (blueberry), brown (acorns), white (chalk), grey (ash), green (nettle leaves), ochre (ochre), red
                         (madder root), blue (woad leaves), purple (murex snails) boiled in a pot on the campfire; a thing
                         with `cloth` is made dyed. Ash: a campfire or a fireplace that burns down leaves it (`ashes`
                         patched on them); chalk, ochre and murex are finds of "Materials"
+  ore_dyes/             "Ore dyes": teal, rust, slate, silver and gold, boiled of the plants that grow over ores ("Materials")
+  viburnum/             "Guelder rose": a bush whose berries turn sweet after the frost; what of berries is left in winter
   madder/               "Madder": low whorled leaves with small yellow flowers on meadows and in the forest steppe;
                         cut, a little fibre; digging the cell under it gives its red root (`root`)
   woad/                 "Woad": a stalk of blue-green leaves under yellow flowers on meadows and floodplains; picked

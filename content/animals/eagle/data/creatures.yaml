@@ -1,0 +1,55 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/eagle.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back; in each the bird standing, a beat of its wings, standing about, its steps on the ground
+# (`hop`), the attack, lying down (`kneel`), asleep (`sit`, breathing), the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# It circles high over its land (`soars`, WildlifeHeights) and takes hares, marmots, pikas and ptarmigans from there; people and
+# what they keep in a yard it leaves alone. While there are its feathers in the nest (`den`, `lays`) it strikes whoever comes up
+# to it (`guards_den`).
+- id: eagle
+  title: "[animals.creatures.eagle]"
+  mass: 6.5
+  diet: [meat]
+  speed: 9.0
+  sight: 20
+  human_wariness: 0.7
+  active: day
+  hunger_days: 1.5
+  count: 2
+  brood: 0.8
+  sprite: eagle
+  frames: 52
+  walk: 12
+  hop: 12
+  walks: true
+  attack: 6
+  sit: 2
+  hurt: 3
+  death: 6
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.6
+  breathes: true
+  kneel: 2
+  flies: true
+  soars: true
+  flight: 30
+  biomes: [biomes:rock, biomes:alpine_meadow, biomes:plateau]
+  strays_to: [biomes:glacier, biomes:stony_tundra]
+  strays: 0.3
+  calls: eagle
+  alarm: eagle
+  health: 14
+  coat: feathers
+  carcass: small_carcass
+  bite: 7
+  strike: lunge
+  windup: 0.6
+  rears: 3
+  den: eagle_nest
+  guards_den: true
+  lays: materials:feather
+  lays_days: 1.5
+  clutch: 3

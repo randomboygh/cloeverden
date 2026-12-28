@@ -3,6 +3,8 @@
 A part is (column, row, rows of letters), a dot being nothing. The parts are fur alone: a dark outline goes round the whole
 beast, and one more between a near leg and what stands behind it, so no part is drawn with an edge of its own.
 """
+from math import cos, hypot, radians, sin
+
 from PIL import Image
 
 # What a leg of the far side is drawn with: each letter a tone darker.
@@ -85,3 +87,65 @@ def picture(cells, palette, box):
         h = palette[c]
         img.putpixel((x - left, y - top), (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255))
     return img
+
+
+def turned(parts, degrees, pivot=None):
+    """`parts` as one turned by `degrees` (over 0 the end ahead goes down) round `pivot`, by default the lowest left corner of
+    them all, where a neck grows from the body: what lies between two drawn poses of a head, a neck or a shell."""
+    cells = [{(x + i, y + j): c for j, r in enumerate(rows) for i, c in enumerate(r) if c != "."} for x, y, rows in parts]
+    every = [at for own in cells for at in own]
+    if pivot is None:
+        low = max(y for _, y in every)
+        pivot = min(x for x, y in every if y >= low - 1), low
+    a = radians(degrees)
+    far_off = 2 + int(max(hypot(x - pivot[0], y - pivot[1]) for x, y in every))
+    out = []
+    for own in cells:
+        laid = {}
+        for dy in range(-far_off, far_off + 1):
+            for dx in range(-far_off, far_off + 1):
+                # Where this pixel was before the turn.
+                at = round(pivot[0] + dx * cos(a) + dy * sin(a)), round(pivot[1] - dx * sin(a) + dy * cos(a))
+                if at in own:
+                    laid[(pivot[0] + dx, pivot[1] + dy)] = own[at]
+        out.append(as_part(laid))
+    return out
+
+
+def raised(parts, degrees):
+    """A head hanging down to the ground, `parts`, that much higher: turned round its nape, the upper left corner of them."""
+    left, top, _ = min(parts, key=lambda p: p[0])
+    return turned(parts, -degrees, (left + 1, top + 1))
+
+
+def as_part(cells):
+    """The letters {(column, row): letter} as a part."""
+    left, top, right, bottom = bounds([cells])
+    return (left, top, ["".join(cells.get((x, y), ".") for x in range(left, right)) for y in range(top, bottom)])
+
+
+def drawn_in(parts, rows, keeps):
+    """A neck `rows` rows shorter: `parts` as one that much lower, what goes under its foot cut off, the first `keeps` rows whole."""
+    foot = max(y + len(r) for _, y, r in parts)
+    top = min(y for _, y, _ in parts)
+    rows = min(rows, max(0, foot - top - keeps))
+    return [(x, y + rows, r[: foot - rows - y]) for x, y, r in parts if r[: foot - rows - y]]
+
+
+def clipped(parts, ground):
+    """`parts` without the rows from `ground` on: the foot of a neck that sank with its body."""
+    return [(x, y, rows[: ground - y]) for x, y, rows in parts if y < ground]
+
+
+def squashed(cells, share, over=False):
+    """The frame `cells` `share` as high on the same ground, its outline laid anew; `over`: upside down. A body rolling over."""
+    _left, top, _right, low = bounds([cells])
+    flesh = {at: c for at, c in cells.items() if c != "k"}
+    tall = low - top - 2
+    high = max(2, round(tall * share))
+    out = {}
+    for j in range(high):
+        was = min(tall - 1, int((j + 0.5) * tall / high))
+        row = top + 1 + (tall - 1 - was if over else was)
+        out.update({(x, low - 1 - high + j): c for (x, y), c in flesh.items() if y == row})
+    return drawn([as_part(out)], [], [], [])

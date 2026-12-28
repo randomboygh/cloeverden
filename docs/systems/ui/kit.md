@@ -305,7 +305,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
 ## The icons' look
 
 Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and facts' small pictures `STATES` of
-`tools/art/icon_art.gd`, `assets/ui/`) is drawn in one look and size (user 2026-12-27):
+`tools/art/icons/icon_art.gd`, `assets/ui/`) is drawn in one look and size (user 2026-12-27):
 
 - 12 by 12 (`UiStyle.ICON_SIDE`), as the things' pictures, shown as drawn and not cut. Smaller ones are only arrows, «?» and the
   minus, which stand in a line or a low button; larger ones are what is drawn for paper or over the world (`finger`,

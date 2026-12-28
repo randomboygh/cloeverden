@@ -9,11 +9,11 @@ extends RefCounted
 ## over a row a frame (SCAN cells each way), never all at once. `game` is the Main node;
 ## Sound runs it each frame.
 
-const Clock := preload("res://src/shared/game/clock.gd")
-const RainFront := preload("res://src/shared/game/rain_front.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
+const RainFront := preload("res://src/shared/game/nature/rain_front.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

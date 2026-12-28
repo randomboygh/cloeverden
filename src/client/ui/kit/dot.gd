@@ -16,7 +16,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 
-## A dot is a berry of the bag in small: lit and shaded as the items' pictures are (tools/art/icon_art.gd: the light
+## A dot is a berry of the bag in small: lit and shaded as the items' pictures are (tools/art/icons/icon_art.gd: the light
 ## from the upper left with a few pixels of shine, the shade at the lower right, an outline in the darkest tone of its
 ## own colour). A letter is a pixel, its place in TONE_LETTERS the tone of the colour (TONES), "." nothing.
 const BEAD: Array[String] = [

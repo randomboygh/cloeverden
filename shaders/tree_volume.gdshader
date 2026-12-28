@@ -1235,10 +1235,16 @@ vec3 berry_colour(float k, float part, float facing) {
 	return min(ramp(k, BUSH_RAMP_BERRY) * part * (facing > BERRY_SIDE ? 1.0 : BERRY_SHADED), vec3(1.0));
 }
 
-// Ramp row k's bark at step s (0..3, halves mixed), as the pictures' bark_step was.
+// A lit edge of the bark's plates over its lightest step.
+const vec3 EDGE_LIT = vec3(1.20, 1.16, 1.06);
+// The columns of a species' bark map that holds three side by side (bark_maps.py: 64, 32 and 16 cells round); a palm's and a
+// bush's hold one.
+const float BARK_WIDE = 112.0;
+
+// Ramp row k's bark at step s (0..3, halves mixed, as the pictures' bark_step was; 4 a plate's lit edge, EDGE_LIT).
 vec3 bark_step(float k, float s) {
 	float lo = floor(s);
-	return mix(ramp(k, 7.0 + lo), ramp(k, 7.0 + min(lo + 1.0, 3.0)), s - lo);
+	return mix(ramp(k, 7.0 + min(lo, 3.0)), ramp(k, 7.0 + min(lo + 1.0, 3.0)), s - lo) * mix(vec3(1.0), EDGE_LIT, max(s - 3.0, 0.0));
 }
 
 // The normal of a tube's round wood where a pixel looks at it: the pixel `side` (-1..1) of the radius its corners stand
@@ -1280,8 +1286,8 @@ vec3 round_bark(vec3 n_p, vec2 s_p, vec3 a1, vec3 a2, vec4 b, float c) {
 
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
 // `map` (a tube BARK_THICK px thick or more, or `relief` for the pine's and the birch's: as thick as BARK_THICK down to it) or
-// a plain plate, plus the band of n . L, `dark` steps darker (a shadow: 1) but never under the turned-away side.
-float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int map, float dark, bool rim) {
+// a plain plate (`cells` how many go round it: its own map of the three, BARK_WIDE), plus the band of n . L, `dark` steps darker (a shadow: 1) but never under the turned-away side.
+float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int map, float dark, bool rim, float cells) {
 	r = r >= relief ? max(r, BARK_THICK) : r;
 	n = normalize(n);
 	float d = dot(n, L);
@@ -1291,13 +1297,17 @@ float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int
 	float rel = r < BARK_PLAIN ? 3.0 : (across > BARK_SIDE ? 2.0 : 3.0);
 	if (r >= BARK_THICK) {
 		vec4 bc = bark_cells[map];
+		if (bc.z == BARK_WIDE) {
+			bc.z = cells == 0.0 || cells > 32.0 ? 64.0 : (cells > 16.0 ? 32.0 : 16.0);
+			bc.x += bc.z == 64.0 ? 0.0 : (bc.z == 32.0 ? 64.0 : 96.0);
+		}
 		ivec2 t = ivec2(bc.xy + vec2(min(floor(fract(uv.x) * bc.z), bc.z - 1.0), mod(floor(uv.y), bc.w)));
 		rel = round(texelFetch(codes, t, 0).r * 255.0);
 	}
 	if (rim && r >= BARK_PLAIN && across > BARK_RIM) {
 		rel -= 1.0;
 	}
-	return clamp(rel + band, 0.0, 3.0);
+	return clamp(rel + band, 0.0, 4.0);
 }
 
 // Moss at step s (0..3, in the shade .. lit).
@@ -1408,6 +1418,48 @@ void bark_life(float row, vec2 p, float n, float r, float up, float lies, float 
 		col = c;
 		shade = c * 0.8;
 	}
+}
+
+// The light on the wood under a pixel, over its bark's steps (user 2026-12-28, «А + Б»): r its tube's radius, n its normal
+// (the outline's turned toward the camera), nr the faces' own; `up` texels over the tree's foot, under 0 where that says
+// nothing (a lying piece, a bush); `leafy` in a crown with leaves, `twig` a winter's twig, `root` a root (a mangrove's
+// stilts stay as light as its trunk); `at` round the trunk, `own` the
+// tree's own random. Never darker than the bark's darkest step: the user wants no black in the wood.
+void wood_light(float row, float r, vec3 n, vec3 nr, vec3 to, vec3 L, float up, bool leafy, bool twig, bool root, float at, float own,
+		inout vec3 col, inout vec3 shade) {
+	const vec3 LUMA = vec3(0.3, 0.55, 0.15);
+	if (r >= BARK_PLAIN) {
+		// Round: a warm strip toward the sun, a half-tone before the shade, the sky's cool light on the far edge.
+		float d = dot(n, L);
+		vec3 k = d > 0.78 ? vec3(1.17, 1.11, 1.0) : (d > 0.50 ? vec3(1.05, 1.02, 0.98) : (d > 0.22 ? vec3(0.93, 0.91, 0.91)
+			: (d > -0.05 ? vec3(0.80, 0.78, 0.81) : vec3(0.98, 0.97, 1.02))));
+		k = d < -0.30 && dot(n, to) < 0.66 ? vec3(1.14, 1.24, 1.30) : k;
+		col *= k;
+		shade *= mix(vec3(1.0), k, 0.6);
+	}
+	float a = n.y < -0.25 ? 0.88 : 1.0;
+	if (up >= 0.0) {
+		// Damp and dark at the ground, darker in the crown; the old bark at the foot greyer than the young over it (not its moss).
+		float u = up + 3.0 * hash12(vec2(floor(at * 32.0), own * 91.0));
+		a *= u < 4.0 ? (root ? 0.94 : 0.87) : (u < 9.0 ? (root ? 1.0 : 0.94) : (leafy && u > 34.0 ? (u > 46.0 ? 0.84 : 0.92) : 1.0));
+		float old = col.g > col.r ? 0.0 : (u < 18.0 ? (root ? 0.20 : 0.34) : (u < 36.0 ? 0.24 : 0.08));
+		col = mix(col, dot(col, LUMA) * vec3(1.10, 1.0, 0.86), old);
+		shade = mix(shade, dot(shade, LUMA) * vec3(1.10, 1.0, 0.90), old);
+	}
+	vec3 dim = a * vec3(mix(0.95, 1.0, a), 1.0, mix(1.12, 1.0, a));
+	col *= dim;
+	shade *= dim;
+	if (r < BARK_THICK) {
+		// A bough lit from over, its under side dark; a twig among the leaves in their shade and colour, a bare one lighter.
+		float s = dot(normalize(nr), normalize(L + vec3(0.0, 0.8, 0.0)));
+		float k = twig ? (s > 0.35 ? 1.28 : 1.06) : (r < 1.0 ? (leafy ? 0.74 : 0.88) : (s > 0.62 ? 1.12 : (s > 0.05 ? 0.95 : 0.80)));
+		float mute = leafy && !twig ? (r < 1.7 ? 0.5 : 0.2) : 0.0;
+		col = mix(col * k, ramp(row, 1.0), mute);
+		shade = mix(shade * k, ramp(row, 0.0), mute);
+	}
+	float least = dot(ramp(row, 7.0), LUMA);
+	col *= max(1.0, least / max(dot(col, LUMA), 1e-3));
+	shade *= max(1.0, 0.9 * least / max(dot(shade, LUMA), 1e-3));
 }
 
 // A bunch's leaf texel `g` (export_p3d.willow_codes: its role and cap bit in `code`) off its base step, as
@@ -1774,8 +1826,8 @@ void fragment() {
 			round_px = laid.z;
 		}
 		lamp_n = ln;
-		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(ln, bark, r, relief, L, to, map, 0.0, rim);
-		float sh = palm ? palm_step(nrm, src, L, map, 1.0) : tube_step(ln, bark, r, relief, L, to, map, 1.0, rim);
+		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(ln, bark, r, relief, L, to, map, 0.0, rim, round_px);
+		float sh = palm ? palm_step(nrm, src, L, map, 1.0) : tube_step(ln, bark, r, relief, L, to, map, 1.0, rim, round_px);
 		bool line = false;
 		float band = 0.0;
 #ifdef OUTLINE
@@ -1818,7 +1870,7 @@ void fragment() {
 					n2 = round_normal(clamp((side0 + dot(dn, a2)) / max(src.x + du.x, 1e-4), -1.0, 1.0), a1, a2);
 					b2 = round_bark(nrm + dn, src + du, a1, a2, bw, lit_data.w).xy;
 				}
-				darker = darker || tube_step(n2, b2, r, relief, L, to, map, 0.0, rim) < st;
+				darker = darker || tube_step(n2, b2, r, relief, L, to, map, 0.0, rim, round_px) < st;
 			}
 			if (darker) {
 				st = max(st - 0.5, 0.0);
@@ -1860,6 +1912,9 @@ void fragment() {
 			bark_life(row, vec2(floor(fract(bark.x) * round_px), floor(bark.y)), round_px, r, (world_pos.y - foot_pos.y) * TEXELS,
 				rim ? -1.0 : ln.y, d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0), line, st, bark_marks[map], lit_data.w, col, shade);
 		}
+		wood_light(row, r, normalize(line ? normalize(nr) + to : ln), nr, to, L, rim && row < 128.0 ? max((world_pos.y - foot_pos.y) * TEXELS, 0.0) : -1.0,
+			rim && !bare && year != YEAR_BARE && year != YEAR_DEAD, mod(floor(kind.y / WINTER_BIT), 2.0) > 0.5, mod(floor(kind.y / 8.0), 2.0) > 0.5,
+			bark.x, lit_data.w, col, shade);
 		// Snow on what of the wood faces up, its top edge (the outline's pixel) its soft outline; a bare tree's twigs under
 		// rime and patches of snow, a bush's under patches alone. A piece of wood lying in the woods (PIECE_BIT) has its
 		// own layer (logs23.snow_pass, the vertex thickened it): its edge against the bark too its soft outline.

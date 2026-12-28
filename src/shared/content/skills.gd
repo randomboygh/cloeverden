@@ -4,7 +4,7 @@ extends RefCounted
 ## swim) and makes it faster. The engine asks for a skill by its role (`of_role`), never by
 ## id. How many points each level takes (`need`) and which level some points make (`level_at`)
 ## follow the record's `first` and `growth`. Shared, so the server tells the same. What a
-## character has learned is SkillSet (src/shared/game/skill_set.gd).
+## character has learned is SkillSet (src/shared/game/player/skill_set.gd).
 
 const Content := preload("res://src/shared/content/content.gd")
 

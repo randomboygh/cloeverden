@@ -1,5 +1,5 @@
 # The whetstone (the "Whetstone" bundle of the "Tools and crafting" mod): kept in the bag, it makes a worn blade or point
-# keen again anywhere, with no workbench near (src/shared/game/whetstone.gd). `sharpens` are the classes of tools it takes
+# keen again anywhere, with no workbench near (src/shared/game/craft/whetstone.gd). `sharpens` are the classes of tools it takes
 # (not a `brittle` one: obsidian), `durability` how many times it does, `sharpen_loss` the share of the strokes given back
 # that is ground off the tool for good, till a workbench mends it. The stone itself is rubbed flat again with sand.
 - id: whetstone

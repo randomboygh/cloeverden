@@ -13,7 +13,7 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Settings := preload("res://src/client/ui/settings/settings.gd")
-const FramePace := preload("res://src/client/view/frame_pace.gd")
+const FramePace := preload("res://src/client/view/shaders/frame_pace.gd")
 
 ## The steps from the best picture to the lightest to draw, each what it changes from
 ## the one before; the first is the «высокое» preset (Settings.QUALITIES[2]) and the

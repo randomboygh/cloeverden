@@ -4,7 +4,7 @@
 # tall grass, flowers or water it now and then finds a beetle, a grasshopper or a dragonfly there (`insect_in`, in its
 # `insect_seasons` and `insect_time`, with the chance `insect_chance` a sweep). Held, the action button lets an insect
 # go (a butterfly flies off again); a tap with it on a case (`pins` places, `pins_across` in a row) pins it in the
-# first empty place, a tap with anything else takes the last pinned back (src/shared/game/actions_catch.gd,
+# first empty place, a tap with anything else takes the last pinned back (src/shared/game/hands/actions_catch.gd,
 # Placed.tap_pin). Insects do not spoil. The knowledge book's article «Insects» marks the ones caught.
 - id: cord_net
   title: "[animals.items.net]"

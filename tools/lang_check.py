@@ -40,8 +40,8 @@ LOG_CALLS = ("print(", "printerr(", "push_error(", "push_warning(", "assert(", "
 # replies to commands (its console, an op's chat, «/test» from a host or on a playtest server), the draw census of the stats panel,
 # and a new team's name, which the players then edit as plain text.
 GLUE_OK = {"src/server/server.gd", "src/server/requests.gd", "src/server/playtest_host.gd", "src/server/test_commands.gd",
-           "src/client/view/draw_census.gd",
-           "src/shared/game/teams.gd"}
+           "src/client/view/shaders/draw_census.gd",
+           "src/shared/game/people/teams.gd"}
 
 
 def unescape(s):

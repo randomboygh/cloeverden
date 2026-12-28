@@ -20,7 +20,7 @@
   count: 5
   brood: 2
   sprite: monitor
-  frames: 61
+  frames: 63
   walk: 12
   attack: 6
   warns: 2
@@ -28,7 +28,7 @@
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   graze: [15, 3]
   bow: 2

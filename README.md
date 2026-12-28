@@ -25,18 +25,19 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 ## Features
 
 - 🌍 **A world without an edge.** Continents, mountains, caves, rivers, swamps, deserts, far islands and
-  almost forty biomes in all; every new world is different.
+  over forty biomes in all; every new world is different.
 - 🍂 **Living nature.** About 60 kinds of trees and plants that bloom, turn and shed with the seasons; day
   and night, fog, rain and snow, dry summer storms whose lightning sets the forest alight (the burnt land
   slowly grows back), and nights that are truly dark beyond your fire.
-- 🦌 **Wildlife.** About 35 kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish
+- 🦌 **Wildlife.** Over forty kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish
   by the hour and the season, catch butterflies with a net. Salmon run up the rivers in autumn, and flocks of geese
   and cranes pass over.
 - 🌱 **A garden of your own.** Beds, seeds of every plant, weeds and a scarecrow, a greenhouse for the winter,
   flowers to cross for new colours, a beehive and a cellar for the harvest.
 - 🐑 **A yard of your own.** Tame hens, sheep, goats and cows for eggs, wool and milk; chicks, lambs, kids and calves
   are born at home, and all of them come to your whistle. A tame raven brings you finds and warns of beasts,
-  and a wolf pup carried off from its lair grows up into a dog that guards the yard.
+  and a wolf pup carried off from its lair grows up into a dog that guards the yard. Ride a horse or a camel, load
+  a donkey, harness a cart.
 - 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm,
   bags carry your things, and a herbal tea helps when you fall ill.
 - 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; thirteen skills grow as you use them.
@@ -302,7 +303,7 @@ program as the game: single player runs it in the same process.
 - [CLAUDE.md](CLAUDE.md): rules, checks and pitfalls, the short version.
 - [docs/INDEX.md](docs/INDEX.md): the way into the documentation of the code; [PROJECT_MAP.md](docs/PROJECT_MAP.md)
   (folders), [SYSTEMS.md](docs/SYSTEMS.md) (each system and its tests), [ARCHITECTURE.md](docs/ARCHITECTURE.md),
-  [ROADMAP.md](docs/ROADMAP.md) (where the plans live).
+  [TECH_DEBT.md](docs/TECH_DEBT.md) (where the plans live).
 - Mods: the game's content is YAML data in `content/<mod>/`, each mod with its own README;
   [content system](docs/systems/content.md), [translation](docs/TRANSLATION.md).
 

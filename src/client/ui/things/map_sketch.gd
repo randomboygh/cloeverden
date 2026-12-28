@@ -3,7 +3,7 @@ extends RefCounted
 ## as if drawn by hand with washed colours and brown ink: water with waves, a wood as crowns, rock hatched, what is
 ## built in red-brown, the ground's falls as short strokes, a red cross in the middle; the paper's edge is worn.
 
-const OwnTreasure := preload("res://src/shared/game/own_treasure.gd")
+const OwnTreasure := preload("res://src/shared/game/placed/own_treasure.gd")
 
 ## Pixels a mark, the paper's margin and the side of the whole picture.
 const PX := 6

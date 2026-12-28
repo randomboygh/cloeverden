@@ -1,0 +1,9 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: snow_leopard
+  title: "[animals.sounds.snow_leopard]"
+  variants: 3
+  volume: 0.90
+- id: snow_leopard_growl
+  title: "[animals.sounds.snow_leopard_growl]"
+  variants: 2
+  volume: 0.80

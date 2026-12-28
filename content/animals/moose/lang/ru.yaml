@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/moose/bundle.yaml
+"[animals.moose.bundle]": "Лоси"
+
+# content/animals/moose/data/creatures.yaml
+"[animals.creatures.moose]": "Лось"
+"[animals.creatures.moose_calf]": "Лосёнок"
+
+# content/animals/moose/data/items.yaml
+"[animals.items.moose_lay]": "Лёжка лося"
+"[animals.items.moose_lay.about]": "Мох и трава, примятые кем-то очень большим. Если с лосихой лосёнок, обойдите стороной."
+"[animals.items.moose_carcass]": "Туша лося"
+"[animals.items.moose_carcass.about]": "Разделайте ножом: мяса хватит надолго, и шкуры большие."
+
+# content/animals/moose/data/recipes.yaml
+"[animals.recipes.raw_meat_from_moose_carcass]": "Сырое мясо (разделать лося)"
+
+# content/animals/moose/data/sounds.yaml
+"[animals.sounds.moose]": "Лось: мычание"
+"[animals.sounds.moose_calf]": "Лосёнок: блеяние"

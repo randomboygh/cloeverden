@@ -17,21 +17,21 @@ caught up by the weekly thread. Code, comments, commits and PRs are in English.
   go), `SYSTEMS.md` (each system, its files, its doc in `docs/systems/`, its tests), `ARCHITECTURE.md`,
   `DATA_MODEL.md`, `DEPENDENCIES.md`, `DECISIONS.md`, `docs/testing/` (tests, CI). Generated, read only by
   `grep`: `docs/generated/code-index.md` (every script), `content-index.md`, `content-graph.md`,
-  `content-recipes.md`, `content-checks.md`. `docs/audit/`, `docs/planning/` (earlier hand-off notes; new ones go to the library's `planning/`; finished and
-  dropped plans in `archive/`), `docs/reports/weekly-audits/` are dated history, not instructions
+  `content-recipes.md`, `content-checks.md`. `docs/history/` (`audit/`: reports, `plans/`: finished and
+  dropped plans; the plan of a task in progress goes to the library's `planning/`), `docs/reports/weekly-audits/` are dated history, not instructions
   (`OPEN_ISSUES.md` there lists open problems).
 - Design, the decision log, the MVP stages and the backlog live outside the repo, in the Claude project's
-  library `plan/` (`README.md` index, `decisions.md` decision log, `mvp.md`, `backlog.md`, `design/`, `architecture/`);
+  library `plan/` (`README.md` index, `decisions.md` list of decisions, their texts in `decisions/<topic>.md`, `mvp.md`, `backlog.md`, `design/`, `architecture/`);
   screenshots in `cloeverden-builds/`. A `plan/` doc marked PROPOSED or DRAFT describes intent, not code.
 
 ```
 scenes/start.tscn  the main menu alone (src/client/start.gd: up before the rest of the scripts compile), then main.tscn (Main,
                    src/client/main.gd builds the modules and runs the frame)
-src/shared/        content/ (mods), world/, game/ (rules, session), net/ (protocol): what the server runs
+src/shared/        content/ (mods), world/, game/ (rules by topic, session), net/ (protocol): what the server runs
 src/server/        the server: tick node, player, requests, sockets, saving, tunnel
 src/client/        world/ view/ input/ game/ audio/ ui/ net/: drawing, input, sound, UI, copies of server state
 content/<mod>/     the mods' data and assets, a folder per bundle
-shaders/ assets/ tests/ tools/   3D shaders; pictures, fonts; headless tests; lint, validator, screenshots
+shaders/ assets/ tests/ tools/   3D shaders; pictures, fonts; headless tests (unit/<folder>/); lint, validator, screenshots
 ```
 
 ## How to work on a task
@@ -76,7 +76,7 @@ A bundle is a switchable part of a mod (`content/animals/wolf/`, id `animals/wol
 `docs/systems/content.md`. What the user's spec `plan/history/tasks/bundles.md` (decision 152) calls a bundle is a
 record (`mod:name`); no technologies, eras are labels the content graph checks. Read
 `docs/specifications/BUNDLE_SYSTEM.md` before changing content kinds, recipes, stations or tools;
-`tests/unit/bundle_system_test.gd` must keep loading and playing.
+`tests/unit/content/bundle_system_test.gd` must keep loading and playing.
 
 ## Version and changes
 
@@ -94,7 +94,7 @@ Context is paid for at every later step: read only what the change reaches.
 
 - A file over ~30 KB is not read whole: `grep -n` first, then a range of lines. Links between scripts:
   `python3 tools/doc_index.py uses <path>`.
-- `docs/generated/*` only through `grep`, never whole (`content-graph.md` alone is 300 KB).
+- `docs/generated/*` only through `grep`, never whole (`content-graph.md` alone is some 400 KB).
 - A system's doc: `docs/systems/<x>.md` is a short overview, its pages are in `docs/systems/<x>/`; read the
   page the change reaches, by `grep -n '^#'` first.
 - A search over more than ~5 files goes to the Explore subagent; only its answer comes back.

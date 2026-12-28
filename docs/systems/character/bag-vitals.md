@@ -2,7 +2,7 @@
 
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The bag, health and the other vitals, warmth.
 
-- `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
+- `src/shared/game/player/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
   stacks, weight (40 kg with no slowing, more with strength), sorting (`sort(by, from, first)`: the stacks of the
   ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
   most `FAVOURITES_MAX`), marked by the bag's switch of marks (`BagSwitches`) and nowhere else, drawn as a gold star on
@@ -66,7 +66,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   character (`take_all` takes every cell, the bag on the back's too). A bag or a chest lying in a cell (not a bag on the back) is opened by `open(k)`
   as a separate bag (`room_of`: `bag_slots` or `storage`, a chest with things is not taken), `close(k, bag)`
   puts its things back into the cell's `contents`.
-- `src/shared/game/vitals.gd` — health, satiety, water, vigour, stamina (0..`MAX`), the price of actions
+- `src/shared/game/player/vitals.gd` — health, satiety, water, vigour, stamina (0..`MAX`), the price of actions
   (`spend`, `can`). Vigour `energy` falls by `TIRE_PER_DAY` per game day of being awake; below `SLEEPY` — like
   hunger (stamina up to `HUNGRY_CAP`, rest slower), at zero the body goes slowly (`speed_factor`), does not
   wound. `sleep(on)` (one can fall asleep below `SLEEP_BELOW`); asleep (`asleep`) vigour grows by
@@ -113,7 +113,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   well, a spring (`spring_water`, `LandLayout.spring_at`), rain and boiled water are safe) may make one ill, less with herbalism (`SkillSet.guard`; `Character.fall_ill` → `Vitals.fall_ill`: `illness`,
   `sick` seconds, `sick_hunger`, `sick_effort`, in the save). Ill, satiety goes `sick_hunger` times faster and
   work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; one with a `pace` (a scorpion's sting) slows the step
-  (`Vitals.ill_pace`); it passes by itself,
+  (`Vitals.ill_pace`), with one whose `heals` is false (a viper's venom) health does not come back by itself (`ill_heals`; it holds over the others); it passes by itself,
   ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on;
   a food with it, cloudberry jam of `plants/northern`, eaten by one ill though full)
   takes that share of the time off (`Vitals.cure`), drunk thirsty or not; death ends it; the test switch
@@ -203,7 +203,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   snow wet, water — through at once, it dries in air, under a roof faster, by a fire fastest. `cold` off — the
   test switch «Cold and heat». Warmth and the spoiling of food are worked out every `Character.WARM_EVERY`
   (0.5 s) with the days gone since.
-- `src/shared/game/warmth.gd` — how many degrees where the body stands: `air` (the middle of the biome's
+- `src/shared/game/player/warmth.gd` — how many degrees where the body stands: `air` (the middle of the biome's
   `warmth` window between `COLDEST` and `WARMEST`, the season `SEASON`, the hour `daily` (warmest at `WARMEST_AT` of the sun's time, about 15:00, coldest at sunrise,
   `DAY_SWING` degrees apart, less under clouds), rain/snow/wind and the hail lying on the ground (`HAIL_CHILL`) without a
   roof; «Testing» → «World» → «Temperature» pins `Clock.air_pin` in place of the biome and season, the same
@@ -212,7 +212,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   of the `warmth` of what is worn), `feel` (fire, clothes — wet by half, a wet body −`WET_CHILL`, a roof
   +`ROOF`, in water colder than air). Counted by the character's step (`_warm`; rain and snow wet the body less by the best `rain_guard` worn, `Character.rain_guard`: a tarred cloak; one below 0 takes the rain up, a down jacket: half as wet again, but under a cloak; under the open sky by day the best `sun_guard` worn takes that many degrees of heat off, less under clouds, never below `COMFY_HIGH`, `Warmth.sun_shade`: a straw hat); the tile with a thermometer
   and the drop in `vitals_panel.gd`.
-- `src/shared/game/rooms.gd` — the warmth of a home (`Session.rooms`, the server's alone, not saved). A room is the air
+- `src/shared/game/placed/rooms.gd` — the warmth of a home (`Session.rooms`, the server's alone, not saved). A room is the air
   shut in round a body: a flood through the columns' bits from its cell, stopped by blocks, water and shut doors, windows and
   hatches (`Placed.near_role("openings")`, `opening_cells`); where it reaches the open sky (leaves hold nothing in) or goes
   over `MAX_COLUMNS` it is no room. It goes on `COLUMNS_A_STEP` columns a step, one look at a time: as `Character._warm`
