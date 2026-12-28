@@ -1,5 +1,5 @@
 # Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
 - id: fox
   title: "[animals.sounds.fox]"
-  variants: 2
+  variants: 3
   volume: 0.6

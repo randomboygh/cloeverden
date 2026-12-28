@@ -9,7 +9,7 @@
   volume: 0.6
 - id: rooster
   title: "[animals.sounds.rooster]"
-  variants: 2
+  variants: 3
   volume: 0.7
 - id: chick
   title: "[animals.sounds.chick]"
