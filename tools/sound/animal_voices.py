@@ -33,6 +33,7 @@ RECORDINGS = {
     "birds_2": 'opengameart.org, "Forest bird sounds", 2',
     "birds_4": 'opengameart.org, "Forest bird sounds", 4',
     "birds_5": 'opengameart.org, "Forest bird sounds", 5',
+    "com_goats": "commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg",
     "com_wolf": "commons.wikimedia.org/wiki/File:Wolf_howls.ogg",
     "com_donkey": "commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
     "dog_growl": 'opengameart.org, "Dog Snarl Grunt Grumble", growl',
@@ -191,6 +192,18 @@ CALLS = {
     ],
     "foal": [
         {"from": "baby_whinny", "at": (0.05, 1.5), "pitch": (240, 1300), "harmonics": 9},
+    ],
+    "goat": [
+        {"from": "com_goats", "at": (4.35, 5.0), "pitch": (340, 460), "harmonics": 16, "cut": (272, 10000)},
+        {"from": "com_goats", "at": (23.61, 24.1), "pitch": (300, 400), "harmonics": 20, "cut": (240, 10000)},
+        {"from": "com_goats", "at": (40.9, 41.38), "pitch": (300, 380), "harmonics": 20, "cut": (240, 10000)},
+        {"from": "com_goats", "at": (24.9, 25.5), "pitch": (230, 290), "harmonics": 26, "cut": (184, 10000)},
+        {"from": "com_goats", "at": (3.05, 3.42), "pitch": (225, 265), "harmonics": 26, "cut": (180, 10000)},
+        {"from": "com_goats", "at": (28.15, 28.52), "pitch": (225, 265), "harmonics": 26, "cut": (180, 10000)},
+        {"from": "com_goats", "at": (40.32, 40.66), "pitch": (232, 265), "harmonics": 26, "cut": (185, 10000)},
+        {"from": "com_goats", "at": (19.32, 19.85), "pitch": (225, 265), "harmonics": 26, "cut": (180, 10000)},
+        {"from": "com_goats", "at": (8.6, 8.95), "pitch": (350, 430), "harmonics": 16, "cut": (280, 10000)},
+        {"from": "com_goats", "at": (13.95, 14.47), "pitch": (140, 190), "harmonics": 30, "cut": (112, 10000)},
     ],
     "donkey": [
         {"from": "com_donkey", "at": (3.7, 5.12), "pitch": (145, 215), "harmonics": 36},
