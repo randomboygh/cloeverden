@@ -41,7 +41,7 @@ voices, steps, quiet music from notes.
   builds one measured call again, `_row` puts calls in a row. The variable `tame` (0.5, the user's pick) keeps them a little softer than
   the recordings: less breath and sharpness, a smoother pitch; 0 is as real as measured. An animal with no free recording borrows a
   near one's, higher or lower: the fox, the deer and the squirrel a dog's bark, the wolf's growl a dog's, the horse a foal's
-  neigh, the snorts and the hedgehog a pig's breath, the rabbit a pig's squeal.
+  neigh, the donkey's foal a grown one's bray, the snorts and the hedgehog a pig's breath, the rabbit a pig's squeal.
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
   evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
   northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain
