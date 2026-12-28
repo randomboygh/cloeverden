@@ -189,8 +189,11 @@ with «a test of the report»), and under «Danger» the probe from its start an
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
 `src/client/ui/bench/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
-2026-12-13): the button «Quick check» (`bench_quick.gd`, below: one run of two or three minutes with what matters most),
-a switch for each other run (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
+2026-12-13), in two parts (the user's ask 2026-12-29): «Short checks» (`BenchPlans.SHORT`), a button each, one at a time, two or
+three minutes: «Quick check» (`bench_quick.gd`, below), what matters most, left as it is so that versions can be compared,
+and the checks made for a question of the day, taken out once it is settled: «Scale» (`bench_scale.gd`: what the smallest
+pixel costs against the normal one, by turns, in the forest, on a walk and at the camp at night, and which parts of the
+picture those frames go on); and «Detailed runs», a switch for each (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
 on time and about how long on a phone, `BenchPlans.estimate`) and «Run the benchmark». Either button, on a
 second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
 `WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run
@@ -360,8 +363,7 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
   picture. Its day against the forest's, a storm, a blizzard (the first snow of the run), its night with a torch in hand; then
   that night, where a frame is the dearest, without the small lights, with the real shadow of the nearest light alone
   (`Effects.nearest_alone`; where more than one casts one, from «high» up), without the trees, the water and the things, in a
-  storm, with the smallest pixel (×0.75, the most of the world on the screen; by day too), since 2026-12-29 in place of a
-  pixel a step larger.
+  storm, with a pixel a step larger.
 
 What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,
 nine turns of half a second, thirteen at night, the first 0.15 s of each left out while the picture settles, and every turn

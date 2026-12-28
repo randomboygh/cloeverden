@@ -32,13 +32,15 @@ extends Node
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
-## The quick check (BenchQuick, the user's ask 2026-12-26) goes by itself, not with the kinds: the cases marked `quick` here
-## and its own.
+## The short checks (SHORT, the user's ask 2026-12-29: the long detailed runs apart from the small ones for a task or to follow
+## the versions) go one at a time, not with the kinds: the quick check (BenchQuick), the cases marked `quick` here and its own,
+## which stays as it is so that versions are set side by side; and those made for a question of the day (BenchScale).
 
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const BenchLand := preload("res://src/shared/world/bench_land.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Quick := preload("res://src/client/ui/bench/bench_quick.gd")
+const Scale := preload("res://src/client/ui/bench/bench_scale.gd")
 const BenchSettings := preload("res://src/client/ui/bench/bench_settings.gd")
 
 ## The kinds of runs, in the order «Другое» offers them, and their names there.
@@ -48,6 +50,9 @@ const KIND_NAMES := ["[benchmark_general]", "[benchmark_shadows]", "[benchmark_g
 ## What each kind times, said under its switch.
 const KIND_NOTES := ["[benchmark_general_note]", "[benchmark_shadows_note]", "[benchmark_graphics_note]",
 	"[benchmark_weather_note]", "[benchmark_water_note]", "[benchmark_world_note]", "[benchmark_new_note]"]
+## The short checks, in the order «Другое» offers them: kind, name, what it times. A question settled takes its check out.
+const SHORT := [[Quick.KIND, "[benchmark_quick]", "[benchmark_quick_note]"],
+	[Scale.KIND, "[benchmark_scale]", "[benchmark_scale_note]"]]
 ## The base is noon; the other hours tried in the forest: name, hour.
 const BASE_HOUR := 12.0
 const OTHER_HOURS := [["morning", 7.0], ["evening", 19.0]]
@@ -244,9 +249,17 @@ static var picked: Array = ["general"]
 static var _kinds: Array = ["general"]
 
 
-## The run under way, or asked for, is the quick check.
+## The run under way, or asked for, is a short check (SHORT).
 static func _quick() -> bool:
-	return Quick.KIND in _kinds
+	return short_of(_kinds) != ""
+
+
+## The short check among `kinds`, "" where there is none.
+static func short_of(kinds: Array) -> String:
+	for c: Array in SHORT:
+		if c[0] in kinds:
+			return c[0]
+	return ""
 
 
 ## The cases of a run of the kinds `_kinds`: their own cases in the order of the whole run (_all), the anchors they
@@ -256,7 +269,7 @@ func _plan() -> Array:
 	var keep := _needed(all, _kinds)
 	var out := []
 	for i in all.size():
-		# The quick check arrives nowhere (it comes in where its first cases are), and its walk times the building.
+		# A short check arrives nowhere (it comes in where its first cases are), and its walk times the building.
 		if keep[i] and not (_quick() and all[i].get("stream", false)):
 			out.append(all[i])
 	if not _cheats:
@@ -423,6 +436,7 @@ func _all() -> Array:
 	if stay:
 		return out
 	out.append_array(Quick.cases(here, s, _cheats, HELD_LIGHT))
+	out.append_array(Scale.cases(here, s, _cheats, HELD_LIGHT))
 	# The town of the benchmark's world (BenchLand: 96 things in rows in a clearing), set against the forest's day;
 	# then its things drawn unmerged, a mesh each, casting themselves, as before optimization row 16 (DRAW-6).
 	out.append(_case("graphics", "places", "town, day", "town", {"ref": "first", "anchor": true}))
@@ -606,7 +620,7 @@ func estimate(kinds: Array) -> Array:
 	_kinds = was[0]
 	_notes = was[1]
 	_cheats = was[2]
-	if Quick.KIND in kinds:
+	if short_of(kinds) != "":
 		return [plan.size(), ceili(Quick.run_ms(plan) / 60000.0)]
 	var ms := START_EST_MS
 	var place := _here()

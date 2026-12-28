@@ -186,6 +186,7 @@ func run() -> void:
 	_test_bench_torch()
 	_test_bench_kinds()
 	_test_bench_quick()
+	_test_bench_scale()
 	_test_bench_pace()
 	_test_bench_ever_light()
 	_test_bench_shaders()
@@ -718,6 +719,31 @@ func _test_bench_kinds() -> void:
 	bench.free()
 
 
+## The short check «Scale» (BenchScale, the user's ask 2026-12-29): the smaller pixels against the normal one by turns, on the
+## walk too, the parts hidden at the smallest set against the forest at that scale; none of it in the other runs, through in
+## the time of a short check; gone where the scale is the smallest already.
+func _test_bench_scale() -> void:
+	var Quick := Benchmark.Quick
+	var bench = Benchmark.new(_BenchGame.new())
+	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
+	bench._cheats = true
+	bench._kinds = ["scale"]
+	var plan: Array = bench._plan()
+	var own := plan.filter(func(c: Dictionary) -> bool: return c.of == "scale")
+	_check(plan[0].base and own.size() + 1 == plan.size() and own.any(func(c: Dictionary) -> bool: return c.get("walk", false) and Quick.by_turns(c))
+		and own.filter(func(c: Dictionary) -> bool: return c.has("hide")).all(func(c: Dictionary) -> bool:
+			return c.kept == {"pixel_scale": 0} and Quick.by_turns(c)) and own.back().place == Quick.CAMP,
+		"the scale's check: the forest, the walk and the camp's night: %s" % [names.call(plan)])
+	_check(bench._quick() and bench.estimate(["scale"])[1] <= 3 and Benchmark.short_of(["general"]) == "",
+		"it goes as a short check, %s minutes" % [bench.estimate(["scale"])])
+	for kinds: Array in [Benchmark.KINDS, [Quick.KIND]]:
+		bench._kinds = kinds
+		_check(bench._plan().all(func(c: Dictionary) -> bool: return c.of != "scale"), "none of its cases is in %s" % [kinds])
+	bench.game.settings.values.pixel_scale = 0
+	bench._kinds = ["scale"]
+	_check(names.call(bench._plan()) == ["forest, day"], "nothing to set against the smallest scale")
+
+
 ## The benchmark's quick check (BenchQuick, the user's ask 2026-12-26): the cases marked for it in the long runs, under
 ## their names, and its own, in two places, none twice; three minutes at the most, a slow device leaving out what may be
 ## spared and nothing else, the least telling first; none of its own in the other runs; its summary.
@@ -731,9 +757,9 @@ func _test_bench_quick() -> void:
 	var forest := ["forest, day", "trees", "tree shadows", "pause menu", "autosave", "windows opened, the bag as it is",
 		"forest, day, again before world turned and the camera put back", "world turned and the camera put back", "dig 10 tops",
 		"walk 10 s through new land to the camp"]
-	var camp := ["day", "day, pixel ×1", "day, storm", "day, blizzard", "night, torch in hand", "night, small lights hidden",
+	var camp := ["day", "day, storm", "day, blizzard", "night, torch in hand", "night, small lights hidden",
 		"night, the nearest light's real shadow alone", "night, trees hidden", "night, water hidden", "night, latest things left out",
-		"night, storm", "night, pixel ×1"]
+		"night, storm", "night, pixel ×3"]
 	_check(names.call(plan) == forest + camp and plan.all(func(c: Dictionary) -> bool:
 			return c.place == ("camp" if c.name in camp else "forest")) and plan[0].base and plan[9].to == "camp",
 		"the quick check times the forest's day, a walk to the camp, its day and its night: %s" % [names.call(plan)])
@@ -750,7 +776,7 @@ func _test_bench_quick() -> void:
 		"the lights after the nearest lose their real shadows by turns, where they have any («высокое»)")
 	bench.game.settings.values.shadow_quality = 3
 	bench._cheats = false
-	_check(names.call(bench._plan()) == forest + ["day", "day, pixel ×1"], "without cheats no weather and no night: %s" % [names.call(bench._plan())])
+	_check(names.call(bench._plan()) == forest + ["day"], "without cheats no weather and no night: %s" % [names.call(bench._plan())])
 	bench._cheats = true
 	bench._kinds = Benchmark.KINDS
 	var long: Array = bench._plan()
@@ -777,7 +803,7 @@ func _test_bench_quick() -> void:
 		"a phone times them all in %.0f s, «%s» minutes: %s" % [quick[1] / 1000.0, est[1], names.call(quick[0])])
 	var slower: Array = played.call(30000, 17000, 1.15)
 	var slow: Array = played.call(75000, 5000, 1.3)
-	_check(not slower[0].is_empty() and slower[0].all(func(c: Dictionary) -> bool: return c.spare >= 2) and slower[1] <= 180000
+	_check(not slower[0].is_empty() and slower[0].all(func(c: Dictionary) -> bool: return c.spare == 2) and slower[1] <= 180000
 		and slow[0].size() > slower[0].size() and slow[0].all(func(c: Dictionary) -> bool: return c.get("spare", 0) > 0)
 		and slow[1] <= 180000, "a slower one leaves out the least telling (%s, %d s), a slow one all it may (%s, %d s)" % [
 			names.call(slower[0]), slower[1] / 1000, names.call(slow[0]), slow[1] / 1000])

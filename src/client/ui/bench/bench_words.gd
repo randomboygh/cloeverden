@@ -179,7 +179,7 @@ func _make_report() -> void:
 	for n: String in _notes:
 		_add(n, "accent")
 	if _quick():
-		_add("The quick check: a case settles %.1f s (a weather and the night longer) and is timed for %.1f s, in the other runs %.1f and %.1f." % [
+		_add("A short check: a case settles %.1f s (a weather and the night longer) and is timed for %.1f s, in the other runs %.1f and %.1f." % [
 			Quick.SETTLE_MS / 1000.0, Quick.MEASURE_MS / 1000.0, SETTLE_MS / 1000.0, MEASURE_MS / 1000.0], "muted")
 		_add(("A part hidden goes by turns, %.1f s without it and %.1f s with it, %d in all, %d at night: it is set against its own "
 			+ "frames with it, and ± is how far their difference is off (twice the standard error over the turns). A turn the "
@@ -269,6 +269,8 @@ func _make_report() -> void:
 				_add(r.name + ": " + _line(r, {}), "ink", r.name + ": " + _short(r, {}))
 				if not r.work.is_empty():
 					_add("The game's code meanwhile, ms a frame: " + _work_line(r), "muted")
+				if r.has("change"):
+					_add("By turns, against its frames with it: %s; %s" % [Quick.change(r), Quick.turns_told(r)], "muted")
 			else:
 				var ref: Dictionary = base if g[0] == "base" else r.ref
 				_add(r.name + ": " + _line(r, ref), _look(r, ref), r.name + ": " + _short(r, ref))
