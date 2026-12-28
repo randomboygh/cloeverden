@@ -60,14 +60,20 @@ var _drawn: Array = []
 ## for `ms`, as with the keys held, the world built as in play, through everything where the server takes cheats
 ## (Body.noclip, set by _apply), else a step aside where something stops them (_steer: and where land not made yet
 ## holds them); the frames timed meanwhile, those with a hole on the screen counted (_holes). Then waits for the
-## screen to be whole (_whole_most at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
-func _walk(way: Vector2, ms: int) -> Array:
+## screen to be whole (_whole_most at most). A case `turned` goes by turns on the way (_by_turns): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
+func _walk(way: Vector2, ms: int, turned := {}) -> Array:
 	var player = game.player
 	var from: Vector3 = player.position
 	_stuck = [Time.get_ticks_msec(), from, 0, 1.0]
 	_way = way
 	game.controls.bench_move = way
-	var r: Dictionary = await _measure("", false, ms, _steer)
+	var r: Dictionary
+	if turned.is_empty():
+		r = await _measure("", false, ms, _steer)
+	else:
+		r = await _by_turns(turned, ms, func() -> void:
+			_steer()
+			_turn())
 	game.controls.bench_move = Vector2.ZERO
 	var cells: float = Vector2(player.position.x - from.x, player.position.z - from.z).length() / game.CELL \
 		if _in_world() else 0.0
@@ -274,12 +280,12 @@ func _take_yardstick() -> void:
 
 
 ## Times case `c` by turns: the part it goes without hidden and shown again (_turn), its frames without it set against those
-## with it (`shown` of the result, `change` what the part changes; BenchPace).
-func _by_turns(c: Dictionary) -> Dictionary:
+## with it (`shown` of the result, `change` what the part changes; BenchPace). A walk has its own time and step (_walk).
+func _by_turns(c: Dictionary, ms := -1, each := _turn) -> Dictionary:
 	_turned = c
 	_turns = [[0, not c.has("values"), -1]]
 	_turned_at = Time.get_ticks_msec()
-	var r := await _measure("", false, Quick.turns_of(c) * _turn_ms(Quick.TURN_MS), _turn)
+	var r := await _measure("", false, ms if ms > 0 else Quick.turns_of(c) * _turn_ms(Quick.TURN_MS), each)
 	if not _turns.back()[1]:
 		# As _undo expects it.
 		_hide_part(c, true)
