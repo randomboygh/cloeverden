@@ -1,0 +1,16 @@
+{
+  "about": "Themed video «Fights and hunting» of 2026-12-28: novelties of #1909-#1975 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-fight.gd: the beasts go by the game's own rules, the player by the stick.",
+  "fps": 24,
+  "week": ["2026-12-26", "2026-12-28"],
+  "caption_y": 0.2,
+  "scenes": [
+    {"shot": "fi-dash", "seconds": 7.0, "kind": "new", "title": "Dash out of the way", "prs": [1956]},
+    {"shot": "fi-shield", "seconds": 6.5, "kind": "new", "title": "Block it with a shield", "prs": [1954, 1984]},
+    {"shot": "fi-arrow", "seconds": 7.0, "kind": "new", "title": "Fire arrows light camps", "prs": [1909]},
+    {"shot": "fi-pit", "seconds": 5.5, "kind": "new", "title": "Dig a pit, lure a bear", "prs": [1975]},
+    {"shot": "fi-pack", "seconds": 9.0, "kind": "new", "title": "Winter packs hunt you", "prs": [1956]},
+    {"shot": "fi-last", "seconds": 8.5, "kind": "new", "title": "Follow the final shot", "prs": [1910]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-28-fight.score.yaml"},
+  "end": {"seconds": 3.5, "subtitle": "Fights & hunting", "line": "What's new: December 2026"}
+}
