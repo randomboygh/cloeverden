@@ -712,7 +712,7 @@ func _test_starts() -> void:
 	DirAccess.remove_absolute(mod)
 	Content.refresh()
 	Mods.rescan()
-	_check(Content.problems.is_empty() and Starts.START.bag.is_empty() and Starts.START.camp.size() == 2 and Tools.HAND.reach == 8,
+	_check(Content.problems.is_empty() and Starts.START.bag.is_empty() and Starts.START.camp.size() == 2 and Tools.HAND.reach == 4,
 		"the start is core's again, and so are the hands")
 
 
@@ -748,7 +748,7 @@ func _test_tools() -> void:
 	var pick := Tools.of("tools:stone_pickaxe")
 	var shovel := Tools.of("tools:wooden_shovel")
 	_check(hand == Tools.HAND and Tools.of("resources:branch") == Tools.HAND and axe.tool == "axe", "items that are no tools are bare hands")
-	_check(hand.power == 1 and hand.area == 1 and is_equal_approx(hand.swing, 0.45) and hand.reach == 8 and hand.mows == "all"
+	_check(hand.power == 1 and hand.area == 1 and is_equal_approx(hand.swing, 0.45) and hand.reach == 4 and hand.mows == "all"
 		and is_equal_approx(Tools.swing_time(hand, Mat.DIRT), hand.swing * 2.0) and is_equal_approx(Tools.swing_time(hand, Mat.LEAVES), hand.swing),
 		"the hands do what the start gives them: power 1, a cell a swing of 0.45 s, 8 cells' reach, all grass cut, soft ground twice as slow: %s" % [hand])
 	_check(Tools.can_dig(hand, Mat.DIRT) and Tools.can_dig(hand, Mat.LEAVES) and not Tools.can_dig(hand, Mat.STONE),

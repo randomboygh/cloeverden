@@ -8,7 +8,6 @@ const ChestMarks := preload("res://src/client/ui/bag/chest_marks.gd")
 const StoreSeek := preload("res://src/client/ui/bag/store_seek.gd")
 const KnowledgeBook := preload("res://src/client/ui/book/knowledge_book.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
-const Gathering := preload("res://src/client/game/gathering.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const FoundGlow := preload("res://src/client/view/found_glow.gd")
@@ -99,7 +98,6 @@ class _Boats:
 
 class _Game:
 	var player := {"position": Vector3.ZERO}
-	var gathering := {"STORES_REACH": Gathering.STORES_REACH}
 	var view := _View.new()
 	var bag := _Bag.new()
 	var chunks := _Chunks.new()

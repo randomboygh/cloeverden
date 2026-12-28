@@ -170,7 +170,7 @@ func _look() -> void:
 		var near := _to(rival.position).length() < Fights.STRIKE_REACH + 1.2
 		if near or Tools.shoots(Tools.weapon(rival.held())):
 			_dodge_in = float(LEVELS[level].react)
-	if swung and _wait > 0.12 and _to(rival.position).length() < Fights.STRIKE_REACH + Fights.RADIUS and Dice.unit() < float(LEVELS[level].counter):
+	if swung and _wait > 0.12 and _to(rival.position).length() < _blow_reach() + Fights.RADIUS and Dice.unit() < float(LEVELS[level].counter):
 		# The other has just swung: a blow of its own before the next one.
 		_wait = 0.12
 		_dodge_in = -1.0
@@ -295,11 +295,11 @@ func _strike(delta: float, dir: Vector2, far: float) -> Vector2:
 		# A blow held on: it comes up with the blade drawn and lets it go in reach (sooner when the other is there
 		# already), or once it held long enough.
 		_held_for += delta
-		var pressed: bool = level > 0 and far <= Fights.STRIKE_REACH * REACH and _held_for > float(l.react)
-		if pressed or _held_for >= _hold and (far <= Fights.STRIKE_REACH * REACH or _held_for > _hold + 1.0):
+		var pressed: bool = level > 0 and far <= _blow_reach() * REACH and _held_for > float(l.react)
+		if pressed or _held_for >= _hold and (far <= _blow_reach() * REACH or _held_for > _hold + 1.0):
 			_blow(dir)
-		return dir if far > Fights.STRIKE_REACH * 0.5 else Vector2.ZERO
-	var reach := Fights.STRIKE_REACH * REACH
+		return dir if far > _blow_reach() * 0.5 else Vector2.ZERO
+	var reach := _blow_reach() * REACH
 	if _wait <= 0.0:
 		if _bout <= 0:
 			_bout = l.bout.x + Dice.below(l.bout.y - l.bout.x + 1)
@@ -309,13 +309,18 @@ func _strike(delta: float, dir: Vector2, far: float) -> Vector2:
 				_bout = 1
 				session.actions.draw(self, true)
 				return dir
-		if far <= reach or far <= Fights.STRIKE_REACH + TOO_EARLY and Dice.unit() < float(l.early) * delta * 4.0:
+		if far <= reach or far <= _blow_reach() + TOO_EARLY and Dice.unit() < float(l.early) * delta * 4.0:
 			_blow(dir)
 		return dir if far > reach * 0.6 else Vector2.ZERO
 	# Between two bouts it goes round the other, just out of reach.
-	var off := Fights.STRIKE_REACH + 0.5
+	var off := _blow_reach() + 0.5
 	var pull := clampf((far - off) / 0.8, -1.0, 1.0)
 	return (dir * pull + dir.orthogonal() * _side * (0.35 if level == 0 else 0.8)).limit_length(1.0)
+
+
+## How far its own blow reaches with what it holds (Tools.blow_reach).
+func _blow_reach() -> float:
+	return Tools.blow_reach(held())
 
 
 ## One blow along `dir`, then the next of the bout, or a pause and a step back.

@@ -19,10 +19,10 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const CELL := WorldData.CELL
 ## How far from the body a thing on the ground or a placed thing is taken or used, in
-## world units (ten cells, as Tools.PLACE_REACH; Gathering.REACH), and what the rules
+## world units (five cells, half of Tools.PLACE_REACH; Gathering.REACH), and what the rules
 ## let pass over it and over a tool's reach: the body the server knows lags a step
 ## behind the player's (С6, plan/architecture/server.md).
-const HAND_REACH := 5.0
+const HAND_REACH := 2.5
 const REACH_SLACK := 1.5
 ## A cracked cell (building decay, WorldData.cracks) takes this share of a swing to break.
 const CRACKED_SWING := 0.5

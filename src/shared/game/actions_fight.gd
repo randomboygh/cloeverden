@@ -47,7 +47,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	if with_tool:
 		other = _fought(who, way)
 	elif fights != null and (not weapon.is_empty() or who.tool().tool == "hand"):
-		other = _foe(who, way, fights.STRIKE_REACH if far else STRIKE_CLOSE, fights.STRIKE_CONE)
+		other = _foe(who, way, Tools.blow_reach(who.held()) if far else STRIKE_CLOSE, fights.STRIKE_CONE)
 	if other != null:
 		if not who.act("swing"):
 			return {}
@@ -64,7 +64,7 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 		return {}
 	var a = _beast(who, way, far)
 	if a == null:
-		return _strike_dummy(who, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
+		return _strike_dummy(who, way, Tools.blow_reach(who.held()) if far else wildlife.STRIKE_CLOSE)
 	if not who.act("swing", "hunt"):
 		return {}
 	attacked.emit(who)
@@ -86,10 +86,10 @@ func strike(who, far := true, dir := Vector2.ZERO) -> Dictionary:
 	return done
 
 
-## The animal before `who` along `way` a blow of the hand in use meets (strike): within the reach of a sword when `far`,
+## The animal before `who` along `way` a blow of the hand in use meets (strike): within the reach of its own blow (Tools.blow_reach) when `far`,
 ## else one right by the body, or, with a tool that may fight (Tools.fights), one that attacks within that reach too.
 func _beast(who, way: Vector2, far: bool):
-	var a = wildlife.in_front(who.position, way, wildlife.STRIKE_REACH if far else wildlife.STRIKE_CLOSE)
+	var a = wildlife.in_front(who.position, way, Tools.blow_reach(who.held()) if far else wildlife.STRIKE_CLOSE)
 	if a == null and not far and Tools.fights(who.tool()):
 		a = wildlife.in_front(who.position, way, wildlife.STRIKE_REACH, wildlife.STRIKE_CONE, false, AiRules.attacks)
 	return a
@@ -246,8 +246,9 @@ func miss(who) -> void:
 			or not who.vitals.can("swing"):
 		return
 	var way := Vector2(who.facing_step())
-	if fights.in_front(who, people, way) == null:
-		_note_missed(who, fights.in_front(who, people, way, fights.STRIKE_REACH + MISS_BY))
+	var reach := Tools.blow_reach(who.held())
+	if fights.in_front(who, people, way, reach) == null:
+		_note_missed(who, fights.in_front(who, people, way, reach + MISS_BY))
 
 
 ## `who` aimed at player `other` (null for nobody) and missed: told (Fights.missed) when they may hit them, but not in

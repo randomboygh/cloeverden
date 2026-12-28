@@ -4,14 +4,14 @@ extends "res://src/client/input/pilot_look.gd"
 
 
 ## How near its middle the hands work a thing, cells: a trunk, a bush, a plant, the ground, a thing set down; a beast, world
-## units (less than the reach of a blow, WorldActions.STRIKE_REACH).
+## units (less than a fist reaches, Tools.blow_reach).
 const BY_TRUNK := 2.4
 const BY_BUSH := 2.6
 const BY_PLANT := 2.4
 const BY_GROUND := 3.0
 const BY_THING := 4.0
 const BY_DROP := 1.1
-const BY_BEAST := 1.15
+const BY_BEAST := 1.0
 ## Blows that change nothing before a thing is left alone.
 const VAIN := 4
 ## The longest a beast is run after, seconds; a thing made is waited for so long.

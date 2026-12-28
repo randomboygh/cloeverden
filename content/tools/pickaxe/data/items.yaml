@@ -16,7 +16,7 @@
   anim: chop
   power: 2
   swing: 0.55
-  reach: 10
+  reach: 5
   durability: 450
   repair: {resources:flint: 1, materials:cord: 1}
 - id: wooden_pickaxe
@@ -30,7 +30,7 @@
   anim: chop
   power: 2
   swing: 0.8
-  reach: 10
+  reach: 5
   durability: 90
   repair: {resources:branch: 1}
 - id: copper_pickaxe
@@ -44,7 +44,7 @@
   anim: chop
   power: 3
   swing: 0.45
-  reach: 10
+  reach: 5
   durability: 1050
   repair: {materials:copper_bar: 1}
 - id: bronze_pickaxe
@@ -58,7 +58,7 @@
   anim: chop
   power: 4
   swing: 0.4
-  reach: 10
+  reach: 5
   durability: 1650
   repair: {materials:bronze_bar: 1}
 - id: iron_pickaxe
@@ -72,7 +72,7 @@
   anim: chop
   power: 5
   swing: 0.36
-  reach: 10
+  reach: 5
   durability: 2400
   repair: {materials:iron_bar: 1}
 - id: steel_pickaxe
@@ -86,6 +86,6 @@
   anim: chop
   power: 6
   swing: 0.32
-  reach: 10
+  reach: 5
   durability: 3600
   repair: {materials:steel_bar: 1}

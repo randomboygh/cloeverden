@@ -21,7 +21,7 @@
   anim: dig
   area: 1
   swing: 0.6
-  reach: 8
+  reach: 4
   durability: 10
   empties_to: watering_can
 - id: copper_watering_can
@@ -44,7 +44,7 @@
   area_row: true
   swing: 0.6
   water_swing: 0.55
-  reach: 8
+  reach: 4
   durability: 20
   empties_to: copper_watering_can
 - id: iron_watering_can
@@ -67,6 +67,6 @@
   area_row: true
   swing: 0.6
   water_swing: 0.5
-  reach: 8
+  reach: 4
   durability: 40
   empties_to: iron_watering_can

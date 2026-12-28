@@ -225,7 +225,9 @@ const SCHEMAS := {
 		"keeps_wet": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# Seconds of the hands watering with this can takes (ActionsFarm.water).
 		"water_swing": {"type": "float", "min": 0.05, "default": 0.6},
-		"reach": {"type": "int", "min": 1, "default": 8},
+		"reach": {"type": "int", "min": 1, "default": 4},
+		# How far its blow lands past the body of the one struck (world units; Tools.blow_reach).
+		"blow_reach": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.4},
 		"durability": {"type": "int", "min": 0, "default": 0},
 		# A weapon that shoots or is thrown: how far, in cells, and what it shoots (one of
 		# it out of the bag a shot; none: the weapon itself is thrown).
@@ -1839,7 +1841,8 @@ const SCHEMAS := {
 		"hand_power": {"type": "int", "min": 0, "default": 1},
 		"hand_area": {"type": "int", "min": 1, "default": 1},
 		"hand_swing": {"type": "float", "min": 0.05, "default": 0.45},
-		"hand_reach": {"type": "int", "min": 1, "default": 8},
+		"hand_reach": {"type": "int", "min": 1, "default": 4},
+		"hand_blow_reach": {"type": "float", "min": 0.1, "max": 3.0, "default": 0.9},
 		"hand_mows": {"type": "enum", "values": ["none", "tall", "all"], "default": "all"},
 		"hand_slow": {"type": "float", "min": 1.0, "default": 2.0},
 		"bag": {"type": "amounts", "of": "ref:items", "default": {}, "rel": "starts_with"},

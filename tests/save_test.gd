@@ -8546,7 +8546,7 @@ func _thing_cards(main: Node) -> void:
 	_check(who.inventory.count("tools:straw_target") == 1 and placed.at(target.cell).is_empty(), "and the target after them")
 
 	# One's own post: its land's page, though one stands beside that land.
-	var post: Dictionary = placed.put("tools:boundary_post", f + Vector3i(3, 0, 3), mine)
+	var post: Dictionary = placed.put("tools:boundary_post", f + Vector3i(2, 0, 3), mine)
 	main.session.territory.add_claim(who.id, post)
 	await _until(func() -> bool: return main.land.has_own())
 	await ready.call("", [])

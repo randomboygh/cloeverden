@@ -1772,6 +1772,9 @@ func _dig_for(id: String, mats: Array[int]) -> bool:
 			if tool == "-" or m == Mat.WATER or main.session.actions.water_holds(Vector3i(best.x, y, best.z)):
 				break
 			main.controls.put_in_hand(tool, -1, false)
+			if main.actions.too_far(main.host.player, Vector3i(best.x, y, best.z), Tools.of(tool).reach):
+				# Too deep to reach from the hole's edge: down into it.
+				await _go(Vector3(best.x + 0.5, y + 1, best.z + 0.5) * CELL)
 			_rest()
 			swings += 1
 			if not main.controls.dig_at(Vector3i(best.x, y, best.z), Vector3i.UP):
@@ -1847,7 +1850,13 @@ func _pick_up(at: Vector3, radius: float) -> int:
 					if d[1].distance_to(at) <= radius * CELL and _wanted(Items.get_item(d[0]).get("id", d[0])):
 						_rest()
 						var before: int = main.host.player.inventory.count(d[0])
-						main.gathering.gather({"drop": [key, i]})
+						if d[1].distance_to(main.host.player.position + Vector3(0.0, 0.5, 0.0)) > main.gathering.REACH:
+							# Walked up to, as a tap on it does (what a felled tree leaves lies wide).
+							await _go(d[1])
+							i = mini(i, w.drops.get(key, []).size() - 1)
+						# (The body takes some by itself on the way: the list may be another now.)
+						if i >= 0 and w.drops[key][i] == d:
+							main.gathering.gather({"drop": [key, i]})
 						took += main.host.player.inventory.count(d[0]) - before
 				i -= 1
 	_tidy()
