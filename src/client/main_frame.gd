@@ -21,7 +21,7 @@ const PART_BOAT := 0.75
 var _seated := Vector2i.ZERO
 ## The viewports whose render time is measured for the chunks' stream budget (_note_slack).
 var _measured: Array[RID] = []
-## The size of the 3D view when it was last drawn behind a covering menu (_still_behind_menu); zero while it is drawn.
+## The size of the 3D view when it was last drawn behind a covering menu (_draw_view); zero while it is drawn.
 var _still_size := Vector2i.ZERO
 
 
@@ -83,12 +83,18 @@ func _menu_first() -> bool:
 ## Behind a system window over the paused game on this device (a server's world goes on) the 3D view is not drawn
 ## once the blur is whole (Hud.world_covered): it keeps its last picture, which the grade pass goes on blurring, and a
 ## menu frame no longer costs a play frame's drawing (optimization row 8, UIAUDIO-1A). A view resized meanwhile is drawn
-## once at its new size. Unpaused, the frame (Main._process) draws it again.
+## once at its new size. Unpaused, the frame (Main._process) draws it again, but for a card on the whole screen
+## (Hud.card_covers).
 func _still_behind_menu() -> void:
 	if not get_tree().paused or not ready_to_play or warmup != null or link.socket != null or view == null:
 		return
+	_draw_view(hud.world_covered())
+
+
+## Draws the 3D view this frame or, `covered`, leaves it on its last picture.
+func _draw_view(covered: bool) -> void:
 	var vp: SubViewport = view.viewport
-	if not hud.world_covered():
+	if not covered:
 		_still_size = Vector2i.ZERO
 		vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	elif vp.size != _still_size:

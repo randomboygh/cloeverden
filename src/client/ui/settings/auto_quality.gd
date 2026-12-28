@@ -134,6 +134,9 @@ func _counting() -> bool:
 		return false
 	if game.get_tree().current_scene != game:
 		return false
+	# Behind a card on the whole screen the world is not drawn: such frames say nothing of what it costs.
+	if game.hud != null and game.hud.card_covers():
+		return false
 	return game.character == null or not game.character.is_dead()
 
 

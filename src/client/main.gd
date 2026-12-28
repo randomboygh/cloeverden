@@ -326,7 +326,11 @@ func _process(delta: float) -> void:
 	# world drawn beside them made each a second or more); the first frames of the world
 	# come after it, still behind the landscape (MainMenu._settle).
 	var unseen := (not ready_to_play or warmup != null) and menu != null and menu.hides_world()
-	view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if unseen else SubViewport.UPDATE_WHEN_VISIBLE
+	if unseen:
+		view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	else:
+		# Behind a card on the whole screen a world that goes on (a server's) keeps its last picture too.
+		_draw_view(hud.card_covers())
 	_step_warmup()
 	freeze_log.update()
 	t = perf.note("camera", t)
