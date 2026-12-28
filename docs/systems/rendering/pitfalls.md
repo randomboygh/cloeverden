@@ -384,6 +384,16 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   another copy of a shader. A page that died while one was built leaves a mark in the browser's store
   (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →
   «System») tells what was made.
+- Android's renderer (Mobile) builds a shader's code as soon as a material has it and the driver's programs (pipelines) once
+  a thing drawn with it is in a view being drawn, hidden or not, both on worker threads. A frame that draws with one not
+  yet built stands till it is: 14 s in the warm-up's first frame at the first start after an update (Mali-G76,
+  2026-12-28). So the hidden view is made behind the menu and nothing is shown of it (`WorldAhead._ask_engine`), and the
+  warm-up shows its first kinds only when the threads have come to the last of what they were given (`BuildQueue`: a task
+  that does nothing, put behind the rest). The view itself is drawn only once the code is built, or its first drawing waits
+  for that. A part of the materials waits for the last one's shaders likewise. The warm-up's line tells the wait.
+- Every `Shader` object is built by itself, though its text be the same as another's: what is made out of another shader's
+  text is made once and kept (`PlanBlocks.ghost_shader`), and its material is among the warm-up's kinds. The build mode's
+  first ghost had a copy of the ground's of its own and stopped the phone for 7.6 s.
 - The last start's programs are built from the page's first seconds on, before the engine is there (`tools/web_texts.js`,
   `tools/web_programs.js`, 2026-12-26): the browser lets go of them with the page, so who pressed «Play» at once waited for
   all of them, some 25 s on a phone. A start asks for the same ones until an update changes a shader or the player a
