@@ -1,0 +1,43 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/viper.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_bog.py, bog_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the way it winds along, standing about (its tongue out
+# and in), the attack, lying down in rings (`kneel`), asleep (`sit`), the flight, the blow, the death. Biomes: where it
+# lives; voices (calls, alarm): its sounds.yaml.
+# Drawn larger than life. It hisses in its rings at whoever comes near (the first frames of the attack, `warns`) and bites one who does
+# not step back, once: with its venom (`bite_ill`, illnesses.yaml) wounds do not close for a while.
+- id: viper
+  title: "[animals.creatures.viper]"
+  mass: 0.3
+  diet: [meat]
+  speed: 1.6
+  sight: 7
+  human_wariness: 0.4
+  active: day
+  waters: false
+  hunger_days: 3
+  count: 5
+  brood: 2
+  sprite: viper
+  frames: 49
+  walk: 12
+  attack: 6
+  warns: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  stride: 0.7
+  kneel: 2
+  winter: false
+  biomes: [biomes:swamp, biomes:peat_bog]
+  strays_to: [biomes:pine_wood]
+  alarm: viper_hiss
+  health: 2
+  coat: none
+  bite: 5
+  windup: 0.5
+  rears: 2
+  bite_ill: viper_venom

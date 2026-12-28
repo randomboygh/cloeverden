@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_traps.gd"
+extends "res://src/shared/game/wildlife_shore.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -35,6 +35,7 @@ extends "res://src/shared/game/wildlife_traps.gd"
 ## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger,
 ## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
 ## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← wildlife_traps (caught in a pit or a snare) ←
+## wildlife_shore (the beasts of the water's edge: who freezes, who fishes) ←
 ## this one, which runs them (update) and decides what each does (_decide).
 
 
@@ -257,6 +258,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			if what == THREAT and Dogs.is_one(o) and (a.owner >= 0 or o.foe != a):
 				# A dog frightens the wild beast it is at, no other.
 				continue
+			if what == THREAT and _stalks(o):
+				continue
 			var d := sqrt(d2)
 			if what == THREAT and a.state != "flee" and d > sight * ALERT_FAR and o.state != "hunt" and not spec.swims and not spec.flies:
 				if d < watch_d:
@@ -267,7 +270,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				threat_pos = o.pos
 				threat_d = d
 				threat_what = o.kind
-			elif d < prey_d and (what == FOOD or what == PACK) and (spec.flies or not o.aloft()) and not _kept_one(o):
+			elif d < prey_d and (what == FOOD or what == PACK) and (spec.flies or not o.aloft()) and not _kept_one(o) and _fair_game(a, spec, o):
 				if what == PACK:
 					if pack < 0.0:
 						pack = _pack_mass(a, spec)
@@ -281,6 +284,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	if threat_pos == null and alarm != null:
 		threat_pos = alarm
 		threat_what = "alarm"
+	if _still_frozen(a) or threat_pos != null and _freezes(a, spec, threat_d, threat_what):
+		return
 	if threat_pos != null:
 		# Off the food it was at, too.
 		_leave_fare(a, GAVE_UP_DAYS)
@@ -381,7 +386,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = prey.kind
 		a.prey = prey
 		a.target = prey.pos
-		if spec.flies:
+		if spec.flies and not spec.fishes:
 			_lift_off(a)
 		return
 	if _day(a, spec, lead):
@@ -399,7 +404,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.dip_to = lead.dip_to
 		return
 	if spec.flies:
-		if a.flock == 0 and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims else 1.0):
+		if a.flock == 0 and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims or spec.fishes else 1.0):
 			_take_off(a, spec, a.pos, spec.flight * CELL)
 			return
 		if not spec.ashore:
@@ -422,7 +427,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if spec.ashore:
 			# Paddles about, or now and then goes out onto the shore near its water (one
 			# that hops more often) and back.
-			var land: bool = rng.randf() < (SHORE_HOP if spec.hops else SHORE_SWIM)
+			var land: bool = rng.randf() < (spec.basks if spec.basks > 0.0 else SHORE_HOP if spec.hops else SHORE_SWIM)
 			var near: Variant = _place(spec, a.pos, SHORE_WALK * 2.0, false, 8, a.home) if land \
 					else _place(spec, a.pos, SHORE_WALK, false, 4)
 			if near == null and water_top(a.pos.x, a.pos.z) == -INF and Vector2(a.home.x - a.pos.x, a.home.z - a.pos.z).length() > SHORE:

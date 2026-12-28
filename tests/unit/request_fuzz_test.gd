@@ -207,6 +207,8 @@ const OPEN := {
 	Protocol.BOOK_SIGN: ["thing: *: books"],
 	# Arrows out of a target: they are whoever's shot them.
 	Protocol.PROP_PLUCK: ["thing: *: stuck"],
+	# A note of one's own on a board, on any land, and off it again (whose and how many: signs_test).
+	Protocol.NOTE_PIN: ["thing: *: notes"], Protocol.NOTE_UNPIN: ["thing: *: notes"],
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
@@ -282,6 +284,8 @@ var sets := {}
 var counted_as := {}
 ## The id of a written book.
 var written := Books.written_item()
+## The id of a written note.
+var note_written := Notes.written_item()
 ## What was found: what -> [times, the first request that did it].
 var found := {}
 ## Kind of request -> [how many were made, how many did something].
@@ -1264,6 +1268,7 @@ func _census() -> Dictionary:
 			_count(out, Specimens.parted(id)[0], 1)
 		_count(out, Placed.trophy_of(e).get("fish", ""), 1)
 		_count(out, written, e.get("books", []).size())
+		_count(out, note_written, e.get("notes", []).size() - e.get("notes", []).count(""))
 		_count_bag(out, e.get("items"))
 	for v: Dictionary in s.actions.vessels.list.values():
 		_count(out, v.item, 1)

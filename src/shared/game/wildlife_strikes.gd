@@ -5,6 +5,7 @@ extends "res://src/shared/game/wildlife_pack.gd"
 ##   - `rush` (a boar, a bull): paws the ground, then runs straight on, past the one it aimed at; what stops it stuns it.
 ##   - `sweep` (a bear): rears up, coming on slowly, and strikes all before it.
 ##   - `leap` (a wolf): goes round the person (`circle`) and leaps at them from there; of a flock one at a time.
+##   - `lunge` (a crocodile): throws itself straight at the person, as in a leap, with no going round.
 ##   - "" (any other): bites where it stands.
 ## After its blow it stands out of breath (`spent`). One who stands with a spear drawn and turned to it stops a rush or a leap
 ## (spitted: ActionsFight wounds it, a client shows it).
@@ -112,6 +113,12 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		near_d = 0.0
 		hungry = false
 		bold = true
+	if spec.ambush > 0.0 and from_young == null:
+		# It lies still in the water and gives no warning: whoever comes in or right up to it is thrown at.
+		if near_who == null or near_d > spec.sight:
+			return false
+		_go_for(a, near_who, false)
+		return true
 	if near_who != null and hungry and near_d < spec.sight and _strong_enough(a, spec, near_who):
 		_set_upon(a, spec, near_who)
 		return true
@@ -135,7 +142,7 @@ static func blow_time(spec: Dictionary) -> float:
 	match str(spec.get("strike", "")):
 		"sweep":
 			return SWEEP_TIME
-		"leap":
+		"leap", "lunge":
 			return POUNCE_TIME
 	return BITE_TIME
 
@@ -230,6 +237,8 @@ func _begins(a: Animal, spec: Dictionary) -> bool:
 			return d < a.radius + PERSON_RADIUS + SWEEP_FROM
 		"leap":
 			return false
+		"lunge":
+			return d < POUNCE_FROM
 	return _in_reach(a, a.foe)
 
 
@@ -287,7 +296,7 @@ func _make_ready(a: Animal, spec: Dictionary, dt: float) -> void:
 			a.state = "bite"
 			a.pace = _sweep_pace(a)
 			a.bite = SWEEP_TIME
-		"leap":
+		"leap", "lunge":
 			a.state = "bite"
 			a.pace = POUNCE_SPEED / float(spec.speed)
 			a.bite = POUNCE_TIME
@@ -331,7 +340,7 @@ func _strike_step(a: Animal, spec: Dictionary, dt: float) -> void:
 						_land_bite(a, spec, who)
 			if a.foe != null and a.bite <= 0.0:
 				_out_of_breath(a, SWEEP_SPENT, 0.3)
-		"leap":
+		"leap", "lunge":
 			_head_on(a)
 			_meet(a, spec)
 			if a.foe != null and a.state == "bite" and a.bite <= 0.0:

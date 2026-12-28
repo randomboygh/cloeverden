@@ -1,5 +1,5 @@
-"""Draws the sheets of the wild beasts of beasts.py and beasts_dry.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
-parts as letters, moved by beast_moves.py and dry_moves.py.
+"""Draws the sheets of the wild beasts of beasts.py, beasts_dry.py and beasts_bog.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
+parts as letters, moved by beast_moves.py, dry_moves.py and bog_moves.py.
 
     python3 -I -B write_beasts.py [bear fox ...]
 
@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.join(HERE, "..", ".."))
 from PIL import Image  # noqa: E402
+import bog_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import dry_camel  # noqa: E402
 import dry_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import hand_art  # noqa: E402
@@ -52,11 +53,22 @@ STATES = {
     "monitor": FIGHTS,
     # Too little health to limp, as the small ones.
     "scorpion": [state for state in FIGHTS if state != "limp"],
+    "moose": FIGHTS,
+    "moose_calf": QUIET,
+    # `call`: it gnaws a twig.
+    "beaver": ["stand", "walk", "idle", "limp", "call", "kneel", "sleep", "run", "hurt", "death"],
+    "crocodile": FIGHTS,
+    "turtle": SMALL,
+    "grass_snake": SMALL,
+    "viper": [state for state in FIGHTS if state != "limp"],
+    # A bird: its walk is in the air, its steps on the ground are its `hop` frames.
+    "heron": ["stand", "fly", "idle", "walk", "sleep", "hurt", "death"],
 }
 # The bundle of a young one is its mother's.
-BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel"}
+BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel", "moose_calf": "moose"}
 # The drawings one under another in a sheet, a coat each (`breeds`).
-LOOKS = {"deer": ["deer", "doe"], "lion": ["lion", "lioness"], "ostrich": ["ostrich", "ostrich_hen"]}
+LOOKS = {"deer": ["deer", "doe"], "lion": ["lion", "lioness"], "ostrich": ["ostrich", "ostrich_hen"],
+         "moose": ["moose", "moose_cow"]}
 
 
 def leaps(moves):

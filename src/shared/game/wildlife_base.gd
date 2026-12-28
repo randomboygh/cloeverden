@@ -183,6 +183,10 @@ const SHORE_HOP := 0.7
 ## one it swims away from. It flies over to another place this much less often.
 const SWIM_SCARE := 0.4
 const SWIM_FLY := 0.1
+## The share of its pace at which a bird that fishes goes up to its prey on foot.
+const FISHING_PACE := 0.3
+## The ways round a point the water by it is looked for in (by_water).
+const WATER_SIDES: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]
 ## A leap of one that hops: how long it takes, how high it goes (world units), how
 ## much faster than its speed it carries, and the rest between two (seconds, half that
 ## in flight).
@@ -783,8 +787,35 @@ func _floor(spec: Dictionary, x: float, z: float) -> float:
 			return _fenced(ground(x, z), x, z)
 		if top == -INF and under_ice_swimmer(spec):
 			top = under_ice(x, z)
+		if spec.sinks > 0.0 and top > -INF:
+			# It lies low, on the bed where that is nearer.
+			return top - minf(spec.sinks * CELL, water_room(x, z))
 		return top - DIP * CELL
-	return _fenced(ground(x, z), x, z)
+	var y := ground(x, z)
+	if y <= 0.0 and spec.wades > 0:
+		y = shallows(x, z, spec.wades)
+	return _fenced(y, x, z)
+
+
+## The bed of open water no deeper than `deep` cells at a world point, in world units; 0 where it is deeper or there is none.
+func shallows(x: float, z: float, deep: int) -> float:
+	var top := water_top(x, z)
+	if top == -INF:
+		return 0.0
+	var room := water_room(x, z)
+	return top - room if room <= deep * CELL else 0.0
+
+
+## Whether open water is at world point `at` or within `reach` world units of it.
+func by_water(at: Vector3, reach: float) -> bool:
+	if water_top(at.x, at.z) > -INF:
+		return true
+	for r in range(1, ceili(reach / CELL) + 1):
+		for way: Vector2 in WATER_SIDES:
+			var to := way.normalized() * minf(r * CELL, reach)
+			if water_top(at.x + to.x, at.z + to.y) > -INF:
+				return true
+	return false
 
 
 ## Where a beast of species `spec` stands at a world point, in world units, 0 or below where it cannot be; far over the

@@ -8,6 +8,7 @@ const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const ShieldArt := preload("res://tools/art/shield_art.gd")
 const DenArt := preload("res://tools/art/voxel_den_art.gd")
 const DryArt := preload("res://tools/art/voxel_dry_art.gd")
+const BogArt := preload("res://tools/art/voxel_bog_art.gd")
 const HuntArt := preload("res://tools/art/voxel_hunt_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
@@ -232,6 +233,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 	var dry = DryArt.prop(model)
 	if dry != null:
 		return dry
+	var bog = BogArt.prop(model)
+	if bog != null:
+		return bog
 	var wool = WoolArt.prop(model)
 	if wool != null:
 		return wool
@@ -273,6 +277,9 @@ static func drop(model: String) -> VoxelModel:
 	var dry = DryArt.drop(model)
 	if dry != null:
 		return dry
+	var bog = BogArt.drop(model)
+	if bog != null:
+		return bog
 	if ShieldArt.FACES.has(model):
 		return ShieldArt.lying(model)
 	var yard = YardArt.drop(model)

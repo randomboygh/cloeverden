@@ -1089,7 +1089,13 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return frames - hurt - k.death + at
 		look.hurt_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
-	var lies: bool = k.sit > 0 and a.state == "rest" and not a.moving and not a.flying
+	if a.state == "freeze" and spec.freezes == "dead" and k.death > 0:
+		# It plays dead.
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now
+		return frames - 1
+	var lies: bool = k.sit > 0 and a.state in ["rest", "freeze"] and not a.moving and not a.flying
 	var broods: bool = lies and a.on_eggs()
 	if look.on_eggs != broods:
 		look.on_eggs = broods
@@ -1124,7 +1130,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		if gone < look.cry_time and not a.moving and not a.flying and not a.state in FIGHTS:
 			look.idle = 0
 			var one := look.cry_time / k.cry
+			if spec.call_beat > 0.0:
+				one = spec.call_beat
 			look.change_at = look.cry_at + (floorf(gone / one) + 1.0) * one
+			if spec.call_beat > 0.0:
+				return frames - tail + k.limp + int(gone / one) % k.cry
 			return frames - tail + k.limp + mini(int(gone / one), k.cry - 1)
 		look.cry_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)

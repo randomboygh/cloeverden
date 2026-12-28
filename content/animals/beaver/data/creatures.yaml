@@ -1,0 +1,49 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/beaver.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_bog.py, bog_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the limp, gnawing a twig (`call`, over and over by `call_beat`), lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it
+# lives; voices (calls, alarm): its sounds.yaml.
+# A family lives in a lodge of sticks by the water (`den`: items.yaml), swims, and on the bank gnaws twigs. It touches neither
+# trees nor what people built.
+- id: beaver
+  title: "[animals.creatures.beaver]"
+  mass: 20
+  diet: [plants]
+  speed: 3.4
+  sight: 8
+  human_wariness: 0.7
+  active: any
+  count: 5
+  brood: 2
+  sprite: beaver
+  frames: 57
+  walk: 12
+  limp: 12
+  call: 2
+  call_aside: true
+  call_beat: 0.14
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  bow: 2
+  swims: true
+  ashore: true
+  basks: 0.45
+  flock: [2, 3]
+  biomes: [biomes:swamp, biomes:floodplain]
+  calls: beaver_gnaw
+  alarm: beaver_slap
+  health: 20
+  coat: fur
+  carcass: small_carcass
+  den: beaver_lodge
+  winters: true

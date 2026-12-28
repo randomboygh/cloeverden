@@ -24,6 +24,8 @@ const HOME_REACH := 32
 const HOME_TRIES := 60
 ## No home so near to what somebody set down or claimed, nor to another home (cells).
 const HOME_APART := 14
+## The home of one that swims (a beaver's lodge) is no farther from the water, past its side (cells).
+const HOME_SHORE := 2.0
 ## At least so many cells past the edge of every screen.
 const HOME_UNSEEN := 4
 ## A family of the kind keeps others of it off so far (cells): half the way between two as its `count` has them, in bounds.
@@ -156,7 +158,9 @@ func _settle_home(a: Animal, spec: Dictionary) -> void:
 		var corner := Vector2i(floori(c.x), floori(c.z)) + Vector2i(_home_dice.randi_range(-HOME_REACH, HOME_REACH),
 			_home_dice.randi_range(-HOME_REACH, HOME_REACH)) - Vector2i(n, n) / 2
 		var y := home_fits(corner, n)
-		if y < 0 or gen != null and lives_in(spec, world.biome_at(corner.x, corner.y)) <= 0.0:
+		if y < 0 or spec.swims and not by_water(Vector3(corner.x + n * 0.5, 0.0, corner.y + n * 0.5) * CELL, (n * 0.5 + HOME_SHORE) * CELL):
+			return
+		if gen != null and lives_in(spec, world.biome_at(corner.x, corner.y)) <= 0.0:
 			return
 		best = lay_home(spec.den, Vector3i(corner.x, y, corner.y))
 	a.den = best.cell

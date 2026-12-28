@@ -1,0 +1,10 @@
+# A viper's venom (`bite_ill` of the viper): for two minutes the body does not mend by itself (`heals`); a bandage or a poultice still
+# works (fields in content_schema.gd).
+- id: viper_venom
+  title: "[animals.illnesses.viper_venom]"
+  description: "[animals.illnesses.viper_venom.about]"
+  icon: sick
+  time: 120
+  hunger: 1.0
+  effort: 1.0
+  heals: false
