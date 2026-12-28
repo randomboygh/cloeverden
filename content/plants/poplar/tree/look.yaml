@@ -9,7 +9,7 @@
 # fruit in summer and how many px across (none: no fruit); evergreen: it
 # keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
 # looks came with.
-leaves: ["#0f242a", "#1b383d", "#38573f", "#486f57", "#649373", "#90b877", "#add884"]
+leaves: ["#10251e", "#1d3a2c", "#3c592f", "#4a7145", "#62945f", "#8eba61", "#abda6b"]
 bark: ["#1d1a1a", "#48413a", "#716759", "#a89f8c"]
 autumn: ["#c4a83a"]
 since: 5

@@ -41,6 +41,8 @@ const LONGEST := 48.0
 ## The thinnest and widest a shaft is, in world units (3 pixels to 13).
 const THINNEST := 0.19
 const WIDEST := 0.8
+## A fleck's size to its shaft's width (sun_rays.gdshader's FLECK_SIZE).
+const FLECK_SIZE := 0.7
 const MAX_SHAFTS := 384
 const MAX_FLECKS := 512
 ## The step a shaft is looked along at high over the ground (see _length), in world units.
@@ -546,6 +548,14 @@ func _shaft_step(w, job: TreeJob) -> bool:
 	if not job.rings.is_empty():
 		var out := _out_of_crown(w, job, top)
 		top = out - _down * minf(BACK_IN, out.distance_to(top))
+	# Moved aside into the nearest spot of sun its crown's shadow lets through on the ground (TreeVolumes.spot_near), so
+	# the shaft ends in real sunlight, as wide as it.
+	var spot := Vector3.ZERO
+	if not job.rings.is_empty() and _down.y < -0.05:
+		var down_to := top + _down * ((top.y - job.foot) / -_down.y)
+		spot = TreeVolumes.spot_near(Vector2(down_to.x, down_to.z))
+		if spot.z > 0.0:
+			top += Vector3(spot.x - down_to.x, 0.0, spot.y - down_to.z)
 	var length := _length(w, top, job.foot)
 	# Only where it shows in the picture: the ground it falls on (a glade) or its
 	# middle, and a few (HIDDEN_KEPT) where crowns nearer the camera hide it (a thick wood).
@@ -556,6 +566,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 		length = 0.0
 	if length >= 1.0:
 		var look: Color = shaft[1]
+		if spot.z > 0.0:
+			look.r = clampf(look.r, THINNEST, spot.z * 2.0)
 		var motes_at: Vector2 = shaft[2]
 		look.g = length * -_down.y
 		_put(job.shaft_data, top, look)
@@ -568,7 +580,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 		# Its fleck where it meets the ground, in the crown's shadow (the shaft came
 		# through the crown); a crown in front of it hides it. None for a shaft that met no ground.
 		if length < LONGEST:
-			_put(job.fleck_data, top + _down * length, Color(look.r, 0.0, look.b, look.a))
+			_put(job.fleck_data, top + _down * length, Color(spot.z * 2.0 / FLECK_SIZE if spot.z > 0.0 else look.r,
+				0.0, look.b, look.a))
 	return job.next >= job.shafts.size()
 
 
