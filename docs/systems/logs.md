@@ -360,7 +360,8 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
   picture. Its day against the forest's, a storm, a blizzard (the first snow of the run), its night with a torch in hand; then
   that night, where a frame is the dearest, without the small lights, with the real shadow of the nearest light alone
   (`Effects.nearest_alone`; where more than one casts one, from «high» up), without the trees, the water and the things, in a
-  storm, with a pixel a step larger.
+  storm, with the smallest pixel (×0.75, the most of the world on the screen; by day too), since 2026-12-29 in place of a
+  pixel a step larger.
 
 What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,
 nine turns of half a second, thirteen at night, the first 0.15 s of each left out while the picture settles, and every turn

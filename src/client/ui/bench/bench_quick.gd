@@ -68,13 +68,18 @@ const MANY_SHADOWS_FROM := 3
 
 ## Its own cases, timed after the forest's (`here`, its place): the walk, the camp by day set against the forest's day,
 ## its weathers (the blizzard draws the game's first snow), its night with `light` in hand set against its day, its parts
-## against its night, its night in a storm, the dearest a player meets, and last the picture's pixels a step larger (the
-## chunks within reach change with them). `s`: the settings. Without `cheats` no weather and no night.
+## against its night, its night in a storm, the dearest a player meets, and last the smallest pixel (by day too; the
+## chunks within reach change with it). `s`: the settings. Without `cheats` no weather and no night.
 ## `spare`: may be left out for time, the larger the sooner; `scene`, `part`: how the summary calls it.
 static func cases(here: String, s, cheats: bool, light: String) -> Array:
 	var out := [{"of": KIND, "group": "world", "name": "walk %d s through new land to the camp" % (WALK_MS / 1000),
 			"place": here, "walk": true, "to": CAMP, "ms": WALK_MS, "scene": "the walk through new land"},
 		_camp("day", {"ref": "first", "anchor": true, "scene": "the camp by day"})]
+	# The smallest pixel (the most of the world on the screen, «Масштаб»), by day and at night: a player who zooms out plays so.
+	var small := {}
+	if s.values.pixel_scale > 0:
+		small = {"values": {"pixel_scale": 0}, "part": "with a pixel ×%s" % str(s.PIXEL_SIZES[0]), "spare": 2}
+		out.append(_camp("day, pixel ×%s" % str(s.PIXEL_SIZES[0]), {"spare": 3}.merged(small)))
 	if not cheats:
 		return out
 	out.append(_camp("day, storm", {"weather": "storm", "settle": WEATHER_SETTLE_MS, "scene": "the camp in a storm"}))
@@ -96,10 +101,8 @@ static func cases(here: String, s, cheats: bool, light: String) -> Array:
 		out.append(_camp("night, latest things left out", {"leave_out": ids, "part": "without the latest things", "spare": 2}, night))
 	out.append(_camp("night, storm", {"weather": "storm", "settle": WEATHER_SETTLE_MS, "scene": "the camp at night in a storm",
 		"spare": 1}, night))
-	var larger: int = s.values.pixel_scale + 1
-	if larger < s.PIXEL_SIZES.size():
-		out.append(_camp("night, pixel ×%s" % str(s.PIXEL_SIZES[larger]), {"values": {"pixel_scale": larger},
-			"part": "with a pixel ×%s" % str(s.PIXEL_SIZES[larger]), "spare": 2}, night))
+	if not small.is_empty():
+		out.append(_camp("night, pixel ×%s" % str(s.PIXEL_SIZES[0]), small, night))
 	return out
 
 
