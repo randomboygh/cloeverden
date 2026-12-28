@@ -475,6 +475,11 @@ const SCHEMAS := {
 		# A cross (core): set down by the world where a death's sack was once its days are up,
 		# telling who died there to those near, like a sign (Placed.put_grave); never in a bag.
 		"grave": {"type": "bool", "default": false},
+		# The home of a wild beast (a species' `den`, WildlifeHomes): the world sets it down, nobody carries or moves it, and
+		# one whose owners are gone is dug away with a shovel or grows over by itself. `lair_inside`: they sleep in it, out of
+		# sight (a burrow), else on it (a deer's bed). While snow lies it is drawn as `<model>_snow` where there is such a model.
+		"lair": {"type": "bool", "default": false},
+		"lair_inside": {"type": "bool", "default": false},
 		# Food that spoils: it keeps this many game days (slower in the cold, see
 		# Inventory.spoil), then turns into `rots_to` (nothing if none); 0 keeps for ever.
 		"spoils": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1008,6 +1013,17 @@ const SCHEMAS := {
 		# Of its idle frames those with its head down at the ground: [the first one's number in the row, how many], shown as
 		# it drinks ([]: all the idle ones).
 		"graze": {"type": "list", "of": "int", "default": []},
+		# How many idle frames right before those of `graze` are its head on the way down (up again backwards); the idle ones
+		# after them are small stirrings as it stands: its tail one way and the other, last its head up.
+		"bow": {"type": "int", "min": 0, "default": 0},
+		# Frames right before the `sit` ones of it going down to lie (getting up backwards); whether the last but one of the
+		# `sit` ones is the last breathing in.
+		"kneel": {"type": "int", "min": 0, "default": 0},
+		"breathes": {"type": "bool", "default": false},
+		# The way a round of its walk covers in its picture (world units; 0: by its mass). One that goes in leaps: from when to
+		# when in a round (0..1) it is off the ground; it goes ahead then alone, though the rules move it evenly.
+		"stride": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
+		"bounds": {"type": "list", "of": "float", "default": []},
 		"flies": {"type": "bool", "default": false},
 		# The creature the main menu shows sitting on the game's name (the first one marked).
 		"menu": {"type": "bool", "default": false},
@@ -1067,6 +1083,16 @@ const SCHEMAS := {
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
 		# The share of a wild flock that is its `young` (calves among the cows); 0: its young are born in a yard alone.
 		"wild_young": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Its home (WildlifeHomes): the thing (an item's `lair`) a family of it has on its land and sleeps in or on; "" for none.
+		# `winters`: it sleeps there the whole winter, till a noise by it or a blow wakes it.
+		"den": {"type": "ref:items", "soft": true, "default": "", "rel": "lives_in"},
+		"winters": {"type": "bool", "default": false},
+		# How many of its `young` a wild family with a home has in spring, from and to ([0, 0]: none): they go with their
+		# mother, are grown (`grows_to`) by autumn, and no blow hurts them. She keeps people off them, if she has a `bite`;
+		# one that `bites_for_young` fights for nothing else. `mother`: which of the `breeds` she is, "" any.
+		"litter": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [0, 0]},
+		"mother": {"type": "string", "default": ""},
+		"bites_for_young": {"type": "bool", "default": false},
 		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
 		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
 		# much, and a beast may come by night and take it. `fold`: a tame one lies down under a roof near where it

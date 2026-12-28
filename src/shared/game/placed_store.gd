@@ -104,6 +104,8 @@ var snows: Array = []
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
 var hives: Array = []
+## The homes of wild beasts (an item's `lair`, WildlifeHomes).
+var lairs: Array = []
 ## The feeders of the yards (an item's `feeder`), out of which the kept animals eat (Yard).
 var feeders: Array = []
 ## The nests and the coops of the yards (an item's `nest` or `coop`), in which the kept animals lay (Yard).
@@ -119,7 +121,7 @@ var balls := {}
 ## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses, tables and openings (is_opening) alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -449,7 +451,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
 ## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `sap` the
-## portions run into a cup hung on a trunk (Taps), `melt` how far snow has melted, `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
+## portions run into a cup hung on a trunk (Taps), `melt` how far snow has melted, `honey` and `bloom` a beehive's (Hives), `empty` the days a beast's home has stood empty (WildlifeHomes), `set_day` the game day it was set down on, by which it grows old
 ## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -521,6 +523,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
 		e.bloom = clampf(float(more.get("bloom", 0.0)), 0.0, 1.0)
+	if rec.get("lair", false):
+		e.empty = maxf(0.0, float(more.get("empty", 0.0)))
 	if rec.get("rope", 0) > 0:
 		# A rope left hanging (Ropes): the cells it hangs, as many as its item's `rope` at most.
 		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope))
@@ -1093,6 +1097,11 @@ func _clear(corner: Vector3i) -> void:
 			_remove_bush(corner + Vector3i(dx, 0, dz))
 
 
+## Ground cell `cell` made level for what the world itself sets down there (WildlifeHomes).
+func level_ground(cell: Vector3i) -> void:
+	_level_ground(cell)
+
+
 ## Things stand on level ground: a slope under them becomes a whole cube.
 func _level_ground(cell: Vector3i) -> void:
 	if world.slope_mask(cell.x, cell.y, cell.z) != WorldData.FULL:
@@ -1154,7 +1163,7 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
-## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables", "openings") whose north-west cell lies
+## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables", "openings", "lairs") whose north-west cell lies
 ## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
 func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 	var chunks: Dictionary = _role_chunks[role]
@@ -1244,6 +1253,9 @@ func _index(e: Dictionary) -> void:
 			feeders.append(e)
 		if rec.get("nest", false) or int(rec.get("coop", 0)) > 0:
 			nests.append(e)
+	if rec.get("lair", false):
+		lairs.append(e)
+		_add_to(_role_chunks.lairs, chunk, e)
 	if is_catcher(e):
 		catchers.append(e)
 	if e.has("top"):
@@ -1268,7 +1280,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs]:
 		_drop(list, e)
 	if is_same(balls.get(e.cell), e):
 		balls.erase(e.cell)
@@ -1297,8 +1309,9 @@ func _reindex() -> void:
 	tables = []
 	ropes = []
 	cups = []
+	lairs = []
 	balls = {}
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

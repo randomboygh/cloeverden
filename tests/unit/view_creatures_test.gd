@@ -14,7 +14,7 @@ func run() -> void:
 	_test_drawn_states("animals:rabbit", "the hare")
 	_test_drawn_states("animals:squirrel", "the squirrel", 0, "animals:small_carcass", 0)
 	_test_drawn_states("animals:hedgehog", "the hedgehog", 0, "animals:small_carcass", 0)
-	_test_drawn_states("animals:deer", "the deer", 0, "animals:carcass")
+	_test_drawn_states("animals:deer", "the deer", 6, "animals:carcass")
 	_test_drawn_states("animals:cat", "the wildcat", 4)
 	_test_frog_hops()
 	_test_wolf_states()
@@ -83,9 +83,8 @@ func _test_animal_flinch() -> void:
 	c.free()
 
 
-## The boar (tools/art/animals/beasts.py): a row of 40 frames, the walk, idle, attack and run six
-## each, one asleep, the hurt three, the death five; it gallops as it flees, walks about, paws the ground as it warns, plays
-## its hurt frames as a blow lands and its idle as one animation. Killed, its carcass
+## The boar (tools/art/animals/beasts.py): a row of 61 frames; it gallops as it flees, walks about, paws the ground as it warns, plays
+## its hurt frames as a blow lands and lowers its head to the ground at peace. Killed, its carcass
 ## comes before its going and waits for it, takes its sprite and falls as the blow lands,
 ## then lies on its last frame of death till taken; one in a chunk coming in view lies dead
 ## at once.
@@ -94,8 +93,8 @@ func _test_boar_states() -> void:
 	c._build_looks()
 	var kind := "animals:boar"
 	var k = c.looks.get(kind)
-	_check(k != null and k.frames == 40 and k.walk == 6 and k.attack == 6 and k.limp == 6 and k.sit == 1 and k.run == 6 and k.hurt == 3 and k.death == 5 and k.idle_anim,
-		"the boar's row: 40 frames, the walk, attack and run six each, one asleep, the hurt three, the death five, the idle one animation")
+	_check(k != null and k.frames == 61 and k.walk == 12 and k.attack == 6 and k.limp == 12 and k.kneel == 2 and k.sit == 2 and k.run == 10 and k.hurt == 3 and k.death == 5 and k.breathes,
+		"the boar's row: 61 frames, the walk and the limp twelve each, the run ten, the attack six, the hurt three, the death five, lying down two, asleep two")
 	if k == null:
 		c.free()
 		return
@@ -108,38 +107,25 @@ func _test_boar_states() -> void:
 	c._on_born(a)
 	var look = c._looks[a]
 	var now := Time.get_ticks_msec() * 0.001
+	var row := _row(k)
 	var seen := {}
-	a.moving = true
-	a.state = "flee"
-	for i in 60:
-		look.walked = i * 0.05
-		seen[c._frame(a, look, 0.0, now)] = true
-	_check(seen.size() == 6 and seen.keys().all(func(f: int) -> bool: return f >= 26 and f < 32),
-		"it gallops through its run frames as it flees (%s)" % [seen.keys()])
-	seen.clear()
-	a.state = "wander"
-	for i in 60:
-		look.walked = i * 0.03
-		seen[c._frame(a, look, 0.0, now)] = true
-	_check(seen.size() == 6 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 7),
-		"it walks about in its walk frames (%s)" % [seen.keys()])
-	a.moving = false
-	_check(_strike(c, a, look, 1.0, 3) == [[13, 14, 15], [16, 17, 18]], "it paws the ground making ready, then runs its tusks in")
+	_check(_going(c, a, look, "flee", now) == row.run, "it gallops through its run frames as it flees")
+	_check(_going(c, a, look, "wander", now) == row.walk, "it walks about in its walk frames")
+	look.stepping = false
+	_check(_strike(c, a, look, 1.0, 3) == [row.attack.slice(0, 3), row.attack.slice(3)], "it paws the ground making ready, then runs its tusks in")
 	a.state = "warn"
 	seen.clear()
 	for i in 12:
 		seen[c._frame(a, look, 0.0, now + i * CreaturesView.WARN_FRAME)] = true
-	_check(seen.size() == 3 and seen.has(13) and seen.has(14) and seen.has(15), "warning one off, it paws the ground (%s)" % [seen.keys()])
+	_check(seen.size() == 3 and seen.has_all(row.attack.slice(0, 3)), "warning one off, it paws the ground (%s)" % [seen.keys()])
 	a.state = "wander"
 	look.hurt_at = now
-	_check(c._frame(a, look, 0.0, now) == 32 and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == 34,
+	_check(c._frame(a, look, 0.0, now) == row.hurt[0] and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == row.hurt[2],
 		"a blow landed: its hurt frames one after another")
 	_check(c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 3.5) == 0 and look.hurt_at < 0.0, "then it stands again")
-	var idle: Array[int] = []
-	var t: float = look.change_at
-	for i in 7:
-		idle.append(c._frame(a, look, 0.0, t + i * (CreaturesView.IDLE_FRAME + 0.01) + 0.01))
-	_check(idle == [7, 8, 9, 10, 11, 12, 0], "its idle plays through and it stands again (%s)" % [idle])
+	_check_peace(c, a, look, "the boar", now + 10.0)
+	a.state = "wander"
+	look.stepping = false
 	# Killed: the carcass, naming it, comes first (with the things on the ground).
 	var key := Vector2i(0, 0)
 	var drop := ["animals:carcass", a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
@@ -160,7 +146,7 @@ func _test_boar_states() -> void:
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
 	_check(b.frame == 1 and c._dying.has(b) and PixelView.sprite_flash(sprite) == 0, "it falls through its frames of death, the red gone")
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 4 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 40 + 39),
+	_check(b.frame == 4 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, (b.view + 1) * k.frames - 1),
 		"and lies on its last")
 	_check(was_falling and not c.falling(key, drop) and not c.falling(key, ["animals:carcass", drop[1], 0.0, 1]),
 		"the action button waits while it is to fall or falls, and takes it lying (Controls.front_body)")
@@ -195,15 +181,15 @@ func _test_boar_states() -> void:
 	c.free()
 
 
-## The bear (tools/art/animals/beasts.py): a row of 40 frames as the boar's; it strikes through its six attack frames and,
+## The bear (tools/art/animals/beasts.py): a row of 61 frames as the boar's; it strikes through its six attack frames and,
 ## killed, lies on its last frame of death.
 func _test_bear_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:bear"
 	var k = c.looks.get(kind)
-	_check(k != null and k.frames == 40 and k.walk == 6 and k.attack == 6 and k.limp == 6 and k.sit == 1 and k.run == 6 and k.hurt == 3 and k.death == 5 and k.idle_anim,
-		"the bear's row: 40 frames, the walk, attack and run six each, one asleep, the hurt three, the death five, the idle one animation")
+	_check(k != null and k.frames == 61 and k.walk == 12 and k.attack == 6 and k.limp == 12 and k.kneel == 2 and k.sit == 2 and k.run == 10 and k.hurt == 3 and k.death == 5 and k.breathes,
+		"the bear's row: 61 frames, the walk and the limp twelve each, the run ten, the attack six, the hurt three, the death five, lying down two, asleep two")
 	if k == null:
 		c.free()
 		return
@@ -215,11 +201,12 @@ func _test_bear_states() -> void:
 	w.animals.append(a)
 	c._on_born(a)
 	var look = c._looks[a]
+	var row := _row(k)
 	var now := Time.get_ticks_msec() * 0.001
-	_check(_strike(c, a, look, 1.0, 3) == [[13, 14, 15], [16, 17, 18]], "the bear rears up through the first half of its attack frames and strikes through the rest")
+	_check(_strike(c, a, look, 1.0, 3) == [row.attack.slice(0, 3), row.attack.slice(3)], "the bear rears up through the first half of its attack frames and strikes through the rest")
 	a.state = "wander"
 	look.hurt_at = now
-	_check(c._frame(a, look, 0.0, now) == 32, "a blow landed: the bear flinches")
+	_check(c._frame(a, look, 0.0, now) == row.hurt[0], "a blow landed: the bear flinches")
 	var key := Vector2i(0, 0)
 	var drop := ["animals:carcass", a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
 	c._lay_bodies(key, [drop], false, now)
@@ -233,27 +220,27 @@ func _test_bear_states() -> void:
 	var sprite: MeshInstance3D = look.sprite
 	c._on_gone(a)
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 4 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 40 + 39),
+	_check(b.frame == 4 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, (b.view + 1) * k.frames - 1),
 		"killed, the bear lies on its last frame of death")
 	c.hide_bodies(key)
 	c.free()
 
 
-## A beast of tools/art/animals/beasts.py that is no danger to a player: the walk, the idle and the run six frames each, `attack`
-## frames of an attack, `limp` of a limp, one asleep, the hurt three, the death five; it runs as it flees, walks about, plays its hurt frames as
-## a blow lands and its idle as one animation, lies asleep at rest; killed, it falls through its frames of death and lies on
+## A beast of tools/art/animals/beasts.py that is no danger to a player (a doe keeps them off her fawn): the walk twelve frames, the run ten, `attack`
+## of an attack, `limp` of a limp, two asleep; it runs as it flees, walks about, plays its hurt frames as a blow lands,
+## stops, grazes and drinks without a jump (_check_peace), lies down to rest and gets up; killed, it falls through its frames of death and lies on
 ## the last.
-func _test_drawn_states(kind: String, name: String, attack := 0, carcass := "animals:small_carcass", limp := 6) -> void:
+func _test_drawn_states(kind: String, name: String, attack := 0, carcass := "animals:small_carcass", limp := 12) -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var k = c.looks.get(kind)
-	_check(k != null and k.frames == 28 + attack + limp and k.walk == 6 and k.attack == attack and k.limp == limp and k.sit == 1 and k.run == 6 and k.hurt == 3 and k.death == 5
-		and k.idle_anim,
-		"%s's row: the walk, the idle and the run six each, %d of an attack, %d of a limp, one asleep, the hurt three, the death five" % [name, attack, limp])
+	_check(k != null and k.frames == 43 + attack + limp and k.walk == 12 and k.attack == attack and k.limp == limp and k.kneel == 2 and k.sit == 2 and k.run == 10
+		and k.hurt == 3 and k.death == 5 and k.breathes,
+		"%s's row: the walk twelve, the run ten, %d of an attack, %d of a limp, lying down two, asleep two, the hurt three, the death five" % [name, attack, limp])
 	if k == null:
 		c.free()
 		return
-	var asleep := 13 + attack + limp
+	var row := _row(k)
 	var w := RemoteWildlife.new()
 	c.wildlife = w
 	var a := RemoteWildlife.Animal.new()
@@ -263,44 +250,19 @@ func _test_drawn_states(kind: String, name: String, attack := 0, carcass := "ani
 	c._on_born(a)
 	var look = c._looks[a]
 	var now := Time.get_ticks_msec() * 0.001
-	var seen := {}
-	a.moving = true
-	a.state = "flee"
-	for i in 60:
-		look.walked = i * 0.05
-		seen[c._frame(a, look, 0.0, now)] = true
-	_check(seen.size() == 6 and seen.keys().all(func(f: int) -> bool: return f > asleep and f <= asleep + 6),
-		"%s gallops through its run frames as it flees (%s)" % [name, seen.keys()])
-	seen.clear()
-	a.state = "wander"
-	for i in 60:
-		look.walked = i * 0.03
-		seen[c._frame(a, look, 0.0, now)] = true
-	_check(seen.size() == 6 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 7),
-		"%s walks about in its walk frames (%s)" % [name, seen.keys()])
+	_check(_going(c, a, look, "flee", now) == row.run, "%s gallops through its run frames as it flees" % name)
+	_check(_going(c, a, look, "wander", now) == row.walk, "%s walks about in its walk frames" % name)
 	if limp > 0:
-		seen.clear()
 		a.limps = true
-		for i in 60:
-			look.walked = i * 0.03
-			seen[c._frame(a, look, 0.0, now)] = true
-		_check(seen.size() == 6 and seen.keys().all(func(f: int) -> bool: return f >= asleep - 6 and f < asleep), "badly hurt %s limps (%s)" % [name, seen.keys()])
+		_check(_going(c, a, look, "wander", now) == row.limp, "badly hurt %s limps" % name)
 		a.limps = false
-	a.moving = false
-	a.state = "drink"
-	_check(c._frame(a, look, 0.0, now) in [8, 9, 10], "drinking, %s has its head down" % name)
-	a.state = "wander"
+	look.stepping = false
 	look.hurt_at = now
-	_check(c._frame(a, look, 0.0, now) == asleep + 7 and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == asleep + 9,
+	_check(c._frame(a, look, 0.0, now) == row.hurt[0] and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == row.hurt[2],
 		"a blow landed: %s's hurt frames one after another" % name)
 	_check(c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 3.5) == 0 and look.hurt_at < 0.0, "then %s stands again" % name)
-	var idle: Array[int] = []
-	var t: float = look.change_at
-	for i in 7:
-		idle.append(c._frame(a, look, 0.0, t + i * (CreaturesView.IDLE_FRAME + 0.01) + 0.01))
-	_check(idle == [7, 8, 9, 10, 11, 12, 0], "%s's idle plays through and it stands again (%s)" % [name, idle])
-	a.state = "rest"
-	_check(c._frame(a, look, 0.0, now) == asleep, "at rest %s lies asleep" % name)
+	_check_peace(c, a, look, name, now + 10.0)
+	_check_sleep(c, a, look, name, now + 700.0)
 	a.state = "wander"
 	var key := Vector2i(0, 0)
 	var drop := [carcass, a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
@@ -323,13 +285,13 @@ func _test_drawn_states(kind: String, name: String, attack := 0, carcass := "ani
 	c.free()
 
 
-## The frog goes in leaps, the game lifting it (`hops`): in the air it is stretched out, taking off and landing it is not.
+## The frog goes in leaps, the game lifting it (`hops`): it takes off, stretches out, falls and lands in the frames of its leap.
 func _test_frog_hops() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var k = c.looks.get("animals:frog")
-	_check(k != null and k.frames == 9 and k.walk == 2 and k.idle_anim and k.death == 0,
-		"the frog's row: sitting, two of the leap, the idle's six as one animation")
+	_check(k != null and k.frames == 13 and k.walk == 4 and k.death == 0,
+		"the frog's row: 13 frames, four of the leap")
 	if k == null:
 		c.free()
 		return
@@ -342,24 +304,23 @@ func _test_frog_hops() -> void:
 	c._on_born(a)
 	var look = c._looks[a]
 	var leap: Array[int] = []
-	for hop: float in [0.1, 0.5, 0.9]:
+	for hop: float in [0.1, 0.3, 0.6, 0.9]:
 		a.hop = hop
 		leap.append(c._frame(a, look, 0.0, 0.0))
-	_check(leap == [2, 1, 2], "the frog leaps through its two frames (%s)" % [leap])
+	_check(leap == [1, 2, 3, 4], "the frog leaps through its four frames (%s)" % [leap])
 	c.free()
 
 
-## The wolf (tools/art/animals/write_small.py): a row of 39 frames for each view of each of its four coats: the walk, the
-## idle, the howl and the run six each, the attack and the death five, the hurt three, one asleep. It howls while its
+## The wolf (tools/art/animals/write_small.py): a row of 54 frames for each view of each of its four coats. It howls while its
 ## voice lasts, the way it stands, and leaves off to go or to warn one off; a rooster turns sideways to crow.
 func _test_wolf_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:wolf"
 	var k = c.looks.get(kind)
-	_check(k != null and k.frames == 39 and k.walk == 6 and k.attack == 5 and k.cry == 6 and k.sit == 1 and k.run == 6 and k.hurt == 3
-		and k.death == 5 and k.idle_anim and k.views == 3 and k.breeds == 4 and k.mats.size() == 4 and k.coat_colors.size() == 4,
-		"the wolf's row: 39 frames, the walk, idle, howl and run six each, the attack and death five, the hurt three, one asleep, in four coats")
+	_check(k != null and k.frames == 54 and k.walk == 12 and k.attack == 5 and k.cry == 6 and k.kneel == 2 and k.sit == 2 and k.run == 10 and k.hurt == 3
+		and k.death == 5 and k.views == 3 and k.breeds == 4 and k.mats.size() == 4 and k.coat_colors.size() == 4,
+		"the wolf's row: 54 frames, the walk twelve, the run ten, the howl six, the attack and death five, the hurt three, lying down two, asleep two, in four coats")
 	if k == null:
 		c.free()
 		return
@@ -373,45 +334,34 @@ func _test_wolf_states() -> void:
 	c._on_born(a)
 	var look = c._looks[a]
 	var now := Time.get_ticks_msec() * 0.001
-	# The frames shown as it covers three rounds of the walk in state `state`.
-	var going := func(state: String) -> Array:
-		var seen := {}
-		a.moving = true
-		a.state = state
-		for i in 60:
-			look.walked = i * 0.05
-			seen[c._frame(a, look, 0.0, now)] = true
-		a.moving = false
-		var list := seen.keys()
-		list.sort()
-		return list
-	_check(going.call("wander") == [1, 2, 3, 4, 5, 6] and going.call("hunt") == [25, 26, 27, 28, 29, 30],
+	var row := _row(k)
+	_check(_going(c, a, look, "wander", now) == row.walk and _going(c, a, look, "hunt", now) == row.run,
 		"it walks about in its walk frames and gallops after its prey")
-	_check(_strike(c, a, look, 1.0, 3) == [[13, 14], [15, 16, 17]], "it crouches in the first two of its attack frames and leaps through the rest")
-	a.state = "rest"
-	_check(c._frame(a, look, 0.0, now) == 24, "asleep, it lies curled up")
+	_check(_strike(c, a, look, 1.0, 3) == [row.attack.slice(0, 2), row.attack.slice(2)], "it crouches in the first two of its attack frames and leaps through the rest")
+	a.state = "wander"
+	_check_sleep(c, a, look, "the wolf", now)
 	a.state = "wander"
 	look.view = CreaturesView.FRONT
 	c.cry(a, 3.0)
 	var howl: Array[int] = []
 	for i in 6:
 		howl.append(c._frame(a, look, 0.0, look.cry_at + 0.25 + i * 0.5))
-	_check(howl == [18, 19, 20, 21, 22, 23] and look.view == CreaturesView.FRONT, "it howls while its voice lasts, the way it stands (%s)" % [howl])
+	_check(howl == row.cry and look.view == CreaturesView.FRONT, "it howls while its voice lasts, the way it stands (%s)" % [howl])
 	_check(c._frame(a, look, 0.0, look.cry_at + 3.01) == 0 and look.cry_at < 0.0, "then it stands")
 	c.cry(a, 3.0)
 	a.state = "warn"
-	_check(c._frame(a, look, 0.0, look.cry_at + 0.1) == 13 and look.cry_at < 0.0, "it leaves off howling to warn one off")
+	_check(c._frame(a, look, 0.0, look.cry_at + 0.1) == row.attack[0] and look.cry_at < 0.0, "it leaves off howling to warn one off")
 	c.cry(a, 3.0)
-	_check(going.call("wander") == [1, 2, 3, 4, 5, 6] and look.cry_at < 0.0, "and as it goes")
+	_check(_going(c, a, look, "wander", now) == row.walk and look.cry_at < 0.0, "and as it goes")
 	look.hurt_at = now
-	_check(c._frame(a, look, 0.0, now) == 31, "a blow landed: it flinches")
+	_check(c._frame(a, look, 0.0, now) == row.hurt[0], "a blow landed: it flinches")
 	var key := Vector2i(0, 0)
 	c._lay_bodies(key, [["animals:carcass", a.pos, 0.0, {"n": 1, "body": kind, "tint": 3}]], false, now)
 	c.flinch(a, 0.3, a.pos - Vector3(1.0, 0.0, 0.0))
 	var b = c._bodies[key].values()[0]
 	c._on_gone(a)
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 4 and b.sprite.material_override == k.material(3, b.view * 39 + 38), "killed, a white one lies white on its last frame of death")
+	_check(b.frame == 4 and b.sprite.material_override == k.material(3, (b.view + 1) * k.frames - 1), "killed, a white one lies white on its last frame of death")
 	c.hide_bodies(key)
 	var rooster := RemoteWildlife.Animal.new()
 	rooster.kind = "animals:rooster"
@@ -429,11 +379,11 @@ func _test_wolf_states() -> void:
 func _test_cattle_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
-	for one: Array in [["animals:cow", 32, 2], ["animals:bull", 37, 1], ["animals:calf", 32, 1]]:
+	for one: Array in [["animals:cow", 47, 2], ["animals:bull", 52, 1], ["animals:calf", 47, 1]]:
 		var k = c.looks.get(one[0])
-		_check(k != null and k.frames == one[1] and k.walk == 6 and k.cry == 3 and k.sit == 2 and k.run == 6 and k.hurt == 3 and k.death == 5
-			and k.idle_anim and k.views == 3 and k.breeds == 5 and k.wools == one[2] and k.mats.size() == 5 and k.warns == (2 if one[1] == 37 else 1),
-			"%s: the walk, the idle and the run six frames each, the low and the flinch three, the fall five, in five coats" % one[0])
+		_check(k != null and k.frames == one[1] and k.walk == 12 and k.cry == 3 and k.kneel == 2 and k.sit == 3 and k.run == 10 and k.hurt == 3 and k.death == 5
+			and k.views == 3 and k.breeds == 5 and k.wools == one[2] and k.mats.size() == 5 and k.warns == (2 if one[1] == 52 else 1),
+			"%s: the walk twelve frames, the run ten, the low and the flinch three, the fall five, lying down two, in five coats" % one[0])
 	var w := RemoteWildlife.new()
 	c.wildlife = w
 	var a := RemoteWildlife.Animal.new()
@@ -442,6 +392,7 @@ func _test_cattle_states() -> void:
 	w.animals.append(a)
 	c._on_born(a)
 	var look = c._looks[a]
+	var row := _row(c.looks[a.kind])
 	# It stood with its back to the one who struck it.
 	look.view = CreaturesView.BACK
 	look.side = 1.0
@@ -450,10 +401,98 @@ func _test_cattle_states() -> void:
 	var paws: Array[int] = []
 	for i in 5:
 		paws.append(c._frame(a, look, 0.0, 10.0 + (i + 0.5) * CreaturesView.WARN_FRAME))
-	_check(paws == [13, 14, 13, 14, 13], "it paws the ground (%s)" % [paws])
+	_check(paws == [0, 1, 0, 1, 0].map(func(i: int) -> int: return row.attack[i]), "it paws the ground (%s)" % [paws])
 	_check(look.view == CreaturesView.SIDE and look.side == signf(PixelView.screen_dir(Vector2(-1.0, 0.0)).x), "turned to the one it warns, not moving a step")
-	_check(_strike(c, a, look, 20.0, 3) == [[13, 14], [15, 16, 17]], "and so as it makes ready; then it butts")
+	_check(_strike(c, a, look, 20.0, 3) == [row.attack.slice(0, 2), row.attack.slice(2)], "and so as it makes ready; then it butts")
 	c.free()
+
+
+## The frames of each state in a row of kind `k`, in the order they are drawn in: `idle` is what the others leave.
+static func _row(k) -> Dictionary:
+	var parts := {"walk": k.walk, "idle": 0, "hop": k.hop, "attack": k.attack, "limp": k.limp, "cry": k.cry, "kneel": k.kneel,
+		"sit": k.sit, "run": k.run, "hurt": k.hurt, "death": k.death, "leap": k.leap, "ridden": k.ridden}
+	parts.idle = k.frames - 1
+	for part: String in parts:
+		if part != "idle":
+			parts.idle -= parts[part]
+	var out := {}
+	var at := 1
+	for part: String in parts:
+		out[part] = range(at, at + parts[part])
+		at += parts[part]
+	return out
+
+
+## The frames shown, sorted, as animal `a` goes three units in state `state`.
+func _going(c, a, look, state: String, now: float) -> Array:
+	var seen := {}
+	a.moving = true
+	a.state = state
+	for i in 150:
+		look.walked = i * 0.02
+		seen[c._frame(a, look, 0.0, now)] = true
+	a.moving = false
+	a.state = "wander"
+	var list := seen.keys()
+	list.sort()
+	return list
+
+
+## The frames animal `a` shows one after another as it stands in state `state` for `seconds` from `from` on, looked at
+## sixty times a second; the same one twice in a row is told once.
+func _passing(c, a, look, state: String, from: float, seconds: float) -> Array:
+	a.moving = false
+	a.state = state
+	var out := []
+	for i in int(seconds * 60.0):
+		var f: int = c._frame(a, look, 0.0, from + i / 60.0)
+		if out.is_empty() or out[-1] != f:
+			out.append(f)
+	return out
+
+
+## Animal `a`, stopped in the middle of a step, ends it and stands; for minutes at peace it shows every one of its idle
+## frames, its head never at the ground (`graze`) nor up from it without the frames between (`bow`).
+func _check_peace(c, a, look, name: String, now: float) -> void:
+	var k = c.looks[a.kind]
+	var row := _row(k)
+	_going(c, a, look, "wander", now)
+	var stop := _passing(c, a, look, "wander", now, 1.0)
+	stop = stop.slice(0, stop.find(0) + 1)
+	_check(not stop.is_empty() and stop.slice(0, -1).all(func(f: int) -> bool: return f in row.walk), "%s ends its step and stands (%s)" % [name, stop])
+	var idle := _passing(c, a, look, "wander", now + 1.0, 600.0)
+	var shown := {}
+	var jumps := []
+	var low := range(k.low, k.low + k.lows)
+	var steps := [0] + range(k.low - k.bow, k.low)
+	for i in idle.size():
+		shown[idle[i]] = true
+		if i == 0:
+			continue
+		var was: int = idle[i - 1]
+		var f: int = idle[i]
+		if f in low and not was in low and was != steps[-1] or was in low and not f in low and f != steps[-1]:
+			jumps.append([was, f])
+	_check(row.idle.all(func(f: int) -> bool: return shown.has(f)) and shown.size() == row.idle.size() + 1, "%s shows all its idle frames at peace (%s)" % [name, shown.keys()])
+	_check(jumps.is_empty(), "%s lowers its head and lifts it through the frames between (%s)" % [name, jumps])
+	var drinks := _passing(c, a, look, "drink", now + 601.0, 3.0)
+	_check(drinks.size() > k.bow + 1 and drinks.slice(-2).all(func(f: int) -> bool: return f in low), "drinking, %s has its head down (%s)" % [name, drinks])
+	var up := _passing(c, a, look, "alert", now + 604.0, 1.0)
+	_check(up[-1] == 0, "come near, %s has its head up (%s)" % [name, up])
+
+
+## Animal `a` lies down through its frames of kneeling, breathes asleep, and gets up the way it lay down.
+func _check_sleep(c, a, look, name: String, now: float) -> void:
+	var row := _row(c.looks[a.kind])
+	look.stepping = false
+	look.idle = 0
+	look.change_at = now + 1.0
+	var stands: int = c._frame(a, look, 0.0, now)
+	var down := _passing(c, a, look, "rest", now, 6.0)
+	_check(stands == 0 and down.slice(0, 2) == row.kneel and down.slice(2).all(func(f: int) -> bool: return f in row.sit.slice(-2)) and down.size() > 4,
+		"at rest %s lies down and breathes asleep (%s)" % [name, down])
+	var up := _passing(c, a, look, "wander", now + 6.0, 1.0)
+	_check(up.slice(0, 3) == [row.kneel[1], row.kneel[0], 0], "%s gets up (%s)" % [name, up])
 
 
 ## The frames animal `a` shows from `now` on as it makes ready and as it strikes (`blows` moments of the blow), each once, in order.
@@ -480,8 +519,8 @@ func _test_grouse_states() -> void:
 	c._build_looks()
 	var kind := "animals:grouse"
 	var k = c.looks.get(kind)
-	_check(k != null and k.frames == 20 and k.walk == 4 and k.hop == 4 and k.attack == 0 and k.run == 0 and k.hurt == 4 and k.death == 4 and k.idle_anim,
-		"the grouse's row: 20 frames, the wing beat, the steps, hurt and death four each, the idle one animation")
+	_check(k != null and k.frames == 31 and k.walk == 8 and k.hop == 8 and k.attack == 0 and k.run == 0 and k.hurt == 4 and k.death == 4,
+		"the grouse's row: 31 frames, the wing beat and the steps eight each, hurt and death four")
 	if k == null:
 		c.free()
 		return
@@ -494,35 +533,36 @@ func _test_grouse_states() -> void:
 	c._on_born(a)
 	var look = c._looks[a]
 	var now := Time.get_ticks_msec() * 0.001
+	var row := _row(k)
 	var seen := {}
 	a.flying = true
-	for i in 8:
-		seen[c._frame(a, look, float(i), now)] = true
-	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+	for i in 160:
+		seen[c._frame(a, look, i / 16.0, now)] = true
+	_check(seen.size() == 8 and seen.has_all(row.walk),
 		"the grouse beats its wings in the air (%s)" % [seen.keys()])
 	seen.clear()
 	a.flying = false
 	a.moving = true
-	for i in 12:
-		look.walked = i * 0.12
+	for i in 60:
+		look.walked = i * 0.02
 		seen[c._frame(a, look, 0.0, now)] = true
-	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 8 and f < 12),
+	_check(seen.size() == 8 and seen.has_all(row.hop),
 		"the grouse walks on the ground in its steps, never sitting between them (%s)" % [seen.keys()])
 	a.moving = false
 	look.hurt_at = now
-	_check(c._frame(a, look, 0.0, now) == 12, "a blow landed: the grouse flinches")
+	_check(c._frame(a, look, 0.0, now) == row.hurt[0], "a blow landed: the grouse flinches")
 	c.free()
 
 
-## The birds drawn by hand (tools/art/<bird>_art.gd): a row of 13 frames, the wing beat and the
-## steps or hops on the ground four each, no hurt (a struck one flashes red on its own frame) and
+## The birds drawn by hand (tools/art/<bird>_art.gd): a row of the wing beat and the
+## steps or hops on the ground eight each, no hurt (a struck one flashes red on its own frame) and
 ## one frame of death; the wing beats play in the air, the ground frames as it goes about.
 func _test_hand_bird_states(kind: String, name: String, walks: bool) -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var k = c.looks.get(kind)
-	_check(k != null and k.frames == 13 and k.walk == 4 and k.hop == 4 and k.attack == 0 and k.run == 0 and k.hurt == 0 and k.death == 1 and k.idle_anim,
-		"%s's row: 13 frames, the wing beat and the ground frames four each, no hurt, one of death, the idle one animation" % name)
+	_check(k != null and k.frames == (24 if k.bow > 0 else 21) and k.walk == 8 and k.hop == 8 and k.attack == 0 and k.run == 0 and k.hurt == 0 and k.death == 1,
+		"%s's row: the wing beat and the ground frames eight each, no hurt, one of death" % name)
 	if k == null:
 		c.free()
 		return
@@ -535,24 +575,24 @@ func _test_hand_bird_states(kind: String, name: String, walks: bool) -> void:
 	c._on_born(a)
 	var look = c._looks[a]
 	var now := Time.get_ticks_msec() * 0.001
+	var row := _row(k)
 	var seen := {}
 	a.flying = true
-	for i in 8:
-		seen[c._frame(a, look, float(i), now)] = true
-	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+	for i in 160:
+		seen[c._frame(a, look, i / 16.0, now)] = true
+	_check(seen.size() == 8 and seen.has_all(row.walk),
 		"%s beats its wings in the air (%s)" % [name, seen.keys()])
 	seen.clear()
 	a.flying = false
 	a.moving = true
-	for i in 24:
-		look.walked = i * 0.06
+	for i in 150:
+		look.walked = i * 0.01
 		seen[c._frame(a, look, 0.0, now)] = true
-	var ground: Array = seen.keys().filter(func(f: int) -> bool: return f >= 8 and f < 12)
-	_check(ground.size() == 4 and seen.size() == (4 if walks else 5) and seen.keys().all(func(f: int) -> bool: return f == 0 or f >= 8 and f < 12),
+	_check(seen.has_all(row.hop) and seen.size() == (8 if walks else 9) and (walks or seen.has(0)),
 		"%s goes about on the ground in its %s (%s)" % [name, "steps" if walks else "hops", seen.keys()])
 	a.moving = false
 	look.hurt_at = now
-	_check(c._frame(a, look, 0.0, now) < 8, "a blow landed: %s keeps its own frame (no hurt frames)" % name)
+	_check(c._frame(a, look, 0.0, now) in [0] + row.walk + row.idle, "a blow landed: %s keeps its own frame (no hurt frames)" % name)
 	c.free()
 
 

@@ -33,6 +33,8 @@ const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "
 ## How many places one keeps at most, and how many lands a rare phenomenon comes to.
 const PLACES_MOST := 512
 const LANDS_MOST := 256
+## And how many homes of beasts among the places: past it the first found is forgotten, or the hares' would crowd out all else.
+const LAIRS_MOST := 128
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 
@@ -200,9 +202,20 @@ func note(kind: String, id: String, fact: String) -> bool:
 func find_place(kind: String, cell: Vector2i) -> bool:
 	if places.size() >= PLACES_MOST or place_near(kind, cell, Places.same(kind)) or not Places.known(kind):
 		return false
+	if Places.lair(kind):
+		var homes := places.filter(func(p: Array) -> bool: return Places.lair(p[0]))
+		if homes.size() >= LAIRS_MOST:
+			places.erase(homes[0])
 	places.append([kind, cell.x, cell.y])
 	noted.emit("places", kind, "%d,%d" % [cell.x, cell.y])
 	return true
+
+
+## Place number `i` of `places` is there no more (a beast's home grown over or dug away, Places).
+func forget_place(i: int) -> void:
+	var p: Array = places[i]
+	places.remove_at(i)
+	noted.emit("places", p[0], "%d,%d" % [p[1], p[2]])
 
 
 ## Whether a place of kind `kind` is known within `reach` cells of column `cell`.

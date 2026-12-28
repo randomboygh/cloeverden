@@ -199,6 +199,11 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) else "[unpin_insect_n2]"), true])
 	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
+	if Placed.is_lair(e):
+		# Nobody carries it: an empty one is dug away with a shovel (Placed.take_up says why not).
+		if builds:
+			out.append(["take", "[dig_it_away]", true])
+		return
 	if not Placed.goes_into_bag(e):
 		if builds and Placed.is_fire(e) and not e.lit:
 			out.append(["apart", "[take_the_campfire_apart]", true])

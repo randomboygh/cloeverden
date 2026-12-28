@@ -20,29 +20,37 @@ from beasts import PALETTES  # noqa: E402
 
 CONTENT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The squirrel and the hedgehog have too little health to limp (Wildlife.LIMP_LEAST).
-SMALL = ["stand", "walk", "idle", "sleep", "run", "hurt", "death"]
-QUIET = ["stand", "walk", "idle", "limp", "sleep", "run", "hurt", "death"]
-FIGHTS = ["stand", "walk", "idle", "attack", "limp", "sleep", "run", "hurt", "death"]
+SMALL = ["stand", "walk", "idle", "kneel", "sleep", "run", "hurt", "death"]
+QUIET = ["stand", "walk", "idle", "limp", "kneel", "sleep", "run", "hurt", "death"]
+FIGHTS = ["stand", "walk", "idle", "attack", "limp", "kneel", "sleep", "run", "hurt", "death"]
 STATES = {
     "bear": FIGHTS,
-    "deer": QUIET,
+    "bear_cub": QUIET,
+    # It fights for its fawn alone.
+    "deer": FIGHTS,
+    "fawn": QUIET,
     "boar": FIGHTS,
+    "piglet": QUIET,
     "fox": QUIET,
     "rabbit": QUIET,
     "squirrel": SMALL,
     "cat": FIGHTS,
     "hedgehog": SMALL,
-    # Its leap is the game's (`hops`: it lifts the frog itself), so a frame in the air and one coming down are enough; nobody
-    # strikes it.
+    # Its leap is the game's (`hops`: it lifts the frog itself), so its frames are those in the air alone, set on the
+    # ground; nobody strikes it.
     "frog": ["stand", "leap", "idle"],
 }
+# The bundle of a young one is its mother's.
+BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar"}
+# The drawings one under another in a sheet, a coat each (`breeds`).
+LOOKS = {"deer": ["deer", "doe"]}
 
 
 def leaps(moves):
-    """The frog in the air and coming down, both set on the ground."""
+    """The frog leaping off, stretched in the air, reaching for the ground and down, all set on the ground."""
     ground = bounds(moves["stand"])[3]
     out = []
-    for frame in (moves["walk"][3], moves["walk"][4]):
+    for frame in (moves["walk"][3], moves["walk"][5], moves["walk"][8], moves["walk"][9]):
         up = ground - bounds([frame])[3]
         out.append({(x, y + up): c for (x, y), c in frame.items()})
     return out
@@ -50,10 +58,11 @@ def leaps(moves):
 
 def write(name):
     rows = []
-    for moves in FRAMES[name]:
-        left, _top, right, ground = bounds(moves["stand"])
-        frames = [f for state in STATES[name] for f in (leaps(moves) if state == "leap" else moves[state])]
-        rows.append((frames, (left + right) // 2, ground))
+    for look in LOOKS.get(name, [name]):
+        for moves in FRAMES[look]:
+            left, _top, right, ground = bounds(moves["stand"])
+            frames = [f for state in STATES[name] for f in (leaps(moves) if state == "leap" else moves[state])]
+            rows.append((frames, (left + right) // 2, ground))
     half, high = 0, 0
     for frames, middle, ground in rows:
         left, top, right, bottom = bounds(frames)
@@ -65,7 +74,7 @@ def write(name):
         for i, frame in enumerate(frames):
             cell = picture(frame, PALETTES[name], (middle - half, ground - high, middle + half, ground))
             sheet.paste(cell, (i * half * 2, v * high))
-    hand_art.save(sheet, os.path.join(CONTENT, name, "sprites", "creatures", name + ".png"))
+    hand_art.save(sheet, os.path.join(CONTENT, BUNDLES.get(name, name), "sprites", "creatures", name + ".png"))
     print(name, sheet.size, "%d frames of %dx%d" % (len(rows[0][0]), half * 2, high))
 
 

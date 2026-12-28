@@ -23,17 +23,22 @@
   count: 6
   brood: 0.8
   sprite: horse
-  frames: 45
+  frames: 70
   shade: 0.72
-  walk: 6
+  walk: 12
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
-  ridden: 13
+  ridden: 23
   idle_anim: true
   views: 3
+  stride: 1.0
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
   breeds: [wild, bay, chestnut, pinto, grey, black]
   flock: [4, 6]
   wild_young: 0.2
@@ -69,8 +74,8 @@
   tack: horse_tack
   seat_up: 10
   seat_back: 3
-  seat_walk: [0, 1, 0, 0, 1, 0]
-  seat_run: [2, 1, 0, 1, 2, 2]
+  seat_walk: [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0]
+  seat_run: [2, 1, 1, 0, 0, 1, 2, 2, 2, 2]
 - id: foal
   title: "[animals.creatures.foal]"
   mass: 60
@@ -81,16 +86,21 @@
   active: day
   count: 0
   sprite: foal
-  frames: 32
+  frames: 47
   shade: 0.72
-  walk: 6
+  walk: 12
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
   views: 3
+  stride: 0.75
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
   breeds: [wild, bay, chestnut, pinto, grey, black]
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]

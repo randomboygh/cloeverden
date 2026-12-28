@@ -5,8 +5,8 @@
 # and without trees (roost: trees) it sleeps on the ground.
 # The picture, sprites/creatures/<sprite>.png of this bundle, is drawn by tools/art/animals/write_small.py
 # from parts as letters: rows for the side, the front and the back, in each sitting, the wing beat (walk:
-# the frames a flyer plays in the air), the idle's other frames (one animation), the hop on the ground
-# (hop: hops), four frames each, and one frame of death (no hurt frames: a struck one flashes red); killed,
+# the frames a flyer plays in the air), standing about (`bow`, `graze`), the hop on the ground (hop: hops), and one
+# frame of death (no hurt frames: a struck one flashes red); killed,
 # it lies on its death frame till its carcass is taken.
 - id: sparrow
   title: "[animals.creatures.sparrow]"
@@ -19,12 +19,14 @@
   count: 18
   brood: 3
   sprite: sparrow
-  frames: 13
-  walk: 4
-  hop: 4
+  frames: 24
+  walk: 8
+  hop: 8
   death: 1
   idle_anim: true
   views: 3
+  graze: [11, 2]
+  bow: 2
   flies: true
   coat: feathers
   menu: true

@@ -24,6 +24,7 @@ func run() -> void:
 	_test_fruit_cards()
 	_test_volume_regrow()
 	_test_tree_fit()
+	_test_sun_spots()
 	_test_crown_snow()
 	_test_crowns_ordered()
 	_test_crowns_shaded()
@@ -96,7 +97,7 @@ func _test_tree_volumes() -> void:
 			var cu: PackedFloat32Array = lk.parts[k].custom
 			for c in range(0, cu.size(), 4):
 				apart = apart and (int(cu[c]) % 8 in [4, 5]) == (k == 1)
-		apart = apart and lk.parts[0].quads + lk.parts[1].quads == lk.quads
+		apart = apart and lk.parts[0].quads + TreeVolumes.wood_quads(lk) == lk.quads
 	_check(apart, "the 3D trees' looks are their crowns' quads and their wood's apart")
 	# Its stumps (one a look, each cut over its foot, its wood ending with the cut's face and the cushion of snow on
 	# it) and its pieces of wood (p3d_wood.py), and a look's wood ends with the face of its cut, drawn while the tree
@@ -124,7 +125,7 @@ func _test_tree_volumes() -> void:
 	var mesh := TreeVolumes.build(w, 0, 0)
 	_check(mesh != null and i >= 0 and mesh.get_surface_count() == 2
 		and mesh.surface_get_array_len(0) == TreeVolumes.looks[oak][i].parts[0].quads * 4
-		and mesh.surface_get_array_len(1) == TreeVolumes.looks[oak][i].parts[1].quads * 4,
+		and mesh.surface_get_array_len(1) == TreeVolumes.wood_quads(TreeVolumes.looks[oak][i]) * 4,
 		"a chunk's oak is its look's quads, its crown's and its wood's, 4 corners a quad")
 	if mesh != null and mesh.get_surface_count() == 2:
 		_check(mesh.surface_get_material(0) == mat and mesh.surface_get_material(1) == wood,
@@ -199,7 +200,8 @@ func _test_tree_volumes() -> void:
 	for sp: int in TreeVolumes.looks:
 		for one: Dictionary in TreeVolumes.looks[sp]:
 			light = light and one.shade != one.parts \
-				and one.shade[0].quads + one.shade[1].quads < one.quads
+				and one.shade[0].quads + one.shade[1].quads \
+				< one.quads + (one.core.quads if one.has("core") else 0)
 			light = light and (one.shade[0].spheroid as PackedFloat32Array).size() == one.shade[0].pos.size() * 4
 	_check(light, "every grown 3D tree's look has its shadow's lighter copy (export_shade.py run after the exports)")
 	# The light trees (Settings `light_trees`, weak phones): a tree in leaf draws its wood from its shadow's copy and
@@ -595,7 +597,7 @@ func _test_broadleaf_volumes() -> void:
 				if kind == 0:
 					var at: Vector3 = crown.pos[c >> 2]
 					held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
-			parts = parts and kinds.keys().size() == 2 and kinds.has(0) and kinds.has(2)
+			parts = parts and kinds.keys() == [0] and _core_left(lk)
 			var wcu: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wcu.size(), 4):
 				parts = parts and (int(wcu[c]) % 8 == 5 or (int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 == 0))
@@ -605,7 +607,7 @@ func _test_broadleaf_volumes() -> void:
 			var lift := (w - floorf(w / 4096.0) * 4096.0) / 1000.0
 			word = word and is_equal_approx(light, -0.75 if id == "plants:acacia" else 0.0)
 			word = word and lift > 0.8 and lift < (0.9 if styles[id] == "dots" else 1.0)
-		_check(parts, "%s: its crown its clumps and core, its wood plain tubes" % id)
+		_check(parts, "%s: its crown its clumps, its core undrawn and limbs in its place, its wood plain tubes" % id)
 		_check(held, "%s: every look's spheroid holds its clumps" % id)
 		_check(word, "%s: its leaves' light and lift as the mockup's" % id)
 		# Its leaves lit by their lumps' true normals (export_p3d.lump_maps): each clump's word names one of its maps
@@ -1025,10 +1027,10 @@ func _test_volume_seasons_dry_oak() -> void:
 			continue
 		var lk: Dictionary = TreeVolumes.looks[oak][i]
 		var bare := y == TreeVolumes.YEAR_BARE
-		var want := {TreeVolumes.LEAVES_WHOLE: [lk.parts[0].quads, lk.parts[1].quads],
-			TreeVolumes.LEAVES_GOING: [lk.parts[0].quads, lk.parts[1].quads + (lk.winter_quads if bare else 0)],
+		var want := {TreeVolumes.LEAVES_WHOLE: [lk.parts[0].quads, TreeVolumes.wood_quads(lk)],
+			TreeVolumes.LEAVES_GOING: [lk.parts[0].quads, TreeVolumes.wood_quads(lk) + (lk.winter_quads if bare else 0)],
 			TreeVolumes.LEAVES_GONE: [0 if bare else lk.parts[0].quads,
-				lk.parts[1].quads + (lk.winter_quads if bare else 0)]}
+				TreeVolumes.wood_quads(lk) + (lk.winter_quads if bare else 0)]}
 		var ok := true
 		for amount: float in [1.0, 0.9, 0.5]:
 			TreeVolumes.set_leaves(amount)
@@ -1057,6 +1059,64 @@ func _test_volume_seasons_dry_oak() -> void:
 		_check(ok, "an oak %s: its crown, its wood and its winter by the stage (falling too), its year told the shader"
 			% ("going bare" if bare else "keeping dry leaves"))
 	TreeVolumes.set_leaves(1.0)
+
+
+## Whether look `lk` of a broadleaf is laid open (TreeVolumes._opened): its core kept undrawn, the limbs its gaps show
+## (a small tree's leaves may hide none) tubes out of its winter's wood, no more quads than the core had, no twig among
+## them and none left to the winter alone that is thicker.
+func _core_left(lk: Dictionary) -> bool:
+	if not lk.has("core") or lk.core.quads == 0:
+		return false
+	var limbs: Dictionary = lk.get("limbs", {"quads": 0, "custom": PackedFloat32Array()})
+	var ok: bool = limbs.quads <= lk.core.quads
+	var least := 0.0 if limbs.quads == 0 else INF
+	var lu: PackedFloat32Array = limbs.custom
+	for q: int in limbs.quads:
+		ok = ok and int(lu[q * 16]) % 8 == 4 and (int(lu[q * 16]) >> 3) & 64 == 0
+		least = minf(least, lu[q * 16 + 1])
+	if not lk.has("winter"):
+		return ok and limbs.quads == 0
+	var wu: PackedFloat32Array = lk.winter[0].custom
+	for q: int in lk.winter[0].quads:
+		if (int(wu[q * 16]) >> 3) & 64 == 0:
+			ok = ok and wu[q * 16 + 1] <= least + 0.001
+	return ok
+
+
+## The spots of sun in the trees' shade: each inside its own cell (the shader looks at one alone), the same again every
+## SPOT_SIDE cells, kept by the atlas, the nearest found for a shaft to end in.
+func _test_sun_spots() -> void:
+	var inside := true
+	var some := 0
+	for z in range(-3, TreeVolumes.SPOT_SIDE):
+		for x in range(-3, TreeVolumes.SPOT_SIDE):
+			var s := TreeVolumes.spot(Vector2i(x, z))
+			if s.z > 0.0:
+				some += 1
+				inside = inside and minf(s.x, s.y) >= s.z and maxf(s.x, s.y) + s.z <= 1.0
+			inside = inside and s == TreeVolumes.spot(Vector2i(x + TreeVolumes.SPOT_SIDE, z - TreeVolumes.SPOT_SIDE))
+	_check(inside and some > 300, "the spots of sun lie each in its cell, over and over (%d)" % some)
+	var near := true
+	var found := 0
+	for k in 200:
+		var at := Vector2(k * 1.37 - 90.0, k * -0.83 + 20.0)
+		var s := TreeVolumes.spot_near(at)
+		if s.z > 0.0:
+			found += 1
+			var c := Vector2i((Vector2(s.x, s.y) / TreeVolumes.SPOT_CELL).floor())
+			near = near and Vector2(s.x, s.y).distance_to(at) <= TreeVolumes.SPOT_CELL \
+				and is_equal_approx(TreeVolumes.spot(c).z * TreeVolumes.SPOT_CELL, s.z)
+	_check(near and found > 150, "a shaft finds the spot of sun beside it (%d of 200)" % found)
+	var codes: Texture2D = TreeVolumes._uniforms.codes
+	var row: int = TreeVolumes._uniforms.spots_y
+	var c := Vector2i(5, 9)
+	while TreeVolumes.spot(c).z == 0.0:
+		c.x += 1
+	var kept := codes.get_image().get_pixel(c.x + c.y * TreeVolumes.SPOT_SIDE, row)
+	_check(Vector3(kept.r, kept.g, kept.b).is_equal_approx(TreeVolumes.spot(c)), "the atlas keeps the spots of sun")
+	var caster := TreeVolumeShader.code
+	_check(caster.contains("const float SPOT_CELL = %s;" % TreeVolumes.SPOT_CELL)
+		and caster.contains("const float SPOT_SIDE = %d.0;" % TreeVolumes.SPOT_SIDE), "the shader's cells of spots are the client's")
 
 
 func _test_volume_seasons_cards() -> void:

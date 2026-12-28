@@ -417,4 +417,4 @@ def flight(name, plan=False):
 
 def strokes(name):
     """The four strokes of the wings of a bird of the land: the side, the front, the back."""
-    return [[seen(LAND[name](yaw, i * pi / 2)) for i in range(4)] for yaw in (0, pi / 2, -pi / 2)]
+    return [[seen(LAND[name](yaw, i * pi / 4)) for i in range(8)] for yaw in (0, pi / 2, -pi / 2)]

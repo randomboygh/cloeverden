@@ -155,6 +155,9 @@ var _last_at := Vector3.INF
 ## over QUIET_SETTLE seconds (see quiet). On the server it is what the client tells,
 ## checked over a socket against how the body went (Player.asked_pace).
 var pace := 1.0
+## When the hands last struck, dug or set something down (Time.get_ticks_msec, act): a beast asleep in its home hears it
+## (WildlifeHomes).
+var worked_at := -1000000
 ## Where things were thrown away: those are not taken by themselves until the
 ## character has walked off (see WorldActions.pick_up_near).
 var held_back: Array[Vector3] = []

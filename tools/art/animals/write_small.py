@@ -31,7 +31,7 @@ from small_kit import OUTLINE  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
-    "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
+    "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
     "hen": "chicken", "rooster": "chicken", "chick": "chicken",
 }
 FLOCKS = list(flight_birds.FLOCKS)
@@ -152,7 +152,7 @@ def donkey_gear():
 def fish(name):
     """A fish's rows: all its ways of lying about one middle, the lowest frame of its swimming on the cell's last row."""
     out = []
-    swims = 6 if name in small_fish.FISH else 5
+    swims = len(small_fish.BEATS) + (1 if name in small_fish.FISH else 0)
     for view in small_fish.build(name):
         left, _, right, _ = box(view[0])
         bottom = max(box(f)[3] for f in view[:swims])

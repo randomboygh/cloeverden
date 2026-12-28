@@ -8,8 +8,10 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   `snap`, `animal_gone`, `step` ([network.md](../network.md)): its own `Animal` with the fields the views read,
   the same signals. Over a socket a beast is told of (`animal`) when it comes near the player and let go of
   (`animal_gone`) when it is far, so the copy never holds all the world's (`PlayerLink._beasts`). There (`smooth`) the snapshots come ~10 times a second and unevenly: a beast
-  glides from the place where it is drawn to the new one in the time between two snapshots (`glide`, called by
-  `Creatures` every frame; farther than `GLIDE_MOST` — at once); in one's own world a snapshot every frame is
+  glides after them (`glide`, called by `Creatures` every frame; farther than `GLIDE_MOST` — at once): the way from the last
+  place told to the new one is spread over the usual time between its snapshots (`each`, learnt as they come) and a little more
+  (`GLIDE_SPARE`), and the place drawn follows it on a critically damped spring (`FOLLOW`), so it sets off and stops gently and one
+  late snapshot does not make it halt; in one's own world a snapshot every frame is
   taken as is. Whose a tame one is and how it is kept comes with `tame` ([yard.md](yard.md)): `owner`, `owner_name`,
   `waits`, `food`, `water`, `wants`, `stroked`, `gives`, `broods`, and the signal `tended`.
 - `src/client/net/remote_actions.gd` (`RemoteActions`, extends `world_actions.gd`) — in another's world the rules the
@@ -17,8 +19,8 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   land and the wool are read from what the server told (`Land`, `tame`). In one's own world the session's own rules answer.
 - `src/client/game/creatures.gd` — draws the copy's beasts (each species a `Kind`: its picture, how its frames
   fall, and a material for each tint, view and frame, made the first time that frame is shown, a fish's over the
-  water all at once for `IceView`): frame 0 at rest, the steps' frames by steps, the
-  wings' frames in the air; it sets the picture anew when the server moved the beast (`Animal.fresh`); a beast off every screen (`near`
+  water all at once for `IceView`): frame 0 at rest, the steps' frames by the way gone (`stride`), the
+  wings' frames in the air (`FLAP_RATE` beats a second; one of `GLIDER_MASS` and more glides now and then); it sets the picture anew when the server moved the beast (`Animal.fresh`); a beast off every screen (`near`
   off) changes its picture only then. A beast struck flinches as the blow meets it (frames 3–4 of the swing):
   its picture jerks `FLINCH_UP` pixels up, down again over `FLINCH_JERK`, and `FLINCH_PX` pixels along the
   screen away from the one who struck, then shakes back (`FLINCH_HZ`, `FLINCH_DAMP`) and stands still after
@@ -38,6 +40,11 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   breed's number, its body's too. In the row after the steps, the idle ones and the attack come its cry (`call` frames,
   played by `cry` for as long as the voice sounds, `CRY_TIME` when it is not heard; cut short as it goes, warns one off (turned to the one it warns, `_turn` by `Animal.facing`) or
   bites; with `call_aside` it turns to its side for it) and sitting (`sit`: awake on its eggs first, asleep last).
+- Nothing jumps from one pose to another: one that stops ends its step first (`_settle`), one that turns about shows its front or its
+  back for a moment (`_pass`), its head goes to the ground and up again through its `bow` frames as it grazes and drinks (`_bow`),
+  at peace it flicks its tail or looks up (`_stand`), it lies down and gets up through its `kneel` frames and breathes asleep
+  (`breathes`, `BREATH`). One in leaps (`bounds`) goes ahead only while it is in the air, though the rules move it evenly (`_leap_ahead`).
+  A blow, a fright or a chase cuts all of it short.
 - `src/client/audio/voices.gd` — the voices (`calls`), the cry of fright (`alarm`), the crow and the howl of a species with
   `call` frames ([audio.md](../audio.md)); what one sees of a kept animal: [yard.md](yard.md);
   `src/client/world/tracks.gd` — the prints; the trails a hunter reads: [trails.md](trails.md).

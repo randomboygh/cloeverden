@@ -3,6 +3,7 @@ their movements out of those parts; the beats of their wings come from flight_bi
 """
 
 import flight_birds
+import gaits
 from small_kit import frame, half, part, recoloured
 from small_moves import bottom, shifted
 
@@ -443,26 +444,29 @@ def bird(name, v):
     if name == "owl":
         idle = [posed(heads=shut), posed(nod=(0, 1)), posed(nod=(forward[0], 1), heads=shut)]
     else:
-        idle = [posed(nod=(ahead, down - 1)), posed(nod=(ahead, down)), posed(nod=(ahead, down - 1))]
+        idle = [
+            posed(nod=(ahead, max(1, down // 3))),
+            posed(nod=(ahead, max(1, down * 2 // 3))),
+            posed(nod=(ahead, down)),
+            posed(nod=(ahead, down - 1)),
+            posed(nod=(-1 if side else 0, 0)),
+            posed(nod=(0, -1)),
+        ]
     if name in WALKERS:
         if side:
-            steps = [
-                [step(0, -1), step(1, 1)],
-                [step(0, 1), step(1, 0, 1)],
-                [step(0, 2), step(1, -2)],
-                [step(0, 0, 1), step(1)],
-            ]
+
+            def walks(t):
+                (near, near_up), (far, far_up) = [(round(1.2 * q[0]), min(1, q[1])) for q in (gaits.foot(t), gaits.foot(t + 0.5))]
+                thrown = forward if t * 2 % 1 < 0.5 else (0, 0)
+                return posed(-1 if 0.4 < t * 2 % 1 < 0.9 else 0, thrown, [step(0, near, near_up), step(1, far, far_up)])
+
+            hop = [walks(t) for t in gaits.rounds(gaits.SHORT)]
         else:
-            steps = [[step(0, 0, 1), step(1)], legs, [step(0), step(1, 0, 1)], legs]
-        bob = -1 if side else 0
-        hop = [
-            posed(0, forward, steps[0]),
-            posed(bob, stands=steps[1]),
-            posed(0, forward, steps[2]),
-            posed(bob, stands=steps[3]),
-        ]
+            lifts = [(0, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 1), (0, 1), (0, 0)]
+            hop = [posed(stands=[step(0, 0, a), step(1, 0, b)]) for a, b in lifts]
     else:
-        hop = [posed(1), posed(-1), posed(-3, stands=shifted(legs, 0, -3)), posed(1)]
+        # It crouches, springs up and is caught by its feet again.
+        hop = [posed(1), posed(0)] + [posed(-up, stands=shifted(legs, 0, -up)) for up in (2, 3, 4, 3, 1)] + [posed(1)]
     sunk = ground - bottom(body)
     low = ground - sunk - bottom(head)
     out = {

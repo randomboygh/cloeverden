@@ -3,7 +3,7 @@
 A fish is drawn once from the side and once from above, as rows of letters without its outline (inks.py): the frames of its
 tail beating are those drawings swayed, the leap of the salmon on their run is the same bent along a curved spine, the outline
 put round last. `build(name)` gives the side (facing right), coming at the camera and going away, the last two seen from above,
-as the camera looks down on a river. A row: still, four of the tail beating, then the fins stirring or, of the salmon on their
+as the camera looks down on a river. A row: still, eight of the tail beating, then the fins stirring or, of the salmon on their
 run, three of the leap (rising, at the top, falling).
 """
 
@@ -11,7 +11,8 @@ import math
 
 from small_kit import frame, half, outlined, rows
 
-BEATS = (0, 0, -1, 0, 1)
+# Still, then a round of the beat of the tail.
+BEATS = (None,) + tuple(i / 8 for i in range(8))
 
 
 def half_rows(text):
@@ -352,12 +353,12 @@ def bend(rows, axis_y, heading, curve, length=1.0, sub=5):
     return out
 
 
-def sway(rows, by):
-    """The drawing from above with its tail swung `by` pixels, the end of it twice as far."""
+def sway(rows, t):
+    """The drawing from above, a wave running down it to the tail, `t` of a round of it gone (None: still)."""
     out = {}
     for y, r in enumerate(rows):
         k = y / (len(rows) - 1)
-        d = by * 2 if k > 0.86 else by if k > 0.66 else 0
+        d = 0 if t is None else round(2.2 * k * k * math.sin(2 * math.pi * (t - 0.35 * k)))
         for x, c in enumerate(r):
             if c != ".":
                 out[(x + d, y)] = c
@@ -373,11 +374,12 @@ def place(px, cx, cy):
     return {(x + ox, y + oy): c for (x, y), c in px.items()}
 
 
-def tail_beat(rows, by):
-    """The side drawing with its tail (the first three columns) `by` pixels up or down."""
+def tail_beat(rows, t):
+    """The side drawing with its tail up and down, the end of it a little after its root."""
     out = {}
     for (x, y), c in grid(rows).items():
-        out[(x, y + (by if x < 2 else 0))] = c
+        by = 0 if t is None or x > 2 else round((1.1 if x < 2 else 0.6) * math.sin(2 * math.pi * (t - (0.12 if x < 1 else 0))))
+        out.setdefault((x, y + by), c)
     return out
 
 
@@ -406,8 +408,8 @@ def drawings(name):
 def fish(name):
     side, above, leaps = drawings(name)
     long, middle = len(above), max(map(len, side)) // 2
-    east = [tail_beat(side, by) for by in BEATS]
-    north = [sway(above, by) for by in BEATS]
+    east = [tail_beat(side, t) for t in BEATS]
+    north = [sway(above, t) for t in BEATS]
     south = [flip(cells, long) for cells in north]
     if leaps:
         axis = len(side) / 2 + 0.5
@@ -420,8 +422,8 @@ def fish(name):
     else:
         still = side[:-1] + ["." + side[-1][:-1]]
         east.append(grid(still))
-        north.append(sway(above, -1))
-        south.append(flip(sway(above, -1), long))
+        north.append(sway(above, 0.5))
+        south.append(flip(sway(above, 0.5), long))
     return [[outlined(cells) for cells in view] for view in (east, south, north)]
 
 
@@ -433,4 +435,4 @@ def squash(drawing, to):
 
 
 def build(name):
-    return [[frame([], [wings], [], []) for wings in BUTTERFLY]] if name == "butterfly" else fish(name)
+    return [[frame([], [BUTTERFLY[i]], [], []) for i in (0, 1, 2, 1, 0)]] if name == "butterfly" else fish(name)

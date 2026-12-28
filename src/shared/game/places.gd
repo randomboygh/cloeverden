@@ -7,7 +7,10 @@ extends RefCounted
 ## stand in, the grotto and sinkhole of the squares near them; a place seen is noted in
 ## their Knowledge (Knowledge.find_place) and drawn on their map (the client's Minimap). The lands of the biomes
 ## a rare phenomenon comes to (Phenomena.LANDS: the steppes) are noted beside them, untold (Knowledge.find_land).
+## A home of the wild beasts (an item with `lair`, WildlifeHomes) come near to is such a place too, till it is seen that it
+## is there no more (Knowledge.forget_place; the user's pick of 2026-12-28).
 
+const Items := preload("res://src/shared/content/items.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -30,6 +33,9 @@ const FEATURES := {
 }
 ## A spring within this many cells of one known is the same (springs lie a SPRING_GRID square apart).
 const SPRING_SAME := 8
+## A beast's home is found from this near (cells); one within LAIR_SAME cells of one known is the same.
+const LAIR_SEE := 9
+const LAIR_SAME := 2
 ## How many grotto or sinkhole squares a look may work out that the generator has not
 ## (each lays out a few windows of land, see LandLayout._grotto): the rest wait a second.
 const SQUARES_A_LOOK := 1
@@ -39,10 +45,17 @@ const SQUARES_A_LOOK := 1
 static func same(kind: String) -> int:
 	if kind == "spring":
 		return SPRING_SAME
+	if lair(kind):
+		return LAIR_SAME
 	return SAME if FEATURES.has(kind) else LAND_SAME
 
 
-## Whether `kind` is a place: a key of FEATURES or a loaded biome with a landmark.
+## Whether `kind` is a beast's home, an item with `lair`.
+static func lair(kind: String) -> bool:
+	return Items.has(kind) and Items.get_item(kind).get("lair", false)
+
+
+## Whether `kind` is a place: a key of FEATURES, a beast's home or a loaded biome with a landmark.
 static func known(kind: String) -> bool:
 	return FEATURES.has(kind) or landmark(kind) != ""
 
@@ -56,6 +69,8 @@ static func rare_land(biome: String) -> bool:
 static func title(kind: String) -> String:
 	if FEATURES.has(kind):
 		return FEATURES[kind][0]
+	if lair(kind):
+		return Items.title(kind)
 	var b := Biomes.index(kind)
 	return Biomes.title(b) if b >= 0 else ""
 
@@ -64,19 +79,23 @@ static func title(kind: String) -> String:
 static func landmark(kind: String) -> String:
 	if FEATURES.has(kind):
 		return FEATURES[kind][1]
+	if lair(kind):
+		return Items.get_item(kind).prop
 	var b := Biomes.index(kind)
 	return str(Biomes.of(b).get("landmark", "")) if b >= 0 else ""
 
 
 ## Looks round `who` (see the top): the places seen are noted in `knows` (Knowledge).
 ## `world` gives the biomes and the cells, `gen` (WorldGen, null in a made world) the caves,
-## the grottos and the sinkholes.
-static func look(who, knows, world, gen) -> void:
+## the grottos and the sinkholes, `placed` (Placed, may be null) the beasts' homes.
+static func look(who, knows, world, gen, placed = null) -> void:
 	var p: Vector3 = who.position / CELL
 	var cell := Vector2i(floori(p.x), floori(p.z))
 	var under := roofed(world, Vector3i(floori(p.x), floori(p.y), floori(p.z)))
 	if not under:
 		_biomes(cell, knows, world)
+		if placed != null:
+			_lairs(cell, p, knows, placed)
 	if gen == null:
 		return
 	if under:
@@ -84,6 +103,19 @@ static func look(who, knows, world, gen) -> void:
 		if kind != Biomes.NONE and str(Biomes.of(kind).get("landmark", "")) != "":
 			knows.find_place(Biomes.IDS[kind], cell)
 	_features(cell, knows, gen)
+
+
+## The beasts' homes within LAIR_SEE of `cell` (`p`: the player's feet, in cells); one known there that is gone is forgotten.
+static func _lairs(cell: Vector2i, p: Vector3, knows, placed) -> void:
+	var here: Array = placed.role_round("lairs", p, LAIR_SEE) if not placed.lairs.is_empty() else []
+	for e: Dictionary in here:
+		knows.find_place(e.item, Vector2i(e.cell.x, e.cell.z))
+	for i in range(knows.places.size() - 1, -1, -1):
+		var one: Array = knows.places[i]
+		var at := Vector2i(one[1], one[2])
+		if lair(one[0]) and (at - cell).length_squared() < (LAIR_SEE - 2) * (LAIR_SEE - 2) \
+				and not here.any(func(e: Dictionary) -> bool: return e.item == one[0] and (Vector2i(e.cell.x, e.cell.z) - at).length_squared() <= LAIR_SAME * LAIR_SAME):
+			knows.forget_place(i)
 
 
 ## The biomes with a landmark, or that a rare phenomenon comes to, among the columns within SEE of `cell`, each at the

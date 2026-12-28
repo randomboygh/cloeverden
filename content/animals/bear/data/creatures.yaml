@@ -1,13 +1,15 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture — sprites/creatures/<sprite>.png
 # of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
-# back; in each the bear standing, the walk's six frames, the idle's six (one animation: its head goes down to the ground
-# and up again), the attack's six (it rears up and strikes; the first also as it warns one off), the limp's six, asleep
-# (`sit`), the run's six, the blow's three, the death's five; killed, it lies on the last till its carcass is taken.
+# back; in each the bear standing, the walk, standing about (its head goes down to the ground through the `bow`
+# frames, those of `graze`; its tail; its head up), the attack (it rears up and strikes; the first also as it warns
+# one off), the limp, lying down (`kneel`), asleep (`sit`, breathing), the run, the blow, the death; killed, it lies
+# on the last till its carcass is taken.
 # Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices (calls, alarm) — its
 # sounds.yaml.
 # The heaviest beast: omnivorous, hunts everything up to 200 kg, does not fear people; likes mushroom places.
 # Does not fear people: warns one who comes close with a growl and attacks (bite), fights back when wounded.
+# It sleeps in its den (`den`), the whole winter through (`winters`): a noise by it or a blow wakes it.
 - id: bear
   title: "[animals.creatures.bear]"
   mass: 250
@@ -20,17 +22,21 @@
   brood: 0.5
   sprite: bear
   biomes: [biomes:forest, biomes:taiga]
-  frames: 40
-  walk: 6
+  frames: 61
+  walk: 12
   attack: 6
-  limp: 6
-  sit: 1
-  run: 6
+  limp: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  stride: 0.85
+  breathes: true
+  kneel: 2
+  bow: 2
   likes: [plants:mushrooms]
   calls: bear
   alarm: bear
@@ -42,3 +48,42 @@
   strike: sweep
   windup: 0.85
   rears: 3
+  den: bear_den
+  winters: true
+  young: bear_cub
+  litter: [1, 2]
+# Its cub: born in spring in the den of a family (the bear's `litter`), goes with its mother and is grown by autumn
+# (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it.
+- id: bear_cub
+  title: "[animals.creatures.bear_cub]"
+  mass: 25
+  diet: [plants]
+  speed: 4.6
+  sight: 9
+  human_wariness: 0.8
+  active: any
+  count: 0
+  sprite: bear_cub
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.65
+  breathes: true
+  kneel: 2
+  bow: 2
+  likes: [plants:mushrooms]
+  biomes: [biomes:forest, biomes:taiga]
+  calls: bear
+  alarm: bear
+  health: 16
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  grows_to: [bear]

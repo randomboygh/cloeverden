@@ -106,7 +106,7 @@ func step(seconds: float, session) -> void:
 		_animals(who, knows, session.wildlife)
 		_plants(who, knows, session.world, look)
 		_events(who, knows, session.clock)
-		Places.look(who, knows, session.world, session.gen)
+		Places.look(who, knows, session.world, session.gen, session.placed)
 		_phenomena(who, knows, session.world, session.clock)
 		var meteorites = session.get("meteorites")
 		for id: String in meteorites.met(who) if meteorites != null else []:
@@ -177,7 +177,7 @@ func _animals(who, knows, wildlife) -> void:
 	var see2 := SEE * SEE
 	for a in wildlife.animals:
 		# Those far from every screen are not looked at (Wildlife.look_from keeps `near`).
-		if a.gone or not a.near or a.owner >= 0:
+		if a.gone or not a.near or a.owner >= 0 or a.state == "den":
 			continue
 		var d2: float = a.pos.distance_squared_to(at)
 		if d2 > see2:

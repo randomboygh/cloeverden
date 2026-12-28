@@ -1,24 +1,19 @@
 """The movements of the beasts of beasts.py: their parts leaned, lifted, lowered and turned from frame to frame.
 
 FRAMES[name][view][state] is a list of frames, each {(column, row): letter} with the outline laid (beast_kit.drawn); the views
-are 0 the side, 1 the front, 2 the back. The states: stand, walk, run, idle (one animation: the head goes down to the ground in
-its second frame, stays there to the fourth and comes up), sleep, attack (only the bear, the boar and the wildcat), hurt, death
-(the last two frames lie still) and limp.
+are 0 the side, 1 the front, 2 the back. The states: stand, walk, run, limp (as many frames as gaits.py says), idle (the head on
+its way down in two frames, at the ground in three, then the tail one way and the other, the head up), kneel (on its way to the
+ground, two frames), sleep (two: breathing out and in), attack (only the bear, the boar and the wildcat), hurt, death (the last
+two frames lie still).
 """
+from math import cos, pi, sin
+
 import beast_kit
+import gaits
 from beast_kit import far, mirrored, moved, part
 from beasts import PARTS
 
 SIDE, FRONT, BACK = 0, 1, 2
-# Where a paw is in the six frames of a round, for paws that go at once: (how far ahead, how high), the way in shares of the
-# beast's step. The other pair is three frames later in the walk; in the run the hind ones push as the fore ones reach.
-WALK = [(1, 0), (0, 0), (-1, 0), (-1, 1), (0, 2), (1, 1)]
-RUN_FORE = [(1.8, 0), (0.8, 0), (-0.6, 0), (-1.8, 0), (-1.2, 2), (0.6, 2)]
-RUN_HIND = [(-1.8, 0), (-1.2, 2), (0.4, 2), (1.8, 0), (0.8, 0), (-0.6, 0)]
-# How high a paw is lifted in the walk seen from the front or the back, and how the body bobs with it.
-STEP_HIGH = [0, 0, 0, 1, 2, 1]
-BOB = [0, -1, 0, 0, -1, 0]
-
 FRAMES = {}
 
 
@@ -28,6 +23,14 @@ def all_moved(parts, dx=0, dy=0):
 
 def bottom(parts):
     return max(p[1] + len(p[2]) for p in parts)
+
+
+def swollen(parts):
+    """The largest of `parts` a row higher, its middle row twice, as it breathes in."""
+    big = max(range(len(parts)), key=lambda i: sum(len(r) - r.count(".") for r in parts[i][2]))
+    x, y, rows = parts[big]
+    half = len(rows) // 2
+    return parts[:big] + [(x, y - 1, rows[:half] + rows[half - 1 : half] + rows[half:])] + parts[big + 1 :]
 
 
 def ground_of(view):
@@ -96,7 +99,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
     ground = ground_of(PARTS[name][SIDE])
     far_hind, far_fore, *tail = back
     hind, fore = near
-    curled = name == "deer"  # its long legs and its neck fold under it as it sleeps
+    curled = name in ("deer", "doe", "fawn")  # its long legs and its neck fold under it as it sleeps
 
     def pose(hinds=((0, 0), (0, 0)), fores=((0, 0), (0, 0)), body_by=(0, 0), head_by=(0, 0), tail_by=(0, 0), heads=None, kneels=False):
         """hinds, fores: (reach, lift) of the near paw and of the far one; body_by moves all but the paws."""
@@ -113,47 +116,41 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
             all_moved(heads or head, bx + head_by[0], by + head_by[1]),
         )
 
-    def reach(way, i, more=0):
-        ahead, lift = way[i % 6]
-        return (ahead * step + more, lift)
+    def reached(q, more=0):
+        return (q[0] * step + more, q[1])
+
+    def walks(t):
+        hind_at, fore_at, far_hind_at, far_fore_at = map(reached, gaits.feet(t))
+        return pose((hind_at, far_hind_at), (fore_at, far_fore_at), (0, gaits.bob(t)), (0, gaits.nod(t)), (0, gaits.sway(t)))
+
+    def limps(t):
+        hind_at, _, far_hind_at, far_fore_at = map(reached, gaits.feet(t))
+        low = gaits.whole(gaits.LIMP_BODY, t), gaits.whole(gaits.LIMP_HEAD, t)
+        return pose((hind_at, far_hind_at), ((step * 0.4, 3), far_fore_at), (0, low[0]), (0, low[1]))
+
+    def runs(t):
+        hind_at, fore_at, far_hind_at, far_fore_at = gaits.gallop(t)
+        return pose(
+            (reached(hind_at), reached(far_hind_at, 1)),
+            (reached(fore_at), reached(far_fore_at, 1)),
+            (0, gaits.whole(gaits.RUN_BODY, t)),
+            (1, gaits.whole(gaits.RUN_HEAD, t)),
+            (-1, gaits.whole(gaits.RUN_TAIL, t)),
+        )
 
     out = {"stand": [pose()]}
-    out["walk"] = [
-        pose(
-            hinds=(reach(WALK, i + 3), reach(WALK, i)),
-            fores=(reach(WALK, i), reach(WALK, i + 3)),
-            body_by=(0, BOB[i]),
-            head_by=(0, [0, 1, 1, 0, 1, 1][i]),
-            tail_by=(0, [0, 0, 1, 1, 0, 0][i]),
-        )
-        for i in range(6)
-    ]
-    out["limp"] = [
-        pose(
-            hinds=(reach(WALK, i + 3), reach(WALK, i)),
-            fores=((step * 0.4, 3), reach(WALK, i + 3)),
-            body_by=(0, [1, 0, 0, 1, 1, 0][i]),
-            head_by=(0, [2, 1, 0, 1, 2, 1][i]),
-        )
-        for i in range(6)
-    ]
-    out["run"] = [
-        pose(
-            hinds=(reach(RUN_HIND, i), reach(RUN_HIND, i, 1)),
-            fores=(reach(RUN_FORE, i), reach(RUN_FORE, i, 1)),
-            body_by=(0, [-2, -1, 0, -1, -2, -2][i]),
-            head_by=(1, [1, 2, 1, 0, 0, 0][i]),
-            tail_by=(-1, [-1, 0, 1, 1, 0, -1][i]),
-        )
-        for i in range(6)
-    ]
+    out["walk"] = [walks(t) for t in gaits.rounds(gaits.WALK)]
+    out["limp"] = [limps(t) for t in gaits.rounds(gaits.WALK)]
+    out["run"] = [runs(t) for t in gaits.rounds(gaits.RUN)]
     down = grazing_head or all_moved(head, *graze)
     out["idle"] = [
-        pose(head_by=(0, 1)),
+        pose(head_by=(round(graze[0] * 0.3), max(1, round(graze[1] * 0.3)))),
+        pose(head_by=(round(graze[0] * 0.7), max(1, round(graze[1] * 0.7)))),
         pose(heads=down),
-        pose(heads=all_moved(down, 0, -1), tail_by=(0, 1)),
-        pose(heads=down),
-        pose(head_by=(0, 1), tail_by=(0, 1)),
+        pose(heads=all_moved(down, 0, -1)),
+        pose(heads=down, tail_by=(0, 1)),
+        pose(tail_by=(0, -1)),
+        pose(tail_by=(0, 1)),
         pose(head_by=(0, -1)),
     ]
     asleep = [shut(p) for p in head]
@@ -162,14 +159,20 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
         knee, sole = p[2][-2:]
         return (p[0] + dx, bottom([hind]) - 2, [(knee + "...")[: len(sole) + 1], sole.ljust(len(sole) + 1, ".")])
 
+    def folded(share, heads):
+        low = round(sinks * share)
+        return pose(((0, low), (0, low)), ((0, low), (0, low)), (0, low), (0, 0), heads=heads, kneels=True)
+
+    out["kneel"] = [folded(0.35, None), folded(0.7, None)]
     out["sleep"] = [
         on_ground(
             ground,
             [] if curled else all_moved(tail, 0, sinks - 1),
-            all_moved(body, 0, sinks),
+            all_moved(trunk, 0, sinks),
             [paw(hind, 1), paw(fore, 2)],
             all_moved(asleep, 0, sinks + (0 if curled else 2)),
         )
+        for trunk in (swollen(body), body)
     ]
     out["hurt"] = [
         pose(fores=((1, 0), (1, 0)), body_by=(-1, 1), head_by=(-1, 1), heads=asleep),
@@ -223,36 +226,49 @@ def four_legged_facing(name, view, graze, sinks, attack):
             return on_ground(ground, behind, all_moved(trunk, x, body_by), paws, shown)
         return on_ground(ground, behind, shown + all_moved(trunk, x, body_by), paws, all_moved(tail, x + tail_by, body_by))
 
-    wags = [0, 1, 1, 0, -1, -1]
+    lifted = lambda t: gaits.foot(t)[1]
     out = {"stand": [pose()]}
-    out["walk"] = [pose((STEP_HIGH[i], STEP_HIGH[(i + 3) % 6]), BOB[i], [0, 1, 1, 0, 1, 1][i], wags[i]) for i in range(6)]
-    out["limp"] = [pose((STEP_HIGH[i], 2), [1, 0, 0, 1, 1, 0][i], [1, 1, 0, 1, 1, 1][i], wags[i]) for i in range(6)]
+    out["walk"] = [
+        pose((lifted(t), lifted(t + 0.5)), gaits.bob(t), gaits.nod(t), gaits.wag(t)) for t in gaits.rounds(gaits.WALK)
+    ]
+    out["limp"] = [
+        pose((lifted(t), 2), gaits.whole(gaits.LIMP_BODY, t), min(1, gaits.whole(gaits.LIMP_HEAD, t)), gaits.wag(t))
+        for t in gaits.rounds(gaits.WALK)
+    ]
     out["run"] = [
         pose(
-            ([0, 0, 2, 3, 3, 1][i], [1, 0, 0, 2, 3, 2][i]),
-            [-1, 0, 0, -1, -2, -2][i],
-            [1, 1, 1, 0, 0, 0][i],
-            wags[i],
+            (gaits.whole(gaits.END_LEFT, t), gaits.whole(gaits.END_RIGHT, t)),
+            gaits.whole(gaits.END_BODY, t),
+            gaits.whole(gaits.END_HEAD, t),
+            gaits.wag(t),
         )
-        for i in range(6)
+        for t in gaits.rounds(gaits.RUN)
     ]
     down = graze[1] + (1 if front else 2)
     out["idle"] = [
-        pose(head_by=1),
+        pose(head_by=max(1, round(down * 0.3))),
+        pose(head_by=max(1, round(down * 0.7))),
         pose(head_by=down),
-        pose(head_by=down - 1, tail_by=1),
-        pose(head_by=down, tail_by=-1),
-        pose(head_by=1, tail_by=1),
+        pose(head_by=down - 1),
+        pose(head_by=down, tail_by=1),
+        pose(tail_by=-1),
+        pose(tail_by=1),
         pose(head_by=-1),
     ]
+    out["kneel"] = [pose((low, low), low, 0, kneels=True) for low in (round(sinks * 0.35), round(sinks * 0.7))]
     asleep = [shut(p) for p in heads_up]
     floor = bottom([left])
     if front:
         soles = [(p[0], floor - 1, p[2][-1:]) for p in (left, right)]
-        out["sleep"] = [on_ground(ground, [], all_moved(trunk, 0, sinks), soles, all_moved(asleep, 0, sinks + 2))]
+        out["sleep"] = [
+            on_ground(ground, [], all_moved(body_now, 0, sinks), soles, all_moved(asleep, 0, sinks + 2))
+            for body_now in (swollen(trunk), trunk)
+        ]
     else:
-        lies = all_moved(asleep, 0, sinks + 1) + all_moved(trunk, 0, sinks)
-        out["sleep"] = [on_ground(ground, [], lies, [], all_moved(tail, 0, sinks - 1))]
+        out["sleep"] = [
+            on_ground(ground, [], all_moved(asleep, 0, sinks + 1) + all_moved(body_now, 0, sinks), [], all_moved(tail, 0, sinks - 1))
+            for body_now in (swollen(trunk), trunk)
+        ]
     out["hurt"] = [pose(body_by=1, heads=asleep), pose((1, 0), 0, -1, heads=asleep, x=1), pose()]
     low = sinks + 1
     dead = on_ground(
@@ -309,6 +325,29 @@ def cat_side(pose, _ground):
 
 def cat_facing(pose, _ground, _view):
     return [pose(body_by=1, head_by=1), pose(body_by=-3), pose(head_by=2), pose(head_by=1)]
+
+
+def deer_side(pose, _ground):
+    """It stamps with its head down (the first two), rears and strikes out with its fore hooves."""
+    return [
+        pose(body_by=(-1, 1), head_by=(0, 2)),
+        pose(fores=((2, 3), (0, 0)), body_by=(-1, 0), head_by=(0, 2)),
+        pose(((-1, 0), (-1, 0)), ((5, 4), (3, 5)), (-1, -3), (-1, -2)),
+        pose(((-3, 0), (-2, 0)), ((6, 1), (5, 2)), (2, -2), (1, 0)),
+        pose(((-2, 0), (-2, 0)), ((3, 0), (4, 0)), (2, 1), (1, 3)),
+        pose(body_by=(1, 0), head_by=(0, 1)),
+    ]
+
+
+def deer_facing(pose, _ground, _view):
+    return [
+        pose(body_by=1, head_by=2),
+        pose((2, 0), 0, 2),
+        pose((4, 5), -3, -1),
+        pose((3, 1), -2, 1),
+        pose(body_by=1, head_by=3),
+        pose(head_by=1),
+    ]
 
 
 def bear_side(pose, ground):
@@ -373,6 +412,10 @@ def bear_facing(pose, ground, view):
     ]
 
 
+# When in a round of its leaps a hopper is down again.
+LANDS = 0.85
+
+
 def hopper(name, hinds, fores, tails, sinks, graze, high):
     """The movements of one that goes in leaps. hinds, fores: the parts of its hind and fore legs sitting, in the air and coming
     down; tails: its tail sitting and in the air (none for one whose tail is in the body); sinks: how many rows its body lies
@@ -399,43 +442,51 @@ def hopper(name, hinds, fores, tails, sinks, graze, high):
             shown = all_moved(heads or head, dx, dy)
             return on_ground(ground, all_moved(back, 0, -up), all_moved(body, 0, -up), all_moved(near, 0, -up), shown)
 
-        def leap(rows):
-            return [
-                pose(),
-                pose(head_by=(0, 1)),
-                pose(round(rows * 0.5), 1, 1),
-                pose(round(rows), 1, 1),
-                pose(round(rows * 0.5), 2, 1),
-                pose(head_by=(0, 1)),
-            ]
+        def leap(rows, n, crouches):
+            """It gathers itself in the first `crouches` of the round, is in the air till LANDS and sinks as it lands."""
+            shown = []
+            for t in gaits.rounds(n):
+                if t < crouches:
+                    shown.append(pose(head_by=(0, 0 if t < crouches * 0.4 else 1)))
+                elif t < LANDS:
+                    air = (t - crouches) / (LANDS - crouches)
+                    shown.append(pose(round(rows * (1 - (2 * air - 1) ** 2) + 0.4), 1 if air < 0.7 else 2, 1))
+                else:
+                    shown.append(pose(head_by=(0, 1)))
+            return shown
 
-        moves = {"stand": [pose()], "walk": leap(high), "run": leap(high * 1.6)}
-        moves["limp"] = [pose(), pose(head_by=(0, 1)), pose(1), pose(1, head_by=(0, 1)), pose(head_by=(0, 1)), pose()]
+        moves = {"stand": [pose()], "walk": leap(high, gaits.WALK, 0.25), "run": leap(high * 1.6, gaits.RUN, 0.15)}
+        limp = [pose(), pose(head_by=(0, 1)), pose(1), pose(1, head_by=(0, 1)), pose(head_by=(0, 1)), pose()]
+        moves["limp"] = [limp[i * 6 // gaits.WALK] for i in range(gaits.WALK)]
         dx, dy = graze if side else (0, graze[1])
         moves["idle"] = [
-            pose(head_by=(0, 1)),
+            pose(head_by=(round(dx * 0.4), 1)),
+            pose(head_by=(dx, max(1, round(dy * 0.6)))),
             pose(head_by=(dx, dy)),
             pose(head_by=(dx, dy - 1)),
             pose(head_by=(dx, dy)),
             pose(head_by=(0, 1)),
+            pose(),
             pose(head_by=(0, -1)),
         ]
+        moves["kneel"] = [pose(head_by=(0, 1)), pose(head_by=(0, max(1, graze[1] // 2)))]
         asleep = [shut(p) for p in (body[:1] if nape else head)]
         lower = [(x, y, rows[: len(rows) - sinks]) for x, y, rows in body]
         if side:
 
-            def lies(stretched, paws, head_x):
-                trunk = ([tails[stretched]] if tails else []) + lower[-1:]
+            def lies(stretched, paws, head_x, breathes=False):
+                trunk = ([tails[stretched]] if tails else []) + (swollen(lower[-1:]) if breathes else lower[-1:])
                 return on_ground(ground, [], all_moved(trunk, 0, sinks), paws, all_moved(asleep, head_x, graze[1]))
 
             dead = lies(1, hinds[1] + fores[1], 1)
-            moves["sleep"] = [lies(0, hinds[0], 0)]
+            moves["sleep"] = [lies(0, hinds[0], 0, True), lies(0, hinds[0], 0)]
             moves["death"] = [pose(head_by=(0, 1), heads=asleep), pose(1, 1, 1, (0, 1), asleep), dead, dead, dead]
         else:
             trunk = [shut(p) for p in lower] if view == FRONT else lower
             shown = all_moved(asleep, 0, min(graze[1], 2)) if view == FRONT else all_moved(head, 0, sinks)
-            asleep_there = on_ground(ground, [], all_moved(trunk, 0, sinks), near if name == "frog" else [], shown)
-            moves["sleep"] = [asleep_there]
+            paws = near if name == "frog" else []
+            asleep_there = on_ground(ground, [], all_moved(trunk, 0, sinks), paws, shown)
+            moves["sleep"] = [on_ground(ground, [], all_moved(swollen(trunk), 0, sinks), paws, shown), asleep_there]
             moves["death"] = [pose(head_by=(0, 1), heads=asleep), pose(1, heads=asleep)] + [asleep_there] * 3
         moves["hurt"] = [pose(head_by=(-1 if side else 0, 1), heads=asleep), pose(2, 1, heads=asleep, paws=0), pose()]
         out.append(moves)
@@ -463,15 +514,17 @@ msmsmsmsmd
             shown = all_moved(heads or head, head_by[0], head_by[1] - up)
             return on_ground(ground, [], all_moved(body, 0, -up), [moved(hind, step), moved(fore, -step)], shown)
 
-        ahead = [1, 0, -1, -1, 0, 1] if view == SIDE else [0] * 6
+        ahead = (lambda t: round(1.3 * cos(2 * pi * t))) if view == SIDE else (lambda t: 0)
         moves = {"stand": [pose()]}
-        moves["walk"] = [pose(ahead[i], -BOB[i], (0, -BOB[i])) for i in range(6)]
+        moves["walk"] = [pose(ahead(t), -gaits.bob(t), (0, gaits.nod(t) + gaits.bob(t))) for t in gaits.rounds(gaits.WALK)]
         moves["limp"] = moves["walk"]
-        moves["run"] = [pose(ahead[i * 2 % 6] * 2, [0, 1, 0][i % 3]) for i in range(6)]
-        moves["idle"] = [pose(), pose(head_by=(1, 1)), pose(head_by=(0, 1)), pose(head_by=(1, 1)), pose(), pose(head_by=(0, -1))]
+        moves["run"] = [pose(ahead(2 * t) * 2, 1 if sin(4 * pi * t) > 0.3 else 0) for t in gaits.rounds(gaits.RUN)]
+        nose = lambda dx, dy: pose(head_by=(dx, dy))
+        moves["idle"] = [nose(0, 0), nose(1, 0), nose(1, 1), nose(0, 1), nose(1, 1), nose(0, 1), nose(0, 0), nose(0, -1)]
         asleep = [shut(p) for p in head]
         rolled = on_ground(ground, [], [ball], [], [])
-        moves["sleep"] = [rolled]
+        moves["kneel"] = [pose(head_by=(-1, 1)), pose(head_by=(-2, 1), heads=asleep)]
+        moves["sleep"] = [on_ground(ground, [], swollen([ball]), [], []), rolled]
         moves["hurt"] = [pose(head_by=(-1, 0), heads=asleep), rolled, rolled]
         moves["death"] = [pose(heads=asleep)] + [rolled] * 4
         out.append(moves)
@@ -493,10 +546,25 @@ DEER_GRAZING = [
 .....wwwn.
 """),
 ]
+FAWN_GRAZING = [
+    part(7, 9, """
+.lls....
+.llls...
+..mlls..
+.mOmsll.
+...mlEel
+...leeln
+....lwwn
+"""),
+]
 four_legged("bear", 2, (1, 6), 7, attack=(bear_side, bear_facing))
-four_legged("deer", 3, (0, 6), 6, grazing_head=DEER_GRAZING, falls=5)
+four_legged("deer", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING, falls=5)
+four_legged("doe", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING[1:], falls=5)
 four_legged("boar", 2, (1, 3), 3, attack=(boar_side, boar_facing))
 four_legged("fox", 2, (1, 3), 3)
+four_legged("bear_cub", 1.5, (1, 4), 4, falls=2)
+four_legged("fawn", 2, (0, 6), 5, grazing_head=FAWN_GRAZING, falls=4)
+four_legged("piglet", 1.3, (1, 2), 2, falls=2)
 four_legged("cat", 2, (1, 3), 3, attack=(cat_side, cat_facing))
 hopper(
     "rabbit",
