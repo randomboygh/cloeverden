@@ -37,6 +37,8 @@
   flock: [2, 4]
   roost: trees
   likes: [plants:cranberry]
+  calls: grouse
+  alarm: grouse
   health: 2
   coat: feathers
   carcass: small_carcass

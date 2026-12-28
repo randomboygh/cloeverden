@@ -1765,7 +1765,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 164)
+## Sounds (`sounds`, 165)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1795,6 +1795,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:billy_goat` | Billy goat: a bleat |  |  | `animals/goat` | 0 / 0 | ok |
 | `animals:kid` | Kid: a bleat |  |  | `animals/goat` | 0 / 0 | ok |
 | `animals:snake_hiss` | Grass snake: a hiss |  |  | `animals/grass_snake` | 0 / 0 | ok |
+| `animals:grouse` | Black grouse: bubbling and hissing |  |  | `animals/grouse` | 0 / 0 | ok |
 | `animals:hedgehog` | Hedgehog snort |  |  | `animals/hedgehog` | 0 / 0 | ok |
 | `animals:heron` | Heron: a croak |  |  | `animals/heron` | 0 / 0 | ok |
 | `animals:lion` | Lion: a roar |  |  | `animals/lion` | 0 / 0 | ok |

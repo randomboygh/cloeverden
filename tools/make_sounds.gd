@@ -27,6 +27,8 @@ const OWN_BREATH := {"crane": 0.5, "swan": 0.4}
 ## An instrument's note: the highest its peak may come, and the moment after the stroke (seconds) its ringing is drawn out from.
 const PEAK := 0.9
 const RINGS_FROM := 0.05
+## How many dB the variants of an animal's voice may differ in loudness (_level).
+const UNEVEN := 1.5
 ## How many times a second a raven's croak rolls, and how deep.
 const CROAK := 34.0
 const CROAK_DEEP := 0.6
@@ -203,6 +205,7 @@ const SOUNDS := {
 	"snake_hiss": ["animals/grass_snake", 2, false],
 	"viper_hiss": ["animals/viper", 2, false],
 	"heron": ["animals/heron", 3, false],
+	"grouse": ["animals/grouse", 3, false],
 	# A hoof of one ridden coming down (Horseback).
 	"hoof": ["animals/horse", 4, false],
 	# A jet of milk into the pail (Controls._did).
@@ -243,18 +246,41 @@ func _init() -> void:
 		var spec: Array = SOUNDS[name]
 		var dir := "res://content/%s/sounds" % spec[0]
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+		var made := {}
 		for v in spec[1]:
 			var file := "%s/%s.wav" % [dir, name if spec[1] == 1 else "%s_%d" % [name, v + 1]]
 			if HandArt.kept(file):
 				continue
 			rng.seed = hash(name) + v * 7919
 			var b: PackedFloat32Array = call("_" + name, v)
-			b = Synth.loopify(b, OVERLAP) if spec[2] else Synth.fade(b)
-			if Synth.save(b, ProjectSettings.globalize_path(file)) != OK:
+			made[file] = Synth.loopify(b, OVERLAP) if spec[2] else Synth.fade(b)
+		if spec[0].begins_with("animals/"):
+			_level(made)
+		for file: String in made:
+			if Synth.save(made[file], ProjectSettings.globalize_path(file)) != OK:
 				push_error("could not save " + file)
 			count += 1
 	print("%d sounds made" % count)
 	quit()
+
+
+## The variants `made` (file: sound) of one voice brought to one loudness, those more than UNEVEN dB from the middle one:
+## equally high peaks are not equally loud to the ear.
+static func _level(made: Dictionary) -> void:
+	var loud := {}
+	for file: String in made:
+		loud[file] = Synth.heard(made[file])
+	var all: Array = loud.values()
+	if all.is_empty():
+		return
+	all.sort()
+	var middle: float = (all[(all.size() - 1) / 2] + all[all.size() / 2]) / 2.0
+	for file: String in made:
+		if absf(loud[file] - middle) > UNEVEN:
+			var peak := 0.0
+			for x: float in made[file]:
+				peak = maxf(peak, absf(x))
+			made[file] = Synth.gain(made[file], minf(db_to_linear(middle - loud[file]), PEAK / maxf(peak, 1e-6)))
 
 
 ## A slow wave of `cycles` whole turns over the loop (so it joins at the seam), 0..1.
@@ -1502,14 +1528,11 @@ func _crow(v: int) -> PackedFloat32Array:
 	return Synth.normalize(_open_air(_row("crow", says), 0.05), 0.5)
 
 
-## A raven's croaks, one to three: the crow's throat far lower and slower, rolling (its loudness beats CROAK times a second).
+## A raven's croaks, one to three: the crow's throat far lower and slower, rolling (its loudness beats about CROAK times a second).
 func _raven(v: int) -> PackedFloat32Array:
 	var says: Array = [[[3, 0.62, 1.05, 1.0, 0.16], [5, 0.6, 1.0, 0.9, 0.0]], [[5, 0.58, 1.3, 1.0, 0.0]],
 		[[0, 0.64, 1.0, 1.0, 0.12], [2, 0.63, 1.0, 0.95, 0.12], [1, 0.6, 1.15, 0.85, 0.0]], [[3, 0.55, 1.3, 1.0, 0.25], [3, 0.57, 1.1, 0.8, 0.0]]][v % 4]
-	var b := _row("crow", says)
-	for i in b.size():
-		var t := i / float(Synth.RATE)
-		b[i] *= 1.0 - CROAK_DEEP * (0.5 + 0.5 * sin(TAU * CROAK * t + 0.8 * sin(TAU * 5.0 * t)))
+	var b := _rolled(_row("crow", says), CROAK, CROAK_DEEP)
 	return Synth.normalize(_open_air(b, 0.06), 0.55)
 
 
@@ -1525,7 +1548,10 @@ func _duck(v: int) -> PackedFloat32Array:
 func _call(kind: String, i: int, pitch: float, slow: float) -> PackedFloat32Array:
 	var calls: Array = BirdVoices.CALLS[kind]
 	var real: Dictionary = calls[i % calls.size()]
-	var hz: Array = real.hz
+	var hz := _tamed(PackedFloat32Array(real.hz), 0.06 / BirdVoices.HOP)
+	var highest := 0.0
+	for pitch_then in hz:
+		highest = maxf(highest, pitch_then)
 	var last := hz.size() - 1
 	# Samples from one measured moment to the next.
 	var step: float = BirdVoices.HOP * slow * Synth.RATE
@@ -1539,9 +1565,10 @@ func _call(kind: String, i: int, pitch: float, slow: float) -> PackedFloat32Arra
 		turn += TAU * pitch / Synth.RATE * lerpf(hz[m], hz[mini(m + 1, last)], clampf(s / step - m, 0.0, 1.0))
 		turns[s] = turn
 	for k in real.tones.size():
-		if hz.max() * pitch * (k + 1) > Synth.RATE * 0.47:
+		if highest * pitch * (k + 1) > Synth.RATE * 0.47:
 			break
-		var loud := _loudness(real.tones[k], pow(k + 1, NEARER.get(kind, 0.0)))
+		var loud := _loudness(real.tones[k], pow(k + 1, NEARER.get(kind, 0.0)) * _dulled(highest * pitch * (k + 1)))
+		loud = _tamed(loud, 0.015 / BirdVoices.HOP)
 		var from := rng.randf() * TAU
 		for s in b.size():
 			var m := mini(int(s / step), last)
@@ -1549,7 +1576,8 @@ func _call(kind: String, i: int, pitch: float, slow: float) -> PackedFloat32Arra
 	for k in BirdVoices.BANDS.size():
 		var lo: float = BirdVoices.BANDS[k][0] * pitch
 		var hi: float = BirdVoices.BANDS[k][1] * pitch
-		var loud := _loudness(real.noise[k], OWN_BREATH.get(kind, 1.0))
+		var loud := _loudness(real.noise[k], OWN_BREATH.get(kind, 1.0) * _dulled(sqrt(lo * hi)) * (1.0 - 0.8 * tame))
+		loud = _tamed(loud, 0.015 / BirdVoices.HOP)
 		var breath := _band_noise(b.size(), lo, hi)
 		for s in b.size():
 			var m := mini(int(s / step), last)
@@ -1607,6 +1635,20 @@ func _said(voice: String, i: int, pitch := 1.0, slow := 1.0) -> PackedFloat32Arr
 			var m := mini(int(s / step), last)
 			b[s] += breath[s] * lerpf(loud[m], loud[mini(m + 1, last)], clampf(s / step - m, 0.0, 1.0))
 	return _even(Synth.fade(b, 0.003, end))
+
+
+## Sound `b` rolling in a throat: its loudness falls by up to `deep` about `beats` times a second, no two beats as long or as
+## deep as one another, for an even tremble is a machine's.
+func _rolled(b: PackedFloat32Array, beats: float, deep: float) -> PackedFloat32Array:
+	var out := b.duplicate()
+	var i := 0
+	while i < b.size():
+		var long := int(Synth.RATE / beats * rng.randf_range(0.72, 1.35))
+		var fall := deep * rng.randf_range(0.55, 1.1)
+		for k in mini(long, b.size() - i):
+			out[i + k] *= 1.0 - fall * (0.5 - 0.5 * cos(TAU * k / long))
+		i += long
+	return out
 
 
 ## Calls of `voice` one after another: each `says` is [its number in AnimalVoices, how high, how long, how loud, the rest after
@@ -1803,7 +1845,7 @@ func _cow(v: int) -> PackedFloat32Array:
 
 ## A bull's bellow: deeper, from a bigger chest.
 func _bull(v: int) -> PackedFloat32Array:
-	return Synth.normalize(_row("bull", [[v % 2, [1.0, 0.95, 0.9][v % 3], [1.05, 1.1, 1.2][v % 3], 1.0, 0.0]]), 0.52)
+	return Synth.normalize(_row("bull", [[v % 2, [1.0, 0.95, 0.9][v % 3], [1.05, 1.1, 1.2][v % 3], 1.0, 0.0]]), 0.8)
 
 
 ## A calf's: high, short and thin.
@@ -1828,7 +1870,7 @@ func _bull_snort(_v: int) -> PackedFloat32Array:
 	scrape.call(0.5)
 	scrape.call(1.0)
 	snort.call(rng.randf_range(0.26, 0.32), 0.7, 1.22)
-	return Synth.normalize(b, 0.5)
+	return Synth.normalize(b, 0.8)
 
 
 ## A horse's neigh, deeper and longer than a foal's.
@@ -1848,7 +1890,7 @@ func _horse_snort(v: int) -> PackedFloat32Array:
 	var puff := _said("puff", v, 0.72, d / 0.6)
 	return Synth.normalize(Synth.shape(puff, func(t: float, l: float) -> float:
 		var beat := 0.5 + 0.5 * sin(TAU * flutter * (t - 0.22 * t * t / l))
-		return smoothstep(0.0, 0.05, t) * pow(1.0 - t / l, 1.2) * lerpf(1.0, 0.18 + 0.82 * beat * beat, smoothstep(0.05, 0.22, t))), 0.48)
+		return smoothstep(0.0, 0.05, t) * pow(1.0 - t / l, 1.2) * lerpf(1.0, 0.18 + 0.82 * beat * beat, smoothstep(0.05, 0.22, t))), 0.8)
 
 
 ## A donkey's bray: a hoarse gasp in ("hee") and a loud long cry out ("haw"), over and over till only gasps are left; every third
@@ -1871,7 +1913,7 @@ func _donkey_foal(v: int) -> PackedFloat32Array:
 ## A donkey startled: it blows through its nose as a horse does, shorter.
 func _donkey_snort(v: int) -> PackedFloat32Array:
 	var puff := _horse_snort(v)
-	return Synth.normalize(Synth.shape(puff, func(t: float, l: float) -> float: return smoothstep(0.7 * l, 0.35 * l, t)), 0.45)
+	return Synth.normalize(Synth.shape(puff, func(t: float, l: float) -> float: return smoothstep(0.7 * l, 0.35 * l, t)), 0.8)
 
 
 ## A camel's groan: long, low and complaining, broken off or let down at its end.
@@ -1894,7 +1936,7 @@ func _camel_calf(v: int) -> PackedFloat32Array:
 
 ## A camel startled: a blow through its loose lips, low and wet.
 func _camel_snort(v: int) -> PackedFloat32Array:
-	return Synth.normalize(_row("puff", [[[1, 0.6, 1.0, 1.0, -0.2], [2, 0.55, 1.1, 0.8, 0.0]], [[3, 0.58, 1.1, 1.0, 0.0]]][v % 2]), 0.42)
+	return Synth.normalize(_row("puff", [[[1, 0.6, 1.0, 1.0, -0.2], [2, 0.55, 1.1, 0.8, 0.0]], [[3, 0.58, 1.1, 1.0, 0.0]]][v % 2]), 0.7)
 
 
 ## A fennec's yap: a small dog's, very high, two or three together, a thin squeal after some.
@@ -1953,21 +1995,20 @@ func _lion_growl(v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.shape(b, func(t: float, l: float) -> float: return lerpf(0.45, 1.0, smoothstep(0.0, 0.6 * l, t)) * smoothstep(l, 0.8 * l, t)), 0.55)
 
 
-## An ostrich's boom out of its blown-up neck, its bill shut: two short hoots and a long one, as deep as a lion.
+## An ostrich's boom out of its blown-up neck, its bill shut: two or three short hoots and a long one, as deep as a lion. The
+## voice is a bull's with only its deep tones left, as through a shut bill.
 func _ostrich(v: int) -> PackedFloat32Array:
 	var b := Synth.silence(0.05)
 	var at := 0.0
 	# [seconds, how loud]
 	for one: Array in [[[0.32, 0.6], [0.36, 0.7], [1.3, 1.0]], [[0.3, 0.7], [1.1, 1.0]], [[0.28, 0.5], [0.32, 0.6], [0.34, 0.7], [1.4, 1.0]]][v % 3]:
 		var long: float = one[0]
-		var low := rng.randf_range(118.0, 126.0) if long > 0.5 else rng.randf_range(136.0, 146.0)
-		var swell := func(t: float, l: float) -> float: return smoothstep(0.0, 0.3 * l, t) * smoothstep(l, 0.5 * l, t)
-		var hum := func(over: float) -> PackedFloat32Array: return Synth.tone(long, func(t: float) -> float: return low * over * (1.0 + 0.1 * sin(PI * t / long)))
-		var hoot: PackedFloat32Array = Synth.mix(Synth.mix(hum.call(1.0), hum.call(2.0), 0.8), hum.call(3.0), 0.4)
-		hoot = Synth.mix(hoot, Synth.normalize(Synth.bandpass(Synth.white(long, rng), low * 2.0, 1.5), 1.0), 0.1)
-		b = _add(b, Synth.shape(hoot, swell), one[1], at)
+		var high := rng.randf_range(1.42, 1.5) if long > 0.5 else rng.randf_range(1.6, 1.7)
+		var hoot := Synth.lowpass(Synth.lowpass(_said("bull", 1, high, long / 1.3), 420.0), 700.0)
+		hoot = Synth.shape(hoot, func(t: float, l: float) -> float: return smoothstep(0.0, 0.3 * l, t) * smoothstep(l, 0.5 * l, t))
+		b = _add(b, _even(hoot), one[1], at)
 		at += long + 0.14
-	return Synth.normalize(_open_air(b, 0.06), 0.5)
+	return Synth.normalize(_open_air(b, 0.06), 0.55)
 
 
 ## An ostrich's hiss at one who comes to its nest.
@@ -2063,8 +2104,38 @@ func _heron(v: int) -> PackedFloat32Array:
 		[[2, 0.68, 1.3, 1.0, 0.3], [0, 0.66, 1.2, 0.75, 0.0]],
 		[[5, 0.58, 1.35, 1.0, 0.0]],
 	][v % 3])
-	var rasp := func(t: float, _l: float) -> float: return 0.62 + 0.38 * sin(TAU * 62.0 * t)
-	return Synth.normalize(_open_air(Synth.shape(b, rasp), 0.06), 0.45)
+	return Synth.normalize(_open_air(_rolled(b, 62.0, 0.7), 0.06), 0.45)
+
+
+## A black grouse's: soft quick bubbling, rising and falling, and a hoarse "chu-fshh" after it; "chu-fshh" twice, softer; or the
+## bubbling alone. The bubbling is a hen's clucks, deeper and rounder.
+func _grouse(v: int) -> PackedFloat32Array:
+	if v % 3 == 1:
+		var twice := _add(Synth.silence(0.05), _chuf(1.0, 0.6), 1.0, 0.0)
+		return Synth.normalize(_open_air(_add(twice, _chuf(0.94, 0.7), 0.85, 1.0), 0.05), 0.45)
+	var says := []
+	var many := 11 if v % 3 == 0 else 15
+	for i in many:
+		var swell := sin(PI * (i + 0.5) / many)
+		says.append([[1, 3, 4][i % 3], 0.62 + 0.12 * swell, 1.0, 0.45 + 0.55 * swell, 0.03 + 0.02 * (i % 3)])
+	var b := Synth.lowpass(_row("hen", says, 0.04), 1500.0)
+	if v % 3 == 0:
+		var at := float(b.size()) / Synth.RATE + 0.18
+		b = _add(b, _row("hen", [[8, 0.8, 0.35, 1.0, 0.0]]), 0.6, at)
+		b = _add(b, Synth.lowpass(_row("hiss", [[1, 0.7, 0.55, 1.0, 0.0]]), 2600.0), 0.8, at + 0.1)
+	return Synth.normalize(b, 0.45)
+
+
+## A soft "chu-fshh": a low hoarse chuck and a breath that swells after it and sinks in pitch, a throat behind it.
+func _chuf(high: float, long: float) -> PackedFloat32Array:
+	var chuck := Synth.lowpass(_said("hen", 8, 0.62 * high, 0.42), 1300.0)
+	var b := _add(Synth.silence(0.05), chuck, 0.7, 0.0)
+	var white := Synth.white(long, rng)
+	var air := Synth.bandpass(white, func(t: float) -> float: return high * lerpf(1900.0, 950.0, t / long), 1.6)
+	var throat := Synth.bandpass(white, func(t: float) -> float: return high * lerpf(700.0, 480.0, t / long), 3.0)
+	var breath := _rolled(Synth.mix(_even(air), _even(throat), 0.6), 38.0, 0.5)
+	breath = Synth.shape(breath, func(t: float, l: float) -> float: return smoothstep(0.0, 0.3 * l, t) * pow(smoothstep(l, 0.35 * l, t), 1.5))
+	return _add(b, Synth.lowpass(breath, 2600.0), 0.75, 0.12)
 
 
 ## A hoof on the ground: a dull thud, the hollow knock of the horn over it, a little earth.

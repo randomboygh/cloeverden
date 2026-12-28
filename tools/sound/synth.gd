@@ -176,6 +176,21 @@ static func normalize(b: PackedFloat32Array, peak: float) -> PackedFloat32Array:
 	return gain(b, peak / m) if m > 0.0 else b
 
 
+## How loud `b` is to the ear, dB: its loudest fifth of a second, the low tones counted as faint as they are heard (the
+## slopes of the A curve).
+static func heard(b: PackedFloat32Array) -> float:
+	var x := highpass(highpass(b, 107.7), 737.9)
+	var span := int(0.2 * RATE)
+	var power := 0.0
+	var most := 1e-9
+	for i in x.size():
+		power += x[i] * x[i]
+		if i >= span:
+			power -= x[i - span] * x[i - span]
+		most = maxf(most, power)
+	return 10.0 * log(most / span) / log(10.0)
+
+
 ## Short rises and falls at the ends, so a one-off sound neither clicks in nor out.
 static func fade(b: PackedFloat32Array, inn := 0.002, out := 0.01) -> PackedFloat32Array:
 	var r := b.duplicate()
