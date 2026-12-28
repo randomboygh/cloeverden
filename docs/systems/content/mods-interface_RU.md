@@ -18,14 +18,15 @@
   `docs/generated/content-index.md` (с эпохой предметов и рецептов), граф `content-graph.md` (с картой эпох
   и ветками прогресса), реестр рецептов `content-recipes.md`, проверки `content-checks.md`; `-- --check` для
   CI.
-- Реестры (заполняют static var при загрузке класса и в `refresh`): `materials.gd` (`Mat`), `items.gd`,
-  `crafting.gd`, `trees.gd`, `bushes.gd`, `plants.gd`, `biomes.gd`, `ai_rules.gd`, `starts.gd` (старт нового
-  мира: `Starts.START` — умения рук, сумка, лагерь; `check`), `eras.gd` (эпохи по порядку: `Eras.ERAS`, `rank`, `title`, `check` — две
-  эпохи одного порядка), `skills.gd` (навыки: `Skills.ALL` по порядку, `of_role`, `need`, `level_at`,
-  `progress`), `terrain.gd` (числа генератора: `Terrain.TERRAIN`, каждое поле заполнено, `check`); `tools.gd` — правила инструментов над `Items` и `Mat` (без своего вида
-  данных; руки `HAND` собирает из полей `hand_*` старта в `refresh`): что чем добывается (`can_dig`, `can_chop`, `can_dig_out`, `can_knock`, `can_gather`, `mows`),
-  работа в мире девяти классов `WORLD_KINDS` (с удочкой `rod`, тяпкой `hoe`, серпом `sickle`, лейкой `can`) (любой другой класс там — руки), `holds(inv, класс)`,
-  `held_of(inv, класс)`.
+- Реестры (заполняют static var при загрузке класса и в `refresh`): `materials.gd` (`Mat`), `items.gd`, `crafting.gd`,
+  `trees.gd`, `bushes.gd`, `plants.gd`, `biomes.gd`, `ai_rules.gd`, `starts.gd` (старт нового мира: `Starts.START` —
+  умения рук, сумка, лагерь; `check`), `eras.gd` (эпохи по порядку: `Eras.ERAS`, `rank`, `title`, `check` — две эпохи
+  одного порядка), `skills.gd` (навыки: `Skills.ALL` по порядку, `of_role`, `need`, `level_at`, `progress`),
+  `terrain.gd` (числа генератора: `Terrain.TERRAIN`, каждое поле заполнено, `check`); `tools.gd` — правила
+  инструментов над `Items` и `Mat` (без своего вида данных; руки `HAND` собирает из полей `hand_*` старта в
+  `refresh`): что чем добывается (`can_dig`, `can_chop`, `can_dig_out`, `can_knock`, `can_gather`, `mows`), работа в
+  мире классов `WORLD_KINDS` (с удочкой `rod`, острогой `leister`, тяпкой `hoe`, серпом `sickle`, лейкой `can`) (любой
+  другой класс там — руки), `holds(inv, класс)`, `held_of(inv, класс)`.
 
 **Интерфейс**
 - `Content.records_of(kind, bundles)` — записи незагруженного набора (загруженные из него как есть, остальные из их файлов со значениями по умолчанию, без патчей; реестры не трогаются: карта «Нового мира» через `Biomes.refresh(only)`), `Content.records(kind)`, `Content.find(kind, id)` (по указателю `_at`, без перебора), `Content.record_count()`,
@@ -41,18 +42,19 @@
   `refresh`), `mod_of(b)`, `deps(b)`, `closure(b)`, `resolve(set)` (порядок Кана: из готовых первым идёт
   стоящий раньше в скане). `Content.generation` растёт с каждой загрузкой; `Mods.activate` пересобирает
   реестры, если они собраны с другой загрузки (после прямого `Content.refresh`).
-- `Mods.activate(bundles)` — сделать набор мира текущим и пересобрать реестры; `Mods.rescan()` —
-  перечитать `content/` (кнопка на «Тестировании»); `Mods.expand(list)` — старые id модов в бандлы;
-  `Mods.of_world(meta)` — бандлы мира по его `world.json`, с вошедшими с тех пор дополняющими (решение 4А);
-  `Mods.missing(meta)` — чего он перечисляет, а здесь нет (такой мир не открывается,
-  [saving.md](../saving_RU.md)); `Mods.additive(b)` — в бандле только предметы, рецепты, эпохи, старт и звуки; `Mods.why(b, dropped)` —
+- `Mods.activate(bundles)` — сделать набор мира текущим и пересобрать реестры; `Mods.rescan()` — перечитать `content/`
+  (кнопка на «Тестировании»); `Mods.expand(list)` — старые id модов в бандлы; `Mods.of_world(meta)` — бандлы мира по
+  его `world.json`, с вошедшими с тех пор дополняющими (решение 4А); `Mods.missing(meta)` — чего он перечисляет, а
+  здесь нет (такой мир не открывается, [saving.md](../saving_RU.md)); `Mods.additive(b)` — в бандле только записи
+  видов `Mods.ADDITIVE` (предметы, рецепты, эпохи, старт, звуки, статьи, редкие явления…); `Mods.why(b, dropped)` —
   чего бандлу не хватает и чего не хватает тому, до выключенного.
-- Реестры: `Mat.GRASS` и др. (только ядро), `Mat.of_role`, `Mat.index`, `Mat.remap`; `Items.get_item`,
-  `with_prop`, `with_tool`, `tool_title` (ключ класса инструмента `[tool.<класс>]`),
-  `is_station`, `most_storage`, `of_category`, `fuel_in`, `canon`; `Crafting.get_recipe`, `canon`, `outputs` (что
-  даёт работа с номером n: изделие и побочное по шансу), `possible` (у каждого класса инструментов рецепта
-  есть предмет в мире; иначе рецепт не узнают и не показывают); `Trees.first`, `Trees.any`; `Bushes.first`; `Plants.of_kind`; `Biomes.pick`, `tree`, `bush`;
-  `AiRules.SPECIES`, `is_food`, `is_threat`; `Starts.START` (`hand_*`, `bag`, `camp`); `Tools.HAND`.
+- Реестры: `Mat.GRASS` и др. (только ядро), `Mat.of_role`, `Mat.index`, `Mat.remap`; `Items.get_item`, `with_prop`,
+  `with_tool` (простейший инструмент класса, силой не меньше заданной), `tool_title` (ключ класса инструмента
+  `[tool.<класс>]`), `is_station`, `most_storage`, `of_category`, `fuel_in`, `canon`; `Crafting.get_recipe`, `canon`,
+  `outputs` (что даёт работа с номером n: изделие и побочное по шансу), `possible` (у каждого класса инструментов
+  рецепта есть предмет в мире; иначе рецепт не узнают и не показывают); `Trees.first`, `Trees.any`; `Bushes.first`;
+  `Plants.of_kind`; `Biomes.pick`, `tree`, `bush`; `AiRules.SPECIES`, `is_food`, `is_threat`; `Starts.START`
+  (`hand_*`, `bag`, `camp`); `Tools.HAND`.
 - `ContentGraph.new()` — граф набора, загруженного сейчас: `reached` (ключ «вид/id» → глубина), `how` (путь
   этой глубины), `sources`, `uses`, `basis(key)` (из чего вещь получается), `able(way)` / `by_hand(way)` (чем
   сделать действие пути), `errors`, `warnings`, `findings` (проверка, текст, записи), `cycles()`.
