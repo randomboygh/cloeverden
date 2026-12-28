@@ -47,6 +47,7 @@ content/materials/
   iron/                    "Iron": ore as a cell (role: ore, veins: 0.6, hardness 4 — needs a bronze pickaxe),
                            a bloom (ore with charcoal in the bloomery) and an ingot (bloom with charcoal in the forge)
   leather/                 "Leather": an item and a recipe: a hide with fat from "Animals" on the drying rack of "Tools"
+  paper/                   "Paper": sheets of fibre dried on the drying rack of "Tools"; books are sewn of it
   bone_glue/               "Bone glue": an item and a recipe: bones from "Animals" on a campfire, in a clay pot
   finds/                   "Finds": fossils (an ammonite, a bone, a leaf's imprint) deep in dug stone, a geode, amber in sand, clay and peat
                            (patches of the materials' `finds`; never in a block a player put there); set down as curios.

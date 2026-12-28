@@ -74,7 +74,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   pixels, `death_light`), the control draws the small things over the picture, a pixel of the low-res image
   each (`CameraRig.origin_px`, `view_scale`). At the moment of death the world slows (`SLOWEST` → 1 over
   `SLOW_FOR`, only in one's own world with no one else in it: `Engine.time_scale`), the world's sounds and the
-  music are muffled while it lies dead (`Sound.hush`), the sound `death` plays and the look's own
+  music are muffled while it lies dead (`Volumes.hush`), the sound `death` plays and the look's own
   `death_<look>` after `LOOK_SOUND_AT`; the clock is the real one. On coming back it fades out (`FADE_OUT`).
   The death screen's red shade is drawn only without a look. Shots `death-<look>` (`death_look`, `death_step`
   a frame).

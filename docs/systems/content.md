@@ -63,7 +63,7 @@ languages (`exclude_filter` of the Web preset, 27 files of 45 MB and 2470 of 3.7
 sends them to its clients), and `Content.exists` /
 `file_exists` answer for a left-out built-in file from PATHS (`built_has`). A file beside the game on a PC, one's own mod and a server's files are
 still checked by their text. What was unpacked is let go once the start has read
-everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes._read_once`; on a server
+everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes`; on a server
 of its own once its world is open). In a browser the memory at the menu went from 412 to 344 MB with the groups. A later
 read (a hot reload of the mods, another language) reads it from disk again (about 0.1 s on a PC, 0.5 s with the
 whole reload) and lets it go at the end of that frame (`Content.parsed_reads` counts the reads). The bundle's `data/` files are learned by one listing of

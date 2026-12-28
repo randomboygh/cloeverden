@@ -98,18 +98,20 @@ The spec's examples in our ids: `resource.fiber.plant` — `resources:fiber`; `r
 
 ## 4. Kinds of entities
 
-| The spec's category | The record kind | Exists now (2026-11-05) | Not yet |
+The records themselves: [../generated/content-index.md](../generated/content-index.md).
+
+| The spec's category | The record kind | What is there (2026-12-28) | Not yet |
 |---|---|---|---|
-| A. World and environment | `materials` (cells), `trees`, `bushes`, `plants`, `biomes`, `phenomena` (rare phenomena, 2026-12-22), `camps` (travellers' camps, 2026-12-27) | 30 cells: soils, stone, scree, peat, salt, snow, ice, the ores of six metals, walls; 20 species, 6 bushes, 14 plants, 28 biomes | — (the atlas holds 63 materials, 38 used) |
+| A. World and environment | `materials` (cells), `trees`, `bushes`, `plants`, `biomes`, `phenomena` (rare phenomena, 2026-12-22), `camps` (travellers' camps, 2026-12-27) | cells: soils, stone, scree, peat, salt, snow, ice, basalt, ores, walls, roofs; species of trees, bushes, plants, biomes with those of the caves | — (the atlas holds 63 materials and barks, 58 used) |
 | B. Gathered resources | the `items` of the mod «Resources», the fruits and seeds of «Plants», the take from animals | twig, log, stone, flint, earth, sand, clay, fibre, peat, salt, snow, ice, ores; carcass, hide, bone | — |
 | C. Processed materials | the `items` of the mod «Materials» | planks, rope, brick, charcoal, ingots of copper, tin, bronze, iron, steel, silver, gold, platinum, cloth, leather, resin, glass, bone glue | — |
 | D. Tools | `items` with `tool` | axe, pickaxe, shovel, sword, scythe, knife, needle, rod, spear, sling, bow (wooden, stone, copper, bronze, iron, steel — by class) | — |
 | E. Stations | `items` with `prop` | campfire, fireplace, workbench, kiln, forge, bloomery, anvil, loom, potter's wheel, drying rack; storages — chests, cupboards, a barrel | — |
-| F. Plants and husbandry | `trees`, `bushes`, `plants`, the planting and sowing fields on items | sowing, planting bushes | crops' growth over time, trees from seeds |
-| G. Animals | `creatures` | 22 kinds with behaviour from properties; hunting (`health`, `carcass`), fishing (`catch`) | animal husbandry |
-| H. Food and medicine | `items` with `food`, `heal`, `drink`, `spoils`; cooking recipes | berries, mushrooms, meat, fish, flatbread, a bandage, water in vessels; spoilage | healing as a skill, a poultice |
-| I. Clothes and armour, J. weapons and ammunition | `items` with `wear_on`, `warmth`, `look`, `bag_slots`; weapons — `range`, `ammo` | clothes by the body's slots, wearable bags; a spear, a sling, a bow | armour and damage to it |
-| K. Building | block cells (`place`), things on cells (`prop` with the flags `steps`, `door`, `window`, `furniture`), the blueprint (`src/shared/game/plans.gd`) | walls, a floor, a stair, doors, windows, furniture, a fireplace (decision 163) | pitched roofs, gates, a hatch |
+| F. Plants and husbandry | `trees`, `bushes`, `plants`, the planting and sowing fields on items | sowing, planting bushes, crops that grow by season and moisture, trees from seeds, crossing, weeds, manure and compost | — |
+| G. Animals | `creatures` | kinds with behaviour from properties; hunting (`health`, `carcass`), fishing (`catch`), taming and the yard (`milk`, `wool`, eggs, young), riding and packs (`rides`, `packs`) | — |
+| H. Food and medicine | `items` with `food`, `heal`, `drink`, `spoils`; cooking recipes | berries, mushrooms, meat, fish, flatbread, a bandage, a poultice, water in vessels; spoilage, illnesses (`illnesses`), healing as a skill (`heal`) | — |
+| I. Clothes and armour, J. weapons and ammunition | `items` with `wear_on`, `warmth`, `look`, `bag_slots`; weapons — `range`, `ammo` | clothes by the body's slots, wearable bags; a spear, a sling, a bow, a shield (`guard`) | armour and damage to it |
+| K. Building | block cells (`place`), things on cells (`prop` with the flags `steps`, `door`, `window`, `furniture`), the blueprint (`src/shared/game/plans.gd`) | walls, a floor, a stair, doors, windows, furniture, a fireplace (decision 163), fences and gates, hatches, pitched roofs by a cell's shape, ready blueprints (`blueprints`) | — |
 | L. Technologies | — | — | none (decision 2В); the steps of progress are the eras (stage 6) |
 | M. Service | wear, repair, the queue, biomes, the start (`starts`, stage 4), skills (`skills`, decision 164) | exist | the drop table is a list inside a record |
 
@@ -249,13 +251,14 @@ mechanics of the content's eras.
 
 ## 8. Tools (stage 5а, done)
 
-An item's `tool` is an open class (the field type `word`). The engine knows the work of six classes in the
-world: `axe` chops trees and bushes and digs wooden cells, `pickaxe` — stone and ore by hardness, `shovel` —
+An item's `tool` is an open class (the field type `word`). The engine knows the work in the
+world of the classes of `Tools.WORLD_KINDS`, first of them:
+`axe` chops trees and bushes and digs wooden cells, `pickaxe` — stone and ore by hardness, `shovel` —
 soil and digs bushes out, `sword` — knocks berries down and cuts tall grass, `scythe` — mows in an arc, `rod` —
 fishes (decision 154). Ranged weapons (a spear, a sling, a bow) are items with `range` and `ammo`, they hit
 animals ([systems/wildlife.md](../systems/wildlife.md)). `shears` and a `knife` shear a tame animal,
 an item that `milks` (the empty bucket) milks one ([systems/wildlife/yard.md](../systems/wildlife/yard.md)). An unknown class (`knife`, `shears`, `hammer`, `saw`, `needle`)
-works in the world as hands (`Tools.of` gives hands, `Tools.WORLD_KINDS` — the nine known) and does not wear
+works in the world as hands (`Tools.of` gives hands; `Tools.WORLD_KINDS` lists the known ones) and does not wear
 there, and in recipes and at stations (`place_tool`) it is a requirement. A new action in the world is code
 together with its mechanics; the class is already ready for it. The class's name in the hint «A tool is needed:
 …» is taken from data (`Items.tool_title`): the key `[tool.<class>]`, its texts are in `content/core/lang/`, and
@@ -492,7 +495,7 @@ that one, down to the switched-off one).
 | a traveller's camp | a `camps` record: its lands, things, blocks, loot and notes ([systems/camps.md](../systems/camps.md)) | no |
 | the start and the hands' abilities | a patch of the record `core:default`: `bag+`, `camp+`, `hand_*` | no |
 | a new action in the world (butchering, ploughing, shooting, putting on) | a rule + a schema field | yes, with the mechanics |
-| a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 38 used) |
+| a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 58 used) |
 
 That the lines «with no code» really are added by data alone is checked by the acceptance test
 `tests/unit/bundle_system_test.gd` (stage 8): the example mod «Flax» and «Loom», written by the READMEs — a new

@@ -277,7 +277,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
 `src/shared/game/guards.gd` (`Guards`, backlog 2ав.3; the user's picks of 2026-12-27). `Protocol.GUARD` [on] raises the shield in
 either hand (`Character.guard`, not saved). Up for `RAISE` seconds, it takes its item's `guard` share of what comes from before
 the body (`COVERS`, about 66° to each side of the way faced): a player's blow or shot (`Fights.strike`, in a duel before
-`Duels.blow` counts it) and a beast's bite (`WildlifeFight._land_bite`), and as much of the knock. Wicker takes 30 %, wooden 40,
+`Duels.blow` counts it) and a beast's bite (`_land_bite` of `wildlife_strikes.gd`), and as much of the knock. Wicker takes 30 %, wooden 40,
 copper 50, bronze 55, iron 65, steel 75. Each blow costs `Vitals.COSTS.block` strength and a stroke of wear; without the strength
 it goes down and the blow lands whole. With one up the walk is half as fast (`Character.guard_pace`, on both sides) and `Requests`
 refuses the work of the hands (`PACED`, `HANDS`); it goes down by itself out of the hand, asleep, swimming, riding or carrying

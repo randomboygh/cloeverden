@@ -19,7 +19,7 @@ new world, `new test` — the test one, `new demo` — the demo one; `mod on`, `
 world (if the server saves), disconnects everyone with the code `Protocol.CLOSE_RENEW` (4010), the new world
 opens on the same port (the tunnel and link are the same), with its own saving (`_open_saves`), and who is a
 host, who is blocked and the list of its own pass over from the server (`access`); `renewed` — and
-`TestCommands` starts the bots again. The game, on getting 4010, enters again itself (`Main.rejoin_until`: up
+`TestCommands` starts the bots again. The game, on getting 4010, enters again itself (`ServerLink.rejoin_until`: up
 to 60 s, every 2 s, «The server is moving to another world…»); a server made in this game — with the bundles of
 its new world (`ServerLink.world_mods` takes `hosted.mods`). In the welcome the server says `playtest` and `host` (is the
 one who entered a host). In the game «Testing» → the tab «Server» (there with «Show all settings» on, `MainOptions`) is divided into two sections

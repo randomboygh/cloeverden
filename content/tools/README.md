@@ -109,6 +109,21 @@ content/tools/
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
                                 with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
                                 the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)
+  gold_pan/                     a pan of wood or copper: river sand washed for grains of gold (`pans`)
+  shield/                       shields of wicker, wood and metal, held up before the body (`guard`)
+  fire_arrow/                   arrows with a tarred rag that burn as they fly and light what they hit (`burning_shot`)
+  shears/                       metal shears: twice the wool a knife takes
+  spinning_wheel/               yarn and thread faster and more of them than by hand
+  snowshoes/ tarred_cloak/      worn against deep snow (`snow_walk`) and rain (`rain_guard`)
+  gems/ precious/               jewellery with gems; rings, a circlet, pendants of gold, silver, amber and crystal
+  oil_lamp/ glow_lamp/          a clay lamp refilled with fat; a jar of glowing mushrooms or fireflies, cold light
+  greenhouse/                   glass over beds, on 4×4: crops live through the winter under it (`greenhouse`)
+  cellar_bin/                   a bin plastered with clay: food in it keeps longer than in a chest (`keeps`)
+  instruments/                  musical instruments and the melodies every character knows (docs/systems/audio.md)
+  books/                        a blank book written, drawn in and put on a bookcase (`writes_to`)
+  cache/                        a little chest buried by its owner, which becomes a map of the place (`buries_to`)
+  meteorite/                    things of the metal of a stone fallen from the sky: a knife, a lamp, a singing bowl
+  camps/                        the camps travellers left, far from the start (docs/systems/camps.md)
   boundary_post/                the post that claims land for its owner and their team (`claims`)
   tableware/                    things set on a table (a jug, mugs, bread, a vase, a candlestick lit by a tap: `on_table`, `top_light`)
                                 a bundle per item:

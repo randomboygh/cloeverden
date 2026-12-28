@@ -62,8 +62,8 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 |---|---|
 | `src/client/main.gd` (← `main_base`, `main_scene`, `main_loading`, `main_world`, `main_frame`) | builds the scene and all modules, runs the frame; modules get Main as `game` |
 | `src/shared/content/content.gd` | the mods' data: the schemas of all kinds (`content_schema.gd`), reading and checking fields (`content_fields.gd`), mods and bundles on disk, dependencies (`content_mods.gd`), loading a set and patches |
-| `src/shared/content/materials.gd`, `items.gd` | the most used registries (over 40 dependent files, `python3 tools/doc_index.py uses <path>`) |
-| `src/shared/world/world_data.gd` | the world, its cells and shapes (over 50 dependents) |
+| `src/shared/content/materials.gd`, `items.gd` | the most used registries (over 100 dependent files, `python3 tools/doc_index.py uses <path>`) |
+| `src/shared/world/world_data.gd` | the world, its cells and shapes (some 200 dependents) |
 | `src/shared/world/world_gen.gd` | the generator by stages and jobs |
 | `src/client/world/chunk_streamer.gd` | what is built and when in a frame: budgets, the slice of levels |
 | `src/shared/game/world_actions.gd` | everything the hands do to the world (parts by topic — `actions_*.gd`, see [systems/interaction.md](systems/interaction.md)) |
@@ -93,7 +93,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | An interface picture | `assets/ui/` |
 | A document about the code | `docs/` (a system — `docs/systems/`) |
 | Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions.md`, `plan/backlog.md` |
-| A screenshot | the library: `cloeverden-builds/<topic>/` and a row in its README |
+| A screenshot | the library: `cloeverden-builds/<section>/<topic>/` and a row in its README |
 | A finished video of the week | the library, and a light copy for the README: `tools/promo/week_media.py`, a line in [WEEKLY_NEWS.md](WEEKLY_NEWS.md) |
 
 New top-level folders are not created without need.

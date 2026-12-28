@@ -50,7 +50,7 @@ another in a ragged edge that suits it, none along the cells)
   (`MeshFaces.OWN_CORNERS`, four bits of the flag): there the border turns. Without it thin curls of the other ground stood at the
   corners of patches.
 
-**Lands.** Over turf and moss three marks in four are the land's (`land_marks`, `LAND_SHARE`): `needles` with roots in the
+**Lands.** Over turf and moss three marks in four are the land's (`LAND_SHARE` of `world.gdshader`): `needles` with roots in the
 spruce and pine woods, old `leaves` in the woods of broad leaves, `dry` tussocks and bare crust in the steppes, savannas and deserts,
 `lichen` with sorted stones in the tundras. The kind stands in the alpha of the biome's tint at grass (`RoofMap`), the land is
 looked up at the mark's middle, so one mark is never of two.

@@ -1,6 +1,6 @@
 # Dependencies
 
-Status: ACTIVE, checked against the code on 2026-11-09 (PR #457). A Russian copy:
+Status: ACTIVE, checked against the code on 2026-12-28 (PR #1991). A Russian copy:
 [DEPENDENCIES_RU.md](DEPENDENCIES_RU.md). Two maps: **what each script loads** (`preload` / `extends`; the
 table by folder is generated in [generated/code-index.md](generated/code-index.md), by file —
 `python3 tools/doc_index.py uses <path>`) and **who is handed to whom during play** (Main hands out objects,
@@ -12,6 +12,7 @@ the rules send signals; this is below, by hand).
 graph LR
   subgraph client["src/client/"]
     main["main.gd"]
+    common["common/"]
     cworld["world/"]
     view["view/"]
     input["input/"]
@@ -28,10 +29,11 @@ graph LR
     game["game/"]
     world["world/"]
     content["content/"]
+    log["log/"]
   end
-  main --> cworld & view & input & cgame & audio & ui & cnet
+  main --> common & cworld & view & input & cgame & audio & ui & cnet
   cnet -. local_host.gd .-> requests
-  client --> net & game & world & content
+  client --> net & game & world & content & log
   requests --> net & game & content
   game --> world --> content
   game --> content
@@ -45,10 +47,11 @@ only `content/`).
 
 ## The nodes most depend on
 
-Over 40 files load `src/shared/world/world_data.gd`, `src/shared/content/materials.gd`,
-`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/common/ui_style.gd`; over 20 —
-`src/client/common/pixel_view.gd`, `src/shared/content/content.gd`, `src/shared/content/trees.gd`,
-`src/shared/world/world_gen.gd` (2026-11-09; `uses` gives the exact lists).
+Over 100 files load `src/shared/world/world_data.gd`, `src/shared/content/items.gd`, `src/shared/content/lang.gd`,
+`src/shared/net/protocol.gd`, `src/shared/content/materials.gd`, `src/client/common/ui_style.gd`,
+`src/client/common/pixel_view.gd`; over 50 — `src/shared/log/journal.gd`, `src/shared/content/content.gd`,
+`src/shared/game/placed.gd`, `src/shared/content/ai_rules.gd`, `src/shared/content/tools.gd`,
+`src/client/common/item_icons.gd`, `src/shared/game/inventory.gd` (2026-12-28; `uses` gives the exact lists).
 Editing their interface touches the generator, meshes, rules, UI and tests: before editing run
 `python3 tools/doc_index.py uses <path>`.
 

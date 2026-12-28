@@ -3,7 +3,7 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Which land is where and what grows on it — data, not code. Each biome is its own bundle, which can be
-switched off on the "New world" screen ("Mods" → "Biomes"): 37 biomes — meadow, alpine meadow, forest, forest steppe, taiga,
+switched off on the "New world" screen ("Mods" → "Biomes"): meadow, alpine meadow, forest, forest steppe, taiga,
 birch grove, pine wood, maple wood, floodplain, steppe, savanna, swamp, peat bog, salt flat, desert, rocky desert, oasis,
 jungle, tropical beach, tropical sea, mangrove, tundra, stony tundra, ice waste, glacier,
 rocks, red rocks, plateau, beach, sea, volcanic land and six kinds of caves (cave, mushroom, crystal, flooded, deep and
