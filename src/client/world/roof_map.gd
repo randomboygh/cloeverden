@@ -14,13 +14,14 @@ extends RefCounted
 ## Beside it, the biome map: a texel per column the same way holding its biome (Chunk.biome)
 ## in r, how much of the snow of the heights lies on it (Chunk.frost) in g and how warm
 ## molten rock beside makes it in b (HOT_REACH: no snow lies round a crater's lava),
-## and the factors each biome's tints multiply each material by (biome_tints, a texel
+## and the factors each biome's tints multiply each material by (layers of GroundShift's map, a texel
 ## for material m and biome b at m, b), for biome_tint in ground.gdshaderinc.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Eaves := preload("res://src/client/world/eaves.gd")
@@ -82,7 +83,6 @@ var biome_image: Image
 ## indices in the chunk; chunks without any are left out.
 var hot_cols := {}
 var biome_texture: ImageTexture
-var tints_texture: ImageTexture
 var low_image: Image
 var low_texture: ImageTexture
 ## The factor of each biome's water tint (Biomes.tints), by biome byte.
@@ -125,9 +125,8 @@ func prepare(_w = null) -> void:
 	eaves_in.clear()
 	biome_texture = ImageTexture.create_from_image(biome_image)
 	PixelTextures.set_global("biome_map", biome_texture)
-	tints_texture = ImageTexture.create_from_image(tints())
+	GroundShift.prepare(tints())
 	water_factors = _water_factors()
-	PixelTextures.set_global("biome_tints", tints_texture)
 
 
 ## The factors of the loaded biomes' tints (see Biomes.tints): what turns a material's

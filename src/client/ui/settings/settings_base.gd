@@ -153,6 +153,9 @@ const DEFAULTS := {
 	# it was off by default under the key `edge_haze`, which saved files still hold and
 	# load ignores, so every player gets it on once.
 	"edge_mist": true,
+	# How smooth the outlines of shores, lake beds and cliffs are drawn (GroundShift.STRENGTHS): 0 along the cells, 1 softer,
+	# 2 smooth (the user's pick 2026-12-28). Not part of the quality presets.
+	"outlines": 2,
 	# The retro palette of the world (Crt.PALETTES: none, NES, 1 bit, CGA, lilac) and the size of
 	# its pixels (Crt.PIXELS: 1×, 2×, 4×). Not part of the quality presets.
 	"palette": 0,
