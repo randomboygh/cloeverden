@@ -17,10 +17,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 367 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 368 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 84 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -92,10 +92,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Door 2×3 `tools:door_2x3` | Door 2×3 ×1 | Planks ×12 | Workbench | — | 10 s | Building 1 | 5 | 1. Primitive tools | — |
 | Gate 3×3 `tools:door_3x3` | Gate 3×3 ×1 | Planks ×18 | Workbench | — | 14 s | Building 1 | 5 | 1. Primitive tools | — |
 | Drying rack `tools:drying_rack` | Drying rack ×1 | Branch ×8, Cord ×3 | Workbench | — | 8 s | — | 3 | 1. Primitive tools | — |
-| Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass` | Raw meat ×1; by-product: Bone ×1 (50%); by-product: Hide ×1 (30%) | Small carcass ×1 | hands | — | 3 s | — | 1 | 0. Survival without tools | Raw meat (butcher a carcass) `animals:raw_meat_from_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` |
-| Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` | Raw meat ×5; by-product: Hide ×1; by-product: Bone ×3; by-product: Fat ×2; by-product: Tooth ×2 | Carcass ×1 | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` |
+| Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass` | Raw meat ×1; by-product: Bone ×1 (50%); by-product: Hide ×1 (30%) | Small carcass ×1 | hands | — | 3 s | — | 1 | 0. Survival without tools | Raw meat (butcher a carcass) `animals:raw_meat_from_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass`, Raw meat (butcher an ostrich) `animals:raw_meat_from_ostrich_carcass` |
+| Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` | Raw meat ×5; by-product: Hide ×1; by-product: Bone ×3; by-product: Fat ×2; by-product: Tooth ×2 | Carcass ×1 | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass`, Raw meat (butcher an ostrich) `animals:raw_meat_from_ostrich_carcass` |
 | Bird call `animals:bird_call` | Bird call ×1 | Branch ×1, Cord ×1 | hands | knife | 4 s | Craftsmanship 1 | 3 | 1. Primitive tools | — |
-| Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` | Raw meat ×3; by-product: Goose down ×2; by-product: Feather ×2; by-product: Bone ×1 (50%) | Goose carcass ×1 | hands | — | 4 s | — | 1 | 0. Survival without tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` |
+| Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` | Raw meat ×3; by-product: Goose down ×2; by-product: Feather ×2; by-product: Bone ×1 (50%) | Goose carcass ×1 | hands | — | 4 s | — | 1 | 0. Survival without tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a carcass) `animals:raw_meat_from_carcass`, Raw meat (butcher an ostrich) `animals:raw_meat_from_ostrich_carcass` |
 | Down jacket `animals:down_jacket` | Down jacket ×1 | Goose down ×8, Cloth ×4, Cord ×1 | Workbench | bone needle (wear 3) | 16 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Smokehouse `animals:smokehouse` | Smokehouse ×1 | Stone ×10, Clay ×4, Planks ×6, Cord ×2 | Workbench | — | 12 s | Cook 3 | 5 | 1. Primitive tools | — |
 | Compost bin `plants:compost_bin` | Compost bin ×1 | Planks ×6, Branch ×4, Cord ×2 | Workbench | — | 10 s | Farm 2 | 5 | 1. Primitive tools | — |
@@ -367,6 +367,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Nest `animals:nest` | Nest ×1 | Planks ×1, Fiber ×4 | hands | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Wicker coop `animals:coop_hut` | Wicker coop ×1 | Branch ×14, Fiber ×10 | hands | — | 14 s | — | 1 | 0. Survival without tools | — |
 | Plank coop `animals:coop_house` | Plank coop ×1 | Planks ×14, Fiber ×8, Cord ×2 | Workbench | — | 18 s | Building 2 | 5 | 1. Primitive tools | — |
+| Raw meat (butcher an ostrich) `animals:raw_meat_from_ostrich_carcass` | Raw meat ×5; by-product: Feather ×8; by-product: Hide ×1; by-product: Bone ×2; by-product: Fat ×1 | Ostrich's body ×1 | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a carcass) `animals:raw_meat_from_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` |
 | Bait (from a mussel) `animals:bait_from_mussel` | Bait ×4; by-product: Pearl ×1 (4%) | Pearl mussel ×1 | hands | knife | 2 s | — | 3 | 1. Primitive tools | Bait `tools:bait`, Bait (from red roe) `animals:bait_from_salmon_roe` |
 | Pearl necklace `animals:pearl_necklace` | Pearl necklace ×1 | Pearl ×6, Cord ×1 | hands | knife | 6 s | Craftsmanship 3 | 3 | 1. Primitive tools | — |
 | Pearl ring `animals:pearl_ring` | Pearl ring ×1 | Pearl ×1, Silver ingot ×1 | Anvil | — | 6 s | Smithing 8 | 14 | 5. Iron | — |
@@ -508,8 +509,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Roasted seeds `plants:roasted_seeds` | Roasted seeds ×1 | Sunflower seeds ×8 | Campfire (or Fireplace) | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Waterskin with water (boil sea water) `tools:waterskin_full_from_waterskin_sea` | Waterskin with water ×1 | Waterskin with sea water ×1 | Campfire (or Fireplace) | — | 6 s | — | 6 | 2. Wood, bone and leather | Waterskin with water (boil sea water in a pot) `tools:waterskin_full_from_pot`, Waterskin with water (melt snow in a pot) `tools:waterskin_full_from_snow` |
 | Boiled egg `animals:boiled_egg` | Boiled egg ×3; by-product: Waterskin ×1 | Egg ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 4 s | — | 8 | 3. Pottery and early metalworking | — |
-| Fried eggs `animals:fried_eggs` | Fried eggs ×1 | Egg ×2, Fat or butter ×1 | Campfire (or Fireplace) | clay pot | 3 s | — | 8 | 3. Pottery and early metalworking | — |
-| Mushroom omelette `animals:omelette` | Mushroom omelette ×1 | Egg ×3, Mushrooms (any) ×2 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
+| Fried eggs `animals:fried_eggs` | Fried eggs ×1 | Egg ×2, Fat or butter ×1 | Campfire (or Fireplace) | clay pot | 3 s | — | 8 | 3. Pottery and early metalworking | Fried eggs (an ostrich's egg) `animals:fried_eggs_from_ostrich_egg` |
+| Mushroom omelette `animals:omelette` | Mushroom omelette ×1 | Egg ×3, Mushrooms (any) ×2 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Omelette (an ostrich's egg) `animals:omelette_from_ostrich_egg` |
+| Fried eggs (an ostrich's egg) `animals:fried_eggs_from_ostrich_egg` | Fried eggs ×4 | Ostrich's egg ×1, Fat or butter ×1 | Campfire (or Fireplace) | clay pot | 6 s | — | 8 | 3. Pottery and early metalworking | Fried eggs `animals:fried_eggs` |
+| Omelette (an ostrich's egg) `animals:omelette_from_ostrich_egg` | Mushroom omelette ×3 | Ostrich's egg ×1, Mushrooms (any) ×4 | Campfire (or Fireplace) | clay pot | 8 s | Cook 2 | 8 | 3. Pottery and early metalworking | Mushroom omelette `animals:omelette` |
 | Baked shellfish (clams) `animals:baked_clams_from_clam` | Baked shellfish ×1 | Clam ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (mussels) `animals:baked_clams_from_mussel` |
 | Baked shellfish (mussels) `animals:baked_clams_from_mussel` | Baked shellfish ×1; by-product: Pearl ×1 (12%) | Pearl mussel ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (clams) `animals:baked_clams_from_clam` |
 | Shellfish chowder (clams) `animals:clam_chowder_from_clam` | Shellfish chowder ×2; by-product: Waterskin ×1 | Clam ×4, Carrot ×1, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | Shellfish chowder (mussels) `animals:clam_chowder_from_mussel` |

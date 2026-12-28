@@ -7241,6 +7241,19 @@ func _yard_by_tap(main: Node) -> void:
 		if flock != null:
 			flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
+	# In their tack, with a load, a thing in the beak: nothing of it is left lying in the picture of the cases after.
+	var lying := func() -> int: return main.world.drops.values().reduce(func(n: int, l: Array) -> int: return n + l.size(), 0)
+	var lay: int = lying.call()
+	for gives: Array in [["rides"], ["packs", "draws"], ["brings"], ["guards"]]:
+		flock = BenchFlock.make(main, 12, gives)
+		main.session.riding._look = 0.0
+		await _until(func() -> bool: return main.session.riding.wearing.size() >= 12 or not (gives[0] in ["rides", "packs"]))
+		var fell: Vector3 = main.player.position
+		main.world.add_drop("materials:stone", fell, 0.0)
+		if flock != null:
+			flock.drop()
+		await _wait_ms(300)
+		_check(flock != null and lying.call() == lay, "nothing of 12 that %s is left on the ground: %d of %d" % [gives, lying.call(), lay])
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)

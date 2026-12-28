@@ -1,7 +1,7 @@
 # The homes of the beasts and their young
 
 Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_homes.gd`, a part of the chain between the day and the company of birds (`wildlife_company.gd`);
-the things are the bundle `animals/dens`.
+the things are the bundle `animals/dens`, those of the dry lands in their beasts' own.
 
 **Purpose.** A beast lives somewhere: a player learns where the wolves sleep, goes round a mother with young in spring and by a
 bear's den on tiptoe in winter. The rules are one for all; a kind differs by its data (`den`, `winters`, `litter`, `young`,
@@ -27,6 +27,10 @@ bear's den on tiptoe in winter. The rules are one for all; a kind differs by its
 - **No blow hurts one** (`hurt`), nor does a beast hunt it (`_kept_one`): it runs, no farther than behind its mother (`_hides_behind`), and she, when within `YOUNG_NEAR`, charges who struck.
 - **The mother** (`_guards`, `_from_young`, in `wildlife_fight.gd` and `wildlife_strikes.gd`) warns and then charges whoever comes within
   `GUARDS` of her or her young. A kind with `bites_for_young` (the deer) is a fighter only then, else it runs.
+- **A home kept** (`guards_den`: the ostrich): while something lies in it, the whole family keeps people off it as a mother does her
+  young (`_kept_home`), but drives them no farther than `DRIVES` from it (`_driven_off`).
+- **Eggs in it** (`lays`, `lays_days`, `clutch` of a wild kind whose home holds things): a new nest starts with some, then one more comes
+  every `lays_days` up to `clutch` (`_lay_in`, the thing's `laid`). Anybody may take them.
 - **An empty home** (`_count_empty`, the thing's `empty` days): counted while its land is kept; it is dug away with a shovel
   (`Placed.take_up`; not one lived in) and after a season has grown over.
 - **On the map**: a home come within `Places.LAIR_SEE` cells of is a place found (`Places`, `Knowledge.places`), with a picture of

@@ -73,13 +73,7 @@ func update_cut(_delta: float) -> void:
 	var player = game.player
 	if world == null or player == null:
 		return
-	if player.body.on_ground:
-		ground_level = player.level()
-	else:
-		# A jump does not move the cut, but a climb by jumps in the air (a playtest
-		# switch) takes it along a level behind the feet, so the view leaves a cave
-		# with the player instead of on landing; a fall takes it down with the feet.
-		ground_level = clampi(ground_level, player.level() - 1, player.level())
+	ground_level = level_kept(ground_level, player.level(), player.body)
 	# The player stands on `level` and is two cells tall.
 	var level := ground_level
 	var px := floori(player.position.x / CELL)
@@ -159,6 +153,18 @@ func update_cut(_delta: float) -> void:
 	# player stepping out from under a roof at once (the user's pick, 2026-11-04).
 	cut_level = target
 	_apply_cut()
+
+
+## The level the cut goes by for a body with its feet on `level`, after it went by `kept`: a jump
+## does not move the cut, but a climb by jumps in the air (a playtest switch) takes it along a level
+## behind the feet, so the view leaves a cave with the player instead of on landing; a fall takes it
+## down with the feet. Water and a boat hold the body up as the ground does: come up from a dive a
+## level behind, the layers took the water round a swimmer in a cave for what is over their head and
+## left them hanging over the dry bed (the user's report, 2026-12-28).
+static func level_kept(kept: int, level: int, body) -> int:
+	if body.on_ground or body.swimming or body.afloat:
+		return level
+	return clampi(kept, level - 1, level)
 
 
 ## Whether cell (x, y, z) is earth the cut that follows the player opens (Mat.is_roof): in

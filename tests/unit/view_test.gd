@@ -334,6 +334,7 @@ func run() -> void:
 	_test_torn_ice()
 	_test_hidden()
 	_test_cave_layers()
+	_test_cut_afloat()
 	_test_things_shown()
 	_test_other_bundles()
 	_test_light_maps()
@@ -925,6 +926,27 @@ class _LayerSettings:
 ## Which of the things set down are drawn (ChunkStreamer.shows_thing, as layer_keeps in layers.gdshaderinc has them): none
 ## over the cut; in the view in layers those it leaves alone, and of those it thins out the player's own room behind
 ## their slice, no floor between.
+## The level the cut goes by (ChunkStreamer.level_kept): a jump leaves it, water and a boat take it up with the body.
+func _test_cut_afloat() -> void:
+	var body := Body.new()
+	body.on_ground = false
+	_check(ChunkStreamer.level_kept(20, 21, body) == 20 and ChunkStreamer.level_kept(20, 17, body) == 17
+		and ChunkStreamer.level_kept(20, 23, body) == 22, "a jump leaves the cut, a fall takes it down, a climb in the air a level behind")
+	body.swimming = true
+	_check(ChunkStreamer.level_kept(15, 16, body) == 16, "come up from a dive the cut is at the swimmer's own level")
+	body.swimming = false
+	body.afloat = true
+	_check(ChunkStreamer.level_kept(15, 16, body) == 16, "in a boat too")
+	# The water's surface round the swimmer, in the cell over the feet's, stays whole by the settings the game starts with.
+	var s = SettingsScript.new(null)
+	var base := Vector3i(10, 16, 10)
+	var whole := func(from: Vector3i) -> bool:
+		return CaveLayers.share(base + Vector3i(0, 1, 0), from, s.layer_fade(), s.layer_density(), s.layer_line(), s.layer_back()) == 1.0
+	_check(whole.call(base) and not whole.call(base - Vector3i(0, 1, 0)), "the layers leave the water round a swimmer")
+	if s is Node:
+		s.free()
+
+
 func _test_things_shown() -> void:
 	var up := PixelView.up
 	PixelView.up = Vector2(0.0, -1.0)

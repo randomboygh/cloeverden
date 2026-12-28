@@ -16,9 +16,9 @@
 
 # content/animals/horse/data/items.yaml
 "[animals.items.saddle]": "Saddle"
-"[animals.items.saddle.about]": "Put it on your tame grown horse, and you can ride it."
+"[animals.items.saddle.about]": "Put it on your tame grown horse or camel, and you can ride it."
 "[animals.items.saddlebags]": "Saddlebags"
-"[animals.items.saddlebags.about]": "Put them on a saddled horse, and it carries 16 slots of your things. A laden horse gallops slower."
+"[animals.items.saddlebags.about]": "Put them on a saddled horse or camel, and it carries 16 slots of your things. A laden animal gallops slower."
 
 # content/animals/horse/data/recipes.yaml
 "[animals.recipes.saddle]": "Saddle"

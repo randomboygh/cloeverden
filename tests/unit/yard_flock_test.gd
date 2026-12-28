@@ -61,6 +61,7 @@ func run() -> void:
 	_test_goes_to_nest()
 	_test_starves()
 	_test_starves_in_coop()
+	_test_dry_days()
 	_test_grows()
 	_test_broods()
 	_test_broods_in_coop()
@@ -312,6 +313,28 @@ func _test_starves() -> void:
 
 
 ## Shut in her coop for the night, or brooding there, one that dies of hunger lies beside it.
+## One that drank its fill goes on for its `dry_days`, then drinks for all of them at once.
+func _test_dry_days() -> void:
+	_yard()
+	var camel := _bird("animals:camel")
+	var horse := _bird("animals:horse", 46.5, 48.5)
+	for one: Wildlife.Animal in [camel, horse]:
+		one.food = 8.0
+		one.drink = Yard.CARRIES
+	_go(1.2)
+	_check(horse.drink <= 0.0 and Yard.needs(horse) == "water", "a horse is thirsty after a day")
+	_go(2.8)
+	_check(camel.drink > 0.0, "a camel is not after four (%.2f)" % camel.drink)
+	_go(1.2)
+	_check(camel.drink <= 0.0, "after five it is")
+	var spec: Dictionary = AiRules.SPECIES["animals:camel"]
+	var tub := placed.put("tools:rain_catcher", Vector3i(50, 2, 48))
+	_check(not tub.is_empty(), "a rain catcher stands by")
+	tub.water = 100.0
+	yard._drink(camel, spec, false)
+	_check(is_equal_approx(camel.drink, Yard.CARRIES) and is_equal_approx(tub.water, 100.0 - spec.drinks * spec.dry_days), "it drinks for all of them at once")
+
+
 func _test_starves_in_coop() -> void:
 	_yard()
 	feeder.items.remove(FOOD, 60)

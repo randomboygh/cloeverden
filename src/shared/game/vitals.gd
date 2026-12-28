@@ -9,6 +9,8 @@ extends RefCounted
 ## freezing night), and so does heat, mildly; stamina follows real seconds, as the hands and feet do. Shared, so the
 ## server can run the same rules; these numbers are the default difficulty.
 
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
+
 const MAX := 100.0
 ## Health is counted in cells of CELL (the HUD draws them): the most health is MAX plus
 ## whole cells a skill adds (SkillSet.health_bonus, Character sets `most`).
@@ -695,9 +697,14 @@ func fall(levels: float, soft := false) -> float:
 	return hurt
 
 
-## The pace the body allows: slower when tired or with no energy left.
+## The pace the body allows: slower when tired or with no energy left, and with an illness that slows (its `pace`).
 func speed_factor() -> float:
-	return TIRED_PACE if stamina < TIRED or energy <= 0.0 else 1.0
+	return (TIRED_PACE if stamina < TIRED or energy <= 0.0 else 1.0) * ill_pace()
+
+
+## The share of its pace the illness that holds leaves (its record's `pace`), 1 when well.
+func ill_pace() -> float:
+	return float(Illnesses.get_record(illness).get("pace", 1.0)) if sick > 0.0 else 1.0
 
 
 ## Lies down to sleep (`on`) or wakes; "" or why not ("rested": not sleepy enough).

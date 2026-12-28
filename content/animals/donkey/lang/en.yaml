@@ -14,7 +14,7 @@
 
 # content/animals/donkey/data/items.yaml
 "[animals.items.packs]": "Packs"
-"[animals.items.packs.about]": "Put them on your tame grown donkey, and it carries 24 slots of your things. They fit a saddled horse too."
+"[animals.items.packs.about]": "Put them on your tame grown donkey, and it carries 24 slots of your things. They fit a saddled horse or camel too."
 "[animals.items.cart]": "Cart"
 "[animals.items.cart.about]": "Put your tame grown donkey or horse to it: it holds 40 slots of things, and you can ride on it. A laden cart goes slower."
 

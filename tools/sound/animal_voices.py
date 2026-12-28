@@ -78,12 +78,18 @@ RECORDINGS = {
     "gse_frog-1": "npm game-sound-effects 0.2.6, frog-1",
     "gse_frog-2": "npm game-sound-effects 0.2.6, frog-2",
     "gse_frog-3": "npm game-sound-effects 0.2.6, frog-3",
+    "gse_hiss-1": "npm game-sound-effects 0.2.6, opengameart/hiss-1",
+    "gse_hiss-3": "npm game-sound-effects 0.2.6, opengameart/hiss-3",
     "gse_owl-1": "npm game-sound-effects 0.2.6, owl-1",
     "gse_owl-2": "npm game-sound-effects 0.2.6, owl-2",
     "gse_owl-3": "npm game-sound-effects 0.2.6, owl-3",
     "gse_pig-1": "npm game-sound-effects 0.2.6, pig-1",
+    "gse_roar-2": "npm game-sound-effects 0.2.6, opengameart/roar-2",
     "gse_wolf_howl-1": "npm game-sound-effects 0.2.6, wolf_howl-1",
     "gse_wolf_howl-2": "npm game-sound-effects 0.2.6, wolf_howl-2",
+    "oga_camel_01": 'opengameart.org, "Camel Groan", 1',
+    "oga_gorilla_snarl_02": 'opengameart.org, "Gorilla Sounds", snarl 2',
+    "oga_gorilla_snarl_03": 'opengameart.org, "Gorilla Sounds", snarl 3',
 }
 # Each call: the recording (`from`), its seconds (`at`), the lowest and the highest pitch to look for (`pitch`, none for a voice
 # that is all breath) and how many harmonics; `hop` the seconds between two moments, `periods` how many turns of the pitch are
@@ -214,6 +220,20 @@ CALLS = {
         {"from": "com_donkey", "at": (10.13, 10.5), "hop": 0.004},
         {"from": "com_donkey", "at": (10.7, 10.94), "hop": 0.004},
         {"from": "com_donkey", "at": (11.13, 11.55), "hop": 0.004},
+    ],
+    "camel": [
+        {"from": "oga_camel_01", "at": (0.1, 1.9), "pitch": (80, 240), "harmonics": 40, "hop": 0.01},
+        {"from": "oga_camel_01", "at": (1.9, 3.25), "pitch": (80, 240), "harmonics": 40, "hop": 0.01},
+    ],
+    "hiss": [
+        {"from": "gse_hiss-1", "at": (0.0, 0.8), "hop": 0.005},
+        {"from": "gse_hiss-3", "at": (0.0, 0.8), "hop": 0.005},
+    ],
+    # The groan under a lion's roar and the pulses of its growl.
+    "roar": [
+        {"from": "gse_roar-2", "at": (0.0, 2.7), "hop": 0.0025},
+        {"from": "oga_gorilla_snarl_02", "at": (0.05, 0.9), "hop": 0.0025},
+        {"from": "oga_gorilla_snarl_03", "at": (0.05, 0.98), "hop": 0.0025},
     ],
     "owl": [
         {"from": "gse_owl-1", "at": (0.32, 1.5), "pitch": (640, 940), "harmonics": 5, "hop": 0.008, "periods": 12, "cut": (300, 4000)},

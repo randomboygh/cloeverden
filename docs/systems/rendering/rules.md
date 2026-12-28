@@ -166,7 +166,8 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   old values are not read, everyone has layers). Where an automatic slice would cut the view (under a roof;
   where the ground hides the player's body from the camera: in a pit, in a ravine across the gaze or slantwise
   to it (the far wall is looked for behind the player straight and at both diagonals), behind a sheer wall; but not in a gorge along the gaze, where walls at the sides hide nothing), nothing is cut:
-  `ChunkStreamer.update_cut` turns on the global `layer_view` (on and the cell of the player's feet), and
+  `ChunkStreamer.update_cut` turns on the global `layer_view` (on and the cell of the player's feet; in the air the level the jump began
+  at, swimming or in a boat the body's own, `level_kept`, else the water round a swimmer is thinned out), and
   `cut_hides` / `gone_above` hide by dithering (`layer_alpha`, `bayer4` by the texels of the screen's plane)
   only a quarter of the view at the side: what is before the player and not below the line (`layer_line` of
   levels above the feet: 0 feet, +1 belt, +2 head) — by vertical slices of a cell across the camera's gaze

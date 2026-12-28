@@ -1,0 +1,53 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/zebra.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_dry.py, dry_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# Goes in herds. Lets people come up to it (`patient`) and goes only for the one who hit it: it drops its head first (`warns`),
+# then kicks back with both hind legs.
+- id: zebra
+  title: "[animals.creatures.zebra]"
+  mass: 220
+  diet: [plants]
+  speed: 6.2
+  sight: 12
+  human_wariness: 0.45
+  patient: true
+  active: day
+  count: 9
+  brood: 0.8
+  sprite: zebra
+  frames: 61
+  walk: 12
+  attack: 6
+  warns: 2
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.95
+  breathes: true
+  kneel: 2
+  flock: [4, 6]
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna]
+  calls: zebra
+  alarm: zebra
+  health: 32
+  coat: fur
+  track: hoof
+  carcass: carcass
+  bite: 11
+  windup: 0.6
+  rears: 2
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [plants:apple, plants:carrot, plants:grain]
+  trap_days: 4
+  tears_days: 0.1

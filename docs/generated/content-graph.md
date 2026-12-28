@@ -24,7 +24,7 @@ A new world starts by record `core:default` «Standard start».
 
 | Depth | Items |
 |---|---|
-| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Collectible card, Wolf den, Fox den, Rabbit burrow, Bear den, Deer bed, Boar bed, Puppy in your arms, Feather grass, Red tulip bulb, Yellow tulip bulb, White tulip bulb, Pink tulip bulb, Poppy seeds, Copperwort, Copperwort seeds, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Frosted cranberries, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Yellow flower seeds, White flower seeds, Red flower seeds, Pink flower seeds, Orange flower seeds, Violet flower seeds, Blue flower seeds, Beet seeds, Beet, Cabbage seeds, Cabbage, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Mushroom spores, Glowing mushroom spores, Morel spores, Honey fungus spores, Porcini spores, Chanterelle spores, Fly agaric spores, Onion seeds, Onion, Peas, Seed potato, Potato, Raspberry, Reed seeds, Turnip seeds, Turnip, Guelder rose berries, Frosted guelder rose, Wasp nest, Water lily seeds, Woad leaves, Woad seeds, Fiber, Piece of coral, Moss, Moss spores, Peat, Salt, Snow, Cloudberry, Cloudberry seeds, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Cocoa pod, Birch catkin, Bird cherry, Ceiba pod, Rubber tree seed, Mahogany seed, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Frosted rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Goose down, Goose carcass, Nettle leaves, Nettle seeds, Pear, Pear seeds, Plums, Plum pit, Puffball, Puffball spores, Sundew leaves, Sundew seeds, Driftwood, Seaweed, Manure, Weeds, Pumpkin seeds, Pumpkin, Rustwort, Rustwort seeds, Tinwort, Tinwort seeds, Bottle with a message, Glass bottle, Bottle of water, Traveller's note, Sheet of notes, Piece of a map, Traveller's chest, Goldbloom, Goldbloom seeds, Silverweed, Silverweed seeds, Hare fluff, Sheep's wool, Goat down, Flax seeds, Flax stems, Wild flowers, Seed, Evening primrose flowers, Evening primrose seeds, Sunflower seeds, Egg, Live hen, Live rooster, Live chick, Clam, Pearl mussel, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip, Frosted rose hips |
+| 0 | Rot, Cross, Stone cross, Headstone, Cairn, Collectible card, Wolf den, Fox den, Rabbit burrow, Bear den, Deer bed, Boar bed, Puppy in your arms, Fennec's burrow, Feather grass, Red tulip bulb, Yellow tulip bulb, White tulip bulb, Pink tulip bulb, Poppy seeds, Copperwort, Copperwort seeds, Blueberry, Prickly pear fruit, Cactus seeds, Cattail seeds, Clover seeds, Cranberry, Frosted cranberries, Cranberry seeds, Currant, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Yellow flower seeds, White flower seeds, Red flower seeds, Pink flower seeds, Orange flower seeds, Violet flower seeds, Blue flower seeds, Beet seeds, Beet, Cabbage seeds, Cabbage, Carrot seeds, Carrot, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom, Glowing mushroom, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Mushroom spores, Glowing mushroom spores, Morel spores, Honey fungus spores, Porcini spores, Chanterelle spores, Fly agaric spores, Onion seeds, Onion, Peas, Seed potato, Potato, Raspberry, Reed seeds, Turnip seeds, Turnip, Guelder rose berries, Frosted guelder rose, Wasp nest, Water lily seeds, Woad leaves, Woad seeds, Fiber, Piece of coral, Moss, Moss spores, Peat, Salt, Snow, Cloudberry, Cloudberry seeds, Land, Sand, Clay, Amber, Seashell, Feather, Ochre, Murex snail, Stone, Flint, Branch, Acacia pod, Apple, Apple seeds, Banana, Cocoa pod, Birch catkin, Bird cherry, Ceiba pod, Rubber tree seed, Mahogany seed, Cherries, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Coconut, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan, Frosted rowan, Rowan seeds, Cone, Willow catkin, Stairs, Caught hare, Small carcass, Carcass, Goose down, Goose carcass, Nettle leaves, Nettle seeds, Pear, Pear seeds, Plums, Plum pit, Puffball, Puffball spores, Sundew leaves, Sundew seeds, Driftwood, Seaweed, Manure, Weeds, Pumpkin seeds, Pumpkin, Rustwort, Rustwort seeds, Tinwort, Tinwort seeds, Bottle with a message, Glass bottle, Bottle of water, Traveller's note, Sheet of notes, Piece of a map, Traveller's chest, Goldbloom, Goldbloom seeds, Silverweed, Silverweed seeds, Hare fluff, Sheep's wool, Goat down, Flax seeds, Flax stems, Wild flowers, Seed, Evening primrose flowers, Evening primrose seeds, Sunflower seeds, Egg, Live hen, Live rooster, Live chick, Ostrich's nest, Ostrich's egg, Ostrich's body, Clam, Pearl mussel, Thyme sprigs, Mint sprigs, Fireweed leaves, Thyme seeds, Mint seeds, Fireweed seeds, Rose hip, Frosted rose hips |
 | 1 | Campfire, Dry bouquet, Roast mushrooms, Baked potato, Cord, Bandage, Snowball, Wattle, Kapok, Woven hat, Bait, Pit cover, Pebbles, Torch, Whetstone, Raw meat, Hide, Bone, Goose with apples, Baked pumpkin, Bottle for a message, Bottle with a message, Wool yarn, Linen thread, Bouquet, Wreath of wild flowers, Flour, Flower wreath, Roasted seeds, Wicker coop, Baked shellfish, Pearl, Cocoa beans, Ash, Apple juice, Turnip in brine, Carrot in brine, Cabbage in brine, Beet in brine |
 | 2 | Copper ore, Rock crystal, Poultice, Ice, Ammonite, Fossil bone, Leaf imprint, Lodestone, Geode, Chalk, Spruce wreath, Spruce garland, Big snare, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Woven pouch, Workbench, Roach, Pike, Salmon, Sockeye in spawning dress, Sockeye with roe, Atlantic salmon in spawning dress, Atlantic salmon with roe, Pink salmon in spawning dress, Pink salmon with roe, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Insect net, Cabbage white, Brimstone, Small tortoiseshell, Common blue, Purple emperor, Ladybird, Stag beetle, Rose chafer, Grasshopper, Dragonfly, Roast meat, Salted meat, Grass bedding, Stone hoe, Ice pick, Winter rod, Braided bracelet, Feather ornament, Fish spear, Door wreath, Flint knife, Wooden pickaxe, Wooden scythe, Wicker shield, Stone sickle, Bone skates, Snowshoes, Flint spear, Wooden sword, Hide tent, Crayfish trap, Crayfish, Wind chime |
 | 3 | Coral beads, Coral pendant, Log, Rubber tree sap, Red roe, Roast fish, Cut stone, Arrow, Drying rack, Fat, Tooth, Bird call, Salted fish, Ice swan, Ice mammoth, Ice deer, Berry ice, Shell beads, Bone amulet, Kiln, Hide rug, Hide on the wall, Stone axe, Pipe, Flute, Bone needle, Stone pickaxe, Amber pendant, Sap cup, Stone scythe, Felt boots, Stone sword, Pearl necklace, Slate |
@@ -49,8 +49,8 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 
 | Item | Depth | Where from | Where to |
 |---|---|---|---|
-| Campfire `core:campfire` | 1 | recipe: Campfire | station of recipes: Roast mushrooms, Baked potato, Poultice, Roasted acorns, Roast fish, Roast meat, Goose with apples, Bone glue, Nettle salve, Sundew glue, Baked pumpkin, Rubber, Primrose tea, Roasted seeds, Waterskin with water (boil sea water), Boiled egg, Fried eggs, Mushroom omelette, Baked shellfish (clams), Baked shellfish (mussels), Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Pear jam, Plum jam, Hot cocoa, Chocolate, Cottage cheese, Young cheese, Milk porridge, Pancakes, Syrniki, Cheese flatbread, Cocoa with milk, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Golden root tea, Cloudberry jam, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Waterskin with water (boil sea water in a pot), Boiled crayfish, Crayfish soup, Waterskin with water (melt snow in a pot); stores things: 3 slots; burns: put out and lit with fuel |
-| Rot `core:rot` | 0 | special source; spoil: Copperwort, Blueberry, Prickly pear fruit, Cranberry, Frosted cranberries, Currant, Beet, Cabbage, Carrot, Mushroom, Glowing mushroom, Roast mushrooms, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Onion, Potato, Baked potato, Raspberry, Turnip, Guelder rose berries, Frosted guelder rose, Woad leaves, Cloudberry, Apple, Banana, Cherries, Rowan, Frosted rowan, Roach, Pike, Salmon, Sockeye in spawning dress, Sockeye with roe, Atlantic salmon in spawning dress, Atlantic salmon with roe, Pink salmon in spawning dress, Pink salmon with roe, Red roe, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Roast fish, Raw meat, Roast meat, Goose with apples, Salted meat, Salted fish, Nettle leaves, Pear, Plums, Puffball, Seaweed, Weeds, Pumpkin, Baked pumpkin, Rustwort, Tinwort, Goldbloom, Silverweed, Wild flowers, Bouquet, Salted roe, Flatbread with roe, Evening primrose flowers, Primrose tea, Poppy-seed roll, Egg, Boiled egg, Fried eggs, Mushroom omelette, Clam, Pearl mussel, Baked shellfish, Shellfish chowder, Meat stew, Fish soup, Mead wort, Mead, Honey gingerbread, Hot cocoa, Sour milk, Butter, Cottage cheese, Young cheese, Cheese, Milk porridge, Pancakes, Syrniki, Cheese flatbread, Cocoa with milk, Kvass wort, Apple juice, Beer wort, Turnip in brine, Carrot in brine, Kvass, Cider, Beer, Sour turnip, Sour carrot, Pickled mushrooms, Cabbage in brine, Sauerkraut, Beet in brine, Sour beet, Thyme sprigs, Mint sprigs, Thyme tea, Mint tea, Fireweed leaves, Fireweed tea, Herbal blend, Golden root tea, Rose hip, Frosted rose hips, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Crayfish, Boiled crayfish, Crayfish soup | into recipes: Compost from rot |
+| Campfire `core:campfire` | 1 | recipe: Campfire | station of recipes: Roast mushrooms, Baked potato, Poultice, Roasted acorns, Roast fish, Roast meat, Goose with apples, Bone glue, Nettle salve, Sundew glue, Baked pumpkin, Rubber, Primrose tea, Roasted seeds, Waterskin with water (boil sea water), Boiled egg, Fried eggs, Mushroom omelette, Fried eggs (an ostrich's egg), Omelette (an ostrich's egg), Baked shellfish (clams), Baked shellfish (mussels), Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Pear jam, Plum jam, Hot cocoa, Chocolate, Cottage cheese, Young cheese, Milk porridge, Pancakes, Syrniki, Cheese flatbread, Cocoa with milk, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Golden root tea, Cloudberry jam, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Waterskin with water (boil sea water in a pot), Boiled crayfish, Crayfish soup, Waterskin with water (melt snow in a pot); stores things: 3 slots; burns: put out and lit with fuel |
+| Rot `core:rot` | 0 | special source; spoil: Copperwort, Blueberry, Prickly pear fruit, Cranberry, Frosted cranberries, Currant, Beet, Cabbage, Carrot, Mushroom, Glowing mushroom, Roast mushrooms, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Onion, Potato, Baked potato, Raspberry, Turnip, Guelder rose berries, Frosted guelder rose, Woad leaves, Cloudberry, Apple, Banana, Cherries, Rowan, Frosted rowan, Roach, Pike, Salmon, Sockeye in spawning dress, Sockeye with roe, Atlantic salmon in spawning dress, Atlantic salmon with roe, Pink salmon in spawning dress, Pink salmon with roe, Red roe, Cod, Parrotfish, Catfish, Burbot, Tench, Perch, Roast fish, Raw meat, Roast meat, Goose with apples, Salted meat, Salted fish, Nettle leaves, Pear, Plums, Puffball, Seaweed, Weeds, Pumpkin, Baked pumpkin, Rustwort, Tinwort, Goldbloom, Silverweed, Wild flowers, Bouquet, Salted roe, Flatbread with roe, Evening primrose flowers, Primrose tea, Poppy-seed roll, Egg, Boiled egg, Fried eggs, Mushroom omelette, Ostrich's egg, Clam, Pearl mussel, Baked shellfish, Shellfish chowder, Meat stew, Fish soup, Mead wort, Mead, Honey gingerbread, Hot cocoa, Sour milk, Butter, Cottage cheese, Young cheese, Cheese, Milk porridge, Pancakes, Syrniki, Cheese flatbread, Cocoa with milk, Kvass wort, Apple juice, Beer wort, Turnip in brine, Carrot in brine, Kvass, Cider, Beer, Sour turnip, Sour carrot, Pickled mushrooms, Cabbage in brine, Sauerkraut, Beet in brine, Sour beet, Thyme sprigs, Mint sprigs, Thyme tea, Mint tea, Fireweed leaves, Fireweed tea, Herbal blend, Golden root tea, Rose hip, Frosted rose hips, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Crayfish, Boiled crayfish, Crayfish soup | into recipes: Compost from rot |
 | Cross `core:grave` | 0 | special source | station |
 | Stone cross `core:grave_stone_cross` | 0 | special source | station |
 | Headstone `core:grave_headstone` | 0 | special source | station |
@@ -63,6 +63,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Deer bed `animals:deer_lay` | 0 | special source | station |
 | Boar bed `animals:boar_bed` | 0 | special source | station |
 | Puppy in your arms `animals:live_pup` | 0 | trap: Puppy | — |
+| Fennec's burrow `animals:fennec_den` | 0 | special source | station |
 | Feather grass `biomes:feather_grass` | 0 | mow: Feather grass | into recipes: Dry bouquet |
 | Dry bouquet `biomes:dry_bouquet` | 1 | recipe: Dry bouquet | — |
 | Red tulip bulb `biomes:tulip_bulb_red` | 0 | mow: Red tulip | grows: Red tulip |
@@ -107,19 +108,19 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Cabbage seeds `plants:cabbage_seeds` | 0 | mow: Cabbage, Giant cabbage, Wild cabbage, Tall grass | grows: Cabbage |
 | Cabbage `plants:cabbage` | 0 | mow: Cabbage, Giant cabbage | into recipes: Cabbage in brine, Shchi, Borscht; food |
 | Carrot seeds `plants:carrot_seeds` | 0 | mow: Carrot, Giant carrot, Herbs | grows: Carrot |
-| Carrot `plants:carrot` | 0 | mow: Carrot, Giant carrot; melt: Snowman | feeds_on: Hare, Deer; into recipes: Snowman, Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup; food |
+| Carrot `plants:carrot` | 0 | mow: Carrot, Giant carrot; melt: Snowman | feeds_on: Hare, Deer, Gazelle, Zebra; into recipes: Snowman, Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup; food |
 | Juniper bush `plants:juniper_bush` | 5 | dig out: Juniper | plants: Juniper |
 | Madder root `plants:madder_root` | 5 | dig out: Madder | into recipes: Red dye |
 | Madder seeds `plants:madder_seeds` | 0 | mow: Madder | grows: Madder |
 | Mimosa seeds `plants:mimosa_seeds` | 0 | mow: Shy mimosa | grows: Shy mimosa |
 | Monstera seeds `plants:monstera_seeds` | 0 | mow: Monstera | grows: Monstera |
-| Mushroom `plants:mushroom` | 0 | mow: Mushrooms | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew; food |
+| Mushroom `plants:mushroom` | 0 | mow: Mushrooms | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew; food |
 | Glowing mushroom `plants:glow_mushroom` | 0 | mow: Glowing mushrooms | into recipes: Mushroom lamp; food |
 | Roast mushrooms `plants:fried_mushrooms` | 1 | recipe: Roast mushrooms | food; cures |
-| Morels `plants:morel` | 0 | mow: Morels | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew; food |
-| Honey fungus `plants:honey_fungus` | 0 | mow: Honey fungus | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew; food |
-| Porcini `plants:porcini` | 0 | mow: Porcini | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew; food |
-| Chanterelles `plants:chanterelle` | 0 | mow: Chanterelles | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew; food |
+| Morels `plants:morel` | 0 | mow: Morels | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew; food |
+| Honey fungus `plants:honey_fungus` | 0 | mow: Honey fungus | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew; food |
+| Porcini `plants:porcini` | 0 | mow: Porcini | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew; food |
+| Chanterelles `plants:chanterelle` | 0 | mow: Chanterelles | into recipes: Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew; food |
 | Fly agaric `plants:fly_agaric` | 0 | mow: Fly agaric | food |
 | Mushroom spores `plants:mushrooms_seeds` | 0 | mow: Mushrooms | grows: Mushrooms |
 | Glowing mushroom spores `plants:glow_mushrooms_seeds` | 0 | mow: Glowing mushrooms | grows: Glowing mushrooms |
@@ -153,7 +154,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Topaz `resources:topaz` | 14 | dig: Topaz | into recipes: Topaz bracelet; block: Topaz |
 | Ruby `resources:ruby` | 14 | dig: Ruby | into recipes: Ruby diadem; block: Ruby |
 | Turquoise `resources:turquoise` | 14 | dig: Turquoise | into recipes: Turquoise beads; block: Turquoise |
-| Fiber `resources:fiber` | 0 | dig: Grass; mow: Grass, Cactus, Cattail, Clover, Fern, Tall grass, Herbs, Sedge, Madder, Shy mimosa, Monstera, Reed, Nettle; recipe: Fibre from weeds | feeds_on: Cow, Bull, Calf, Goat, Billy goat, Kid, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal; into recipes: Cord, Bandage, Campfire, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Pit cover, Sling, Torch, Woven pouch, Arrows, Paper, Compost from grass, Compost from manure, Grass bedding, Tallow candle, Pumpkin scarecrow, Bone-tipped arrows, Scarecrow, Bouquet, Wreath of wild flowers, Flower wreath, Straw target, Straw dummy, Nest, Wicker coop, Plank coop, Smoker, Wax candle |
+| Fiber `resources:fiber` | 0 | dig: Grass; mow: Grass, Cactus, Cattail, Clover, Fern, Tall grass, Herbs, Sedge, Madder, Shy mimosa, Monstera, Reed, Nettle; recipe: Fibre from weeds | feeds_on: Camel, Camel calf, Cow, Bull, Calf, Goat, Billy goat, Kid, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal; into recipes: Cord, Bandage, Campfire, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Pit cover, Sling, Torch, Woven pouch, Arrows, Paper, Compost from grass, Compost from manure, Grass bedding, Tallow candle, Pumpkin scarecrow, Bone-tipped arrows, Scarecrow, Bouquet, Wreath of wild flowers, Flower wreath, Straw target, Straw dummy, Nest, Wicker coop, Plank coop, Smoker, Wax candle |
 | Cord `materials:cord` | 1 | recipe: Cord | mends: Fishing rod, Sling, Insect net, Wooden bow, Stone hoe, Winter rod, Stone axe, Stone pickaxe, Stone scythe, Stone sickle, Stone sword; into recipes: Coral beads, Coral pendant, Haystack, Spruce wreath, Spruce garland, Big snare, Boundary post, Fence, Wicket, Gate, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Ladder, Sling, Bird snare, Live trap, Weather vane, Woven pouch, Workbench, Trophy board, Insect net, Insect case, Wall flag, Team banner, Great banner, Big chest, Wooden bow, Hood, Linen shirt, Kilt, Linen trousers, Drying rack, Bird call, Down jacket, Smokehouse, Compost bin, Grass bedding, Fur sleeping bag, Canvas backpack, Packs, Cart, Saddle, Saddlebags, Bellows, Turquoise beads, Amethyst pendant, Glass jar, Rope with a grappling hook, Greenhouse, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Stone hoe, Ice pick, Winter rod, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Raft, Drip barrel, Kite, Leather bag, Leather sling, Fish spear, Loom, Coarse cloth, Barrel, Hide on the wall, Brine tub, Door wreath, Wall shelf, Swimming vest, Obsidian knife, Obsidian sword, Stone axe, Bell, Drum, Gusli, Flute, Lyre, Bells, Flint knife, Stone pickaxe, Wooden pickaxe, Amber pendant, Rock crystal pendant, Rain barrel, Rain catcher, Stone scythe, Wooden scythe, Wicker shield, Wooden shield, Stone sickle, Bone skates, Snowshoes, Flint spear, Spinning wheel, Wooden sword, Stone sword, Tarred cloak, Hide tent, Canvas tent, Straw target, Straw dummy, Watering can, Waterskin, Plank coop, Pearl necklace, Log hive, Frame hive, Churn, Cheese press, Dye vat, Fermenting barrel, Crayfish trap, Well, Bucket, Wind chime, Wind chime of shells |
 | Piece of coral `materials:coral` | 0 | mow: Coral | into recipes: Coral beads, Coral pendant, Coral on a stand |
 | Coral beads `materials:coral_beads` | 3 | recipe: Coral beads | — |
@@ -183,7 +184,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Geode `materials:geode` | 2 | dig: Stone | station |
 | Amber `materials:amber` | 0 | wash: Sand; dig: Peat, Sand, Clay; bring: Raven; mow: Amber on the bed | into recipes: Amber pendant; station |
 | Seashell `materials:seashell` | 0 | wash: Sand; dig: Sand; bring: Raven; mow: Seashell on the bed | into recipes: Shell beads, Wind chime of shells |
-| Feather `materials:feather` | 0 | dig: Grass; bring: Raven; shed: Hen, Rooster; by-product: Raw meat (butcher a goose) | into recipes: Fletched arrows, Feather ornament, Pillow |
+| Feather `materials:feather` | 0 | dig: Grass; bring: Raven; shed: Hen, Rooster; by-product: Raw meat (butcher a goose), Raw meat (butcher an ostrich) | into recipes: Fletched arrows, Feather ornament, Pillow |
 | Chalk `materials:chalk` | 2 | dig: Stone | into recipes: Whitewashed stone, White dye |
 | Ochre `materials:ochre` | 0 | dig: Sand, Clay | into recipes: Ochre dye |
 | Murex snail `materials:murex` | 0 | dig: Sand | into recipes: Purple dye |
@@ -205,7 +206,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Wattle `materials:wattle` | 1 | recipe: Wattle; dig: Wattle | block: Wattle |
 | Snowman `plants:snowman` | 5 | recipe: Snowman | station |
 | Acacia pod `plants:acacia_pod` | 0 | gather: Acacia | grows: Oak sapling |
-| Apple `plants:apple` | 0 | gather: Apple tree | feeds_on: Donkey, Donkey foal, Horse, Foal, Boar, Deer; into recipes: Goose with apples, Apple pastila, Berry pastila, Apple jam, Apple juice; food |
+| Apple `plants:apple` | 0 | gather: Apple tree | feeds_on: Camel, Camel calf, Donkey, Donkey foal, Horse, Foal, Boar, Deer, Gazelle, Zebra, Ostrich; into recipes: Goose with apples, Apple pastila, Berry pastila, Apple jam, Apple juice; food |
 | Apple seeds `plants:apple_seeds` | 0 | gather: Apple tree; eat: Apple | grows: Oak sapling |
 | Banana `plants:banana` | 0 | gather: Banana | food |
 | Banana bush `plants:banana_bush` | 5 | dig out: Banana | plants: Banana |
@@ -322,13 +323,13 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Door 2×3 `tools:door_2x3` | 5 | recipe: Door 2×3 | station |
 | Gate 3×3 `tools:door_3x3` | 5 | recipe: Gate 3×3 | station |
 | Drying rack `tools:drying_rack` | 3 | recipe: Drying rack | station of recipes: Jerky, Leather, Paper, Dried berries, Dried mushrooms, Apple pastila, Berry pastila, Dried pears, Prunes, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed; stores things: 6 slots |
-| Small carcass `animals:small_carcass` | 0 | hunt: Bear cub, Piglet, Wild cat, Calf, Crow, Fawn, Duck, Fox, Kid, Black grouse, Hedgehog, Owl, Hare, Raven, Lamb, Squirrel, Wolf pup, Crane, Swan, Donkey foal, Foal, Hen, Rooster; spoil: Carcass | into recipes: Raw meat (butcher a small carcass) |
-| Carcass `animals:carcass` | 0 | hunt: Bear, Boar, Cow, Bull, Deer, Goat, Billy goat, Sheep, Ram, Wolf, Donkey, Horse | into recipes: Raw meat (butcher a carcass) |
-| Raw meat `animals:raw_meat` | 1 | recipe: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose) | into recipes: Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat stew, Meat in vinegar; feeds_on: Dog, Puppy, Raven, Bear, Wolf; food |
+| Small carcass `animals:small_carcass` | 0 | hunt: Bear cub, Piglet, Camel calf, Wild cat, Calf, Crow, Fawn, Duck, Fennec, Fox, Kid, Black grouse, Hedgehog, Monitor lizard, Owl, Hare, Raven, Lamb, Squirrel, Wolf pup, Crane, Swan, Donkey foal, Foal, Hen, Rooster; spoil: Carcass, Ostrich's body | into recipes: Raw meat (butcher a small carcass) |
+| Carcass `animals:carcass` | 0 | hunt: Bear, Boar, Camel, Cow, Bull, Deer, Gazelle, Goat, Billy goat, Lion, Sheep, Ram, Wolf, Zebra, Donkey, Horse | into recipes: Raw meat (butcher a carcass) |
+| Raw meat `animals:raw_meat` | 1 | recipe: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose), Raw meat (butcher an ostrich) | into recipes: Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat stew, Meat in vinegar; feeds_on: Dog, Puppy, Raven, Bear, Lion, Wolf; food |
 | Roast meat `animals:roasted_meat` | 2 | recipe: Roast meat | feeds_on: Dog, Puppy; food; cures |
-| Hide `animals:hide` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass) | into recipes: Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Hide rug, Hide on the wall, Drum, Bone skates, Iron skates, Snowshoes, Hide tent |
-| Bone `animals:bone` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose) | mends: Fish spear; into recipes: Bone glue, Composite bow, Bone-tipped arrows, Bone amulet, Fish spear, Bone needle, Bone skates |
-| Fat `animals:fat` | 3 | by-product: Raw meat (butcher a carcass) | into recipes: Fried eggs, Empty soapstone lamp, Leather, Nettle salve, Tallow candle, Soapstone lamp |
+| Hide `animals:hide` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher an ostrich) | into recipes: Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Hide rug, Hide on the wall, Drum, Bone skates, Iron skates, Snowshoes, Hide tent |
+| Bone `animals:bone` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose), Raw meat (butcher an ostrich) | mends: Fish spear; into recipes: Bone glue, Composite bow, Bone-tipped arrows, Bone amulet, Fish spear, Bone needle, Bone skates |
+| Fat `animals:fat` | 3 | by-product: Raw meat (butcher a carcass), Raw meat (butcher an ostrich) | into recipes: Fried eggs, Fried eggs (an ostrich's egg), Empty soapstone lamp, Leather, Nettle salve, Tallow candle, Soapstone lamp |
 | Jerky `animals:jerky` | 4 | recipe: Jerky | food; cures |
 | Tooth `animals:tooth` | 3 | by-product: Raw meat (butcher a carcass) | into recipes: Tooth necklace |
 | Bird call `animals:bird_call` | 3 | recipe: Bird call | — |
@@ -366,7 +367,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Dried seaweed `resources:dried_seaweed` | 4 | recipe: Dried seaweed | food |
 | Compost bin `plants:compost_bin` | 5 | recipe: Compost bin | station of recipes: Compost from rot, Compost from seaweed, Compost from grass, Compost from manure, Compost from weeds; stores things: 6 slots |
 | Compost `plants:compost` | 6 | recipe: Compost from rot, Compost from seaweed, Compost from grass, Compost from manure, Compost from weeds | — |
-| Manure `animals:manure` | 0 | leave: Cow, Bull, Calf, Goat, Billy goat, Kid, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal, Hen, Rooster | into recipes: Compost from manure |
+| Manure `animals:manure` | 0 | leave: Camel, Camel calf, Cow, Bull, Calf, Goat, Billy goat, Kid, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal, Hen, Rooster | into recipes: Compost from manure |
 | Weeds `plants:weeds` | 0 | mow: Weeds | into recipes: Compost from weeds, Fibre from weeds |
 | Grass bedding `tools:grass_mat` | 2 | recipe: Grass bedding | station |
 | Fur sleeping bag `tools:fur_bedroll` | 4 | recipe: Fur sleeping bag | station |
@@ -674,7 +675,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Wild flowers `plants:wild_flowers` | 0 | mow: Red tulip, Yellow tulip, White tulip, Pink tulip, Poppy, Steppe flax, Daisy, Steppe sage, Adonis, Flowers, Yellow flowers, White flowers, Red flowers, Pink flowers, Orange flowers, Violet flowers, Blue flowers | into recipes: Bouquet, Wreath of wild flowers |
 | Bouquet `plants:bouquet` | 1 | recipe: Bouquet | into recipes: Vase with a bouquet |
 | Wreath of wild flowers `plants:wild_wreath` | 1 | recipe: Wreath of wild flowers | — |
-| Seed `plants:grain` | 0 | mow: Ears, Wheat | feeds_on: Cow, Bull, Calf, Goat, Billy goat, Kid, Raven, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal, Hen, Rooster, Chick, Deer, Duck; into recipes: Flour, Flour on the quern, Milk porridge, Beer wort; grows: Wheat |
+| Seed `plants:grain` | 0 | mow: Ears, Wheat | feeds_on: Camel, Camel calf, Cow, Bull, Calf, Goat, Billy goat, Kid, Raven, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal, Hen, Rooster, Chick, Deer, Duck, Gazelle, Zebra, Ostrich; into recipes: Flour, Flour on the quern, Milk porridge, Beer wort; grows: Wheat |
 | Flour `plants:flour` | 1 | recipe: Flour, Flour on the quern, Acorn flour | into recipes: Flatbread, Poppy-seed roll, Honey gingerbread, Pancakes, Syrniki |
 | Flatbread `plants:flatbread` | 4 | recipe: Flatbread | feeds_on: Duck; into recipes: Bread in a bowl, Flatbread with roe, Cheese flatbread, Kvass wort; food; cures |
 | Salted roe `animals:salted_roe` | 4 | recipe: Salted roe | into recipes: Flatbread with roe; food; cures |
@@ -706,14 +707,17 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Waterskin with sea water `tools:waterskin_sea` | 5 | fill: Waterskin | into recipes: Waterskin with water (boil sea water), Waterskin with water (boil sea water in a pot) |
 | Egg `animals:egg` | 0 | lay: Hen | into recipes: Boiled egg, Fried eggs, Mushroom omelette, Pancakes, Syrniki; food |
 | Boiled egg `animals:boiled_egg` | 8 | recipe: Boiled egg | food; cures |
-| Fried eggs `animals:fried_eggs` | 8 | recipe: Fried eggs | food; cures |
-| Mushroom omelette `animals:omelette` | 8 | recipe: Mushroom omelette | food; cures |
+| Fried eggs `animals:fried_eggs` | 8 | recipe: Fried eggs, Fried eggs (an ostrich's egg) | food; cures |
+| Mushroom omelette `animals:omelette` | 8 | recipe: Mushroom omelette, Omelette (an ostrich's egg) | food; cures |
 | Live hen `animals:live_hen` | 0 | trap: Hen | — |
 | Live rooster `animals:live_rooster` | 0 | trap: Rooster | — |
 | Live chick `animals:live_chick` | 0 | trap: Chick | — |
 | Nest `animals:nest` | 5 | recipe: Nest | stores things: 1 slots |
 | Wicker coop `animals:coop_hut` | 1 | recipe: Wicker coop | stores things: 2 slots |
 | Plank coop `animals:coop_house` | 5 | recipe: Plank coop | stores things: 4 slots |
+| Ostrich's nest `animals:ostrich_nest` | 0 | special source | stores things: 1 slots |
+| Ostrich's egg `animals:ostrich_egg` | 0 | lay: Ostrich | into recipes: Fried eggs (an ostrich's egg), Omelette (an ostrich's egg); food |
+| Ostrich's body `animals:ostrich_carcass` | 0 | hunt: Ostrich | into recipes: Raw meat (butcher an ostrich) |
 | Clam `animals:clam` | 0 | dig: Sand; mow: Sea clams | into recipes: Baked shellfish (clams), Shellfish chowder (clams); food |
 | Pearl mussel `animals:mussel` | 0 | dig: Sand; mow: Freshwater mussels | into recipes: Baked shellfish (mussels), Shellfish chowder (mussels), Bait (from a mussel); food |
 | Baked shellfish `animals:baked_clams` | 1 | recipe: Baked shellfish (clams), Baked shellfish (mussels) | food; cures |
@@ -749,7 +753,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Chocolate `plants:chocolate` | 8 | recipe: Chocolate | food |
 | Milk `animals:milk` | 5 | milk: Cow, Goat | into recipes: Butter, Young cheese, Milk porridge, Pancakes, Cocoa with milk; food |
 | Sour milk `animals:sour_milk` | 5 | spoil: Milk | into recipes: Butter from sour milk, Cottage cheese; food |
-| Butter `animals:butter` | 6 | recipe: Butter, Butter from sour milk | into recipes: Fried eggs; food |
+| Butter `animals:butter` | 6 | recipe: Butter, Butter from sour milk | into recipes: Fried eggs, Fried eggs (an ostrich's egg); food |
 | Cottage cheese `animals:cottage_cheese` | 8 | recipe: Cottage cheese | into recipes: Syrniki; food; cures |
 | Young cheese `animals:young_cheese` | 8 | recipe: Young cheese | food |
 | Cheese `animals:cheese` | 8 | ripen: Young cheese | into recipes: Cheese flatbread; food; cures |
@@ -865,11 +869,11 @@ chains (by the ways that give the depths), through stations and tools too.
 | Beet `plants:beet` | Beet in brine, Borscht | Beet in brine, Borscht, Sour beet |
 | Cabbage `plants:cabbage` | Cabbage in brine, Shchi, Borscht | Cabbage in brine, Shchi, Borscht, Sauerkraut |
 | Carrot `plants:carrot` | Snowman, Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup | Carrot in brine, Snowman, Shellfish chowder, Meat stew, Fish soup, Vegetable stew, Crayfish soup, Sour carrot |
-| Mushroom `plants:mushroom` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew | Roast mushrooms, Dried mushrooms, Pickled mushrooms, Mushroom omelette, Mushroom stew |
-| Morels `plants:morel` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew | — |
-| Honey fungus `plants:honey_fungus` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew | — |
-| Porcini `plants:porcini` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew | — |
-| Chanterelles `plants:chanterelle` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Pickled mushrooms, Mushroom stew | — |
+| Mushroom `plants:mushroom` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew | Roast mushrooms, Dried mushrooms, Pickled mushrooms, Mushroom omelette, Mushroom stew |
+| Morels `plants:morel` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew | — |
+| Honey fungus `plants:honey_fungus` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew | — |
+| Porcini `plants:porcini` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew | — |
+| Chanterelles `plants:chanterelle` | Roast mushrooms, Dried mushrooms, Mushroom omelette, Omelette (an ostrich's egg), Pickled mushrooms, Mushroom stew | — |
 | Onion `plants:onion` | Meat stew, Shchi, Borscht | Shchi, Borscht |
 | Potato `plants:potato` | Baked potato, Shchi, Borscht | Baked potato, Shchi, Borscht |
 | Raspberry `plants:raspberry` | Dried berries, Berry pastila, Berry ice, Raspberry jam, Pink dye of raspberries | Raspberry jam |
@@ -929,7 +933,7 @@ chains (by the ways that give the depths), through stations and tools too.
 | Raw meat `animals:raw_meat` | Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat stew, Meat in vinegar | Roast meat, Salted meat, Jerky, Smoked meat, Meat stew |
 | Hide `animals:hide` | Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Hide rug, Hide on the wall, Drum, Bone skates, Iron skates, Snowshoes, Hide tent | Bone skates, Snowshoes, Hide tent, Hide rug, Hide on the wall, Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Drum, Iron skates, Bellows, Leather trousers, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Blank book, Canvas backpack, Packs, Saddlebags, Composite bow, Cart, Saddle, Waterskin with water, Waterskin with sea water, Book, Dye vat, Kvass wort, Boiled egg, Shellfish chowder, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup, Golden root tea, Kvass, Mead, Beer, Green roof tiles |
 | Bone `animals:bone` | Bone glue, Composite bow, Bone-tipped arrows, Bone amulet, Fish spear, Bone needle, Bone skates | Fish spear, Bone skates, Bone amulet, Bone needle, Bone glue, Composite bow, Fur sleeping bag, Fur hat, Poncho, Wool sweater, Knitted hat, Wool scarf, Down shawl, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Waterskin, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Down jacket, Canvas backpack, Packs, Saddlebags, Pillow, Feather bed, Swimming vest, Canvas tent, Tarred cloak, Saddle, Waterskin with water, Waterskin with sea water, Canopy bed, Dye vat, Kvass wort, Boiled egg, Shellfish chowder, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup, Golden root tea, Kvass, Mead, Beer, Green roof tiles |
-| Fat `animals:fat` | Fried eggs, Empty soapstone lamp, Leather, Nettle salve, Tallow candle, Soapstone lamp | Leather, Tallow candle, Nettle salve, Soapstone lamp, Fried eggs, Empty soapstone lamp, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Blank book, Canvas backpack, Packs, Saddlebags, Composite bow, Cart, Saddle, Pumpkin lantern, Ice lantern, Floating lantern, Candlestick, Pallasite lamp, Healing balm, Waterskin with water, Waterskin with sea water, Book, Empty pumpkin lantern, Empty ice lantern, Dye vat, Kvass wort, Boiled egg, Shellfish chowder, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup, Golden root tea, Kvass, Mead, Beer, Green roof tiles |
+| Fat `animals:fat` | Fried eggs, Fried eggs (an ostrich's egg), Empty soapstone lamp, Leather, Nettle salve, Tallow candle, Soapstone lamp | Leather, Tallow candle, Nettle salve, Soapstone lamp, Fried eggs, Empty soapstone lamp, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Blank book, Canvas backpack, Packs, Saddlebags, Composite bow, Cart, Saddle, Pumpkin lantern, Ice lantern, Floating lantern, Candlestick, Pallasite lamp, Healing balm, Waterskin with water, Waterskin with sea water, Book, Empty pumpkin lantern, Empty ice lantern, Dye vat, Kvass wort, Boiled egg, Shellfish chowder, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup, Golden root tea, Kvass, Mead, Beer, Green roof tiles |
 | Goose carcass `animals:goose_carcass` | Raw meat (butcher a goose), Goose with apples | Goose with apples |
 | Leather `materials:leather` | Blank book, Canvas backpack, Composite bow, Packs, Cart, Saddle, Saddlebags, Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin | Bellows, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Leather bag, Leather sling, Rain catcher, Waterskin, Blank book, Canvas backpack, Packs, Saddlebags, Composite bow, Cart, Saddle, Waterskin with water, Waterskin with sea water, Book, Dye vat, Kvass wort, Boiled egg, Shellfish chowder, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup, Golden root tea, Kvass, Mead, Beer, Green roof tiles |
 | Paper `materials:paper` | Blank book, Treasure chest, Blank notes | Treasure chest, Blank note, Blank book, Treasure map, Note, Book |
@@ -966,6 +970,7 @@ chains (by the ways that give the depths), through stations and tools too.
 | Waterskin with water `tools:waterskin_full` | Boiled egg, Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Dye vat, Kvass wort, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Golden root tea, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup | Dye vat, Kvass wort, Boiled egg, Shellfish chowder, Meat stew, Fish soup, Mead wort, Hot cocoa, Black dye, Yellow dye, Pink dye, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Boiled crayfish, Crayfish soup, Golden root tea, Kvass, Mead, Beer, Green roof tiles |
 | Waterskin with sea water `tools:waterskin_sea` | Waterskin with water (boil sea water), Waterskin with water (boil sea water in a pot) | — |
 | Egg `animals:egg` | Boiled egg, Fried eggs, Mushroom omelette, Pancakes, Syrniki | Boiled egg, Fried eggs, Mushroom omelette, Pancakes, Syrniki |
+| Ostrich's egg `animals:ostrich_egg` | Fried eggs (an ostrich's egg), Omelette (an ostrich's egg) | — |
 | Clam `animals:clam` | Baked shellfish (clams), Shellfish chowder (clams) | Baked shellfish, Shellfish chowder |
 | Pearl mussel `animals:mussel` | Baked shellfish (mussels), Shellfish chowder (mussels), Bait (from a mussel) | Pearl, Pearl necklace, Pearl ring |
 | Pearl `animals:pearl` | Pearl necklace, Pearl ring | Pearl necklace, Pearl ring |
@@ -973,6 +978,7 @@ chains (by the ways that give the depths), through stations and tools too.
 | Cocoa beans `plants:cocoa_beans` | Hot cocoa, Chocolate, Cocoa with milk | Hot cocoa, Chocolate, Cocoa with milk |
 | Milk `animals:milk` | Butter, Young cheese, Milk porridge, Pancakes, Cocoa with milk | Sour milk, Butter, Young cheese, Milk porridge, Pancakes, Cocoa with milk, Cottage cheese, Cheese, Aged cheese, Syrniki, Cheese flatbread |
 | Sour milk `animals:sour_milk` | Butter from sour milk, Cottage cheese | Cottage cheese, Syrniki |
+| Butter `animals:butter` | Fried eggs, Fried eggs (an ostrich's egg) | — |
 | Vinegar `plants:vinegar` | Pickled mushrooms, Meat in vinegar, Fish in vinegar | Pickled mushrooms |
 | Dried thyme `plants:dried_thyme` | Thyme tea, Herbal blend, Healing balm | Thyme tea, Herbal blend, Healing balm |
 | Dried mint `plants:dried_mint` | Mint tea, Herbal blend | Mint tea, Herbal blend |
@@ -1188,8 +1194,8 @@ same as in the game). What is the same for several records is one line.
 
 | Station | Class | Depth | Recipes | Also |
 |---|---|---|---|---|
-| Hands, no station | — | 0 | Dry bouquet, Cord, Coral beads, Coral pendant, Coral on a stand, Bandage, Snowball, Campfire, Feeder, Waterer, Haystack, Log wall, Wattle, Snowman, Kapok, Spruce wreath, Spruce garland, Big snare, Boundary post, Fence, Wicket, Gate, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Bait, Ladder, Pit cover, Sling, Pebbles, Bird snare, Torch, Live trap, Weather vane, Whetstone, Woven pouch, Workbench, Red roe (cut up a salmon with roe), Insect net, Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Bird call, Raw meat (butcher a goose), Salted meat, Salted fish, Fibre from weeds, Grass bedding, Fur sleeping bag, Treasure chest, Tallow candle, Pumpkin lantern, Canvas backpack, Carved hare, Carved duck, Carved horse, Carved figure, Carved fox, Carved deer, Carved bear, Floating lanterns, Bottle for a message, Turquoise beads, Mushroom lamp, Gold pan, Stone hoe, Ice lantern, Ice swan, Ice deer, Ice mammoth, Berry ice, Ice pick, Winter rod, Ivory flute, Ivory seal, Ivory owl, Ivory mammoth, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Raft, Leather bag, Leather sling, Fish spear, Pillow, Door wreath, Feather bed, Kapok pillow, Swimming vest, Blank notes, Pipe, Flute, Flint knife, Bone needle, Water compass, Water compass (needle), Wooden pickaxe, Amber pendant, Sap cup, Sap cup from a coconut, Wooden scythe, Wicker shield, Stone sickle, Sign, Signpost, Bone skates, Snowshoes, Soapstone lamp, Flint spear, Wool yarn, Linen thread, Sulphur torch, Wooden sword, Bouquet, Wreath of wild flowers, Vase with a bouquet, Flour, Salted roe, Flatbread with roe, Bait (from red roe), Flower wreath, Vase of flowers, Tar torch, Hide tent, Canvas tent, Waterskin, Nest, Wicker coop, Bait (from a mussel), Pearl necklace, Log hive, Smoker, Honey and wax, Wax candle, Mead wort, Cocoa beans, Kvass wort, Turnip in brine, Carrot in brine, Cabbage in brine, Beet in brine, Apple juice, Pickled mushrooms, Meat in vinegar, Fish in vinegar, Crayfish trap, Wind chime of shells | — |
-| Campfire `core:campfire` | `campfire` | 0 | Roast mushrooms, Baked potato, Poultice, Roasted acorns, Roast fish, Roast meat, Goose with apples, Bone glue, Nettle salve, Sundew glue, Baked pumpkin, Rubber, Primrose tea, Roasted seeds, Waterskin with water (boil sea water), Boiled egg, Fried eggs, Mushroom omelette, Baked shellfish (clams), Baked shellfish (mussels), Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Pear jam, Plum jam, Hot cocoa, Chocolate, Cottage cheese, Young cheese, Milk porridge, Pancakes, Syrniki, Cheese flatbread, Cocoa with milk, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Golden root tea, Cloudberry jam, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Waterskin with water (boil sea water in a pot), Boiled crayfish, Crayfish soup, Waterskin with water (melt snow in a pot) | burns: put out and lit with fuel |
+| Hands, no station | — | 0 | Dry bouquet, Cord, Coral beads, Coral pendant, Coral on a stand, Bandage, Snowball, Campfire, Feeder, Waterer, Haystack, Log wall, Wattle, Snowman, Kapok, Spruce wreath, Spruce garland, Big snare, Boundary post, Fence, Wicket, Gate, Woven hat, Straw hat, Grass cape, Leg wraps, Bast shoes, Fiber tunic, Fish trap, Fishing rod, Bait, Ladder, Pit cover, Sling, Pebbles, Bird snare, Torch, Live trap, Weather vane, Whetstone, Woven pouch, Workbench, Red roe (cut up a salmon with roe), Insect net, Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Bird call, Raw meat (butcher a goose), Salted meat, Salted fish, Fibre from weeds, Grass bedding, Fur sleeping bag, Treasure chest, Tallow candle, Pumpkin lantern, Canvas backpack, Carved hare, Carved duck, Carved horse, Carved figure, Carved fox, Carved deer, Carved bear, Floating lanterns, Bottle for a message, Turquoise beads, Mushroom lamp, Gold pan, Stone hoe, Ice lantern, Ice swan, Ice deer, Ice mammoth, Berry ice, Ice pick, Winter rod, Ivory flute, Ivory seal, Ivory owl, Ivory mammoth, Shell beads, Tooth necklace, Bone amulet, Braided bracelet, Feather ornament, Raft, Leather bag, Leather sling, Fish spear, Pillow, Door wreath, Feather bed, Kapok pillow, Swimming vest, Blank notes, Pipe, Flute, Flint knife, Bone needle, Water compass, Water compass (needle), Wooden pickaxe, Amber pendant, Sap cup, Sap cup from a coconut, Wooden scythe, Wicker shield, Stone sickle, Sign, Signpost, Bone skates, Snowshoes, Soapstone lamp, Flint spear, Wool yarn, Linen thread, Sulphur torch, Wooden sword, Bouquet, Wreath of wild flowers, Vase with a bouquet, Flour, Salted roe, Flatbread with roe, Bait (from red roe), Flower wreath, Vase of flowers, Tar torch, Hide tent, Canvas tent, Waterskin, Nest, Wicker coop, Raw meat (butcher an ostrich), Bait (from a mussel), Pearl necklace, Log hive, Smoker, Honey and wax, Wax candle, Mead wort, Cocoa beans, Kvass wort, Turnip in brine, Carrot in brine, Cabbage in brine, Beet in brine, Apple juice, Pickled mushrooms, Meat in vinegar, Fish in vinegar, Crayfish trap, Wind chime of shells | — |
+| Campfire `core:campfire` | `campfire` | 0 | Roast mushrooms, Baked potato, Poultice, Roasted acorns, Roast fish, Roast meat, Goose with apples, Bone glue, Nettle salve, Sundew glue, Baked pumpkin, Rubber, Primrose tea, Roasted seeds, Waterskin with water (boil sea water), Boiled egg, Fried eggs, Mushroom omelette, Fried eggs (an ostrich's egg), Omelette (an ostrich's egg), Baked shellfish (clams), Baked shellfish (mussels), Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Pear jam, Plum jam, Hot cocoa, Chocolate, Cottage cheese, Young cheese, Milk porridge, Pancakes, Syrniki, Cheese flatbread, Cocoa with milk, Black dye, Yellow dye, Pink dye, Pink dye of raspberries, Violet dye, Brown dye, White dye, Grey dye, Green dye, Ochre dye, Red dye, Blue dye, Purple dye, Beer wort, Thyme tea, Mint tea, Fireweed tea, Herbal blend, Healing balm, Golden root tea, Cloudberry jam, Blue-green dye, Rust dye, Slate dye, Silver dye, Gold dye, Rosehip tea, Vegetable stew, Mushroom stew, Shchi, Borscht, Waterskin with water (boil sea water in a pot), Boiled crayfish, Crayfish soup, Waterskin with water (melt snow in a pot) | burns: put out and lit with fuel |
 | Waterer `animals:waterer` | `waterer` | 4 | — | — |
 | Weather vane `tools:weather_vane` | `vane` | 5 | — | — |
 | Workbench `tools:workbench` | `workbench` | 2 | Trophy board, Insect frame, Insect case, Cut basalt, Cut stone, Setts, Whitewashed stone, Wall flag, Team banner, Great banner, Big chest, Bloomery, Wooden bow, Arrows, Fletched arrows, Cellar bin, Chest, Box for travellers, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Door, Door 2×2, Door 2×3, Gate 3×3, Drying rack, Down jacket, Smokehouse, Plank of driftwood, Compost bin, Blank book, Pumpkin scarecrow, Composite bow, Bone-tipped arrows, Figurine shelf, Fireplace, Forge, Packs, Cart, Saddle, Saddlebags, Anvil, Bellows, Glass jar, Gold pan of planks, Copper gold pan, Rope with a grappling hook, Greenhouse, Hatch, Hatch 2×2, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Copper hoe, Ice auger, Tusk arch, Copper ring, Kiln, Rowing boat, Drip barrel, Fire arrows, Kite, Lantern, Loom, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Hide rug, Hide on the wall, Brine tub, Stone bench, Stone table, Stone bed, Dutch stove, Bookcase, Wide bookcase, Wall shelf, Note board, Wall note board, Obsidian knife, Obsidian sword, Obsidian mirror, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Stone axe, Planks, Deck boards, Copper axe, Bronze axe, Bell, Drum, Gusli, Kalimba, Lyre, Bells, Copper knife, Bronze knife, Red planks, Rocking chair, Canopy bed, Grandfather clock, Canoe, Bronze mirror, Silver mirror, Glass mirror, Copper needle, Bronze needle, Stone pickaxe, Copper pickaxe, Bronze pickaxe, Rain barrel, Rain catcher, Rubber boots, Ball, Scarecrow, Stone scythe, Copper scythe, Bronze scythe, Bronze shears, Wooden shield, Copper shield, Bronze shield, Wooden shovel, Copper shovel, Bronze shovel, Copper sickle, Wall board, Soapstone stove, Bronze spear, Spinning wheel, Poncho, Wool sweater, Knitted hat, Wool scarf, Down shawl, Felt boots, Sulphur lantern, Sundial, Stone sword, Copper sword, Bronze sword, Bread in a bowl, Framed flower, Hand quern, Tarred cloak, Straw target, Straw dummy, Watering can, Copper watering can, Plank coop, Frame hive, Churn, Cheese press, Dye vat, Slate, Fermenting barrel, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2 | tools are mended here |
@@ -1748,15 +1754,15 @@ Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things
 
 - Tools: Snowball, Whetstone.
 - Stations: Wicker coop.
-- Materials: Rot, Puppy in your arms, Feather grass, Poppy seeds, Copperwort, Wasp nest, Woad leaves, Fiber, Piece of coral, Moss, Seashell, Feather, Ochre, Murex snail, Flint, Branch, Cocoa pod, Small carcass, Carcass, Goose down, Goose carcass, Nettle leaves, Sundew leaves, Driftwood, Manure, Weeds, Rustwort, Tinwort, Bottle with a message, Glass bottle, Bottle of water, Traveller's note, Sheet of notes, Piece of a map, Goldbloom, Silverweed, Hare fluff, Sheep's wool, Goat down, Flax stems, Wild flowers, Evening primrose flowers, Live hen, Live rooster, Live chick, Thyme sprigs, Mint sprigs, Fireweed leaves, Kapok, Bait, Pebbles, Hide, Bone, Bottle for a message, Bottle with a message, Wool yarn, Linen thread, Bouquet, Flour, Pearl, Cocoa beans, Turnip in brine, Carrot in brine, Cabbage in brine, Beet in brine.
-- Food: Blueberry, Prickly pear fruit, Cranberry, Frosted cranberries, Currant, Beet, Cabbage, Carrot, Mushroom, Glowing mushroom, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Onion, Peas, Potato, Raspberry, Turnip, Guelder rose berries, Frosted guelder rose, Cloudberry, Apple, Banana, Cherries, Coconut, Rowan, Frosted rowan, Pear, Plums, Puffball, Seaweed, Pumpkin, Sunflower seeds, Egg, Clam, Pearl mussel, Rose hip, Frosted rose hips, Roast mushrooms, Baked potato, Raw meat, Goose with apples, Baked pumpkin, Roasted seeds, Baked shellfish, Apple juice, Roast meat, Salted meat.
+- Materials: Rot, Puppy in your arms, Feather grass, Poppy seeds, Copperwort, Wasp nest, Woad leaves, Fiber, Piece of coral, Moss, Seashell, Feather, Ochre, Murex snail, Flint, Branch, Cocoa pod, Small carcass, Carcass, Goose down, Goose carcass, Nettle leaves, Sundew leaves, Driftwood, Manure, Weeds, Rustwort, Tinwort, Bottle with a message, Glass bottle, Bottle of water, Traveller's note, Sheet of notes, Piece of a map, Goldbloom, Silverweed, Hare fluff, Sheep's wool, Goat down, Flax stems, Wild flowers, Evening primrose flowers, Live hen, Live rooster, Live chick, Ostrich's body, Thyme sprigs, Mint sprigs, Fireweed leaves, Kapok, Bait, Pebbles, Hide, Bone, Bottle for a message, Bottle with a message, Wool yarn, Linen thread, Bouquet, Flour, Pearl, Cocoa beans, Turnip in brine, Carrot in brine, Cabbage in brine, Beet in brine.
+- Food: Blueberry, Prickly pear fruit, Cranberry, Frosted cranberries, Currant, Beet, Cabbage, Carrot, Mushroom, Glowing mushroom, Morels, Honey fungus, Porcini, Chanterelles, Fly agaric, Onion, Peas, Potato, Raspberry, Turnip, Guelder rose berries, Frosted guelder rose, Cloudberry, Apple, Banana, Cherries, Coconut, Rowan, Frosted rowan, Pear, Plums, Puffball, Seaweed, Pumpkin, Sunflower seeds, Egg, Ostrich's egg, Clam, Pearl mussel, Rose hip, Frosted rose hips, Roast mushrooms, Baked potato, Raw meat, Goose with apples, Baked pumpkin, Roasted seeds, Baked shellfish, Apple juice, Roast meat, Salted meat.
 - Healing: Bandage, Poultice.
 - Clothes and bags: Woven hat, Wreath of wild flowers, Flower wreath.
 - Planting: Red tulip bulb, Yellow tulip bulb, White tulip bulb, Pink tulip bulb, Copperwort seeds, Cactus seeds, Cattail seeds, Clover seeds, Cranberry seeds, Fern spores, Herb seeds, Sedge seeds, Tall grass seeds, Meadow herb seeds, Yellow flower seeds, White flower seeds, Red flower seeds, Pink flower seeds, Orange flower seeds, Violet flower seeds, Blue flower seeds, Beet seeds, Cabbage seeds, Carrot seeds, Madder seeds, Mimosa seeds, Monstera seeds, Mushroom spores, Glowing mushroom spores, Morel spores, Honey fungus spores, Porcini spores, Chanterelle spores, Fly agaric spores, Onion seeds, Seed potato, Reed seeds, Turnip seeds, Water lily seeds, Woad seeds, Moss spores, Cloudberry seeds, Acacia pod, Apple seeds, Birch catkin, Bird cherry, Ceiba pod, Rubber tree seed, Mahogany seed, Cherry pit, Fan palm fruit, Fir cone, Larch cone, Linden nutlets, Mangrove propagule, Maple samara, Acorn, Sprouted coconut, Pine cone, Poplar fluff, Red maple samara, Rowan seeds, Cone, Willow catkin, Nettle seeds, Pear seeds, Plum pit, Puffball spores, Sundew seeds, Pumpkin seeds, Rustwort seeds, Tinwort seeds, Goldbloom seeds, Silverweed seeds, Flax seeds, Seed, Evening primrose seeds, Thyme seeds, Mint seeds, Fireweed seeds.
 - Blocks: Peat, Salt, Snow, Land, Sand, Clay, Stone, Wattle.
 - Construction: Stairs.
-- Furniture: Traveller's chest.
-- Decor: Cross, Stone cross, Headstone, Cairn, Collectible card, Wolf den, Fox den, Rabbit burrow, Bear den, Deer bed, Boar bed, Amber, Dry bouquet.
+- Furniture: Traveller's chest, Ostrich's nest.
+- Decor: Cross, Stone cross, Headstone, Cairn, Collectible card, Wolf den, Fox den, Rabbit burrow, Bear den, Deer bed, Boar bed, Fennec's burrow, Amber, Dry bouquet.
 
 ### 1. Primitive tools `core:primitive`
 
@@ -4075,623 +4081,639 @@ flowchart LR
   n3 --> n489
   n4 -.-> n489
   n35 -.-> n489
-  n490["Baked shellfish"]
-  n491(["Clam"])
-  n491 --> n490
-  n20 --> n490
-  n4 -.-> n490
-  n492(["Pearl mussel"])
-  n492 --> n490
-  n20 --> n490
-  n493["Pearl"]
-  n492 --> n493
-  n20 --> n493
-  n4 -.-> n490
-  n494["Shellfish chowder"]
-  n491 --> n494
-  n30 --> n494
-  n480 --> n494
-  n491 --> n479
-  n30 --> n479
-  n480 --> n479
-  n4 -.-> n494
-  n35 -.-> n494
-  n492 --> n494
-  n30 --> n494
-  n480 --> n494
-  n492 --> n479
-  n30 --> n479
-  n480 --> n479
-  n492 --> n493
-  n30 --> n493
-  n480 --> n493
-  n4 -.-> n494
-  n35 -.-> n494
-  n492 --> n54
-  n492 --> n493
-  n11 -.-> n54
-  n495["Pearl necklace"]
-  n493 --> n495
-  n7 --> n495
-  n11 -.-> n495
-  n496["Pearl ring"]
+  n490(["Ostrich's body"])
+  n490 --> n110
+  n490 --> n95
+  n490 --> n113
+  n490 --> n112
+  n490 --> n115
+  n11 -.-> n110
+  n491(["Ostrich's egg"])
+  n491 --> n487
+  n488 --> n487
+  n4 -.-> n487
+  n35 -.-> n487
+  n491 --> n489
+  n3 --> n489
+  n4 -.-> n489
+  n35 -.-> n489
+  n492["Baked shellfish"]
+  n493(["Clam"])
+  n493 --> n492
+  n20 --> n492
+  n4 -.-> n492
+  n494(["Pearl mussel"])
+  n494 --> n492
+  n20 --> n492
+  n495["Pearl"]
+  n494 --> n495
+  n20 --> n495
+  n4 -.-> n492
+  n496["Shellfish chowder"]
   n493 --> n496
-  n200 --> n496
-  n193 -.-> n496
-  n497["Meat stew"]
-  n110 --> n497
-  n498(["Turnip"])
-  n498 --> n497
-  n30 --> n497
-  n480 --> n497
-  n110 --> n479
-  n498 --> n479
+  n30 --> n496
+  n480 --> n496
+  n493 --> n479
   n30 --> n479
   n480 --> n479
-  n4 -.-> n497
-  n35 -.-> n497
-  n110 --> n497
-  n499(["Onion"])
-  n499 --> n497
-  n30 --> n497
-  n480 --> n497
-  n110 --> n479
-  n499 --> n479
+  n4 -.-> n496
+  n35 -.-> n496
+  n494 --> n496
+  n30 --> n496
+  n480 --> n496
+  n494 --> n479
   n30 --> n479
   n480 --> n479
-  n4 -.-> n497
-  n35 -.-> n497
-  n500["Fish soup"]
-  n30 --> n500
-  n480 --> n500
-  n70 --> n500
+  n494 --> n495
+  n30 --> n495
+  n480 --> n495
+  n4 -.-> n496
+  n35 -.-> n496
+  n494 --> n54
+  n494 --> n495
+  n11 -.-> n54
+  n497["Pearl necklace"]
+  n495 --> n497
+  n7 --> n497
+  n11 -.-> n497
+  n498["Pearl ring"]
+  n495 --> n498
+  n200 --> n498
+  n193 -.-> n498
+  n499["Meat stew"]
+  n110 --> n499
+  n500(["Turnip"])
+  n500 --> n499
+  n30 --> n499
+  n480 --> n499
+  n110 --> n479
+  n500 --> n479
+  n30 --> n479
+  n480 --> n479
+  n4 -.-> n499
+  n35 -.-> n499
+  n110 --> n499
+  n501(["Onion"])
+  n501 --> n499
+  n30 --> n499
+  n480 --> n499
+  n110 --> n479
+  n501 --> n479
+  n30 --> n479
+  n480 --> n479
+  n4 -.-> n499
+  n35 -.-> n499
+  n502["Fish soup"]
+  n30 --> n502
+  n480 --> n502
+  n70 --> n502
   n30 --> n479
   n480 --> n479
   n70 --> n479
-  n4 -.-> n500
-  n35 -.-> n500
-  n501[["Log hive"]]
-  n24 --> n501
-  n14 --> n501
-  n7 --> n501
-  n22 -.-> n501
-  n502[["Frame hive"]]
-  n14 --> n502
-  n20 --> n502
-  n7 --> n502
-  n68 -.-> n502
-  n503["Smoker"]
-  n323 --> n503
-  n8 --> n503
-  n20 --> n503
-  n504["Honey"]
-  n505(["Honeycomb"])
-  n505 --> n504
-  n506["Beeswax"]
-  n505 --> n506
-  n507["Wax candle"]
-  n506 --> n507
-  n8 --> n507
-  n508["Blueberry jam"]
-  n509(["Blueberry"])
-  n509 --> n508
-  n504 --> n508
-  n4 -.-> n508
-  n35 -.-> n508
-  n510["Raspberry jam"]
-  n511(["Raspberry"])
+  n4 -.-> n502
+  n35 -.-> n502
+  n503[["Log hive"]]
+  n24 --> n503
+  n14 --> n503
+  n7 --> n503
+  n22 -.-> n503
+  n504[["Frame hive"]]
+  n14 --> n504
+  n20 --> n504
+  n7 --> n504
+  n68 -.-> n504
+  n505["Smoker"]
+  n323 --> n505
+  n8 --> n505
+  n20 --> n505
+  n506["Honey"]
+  n507(["Honeycomb"])
+  n507 --> n506
+  n508["Beeswax"]
+  n507 --> n508
+  n509["Wax candle"]
+  n508 --> n509
+  n8 --> n509
+  n510["Blueberry jam"]
+  n511(["Blueberry"])
   n511 --> n510
-  n504 --> n510
+  n506 --> n510
   n4 -.-> n510
   n35 -.-> n510
-  n512["Currant jam"]
-  n513(["Currant"])
+  n512["Raspberry jam"]
+  n513(["Raspberry"])
   n513 --> n512
-  n504 --> n512
+  n506 --> n512
   n4 -.-> n512
   n35 -.-> n512
-  n514["Cranberry jam"]
-  n504 --> n514
-  n515{{"Cranberries (any)"}}
+  n514["Currant jam"]
+  n515(["Currant"])
   n515 --> n514
+  n506 --> n514
   n4 -.-> n514
   n35 -.-> n514
-  n516["Rose hip jam"]
-  n504 --> n516
-  n517{{"Rose hips (any)"}}
+  n516["Cranberry jam"]
+  n506 --> n516
+  n517{{"Cranberries (any)"}}
   n517 --> n516
   n4 -.-> n516
   n35 -.-> n516
-  n518["Rowan jam"]
-  n504 --> n518
-  n38 --> n518
+  n518["Rose hip jam"]
+  n506 --> n518
+  n519{{"Rose hips (any)"}}
+  n519 --> n518
   n4 -.-> n518
   n35 -.-> n518
-  n519["Cherry jam"]
-  n520(["Cherries"])
-  n520 --> n519
-  n504 --> n519
-  n4 -.-> n519
-  n35 -.-> n519
-  n521["Apple jam"]
-  n123 --> n521
-  n504 --> n521
+  n520["Rowan jam"]
+  n506 --> n520
+  n38 --> n520
+  n4 -.-> n520
+  n35 -.-> n520
+  n521["Cherry jam"]
+  n522(["Cherries"])
+  n522 --> n521
+  n506 --> n521
   n4 -.-> n521
   n35 -.-> n521
-  n522["Pear jam"]
-  n141 --> n522
-  n504 --> n522
-  n4 -.-> n522
-  n35 -.-> n522
-  n523["Plum jam"]
-  n143 --> n523
-  n504 --> n523
+  n523["Apple jam"]
+  n123 --> n523
+  n506 --> n523
   n4 -.-> n523
   n35 -.-> n523
-  n524["Mead wort"]
-  n504 --> n524
-  n480 --> n524
-  n504 --> n479
+  n524["Pear jam"]
+  n141 --> n524
+  n506 --> n524
+  n4 -.-> n524
+  n35 -.-> n524
+  n525["Plum jam"]
+  n143 --> n525
+  n506 --> n525
+  n4 -.-> n525
+  n35 -.-> n525
+  n526["Mead wort"]
+  n506 --> n526
+  n480 --> n526
+  n506 --> n479
   n480 --> n479
-  n525["Honey gingerbread"]
-  n454 --> n525
-  n504 --> n525
-  n264 -.-> n525
-  n526["Cocoa beans"]
-  n527(["Cocoa pod"])
-  n527 --> n526
-  n528["Hot cocoa"]
-  n526 --> n528
-  n480 --> n528
-  n526 --> n479
+  n527["Honey gingerbread"]
+  n454 --> n527
+  n506 --> n527
+  n264 -.-> n527
+  n528["Cocoa beans"]
+  n529(["Cocoa pod"])
+  n529 --> n528
+  n530["Hot cocoa"]
+  n528 --> n530
+  n480 --> n530
+  n528 --> n479
   n480 --> n479
-  n4 -.-> n528
-  n35 -.-> n528
-  n529["Chocolate"]
-  n526 --> n529
-  n504 --> n529
-  n4 -.-> n529
-  n35 -.-> n529
-  n530[["Churn"]]
-  n14 --> n530
-  n20 --> n530
-  n7 --> n530
-  n68 -.-> n530
-  n531["Butter"]
-  n532(["Milk"])
-  n532 --> n531
-  n530 -.-> n531
-  n533(["Sour milk"])
-  n533 --> n531
-  n530 -.-> n531
-  n534["Cottage cheese"]
-  n533 --> n534
-  n4 -.-> n534
-  n35 -.-> n534
-  n535[["Cheese press"]]
-  n14 --> n535
-  n60 --> n535
-  n7 --> n535
-  n68 -.-> n535
-  n536["Young cheese"]
-  n532 --> n536
-  n126 --> n536
+  n4 -.-> n530
+  n35 -.-> n530
+  n531["Chocolate"]
+  n528 --> n531
+  n506 --> n531
+  n4 -.-> n531
+  n35 -.-> n531
+  n532[["Churn"]]
+  n14 --> n532
+  n20 --> n532
+  n7 --> n532
+  n68 -.-> n532
+  n533["Butter"]
+  n534(["Milk"])
+  n534 --> n533
+  n532 -.-> n533
+  n535(["Sour milk"])
+  n535 --> n533
+  n532 -.-> n533
+  n536["Cottage cheese"]
+  n535 --> n536
   n4 -.-> n536
   n35 -.-> n536
-  n537["Milk porridge"]
-  n455 --> n537
-  n532 --> n537
-  n4 -.-> n537
-  n35 -.-> n537
-  n538["Pancakes"]
-  n454 --> n538
-  n532 --> n538
-  n486 --> n538
+  n537[["Cheese press"]]
+  n14 --> n537
+  n60 --> n537
+  n7 --> n537
+  n68 -.-> n537
+  n538["Young cheese"]
+  n534 --> n538
+  n126 --> n538
   n4 -.-> n538
   n35 -.-> n538
-  n539["Syrniki"]
+  n539["Milk porridge"]
+  n455 --> n539
   n534 --> n539
-  n454 --> n539
-  n486 --> n539
   n4 -.-> n539
   n35 -.-> n539
-  n540["Cheese flatbread"]
-  n456 --> n540
-  n541(["Cheese"])
-  n541 --> n540
+  n540["Pancakes"]
+  n454 --> n540
+  n534 --> n540
+  n486 --> n540
   n4 -.-> n540
-  n542["Cocoa with milk"]
-  n526 --> n542
-  n532 --> n542
+  n35 -.-> n540
+  n541["Syrniki"]
+  n536 --> n541
+  n454 --> n541
+  n486 --> n541
+  n4 -.-> n541
+  n35 -.-> n541
+  n542["Cheese flatbread"]
+  n456 --> n542
+  n543(["Cheese"])
+  n543 --> n542
   n4 -.-> n542
-  n35 -.-> n542
-  n543["Black dye"]
-  n29 --> n543
-  n480 --> n543
-  n29 --> n479
-  n480 --> n479
-  n4 -.-> n543
-  n35 -.-> n543
-  n544["Yellow dye"]
-  n461 --> n544
-  n480 --> n544
-  n461 --> n479
-  n480 --> n479
+  n544["Cocoa with milk"]
+  n528 --> n544
+  n534 --> n544
   n4 -.-> n544
   n35 -.-> n544
-  n545["Pink dye"]
+  n545["Black dye"]
+  n29 --> n545
   n480 --> n545
-  n515 --> n545
-  n480 --> n479
-  n515 --> n479
-  n4 -.-> n545
-  n35 -.-> n545
-  n511 --> n545
-  n480 --> n545
-  n511 --> n479
+  n29 --> n479
   n480 --> n479
   n4 -.-> n545
   n35 -.-> n545
-  n546["Violet dye"]
-  n509 --> n546
+  n546["Yellow dye"]
+  n461 --> n546
   n480 --> n546
-  n509 --> n479
+  n461 --> n479
   n480 --> n479
   n4 -.-> n546
   n35 -.-> n546
-  n547["Brown dye"]
-  n34 --> n547
+  n547["Pink dye"]
   n480 --> n547
-  n34 --> n479
+  n517 --> n547
+  n480 --> n479
+  n517 --> n479
+  n4 -.-> n547
+  n35 -.-> n547
+  n513 --> n547
+  n480 --> n547
+  n513 --> n479
   n480 --> n479
   n4 -.-> n547
   n35 -.-> n547
-  n548["White dye"]
-  n84 --> n548
+  n548["Violet dye"]
+  n511 --> n548
   n480 --> n548
-  n84 --> n479
+  n511 --> n479
   n480 --> n479
   n4 -.-> n548
   n35 -.-> n548
-  n549["Grey dye"]
-  n550(["Ash"])
-  n550 --> n549
+  n549["Brown dye"]
+  n34 --> n549
   n480 --> n549
-  n550 --> n479
+  n34 --> n479
   n480 --> n479
   n4 -.-> n549
   n35 -.-> n549
-  n551["Green dye"]
-  n139 --> n551
+  n550["White dye"]
+  n84 --> n550
+  n480 --> n550
+  n84 --> n479
+  n480 --> n479
+  n4 -.-> n550
+  n35 -.-> n550
+  n551["Grey dye"]
+  n552(["Ash"])
+  n552 --> n551
   n480 --> n551
-  n139 --> n479
+  n552 --> n479
   n480 --> n479
   n4 -.-> n551
   n35 -.-> n551
-  n552["Ochre dye"]
-  n553(["Ochre"])
-  n553 --> n552
-  n480 --> n552
-  n553 --> n479
+  n553["Green dye"]
+  n139 --> n553
+  n480 --> n553
+  n139 --> n479
   n480 --> n479
-  n4 -.-> n552
-  n35 -.-> n552
-  n554["Red dye"]
-  n555(["Madder root"])
+  n4 -.-> n553
+  n35 -.-> n553
+  n554["Ochre dye"]
+  n555(["Ochre"])
   n555 --> n554
   n480 --> n554
   n555 --> n479
   n480 --> n479
   n4 -.-> n554
   n35 -.-> n554
-  n556["Blue dye"]
-  n557(["Woad leaves"])
+  n556["Red dye"]
+  n557(["Madder root"])
   n557 --> n556
   n480 --> n556
   n557 --> n479
   n480 --> n479
   n4 -.-> n556
   n35 -.-> n556
-  n558["Purple dye"]
-  n559(["Murex snail"])
+  n558["Blue dye"]
+  n559(["Woad leaves"])
   n559 --> n558
   n480 --> n558
   n559 --> n479
   n480 --> n479
   n4 -.-> n558
   n35 -.-> n558
-  n560[["Dye vat"]]
-  n14 --> n560
-  n7 --> n560
+  n560["Purple dye"]
+  n561(["Murex snail"])
+  n561 --> n560
   n480 --> n560
+  n561 --> n479
+  n480 --> n479
+  n4 -.-> n560
+  n35 -.-> n560
+  n562[["Dye vat"]]
+  n14 --> n562
+  n7 --> n562
+  n480 --> n562
   n14 --> n479
   n7 --> n479
   n480 --> n479
-  n68 -.-> n560
-  n561["Roof tiles"]
-  n91 --> n561
-  n264 -.-> n561
-  n562["Green roof tiles"]
-  n561 --> n562
-  n551 --> n562
-  n264 -.-> n562
-  n563["Slate"]
-  n60 --> n563
-  n68 -.-> n563
-  n80 -.-> n563
-  n564[["Fermenting barrel"]]
-  n14 --> n564
-  n20 --> n564
-  n7 --> n564
-  n68 -.-> n564
-  n565["Kvass wort"]
-  n456 --> n565
-  n480 --> n565
+  n68 -.-> n562
+  n563["Roof tiles"]
+  n91 --> n563
+  n264 -.-> n563
+  n564["Green roof tiles"]
+  n563 --> n564
+  n553 --> n564
+  n264 -.-> n564
+  n565["Slate"]
+  n60 --> n565
+  n68 -.-> n565
+  n80 -.-> n565
+  n566[["Fermenting barrel"]]
+  n14 --> n566
+  n20 --> n566
+  n7 --> n566
+  n68 -.-> n566
+  n567["Kvass wort"]
+  n456 --> n567
+  n480 --> n567
   n456 --> n479
   n480 --> n479
-  n566["Turnip in brine"]
-  n498 --> n566
-  n126 --> n566
-  n567["Carrot in brine"]
-  n30 --> n567
-  n126 --> n567
-  n568["Cabbage in brine"]
-  n569(["Cabbage"])
-  n569 --> n568
+  n568["Turnip in brine"]
+  n500 --> n568
   n126 --> n568
-  n570["Beet in brine"]
-  n571(["Beet"])
+  n569["Carrot in brine"]
+  n30 --> n569
+  n126 --> n569
+  n570["Cabbage in brine"]
+  n571(["Cabbage"])
   n571 --> n570
   n126 --> n570
-  n572["Apple juice"]
-  n123 --> n572
-  n573["Beer wort"]
-  n455 --> n573
-  n480 --> n573
+  n572["Beet in brine"]
+  n573(["Beet"])
+  n573 --> n572
+  n126 --> n572
+  n574["Apple juice"]
+  n123 --> n574
+  n575["Beer wort"]
+  n455 --> n575
+  n480 --> n575
   n455 --> n479
   n480 --> n479
-  n4 -.-> n573
-  n35 -.-> n573
-  n574["Pickled mushrooms"]
-  n575(["Vinegar"])
-  n575 --> n574
-  n3 --> n574
-  n576["Dried thyme"]
-  n577(["Thyme sprigs"])
+  n4 -.-> n575
+  n35 -.-> n575
+  n576["Pickled mushrooms"]
+  n577(["Vinegar"])
   n577 --> n576
-  n109 -.-> n576
-  n578["Dried mint"]
-  n579(["Mint sprigs"])
+  n3 --> n576
+  n578["Dried thyme"]
+  n579(["Thyme sprigs"])
   n579 --> n578
   n109 -.-> n578
-  n580["Thyme tea"]
-  n576 --> n580
-  n480 --> n580
-  n576 --> n479
-  n480 --> n479
-  n4 -.-> n580
-  n35 -.-> n580
-  n581["Mint tea"]
-  n578 --> n581
-  n480 --> n581
+  n580["Dried mint"]
+  n581(["Mint sprigs"])
+  n581 --> n580
+  n109 -.-> n580
+  n582["Thyme tea"]
+  n578 --> n582
+  n480 --> n582
   n578 --> n479
   n480 --> n479
-  n4 -.-> n581
-  n35 -.-> n581
-  n582["Dried fireweed"]
-  n583(["Fireweed leaves"])
-  n583 --> n582
-  n109 -.-> n582
-  n584["Fireweed tea"]
-  n582 --> n584
-  n480 --> n584
-  n582 --> n479
+  n4 -.-> n582
+  n35 -.-> n582
+  n583["Mint tea"]
+  n580 --> n583
+  n480 --> n583
+  n580 --> n479
   n480 --> n479
-  n4 -.-> n584
-  n35 -.-> n584
-  n585["Herbal blend"]
-  n576 --> n585
-  n578 --> n585
-  n582 --> n585
-  n480 --> n585
-  n576 --> n479
-  n578 --> n479
-  n582 --> n479
+  n4 -.-> n583
+  n35 -.-> n583
+  n584["Dried fireweed"]
+  n585(["Fireweed leaves"])
+  n585 --> n584
+  n109 -.-> n584
+  n586["Fireweed tea"]
+  n584 --> n586
+  n480 --> n586
+  n584 --> n479
   n480 --> n479
-  n4 -.-> n585
-  n35 -.-> n585
-  n586["Healing balm"]
-  n138 --> n586
-  n576 --> n586
-  n16 --> n586
   n4 -.-> n586
   n35 -.-> n586
-  n110 --> n125
-  n575 --> n125
-  n575 --> n127
-  n70 --> n127
-  n587["Golden root tea"]
-  n588(["Golden root"])
-  n588 --> n587
+  n587["Herbal blend"]
+  n578 --> n587
+  n580 --> n587
+  n584 --> n587
   n480 --> n587
-  n588 --> n479
+  n578 --> n479
+  n580 --> n479
+  n584 --> n479
   n480 --> n479
   n4 -.-> n587
   n35 -.-> n587
-  n589["Cloudberry jam"]
-  n590(["Cloudberry"])
+  n588["Healing balm"]
+  n138 --> n588
+  n578 --> n588
+  n16 --> n588
+  n4 -.-> n588
+  n35 -.-> n588
+  n110 --> n125
+  n577 --> n125
+  n577 --> n127
+  n70 --> n127
+  n589["Golden root tea"]
+  n590(["Golden root"])
   n590 --> n589
-  n504 --> n589
+  n480 --> n589
+  n590 --> n479
+  n480 --> n479
   n4 -.-> n589
   n35 -.-> n589
-  n591["Blue-green dye"]
-  n592(["Copperwort"])
+  n591["Cloudberry jam"]
+  n592(["Cloudberry"])
   n592 --> n591
-  n480 --> n591
-  n592 --> n479
-  n480 --> n479
+  n506 --> n591
   n4 -.-> n591
   n35 -.-> n591
-  n593["Rust dye"]
-  n594(["Rustwort"])
+  n593["Blue-green dye"]
+  n594(["Copperwort"])
   n594 --> n593
   n480 --> n593
   n594 --> n479
   n480 --> n479
   n4 -.-> n593
   n35 -.-> n593
-  n595["Slate dye"]
-  n596(["Tinwort"])
+  n595["Rust dye"]
+  n596(["Rustwort"])
   n596 --> n595
   n480 --> n595
   n596 --> n479
   n480 --> n479
   n4 -.-> n595
   n35 -.-> n595
-  n597["Silver dye"]
-  n598(["Silverweed"])
+  n597["Slate dye"]
+  n598(["Tinwort"])
   n598 --> n597
   n480 --> n597
   n598 --> n479
   n480 --> n479
   n4 -.-> n597
   n35 -.-> n597
-  n599["Gold dye"]
-  n600(["Goldbloom"])
+  n599["Silver dye"]
+  n600(["Silverweed"])
   n600 --> n599
   n480 --> n599
   n600 --> n479
   n480 --> n479
   n4 -.-> n599
   n35 -.-> n599
-  n601["Rosehip tea"]
+  n601["Gold dye"]
+  n602(["Goldbloom"])
+  n602 --> n601
   n480 --> n601
-  n517 --> n601
+  n602 --> n479
   n480 --> n479
-  n517 --> n479
   n4 -.-> n601
   n35 -.-> n601
-  n602["Vegetable stew"]
-  n498 --> n602
-  n30 --> n602
-  n603(["Peas"])
-  n603 --> n602
-  n480 --> n602
-  n498 --> n479
-  n30 --> n479
-  n603 --> n479
+  n603["Rosehip tea"]
+  n480 --> n603
+  n519 --> n603
   n480 --> n479
-  n4 -.-> n602
-  n35 -.-> n602
-  n604["Mushroom stew"]
-  n498 --> n604
+  n519 --> n479
+  n4 -.-> n603
+  n35 -.-> n603
+  n604["Vegetable stew"]
+  n500 --> n604
+  n30 --> n604
+  n605(["Peas"])
+  n605 --> n604
   n480 --> n604
-  n3 --> n604
-  n498 --> n479
+  n500 --> n479
+  n30 --> n479
+  n605 --> n479
   n480 --> n479
-  n3 --> n479
   n4 -.-> n604
   n35 -.-> n604
-  n605["Shchi"]
-  n569 --> n605
-  n6 --> n605
-  n499 --> n605
-  n480 --> n605
-  n569 --> n479
-  n6 --> n479
-  n499 --> n479
-  n480 --> n479
-  n4 -.-> n605
-  n35 -.-> n605
-  n606["Borscht"]
-  n571 --> n606
-  n569 --> n606
-  n6 --> n606
-  n499 --> n606
+  n606["Mushroom stew"]
+  n500 --> n606
   n480 --> n606
-  n571 --> n479
-  n569 --> n479
-  n6 --> n479
-  n499 --> n479
+  n3 --> n606
+  n500 --> n479
   n480 --> n479
+  n3 --> n479
   n4 -.-> n606
   n35 -.-> n606
+  n607["Shchi"]
+  n571 --> n607
+  n6 --> n607
+  n501 --> n607
+  n480 --> n607
+  n571 --> n479
+  n6 --> n479
+  n501 --> n479
+  n480 --> n479
+  n4 -.-> n607
+  n35 -.-> n607
+  n608["Borscht"]
+  n573 --> n608
+  n571 --> n608
+  n6 --> n608
+  n501 --> n608
+  n480 --> n608
+  n573 --> n479
+  n571 --> n479
+  n6 --> n479
+  n501 --> n479
+  n480 --> n479
+  n4 -.-> n608
+  n35 -.-> n608
   n481 --> n480
   n481 --> n126
   n4 -.-> n480
   n35 -.-> n480
-  n607[["Crayfish trap"]]
-  n20 --> n607
-  n7 --> n607
-  n608["Boiled crayfish"]
-  n609(["Crayfish"])
-  n609 --> n608
-  n480 --> n608
-  n609 --> n479
-  n480 --> n479
-  n4 -.-> n608
-  n35 -.-> n608
-  n610["Crayfish soup"]
-  n609 --> n610
-  n30 --> n610
+  n609[["Crayfish trap"]]
+  n20 --> n609
+  n7 --> n609
+  n610["Boiled crayfish"]
+  n611(["Crayfish"])
+  n611 --> n610
   n480 --> n610
-  n609 --> n479
-  n30 --> n479
+  n611 --> n479
   n480 --> n479
   n4 -.-> n610
   n35 -.-> n610
+  n612["Crayfish soup"]
+  n611 --> n612
+  n30 --> n612
+  n480 --> n612
+  n611 --> n479
+  n30 --> n479
+  n480 --> n479
+  n4 -.-> n612
+  n35 -.-> n612
   n19 --> n480
   n479 --> n480
   n4 -.-> n480
   n35 -.-> n480
-  n611[["Well"]]
-  n60 --> n611
-  n24 --> n611
-  n14 --> n611
-  n7 --> n611
-  n68 -.-> n611
-  n612["Bucket"]
-  n14 --> n612
-  n7 --> n612
-  n68 -.-> n612
-  n613[["Wind chime"]]
-  n177 --> n613
+  n613[["Well"]]
+  n60 --> n613
+  n24 --> n613
   n14 --> n613
   n7 --> n613
   n68 -.-> n613
-  n258 --> n613
-  n147 --> n613
-  n7 --> n613
-  n614[["Window"]]
+  n614["Bucket"]
   n14 --> n614
-  n179 --> n614
+  n7 --> n614
   n68 -.-> n614
-  n615[["Window 1×2"]]
+  n615[["Wind chime"]]
+  n177 --> n615
   n14 --> n615
-  n179 --> n615
+  n7 --> n615
   n68 -.-> n615
-  n616[["Window 2×1"]]
+  n258 --> n615
+  n147 --> n615
+  n7 --> n615
+  n616[["Window"]]
   n14 --> n616
   n179 --> n616
   n68 -.-> n616
-  n617[["Window 2×2"]]
+  n617[["Window 1×2"]]
   n14 --> n617
   n179 --> n617
   n68 -.-> n617
-  n618[["Window 3×2"]]
+  n618[["Window 2×1"]]
   n14 --> n618
   n179 --> n618
   n68 -.-> n618
-  n619[["Little rug"]]
-  n86 --> n619
-  n275 -.-> n619
-  n620[["Wide rug"]]
-  n86 --> n620
-  n275 -.-> n620
-  n621[["Large rug"]]
+  n619[["Window 2×2"]]
+  n14 --> n619
+  n179 --> n619
+  n68 -.-> n619
+  n620[["Window 3×2"]]
+  n14 --> n620
+  n179 --> n620
+  n68 -.-> n620
+  n621[["Little rug"]]
   n86 --> n621
   n275 -.-> n621
-  n622[["Runner rug"]]
+  n622[["Wide rug"]]
   n86 --> n622
   n275 -.-> n622
+  n623[["Large rug"]]
+  n86 --> n623
+  n275 -.-> n623
+  n624[["Runner rug"]]
+  n86 --> n624
+  n275 -.-> n624
 ```

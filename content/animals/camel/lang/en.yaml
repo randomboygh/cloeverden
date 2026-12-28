@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/camel/bundle.yaml
+"[animals.camel.bundle]": "Camels"
+
+# content/animals/camel/data/creatures.yaml
+"[animals.creatures.camel]": "Camel"
+"[animals.creatures.camel_calf]": "Camel calf"
+
+# content/animals/camel/data/guide.yaml
+"[animals.guide.camels]": "Camels"
+"[animals.guide.camels.about]": "Wild camels wander the deserts in small herds. Feed one mown grass, grain or apples from your hand eight times, and it is yours. A camel is kept as a horse is, only it bears drought far better: having drunk its fill, it goes five days without water, and without food it holds out for two weeks. It eats grass by itself where it grows, and in the desert and in winter it needs a feeder or a haystack. Two well-fed camels in one yard have a calf, which grows up in eight well-fed days. An ordinary saddle fits a camel, and over it you can hang saddlebags or packs. It steps a little slower than a horse, but runs three times as long, so it is best for long ways. It is not put to a cart."
+
+# content/animals/camel/data/sounds.yaml
+"[animals.sounds.camel]": "Camel: a groan"
+"[animals.sounds.camel_snort]": "Camel: a snort"
+"[animals.sounds.camel_calf]": "Camel calf: a bleat"

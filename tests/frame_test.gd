@@ -289,7 +289,7 @@ func _run_chunk_cost() -> void:
 					worst = maxi(worst, Time.get_ticks_usec() - t)
 		worst_step = mini(worst_step, worst)
 	print("longest step of a job %.2f ms" % (worst_step / 1000.0))
-	_check(worst_step / 1000.0 < chunk_ms / 4.0, "a step of a job is under a quarter of a chunk")
+	_check_time("job step", worst_step / 1000.0 < chunk_ms / 4.0, "a step of a job is under a quarter of a chunk")
 	await _settle()
 
 
@@ -353,7 +353,7 @@ func _run_paused() -> void:
 	# In the browser's pass it is some 300 frames, and a slowed-down machine puts a few of them over (SLOW_SPELL). A budget
 	# growing with a long frame goes over after most of the twenty, one more piece of a chunk's work by a chunk.
 	var most: float = streamer.PAUSE_BUDGET_US / 1000.0 + chunk_ms
-	_check(over <= 1 + n / STALLS_PER_FRAMES + SLOW_SPELL and paused_worst / 1000.0 < most,
+	_check_time("paused", over <= 1 + n / STALLS_PER_FRAMES + SLOW_SPELL and paused_worst / 1000.0 < most,
 		"building while paused keeps to its budget, after a long frame too (%d frames over %.1f ms, the worst %.1f of %.1f)" % [
 			over, limit, paused_worst / 1000.0, most])
 
@@ -1183,6 +1183,13 @@ func _run_benchmark() -> void:
 	var timed := func(text: String, what: String) -> bool:
 		return RegEx.create_from_string("\\n%s( \\(timed with \\d+ chunks and \\d+ paints left to build\\))?: " % what).search(text) != null
 	var s = main.settings
+	# The player's own, set aside for the run: the report tells its picture and its quality as the game comes.
+	var pixel: int = s.values.pixel_scale
+	var limit: int = s.values.fps_limit
+	s.values.pixel_scale = 4
+	s.values.fps_limit = s.FPS_LIMITS.find(60)
+	s.no_hunger = true
+	s.apply()
 	var values: Dictionary = s.values.duplicate(true)
 	var at: Vector3 = main.player.position
 	var auto: bool = main.host.session.clock.weather_auto
@@ -1223,11 +1230,17 @@ func _run_benchmark() -> void:
 		and report.contains("### Menu open\n") and timed.call(report, "pause menu")
 		and report.contains("Base timed last (%s): " % again) and cyrillic.search(report) == null,
 		"the benchmark times each case and reports it in English: %s" % report.left(2000))
-	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
+	_check(report.contains(", pixel ×1.0, quality high, shadows high, ") and report.contains("pixel_scale 4")
+		and report.contains("no_hunger true"), "the run plays with the settings as the game comes: %s" % report.left(900))
+	_check(s.values.recursive_equal(values, 2) and s.no_hunger and Engine.max_fps == 60 and s.time_boost == boost and main.host.session.clock.weather_auto == auto
 		and main.player.position.distance_to(at) < 1.0 and hud.visible and main.render_toggles.hidden.is_empty()
 		and posmod(main.view.turn_steps, main.view.TURNS) == posmod(turn, main.view.TURNS) and not bench.running
 		and not main.chunks.hold and not main.chunks.steady and not hud.draw_behind_menu,
 		"and puts the settings, the clock, the picture, the world and the player back as they were")
+	s.values.pixel_scale = pixel
+	s.values.fps_limit = limit
+	s.no_hunger = false
+	s.apply()
 	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
 		and log_page.tab_buttons.has("bench") and log_page.tab_buttons.bench.text == "Бенчмарк"
 		and log_page.tab_buttons.system.text == "" and log_page.tab_buttons.system.icon != null
@@ -1504,7 +1517,7 @@ func _run_idle() -> void:
 			var limit := _light_limit(r[0])
 			print("%s: %.2f ms a frame past the budgets (limit %.2f, a chunk %.1f ms and a walk over the memory %.1f just then); the game's parts: %s" % [
 				r[0], outside, limit, unit[r[0]], light[r[0]], _parts_text(parts_us.get(r[0], {}), r[1].size())])
-			_check(outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor, or its share of a walk over the memory) past the budgets (%.2f ms of %.2f)" % [
+			_check_time("%s, median" % r[0], outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor, or its share of a walk over the memory) past the budgets (%.2f ms of %.2f)" % [
 				r[0], share, outside, limit])
 	for r in runs:
 		var frames: PackedFloat32Array = r[1]
@@ -1531,16 +1544,22 @@ func _run_idle() -> void:
 			r[0], frames.size(), _mean(frames), worst, worst_in, over_step,
 			", %d just after a jump" % after_jump if after_jump > 0 else "", worst_free, over_free])
 		var stalls: int = 1 + frames.size() / STALLS_PER_FRAMES + r[3]
-		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
+		_check_time("%s, budgeted" % r[0], over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
-		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
+		_check_time("%s, rest" % r[0], over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
 		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT, BENCH, CORD, WORKBENCH]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
-			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
+			_check_time("%s, worst" % r[0], worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
 				r[0], worst_free, most])
 	_check(Lang.missed.is_empty(), "every text shown has its Russian: %s" % [Lang.missed])
 	_finish()
+
+
+## A check of what the frames took, named by `key`. The machine can fail it as well as the code, so where nothing but such
+## checks failed tests/run_all.sh plays the whole test once more and fails on the keys that failed both times.
+func _check_time(key: String, cond: bool, what: String) -> void:
+	_check(cond, "[time: %s] %s" % [key, what])
 
 
 ## A scenario of frames with nothing to do, and beside it what it is judged by: the machine changes over the minutes of

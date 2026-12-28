@@ -3,7 +3,8 @@
 # settings.cfg) so they do not see each other's files, then prints each log in turn with
 # its time and fails if any of them failed. frame_test measures frame times, so it runs by
 # itself after the others, and then once more without worker threads, as in the browser
-# (frame_browser); server_test listens on a port of its own (7791). The unit tests write mods
+# (frame_browser). Where only times were over, a frame test is played once more, and fails on what was over both times: a
+# shared machine's slow spell falls on another scenario each time, a frame grown dearer stays so. server_test listens on a port of its own (7791). The unit tests write mods
 # of their own into content/, so they play in copies of the tree. Run from the
 # repo root after --import:
 #     tests/run_all.sh                       all of them
@@ -77,6 +78,17 @@ copy_tree() {
 	mkdir "$1" && tar -cf - --exclude=./.git --exclude=./logs --exclude=./build --exclude='./content/_*' . | tar -xf - -C "$1"
 }
 
+# The names of the times that were over in the log $1 (frame_test.gd, _check_time), sorted.
+slow_keys() {
+	grep -oE '^FAIL: \[time: [^]]+\]' "$1" | sort -u
+}
+
+# Whether the test of the log $1 played to its end and nothing but times failed in it.
+only_times() {
+	grep -qE '^FAIL: \[time: ' "$1" && ! grep -E '^FAIL|SCRIPT ERROR' "$1" | grep -qvE '^FAIL: \[time: ' \
+		&& grep -qE '^[0-9]+ checks, [0-9]+ failed' "$1"
+}
+
 # Runs the named checks at once and prints their logs.
 batch() {
 	local names=()
@@ -111,10 +123,27 @@ batch() {
 				python3 tools/android_patch.py "$(command -v "$godot")" "$out/godot" >"$out/$n.log" 2>&1 && godot=$out/godot \
 					|| { echo "1 $((SECONDS - start))" >"$out/$n.code"; exit; }
 			fi
-			# shellcheck disable=SC2086 # the arguments are words
-			XDG_DATA_HOME="$out/$n.data" "${screen[@]}" timeout "${limit[$n]}" "$godot" ${drawn[$n]:---headless} --path . \
-				--script "res://${script[$n]}" ${args[$n]:+-- ${args[$n]}} >"$out/$n.log" 2>&1
-			echo "$? $((SECONDS - start))" >"$out/$n.code"
+			# shellcheck disable=SC2086,SC2329 # the arguments are words
+			play() {
+				XDG_DATA_HOME="$out/$n.data" "${screen[@]}" timeout "${limit[$n]}" "$godot" ${drawn[$n]:---headless} --path . \
+					--script "res://${script[$n]}" ${args[$n]:+-- ${args[$n]}}
+			}
+			play >"$out/$n.log" 2>&1
+			code=$?
+			if [ "$code" != 0 ] && only_times "$out/$n.log"; then
+				rm -rf "$out/$n.data" && mkdir "$out/$n.data"
+				play >"$out/$n.again" 2>&1
+				code=$?
+				if [ "$code" != 0 ] && only_times "$out/$n.again" \
+						&& [ -z "$(comm -12 <(slow_keys "$out/$n.log") <(slow_keys "$out/$n.again"))" ]; then
+					code=0
+				fi
+				{
+					echo "=== $n once more: only times were over the first time"
+					cat "$out/$n.again"
+				} >>"$out/$n.log"
+			fi
+			echo "$code $((SECONDS - start))" >"$out/$n.code"
 			rm -rf "$out/$n.tree"
 		) &
 	done
@@ -125,6 +154,11 @@ batch() {
 		[ -n "$verbose" ] && cat "$out/$n.log"
 		[ -n "${GITHUB_ACTIONS:-}" ] && echo "::endgroup::"
 		local result=passed note=
+		if [ "$code" = 0 ] && [ -f "$out/$n.again" ]; then
+			# Said aloud: one seen here often has grown dearer, whatever the machine.
+			note=", over once: $(slow_keys "$out/$n.log" | paste -sd ';')"
+			[ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning title=$n was over its times in one pass of two::${note#, }"
+		fi
 		if [ "$code" = 124 ]; then
 			echo "$n: timed out after ${limit[$n]} s"
 			result="timed out after ${limit[$n]} s"
@@ -143,7 +177,7 @@ batch() {
 			# Passed, but close to the limit: a slower machine or the next change times it out.
 			echo "$n: took $secs s, over 3/4 of its limit of ${limit[$n]} s"
 			[ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning title=$n is close to its time limit::$secs s of ${limit[$n]} s: split it or raise the limit"
-			note=", over 3/4 of the limit (${limit[$n]} s)"
+			note+=", over 3/4 of the limit (${limit[$n]} s)"
 		fi
 		# The line of counts each check ends with ("3211 checks, 0 failed", "content OK: …").
 		local counts

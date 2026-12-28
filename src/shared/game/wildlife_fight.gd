@@ -199,19 +199,34 @@ func _fighter(a: Animal, spec: Dictionary) -> bool:
 ## she keeps them off it.
 const YOUNG_NEAR := 14.0
 const GUARDS := 4.0
+## How far from its home a family drives them off (world units).
+const DRIVES := 7.0
 
 
-## Whether mother `a` has a young one of hers by her.
+## Where the home is that `a` keeps people off (its kind's `guards_den`, WildlifeHomes), INF for none.
+func _kept_home(_a: Animal) -> Vector3:
+	return Vector3.INF
+
+
+## Whether whom `a` drives off its home is far enough from it (WildlifeHomes).
+func _driven_off(_a: Animal) -> bool:
+	return false
+
+
+## Whether mother `a` has a young one of hers by her, or any of a family its home with something in it.
 func _guards(a: Animal) -> bool:
+	if _kept_home(a).is_finite():
+		return true
 	for o: Animal in a.litter:
 		if not o.gone and o.pos.distance_to(a.pos) < YOUNG_NEAR:
 			return true
 	return false
 
 
-## How far `at` is from mother `a` or the nearest of her young by her, INF for one with none.
+## How far `at` is from mother `a` or the nearest of her young by her, or from the home it keeps, INF for one with none.
 func _from_young(a: Animal, at: Vector3) -> float:
-	var best := INF
+	var home := _kept_home(a)
+	var best := home.distance_to(at) if home.is_finite() else INF
 	for o: Animal in a.litter:
 		if not o.gone and o.pos.distance_to(a.pos) < YOUNG_NEAR:
 			best = minf(best, minf(o.pos.distance_to(at), a.pos.distance_to(at)))
