@@ -33,7 +33,7 @@ In a world of the usual kind halls lie under about a fifth of the land.
 - *Roused* (`_rouses`, `_swirls`): a light within `ROUSED_LIGHT`, a blow within `ROUSED_NOISE`, a loud step; for `SWIRLS` seconds, then
   they mind nobody for `SWIRL_REST`.
 - *The mole* (`_stays_in`, `_digs_in`, the state `peek`): up for `PEEK_TIME` within `PEEK_REACH` of its heap; `_lay_in` rolls a find.
-- *The spider* (`_keeps_web`, `_fights`): goes for who is in its web (`Placed.web_at`), gives up `WEB_FOLLOWS` from it.
+- *The spider* (`_keeps_web`, `_fights`): goes for who is in its web (`Placed.web_at`), gives up `WEB_FOLLOWS` from it. Its spring ends `WEB_SPRING_PAST` beyond its prey, so it is not thrown out of the web.
 - *The lurker* (`_strong_enough`, `_fire_near`): a match for anyone with nothing lit, keeps `LIGHT_KEEPS` from a light.
 
 **The web** is a thing of the spider's (`animals:spider_web`, a `lair` with `web`: the share of the pace left in it,
