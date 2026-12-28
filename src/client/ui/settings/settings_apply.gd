@@ -194,7 +194,8 @@ func apply() -> void:
 		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather,
 			death_loss())
 		# Its player's moves checked as a socket's only in the developer mode (LocalHost.check_own_moves).
-		game.host.check_own_moves(testing_unlocked)
+		# Not in a benchmark: a player's game is timed, not the developer's.
+		game.host.check_own_moves(testing_unlocked and saved_over.is_empty())
 	# The playtest switches changed go to the server, in this world as on a server (its rules
 	# come back by Protocol.RULES).
 	send_cheats()
