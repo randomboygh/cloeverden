@@ -407,6 +407,8 @@ class Wings:
 
 class Look:
 	var animal
+	## At the bottom of a pit (_in_pit): its front alone is in sight over the rim.
+	var in_pit := false
 	## In the air by its picture of the flight (Wings), and which of the eight ways it goes there (0 right, a turn to the
 	## screen's down each).
 	var aloft := false
@@ -936,10 +938,22 @@ func _look_up(a, look: Look, views: int) -> void:
 		var off := Vector2(tracks.focus.x - a.pos.x, tracks.focus.z - a.pos.z)
 		if off.length() < float(AiRules.SPECIES[a.kind].sight):
 			to = off
+	if _in_pit(a, look, views):
+		return
 	var side := look.side
 	_turn(look, to, views)
 	look.way = PixelView.screen_dir(to).normalized()
 	_pass(look, side, views)
+
+
+## Whether animal `a` is in a pit (Wildlife's trap: the state "pit", kept through a blow it strikes from there): it is drawn
+## from the front then, looking up at us over the rim, which hides the long side of it.
+func _in_pit(a, look: Look, views: int) -> bool:
+	if not a.state in ["windup", "bite"]:
+		look.in_pit = a.state == "pit"
+	if look.in_pit and views >= 2:
+		look.view = FRONT
+	return look.in_pit
 
 
 ## Turns animal `a` the way it moved since it was last drawn, and counts its walk.
@@ -953,6 +967,10 @@ func _went(a, look: Look, flip: float) -> void:
 		# keeps its nose to it, however the others jostle it.
 		return
 	var moved := d.length()
+	if _in_pit(a, look, looks[a.kind].views):
+		look.walked += moved if moved < JUMP else 0.0
+		look.side = a.facing * flip if look.side == 0.0 else look.side
+		return
 	if moved < 0.001:
 		if a.perched and not a.flying and absf(rise) > 0.001 and absf(rise) < JUMP:
 			# Up or down a trunk (Wildlife._climb): its back to us going up, head first

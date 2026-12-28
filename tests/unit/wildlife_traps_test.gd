@@ -136,7 +136,7 @@ func _test_who_is_caught() -> void:
 		life.placed.put(PIT, AT)
 		var a := _put(life, kind, 26, 31.5)
 		_drive(life, a, 37, 31.5)
-		_check(a.trap != null and a.state == "held" and a.pos.y < (TOP - 1.5) * CELL, "%s falls into the pit (%s at %s)" % [kind, a.state, a.pos / CELL])
+		_check(a.trap != null and a.state == "pit" and a.pos.y < (TOP - 1.5) * CELL, "%s falls into the pit (%s at %s)" % [kind, a.state, a.pos / CELL])
 		_check(life.placed.at(AT).sprung and life.placed.at(AT).held.kind == kind, "its cover is broken")
 		_check(a.pos.x > 30.3 * CELL and a.pos.x < 32.7 * CELL and a.pos.z > 30.3 * CELL and a.pos.z < 32.7 * CELL, "it stands in it")
 	for kind: String in ["animals:fox", "animals:rabbit", "animals:fawn"]:

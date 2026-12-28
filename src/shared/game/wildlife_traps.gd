@@ -3,7 +3,7 @@ extends "res://src/shared/game/wildlife_company.gd"
 ## laid over a pit and the big snare. A wild one heavy enough (AiRules.is_large) that sets foot on one, come for its bait
 ## (ActionsTame.step_traps) or by chance, on its way, in flight or after somebody, is caught; no person nor tame one is.
 ##
-## A caught one (Animal.trap) decides nothing: it stands at the bottom of the pit or tugs at the rope, faster with somebody
+## A caught one (Animal.trap; its state "pit" or "held") decides nothing: it stands at the bottom of the pit or tugs at the rope, faster with somebody
 ## near, and one of a kind that bites strikes whoever comes right up to it, made ready for in plain sight as any blow. No beast
 ## hunts it. It is out of the trap when its days are over (the item's `holds_days`; of a snare the creature's `tears_days`),
 ## when it is tamed, or when the pit is filled up under it, and runs. The trap has gone off then: a pit wants a new cover, a
@@ -154,7 +154,7 @@ func _hold(a: Animal, e: Dictionary) -> void:
 	a.trap = e.cell
 	_trapped[e.cell] = a
 	leave_flock(a)
-	a.state = "held"
+	a.state = "pit" if Placed.is_pit(e) else "held"
 	a.cause = ""
 	a.prey = null
 	a.raid = null
@@ -193,7 +193,7 @@ func _held_step(a: Animal, spec: Dictionary, dt: float) -> void:
 				for who in people:
 					if _reachable(a, who) and _within_blow(a, who):
 						_land_bite(a, spec, who)
-				_rest_held(a)
+				_rest_held(a, e)
 		_:
 			var near: Variant = null
 			var near_d := INF
@@ -217,8 +217,8 @@ func _held_step(a: Animal, spec: Dictionary, dt: float) -> void:
 	_move(a, spec, dt)
 
 
-## Beast `a` is done with a blow from its trap.
-func _rest_held(a: Animal) -> void:
+## Beast `a` is done with a blow from trap `e`.
+func _rest_held(a: Animal, e: Dictionary) -> void:
 	a.foe = null
 	a.hunting = false
 	a.rage = 0.0
@@ -227,7 +227,7 @@ func _rest_held(a: Animal) -> void:
 	a.bite = 0.0
 	a.bite_wait = HELD_EVERY
 	a.idle = 0.0
-	a.state = "held"
+	a.state = "pit" if Placed.is_pit(e) else "held"
 
 
 ## Whether beast `a` in a trap strikes as far as `who`: at the edge of its pit too.
