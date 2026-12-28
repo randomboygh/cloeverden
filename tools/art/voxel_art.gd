@@ -6,6 +6,7 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const ShieldArt := preload("res://tools/art/shield_art.gd")
+const HuntArt := preload("res://tools/art/voxel_hunt_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
 const MilkArt := preload("res://tools/art/voxel_milk_art.gd")
@@ -215,6 +216,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		"grave", "grave_stone_cross", "grave_headstone", "grave_cairn":
 			return grave(model)
 	# By its model first: a nest has one for each number of eggs in it.
+	var hunt = HuntArt.prop(model)
+	if hunt != null:
+		return hunt
 	var yard = YardArt.prop(model)
 	if yard == null:
 		yard = YardArt.prop(kind)

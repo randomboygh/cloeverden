@@ -1,0 +1,10 @@
+- id: pit_cover
+  title: "[tools.items.pit_cover]"
+  description: "[tools.items.pit_cover.about]"
+  era: core:primitive
+  weight: 6.0
+  stack: 2
+  icon: pit_cover
+  model: pit_cover
+  prop: pit_cover
+  category: stations
