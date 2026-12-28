@@ -7,6 +7,7 @@ const Film := preload("res://tools/shot/film.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL
@@ -33,7 +34,7 @@ static var SHOTS := {
 		"wear": [["tools:hood", "plants:dye_white"], ["tools:linen_shirt", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_white"], "tools:sandals"],
 		"hands": {"tool": "", "other": "", "facing": "e", "stay": true}, "frames_every": 156}.merged(CLIP),
 	"be-croc": {"film": _croc, "film_lead": 40, "track": 0.001, "aside": [2.0, -1.0],
-		"time": 0.45, "season": 1, "weather": "clear", "at": [-192, -2066], "clear_trees": [-13, -8, 0, 12], "clear_leaves": true, "mow": [-13, -8, 0, 12],
+		"time": 0.45, "season": 1, "weather": "clear", "at": [-192, -2066], "clear_trees": [-13, -20, 5, 16], "clear_leaves": true, "mow": [-13, -20, 5, 16],
 		"looks": {"build": "stocky", "skin": 4, "hair": "ponytail", "hair_colour": 6, "eyes": 0, "face": "stubble"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_yellow"], ["tools:linen_trousers", "plants:dye_green"], "tools:high_boots"],
 		"hands": {"tool": "", "other": "", "facing": "e", "stay": true}, "frames_every": 144}.merged(CLIP),
@@ -333,26 +334,67 @@ static func _croc(f: Film, i: int) -> void:
 	var life = f.main.session.wildlife
 	if f.first:
 		_stage(f)
+		_low_bank(f)
 		var at := _wet(f, 6.0, 0.0, 2)
 		f.memo.a = _beast(f, "animals:crocodile", at.x, at.y)
 		f.memo.a.facing = -1.0
+		f.memo.a.idle = 9.0
 	var a = f.memo.a
+	if not f.memo.has("off"):
+		a.facing = -1.0
 	if a.state in ["windup", "lunge"] and not f.memo.has("off"):
 		f.memo.off = i
+	if f.memo.has("off") and i < f.memo.off + 42:
+		# It flies out of the water as it throws itself, its snout over the sand and not in it.
+		var out := smoothstep(6.5, 4.2, (a.pos.x - f.home.x) / CELL) * maxf(0.0, f.home.y - a.pos.y)
+		for one in [a, f.main.wildlife.by_id(a.id)]:
+			if one != null:
+				one.lift = out
 	if i >= f.memo.get("off", 1000) + 42:
-		# It has missed: back into the water it goes.
+		# It has missed: it lies there a while, then back to the water it goes, and the scene ends before it sinks: half in
+		# the water, half over the sand, its tail is drawn inside the bank.
 		if i == f.memo.off + 42:
 			life._calm_down(a)
 		a.calm = 9.0
 		a.state = "wander"
 		a.idle = 0.0
-		a.target = a.home
+		a.target = a.pos + Vector3(3.0 if i >= f.memo.off + 66 else 0.0, 0.0, 0.0)
 		a.think = 1.0
 	if i < f.memo.get("off", 1000) + 5:
 		f.stick(Vector2(0.4 * f.ease_in_out(0.0, 10.0) * clampf(3.4 - _at(f).x, 0.0, 1.0), 0.0))
 	else:
 		f.stick(Vector2(-1.0, 0.05) * (1.0 - f.ease_in_out(f.memo.off + 22.0, f.memo.off + 34.0)))
 	_tell(f, i)
+
+
+## The bank west of the water made flat for the crocodile's whole length and gentle past it: on a steep one the fore half of
+## so long a beast is drawn inside the slope.
+static func _low_bank(f: Film) -> void:
+	var w = f.main.world
+	var at := Vector3i(floori(f.home.x / CELL), 0, floori(f.home.z / CELL))
+	var low := INF
+	for x in range(at.x, at.x + 6):
+		if w.surface_y(x, at.z) > 0:
+			low = minf(low, w.surface_y(x, at.z))
+	for z in range(at.z - 22, at.z + 18):
+		for x in range(at.x - 13, at.x + 7):
+			var was: int = w.surface_y(x, z)
+			var to := int(low) + maxi(0, ceili((at.x - 4 - x) * 0.5))
+			if was <= to:
+				continue
+			var ground: int = w.get_cell(x, was - 1, z)
+			for y in range(to, was):
+				w.set_cell(x, y, z, Mat.AIR)
+			w.set_cell(x, to - 1, z, ground)
+			w.set_natural(x, to - 1, z, true)
+			# No tall grass over the feet by the player's way.
+			if absi(z - at.z) < 4:
+				w.set_turf(Vector3i(x, to - 1, z), "")
+			f.main.chunks.on_cell_changed(Vector3i(x, to - 1, z))
+	_mesh(f)
+	for who in [f.main.host.player, f.main.player]:
+		who.position.y = w.surface_y(at.x, at.z) * CELL
+	f.home.y = f.main.player.position.y
 
 
 ## The water nearest to `x`, `z` cells off the player, `deep` cells deep at least.
