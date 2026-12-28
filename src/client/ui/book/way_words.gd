@@ -97,7 +97,8 @@ static func _ways_to(id: String, k) -> Array:
 
 
 ## How near way `w` to item `id` is for one who knows `k` and had tools `tools` (records, Tools.of), the least first: one
-## that can be gone now before one that waits (for a tool, a thing never had), a sure one before a find among other things.
+## that can be gone now before one that waits (for a tool, a thing never had), a sure one before a find among other things,
+## the luck of a kept animal (a pig's rooting, a raven's finds) last.
 static func _rank(w: Dictionary, id: String, k, tools: Array) -> int:
 	var ways := ContentWays.shared()
 	var thing := thing_of(w.from)
@@ -107,7 +108,7 @@ static func _rank(w: Dictionary, id: String, k, tools: Array) -> int:
 		var needed := thing_of(need)
 		can = can and (k.seen.has(needed) if needed != "" else tools.any(func(t: Dictionary) -> bool: return "tool/" + str(t.tool) == need))
 	var from: Dictionary = ways.records.get(w.from, {})
-	return (0 if can else 2) + int(id in from.get("finds", {}))
+	return (0 if can else 2) + int(id in from.get("finds", {})) + (4 if w.via in ["root", "bring"] else 0)
 
 
 ## Ways `list` (of one `via`) to one of items `ids` in a line: the fullest that is no wider than `room` (0: any width),
