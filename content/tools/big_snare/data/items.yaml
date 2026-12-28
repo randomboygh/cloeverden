@@ -1,0 +1,10 @@
+- id: big_snare
+  title: "[tools.items.big_snare]"
+  description: "[tools.items.big_snare.about]"
+  era: core:primitive
+  weight: 2.0
+  stack: 2
+  icon: big_snare
+  model: big_snare
+  prop: big_snare
+  category: stations
