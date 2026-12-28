@@ -120,6 +120,8 @@ var pollen: CPUParticles3D
 var diamond: CPUParticles3D
 ## The dew's webs between the bushes and the glints over the grass (Sky.dew).
 var dew: Dew
+## Its glints over the grass, shown in share by how much of it lies.
+var _dew_glints: CPUParticles3D
 const DUST_COLORS := [Color(1.0, 1.0, 1.0), Color(0.75, 0.92, 1.0), Color(1.0, 0.93, 0.72), Color(0.9, 0.82, 1.0)]
 ## How many of its specks there are at most, and how long each drifts (seconds).
 const DUST_SPECKS := 260

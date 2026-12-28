@@ -32,6 +32,12 @@ const STAR := [
 	"..x..",
 	"..x..",
 ]
+## A small one (the dew's glints, _make_dew).
+const SMALL_STAR := [
+	".x.",
+	"xox",
+	".x.",
+]
 ## A bigger star (Effects.glint `big`: ore through stone, OreSense): longer arms, a white heart.
 const BIG_STAR := [
 	"...x...",
