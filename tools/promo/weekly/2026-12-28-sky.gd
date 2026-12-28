@@ -236,7 +236,7 @@ static func _by_fall(f: Film) -> void:
 
 
 ## The frame it is first seen at (over the fire some 88 later, the burst beyond the wood 200 later), and where it comes down,
-## cells off the player's place: far off, so nothing of the strike itself is given away.
+## cells off the player's place: far off, so nothing of the strike is given away.
 const FLIES := -23
 const STRIKES := Vector2i(70, -210)
 
@@ -250,6 +250,8 @@ static func _meteor(f: Film, i: int) -> void:
 		stones.rng.seed = 5
 		stones._search = {"id": "biomes:meteorite", "who": f.main.host.player, "from": Vector2i(floori(p.x), floori(p.z))}
 		stones._fly(Vector2i(floori(p.x), floori(p.z)) + STRIKES, false)
+	# The stone itself and its smoke are kept back: only its light and the shadows running round the trees tell of it.
+	f.main.effects.meteor._trail.layers = 0
 	# By the fire as it flies over, then a few steps after it to the edge of the wood.
 	f.main.bot.way = Vector2(0.0, -1.0) * _eased([[84, 0.0], [98, 0.45], [122, 0.45], [140, 0.0]], i)
 	_look(f, Vector2(0.0, _eased([[30, -3.0], [150, -5.5]], i)))
