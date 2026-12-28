@@ -36,7 +36,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   tall cliff) and the levels they stand on. A mesh of the land moves vertex by vertex, a thing whole with the ground under
   it; whatever is drawn ON the ground adds the same way, or it slides off its cell. `world_pos` and every look-up by
   place stay the cells' own, so the patterns and the maps do not move. On the CPU the twin is `GroundShift.way` (figures'
-  sprites), and picking a cell casts the ray through `GroundShift.undone`. `shift_strength` 0 is the setting «Shores and
+  sprites), and picking a cell casts the ray through `GroundShift.undone`. A turned wall is lit by the way it is drawn, taken
+  in the fragment from `dFdx`/`dFdy` of VERTEX (a vertex's normal belongs to two walls at once and gave dark stripes).
+  `shift_strength` 0 is the setting «Shores and
   cliffs» off. How the map is worked out: [streamer-mesher.md](../chunks/streamer-mesher.md) «Smooth outlines».
 - Ambient occlusion (the contact shadow) is baked into the chunk mesh, never a screen pass (Compatibility and Mobile
   have no SSAO) nor a texture (`world.gdshader` is at 12 of 13 samplers). A face carries it in two places: the edge code
