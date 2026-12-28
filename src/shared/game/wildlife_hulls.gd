@@ -130,6 +130,26 @@ func _round_hulls(a: Animal, spec: Dictionary, want: Vector2, delta: float) -> V
 	return want
 
 
+## Where flyer `a` comes down on the water: its target, or the water by the side of a hull that lies there.
+func _beside_hulls(a: Animal) -> Vector3:
+	var p := Vector2(a.target.x, a.target.z)
+	for h: Hull in _hulls:
+		var off := h.off(p)
+		var least := h.wide + a.radius + HULL_CLEAR
+		if off.length() >= least:
+			continue
+		var out := off.normalized() if off.length() > 0.001 else Vector2(-h.ahead.y, h.ahead.x)
+		var free := p + out * (least + 0.01 - off.length())
+		if water_top(free.x, free.y) > -INF and _beside(free, a.radius):
+			return Vector3(free.x, a.target.y, free.y)
+	return a.target
+
+
+## Whether no hull is over point `p` for a body `radius` wide.
+func _beside(p: Vector2, radius: float) -> bool:
+	return _hulls.all(func(h: Hull) -> bool: return h.off(p).length() >= h.wide + radius)
+
+
 ## Whether a leap of `a` by `by` (world units over the ground) that takes `seconds` would come over a hull.
 func _over_hull(a: Animal, by: Vector2, seconds: float) -> bool:
 	for h: Hull in _hulls:
