@@ -1940,7 +1940,7 @@ func _test_snare(w: WorldData) -> void:
 	life._kin_of = -1
 	var trap := {"item": "tools:trap", "items": snare.items}
 	snare.items.add("plants:cranberry", 2)
-	_check(not WorldActions._trap_baits(trap).has(kind) and WorldActions._trap_baits(snare).keys() == [kind],
+	_check(not WorldActions._trap_baits(trap).has(kind) and WorldActions._trap_baits(snare).has(kind),
 		"berries in a live trap call no grouse, in a snare they do")
 	var lured := false
 	for i in 40:

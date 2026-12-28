@@ -31,6 +31,7 @@ const GemArt := preload("res://tools/art/voxels/voxel_gem_art.gd")
 const MeteorArt := preload("res://tools/art/voxels/voxel_meteor_art.gd")
 const SteppeArt := preload("res://tools/art/voxels/voxel_steppe_art.gd")
 const RunArt := preload("res://tools/art/voxels/voxel_run_art.gd")
+const HighArt := preload("res://tools/art/voxels/voxel_high_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 
@@ -236,6 +237,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 	var bog = BogArt.prop(model)
 	if bog != null:
 		return bog
+	var high = HighArt.prop(model)
+	if high != null:
+		return high
 	var wool = WoolArt.prop(model)
 	if wool != null:
 		return wool

@@ -397,6 +397,13 @@ class Animal:
 	var seeks: Animal = null
 	var seek_left := 0.0
 	var sat_for := 0.0
+	## Those of the mountains (WildlifeHeights): the seconds it soars yet and the middle of its ring; the seconds it runs home from
+	## a threat or hides there yet; the male it stands up to and the seconds of that left, or of the rest after it.
+	var soar := 0.0
+	var round_at := Vector3.ZERO
+	var hide := 0.0
+	var rival: Animal = null
+	var spar := 0.0
 	var carries_q := 0
 	## Where it is, by the name a person has it: whom a beast fights (`foe`) is a person or a dog.
 	var position: Vector3:

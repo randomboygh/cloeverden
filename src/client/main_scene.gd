@@ -258,6 +258,7 @@ func _build_scene() -> void:
 	creatures = CreaturesScript.new()
 	creatures.tracks = tracks
 	creatures.world = world
+	creatures.clock = clock
 	creatures.perf = perf
 	world_root.add_child(creatures)
 	ice_view = IceViewScript.new(self)

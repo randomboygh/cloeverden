@@ -971,6 +971,9 @@ static func _held_look(e: Dictionary) -> Array:
 			filled += float(Inventory.count_of(s)) / Items.stack_size(s[0])
 	if n <= 0:
 		return []
+	if not feeds and Placed.is_lair(e):
+		# A home by how full of what its family lays it is.
+		n = ceili(float(n) * forms / maxi(forms, AiRules.most_laid(e.item)))
 	if forms > 0:
 		return [mini(n if not feeds else ceili(filled / e.items.slots.size() * forms), forms), ""]
 	return [1 if n <= FEED_LOW else 2, food]

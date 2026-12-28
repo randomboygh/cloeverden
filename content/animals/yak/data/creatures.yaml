@@ -1,0 +1,124 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/yak.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through the `bow` frames to those of `graze`; its tail; its
+# head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing), the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# It lets people be, but butts whoever hit it (`patient`, a `rush`). Tamed from the hand, it is kept as a cow is: it `packs` a load
+# on its bare back (`tack`: the picture of the packs laid over it) and gives its wool. Two in one yard bear a calf in spring.
+- id: yak
+  title: "[animals.creatures.yak]"
+  mass: 420
+  diet: [plants]
+  speed: 4.6
+  step_cells: 2
+  sight: 9
+  human_wariness: 0.4
+  patient: true
+  active: day
+  naps: 0.12
+  count: 5
+  brood: 0.8
+  sprite: yak
+  frames: 63
+  walk: 12
+  attack: 6
+  warns: 3
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.9
+  breathes: true
+  kneel: 2
+  flock: [2, 5]
+  wild_young: 0.2
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:plateau, biomes:alpine_meadow]
+  strays_to: [biomes:stony_tundra]
+  strays: 0.2
+  calls: yak
+  alarm: yak_snort
+  health: 44
+  coat: fur
+  track: hoof
+  carcass: carcass
+  bite: 14
+  strike: rush
+  windup: 0.9
+  rears: 3
+  trap_bait: [plants:apple, plants:carrot, plants:grain]
+  trap_days: 5
+  tears_days: 0.25
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  wool: sheep_wool
+  wool_days: 3
+  wool_most: 5
+  breed_days: 0
+  herd: 8
+  eats: 8
+  grazes: 1
+  drinks: 8
+  starves_days: 12
+  dung: manure
+  dung_days: 0.5
+  mate: yak
+  young: yak_calf
+  bears_days: 10
+  packs: true
+  tack: yak_tack
+# Its calf: with the herd, or born in a yard.
+- id: yak_calf
+  title: "[animals.creatures.yak_calf]"
+  mass: 60
+  diet: [plants]
+  speed: 4.8
+  step_cells: 2
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: yak_calf
+  frames: 57
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:plateau, biomes:alpine_meadow]
+  strays_to: [biomes:stony_tundra]
+  strays: 0.2
+  calls: yak_calf
+  alarm: yak_calf
+  health: 18
+  coat: fur
+  track: hoof
+  carcass: small_carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 4
+  grazes: 1
+  drinks: 4
+  starves_days: 12
+  dung: manure
+  dung_days: 1
+  grows_to: [yak]
+  grows_days: 8

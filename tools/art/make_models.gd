@@ -71,6 +71,13 @@ func _init() -> void:
 			var full := VoxelProps.model_path(item, filled)
 			if not HandArt.kept(full) and VoxelArt.prop(prop, filled) != null:
 				_save(VoxelArt.prop(prop, filled), full, false)
+		# A beast's home under the winter's snow (Props.SNOWED), with what lies in it too.
+		if item.get("lair", false):
+			for i in int(item.get("fill_models", 0)) + 1:
+				var white := (name if i == 0 else "%s_%d" % [name, i]) + "_snow"
+				var under := VoxelProps.model_path(item, white)
+				if not HandArt.kept(under) and VoxelArt.prop(prop, white) != null:
+					_save(VoxelArt.prop(prop, white), under, false)
 		# A fertiliser's crumbs on a bed, the pumice in it (Props.show_fed): `<model>_bed`.
 		if item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 0.0:
 			var bed := VoxelProps.model_path(item, name + "_bed")

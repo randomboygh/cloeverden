@@ -1,0 +1,56 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/snow_leopard.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through the `bow` frames to those of `graze`; its tail; its
+# head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing), the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# It keeps aside from people (`aloof`, WildlifeHeights) and hunts goats, ibexes and marmots at dusk and at night. It goes for a
+# person only when it is hungry and they are alone, or when somebody comes right up to it.
+- id: snow_leopard
+  title: "[animals.creatures.snow_leopard]"
+  mass: 55
+  diet: [meat]
+  speed: 6.3
+  stamina: 9
+  step_cells: 2
+  sight: 15
+  human_wariness: 0.3
+  aloof: true
+  active: night
+  hunger_days: 2
+  count: 2
+  brood: 0.6
+  sprite: snow_leopard
+  frames: 63
+  walk: 12
+  attack: 6
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.9
+  breathes: true
+  kneel: 2
+  biomes: [biomes:rock, biomes:alpine_meadow, biomes:glacier]
+  strays_to: [biomes:plateau]
+  strays: 0.2
+  calls: snow_leopard
+  alarm: snow_leopard_growl
+  health: 30
+  coat: fur
+  track: paw
+  carcass: carcass
+  bite: 11
+  strike: leap
+  windup: 0.65
+  rears: 2
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [raw_meat]
+  trap_days: 7
+  tears_days: 0.1
+  den: leopard_lay

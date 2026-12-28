@@ -332,6 +332,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else SWIM if diver else STROLL
 			if a.nature != "":
 				speed *= Natures.share(a.nature, "speed")
+		"carry", "spar":
+			# With something in its mouth, or at another male (WildlifeHeights).
+			speed *= STROLL
 		"bait":
 			speed *= 0.4
 		"heel":
@@ -346,7 +349,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		"hunt":
 			# One that fishes goes up to its prey step by step (WildlifeShore).
 			speed *= FISHING_PACE if spec.fishes and not a.flying else 1.0
-		"warn", "spent", "alert", "drink", "den", "sit", "freeze":
+		"warn", "spent", "alert", "drink", "den", "sit", "freeze", "whistle":
 			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
@@ -740,6 +743,11 @@ func _shove(a: Animal, spec: Dictionary, by: Vector2) -> bool:
 			return false
 	a.pos = Vector3(x, y, z)
 	return true
+
+
+## Where `a`, with nothing it likes about, strolls to.
+func _stroll(a: Animal, _spec: Dictionary) -> Vector3:
+	return a.pos + Vector3(rng.randf_range(-6.0, 6.0), 0.0, rng.randf_range(-6.0, 6.0))
 
 
 ## A tamed animal kept by its owner (WildlifeSpawn._keep_by_owner); a fish of a pond (ActionsPond) swims only over

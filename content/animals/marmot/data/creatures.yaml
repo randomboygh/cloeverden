@@ -1,0 +1,48 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/marmot.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about, its whistle standing up on its hind
+# legs (`call`, by `call_beat`), lying down (`kneel`), asleep (`sit`, breathing), the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# A family lives in a burrow (`den`: items.yaml) and sleeps the winter through in it. The first to see somebody whistles, and all
+# of them hide (`sentry`, WildlifeHeights).
+- id: marmot
+  title: "[animals.creatures.marmot]"
+  mass: 5
+  diet: [plants]
+  speed: 5.2
+  sight: 13
+  human_wariness: 0.9
+  sentry: true
+  active: day
+  count: 9
+  brood: 3
+  sprite: marmot
+  frames: 51
+  walk: 12
+  call: 6
+  call_aside: true
+  call_beat: 0.2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.45
+  breathes: true
+  kneel: 2
+  flock: [3, 5]
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:alpine_meadow, biomes:plateau]
+  alarm: marmot_whistle
+  health: 6
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  trap_in: tools:snare
+  trap_bait: [plants:blueberry, plants:raspberry]
+  trap_days: 2
+  den: marmot_burrow
+  winters: true
