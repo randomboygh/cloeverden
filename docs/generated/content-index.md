@@ -714,7 +714,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:cocoa_beans` | Cocoa beans | Materials | Hot cocoa and chocolate are made from them. | `plants/cocoa` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:hot_cocoa` | Hot cocoa | Decor | A mug of thick cocoa. It warms you longer than any tea or soup and feeds you a little. It can stand on a table. | `plants/cocoa` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `plants:chocolate` | Chocolate | Decor | A bar wrapped in cloth. Filling, it weighs next to nothing, never spoils and drives a little sleep away. It can lie on a table. | `plants/cocoa` | 3. Pottery and early metalworking | 0 / 1 | ok |
-| `animals:milk` | Milk | Food | A jug of cow's milk. It can be drunk; in two days it turns sour. | `animals/milk` | 1. Primitive tools | 1 / 8 | ok |
+| `animals:milk` | Milk | Food | A jug of milk, a cow's or a goat's. It can be drunk; in two days it turns sour. | `animals/milk` | 1. Primitive tools | 1 / 8 | ok |
 | `animals:sour_milk` | Sour milk | Food | Milk that has turned sour by itself. It can be drunk, made into cottage cheese or churned into butter. | `animals/milk` | 1. Primitive tools | 1 / 3 | ok |
 | `animals:butter` | Butter | Food | Churned from milk. Keeps for twenty days; eggs are fried in it. | `animals/milk` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:cottage_cheese` | Cottage cheese | Food | Sour milk curdled over a fire. Keeps for three days. | `animals/milk` | 3. Pottery and early metalworking | 1 / 2 | ok |
