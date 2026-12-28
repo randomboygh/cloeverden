@@ -6,12 +6,12 @@ extends RefCounted
 ## come after the company's step of each frame. Everything falls on beats of 12 frames, the melody's own.
 
 const Film := preload("res://tools/shot/film.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Notes := preload("res://src/shared/game/notes.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Notes := preload("res://src/shared/game/people/notes.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 
 const CELL := WorldData.CELL
