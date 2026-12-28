@@ -55,6 +55,11 @@
   raid_least: 5
   raid_fenced: true
   carcass: carcass
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [raw_meat]
+  trap_days: 4
+  tears_days: 0.25
   bite: 7
   strike: leap
   windup: 0.55

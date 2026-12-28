@@ -248,7 +248,7 @@ func _bag(where: Variant):
 		# A hand in a beehive: its bees may sting (Hives).
 		if Hives.is_hive(e):
 			session.hives.disturb(who, e)
-		return e.get("items")
+		return session.placed.set_again(who, e).get("items")
 	# A raft's or boat's cargo, by its id (Protocol.BAG_PUT).
 	if where is String and where.is_valid_int():
 		return session.actions.cargo(who, where.to_int())

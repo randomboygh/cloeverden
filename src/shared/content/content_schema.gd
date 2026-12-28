@@ -640,6 +640,12 @@ const SCHEMAS := {
 		# A snare: the trap calls only the creatures whose `trap_in` names it, and one caught
 		# dies in it (its body lies there).
 		"trap_picky": {"type": "bool", "default": false},
+		# A trap for large beasts (WildlifeTraps): the cover laid over a pit three cells a side and two deep, or a noose. With
+		# `trap` and a slot for bait it calls them from afar; one that sets foot on it is caught whatever brought it. A pit
+		# holds it `holds_days` days of the game, a noose as long as the creature's `tears_days`. Gone off, it is drawn as
+		# `<model>_sprung`.
+		"big_trap": {"type": "enum", "values": ["", "pit", "noose"], "default": ""},
+		"holds_days": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		# A live animal caught in a trap (a creature's `trapped`): let out by the action
 		# button, tame.
 		"alive": {"type": "bool", "default": false},
@@ -1274,6 +1280,8 @@ const SCHEMAS := {
 		# leaves its body lying in it (ActionsTame._put_in).
 		"trap_in": {"type": "ref:items", "soft": true, "default": "", "rel": "caught_in"},
 		"trap_bait": {"type": "list", "of": "ref:items", "soft": true, "default": [], "rel": "feeds_on"},
+		# A large one (AiRules.is_large): the days of the game it takes to tear itself out of a noose (WildlifeTraps).
+		"tears_days": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.25},
 		# Fishing: what a swimmer becomes in the bag when it is pulled out on a rod's line
 		# (WorldActions.fish, Fishing); "" none bites.
 		"catch": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "fish"},
