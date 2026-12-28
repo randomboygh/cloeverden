@@ -207,7 +207,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   up to `night_holds` (`night_in`); near players and far alike, never frozen over. Crayfish are boiled or made into
   soup in a pot on a campfire (`content/tools/crayfish_trap`).
   Which kinds a trap takes is `trap_takes`: a creature's `trap_in` names its trap ("" any plain one), its
-  `trap_bait` lures it (else its `tame_food`, `trap_bait`). A bird snare (backlog 2в.8, item `trap_picky`) takes
+  `trap_bait` lures it (else its `tame_food`, `trap_bait`). A trap for large beasts (`big_trap`) lures them the same way and holds one alive: [traps.md](../wildlife/traps.md). A bird snare (backlog 2в.8, item `trap_picky`) takes
   only the kinds naming it; one caught dies in the noose (`_snare_body`): its carcass lies at the snare's middle
   as a hunt's body (`body`, `tint`, `Wildlife.note_body`, `drops_changed`), and the snare is full while a body
   lies within `TRAP_NEAR` (`snared`). Far from players a swimmer (the duck) is caught only with water within the

@@ -73,6 +73,8 @@ content/tools/
   leister/                      a fish spear (by hand from branches, bone and cord): thrust at a fish in the shallows or up in a leap (tool class `leister`, `reach`, a creature's `speared`), docs/systems/wildlife/rules.md «A leister»
   crayfish_trap/                a crayfish trap (by hand from branches and rope, fishing 3): set on the bottom of fresh water a cell deep, crayfish crawl in at night (`night_catch`), more with bait (`night_bait`); boiled crayfish and crayfish soup in a pot on a campfire
   snare/                        a bird snare (by hand from branches and rope, hunting 2): a picky trap (`trap_picky`) that calls only the birds whose `trap_in` names it, with their `trap_bait` (berries for the black grouse, grain or flatbread for the duck); the caught bird dies in the noose and lies in it as a hunt's body
+  pit_trap/                     the cover of a pit for large beasts (by hand from branches and grass, hunting 4): laid over a pit dug 3×3 and two deep; the beast that treads on it falls in and is held a game day
+  big_snare/                    a big snare (by hand from branches and rope, hunting 3): holds a deer, a boar or a wolf by the leg for a while, a bear half a minute; set again by laying bait into it
   stairs/ door/ window/ hatch/ ladder/ fence/   building: a staircase, doors 1×2, 2×2, 2×3, 3×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
                                 hatches 1×1 and 2×2, a ladder, a fence with a wicket and a gate
   furniture/ fireplace/         furniture (tables, stools, chairs, benches, beds, cupboards, bookcases, shelves, a safe, a barrel, a brine

@@ -637,6 +637,36 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A pit's cover: sticks laid both ways over a dark hole, leaves strewn on them, seen at a slant.
+	"pit_cover": [["wood", "leaf", "black"], [
+		"............",
+		"............",
+		"..bcddccdb..",
+		".bchgdcgdcb.",
+		".dghhcddhgd.",
+		"bcchgdcddccb",
+		"dddcdhhgddcd",
+		"bchgcdgcchgb",
+		"dgghcddchhgd",
+		"cbbabbcabbbc",
+		"............",
+		"............",
+	]],
+	# A big snare: a stem bent over from its stake, a rope noose under its tip.
+	"big_snare": [["wood", "cord", "leaf"], [
+		"............",
+		"...cddcc....",
+		"..cd.kjdc...",
+		".cd....jdb..",
+		".cb......g..",
+		".db......f..",
+		".cb....fggf.",
+		".db...g....g",
+		"ddb...f....f",
+		"dcb....gffg.",
+		"bab.........",
+		"............",
+	]],
 	# A bird snare: two forked stakes and a crossbar, a noose of cord hanging between them, berries under it.
 	"snare": [["wood", "cord"], [
 		"............",

@@ -48,6 +48,11 @@
   coat: fur
   track: boar
   carcass: carcass
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [plants:acorn, plants:potato, plants:apple]
+  trap_days: 3
+  tears_days: 0.25
   bite: 10
   strike: rush
   windup: 0.75

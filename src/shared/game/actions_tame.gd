@@ -43,6 +43,8 @@ extends "res://src/shared/game/actions_nature.gd"
 ## `trap_in` names it, with their `trap_bait`, and one caught there dies in its noose: its
 ## body lies in the snare (a drop with `body`, as after a hunt), and the snare is full while
 ## it lies there; far from every player it is caught the same way by `trap_days`.
+## A trap for large beasts (`big_trap`: a pit's cover, a big snare) calls them by the same bait and the same chances; how one
+## is caught and held there is WildlifeTraps'.
 
 const Marks := preload("res://src/shared/game/marks.gd")
 const PlacedScript := preload("res://src/shared/game/placed.gd")
@@ -601,8 +603,10 @@ func release(who) -> Dictionary:
 
 ## Whether trap `e` catches animals of species `spec`: a picky one (a snare) only the
 ## kinds whose `trap_in` names its item; any other the kinds with a `trapped` item whose
-## `trap_in` names it or none.
+## `trap_in` names it or none; one for large beasts (`big_trap`) those (AiRules.is_large).
 static func trap_takes(e: Dictionary, spec: Dictionary) -> bool:
+	if PlacedScript.is_big_trap(e):
+		return AiRules.is_large(spec.id, spec)
 	var named: String = spec.get("trap_in", "")
 	if Items.get_item(e.item).get("trap_picky", false):
 		return named == e.item
@@ -612,8 +616,7 @@ static func trap_takes(e: Dictionary, spec: Dictionary) -> bool:
 
 ## What lures animals of species `spec` to a trap: its `trap_bait`, else its `tame_food`.
 static func trap_bait(spec: Dictionary) -> Array:
-	var bait: Array = spec.get("trap_bait", [])
-	return bait if not bait.is_empty() else spec.get("tame_food", [])
+	return Yard.Wildlife.bait_of(spec)
 
 
 ## The kinds the bait in trap `e` lures (trap_takes, one of their trap_bait in it), by
@@ -633,6 +636,8 @@ static func _trap_baits(e: Dictionary) -> Dictionary:
 
 ## Whether trap `e` holds a live animal already, or a body lies in it (a snare's catch).
 func _trap_full(e: Dictionary) -> bool:
+	if PlacedScript.is_big_trap(e):
+		return e.sprung
 	for kind in AiRules.SPECIES:
 		var caught: String = AiRules.SPECIES[kind].get("trapped", "")
 		if caught != "" and e.items.count(caught) > 0:
@@ -728,7 +733,13 @@ func step_far_traps(traps: Dictionary) -> void:
 			continue
 		var baits := _trap_baits(e)
 		for kind: String in baits:
-			if _trap_rng.randf() < far_catch_chance(kind, e, days) and _put_in(e, kind):
+			if _trap_rng.randf() >= far_catch_chance(kind, e, days):
+				continue
+			if PlacedScript.is_big_trap(e):
+				# It is alive there, and one of its land's still.
+				wildlife.catch_far(e, kind)
+				break
+			if _put_in(e, kind):
 				wildlife.lose(kind, PlacedScript.center(e), false)
 				break
 
@@ -1025,6 +1036,9 @@ func trap_biome(e: Dictionary) -> int:
 ## dies in a snare's noose.
 func _catch(e: Dictionary, a) -> void:
 	a.bait = Vector3.INF
+	if PlacedScript.is_big_trap(e):
+		wildlife.catch_in(e, a)
+		return
 	if _put_in(e, a.kind, a.tint):
 		wildlife.take(a)
 

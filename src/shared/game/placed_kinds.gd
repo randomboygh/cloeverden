@@ -36,7 +36,8 @@ const SIGN_KEY_MOST := 40
 ## a solid cell beside it (a hatch); against a wall, a solid cell beside it at its level
 ## (a sign hung on a wall, turned its back to it, see wall_turn); on the bottom of water a
 ## cell deep, air over it (a fish trap, an item's `in_water`); on the trunk of a grown tree that
-## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps).
+## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps); over a pit as wide
+## as itself and PIT_DEEP cells deep, solid ground round it (the cover of a pit, an item's `big_trap`; PlacedSpots._over_pit).
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
@@ -44,6 +45,7 @@ const IN_FLOOR := 3
 const ON_WALL := 4
 const IN_WATER := 5
 const ON_TRUNK := 6
+const OVER_PIT := 7
 ## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
 ## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
 ## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
@@ -167,7 +169,7 @@ static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -182,6 +184,8 @@ static func rest_of(id: String) -> int:
 		return IN_WATER
 	if int(item.get("taps", 0)) > 0:
 		return ON_TRUNK
+	if item.get("big_trap", "") == "pit":
+		return OVER_PIT
 	return ON_GROUND
 
 
@@ -194,6 +198,21 @@ static func hangs_back(id: String) -> bool:
 ## (its cell holds no boxes, WorldData.blockers: nothing else is set down or built there).
 static func is_soft(item: Dictionary) -> bool:
 	return int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0
+
+
+## Whether thing `e` is a trap for large beasts (an item's `big_trap`: the cover of a pit, a noose), and whether it is a pit's.
+static func is_big_trap(e: Dictionary) -> bool:
+	return e.has("sprung")
+
+
+static func is_pit(e: Dictionary) -> bool:
+	return is_big_trap(e) and Items.get_item(e.item).big_trap == "pit"
+
+
+## Where the rope of the big snare `e` goes from once it went off, in world units: the top of its stem.
+static func rope_from(e: Dictionary) -> Vector3:
+	var v := Vector3(turn_voxels([SNARE_TIP], size_of(e.item) * 8, int(e.get("turn", 0)))[0]) + Vector3(0.5, 0.5, 0.5)
+	return (Vector3(e.cell) + v / 8.0) * CELL
 
 
 ## The voxel levels item `item` bears things at, lowest first: its `tabletop` and its `shelves`; [] for none.
@@ -439,6 +458,10 @@ const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "tu
 ## When a fire was last lit and when it went out, by the seconds its world has run (Placed.burned). Only the save keeps
 ## them (saved, more_of): they say nothing to a client nor in another world, so a thing's record is without them.
 const FIRE_TIMES := ["lit_at", "out_at"]
+## How deep (cells) the pit under a trap's cover is at least: no beast steps up two (Wildlife.MAX_STEP).
+const PIT_DEEP := 2
+## The voxel of the big snare's model (sprung) its rope goes from (tools/art/voxel_hunt_art.gd).
+const SNARE_TIP := Vector3i(5, 13, 5)
 
 
 ## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
@@ -498,6 +521,8 @@ static func record(e: Dictionary) -> Dictionary:
 			d[k] = e[k] if SAVED_NUMBERS[k] == 0.0 else snappedf(e[k], SAVED_NUMBERS[k])
 	if e.get("open", false):
 		d.open = true
+	if e.get("sprung", false):
+		d.sprung = true
 	if e.get("wreath", "") != "":
 		d.wreath = e.wreath
 	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):
@@ -526,12 +551,15 @@ static func record(e: Dictionary) -> Dictionary:
 	return d
 
 
-## Thing `e` as the save keeps it (one of to_list): its record and a fire's times (FIRE_TIMES).
+## Thing `e` as the save keeps it (one of to_list): its record, a fire's times (FIRE_TIMES) and the beast in a trap.
 static func saved(e: Dictionary) -> Dictionary:
 	var d := record(e)
 	for k: String in FIRE_TIMES:
 		if e.has(k):
 			d[k] = snappedf(e[k], 0.1)
+	if not e.get("held", {}).is_empty():
+		# The beast in a trap (WildlifeTraps): nobody is told of it, they see it.
+		d.held = e.held.duplicate()
 	return d
 
 
@@ -833,9 +861,9 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## True for a thing moved and turned where it stands in the build mode (move): a station,
 ## a chest, furniture, a sign, a fireplace, a light set down, and a door, a window or a
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
-## campfire, a cross, a ball or a boundary post.
+## campfire, a cross, a ball, a boundary post or a trap that went off.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or is_grave(e) or is_lair(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true

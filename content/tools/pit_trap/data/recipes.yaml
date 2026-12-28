@@ -1,0 +1,9 @@
+# Recipe of the "Trap pit" bundle: "Resources" branches laid across and grass strewn over them; hunting level 4 opens it.
+# All the recipe fields are in docs/DATA_MODEL.md.
+- id: pit_cover
+  title: "[tools.recipes.pit_cover]"
+  makes: pit_cover
+  skill: hunt
+  level: 4
+  needs: {resources:branch: 8, resources:fiber: 6}
+  time: 6
