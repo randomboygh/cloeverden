@@ -181,9 +181,9 @@
   active: any
   count: 0
   sprite: spawning_sockeye
-  frames: 12
+  frames: 16
   walk: 8
-  leap: 3
+  leap: 7
   views: 3
   swims: true
   catch: spawning_sockeye
@@ -202,9 +202,9 @@
   active: any
   count: 0
   sprite: roe_sockeye
-  frames: 12
+  frames: 16
   walk: 8
-  leap: 3
+  leap: 7
   views: 3
   swims: true
   catch: roe_sockeye
@@ -223,9 +223,9 @@
   active: any
   count: 0
   sprite: spawning_atlantic
-  frames: 12
+  frames: 16
   walk: 8
-  leap: 3
+  leap: 7
   views: 3
   swims: true
   catch: spawning_atlantic
@@ -244,9 +244,9 @@
   active: any
   count: 0
   sprite: roe_atlantic
-  frames: 12
+  frames: 16
   walk: 8
-  leap: 3
+  leap: 7
   views: 3
   swims: true
   catch: roe_atlantic
@@ -265,9 +265,9 @@
   active: any
   count: 0
   sprite: spawning_pink
-  frames: 12
+  frames: 16
   walk: 8
-  leap: 3
+  leap: 7
   views: 3
   swims: true
   catch: spawning_pink
@@ -286,9 +286,9 @@
   active: any
   count: 0
   sprite: roe_pink
-  frames: 12
+  frames: 16
   walk: 8
-  leap: 3
+  leap: 7
   views: 3
   swims: true
   catch: roe_pink

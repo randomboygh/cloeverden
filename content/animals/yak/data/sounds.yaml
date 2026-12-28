@@ -1,0 +1,13 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: yak
+  title: "[animals.sounds.yak]"
+  variants: 3
+  volume: 0.90
+- id: yak_snort
+  title: "[animals.sounds.yak_snort]"
+  variants: 2
+  volume: 0.55
+- id: yak_calf
+  title: "[animals.sounds.yak_calf]"
+  variants: 2
+  volume: 0.63

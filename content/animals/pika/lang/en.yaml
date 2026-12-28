@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/pika/bundle.yaml
+"[animals.pika.bundle]": "Pikas"
+
+# content/animals/pika/data/creatures.yaml
+"[animals.creatures.pika]": "Pika"
+
+# content/animals/pika/data/items.yaml
+"[animals.items.pika_hay]": "Pika's hay"
+"[animals.items.pika_hay.about]": "Grass and flowers a pika has dried between the stones for the winter. You may take a little: while it is warm, it brings more."
+
+# content/animals/pika/data/sounds.yaml
+"[animals.sounds.pika]": "Pika: a squeak"

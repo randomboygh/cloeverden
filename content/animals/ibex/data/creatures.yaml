@@ -1,0 +1,54 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/ibex.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back, once for the male and once for the nanny (`breeds`; `wild_breeds`: how many are nannies); in each the beast standing, the walk, standing about (its head goes down through the `bow` frames to those of `graze`; its tail; its
+# head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing), the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# It goes up and down ledges three cells high (`step_cells`), higher than the goats, and nobody tames it. In autumn two males
+# stand up to each other and clash their horns (`spars`, `clash`; WildlifeHeights).
+- id: ibex
+  title: "[animals.creatures.ibex]"
+  mass: 42
+  diet: [plants]
+  speed: 5.9
+  step_cells: 3
+  sight: 14
+  human_wariness: 0.8
+  active: day
+  naps: 0.1
+  count: 6
+  brood: 1
+  sprite: ibex
+  frames: 66
+  walk: 12
+  attack: 6
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [18, 3]
+  bow: 5
+  views: 3
+  stride: 0.8
+  breathes: true
+  kneel: 2
+  breeds: [ibex, ibex_nanny]
+  wild_breeds:
+    - {breed: ibex_nanny, share: 0.5}
+  spars: ibex
+  clash: ibex_clash
+  flock: [3, 6]
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:rock]
+  strays_to: [biomes:glacier, biomes:alpine_meadow]
+  strays: 0.2
+  calls: ibex
+  alarm: ibex_snort
+  health: 20
+  coat: fur
+  track: hoof
+  carcass: carcass
+  trap_bait: [plants:apple, plants:carrot, plants:grain]
+  trap_days: 4
+  tears_days: 0.3

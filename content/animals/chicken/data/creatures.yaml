@@ -27,11 +27,12 @@
   count: 18
   brood: 4
   sprite: hen
-  frames: 26
+  frames: 33
   walk: 8
   sit: 2
   run: 8
-  death: 1
+  kneel: 2
+  death: 6
   idle_anim: true
   views: 3
   stride: 0.5
@@ -80,13 +81,14 @@
   active: day
   count: 0
   sprite: rooster
-  frames: 26
+  frames: 36
   walk: 8
-  call: 1
+  call: 4
   call_aside: true
   sit: 1
   run: 8
-  death: 1
+  kneel: 2
+  death: 6
   idle_anim: true
   views: 3
   stride: 0.55
@@ -130,11 +132,12 @@
   active: day
   count: 0
   sprite: chick
-  frames: 25
+  frames: 32
   walk: 8
   sit: 1
   run: 8
-  death: 1
+  kneel: 2
+  death: 6
   idle_anim: true
   views: 3
   stride: 0.35

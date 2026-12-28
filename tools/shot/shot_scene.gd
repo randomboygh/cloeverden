@@ -205,7 +205,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		# the clip turning round on the spot).
 		var turn := 0.6 if not shot.has("ride_way") else atan2(float(shot.ride_way[0]), float(shot.ride_way[1]))
 		var body = main.player.body
-		body.hull = load("res://src/shared/game/vessels.gd").hull_of(shot.ride)
+		body.hull = load("res://src/shared/game/placed/vessels.gd").hull_of(shot.ride)
 		body.heading = turn
 		var from: Vector3 = main.player.position / CELL
 		var surface := INF

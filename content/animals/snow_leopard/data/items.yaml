@@ -1,0 +1,13 @@
+# Where a snow leopard lies up by day: a dry spot under a slab of rock on its land
+# (`lair`, the fields as in content/animals/dens). Drawn by tools/art/voxels/voxel_high_art.gd.
+- id: leopard_lay
+  title: "[animals.items.leopard_lay]"
+  description: "[animals.items.leopard_lay.about]"
+  weight: 100.0
+  stack: 1
+  icon: leopard_lay
+  model: leopard_lay
+  prop: leopard_lay
+  furniture: true
+  lair: true
+  source: special

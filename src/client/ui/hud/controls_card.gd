@@ -12,7 +12,7 @@ extends "res://src/client/ui/kit/callouts.gd"
 const Journal := preload("res://src/shared/log/journal.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
-const Body := preload("res://src/shared/game/body.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## How far the light reaches past the character, and the least and the most it reaches at all.

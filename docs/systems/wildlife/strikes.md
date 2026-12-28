@@ -1,7 +1,7 @@
 # How beasts strike
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_strikes.gd` (the blows) over `wildlife_pack.gd` (the pack) over
-`wildlife_fight.gd` (whom they go for, [rules.md](rules.md)); `src/shared/game/dashes.gd`, `src/client/input/dash.gd` (the dash).
+Part of [Beasts](../wildlife.md). `src/shared/game/beasts/wildlife_strikes.gd` (the blows) over `wildlife_pack.gd` (the pack) over
+`wildlife_fight.gd` (whom they go for, [rules.md](rules.md)); `src/shared/game/player/dashes.gd`, `src/client/input/work/dash.gd` (the dash).
 Backlog 2ав.2, decision 375; the look approved by the user from a film on 2026-12-28.
 
 **Purpose.** Each kind has a blow of its own, made ready in plain sight: whoever steps out of its way in time is whole. How much a
@@ -15,6 +15,8 @@ bite takes is as it was (`bite`). One with `bite_ill` (the scorpion) gives that 
   - `sweep` (the bear): rears up, coming on slowly till `SWEEP_STOPS` from its foe (it pushes nobody), and strikes all within
     `SWEEP_REACH` before it (`SWEEP_CONE`).
   - `leap` (the wolf): goes round the person at `RING` (`circle`) and leaps from there; of a flock one at a time (`_its_turn`).
+  - `lunge` (the crocodile, the golden eagle): throws itself straight at the person from `POUNCE_FROM`, a leap with no going round. With `ambush` it gives no
+    warning, gets at those in the water and at its edge and lets go of one who went off from it ([bog.md](bog.md)).
   - none: bites where it stands, `BITE_REACH` past both bodies.
 - **A spear held out** (`_spear_set`): one who stands with a spear drawn for `SPEAR_SET` 0.35 s and turned to the beast stops a rush
   or a leap: the beast is stunned and wounded by three blows' worth (`ActionsFight.spit`, wear 3). Event `spitted`.

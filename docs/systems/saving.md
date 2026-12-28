@@ -146,7 +146,7 @@ saved world and to convert the saves of old versions.
 - `src/server/server_store.gd` — the same for a server without a window: writes the world every 10 s and on
   `stop`, with the commands, fights and players by their keys ([network.md](network.md)); the next player's
   number is past every number the world knows (`OwnPlayer.free_number`: the players' files, the teams, the land).
-- `src/shared/game/own_player.gd` — the world's own character (`OwnPlayer`): one record for single player and a server,
+- `src/shared/game/player/own_player.gd` — the world's own character (`OwnPlayer`): one record for single player and a server,
   what to do with two characters of one player, one number for all that is theirs in a save
   ([network/identity.md](network/identity.md) «The world's own character»).
 - `src/shared/content/mods.gd` — `of_world(meta)`: the bundles of a saved world by its `world.json` (shared
@@ -202,7 +202,7 @@ all down (`Relocation.apply`), builds the chunks there again, puts the player wh
 block, thing (with what it holds), light and bed (`Relocation.check`), says so in a toast
 (`[moved_all_d_blocks_d]` or `[moving_lost_d_blocks_d]`) and the journal (category `world`, what was lost), deletes
 `moving.json` and saves.
-`src/shared/game/relocation.gd` (`Relocation`, plain data all through: materials and items by id, cells off an
+`src/shared/game/people/relocation.gd` (`Relocation`, plain data all through: materials and items by id, cells off an
 origin): what the player made is every cell within the radius the generator did not leave (`WorldData.WILD` cleared)
 but water, leaves and trunks (trees grow and fall by `set_cell`), the things set down that are not another player's
 (`by`), the lights and the records of beds and sown grass; each column they take is kept as a profile from the lowest
@@ -278,11 +278,11 @@ ids are converted by the shared `world_store.gd` and `numbering.gd` (`Numbering.
 `CONTENT`), the same for the server. A live mod reload that shifts trees, bushes or biomes during play is
 not yet translated in memory (only materials are kept, `Mods.cells_kept`).
 
-**Tests.** `tests/unit/store_test.gd` (`save`; `backup`: world.json.bak kept and opened, both unreadable refused; `commit`: a save of several files moved together or not at all), `tests/save_test.gd` (plays, saves, starts again; the world
+**Tests.** `tests/unit/world/store_test.gd` (`save`; `backup`: world.json.bak kept and opened, both unreadable refused; `commit`: a save of several files moved together or not at all), `tests/save_test.gd` (plays, saves, starts again; the world
 remembers the known bundles; an old save without a torch and without a sword gets the torch, and the sword
-not), `tests/unit/content_test.gd` (`old_worlds`: a supplementing bundle enters, a bundle with beasts and a
+not), `tests/unit/content/content_test.gd` (`old_worlds`: a supplementing bundle enters, a bundle with beasts and a
 bundle without what it needs — do not, worlds of the marks `content` 1–9 open with all bundles),
-`tests/unit/character_test.gd` (old ids in the bag).
+`tests/unit/player/character_test.gd` (old ids in the bag).
 
 **In more detail.** `plan/architecture/simulation.md` («Storing the world»), the decisions about saving in the
 journal `plan/decisions.md`.

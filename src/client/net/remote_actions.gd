@@ -1,4 +1,4 @@
-extends "res://src/shared/game/world_actions.gd"
+extends "res://src/shared/game/hands/world_actions.gd"
 ## The rules of the players' deeds as the game asks them in another's world (Main._join_world): they
 ## change nothing there, only name what the action button would do (front_kind). The world and the
 ## animals they look at are the client's copies (RemoteGen, RemoteWildlife), so what those do not

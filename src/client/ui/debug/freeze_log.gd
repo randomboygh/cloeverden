@@ -15,7 +15,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const BANDS := {"all": [0.0, INF], "critical": [200.0, INF], "big": [100.0, 200.0], "small": [0.0, 100.0]}
 ## The parts of an ordinary frame, in the order of PerfPanel.usual after the frame itself.
 const PARTS := ["game", "engine", "drawing", "input", "browser", "frame end"]
-const Clock := preload("res://src/shared/game/clock.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 ## Milliseconds between two looks at what is around the player (scene).
 const SCENE_EVERY := 1000
 

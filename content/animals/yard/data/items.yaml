@@ -1,5 +1,5 @@
 # Items of the "Yard" bundle of the "Animals" mod: what every kept animal lives off (a tame one whose species
-# `eats`; src/shared/game/yard.gd). The feeder (`feeder`) is a store: the animals told to stay near it eat their
+# `eats`; src/shared/game/beasts/yard.gd). The feeder (`feeder`) is a store: the animals told to stay near it eat their
 # food (the species' `tame_food`) out of it by themselves. The waterer is a hollowed log that fills with rain like a
 # rain catcher (`rain_water`), and a vessel of water tapped on it pours in (`waterer`); they drink as well out of any
 # rain catcher and the open water of a pond or a river. The haystack is a feeder for the winter, twice as big, for the grass

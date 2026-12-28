@@ -5,7 +5,7 @@ extends RefCounted
 ## `sent` that of the chunks the client holds.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Territory := preload("res://src/shared/game/territory.gd")
+const Territory := preload("res://src/shared/game/people/territory.gd")
 
 ## Squares along the side of a chunk.
 const SIDE := WorldData.CHUNK / Territory.SQUARE

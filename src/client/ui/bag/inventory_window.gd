@@ -27,7 +27,7 @@ extends "res://src/client/ui/bag/inventory_layout.gd"
 ## a part needs of a later one an earlier part declares empty (refresh, let_go, tap_slot, show_station).
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
+const Quality := preload("res://src/shared/game/craft/quality.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const StoreTypes := preload("res://src/client/ui/bag/store_types.gd")
 

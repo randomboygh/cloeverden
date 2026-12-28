@@ -21,7 +21,7 @@ const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const LooksBoard := preload("res://src/client/ui/character/looks_board.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const Figure := preload("res://src/client/view/figures/figure.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 
 ## How many rows of the looks' pictures are seen at once at least, on a shorter screen fewer (fit_in).

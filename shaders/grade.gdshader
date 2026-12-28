@@ -142,7 +142,7 @@ vec2 glass_px(vec2 uv, vec2 texel) {
 	return floor(uv / texel + screen_shift);
 }
 global uniform float cloud_cover;
-// The old screen look (src/client/view/crt.gd, setting «Кинескоп»), off unless crt_on.
+// The old screen look (src/client/view/camera/crt.gd, setting «Кинескоп»), off unless crt_on.
 // crt_screen: the screen's size and the picture's top left corner on it; crt_scale:
 // screen pixels to a picture pixel. crt_view is the picture again, filtered, for glow.
 uniform bool crt_on = false;
@@ -177,7 +177,7 @@ uniform int retro = 0;
 // The pixel's size (crt.gd PIXELS, setting «Размер пикселя»): how many pixels of the
 // picture make one big pixel, on the world's grid so they do not crawl as the view moves.
 uniform float retro_px = 1.0;
-// The nearest colour of the NES palette for 8 bit (assets/nes_lut.png, tools/make_nes_lut.py).
+// The nearest colour of the NES palette for 8 bit (assets/nes_lut.png, tools/art/make_nes_lut.py).
 uniform sampler2D retro_lut : filter_nearest;
 // The gamma 1 bit and CGA lift the picture's darks by before the palette
 // (Sky._update_grade: lower the darker the sky), 1 by day.

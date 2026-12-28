@@ -7,8 +7,8 @@ extends "res://tools/shot/shot_menus.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 
-const Gestures := preload("res://src/shared/game/gestures.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Gestures := preload("res://src/shared/game/people/gestures.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
 
 ## The first number the company's players take (Main.others).
 const COMPANY_ID := 10

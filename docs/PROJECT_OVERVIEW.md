@@ -1,6 +1,6 @@
 # Project overview
 
-Status: ACTIVE, checked against the code on 2026-11-09 (client 0.2.457). A Russian copy:
+Status: ACTIVE, checked against the code on 2026-12-28 (#1991). A Russian copy:
 [PROJECT_OVERVIEW_RU.md](PROJECT_OVERVIEW_RU.md).
 
 ## The game
@@ -13,31 +13,35 @@ and `plan/design/mvp-design.md` in the library; what is done by area — `README
 
 ## State
 
-- Stage 0 (the technical prototype) is closed, stage 1 (the MVP) is in progress, see `plan/mvp.md`. The
-  browser build: https://randomboygh.github.io/cloeverden/ (built from `main`), the Android and PC builds — the
-  GitHub releases `v<stage>.<PR>`, one per merge.
-- Done: a world without an edge from noise (48 levels, mountains, caves, rivers, swamps, 28 biomes as data),
-  time, seasons and 11 kinds of weather, a character with a bag, worn bags and clothes, strengths (satiety,
-  water, vigour and sleep, body warmth and getting wet) and death, work by hands (dig, build, chop, mow,
-  gather, plant, fish), crafting at stations with a queue, a campfire and a fireplace on fuel, food spoiling,
-  light as a consumable that is brighter in the dark, beasts and fish (they attack by shared rules, fear
-  fire, the hare can be tamed), ten skills (experience for useful work, speed, extra yield, durability of
-  what is made), the quality of things 1–100 from materials, tool and skill, building (wall materials, a
-  blueprint of a wall, a floor and a room built cell by cell, doors, windows, furniture, a fence, a wicket
-  and a gate, hatches, a leaning ladder; a separate build mode with a palette, shapes, slopes and steps as a
-  cell's shape and levelling of the ground), farming (farm mode, beds, watering, crops grow by seasons and
-  moisture, sprouts from an acorn and a cone; plants overgrow and spread on their own), a raft and a boat
-  with oars, river currents, signs, gestures, ten languages (English by default), light through windows and
-  doors, the beasts redrawn (three kinds, walking, frames of rest and attack), the cave view by layers,
-  sound and music from notes, saving by worlds, mods and bundles with hot reload on PC, debugging of the
-  beasts' AI (F4); the server (a world session with a tick, WebSocket, saving, the host's commands, chat, a
-  tunnel from the internet; single player goes through a server in the same process), teams, land plots with
-  rights, PvP by the server's modes, the decay of abandoned land.
-- In the data now: 30 cell materials, 217 items, 162 recipes, 20 species of trees, 6 shrubs, 21 plants on
-  grass and in a bed, 23 creatures (with the human), 28 biomes, 7 eras, 10 skills; 9 mods, 167 bundles (the
-  full list is [generated/content-index.md](generated/content-index.md)).
-- Not there: the decay of buildings, an editor, NPCs; the experiment in crafting
-  was cancelled (decision 181). What of this is planned — `plan/mvp.md` and `plan/backlog.md` in the library.
+- Stages 0 (the technical prototype), 1 (the MVP) and 2 are closed, stage 3 «The depth of the world» is going, see
+  `plan/mvp.md`. The browser build: https://randomboygh.github.io/cloeverden/ (built from `main`), the Android and
+  PC builds — the GitHub releases `v<stage>.<PR>`, one per merge that changes the game (`<stage>` is
+  `config/version` in `project.godot`).
+- The world: without an edge, made from noise by a generator whose numbers are data (`terrain.yaml`): mountains,
+  caves of several kinds, rivers, swamps, a sea to dive in, biomes as data; time, seasons, weather, sky phenomena,
+  fire that spreads, ditches that carry water.
+- The character: a bag and worn bags, clothes, strengths (satiety, water, vigour and sleep, body warmth and
+  getting wet), illnesses, death and the way back to one's things, skills, cards found in the world, a book of
+  knowledge.
+- Work: digging, chopping, mowing, gathering, fishing, hunting, farming by seasons and moisture, crafting at
+  stations with a queue, food that spoils, light as a consumable, the quality of things 1–100, music on
+  instruments.
+- Building: a mode of its own with a palette and shapes, doors, furniture, fences, ready blueprints
+  opened by the skill, copies of what stands, warm closed rooms, buildings that wear and crumble with nobody by
+  (decision 191).
+- Beasts and fish with their own lives (homes, young, fear of fire, hunting); some are tamed, kept in a yard
+  (hens, sheep, goats, cows), ridden or loaded (horses, donkeys, camels), a dog, a raven. Rafts and boats.
+- Multiplayer: a server by the same executable (decision 153), on a PC or an Android phone, a tunnel from the
+  internet, single player through a server in the same process; one character on all one's devices by a code
+  (decision 245); teams, land plots with rights, trade, duels, PvP by the server's modes.
+- Mods: everything above is data in bundles that switch off; one's own mods lie beside the game or in the app's
+  folder, a server sends its own to those who join, an editor in the game makes them
+  ([systems/content.md](systems/content.md)).
+- How many records of each kind there are is counted in [generated/content-index.md](generated/content-index.md),
+  not here.
+- Not there: scripts in mods, weather as data, people of the game's own to talk to with a story (the travellers of
+  camps are all there is); experiments in crafting were cancelled (decisions 181, 202). What is planned —
+  `plan/mvp.md` and `plan/backlog.md` in the library, in a player's words [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Technology and limits
 

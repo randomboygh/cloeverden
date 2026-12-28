@@ -5,13 +5,13 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 **Files**
 - `src/client/common/pixel_view.gd` — the low-resolution picture and the 3/4 view: `shear(pos)`, `view_ray`,
   `set_view(turn, tilt)`, `world_dir` / `screen_dir`, `light_range`, the safe area, layers (`LAYER_*`).
-- `src/client/view/camera_rig.gd` — SubViewport and the camera. The 3D view's image is graded at its own size (optimization row 20, SHADERS-5A): `graded` (a TextureRect in `graded_vp`, the 3D viewport under it) draws it with `grade.gdshader` and the container only scales the result up; while an effect needs the screen's own pixels (the tube, `sway`/`trip`/`dream`, the blur behind a menu, the drops, the snow and the rainbow on the glass) `_place_grade` moves the material back onto the container, every screen pixel as before (`force_whole`: the benchmark's `grade on every screen pixel, as before`). The camera: a turn by steps of 45° (holding turns it
+- `src/client/view/camera/camera_rig.gd` — SubViewport and the camera. The 3D view's image is graded at its own size (optimization row 20, SHADERS-5A): `graded` (a TextureRect in `graded_vp`, the 3D viewport under it) draws it with `grade.gdshader` and the container only scales the result up; while an effect needs the screen's own pixels (the tube, `sway`/`trip`/`dream`, the blur behind a menu, the drops, the snow and the rainbow on the glass) `_place_grade` moves the material back onto the container, every screen pixel as before (`force_whole`: the benchmark's `grade on every screen pixel, as before`). The camera: a turn by steps of 45° (holding turns it
   smoothly, releasing brings it to a step; the view glides to a step on a damped spring, `ease_to`: about
   `TURN_TIME` 0.16 s, never faster than `TURN_SPEED`, its pace carried over when taps in a row add steps), a tilt by steps `TILT_STEP`: `STEEPER` (3) up and `LOWER` (4)
   down, a cell's wall 2..16 px at a top of 8 px (decision 150). The camera glides after the player (`cam_target`; `lift` screen pixels lower, so the player shows higher, while a window at the bottom of an upright phone would cover them, `Hud.lift_view`), and after their height more slowly (`eye_y`, `ease_eye`: `EYE_EASE` 2.5 a second, at most `EYE_LAG` 1 unit behind), so a step down off a bank does not jerk the picture where in the 3/4 view the drop adds to walking south. While the view turns or tilts, the picture's pixel grid runs through a point by the player, `PixelView.grid_origin` (the world's origin at rest; `_grid_start` puts it by the eye on the rest view's grid, `_grid_follow` moves it after the eye by whole pixels, `_grid_settle` slides it onto the next step's grid in at least `GRID_SETTLE` 0.25 s): the screen plane turns about the world's origin, so counted from there the camera's snap and each tree's foot took a new fraction of a pixel each frame and every tree jumped a pixel to and fro against the ground. A teleport or coming back to life puts the view
   over the player with `jump_to_player`: the view is set up anew (`look_at_player`, every chunk's culling box
   fitted again) only when it is not already turned and tilted as set (WA-034). The arrows and the keys `[` `]` turn the world
-  towards the arrow. Two fingers on the world (`src/client/input/camera_gestures.gd`, queue 2м item 1; only with the setting
+  towards the arrow. Two fingers on the world (`src/client/input/touch/camera_gestures.gd`, queue 2м item 1; only with the setting
   «Two-finger camera» `camera_gestures` on, off by default; not on the interface,
   nor in the perspective views, nor while the build mode turns a carried thing) turn the view with them past `TURN_SLOP`
   10° (`twist_start`/`twist_by`/`twist_end`: the turn follows the fingers, the culling boxes held `SPIN_AHEAD` the way
@@ -45,7 +45,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   the sky's colour and a depth fog of it from `FIRST_PERSON_FOG` (14..30 units) hides the edge of the chunks
   built, in a thick ground fog grey and from `THICK_FOG_SEEN` (2..14), the fog on the ground itself then no more than
   `FIRST_PERSON_GROUND_FOG`; the edge fog over unbuilt chunks (`EdgeHaze`) and the level cut are off. Picking uses the camera's own
-  rays (`first_person_ray`, `image_of`, `screen_of`). The swipes: `src/client/input/look_swipe.gd`.
+  rays (`first_person_ray`, `image_of`, `screen_of`). The swipes: `src/client/input/touch/look_swipe.gd`.
 - The perspective view (the test setting «Перспектива» next to it, `Settings.perspective`, an index of
   `CameraRig.ORBIT_FOVS`: off, 30°, 50°, 70°; `set_view_mode(fp, fov)`, the first-person view wins): the same
   perspective camera and unsheared world, but put `orbit_distance()` back from a point `ORBIT_AIM` over the feet
@@ -96,7 +96,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   next 20 s takes the try back and sets `auto_ceiling`. Each step is told by a toast and in the F3 panel's
   full view. Any graphics setting by hand (`Settings.set_value`, a preset) turns it off. The same windows feed the
   frame pace.
-- `src/client/view/frame_pace.gd` — «FPS limit → steady» (Graphics, `Settings.FPS_LIMITS`: none, steady, 20, 30, 40,
+- `src/client/view/shaders/frame_pace.gd` — «FPS limit → steady» (Graphics, `Settings.FPS_LIMITS`: none, steady, 20, 30, 40,
   45, 60; files saved before with none/30/60 are taken over by `fps_steps_default`; optimization row 23): a device
   that cannot keep the screen's rate shows frames for 1, 2, 3 refreshes in turn; steady holds them to a divisor of
   the screen's rate (`Engine.max_fps`: Android's swap interval, the browser's skipped callbacks, a computer's wait).
@@ -106,7 +106,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   came near. AutoQuality judges against the screen's rate, so the graphics do not climb against the cap. Beside it,
   a computer's «VSync» (`vsync`: on, adaptive, off; `Settings.set_vsync` gives only a change, so the benchmark's
   «vsync off» holds).
-- `src/client/view/crt.gd` — three settings of «Graphics», any mix of them works: «Screen effect» (key `crt`: off,
+- `src/client/view/camera/crt.gd` — three settings of «Graphics», any mix of them works: «Screen effect» (key `crt`: off,
   soft CRT, old CRT, VHS tape, LCD, dark LCD, ink drawing; `LOOKS`), «Palette» (key `palette`: none, NES, 1 bit, CGA, lilac; `PALETTES`) and «Pixel size»
   (key `retro_pixel`: 1×, 2×, 4×; `PIXELS`). Saved screen effects 4..6 of the first build (#726) turn into a palette
   with 2× pixels (`Settings.load`). All of it is counted in the colour-correction pass (`grade.gdshader`), with no pass of
@@ -123,7 +123,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   glides); without the tube each is one filtered tap of `crt_view` at its middle (its middle four averaged), under
   the tube its first pixel. A palette (`retro`) brings the colour to it after the grade, before the tube's lines,
   with a 4×4 ordered dither by big pixels: NES — 55 colours, the colour made richer (×1.6) and looked up in
-  `assets/nes_lut.png` (a 32³ grid of the nearest by eye, made by `tools/make_nes_lut.py`); 1 bit — black and white,
+  `assets/nes_lut.png` (a 32³ grid of the nearest by eye, made by `tools/art/make_nes_lut.py`); 1 bit — black and white,
   the brightness stretched and put in five steps (black, three patterns, white) so a surface keeps one even
   pattern; CGA — black, cyan, magenta, white, the two nearest colours mixed by the dither in the same five steps.
   For 1 bit and CGA the night's darks are lifted by a gamma (`retro_lift`, set by `Sky._update_grade` from
@@ -154,7 +154,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   a regular pattern does not ripple), and the bright
   parts glowing a little (8 taps of `crt_view`). Both work on the small picture as on the screen, with or without the
   tube.
-- `src/client/view/tilt_shift.gd` — «Tilt shift» (key `tilt_shift`: off, weak, strong; `LEVELS`, the user's picks
+- `src/client/view/camera/tilt_shift.gd` — «Tilt shift» (key `tilt_shift`: off, weak, strong; `LEVELS`, the user's picks
   2026-12-26; off by default, not in the presets): the world sharp in a band across the middle of the screen and blurred
   towards its top and bottom; the strong one also makes the colours richer. Two passes of `tilt_blur.gdshader` (across,
   then down) over the 3D view's small picture, each a viewport between the view's and the graded one's (`across` in
@@ -164,7 +164,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`tilt_uv` in `tilt.gdshaderinc`): in `tilt_glass.gdshader` on the container, or in the grade while it runs there; a
   palette or big pixels keep theirs square. An LCD look and the always-on screen go without it (their lines are found by
   the picture's own colours). Shot `fx-tilt-shift`, the benchmark's novelty «tilt shift».
-- `src/client/view/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for
+- `src/client/view/light/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for
   `game.clock`; the ground fog (`_update_fog`: the weather's, the morning's, a swamp's mist; `fog_at` in
   `common.gdshaderinc`, the setting «Fog», an even haze in the grade without it) lies as thick round the player as
   anywhere, with no clear ring (the user, 2026-12-25): they see where they go by the way it parts behind them
@@ -188,9 +188,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   tops, the courses of roof tiles (`relief_deep`), a wall's top texel under the open sky and the tops of things of
   voxels (fences), and on bare ground and beds the texels lighter than the one behind (a bed's ridges, one more
   fetch of the texture only while there is frost); none under a roof or by a fire; `dew` — a clear mild
-  morning's dew (the global `dew`: how much lies and the sun's light; the rule is `src/shared/game/dew.gd`,
+  morning's dew (the global `dew`: how much lies and the sun's light; the rule is `src/shared/game/nature/dew.gd`,
   [time-weather.md](../time-weather.md)): `grass.gdshader` silvers the plants and lets drops on the blades' top texels flash
-  one by one (shaken off where someone has just walked), `src/client/view/dew.gd` (held by Effects) hangs the spiders' webs
+  one by one (shaken off where someone has just walked), `src/client/view/effects/dew.gd` (held by Effects) hangs the spiders' webs
   between bushes (`web.gdshader`, one MultiMesh) and the few small star glints (`Dew.GLINTS`, fewer as the dew dries: `_show_share`); `dew_pin` holds it for the benchmark and the shot
   key `dew` (shot `dew`); `diamond_dust` — the diamond dust of a hard frost
   (`Sky.diamond_dust_target`): from `DUST_FROM` degrees (all of it at `DUST_FULL`) on a calm clear sunny day, none
@@ -225,7 +225,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   before `common.gdshaderinc` (the ground, grass, water, figures, trees and bushes, the shade under things: every other
   would pay for the longer text when it is built) and only while something is parted (`fog_ways`). A blade of grass reads
   it at the ground it hides on the screen, not at its root: tall ones stood dark on the fog at a way's far edge.
-- `src/client/view/effects.gd` — particles, campfires, the torch (an item with `light` in the hand, otherwise
+- `src/client/view/effects/effects.gd` — particles, campfires, the torch (an item with `light` in the hand, otherwise
   a weak glow). It is a chain of parts, each calling only itself and the parts before it (callers preload
   `effects.gd`): `effects_base.gd` (the particle helpers `_emitter`, `_ramp`, `_curve`, `_star`, `_fogged`,
   `_brightness`, and the lights anchored to the sheared world: `anchor`, `reanchor`) ← `effects_weather.gd`
@@ -249,7 +249,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   sideways farther than they fall), and the strokes of drops are tilted along the fall (`lean` in
   `particle.gdshader`). Under snow a cell whose grass was torn out shows no white square: the turf round it
   frays into it (`tufts`, [marks.md](marks.md) «Borders between grounds»).
-- `src/client/view/leaf_fall.gd` (`LeafFall`, held by `Effects.leaves`) — the autumn's falling leaves and those lying under the
+- `src/client/view/effects/leaf_fall.gd` (`LeafFall`, held by `Effects.leaves`) — the autumn's falling leaves and those lying under the
   trees are one thing (the user's ask, 2026-12-26). A leaf is the same picture of 3 by 3 pixels everywhere: in the air, on the ground
   (`world.gdshader`, the fallen leaves of `fragment`), on the water, off the axe, in the gale (`TreeHits.LEAF_SHAPES`). It comes off a crown that
   sheds (`_place_torn` gives `trees`: `TreeVolumes.YEAR_BARE`, `YEAR_DRY`) in the crown's colour now (`Trees.leaf_now`: a species' `autumn`), falls to
@@ -258,14 +258,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `game_time`), the CPU only starts `RATE` a second by the wind's share, off the trees `NEAR` the view. The leaves on the ground take the colour of the tree over
   them: the roof map's g holds their kind (`RoofMap._litter`, `KINDS` from red to yellow, 0 under a conifer or a palm: none
   lie there), and gather over the first `Sky.LITTER_FULL` of autumn.
-- `src/client/view/rain_splashes.gd` (`RainSplashes`, held by `Effects.splashes`, stepped by `Sky`) — the rain where it lands (decision 323,
+- `src/client/view/effects/rain_splashes.gd` (`RainSplashes`, held by `Effects.splashes`, stepped by `Sky`) — the rain where it lands (decision 323,
   items 5 and 6): drops breaking on the ground, roofs, stones and crowns (by `Clock.rain`), and those that run off the edges
   of roofs and drip off crowns in it and for a couple of minutes after (by `Clock.dripping`). Two MultiMeshes of `particle.gdshader` (`drops` 1), every
   drop worked out in the vertex shader by `game_time`; the CPU only looks for places, `BUDGET_US` a frame, anew when the
   view has moved `LOOK_MOVE` or after `LOOK_AGAIN` seconds. Which edges drip is the rules' own test (`src/shared/world/eaves.gd`), so the
   picture and the barrels agree. The dry ground under a roof ends raggedly (`wet_edge` in `common.gdshaderinc`). What comes off a crown is
   drawn nearer in depth alone (`behind` below 0 in `particle.gdshader`), never moved toward the camera, so it lands by its own tree.
-- `src/client/view/tree_hits.gd` (held by `Effects.trees`, made by `Main`) — a tree answers a blow of the axe:
+- `src/client/view/effects/tree_hits.gd` (held by `Effects.trees`, made by `Main`) — a tree answers a blow of the axe:
   `hit(at, delay, from)` from `Controls._did` (one's own blow, a `Mat.LOG` hit) and from `Others` (another
   player's `chop` work with its point, so nothing new goes over the net); at `STRIKE` of the swing (frame 3 of
   the chop) the crown of the tree whose trunk is there shudders (`leaves.gdshader` and `tree_volume.gdshader` `shakes`,
@@ -300,7 +300,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `DUST_EMITTERS`), and a few of its own leaves fly up off the crown (`LANDING_LEAVES` of a blow's). Shots
   `chop-tree`, `chop-tree-autumn`, `chop-spruce`; `fell-dust`, `fell-dust-winter` (four blows, the fall across the
   view, the chips a day and 1.75 days later).
-- `src/client/view/crown_snow.gd` (held by `TreeHits.snow`) — snow off the crowns once the trees hold snow
+- `src/client/view/effects/crown_snow.gd` (held by `TreeHits.snow`) — snow off the crowns once the trees hold snow
   (`Clock.snow` past `SNOW_FIRST`, as `tree_seasons.gdshaderinc` grows it; from `SNOW_DROPS` of it; not off the hot
   zones' trees): a burst of small white clumps (`SHAPES`, 4 px, a lightly shaded underside) and powder specks,
   turning over as they fall, clumps dropping and powder drifting (damping), at the crown's side toward the camera
@@ -313,7 +313,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `BRUSH_AGAIN` s). Few specks (`CHOP_FLAKES` 25, `BRUSH_FLAKES` 18, `GUST_FLAKES` 12, the user's pick); a pool of
   six one-shot emitters; off with the effects, the gusts and the brushing also with «Жизнь в воздухе». The crowns'
   drawn snow stays. Shots `snow-chop-spruce`, `snow-chop-tree`, `snow-gust`, `snow-brush`.
-- `src/client/view/bush_brush.gd` (held by `Effects.bushes`, made by `Main`, fed by `Tracks.strode`: every stride
+- `src/client/view/effects/bush_brush.gd` (held by `Effects.bushes`, made by `Main`, fed by `Tracks.strode`: every stride
   near the player, the player's and the beasts') — a bush walked through (the user's pick, 2026-12-05): a bush
   whose foot is within `REACH` of the feet sways (`TreeHits.sway`: the same lean as a tree under the axe, first away
   from the walker along the screen, slower and longer, `HZ`, `DAMP`, `TIME`; a stride again within `AGAIN` keeps it
@@ -323,7 +323,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `PALE` tinted by the season (none off a bush gone bare, as `leaves_left`), tossed up out of it toward the camera
   (pools of `LEAF_EMITTERS` and `SPECK_EMITTERS`; off with the effects; the sway stays). Shots
   `bushes-d40[-r][-s2][-s3-w100]` (walking east through the shrub) and `bushes-y45-m24` (north).
-- `src/client/view/air_effects.gd`, `water_effects.gd`, `nature_effects.gd` (held by `Effects.air`, `.water`,
+- `src/client/view/effects/air_effects.gd`, `water_effects.gd`, `nature_effects.gd` (held by `Effects.air`, `.water`,
   `.nature`, made by `Main`, stepped by `Sky`) — the small effects, each by its setting in «Эффекты» (`effects`
   weather and fire, `water_fx` 0/1/2, `nature_fx`, `body_fx`, `heat_fx`, `drops_fx`; off on «низкое», mirroring
   and heat off on «среднее», `Settings.QUALITIES`, `AutoQuality.STEPS`) and hidden one by one in «Что рисуется»
@@ -331,14 +331,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`grade.gdshader` `heat_spots`, `heat_phase` (each fire's wave phase from its world cell; the waves run by the rows over the fire's base, so a moving view keeps their pace), `heat_haze`, `drop_state`; a jump in the water, under `SWIM_LEFT` s out of it, still counts as a swim). The rain on the glass
   (`glass_drops.gd`, the user's pick 2026-12-26): `GlassDrops` works out a few dozen drops round the edges, 30 steps a second: one lands (joining the one it hits), hangs and grows by the
   rain, runs down by jerks and aslant with the wind (`_glass_wind`) once heavier than `HEAVY`, takes up every drop it touches, leaves small ones behind and wipes a way in the mist, over which the mist is back in `WIPED` s; when the
-  rain stops they dry in `DRIES` s. It draws them into one small picture, a pixel of the game's each, which `drops_at` of the grade reads with one tap; the mist (`glass_dull`, eased by `MIST_COMES`, `MIST_GOES`; none after a swim) blurs and pales the edges, in one blur with the storm's. Then a rainbow after rain (`_rainbow`, grade `rainbow`, `rainbow_at`: six bands of whole pixels on the screen's own grid, away from the sun, turned with the view, high with a low sun and low and fainter at noon, a lighter sky inside and a faint second bow; it comes as the rain thins while `Sky.after_rain` lasts, with clouds under `RAINBOW_CLOUDS`, outdoors, by day; no setting, hidden only in «Что рисуется»), the northern lights (`_aurora`, grade `aurora`, `aurora_at`, queue 2г item 22, only for beauty: two folded curtains across the top of the view, a green hem with rays up into violet, dithered by whole pixels, drifting by their own clock and sliding sideways as the view turns, a faint green over light ground below; over a biome with `aurora` (`Sky.aurora_land`, eased in) in winter once the sun's light is gone, with clouds under `AURORA_CLOUDS`, nothing falling, no fog, outdoors; a full moon dims them (`AURORA_MOON`); each night rolls its own strength or none (`_night_roll`, `AURORA_NIGHTS`, the same on every client); held on in «Эффекты экрана», hidden in «Что рисуется»; shots `aurora-tundra`, `aurora-ice`), frost on the screen (`frost_state`, `frost_at`, `frosted`, the user's pick 2026-12-26: feathers and needles of ice
+  rain stops they dry in `DRIES` s. It draws them into one small picture, a pixel of the game's each, which `drops_at` of the grade reads with one tap; the mist (`glass_dull`, eased by `MIST_COMES`, `MIST_GOES`; none after a swim) blurs and pales the edges, in one blur with the storm's. Then a rainbow after rain (`_rainbow`, grade `rainbow`, `rainbow_at`: six bands of whole pixels on the screen's own grid, away from the sun, turned with the view, high with a low sun and low and fainter at noon, a lighter sky inside and a faint second bow; it comes as the rain thins while `Sky.after_rain` lasts, with clouds under `RAINBOW_CLOUDS`, outdoors, by day; no setting, hidden only in «Что рисуется»), the northern lights (`_aurora`, grade `aurora`, `aurora_at`, queue 2г item 22, only for beauty: two folded curtains across the top of the view, a green hem with rays up into violet, dithered by whole pixels, drifting by their own clock and sliding sideways as the view turns, a faint green over light ground below; over a biome with `aurora` (`Sky.aurora_land`, eased in) in winter once the sun's light is gone, with clouds under `AURORA_CLOUDS`, nothing falling, no fog, outdoors; a full moon dims them (`AURORA_MOON`); each night rolls its own strength or none (`Clock.northern_lights`, `AURORA_NIGHTS`, the same on every client); held on in «Эффекты экрана», hidden in «Что рисуется»; shots `aurora-tundra`, `aurora-ice`), frost on the screen (`frost_state`, `frost_at`, `frosted`, the user's pick 2026-12-26: feathers and needles of ice
   over a dulled glass, growing in from the edges, deepest in the corners, below `FROST_FROM` degrees; their picture `assets/glass_frost.png`, when each pixel grows, how bright it is, which way its thread runs and where the sun may burn on it (fans of fine threads, as on a frozen window), is drawn by `tools/art/glass/frost.py`; in the sun under an open sky it glints, `frost_shine`, `sunny_ice`: a pale gold sweeps round the fans and short white streaks flare up in a golden glow as the phone is tilted (`src/client/common/tilt.gd`: `Input.get_gravity()` in the APK, the page's `devicemotion` in a phone's browser, listened to only meanwhile), or slowly by themselves where no tilt is told: a PC, an iPhone's browser); the hotbar and the weight panel gather snow, `hotbar_snow`;
   by the same setting as the drops; drops and frost are placed on the screen's own grid, `screen_shift` from `CameraRig.update`,
   so they do not glide or jitter with the picture, breath steaming in
   a frost (puffs from a pool, `Creatures.muzzle`; each breather's air is warmer under a roof by `Warmth.ROOF` and by a fire's `Warmth.fire_heat`, and none steams in a warm room, `Warmth.warm_room`: a roof over the head going on round it with a burning fire under a roof within `ROOM_REACH`), the sun's path on the water at sunrise and sunset and the
   moon's at night (`water.gdshader` `sun_path`, `Sky.sun_height`; red with the sun before a storm, `Sky.sun_red`; only where the light reaches the water:
   `sun_reaches` looks along it for cloud shadow, ground and tree crowns in the roof map; glints fade in and out
-  each on its own clock). The season's snow does not cover the ground evenly: `snow_cover` (`common.gdshaderinc`) lays it texel by texel, thin at first (`SNOW_THICKEN`), only in patches on the high spots of a noise of its own (`ground_patch` salt 17) that grow with `snow_amount` and run together into a whole white cover at about 0.6 (`SNOW_SPREAD`, `SNOW_EDGE`), shrinking back the same way in spring; the leaves fallen under the crowns in autumn and winter (`Sky` global `leaf_litter`, `world.gdshader`) lie only under the open sky like the snow: none on a house's floor, under an overhang or a cave ceiling (`roofed`), while a roof's top under a crown keeps them; the grass withers with the season (`grass_wither`, `Sky.wither_target` by `Clock.season_part`: green in summer, yellowing through autumn to `WITHER_AUTUMN`, pale straw in the first `WITHER_WINTER` of winter and all winter, green again over the first `WITHER_SPRING` of spring; `wither` in `common.gdshaderinc` drains the green of the turf tops and of the tufts, reeds by less), and as it withers the flowers and the plants with `winter: false` (`PixelTextures.sway_texel` blue) are gone one by one (`grass.gdshader`); the flowers also bloom by the season (`flower_season`, `Sky.flower_target`): none in winter, spring's (snowdrops, crocuses, cowslips, squills; `PixelTextures.season_flowers`, columns after the mods' plants, `season_flowers` of grass.gdshader) come up through the straw in the first `FLOWERS_WAKE` of spring, summer's (the engine's four) and then autumn's (asters, goldenrod, heather, yarrow) take over plant by plant in the last `FLOWERS_TURN` of spring and of summer; the terrain (`world.gdshader`) and the grass (`grass.gdshader`, tufts sink only under a patch) read it, snow over the snow line stays whole on natural ground (on a built face only the season's snow lies, as `WorldCells.peak_snow` lays none on a built cell; shots `peak-hut`, `peak-hut-winter`), and the plants standing in it are part buried (`PEAK_*` in `grass.gdshader`, the user's pick 2026-12-26: about a third of the tufts and flowers gone, moss too, the rest a few texels lower and paler; the mods' plants stay in sight, reeds, ears and crops as they were; none of it on a spot swept bare; shot `peak-grass`); at the open edge of a roof, an overhang or a cave ceiling the snow stops in a rim dithered texel by texel up to half a cell wide, as round a fire, not along the straight line between the columns, and never goes in under it (`roof_cover`, `roof_rim` in `common.gdshaderinc`, the tufts of `grass.gdshader` too); the roof over a fire burning under it (`Effects.sheltered`, b of `Effects.heat_map`) keeps its snow and hoarfrost but for small bare spots one to two and a half cells across with ragged edges where the warmth comes through, more of them nearer the fire, out to a cell further than the circle a fire melts on the ground, round on a roof's slope as on a flat top (`roof_fire`, `roof_thaw` in `ground.gdshaderinc`; the user's pick 2026-12-22, shots `roof-warm`, `roof-warm-frost`); the steps sound of snow from `Steps.SNOW_UNDERFOOT` 0.5, when the patches have nearly closed. Snow keeps the edges of the faces it covers all round, as the trees' balls of snow keep their soft outline (`edge_tone` in `world.gdshader`): a soft blue grey line away from the sun or the moon (`SNOW_OUTLINE`), a lighter one toward it (`SNOW_LIT_LINE`: white on white a light rim would not show), and the texel of a wall right under its ragged fringe of snow takes that outline too (`SNOW_FOOT`); shots `snow-edge-block`, `snow-edge-cliffs`. A material whose top is drawn in lines (roof tiles' courses, paving's joints, a boardwalk's gaps) keeps them under snow: its `snow_relief` (`content_schema.gd`, kept in `Mat.shader_bits` from `SNOW_RELIEF_SHIFT`) is the brightness below which a texel of its texture is a line, and such texels show through the snow in the snow's shades (`relief_deep` in `world.gdshader`), broken in ragged gaps by a noise of deep snow, now and then a texel lower, in three tones from `RELIEF_DARK` to `RELIEF_LIGHT`, some greyer, some bluer (the user's pick 2026-12-16); shots `roof-snow`, `roads-snow`. A laid pattern (boards, a boardwalk, a log wall, wattle, roof tiles, cut stone, paving, brick, whitewash, blocks of metal: the material's `wear`, `wood`/`tile`/`stone`/`lime`/`metal` ([marks.md](marks.md)), kept in `Mat.shader_bits` from `WEAR_SHIFT`) keeps its tiles as drawn, so its courses run on unbroken, while the natural ground's tops are mirrored one of four ways a tile (`tile_mirror`); marks of wear lie over it instead, by the face's texel counted unwrapped (`wear_mark` in `world.gdshader`, the user's picks 2026-12-22: light and rare): a texel here and there a shade off, broad pale patches dithered at their edges (damp, faded, worn; lichen on tiles), chips under a joint, grain and now and then a knot in wood, moss in the joints of stone; now and then a cell's face has one pale crack of building decay's (`crack_mark` with one crack). A block cracked by building decay takes the same marks far more often (`age` 1; a block with no `wear` as stone). Snow on tops glitters a texel at a time in the sun's or the moon's light as the camera
+  each on its own clock). The season's snow does not cover the ground evenly: `snow_cover` (`common.gdshaderinc`) lays it texel by texel, thin at first (`SNOW_THICKEN`), only in patches on the high spots of a noise of its own (`ground_patch` salt 17) that grow with `snow_amount` and run together into a whole white cover at about 0.6 (`SNOW_SPREAD`, `SNOW_EDGE`), shrinking back the same way in spring; the leaves fallen under the crowns in autumn and winter (`Sky` global `leaf_litter`, `world.gdshader`) lie only under the open sky like the snow: none on a house's floor, under an overhang or a cave ceiling (`roofed`), while a roof's top under a crown keeps them; the grass withers with the season (`grass_wither`, `Sky.wither_target` by `Clock.season_part`: green in summer, yellowing through autumn to `WITHER_AUTUMN`, pale straw in the first `WITHER_WINTER` of winter and all winter, green again over the first `WITHER_SPRING` of spring; `wither` in `common.gdshaderinc` drains the green of the turf tops and of the tufts, reeds by less), and as it withers the flowers and the plants with `winter: false` (`PixelTextures.sway_texel` blue) are gone one by one (`grass.gdshader`); the flowers also bloom by the season (`flower_season`, `Sky.flower_target`): none in winter, spring's (snowdrops, crocuses, cowslips, squills; `PixelTextures.season_flowers`, columns after the mods' plants, `season_flowers` of grass.gdshader) come up through the straw in the first `FLOWERS_WAKE` of spring, summer's (the engine's four) and then autumn's (asters, goldenrod, heather, yarrow) take over plant by plant in the last `FLOWERS_TURN` of spring and of summer; the terrain (`world.gdshader`) and the grass (`grass.gdshader`, tufts sink only under a patch) read it, snow over the snow line stays whole on natural ground (on a built face only the season's snow lies, as `WorldCells.peak_snow` lays none on a built cell; shots `peak-hut`, `peak-hut-winter`), and the plants standing in it are part buried (`PEAK_*` in `grass.gdshader`, the user's pick 2026-12-26: about a third of the tufts and flowers gone, moss too, the rest a few texels lower and paler; the mods' plants stay in sight, reeds, ears and crops as they were; none of it on a spot swept bare; shot `peak-grass`); at the open edge of a roof, an overhang or a cave ceiling the snow stops in a rim dithered texel by texel up to half a cell wide, as round a fire, not along the straight line between the columns, and never goes in under it (`roof_cover`, `roof_rim` in `common.gdshaderinc`, the tufts of `grass.gdshader` too); the roof over a fire burning under it (`Effects.sheltered`, b of `Effects.heat_map`) keeps its snow and hoarfrost but for small bare spots one to two and a half cells across with ragged edges where the warmth comes through, more of them nearer the fire, out to a cell further than the circle a fire melts on the ground, round on a roof's slope as on a flat top (`fire_warmth` in `ground.gdshaderinc`; the user's pick 2026-12-22, shots `roof-warm`, `roof-warm-frost`); the steps sound of snow from `Steps.SNOW_UNDERFOOT` 0.5, when the patches have nearly closed. Snow keeps the edges of the faces it covers all round, as the trees' balls of snow keep their soft outline (`edge_tone` in `world.gdshader`): a soft blue grey line away from the sun or the moon (`SNOW_OUTLINE`), a lighter one toward it (`SNOW_LIT_LINE`: white on white a light rim would not show), and the texel of a wall right under its ragged fringe of snow takes that outline too (`SNOW_FOOT`); shots `snow-edge-block`, `snow-edge-cliffs`. A material whose top is drawn in lines (roof tiles' courses, paving's joints, a boardwalk's gaps) keeps them under snow: its `snow_relief` (`content_schema.gd`, kept in `Mat.shader_bits` from `SNOW_RELIEF_SHIFT`) is the brightness below which a texel of its texture is a line, and such texels show through the snow in the snow's shades (`relief_deep` in `world.gdshader`), broken in ragged gaps by a noise of deep snow, now and then a texel lower, in three tones from `RELIEF_DARK` to `RELIEF_LIGHT`, some greyer, some bluer (the user's pick 2026-12-16); shots `roof-snow`, `roads-snow`. A laid pattern (boards, a boardwalk, a log wall, wattle, roof tiles, cut stone, paving, brick, whitewash, blocks of metal: the material's `wear`, `wood`/`tile`/`stone`/`lime`/`metal` ([marks.md](marks.md)), kept in `Mat.shader_bits` from `WEAR_SHIFT`) keeps its tiles as drawn, so its courses run on unbroken, while the natural ground's tops are mirrored one of four ways a tile (`tile_mirror`); marks of wear lie over it instead, by the face's texel counted unwrapped (`wear_mark` in `world.gdshader`, the user's picks 2026-12-22: light and rare): a texel here and there a shade off, broad pale patches dithered at their edges (damp, faded, worn; lichen on tiles), chips under a joint, grain and now and then a knot in wood, moss in the joints of stone; now and then a cell's face has one pale crack of building decay's (`crack_mark` with one crack). A block cracked by building decay takes the same marks far more often (`age` 1; a block with no `wear` as stone). Snow on tops glitters a texel at a time in the sun's or the moon's light as the camera
   moves or turns, slowly when it stands (`world.gdshader` `snow_color`, `GLINT_SHARE` of the texels, `GLINT_STARS` of them small stars whose four neighbours glint at `GLINT_ARM`; `glint` passed from fragment to light with its colour in the twos, so none in shadow): in the sun's or the moon's light a glint takes a colour (`GLINT_ICE` mostly, `GLINT_GOLD`, `GLINT_LILAC`) as bright as the snow round it shows, at most `GLINT_TOP` past white (white on sunlit white snow would not show), brighter in a thin light (`GLINT`); in a torch's or a fire's light it is warm white (`GLINT_LAMP`). The pale blue specks of `snow_color` come and go the same way as the player walks (by `player_pos`) or the camera turns. In clear sun (`snow_sun`, Sky: daylight with no overcast) snow is lighter and softer: its tones closer together and less blue (`snow_color`), its hollows and slope steps shaded less, and light() lifts its shadows and the slopes turned from the sun part of the way to sunlit flat ground (`snow_lit`, `SNOW_BOUNCE`), tinted turquoise blue (`SNOW_BOUNCE_TINT`, and `snow_shade` for the dark texels of slope steps and drifts). Snowdrifts (`drifts.gd`: one mound, a ridge of two or a heap of three, leaning downwind, 0.9 to 6 units long, mostly small, big ones only where the ground round them is level, `_flat_radius`) get their normal set straight up in vertex(): the MultiMesh's flattening scale squashed it, so they took no snow and the light of a slope turned away; in clear sun their foot is shaded on the east and west sides only (`DRIFT_FOOT`) so a white mound still shows on white snow. Their relief: the cap baked lighter into the vertex alpha (`Drifts.RELIEF`); the facet's own slope (its normal from the position's derivatives) shades the side turned from the sun or the moon (`light_side`, `DRIFT_UNLIT`, the side toward it `DRIFT_LIT` lighter) and, in light(), the side turned from a torch or a fire (`drift_lean`, a varying from fragment to light; `DRIFT_LAMP_*`). WaterEffects: rings and splashes (fish jumping,
   a shot landing, wading, a fall into the water; `splash` kinds: `DROPS` a few drops at an oar's blade, `DEEP` higher and
   wider for a jump into deep water, `SIDE` drops thrown low to the sides on landing in shallow water or in a puddle
@@ -400,21 +400,21 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `docs/systems/chunks/streamer-mesher.md`). Hidden with the part «effects: waves on water» and on `water_fx` 0 (the surf still
   follows the wind). NatureEffects: dandelion fluff,
   midges by the water at sunset and over one standing still (faint single pixels pulled back to a slowly wandering middle, `_midge_drift`, so they dart to and fro across it), dragonflies over the water, dust or snow from
-  under the feet. `src/client/view/tumbleweeds.gd` (held and stepped by NatureEffects, `tumbleweeds`) — tumbleweeds:
+  under the feet. `src/client/view/effects/tumbleweeds.gd` (held and stepped by NatureEffects, `tumbleweeds`) — tumbleweeds:
   in a biome with `tumbleweeds` (desert 3, rocky desert and salt flat 2, red rocks 1) up to that many balls of twigs
   (a 14 px sprite of 8 turns drawn in code, `sheet()`, lit and casting its shadow by `sprite.gdshader`) come in
   from upwind past the screen's edge and roll with the wind (`Sky.wind_now`: `PACE` + `PACE_PER_WIND` × its
   strength), turning as they roll, hopping now and then and up a rise of a cell, resting against a higher one up to
   `STUCK_MOST` s, gone past the screen, off the kept chunks or over water. A picture of the client only, each player
   sees their own; the part `effects: tumbleweeds`; the shot `tumbleweeds` (`scatter`).
-  `src/client/view/blown_snow.gd` (held and stepped by NatureEffects, `blown`) — the ground blizzard: trickles of snow
+  `src/client/view/effects/blown_snow.gd` (held and stepped by NatureEffects, `blown`) — the ground blizzard: trickles of snow
   the wind drives along the ground (`Clock.blown_snow`, [time-weather.md](../time-weather.md)), round the snowdrifts
   (`Drifts.shared_band`, a band a frame), curling in their lee and at the foot of walls, ending at open water. A
   trickle's way (`Way`) is worked out once, `POINTS_A_FRAME` points a frame, some of the ways are run again (`AGAIN`),
   and laid as a ribbon into its own place of one mesh of `MOST` ribbons: one draw, and only the regions of a new ribbon
   go to the graphics card. `shaders/blown_snow.gdshader` runs the snow along it. Not under a roof, nothing on
   «effects» off; the part `effects: ground blizzard`; `held` blows it at its fullest (the benchmark's novelty, case key `blown`).
-- `src/client/view/fight_fx.gd` (`game.fight_fx`, a Node2D in the 3D view's own viewport, stepped by `main.gd` just before the
+- `src/client/view/effects/fight_fx.gd` (`game.fight_fx`, a Node2D in the 3D view's own viewport, stepped by `main.gd` just before the
   camera; decision 349, the user's picks 2026-12-27) — how a fight and a hunt feel; it only looks, the server has decided the blow. The
   setting «Fight effects» (`fight_fx`: off, soft, bright; soft as the game comes) picks a row of `LOOKS`; `set_strength` off leaves nothing
   of it on the screen (`_stop`).
@@ -434,7 +434,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
     (`Engine.time_scale`) only alone in one's own world.
   - `CameraRig.set_zoom` scales the picture drawn, so coming nearer costs nothing; under 1 the image is made larger once, as it begins, by what
     the strength needs. `hold` is the benchmark's (case key `fight`). The reddening of the side a hurt came from is `BodyFeedback.hurt_from`.
-- `src/client/view/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
+- `src/client/view/effects/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
   pick 2026-12-26, decision 323) — what the wind carries right before the lens, out of focus: a leaf in autumn wind or a summer
   gale (in the colours of the crowns round the view, `Effects.torn`; none in a land without trees) or a petal while trees are in
   blossom, a few together at different depths (`DEEP`: the farther from the lens the smaller, the sharper and the slower) in `GAP`
@@ -443,7 +443,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   net. Drawn as canvas pictures blurred beforehand (`_paint`, `ROWS` rows a frame), at most `MOST` 24, with no shader of its own;
   drawn in the 3D viewport, the grade and the screen effects take it as the land. None in the perspective views nor under a
   roof; the setting «Жизнь в воздухе»; the part «effects: things before the lens».
-- `src/client/view/rain_wall.gd` (held by `Effects.wall`, a Node2D in the 3D view's viewport, stepped by `Sky`) — the front of a
+- `src/client/view/effects/rain_wall.gd` (held by `Effects.wall`, a Node2D in the 3D view's viewport, stepped by `Sky`) — the front of a
   downpour ([time-weather.md](../time-weather.md)) crossing the view: one rectangle of `shaders/rain_wall.gdshader`, which works
   out from two linear functions of the pixel how far from the line the ground under it lies, and draws the see-through shafts
   of rain behind the line, the shade of the cloud and the first drops before it, and the wet ground till the ground's own wet
@@ -451,7 +451,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`rain_front` of `particle.gdshader`), and right behind it the splashes come four times as often, with a crown on any ground.
   Drawn only while a front crosses the view and for `FADES` s after; none under a roof or in the perspective views; the part
   «effects: front of a downpour»; `held` crosses it again and again for the benchmark (case key `wall`).
-- `src/client/view/steam.gd` + `shaders/steam.gdshader` (held by `Effects.land_steam`, stepped by `Sky`; the user's look: as over a cup of
+- `src/client/view/effects/steam.gd` + `shaders/steam.gdshader` (held by `Effects.land_steam`, stepped by `Sky`; the user's look: as over a cup of
   coffee) — steam after a summer rain ([time-weather.md](../time-weather.md)): veils thick at the foot and clear at the top that
   sway and swell. They stand on the far edges of roofs (their near ones too), of steps of the land and of paths, a quad a cell's
   side, and here and there by themselves on open ground (`OPEN`), one MultiMesh of at most `MOST`. The height and the sway go by the
@@ -459,12 +459,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `BUDGET_US` a frame and kept by the chunk till its cells or the camera's turn change. The search begins while it still rains, so the steam
   grows out of the ground as a whole in `COMES` s; when the camera turns it goes and comes again on that side's edges. The part «effects: steam after rain»;
   `held` for the benchmark (case key `land_steam`).
-- `src/client/view/heat_flashes.gd` (`Sky.heat`) — heat lightning before a thunderstorm ([time-weather.md](../time-weather.md)):
+- `src/client/view/effects/heat_flashes.gd` (`Sky.heat`) — heat lightning before a thunderstorm ([time-weather.md](../time-weather.md)):
   flashes of 2 to `FLICKERS` flickers, a pause of `REST` seconds between them, shorter and the flashes brighter as the storm nears.
   `grade.gdshader` `far_flash` (the way on the screen to the storm, the place along that edge, how bright) lights the land from
   beyond the edge in dithered steps; fainter by day (`BY_DAY`), none under a roof, in the perspective views or in a land of sand
   storms. `held` keeps a flash for the benchmark (case key `heat`).
-- `src/client/view/snowfall.gd` + `shaders/snowfall.gdshader` (held and stepped by `Effects`, `snowfall`; the user's picks
+- `src/client/view/effects/snowfall.gd` + `shaders/snowfall.gdshader` (held and stepped by `Effects`, `snowfall`; the user's picks
   2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
   (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster
   (pictures `assets/snowflakes.png`, drawn by `tools/art/snowflakes/`). One MultiMesh whose shader works each flake out from the
@@ -473,7 +473,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   with `Clock.snowing` (`look_of`: a light snow, a snowfall). `light_up` gives the sky's light and the nearest fires, lamps and
   torch, which warm the flakes at night. Drawn after the trees (`render_priority` 1), which are transparent things too. `held` is
   the benchmark's (case key `snow_deep`).
-- `src/client/view/near_fall.gd` + `shaders/near_fall.gdshader` (held and stepped by `Effects`, `near_falls`, `_fall_near`; the
+- `src/client/view/effects/near_fall.gd` + `shaders/near_fall.gdshader` (held and stepped by `Effects`, `near_falls`, `_fall_near`; the
   user's pick 2026-12-26) — the rain, the hail, the sand and the ash between the player and the viewer, in depth as the snow: the
   nearer the bigger, the softer and the faster. One MultiMesh a kind (`KINDS`: how many, how big, how fast, the colours) over the
   small sharp ones round the player that the emitters keep; the shader works each out from how far they have come (`gone`) along
@@ -488,18 +488,18 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   between two. It lies under the haze, the colours and the drops on the glass. It would wash out the rain's streaks, a pixel wide, so the grade
   draws them anew over it, the near big ones too (`rain_near`; `storm_rain`, `Sky._rain_over_blur`, `shaders/rain_streaks.gdshaderinc`). None under a roof, in a ground blizzard (a weather's `clear_air`), in the big pixels of a palette
   or without «Жизнь в воздухе». While it lasts the grade is drawn on the screen's own pixels (`_place_grade`).
-- `src/client/view/whirl_air.gd` (`Effects.whirls`) — whirls of wind: dust devils and whirls of autumn leaves, where
+- `src/client/view/effects/whirl_air.gd` (`Effects.whirls`) — whirls of wind: dust devils and whirls of autumn leaves, where
   `Whirls` of the shared rules says one is now ([time-weather.md](../time-weather.md)), so all players see the same ones.
-  Its pool of `DustDevil` (`src/client/view/dust_devil.gd`, two of dust and two of leaves, one MultiMesh each) is made at
+  Its pool of `DustDevil` (`src/client/view/effects/dust_devil.gd`, two of dust and two of leaves, one MultiMesh each) is made at
   the start, so the shaders' warm-up finds them; all the motion is in `shaders/whirl.gdshader`: the ground's dust is
   stirred first, then the column rises (`grown`), and at its end it widens and thins from the ground up (`gone`). The
   colour is the ground's under it. `hold_whirls` holds them round a place for the benchmark (case key `whirls`).
-- `src/client/view/fall_bow.gd` (`Effects.fall_bow`) — the small rainbow in a waterfall's spray, when `SprayBow` of the
+- `src/client/view/effects/fall_bow.gd` (`Effects.fall_bow`) — the small rainbow in a waterfall's spray, when `SprayBow` of the
   shared rules lets it be ([time-weather.md](../time-weather.md)): one upright quad (`shaders/fall_bow.gdshader`), six bands
   broken by drifting mist. It stands at the foot of the nearest fall on the player's side away from the sun and glides
   along it as the player walks; the falls round are looked for a few rows of cells a frame. `hold_fall_bow` holds it for
   the benchmark (case key `fall_bow`).
-- `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
+- `src/client/view/effects/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked
   or crushed puffball (a plant's `puff`; `WorldActions.spores`, the event `spores` from a server), at once.
@@ -524,7 +524,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   The surf and a trail along the way a swimmer swam, fading as it ages (`wake_trail`, `wake_now`, from `WaterEffects`; the glow makes the water opaque so the open sea shines as bright as the surf) glow blue on rare warm nights in
   bays of plankton (`sea_glow`, set by `Sky` from the night, one in `SEA_GLOW_NIGHTS` (`Sky.glowing_night`), and
   the season, `water.gdshader`). The plankton glows only in the sea, not in lakes, ponds or rivers: the sea's water cells carry `WorldData.SEA_WATER` from the generator (the layout's `OCEAN`), the mesher gives them vertex alpha `SEA_ALPHA` (plain rows: `SEA_TILE` over the depth in the key), and the shader's `sea_here` lets it glow only there.
-- `src/client/view/glow_lights.gd` (held by `Effects.glows`) — small teal pools of light round the glowing
+- `src/client/view/light/glow_lights.gd` (held by `Effects.glows`) — small teal pools of light round the glowing
   mushrooms at night: `Foliage` notes where each glowing mushroom stands (`Job.glows`, kept through a patch),
   `ChunkStreamer` hands them over per chunk (a chunk's new spots are picked within `PICK_SOON`, not in the frame it
   comes, and a chunk gone takes its lights at once: streaming into a cave picked every frame, WA-034), and every `PICK_EVERY` s the `LIGHTS` (4) groups nearest the
@@ -540,7 +540,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   fires and lights set down near the view (within `WARM_NEAR`) and the player's light leave (`Effects.warm_lights`,
   `most`; the cells that cast light first, then a crater's fires, then the mushrooms); lights of no energy (the player's light by day, the lightning's between flashes) are
   hidden, as they take a place too.
-- `src/client/view/glow_skin.gd` (held by `Effects.skin`, `shaders/glow_skin.gdshader`) — the light that all the cells
+- `src/client/view/light/glow_skin.gd` (held by `Effects.skin`, `shaders/glow_skin.gdshader`) — the light that all the cells
   which cast light (lava, crystals) throw on the ground, the walls and the grass, however many there are, without a lamp
   (decision 328, item 4; before, only the four spots nearest the view lit the ground). Over a chunk with such cells near, the faces of
   its ground that the light comes to are drawn once more, adding the light: each corner carries it in the vertex colour (1 is
@@ -552,7 +552,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   round, the level in alpha; `grass.gdshader`). A chunk is worked out from its kept mesh buffers
   (`ChunkStreamer.ground_of`, `ground_kept`; `KEEP_CHUNKS` round the player), `BUDGET_US` a frame, the nearest to the view first, 5–12 ms a chunk on a
   desktop; anew when its ground is built, its light changes or a cell changes within 9 cells (`on_cell_changed`).
-- `src/client/view/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
+- `src/client/view/effects/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
   smoke over a crater's lava: `Effects.set_lights` hands it the same cells as `lit`; the molten ones (a material
   with `molten`, `Mat.MOLTEN`) of a chunk showing at least `VENT_MIN` are a pool, pools within `CRATER` (24 units)
   of each other one crater, its vent the molten cell nearest their middle; every `PICK_EVERY` s (gathered again only
@@ -566,7 +566,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   down a wall it runs down. No snow or hoarfrost lies on a material that glows, nor `RoofMap.HOT_REACH` (3) cells
   round one with a dithered edge: the biome map's b (`RoofMap._fill_biomes`: a chamfer distance over the chunk and
   a margin from the chunks beside, `hot_cols`), looked up only where snow or hoarfrost could lie.
-- `src/client/view/crater_fires.gd` (held by `Effects.crater_fires`) — blue fires of burning sulphur round a crater by
+- `src/client/view/effects/crater_fires.gd` (held by `Effects.crater_fires`) — blue fires of burning sulphur round a crater by
   night, as on Ijen in Java (decision 239): round the craters `lava_vents.gd` shows (`places`, and `rims`: how far
   their molten rock reaches), in a ring `RING` cells wide on ground whose material has a `rim_flame` (basalt, ash: the
   colour), open to the sky with nothing on it. A square of `GRID` cells has one fire at most, on `SHARE` of the squares,
@@ -574,12 +574,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
   points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
   fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
-- `src/client/view/burning_shots.gd` (held by `Effects.burning_shots`) — the fire of a shot that burns (an item's `burning_shot`,
+- `src/client/view/effects/burning_shots.gd` (held by `Effects.burning_shots`) — the fire of a shot that burns (an item's `burning_shot`,
   a fire arrow): a flame on the head of the arrow drawn (`Effects.nock_shot`, `Player.shot_head`; a figure's key each, the
   others' too), one flying with it with a tail and sparks (`fly_burning` from `Props.fly_shot`), one burning down where it
   fell, but in water. A light of its own for the newest `LIGHTS` (3), without shadows. `Effects.hold_burning` holds them
   for the benchmark.
-- `src/client/view/meteor_view.gd` (held by `Effects.meteor`, moved by `Effects.step_meteor` before the sky's light is worked
+- `src/client/view/effects/meteor_view.gd` (held by `Effects.meteor`, moved by `Effects.step_meteor` before the sky's light is worked
   out) — a stone falls from the sky ([phenomena.md](../phenomena.md) «A stone from the sky»). Three quads of one shader
   (`shaders/meteor.gdshader`, `blast` 0 the flight, 1 the blow, 2 the hot stone's smoke) laid in the plane of the picture, in whole
   pixels of it (`PixelView.snap`), every tone flat and every speck a square. `Sky.bolide` [the way to it, its colour, how bright]
@@ -587,7 +587,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   night's colours part of the way into the day's; `Sky.blow` is a gust on top of the wind that dies down by itself. The hot stone's
   own light counts among those a phone's object may have (`MeteorView.shines` in `Effects`' share of `MOBILE_LIGHTS`). The cells that
   glow are found as `GlowLights` finds its own (`set_spots`). `Effects.hold_meteor` has one come down again and again for the benchmark.
-- `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
+- `src/client/view/light/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set
   down under a roof (`Effects.roofed`) within their reach of a window (and `HEIGHT` up or down) give it a target
   glow, more the darker the sky (`DUSK`..`NIGHT` of `Sky.sky_light`), and the glow eases to it. A glowing window

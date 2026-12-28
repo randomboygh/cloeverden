@@ -1,7 +1,7 @@
 # Items of the "Mammoth ivory" bundle of the "Tools and crafting" mod (backlog 2х item 2): what is made of a mammoth's
 # tusk ("Resources", the "Snow" bundle). Fields are as for the core items (content/core/data/items.yaml). Figurines
 # carved as the wooden ones ("Carved figurines"): held in the hand, a tap on a table or on the figurines' shelf
-# (`on_table`) stands one there. Pictures by tools/art/icon_north_art.gd, models by tools/art/voxel_north_art.gd.
+# (`on_table`) stands one there. Pictures by tools/art/icons/icon_north_art.gd, models by tools/art/voxels/voxel_north_art.gd.
 - id: ivory_mammoth
   title: "[tools.items.ivory_mammoth]"
   description: "[tools.items.ivory_mammoth.about]"

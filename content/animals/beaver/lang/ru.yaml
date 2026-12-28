@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/beaver/bundle.yaml
+"[animals.beaver.bundle]": "Бобры"
+
+# content/animals/beaver/data/creatures.yaml
+"[animals.creatures.beaver]": "Бобр"
+
+# content/animals/beaver/data/items.yaml
+"[animals.items.beaver_lodge]": "Хатка бобра"
+"[animals.items.beaver_lodge.about]": "Дом из палок и ила у воды. Бобры в нём спят, а зимой и вовсе не выходят."
+
+# content/animals/beaver/data/sounds.yaml
+"[animals.sounds.beaver_gnaw]": "Бобр: грызёт"
+"[animals.sounds.beaver_slap]": "Бобр: удар хвостом"

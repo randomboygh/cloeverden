@@ -13,7 +13,7 @@ extends SceneTree
 ## the blocks to a level of building and what each ready blueprint takes (balance_steps.gd);
 ## the food against a day's hunger. Run it after changing tools, trees, materials,
 ## creatures, skills, recipes, ready blueprints or the rules' numbers;
-## tests/unit/balance_test.gd holds the limits the tables must keep within.
+## tests/unit/content/balance_test.gd holds the limits the tables must keep within.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -23,20 +23,20 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
-const SkillSet := preload("res://src/shared/game/skill_set.gd")
-const Workshop := preload("res://src/shared/game/workshop.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
+const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
+const Workshop := preload("res://src/shared/game/craft/workshop.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Plans := preload("res://src/shared/game/plans.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
-const Mastery := preload("res://src/shared/game/mastery.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Plans := preload("res://src/shared/game/plans/plans.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
+const Quality := preload("res://src/shared/game/craft/quality.gd")
+const Mastery := preload("res://src/shared/game/craft/mastery.gd")
 const Steps := preload("res://tools/balance_steps.gd")
 
 const OUT := "res://docs/balance/GAME_BALANCE_TABLES.md"
@@ -90,7 +90,7 @@ func _report() -> String:
 	out.append("")
 	out.append("Written by `tools/balance_report.gd` from the data of every mod by the same formulas as the game's rules; do not")
 	out.append("edit by hand (`-- --check` checks it is fresh). The formulas and what they mean: [GAME_BALANCE_DESIGN.md](GAME_BALANCE_DESIGN.md);")
-	out.append("the bounds the tables must keep within: `tests/unit/balance_test.gd`. Time is seconds of real time,")
+	out.append("the bounds the tables must keep within: `tests/unit/content/balance_test.gd`. Time is seconds of real time,")
 	out.append("«S0» no skill, «S5» and «S10» the fifth and the last level of the skill of the work; stamina out of %d." % roundi(Vitals.MAX))
 	out.append("")
 	out.append_array(_tools())

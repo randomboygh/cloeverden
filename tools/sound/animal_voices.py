@@ -33,6 +33,7 @@ RECORDINGS = {
     "birds_2": 'opengameart.org, "Forest bird sounds", 2',
     "birds_4": 'opengameart.org, "Forest bird sounds", 4',
     "birds_5": 'opengameart.org, "Forest bird sounds", 5',
+    "com_alligator_hiss": "commons.wikimedia.org/wiki/File:Alligatorhiss.ogg",
     "com_goats": "commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg",
     "com_wolf": "commons.wikimedia.org/wiki/File:Wolf_howls.ogg",
     "com_donkey": "commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
@@ -228,6 +229,10 @@ CALLS = {
     "hiss": [
         {"from": "gse_hiss-1", "at": (0.0, 0.8), "hop": 0.005},
         {"from": "gse_hiss-3", "at": (0.0, 0.8), "hop": 0.005},
+    ],
+    "alligator_hiss": [
+        {"from": "com_alligator_hiss", "at": (4.4, 6.8), "hop": 0.008, "hush": (0.2, 1.2)},
+        {"from": "com_alligator_hiss", "at": (9.0, 11.2), "hop": 0.008, "hush": (0.2, 1.2)},
     ],
     # The groan under a lion's roar and the pulses of its growl.
     "roar": [

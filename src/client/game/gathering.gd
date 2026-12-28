@@ -7,22 +7,22 @@ extends RefCounted
 ## says what a tap would do. Things lying close to the player fly into the bag by
 ## themselves unless the setting is off. `game` is the Main node.
 
-const DewRule := preload("res://src/shared/game/dew.gd")
+const DewRule := preload("res://src/shared/game/nature/dew.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const Vessels := preload("res://src/shared/game/vessels.gd")
-const Notes := preload("res://src/shared/game/notes.gd")
-const CardThings := preload("res://src/shared/game/card_things.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Vessels := preload("res://src/shared/game/placed/vessels.gd")
+const Notes := preload("res://src/shared/game/people/notes.gd")
+const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
-const Marks := preload("res://src/shared/game/marks.gd")
+const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
-const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const SpriteSheet := preload("res://src/client/view/figures/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
 const CELL := WorldData.CELL

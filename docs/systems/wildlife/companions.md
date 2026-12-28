@@ -1,9 +1,9 @@
 # Birds that keep their owner company: the raven
 
-- `src/shared/game/companions.gd` (`Companions`, a step of the session): what one brings, whom it warns of, how it heals.
-- `src/shared/game/wildlife_company.gd` (`WildlifeCompany`, a part of the chain of `wildlife.gd`): how it moves, how a wild one is lured.
+- `src/shared/game/beasts/companions.gd` (`Companions`, a step of the session): what one brings, whom it warns of, how it heals.
+- `src/shared/game/beasts/wildlife_company.gd` (`WildlifeCompany`, a part of the chain of `wildlife.gd`): how it moves, how a wild one is lured.
 - `src/client/ui/map/beast_marks.gd` (`BeastMarks`): the mark of a beast it warns of.
-- `content/animals/raven/`; tests `tests/unit/raven_test.gd`.
+- `content/animals/raven/`; tests `tests/unit/beasts/raven_test.gd`.
 
 A companion is a tame flyer whose species has `brings`, `watches` or `heals_days` ([data.md](data.md)): another such bird is
 data. Decision 375, line 12 of queue 2ав; the user's picks of 2026-12-28 are marked «pick». Taming, trust, the name and the card are

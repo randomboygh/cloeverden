@@ -75,7 +75,7 @@
   pick: true
   winter: false
 # Cloudberry sown from its seeds (cloudberry_seeds, found now and then on the wild one): a crop on a bed or untilled
-# ground; its picture by tools/make_sown_art.gd.
+# ground; its picture by tools/art/make_sown_art.gd.
 - id: sown_cloudberry
   kind: crop
   title: "[resources.plants.cloudberry]"

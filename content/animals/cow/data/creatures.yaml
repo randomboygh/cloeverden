@@ -30,14 +30,14 @@
   count: 8
   brood: 0.8
   sprite: cow
-  frames: 47
+  frames: 49
   shade: 0.72
   walk: 12
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   views: 3
   stride: 0.85
@@ -90,7 +90,7 @@
   active: day
   count: 0
   sprite: bull
-  frames: 52
+  frames: 54
   shade: 0.72
   walk: 12
   attack: 5
@@ -99,7 +99,7 @@
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   views: 3
   stride: 0.85
@@ -144,14 +144,14 @@
   active: day
   count: 0
   sprite: calf
-  frames: 47
+  frames: 49
   shade: 0.72
   walk: 12
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   views: 3
   stride: 0.6

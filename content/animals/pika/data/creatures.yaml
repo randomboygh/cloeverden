@@ -1,0 +1,47 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/pika.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death, and its steps with hay in its mouth (`fetching`). Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# It has a stack of hay between stones (`den`: items.yaml) and carries grass there by the mouthful all summer (`hoards`, `lays`;
+# WildlifeHeights); in winter it lives by it.
+- id: pika
+  title: "[animals.creatures.pika]"
+  mass: 0.3
+  diet: [plants]
+  speed: 4.6
+  sight: 7
+  human_wariness: 0.7
+  active: day
+  waters: false
+  count: 7
+  brood: 3
+  sprite: pika
+  frames: 57
+  walk: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  fetching: 12
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.35
+  breathes: true
+  kneel: 2
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:rock, biomes:alpine_meadow]
+  strays_to: [biomes:stony_tundra]
+  strays: 0.3
+  calls: pika
+  alarm: pika
+  health: 2
+  coat: fur
+  carcass: small_carcass
+  den: pika_hay
+  hoards: true
+  lays: resources:fiber
+  lays_days: 0.25
+  clutch: 9

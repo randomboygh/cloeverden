@@ -2,7 +2,7 @@
 
 Decision 226, item 10: once in a long while, very far from the world's start, a walker comes upon a small abandoned
 camp: a cold fire, a shelter, a chest with a few simple things and a note by Abel, the traveller whose bottles the sea
-brings. Nothing announces it and no map marks it. The rule is `src/shared/game/camps.gd` (`Session.camps`, stepped in
+brings. Nothing announces it and no map marks it. The rule is `src/shared/game/placed/camps.gd` (`Session.camps`, stepped in
 `Session.step_storms`), the records are the content kind `camps` (`src/shared/content/camps.gd`, its fields in
 `content_schema.gd`), the three camps there are lie in `content/tools/camps/data/camps.yaml`.
 
@@ -32,5 +32,5 @@ column. Both are needed: without the second the blocks are there but not seen.
 ## A new camp
 
 A record in a bundle's `data/camps.yaml`: `biomes`, `size`, `things`, `cells`, `lies`, `loot`, `notes`. A roof that
-slopes north is seen edge-on at 3/4: keep it flat or sloping south, open to the south. Test: `tests/unit/camps_test.gd`
+slopes north is seen edge-on at 3/4: keep it flat or sloping south, open to the south. Test: `tests/unit/people/camps_test.gd`
 lays every record.

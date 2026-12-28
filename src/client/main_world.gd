@@ -4,8 +4,8 @@ extends "res://src/client/main_loading.gd"
 
 ## Time the search for a new world's spawn may take a frame of the loading, in microseconds.
 const SPAWN_BUDGET_US := 25000
-const Teams := preload("res://src/shared/game/teams.gd")
-const Music := preload("res://src/shared/game/music.gd")
+const Teams := preload("res://src/shared/game/people/teams.gd")
+const Music := preload("res://src/shared/game/people/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Knock := preload("res://src/shared/world/knock.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")

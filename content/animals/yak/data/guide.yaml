@@ -1,0 +1,8 @@
+# The knowledge book's article on yaks; it opens with the first station set down, as those on the horses do (fields as for the
+# core's guide.yaml).
+- id: yaks
+  title: "[animals.guide.yaks]"
+  description: "[animals.guide.yaks.about]"
+  order: 45
+  opens: station
+  icon: paw

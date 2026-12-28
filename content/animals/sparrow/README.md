@@ -5,7 +5,7 @@ A Russian copy: [README_RU.md](README_RU.md).
 Adds sparrows to the world. It is an example of how a new creature gets into the game through a mod bundle:
 data and one picture, no code. It used to be a separate "Birds" mod; with the division of mods into bundles
 the sparrow is a folder in the "Animals" mod (`content/animals/sparrow/`), like every beast. All of the sparrow's behaviour is derived from its properties by rules
-common to all creatures (`src/shared/game/wildlife.gd`, `src/shared/content/ai_rules.gd`).
+common to all creatures (`src/shared/game/beasts/wildlife.gd`, `src/shared/content/ai_rules.gd`).
 
 ## What is in the folder
 
@@ -64,7 +64,7 @@ content/animals/sparrow/
    white cheeks, black bib, a chestnut back.
 5. **Check.** `godot --headless --path . --script res://tools/validate.gd` checks
    the fields against the schema (type, range, references such as `plants:ears`), that the picture exists and divides into
-   frames, and that the bundle loads alone, with one base. The test `tests/unit/wildlife_test.gd` (`_test_birds`) checks that sparrows come in flocks,
+   frames, and that the bundle loads alone, with one base. The test `tests/unit/beasts/wildlife_test.gd` (`_test_birds`) checks that sparrows come in flocks,
    take off from a person all together, land farther away, cannot be caught by a cat in the air and spend the night
    in the crowns.
 

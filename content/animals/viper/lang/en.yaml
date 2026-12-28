@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/viper/bundle.yaml
+"[animals.viper.bundle]": "Vipers"
+
+# content/animals/viper/data/creatures.yaml
+"[animals.creatures.viper]": "Viper"
+
+# content/animals/viper/data/illnesses.yaml
+"[animals.illnesses.viper_venom]": "Viper's bite"
+"[animals.illnesses.viper_venom.about]": "For a couple of minutes health does not come back by itself. A bandage still helps."
+
+# content/animals/viper/data/sounds.yaml
+"[animals.sounds.viper_hiss]": "Viper: a hiss"

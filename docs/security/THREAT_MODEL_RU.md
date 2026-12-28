@@ -3,8 +3,8 @@
 Английская версия: [THREAT_MODEL.md](THREAT_MODEL.md) (она основная, эта — копия).
 
 Статус: ACTIVE (этап 7, 2026-11-06). Что защищает сервер, от кого и где проходят границы доверия.
-Находки и исправления — [../audit/SECURITY_AUDIT.md](../audit/SECURITY_AUDIT.md),
-[../audit/SECURITY_REMEDIATION_REPORT.md](../audit/SECURITY_REMEDIATION_REPORT.md).
+Находки и исправления — [../history/audit/SECURITY_AUDIT.md](../history/audit/SECURITY_AUDIT.md),
+[../history/audit/SECURITY_REMEDIATION_REPORT.md](../history/audit/SECURITY_REMEDIATION_REPORT.md).
 
 ## Что защищаем
 

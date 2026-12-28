@@ -5,8 +5,8 @@ extends RefCounted
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## The animals in a row, and the cells from one to the next.

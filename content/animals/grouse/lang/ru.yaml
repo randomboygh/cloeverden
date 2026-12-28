@@ -6,3 +6,6 @@
 
 # content/animals/grouse/data/creatures.yaml
 "[animals.creatures.grouse]": "Тетерев"
+
+# content/animals/grouse/data/sounds.yaml
+"[animals.sounds.grouse]": "Тетерев: бормотание и «чу-фшш»"

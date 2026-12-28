@@ -2,7 +2,7 @@ extends Node
 ## «/test …» on any server (the «Сервер» tab of «Тестирование» sends it; Server
 ## `test_command`), a child of the server's scene (server_main.gd): on a playtest server
 ## (Config.playtest) any player may send it, elsewhere only a host (Server.ROLE_HOST).
-## `bot+` and `bot-` start a bot (a game joined with `--bot`, src/client/input/bot.gd) as
+## `bot+` and `bot-` start a bot (a game joined with `--bot`, src/client/input/pilot/bot.gd) as
 ## a process beside the server, below its priority on Linux, and take the last one away
 ## (Config.bots start with the server); `worlds` lists the worlds saved where the server
 ## keeps them, `world <name>` plays one of them, `new [seed]` a new world, `new test` the

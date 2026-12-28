@@ -3,7 +3,7 @@
 Status: ACTIVE. One mathematical model of the game's characteristics (the task `game_balance.md`, 2026-11-07):
 what each quantity means, where it lies, how it is computed and how it is shown. The tables by these formulas
 from live data — [GAME_BALANCE_TABLES.md](GAME_BALANCE_TABLES.md) (`tools/balance_report.gd`), the limits they
-must stay within — `tests/unit/balance_test.gd`; what was before it — [GAME_BALANCE_AUDIT.md](GAME_BALANCE_AUDIT.md),
+must stay within — `tests/unit/content/balance_test.gd`; what was before it — [GAME_BALANCE_AUDIT.md](GAME_BALANCE_AUDIT.md),
 what is still to come — [GAME_BALANCE_ROADMAP.md](GAME_BALANCE_ROADMAP.md). The numbers below are the mods'
 data on the day of writing; the truth is in the YAML and the tables. A Russian copy:
 [GAME_BALANCE_DESIGN_RU.md](GAME_BALANCE_DESIGN_RU.md).
@@ -169,7 +169,7 @@ and picked up; a sling and a bow — reach 20–36 and the use of charges; woode
 
 ## 7. Automatic checks
 
-`tests/unit/balance_test.gd` (in `run_tests`): a class's steps are no weaker, no slower and no more fragile than
+`tests/unit/content/balance_test.gd` (in `run_tests`): a class's steps are no weaker, no slower and no more fragile than
 the previous and do not coincide; the weakest axe fells any tree in ≤ 20 blows, the best — the hardest in ≥ 5
 and none in one; an oak: the last level cuts the time by ≥ 40 % with any axe, the best axe with no skill is
 faster than the weakest at the tenth, the best at the tenth — not less than half a second and three blows; each

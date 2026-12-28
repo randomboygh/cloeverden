@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/snow_leopard/bundle.yaml
+"[animals.snow_leopard.bundle]": "Snow leopards"
+
+# content/animals/snow_leopard/data/creatures.yaml
+"[animals.creatures.snow_leopard]": "Snow leopard"
+
+# content/animals/snow_leopard/data/items.yaml
+"[animals.items.leopard_lay]": "Snow leopard's lay"
+"[animals.items.leopard_lay.about]": "A dry spot under a slab of rock, with tufts of thick grey fur. Whoever sleeps here by day hunts at dusk. It lets people be, but better not come here alone in the evening."
+
+# content/animals/snow_leopard/data/sounds.yaml
+"[animals.sounds.snow_leopard]": "Snow leopard: a chuff"
+"[animals.sounds.snow_leopard_growl]": "Snow leopard: a growl"

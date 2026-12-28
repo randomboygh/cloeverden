@@ -10,7 +10,7 @@ On the loop the reply comes at once: the functions that returned `bool` (`contro
 before the reply, and what is done by the reply (`_did`, the sound of eating, the trash can's toast) goes
 through `then`.
 
-**The hands before the answer** (decision 227; `src/client/input/hands_ahead.gd`, `work_foresight.gd`; only over a
+**The hands before the answer** (decision 227; `src/client/input/work/hands_ahead.gd`, `work_foresight.gd`; only over a
 socket). The works of the hands go through `Controls._ask`: the body swings with the press, and at the strike
 (`Controls.STRIKE`) of a work foreseen its sound, the bits that fly, the buzz and the tree's shudder come whether the
 answer is in or not (`_show_strike`). What the work changes (the cell, the tree fallen, the things) comes from the server

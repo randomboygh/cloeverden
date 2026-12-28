@@ -7,7 +7,7 @@ extends RefCounted
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Body := preload("res://src/shared/game/body.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 
 const CELL := WorldData.CELL
