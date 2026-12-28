@@ -153,7 +153,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - A light's range is `PixelView.light_reach` (1.6) times as far as it lights in the world, every way, as the world is
   drawn sheared, and the engine goes by the range: a fire with a real shadow lit in its pass of its own, every frame, and
   drew into its cube, at every redrawing, about three times what its light touches. So each fire and light set down with a
-  real shadow has a layer of its own (`src/client/view/reach_layers.gd`, `PixelView.LAYERS_REACH`, 7 of them) and lights
+  real shadow has a layer of its own (`src/client/view/light/reach_layers.gd`, `PixelView.LAYERS_REACH`, 7 of them) and lights
   and casts from the ground, the things and the trees by that alone (`PixelView.within`): what stands round it is put on
   it or off it by its box in the world as the light gets its shadow (`ChunkStreamer.standing_in`, `Props.standing_in`), a
   chunk's part built anew by itself (`part_fitted`). By a campfire and two lanterns among a base's things a frame of a

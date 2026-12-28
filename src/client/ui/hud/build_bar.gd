@@ -28,8 +28,8 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Plans := preload("res://src/shared/game/plans.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Plans := preload("res://src/shared/game/plans/plans.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The hotbar's cells, gaps and arrows (the kit's SlotStrip).

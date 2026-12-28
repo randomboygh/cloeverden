@@ -23,8 +23,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   anew in `read_footprints`. The rules asked every tick (`burning`, `seat_near`, `bed_under`, `nearest_bed`,
   `stations_near`, `_shut_door_on`, `_in_open_door`, `Warmth.fire_heat`, the traps' step, `Decay._wear_things`,
   `Character.find_respawns`) look only at those, not over every thing of the world; `things` keeps its order. The character asks `seat_near`, `burning` (and the hot ground and pricking plants) only when its body enters another cell, after a bump (`Body.bumped`) or every `SPOT_EVERY` (0.1 s), not each frame. A thing is never moved in place (a move is a remove and a
-  `put`), so the index needs no other hook; `tests/unit/placed_index_test.gd` compares it with a look over all.
-- `src/shared/game/placed.gd` — things on cells by the item's class `prop` and its flags (below):
+  `put`), so the index needs no other hook; `tests/unit/hands/placed_index_test.gd` compares it with a look over all.
+- `src/shared/game/placed/placed.gd` — things on cells by the item's class `prop` and its flags (below):
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
   stations whose claim gives it «chests»), `stores_near` (the things that store within a reach, nearest first, with
   `who` only those it may open, with `plain` only the ordinary chests: `Items.is_chest`, a chest, a cupboard, a barrel, a
@@ -118,8 +118,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`sap_trunks`, `sap_of`), on the side the view shows, else beside, a cup a trunk (`cup_on`; no room: `why_no_trunk` says
   why); the ghost and a move go by the same `_trunk_spot`. The record's `sap` is the portions in it (saved, told by
   `prop_water`), `sap_in` the whole ones; its model changes with them (`fill_models`: `<model>_1`, `_2`). A trunk is one
-  column of cells and thicker than it: `src/client/view/bark_hang.gd` draws what hangs there out of the bark.
-- Balls (`ball`, `tools/rubber`): `src/shared/game/balls.gd` — a step of the session: whoever walks into one kicks it their way,
+  column of cells and thicker than it: `src/client/view/models/bark_hang.gd` draws what hangs there out of the bark.
+- Balls (`ball`, `tools/rubber`): `src/shared/game/placed/balls.gd` — a step of the session: whoever walks into one kicks it their way,
   the faster the harder, at most `ball` world units a second; off one who stands it bounces softly; a stranger kicks on
   another's land where they may open doors, its owner everywhere. `ball_roll.gd` — how it goes, the same steps on the
   server and in the picture: over slopes, not up a step, off walls and shut doors, round trunks, never into water or off a
@@ -144,7 +144,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`drop_data` with `text`) and in a chest; `_set_down` places the sign with this inscription. In the bag
   window the name has «· with an inscription». A tap on a sign opens the window `src/client/ui/things/sign_window.gd`
   (the line fields, «Save», «Turn», «Close»; without the right to build — only the text), the text above a
-  sign is drawn by `src/client/view/sign_labels.gd` with a frame and the letters of notices (a panel on the
+  sign is drawn by `src/client/view/models/sign_labels.gd` with a frame and the letters of notices (a panel on the
   interface layer above the sign's top on the screen) while the player is within `Placed.SIGN_READ` (3) cells,
   only the nearest sign's or cross's (several a cell or two apart piled their panels up); while the window is
   open there are no inscriptions. The line fields are shared input fields (`TextField.fit`:
@@ -154,7 +154,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   16×24 and 32×24 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
   wider than a cell lies along the wall: `_backed` picks the turn with the most solid cells behind it), the
   picture's bottom row at voxel level `canvas_at` of the model. The picture is the record's `text`
-  (`src/shared/game/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen,
+  (`src/shared/game/people/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen,
   then `;` and the frame's letter when it is not the first of the item's `canvas_frames`; a point is 1 + 3 × the
   dye's place + its shade, so at most `MOST_DYES` 21 dyes; `Picture.clean` reads it and writes it back, a letter
   that is no point, a dye there is not or a frame the canvas has not is bare or the first; `Placed.sign_text`
@@ -163,10 +163,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   each dye the new picture paints with and the old one did not is taken from the bag (the user's picks 3А, 5А),
   a missing one is told (`[paint_needs_dye]`) and nothing changes; the canvas is placed anew as a sign is. A
   canvas comes from the workbench painted with its `canvas_picture` (`Picture.made`, `Workshop._receive`; drawn in
-  `tools/art/painting_art.gd` as letter grids, a letter a dye shade, redrawn in more detail 2026-12-18; written into the data by `tools/make_paintings.gd`; user 2026-12-16: cleared and
+  `tools/art/things/painting_art.gd` as letter grids, a letter a dye shade, redrawn in more detail 2026-12-18; written into the data by `tools/art/make_paintings.gd`; user 2026-12-16: cleared and
   painted anew at will). Taken down it keeps its picture in the bag like a sign's words (`Inventory.TEXT_MOST` holds the largest). A point
-  is a voxel and a pixel of the world: `src/client/view/painting_model.gd` lays the picture on the linen's face
-  (z 0, one layer drawn by `tools/art/voxel_art.gd` `canvas`) and the frame a voxel round it and a voxel out
+  is a voxel and a pixel of the world: `src/client/view/models/painting_model.gd` lays the picture on the linen's face
+  (z 0, one layer drawn by `tools/art/voxels/voxel_art.gd` `canvas`) and the frame a voxel round it and a voxel out
   (user 2026-12-16: thin), in the colour chosen, outside the model's square (drawn, takes no cell);
   `Props._model` keeps a model a picture. A tap opens `src/client/ui/things/paint_window.gd` in the sign's place
   (`Hud.sign_window`), a head with the cross in the corner (over unsaved changes a second tap), the grid over the
@@ -183,7 +183,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   16×16, 16×8, 24×16, 32×24 and a runner 32×8 points, cloth at the loom) — canvases with `canvas_fringe` and no `wall`:
   they lie on the floor (`Picture.lies`), the picture on the model's top face, row 0 at its north edge, and
   `PaintingModel` draws a fringe at their short ends instead of a frame. They come woven with a pattern
-  (`canvas_picture`, `tools/art/painting_art.gd`) and are painted as a canvas is. A bare rug's text is ";"
+  (`canvas_picture`, `tools/art/things/painting_art.gd`) and are painted as a canvas is. A bare rug's text is ";"
   (`Picture.clean`): a rug text with no ";" is an old rug's from before rugs were canvases (user's pick 5Б), "" or
   the dye a vat dyed it, and it gets its pattern with that dye for the pattern's first. In the build mode a rug
   tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
@@ -194,7 +194,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   painting nor lying as a rug (`Picture.lies` is false), they come bare from the workbench and are painted at a tap as
   a canvas is (`Placed.paint`, the paint window). `Placed._set_down` sets one only where the setter may build and on
   land claimed (`Territory.claim_at`; else `[a_banner_stands_only_on_your_land]`). The model is the pole
-  (`tools/art/voxel_garden_art.gd` `banner`, `wall_flag`); its cloth is drawn apart (`src/client/view/banner_model.gd`:
+  (`tools/art/voxels/voxel_garden_art.gd` `banner`, `wall_flag`); its cloth is drawn apart (`src/client/view/models/banner_model.gd`:
   the picture a voxel thick, columns pushed across by a wave growing to the free end, 3 strengths × 6 phases, in still
   air folded by the pole and sagging) and hung by `GardenDecor` from the item's `banner_hoist` (turned with the thing),
   turned downwind (`KiteView.air_at`: none under a roof; a wall flag swings at most `WALL_SWING` from straight out of
@@ -210,8 +210,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   lets the tapper build); any other tap opens the card of the insect under the finger ([cards.md](../cards.md) «Collections»;
   `pin_action`: "pin", "look", ""; `Gathering._pin_near`). It is taken off by «[unpin_insect_n2]» in the case's own card (a held
   finger): `PIN_TAP` [cell, place], `Placed.take_off`; taken down, the case gives them all back as a table does. A fine one's
-  cork, and the frame of a case of one, are of its grade's metal. `src/client/view/insect_case.gd`
-  stands each insect's flat model (its `model`, lying, head north) up on the cork back (`tools/art/voxel_insect_art.gd`
+  cork, and the frame of a case of one, are of its grade's metal. `src/client/view/models/insect_case.gd`
+  stands each insect's flat model (its `model`, lying, head north) up on the cork back (`tools/art/voxels/voxel_insect_art.gd`
   `insect_case`: places `SLOT` voxels each and a voxel over them, from `CASE_AT`), head up (no labels, user's pick 2026-12-17), and
   puts a dark frame a voxel round and out, a glint of glass in a case's corner; `Props._model` keeps a model a set
   of insects. Shot flags `insects-room` (`places.insect_room`), `insects-net`, `insects-bag`.
@@ -221,13 +221,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   case's, paced, `Placed.tap_trophy`, where the land lets the tapper build) holding a fish whose trophy is in the bag
   hangs the heaviest of them (`best_trophy`), the one there going back into the bag, but not a lighter one
   (`trophy_action`: "hang", "lighter", "look", ""); an empty hand opens its card; the board's own card takes it off (`PIN_TAP`
-  [cell, 0]); taken down, the board gives its fish back apart. `src/client/view/trophy_board.gd` mounts the fish seen from the side on the shield
-  (`tools/art/voxel_art.gd` `trophy_board`), its rim and plate of the metal of the trophy's grade, in the colours of its own model; `SignLabels` tells its fish, weight and
+  [cell, 0]); taken down, the board gives its fish back apart. `src/client/view/models/trophy_board.gd` mounts the fish seen from the side on the shield
+  (`tools/art/voxels/voxel_art.gd` `trophy_board`), its rim and plate of the metal of the trophy's grade, in the colours of its own model; `SignLabels` tells its fish, weight and
   angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
 - Mirrors (the bundle `tools/mirrors`: bronze, an oval, and silver from two bars by a smith, glass from glass and planks,
   all at the workbench; user's picks 1А 2Б 3Г 4Б 5А, 2026-12-20) — an item with `mirror` [left, bottom, width, height] of
   its glass in the model's voxels on its front face (`mirror_round` an oval, `mirror_tint` what the glass tints), hung
-  on a wall like a canvas (`wall`; `Placed.is_mirror`). `src/client/view/wall_mirrors.gd` draws the player and the other
+  on a wall like a canvas (`wall`; `Placed.is_mirror`). `src/client/view/models/wall_mirrors.gd` draws the player and the other
   players standing within `REACH` in front of a mirror near the view on its glass (at most `MOST`): a copy of the sprite
   with `shaders/sprite_wall_mirror.gdshader`, the frame of the way the figure faces turned back across the glass and
   flipped (`seen_frame`), each corner of the upright picture moved along the view's line onto the glass's plane, so it
@@ -241,7 +241,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   client gets it in `YOU`, the others in `PERSON`. Shot flags `mirror-room`, `mirror-room-far`, `mirror-room-turn`
   (`places.mirror_room`), `mirror-window`, `mirror-window-nodye` (`mirror_window`).
 - Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
-  `src/shared/game/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
+  `src/shared/game/people/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
   [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`
   item, its text the slot's (`Books.SEP` between cover's dye, author's number and name, title ≤ `TITLE_MOST`, the
   text, the cover's Picture text of the book's `canvas_width` × `canvas_height`). The text is the writers' parts
@@ -254,7 +254,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   where the land lets one build; taken up, it gives them back. Every bookcase also shows the Library: the read-only
   `book_samples` of the book item (`Books.samples`, written by `GAME_AUTHOR`, covers from
   `tools/art/books/sample_books.py`). `Props._with_books` draws a spine a book in its cover's colour on the shelves
-  the models leave empty (`tools/art/voxel_furniture_art.gd` `bookcase`, `wall_shelf`). A tap on a bookcase opens
+  the models leave empty (`tools/art/voxels/voxel_furniture_art.gd` `bookcase`, `wall_shelf`). A tap on a bookcase opens
   `src/client/ui/things/bookshelf_window.gd` (its books and the Library to read, the bag's to set there); a book opens
   in `book_window.gd` (a full window tinted in its cover's colour, `UiStyle.tinted_panel`; tabs «Обложка» first,
   «Текст»; «Место», «Дата», «Подпись» put text in at the caret; the cover drawn and recoloured in
@@ -271,7 +271,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   makes a written book of the same text (cover, author, parts, page) from the first blank book in the bag, which is
   used up; nothing else is paid (`Books.copy`, requests `book_copy` [slot] and `book_copy_shelf` [cell, place], paced;
   on a shelf anyone near may, it stays there; `Placed.copy_book`).
-- Notes of one's own (backlog 2о item 4, `src/shared/game/notes.gd`, `src/client/ui/things/own_note_window.gd`): a blank note
+- Notes of one's own (backlog 2о item 4, `src/shared/game/people/notes.gd`, `src/client/ui/things/own_note_window.gd`): a blank note
   (`note_to`, two by hand of a paper and a charcoal) is written in its window (request `note_write` [slot, words],
   paced): up to `note_letters` letters in `note_lines` lines, signed with the writer's number and name by itself; it
   becomes the `note` item, its text `by␞author␞words` (`Notes.make`). Only its writer changes it; anyone reads it (in
@@ -289,7 +289,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   note is taken off by its writer and by whoever may build there. The sheets are drawn into the board's model by
   `Props._with_notes` (a model a set of places); a tap opens `src/client/ui/things/note_board_window.gd`, a note there
   `own_note_window.gd` (`on_board`). Tests: `signs_test` `_test_note_board`, `security_test`; shots `note-board*`.
-- A treasure of one's own (backlog 2о item 8, bundle `tools/cache`, `src/shared/game/own_treasure.gd`): a little chest
+- A treasure of one's own (backlog 2о item 8, bundle `tools/cache`, `src/shared/game/placed/own_treasure.gd`): a little chest
   (`buries_to`, by hand of 4 planks and a paper) with things in it is buried from the bag (request `bury` [slot],
   `ActionsDig.bury`) where its owner stands, a shovel in the bag: under the open sky, in natural ground a shovel digs,
   where they may build, `APART` columns from any other, at most `OWN_MOST` a player. It lies in `WorldData.buried` with what
@@ -299,7 +299,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `STEP`; the cross shows on the holder's maps as a bottle's piece does (`Treasure.spots_in`). Its window
   (`src/client/ui/things/own_map_window.gd`, the picture drawn by `map_sketch.gd`) lets its maker write the hint (request
   `map_write` [slot, words], `OwnTreasure.write`); others read it.
-- On a tree's trunk (`src/client/view/bark_hang.gd`): what hangs on a wall (`wall`, a light hung on one) hangs on a trunk
+- On a tree's trunk (`src/client/view/models/bark_hang.gd`): what hangs on a wall (`wall`, a light hung on one) hangs on a trunk
   too, its record in the cell beside the trunk's, while the bark is drawn up to 17 pixels from the trunk's middle and
   hid it (the cell's face is 4 from it). So the client draws it `BarkHang.off` from its cell: its back out of the
   farthest ring of the bark at its levels (`WorldData.bark_at`: the look's rings as the tree stands,
@@ -313,7 +313,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   seated as the build mode begins). Taps look for the thing there: `Gathering.target_at`, `Controls.placed_at`,
   `ghost_thing_at`. Tests: `view_trees_test` `_test_hung_on_trunks`, `save_test` `_hung_on_trunk`, `plans_test`
   `_test_ghost_hung`; shots `notes-trees*` (shot key `hung_trees`, `places.hung_trees`).
-- `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
+- `src/client/game/props.gd`, `src/client/view/models/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
   flame with light (`Effects.add_lamp`, `flame_style`; a cold light, `cold_light`: no flame, a steady light of its
   colour; one with `flame_tint`, a torch or a lantern of volcanic sulphur: a flame and a light of that colour,
@@ -336,7 +336,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   event `chest`); the player's workshop itself runs on the server (`PlayerLink`), the things — in its session.
 
 Beehives (backlog 2в.11, bundle `plants/beekeeping`): a store whose item has `hive` is indexed in `Placed.hives`
-and grown by `src/shared/game/hives.gd`, a step of the session every `Hives.EVERY` seconds. An empty hive takes
+and grown by `src/shared/game/beasts/hives.gd`, a step of the session every `Hives.EVERY` seconds. An empty hive takes
 a swarm (`hive_bees`, the colony item put into it) in spring and summer with the chance `1 − exp(−days /
 hive_settle)` while the bloom around it is at least `hive_bloom`; a settled one adds `hive` combs (`hive_comb`) a
 day times the bloom and the season (`SEASON_BLOOM`) up to `hive_holds`, the part of a comb kept in the thing's

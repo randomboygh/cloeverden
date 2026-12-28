@@ -1,0 +1,42 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/heron.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_bog.py, bog_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the wing beats, standing about (its neck drawn in, leaning
+# over the water, its bill in it, swallowing), the steps (`hop`, `walks`), asleep on one leg (`sit`), the blow, the death. Biomes: where it
+# lives; voices (calls, alarm): its sounds.yaml.
+# It stands in the shallows (`wades`) and goes up to fish and frogs there step by step (`fishes`); it flies off from people.
+- id: heron
+  title: "[animals.creatures.heron]"
+  mass: 1.8
+  diet: [meat]
+  speed: 5.5
+  sight: 11
+  human_wariness: 0.7
+  active: day
+  count: 5
+  brood: 2
+  sprite: heron
+  frames: 48
+  walk: 12
+  hop: 12
+  walks: true
+  sit: 2
+  hurt: 3
+  bow: 4
+  kneel: 2
+  death: 7
+  idle_anim: true
+  idle_times: [1.6, 1.2, 0.07, 0.07, 0.07, 0.35, 0.3, 0.12, 0.9]
+  graze: [18, 2]
+  views: 3
+  flies: true
+  flight: 24
+  wades: 1
+  fishes: true
+  winter: false
+  biomes: [biomes:swamp, biomes:floodplain, biomes:mangrove]
+  calls: heron
+  alarm: heron
+  health: 3
+  coat: feathers
+  carcass: small_carcass

@@ -178,14 +178,14 @@ def catch():
     """The rows of a thing in the raven's beak (its `tack`), laid over it in every column: a small light trifle under the tip of the beak from
     the side and the front, nothing from behind and where it lies dead."""
     out = []
-    beats = len(small_birds.build("raven")[0]["fly"])
+    beats, falls = [len(small_birds.build("raven")[0][state]) for state in ("fly", "dead")]
     for v, row in enumerate(land_bird("raven")):
         frames = []
         for i, cells in enumerate(row.frames):
             # Its feet are in the beak's inks; in the air they are drawn up.
             flies = 0 < i <= beats
             beak = [at for at, c in cells.items() if c in "Nn" and (flies or at[1] < row.bottom - 4)]
-            if v == 2 or not beak or i == len(row.frames) - 1:
+            if v == 2 or not beak or i >= len(row.frames) - falls:
                 frames.append({})
                 continue
             if v == 0:

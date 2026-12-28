@@ -16,8 +16,8 @@ The name is written in one place: `config/name` in `project.godot`. It is taken 
   `<Name>.console.exe`, `<Name>.x86_64`, of the archives `<name>-windows.zip`, `<name>-linux.tar.gz` and the
   release text;
 - the drawing tools: `tools/art/logo/make_logo.py` (the logo, the name in capitals on its board: the main menu's
-  `assets/ui/logo*.png` and `src/client/ui/menu/logo_places.gd`), `tools/make_splash.py` (the splash `assets/splash.png`) and
-  `tools/make_icon.py` (the link preview card `assets/web/og.png`), which take the logo from it;
+  `assets/ui/logo*.png` and `src/client/ui/menu/logo_places.gd`), `tools/art/make_splash.py` (the splash `assets/splash.png`) and
+  `tools/art/make_icon.py` (the link preview card `assets/web/og.png`), which take the logo from it;
 - the presentation `tools/promo/make_promo.py`: the teaser's end card and the key art (`docs/media/key-art.png`
   on the README) are drawn with the logo; after a rename `build` makes them again from the rendered shots
   (`shoot` first when they are gone, see `tools/promo/README.md`).
@@ -33,8 +33,8 @@ Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_i
   `io.github.randomboygh.cloeverden` (a new app: the old one's saves come over through a file, see below), the JavaScript names the page
   and the game share (`window.cloeverden_*`), the CI artifacts (`cloeverden-web` …), the library's
   `cloeverden-builds/`. Only the alias of the Android signing key, `survivium`, is kept: it is written inside
-  the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/audit/`,
-  `docs/planning/`, `docs/reports/`) keeps the name and the links of its day.
+  the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/history/`,
+  `docs/reports/`) keeps the name and the links of its day.
 
 ## How to rename
 
@@ -46,7 +46,7 @@ python3 tools/doc_index.py
 
 The script changes `config/name` and the saves folder `config/custom_user_dir_name` (the former one goes to
 the front of `OldSaves.FORMER`, so the saves move at the first start), the copies from the list above (the name
-as a whole word, as written and in capitals; `docs/audit/`, `docs/planning/`, `docs/reports/` are the history
+as a whole word, as written and in capitals; `docs/history/`, `docs/reports/` are the history
 of their day) and draws the logo, the splash and the preview card again (`tools/art/logo/README.md` names what this needs). Then look at
 `assets/ui/logo.png`, `assets/splash.png` and `assets/web/og.png`; the menu's glint, hat and
 sparrow fit any name by themselves. Last it lists the lower-case mentions left (addresses and identifiers):

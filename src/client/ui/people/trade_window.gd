@@ -1,6 +1,6 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window of a trade between two players (queue 2ж item 7; the rules are
-## src/shared/game/trades.gd, the client's copy game.trade): what the player gives (a row of
+## src/shared/game/people/trades.gd, the client's copy game.trade): what the player gives (a row of
 ## Trades.MOST cells), what the other gives, and the player's bag under them. A tap on a stack
 ## of the bag offers all of it and picks it; a tap on an offered stack picks it: the row under
 ## the offer then says how many of it go ([−] [+], «Всё») and takes it back («Убрать»). Each
@@ -13,9 +13,9 @@ extends "res://src/client/ui/kit/window.gd"
 ## hints (`_hints`), a long name is cut, and on a low screen the bag scrolls in what is left (`layout`).
 
 const Items := preload("res://src/shared/content/items.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Trades := preload("res://src/shared/game/trades.gd")
-const CardThings := preload("res://src/shared/game/card_things.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Trades := preload("res://src/shared/game/people/trades.gd")
+const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")

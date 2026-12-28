@@ -8,7 +8,7 @@ extends RefCounted
 ## `game` is the Main node.
 
 const ServerList := preload("res://src/client/net/server_list.gd")
-const Gestures := preload("res://src/shared/game/gestures.gd")
+const Gestures := preload("res://src/shared/game/people/gestures.gd")
 
 ## Somebody was hidden, or shown again.
 signal changed(id: int)

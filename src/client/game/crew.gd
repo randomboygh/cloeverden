@@ -1,6 +1,6 @@
 extends RefCounted
 ## Work in a group as the server tells it (Protocol.CREW, CREW_SWING; the rules are
-## src/shared/game/crews.gd): the works near the player may join ([[lead id, kind, at], …]
+## src/shared/game/hands/crews.gd): the works near the player may join ([[lead id, kind, at], …]
 ## nearest first), whom they help (0 nobody), how many times faster the job at their own
 ## station goes and how many help them. The action button turns green and says the work's
 ## word while the player helps, or there is a work near to join and the hand holds its tool
@@ -9,7 +9,7 @@ extends RefCounted
 ## (`swing`).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Crews := preload("res://src/shared/game/crews.gd")
+const Crews := preload("res://src/shared/game/hands/crews.gd")
 
 ## What may be joined or the help changed (the button follows).
 signal changed

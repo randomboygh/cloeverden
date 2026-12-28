@@ -1,0 +1,14 @@
+# The beavers' lodge: a family lays it by the water of its land and sleeps in it, the whole winter too (`lair`, `lair_inside`, the fields
+# as in content/animals/dens). Drawn by tools/art/voxels/voxel_bog_art.gd.
+- id: beaver_lodge
+  title: "[animals.items.beaver_lodge]"
+  description: "[animals.items.beaver_lodge.about]"
+  weight: 100.0
+  stack: 1
+  icon: beaver_lodge
+  model: beaver_lodge
+  prop: beaver_lodge
+  furniture: true
+  lair: true
+  lair_inside: true
+  source: special

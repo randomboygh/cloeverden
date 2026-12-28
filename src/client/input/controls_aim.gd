@@ -2,10 +2,10 @@ extends "res://src/client/input/controls_base.gd"
 ## The controls' part (Controls) that finds what is aimed at: a thing set down, a planned one, a beast, a pond, a trunk,
 ## the body in front.
 
-const WorldActions := preload("res://src/shared/game/world_actions.gd")
-const BarkHang := preload("res://src/client/view/bark_hang.gd")
-const Plans := preload("res://src/shared/game/plans.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
+const BarkHang := preload("res://src/client/view/models/bark_hang.gd")
+const Plans := preload("res://src/shared/game/plans/plans.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 ## A button or finger held on the world: {"button", "hand", "dig", "pos", "held", "pending"
 ## (not worked yet), "normal", "first", "last" (the plane and the first and last cells

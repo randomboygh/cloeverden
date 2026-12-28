@@ -141,7 +141,7 @@
   статического `ServerLink.join` — его ставит экран «Присоединиться» (`join_server`, перезапуск сцены) или `--join
   <url>` с `--name`, `--password` при первом запуске; тест ставит `join_url` сам; `leave_server` очищает `join`, и
   следующий запуск — свой мир; на web `?server=` только открывает «Присоединиться» с адресом, `ServerLink.offered`; с
-  `--bot` игра играет сама — `src/client/input/bot.gd`, ниже): `open` из `Main._ready` — сокет, `hello` с ключом этого
+  `--bot` игра играет сама — `src/client/input/pilot/bot.gd`, ниже): `open` из `Main._ready` — сокет, `hello` с ключом этого
   устройства (`src/client/net/player_key.gd`, [identity.md](identity.md); браузер делает первый в фоне, а
   `wait_welcome` тем временем спрашивает снова) и кодом персонажа (`player_code.gd`), `src/client/net/server_list.gd`
   (`user://servers.cfg` — недавние серверы с названием из приглашения (`title`), по какому коду каждый узнал игрока

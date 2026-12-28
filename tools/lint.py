@@ -267,7 +267,7 @@ def main() -> int:
         if data and not data.endswith(b"\n") and path.suffix not in TRAILING_EXEMPT:
             bad(path, data.count(b"\n") + 1, "no newline at the end of the file")
         text = data.decode("utf-8", errors="replace")
-        rules = path.suffix == ".gd" and path.parent == ROOT / "src/shared/game" and path.name != "dice.gd"
+        rules = path.suffix == ".gd" and (ROOT / "src/shared/game") in path.parents and path.name != "dice.gd"
         lines = text.split("\n")
         returns_typed = False
         for n, line in enumerate(lines, 1):

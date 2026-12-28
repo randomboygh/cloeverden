@@ -1,0 +1,11 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/grass_snake/bundle.yaml
+"[animals.grass_snake.bundle]": "Ужи"
+
+# content/animals/grass_snake/data/creatures.yaml
+"[animals.creatures.grass_snake]": "Уж"
+
+# content/animals/grass_snake/data/sounds.yaml
+"[animals.sounds.snake_hiss]": "Уж: шипение"

@@ -2,7 +2,7 @@ extends RefCounted
 ## The benchmark's kites (Benchmark, `kites`; the case of the novelties): so many of them flown round the player in a storm,
 ## each from a hand that is not there (KiteView): their movement, their cords and tails laid anew every frame.
 
-const KiteView := preload("res://src/client/view/kite_view.gd")
+const KiteView := preload("res://src/client/view/models/kite_view.gd")
 const Items := preload("res://src/shared/content/items.gd")
 
 ## The wind they fly in (Clock.storm_wind: a thunderstorm's), the hands' height and how far round the player they are.

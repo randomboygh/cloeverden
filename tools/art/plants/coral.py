@@ -3,7 +3,7 @@
 sea, Grass.on_floor): the plant's sprite, 8x24 a frame, two shapes (a branching staghorn coral and a low round
 head with a sea fan behind it), each in pink, then again in orange and in violet (`shades`), six frames in
 all, in content/materials/coral/sprites/plants/coral.png. Their icon and the coral things are drawn in the
-items' style by tools/make_icons.gd. Run from the repo:
+items' style by tools/art/make_icons.gd. Run from the repo:
     python3 tools/art/plants/coral.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -12,6 +12,7 @@ import sys
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 
 art.PAL.update({

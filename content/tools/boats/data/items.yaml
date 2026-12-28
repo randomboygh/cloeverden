@@ -1,6 +1,6 @@
 # Items of the "Raft and boat" bundle of the "Tools and crafting" mod: what people travel on water in. A raft or boat in
 # the hand is launched onto the water with the action button, facing the water, and you board it; at the shore the same button
-# gets you out, and the raft or boat is back in the bag (src/shared/game/actions_boat.gd); the jump button leaps off
+# gets you out, and the raft or boat is back in the bag (src/shared/game/hands/actions_boat.gd); the jump button leaps off
 # it, onto the shore near or into the water (the vessel stays afloat). `vessel` - how many
 # times faster than walking you sail in it (the swimming skill speeds these up too), `oars` - how it is seen rowed:
 # 2 a pair of oars at its oarlocks, 1 one short oar dipped on each side by turns (a canoe's), 0 none; the oars come

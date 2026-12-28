@@ -1,6 +1,6 @@
 extends RefCounted
 ## The player's trade as the server tells it (Protocol.TRADE; the rules are
-## src/shared/game/trades.gd): the askings waiting for an answer (`asks`: [[id, name]…]),
+## src/shared/game/people/trades.gd): the askings waiting for an answer (`asks`: [[id, name]…]),
 ## the trade going on ({} none: "with", "name", "mine" [[slot, count]…], "theirs" [stack…],
 ## "ready" own agreement, "their_ready") and whom the player asked (`asked`, 0 none). Asks the
 ## server to ask, answer, offer, agree and cancel through `game.net`.

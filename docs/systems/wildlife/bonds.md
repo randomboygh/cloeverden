@@ -1,6 +1,6 @@
 # Trust, names and natures of tame animals
 
-`src/shared/game/bonds.gd` (`Bonds`, statics on `Wildlife.Animal`), decision 375, backlog 2ав line 6; the user's picks
+`src/shared/game/beasts/bonds.gd` (`Bonds`, statics on `Wildlife.Animal`), decision 375, backlog 2ав line 6; the user's picks
 1А 2А 3А of 2026-12-28. The rest of a kept animal's life: [yard.md](yard.md).
 
 **A wild one** (`Animal.trust` 0..1, looked at once a second by `ActionsTame._step_trust`):
@@ -41,5 +41,5 @@ parents and trusts anew.
 the picture in a frame, the name with a pencil (`NameWindow`), the kind, five hearts with the step's word, the nature, the days
 with the owner and the parents.
 
-**Tests.** `tests/unit/bonds_test.gd`; the card and the heart in `yard_view_test.gd`, the request in `net_requests_test.gd` and
+**Tests.** `tests/unit/beasts/bonds_test.gd`; the card and the heart in `yard_view_test.gd`, the request in `net_requests_test.gd` and
 `security_test.gd`.

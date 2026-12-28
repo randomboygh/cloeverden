@@ -5,7 +5,7 @@ extends RefCounted
 ## timed is the laying and the shading of their prints and the grass lying over along their ways.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const BeastWay := preload("res://src/shared/game/beast_way.gd")
+const BeastWay := preload("res://src/shared/game/beasts/beast_way.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

@@ -14,10 +14,10 @@ collects, the trophy fish, the insects, the curios and gems, are cards themselve
 - `src/shared/content/cards.gd` — the registry: `ALL`, `BY_ID`, `SHELVES`, `WAYS` (deed → what with → cards), the ten shelves
   `CATEGORIES`, the five `GRADES`, `PARTS` 4 and `SAME` 3. A card none of whose ways is left (its beast's bundle is off) is
   not in the album.
-- `src/shared/game/album.gd` — a character's album (`who.album`): of each card the parts, how many of each grade, the best
+- `src/shared/game/player/album.gd` — a character's album (`who.album`): of each card the parts, how many of each grade, the best
   grade ever, the day; the parts that fit any card (`wild`); the ready blueprints being built (`works`).
-- `src/shared/game/card_deeds.gd` — `session.deeds`, the server's ear for what is worth parts.
-- `src/shared/game/card_things.gd` — a card as a thing (the item with `card: true`, `core:card`): its slot's text is
+- `src/shared/game/player/card_deeds.gd` — `session.deeds`, the server's ear for what is worth parts.
+- `src/shared/game/player/card_things.gd` — a card as a thing (the item with `card: true`, `core:card`): its slot's text is
   `<card id>|<grade 0..4>`; `take_out`, `put_in`, `read` (nothing for a text that is no card). In a cell of the bag, the
   hotbar, a chest or a trade it has the inner glow of its grade, as other things have that of their quality
   (`ItemIcons.glow_of`, `HotbarSlot.CARD_TINTS`): paper, copper, silver, gold, and a gem card's colours round the cell.
@@ -26,14 +26,14 @@ collects, the trophy fish, the insects, the curios and gems, are cards themselve
   rocking, the finger, the phone's tilt, the flip into another grade, its way out of the light),
   `card_face.gd` + `shaders/card.gdshader` (the drawing), `card_sheet.gd` (small cards drawn once), `card_names.gd` (the names
   on the plates), `card_ways.gd` (what the parts are got for, in words), `src/client/common/card_mini.gd` (a card in a few
-  points: wall, bag, message), `src/client/view/card_model.gd` (a card on a wall).
+  points: wall, bag, message), `src/client/view/models/card_model.gd` (a card on a wall).
 - `tools/art/cards/` — the sources of the frames and the pictures ([its README](../../tools/art/cards/README.md)).
 
 **Collections.** 42 things are cards by themselves: 15 trophy fish, 10 insects, 17 curios (finds and gems), on the shelves
 `Cards.COLLECTIONS` after the album's ten. The record of such a card has `of`, the item it is of, stands in `data/cards.yaml` of that
 item's bundle and has no ways: nothing is put together, the thing itself is the card. It is in `Cards.OF` and `Cards.KEPT`, not
 in `ALL`, so the album, the card as a thing and `album_kit` know nothing of it.
-- **Its grade is its size** (the user's pick, 2026-12-25; `src/shared/game/specimens.gd`). As a thing comes out of the world its size is rolled in
+- **Its grade is its size** (the user's pick, 2026-12-25; `src/shared/game/player/specimens.gd`). As a thing comes out of the world its size is rolled in
   the record's `size` [from, to] of `unit` (a fish has its weight, `catch_weight`), small ones oftener; one in ten passes `LINE` and is a fine one,
   copper, silver, gold or gem by how far past it is (`FROM`; a gem is some one in a hundred). It comes apart from the others with the text
   `<size>|<who found it>`, as a trophy fish does; any other is a sketch and lies in its stack. Measured is what a net catches, what is dug up, lies on
@@ -154,7 +154,7 @@ picture shows a dusk. `mini` is the picture in 12×18 points and 16 colours for 
 (`make_cards.py minis`); a card without one gets it from its picture. The things of the collections are drawn, not filmed: a relief each, before a
 filmed scene (`make_cards.py things`); each goes whole into the windows of copper, silver and gold (`fits`), a gem's alone lets it stand before the frame.
 
-**Tests.** `tests/unit/album_test.gd` (the rules, the deeds, the things, the records), `specimens_test.gd` (the collections: sizes, names, spending,
+**Tests.** `tests/unit/ui/album_test.gd` (the rules, the deeds, the things, the records), `specimens_test.gd` (the collections: sizes, names, spending,
 cases, shows), `net_requests_test.gd`, `security_test.gd` and `request_fuzz_test.gd` (the requests), `save_test.gd` (the album by hand, a card put away to
 its page, its cell, its wall; a find got, pinned, looked at and taken off),
 `server_test.gd` (the album over a restart). Pictures:

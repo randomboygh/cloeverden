@@ -6,3 +6,6 @@
 
 # content/animals/grouse/data/creatures.yaml
 "[animals.creatures.grouse]": "Black grouse"
+
+# content/animals/grouse/data/sounds.yaml
+"[animals.sounds.grouse]": "Black grouse: bubbling and hissing"

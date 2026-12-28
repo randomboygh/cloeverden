@@ -15,7 +15,7 @@ extends PanelContainer
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Content := preload("res://src/shared/content/content.gd")
 

@@ -10,9 +10,9 @@ names the builds by it. This script changes that line, the saves' folder
 `config/custom_user_dir_name` (the former one goes to the front of `OldSaves.FORMER` in
 src/client/old_saves.gd, which moves the saves at the first start), and the copies code
 cannot read: the link preview tags and the PC export paths in export_presets.cfg, and the
-name in the README and the docs (not in docs/audit/, docs/planning/, docs/reports/: dated
+name in the README and the docs (not in docs/history/, docs/reports/: dated
 history). Then it draws the logo, the splash and the icon card again (tools/art/logo/make_logo.py,
-tools/make_splash.py, tools/make_icon.py, which take the name from project.godot).
+tools/art/make_splash.py, tools/art/make_icon.py, which take the name from project.godot).
 
 Last it lists the lower-case mentions left: the repository and the web address, the Android
 package id, the JavaScript names the page and the game share, the CI artifacts. Each is a
@@ -31,7 +31,7 @@ SAVES_DIR = "godot/app_userdata/"
 FILES = ["export_presets.cfg", "README.md", "CLAUDE.md"]
 DOCS = "docs"
 # Dated history keeps the name of its day; RENAMING.md names the saves' folder.
-SKIP = ("docs/audit/", "docs/planning/", "docs/reports/", "docs/generated/", "docs/RENAMING.md")
+SKIP = ("docs/history/", "docs/reports/", "docs/generated/", "docs/RENAMING.md")
 
 
 def current_name() -> str:
@@ -85,7 +85,7 @@ def main() -> None:
 	print(("would change" if dry else "changed") + ": " + (", ".join(changed) or "nothing"))
 	if dry:
 		return
-	for tool in ("tools/art/logo/make_logo.py", "tools/make_splash.py", "tools/make_icon.py"):
+	for tool in ("tools/art/logo/make_logo.py", "tools/art/make_splash.py", "tools/art/make_icon.py"):
 		subprocess.run([sys.executable, tool], check=True)
 	left = subprocess.run(["git", "grep", "-n", "-i", old.lower(), "--", ".", ":!docs/audit", ":!docs/planning",
 		":!docs/reports", ":!docs/generated", ":!docs/RENAMING*.md", ":!" + OLD_SAVES], capture_output=True, text=True).stdout

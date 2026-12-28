@@ -5,7 +5,7 @@ Everything is made out of [config.json](config.json): SVG first, every PNG from 
 ```
 pip install resvg_py fonttools brotli pillow
 python3 tools/art/logo/make_logo.py            # the game's own: logo.svg, icon.svg here, assets/ui/logo*.png, src/client/ui/menu/logo_places.gd
-python3 tools/make_splash.py; python3 tools/make_icon.py   # the splash, every icon and the link's card, out of the same parts
+python3 tools/art/make_splash.py; python3 tools/art/make_icon.py   # the splash, every icon and the link's card, out of the same parts
 python3 tools/art/logo/make_logo.py <folder> [--set brandName="MY GAME"] [--set clover.size=87] [--config other.json]
 ```
 

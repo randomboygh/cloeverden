@@ -32,7 +32,8 @@ Every tree, palm and bush was grown anew, none of its earlier parts kept (the us
 деревья реалистичнее»; sheets 13 to 33 in the library's `cloeverden-builds/trees/realism/`). `src/grow.py` grows a
 species' trunk, boughs and twigs by its own habit (`HABIT` and a rule each: `oak`, `birch`, `broad`, `conifer`,
 `spruce`, `pine`, `palm`, `dead`), hangs a spray of leaves on a real twig's end (`LEAF`, `STYLE`, `spray`), draws its
-bark, and writes the whole `volume.yaml`: the 3 sizes x 2 variants, their winters, the stumps, the pieces of wood, the
+bark (`src/bark_maps.py`: each species' map drawn three times side by side, 64, 32 and 16 cells round, a cell a screen
+pixel, since a map read at another width loses its thin cracks by chance; 4 is a plate's lit edge), and writes the whole `volume.yaml`: the 3 sizes x 2 variants, their winters, the stumps, the pieces of wood, the
 young tree (`young`: the smallest tree's rule at the young one's size) and the sapling (`sapling`: lone leaves,
 `lone_leaf`, on `p3d_sapling.STAGES`' stems). `src/grow_bush.py` does the bushes (all but the banana). How big each
 stands is `ref/sizes.json`, measured on the trees they took the place of, so the trunks' cells of log and the stumps'
@@ -42,11 +43,16 @@ What the user holds them to: no black in a crown, on a bough or a trunk (`SHADE_
 shades keep their contrast and go to a dark hue of the tree's own leaves, not to blue and not to pale; the maple's leaves small;
 the pine's crown calm (cushions of needles, no lone strokes); no twig with a bright line of its own.
 
-From the repository's root, after a change of either program (a few seconds a species, `xargs -P 4` over the keys):
+A change of the wood alone must leave the crowns as they are: the crown takes its chances from the same `rng` after the
+roots, so `roots` first uses up what `former_roots` did, and `git diff` of `look.yaml` stays empty after `tree_fit.gd`
+(else the species needs a new `since`, and old worlds grow its trees again).
+
+From the repository's root, after a change of either program (a few seconds a species, `xargs -P 4` over the keys; the
+first once `setup.py` has run):
 
 ```
-python3 tools/art/trees/src/grow.py . oak,birch,...            # the keys: export_p3d.KEYS
-python3 tools/art/trees/src/grow_bush.py . [raspberry,...]     # all bushes by default
+(cd tools/art/trees/src && python3 grow.py ../../../.. oak,birch,...)   # the keys: export_p3d.KEYS
+(cd tools/art/trees/src && python3 grow_bush.py ../../../.. [raspberry,...])   # all bushes by default
 python3 tools/art/trees/src/export_shade.py [key,...]
 python3 tools/art/trees/src/order_crowns.py [key,...]
 python3 tools/art/trees/src/crown_shade.py [key,...]

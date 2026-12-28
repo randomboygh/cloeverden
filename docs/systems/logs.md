@@ -446,8 +446,8 @@ that grew, the most first (`Benchmark._work_change`); the run ends on its tab of
 
 ## Tests and shots
 
-`tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
-the runs kept, the report shared as a file: its name, the whole text, the last one alone), `tests/unit/report_test.gd`
+`tests/unit/ui/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
+the runs kept, the report shared as a file: its name, the whole text, the last one alone), `tests/unit/ui/report_test.gd`
 (what an anonymous line must not name, the last run and the page's lines, what was pressed last, the title and the link's
 length, a consent to an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
 after a crash; `_run_freeze`: the card, the line, the pause), `tests/browser_smoke.mjs` (`reportAfterCrash`: a page killed,

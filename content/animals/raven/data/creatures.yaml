@@ -15,16 +15,16 @@
   count: 2
   brood: 0.8
   sprite: raven
-  frames: 28
-  walk: 8
+  frames: 37
+  walk: 12
   hop: 8
   walks: true
   call: 4
   call_aside: true
-  death: 1
+  death: 6
   idle_anim: true
   views: 3
-  graze: [11, 2]
+  graze: [15, 2]
   bow: 2
   flies: true
   flock: [2, 2]

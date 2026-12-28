@@ -19,10 +19,10 @@
   brood: 1.5
   sprite: owl
   biomes: [biomes:forest, biomes:taiga]
-  frames: 21
-  walk: 8
+  frames: 30
+  walk: 12
   hop: 8
-  death: 1
+  death: 6
   idle_anim: true
   views: 3
   flies: true

@@ -1,7 +1,7 @@
 # Architecture
 
-Status: ACTIVE, checked against the code of `main` on 2026-11-14 (PR #581). Only what exists is here; the
-ideas (the editor, mods' scripts) are in the library, `plan/architecture/`. A Russian copy:
+Status: ACTIVE, checked against the code of `main` on 2026-12-28 (PR #1991). Only what exists is here; the
+ideas (mods' scripts) are in the library, `plan/architecture/`. A Russian copy:
 [ARCHITECTURE_RU.md](ARCHITECTURE_RU.md).
 
 ## Layers
@@ -31,7 +31,7 @@ graph TD
 ```
 
 - `src/shared/` is what the server runs. It loads nothing from `src/client/` and `src/server/`: `_test_layers`
-  in `tests/unit/content_test.gd` checks it, a violation fails CI.
+  in `tests/unit/content/content_test.gd` checks it, a violation fails CI.
 - Inside `src/shared/`: `content/` loads no other folder of `src/`, `world/` loads only `content/`, `net/`
   only `content/`, `game/` — `content/`, `world/` and `net/protocol.gd` (a sign's text is cleaned by
   `Protocol.clean_text`, PR #452). The same `_test_layers` checks this (it has no ban for `game/`).
@@ -46,7 +46,7 @@ graph TD
   `ui_icons.gd`, `ui_icons_later.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), its tilt (`tilt.gd`), the marks of sounds' directions
   (`sound_marks.gd`), the 3/4 view's arithmetic (`pixel_view.gd`), the atlas of materials (`pixel_textures.gd`), the
   pictures of things (`item_icons.gd`), the words of a death (`death_words.gd`); it loads nothing else from the client.
-  `tests/unit/content_test.gd` (`CLIENT_LAYERS`) fails on a load against the order.
+  `tests/unit/content/content_test.gd` (`CLIENT_LAYERS`) fails on a load against the order.
 - Scripts are connected by a `preload("res://…")` constant with the full path, with no `class_name`; a base
   script is extended by `extends "res://…"`. When a file is moved only the paths change.
 - Everything `main.gd` loads through `preload` is compiled at every start before the menu (this is most of
@@ -65,7 +65,7 @@ The graph by folders from the code: [DEPENDENCIES.md](DEPENDENCIES.md).
 | `scenes/start.tscn` (the main scene in `project.godot`) | `src/client/start.gd` — the main menu alone, then `main.tscn` ([below](#the-menus-own-scene)) |
 | `scenes/main.tscn` | `src/client/main.gd` — the game |
 | `godot --headless --path . -- --server [--port N] [--seed N \| --world <folder>]` (from a PC build — `Cloeverden.console.exe --headless -- --server`) | `scenes/server.tscn` with `src/server/server_main.gd` — a server without a window ([systems/network.md](systems/network.md)) |
-| `godot --path . -- --join ws://host:port [--name X] [--bot]` | the game joining a server at once; with `--bot` it plays itself (`src/client/input/bot.gd`) |
+| `godot --path . -- --join ws://host:port [--name X] [--bot]` | the game joining a server at once; with `--bot` it plays itself (`src/client/input/pilot/bot.gd`) |
 | The Android APK (the preset `Android` in `export_presets.cfg`) | the same scenes; Android draws with Vulkan (decision 188, [systems/android.md](systems/android.md)) |
 | `godot --headless --path . --script res://tests/<name>.gd` | the tests, each `extends SceneTree` |
 | `godot … --script res://tools/<name>.gd` | tools: the validator, screenshots, the map, benches, asset makers |
@@ -104,7 +104,7 @@ its work in it from its first frame.
 
 ### The menu's own scene
 
-The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with some 90 scripts of the game's 580,
+The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with a small part of the game's 850 scripts,
 because compiling them all was seven of the ten seconds to the menu, and the seconds grow with every line written. The
 scene stands in for Main: `MainMenu`, `Settings`, `SaveChoice` (which world «Continue» is, the first part of
 `save_game.gd`) and `SoundBase` (the clicks, the first part of `sound.gd`) take it as `game` and find there the same
@@ -132,7 +132,7 @@ In the browser the page builds the shaders of the last start meanwhile, at a pla
 build, and has since before the engine was there (`tools/web_programs.js`); `Rest` tells it how long the menu has been let be, and when a loading waits
 ([pitfalls.md](systems/rendering/pitfalls.md)).
 
-With nothing left to load Main goes on to what every world needs (`WorldAhead`, `src/client/view/world_ahead.gd`), a part a
+With nothing left to load Main goes on to what every world needs (`WorldAhead`, `src/client/view/shaders/world_ahead.gd`), a part a
 frame and only while the menu is let be and still (`Calm`): the materials (`Main.materials_step`), then in the browser the shader
 programs they bring, built by the page one at a time, the lightest first and a heavy one only once the menu has stood
 untouched for 3 s or 10 s, as a phone's picture stands while it is built; on Android's renderer the engine's worker threads
@@ -209,12 +209,13 @@ stops Main and the session's steps but not the node: the world keeps being finis
   of its config (`src/server/config.gd`).
 - `WorldActions` is a chain of parts by topic (`actions_base` ← `actions_gather` ← `actions_fight` ←
   `actions_water` ← `actions_dig` ← `actions_build` ← `actions_farm` ← `actions_nature` ← `actions_tame` ←
-  `actions_boat`, decision 168): building by blueprint and build mode (`plans.gd`), farming and farm mode
+  `actions_catch` ← `actions_leister` ← `actions_pond` ← `actions_boat` ←
+  `actions_dive`, decision 168): building by blueprint and build mode (`plans.gd`), farming and farm mode
   (decision 169), nature growing over and spreading in the warm seasons, taming, rafts and boats
   (`vessels.gd` keeps the vessels on the water, decision 178). Gestures and signs are kept on the server too
   (`gestures.gd`, `placed.gd`, decision 183) and told to the others in their `people` entries and events.
 - A signal is connected by a method, not by a lambda with `self`: a lambda holds the object, and a
-  RefCounted is not freed (see `src/shared/game/character_base.gd`).
+  RefCounted is not freed (see `src/shared/game/player/character_base.gd`).
 
 ## Work by frames
 
@@ -254,7 +255,7 @@ by hash in `user://mod_cache/` (`mod_cache.gd`, the oldest go past the limit) an
 Windows are assembled from the kit (`src/client/ui/kit/`: `kit.gd` static parts, `window.gd`, `switch.gd`,
 `choice_rows.gd`, `slot_strip.gd`, `fading_list.gd`, `two_tap.gd`, `shade.gd`) with the shared style
 `common/ui_style.gd`; a new window is made from the kit, and a new shared part goes into the kit and the
-«Interface gallery» («Testing → Debug», `tests/unit/ui_test.gd`). Details: [systems/ui.md](systems/ui.md).
+«Interface gallery» («Testing → Debug», `tests/unit/ui/ui_test.gd`). Details: [systems/ui.md](systems/ui.md).
 
 ## Testing on a server
 

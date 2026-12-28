@@ -3,7 +3,7 @@
 # themselves in the dark hours, near players and far alike (`night_catch`): `night_mean` in a whole night on average
 # with one of `night_bait` in it (the "Fishing rod" bundle's bait, or raw meat or fish of "Animals"; one eaten a
 # crayfish), `night_bare` of that without; `night_holds` at most. Frozen over, it catches nothing. They stay in it
-# alive and do not spoil (`keeps`), taken out like from a chest (src/shared/game/actions_tame.gd).
+# alive and do not spoil (`keeps`), taken out like from a chest (src/shared/game/hands/actions_tame.gd).
 - id: crayfish_trap
   title: "[tools.items.crayfish_trap]"
   description: "[tools.items.crayfish_trap.about]"

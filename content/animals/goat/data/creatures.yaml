@@ -30,14 +30,14 @@
   count: 8
   brood: 1
   sprite: goat
-  frames: 47
+  frames: 49
   shade: 0.66
   walk: 12
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   breathes: true
   kneel: 2
@@ -91,7 +91,7 @@
   active: day
   count: 0
   sprite: buck
-  frames: 52
+  frames: 54
   shade: 0.66
   walk: 12
   attack: 5
@@ -100,7 +100,7 @@
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   breathes: true
   kneel: 2
@@ -150,14 +150,14 @@
   active: day
   count: 0
   sprite: kid
-  frames: 47
+  frames: 49
   shade: 0.66
   walk: 12
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   breathes: true
   kneel: 2

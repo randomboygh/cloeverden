@@ -48,15 +48,15 @@ timings are noisy on a busy machine, before blaming the code run it alone.
 - The Compatibility renderer lights an object by no more than `max_lights_per_object` (32) fires: a chunk's
   mesh is one object, beyond the limit neighbouring chunks are lit by different fires.
 
-**Tests.** `tests/unit/mesher_test.gd` (`mesher`, `cap`, `patch`: trees in a forest, taiga and jungle felled
+**Tests.** `tests/unit/world/mesher_test.gd` (`mesher`, `cap`, `patch`: trees in a forest, taiga and jungle felled
 one by one, a dug cell, a trunk laid and taken away — the glue equals a full rebuild; `closed`: small pieces of ground
 looked at along the view of the eight turns, where no line of sight may get in between two faces and see one's back or
-nothing at all: a new shape of ground gets a case there), `tests/unit/contact_shadow_test.gd`
-(what the faces carry of the contact shadow, by small worlds of heights), `tests/unit/ground_shift_test.gd`
+nothing at all: a new shape of ground gets a case there), `tests/unit/world/contact_shadow_test.gd`
+(what the faces carry of the contact shadow, by small worlds of heights), `tests/unit/world/ground_shift_test.gd`
 (the smooth outlines: which corners move and how far, that they hold by what is dug, built or set down, that chunks agree
-at their edges, that the way there and back meets), `tests/unit/wood_shade_test.gd`
+at their edges, that the way there and back meets), `tests/unit/world/wood_shade_test.gd`
 (the shadow round trunks, stumps, young trees and lying logs: the marks on the tops, read back as the shader reads them,
-against the bark), `tests/unit/view_test.gd` (`edge_haze`: the fog is whole
+against the bark), `tests/unit/view/view_test.gd` (`edge_haze`: the fog is whole
 over a missing chunk at once, dissolves over a built one, and its quad; a frame with nothing changed looks over neither
 the chunks nor the land round about), `tests/frame_test.gd` (the step's limit — with `LAG_BUDGET_US`, and `JUMP_BUDGET_US` for the frames just after a jump while the screen lags), `tools/bench_mesh.gd`,
 `tools/bench_edit.gd`, `tools/bench_turn.gd`, `tools/profile.gd`.

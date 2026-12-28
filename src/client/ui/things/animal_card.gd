@@ -13,10 +13,10 @@ extends "res://src/client/ui/kit/tap_card.gd"
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
-const Bonds := preload("res://src/shared/game/bonds.gd")
+const Bonds := preload("res://src/shared/game/beasts/bonds.gd")
 const Natures := preload("res://src/shared/content/natures.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 

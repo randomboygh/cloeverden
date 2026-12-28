@@ -403,10 +403,64 @@ class Sparrow(Land):
     top_bands, under_bands = ((-1.4, "l"), (1.4, "m")), ((-9, "v"),)
 
 
+class Heron(Land):
+    """Broad bowed wings that beat slowly, the neck folded on the shoulders, the legs far behind the tail."""
+
+    size = 0.72
+    flap, rest, bend = 32, 8, 30
+    root, arm, hand, sweep = (1.5, 1.2), 9.4, 10.0, 2.0
+    chord = [(3.0, -5.0), (4.0, -4.8), (3.2, -4.0), (0.6, -2.8)]
+    length, width = 6.6, 2.7
+    head, beak, tail = (9.0, 2.2, 2.0), (5.6, 0.95, "o"), (-5.0, -8.0, 1.8)
+    inks = "lwmwbwe"
+    edge = "D"
+    top_bands, under_bands = ((-1.6, "l"), (1.8, "s")), ((-0.6, "m"),)
+
+    def body(self):
+        super().body()
+        for side in (1, -1):
+            self.scene.rod((-5.5, side * 0.5, -0.4), (-15.0, side * 0.4, -0.2), 0.75, 0.7, "r", 12)
+
+
+class Eagle(Land):
+    """Long broad wings, their tips spread and raised as it hangs in the air, a golden nape."""
+
+    size = 0.8
+    flap, rest, bend = 34, 8, 26
+    glide = (9, 7)
+    root, arm, hand, sweep = (1.8, 1.2), 9.4, 10.6, 2.4
+    chord = [(3.6, -4.6), (4.8, -4.8), (3.8, -4.2), (1.4, -3.0)]
+    length, width = 7.0, 3.2
+    head, beak, tail = (8.4, 1.0, 2.5), (2.4, 1.0, "o"), (-5.4, -11.0, 3.2)
+    inks = "lmDhHhe"
+    edge = "D"
+    top_bands, under_bands = ((-1.8, "m"), (1.6, "s")), ((-1.0, "m"),)
+
+
+class Ptarmigan(Grouse):
+    """White wings all the year over a mottled back."""
+
+    size = 0.66
+    beak = (1.2, 0.8, "n")
+    inks = "lwDlb.e"
+    edge = "v"
+
+    def arm_letters(self, f, k, top):
+        return banded(f, "v", (-1.8, "w")) if top else filled(f.shape, "w")
+
+    def hand_letters(self, f, k, top):
+        return banded(f, "v", (-0.8 - 1.5 * k, "w"))
+
+
+class PtarmiganWhite(Ptarmigan):
+    inks = "swDss.e"
+
+
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
-LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow}
+LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron,
+        "eagle": Eagle, "ptarmigan": Ptarmigan, "ptarmigan_white": PtarmiganWhite}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
-BEATS, BRAKES = 8, 4
+BEATS, BRAKES = 12, 4
 
 
 def seen(bird, outlined=True):
@@ -428,5 +482,5 @@ def flight(name, plan=False):
 
 
 def strokes(name):
-    """The four strokes of the wings of a bird of the land: the side, the front, the back."""
-    return [[seen(LAND[name](yaw, i * pi / 4)) for i in range(8)] for yaw in (0, pi / 2, -pi / 2)]
+    """A beat of the wings of a bird of the land: the side, the front, the back."""
+    return [[seen(LAND[name](yaw, 2 * pi * i / BEATS)) for i in range(BEATS)] for yaw in (0, pi / 2, -pi / 2)]

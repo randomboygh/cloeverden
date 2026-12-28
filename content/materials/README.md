@@ -47,6 +47,7 @@ content/materials/
   iron/                    "Iron": ore as a cell (role: ore, veins: 0.6, hardness 4 — needs a bronze pickaxe),
                            a bloom (ore with charcoal in the bloomery) and an ingot (bloom with charcoal in the forge)
   leather/                 "Leather": an item and a recipe: a hide with fat from "Animals" on the drying rack of "Tools"
+  paper/                   "Paper": sheets of fibre dried on the drying rack of "Tools"; books are sewn of it
   bone_glue/               "Bone glue": an item and a recipe: bones from "Animals" on a campfire, in a clay pot
   finds/                   "Finds": fossils (an ammonite, a bone, a leaf's imprint) deep in dug stone, a geode, amber in sand, clay and peat
                            (patches of the materials' `finds`; never in a block a player put there); set down as curios.
@@ -75,8 +76,8 @@ texel on a face; a world cell takes 8×8 texels, so the picture covers 2×2 cell
 repeats further. A texture can be drawn in any editor. The average colour of the top becomes the
 material's colour on the minimap, on the map and in the particles when digging.
 
-The prototype's textures are drawn by code (`tools/art/texture_art.gd`) and written into the mods by the command
-`godot --headless --path . --script res://tools/make_textures.gd -- [material ...]` (with no names —
+The prototype's textures are drawn by code (`tools/art/things/texture_art.gd`) and written into the mods by the command
+`godot --headless --path . --script res://tools/art/make_textures.gd -- [material ...]` (with no names —
 all of them; a hand-drawn texture is overwritten, so name what to redo).
 
 ## How it works

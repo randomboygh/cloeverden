@@ -150,7 +150,7 @@ func _made() -> Dictionary:
 		"tree_volume (TUBES)": trees.variant(tree, ["TUBES"]),
 		"tree_volume (TUBES, OUTLINE)": trees.variant(tree, ["TUBES", "OUTLINE"]),
 		"tree_volume (CASTER)": trees.caster(tree),
-		"world (ghost)": load("res://src/client/view/plan_blocks.gd").ghost_shader(),
+		"world (ghost)": load("res://src/client/view/marks/plan_blocks.gd").ghost_shader(),
 		"leaves (bush)": load("res://src/client/main_scene.gd").bush_variant(load("res://shaders/leaves.gdshader")),
 		"menu_glint (logo)": glint.logo_material.shader,
 		"menu_glint (glow)": glint.material.shader,

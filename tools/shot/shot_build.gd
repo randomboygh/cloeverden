@@ -2,8 +2,8 @@ extends "res://tools/shot/shot_bag.gd"
 ## The build and farming modes, gestures and the death screen in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
-const PlansCopy := preload("res://src/shared/game/plans.gd")
-const Body := preload("res://src/shared/game/body.gd")
+const PlansCopy := preload("res://src/shared/game/plans/plans.gd")
+const Body := preload("res://src/shared/game/player/body.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 
@@ -731,7 +731,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 	if shot.has("melody"):
 		# The player plays the first of the melodies made beforehand on instrument `melody`
 		# (an item id), as if the server said so (Instruments.heard): its pose, its notes.
-		var tune: Dictionary = load("res://src/shared/game/music.gd").presets()[0]
+		var tune: Dictionary = load("res://src/shared/game/people/music.gd").presets()[0]
 		main.instruments.heard(main.link.my_id(0), shot.melody, tune, "main", 0.0)
 		for i in 6:
 			await process_frame

@@ -1,12 +1,12 @@
 """The movements of the beasts of the desert and the savanna (beasts_dry.py), put into beast_moves.FRAMES: those on four legs go by
-its common ones, the ostrich on its two and the scorpion by the ones here. An attack is six frames, as the bear's.
+its common ones, the ostrich on its two and the scorpion by the ones here. An attack is six frames.
 """
 from math import pi, sin
 
 import beast_kit
 import gaits
-from beast_kit import bounds, far, moved, part
-from beast_moves import BACK, FRAMES, FRONT, SIDE, all_moved, bottom, four_legged, ground_of, hung, lying, on_ground, shut, swollen
+from beast_kit import bounds, clipped, far, moved, part, raised, turned
+from beast_moves import BACK, DROOPS, FRAMES, LIFTED, FRONT, SIDE, all_moved, bottom, four_legged, ground_of, hung, lying, on_ground, shut, swollen
 from beasts_dry import PARTS
 
 CAMEL_GRAZING = [
@@ -227,18 +227,17 @@ ppp......
         moves["limp"] = [walks(t, (1, round(max(0, sin(2 * pi * t))))) for t in gaits.rounds(gaits.WALK)]
         moves["run"] = [runs(t) for t in gaits.rounds(gaits.RUN)]
         if side:
-            half = [part(10, 4, "..hhh..\n.hhppp.\n.hpEpoo\n..peepO\n..ppp..\n.ppP...\n.ppP...\n.wwv...")]
-            pecks = [pose(heads=half), pose(heads=down, nod=(0, -1)), pose(heads=down), pose(heads=down, nod=(0, -1)), pose(heads=down)]
+            pecks = [pose(heads=turned(neck, by)) for by in (20, 42, 66)] + [pose(heads=raised(down, 26))] + [pose(heads=down, nod=(0, -1)), pose(heads=down), pose(heads=down, nod=(0, -1)), pose(heads=down)]
         else:
-            pecks = [low(3), low(8), low(10), low(9), low(10)]
+            pecks = [low(2), low(4), low(6), low(8), low(9), low(10), low(9), low(10)]
         moves["idle"] = pecks + [pose(), pose(nod=(0, -1)), pose(nod=(1 if side else 0, 0))]
         moves["kneel"] = [pose(((0, 3), (0, 3)), (0, 3), kneels=True), pose(((0, 6), (0, 6)), (0, 6), kneels=True)] if side else [
             pose(by=(0, 3)), pose(by=(0, 6))]
         floor = bottom(legs[:1])
         sunk = floor - bottom(trunk)
 
-        def sits(chest):
-            shown = all_moved(asleep, 0, sunk)
+        def sits(chest, nod=0):
+            shown = all_moved(asleep, 0, sunk + nod)
             if view == BACK:
                 return on_ground(ground, [], shown + all_moved(chest, 0, sunk), [], all_moved(over, 0, sunk))
             return on_ground(ground, [], all_moved(chest, 0, sunk), [], shown)
@@ -258,19 +257,25 @@ ppp......
                 [lying(shin, -6, floor - 2, left=True)],
                 [shut(p) for p in along],
             )
-            falling = on_ground(ground, [lying(shin, -5, floor - 4, left=True)], all_moved(trunk, 0, sunk - 2), [], all_moved(asleep, 2, sunk + 2))
+            falling = [
+                on_ground(
+                    ground, [lying(far(shin), -6, floor - 4, left=True)], all_moved(trunk, 0, sunk - down), [lying(shin, -5, floor - 2, left=True)],
+                    turned(clipped(all_moved(asleep, 0, sunk - down), floor - 3), by) if by < DROOPS[-1] else turned([shut(p) for p in along], -LIFTED),
+                )
+                for down, by in zip((1, 0, 0), DROOPS)
+            ]
         else:
             fallen = all_moved(asleep, 0, sunk + 5)
             if view == BACK:
                 dead = on_ground(ground, [], all_moved(asleep, 0, sunk + 3) + all_moved(trunk, 0, sunk), [], all_moved(over, 0, sunk))
             else:
                 dead = on_ground(ground, [], all_moved(trunk, 0, sunk), [], fallen)
-            falling = sits(trunk)
+            falling = [sits(trunk, nod) for nod in (0, 2, 4)]
         moves["death"] = [
             pose(((0, 2), (0, 2)), (0, 2), (0, 1), asleep, kneels=True),
-            pose(((0, 5), (0, 5)), (0, 5), (1 if side else 0, 2), asleep, kneels=True),
-            falling,
-            dead,
+            pose(((0, 4), (0, 4)), (0, 4), (0, 1), asleep, kneels=True),
+            pose(((0, 6), (0, 6)), (0, 6), (0, 1), asleep, kneels=True),
+            *falling,
             dead,
         ]
         if side:
@@ -331,7 +336,7 @@ def scorpion():
             moves["attack"] = [pose(claw=lifts), pose(tail=(0, -1), claw=lifts), pose(tail=(0, far_out)), pose(tail=(0, 3 * far_out)), pose(tail=(0, far_out)), pose()]
         folded = all_moved(claws, 0, 1)
         curled = on_ground(ground, folded if view == BACK else [], all_moved(body, 0, 1), [] if view == BACK else folded, all_moved(sting, 0, 3))
-        moves["death"] = [pose(tail=(0, 1)), pose(tail=(0, 2)), curled, curled, curled]
+        moves["death"] = [pose(tail=(0, 1), claw=lifts), pose(tail=(0, 1)), pose(tail=(0, 2)), curled]
         out.append(moves)
     FRAMES["scorpion"] = out
 

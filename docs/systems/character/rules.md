@@ -9,7 +9,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `character_needs.gd` (warmth, rain, spoiling, `act`, `give`, `eat`, sleep, beds, seats, `wear`, `throw_away`) ←
   `character.gd` (`update`, death, the sack and grave, respawning, `to_dict`/`from_dict`). The text below names
   the character as a whole.
-- `src/shared/game/character.gd` — the character's rules (`in_hands`, `act`, `give`, `eat`, `wear`,
+- `src/shared/game/player/character.gd` — the character's rules (`in_hands`, `act`, `give`, `eat`, `wear`,
   `take_off`, `throw_away`, `die`, `revive`, `respawn_points` (with `find_respawns`: the last own bed —
   respawning lying in it, `Placed.lying_spot`, — then own and the team's campfires, `docs/systems/territory.md`),
   `to_dict` / `from_dict`); the signal `state_changed`. The death sack lies `SACK_DAYS` (5) game days: the
@@ -39,7 +39,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   and «Stays with you» go by the first (`DeathScreen.STAYS`). A server's rule: «Death» in its window's «Settings», `[rules]
   death_loss` in `server.cfg`, `--death nothing|bag|all`; the worlds of a device: «Settings» → «Game» → «Death», in force at once.
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
-- `src/shared/game/sacks.gd` — a death's sack where nobody gets to it (backlog 2р item 3, decision 228): in water deeper
+- `src/shared/game/placed/sacks.gd` — a death's sack where nobody gets to it (backlog 2р item 3, decision 228): in water deeper
   than a man is tall (`DEEP`; in shallower it lies on the bottom) or under the ice, on ground that burns (lava), in a cell a
   body does not fit in (built over, a thing set down there), goes on to the nearest dry cell a body stands on that a
   way leads to: `_go` takes the columns ring by ring from the sack, over water, lava and the ground by a level up or down
@@ -54,7 +54,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   The owner's marks and the death screen follow (`Character.sack_lies`, known by `by` and the sack's day; also when
   it went while they were away), a teammate's list too; the screen says «waits on the nearest dry ground» once it lies farther than
   `DeathScreen.SACK_BESIDE` from where they fell. Nobody dies on land not made yet (`update`): the sack would be lost there.
-- `src/client/view/way_back.gd` (`WayBack`, held by `Sky.way_back`) — the first `TIME` (300 s of play, the last `FADE` 30 s
+- `src/client/view/marks/way_back.gd` (`WayBack`, held by `Sky.way_back`) — the first `TIME` (300 s of play, the last `FADE` 30 s
   going out) after a death, on the player's own screen alone: a soft light round them where they hold none
   (`Sky._update_torch`: `REACH` 5.5, `ENERGY` 0.75, as strong as the dark is), and, while a sack whose mark they have not
   put away lies farther than `NEAR` and it is dark (`DARK`), amber sparks drawn towards it (`Effects.lead`; the user's word
@@ -62,7 +62,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   of a walker, which goes on being drawn towards the sack). `Sky.hold_way_back`
   holds it all on for the benchmark and the shots `sack-way*`. Others do not see one by it and no beast fears it (`Sight` knows held lights only). It goes on after a
   world is entered anew: counted from `Character.born` by the clock.
-- `src/client/view/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
+- `src/client/view/effects/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
   falls (`Player.DEATHS`, one at random, user's pick 2026-11-30: sat down, lay down and died; fell on the back;
   fell face down; the feet keep their place and the body goes over to the side; in water it lies as asleep;
   a world left dead shows it lying at once) and stays on the last frame (`Player.dead`), and one look of `DeathFx.LOOKS` is picked at
@@ -74,7 +74,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   pixels, `death_light`), the control draws the small things over the picture, a pixel of the low-res image
   each (`CameraRig.origin_px`, `view_scale`). At the moment of death the world slows (`SLOWEST` → 1 over
   `SLOW_FOR`, only in one's own world with no one else in it: `Engine.time_scale`), the world's sounds and the
-  music are muffled while it lies dead (`Sound.hush`), the sound `death` plays and the look's own
+  music are muffled while it lies dead (`Volumes.hush`), the sound `death` plays and the look's own
   `death_<look>` after `LOOK_SOUND_AT`; the clock is the real one. On coming back it fades out (`FADE_OUT`).
   The death screen's red shade is drawn only without a look. Shots `death-<look>` (`death_look`, `death_step`
   a frame).

@@ -4,9 +4,9 @@ extends "res://src/client/input/controls_aim.gd"
 
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Whetstone := preload("res://src/shared/game/whetstone.gd")
-const Gestures := preload("res://src/shared/game/gestures.gd")
-const HandsAhead := preload("res://src/client/input/hands_ahead.gd")
+const Whetstone := preload("res://src/shared/game/craft/whetstone.gd")
+const Gestures := preload("res://src/shared/game/people/gestures.gd")
+const HandsAhead := preload("res://src/client/input/work/hands_ahead.gd")
 ## The share of a swing at which the tool strikes: the bits fly then (Effects.burst).
 const STRIKE := 0.5
 ## Seconds from the blow that fells a tree to its thud on the ground (Vibration "tree").

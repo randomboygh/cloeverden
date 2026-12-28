@@ -22,21 +22,23 @@
   brood: 3
   sprite: grouse
   biomes: [biomes:forest, biomes:taiga, biomes:birch_grove, biomes:forest_steppe, biomes:peat_bog]
-  frames: 31
-  walk: 8
+  frames: 37
+  walk: 12
   hop: 8
   walks: true
   hurt: 4
-  death: 4
+  death: 6
   idle_anim: true
   views: 3
-  graze: [11, 2]
+  graze: [15, 2]
   bow: 2
   flies: true
   flight: 16
   flock: [2, 4]
   roost: trees
   likes: [plants:cranberry]
+  calls: grouse
+  alarm: grouse
   health: 2
   coat: feathers
   carcass: small_carcass

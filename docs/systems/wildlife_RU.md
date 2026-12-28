@@ -36,13 +36,13 @@
 `gen.lay_out`. Ныряет только рыба (см. «Глубина»); сторона зверя у клиента выводится из его движения, сервер её
 не знает. Голоса бандл приносит готовыми `.wav` (синтез — таблица в `tools/make_sounds.gd`).
 
-**Тесты.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`, `fishing`,
-`birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_day_test.gd` (день),
-`tests/unit/wildlife_homes_test.gd` (логова и детёныши), `tests/unit/wildlife_strikes_test.gd` (удары, копьё, стая),
-`tests/unit/wildlife_herds_test.gd` (численность по округам: убийства, уловы, страх, весна, уход охотников,
-сохранения), `tests/unit/wildlife_feed_test.gd` (стаи, усталость, тела, падальщики, гниение, вороны у грядок и пугало;
-стая ждёт тактов мышления, а не порядка случайных чисел), `tests/unit/yard_test.gd` и `tests/unit/yard_flock_test.gd`
-(двор), `tests/unit/raven_test.gd` (ворон); рисованные: `tests/unit/view_creatures_test.gd` (`animal_flinch`,
+**Тесты.** `tests/unit/beasts/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`, `fishing`,
+`birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/beasts/wildlife_day_test.gd` (день),
+`tests/unit/beasts/wildlife_homes_test.gd` (логова и детёныши), `tests/unit/beasts/wildlife_strikes_test.gd` (удары, копьё, стая),
+`tests/unit/beasts/wildlife_herds_test.gd` (численность по округам: убийства, уловы, страх, весна, уход охотников,
+сохранения), `tests/unit/beasts/wildlife_feed_test.gd` (стаи, усталость, тела, падальщики, гниение, вороны у грядок и пугало;
+стая ждёт тактов мышления, а не порядка случайных чисел), `tests/unit/beasts/yard_test.gd` и `tests/unit/beasts/yard_flock_test.gd`
+(двор), `tests/unit/beasts/raven_test.gd` (ворон); рисованные: `tests/unit/view/view_creatures_test.gd` (`animal_flinch`,
 `boar_states`: кадры кабана и его тело, `fox_states`: лисы, `grouse_states`: взмахи крыльев и шаги тетерева,
 `deer_states`: оленя).
 

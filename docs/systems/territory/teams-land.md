@@ -3,7 +3,7 @@
 Part of [Teams and territory](../territory.md). Teams, the boundary post and plots.
 
 **How it is built (Т1)**
-- `src/shared/game/teams.gd` — the world's teams: a player has no more than one; one enters a team by an
+- `src/shared/game/people/teams.gd` — the world's teams: a player has no more than one; one enters a team by an
   invitation of its member (`invite` → `accept`, an invitation waits `INVITE_TIME` 120 s, `decline` — a
   refusal); a player without a team who called another makes a team when the other agrees and becomes the
   senior (`lead`), the name — «Team <name>». Only the senior excludes (`kick`), they also rename (`rename`, up
@@ -57,7 +57,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   world. The hidden ones who are not in the world stand after the others on the tab, to be shown again. Tests
   `hidden_test`, `server_test` `_run_hidden`; shot `team-person-hidden`.
 - One player on another's back (the user's ask of 2026-12-23, picks 2026-12-26; protocol 36): the button «Take on your back» of
-  the player's card (`PersonCard`). `src/shared/game/carries.gd` (`Session.carries`) decides: from within `REACH` 3 units one of
+  the player's card (`PersonCard`). `src/shared/game/people/carries.gd` (`Session.carries`) decides: from within `REACH` 3 units one of
   the player's own team is taken up at once, anybody else is asked (`carry_ask`, a card of `AskList` for `ASK_TIME` 30 s;
   after a «no» not again for `DECLINE_WAIT` 20 s, after getting off `OFF_WAIT` 3 s).
   - The carrier walks at `Character.carry_pace`: 0.55 of the pace, with the skill «Load» up to 0.85 (it grows by it), on top
@@ -67,7 +67,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
     `input` are not taken (`src/server/player.gd`), so a changed game cannot use it to get anywhere.
   - It ends by the carrier's action button («Put down»), by a step or a jump of the one carried (`carry_down`), and by itself when
     either swims, dies, sleeps, sits in a vessel, duels, leaves, or a leap parts them by over `PARTED` 4 units. Not saved.
-  - The client: `src/client/game/carry.gd` (`game.carry`); the figure carried has a `mount` (`src/client/view/player.gd` `ride`,
+  - The client: `src/client/game/carry.gd` (`game.carry`); the figure carried has a `mount` (`src/client/view/figures/player.gd` `ride`,
     `RIDE_UP`, `RIDE_BACK`): it stands with still legs and goes up and down by a pixel with the carrier's steps (`RIDE_BOB`, the
     user's ask; no drawings of its own). Others see it by the last field of `people` (`Others._seat_riders`). Tests `carries_test`,
     `security_test` `_test_requests_carry`, `server_test` `_run_carry`.
@@ -122,7 +122,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   only; `CaveMap.take` lays a cave's pixels (alpha codes, never the land's) only where the player saw nothing of that
   band, as they are (not pale). An older game ignores such a piece and an older server refuses it, so the protocol
   stays 11.
-- Trading between two players (queue 2ж item 7, protocol 11), any two, in a team or not. `src/shared/game/trades.gd`
+- Trading between two players (queue 2ж item 7, protocol 11), any two, in a team or not. `src/shared/game/people/trades.gd`
   (`Session.trades`, stepped in `Session.step_players`, `forget` on leaving): `trade_ask` [id] — the other alive within
   `REACH` 12 units, neither trading, not turned down by them in the last `DECLINE_WAIT` 20 s (spared, `Requests.SPARING`);
   the asking waits `ASK_TIME` 30 s; `trade_answer` [id, yes] starts the trade (both players' other askings go). An
@@ -154,7 +154,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   is allowed, there is a free plot) and after placing — `add_claim`. Such a thing is not a station
   (`Items.is_station`). A thin post casts no shadow from the sun (`Props.THIN_PROPS`): it is thinner than a
   texel of the shadow map, it gave a wide slab.
-- `src/shared/game/territory.gd` (`Session.territory`) — claims (`claims`: the centre — the post's cell, who
+- `src/shared/game/people/territory.gd` (`Session.territory`) — claims (`claims`: the centre — the post's cell, who
   placed it, the name) and plots of 2×2 cells (`SQUARE`, `squares`: plot → claim). A claim's plot holds all
   the levels within `territory_levels` (8) of the centre (`claim_at`). A player or their team paints plots by
   hand (`paint`): next to a plot of the claim that is already theirs, no farther than `territory_radius` (24)
@@ -182,7 +182,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   chunk, `src/server/known_land.gd`.
 - The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the counts, the guard of each claim
   (`hours_of`, `dwellers`) and the player's `home`, the marking mode `painting`, the signals `entered` on moving into
-  another claim and `settled` when a bed just set down has made the land underfoot their home). `src/client/view/land_view.gd` with
+  another claim and `settled` when a bed just set down has made the land underfoot their home). `src/client/view/marks/land_view.gd` with
   `shaders/land.gdshader` draws the border lines along the plots' edges around the player (one's own land —
   `UiStyle.TEAM`, another's — red; in marking also the grid of one's own plots). Marking is turned on and off
   by a tap on one's own boundary post or its first square, but for a chest or a door there, which open
