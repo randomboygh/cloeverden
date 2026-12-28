@@ -319,7 +319,7 @@ func asks(a) -> Array:
 			if not a.store.is_empty():
 				out.append(["open", "[open_the_cart]", true])
 			out.append(["unsaddle", "[unhitch]", true])
-		elif a.tack != Tack.BARE:
+		elif a.tack != Tack.BARE and (AiRules.SPECIES[a.kind].rides or AiRules.SPECIES[a.kind].packs):
 			if a.id == game.character.steed:
 				return [["off", "[dismount]", true]] + ([["open", "[open_the_bags]", true]] if not a.store.is_empty() else [])
 			if Tack.carries(AiRules.SPECIES[a.kind], a.tack):

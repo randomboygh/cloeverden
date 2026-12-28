@@ -77,7 +77,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Prickly pear fruit `plants:cactus_fruit` | 0 | mow: Cactus | food |
 | Cactus seeds `plants:cactus_seeds` | 0 | mow: Cactus | grows: Cactus |
 | Cattail seeds `plants:cattail_seeds` | 0 | mow: Cattail | grows: Cattail |
-| Clover seeds `plants:clover_seeds` | 0 | mow: Clover | grows: Clover |
+| Clover seeds `plants:clover_seeds` | 0 | bring: Raven; mow: Clover | grows: Clover |
 | Cranberry `plants:cranberry` | 0 | mow: Cranberry | into recipes: Dried berries, Berry pastila, Berry ice, Cranberry jam, Pink dye; feeds_on: Black grouse; food |
 | Frosted cranberries `plants:cranberry_frosted` | 0 | spoil: Cranberry | into recipes: Dried berries, Berry pastila, Berry ice, Cranberry jam, Pink dye; food |
 | Cranberry seeds `plants:cranberry_seeds` | 0 | mow: Cranberry | grows: Cranberry |
@@ -88,7 +88,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Sedge seeds `plants:sedge_seeds` | 0 | mow: Sedge | grows: Sedge |
 | Tall grass seeds `plants:tall_grass_seeds` | 0 | mow: Tall grass | grows: Tall grass |
 | Meadow herb seeds `plants:herbs_seeds` | 0 | mow: Herbs, Steppe sage, Adonis | grows: Herbs |
-| Yellow flower seeds `plants:flowers_seeds` | 0 | mow: Yellow flowers, Daisy, Flowers | grows: Yellow flowers |
+| Yellow flower seeds `plants:flowers_seeds` | 0 | bring: Raven; mow: Yellow flowers, Daisy, Flowers | grows: Yellow flowers |
 | White flower seeds `plants:flowers_seeds_white` | 0 | mow: White flowers, Flowers | grows: White flowers |
 | Red flower seeds `plants:flowers_seeds_red` | 0 | mow: Red flowers, Flowers | grows: Red flowers |
 | Pink flower seeds `plants:flowers_seeds_pink` | 0 | mow: Pink flowers | grows: Pink flowers |
@@ -174,14 +174,14 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Leaf imprint `materials:leaf_fossil` | 2 | dig: Stone | station |
 | Lodestone `materials:lodestone` | 2 | dig: Stone | into recipes: Water compass |
 | Geode `materials:geode` | 2 | dig: Stone | station |
-| Amber `materials:amber` | 0 | wash: Sand; dig: Peat, Sand, Clay; mow: Amber on the bed | into recipes: Amber pendant; station |
-| Seashell `materials:seashell` | 0 | wash: Sand; dig: Sand; mow: Seashell on the bed | into recipes: Shell beads, Wind chime of shells |
-| Feather `materials:feather` | 0 | dig: Grass; shed: Hen, Rooster; by-product: Raw meat (butcher a goose) | into recipes: Fletched arrows, Feather ornament, Pillow |
+| Amber `materials:amber` | 0 | wash: Sand; dig: Peat, Sand, Clay; bring: Raven; mow: Amber on the bed | into recipes: Amber pendant; station |
+| Seashell `materials:seashell` | 0 | wash: Sand; dig: Sand; bring: Raven; mow: Seashell on the bed | into recipes: Shell beads, Wind chime of shells |
+| Feather `materials:feather` | 0 | dig: Grass; bring: Raven; shed: Hen, Rooster; by-product: Raw meat (butcher a goose) | into recipes: Fletched arrows, Feather ornament, Pillow |
 | Chalk `materials:chalk` | 2 | dig: Stone | into recipes: Whitewashed stone, White dye |
 | Ochre `materials:ochre` | 0 | dig: Sand, Clay | into recipes: Ochre dye |
 | Murex snail `materials:murex` | 0 | dig: Sand | into recipes: Purple dye |
 | Stone `resources:stone` | 0 | dig: Scree, Stone, Deep rock, Reef | mends: Ice pick; into recipes: Pebbles, Whetstone, Cut stone, Bloomery, Smokehouse, Fireplace, Forge, Ice pick, Tusk arch, Kiln, Brine tub, Potter's wheel, Cheese press, Slate, Well; block: Stone |
-| Flint `resources:flint` | 0 | dig: Land, Sand, Scree; pan | mends: Stone hoe, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword; into recipes: Fishing rod, Arrows, Fletched arrows, Stone hoe, Winter rod, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword |
+| Flint `resources:flint` | 0 | dig: Land, Sand, Scree; pan; bring: Raven | mends: Stone hoe, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword; into recipes: Fishing rod, Arrows, Fletched arrows, Stone hoe, Winter rod, Stone axe, Flint knife, Stone pickaxe, Stone scythe, Stone sickle, Flint spear, Stone sword |
 | Meteoric iron `resources:meteoric_iron` | 14 | dig: Hot meteorite, Meteorite | mends: Sky iron knife; into recipes: Sky iron knife, Pallasite lamp, Singing bowl, Piece of the sky |
 | Obsidian `resources:obsidian` | 14 | dig: Deep rock, Obsidian shards | mends: Obsidian knife, Obsidian sword; into recipes: Obsidian knife, Obsidian sword, Obsidian mirror; station |
 | Basalt `resources:basalt` | 14 | dig: Basalt | into recipes: Cut basalt; block: Basalt |
@@ -217,7 +217,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Fan palm fruit `plants:fan_palm_fruit` | 0 | gather: Fan palm | grows: Oak sapling |
 | Fir cone `plants:fir_cone` | 0 | gather: Fir | grows: Spruce sapling; fuel |
 | Larch cone `plants:larch_cone` | 0 | gather: Larch | grows: Spruce sapling; fuel |
-| Linden nutlets `plants:linden_nut` | 0 | gather: Linden | grows: Oak sapling |
+| Linden nutlets `plants:linden_nut` | 0 | bring: Raven; gather: Linden | grows: Oak sapling |
 | Mangrove propagule `plants:mangrove_propagule` | 0 | gather: Mangrove | grows: Oak sapling |
 | Maple samara `plants:maple_samara` | 0 | gather: Maple | grows: Oak sapling |
 | Acorn `plants:acorn` | 0 | mow: Oak sapling; gather: Oak | into recipes: Roasted acorns, Brown dye; grows: Oak sapling |
@@ -259,7 +259,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Whetstone `tools:whetstone` | 1 | recipe: Whetstone | — |
 | Woven pouch `tools:wicker_bag` | 2 | recipe: Woven pouch | — |
 | Workbench `tools:workbench` | 2 | recipe: Workbench | station of recipes: Trophy board, Insect frame, Insect case, Cut basalt, Cut stone, Setts, Whitewashed stone, Wall flag, Team banner, Great banner, Big chest, Bloomery, Wooden bow, Arrows, Fletched arrows, Cellar bin, Chest, Box for travellers, Bandana, Hood, Linen shirt, Kilt, Linen trousers, Door, Door 2×2, Door 2×3, Gate 3×3, Drying rack, Down jacket, Smokehouse, Plank of driftwood, Compost bin, Blank book, Pumpkin scarecrow, Composite bow, Bone-tipped arrows, Figurine shelf, Fireplace, Forge, Packs, Cart, Saddle, Saddlebags, Anvil, Bellows, Glass jar, Gold pan of planks, Copper gold pan, Rope with a grappling hook, Greenhouse, Hatch, Hatch 2×2, Fur hat, Fur coat, Leather trousers, Fur boots, Leather hat, Leather vest, Leather apron, Sandals, Moccasins, High boots, Copper hoe, Ice auger, Tusk arch, Copper ring, Kiln, Rowing boat, Drip barrel, Fire arrows, Kite, Lantern, Loom, Table, Stool, Bed, Cupboard, Wide cupboard, Barrel, Chair, Bench, Hide rug, Hide on the wall, Brine tub, Stone bench, Stone table, Stone bed, Dutch stove, Bookcase, Wide bookcase, Wall shelf, Note board, Wall note board, Obsidian knife, Obsidian sword, Obsidian mirror, Small canvas, Wide canvas, Tall canvas, Large canvas, Tiny canvas, Strip canvas, Narrow canvas, Potter's wheel, Stone axe, Planks, Deck boards, Copper axe, Bronze axe, Bell, Drum, Gusli, Kalimba, Lyre, Bells, Copper knife, Bronze knife, Red planks, Rocking chair, Canopy bed, Grandfather clock, Canoe, Bronze mirror, Silver mirror, Glass mirror, Copper needle, Bronze needle, Stone pickaxe, Copper pickaxe, Bronze pickaxe, Rain barrel, Rain catcher, Rubber boots, Ball, Scarecrow, Stone scythe, Copper scythe, Bronze scythe, Bronze shears, Wooden shield, Copper shield, Bronze shield, Wooden shovel, Copper shovel, Bronze shovel, Copper sickle, Wall board, Soapstone stove, Bronze spear, Spinning wheel, Poncho, Wool sweater, Knitted hat, Wool scarf, Down shawl, Felt boots, Sulphur lantern, Sundial, Stone sword, Copper sword, Bronze sword, Bread in a bowl, Framed flower, Hand quern, Tarred cloak, Straw target, Straw dummy, Watering can, Copper watering can, Plank coop, Frame hive, Churn, Cheese press, Dye vat, Slate, Fermenting barrel, Well, Bucket, Wind chime, Window, Window 1×2, Window 2×1, Window 2×2, Window 3×2; tools are mended here |
-| Roach `animals:roach` | 2 | fish: Roach | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar, Crayfish trap; food |
+| Roach `animals:roach` | 2 | fish: Roach | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar, Crayfish trap; feeds_on: Raven; food |
 | Pike `animals:pike` | 2 | fish: Pike | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Salmon `animals:salmon` | 2 | fish: Salmon; by-product: Red roe (cut up a salmon with roe) | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Sockeye in spawning dress `animals:spawning_sockeye` | 2 | fish: Sockeye in spawning dress | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
@@ -274,7 +274,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Catfish `animals:catfish` | 2 | fish: Catfish | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Burbot `animals:burbot` | 2 | fish: Burbot | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
 | Tench `animals:tench` | 2 | fish: Tench | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar; food |
-| Perch `animals:perch` | 2 | fish: Perch | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar, Crayfish trap; food |
+| Perch `animals:perch` | 2 | fish: Perch | into recipes: Roast fish, Salted fish, Smoked fish, Fish soup, Fish in vinegar, Crayfish trap; feeds_on: Raven; food |
 | Roast fish `animals:roasted_fish` | 3 | recipe: Roast fish | food; cures |
 | Trophy board `animals:trophy_board` | 5 | recipe: Trophy board | station |
 | Insect net `animals:cord_net` | 2 | recipe: Insect net | tool: insect net |
@@ -313,9 +313,9 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Door 2×3 `tools:door_2x3` | 5 | recipe: Door 2×3 | station |
 | Gate 3×3 `tools:door_3x3` | 5 | recipe: Gate 3×3 | station |
 | Drying rack `tools:drying_rack` | 3 | recipe: Drying rack | station of recipes: Jerky, Leather, Paper, Dried berries, Dried mushrooms, Apple pastila, Berry pastila, Dried pears, Prunes, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed; stores things: 6 slots |
-| Small carcass `animals:small_carcass` | 0 | hunt: Wild cat, Calf, Crow, Duck, Fox, Kid, Black grouse, Hedgehog, Owl, Hare, Lamb, Squirrel, Crane, Swan, Donkey foal, Foal, Hen, Rooster; spoil: Carcass | into recipes: Raw meat (butcher a small carcass) |
+| Small carcass `animals:small_carcass` | 0 | hunt: Wild cat, Calf, Crow, Duck, Fox, Kid, Black grouse, Hedgehog, Owl, Hare, Raven, Lamb, Squirrel, Crane, Swan, Donkey foal, Foal, Hen, Rooster; spoil: Carcass | into recipes: Raw meat (butcher a small carcass) |
 | Carcass `animals:carcass` | 0 | hunt: Bear, Boar, Cow, Bull, Deer, Goat, Billy goat, Sheep, Ram, Wolf, Donkey, Horse | into recipes: Raw meat (butcher a carcass) |
-| Raw meat `animals:raw_meat` | 1 | recipe: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose) | into recipes: Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat stew, Meat in vinegar; food |
+| Raw meat `animals:raw_meat` | 1 | recipe: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose) | into recipes: Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Meat stew, Meat stew, Meat in vinegar; feeds_on: Raven; food |
 | Roast meat `animals:roasted_meat` | 2 | recipe: Roast meat | food; cures |
 | Hide `animals:hide` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass) | into recipes: Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Hide rug, Hide on the wall, Drum, Bone skates, Iron skates, Snowshoes, Hide tent |
 | Bone `animals:bone` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose) | mends: Fish spear; into recipes: Bone glue, Composite bow, Bone-tipped arrows, Bone amulet, Fish spear, Bone needle, Bone skates |
@@ -366,7 +366,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Treasure chest `tools:cache_box` | 5 | recipe: Treasure chest | stores things: 6 slots |
 | Treasure map `tools:cache_map` | 5 | bury: Treasure chest | — |
 | Tallow candle `tools:tallow_candle` | 4 | recipe: Tallow candle | into recipes: Empty pumpkin lantern, Empty ice lantern, Pumpkin lantern, Floating lanterns, Ice lantern, Pallasite lamp, Candlestick; light |
-| Pumpkin seeds `plants:pumpkin_seeds` | 0 | mow: Pumpkin, Wild pumpkin, Giant pumpkin | grows: Pumpkin |
+| Pumpkin seeds `plants:pumpkin_seeds` | 0 | bring: Raven; mow: Pumpkin, Wild pumpkin, Giant pumpkin | grows: Pumpkin |
 | Pumpkin `plants:pumpkin` | 0 | mow: Pumpkin, Giant pumpkin | into recipes: Baked pumpkin, Pumpkin lantern, Pumpkin scarecrow; food |
 | Baked pumpkin `plants:baked_pumpkin` | 1 | recipe: Baked pumpkin | food; cures |
 | Pumpkin lantern `plants:pumpkin_lantern` | 5 | recipe: Pumpkin lantern; fill: Empty pumpkin lantern | light |
@@ -665,7 +665,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Wild flowers `plants:wild_flowers` | 0 | mow: Red tulip, Yellow tulip, White tulip, Pink tulip, Poppy, Steppe flax, Daisy, Steppe sage, Adonis, Flowers, Yellow flowers, White flowers, Red flowers, Pink flowers, Orange flowers, Violet flowers, Blue flowers | into recipes: Bouquet, Wreath of wild flowers |
 | Bouquet `plants:bouquet` | 1 | recipe: Bouquet | into recipes: Vase with a bouquet |
 | Wreath of wild flowers `plants:wild_wreath` | 1 | recipe: Wreath of wild flowers | — |
-| Seed `plants:grain` | 0 | mow: Ears, Wheat | feeds_on: Cow, Bull, Calf, Goat, Billy goat, Kid, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal, Hen, Rooster, Chick, Duck; into recipes: Flour, Flour on the quern, Milk porridge, Beer wort; grows: Wheat |
+| Seed `plants:grain` | 0 | mow: Ears, Wheat | feeds_on: Cow, Bull, Calf, Goat, Billy goat, Kid, Raven, Sheep, Ram, Lamb, Donkey, Donkey foal, Horse, Foal, Hen, Rooster, Chick, Duck; into recipes: Flour, Flour on the quern, Milk porridge, Beer wort; grows: Wheat |
 | Flour `plants:flour` | 1 | recipe: Flour, Flour on the quern, Acorn flour | into recipes: Flatbread, Poppy-seed roll, Honey gingerbread, Pancakes, Syrniki |
 | Flatbread `plants:flatbread` | 4 | recipe: Flatbread | feeds_on: Duck; into recipes: Bread in a bowl, Flatbread with roe, Cheese flatbread, Kvass wort; food; cures |
 | Salted roe `animals:salted_roe` | 4 | recipe: Salted roe | into recipes: Flatbread with roe; food; cures |
@@ -677,7 +677,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Evening primrose seeds `plants:evening_primrose_seeds` | 0 | mow: Evening primrose | grows: Evening primrose |
 | Poppy-seed roll `plants:poppy_bun` | 4 | recipe: Poppy-seed roll | food; cures |
 | Hand quern `plants:quern` | 5 | recipe: Hand quern | station of recipes: Flour on the quern, Acorn flour, Sunflower oil |
-| Sunflower seeds `plants:sunflower_seeds` | 0 | mow: Sunflower, Wild sunflower, Giant sunflower | feeds_on: Hen, Rooster, Chick; into recipes: Roasted seeds, Sunflower oil; grows: Sunflower; food |
+| Sunflower seeds `plants:sunflower_seeds` | 0 | bring: Raven; mow: Sunflower, Wild sunflower, Giant sunflower | feeds_on: Hen, Rooster, Chick; into recipes: Roasted seeds, Sunflower oil; grows: Sunflower; food |
 | Roasted seeds `plants:roasted_seeds` | 1 | recipe: Roasted seeds | food; cures |
 | Sunflower oil `plants:sunflower_oil` | 6 | recipe: Sunflower oil | — |
 | Tar torch `tools:tar_torch` | 9 | recipe: Tar torch | light |

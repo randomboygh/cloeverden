@@ -322,6 +322,8 @@ var phase := Phase.NONE
 ## The game reached phase `p` (Phase): a module waiting for the world can connect here
 ## instead of asking every frame whether it is there.
 signal phase_reached(p: int)
+## The player's tame bird warns of beast `id` of `kind`, now at `at` (Protocol.WARNED): BeastMarks.
+signal warned_of(id: int, kind: String, at: Vector3)
 ## The main menu's own scene (start.gd) while this one is built behind it, a step a frame (rest.gd); null once Main has
 ## taken its menu over (take_over), or for a scene that starts by itself.
 var behind: Node = null

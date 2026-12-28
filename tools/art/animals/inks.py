@@ -87,6 +87,9 @@ DONKEYS = {
 # (+, * the roll, / % $ the bags).
 GEAR = read("6=623620 8=ad904d 9=412519 5=824d2e 7=8e3832 0=4c291c /=886c45 $=6c5331 %=4f3821 +=627855 *=4b6140")
 
+# The trifle in the raven's beak, from light to dark.
+CATCH = read("A=ffe9b0 a=e0a848 d=8a5a24")
+
 # The cow and the calf: s, 1-4 the coat, W, w, V its other fur, C, F, c the head, h, j the horns, x, y the ears, E, e the eye, p, P, n, q
 # the muzzle, u, U the udder, L, l the legs, H the hooves, T, t the tuft of the tail.
 CATTLE = {

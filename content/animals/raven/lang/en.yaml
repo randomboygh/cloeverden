@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/raven/bundle.yaml
+"[animals.raven.bundle]": "Raven"
+
+# content/animals/raven/data/creatures.yaml
+"[animals.creatures.raven]": "Raven"
+
+# content/animals/raven/data/guide.yaml
+"[animals.guide.ravens]": "Ravens"
+"[animals.guide.ravens.about]": "Ravens are rare and live in pairs in the woods, in the mountains, on plateaus and in the tundra. A raven is bigger than a crow and black with a blue sheen. Take raw meat, a perch, a roach or grain in your hand and stand calmly: the bird comes down to you by itself. Feed it five times from the hand, and the raven is yours. It does not perch on you, but flies after you and keeps near. One raven goes with a player at a time, the others wait where you left them. About once a day, in daylight, the raven flies off and brings a trifle in its beak: seeds, a feather, a seashell and, once it is used to you, flint and now and then amber. The more it trusts you, the more often it brings things and the better they are. When a dangerous beast is near, the raven cries and circles over you, and a red mark shows which side the beast is on. It does not warn of people. A wounded raven does not die: it flies away and is back a day later, healed."
+
+# content/animals/raven/data/sounds.yaml
+"[animals.sounds.raven]": "Raven: croaking"

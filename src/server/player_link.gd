@@ -331,6 +331,7 @@ func _init(s) -> void:
 	placed.rang.connect(_on_rang)
 	session.guards.blocked.connect(_on_blocked)
 	session.wildlife.howled.connect(_on_howled)
+	session.companions.warned.connect(_on_warned)
 	session.wildlife.spitted.connect(_on_spitted)
 	session.meteorites.flew.connect(_on_meteor)
 	placed.kicked.connect(_on_kicked)
@@ -398,6 +399,7 @@ func leave() -> void:
 	placed.rang.disconnect(_on_rang)
 	session.guards.blocked.disconnect(_on_blocked)
 	session.wildlife.howled.disconnect(_on_howled)
+	session.companions.warned.disconnect(_on_warned)
 	session.wildlife.spitted.disconnect(_on_spitted)
 	session.meteorites.flew.disconnect(_on_meteor)
 	placed.kicked.disconnect(_on_kicked)
@@ -2075,6 +2077,14 @@ func _on_howled(a, on) -> void:
 		_push(Protocol.HOWL, [a.id, a.pos, on == who])
 		if on == null:
 			who.nag("howl", "[wolves_howl_near]")
+
+
+## Tame bird `a` warns of `beast` (Companions): its owner is told where the beast is, the others who see the bird that it cries.
+func _on_warned(a, beast) -> void:
+	if a.owner == who.id:
+		_push(Protocol.WARNED, [a.id, beast.id, beast.kind, beast.pos])
+	elif _beasts.has(a.id) if send_world else a.near:
+		_push(Protocol.WARNED, [a.id, 0, "", a.pos])
 
 
 func _on_spitted(a, by) -> void:

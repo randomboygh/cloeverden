@@ -417,6 +417,9 @@ func _creature_card(id: String) -> void:
 		for field: String in ["lays", "sheds", "wool", "milk", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
+		for f: Dictionary in spec.get("brings", []):
+			if Items.has(f.item):
+				gives.append(f.item)
 	elif not flights.is_empty() and _knows.seen.has(Items.canon(str(spec.get("sheds", "")))):
 		# What lies where a flock rested, once it was in the bag.
 		gives.append(spec.sheds)

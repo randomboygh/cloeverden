@@ -19,6 +19,9 @@ const BOLD_HUNGER := 0.7
 ## In winter a flock of walkers keeps this much closer together.
 const HUDDLE := 0.5
 
+## A tame flyer farther than this (world units) from where it goes flies at full speed.
+const HURRY := 6.0
+
 const NOBODY := 0
 const THREAT := 1
 const FOOD := 2
@@ -549,7 +552,7 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 	if a.flock > 0:
 		_fly_flock(a, spec, delta)
 		return
-	var speed: float = spec.speed * (1.0 if a.state == "flee" or a.state == "hunt" else 0.7)
+	var speed: float = spec.speed * (1.0 if a.state == "flee" or a.state == "hunt" or _hurries(a) else 0.7)
 	if a.state == "hunt" and a.prey != null:
 		a.target = a.prey.pos
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
@@ -593,6 +596,11 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 		a.vel = Vector2.ZERO
 		a.perched = a.target.y > _floor(spec, a.pos.x, a.pos.z) + 0.3
 	_catch(a, spec)
+
+
+## Whether tame flyer `a` flies at full speed: off, home, or after an owner who got well ahead.
+static func _hurries(a: Animal) -> bool:
+	return a.owner >= 0 and (a.leaves != "" or Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z).length() > HURRY)
 
 
 ## How near hunter `a` catches prey `b`: 0.7 world units, or as near as their bodies

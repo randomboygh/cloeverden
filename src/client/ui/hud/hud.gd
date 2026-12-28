@@ -31,6 +31,7 @@ const Haptics := preload("res://src/client/ui/hud/haptics.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/map/here_marks.gd")
+const BeastMarks := preload("res://src/client/ui/map/beast_marks.gd")
 const ChestMarks := preload("res://src/client/ui/bag/chest_marks.gd")
 const SackMarks := preload("res://src/client/ui/map/sack_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
@@ -49,6 +50,8 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
+## The beasts the player's tame bird warns of (BeastMarks).
+var beast_marks: Control
 ## The marks of one's own sacks on the way to them (SackMarks).
 var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
@@ -360,6 +363,9 @@ func _build_map() -> void:
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)
 	move_child(here_marks, 1)
+	beast_marks = BeastMarks.new(game)
+	add_child(beast_marks)
+	move_child(beast_marks, 1)
 	sack_way = SackWay.new(game)
 	map_view.sack_way = sack_way
 	sack_marks = SackMarks.new(game, sack_way)
