@@ -160,7 +160,9 @@ func _dog_fights(a: Animal, spec: Dictionary, owner) -> bool:
 		return false
 	var post: Vector3 = a.stay if a.stay.is_finite() else (owner.position if owner != null else a.pos)
 	if a.foe != null:
-		if a.rage > 0.0 and _reachable(a, a.foe) and _flat(post, a.foe.position) < reach * GOES_ON:
+		# One that runs away is seen off as far as the dog guards, no farther.
+		var far := reach if a.foe is Animal and a.foe.state == "flee" else reach * GOES_ON
+		if a.rage > 0.0 and _reachable(a, a.foe) and _flat(post, a.foe.position) < far:
 			_at_beast(a, spec, a.foe)
 			return true
 		_calm_down(a)

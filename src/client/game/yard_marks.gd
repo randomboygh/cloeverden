@@ -38,7 +38,7 @@ const NIGHT_GLOW := 0.86
 
 ## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "wool", "milk", "heart", "note"; "trust1".."trust4", so many
 ## rows of the heart full).
-const KINDS := ["food", "water", "roof", "egg", "wool", "milk", "heart", "note", "trust1", "trust2", "trust3", "trust4"]
+const KINDS := ["food", "water", "roof", "egg", "wool", "milk", "heart", "note", "heal", "trust1", "trust2", "trust3", "trust4"]
 ## What stands in the bubble, 5×5 (the look the user approved 2026-12-22).
 const SIGNS := {
 	"food": [
@@ -96,6 +96,13 @@ const SIGNS := {
 		"..n..",
 		"nnn..",
 		"nnn..",
+	],
+	"heal": [
+		"..r..",
+		"..r..",
+		"rrRrr",
+		"..r..",
+		"..r..",
 	],
 }
 ## The rows of the heart.

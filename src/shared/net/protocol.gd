@@ -161,7 +161,8 @@ const GUARD := "guard"
 const DASH := "dash"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
-## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
+## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag) |
+## "search" (a dog, for the nearest beast)] (ask).
 const TEND := "tend"
 ## Names a tame animal of one's own or of the team's: [its id, the name as typed ("": another of those given)] (name_animal).
 const NAME_ANIMAL := "name_animal"
@@ -829,10 +830,11 @@ const RANG := "rang"
 const BLOCKED := "blocked"
 ## The lead of a hungry pack howls, heard far off (WildlifePack): [its id, where (world units), whether it is at the player].
 const HOWL := "howl"
-## A tame bird cries out at a beast that goes for people (Companions.warned): [its id, and to its owner alone the beast's id, its kind and
+## A tame bird cries out, or a dog barks, at a beast that goes for people (Companions.warned): [its id, and to its owner alone the beast's id, its kind and
 ## where it is (world units); to others 0, "" and where the bird is].
 const WARNED := "warned"
-## A beast ran upon a spear held out (WildlifeStrikes): [its id, where the one who holds it stands (world units)].
+## A beast ran upon a spear held out (WildlifeStrikes), or was bitten by a dog, or a dog by it (WildlifeDog.nipped): [the id of the
+## one struck, where the one who strikes stands (world units)].
 const SPITTED := "spitted"
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
