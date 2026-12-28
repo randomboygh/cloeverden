@@ -58,7 +58,7 @@ static var SHOTS := {
 		"clear_trees": [[-5, -5, 7, 24]], "clear_leaves": true, "put": [["core:campfire", [2, 1]]], "mow": [-5, -5, 7, 8],
 		"looks": {"build": "normal", "skin": 3, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "stubble"},
 		"wear": [["animals:wool_sweater", "plants:dye_yellow"], "tools:leather_trousers", "tools:high_boots"],
-		"frames_every": 246}.merged(CLIP),
+		"frames_every": 306}.merged(CLIP),
 }
 
 
