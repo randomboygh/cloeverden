@@ -43,6 +43,8 @@ const HostScreen := preload("res://src/client/ui/server/host_screen.gd")
 const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
+const KeysFit := preload("res://src/client/common/keys_fit.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
@@ -497,13 +499,23 @@ func _hung_on_trunk(main: Node) -> void:
 	await _frames(4)
 	_check(main.controls.placed_at(main.view.screen_of(sheet)).get("prop", {}).get("cell") == at,
 		"a tap of the build mode finds the note where it is drawn")
-	# A new one aimed at the trunk under the crown, whose cells hang lower than its leaves are drawn, goes onto the trunk.
+	# A new one aimed at the trunk under the crown, whose cells hang lower than its leaves are drawn, goes onto the trunk
+	# (cells of leaves laid before it: not every oak's hang so low).
+	var hung: Array[Vector3i] = []
+	for z in range(col.y + 2, col.y + 5):
+		for y in range(feet.y + 1, feet.y + 7):
+			var c := Vector3i(col.x, y, z)
+			if world.get_cell(c.x, c.y, c.z) == Mat.AIR:
+				world.set_cell(c.x, c.y, c.z, Mat.LEAVES)
+				hung.append(c)
 	var bark: Vector2 = main.view.screen_of(Vector3(col.x + 0.5, feet.y + 0.5, col.y + 1.0) * main.CELL)
 	var aimed: Dictionary = main.build._aimed(bark, true, "tools:note")
 	var met: Vector3i = main.controls.pick(bark).cell
 	_check(world.get_cell(met.x, met.y, met.z) == Mat.LEAVES and aimed.get("cell") == Vector3i(col.x, feet.y, col.y)
 		and main.build._aim(aimed, Items.get_item("tools:note")) == at,
-		"a note aimed at the trunk under a crown goes onto the trunk: %s" % [aimed])
+		"a note aimed at the trunk under a crown goes onto the trunk: %s, the first cell met %s" % [aimed, met])
+	for c in hung:
+		world.set_cell(c.x, c.y, c.z, Mat.AIR)
 	# One new from the bag held up over the trunk's west side, by hand and into the blueprint (the player stands south of it).
 	var west := Vector3i(col.x - 1, feet.y, col.y)
 	for ghost: bool in [false, true]:
@@ -593,6 +605,90 @@ func _field_over_keyboard(main: Node) -> void:
 		field.release_focus()
 		list.queue_free()
 	await _frames(2)
+
+
+## The phone's keyboard comes up for a window's field: the window keeps its size and moves up for the field to be seen, the
+## HUD stays; the keys let go, it is back. For the chat's field the HUD makes room (KeysFit.safe_rect). In the new game's
+## window and those of a server nothing that scrolls stands in another thing that does.
+func _window_over_keyboard(main: Node) -> void:
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+		root.size = px
+		await _frames(3)
+		var fit := func() -> void: main.view.layout_ui(KeysFit.safe_rect(root))
+		var w: Control = preload("res://src/client/ui/menu/world_setup.gd").new(main)
+		main.hud.add_child(w)
+		await _frames(4)
+		_one_scroll("the new game, %s" % px)
+		# Far down a long tab the one picked is in sight as the tab opens after a short one.
+		var looks: Dictionary = w._character.looks
+		var board: Control = w._character.board
+		board.open("on_face")
+		await _frames(3)
+		board.open("hair")
+		w._character._pick("hair", board.options("hair")[-1])
+		await _frames(4)
+		_check(board._scroll.get_global_rect().grow(1.0).encloses(board._grid.get_child(-1).get_global_rect()), "the last picture is in sight, %s" % px)
+		w._character._take(looks)
+		# An arrow under the figure: a step by a tap, on and on while held, no hint then.
+		var stage: Control = w._character.stage
+		var arrow: Button = stage.preview.get_child(0)
+		var ways := {}
+		var from: String = stage.preview.facing()
+		_touch(arrow.get_global_rect().get_center(), true)
+		await _frames(1)
+		_touch(arrow.get_global_rect().get_center(), false)
+		await _frames(1)
+		_check(stage.preview.facing() != from, "a tap on the arrow turns the figure, %s" % px)
+		_touch(arrow.get_global_rect().get_center(), true)
+		await _until(func() -> bool:
+			ways[stage.preview.facing()] = true
+			return ways.size() == 8)
+		_touch(arrow.get_global_rect().get_center(), false)
+		await _frames(1)
+		from = stage.preview.facing()
+		_check(ways.size() == 8 and preload("res://src/client/ui/kit/button_tips.gd")._holds_itself(arrow), "held, it turns it round, no hint over it: %s" % [ways.keys()])
+		await create_timer(0.4).timeout
+		_check(stage.preview.facing() == from, "let go, the figure stands")
+		w.show_tab(1)
+		await _frames(3)
+		_one_scroll("the new world, %s" % px)
+		var before: Rect2 = w.panel.get_global_rect()
+		var hud_size: Vector2 = main.hud.size
+		UiFit.made_keys = px.y * 0.55
+		w._seed.grab_focus()
+		fit.call()
+		await _until(func() -> bool: return w.lift.up > 0.0 and w.lift.up == w.lift._to)
+		var seen := px.y - UiFit.made_keys
+		_check(main.hud.size == hud_size and w.panel.get_global_rect().size.is_equal_approx(before.size), "the keyboard changes no size, %s" % px)
+		_check(Rect2(0, 0, px.x, seen).encloses(w._seed.get_global_rect()), "the field is over the keyboard, %s: %s" % [px, w._seed.get_global_rect()])
+		w._seed.release_focus()
+		fit.call()
+		await _until(func() -> bool: return w.lift.up == 0.0)
+		_check(w.panel.get_global_rect().is_equal_approx(before), "the window is back, %s" % px)
+		w.queue_free()
+		await _frames(1)
+		main.hud.chat.open(true)
+		await _frames(2)
+		fit.call()
+		_check(main.hud.size.y < hud_size.y, "the game's screen makes room for the chat's keyboard, %s" % px)
+		main.hud.chat.close()
+		UiFit.made_keys = 0.0
+		fit.call()
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## No list on the screen that scrolls stands in another that does.
+func _one_scroll(what: String) -> void:
+	for list: ScrollContainer in root.find_children("*", "ScrollContainer", true, false):
+		var n: Node = list.get_parent() if list.is_visible_in_tree() and list.get_v_scroll_bar().visible else null
+		while n != null:
+			_check(not (n is ScrollContainer and n.get_v_scroll_bar().visible), "one scroll in %s: %s" % [what, list.get_path()])
+			n = n.get_parent()
 
 
 ## The playtest keys Z (next season), X (rain) and T (time ×100) act only in developer mode
@@ -2492,14 +2588,13 @@ func _joining(main: Node) -> void:
 		var says := going.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 		_check(going.is_visible_in_tree() and join._going_as[0] == join._url.text and join._going_as[1] in says and going.size.x >= join._going_wide,
 			"where they go stands on the character's tab too, as wide as its rows: %s, %s of %s" % [says, going.size.x, join._going_wide])
-		# A finger on the pictures of the looks moves them, not the page they stand on.
+		# A finger on the pictures of the looks moves them, or the page where that scrolls whole.
 		var board: Control = join._character.board
 		board.open("hair")
 		await _frames(2)
-		join._scroll.ensure_control_visible(board._scroll)
+		_one_scroll("joining a server, size %s" % size)
 		await _frames(2)
-		_check(board._scroll.get_v_scroll_bar().max_value > board._scroll.size.y
-			and preload("res://src/client/ui/kit/drag_scroll.gd")._held_by_control(join._scroll, board._scroll.get_global_rect().get_center()), "the looks' pictures scroll by themselves")
+		_check(join._scroll.get_v_scroll_bar().visible != board._scroll.get_v_scroll_bar().visible, "the looks' pictures scroll, by themselves or with the page")
 		going.pressed.emit()
 		_check(join._tab == 1 and join._pages[1].visible, "a tap on it goes to the server's tab")
 		join._url.text = ""
@@ -10678,6 +10773,7 @@ func _run_windows() -> void:
 	await _station_recipes(main)
 	await _press_on_field(main)
 	await _field_over_keyboard(main)
+	await _window_over_keyboard(main)
 	await _feed_from_chest(main)
 	await _bag_panel(main)
 	await _trade_stands_still(main)

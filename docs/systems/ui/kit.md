@@ -71,8 +71,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   32.
 - `window.gd` — a window over the screen's shadow (`backdrop`, set before `build`; none for one over a shaded screen
   of its own, the content editor, and for a system window whose blur darkens the world behind, the knowledge book): `build(title)` gives the panel and the column `box`,
-  `show_fitted()` lays out at every change of the screen; the panel is centred, and taller than the screen (the
-  keyboard is up) — at the top. Every window is laid out for a screen no taller than the windows' common height (`Kit.window_tall`: two
+  `show_fitted()` lays out at every change of the screen; the panel is centred, and taller than the screen — at the top. Every window is laid out for a screen no taller than the windows' common height (`Kit.window_tall`: two
   thirds of a portrait screen, the whole height of a landscape one), so long windows all stand as tall and scroll
   inside it; the settings and the inventory take the same limit, and the settings' pages cut by it measure their panel, so «Settings», «What's new», «Analytics» and «Detailed data» stand exactly as tall. A window with tabs stands as tall as its longest tab on each («Create a server»). A window sets `layout(screen)` (the heights of lists) and `back()` (what Escape
   does too). «New world», «Load world», «Join», «Create a server», the sign and the gallery are made so.
@@ -94,6 +93,14 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
   that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
   opened on the map). The phone's keyboard makes no window smaller.
+  **The phone's keyboard** (user 2026-12-28) changes neither the size nor the layout of a window: while a field in a
+  window has the keys, `KeysFit.safe_rect` leaves the keyboard out, and `keys_lift.gd` (`KeysLift`, every window has one, `lift`)
+  moves the window up whole by what `UiFit.seen_rect` leaves: wholly in sight where it fits, else its top, or as much
+  higher as the field needs; a box taller than that room, the line written. Only the chat's field, which stands on the
+  game's screen, still makes the HUD lower. `UiFit.made_keys` makes up a keyboard for tests and pictures.
+  **One scroll in a window** (user 2026-12-28): a list that scrolls never stands in another that does. Either the page
+  stands still and its list scrolls («New game»: `LooksBoard.see_rows`), or, where the page is too tall, it scrolls and
+  its lists stand in it whole (`LooksBoard.see_all`, the server's log; save_test `_one_scroll`).
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
   that room. The content editor and its voxel editor are so (user 2026-12-05), and the knowledge book (user

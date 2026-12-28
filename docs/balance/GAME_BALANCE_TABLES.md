@@ -516,7 +516,7 @@ standing, copper tools (a better one where copper does not take the ore) and no 
 | Stepping-stone ford | 0 | 18 | 36 (0.9) | 0.1 | 0.0 | 0.0 | 0.1 | 0.2 |
 | Fenced garden | 0 | 18 | 11 (0.3) | 0.2 | 0.8 | 0.0 | 0.1 | 1.1 |
 | Wattle shelter | 0 | 30 | 36 (0.9) | 0.4 | 1.5 | 0.0 | 0.1 | 2.1 |
-| Wattle fence | 0 | 24 | 74 (1.9) | 0.4 | 0.6 | 0.0 | 0.1 | 1.1 |
+| Wattle fence | 0 | 24 | 74 (1.9) | 0.3 | 0.6 | 0.0 | 0.1 | 1.1 |
 | Woodshed | 0 | 73 | 103 (2.6) | 1.2 | 3.5 | 0.0 | 0.4 | 5.0 |
 | Canopy | 1 | 58 | 215 (5.4) | 1.0 | 0.8 | 0.0 | 0.3 | 2.0 |
 | Dugout | 1 | 172 | 384 (9.6) | 1.5 | 3.1 | 0.0 | 0.9 | 5.5 |
@@ -535,7 +535,7 @@ standing, copper tools (a better one where copper does not take the ore) and no 
 | Boathouse | 4 | 180 | 448 (11) | 1.9 | 7.5 | 1.4 | 0.9 | 10.3 |
 | Smithy | 4 | 119 | 467 (12) | 1.8 | 7.4 | 11.4 | 0.6 | 9.8 |
 | Market stalls | 4 | 74 | 123 (3.1) | 0.3 | 0.3 | 12.4 | 0.4 | 1.0 |
-| Timber-framed house | 4 | 484 | 1570 (39) | 5.8 | 12.5 | 91.3 | 2.4 | 20.7 |
+| Timber-framed house | 4 | 484 | 1570 (39) | 5.7 | 12.5 | 91.3 | 2.4 | 20.6 |
 | Watchtower | 4 | 78 | 261 (6.5) | 1.1 | 2.3 | 0.0 | 0.4 | 3.9 |
 | Bakery | 5 | 406 | 1558 (39) | 5.7 | 23.7 | 66.4 | 2.0 | 31.4 |
 | Bell tower | 5 | 578 | 2034 (51) | 11.2 | 38.3 | 8.1 | 2.9 | 52.3 |

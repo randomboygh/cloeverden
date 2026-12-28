@@ -379,6 +379,10 @@ func _test_slope() -> void:
 	for case: Array in [[0, 3, true, true], [-1, 3, false, true], [-2, 3, false, false], [1, 3, false, false], [1, ceili(reach * 0.8), false, true]]:
 		var w := _taiga()
 		w.track_edits = true
+		# (No low bough of the wood's spruces over it.)
+		for x in range(from.x, from.x + ceili(reach) + 2):
+			for y in range(TOP, TOP + 3):
+				w.set_cell(x, y, from.y, Mat.AIR)
 		for x in range(from.x + case[1], from.x + ceili(reach) + 2):
 			for y in range(TOP + mini(case[0], 0), TOP + maxi(case[0], 0)):
 				w.set_cell(x, y, from.y, Mat.AIR if case[0] < 0 else Mat.DIRT)

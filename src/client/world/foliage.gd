@@ -61,6 +61,8 @@ const BLOSSOM_ROW := 32
 const DEEP_ROW := 16
 ## A crown point belongs to the nearest trunk within this many cells.
 const TREE_REACH := Growth.TREE_REACH
+## Where _tree_near looks for no trunk: too far from any point (its square still fits an int).
+const NOWHERE := 1 << 28
 ## How far the normals of a spruce's cards lean up on the top of a tier, and down under
 ## the tier above.
 const TIER_UP := 0.8
@@ -276,7 +278,9 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Job:
 	job.z1 = z1
 	job.trunks = _trunks_near(w, x0, z0, job.x1, job.z1)
 	for t: Array in job.trunks:
-		job.trunks_at.append(t[0].x)
+		# A stump and a piece of wood hold no crown: the leaves over them are of the trees round (as Felling has it).
+		var bare := Growth.stump_look(w, t[0]) >= 0 or Growth.piece_look(w, t[0]) >= 0
+		job.trunks_at.append(NOWHERE if bare else t[0].x)
 		job.trunks_at.append(t[0].y)
 	job.wide = _trunks_near(w, x0 - TREE_REACH, z0 - TREE_REACH, job.x1 + TREE_REACH, job.z1 + TREE_REACH)
 	job.near = Grass.around(w, x0, z0, x1, z1)

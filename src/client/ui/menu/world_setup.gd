@@ -529,25 +529,23 @@ func layout(screen: Vector2) -> void:
 		_character.set_wide(not _box.vertical)
 		_character.vertical = _box.vertical
 		_character.custom_minimum_size.y = 0.0
-		# The rows as wide as the world's, their bar's room given always; all of them
-		# shown unless the screen is short (below).
-		_character.scroll.custom_minimum_size = Vector2(_scroll.custom_minimum_size.x,
-			_character.rows.get_combined_minimum_size().y)
-		tall = _character.get_combined_minimum_size().y
-	_fit_map()
-	var world := _box.get_combined_minimum_size().y
+		# The rows as wide as the world's, their bar's room given always.
+		_character.room.custom_minimum_size.x = _scroll.custom_minimum_size.x
+		_character.board.see_rows()
 	# The room a tab has: the screen's, less the panel round the tab shown.
 	panel.reset_size()
 	var shown: Control = _character if _character != null and _character.visible else _box
 	var room := screen.y - 2 * MARGIN - panel.size.y + shown.get_combined_minimum_size().y
+	if _character != null:
+		_character.fit_in(room)
+		tall = _character.get_combined_minimum_size().y
+	_fit_map()
+	var world := _box.get_combined_minimum_size().y
 	tall = minf(maxf(tall, world), room)
 	if world > tall:
 		_scroll.custom_minimum_size.y = maxf(_rows_height - (world - tall), ARROW * 2)
 	_box.custom_minimum_size.y = tall
 	if _character != null:
-		var over := _character.get_combined_minimum_size().y - tall
-		if over > 0.0:
-			_character.scroll.custom_minimum_size.y = maxf(_character.scroll.custom_minimum_size.y - over, ARROW * 2)
 		_character.custom_minimum_size.y = tall
 
 

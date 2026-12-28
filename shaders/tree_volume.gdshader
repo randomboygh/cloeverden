@@ -443,7 +443,7 @@ const float RANK_UNIT = 262144.0;
 // + AO_UNIT x a crown corner's baked shade, 0..15 (TreeVolumes.ranked, tools/art/trees/src/crown_shade.py: how little of
 // the sky reaches it through the rest of its crown), and what the darkest is multiplied by (the user's pick, 2026-12-26).
 const float AO_UNIT = 1048576.0;
-const vec3 AO_DARK = vec3(0.54, 0.55, 0.6);
+const vec3 AO_DARK = vec3(0.70, 0.72, 0.70);
 
 // The gaps in a broadleaf's crown, through which its limbs and what stands behind it show: a clump is left out where a
 // smooth field in the tree's own space (`p` over its foot, by its random `own`: each tree its own gaps) is over
@@ -555,11 +555,28 @@ int frond_code(vec2 s, vec4 fc) {
 	return s.x < fc.x || s.y < fc.y || s.x >= fc.x + fc.z || s.y >= fc.y + fc.w ? 0 : code_at(s);
 }
 
-// How far a frond's side reaches at `s` along it (a part of its width): its teeth (palm22.Leaf.surface), that side's
-// phase `ph`.
-float palm_teeth(float s, float ph) {
-	float k = pow(clamp((s - PALM_TEETH.z) / (1.0 - PALM_TEETH.z), 0.0, 1.0), 0.7);
-	return 1.0 - k * PALM_TEETH.y * max(0.0, fract(s * PALM_TEETH.x + ph) - 0.3) / 0.7;
+// A palm's leaf, cut out of its strip (sv: along 0..1, across -1..1; grow.py's palm): a frond's leaflets, PALM_LEAFLETS a
+// side, swept toward its tip, the gaps between them opening from its rib out; a fan's blade round PALM_FAN_AT of its
+// length, its rim split into PALM_FINGERS over its opening, on a thin stalk. x: whether the leaf is there; y: the place
+// across its leaflet or finger, 0 its lit edge, 1 its shaded one.
+const vec2 PALM_LEAFLETS = vec2(17.0, 0.12);
+const vec3 PALM_FAN_AT = vec3(0.42, 0.58, 0.62);
+const float PALM_FINGERS = 13.0;
+const float PALM_OPENING = 4.3;
+vec2 palm_cut(bool fan, vec2 sv, float ph) {
+	float a = abs(sv.y);
+	if (fan) {
+		vec2 p = vec2(sv.x - PALM_FAN_AT.x, sv.y * PALM_FAN_AT.y);
+		if (p.x < 0.0 && abs(p.y) < 0.045) {
+			return vec2(1.0, 0.7);
+		}
+		float w = atan(p.y, p.x);
+		float f = fract(w / PALM_OPENING * PALM_FINGERS + 0.5);
+		float rim = mix(PALM_FAN_AT.z, 1.0, sqrt(1.0 - abs(2.0 * f - 1.0)));
+		return vec2(abs(w) < PALM_OPENING * 0.5 && length(p) < rim * (1.0 - PALM_FAN_AT.x) ? 1.0 : 0.0, f);
+	}
+	float f = fract((sv.x - a * PALM_LEAFLETS.y) * PALM_LEAFLETS.x + ph);
+	return vec2(a < 1.0 && (a < 0.16 || f > 0.10 + 0.38 * a) ? 1.0 : 0.0, f);
 }
 
 // A frond's teeth phase on the side of v (palm_leaf_words: 64ths, the side v < 0 first) from its word.
@@ -1428,29 +1445,19 @@ float palm_step(vec3 n, vec2 uv, vec3 L, int map, float dark) {
 	return clamp(round(texelFetch(codes, t, 0).r * 255.0) + band, 0.0, 3.0);
 }
 
-// A palm's leaf pixel's step off its base b (p3d_willow_palms.palm_leaf, see PALM_*): de its distance from the leaf's
-// own edge (px, 1 on its last pixel), s and v its place on the blade (v a part of its width there, the teeth taken
-// out), lfac how much more it faces the sun than the leaf's middle, far on the half turned from the sun, rib on a fan's
-// midrib, pale whether the leaf's middle faces the sun enough for the palest step.
-float palm_tone(bool fan, float b, float de, float s, float v, float lfac, bool far, bool rib, bool pale) {
-	float t;
+// A palm's leaf pixel's step off its base b: s and v its place on the blade, f across its leaflet (palm_cut), lfac how much
+// more it faces the sun than the leaf's middle, far on the half turned from the sun, rib on its rib.
+float palm_tone(bool fan, float b, float f, float s, float v, float lfac, bool far, bool rib) {
+	float t = b + clamp(lfac * 3.0, -1.0, 1.0) - (far ? 0.5 : 0.0);
 	if (fan) {
-		t = de == 2.0 && lfac <= 0.04 ? b - 1.0 : b;
-		if ((lfac > 0.0 ? de >= 3.0 : de > PALM_FAN_RING) && s < 0.93 && !(far && de <= PALM_FAN_RING + 3.0)) {
-			t = b + (de >= PALM_FAN_RING + PALM_FAN_INNER && !far ? 1.0 : PALM_FAN_CORE);
-		}
-		if (far && de == 2.0) {
-			t = b - 1.0;
-		}
-		if (rib && s >= PALM_FAN_MID.x && s <= PALM_FAN_MID.y && de >= 2.0) {
-			t = b;
-		}
-		t -= (s < PALM_FAN_BASE.y ? 1.0 : 0.0) + (s < PALM_FAN_BASE.x ? 1.0 : 0.0);
+		// A pleat's two sides; dark where the pleats meet.
+		vec2 p = vec2(s - PALM_FAN_AT.x, v * PALM_FAN_AT.y);
+		t += (f < 0.5 ? 0.75 : -0.75) - (length(p) < 0.10 ? 1.0 : 0.0);
 	} else {
-		t = b + 1.0 - PALM_FEATHER_DROP * abs(v) - (far ? 0.5 : 0.0) - (s > PALM_FEATHER_TIP ? 1.0 : 0.0);
-		t = round(t * 2.0) / 2.0 - (s < PALM_FEATHER_BASE.y ? 1.0 : 0.0) - (s < PALM_FEATHER_BASE.x ? 1.0 : 0.0);
+		t += rib ? 1.0 : (f > 0.78 ? 0.75 : (f < 0.42 ? -1.0 : 0.0)) - abs(v);
+		t -= s < 0.16 ? 1.0 : 0.0;
 	}
-	return min(t, pale ? 6.0 : 5.0);
+	return clamp(round(t * 2.0) / 2.0, 0.0, 6.0);
 }
 
 // A bush's leaves under the sky's light (user 2026-12-08: bushes read as dark blots on the grass, black under clouds):
@@ -1480,7 +1487,8 @@ vec3 steps_at(float k, float c, int at) {
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // How far a tone in another's shadow goes from the shaded side's darkness toward the ground's in a shadow (light()).
-const float SHADOW_SHARE = 0.5;
+const float SHADE_FLOOR = 0.175;
+const float SHADOW_SHARE = 0.6;
 // The grass's colour (sRGB) whose darkening in a shadow a tree's follows (ground_share).
 const vec3 SHADOW_GROUND = vec3(0.36, 0.5, 0.2);
 // How bright the ground (SHADOW_GROUND) shows under the sun's light `dim` in a shadow as a share of how it shows under
@@ -1553,7 +1561,8 @@ void fragment() {
 		if (mod(floor(kind.y / CUSHION_BIT), 2.0) < 0.5
 				&& !is_fruit(kind.y)) {
 			int a_first = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
-			bool capped = int(mod(floor(ramp_row / 256.0), 8.0)) == YEAR_DRY && tops_at >= 0 && kind.y < LEAF_BIT - 0.5
+			int year_first = int(mod(floor(ramp_row / 256.0), 8.0));
+			bool capped = (year_first == YEAR_DRY || year_first == YEAR_EVERGREEN) && tops_at >= 0 && kind.y < LEAF_BIT - 0.5
 				&& snow_first > 0.0;
 			if (((a_first & 48) == 0 && !capped) || sprout_cut(kind.y, di, src)) {
 				discard;
@@ -1572,7 +1581,7 @@ void fragment() {
 		}
 	} else if (k == KIND_PALM) {
 		bool fan_first = mod(floor(kind.y / 2.0), 2.0) > 0.5;
-		if (abs(src.y) > (fan_first ? 1.0 : palm_teeth(src.x, palm_phase(kind.z, src.y)))) {
+		if (palm_cut(fan_first, src, palm_phase(kind.z, src.y)).x < 0.5) {
 			discard;
 		}
 	} else if (k == KIND_FLAT_CORE) {
@@ -1598,8 +1607,8 @@ void fragment() {
 			discard;
 		}
 	} else if (k == KIND_PALM) {
-		// A frond's teeth.
-		if (mod(floor(kind.y / 2.0), 2.0) < 0.5 && abs(src.y) > palm_teeth(src.x, palm_phase(kind.z, src.y))) {
+		// Between its leaflets, off its fan.
+		if (palm_cut(mod(floor(kind.y / 2.0), 2.0) > 0.5, src, palm_phase(kind.z, src.y)).x < 0.5) {
 			discard;
 		}
 	} else if (k == KIND_FACE) {
@@ -1990,7 +1999,7 @@ void fragment() {
 			// sapling's leaf: tops_at holds the style's 8 modules only).
 			float cap = -1.0;
 			float under_cap = 0.0;
-			if (year == YEAR_DRY && grown > 0.0 && tops_at >= 0 && kind.y < LEAF_BIT - 0.5) {
+			if ((year == YEAR_DRY || year == YEAR_EVERGREEN) && grown > 0.0 && tops_at >= 0 && kind.y < LEAF_BIT - 0.5) {
 				int m = int(kind.y) & 7;
 				int mset = int(mod(floor(ramp_row / 2048.0), 16.0));
 				vec4 mc = module_cells[mset];
@@ -2209,34 +2218,21 @@ void fragment() {
 			float s = src.x;
 			float vu = src.y;
 			float ph = fan ? 0.0 : palm_phase(kind.z, vu);
-			float w0 = fan ? 1.0 : palm_teeth(s, ph);
-			float f = w0 - abs(vu);
-			if (f < 0.0) {
+			vec2 cut = palm_cut(fan, vec2(s, vu), ph);
+			if (cut.x < 0.5) {
 				discard;
 			}
-			float sg = vu < 0.0 ? -1.0 : 1.0;
-			vec2 gw = fan ? vec2(0.0) : vec2(palm_teeth(s + dx.x, ph), palm_teeth(s + dy.x, ph)) - w0;
-			float gf = max(max(abs(gw.x - sg * dx.y), abs(gw.y - sg * dy.y)), 1e-6);
-			float gs = max(max(abs(dx.x), abs(dy.x)), 1e-6);
-			float de = min(floor(f / gf), min(floor(s / gs), floor((1.0 - s) / gs))) + 1.0;
 			vec2 sl = src + nearer.x * dx + nearer.y * dy;
-			float v = sl.y / (fan ? 1.0 : palm_teeth(sl.x, palm_phase(kind.z, sl.y)));
 			vec3 n = normalize(nrm + nearer.x * dnx + nearer.y * dny);
 			float b = lit_data.x;
 			float d = lit_data.y;
-			bool far = abs(lit_data.z) > PALM_SPLIT_SUN && v * sign(lit_data.z) < -PALM_SPLIT;
+			bool far = abs(lit_data.z) > PALM_SPLIT_SUN && vu * sign(lit_data.z) < -PALM_SPLIT;
 			bool rib = abs(vu) < 0.5 * max(abs(dx.y), abs(dy.y));
-			tone = palm_tone(fan, b, de, sl.x, v, dot(n, L) - d, far, rib,
-				d > (fan ? PALM_FAN_PALE : PALM_FEATHER_PALE));
+			tone = palm_tone(fan, b, cut.y, sl.x, vu, dot(n, L) - d, far, rib);
 			// In the sun's shadow: as if its middle faced away (at most the base step 2), nothing lit more than it.
-			shade_tone = min(tone, palm_tone(fan, min(b, 2.0 - mod(kind.y, 2.0)), de, sl.x, v, -1.0, far, rib, false));
-			col = steps_colour(row, clamp(tone, 0.0, 6.0));
-			shade = steps_colour(row, clamp(shade_tone, 0.0, 6.0));
-			if (de < 1.5) {
-				// Its last pixel: half way to the darkest step (the mockup's soft outline).
-				col = (col + ramp(row, 0.0)) * 0.5;
-				shade = (shade + ramp(row, 0.0)) * 0.5;
-			}
+			shade_tone = min(tone, palm_tone(fan, min(b, 2.0 - mod(kind.y, 2.0)), cut.y, sl.x, vu, 0.0, far, rib));
+			col = steps_colour(row, tone);
+			shade = steps_colour(row, shade_tone);
 		} else if (k == KIND_FROND) {
 			vec4 fc = frond_cells[di];
 			int v = frond_code(src, fc);
@@ -2335,8 +2331,10 @@ void fragment() {
 				b = frond_band(dl) + lit_data.x;
 			}
 			bool lit = abs(lit_data.z) > FRONDS_SIDE ? ((lit_data.z > 0.0) == (card.y > 0.0)) : true;
-			float t = (lit ? b : b - 1.0) - (body ? 0.0 : 1.0);
-			float ts = (lit ? min(b, 2.0) : min(b, 2.0) - 1.0) - (body ? 0.0 : 1.0);
+			// A pine's needles half a step under its body: a cushion reads as one, not as strokes.
+			float stroke = body ? 0.0 : (ball ? 0.5 : 1.0);
+			float t = (lit ? b : b - 1.0) - stroke;
+			float ts = (lit ? min(b, 2.0) : min(b, 2.0) - 1.0) - stroke;
 			if (!top && !ball && u < 0.3) {
 				t -= 1.0;
 				ts -= 1.0;
@@ -2447,6 +2445,9 @@ void fragment() {
 	col *= ao;
 	shade *= ao;
 #endif
+	// No black on a tree (user 2026-12-28): its darkest tones are raised to SHADE_FLOOR, their hue kept.
+	float shade_l = max(dot(shade, LUMA), 0.02);
+	shade *= max(1.0, (SHADE_FLOOR + 0.3 * shade_l) / shade_l);
 	// The fog as at a point FOG_AHEAD in front (as the pictures').
 	vec3 fog_pos = world_pos - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
 	vec4 veiled = veil_ahead(fog_pos, world_pos.xz, depth_fade(world_pos.y));
@@ -2517,7 +2518,12 @@ void light() {
 					light_reach);
 				vec3 tone = max(1.055 * pow(ALBEDO, vec3(0.416666667)) - 0.055, vec3(0.0));
 				float keep = ground_share(lit, dim) * dot(tone, LUMA) / max(dot(shaded, LUMA), 1e-4);
-				DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded * mix(1.0, keep, SHADOW_SHARE));
+				vec3 in_shadow = shaded * mix(1.0, keep, SHADOW_SHARE);
+				// (No black here either, the leaves still told apart: the least by the lit tone.)
+				// Dark in the leaf's own hue, not in the shadow's blue (user 2026-12-28).
+				in_shadow = mix(in_shadow, tone * dot(in_shadow, LUMA) / max(dot(tone, LUMA), 0.01), 0.75);
+				in_shadow *= max(1.0, min(dot(shaded, LUMA), SHADE_FLOOR - 0.01 + 0.2 * dot(tone, LUMA)) / max(dot(in_shadow, LUMA), 0.01));
+				DIFFUSE_LIGHT += sun_as(lit, ALBEDO, in_shadow);
 			} else {
 				DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
 			}

@@ -4,8 +4,8 @@ extends BoxContainer
 ## always belongs to its world): the figure drawn big (FigureStage, as on the inventory's
 ## «Персонаж»: turned by a drag, a tap or its arrows, `set_wide` on a wide screen) beside
 ## its rows in landscape (`vertical` false) or over them upright, the rows `rows_width`
-## wide (inset as the settings' rows unless the window's page is; in a scroll of their
-## own with `scrolls`, the window sizing it, `scroll`). The rows: the name the
+## wide (inset as the settings' rows unless the window's page is); with `fills` the pictures of the looks take the
+## height the window gives and they alone scroll. The rows: the name the
 ## character goes by (ServerList's player name, one made up at first, MadeName, kept as it is typed; on a server the
 ## others see it), then the looks (Looks: the body's build, the hair style and
 ## colour, the skin, the brows, the eyes, the mouth, the beard, the face and what is worn on it), a tab with pictures for
@@ -24,6 +24,9 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 
+## How many rows of the looks' pictures are seen at once at least, on a shorter screen fewer (fit_in).
+const ROWS := [2.2, 1.6, 1.2]
+
 ## A look was picked (Looks).
 signal looks_changed(looks: Dictionary)
 
@@ -31,9 +34,8 @@ var stage: FigureStage
 var preview: FigurePreview
 ## The column of rows; a window adds its own under the name.
 var rows: VBoxContainer
-## The rows' own scroll (`scrolls`, «Новая игра»: they scroll in less on a short screen,
-## WorldSetup.layout), else null.
-var scroll: ScrollContainer = null
+## What the rows stand in beside the figure: themselves, or the box that keeps them off the window's sides (`inset`).
+var room: Control
 var name_field: LineEdit
 ## The row of the name and «Случайно».
 var name_row: HBoxContainer
@@ -48,7 +50,7 @@ var _any: Button
 var _saved: VBoxContainer = null
 
 
-func _init(rows_width: float, inset := true, scrolls := false) -> void:
+func _init(rows_width: float, inset := true, fills := false) -> void:
 	add_theme_constant_override("separation", 10)
 	stage = FigureStage.new()
 	add_child(stage)
@@ -56,12 +58,8 @@ func _init(rows_width: float, inset := true, scrolls := false) -> void:
 	rows = Kit.column(4)
 	rows.custom_minimum_size.x = rows_width
 	rows.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	if scrolls:
-		# Inset as the settings' rows (Kit.scroll), the bar's room beside them.
-		scroll = Kit.scroll(rows)
-		add_child(scroll)
-	else:
-		add_child(UiStyle.inset(rows) if inset else rows)
+	room = UiStyle.inset(rows) if inset else rows
+	add_child(room)
 	rows.add_child(Kit.caption("[name]"))
 	name_field = Kit.field("[how_others_will_see_you]", 0.0, 0, Kit.FIELD_H)
 	name_field.max_length = ServerList.NAME_MAX
@@ -89,9 +87,9 @@ func _init(rows_width: float, inset := true, scrolls := false) -> void:
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(Kit.gap(2))
 	rows.add_child(board)
-	if scrolls:
+	if fills:
 		rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		rows.get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL
+		room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if not ServerList.has_name():
 		name_is_new = true
 		_make_name()
@@ -136,6 +134,15 @@ func _take(next: Dictionary) -> void:
 ## one, as big as the inventory draws it there.
 func set_wide(wide: bool) -> void:
 	stage.set_wide(wide)
+
+
+## Makes the page no taller than `tall` where it can (`fills`; after `set_wide`): fewer rows of the looks' pictures are seen
+## at once, the figure as large as ever (the owner's word, 2026-12-28). The pictures are all that scrolls.
+func fit_in(tall: float) -> void:
+	for least: float in ROWS:
+		board.see_rows(least)
+		if get_combined_minimum_size().y <= tall:
+			return
 
 
 ## Shows the character of `record` its world keeps, `facts` of it (SavedCharacter.facts) and `about` under them, in

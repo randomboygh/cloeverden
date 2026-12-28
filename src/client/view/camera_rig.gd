@@ -13,6 +13,7 @@ const TiltShift := preload("res://src/client/view/tilt_shift.gd")
 const Crt := preload("res://src/client/view/crt.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
+const KeysFit := preload("res://src/client/common/keys_fit.gd")
 
 const CELL := WorldData.CELL
 const CAMERA_HEIGHT := PixelView.CAMERA_HEIGHT
@@ -1029,7 +1030,7 @@ func on_screen_resized() -> void:
 	container.position = ((-Vector2.ONE * PixelView.MARGIN - Vector2(_spare)) * scale + _zoom_shift).round()
 	if camera != null:
 		camera.size = PixelView.camera_size(image_size.y)
-	layout_ui(UiFit.safe_rect(game.get_viewport()))
+	layout_ui(KeysFit.safe_rect(game.get_viewport()))
 
 
 ## Draws the picture `to` times as large about the screen's middle (see `zoom`); `least` is how far it may back off this
@@ -1055,7 +1056,7 @@ func set_zoom(to: float, least := BACK_OFF) -> void:
 
 func layout_ui(rect: Rect2) -> void:
 	safe_rect = rect
-	game.hud.fit(rect, turning, game.get_viewport().get_visible_rect().size)
+	game.hud.fit(rect, turning, KeysFit.whole(game.get_viewport()))
 
 
 ## Browsers do not always report toolbars appearing or hiding, so the visible part
@@ -1068,7 +1069,7 @@ func poll_safe_rect(delta: float) -> void:
 	if safe_clock < (0.5 if _web else 0.1):
 		return
 	safe_clock = 0.0
-	var r := UiFit.safe_rect(game.get_viewport())
+	var r := KeysFit.safe_rect(game.get_viewport())
 	if not r.is_equal_approx(safe_rect):
 		layout_ui(r)
 
