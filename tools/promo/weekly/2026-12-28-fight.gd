@@ -26,7 +26,7 @@ static var SHOTS := {
 	"fi-shield": {"film": _shield, "film_lead": 40,
 		"time": 0.62, "season": 2, "weather": "clear", "at": [-1259, -362],
 		"clear_trees": [-13, -9, 14, 26], "clear_leaves": true, "mow": [-13, -8, 13, 12],
-		"looks": {"build": "stocky", "skin": 5, "hair": "braids", "hair_colour": 5, "eyes": 1, "face": "beard"},
+		"looks": {"build": "stocky", "skin": 5, "hair": "braids", "hair_colour": 1, "eyes": 1, "face": "beard"},
 		"wear": [["tools:linen_shirt", "plants:dye_blue"], ["tools:kilt", "plants:dye_red"], "tools:sandals"],
 		"hands": {"tool": "tools:iron_spear", "other": "tools:iron_shield", "facing": "e", "stay": true}, "frames_every": 156}.merged(CLIP),
 	"fi-arrow": {"film": _arrow, "film_lead": 40, "track": 0.001, "aside": [4.4, -0.3],
