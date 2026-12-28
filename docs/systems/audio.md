@@ -37,6 +37,11 @@ voices, steps, quiet music from notes.
   `tools/sound/bird_voices.py` (every 5 ms the pitch, how loud each harmonic is and the breath between them →
   `bird_voices.gd`): `make_sounds.gd` `_call` builds one call again, higher or lower, longer or shorter, and `_goose`,
   `_crane`, `_swan` put a few of them together, two birds answering one another. The bird call is the goose's honk out of a wooden pipe.
+- The other animals' voices are built the same way from `tools/sound/animal_voices.py` → `animal_voices.gd`: `make_sounds.gd` `_said`
+  builds one measured call again, `_row` puts calls in a row. The variable `tame` (0.5, the user's pick) keeps them a little softer than
+  the recordings: less breath and sharpness, a smoother pitch; 0 is as real as measured. An animal with no free recording borrows a
+  near one's, higher or lower: the fox, the deer and the squirrel a dog's bark, the wolf's growl a dog's, the horse a foal's
+  neigh, the snorts and the hedgehog a pig's breath, the rabbit a pig's squeal.
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
   evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
   northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain

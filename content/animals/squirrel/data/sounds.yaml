@@ -1,5 +1,5 @@
 # Voices: sounds/<id>_1.wav ... of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
 - id: squirrel
   title: "[animals.sounds.squirrel]"
-  variants: 2
+  variants: 3
   volume: 0.5
