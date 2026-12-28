@@ -328,6 +328,12 @@ const float BARK_RIM = 0.86;
 // (round_bark).
 const float UPRIGHT = 0.7;
 const float OUTLINE_R = 1.25;
+// How the leaves of one tree differ from another's of its species: its hue between these two, its tone between LEAF_DIM's.
+const vec3 LEAF_COOL = vec3(0.88, 0.97, 1.02);
+const vec3 LEAF_WARM = vec3(1.04, 1.02, 0.94);
+const vec2 LEAF_DIM = vec2(0.9, 1.07);
+// The sun through the leaves: how much more of red, green and blue a leaf at the crown's rim shows with the sun behind it.
+const vec3 LEAF_GLOW = vec3(0.8, 0.62, 0.1);
 // The dead tree's (a tube's bits 4): its outline reaches its twigs (p3d_broadleaf.TWIG_OUTLINE_R), all its wood seen.
 const float TWIG_OUTLINE_R = 0.5;
 // A bare bush's wood (its leaves going or gone, p3d_bush.bare_twigs): thinner than this (px) a dark line half a step
@@ -349,6 +355,29 @@ vec3 toward_light(vec3 p, mat4 inv_view, mat4 proj) {
 		return normalize(unshear_dir(normalize(inv_view[2].xyz)));
 	}
 	return normalize(unshear_dir(inv_view[3].xyz - shear(p)));
+}
+#endif
+
+#ifdef CASTER
+// The spots of sun under the trees (TreeVolumes.spot: SunRays ends its shafts in them): the crowns' shadows let the sun
+// through where the world's ground has one, a cell SPOT_CELL wide at most one, so they lie still while the shadow goes
+// over them, whatever tree throws it. `sun_spots` how large they are now (Sky: 0 none .. 1); a row of `codes`
+// (TreeVolumes._spots) holds SPOT_SIDE x SPOT_SIDE cells over and over: the spot's middle in its cell, its radius.
+global uniform float sun_spots;
+uniform int spots_y = 0;
+varying vec3 spot_at;
+const float SPOT_CELL = 0.7;
+const float SPOT_SIDE = 32.0;
+
+bool spot_hole(vec2 p) {
+	p /= SPOT_CELL;
+	vec2 c = floor(p);
+	vec2 m = mod(c, SPOT_SIDE);
+	vec3 s = texelFetch(codes, ivec2(int(m.x + m.y * SPOT_SIDE), spots_y), 0).rgb;
+	vec2 v = p - c - s.xy;
+	// Ragged, as the gap in the leaves is.
+	v += 0.07 * sin(v.yx * 17.0 + s.xy * 40.0);
+	return dot(v, v) < s.z * s.z * sun_spots * sun_spots;
 }
 #endif
 
@@ -415,6 +444,18 @@ const float RANK_UNIT = 262144.0;
 // the sky reaches it through the rest of its crown), and what the darkest is multiplied by (the user's pick, 2026-12-26).
 const float AO_UNIT = 1048576.0;
 const vec3 AO_DARK = vec3(0.54, 0.55, 0.6);
+
+// The gaps in a broadleaf's crown, through which its limbs and what stands behind it show: a clump is left out where a
+// smooth field in the tree's own space (`p` over its foot, by its random `own`: each tree its own gaps) is over
+// GAP_OVER; and the share of a conifer's fronds left out.
+const float GAP_OVER = 0.13;
+const float FROND_GAPS = 0.1;
+
+bool crown_gap(vec3 p, float own) {
+	vec3 q = p * 1.3 + own * 40.0;
+	return sin(q.x * 1.9 + 1.3 * sin(q.z * 1.3)) * sin(q.y * 2.1 + 1.1 * sin(q.x * 1.1)) * 0.6
+		+ sin(q.z * 2.3 + q.y * 1.2) * 0.4 > GAP_OVER;
+}
 
 float leaf_lift(float w) {
 	return (w - floor(w / 4096.0) * 4096.0) / 1000.0;
@@ -612,8 +653,15 @@ void vertex() {
 		season_gone = card_fallen(rank, left);
 	} else if (cushion) {
 		season_gone = !stump_winter(year);
-	} else if (k == KIND_TUBE && mod(floor(bits / WINTER_BIT), 2.0) > 0.5) {
+	} else if (k == KIND_TUBE && mod(floor(bits / WINTER_BIT), 2.0) > 0.5 && mod(floor(bits / RIBBON_BIT), 2.0) > 0.5) {
+		// (The limbs show all year, through the crown's gaps: TreeVolumes._opened.)
 		season_gone = left >= 0.999;
+	}
+	// The gaps in a tree's crown: whole clumps left out (a fruit on one with it), here and there a frond.
+	if (!bush && !cushion && ((k == KIND_CLUMP && (bits < 7.5 || fruit)) || k == KIND_FROND)) {
+		season_gone = season_gone || (k == KIND_CLUMP
+			? crown_gap((VERTEX - foot) / own, own_random(foot))
+			: hash12(VERTEX.xz * 4.7 + VERTEX.y * 2.3) < FROND_GAPS);
 	}
 	bool falling = fi >= 0;
 	// Where a falling tree turns over: its stump's cut over the foot (TreeHits: falls' y).
@@ -1077,6 +1125,10 @@ void vertex() {
 	// A felled tree's shadow goes as it fades out lying (halfway through its fade); a cushion of snow casts none (as
 	// the pictures' stumps: their shadow is the wood's).
 	gone = gone || (mine && falling && fall_ways[fi].w > 0.5) || cushion || fruit;
+	// Where the sun would lay this point on the level of the tree's foot (the spots of sun: spot_hole); the wood and the
+	// bushes let none through, nor does a lamp's shadow.
+	spot_at = vec3(at.xz - L.xz * ((at.y - foot.y) / max(L.y, 0.05)),
+		omni || bush || k == KIND_TUBE || k == KIND_FACE ? 0.0 : 1.0);
 	VERTEX = gone ? foot : shear(at);
 #else
 	world_pos = at;
@@ -1461,6 +1513,11 @@ vec3 sun_as(vec3 lit, vec3 albedo, vec3 shade) {
 void fragment() {
 	int k = int(kind.x);
 	int di = int(kind.z);
+#ifdef CASTER
+	if (sun_spots > 0.0 && spot_at.z > 0.5 && spot_hole(spot_at.xy)) {
+		discard;
+	}
+#endif
 	// The screen's next texels in the drawing (a frond's contour), taken before any branch.
 	vec2 dx = dFdx(src);
 	vec2 dy = dFdy(src);
@@ -1589,7 +1646,12 @@ void fragment() {
 	bool evergreen = year == YEAR_EVERGREEN || year == YEAR_HOT || k == KIND_PALM
 		|| (k == KIND_CORE && mod(floor(kind.y / 2.0), 2.0) > 0.5);
 	season = evergreen ? mix(vec3(1.0), season, 0.15) : season;
+	// Each tree's leaves a little warmer or cooler, lighter or darker than its neighbours'.
+	vec2 own_leaf = vec2(own_random(foot_pos), hash12(floor(foot_pos.xz * 2.0) + 31.0));
 	vec3 tint = season * (1.0 - 0.25 * wetness);
+	if (row < 127.5) {
+		tint *= mix(LEAF_COOL, LEAF_WARM, own_leaf.x) * mix(LEAF_DIM.x, LEAF_DIM.y, own_leaf.y);
+	}
 	vec3 col;
 	vec3 shade;
 	// The normal a torch's or a fire's light falls on (light()): a leaf's, a frond's crown's, a tube's, the core's.
@@ -2026,7 +2088,8 @@ void fragment() {
 					tone = min(6.0, b + HEART_ADD);
 				}
 			}
-			tone = clamp(tone - under_cap, 1.0, 6.0);
+			// (The crown's far side, seen through a gap: its dark leaves lighter, still told apart.)
+			tone = clamp(tone - under_cap + (!low && dot(n, toward_camera()) < 0.0 ? 0.9 * (1.0 - smoothstep(1.5, 3.0, tone)) : 0.0), 1.0, 6.0);
 			shade_tone = clamp(min(shade_tone, tone), 1.0, 6.0);
 			col = steps_colour(row, bush_fill(row, tone));
 			shade = steps_colour(row, bush_fill(row, shade_tone));
@@ -2346,6 +2409,18 @@ void fragment() {
 		}
 		col *= tint_k;
 		shade *= tint_k;
+		if (!low && year != YEAR_DEAD && (k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH) && tint_k == tint) {
+			// The sun through the leaves (none of it in another's shadow: `shade` stays): where they face a little away
+			// from it, at the crown's rim, where it is a leaf or two deep and open to the sky, a leaf more or less.
+			vec3 ln = normalize(lamp_n);
+			float to_sun = dot(ln, L);
+			float thru = smoothstep(-0.75, 0.0, to_sun) * (1.0 - smoothstep(0.15, 0.6, to_sun))
+				* smoothstep(0.15, 0.7, 1.0 - abs(dot(ln, toward_camera()))) * (1.0 - card_shade.z)
+				* (0.6 + 0.8 * hash12(floor(src / 3.0) + lit_data.x * 50.0)) * cloud_light(world_pos);
+			thru = floor(thru * 5.0 + 0.5) / 5.0;
+			// (Red leaves and pink blossom let little of it through: they would burn like neon.)
+			col *= 1.0 + thru * LEAF_GLOW * mix(0.25, 1.0, smoothstep(0.35, 0.85, col.g / max(col.r, 0.01)));
+		}
 		if (ash_lies > 0.0 && (k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH)) {
 			ash_over(floor(src), fract(lit_data.x * 7.0), normalize(lamp_n).y, tone / 6.0, shade_tone / 6.0, col, shade);
 		}
@@ -2364,7 +2439,9 @@ void fragment() {
 	}
 #ifndef TUBES
 	// The crown's baked shade: the less of the sky a card sees, the darker, in its 16 steps along a frond too.
-	vec3 ao = mix(vec3(1.0), AO_DARK, floor(card_shade.z * 15.0 + 0.5) / 15.0);
+	// (What a gap shows of the crown's far side is lit through the leaves: less dark.)
+	bool inner = k == KIND_CLUMP && !low && dot(nrm, toward_camera()) < 0.0;
+	vec3 ao = mix(vec3(1.0), AO_DARK, floor(card_shade.z * 15.0 + 0.5) / 15.0 * (inner ? 0.4 : 1.0));
 	col *= ao;
 	shade *= ao;
 #endif

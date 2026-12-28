@@ -142,6 +142,8 @@ const SWIMMING_TORCH := CharacterLights.SWIMMING_TORCH
 ## How far, in degrees, the sun or the moon goes past the border of its eighth of the
 ## sky before the lit edges of the cells turn to the next one (see _light_side).
 const LIGHT_SIDE_MARGIN := 7.5
+## How high the sun stands (degrees) as the spots of sun in the trees' shade (sun_spots) begin to show and are whole.
+const SPOTS_SUN := Vector2(8.0, 18.0)
 ## How long the air after rain shows the rays through the breaking clouds, in days.
 const AFTER_RAIN_DAYS := 0.08
 ## Puddles after rain freeze over on a frosty night: a crust of ice grows in from their
@@ -1197,6 +1199,11 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	if not rays_on or game.chunks.indoor:
 		amount = 0.0
 	rays.amount = amount * RAYS_BRIGHTNESS
+	# The spots of sun in the trees' shade, the shafts' ends among them, stay all the day the sun casts a shadow, not only
+	# while it slants; smaller as the clouds gather, none in an eclipse (EclipseSuns draws the sun's own pictures there).
+	var spots := smoothstep(0.0, 1.0, clear) * smoothstep(SPOTS_SUN.x, SPOTS_SUN.y, height) \
+		* clampf(1.0 - falling * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.02, 0.2, clock.eclipse))
+	_global(&"sun_spots", snappedf(spots, 0.05) if rays_on and rise > 0.0 and not game.chunks.indoor else 0.0)
 	rays.eclipse = clock.eclipse
 	rays.passing = clock.eclipse_passing()
 	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red).lerp(ECLIPSE_SUN, 0.7 * clock.eclipse)

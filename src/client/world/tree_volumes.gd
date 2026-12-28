@@ -114,6 +114,15 @@ const GONE_UNDER := 0.551
 ## The crown rings' height step (crown_rings), world units, and how far round its middle a clump's leaves reach (its
 ## card is tree_volume.gdshader's MODULE px across, its leaves less).
 const RING_STEP := 0.25
+## The spots of sun in the trees' shade (spot; tree_volume.gdshader's SPOT_*): a cell of the ground they stand in, world
+## units, how many cells to a side before they repeat, how many in a hundred have one, and its radius in cells.
+const SPOT_CELL := 0.7
+const SPOT_SIDE := 32
+const SPOT_SHARE := 60
+const SPOT_LEAST := 0.18
+const SPOT_MOST := 0.4
+## A crown's dark core quad's CUSTOM0.x (tree_volume.gdshader's KIND_CORE with no bits: not a willow's or a palm's).
+const CORE_KIND := 2
 const CLUMP_REACH := 0.75
 ## Pixels a world unit (common.gdshaderinc's TEXELS): a frond's sizes are in them.
 const TEXELS := 16.0
@@ -124,7 +133,8 @@ const TEXELS := 16.0
 ## and anchor's row, px), rings (_rings, made the first time asked for: crown_rings), parts: the crown's (cards, a
 ## palm's leaves and the core) and the wood's (tubes), each {quads, pos, nrm, uv, custom, tone
 ## and spheroid (its corners' COLOR but the turn and CUSTOM1, the same for every tree of the look)}; a look with a
-## winter also winter_quads and winter: its wood as `parts`}.
+## winter also winter_quads and winter: its wood as `parts`; a broadleaf's with gaps in its crown (_opened) its `limbs`,
+## the wood they show}.
 static var looks := {}
 ## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
 static var young := {}
@@ -465,6 +475,8 @@ static func setup() -> bool:
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
 			_shaded(lk, one)
+		for lk: Dictionary in mine + little:
+			_opened(lk)
 		# Its fruit on the grown trees' crowns and the young ones' (the saplings have none).
 		if not (p.get("fruit", []) as Array).is_empty():
 			for li in mine.size() + little.size():
@@ -507,11 +519,14 @@ static func setup() -> bool:
 	# Under the tops the species' ramp rows (ramps_y), then the bushes' (bush_ramps_y).
 	var ramps_y := tops_y + DRAWINGS
 	var bush_y := ramps_y + ramps.size()
+	# Under them the spots of sun in the trees' shade (spots_y).
+	var spots_y := bush_y + bush_ramps.size()
+	w = maxi(w, SPOT_SIDE * SPOT_SIDE)
 	# Past ATLAS_W high, more drawings would make a texture some phones' GPUs do not take, and every 3D tree would go
 	# (REND-4): pack them tighter or page the atlas first.
-	if bush_y + bush_ramps.size() > ATLAS_W:
-		Journal.error("trees", "The 3D trees' atlas is %d px high, more than %d" % [bush_y + bush_ramps.size(), ATLAS_W])
-	var a := Image.create_empty(w, bush_y + bush_ramps.size(), false, Image.FORMAT_RGBA8)
+	if spots_y + 1 > ATLAS_W:
+		Journal.error("trees", "The 3D trees' atlas is %d px high, more than %d" % [spots_y + 1, ATLAS_W])
+	var a := Image.create_empty(w, spots_y + 1, false, Image.FORMAT_RGBA8)
 	for k in pics.size():
 		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), at[k])
 	for j in ramps.size():
@@ -523,6 +538,9 @@ static func setup() -> bool:
 		var cs: Array = bush_ramps[j]
 		for t in mini(cs.size(), BUSH_RAMP):
 			a.set_pixel(t, bush_y + j, Color(str(cs[t])))
+	for j in SPOT_SIDE * SPOT_SIDE:
+		var s := spot(Vector2i(j % SPOT_SIDE, j / SPOT_SIDE))
+		a.set_pixel(j, spots_y, Color(s.x, s.y, s.z))
 	for k in modules.size():
 		var m: Array = modules[k][1]
 		tops(a, Vector2i(int(m[0]), int(m[1])) + at[modules[k][0]], tops_y + k)
@@ -576,7 +594,7 @@ static func setup() -> bool:
 		bunch_size[k] = Vector4(float(b[2]), float(b[3]), float(b[4]), float(b[5]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
 		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "bark_marks": grows, "map_cells": lumps, "map_heights": heights,
-		"tops_at": tops_y, "ramps_y": ramps_y, "bush_ramps_y": bush_y}
+		"tops_at": tops_y, "ramps_y": ramps_y, "bush_ramps_y": bush_y, "spots_y": spots_y}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
 		for q in MAX_QUADS:
@@ -802,6 +820,67 @@ static func _shaded(lk: Dictionary, one: PackedByteArray) -> void:
 		"spheroid": _repeat(one, raw.pos.size() - c).to_float32_array()}
 	lk.shade = [head, wood]
 	lk.low = lk.shade.map(_low)
+
+
+## Look `lk` (a broadleaf's, its shadow made: _shaded) laid open for the gaps the shader leaves in its crown
+## (tree_volume.gdshader's crown_gap): the dark core behind its leaves goes, and in its place come the thickest of the
+## limbs its leaves hid (`limbs`, taken out of its winter's wood), no more quads than the core had. Its shadow keeps
+## the core; the look keeps it as `core`, undrawn, for the cells the server grows its crown by (tools/tree_fit.gd).
+static func _opened(lk: Dictionary) -> void:
+	var crown: Dictionary = lk.parts[0]
+	var cu: PackedFloat32Array = crown.custom
+	var leaves := []
+	var inside := []
+	for q: int in crown.quads:
+		(inside if int(cu[q * 16]) == CORE_KIND else leaves).append(q)
+	var core := inside.size()
+	if core == 0:
+		return
+	lk.parts[0] = _picked(crown, leaves)
+	lk.core = _picked(crown, inside)
+	lk.quads -= core
+	if not lk.has("winter"):
+		return
+	var wood: Dictionary = lk.winter[0]
+	var wu: PackedFloat32Array = wood.custom
+	var thick := []
+	var rest := []
+	for q: int in wood.quads:
+		# A ribbon (tree_seasons.gdshaderinc's RIBBON_BIT) is a twig: the winter's alone.
+		if (int(wu[q * 16]) >> 3) & 64 == 0:
+			thick.append(Vector2(-wu[q * 16 + 1], q))
+		else:
+			rest.append(q)
+	thick.sort()
+	var limbs := []
+	for j in thick.size():
+		(limbs if j < core else rest).append(int(thick[j].y))
+	if limbs.is_empty():
+		return
+	limbs.sort()
+	rest.sort()
+	lk.limbs = _picked(wood, limbs)
+	lk.winter = [_picked(wood, rest)]
+	lk.winter_quads = rest.size()
+	lk.quads += limbs.size()
+
+
+## Part `part` (as a look's `parts`) with only its quads `keep`.
+static func _picked(part: Dictionary, keep: Array) -> Dictionary:
+	var out := {"quads": keep.size(), "tone": part.tone, "pos": PackedVector3Array(), "nrm": PackedVector3Array(),
+		"uv": PackedVector2Array(), "custom": PackedFloat32Array(), "spheroid": PackedFloat32Array()}
+	for q: int in keep:
+		out.pos.append_array((part.pos as PackedVector3Array).slice(q * 4, q * 4 + 4))
+		out.nrm.append_array((part.nrm as PackedVector3Array).slice(q * 4, q * 4 + 4))
+		out.uv.append_array((part.uv as PackedVector2Array).slice(q * 4, q * 4 + 4))
+		out.custom.append_array((part.custom as PackedFloat32Array).slice(q * 16, q * 16 + 16))
+		out.spheroid.append_array((part.spheroid as PackedFloat32Array).slice(q * 16, q * 16 + 16))
+	return out
+
+
+## How many quads of wood look `lk` always draws: its tubes and the limbs seen through its crown (_opened).
+static func wood_quads(lk: Dictionary) -> int:
+	return lk.parts[1].quads + (lk.limbs.quads if lk.has("limbs") else 0)
 
 
 ## Part `part` (as a look's `parts`) with only its quads that reach under LOW_CUT over the foot (see LOW_CUT); kept
@@ -1111,6 +1190,34 @@ static func variant(shader: Shader, names: Array) -> Shader:
 	return s
 
 
+## The spot of sun cell `c` of the ground (SPOT_CELL wide) lets into the trees' shade: its middle in the cell and its
+## radius, cells (0: none), in the 255ths the atlas keeps; it stays inside its cell, so the shader looks at one.
+static func spot(c: Vector2i) -> Vector3:
+	var h := hash(Vector2i(posmod(c.x, SPOT_SIDE), posmod(c.y, SPOT_SIDE)))
+	if h % 100 >= SPOT_SHARE:
+		return Vector3.ZERO
+	var r := lerpf(SPOT_LEAST, SPOT_MOST, ((h >> 8) & 255) / 255.0)
+	var room := 0.92 - 2.0 * r
+	var at := Vector3(0.04 + r + room * ((h >> 16) & 127) / 127.0, 0.04 + r + room * ((h >> 23) & 127) / 127.0, r)
+	return (at * 255.0).round() / 255.0
+
+
+## The middle (world x, z) and the radius (world units) of the spot of sun nearest to `at` on the ground, no further
+## than a cell away: Vector3(x, z, radius), radius 0 for none.
+static func spot_near(at: Vector2) -> Vector3:
+	var c := Vector2i((at / SPOT_CELL).floor())
+	var best := Vector3.ZERO
+	var least := SPOT_CELL
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var s := spot(c + Vector2i(dx, dz))
+			var p := (Vector2(c + Vector2i(dx, dz)) + Vector2(s.x, s.y)) * SPOT_CELL
+			if s.z > 0.0 and p.distance_to(at) < least:
+				least = p.distance_to(at)
+				best = Vector3(p.x, p.y, s.z * SPOT_CELL)
+	return best
+
+
 ## A look's crown as rings round its trunk, the sun's shafts' (SunRays: where they start and come out of it): the
 ## lowest ring's height over the foot, the rings' height step (RING_STEP), then how far the crown reaches from the axis
 ## in each step of height from there up, all in world units (so a tree drawn bigger or smaller has them all times its
@@ -1274,7 +1381,7 @@ static func _lay_item(job: PairJob, it) -> bool:
 		var winter := winter_now(lk, year)
 		var crown := crown_now(year)
 		var marked := year + (PICKED if fruit_picked(w, c) else 0)
-		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0) \
+		var more: int = (lk.quads if crown else wood_quads(lk)) + (lk.winter_quads if not winter.is_empty() else 0) \
 			+ _fruit_quads(lk, crown, marked) + _winter_berry_quads(lk, crown)
 		if job.quads + more > MAX_QUADS:
 			return false
@@ -1369,6 +1476,12 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 			# Its shadow (the third surface) from its lighter copy, the lights' (the fourth) from its low part.
 			surfaces[2].add(lk.shade[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 			surfaces[3].add(lk.low[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+	# The limbs its crown's gaps show (_opened): in the shadow once the crown is gone (in leaf they are inside it).
+	if lk.has("limbs"):
+		surfaces[1].add(lk.limbs, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+		if not crown:
+			surfaces[2].add(lk.limbs, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+			surfaces[3].add(_low(lk.limbs), t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 	# Its fruit with its crown (_fruits; none once picked: PICKED), casting no shadow of its own.
 	if _fruit_quads(lk, crown, year) > 0:
 		surfaces[0].add(lk.fruit, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
@@ -1634,6 +1747,8 @@ static func falling_mesh(species: int, i: int, foot: Vector3, turn: int, step: i
 		var s := _Surface.new()
 		if k > 0 or crown_now(year):
 			s.add(lk.parts[k], t, turned, Vector2(foot.x, foot.z), turn, 8 * step + FALLING, year)
+			if k > 0 and lk.has("limbs"):
+				s.add(lk.limbs, t, turned, Vector2(foot.x, foot.z), turn, 8 * step + FALLING, year)
 		for part: Dictionary in winter:
 			if k > 0:
 				s.add(part, t, turned, Vector2(foot.x, foot.z), turn, 8 * step + FALLING, year)
