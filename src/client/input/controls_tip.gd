@@ -88,7 +88,7 @@ func action_name() -> String:
 		"mount":
 			return "[get_on_the_cart]" if _carted() else "[get_on]"
 		"cub":
-			return "[pick_up_the_pup]"
+			return "[pick_up_the_young]"
 		"stroke":
 			return "[stroke]"
 		"stay":

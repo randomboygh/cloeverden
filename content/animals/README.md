@@ -60,6 +60,9 @@ content/animals/
   dog/                            the "Dogs" bundle: a wolf's pup taken from its lair (`raised` of the wolf's pup) grows up into a dog of one of
                                   three looks in its coat; it guards (`guards`, `dares`), barks at beasts (`watches`), leads along a trail
                                   (`searches`), brings the kill (`fetches`) and heals instead of dying (`heals_days`); `joins: true`
+  pig/                            the "Pigs" bundle: a boar's young one (`raised` of the "Boar" bundle) grows into a sow or a hog; two to four
+                                  piglets at once (`bears`) of any coat (`mixes`), rooting (`roots`, `roots_days`, `root`), the truffle and the
+                                  roast with it, the pig's carcass, lard fresh, salted and smoked; `joins: true`
   cow/                            the "Cows" bundle: the cow, the bull and the calf of five breeds, wild herds of the brown one in the forest-steppe,
                                   now and then in the steppe; milked once a day with the bucket of "Tools" in the hand (`milk`, `milk_most`), the
                                   picture shows the udder full or not; the wild bull butts only when hit (`patient`); `joins: true`

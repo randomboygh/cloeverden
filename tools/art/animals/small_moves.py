@@ -18,7 +18,7 @@ DONKEYS = ["wild", "brown", "dark", "white"]
 CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
 SHEEP = ["wild", "white", "faced", "grey", "black"]
 GOATS = ["wild", "white", "brown", "black", "pinto"]
-PIGS = ["pink", "spotted", "black", "ginger", "belted", "wild"]
+PIGS = ["wild", "pink", "spotted", "black", "ginger", "belted"]
 HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],

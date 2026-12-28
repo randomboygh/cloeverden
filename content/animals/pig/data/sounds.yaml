@@ -1,0 +1,9 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: pig
+  title: "[animals.sounds.pig]"
+  variants: 4
+  volume: 0.7
+- id: pigling
+  title: "[animals.sounds.pigling]"
+  variants: 3
+  volume: 0.5

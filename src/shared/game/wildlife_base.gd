@@ -394,6 +394,12 @@ class Animal:
 	var seek_left := 0.0
 	var sat_for := 0.0
 	var carries_q := 0
+	## One that roots the ground (Rooting): when it last dug a thing up (days of the clock, -1 not known yet), the spot it goes to
+	## or roots at (INF none), how many seconds it has rooted there, and those before it looks for a spot or gives this one up.
+	var rooted_at := -1.0
+	var digs := Vector3.INF
+	var dug := 0.0
+	var dig_wait := 0.0
 	## Where it is, by the name a person has it: whom a beast fights (`foe`) is a person or a dog.
 	var position: Vector3:
 		get:

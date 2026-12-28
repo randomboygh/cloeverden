@@ -1,0 +1,183 @@
+# The pigs of the yard (backlog 2ав.10, the user's picks of 2026-12-28): the sow, the hog and the piglet. The fields are the same as
+# for all creatures (content/core/data/creatures.yaml). Kept, they live by the yard's rules (docs/systems/wildlife/yard.md); what is
+# theirs alone is in docs/systems/wildlife/pigs.md.
+# None is met in the wild: a boar's young one (`raised` of the "Boar" bundle) taken up in its bed or by its mother is a piglet from then
+# on, carried alive in the bag (`trapped`) and let out at home. It is brown as the boar, the first of the `breeds`; the young born at
+# home are of any of them (`mixes`), and keep theirs when grown (`grows_to`: of either sex).
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows for the
+# side, the front and the back, once for each of the `breeds` in their order. In each the animal standing, the walk, standing about,
+# the hog's blow (`attack`), the grunt (`call`), lying down (`kneel`), lying awake and asleep (`sit`), the run, the flinch's and the
+# fall's, and last its snout in the ground (`root`).
+# What one lives off: `eats` portions a day of almost anything out of a feeder, rot and what is left of dinner too, `drinks` of water;
+# after `starves_days` with nothing to eat it dies. With a hog in the yard a fed sow bears two to four piglets at once (`bears`) every
+# `bears_days` days in spring, and in the other seasons if she sleeps under a roof (`roost: fold`), while there are fewer than `herd` of
+# them. She digs up (`roots`, Rooting) a thing about once in `roots_days` days round the place she stays, and oftener led through a wood:
+# what is `wood` only under trees, a truffle seldom. The carcass of a grown one gives more meat than any other and its lard.
+- id: sow
+  title: "[animals.creatures.sow]"
+  mass: 110
+  diet: [plants]
+  speed: 4.8
+  sight: 9
+  human_wariness: 0.4
+  active: day
+  count: 0
+  sprite: sow
+  frames: 55
+  walk: 12
+  call: 3
+  sit: 3
+  run: 10
+  hurt: 3
+  death: 5
+  root: 8
+  idle_anim: true
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  stride: 0.75
+  views: 3
+  breeds: [brown, pink, spotted, black, ginger, belted]
+  calls: pig
+  alarm: pig
+  health: 26
+  coat: fur
+  carcass: pig_carcass
+  sex: female
+  roost: fold
+  tame_food: [core:rot, plants:turnip, plants:carrot, plants:potato, plants:beet, plants:cabbage, plants:onion, plants:pumpkin, plants:acorn, plants:grain, plants:apple, plants:pear, plants:plum, plants:mushroom, plants:honey_fungus, plants:chanterelle, plants:porcini, plants:morel, plants:puffball, plants:fried_mushrooms, plants:baked_potato, plants:baked_pumpkin, plants:vegetable_stew, plants:mushroom_stew, plants:flatbread]
+  tame_feeds: 5
+  breed_days: 0
+  herd: 10
+  eats: 2
+  drinks: 4
+  starves_days: 8
+  dung: manure
+  dung_days: 0.5
+  mate: hog
+  young: pigling
+  bears_days: 6
+  bears: [2, 4]
+  mixes: 1
+  roots:
+    - {item: "plants:mushroom", share: 3, wood: true}
+    - {item: "plants:chanterelle", share: 2, wood: true, seasons: [summer, autumn]}
+    - {item: "plants:porcini", share: 2, wood: true, seasons: [summer, autumn]}
+    - {item: "plants:honey_fungus", share: 2, wood: true, seasons: [autumn]}
+    - {item: "plants:acorn", share: 2, wood: true, seasons: [autumn]}
+    - {item: "plants:madder_root", share: 1.5}
+    - {item: "plants:carrot", share: 2}
+    - {item: "plants:turnip", share: 2}
+    - {item: "truffle", share: 1, wood: true}
+  roots_days: 1
+# A tame one never fights.
+- id: hog
+  title: "[animals.creatures.hog]"
+  mass: 130
+  diet: [plants]
+  speed: 4.8
+  sight: 9
+  human_wariness: 0.4
+  patient: true
+  active: day
+  count: 0
+  sprite: hog
+  frames: 60
+  walk: 12
+  attack: 5
+  call: 3
+  sit: 3
+  run: 10
+  hurt: 3
+  death: 5
+  root: 8
+  idle_anim: true
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  stride: 0.75
+  views: 3
+  breeds: [jack_brown, jack_pink, jack_spotted, jack_black, jack_ginger, jack_belted]
+  calls: pig
+  alarm: pig
+  health: 30
+  coat: fur
+  carcass: pig_carcass
+  bite: 8
+  strike: rush
+  windup: 0.75
+  rears: 2
+  sex: male
+  roost: fold
+  tame_food: [core:rot, plants:turnip, plants:carrot, plants:potato, plants:beet, plants:cabbage, plants:onion, plants:pumpkin, plants:acorn, plants:grain, plants:apple, plants:pear, plants:plum, plants:mushroom, plants:honey_fungus, plants:chanterelle, plants:porcini, plants:morel, plants:puffball, plants:fried_mushrooms, plants:baked_potato, plants:baked_pumpkin, plants:vegetable_stew, plants:mushroom_stew, plants:flatbread]
+  tame_feeds: 5
+  breed_days: 0
+  herd: 10
+  eats: 2
+  drinks: 4
+  starves_days: 8
+  dung: manure
+  dung_days: 0.5
+  roots:
+    - {item: "plants:mushroom", share: 3, wood: true}
+    - {item: "plants:chanterelle", share: 2, wood: true, seasons: [summer, autumn]}
+    - {item: "plants:porcini", share: 2, wood: true, seasons: [summer, autumn]}
+    - {item: "plants:honey_fungus", share: 2, wood: true, seasons: [autumn]}
+    - {item: "plants:acorn", share: 2, wood: true, seasons: [autumn]}
+    - {item: "plants:madder_root", share: 1.5}
+    - {item: "plants:carrot", share: 2}
+    - {item: "plants:turnip", share: 2}
+    - {item: "truffle", share: 1, wood: true}
+  roots_days: 1
+# Grown in `grows_days` well fed days. It roots too, but finds only the small things.
+- id: pigling
+  title: "[animals.creatures.pigling]"
+  mass: 9
+  diet: [plants]
+  speed: 4.8
+  sight: 8
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: pigling
+  frames: 55
+  walk: 12
+  call: 3
+  sit: 3
+  run: 10
+  hurt: 3
+  death: 5
+  root: 8
+  idle_anim: true
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  stride: 0.55
+  views: 3
+  breeds: [jack_brown, jack_pink, jack_spotted, jack_black, jack_ginger, jack_belted]
+  calls: pigling
+  alarm: pigling
+  health: 8
+  coat: fur
+  carcass: small_carcass
+  trapped: live_pigling
+  roost: fold
+  tame_food: [core:rot, plants:turnip, plants:carrot, plants:potato, plants:beet, plants:cabbage, plants:onion, plants:pumpkin, plants:acorn, plants:grain, plants:apple, plants:pear, plants:plum, plants:mushroom, plants:honey_fungus, plants:chanterelle, plants:porcini, plants:morel, plants:puffball, plants:fried_mushrooms, plants:baked_potato, plants:baked_pumpkin, plants:vegetable_stew, plants:mushroom_stew, plants:flatbread]
+  tame_feeds: 5
+  breed_days: 0
+  herd: 10
+  eats: 1
+  drinks: 2
+  starves_days: 8
+  dung: manure
+  dung_days: 2
+  grows_to: [sow, sow, hog]
+  grows_days: 4
+  roots:
+    - {item: "plants:mushroom", share: 2, wood: true}
+    - {item: "plants:acorn", share: 2, wood: true, seasons: [autumn]}
+    - {item: "plants:carrot", share: 1}
+  roots_days: 2

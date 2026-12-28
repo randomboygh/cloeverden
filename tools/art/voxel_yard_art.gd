@@ -81,6 +81,16 @@ static func drop(model: String):
 			return chick()
 		"live_pup":
 			return pup()
+		"live_pigling":
+			return pigling()
+		"pig_carcass":
+			return pig_down()
+		"lard", "salted_lard", "smoked_lard":
+			return lard(model)
+		"truffle":
+			return truffle()
+		"truffle_roast":
+			return truffle_roast()
 		"manure":
 			return manure(1)
 		"manure_2":
@@ -206,6 +216,92 @@ static func chick() -> VoxelModel:
 	m.set_voxel(Vector3i(-1, 2, 1), HOLE)
 	m.set_voxel(Vector3i(0, 2, 1), HOLE)
 	m.set_voxel(Vector3i(-1, 1, 2), BEAK)
+	return m
+
+
+const PIG_SKIN := Color(0.85, 0.62, 0.57)
+const PIG_FAT := Color(0.93, 0.89, 0.82)
+const PIG_LEAN := Color(0.76, 0.36, 0.38)
+const TRUFFLE := Color(0.23, 0.17, 0.18)
+
+
+## A boar's young one in the arms, brown, its snout to the viewer.
+static func pigling() -> VoxelModel:
+	var m := VoxelModel.new()
+	var coat := Color(0.42, 0.32, 0.26)
+	_box(m, Vector3i(-2, 1, -3), Vector3i(2, 4, 2), coat)
+	for at in [Vector3i(-2, 0, -3), Vector3i(1, 0, -3), Vector3i(-2, 0, 1), Vector3i(1, 0, 1)]:
+		m.set_voxel(at, coat * 0.7)
+	_box(m, Vector3i(-2, 2, 2), Vector3i(2, 5, 3), coat * 1.1)
+	_box(m, Vector3i(-1, 2, 3), Vector3i(1, 3, 4), PIG_SKIN)
+	m.set_voxel(Vector3i(-2, 5, 1), coat * 0.75)
+	m.set_voxel(Vector3i(1, 5, 1), coat * 0.75)
+	m.set_voxel(Vector3i(-2, 3, 3), HOLE)
+	m.set_voxel(Vector3i(1, 3, 3), HOLE)
+	return m
+
+
+## A pig on its side, its legs to the viewer, its snout to the east.
+static func pig_down() -> VoxelModel:
+	var m := VoxelModel.new()
+	for y in 4:
+		for z in range(-3, 3):
+			for x in range(-6, 5):
+				if Vector3((x + 1.0) / 6.0, (y - 1.0) / 3.2, (z + 0.5) / 3.2).length() <= 1.02:
+					m.set_voxel(Vector3i(x, y, z), PIG_SKIN * (1.08 if y >= 2 else 0.92))
+	for x in [-4, 2]:
+		for z in [3, 4]:
+			m.set_voxel(Vector3i(x, 0, z), PIG_SKIN * (0.8 if z == 3 else 0.55))
+	_box(m, Vector3i(5, 0, -2), Vector3i(7, 3, 1), PIG_SKIN)
+	_box(m, Vector3i(7, 0, -1), Vector3i(8, 2, 1), PIG_SKIN * 0.85)
+	m.set_voxel(Vector3i(5, 3, 0), PIG_SKIN * 0.75)
+	return m
+
+
+## A slab of lard: white over lean streaks, smoked brown outside, or with grains of salt on it.
+static func lard(kind: String) -> VoxelModel:
+	var m := VoxelModel.new()
+	var crust := Color(0.62, 0.37, 0.2)
+	for y in 4:
+		var layer: Color = [PIG_SKIN, PIG_FAT, PIG_LEAN, PIG_FAT][y]
+		for z in range(-2, 2):
+			for x in range(-3, 3):
+				var c := layer
+				if kind == "smoked_lard" and (y == 3 or y == 0 or z == -2):
+					c = crust * (1.15 if (x + z) % 2 == 0 else 1.0)
+				elif kind == "salted_lard" and y == 3 and posmod(x * 3 + z * 5, 4) == 0:
+					c = Color(1.0, 1.0, 1.0)
+				m.set_voxel(Vector3i(x, y, z), c)
+	return m
+
+
+## Two black lumps, one cut open.
+static func truffle() -> VoxelModel:
+	var m := VoxelModel.new()
+	_box(m, Vector3i(-3, 0, -2), Vector3i(0, 2, 1), TRUFFLE)
+	_box(m, Vector3i(-2, 2, -1), Vector3i(0, 3, 1), TRUFFLE * 1.4)
+	m.set_voxel(Vector3i(-3, 1, 0), TRUFFLE * 1.7)
+	_box(m, Vector3i(1, 0, 0), Vector3i(3, 1, 2), TRUFFLE)
+	m.set_voxel(Vector3i(1, 1, 0), PIG_FAT * 0.75)
+	m.set_voxel(Vector3i(2, 1, 1), PIG_FAT * 0.75)
+	m.set_voxel(Vector3i(2, 1, 0), TRUFFLE * 1.6)
+	m.set_voxel(Vector3i(1, 1, 1), TRUFFLE * 1.6)
+	return m
+
+
+## A clay bowl of roast meat, slices of truffle on it.
+static func truffle_roast() -> VoxelModel:
+	var m := VoxelModel.new()
+	var bowl := Color(0.52, 0.46, 0.42)
+	var meat := Color(0.6, 0.34, 0.18)
+	_box(m, Vector3i(-2, 0, -2), Vector3i(2, 1, 2), bowl * 0.8)
+	_box(m, Vector3i(-3, 1, -3), Vector3i(3, 2, 3), bowl)
+	_box(m, Vector3i(-2, 2, -2), Vector3i(2, 3, 2), meat)
+	m.set_voxel(Vector3i(-2, 3, -1), meat * 1.25)
+	m.set_voxel(Vector3i(0, 3, -2), meat * 1.25)
+	m.set_voxel(Vector3i(-1, 3, 0), TRUFFLE)
+	m.set_voxel(Vector3i(1, 3, 0), TRUFFLE)
+	m.set_voxel(Vector3i(0, 3, 1), PIG_FAT * 0.75)
 	return m
 
 

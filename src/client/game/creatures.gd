@@ -139,6 +139,8 @@ const RIDE_RESTS := 0.12
 const FIGHTS := ["warn", "windup", "bite", "spent"]
 ## Seconds of a frame of a dog sitting up, its tail going.
 const WAG := 0.16
+## Seconds a frame of rooting the ground is held.
+const ROOT_FRAME := 0.15
 ## Seconds between two looks at where the one is whom a beast looks at.
 const ALERT_LOOK := 0.3
 ## One that limps (RemoteWildlife.Animal.limps) with no frames of it (`limp`) goes so many pixels lower on every other step, on
@@ -279,6 +281,8 @@ class Kind:
 	## the frames past the death but the leap: these and the ridden ones.
 	var sits_up := 0
 	var fetching := 0
+	## Its last frames, rooting the ground (Rooting).
+	var root := 0
 	var ends := 0
 	## What it wears (`tack`), as a kind whose looks of the wool are the saddle, the bags and the harness on it; null for none.
 	var tack: Kind = null
@@ -649,7 +653,8 @@ func _build_looks() -> void:
 		k.ridden = spec.get("ridden", 0)
 		k.sits_up = spec.get("sits_up", 0)
 		k.fetching = spec.get("fetching", 0)
-		k.ends = k.ridden + k.sits_up + k.fetching
+		k.root = spec.get("root", 0)
+		k.ends = k.ridden + k.sits_up + k.fetching + k.root
 		k.tack = _tack_of(k)
 		var after := k.frames - 1 - k.walk - k.leap - k.ends
 		k.hop = mini(spec.get("hop", 0), after)
@@ -1226,6 +1231,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		var at := _settle(a, look, k, now)
 		if at >= 0:
 			return at
+	if k.root > 0 and a.state == "root" and not a.moving:
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now + ROOT_FRAME
+		return k.frames - k.root + int(now / ROOT_FRAME) % k.root
 	if k.sits_up > 0 and a.state == "sit" and not a.moving:
 		look.idle = 0
 		look.stepping = false

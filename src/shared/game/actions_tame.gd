@@ -232,13 +232,17 @@ func _take_pup(who, pup) -> Dictionary:
 		return {}
 	var coat := AiRules.breed_of(AiRules.SPECIES[pup.kind], pup.tint)
 	var like: Array = spec.breeds.filter(func(b: String) -> bool: return b.ends_with("_" + coat))
-	var breed: String = like[_trap_rng.randi() % like.size()] if not like.is_empty() else ""
+	var breed: String = ""
+	if not like.is_empty():
+		breed = like[_trap_rng.randi() % like.size()]
+	elif not spec.breeds.is_empty():
+		breed = spec.breeds[0]
 	if who.give(spec.trapped, 1, 0, Inventory.NORMAL, breed + Marks.MARK) < 1:
 		return {"swing": IDLE_SWING}
 	var at: Vector3 = pup.pos
 	met.emit(who, "creatures", kind, "tamed")
 	wildlife.rob(pup, who)
-	who.say("[pup_in_your_arms]")
+	who.say(Lang.line("[young_in_your_arms]", [spec.title]))
 	return _work(spec.tend_swing, "", at + Vector3(0.0, 0.2, 0.0))
 
 

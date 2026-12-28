@@ -10,6 +10,8 @@ const Dogs := preload("res://src/shared/game/dogs.gd")
 ## How near its owner a tamed one following keeps, and how far from where it was told to
 ## stay it wanders, in world units.
 const TAME_FOLLOW := 1.2
+## How near (world units) the spot it is to root at an animal is there.
+const ROOTS_AT := 0.35
 const TAME_ROAM := 2.5
 ## Seconds between two looks of one on a way with corners (WayIn) at where it goes: often, so it does not stop at each.
 const WAY_THINK := 0.15
@@ -296,6 +298,14 @@ func _keep_by_owner(a: Animal) -> void:
 				a.going = Vector3.INF
 		a.target = Vector3(to.x, a.pos.y, to.z)
 		return
+	if a.digs.is_finite():
+		# To what it smells under the ground, and at it (Rooting).
+		a.cause = "root"
+		a.target = Vector3(a.digs.x, a.pos.y, a.digs.z)
+		if Vector2(a.digs.x - a.pos.x, a.digs.z - a.pos.z).length() < ROOTS_AT:
+			a.state = "root"
+			a.target = a.pos
+		return
 	if a.idle > 0.0:
 		return
 	if a.stay.is_finite():
@@ -330,7 +340,7 @@ func _keep_by_owner(a: Animal) -> void:
 ## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, bears: the days it carried its next
 ## young one, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}; one that is ridden what it wears
 ## and its strength (Tack.to_data); a bird that keeps its owner company its errand (Companions.to_data), a dog its wounds
-## (Dogs.to_data).
+## (Dogs.to_data), one that roots {rooted: when it last dug a thing up}.
 func tamed_list() -> Array:
 	var out := []
 	for a: Animal in animals + housed:
@@ -363,6 +373,8 @@ func tamed_list() -> Array:
 			t.merge(Tack.to_data(a))
 			t.merge(Companions.to_data(a))
 			t.merge(Dogs.to_data(a))
+			if a.rooted_at >= 0.0:
+				t.rooted = a.rooted_at
 			out.append(t)
 	return out
 
@@ -388,6 +400,7 @@ func add_tamed(list: Array) -> void:
 			housed.append(a)
 		Companions.from_data(self, a, t)
 		Dogs.from_data(a, t)
+		a.rooted_at = float(t.get("rooted", -1.0))
 		a.owner = maxi(0, int(t.get("owner", 0)))
 		a.owner_name = str(t.get("name", "")).left(NAME_MOST)
 		Bonds.from_data(a, t.get("bond"), _now(), animals + housed)

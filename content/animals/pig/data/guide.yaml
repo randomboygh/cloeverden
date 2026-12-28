@@ -1,0 +1,14 @@
+# The knowledge book's articles on pigs: where a piglet comes from and how pigs are kept, and what they dig up and give. They open with
+# the first station set down, as the articles on the other tame animals do (fields as for the core's guide.yaml).
+- id: pigs
+  title: "[animals.guide.pigs]"
+  description: "[animals.guide.pigs.about]"
+  order: 47
+  opens: station
+  item: "live_pigling"
+- id: truffles
+  title: "[animals.guide.truffles]"
+  description: "[animals.guide.truffles.about]"
+  order: 48
+  opens: station
+  item: "truffle"

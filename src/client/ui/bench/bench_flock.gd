@@ -21,7 +21,7 @@ var _put := []
 ## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, a `patient` one with `wool` (a billy
 ## goat), one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
 ## laden cart; a bird that `brings` things (a raven), a thing in its beak; one that
-## `guards` (a dog), prey in its mouth; null where no bundle has one.
+## `guards` (a dog), prey in its mouth; one with `roots` (a sow); null where no bundle has one.
 static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:

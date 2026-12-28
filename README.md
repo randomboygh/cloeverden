@@ -36,7 +36,8 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
   flowers to cross for new colours, a beehive and a cellar for the harvest.
 - 🐑 **A yard of your own.** Tame hens, sheep, goats and cows for eggs, wool and milk; chicks, lambs, kids and calves
   are born at home, and all of them come to your whistle. A tame raven brings you finds and warns of beasts,
-  and a wolf pup carried off from its lair grows up into a dog that guards the yard.
+  a wolf pup carried off from its lair grows up into a dog that guards the yard, and a boar piglet into a pig that
+  roots up mushrooms and truffles.
 - 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm,
   bags carry your things, and a herbal tea helps when you fall ill.
 - 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; thirteen skills grow as you use them.

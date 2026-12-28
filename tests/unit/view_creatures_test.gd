@@ -410,7 +410,7 @@ func _test_cattle_states() -> void:
 ## The frames of each state in a row of kind `k`, in the order they are drawn in: `idle` is what the others leave.
 static func _row(k) -> Dictionary:
 	var parts := {"walk": k.walk, "idle": 0, "hop": k.hop, "attack": k.attack, "limp": k.limp, "cry": k.cry, "kneel": k.kneel,
-		"sit": k.sit, "run": k.run, "hurt": k.hurt, "death": k.death, "leap": k.leap, "ridden": k.ridden, "sits_up": k.sits_up, "fetching": k.fetching}
+		"sit": k.sit, "run": k.run, "hurt": k.hurt, "death": k.death, "leap": k.leap, "ridden": k.ridden, "sits_up": k.sits_up, "fetching": k.fetching, "root": k.root}
 	parts.idle = k.frames - 1
 	for part: String in parts:
 		if part != "idle":
