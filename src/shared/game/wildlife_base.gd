@@ -34,6 +34,16 @@ const RESPAWN_EVERY := 15.0
 const CELL := WorldData.CELL
 ## Animals walk slopes and hop up a sheer step of one cell, not of two.
 const MAX_STEP := 0.55
+## One that goes up higher ledges (its species' `step_cells`: a goat) leaps onto them: for so many seconds, so high in the
+## middle of it (world units).
+const LEDGE_TIME := 0.32
+const LEDGE_HIGH := 0.35
+## Fleeing it looks for higher ground: how far it runs before it looks again (world units, as the others), which ways it looks
+## (radians off straight away from the threat, that one first), and how many units of height a ledge is worth that what hunts
+## it does not go up.
+const FLEE_FAR := 6.0
+const FLEE_TURNS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
+const LEDGE_WORTH := 1.0
 ## The share of its species' `speed` an animal walks at when nothing hurries it.
 const STROLL := 0.25
 ## The same of a fish.
@@ -247,6 +257,8 @@ class Animal:
 	var hop := 0.0
 	var hop_rest := 0.0
 	var lift := 0.0
+	## Seconds left of a leap onto a ledge or down from one (LEDGE_TIME; its species' `step_cells`).
+	var ledge := 0.0
 	## A swimmer that comes ashore: where it last was in the water.
 	var home := Vector3.ZERO
 	## Where its flight began: it climbs away from there.

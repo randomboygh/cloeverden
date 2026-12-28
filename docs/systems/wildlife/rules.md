@@ -291,6 +291,19 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
 - Test `tests/unit/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`), standing water of it, and the
   middle of rivers of the real land.
 
+## Up the rocks
+
+A beast walks up and down a sheer step of one cell (`MAX_STEP`). One whose species has `step_cells` over 1 (the goats: 2) goes up and
+down that many (`WildlifeMove._step_of`), so it gets away over ledges from what cannot follow.
+
+- **The leap** (`_move`): onto a higher ledge or down from one it is lifted for `LEDGE_TIME` s, `LEDGE_HIGH` at the most (`Animal.ledge`).
+- **Fleeing** (`_flee_up`): of the ways `FLEE_TURNS` off from the threat it takes the one that brings it highest within `FLEE_FAR`, a
+  ledge others do not climb counting `LEDGE_WORTH` more; over flat land it runs straight away, as the others do.
+- **A kept one** told to stay goes up one cell like the others, so a wall of two holds it; one that follows its owner climbs. A fence
+  holds them all, wild ones too: they do not climb what is set down.
+- Pushed aside (`_shove`) and looking for a way home (`WayHome`) it keeps to one cell.
+- Test `tests/unit/yard_goat_test.gd` (`_test_ledge`, `_test_kept_down`, `_test_flees_up`).
+
 ## Round a hull
 
 `wildlife_hulls.gd` (a part of the chain between the spawning and the runs): what swims keeps clear of the rafts and boats by the
@@ -306,7 +319,8 @@ people (`Wildlife.vessels`, the session's `Vessels`), moored or under way: fish,
 - **Beneath it** (`Animal.beneath`, `HULL_BENEATH` s): where the land stops one on its way round (a boat by the bank, or across a brook)
   it goes straight on under the hull, and so does one on its way to a float or a trap (`bait`). It is drawn under the whole vessel
   ([client.md](client.md)).
-- No leap of a run is made that would come over a hull (`_over_hull`).
+- No leap of a run is made that would come over a hull (`_over_hull`), and a bird coming down on the water comes down beside one
+  (`_beside_hulls`, called by `_fly`).
 - Test `tests/unit/wildlife_hulls_test.gd`: a raft, a boat and a canoe rowed into a shoal, a boat moored across a river and one that
   takes the whole of it, a way that leads past a hull, ducks, frogs and roach on a lake.
 

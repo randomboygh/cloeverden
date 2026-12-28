@@ -1,5 +1,5 @@
 """Draws the sheets of the animals into content/animals/*/sprites/creatures/ from their drawings as letters: the wolf, the horse
-with the foal and its gear, the cattle, the sheep, the hens, the birds of the flocks and of the land, the fish, the butterfly.
+with the foal and its gear, the cattle, the sheep, the goats, the hens, the birds of the flocks and of the land, the fish, the butterfly.
 
     python3 -I -B write_small.py [sheet ...]
 
@@ -31,14 +31,15 @@ from small_kit import OUTLINE  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
-    "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "hen": "chicken",
-    "rooster": "chicken", "chick": "chicken",
+    "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
+    "hen": "chicken", "rooster": "chicken", "chick": "chicken",
 }
 FLOCKS = list(flight_birds.FLOCKS)
 RUN = ["%s_%s" % (look, kind) for kind in small_fish.RUN for look in ("spawning", "roe")]
 FISH = [name for name in small_fish.FISH] + RUN
 # The drawings one under another in a sheet, by what grows on the animal.
-LOOKS = {"cow": ["cow", "milked"], "sheep": ["sheep full", "sheep half", "sheep shorn"], "ram": ["ram full", "ram half", "ram shorn"]}
+LOOKS = {"cow": ["cow", "milked"], "goat": ["goat doe", "goat milked"], "buck": ["buck downy", "buck combed"],
+    "sheep": ["sheep full", "sheep half", "sheep shorn"], "ram": ["ram full", "ram half", "ram shorn"]}
 
 
 def box(cells):

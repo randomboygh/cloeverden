@@ -34,9 +34,9 @@ content/animals/
   grouse/                         the black grouse, a flyer drawn by tools/make_sprites.gd from the user's reference: it walks on the ground (`walks`: its four `hop` frames are steps), flies off low, roosts in crowns
   perch/, frog/                   swimmers (swims): live in open water; the frames are tail or paw strokes
   game/                           the "Game" bundle: small carcass, carcass, raw, roast and dried meat, hide, bone, fat, tooth, butchering, roasting and drying
-  wool/                           the "Wool" bundle: the tame rabbit's down and the sheep's wool, yarn spun of either by hand or, more of it,
-                                  on the spinning wheel of "Tools", cloth at the loom, a poncho; a sweater, a hat, a scarf (the one warm thing
-                                  for the neck) and felt boots (separate, so that the beasts do not depend on the stations of "Tools")
+  wool/                           the "Wool" bundle: the tame rabbit's down, the sheep's wool and the billy goat's down, yarn spun of any by hand or, more of it,
+                                  on the spinning wheel of "Tools", cloth at the loom, a poncho; a sweater, a hat, a scarf and a down shawl (the two
+                                  warm things for the neck) and felt boots (separate, so that the beasts do not depend on the stations of "Tools")
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
                                   (at a campfire); the perch of the perch bundle is caught too (its item is here); the salmon run: once a year
@@ -52,6 +52,9 @@ content/animals/
   sheep/                          the "Sheep" bundle: the ewe, the ram and the lamb of five breeds, wild flocks on alpine meadows and plateaus,
                                   now and then on a meadow; sheared with a knife or with the shears of "Tools" (`wool_most`), the picture has
                                   three looks of the fleece (`wool_looks`); lambs are born alive (`bears_days`); `joins: true`
+  goat/                           the "Goats" bundle: the goat, the billy goat and the kid of five breeds, wild flocks in the rocks and on alpine meadows,
+                                  now and then on a plateau, up and down ledges of two cells (`step_cells`); she is milked (`milk`), half a cow's,
+                                  he gives down (`wool`); the billy goat butts only when hit (`patient`); `joins: true`
   cow/                            the "Cows" bundle: the cow, the bull and the calf of five breeds, wild herds of the brown one in the forest-steppe,
                                   now and then in the steppe; milked once a day with the bucket of "Tools" in the hand (`milk`, `milk_most`), the
                                   picture shows the udder full or not; the wild bull butts only when hit (`patient`); `joins: true`

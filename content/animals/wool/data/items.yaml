@@ -2,7 +2,8 @@
 # bundle: it is tamed from the hand, fields tame_food and tame_feeds) and the wool of a tame sheep (the "Sheep" bundle) are
 # sheared once every wool_days days (field wool), with a knife or with the "Tools" shears. Yarn is spun of either by hand,
 # or more of it at the "Tools" spinning wheel; from yarn cloth of "Materials" is woven on the "Tools" loom and warm clothes
-# are knitted, felt boots are felted of the wool itself. Any of the two makes yarn, mixed too (`groups`: wool). A separate
+# are knitted, felt boots are felted of the wool itself. The down of a tame billy goat (the "Goats" bundle) is shorn the same way and
+# makes yarn too, or a shawl, the warmest thing for the neck. Any of the three makes yarn, mixed too (`groups`: wool). A separate
 # bundle, so that neither the hare nor the sheep depends on the loom. All the wool is pale whatever the sheep's breed: the
 # clothes are dyed (their `cloth`).
 - id: rabbit_fluff
@@ -21,6 +22,14 @@
   stack: 50
   model: sheep_wool
   icon: sheep_wool
+- id: goat_down
+  groups: [wool]
+  title: "[animals.items.goat_down]"
+  description: "[animals.items.goat_down.about]"
+  weight: 0.03
+  stack: 50
+  model: goat_down
+  icon: goat_down
 - id: wool_yarn
   title: "[animals.items.wool_yarn]"
   description: "[animals.items.wool_yarn.about]"
@@ -72,6 +81,17 @@
   look: wool_scarf
   cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
   warmth: 3
+- id: down_shawl
+  title: "[animals.items.down_shawl]"
+  description: "[animals.items.down_shawl.about]"
+  era: core:bone_leather
+  weight: 0.15
+  stack: 1
+  icon: down_shawl
+  wear_on: neck
+  look: down_shawl
+  cloth: ["#8a838c", "#6c6570", "#4c4754"]
+  warmth: 5
 - id: felt_boots
   title: "[animals.items.felt_boots]"
   description: "[animals.items.felt_boots.about]"

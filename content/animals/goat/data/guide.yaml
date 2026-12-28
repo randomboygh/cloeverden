@@ -1,0 +1,15 @@
+# The knowledge book's articles on goats: how they are kept, milked and combed, and how kids come, what a billy does and how they
+# get away over the rocks. They open with the first station set down, as the articles on the other kept animals do (fields as for the
+# core's guide.yaml).
+- id: goats
+  title: "[animals.guide.goats]"
+  description: "[animals.guide.goats.about]"
+  order: 45
+  opens: station
+  item: goat_down
+- id: kids
+  title: "[animals.guide.kids]"
+  description: "[animals.guide.kids.about]"
+  order: 45
+  opens: station
+  icon: paw

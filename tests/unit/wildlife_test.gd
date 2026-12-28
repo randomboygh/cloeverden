@@ -913,25 +913,28 @@ func _test_ice_holes(w: WorldData, life: Wildlife, actions: WorldActions, fishin
 ## and come down again away from them, out of a cat's reach while in the air, and
 ## sleep in the crowns at night.
 func _test_birds(w: WorldData, person: Who) -> void:
-	var life := Wildlife.new()
-	life.world = w
-	life.clock = Clock.new()
-	life.clock.time_of_day = 0.5
-	life.people = [person]
-	# A crowd, so sparrows come whatever the rolls of the other kinds before them.
-	life.density = 1.0
-	life.start(3)
-	var flocked: bool = life.count("animals:sparrow") > 0
+	# A crowd, over a few seeds: how many sparrows find room is up to the rolls of the other kinds before them.
+	var life: Wildlife
+	var flocked := true
 	var leads := 0
-	for a in life.animals:
-		if a.kind != "animals:sparrow":
-			continue
-		if a.lead == null:
-			leads += 1
-		elif a.lead.kind != a.kind or a.pos.distance_to(a.lead.pos) > Wildlife.FLOCK_REACH * 2.0:
-			flocked = false
-	_check(flocked and leads >= 1 and life.count("animals:sparrow") >= leads * 3, "sparrows come in flocks (%d, %d)"
-		% [leads, life.count("animals:sparrow")])
+	var birds := 0
+	for roll in range(3, 9):
+		life = Wildlife.new()
+		life.world = w
+		life.clock = Clock.new()
+		life.clock.time_of_day = 0.5
+		life.people = [person]
+		life.density = 1.0
+		life.start(roll)
+		birds += life.count("animals:sparrow")
+		for a in life.animals:
+			if a.kind != "animals:sparrow":
+				continue
+			if a.lead == null:
+				leads += 1
+			elif a.lead.kind != a.kind or a.pos.distance_to(a.lead.pos) > Wildlife.FLOCK_REACH * 2.0:
+				flocked = false
+	_check(flocked and leads >= 1 and birds >= leads * 3, "sparrows come in flocks (%d, %d)" % [leads, birds])
 
 	life.animals.clear()
 	var at := person.position + Vector3(2.0, 0.0, 0.0)

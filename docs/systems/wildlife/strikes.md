@@ -10,7 +10,7 @@ bite takes is as it was (`bite`).
 - **A blow** goes `charge` (gets near) → `windup` (`windup` seconds, turned to its foe, the first `rears` attack frames) → `rush`
   or `bite` → `spent` (out of breath). Its way (`Animal.aim`) is fixed `LOCKS` 0.2 s before the wind-up ends, a little ahead of one
   who walks (`LEADS`). A blow it takes does not break these states off (`hurt`). The kind's `strike`:
-  - `rush` (the boar, the bull): begun within `RUSH_FROM`; it paws the ground, then runs straight on, `RUSH_PAST` beyond the one it
+  - `rush` (the boar, the bull, the billy goat): begun within `RUSH_FROM`; it paws the ground, then runs straight on, `RUSH_PAST` beyond the one it
     aimed at, and hits whoever is in its way once; what stops it stuns it (`STUNNED`).
   - `sweep` (the bear): rears up, coming on slowly, and strikes all within `SWEEP_REACH` before it (`SWEEP_CONE`).
   - `leap` (the wolf): goes round the person at `RING` (`circle`) and leaps from there; of a flock one at a time (`_its_turn`).
