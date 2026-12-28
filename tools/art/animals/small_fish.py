@@ -23,6 +23,30 @@ def half_rows(text):
 
 
 FISH = {
+    # It has no eyes, and no colour but that of its blood under the skin.
+    "cave_fish": (
+        rows("""
+....fff.....
+f..ssssss...
+ff.lllllllss
+.fflwlwlllso
+ff.wwwwwwwo.
+f...ff.f....
+"""),
+        half_rows("""
+..o
+.sl
+.ll
+fsl
+f.l
+.ls
+.ls
+..s
+..l
+.fl
+.ff
+"""),
+    ),
     "perch": (
         rows("""
 ....ff.f...
