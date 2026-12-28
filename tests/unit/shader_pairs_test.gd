@@ -109,6 +109,7 @@ func run() -> void:
 ## place (the blueprint's ghost stood solid and untinted from #1758 on: the line it is laid before had another one after it).
 func _copies(land: String) -> void:
 	var ghost: String = PlanBlocks.ghost_shader().code
+	_check(PlanBlocks.ghost_shader() == PlanBlocks.ghost_shader(), "the ghosts share one shader: a copy is built anew, 7 s on a Mali phone")
 	for put: String in ["cull_back, blend_mix, depth_draw_always;", "uniform vec4 ghost_tint;", "gt.rgb * 0.6, gt.a);", "\tALPHA = ghost_alpha;"]:
 		_check(ghost.contains(put), "the blueprint's ghost is drawn with `%s`" % put)
 	_check(land.contains("\nstencil_mode write") and not ghost.contains("\nstencil_mode write"), "the blueprint's ghost marks no stencil")

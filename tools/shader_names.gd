@@ -15,7 +15,6 @@ const SaveGame := preload("res://src/client/save_game.gd")
 const SettingsFile := preload("res://src/client/ui/settings/settings.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
-const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const SHADERS := "res://shaders"
 ## Drawn to see what the engine does with an empty entry.
 const TRIAL := "shader_type spatial;\nrender_mode unshaded;\nvoid fragment() { ALBEDO = vec3(0.25, 0.5, 0.125); }\n"
@@ -123,7 +122,7 @@ func _draw_all() -> void:
 	await _draw(main.shaders.viewport)
 
 
-## The game's materials the warm-up may have no kind of: the scene's own, a blueprint's ghost, and one of each file of a
+## The game's materials the warm-up may have no kind of: the scene's own, and one of each file of a
 ## 3D shader.
 func _others(main: Node) -> Array:
 	var out := []
@@ -133,7 +132,6 @@ func _others(main: Node) -> Array:
 			out.append(m)
 			if m.next_pass != null:
 				out.append(m.next_pass)
-	out.append(PlanBlocks.ghost_material(main.world_mat))
 	for file in DirAccess.get_files_at(SHADERS):
 		if file.ends_with(".gdshader"):
 			var shader: Shader = load(SHADERS.path_join(file))

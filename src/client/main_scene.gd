@@ -2,6 +2,7 @@ extends "res://src/client/main_base.gd"
 ## The game's scene, part 2 (see main.gd): the interface, the materials and meshes the
 ## views draw with, and the 3D scene built around the world.
 
+const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Content := preload("res://src/shared/content/content.gd")
 
@@ -19,6 +20,8 @@ var world_mat: ShaderMaterial
 ## copy is a Shader of its own, so the browser built its programs apart (some 11 at a
 ## phone's start), for a silhouette on a chest's lid right in front of the player.
 var low_mat: ShaderMaterial
+## The look of the blueprint's ghosts (PlanBlocks.ghost_material), for the shaders' warm-up; each ghost has a copy of its own.
+var ghost_mat: ShaderMaterial
 var water_mat: ShaderMaterial
 var grass_mat: ShaderMaterial
 var leaves_mat: ShaderMaterial
@@ -88,7 +91,7 @@ func materials_step() -> bool:
 	if _materials_of != Content.generation:
 		_materials_of = Content.generation
 		_materials_made = 0
-	var parts: Array[Callable] = [_make_atlas, _make_ground, _make_grass, _make_leaves, _make_trees, _dress_trees]
+	var parts: Array[Callable] = [_make_atlas, _make_ground, _make_grass, _make_leaves, _make_trees, _dress_trees, _make_ghost]
 	if _materials_made == parts.size():
 		return false
 	# What the chunk workers read (the barks' numbers, which young trees are drawn) is set here.
@@ -179,6 +182,11 @@ func _make_trees() -> void:
 ## Their drawings are read now.
 func _dress_trees() -> void:
 	TreeVolumes.use_materials([volume_mat, volume_wood_mat, volume_caster_mat])
+
+
+## The look of the blueprint's ghosts, so that its shader is built with the world's (ShaderWarmup), not in the build mode.
+func _make_ghost() -> void:
+	ghost_mat = PlanBlocks.ghost_material(world_mat)
 
 
 ## The copies of the shaders made (_copy), by the shader and what the copy is.
