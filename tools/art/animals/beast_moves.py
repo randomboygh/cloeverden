@@ -67,6 +67,25 @@ def leg(p, reach, lift, sunk, kneels=False):
     return (x + left, y, rows)
 
 
+def hung(p, reach, lift, sunk, kneels=False, hind=False):
+    """The same for leg `p` drawn from the hip or the shoulder down: its top stays on the body, `sunk` rows lower, and the whole of it
+    swings from there. A paw in the air bends the joints: the knee of a hind leg goes ahead and its hock back, the wrist of a fore
+    leg ahead."""
+    x, y, rows = p
+    tall = max(4, len(rows) - sunk - lift)
+    low = 2
+    thigh, room = rows[:-low], tall - low
+    drawn = [thigh[min(len(thigh) - 1, i * len(thigh) // room)] for i in range(room)] + rows[-low:]
+    bend = 0 if kneels or not lift else 1.2
+    aside = []
+    for j in range(tall):
+        down = j / (tall - 1)
+        aside.append(round(reach * down + bend * sin((2 if hind else 1) * pi * down)))
+    left = min(aside)
+    wide = max(aside) - left + max(map(len, rows))
+    return (x + left, y + sunk, [("." * (a - left) + r).ljust(wide, ".") for a, r in zip(aside, drawn)])
+
+
 def shut(p):
     """Head `p` with its eyes shut: a dark line where their lowest row was."""
     grid = [list(r) for r in p[2]]
@@ -84,29 +103,36 @@ def lying(p, x, y, left=False):
     return (x, y, [r[::-1] for r in rows] if left else rows)
 
 
-def four_legged(name, step, graze, sinks, attack=None, grazing_head=None, falls=3):
+def four_legged(name, step, graze, sinks, attack=None, grazing_head=None, falls=3, hips=False, curled=False, dead_head=None):
     """The movements of a beast on four legs. step: how far a paw reaches; graze: (columns, rows) its head is moved by to the
     ground, `grazing_head` drawn there instead where given; sinks: how many rows lower it lies; falls: how much lower than its
-    body the head of a dead one is; attack: side_attack, front_attack of the beast."""
+    body the head of a dead one is; attack: side_attack, front_attack of the beast; hips: its legs in the side view are drawn from
+    the hip and the shoulder down and swing from there; curled: its long legs and its neck fold under it as it sleeps;
+    dead_head: its head and its neck along the ground."""
     FRAMES[name] = [
-        four_legged_side(name, step, graze, sinks, attack, grazing_head, falls),
+        four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head),
         four_legged_facing(name, FRONT, graze, sinks, attack),
         four_legged_facing(name, BACK, graze, sinks, attack),
     ]
 
 
-def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
+def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head):
     back, body, near, head = PARTS[name][SIDE]
     ground = ground_of(PARTS[name][SIDE])
     far_hind, far_fore, *tail = back
     hind, fore = near
-    curled = name in ("deer", "doe", "fawn")  # its long legs and its neck fold under it as it sleeps
+    curled = curled or name in ("deer", "doe", "fawn")
+    # Of a leg drawn from the hip only the shin is seen as it lies: two columns of it, whole along their length.
+    shin = lambda p: (p[0], p[1], [(r.replace(".", "") * 2)[:2] for r in p[2][-(7 if dead_head else 5) :]])
+    shins = [shin(p) if hips else p for p in (hind, fore, far_hind, far_fore)]
 
     def pose(hinds=((0, 0), (0, 0)), fores=((0, 0), (0, 0)), body_by=(0, 0), head_by=(0, 0), tail_by=(0, 0), heads=None, kneels=False):
         """hinds, fores: (reach, lift) of the near paw and of the far one; body_by moves all but the paws."""
         bx, by = body_by
 
         def under(p, at):
+            if hips:
+                return hung(moved(p, bx), at[0], at[1], by, kneels, p in (hind, far_hind))
             return leg(moved(p, bx), at[0], at[1], by, kneels)
 
         return on_ground(
@@ -127,7 +153,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
     def limps(t):
         hind_at, _, far_hind_at, far_fore_at = map(reached, gaits.feet(t))
         low = gaits.whole(gaits.LIMP_BODY, t), gaits.whole(gaits.LIMP_HEAD, t)
-        return pose((hind_at, far_hind_at), ((step * 0.4, 3), far_fore_at), (0, low[0]), (0, low[1]))
+        return pose((hind_at, far_hind_at), ((step * 0.4, 2 if hips else 3), far_fore_at), (0, low[0]), (0, low[1]))
 
     def runs(t):
         hind_at, fore_at, far_hind_at, far_fore_at = gaits.gallop(t)
@@ -181,13 +207,14 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
         pose(body_by=(-1, 0)),
     ]
     floor = bottom([hind])
-    low = sinks + 1
+    # On its side: the legs drawn from the hip are seen under the body.
+    low = max(1, sinks - 2) if hips else sinks + 1
     dead = on_ground(
         ground,
-        [lying(far_hind, far_hind[0] + 1, floor - 4), lying(far_fore, far_fore[0] + 1, floor - 4)] + all_moved(tail, 0, low),
+        [lying(shins[2], shins[2][0] + 1, floor - 4), lying(shins[3], shins[3][0] + 1, floor - 4)] + all_moved(tail, 0, low),
         all_moved(body, 0, low),
-        [lying(hind, hind[0] + 3, floor - 2), lying(fore, fore[0] + 3, floor - 2)],
-        all_moved(asleep, 1, low + falls),
+        [lying(shins[0], shins[0][0] + 3, floor - 2), lying(shins[1], shins[1][0] + 3, floor - 2)],
+        dead_head or all_moved(asleep, 1, low + falls),
     )
     out["death"] = [
         pose(((1, 1), (1, 1)), ((0, 1), (0, 1)), (-1, 1), (-1, 1), heads=asleep, kneels=True),
@@ -196,7 +223,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
             ground,
             all_moved(tail, 0, sinks),
             all_moved(body, 0, sinks - 1),
-            [lying(hind, hind[0] + 2, floor - 3), lying(fore, fore[0] + 2, floor - 3)],
+            [lying(shins[0], shins[0][0] + 2, floor - 3), lying(shins[1], shins[1][0] + 2, floor - 3)],
             all_moved(asleep, 1, low + falls - 2),
         ),
         dead,
@@ -217,7 +244,7 @@ def four_legged_facing(name, view, graze, sinks, attack):
     tail = [] if front else head
     heads_up = head if front else body[:-1]
     trunk = body if front else body[-1:]
-    bushy = name in ("fox", "cat")  # what is behind them is the tail, there as they fall too
+    bushy = name in ("fox", "cat", "fennec")  # what is behind them is the tail, there as they fall too
 
     def pose(lifts=(0, 0), body_by=0, head_by=0, tail_by=0, heads=None, x=0, legs=True, kneels=False):
         shown = all_moved(heads or heads_up, x, body_by + head_by)
