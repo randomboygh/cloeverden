@@ -377,11 +377,9 @@ func tap_choice(who, cell: Vector3i) -> Dictionary:
 	return best
 
 
-## Whether the crown of the tree on `col` is in reach of the hand in use of `who` (as
-## gather checks it).
+## Whether the trunk of the tree on `col` is in reach of the hand in use of `who` (as dig_at checks it).
 func _tree_in_reach(who, col: Vector2i) -> bool:
-	var from: Vector3 = who.position / CELL
-	return Vector2(col.x + 0.5 - from.x, col.y + 0.5 - from.z).length() <= who.tool().reach + TREE_SPREAD
+	return not too_far(who, trunk_cell(who, col), who.tool().reach)
 
 
 ## What the action button would do in front of `who` now (see act_in_front), changing
@@ -454,7 +452,7 @@ func _someone_in_front(who, far: bool) -> bool:
 	var dir := Vector2(who.facing_step())
 	var weapon := Tools.weapon(who.held())
 	if fights != null and people.size() >= 2 and (not weapon.is_empty() or who.tool().tool == "hand"):
-		var other = fights.in_front(who, people, dir, fights.STRIKE_REACH if far else STRIKE_CLOSE, fights.STRIKE_CONE)
+		var other = fights.in_front(who, people, dir, Tools.blow_reach(who.held()) if far else STRIKE_CLOSE, fights.STRIKE_CONE)
 		if other != null and fights.why_not(who, other).is_empty():
 			return true
 	elif Tools.fights(who.tool()) and _fought(who, dir) != null:

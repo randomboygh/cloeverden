@@ -41,6 +41,7 @@ func run() -> void:
 	_test_message_bottle()
 	_test_sea_post()
 	_test_own_treasure()
+	_test_reaches()
 
 
 func _test_felling() -> void:
@@ -607,7 +608,7 @@ func _test_world_actions() -> void:
 	for z in range(13, 16):
 		for x in range(6, 16):
 			w.set_cell(x, 1, z, Mat.GRASS)
-			if tall.x < 0 and Grass.has_tall(w, Vector3i(x, 1, z)) and not actions.too_far(who, Vector3i(x, 1, z), 6):
+			if tall.x < 0 and Grass.has_tall(w, Vector3i(x, 1, z)) and not actions.too_far(who, Vector3i(x, 1, z), Tools.HAND.reach):
 				tall = Vector3i(x, 1, z)
 	_check(tall.x >= 0 and not actions.dig_at(who, tall, Vector3i.UP).is_empty() and not Grass.has_tall(w, tall)
 		and w.get_cell(tall.x, 1, tall.z) == Mat.GRASS, "a sword cuts the tall grass it is aimed at")
@@ -1443,3 +1444,45 @@ func _test_own_treasure() -> void:
 		and not w.buried.has(Vector2i(20, 20)), "whoever digs there first has the chest with all in it, the map spent: %s" % [b.inventory.slots])
 	var berry: int = found.slots.find_custom(func(s) -> bool: return s != null and s[0] == "plants:raspberry")
 	_check(berry >= 0 and Inventory.worn_of(found.slots[berry]) > 0, "food aged in the ground")
+
+
+## How far the hands and the tools work (the user's picks 2026-12-28): the tapped cell or the trunk at the reach is worked
+## and a cell past it is not; a tree is shaken by its trunk however wide its crown; a thing lying is taken within the hands'.
+func _test_reaches() -> void:
+	for on: Array in [["", Mat.DIRT, 4], ["tools:wooden_shovel", Mat.DIRT, 5], ["tools:stone_pickaxe", Mat.STONE, 5],
+			["tools:stone_hoe", Mat.GRASS, 5], ["tools:stone_scythe", Mat.GRASS, 5], ["tools:stone_sickle", Mat.GRASS, 4]]:
+		for past in 2:
+			var w := _reach_land(on[1])
+			var who := _reaching(on[0])
+			var done := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new()).dig_at(who, Vector3i(9 + int(on[2]) + past, 1, 20), Vector3i.UP)
+			# (The cells lie 1.5 under the body's middle, so the last one in reach is one nearer.)
+			_check(done.has("work") == (past == 0), "%s works %d cells off, not %d: %s" % [on[0], on[2] - 1, on[2], done])
+	for on: Array in [["", 3, true], ["", 5, false], ["tools:stone_axe", 2, true], ["tools:stone_axe", 4, false]]:
+		var w := _reach_land(Mat.DIRT)
+		var col := Vector2i(10 + int(on[1]), 20)
+		Growth.place(w, col.x, 2, col.y, Trees.first(Trees.BROAD))
+		var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+		var who := _reaching(on[0])
+		_check(actions.dig_at(who, actions.trunk_cell(who, col), Vector3i.UP).has("work") == on[2], "a tree %d cells off, in hand: %s" % [on[1], on[0]])
+	var far := _reach_land(Mat.DIRT)
+	Growth.place(far, 20, 2, 20, Trees.first(Trees.BROAD))
+	_check(not WorldActions.new(far, {"season": 1, "day": 0}, Rules.new()).gather(_reaching(""), {"tree": Vector2i(20, 20)}),
+		"nor is one 5 m off gathered from")
+	_check(Tools.blow_reach("") < Tools.blow_reach("tools:stone_sword") and Tools.blow_reach("tools:flint_knife") < Tools.blow_reach("tools:stone_sword"),
+		"a fist and a knife strike nearer than a sword")
+
+
+func _reach_land(top: int) -> WorldData:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in range(14, 27):
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, top)
+	return w
+
+
+func _reaching(item: String) -> Who:
+	var who := Who.new()
+	who.position = Vector3(10.5, 2.0, 20.5) * WorldData.CELL
+	who.item = item
+	return who

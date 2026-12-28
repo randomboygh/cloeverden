@@ -843,6 +843,15 @@ func _test_pvp() -> void:
 	var hand: int = Tools.HAND.power
 	_check(blow.get("hit", false) and is_equal_approx(b.who.vitals.health, b.who.vitals.MAX - hand * rules.pvp_damage),
 		"a blow of the hand takes pvp_damage for each point of its power")
+	var struck: float = b.who.vitals.health
+	for on: Array in [["", 0.8, true], ["", 1.2, false], ["tools:flint_knife", 0.8, true], ["tools:flint_knife", 1.2, false],
+			["tools:stone_sword", 1.2, true], ["tools:stone_sword", 1.6, false]]:
+		face.call()
+		a.who.hands = [on[0], ""]
+		b.who.teleport(a.who.position + Vector3(float(on[1]) + Fights.RADIUS, 0.0, 0.0))
+		_check(s.actions.strike(a.who).get("hit", false) == on[2], "%s at %s past the body: %s" % [on[0], on[1], on[2]])
+	a.who.hands = ["", ""]
+	b.who.vitals.health = struck
 	_check(b.who.vitals.hurt_by == "player:Аня" and CharacterScript.cause_text(b.who.vitals.hurt_by)[1].contains("Аня"),
 		"the one hit knows who hit them, also on death")
 	_check(s.fights.tag_left(1) > 0.0 and s.fights.tag_left(2) > 0.0, "both who fought are tagged")

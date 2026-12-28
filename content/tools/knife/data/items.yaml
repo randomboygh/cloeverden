@@ -16,6 +16,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 360
   repair: {resources:flint: 1}
 - id: copper_knife
@@ -32,6 +33,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 750
   repair: {materials:copper_bar: 1}
 - id: bronze_knife
@@ -48,6 +50,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 1200
   repair: {materials:bronze_bar: 1}
 - id: iron_knife
@@ -64,6 +67,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 2400
   repair: {materials:iron_bar: 1}
 - id: steel_knife
@@ -80,5 +84,6 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 3600
   repair: {materials:steel_bar: 1}

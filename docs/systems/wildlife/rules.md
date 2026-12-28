@@ -50,7 +50,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   client that says «slowly» and runs is loud. On a computer a held key (`sneak`, Shift) walks at `Controls.SNEAK`
   0.4. Nothing is drawn for it: the beasts' behaviour shows it (the user's pick). Shots `stalk-deer`, `walk-deer`.
 - Hunting: `in_front(at, dir)` — the beast on which a blow falls (the nearest on the ground within
-  `STRIKE_REACH` ahead, point-blank — from any side, with `health` above 0), `hurt(a, power, from, by,
+  the hand's `Tools.blow_reach` ahead, point-blank — from any side, with `health` above 0), `hurt(a, power, from, by,
   lands)` — a blow: the beast loses `power` (a weapon's blow with the addition of the Hunting skill,
   `SkillSet.blow`) of health and flees `HURT_FLEE` seconds from the place of the blow (even one that does not
   fear people), taking fright only when the blow meets it, `lands` seconds on (half the swing, `BLOW_AT` in

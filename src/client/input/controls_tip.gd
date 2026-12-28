@@ -256,7 +256,7 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		var tree: Variant = actions.tree_of(cell)
 		if tree != null and (t.tool in ["axe", "hand"] or m == Mat.LOG):
 			var trunk: Vector3i = actions.trunk_cell(who, tree)
-			if Tools.can_chop(t):
+			if Tools.can_chop(t) or Tools.can_gather(t):
 				near = not actions.too_far(who, trunk, t.reach)
 			var ok: bool = near and (t.tool == "axe" and not actions.too_hard(trunk, int(t.power))
 				or t.tool == "hand" and actions.useful(who, {"tree": tree}))

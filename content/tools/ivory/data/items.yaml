@@ -67,7 +67,7 @@
   anim: chop
   power: 6
   swing: 0.32
-  reach: 10
+  reach: 5
   durability: 7200
   repair: {materials:steel_bar: 1}
 - id: ivory_shovel
@@ -82,7 +82,7 @@
   anim: dig
   power: 4
   swing: 0.12
-  reach: 10
+  reach: 5
   durability: 7200
   repair: {materials:steel_bar: 1}
 - id: ivory_knife
@@ -100,6 +100,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 7200
   repair: {materials:steel_bar: 1}
 - id: ivory_sword
@@ -119,7 +120,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 7200
   repair: {materials:steel_bar: 1}
 # A flute with a soft breathy voice of its own (note_sound), played as the pipe is ("Musical instruments"): the pipe's
