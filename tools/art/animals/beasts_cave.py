@@ -3,7 +3,7 @@ spider and of the bat. The centipede has no parts, and the legs of the spider ar
 
 What lives where there is no light is pale, or marked in a colour that says it is best left alone.
 """
-from beast_kit import far, halved, mirrored, part, rows_of
+from beast_kit import far, halved, mirrored, moved, part, rows_of
 
 PALETTES = {
     # y, Y: its yellow blotches.
@@ -27,98 +27,80 @@ PALETTES = {
 PARTS = {}
 
 # The fire salamander: a soft long body, a blunt head, blotches down both sides of its back.
-tail = part(-10, 4, ".......yys\n...syyylll\nllllmmmmYY\n.mmm......")
-body = part(0, 2, "..syyysslys.\nslyyylllyyyl\nllllllllllyl\nyYmmmyYmmmmm\n.dddddddddd.")
-head = part(11, 1, ".sssy.\nsyylls\nyyllEel\nllllell\nmmmmmmm\n.ddddd.")
-hind = part(1, 6, ".lll\nlly.\nmm..\nmmm.")
-fore = part(8, 6, "lll\n.yl\n.mm\n.mmm")
-side = ([far(hind, 3, -1), far(fore, 3, -1), tail], [body], [hind, fore], [head])
-trunk = halved(1, 0, ".sy\nsyy\nyyl\nlyl\nlll\nmyl")
-snout = halved(1, 4, "..s\nyys\nyys\nEsl\nesl\nlll\n.mm")
-paw = part(-2, 5, ".ll\nly.\nmm.")
-front = ([], [trunk], [paw, mirrored(paw, 7)], [snout])
-length = halved(1, 0, ".ss\nyys\nyyl\nlll\nyll\nyyl\nlyl\nlll\n.mm")
-paw = part(-2, 6, ".ll\nly.\nmm.")
-back = ([], [length], [paw, mirrored(paw, 7)], [part(2, 8, ".y.\n.l.\n.l.\n.y.\nlm.\nl..")])
+tail = part(-5, 2, "...sy\n.yylm\nlmm..")
+body = part(0, 1, "syyssy.\nllyylls\nmYmmYmm")
+head = part(7, 0, "ssy.\nyEll\nllll\n.mm.")
+hind = part(1, 4, "ll\nmm")
+fore = part(5, 4, "ll\nmm")
+side = ([far(hind, 2, -1), far(fore, 2, -1), tail], [body], [hind, fore], [head])
+paw = part(-1, 3, "ll\nm.")
+front = ([], [halved(0, 0, ".ys\nsyl\nyyl\nlll")], [paw, mirrored(paw, 5)], [halved(0, 3, ".sy\nsyl\nEll\n.mm")])
+paw = part(-1, 4, "ll\nm.")
+back = ([], [halved(0, 0, ".ss\nyys\nyll\nlyl\nyyl\n.ml")], [paw, mirrored(paw, 5)], [part(2, 6, "y\nl\ny\nl")])
 PARTS["salamander"] = [side, front, back]
 
 # The mole: a velvet barrel with a pink nose and two spades for hands; no ears, hardly an eye.
-tail = part(-2, 5, "pp.\n.pp")
-body = part(0, 0, """
-....sssss....
-..sssslllss..
-.sslllllllls.
-.sllllllllll.
-sllllllllllll
-lllllllllllll
-mmlllllllllmm
-.mmmmmmmmmmm.
-..dddddddd...
-""")
-head = part(9, 1, ".sss.....\nssslls...\nllllels..\nllllllpp.\nlllllpppn\nmmmlmPPP.\n.mmmm....")
-hind = part(1, 7, "mmm\n.pp\nppp")
-fore = part(8, 5, ".mm..\nppp..\npppp.\nPpppp\n.p.p.")
-side = ([far(hind, 2, -1), tail], [body], [hind, fore], [head])
-trunk = halved(1, 0, "...sss\n..slll\n.sllll\n.lllll\nslllll\nllllll\nmlllll\n.mmmmm")
-snout = halved(4, 2, ".ss\nsll\nell\nllp\n.pp\n.Pn")
-paw = part(-1, 5, ".pp.\npppp\npppp\nPpPp")
-front = ([], [trunk], [paw, mirrored(paw, 13)], [snout])
-paw = part(-1, 4, ".pp.\npppp\nPpPp")
-rump = halved(1, 0, "...sss\n..slll\n.sllll\n.lllll\nslllll\nllllll\nllllll\nmmllll\n.mmmmm")
-back = ([paw, mirrored(paw, 13)], [rump], [part(3, 8, "pp"), part(8, 8, "pp")], [part(6, 6, "p\np\nP")])
+tail = part(-1, 3, "p")
+body = part(0, 0, "..ssss...\n.sllllss.\nsllllllll\nllllllllm\nmmlllmmm.\n.mmmmmm..")
+head = part(7, 1, "ss..\nlels\nlllpn\nmmP.")
+hind = part(1, 5, "mm\npp")
+fore = part(5, 4, "pp.\nppp\nPpP")
+side = ([far(hind, 1, 0), tail], [body], [hind, fore], [head])
+paw = part(-1, 3, "pp\npp\nPp")
+front = ([], [halved(0, 0, "..ss\n.sll\nslll\nllll\nmlll\n.mmm")], [paw, mirrored(paw, 7)], [halved(1, 2, "ell\nllp\n.pn")])
+paw = part(-1, 3, "pp\nPp")
+back = ([paw, mirrored(paw, 7)], [halved(0, 0, "..ss\n.sll\nslll\nllll\nllll\nmmll")], [part(1, 5, "pp"), part(4, 5, "pp")], [part(3, 4, "p\nP")])
 PARTS["mole"] = [side, front, back]
 # The heap over its way, higher and higher, and the mole looking out of it.
-HEAPS = ["..hgg..\n.ggGgg.\ngGggGgG", "....hg....\n..hggGgg..\n.ggGggggG.\ngGgggGgGgG", ".....hgg.....\n...hggGggg...\n..ggGggggGg..\n.gGgggGgggGg.\ngGggGggGggGgG"]
-LOOKS_OUT = [".sssss.\nsslllss\nsellles\nlllplll\n.lpnpl.\npplPlpp\nPp...pP", ".sssss.\nsslllss\nslllles\nlllllpp\nllllppn\npplmPpp\nPp...pP"]
+HEAPS = ["..hg.\n.gGgg", "..hgg..\n.ggGgg.\ngGggGgG", "...hgg...\n..ggGgg..\n.gGgggGg.\ngGggGggGg"]
+LOOKS_OUT = [".sss.\nsllls\nelpel\npPlPp\np...p", ".sss.\nsllls\nllelp\nllppn\np..Pp"]
 
-# The cave crayfish: glassy and pale, whiskers as long as its body to feel its way by.
-tail = part(-7, 4, "..lslls\n.dmdmdm\nll.....\nmll....")
-shell = part(0, 2, "..ssssss..\n.slllllses\nsllllllles\nmmlmlmlmmm\n.dddddddd.")
-legs = part(1, 7, "d..d..d.\n.d..d..d")
-arm = part(9, 3, "......sss.\n.....sllls\nll..sll...\n.llllll...\n..mmmllm..\n.....mmmmm")
-far_arm = part(10, 0, ".....mmm.\n....mmmmm\nmm.mmm...\n.mmmmd...\n....ddddd")
-whiskers = part(3, -3, "pp........\n..ppp.....\n.....ppp..\n........p.")
+# The cave crayfish: glassy and pale, whiskers to feel its way by.
+tail = part(-4, 2, ".lsl\nldmd\nll..")
+shell = part(0, 1, ".ssss.\nslllle\nmlmlmm")
+legs = part(0, 4, "d.d.d.")
+arm = part(6, 1, "..ss\n.sl.\nllll\n..mm")
+far_arm = part(6, 0, ".mm\nmm.")
+whiskers = part(2, -2, "pp..\n..pp")
 side = ([whiskers, far_arm, tail], [shell], [legs], [arm])
-trunk = halved(4, 2, "..s\n.sl\nsll\nlll\nele\n.mm")
-claws = halved(0, 7, ".lll...\n.l.....\nsll....\nss.s...\nl..l...")
-front = ([part(1, 3, "d.........d\n.d.......d.\nd.........d\n.d.......d."), halved(5, 0, "ll\ndm\nll")], [trunk], [claws, part(4, 9, "p...p\np...p\n.p.p.")], [])
-claws = halved(0, -2, "l..l...\nss.s...\nsll....\n.l.....\n.lll...")
-trunk = halved(4, 1, "..s\n.sl\nsll\nlll\nlml\nmll")
-back = ([part(1, 3, "d.........d\n.d.......d.\nd.........d\n.d.......d."), claws, part(4, -4, "p...p\n.p.p.\n.p.p.\n.p.p.\n.p.p.")], [trunk], [], [halved(5, 7, "ll\ndm\nll\ndm\nll\nml")])
+walks_on = part(1, 2, "d.....d\n.d...d.\nd.....d")
+front = ([walks_on, halved(3, -1, "sl\nmd\nll")], [halved(3, 1, "ss\nsl\nll\nel")], [halved(-1, 3, "..lll.\n.l....\nsl....\ns.s..."), part(3, 6, "p.p")], [])
+back = ([moved(walks_on, 0, 1), halved(-1, 0, "s.s...\nsl....\n.l....\n..ll.."), part(3, -1, "p.p\np.p")], [halved(3, 2, "ss\nsl\nll\nml")], [], [halved(3, 6, "ll\ndm\nll\nmm")])
 PARTS["crayfish"] = [side, front, back]
+TUCKED = part(-2, 3, "ls\nmd\n.l")
 
 # The spider without its legs: the belly with its mark, then the breast with the eyes and the fangs.
-belly = part(-6, 1, "...ssss...\n.sssllllm.\nsslrrllllm\nslllRrlllm\nslllrRlllm\nmlllllllmm\n.mlllllmm.\n..mmmmm...")
-breast = part(4, 4, "..ssss..\nsssllssE\nllllllEe\nmlllllll\n.mmmmmtt\n......t.")
-belly_front = halved(2, 0, "..sss\n.ssll\nssllr\nslllr\nllllR\nmllll")
-breast_front = halved(4, 5, ".ss\nssl\nEll\nEeE\nlll\nmtl\n.tm")
-belly_back = halved(2, 1, "..sss\n.ssll\nssllr\nsllrr\nlllRr\nllllR\nmlllr\nmmlll\n.mmmm\n..ddd")
-BODIES = {"side": [belly, breast], "front": [belly_front, breast_front], "back": [halved(4, -1, ".ss\nsll\nlll"), belly_back]}
-
-# The bat hanging by its feet, wrapped in its wings, and the same with its eyes open; from every side alike but for the head.
-HANGS = {
-    "side": part(0, 0, "..d.d..\n..d.d..\n.ffFff.\nffFfbFf\nfFffbFf\nfFffbFF\nfFfbfF.\n.FfbfF.\n.FFbFss\n..mllll\n..lllel\n..slllln\n...lls.\n...o.o.\n...l.l."),
-    "front": halved(0, 0, "..d.\n..d.\n.ffb\nffFb\nfFfb\nfFfb\nfFfb\n.FfF\n.sFl\n.sll\n.lel\n.lln\n..sl\n.oo.\n.l.."),
-    "back": halved(0, 0, "..d.\n..d.\n.ffF\nffFf\nfFfF\nfFfF\nfFfF\n.FfF\n.FFs\n.sll\n.sll\n.lll\n..sl\n.ll.\n.l.."),
+BODIES = {
+    "side": [part(-4, 1, ".sss.\nssrls\nslrRl\nmllll\n.mmm."), part(1, 3, "sssE\nlllE\n.mmt")],
+    "front": [halved(2, 0, ".ss\nssr\nslR\nmll"), halved(3, 3, "ss\nEl\nll\nt.")],
+    "back": [halved(3, -1, "ss\nll"), halved(2, 1, ".ss\nssr\nlrr\nllR\nmll\n.mm")],
 }
+
+# The bat hanging by its feet, wrapped in its wings; from every side alike but for the head.
+HANGS = {
+    "side": part(0, 0, "..d..\n.fFf.\nfFfb.\nfFfb.\nfFfF.\n.fsl.\n.llel\n..lln\n.o.o."),
+    "front": halved(0, 0, ".d.\n.fF\nfFb\nfFb\nfFf\n.sl\n.el\n.ln\n.o."),
+    "back": halved(0, 0, ".d.\n.fF\nfFf\nfFf\nfFF\n.sl\n.ll\n.ls\n.l."),
+}
+OPENED = part(-3, 1, "..ff\n.fdF\nfFdF\nf.F.")
 # On the ground, dead: on its back, a wing out.
-FALLEN = part(0, 0, "......ffF.....\nll...fFfbFf...\nollllllfFfbFf.\n.sleellmlFFfbF\nnlllllmmddd.FF")
+FALLEN = part(0, 0, "....fFf.\n.slldffF\nollemdfF")
 # The bat in the air: its body from the side, the front and the back.
 AIR = {
-    "side": part(0, 0, ".......o.o..\n.......olol.\n..mllssllsls\ndmllllllslesn\n..mmmmmmllll\n....dmmm...."),
-    "front": part(0, 0, "o...o\nolllo\nsslss\nelnle\n.sls.\n.sms.\n.mmm."),
-    "back": part(0, 0, "o...o\nollso\nsslls\nsllls\n.lll.\n.lml.\n.mmm.\n..d.."),
+    "side": part(0, 0, ".....o..\n..mlssls\ndmllllen\n..mmmml."),
+    "front": part(0, 0, "o.o\nsls\nele\nsms\n.m."),
+    "back": part(0, 0, "o.o\nsls\nlsl\nlll\n.m."),
 }
-# Its left wing from the front and the back through a beat, the right end of the last row but one being its shoulder: the bones along
-# the front edge, the fingers, the skin hanging in notches between them.
+# Its left wing from the front and the back through a beat, its shoulder at the right end: the bones along the front edge, the fingers,
+# the skin hanging in notches between them.
 BEAT = {
-    "up": rows_of("..bb.......\n.bffb......\n.fdffb.....\nffdfffb....\nfFfdffdb...\nf.fFdffdbb.\n...fFdfFdfb\n....f.FfFff\n......f.FfF\n.........F."),
-    "high": rows_of(".bb..........\nbffbb........\nffdffbbb.....\nfFdffdffbbb..\nf.fFfdfFffbbb\n...f.FFdfFfff\n......f.fF.FF\n.........f..F"),
-    "level": rows_of("..bbbbbb.....\n.bfffdffbbbb.\nbfffdffdfffbb\nffFdfFfdffFff\nfF.fF.FdfF.FF\nf...f..FF...F"),
-    "low": rows_of(".......bbbbb\n....bbbfffff\n..bbffdfffdf\n.bffdffFfdfF\nbffdfF.fF.F.\nffdF.f..f...\nfF.f........\nf..........."),
-    "down": rows_of("......bbbbb\n....bbffdff\n...bffdffdF\n..bffdffFfF\n.bffdfF.fF.\n.bfdfF..f..\nbffdF......\nbfdfF......\nffF.f......\nf.........."),
-    "drawn_low": rows_of("....bbbb\n...bfdff\n..bffdfF\n..bfdfF.\n.bffdF..\n.bfF.f..\n.fF....."),
-    "drawn": rows_of("..bbbbbb\n.bffdfff\nbfdffdfF\nfFdfFfF.\n.f.fF.F.\n....f..."),
+    "up": rows_of(".b.....\nbfb....\nffdb...\nfFdfb..\nf.Fdfbb\n..f.Fdf\n....f.F"),
+    "high": rows_of(".bb.....\nbfdbb...\nfFdffbbb\nf.fFdfff\n...f.FdF\n......f."),
+    "level": rows_of("..bbb...\nbbfdfbbb\nffFdfFdf\nf.fF.fF.\n..f..f.."),
+    "low": rows_of("....bbbb\n..bbfdff\n.bfdfFdF\nbfdF.f..\nfF.f....\nf......."),
+    "down": rows_of("...bbbb\n..bfdff\n.bfdfFF\n.bdF.f.\nbfF.f..\nfF.....\nf......"),
+    "drawn_low": rows_of("..bbb\n.bfdf\n.bdfF\nbfF.f\nfF..."),
+    "drawn": rows_of(".bbbb\nbfdff\nfFdfF\nf.f.F"),
 }
 # The near wing from the side, raised; lower ones are this one foreshortened, below the body it is turned over.
-RAISED_WING = rows_of("..b......\n.bfb.....\n.fdfb....\nffdffb...\nfFdffb...\nf.fdffb..\n..fdfdfb.\n..FfdfdfB\n...ffdfdf\n...FffdfF\n....Fffdf\n.....FfFf".replace("B", "b"))
+RAISED_WING = rows_of("..b...\n.bfb..\n.fdb..\nffdfb.\nfFdfb.\nf.Fdfb\n...fFf")

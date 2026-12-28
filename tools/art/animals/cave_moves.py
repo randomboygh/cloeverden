@@ -7,7 +7,7 @@ import gaits
 from beast_kit import as_part, bounds, drawn, mirrored, moved, part, squashed
 from beast_moves import BACK, FRAMES, FRONT, SIDE, all_moved, bottom, four_legged, ground_of, on_ground, shut, swollen
 from dry_moves import laid_over
-from beasts_cave import AIR, BEAT, BODIES, FALLEN, HANGS, HEAPS, LOOKS_OUT, PARTS, RAISED_WING
+from beasts_cave import AIR, BEAT, BODIES, FALLEN, HANGS, HEAPS, LOOKS_OUT, OPENED, PARTS, RAISED_WING, TUCKED
 
 
 def grounded(moves, together=("walk", "run")):
@@ -19,17 +19,23 @@ def grounded(moves, together=("walk", "run")):
     return moves
 
 
+def scuttles(name):
+    """So low on its legs it does not gallop: its run is its walk, quicker."""
+    for moves in FRAMES[name]:
+        moves["run"] = [moves["walk"][i * gaits.WALK // gaits.RUN] for i in range(gaits.RUN)]
+
+
 def digs():
     """The mole comes up: the earth stirs, rises in a heap, its nose and its hands are out, it looks round and is gone again."""
     ground = ground_of(PARTS["mole"][SIDE])
-    middle = 7
+    middle = 5
     heap = lambda i, by=0: part(middle - len(HEAPS[i].split("\n")[0]) // 2, ground - len(HEAPS[i].split("\n")) + by, HEAPS[i])
-    top = ground - 5
-    head = lambda i, up: (middle - 3, top - up, part(0, 0, LOOKS_OUT[i])[2][: up + 2])
+    top = ground - 4
+    head = lambda i, up: (middle - 3, top - up, part(0, 0, LOOKS_OUT[i])[2][: up + 1])
     shown = [
         drawn([], [heap(0)], [], []), drawn([], [heap(1)], [], []), drawn([], [heap(2)], [], []),
-        drawn([], [heap(2)], [], [head(0, 2)]), drawn([], [heap(2)], [], [head(0, 5)]), drawn([], [heap(2)], [], [head(1, 5)]),
-        drawn([], [heap(2)], [], [head(0, 5)]), drawn([], [heap(2)], [], [head(0, 2)]), drawn([], [heap(2)], [], []),
+        drawn([], [heap(2)], [], [head(0, 1)]), drawn([], [heap(2)], [], [head(0, 3)]), drawn([], [heap(2)], [], [head(1, 3)]),
+        drawn([], [heap(2)], [], [head(0, 3)]), drawn([], [heap(2)], [], [head(0, 1)]), drawn([], [heap(2)], [], []),
     ]
     for moves in FRAMES["mole"]:
         moves["dig"] = shown
@@ -46,14 +52,14 @@ def crayfish():
         def pose(step=0, up=0, claw=(0, 0), whisk=(0, 0), by=0, tucked=False):
             if side:
                 whiskers, far_arm, tail = behind
-                tails = [part(-3, 5, ".ls\nldm\nmll\n.ll")] if tucked else [tail]
+                tails = [TUCKED] if tucked else [tail]
                 feet = [(p[0] + step + by, p[1], p[2]) for p in near]
                 return on_ground(ground, all_moved([whiskers], whisk[0] + by, whisk[1] - up) + all_moved([far_arm], claw[0] + by, -claw[1] - up) + all_moved(tails, by, -up),
                                  all_moved(shell, by, -up), feet, all_moved(head, claw[0] + by, claw[1] - up))
             legs = (behind[0][0], behind[0][1], behind[0][2][step % 2 :] + behind[0][2][: step % 2])
             if view == FRONT:
                 return on_ground(ground, [legs] + ([] if tucked else behind[1:]), shell, all_moved(near[:1], 0, claw[1]) + all_moved(near[1:], whisk[0], 0), head)
-            return on_ground(ground, [legs] + all_moved(behind[1:2], 0, claw[1]) + all_moved(behind[2:], whisk[0], 0), shell, near, [(p[0], p[1], p[2][: 3 if tucked else None]) for p in head])
+            return on_ground(ground, [legs] + all_moved(behind[1:2], 0, claw[1]) + all_moved(behind[2:], whisk[0], 0), shell, near, [(p[0], p[1], p[2][: 2 if tucked else None]) for p in head])
 
         turn = lambda i, n, times=2: round(sin(2 * pi * times * i / n))
         moves = {"stand": [pose()]}
@@ -63,7 +69,7 @@ def crayfish():
         moves["kneel"] = [pose(), pose(claw=(-1 if side else 0, 0))]
         moves["sleep"] = [pose(claw=(-1 if side else 0, 0), whisk=(0, 1)), pose(claw=(-1 if side else 0, 0), whisk=(0, 0))]
         moves["hurt"] = [pose(claw=(0, -1), tucked=True), pose(up=1 if side else 0, claw=(0, -1), tucked=True), pose()]
-        moves["attack"] = [pose(claw=(-1 if side else 0, -1)), pose(claw=(-1 if side else 0, -2)), pose(claw=(1 if side else 0, -2)), pose(claw=(3 if side else 0, 1 if side else -1 if view == BACK else 0)), pose(claw=(1 if side else 0, 0)), pose()]
+        moves["attack"] = [pose(claw=(-1 if side else 0, -1)), pose(claw=(-1 if side else 0, -1)), pose(claw=(1 if side else 0, -1)), pose(claw=(2 if side else 0, 0 if side else -1 if view == BACK else 0)), pose(claw=(1 if side else 0, 0)), pose()]
         over = pose(tucked=True)
         moves["death"] = [pose(claw=(0, -1)), pose(claw=(0, -1), tucked=True), over, squashed(over, 0.7), squashed(over, 0.55), squashed(over, 0.7, over=True), squashed(over, 0.8, over=True)]
         out.append(grounded(moves))
@@ -81,9 +87,9 @@ def line(cells, points, letter):
 def spider():
     """Eight arched legs that go four and four; it rears its fore legs, throws itself ahead and bites. Dead it lies with them drawn in."""
     # Where each leg is joined, where its foot stands and where its knee is, from the side.
-    legs = [((4, 5), -10, -7, -1), ((5, 5), -4, -1, -4), ((8, 5), 12, 10, -4), ((9, 5), 20, 15, -2)]
+    legs = [((1, 3), -7, -5, 0), ((1, 3), -3, -1, -2), ((3, 3), 6, 5, -2), ((4, 3), 10, 8, -1)]
     out = []
-    floor = 12
+    floor = 7
     for view, key in ((SIDE, "side"), (FRONT, "front"), (BACK, "back")):
         side = view == SIDE
         body = BODIES[key]
@@ -96,28 +102,28 @@ def spider():
                     # Of the far legs the two in the middle are seen, under the body.
                     for beyond in (0, 1) if i in (1, 2) else (0,):
                         ahead, up = step(i + 4 * beyond)
-                        x = foot + (3 if i < 2 else -3) * beyond + ahead
-                        x += (6 - x) * drawn_up
-                        y = floor - up - (2 if beyond else 0)
-                        kx = knee + (2 if i < 2 else -2) * beyond + ahead * 0.5 + by[0] * 0.5
-                        kx += (6 - kx) * drawn_up * 0.7
+                        x = foot + (2 if i < 2 else -2) * beyond + ahead
+                        x += (2 - x) * drawn_up
+                        y = floor - up - beyond
+                        kx = knee + (1 if i < 2 else -1) * beyond + ahead * 0.5 + by[0] * 0.5
+                        kx += (2 - kx) * drawn_up * 0.7
                         ky = top - beyond - up * 0.5 + by[1]
                         if rear and i == 3:
                             x, y, kx, ky = x + by[0], y - rear, kx + by[0] * 0.5, ky - rear * 0.6
                         line(far if beyond else near, [(hip[0] + by[0], hip[1] + by[1]), (kx, ky), (x, y)], "d" if beyond else "s")
             else:
-                for i in range(4):
+                # Three of a side are seen, the fourth is lost under the body.
+                for i in range(3):
                     for left in (0, 1):
                         ahead, up = step(i + 4 * left)
-                        reach = (7, 10, 10, 7)[i] * (1 - 0.6 * drawn_up)
-                        y0 = (3, 5, 6, 8)[i] + by[1]
-                        y1 = (3, 7, 11, 13)[i] - up + (ahead if view == FRONT else -ahead) * 0.6
-                        if rear and i == (3 if view == FRONT else 0):
+                        reach = (5, 6, 4)[i] * (1 - 0.45 * drawn_up)
+                        y0, y1 = (1, 2, 3)[i] + by[1], (3, 6, 8)[i] - up + (ahead if view == FRONT else -ahead) * 0.6
+                        fore = i == (2 if view == FRONT else 0)
+                        if rear and fore:
                             y1 -= rear if view == FRONT else 2
-                        top = min(y0, y1) - (3 if i else 2)
+                        top = min(y0, y1) - 2
                         side_of = -1 if left else 1
-                        mid = 6 + side_of * reach * 0.65
-                        line(near if i > 1 or view == BACK else far, [(6 + side_of * 2, y0), (mid, top), (6 + side_of * reach, y1)], "s" if i > 1 or view == BACK else "l")
+                        line(near, [(4 + side_of, y0), (4 + side_of * reach * 0.7, top), (4 + side_of * reach, y1)], "s" if i else "l")
             shown = [moved(body[0], *by), moved(body[1], by[0] + nod[0], by[1] + nod[1])]
             if view == BACK:
                 shown = [moved(body[0], by[0] + nod[0], by[1] + nod[1]), moved(body[1], *by)]
@@ -134,27 +140,27 @@ def spider():
             return pose(step, (0, gaits.bob(t)))
 
         moves = {"stand": [pose()]}
-        moves["walk"] = [goes(t, 1.8) for t in gaits.rounds(gaits.WALK)]
-        moves["run"] = [goes(2 * t, 2.6) for t in gaits.rounds(gaits.RUN)]
+        moves["walk"] = [goes(t, 1.1) for t in gaits.rounds(gaits.WALK)]
+        moves["run"] = [goes(2 * t, 1.5) for t in gaits.rounds(gaits.RUN)]
         lift = lambda n, up: (lambda i: (0, up) if i == n else (0, 0))
-        moves["idle"] = [pose(), pose(lift(3, 1)), pose(lift(3, 3)), pose(lift(3, 1)), pose(by=(0, 1)), pose(by=(0, 1)), pose(lift(7, 2)), pose()]
-        moves["kneel"] = [pose(by=(0, 1), drawn_up=0.1), pose(by=(0, 2), drawn_up=0.2)]
-        moves["sleep"] = [pose(by=(0, 3), drawn_up=0.3), pose(by=(0, 4), drawn_up=0.3)]
+        moves["idle"] = [pose(), pose(lift(3, 1)), pose(lift(3, 2)), pose(lift(3, 1)), pose(by=(0, 1)), pose(by=(0, 1)), pose(lift(7, 2)), pose()]
+        moves["kneel"] = [pose(by=(0, 1), drawn_up=0.1), pose(by=(0, 1), drawn_up=0.2)]
+        moves["sleep"] = [pose(by=(0, 1), drawn_up=0.25), pose(by=(0, 2), drawn_up=0.25)]
         back = -1 if side else 0
         moves["attack"] = [
-            pose(by=(back, 1)), pose(by=(back * 2, 0), nod=(0, -1), rear=5), pose(by=(back * 2, 0), nod=(0, -2), rear=8), pose(by=(4 if side else 0, -1), nod=(1 if side else 0, -1), rear=6),
-            pose(by=(5 if side else 0, 1), nod=(0, 1)), pose(by=(1 if side else 0, 0)),
+            pose(by=(back, 1)), pose(by=(back * 2, 0), nod=(0, -1), rear=2), pose(by=(back * 2, 0), nod=(0, -1), rear=4), pose(by=(3 if side else 0, -1), nod=(0, -1 if side else 0), rear=3),
+            pose(by=(3 if side else 0, 1), nod=(0, 1)), pose(by=(1 if side else 0, 0)),
         ]
-        moves["hurt"] = [pose(by=(back, 2), drawn_up=0.15), pose(by=(back * 2, 0), rear=3), pose()]
-        end = pose(by=(0, 3), drawn_up=0.62)
-        moves["death"] = [pose(by=(0, 1), drawn_up=0.15), pose(by=(0, 3), drawn_up=0.3), pose(by=(0, 4), drawn_up=0.45), end, squashed(end, 0.7), squashed(end, 0.7, over=True), squashed(end, 0.85, over=True)]
+        moves["hurt"] = [pose(by=(back, 2), drawn_up=0.15), pose(by=(back * 2, 0), rear=2), pose()]
+        end = pose(by=(0, 2), drawn_up=0.5)
+        moves["death"] = [pose(by=(0, 1), drawn_up=0.15), pose(by=(0, 1), drawn_up=0.3), pose(by=(0, 2), drawn_up=0.4), end, squashed(end, 0.7), squashed(end, 0.7, over=True), squashed(end, 0.85, over=True)]
         out.append(grounded(moves))
     FRAMES["cave_spider"] = out
 
 
 def centipede():
     """Plate after plate on many legs that run in waves; it rears up, throws itself ahead and bites, and rests in a ring."""
-    long, plates = 26, 13
+    long, plates = 15, 8
 
     def laid(points, view, t, head_way, eye=True, feelers=0, legs=True, belly=False):
         """The body through `points` [(x, y)], from the tail to the head; t: where the wave of its legs is; head_way: (dx, dy)."""
@@ -163,12 +169,12 @@ def centipede():
         when = {}
         for i, (x, y) in enumerate(points):
             s = i / (n - 1)
-            wide = 2 if s < 0.12 else 3
+            wide = 1 if s < 0.1 else 2
             own = [(round(x) + a - 1, round(y) + b - 1, b) for a in range(wide) for b in range(wide)]
             # Where it lies over itself a dark edge parts the two.
             for a, b, _ in own:
                 for c, d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    if s - when.get((a + c, b + d), s) > 0.2:
+                    if s - when.get((a + c, b + d), s) > 0.25:
                         cells[(a + c, b + d)] = "k"
             for a, b, row in own:
                 tone = "s" if row == 0 else "m" if row == wide - 1 else "l"
@@ -180,9 +186,9 @@ def centipede():
                 x, y = round(points[i][0]), round(points[i][1])
                 before, after = points[max(0, i - 3)], points[min(n - 1, i + 3)]
                 upright = abs(after[1] - before[1]) > abs(after[0] - before[0])
-                for j in (-1, 0, 1):
+                for j in (-1, 0):
                     at = (x + j, y) if upright else (x, y + j)
-                    if cells.get(at, "k") != "k" and (upright or j < 1):
+                    if cells.get(at, "k") != "k":
                         cells[at] = "d"
         if legs:
             for k in range(1, plates):
@@ -192,24 +198,23 @@ def centipede():
                 swing = sin(2 * pi * (t + k / 4))
                 for hand in (1, -1):
                     by = round(swing * hand * 0.9)
+                    ahead = 1 if by > 0 else 0
                     if upright:
-                        for j in (2, 3):
-                            feet[(round(x) + hand * j, round(y) + (by if j == 3 else 0))] = "o" if j == 3 else "O"
+                        feet[(round(x) + (1 if hand > 0 else -2), round(y) + ahead)] = "o"
                     elif hand > 0:
-                        for j in (2, 3):
-                            feet[(round(x) + (by if j == 3 else 0), round(y) + j)] = "O" if j == 2 else "o"
+                        feet[(round(x) + ahead, round(y) + 1)] = "o"
                     elif view != SIDE:
-                        feet[(round(x) + by, round(y) - 2)] = "O"
+                        feet[(round(x) + ahead, round(y) - 2)] = "O"
         hx, hy = round(points[-1][0]), round(points[-1][1])
         dx, dy = head_way
         if dx:
-            face = {(1, -1): "s", (2, -1): "s", (3, -1): "l", (1, 0): "l", (2, 0): "E" if eye else "m", (3, 0): "l", (1, 1): "m", (2, 1): "m", (3, 1): "r", (4, 1): "r"}
-            face.update({(4, -1 - feelers): "o", (5, -2 - feelers): "o", (6, -2 - feelers): "o", (4, 0): "l"})
+            face = {(1, -1): "s", (2, -1): "E" if eye else "l", (1, 0): "l", (2, 0): "m", (3, 0): "r", (3, -2 - feelers): "o", (4, -2 - feelers): "o"}
         else:
-            face = {(a, b * dy): "s" if a == 0 else "l" for a in (-1, 0, 1) for b in (1, 2)}
+            face = {(a, dy): "s" for a in (-1, 0)}
+            face.update({(-1, 2 * dy): "E" if eye and dy > 0 else "l", (0, 2 * dy): "E" if eye and dy > 0 else "l"})
+            face.update({(-2, 3 * dy): "o", (1, 3 * dy): "o"})
             if dy > 0:
-                face.update({(-1, 2): "E" if eye else "m", (1, 2): "E" if eye else "m", (-1, 3): "r", (1, 3): "r"})
-            face.update({(-2, 3 * dy): "o", (2, 3 * dy): "o", (-3, 4 * dy + feelers): "o", (3, 4 * dy + feelers): "o"})
+                face.update({(-1, 3): "r", (0, 3): "r"})
         cells.update({(hx + a, hy + b): c for (a, b), c in face.items()})
         return drawn([as_part(feet)] if feet else [], [as_part(cells)], [], [])
 
@@ -220,9 +225,9 @@ def centipede():
             s = i / n
             wave = deep * sin(2 * pi * (1.4 * s - t)) * min(1.0, 0.4 + s)
             if view == SIDE:
-                out.append((s * long * stretch, wave * 0.9))
+                out.append((s * long * stretch, wave * 0.6))
             else:
-                out.append((wave * 2.0, (s if view == FRONT else 1 - s) * long * 0.62 * stretch))
+                out.append((wave * 1.2, (s if view == FRONT else 1 - s) * long * 0.62 * stretch))
         return out
 
     heads = {SIDE: (1, 0), FRONT: (0, 1), BACK: (0, -1)}
@@ -234,7 +239,7 @@ def centipede():
         for i in range(n + 1):
             s = i / n
             a = 2 * pi * (0.55 + 1.3 * s)
-            r = 8.4 - 5.2 * s
+            r = 4.9 - 3.0 * s
             to = (middle + r * cos(a), (r * 0.72) * sin(a) - breath * s)
             x, y = s * long, 0.0
             out.append((x + (to[0] - x) * share, y + (to[1] - y) * share))
@@ -246,7 +251,7 @@ def centipede():
         for i in range(61):
             s = i / 60
             k = max(0.0, (s - 0.5) / 0.5)
-            out.append((s * long * (0.9 if k == 0 else 0.9 - 0.15 * k * (up > 3)) + ahead * k, -up * sin(k * pi / 2) + (0.8 * sin(2 * pi * s * 1.4) if k == 0 else 0)))
+            out.append((s * long * (0.9 if k == 0 else 0.9 - 0.15 * k * (up > 3)) + ahead * k * 0.6, -up * 0.6 * sin(k * pi / 2) + (0.5 * sin(2 * pi * s * 1.4) if k == 0 else 0)))
         return out
 
     out = []
@@ -256,7 +261,7 @@ def centipede():
         moves = {"stand": [slides(0.1)]}
         moves["walk"] = [slides(t) for t in gaits.rounds(gaits.WALK)]
         moves["run"] = [slides(t, 1.3, 0.94, 3) for t in gaits.rounds(gaits.RUN)]
-        moves["idle"] = [slides(0.1, feelers=f) for f in (0, 1, 0, -1, 0, 1, 1, 0)]
+        moves["idle"] = [slides(0.1, feelers=f) for f in (0, 1, 0, 1, 0, 0, 1, 0)]
         rings = lambda share, breath=0.0, **more: laid(ring(share, breath) if view == SIDE else [(x - long / 2, y) for x, y in ring(share, breath)], view, 0, (1, 0), **more)
         moves["kneel"] = [rings(0.35) if view == SIDE else slides(0.1, 1.6, 0.8), rings(0.7)]
         moves["sleep"] = [rings(1, 0.6, eye=False), rings(1, eye=False)]
@@ -285,15 +290,14 @@ def flutters(view, key):
         if view == SIDE:
             tall = max(3, round(abs(high) * len(RAISED_WING)))
             rows = [RAISED_WING[int((j + 0.5) * len(RAISED_WING) / tall)] for j in range(tall)]
-            near = (-2, 3 + by - tall, rows) if high > 0 else (-2, 4 + by, rows[::-1])
-            beyond = (near[0] + 2, near[1] - 1, ["".join({"f": "F", "b": "d"}.get(c, c) for c in r) for r in near[2]])
-            out.append(drawn([beyond], [body, near], [], []) if high < 0 else drawn([beyond], [near, body], [], []))
+            near = (-1, 2 + by - tall, rows) if high > 0 else (-1, 3 + by, rows[::-1])
+            out.append(drawn([], [body, near] if high < 0 else [near, body], [], []))
             continue
         rows = BEAT[wing]
         # The shoulder is where the bone along the front edge ends.
         shoulder = next(j for j, r in enumerate(rows) if r[-1] != ".")
-        left = (1 - len(rows[0]), 3 + by - shoulder, rows)
-        out.append(drawn([left, mirrored(left, 5)], [body], [], []))
+        left = (1 - len(rows[0]), 2 + by - shoulder, rows)
+        out.append(drawn([left, mirrored(left, 3)], [body], [], []))
     return out
 
 
@@ -311,13 +315,12 @@ def bat():
             cells = {(i + round(by * j / len(rows)), j): c for j, r in enumerate(shown) for i, c in enumerate(r) if c != "."}
             return drawn([], [as_part(cells)], [], [])
 
-        opened = part(-6 if view != SIDE else -5, 2, "....fff\n..ffFbf\n.fFffbF\nfFffFb.\nfFfFFb.\nF.fF.b.")
         moves = {"stand": [awake], "sleep": [asleep, swings(0.6, False)]}
-        moves["idle"] = [awake, swings(1), swings(1), awake, drawn([opened], [(x, y, rows)], [], []), drawn([opened], [(x, y, rows)], [], []), awake, asleep]
+        moves["idle"] = [awake, swings(1), swings(1), awake, drawn([OPENED], [(x, y, rows)], [], []), drawn([OPENED], [(x, y, rows)], [], []), awake, asleep]
         beat = flutters(view, key)
         moves["fly"] = beat
         low = bounds(beat)[3]
-        lies = lambda f: {(a - 4, b + low - bounds([f])[3]): c for (a, b), c in f.items()}
+        lies = lambda f: {(a - 3, b + low - bounds([f])[3]): c for (a, b), c in f.items()}
         fallen = drawn([], [FALLEN], [], [])
         moves["hurt"] = [beat[3], beat[7], beat[0]]
         moves["death"] = [beat[2], beat[5], {(a, b + 1): c for (a, b), c in beat[8].items()}, lies(squashed(fallen, 0.8)), lies(fallen), lies(fallen)]
@@ -325,8 +328,10 @@ def bat():
     FRAMES["bat"] = out
 
 
-four_legged("salamander", 1.6, (1, 1), 1, falls=1)
-four_legged("mole", 1.2, (1, 1), 1, falls=1)
+four_legged("salamander", 1, (1, 1), 1, falls=1)
+four_legged("mole", 0.9, (1, 1), 1, falls=1)
+scuttles("salamander")
+scuttles("mole")
 digs()
 crayfish()
 spider()
