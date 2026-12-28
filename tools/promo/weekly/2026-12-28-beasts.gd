@@ -17,7 +17,7 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "sha
 static var SHOTS := {
 	"be-savanna": {"film": _savanna, "film_lead": 40, "track": 0.001, "aside": [0.0, -3.0],
 		"time": 0.7, "season": 1, "weather": "clear", "at": [-4944, -2436],
-		"clear_trees": [-13, -9, 14, 26], "clear_leaves": true, "mow": [-13, -20, 14, 14],
+		"clear_trees": [-13, -20, 30, 26], "clear_leaves": true, "mow": [-13, -20, 30, 14],
 		"looks": {"build": "thin", "skin": 3, "hair": "curls", "hair_colour": 0, "eyes": 2, "on_face": "glasses"},
 		"wear": [["tools:bandana", "plants:dye_violet"], ["tools:linen_shirt", "plants:dye_red"], ["tools:linen_trousers", "plants:dye_blue"], "tools:high_boots"],
 		"hands": {"tool": "", "other": "", "facing": "e", "stay": true}, "frames_every": 132}.merged(CLIP),
@@ -143,37 +143,43 @@ static func _tell(f: Film, i: int) -> void:
 
 # --- The den ---------------------------------------------------------------------------------
 
-## A spring morning by a wolf den: the pups come out to their mother one after another; she warns whoever comes near,
-## then drives them off.
+## The ways of the pups at play, cells off the player's first place: all before the den, none by its walls.
+const PUPS := [[Vector2(-1.5, -8.0), Vector2(1.0, -7.8), Vector2(-0.5, -9.0)], [Vector2(3.0, -8.5), Vector2(5.5, -7.5), Vector2(3.5, -7.0)],
+	[Vector2(6.5, -10.0), Vector2(7.0, -8.0), Vector2(5.0, -9.5)], [Vector2(3.0, -6.0), Vector2(5.0, -5.5), Vector2(2.5, -6.5)]]
+
+## A spring morning by a wolf den: the pups play before it; their mother warns whoever comes near, then drives them off.
 static func _den(f: Film, i: int) -> void:
 	var life = f.main.session.wildlife
 	if f.first:
 		_stage(f)
 		f.memo.e = _home(f, "animals:wolf_den", 0, -13)
 		AiRules.SPECIES["animals:wolf"].active = "any"
-		var she = _beast(f, "animals:wolf", -3.5, -8.0)
+		var she = _beast(f, "animals:wolf", -5.0, -7.5)
 		she.den = f.memo.e.cell
 		f.memo.she = she
 		f.memo.herd = [she]
 		for k in 4:
-			var pup = _young(f, she, "animals:wolf_pup", 1.5, -12.0)
-			life._lie_in(pup, f.memo.e)
-			f.memo.herd.append(pup)
+			f.memo.herd.append(_young(f, she, "animals:wolf_pup", PUPS[k][0].x, PUPS[k][0].y))
 	for k in f.memo.herd.size():
 		var a = f.memo.herd[k]
 		a.hunger = 0.45
 		a.woken = 9.0
-		# Those in the den sleep till their turn comes.
-		if k > 0 and i < [-14, 2, 14, 24][k - 1]:
-			a.think = 1.0
-		elif k > 0 and a.inside():
-			life._come_out(a, f.memo.e)
-			a.target = f.home + Vector3([-2.5, 3.0, 4.0, 0.5][k - 1], 0.0, [-9.5, -9.0, -6.5, -8.0][k - 1]) * CELL
+		if k > 0:
+			_round(f, a, PUPS[k - 1], 16)
 	var a = f.memo.she
+	# She lets the visitor look awhile before she warns.
+	if i < 50:
+		a.state = "wander"
+		a.calm = 9.0
+		a.think = 1.0
+		a.target = a.pos
+	elif i == 50:
+		a.calm = 0.0
+		a.think = 0.0
 	if a.state in ["windup", "charge"] and not f.memo.has("met"):
 		f.memo.met = i
 	if i < f.memo.get("met", 1000):
-		f.stick(Vector2(0.03, -0.42) * f.ease_in_out(30.0, 42.0) * (1.0 - f.ease_in_out(68.0, 78.0)))
+		f.stick(Vector2(0.03, -0.3) * f.ease_in_out(30.0, 42.0) * (1.0 - f.ease_in_out(68.0, 78.0)))
 	else:
 		f.stick(Vector2(-0.12, 1.0) * f.ease_in_out(f.memo.met - 1.0, f.memo.met + 6.0))
 	_tell(f, i)
@@ -188,20 +194,56 @@ static func _water(f: Film, i: int) -> void:
 		AiRules.SPECIES["animals:deer"].human_wariness = 0.0
 		for who in [f.main.host.player, f.main.player]:
 			who.position += Vector3(7.0, 0.0, 6.5) * CELL
-		f.memo.herd = [_beast(f, "animals:deer", -4.0, 4.0), _beast(f, "animals:deer", -1.0, 7.5, null, 1), _beast(f, "animals:deer", -7.0, 8.5, null, 1),
-			_beast(f, "animals:deer", 0.5, 11.0, null, 1)]
-		_young(f, f.memo.herd[1], "animals:fawn", -3.5, 9.5)
+		_no_lilies(f, [-18, -12, 14, 14])
+		f.memo.herd = [_beast(f, "animals:deer", -4.5, 4.0), _beast(f, "animals:deer", 0.0, 6.5, null, 1), _beast(f, "animals:deer", -8.0, 7.0, null, 1),
+			_beast(f, "animals:deer", 4.0, 7.8, null, 1)]
+		f.memo.fawn = _young(f, f.memo.herd[1], "animals:fawn", 2.3, 7.8)
 	# He stands still: they pay him no heed.
 	f.main.session.wildlife.people = []
 	for k in f.memo.herd.size():
-		if i == [-30, -24, -6, 4][k]:
+		if i < [-30, -24, -6, 4][k]:
+			f.memo.herd[k].idle = 9.0
+		elif i == [-30, -24, -6, 4][k]:
 			f.memo.herd[k].thirst = 1.0
 			f.memo.herd[k].idle = 0.0
+		# Each drinks at its own place of the bank, a body's length from the next.
+		var a = f.memo.herd[k]
+		if a.cause == "water" and a.state == "wander":
+			var spot := _bank(f, [-4.5, 0.0, -8.3, 4.7][k])
+			if a.target == a.pool or a.errand > 0.0 and a.target == a.pos:
+				a.target = spot
+			a.pool = spot
+	# The fawn drinks beside its mother.
+	var c = f.memo.fawn
+	if i >= -20 and c.state != "drink":
+		var spot := _bank(f, 2.2) + Vector3(0.0, 0.0, 1.3) * CELL
+		c.state = "wander"
+		c.idle = 0.0
+		c.think = 1.0
+		c.target = spot
+		if Vector2(spot.x - c.pos.x, spot.z - c.pos.z).length() < 0.4 * CELL:
+			c.state = "drink"
+			c.target = c.pos
+	if c.state == "drink":
+		c.errand = 9.0
 	f.stick(Vector2.ZERO)
 	_tell(f, i)
 
 
+## The last dry spot northwards in the column `x` cells off the player's first place.
+static func _bank(f: Film, x: float) -> Vector3:
+	var life = f.main.session.wildlife
+	var at: Vector3 = f.home + Vector3(x, 0.0, 4.0) * CELL
+	while at.z > f.home.z - 12.0 * CELL and life._fresh(floori(at.x / CELL), floori(at.z / CELL) - 1) < 0:
+		at.z -= CELL
+	at.y = life.ground(at.x, at.z)
+	return at
+
+
 # --- The savanna ----------------------------------------------------------------------------------
+
+## The frame the pride sets out on.
+const LIONS := 72
 
 ## Zebras, gazelles and ostriches graze; a lioness and her pride come out of the grass, and the gazelles run.
 static func _savanna(f: Film, i: int) -> void:
@@ -222,20 +264,26 @@ static func _savanna(f: Film, i: int) -> void:
 		for q: Array in [[4.0, 6.0, 0], [-3.0, 7.0, 1]]:
 			_beast(f, "animals:ostrich", q[0], q[1], null, q[2]).idle = 9.0
 	life.people = []
-	if i == 80:
-		var lead = _beast(f, "animals:lion", 11.5, -5.0)
-		f.memo.pride = [lead, _beast(f, "animals:lion", 13.0, -2.5, lead, 1), _beast(f, "animals:lion", 13.0, -8.0, lead, 1)]
-	if i >= 80:
+	# They start well beyond the frame's edge and run in.
+	if i == LIONS:
+		var lead = _beast(f, "animals:lion", 21.0, -5.5)
+		f.memo.pride = [lead, _beast(f, "animals:lion", 23.0, -3.0, lead, 1), _beast(f, "animals:lion", 23.5, -8.5, lead, 1)]
+	if i >= LIONS:
 		for a in f.memo.pride:
 			if a.state == "rest":
 				a.state = "wander"
 			a.hunger = maxf(a.hunger, 0.9)
 			a.idle = 0.0
-	f.stick(Vector2(0.35, 0.0) * f.ease_in_out(-10.0, 4.0) * (1.0 - f.ease_in_out(78.0, 86.0)))
+	f.stick(Vector2(0.2, 0.0) * f.ease_in_out(-10.0, 4.0) * (1.0 - f.ease_in_out(78.0, 86.0)))
 	_tell(f, i)
 
 
 # --- The desert -----------------------------------------------------------------------------------
+
+## The ways of the fennecs, cells off the player's first place: before their burrow and on east of it.
+const FENNECS := [[Vector2(3.0, 5.8), Vector2(6.0, 6.8), Vector2(9.5, 6.5), Vector2(12.5, 7.0)],
+	[Vector2(8.0, 5.5), Vector2(10.5, 5.0), Vector2(13.0, 5.5), Vector2(15.0, 5.0)],
+	[Vector2(0.0, 8.0), Vector2(4.0, 9.0), Vector2(8.0, 9.2), Vector2(11.0, 9.5)]]
 
 ## A caravan of wild camels with a calf in the low sun, fennecs by their burrow.
 static func _desert(f: Film, i: int) -> void:
@@ -246,7 +294,7 @@ static func _desert(f: Film, i: int) -> void:
 		f.main.props.yard_marks._look_at = INF  # no hearts of trust over them
 		AiRules.SPECIES["animals:fennec"].active = "any"
 		var w = f.main.world
-		for z in range(-13, 6):
+		for z in range(-13, 13):
 			for x in range(-8, 26):
 				var at := Vector3i(floori(f.home.x / CELL) + x, 0, floori(f.home.z / CELL) + z)
 				at.y = w.surface_y(at.x, at.z) - 1
@@ -259,14 +307,15 @@ static func _desert(f: Film, i: int) -> void:
 		_beast(f, "animals:camel", -7.0, -5.5, c)
 		_young(f, c, "animals:camel_calf", -2.0, -4.0)
 		f.memo.lead = c
-		var n = _beast(f, "animals:fennec", 7.0, 4.5)
-		n.den = _home(f, "animals:fennec_den", 7, 2).cell
-		n.idle = 12.0
-		_beast(f, "animals:fennec", 4.0, 5.5, n)
-		_beast(f, "animals:fennec", 10.0, 6.0, n)
+		_home(f, "animals:fennec_den", 7, 2)
+		f.memo.foxes = []
+		for way: Array in FENNECS:
+			f.memo.foxes.append(_beast(f, "animals:fennec", way[0].x, way[0].y))
 	for a in f.main.session.wildlife.animals:
 		a.woken = 9.0
 		a.hunger = 0.45
+	for k in FENNECS.size():
+		_round(f, f.memo.foxes[k], FENNECS[k], 26, false)
 	# The caravan goes east beside him.
 	var lead = f.memo.lead
 	lead.state = "wander"
@@ -331,6 +380,7 @@ static func _geese(f: Film, i: int) -> void:
 	if f.first:
 		_stage(f)
 		life.rng.seed = 5
+		_no_lilies(f, [-14, -28, 22, -4])
 	if i == -56:
 		var who = f.main.host.player
 		var here := Vector2(who.position.x, who.position.z)
@@ -345,6 +395,38 @@ static func _geese(f: Film, i: int) -> void:
 		f.main.hud.make_gesture("wave")
 	f.stick(Vector2.ZERO)
 	_tell(f, i)
+
+
+## Beast `a` goes along the spots `way` (cells off the player's first place) again and again (`again`, else it stays by the last),
+## `rest` frames at each.
+static func _round(f: Film, a, way: Array, rest: int, again := true) -> void:
+	var at: Dictionary = f.memo.get_or_add(a.id, {"k": 0, "stood": a.id * 5 % rest})
+	var to: Vector2 = way[at.k]
+	var goal: Vector3 = f.home + Vector3(to.x, 0.0, to.y) * CELL
+	if Vector2(goal.x - a.pos.x, goal.z - a.pos.z).length() < 0.5 * CELL:
+		at.stood += 1
+		if at.stood >= rest:
+			at.stood = 0
+			at.k = (at.k + 1) % way.size() if again else mini(at.k + 1, way.size() - 1)
+	a.state = "wander"
+	a.idle = 0.0
+	a.think = 1.0
+	a.target = Vector3(goal.x, a.pos.y, goal.z)
+
+
+## No water lilies in the box [west, north, east, south] cells off the player's first place: birds swim among their leaves
+## and beasts wade in, half hidden by them.
+static func _no_lilies(f: Film, box: Array) -> void:
+	var w = f.main.world
+	for z in range(int(box[1]), int(box[3]) + 1):
+		for x in range(int(box[0]), int(box[2]) + 1):
+			var at := Vector3i(floori(f.home.x / CELL) + x, 0, floori(f.home.z / CELL) + z)
+			for y in range(floori(f.home.y / CELL) + 3, floori(f.home.y / CELL) - 8, -1):
+				at.y = y
+				if not Grass.floating(w, at.x, y, at.z).is_empty():
+					w.set_turf(at, "")
+					f.main.chunks.on_cell_changed(at)
+	_mesh(f)
 
 
 ## The land built anew at once after cells of it changed.
