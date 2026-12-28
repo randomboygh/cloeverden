@@ -142,6 +142,7 @@ func _seat(a, figure, delta: float) -> void:
 		figure.seat = [game.creatures.way_of(a), Carts.SEAT_UP, 0, false, game.carts.seat(a)]
 	else:
 		figure.seat = [way, sits[0], sits[1], gallops and a.moving]
+	figure.seat_lift = 0.0 if a.tack >= Tack.CARTED else game.creatures.rider_lift(a)
 	if a.moving:
 		_tread(a, figure, gallops, float(_rounds.get(a.id, sits[2])), sits[2])
 	_rounds[a.id] = sits[2]
