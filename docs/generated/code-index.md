@@ -12,6 +12,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `shaders/common.gdshaderinc`: Shared by every 3D shader of the world.
 - `shaders/cursor.gdshader`: The cursor frame round the cells a tap or the action button works on: one-pixel lines over everything (see cursor.gd), hidden above the level cut like the cells.
 - `shaders/dive_view.gdshader`: The picture under the water (DiveView): the blue thicker to the edges, shafts of light from the surface and the bubbles from the diver's mouth.
+- `shaders/eclipse_suns.gdshader`: The sun's own pictures on the ground in the shade of the trees while the moon goes over it (EclipseSuns): each gap in the leaves draws one, a disc with the moon's edge over it.
 - `shaders/edge_fog.gdshader`: The fog over the edge of the world built (edge_haze.gd, setting «Туман на краю»): a dense white fog along the camera's rays that end on a chunk with no ground yet (user 2026-11-16), so it is drawn…
 - `shaders/fall_bow.gdshader`: The small rainbow in the spray of a waterfall (FallBow): an upright picture turned to the camera, an arc of six bands, red outside, its feet in the foam.
 - `shaders/figure_preview.gdshader`: The character drawn big on the «Персонаж» tab (figure_preview.gd): its sheet with the colours of the looks picked swapped in, as the world's figure has them (sprite.gdshader).

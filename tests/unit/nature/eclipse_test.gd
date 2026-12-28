@@ -114,6 +114,12 @@ func _test_effects() -> void:
 		"the hens lie down, the wolves get up")
 	_check(c.day_part() == "dusk", "the fish take it for the dusk")
 	_check(SkyScript.eclipse_sun(0.0) == 1.0 and SkyScript.eclipse_sun(1.0) > 0.0, "the sun is never quite put out")
+	_check(SkyScript.umbra_strength(0.93) > 0.9 and SkyScript.umbra_strength(1.0) == 0.0, "the moon's shadow gives way to the dark of the light itself")
+	var last := 1.0
+	for i in 71:
+		var u: float = SkyScript.umbra_strength(0.93 + i * 0.001)
+		_check(u <= last, "and never comes back on the way")
+		last = u
 	var game := _game()
 	var s: Session = game[1]
 	s.clock.eclipse_pin = 1.0

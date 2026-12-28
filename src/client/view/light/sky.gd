@@ -864,10 +864,16 @@ static func eclipse_sun(covered: float) -> float:
 	return 1.0 - 0.45 * smoothstep(0.15, 0.93, covered) - 0.52 * smoothstep(0.93, 0.995, covered)
 
 
-## The edge of the moon's shadow crosses the picture while so much of the sun is covered, from and to; past it, between
-## these, the dark is the whole land's (the light's own) and the shadow goes out of the grade.
+## The edge of the moon's shadow crosses the picture while so much of the sun is covered, from and to; behind it the land is
+## as dark at once as it is with the sun covered whole (UMBRA_LEFT, the share of the picture's light then).
 const UMBRA_RUNS := Vector2(0.93, 0.955)
-const UMBRA_OUT := Vector2(0.955, 0.985)
+const UMBRA_LEFT := 0.43
+## Between these shares covered the light itself goes down to that (eclipse_sun, the ambient light, the grade).
+const LIGHT_GOES := Vector2(0.93, 1.0)
+## The share of the light the shadow of the grade takes at its strongest (grade.gdshader's color of it).
+const UMBRA_TAKES := 0.59
+## The last of that shadow goes between these shares covered: the light is all gone a little before the whole of the sun is.
+const UMBRA_ENDS := Vector2(0.984, 0.993)
 ## Which way over the land it runs (x east, z south), and how far past the picture's middle it begins, a share of the picture's
 ## longer side.
 const UMBRA_WAY := Vector2(0.96, 0.29)
@@ -875,18 +881,26 @@ const UMBRA_HALF := 0.62
 var _umbra := Vector4.ZERO
 
 
+## How strong the shadow of the grade is with `covered` of the sun behind the moon (1 none of the light gone yet): as the light
+## itself goes the shadow gives way by just as much, so the dark behind its edge stays one and the same. Both went down each
+## at its own pace before, and the land brightened and darkened again on the way in and on the way out (the user, 2026-12-28).
+static func umbra_strength(covered: float) -> float:
+	var light := lerpf(1.0, UMBRA_LEFT, smoothstep(LIGHT_GOES.x, LIGHT_GOES.y, covered))
+	return clampf((1.0 - UMBRA_LEFT / light) / UMBRA_TAKES, 0.0, 1.0) * (1.0 - smoothstep(UMBRA_ENDS.x, UMBRA_ENDS.y, covered))
+
+
 ## The moon's shadow runs over the land as the last of the sun goes, and off it as the first comes back (grade.gdshader
 ## umbra), by the share covered now alone: nothing of it under a roof or a cut, or seen from the eyes.
 func _run_umbra() -> void:
 	var e: float = game.clock.eclipse
 	var u := Vector4.ZERO
-	if e > UMBRA_RUNS.x and e < UMBRA_OUT.y and not game.chunks.indoor and not game.view.perspective:
+	if e > UMBRA_RUNS.x and e < LIGHT_GOES.y and not game.chunks.indoor and not game.view.perspective:
 		var way := Vector2(UMBRA_WAY.dot(PixelView.right), -UMBRA_WAY.dot(PixelView.up)).normalized()
 		var half: float = maxf(game.view.image_size.x, game.view.image_size.y) * UMBRA_HALF
 		var edge := lerpf(-half, half, clampf(inverse_lerp(UMBRA_RUNS.x, UMBRA_RUNS.y, e), 0.0, 1.0))
 		if game.clock.eclipse_passing():
 			way = -way
-		u = Vector4(way.x, way.y, edge, 1.0 - smoothstep(UMBRA_OUT.x, UMBRA_OUT.y, e))
+		u = Vector4(way.x, way.y, edge, umbra_strength(e))
 	if u != _umbra:
 		_umbra = u
 		var grade: ShaderMaterial = game.view.grade_mat

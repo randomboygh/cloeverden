@@ -2,10 +2,12 @@ extends MultiMeshInstance3D
 ## The suns on the ground in the shade of the trees while the moon goes over the sun (Clock.eclipse): each gap in the
 ## leaves draws the sun's own picture, so under every crown lie dozens of little suns, all bitten from the same side,
 ## then crescents, then slivers. SunRays owns it, makes it with the first eclipse and tells it how the light falls; each is
-## where a point inside a crown comes down to along the light, laid out a few trees a frame. Drawn by sun_rays.gdshader, mode 2.
+## where a point inside a crown comes down to along the light, laid out a few trees a frame. Drawn by eclipse_suns.gdshader,
+## which leaves out what of them lies outside the drawn shadow.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const EclipseSunsShader := preload("res://shaders/eclipse_suns.gdshader")
 
 const CELL := WorldData.CELL
 ## How many suns lie under a tree, for each world unit its crown reaches from the trunk, and the most of them in all.
@@ -40,7 +42,8 @@ func _init(r = null) -> void:
 
 
 func _ready() -> void:
-	_mat = rays._material(2)
+	_mat = ShaderMaterial.new()
+	_mat.shader = EclipseSunsShader
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true

@@ -8,7 +8,7 @@
     {"shot": "sky-rain", "seconds": 5.5, "kind": "new", "title": "A wall of rain", "prs": [1889]},
     {"shot": "sky-steam", "seconds": 6.0, "kind": "new", "title": "Steam after the rain", "caption_y": 0.86, "prs": [1905]},
     {"shot": "sky-rainbow", "seconds": 5.5, "kind": "new", "title": "Waterfall rainbows", "prs": [1883]},
-    {"shot": "sky-meteor", "seconds": 9.5, "kind": "new", "title": "A meteorite strikes", "caption_y": 0.86, "caption_to": 6.4, "prs": [1853]}
+    {"shot": "sky-meteor", "seconds": 9.5, "kind": "new", "title": "A falling meteorite", "caption_y": 0.86, "caption_to": 6.4, "prs": [1853]}
   ],
   "music": {"score": "tools/promo/weekly/2026-12-28-sky.score.yaml"},
   "end": {"seconds": 3.0, "y": 0.2, "subtitle": "Sky and weather", "line": "What's new: Dec 26 - 28"}

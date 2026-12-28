@@ -3,8 +3,8 @@ extends Node3D
 ## drops, and the brightest glints over the grass. The drops on the grass itself are grass.gdshader's (`dew`); how much
 ## of it all there is says Sky.dew. Held and stepped by Effects.
 ## Where webs hang and which are torn is the rule's (src/shared/game/nature/dew.gd). All of them are one MultiMesh (web.gdshader):
-## those of the chunks round the view, looked for anew as it comes to another chunk and every LOOK seconds; a torn one is gone
-## within TEAR_LOOK.
+## those of the chunks round the view, looked for anew as it comes to another chunk and every LOOK seconds; one torn before
+## the eyes (seen within TEAR_LOOK) parts in the middle, hangs down to its bushes and is gone in PARTS seconds.
 
 const DewRule := preload("res://src/shared/game/nature/dew.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -15,6 +15,7 @@ const CELL := WorldData.CELL
 const PX := 1.0 / 16.0
 const LOOK := 4.0
 const TEAR_LOOK := 0.1
+const PARTS := 1.1
 const MOST := 48
 ## How far from the view's middle webs are looked for, in chunks.
 const REACH := 2
@@ -34,6 +35,8 @@ var world
 var clock
 ## The webs shown now (DewRule.webs_of).
 var webs := []
+## Those that part now: [the web, how far it has come, 0..1].
+var parting := []
 var _webs: MultiMeshInstance3D
 var _glints: CPUParticles3D
 var _near := []
@@ -76,6 +79,7 @@ func update(delta: float, dew: float, sun: float, at: Vector3, on: bool) -> void
 	_glints.emitting = on and sun > SUNNY and not _glints.emission_points.is_empty()
 	if not on:
 		webs = []
+		parting = []
 		_home = Vector2i.MAX
 		return
 	_look -= delta
@@ -94,20 +98,33 @@ func update(delta: float, dew: float, sun: float, at: Vector3, on: bool) -> void
 		_tear = TEAR_LOOK
 		var whole := _near.filter(func(web: Array) -> bool: return not DewRule.torn(world, clock, web[0]))
 		if whole != webs:
+			var left := {}
+			for web: Array in whole:
+				left[web[0]] = true
+			for web: Array in webs:
+				if not left.has(web[0]) and DewRule.torn(world, clock, web[0]):
+					parting.append([web, 0.0])
 			webs = whole
 			_hang()
+	if not parting.is_empty():
+		for one: Array in parting:
+			one[1] += delta / PARTS
+		parting = parting.filter(func(one: Array) -> bool: return one[1] < 1.0)
+		_hang()
 
 
 func _hang() -> void:
 	var mm := _webs.multimesh
-	var n := mini(webs.size(), MOST)
+	# The parting ones first: they are the ones looked at.
+	var n := mini(parting.size() + webs.size(), MOST)
 	for i in n:
-		var web: Array = webs[i]
+		var parted: float = parting[i][1] if i < parting.size() else 0.0
+		var web: Array = parting[i][0] if i < parting.size() else webs[i - parting.size()]
 		var way: Vector3 = web[2] - web[1]
 		var foot: Vector3 = (web[1] + web[2]) * 0.5
 		foot.y = minf(web[1].y, web[2].y) + PX
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3(way.x, 0.0, way.z), Vector3.UP, Vector3(-way.z, 0.0, way.x).normalized()), foot))
-		mm.set_instance_custom_data(i, Color(minf(floorf(web[3] * PICTURES), PICTURES - 1), web[3], 0.0, Vector2(way.x, way.z).length() / PX))
+		mm.set_instance_custom_data(i, Color(minf(floorf(web[3] * PICTURES), PICTURES - 1), web[3], parted, Vector2(way.x, way.z).length() / PX))
 	mm.visible_instance_count = n
 
 

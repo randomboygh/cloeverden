@@ -8,8 +8,8 @@ const Film := preload("res://tools/shot/film.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const Falls := preload("res://src/shared/world/falls.gd")
-const RainFront := preload("res://src/shared/game/rain_front.gd")
-const Meteorites := preload("res://src/shared/game/meteorites.gd")
+const RainFront := preload("res://src/shared/game/nature/rain_front.gd")
+const Meteorites := preload("res://src/shared/game/nature/meteorites.gd")
 
 const CELL := WorldData.CELL
 ## What every scene has: the land settled first, close up (×7 on 9:16), high-quality shadows, a walker its function leads.
@@ -52,7 +52,7 @@ static var SHOTS := {
 		"looks": {"build": "thin", "skin": 4, "hair": "long", "hair_colour": 1, "eyes": 5},
 		"wear": ["plants:wild_wreath", ["tools:linen_shirt", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
 		"acts": [[62, 150, "gesture", "sit"]], "no_marks": true, "frames_every": 142}.merged(CLIP),
-	# The meteorite (#1853): over a walker in the night taiga, the strike, the wood going down, the glowing stone.
+	# The meteorite (#1853): over a walker by a fire in the night taiga, and its burst far beyond the wood.
 	"sky-meteor": {"film": _meteor, "film_lead": 60,
 		"time": 0.95, "moon": 0.7, "season": 1, "weather": "clear", "at": [2750, 1553], "beasts": [],
 		"clear_trees": [[-5, -5, 7, 24]], "clear_leaves": true, "put": [["core:campfire", [2, 1]]], "mow": [-5, -5, 7, 8],
@@ -127,9 +127,9 @@ static func _dew(f: Film, i: int) -> void:
 
 
 ## How much of the sun is covered at the clip's frames, the middle of the eclipse, and its length and dark part (days).
-const COVERED := [[0, 0.8], [40, 0.93], [84, 0.957], [100, 0.99], [108, 1.0]]
+const COVERED := [[0, 0.8], [40, 0.925], [84, 0.96], [108, 1.0]]
 const PASSES := 118
-const UNCOVERED := [[124, 1.0], [130, 0.99], [140, 0.957], [172, 0.93], [226, 0.78]]
+const UNCOVERED := [[124, 1.0], [140, 0.96], [172, 0.925], [226, 0.78]]
 const LENGTH := 0.1
 const DARK := 0.04
 
@@ -235,9 +235,10 @@ static func _by_fall(f: Film) -> void:
 		chunks._paint(chunks._next_paint())
 
 
-## The frame it is first seen at, and where it strikes, cells off the player's place.
-const FLIES := 24
-const STRIKES := Vector2i(1, -15)
+## The frame it is first seen at (over the fire some 88 later, the burst beyond the wood 200 later), and where it comes down,
+## cells off the player's place: far off, so nothing of the strike itself is given away.
+const FLIES := -23
+const STRIKES := Vector2i(70, -210)
 
 
 static func _meteor(f: Film, i: int) -> void:
@@ -248,7 +249,7 @@ static func _meteor(f: Film, i: int) -> void:
 		var p: Vector3 = f.home / CELL
 		stones.rng.seed = 5
 		stones._search = {"id": "biomes:meteorite", "who": f.main.host.player, "from": Vector2i(floori(p.x), floori(p.z))}
-		stones._fly(Vector2i(floori(p.x), floori(p.z)) + STRIKES, true)
-	# By the fire till it has struck, then up to the edge of the crater, when the dust is down.
-	f.main.bot.way = Vector2(0.0, -1.0) * _eased([[140, 0.0], [154, 0.5], [172, 0.5], [188, 0.0]], i)
-	_look(f, Vector2(0.0, _eased([[0, -3.0], [40, -3.0], [80, -7.0], [260, -9.0]], i)))
+		stones._fly(Vector2i(floori(p.x), floori(p.z)) + STRIKES, false)
+	# By the fire as it flies over, then a few steps after it to the edge of the wood.
+	f.main.bot.way = Vector2(0.0, -1.0) * _eased([[84, 0.0], [98, 0.45], [122, 0.45], [140, 0.0]], i)
+	_look(f, Vector2(0.0, _eased([[30, -3.0], [150, -5.5]], i)))
