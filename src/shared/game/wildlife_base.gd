@@ -384,6 +384,18 @@ class Animal:
 	var bite := 0.0
 	var bite_wait := 0.0
 	var bites := 0
+	## Its blow under way (WildlifeStrikes): the way it goes, whether it met anybody yet, where the one it goes for was a step ago
+	## and how they go (world units a second).
+	var aim := Vector2.ZERO
+	var struck := false
+	var foe_was := Vector3.INF
+	var foe_vel := Vector2.ZERO
+	## Its pack round somebody (WildlifePack): the seconds it only goes round them yet, those it has waited while they are where it
+	## does not go, which way round it goes, and the day it last howled on.
+	var stalk := 0.0
+	var siege := 0.0
+	var spin := 1.0
+	var howled := -1
 	## Seconds of a hard run left in it (see STAMINA); spent, it goes slower.
 	var wind := STAMINA
 	## Hurt to half its health or less: it goes slower (LIMP) and leaves a trail everybody reads; the part of a point of health

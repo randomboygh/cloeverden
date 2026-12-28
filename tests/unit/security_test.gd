@@ -34,6 +34,7 @@ const Notes := preload("res://src/shared/game/notes.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Kites := preload("res://src/shared/game/kites.gd")
 const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
+const Dashes := preload("res://src/shared/game/dashes.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
@@ -586,6 +587,7 @@ func _test_requests() -> void:
 	_test_requests_rope()
 	_test_requests_draw()
 	_test_requests_guard()
+	_test_requests_dash()
 	_test_requests_bell()
 	_test_requests_album()
 	_test_requests_music()
@@ -1288,6 +1290,24 @@ func _test_requests_guard() -> void:
 	a.inventory.remove("tools:wooden_shield", 1)
 	a.hands = ["", ""]
 	req._sparing_times.clear()
+
+
+## A dash (Protocol.DASH): only a finite way, not twice in a row, not without the strength; its speed is the server's own,
+## however long the way told is.
+func _test_requests_dash() -> void:
+	a.dashed_at = -INF
+	a.vitals.stamina = 100.0
+	_check(req._rule(Protocol.DASH, [1]) == null and req._rule(Protocol.DASH, [Vector2.RIGHT, 1]) == null, "a dash is only a way")
+	_check(req._rule(Protocol.DASH, [Vector2(NAN, 0.0)]) == false and req._rule(Protocol.DASH, [Vector2(INF, 1.0)]) == false
+		and req._rule(Protocol.DASH, [Vector2.ZERO]) == false and a.vitals.stamina == 100.0, "a finite one that leads somewhere")
+	_check(req._rule(Protocol.DASH, [Vector2(1e6, 0.0)]) == true and a.body.shove.length() <= Dashes.SPEED + 0.01, "as fast as any other")
+	_check(a.vitals.stamina < 100.0 and req._rule(Protocol.DASH, [Vector2.RIGHT]) == false, "it costs strength, and not at once again")
+	a.dashed_at = -INF
+	a.vitals.stamina = 0.0
+	_check(req._rule(Protocol.DASH, [Vector2.RIGHT]) == false and not req.WHILE_DEAD.has(Protocol.DASH), "without the strength there is none")
+	a.vitals.stamina = 100.0
+	a.body.shove = Vector2.ZERO
+	a.body.velocity_y = 0.0
 
 
 ## A bell (Protocol.PROP_RING): only a cell, only one in reach, not again while it still sounds;

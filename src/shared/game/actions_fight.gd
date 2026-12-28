@@ -209,6 +209,20 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 		_learn_each(who, "hunt")
 
 
+## How much harder than thrown a spear held out wounds a beast that ran upon it (Wildlife.spitted), and how much it wears it.
+const SPIT_POWER := 3
+const SPIT_WEAR := 3
+
+
+## Beast `a` ran upon the spear `who` held out: its own weight wounds it.
+func spit(a, who) -> void:
+	var id := str(who.held())
+	_wound(who, a, int(Items.get_item(id).get("power", 1)) * SPIT_POWER)
+	for i in SPIT_WEAR:
+		if str(who.held()) == id:
+			who.use_tool()
+
+
 ## How near another player counts as right by the body for a blow of a hand that does not
 ## hunt (world units past their body).
 const STRIKE_CLOSE := 0.5

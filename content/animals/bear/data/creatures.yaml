@@ -39,3 +39,6 @@
   track: bear
   carcass: carcass
   bite: 18
+  strike: sweep
+  windup: 0.85
+  rears: 3

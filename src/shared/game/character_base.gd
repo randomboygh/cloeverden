@@ -190,6 +190,7 @@ var draw_from := INF
 ## The shield held up before the body (Guards.raise), "" none, and since when (Time.get_ticks_msec seconds); the client's
 ## copy has what its player holds up. Not kept in the save.
 var guard := ""
+var dashed_at := -INF
 var guard_from := 0.0
 ## Whether the kite in the hand in use is launched (Kites; reeled in once it leaves the hand).
 var kite_up := false

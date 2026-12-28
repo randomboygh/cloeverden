@@ -341,6 +341,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   may be hit, else one who draws a weapon, within `FOE_NEAR`; it stays `STAYS` seconds after) and holds the shield up while
   held; with a mouse, the button of the hand that has the shield. Up, the body turns to the enemy by itself, the hands do
   nothing else, and one the server let down (`BLOCKED`) is raised by a new press only.
+- **The dash** (backlog 2ав.2, `src/client/input/dash.gd`, `Dash`): the stick pushed twice, or the button «Dash» over «Jump» with an
+  enemy near; the rules and the setting: [strikes.md](../wildlife/strikes.md).
 - **Drawing a weapon and a blow held on** (the user's asks 2026-12-21): `src/client/input/weapon_aim.gd` (`WeaponAim`,
   owned by `Controls`). A weapon that shoots (`Tools.shoots`: a bow, a sling, a spear, a snowball) is drawn while the action
   button, its key or the press on the world is held (`begin`, `Protocol.DRAW` true) and shoots as it lifts

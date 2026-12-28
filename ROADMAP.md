@@ -13,7 +13,7 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Next
 
-- 🐺 **Wild animals with a life of their own.** Dens and young ones, packs that hunt, fights one can read, trust and new kinds.
+- 🐺 **Wild animals with a life of their own.** Dens and young ones, and new kinds.
 - 📶 **Friends without the fuss.** What you do answers at once even over a slow connection.
 
 ## Later

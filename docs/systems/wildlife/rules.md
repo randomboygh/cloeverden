@@ -172,7 +172,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   only numbers for JSON; before `start` they wait in `_kept_tame`), `breed` — a young one, `release` — a tame
   one from a live trap, released from the hand. Whose a tame one is and how it is kept is told to the players near
   (`Protocol.TAME`, [client.md](client.md)). One whose species `eats` is kept in a yard: [yard.md](yard.md).
-- Attacks (`_fights`, `_fight_step`, decision 178 item 3; the rules are shared, the kinds differ by
+- Attacks (`wildlife_fight.gd`, `_fights`, decision 178 item 3; the rules are shared, the kinds differ by
   properties): only a kind with `bite` (health per bite) goes at people — a boar, a bear, a wolf. One that
   does not fear people (`human_wariness` < 0.5) holds its place: to one who came nearer than `CLOSE` of its
   sight it stands and growls (`warn`, `WARN` s, the cry `alarm`, the attack frame, to the player «… threatens:
@@ -184,10 +184,10 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   (`BOLD_HUNGER`), and its pack in sight is stronger than the person (`_strong_enough`: the pack's masses, in
   winter ×`WINTER_BOLD`, as prey — `AiRules.PREY_RATIO`, against the person's mass ×`PERSON_WITS`, less by
   wounds, ×`ARMED` with a weapon in the hand): three wolves in winter go at a wounded person, not at a
-  healthy one, in summer they pass by. Point-blank (`BITE_REACH` beyond both bodies) the beast jumps (`bite`,
-  `BITE_TIME`, the attack frames) and bites if the person is still near: `Vitals.wound(bite,
+  healthy one, in summer they pass by; but a hungry pack of three in winter goes for a healthy one too. How they then strike
+  and how a pack hunts: [strikes.md](strikes.md). A blow that lands is `Vitals.wound(bite,
   "animal:<kind>")` (on the death screen «A beast mauled you»), a push `Body.knock`, «… attacks!», the signal
-  `bit`; the next bite in `BITE_EVERY`. A defender falls behind after `DEFEND_BITES` bites or `DEFEND_RAGE`
+  `bit`. A defender falls behind after `DEFEND_BITES` bites or `DEFEND_RAGE`
   s, a hunter — when the prey is dead, unreachable or the rage (`HUNT_RAGE`, anew with each bite) has passed;
   after that `CALM` s it does not touch people. Fire (`_fire_near`) breaks off an attack; in water, in a boat
   (`riding`) and above a step a person is unreachable; a fence and a closed wicket, gate, door (a thing taller
