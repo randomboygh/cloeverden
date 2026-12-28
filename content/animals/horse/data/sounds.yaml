@@ -7,7 +7,7 @@
 - id: horse_snort
   title: "[animals.sounds.horse_snort]"
   variants: 3
-  volume: 0.45
+  volume: 0.65
 - id: foal
   title: "[animals.sounds.foal]"
   variants: 3

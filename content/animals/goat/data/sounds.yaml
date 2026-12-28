@@ -2,7 +2,7 @@
 - id: goat
   title: "[animals.sounds.goat]"
   variants: 4
-  volume: 0.45
+  volume: 0.6
 - id: billy_goat
   title: "[animals.sounds.billy_goat]"
   variants: 3
@@ -10,4 +10,4 @@
 - id: kid
   title: "[animals.sounds.kid]"
   variants: 3
-  volume: 0.4
+  volume: 0.5
