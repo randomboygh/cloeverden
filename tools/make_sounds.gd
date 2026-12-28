@@ -2107,24 +2107,35 @@ func _heron(v: int) -> PackedFloat32Array:
 	return Synth.normalize(_open_air(_rolled(b, 62.0, 0.7), 0.06), 0.45)
 
 
-## A black grouse's: soft quick bubbling, rising and falling, and a hoarse "chu-fshh" after it or alone. The bubbling is a hen's
-## clucks, deeper and rounder.
+## A black grouse's: soft quick bubbling, rising and falling, and a hoarse "chu-fshh" after it; "chu-fshh" twice, softer; or the
+## bubbling alone. The bubbling is a hen's clucks, deeper and rounder.
 func _grouse(v: int) -> PackedFloat32Array:
-	var b := Synth.silence(0.05)
-	if v % 3 != 1:
-		var says := []
-		var many: int = [11, 0, 15][v % 3]
-		for i in many:
-			var swell := sin(PI * (i + 0.5) / many)
-			says.append([[1, 3, 4][i % 3], 0.62 + 0.12 * swell, 1.0, 0.45 + 0.55 * swell, 0.03 + 0.02 * (i % 3)])
-		b = Synth.lowpass(_row("hen", says, 0.04), 1500.0)
-	if v % 3 != 2:
-		var at := 0.0 if v % 3 == 1 else float(b.size()) / Synth.RATE + 0.18
-		for i in 2 if v % 3 == 1 else 1:
-			b = _add(b, _row("hen", [[8, 0.8, 0.35, 1.0, 0.0]]), 0.6, at)
-			b = _add(b, Synth.lowpass(_row("hiss", [[1, 0.7, 0.55, 1.0, 0.0]]), 2600.0), 0.8, at + 0.1)
-			at += 0.95
+	if v % 3 == 1:
+		var twice := _add(Synth.silence(0.05), _chuf(1.0, 0.6), 1.0, 0.0)
+		return Synth.normalize(_open_air(_add(twice, _chuf(0.94, 0.7), 0.85, 1.0), 0.05), 0.45)
+	var says := []
+	var many := 11 if v % 3 == 0 else 15
+	for i in many:
+		var swell := sin(PI * (i + 0.5) / many)
+		says.append([[1, 3, 4][i % 3], 0.62 + 0.12 * swell, 1.0, 0.45 + 0.55 * swell, 0.03 + 0.02 * (i % 3)])
+	var b := Synth.lowpass(_row("hen", says, 0.04), 1500.0)
+	if v % 3 == 0:
+		var at := float(b.size()) / Synth.RATE + 0.18
+		b = _add(b, _row("hen", [[8, 0.8, 0.35, 1.0, 0.0]]), 0.6, at)
+		b = _add(b, Synth.lowpass(_row("hiss", [[1, 0.7, 0.55, 1.0, 0.0]]), 2600.0), 0.8, at + 0.1)
 	return Synth.normalize(b, 0.45)
+
+
+## A soft "chu-fshh": a low hoarse chuck and a breath that swells after it and sinks in pitch, a throat behind it.
+func _chuf(high: float, long: float) -> PackedFloat32Array:
+	var chuck := Synth.lowpass(_said("hen", 8, 0.62 * high, 0.42), 1300.0)
+	var b := _add(Synth.silence(0.05), chuck, 0.7, 0.0)
+	var white := Synth.white(long, rng)
+	var air := Synth.bandpass(white, func(t: float) -> float: return high * lerpf(1900.0, 950.0, t / long), 1.6)
+	var throat := Synth.bandpass(white, func(t: float) -> float: return high * lerpf(700.0, 480.0, t / long), 3.0)
+	var breath := _rolled(Synth.mix(_even(air), _even(throat), 0.6), 38.0, 0.5)
+	breath = Synth.shape(breath, func(t: float, l: float) -> float: return smoothstep(0.0, 0.3 * l, t) * pow(smoothstep(l, 0.35 * l, t), 1.5))
+	return _add(b, Synth.lowpass(breath, 2600.0), 0.75, 0.12)
 
 
 ## A hoof on the ground: a dull thud, the hollow knock of the horn over it, a little earth.
