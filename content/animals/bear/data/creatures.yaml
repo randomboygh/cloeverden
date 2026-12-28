@@ -22,9 +22,9 @@
   brood: 0.5
   sprite: bear
   biomes: [biomes:forest, biomes:taiga]
-  frames: 63
+  frames: 70
   walk: 12
-  attack: 6
+  attack: 13
   limp: 12
   sit: 2
   run: 10
@@ -55,7 +55,7 @@
   bite: 18
   strike: sweep
   windup: 0.85
-  rears: 3
+  rears: 6
   den: bear_den
   winters: true
   young: bear_cub

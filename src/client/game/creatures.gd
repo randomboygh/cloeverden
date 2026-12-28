@@ -1111,7 +1111,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		elif (lies or coils) and look.knelt < k.kneel or not lies and not coils and look.knelt > 0:
 			if a.state in ["windup", "bite"]:
 				look.knelt = k.kneel if coils else 0
-			elif a.state in RUNS or a.state in FIGHTS and not coils and not k.coils or a.flying:
+			elif a.state in RUNS or a.state in FIGHTS and not k.coils or a.flying:
 				look.knelt = 0
 			else:
 				# On its way to the ground, or up from it.

@@ -1,5 +1,5 @@
 """The movements of the beasts of the desert and the savanna (beasts_dry.py), put into beast_moves.FRAMES: those on four legs go by
-its common ones, the ostrich on its two and the scorpion by the ones here. An attack is six frames, as the bear's.
+its common ones, the ostrich on its two and the scorpion by the ones here. An attack is six frames.
 """
 from math import pi, sin
 
