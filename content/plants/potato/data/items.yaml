@@ -12,6 +12,7 @@
   title: "[plants.items.potato]"
   description: "[plants.items.potato.about]"
   weight: 0.15
+  lures: crops
   stack: 30
   food: 4
   spoils: 60

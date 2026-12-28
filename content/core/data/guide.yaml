@@ -510,6 +510,8 @@
       item: plants:weeds
     - description: "[core.tips.crows]"
       item: tools:scarecrow
+    - description: "[core.tips.beasts_food]"
+      item: tools:fence
     - description: "[core.tips.bees]"
       item: plants:log_hive
     - description: "[core.tips.winter]"

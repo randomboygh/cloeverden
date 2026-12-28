@@ -22,6 +22,13 @@ const EAT_TIME := 20.0
 const SCAVENGE := 0.4
 ## Eaten past this share, a body is what its item's `gnawed` is.
 const GNAWED := 0.5
+## The sorts of food (an item's `lures`) every meat eater goes to when it sees them.
+const MEAT := ["meat"]
+## Seconds one that sees meat it cannot get at does not look again.
+const BALKED := 6.0
+## Seconds a thing of a heap (a piece of meat, a fish) is eaten in, and the least it feeds.
+const PIECE_TIME := 2.5
+const PIECE_FEEDS := 0.12
 ## How near a body an eater eats, past its own body's half width (world units).
 const EAT_REACH := 0.6
 ## Seconds a beast come by night runs on with the prey it took (Animal.raid, Yard), and the most such prey weighs, a share
@@ -157,7 +164,8 @@ func _lay_down(prey: Animal) -> Array:
 ## Animal `a` goes to eat body `b` (see bodies).
 func _start_meal(a: Animal, b: Array) -> void:
 	a.state = "eat"
-	a.cause = str(b[1][3].body)
+	a.cause = str(b[1][3].body) if _is_body(b[1]) else str(b[1][0])
+	a.chewed = 0.0
 	a.meal = b
 	a.idle = 0.0
 	var at: Vector3 = b[1][1]
@@ -166,6 +174,17 @@ func _start_meal(a: Animal, b: Array) -> void:
 	a.target = at + off * (a.radius + EAT_REACH * 0.5)
 	if AiRules.SPECIES[a.kind].flies and not a.flying:
 		_lift_off(a)
+
+
+## Whether thing `d` lying on the ground is food of one of the sorts `sorts` (its item's `lures`) that no one gathers there (what
+## nature let fall lies its time, WorldData.lies_light).
+static func _lures(d: Array, sorts: Array) -> bool:
+	return d.size() > 3 and Items.get_item(d[0]).get("lures", "") in sorts and not WorldData.lies_light(d)
+
+
+## The nearest food of the sorts `sorts` lying within `reach` of beast `a` (WildlifeForage).
+func _food_near(_a: Animal, _spec: Dictionary, _reach: float, _sorts: Array) -> Array:
+	return []
 
 
 ## The nearest body in sight of meat eater `a` that it can get to, [] for none: a walker
@@ -190,10 +209,16 @@ func _feeds(a: Animal, spec: Dictionary) -> bool:
 	if a.state == "eat" and not a.meal.is_empty() and a.hunger > 0.0 and _lies(a.meal):
 		return true
 	a.meal = []
-	if a.hunger < SCAVENGE or bodies.is_empty():
+	if a.hunger < SCAVENGE or a.balked > 0.0:
 		return false
 	var b := _body_near(a, spec)
 	if b.is_empty() or not _lies(b):
+		b = _food_near(a, spec, spec.sight, MEAT)
+	if b.is_empty():
+		return false
+	if not spec.flies and walks_to(a, b[1][1]) <= 0.0:
+		# A fence or a step is between: one with a `nose` looks for a way (WildlifeForage), the others let it be.
+		a.balked = BALKED
 		return false
 	_start_meal(a, b)
 	return true
@@ -211,6 +236,9 @@ func _eat_step(a: Animal, spec: Dictionary, dt: float) -> void:
 	if Vector2(a.pos.x - at.x, a.pos.z - at.z).length() > a.radius + EAT_REACH or a.flying:
 		return
 	a.target = a.pos
+	if not _is_body(d):
+		_eat_piece(a, spec, d, dt)
+		return
 	var bite := minf(dt / EAT_TIME, a.hunger)
 	a.hunger -= bite
 	var whole: float = AiRules.SPECIES[str(d[3].body)].mass
@@ -233,6 +261,33 @@ func _eat_step(a: Animal, spec: Dictionary, dt: float) -> void:
 			d[0] = gnawed
 			bodies_changed.emit(key)
 	if a.meal.is_empty() or a.hunger <= 0.0:
+		a.meal = []
+		a.state = "wander"
+		a.idle = rng.randf_range(LINGER.x, LINGER.y)
+
+
+## Animal `a` eats at heap `d` of food (not a body): one thing of it in PIECE_TIME, till it is fed or none is left.
+func _eat_piece(a: Animal, spec: Dictionary, d: Array, dt: float) -> void:
+	a.chewed += dt
+	if a.chewed < PIECE_TIME:
+		return
+	a.chewed = 0.0
+	a.hunger = maxf(0.0, a.hunger - maxf(PIECE_FEEDS, float(Items.get_item(d[0]).get("weight", 0.0)) / (spec.mass * MEAL)))
+	var key: Vector2i = a.meal[0]
+	var n: int = d[3].get("n", 1) if d[3] is Dictionary else int(d[3])
+	world.note_drop(floori(d[1].x / CELL), floori(d[1].z / CELL), d)
+	if n <= 1:
+		var list: Array = world.drops[key]
+		for i in list.size():
+			if is_same(list[i], d):
+				world.take_drop(key, i)
+				break
+	elif d[3] is Dictionary:
+		d[3].n = n - 1
+	else:
+		d[3] = n - 1
+	bodies_changed.emit(key)
+	if n <= 1 or a.hunger <= 0.0:
 		a.meal = []
 		a.state = "wander"
 		a.idle = rng.randf_range(LINGER.x, LINGER.y)

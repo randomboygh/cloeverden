@@ -46,6 +46,8 @@ const FLEE_TURNS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
 const LEDGE_WORTH := 1.0
 ## The share of its species' `speed` an animal walks at when nothing hurries it.
 const STROLL := 0.25
+## And at this share a walker goes up to a meal it sees.
+const MEAL_PACE := 0.45
 ## The same of a fish.
 const SWIM := 0.3
 ## How near (cells) to a fence or a shut gate an animal comes (see _fenced): about half its
@@ -443,6 +445,14 @@ class Animal:
 	var eased := 0.0
 	## The beast's body it eats (Wildlife.bodies: [chunk key, the drop]), [] for none.
 	var meal := []
+	## Food it scented and goes to, or eats at (WildlifeForage.Fare, null for none); the seconds before it scents about again,
+	## the days before it goes for food again, the seconds it minds no meat it sees but cannot get at, and those it has eaten
+	## at a piece of it.
+	var fare = null
+	var sniff := 0.0
+	var full := 0.0
+	var balked := 0.0
+	var chewed := 0.0
 	## The ripe bed a bird that pecks (its species' `pecks`) comes down on or pecks (a cell), null for none.
 	var bed: Variant = null
 	## On a run (WildlifeRun): the phenomenon that brought it ("" for one that lives here), its way over the ground, the

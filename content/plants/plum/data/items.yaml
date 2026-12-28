@@ -4,6 +4,7 @@
 - id: plum
   title: "[plants.items.plum]"
   weight: 0.06
+  lures: crops
   stack: 30
   food: 3
   spoils: 5

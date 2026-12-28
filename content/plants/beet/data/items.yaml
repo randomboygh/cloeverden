@@ -12,6 +12,7 @@
   title: "[plants.items.beet]"
   description: "[plants.items.beet.about]"
   weight: 0.2
+  lures: crops
   stack: 20
   food: 8
   drink: 1

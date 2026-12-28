@@ -154,6 +154,8 @@ func _hold(a: Animal, e: Dictionary) -> void:
 	a.trap = e.cell
 	_trapped[e.cell] = a
 	leave_flock(a)
+	a.fare = null
+	a.meal = []
 	a.state = "pit" if Placed.is_pit(e) else "held"
 	a.cause = ""
 	a.prey = null
