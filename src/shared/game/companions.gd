@@ -47,6 +47,8 @@ const REMIND := 90.0
 const BY_OWNER := 16.0
 ## How near its owner (world units) it lays down what it brought.
 const LAYS := 5.0
+## How far before it (world units) the thing lies.
+const ASIDE := 0.6
 ## How often (seconds) the beasts about are looked at.
 const LOOK := 1.0
 
@@ -265,6 +267,12 @@ func _home(a) -> void:
 	if (a.perched or a.flying) and owner != null:
 		# Off a crown it falls to its owner's feet.
 		at = owner.position
+	elif owner != null:
+		# Toward its owner, not under its own feet.
+		var way := Vector2(owner.position.x - at.x, owner.position.z - at.z)
+		if way.length() > ASIDE and way.length() < LAYS:
+			way = way.normalized() * ASIDE
+			at += Vector3(way.x, 0.0, way.y)
 	world.heap_drop(thing, at, 1, _rng.randf() * TAU)
 	dropped.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	_say(a, "[companion_brings]", [Bonds.called(a), Items.get_item(thing).title])

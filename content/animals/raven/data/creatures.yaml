@@ -20,6 +20,7 @@
   hop: 8
   walks: true
   call: 4
+  call_aside: true
   death: 1
   idle_anim: true
   views: 3
