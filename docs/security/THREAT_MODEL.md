@@ -1,8 +1,8 @@
 # The threat model
 
 Status: ACTIVE (stage 7, 2026-11-06). What the server protects, from whom, and where the trust boundaries
-run. The findings and fixes — [../audit/SECURITY_AUDIT.md](../audit/SECURITY_AUDIT.md),
-[../audit/SECURITY_REMEDIATION_REPORT.md](../audit/SECURITY_REMEDIATION_REPORT.md). A Russian copy:
+run. The findings and fixes — [../history/audit/SECURITY_AUDIT.md](../history/audit/SECURITY_AUDIT.md),
+[../history/audit/SECURITY_REMEDIATION_REPORT.md](../history/audit/SECURITY_REMEDIATION_REPORT.md). A Russian copy:
 [THREAT_MODEL_RU.md](THREAT_MODEL_RU.md).
 
 ## What we protect

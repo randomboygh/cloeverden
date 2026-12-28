@@ -1,10 +1,10 @@
 # Аудит проекта перед бандлами (этап 0)
 
 Статус: ARCHIVED — снимок на 2026-10-30: история и причины решений, не инструкция (пути, числа и
-«нет»/«будет» — того дня; код как он есть — [INDEX.md](../INDEX.md)). Задание: `audition.md` в корне библиотеки проекта. Аудит 2026-10-30, ветка
+«нет»/«будет» — того дня; код как он есть — [INDEX.md](../../INDEX.md)). Задание: `audition.md` в корне библиотеки проекта. Аудит 2026-10-30, ветка
 `claude/project-thread-t9hsax` от `main` 4c6de65 (PR #234 и #235 слиты). Отчёт по очистке:
 [CLEANUP_REPORT.md](CLEANUP_REPORT.md). Готовность к бандлам:
-[../specifications/BUNDLE_SYSTEM_READINESS.md](../specifications/BUNDLE_SYSTEM_READINESS.md).
+[../../specifications/BUNDLE_SYSTEM_READINESS.md](../../specifications/BUNDLE_SYSTEM_READINESS.md).
 
 ## 1. Исходное состояние
 
@@ -200,16 +200,16 @@ tools/doc_index.py        пишет docs/generated/; --check в CI: индек�
 
 **Проблемы, бывшие до аудита и оставленные.** Шум `frame_test` в медленном контейнере (Т11),
 предупреждения об утечках RID при выходе тестов. Технический долг Т1–Т11 — в
-[../ROADMAP.md](../ROADMAP.md); главное для следующего этапа — полный атлас материалов (21 из 21),
+[../../TECH_DEBT.md](../../TECH_DEBT.md); главное для следующего этапа — полный атлас материалов (21 из 21),
 закрытые списки ролей и фиксированный набор бандлов мира
-([../specifications/BUNDLE_SYSTEM_READINESS.md](../specifications/BUNDLE_SYSTEM_READINESS.md)).
+([../../specifications/BUNDLE_SYSTEM_READINESS.md](../../specifications/BUNDLE_SYSTEM_READINESS.md)).
 
 **Остающиеся риски.** Документы `docs/` держатся свежими, только если каждый PR правит их вместе с кодом:
 CI проверяет пути и индексы, но не смысл. Библиотека без истории: резервные копии изменённых файлов не
 сохраняются после треда.
 
-**Как погружаться дальше.** `CLAUDE.md` → [../INDEX.md](../INDEX.md) → строка системы в
-[../SYSTEMS.md](../SYSTEMS.md) → её `docs/systems/*.md` → названные там файлы;
+**Как погружаться дальше.** `CLAUDE.md` → [../../INDEX.md](../../INDEX.md) → строка системы в
+[../../SYSTEMS.md](../../SYSTEMS.md) → её `docs/systems/*.md` → названные там файлы;
 `python3 tools/doc_index.py uses <путь>` — кто грузит скрипт. Повторный аудит не нужен.
 
 **Дополнение 2026-10-30, второй проход по библиотеке.** Оглавление скриншотов полное и сгруппировано по
@@ -217,5 +217,5 @@ CI проверяет пути и индексы, но не смысл. Библ
 `plan/history/`; подробности — в [CLEANUP_REPORT.md](CLEANUP_REPORT.md). Повторная сверка с `audition.md`
 по разделам 4–16: требования выполнены; места `Docs/planning/`, `references/`, `archive/` из примера ТЗ
 по выбору пользователя (вариант А) занимают `plan/`, `survivium-builds/` и `plan/history/` библиотеки, что
-записано в [../INDEX.md](../INDEX.md).
+записано в [../../INDEX.md](../../INDEX.md).
 

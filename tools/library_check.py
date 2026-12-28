@@ -3,7 +3,7 @@
 
 Usage: python3 tools/library_check.py [root]     (default root: /mnt/project-files)
 
-Checks: the top level; cloeverden-builds sections and README rows; planning/ leftovers and stale files;
+Checks: the top level; cloeverden-builds sections, the rows of each section's README and files outside a topic; planning/ leftovers and stale files;
 old files in uploads/hearth/; a `Статус`/`Status` line in the first 5 lines of every plan/**/*.md.
 Exit code 1 when something is reported. Not a CI check (the library is not in the repo).
 """
@@ -35,11 +35,21 @@ def main():
     readme = os.path.join(builds, "README.md")
     if os.path.isfile(readme):
         text = open(readme, encoding="utf-8").read()
-        sections = set(re.findall(r"^\| \[`([^`/]+)/`\]\(#", text, re.M))
-        allrows = set(re.findall(r"^\| `([^`|]+/)` \|", text, re.M))
-        # a row `<section>/` covers the whole section; a row `<section>/<topic>/<sub>/` counts for its topic
-        whole = {r.split("/")[0] for r in allrows if r.count("/") == 1}
-        rows = {"/".join(r.split("/")[:2]) + "/" for r in allrows if r.count("/") >= 2}
+        sections = set(re.findall(r"^\| \[`([^`/]+)/`\]\(", text, re.M))
+        rows = set()
+        for s in sorted(sections):
+            page = os.path.join(builds, s, "README.md")
+            if not os.path.isfile(page):
+                out.append("cloeverden-builds: `%s/README.md` is missing" % s)
+                continue
+            names = re.findall(r"^\| `([^`|]+/)` \|", open(page, encoding="utf-8").read(), re.M)
+            # a row `<section>/<topic>/<sub>/` counts for its topic; folders named above the table need no row
+            rows |= {"/".join(r.split("/")[:2]) + "/" for r in names}
+            for line in re.findall(r"^Папки без своей строки: (.*)$", open(page, encoding="utf-8").read(), re.M):
+                rows |= {"%s/%s" % (s, r) for r in re.findall(r"`([^`]+/)`", line)}
+            for f in sorted(os.listdir(os.path.join(builds, s))):
+                if os.path.isfile(os.path.join(builds, s, f)) and not f.endswith(".md"):
+                    out.append("cloeverden-builds: `%s/%s` lies outside a topic's folder" % (s, f))
         dirs = {d for d in os.listdir(builds) if os.path.isdir(os.path.join(builds, d))}
         for d in sorted(dirs - sections):
             out.append("cloeverden-builds: folder `%s/` is not a section of the README table" % d)
@@ -50,7 +60,7 @@ def main():
             for t in sorted(os.listdir(os.path.join(builds, s))):
                 if os.path.isdir(os.path.join(builds, s, t)):
                     have.add("%s/%s/" % (s, t))
-        for h in sorted(h for h in have - rows if h.split("/")[0] not in whole):
+        for h in sorted(have - rows):
             out.append("cloeverden-builds: `%s` has no README row" % h)
         for r in sorted(rows - have):
             if r.split("/")[0] in sections:

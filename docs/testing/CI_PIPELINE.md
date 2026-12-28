@@ -196,7 +196,7 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 
 ## Time
 
-Measurements before and after — [../audit/TESTING_CI_REPORT.md](../audit/TESTING_CI_REPORT.md). The longest
+Measurements before and after — [../history/audit/TESTING_CI_REPORT.md](../history/audit/TESTING_CI_REPORT.md). The longest
 are the path to every recipe (`progress_test`), divided into three parts that go on three machines
 (`--part`, see `_part` in the test), and the unit tests, in two parts on one. Each job is limited by `timeout-minutes`, each check — by its own limit in
 `tests/run_all.sh`, which warns of a check that passed past 3/4 of its limit (`::warning` on the run).

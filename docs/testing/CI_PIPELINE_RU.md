@@ -198,7 +198,7 @@ protection», https://github.com/randomboygh/cloeverden/settings/rules/27271944 
 
 ## Время
 
-Замеры до и после — [../audit/TESTING_CI_REPORT.md](../audit/TESTING_CI_REPORT.md). Самое долгое — путь до каждого
+Замеры до и после — [../history/audit/TESTING_CI_REPORT.md](../history/audit/TESTING_CI_REPORT.md). Самое долгое — путь до каждого
 рецепта (`progress_test`), поделённый на три части, идущие на трёх машинах (`--part`, см. `_part` в тесте), и
 юнит-тесты, в двух частях на одной. Каждое задание ограничено `timeout-minutes`, каждая проверка — своим пределом в
 `tests/run_all.sh`, который предупреждает о проверке, прошедшей за 3/4 своего предела (`::warning` на прогоне).

@@ -1,7 +1,7 @@
 # План: тестирование и CI (этап 5)
 
-Статус: DONE (этапы A–I сделаны 2026-11-03, PR #346); раздел «Дальше» — открытые задачи. Основание — [../audit/TESTING_CI_AUDIT.md](../../audit/TESTING_CI_AUDIT.md);
-итог — [../audit/TESTING_CI_REPORT.md](../../audit/TESTING_CI_REPORT.md).
+Статус: DONE (этапы A–I сделаны 2026-11-03, PR #346); раздел «Дальше» — открытые задачи. Основание — [../history/audit/TESTING_CI_AUDIT.md](../audit/TESTING_CI_AUDIT.md);
+итог — [../history/audit/TESTING_CI_REPORT.md](../audit/TESTING_CI_REPORT.md).
 
 Принципы: инфраструктура остаётся своей (GitHub Actions, headless Godot, `run_all.sh`), новых
 сервисов и зависимостей нет (PyYAML и node уже есть на машинах GitHub; без них соответствующие

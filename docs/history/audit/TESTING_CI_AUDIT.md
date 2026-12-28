@@ -1,8 +1,8 @@
 # Аудит тестирования и CI (этап 5, этап A)
 
 Статус: ARCHIVED — снимок на 2026-11-03: история и причины решений, не инструкция (пути, числа и
-«нет»/«будет» — того дня; код как он есть — [INDEX.md](../INDEX.md)). Задание: `testing_ci.md` в библиотеке проекта. План по итогам —
-[../planning/archive/TESTING_CI_ROADMAP.md](../planning/archive/TESTING_CI_ROADMAP.md), итог —
+«нет»/«будет» — того дня; код как он есть — [INDEX.md](../../INDEX.md)). Задание: `testing_ci.md` в библиотеке проекта. План по итогам —
+[../plans/TESTING_CI_ROADMAP.md](../plans/TESTING_CI_ROADMAP.md), итог —
 [TESTING_CI_REPORT.md](TESTING_CI_REPORT.md).
 
 Источники: код `tests/`, `tools/`, `.github/`; журналы GitHub Actions за 2026-11-02…03 (70 прогонов
@@ -91,7 +91,7 @@
    кода, тест-мир и генератор связаны с контентом), и ТЗ этого не позволяет.
 8. **Блокирует слияние:** все задания, кроме пропущенного `smoke`; публикация ждёт всех. Правило ветки в
    GitHub (required checks) ставит владелец репозитория — список в
-   [../testing/CI_PIPELINE.md](../testing/CI_PIPELINE.md).
+   [../../testing/CI_PIPELINE.md](../../testing/CI_PIPELINE.md).
 
 ## 6. Замечено попутно (не тесты)
 

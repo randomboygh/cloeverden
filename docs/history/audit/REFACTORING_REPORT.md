@@ -1,7 +1,7 @@
 # Отчёт о рефакторинге (этап 4)
 
 Статус: DONE (2026-11-01). Находки — [CODEBASE_AUDIT.md](CODEBASE_AUDIT.md); план —
-[../planning/archive/REFACTORING_ROADMAP.md](../planning/archive/REFACTORING_ROADMAP.md); замеры —
+[../plans/REFACTORING_ROADMAP.md](../plans/REFACTORING_ROADMAP.md); замеры —
 [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
 
 ## Шаги

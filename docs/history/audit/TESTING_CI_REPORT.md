@@ -1,8 +1,8 @@
 # Итог: тестирование и CI (этап 5)
 
 Статус: ARCHIVED — снимок на 2026-11-03: история и причины решений, не инструкция (пути, числа и
-«нет»/«будет» — того дня; код как он есть — [INDEX.md](../INDEX.md)). Аудит — [TESTING_CI_AUDIT.md](TESTING_CI_AUDIT.md), план —
-[../planning/archive/TESTING_CI_ROADMAP.md](../planning/archive/TESTING_CI_ROADMAP.md), PR #346.
+«нет»/«будет» — того дня; код как он есть — [INDEX.md](../../INDEX.md)). Аудит — [TESTING_CI_AUDIT.md](TESTING_CI_AUDIT.md), план —
+[../plans/TESTING_CI_ROADMAP.md](../plans/TESTING_CI_ROADMAP.md), PR #346.
 
 ## Что создано и изменено
 
@@ -32,7 +32,7 @@ lint ─┐  checks ─┐  tests ─┐  progress(hunting) ─┐  progress(oth
       └──────────┴─────────┴─────────────────────┴───────────────────┴──────────┴──────┴─────────────────────┴─ publish, deploy (main)
 ```
 
-Подробно — [../testing/CI_PIPELINE.md](../testing/CI_PIPELINE.md).
+Подробно — [../../testing/CI_PIPELINE.md](../../testing/CI_PIPELINE.md).
 
 ## Время: до и после
 
@@ -87,5 +87,5 @@ CI, GitHub Actions `ubuntu-latest`. «До» — прогоны 2026-11-03 пе�
 - `actions/*` на Node 20 — предупреждения; обновление majors — отдельно (план, п. 3).
 - Кадры 2–6 с после переноса игрока далеко (`progress_test`) не разобраны (план, п. 2).
 - Покрытие строк не меряется (нет инструмента без плагинов); покрытие — по сценариям
-  ([../testing/TEST_COVERAGE.md](../testing/TEST_COVERAGE.md)).
+  ([../../testing/TEST_COVERAGE.md](../../testing/TEST_COVERAGE.md)).
 - Графику, FPS телефона и звук автоматически не проверить; ручные проверки — там же.

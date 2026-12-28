@@ -2,7 +2,7 @@
 
 The first weekly audit of the project, made by the rules of the owner's `weekly_audit.md`
 (the Claude project's library). There is no weekly report before it, so it is the baseline: it
-compares the code with the stage audits in [`docs/audit/`](../../audit/) (the last one, stage 7 on
+compares the code with the stage audits in [`docs/audit/`](../../history/audit/) (the last one, stage 7 on
 security, `c8de2a17`, #377) and with the documentation debt decision 185. History, not
 instructions: the paths and line numbers are those of the day.
 

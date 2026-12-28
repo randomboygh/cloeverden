@@ -1,6 +1,6 @@
-# Дорожная карта
+# Технический долг и где лежат планы
 
-Английская версия: [ROADMAP.md](ROADMAP.md) (она основная, эта — копия).
+Английская версия: [TECH_DEBT.md](TECH_DEBT.md) (она основная, эта — копия).
 
 Статус: ACTIVE. Этапы и задачи здесь не дублируются.
 Что планируется, словами для игроков: [`../ROADMAP_RU.md`](../ROADMAP_RU.md).
@@ -22,16 +22,16 @@
 
 ## Технический аудит кода (этап 4, 2026-11-01)
 
-Находки по системам — [audit/CODEBASE_AUDIT.md](audit/CODEBASE_AUDIT.md), план шагов и что ждёт решения
-пользователя — [planning/archive/REFACTORING_ROADMAP.md](planning/archive/REFACTORING_ROADMAP.md). Сделано (шаги 1–6,
-PR #289–#293): что исправлено и что осталось — [audit/REFACTORING_REPORT.md](audit/REFACTORING_REPORT.md),
-замеры — [audit/PERFORMANCE_REPORT.md](audit/PERFORMANCE_REPORT.md).
+Находки по системам — [history/audit/CODEBASE_AUDIT.md](history/audit/CODEBASE_AUDIT.md), план шагов и что ждёт решения
+пользователя — [history/plans/REFACTORING_ROADMAP.md](history/plans/REFACTORING_ROADMAP.md). Сделано (шаги 1–6,
+PR #289–#293): что исправлено и что осталось — [history/audit/REFACTORING_REPORT.md](history/audit/REFACTORING_REPORT.md),
+замеры — [history/audit/PERFORMANCE_REPORT.md](history/audit/PERFORMANCE_REPORT.md).
 
-Тестирование и CI (этап 5, 2026-11-03, PR #346): аудит — [audit/TESTING_CI_AUDIT.md](audit/TESTING_CI_AUDIT.md),
-план и что осталось — [planning/archive/TESTING_CI_ROADMAP.md](planning/archive/TESTING_CI_ROADMAP.md), итог —
-[audit/TESTING_CI_REPORT.md](audit/TESTING_CI_REPORT.md). Аудит документации (этап 6, 2026-11-05):
-[audit/DOCUMENTATION_AUDIT.md](audit/DOCUMENTATION_AUDIT.md), что исправлено и что осталось —
-[audit/DOCUMENTATION_UPDATE_REPORT.md](audit/DOCUMENTATION_UPDATE_REPORT.md).
+Тестирование и CI (этап 5, 2026-11-03, PR #346): аудит — [history/audit/TESTING_CI_AUDIT.md](history/audit/TESTING_CI_AUDIT.md),
+план и что осталось — [history/plans/TESTING_CI_ROADMAP.md](history/plans/TESTING_CI_ROADMAP.md), итог —
+[history/audit/TESTING_CI_REPORT.md](history/audit/TESTING_CI_REPORT.md). Аудит документации (этап 6, 2026-11-05):
+[history/audit/DOCUMENTATION_AUDIT.md](history/audit/DOCUMENTATION_AUDIT.md), что исправлено и что осталось —
+[history/audit/DOCUMENTATION_UPDATE_REPORT.md](history/audit/DOCUMENTATION_UPDATE_REPORT.md).
 
 ## Технический долг и ограничения, найденные аудитом этапа 0 (предложения, не утверждены)
 
