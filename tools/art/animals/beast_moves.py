@@ -10,7 +10,7 @@ from math import cos, pi, sin
 
 import beast_kit
 import gaits
-from beast_kit import far, mirrored, moved, part
+from beast_kit import far, halved, mirrored, moved, part
 from beasts import PARTS
 
 SIDE, FRONT, BACK = 0, 1, 2
@@ -38,13 +38,13 @@ def ground_of(view):
     return max(y for _, y in beast_kit.drawn(*view))
 
 
-def on_ground(ground, *layers):
-    """The layers laid (drawn), each lifted as one so that none of it goes under the ground."""
+def on_ground(ground, *layers, arms=()):
+    """The layers laid (drawn), each lifted as one so that none of it goes under the ground; `arms` over them all."""
     lifted = []
     for parts in layers:
         under = bottom(parts) - ground if parts else 0
         lifted.append(all_moved(parts, 0, -under) if under > 0 else parts)
-    return beast_kit.drawn(*lifted)
+    return beast_kit.drawn(*lifted, arms)
 
 
 def leg(p, reach, lift, sunk, kneels=False):
@@ -351,63 +351,159 @@ def deer_facing(pose, _ground, _view):
 
 
 def bear_side(pose, ground):
-    """It gathers, rears up on its hind legs with a paw raised and comes down with a blow."""
+    """It gathers, rises, stands on its hind legs with both paws up and draws one back; that one comes round in a wide blow, it drops
+    on all fours after it and gets up."""
     _back, _body, (hind, _fore), head = PARTS["bear"][SIDE]
-    reared = part(3, -6, """
-....ssss....
-..ssllllls..
-.slllmlllll.
-.llllllmlmmm
-sllmlllllmmm
-lllllllmmmmm
-llmllllmmdmd
-lllllmmmmmmd
-llllmlmmmmdd
-llmlmmmmdmd.
-lllmmmmmmdd.
-mlmmmmmmmdd.
-mmmmdmmmddd.
-mmmmmmmmddd.
-mlmmmmmmdd..
-.mmmmmmmd...
-.mmmmmmdd...
-.mmmmmmmd...
+    rising = part(1, -3, """
+..........ssss....
+.......sssllllls..
+.....sslllllllllm.
+...sslllmllllmlllm
+..slllllllllllllmm
+.sllllllllmllllmmm
+.lllmlllllllllmmmd
+sllllllllllmlmmmmd
+llllllmllllllmmmdd
+lllmllllllmlmmmdd.
+mlllllllmlmmmmdd..
+mllllmlllmmmmdd...
+mmllllllmmmmdd....
+mmmmlmmmmmmdd.....
+.mmmmmmmmmdd......
+.mmmmmmmddd.......
 """)
-    raised = part(13, -7, "....umum\n...mmmmm\n...mmmmd\n..mmmmd.\n.mmmmd..\nmmmmd...\nmmmd....")
-    strikes = part(13, -2, "mmmm......\nmmmmmmm...\n.mmmmmmmm.\n...mmmmmmu\n.....mmmmm\n......mumu")
-    hangs = part(13, -1, "mmmmm.\n.mmmmm\n..mmmmu\n....umu")
-    foot, far_foot = moved(hind, 2), far(moved(hind, 8), 0, -1)
+    reared = part(3, -8, """
+.....sssll....
+...ssllllll...
+..slllllllll..
+.sllmllllllmm.
+.lllllllmlmmm.
+sllllllllllmmm
+lllmlllllmlmmm
+lllllllllllmmd
+llllmllllmmmmd
+lllllllmllmmmd
+llmlllllllmmmd
+lllllllllmmmdd
+mlllmlllmlmmdd
+mllllllllmmmdd
+mmlllmlmmmmmd.
+mmmmlllmmmmdd.
+mmlmmmmmmmddd.
+.mmmmmlmmmdd..
+.mmmmmmmmddd..
+..mmmmmmddd...
+""")
+    haunch = part(3, 10, "mmlmmmm\nmmmmmmm\nmmmmmmm\nmmmlmmd\n.mmmmmd\n.mmmmd.\n.mlmmd.\n.mmmmm.\n.mmmmmm\n.umumum")
+    far_foot = far(haunch, 6, -1)
+    lifted = part(14, 1, "lllm......\nllmmmm....\nmmmmmmmm..\n.mmmmmmmmu\n...mmmmmmm\n.....mmmmu\n......mumd")
+    up = part(13, -7, """
+.........u.u.u
+.........mmmmm
+.........mmmmm
+.........mmmmd
+........mmmmd.
+.......mmmmmd.
+.lllmmmmmmmd..
+llllmmmmmmmd..
+lllmmmmmmdd...
+.mmmmmddd.....
+""")
+    drawn_back = part(0, -13, """
+.u.u.u.......
+.mmmmm.......
+.mmmmm.......
+.mmmmmm......
+..mmmmmm.....
+...mmmmmm....
+....mmmmmml..
+.....mmmmlll.
+......mmmllll
+.......mmllll
+........mmll.
+""")
+    blow = part(12, 0, """
+.llll..............
+llllmmmmmm.........
+lllmmmmmmmmmm......
+.mmmmmmmmmmmmmmmm..
+...ddmmmmmmmmmmmmu.
+......ddmmmmmmmmmm.
+..........dmmmmmmmu
+............dmmmmm.
+..............umum.
+""")
     return [
         pose(body_by=(-1, 1), head_by=(0, 2)),
-        on_ground(ground, [far(raised, 2, 5), far_foot], [moved(reared, 1, 2)], [foot], all_moved(head, -6, -4)),
-        on_ground(ground, [far(hangs, 1, 0), far_foot], [reared], [foot, raised], all_moved(head, -9, -8)),
-        on_ground(ground, [far(hangs, 1, 1), far_foot], [moved(reared, 1, 0)], [foot], all_moved(head, -7, -6) + [strikes]),
-        pose(fores=((2, 0), (3, 0)), body_by=(2, 1), head_by=(1, 3)),
+        on_ground(ground, [far(lifted, 2, 3), far_foot], [rising], [haunch], all_moved(head, -3, -5), arms=[moved(lifted, -1, 3)]),
+        on_ground(ground, [far(up, 2, 3), far_foot], [reared], [haunch], all_moved(head, -10, -12), arms=[moved(up, 0, 6)]),
+        on_ground(ground, [far(up, 2, 4), far_foot], [reared], [haunch], all_moved(head, -9, -12), arms=[drawn_back]),
+        on_ground(ground, [far(lifted, 0, 5), far_foot], [moved(rising, 2, -1)], [haunch], all_moved(head, -1, -7), arms=[moved(blow, 3, 4)]),
+        pose(fores=((5, 0), (3, 0)), body_by=(2, 1), head_by=(1, 3)),
+        pose(fores=((3, 0), (2, 0)), body_by=(1, 1), head_by=(1, 2)),
         pose(body_by=(1, 0), head_by=(0, 1)),
     ]
 
 
 def bear_facing(pose, ground, view):
-    back, body, near, head = PARTS["bear"][view]
+    back, _body, near, head = PARTS["bear"][view]
     front = view == FRONT
-    trunk, heads = body[-1], head if front else body[:-1]
-    up = part(-4, -3, "umum.\nmmmm.\nmmmmm\n.mmmm\n..mmm\n...mm")
-    down = part(-3, 4, "..mmm\n.mmmm\nmmmmm\nmmmm.\numum.")
+    trunk = halved(0, -1, """
+...llll
+..lllll
+.llllll
+.llllml
+.lllmmm
+.llmmmm
+llllmmm
+lllmmmm
+llmlmmm
+lllmmmm
+lmllmmm
+llllmmd
+mlllmdd
+mmllmdd
+mmmmddd
+""" if front else """
+...ssss
+..sllll
+.slllll
+.llmlll
+.llllll
+.llllml
+lllllll
+llmllll
+lllllll
+llllmll
+mllllll
+mmlllml
+mmmllll
+mmmmmmm
+mmmmmdd
+""")
+    heads = head if front else [halved(1, -3, ".mm...\nmddmss\nmddsss\n.mslll\n.mllll\n.mllml\n.mmlll")]
+    up = part(-6, -5, "u.u.u..\nmmmmm..\nmmmmm..\nmmmmm..\n.mmmmm.\n.mmmmmm\n..mmmmm\n...mmmm\n....mmm")
+    high = part(-6, -9, "u.u.u..\nmmmmm..\nmmmmm..\nmmmmm..\n.mmmm..\n.mmmmm.\n.mmmmm.\n.mmmmmm\n..mmmmm\n...mmmm\n....mmm")
+    down = part(-4, 1, "...mmmm\n..mmmmm\n.mmmmm.\n.mmmm..\nmmmmm..\nmmmmm..\nmumum..")
+    across = part(0, 2, "mmmm.......\nmmmmmmm....\n.mmmmmmmmm.\n...mmmmmmmu\n.....mmmmmm\n......mmmmu\n.......mum.")
 
-    def reared(arm, other, by):
-        arms = [arm, mirrored(other, 13)]
-        shown = all_moved(heads, 0, by - 8)
-        tall = [moved(trunk, 0, by - 8), moved(trunk, 0, by - 1)]
+    def reared(arm, other, by, hits=()):
+        """Risen but for `by` rows, its paws `arm` and `other`; `hits`: a paw laid over its chest."""
+        arms = all_moved([p for p in (arm, mirrored(other, 13)) if p], 0, by)
+        shown = all_moved(heads, 0, by - (9 if front else 5))
         if front:
-            return on_ground(ground, back, tall, near + arms, shown)
-        return on_ground(ground, back + arms, shown + tall, near, [])
+            return on_ground(ground, back + arms, [moved(trunk, 0, by)], near, shown, arms=all_moved(hits, 0, by))
+        return on_ground(ground, back + arms + all_moved(hits, 0, by), shown + [moved(trunk, 0, by)], near, [])
 
+    nothing = part(6, 4, "m")
     return [
         pose(body_by=1, head_by=1),
         reared(down, down, 3),
-        reared(up, down, 0),
-        reared(down, down, 1),
+        reared(up, up, 0),
+        reared(high, up, 0),
+        reared(nothing, down, 2, [across]),
         pose(body_by=1, head_by=3),
+        pose(body_by=1, head_by=2),
         pose(head_by=1),
     ]
 

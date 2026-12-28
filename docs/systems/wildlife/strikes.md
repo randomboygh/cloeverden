@@ -12,7 +12,8 @@ bite takes is as it was (`bite`).
   who walks (`LEADS`). A blow it takes does not break these states off (`hurt`). The kind's `strike`:
   - `rush` (the boar, the bull, the billy goat): begun within `RUSH_FROM`; it paws the ground, then runs straight on, `RUSH_PAST` beyond the one it
     aimed at, and hits whoever is in its way once; what stops it stuns it (`STUNNED`).
-  - `sweep` (the bear): rears up, coming on slowly, and strikes all within `SWEEP_REACH` before it (`SWEEP_CONE`).
+  - `sweep` (the bear): rears up, coming on slowly till `SWEEP_STOPS` from its foe (it pushes nobody), and strikes all within
+    `SWEEP_REACH` before it (`SWEEP_CONE`).
   - `leap` (the wolf): goes round the person at `RING` (`circle`) and leaps from there; of a flock one at a time (`_its_turn`).
   - none: bites where it stands, `BITE_REACH` past both bodies.
 - **A spear held out** (`_spear_set`): one who stands with a spear drawn for `SPEAR_SET` 0.35 s and turned to the beast stops a rush
