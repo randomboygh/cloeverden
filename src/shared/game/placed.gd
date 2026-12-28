@@ -653,6 +653,19 @@ func _renew(e: Dictionary, changed := {}) -> Dictionary:
 	return now
 
 
+## Trap `e` for large beasts (is_big_trap) goes off, beast `held` (held_of) in it.
+func spring(e: Dictionary, held: Dictionary) -> Dictionary:
+	return _renew(e, {"sprung": true, "held": held})
+
+
+## `who` lays something into trap `e` or takes it out: a noose that went off, nobody in it, is set again. The trap as it is now.
+func set_again(who, e: Dictionary) -> Dictionary:
+	if not is_big_trap(e) or not e.sprung or not e.held.is_empty() or is_pit(e) or not lets(who, e, "build", true):
+		return e
+	who.say("[noose_set_again]")
+	return _renew(e, {"sprung": false})
+
+
 ## What wilts on the tables (an item's `wilts`, game days; a vase of flowers) goes on at game day `now` (Clock.now):
 ## a thing whose day it was set there is not known yet (just set, or a save's from before) is stamped with `now`;
 ## one there `wilts` days or more turns into its `wilts_to` (stamped anew), and the table is set down anew with

@@ -51,6 +51,7 @@ const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
+const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
@@ -233,6 +234,8 @@ var ore_sense
 var wasps
 ## The wind chimes, the sundials, the banners and the clocks set down (GardenDecor).
 var decor
+## The ropes from the big snares to the beasts in them (TrapRopes).
+var ropes
 ## The balls lying about and rolling (BallView).
 var balls
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
@@ -252,6 +255,7 @@ func _init(g) -> void:
 	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
+	ropes = TrapRopes.new(g)
 	balls = BallView.new(g)
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
@@ -409,8 +413,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
 		",".join(stuck), ",".join(covers), held, sheets]
 	if not _models.has(key):
-		var snowed := kind.ends_with(SNOWED) and Items.with_prop(kind) == ""
-		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(SNOWED))), false, SNOWED) if snowed else VoxelProps.prop(kind)
+		var other := _other_of(kind)
+		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
 		if not held.is_empty():
 			# What lies in a nest or a feeder (_held_look).
 			m = _with_feed(m, held[1], held[0]) if held[1] != "" else VoxelProps.filled(kind, held[0])
@@ -872,11 +876,26 @@ func _model_of(e: Dictionary, turn: int):
 const LAIR_SNOW := Vector2(0.35, 0.25)
 ## What the model of one under the snow ends with.
 const SNOWED := "_snow"
+## And that of a trap for large beasts that went off.
+const SPRUNG := "_sprung"
+## The seconds from a cover breaking to its beast's thud at the bottom.
+const PIT_FALL := 0.2
 
 
-## The model of thing `e` by its name: a beast's home under the snow is its `<prop>_snow`, where there is one.
+## What the name `kind` of a thing's other model (_prop_of) ends with, "" for that of a thing as it is.
+static func _other_of(kind: String) -> String:
+	for other: String in [SNOWED, SPRUNG]:
+		if kind.ends_with(other) and Items.with_prop(kind) == "":
+			return other
+	return ""
+
+
+## The model of thing `e` by its name: a beast's home under the snow is its `<prop>_snow`, where there is one, a trap that went
+## off its `<prop>_sprung`.
 func _prop_of(e: Dictionary) -> String:
 	var prop: String = Items.get_item(e.item).prop
+	if e.get("sprung", false):
+		return prop + SPRUNG
 	return prop + SNOWED if _lairs_snowed and Placed.is_lair(e) and VoxelProps.of_item(Items.get_item(e.item), false, SNOWED) != null else prop
 
 
@@ -1183,7 +1202,8 @@ static func sprite_view(turn: int) -> int:
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
 ## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), one thrown into the sea floats on (SeaBottles), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
-## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); in the
+## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); the big snares'
+## ropes follow the beasts in them (TrapRopes); in the
 ## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks); marks over the player's
 ## animals near (YardMarks).
 func update() -> void:
@@ -1203,6 +1223,7 @@ func update() -> void:
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	wasps.update()
 	decor.update()
+	ropes.update()
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1452,6 +1473,9 @@ func _arrive(e: Dictionary, node: Node3D) -> void:
 		game.effects.release_fireflies(Placed.center(e))
 		return
 	if not was.is_empty() and was[0] == e.item and Time.get_ticks_msec() - int(was[2]) < RENEW_MS:
+		if e.get("sprung", false):
+			_go_off(e)
+			return
 		if was[1] != e.get("turn", 0):
 			game.sound.play("place", Placed.center(e))
 			if node != null:
@@ -1461,6 +1485,23 @@ func _arrive(e: Dictionary, node: Node3D) -> void:
 		_land(e)
 		return
 	_fall(node, _rest(e), DROP_HEIGHT, DROP_TIME).tween_callback(_land.bind(e))
+
+
+## Trap `e` went off (Placed.spring): the cover breaks under a beast that thuds down, the snare's stem whips up.
+func _go_off(e: Dictionary) -> void:
+	var at := Placed.center(e)
+	var n := float(Placed.size_of(e.item))
+	var under: int = game.world.get_cell(e.cell.x - 1, e.cell.y, e.cell.z) if Placed.is_pit(e) else game.world.get_cell(e.cell.x, e.cell.y - 1, e.cell.z)
+	game.effects.dust(Vector3(e.cell) * CELL + off_of(e), n, under if under != Mat.AIR else -1)
+	if not Placed.is_pit(e):
+		game.sound.play("bow_loose", at, 1.0, 0.7)
+		game.sound.play("rustle", at, 1.0, 0.8)
+		return
+	game.sound.play("tool_break", at, 1.0, 0.75)
+	game.sound.play("rustle", at, 1.0, 0.7)
+	game.sound.play_later(PIT_FALL, "land", at, 1.0, 0.7)
+	if game.player != null and at.distance_to(game.player.position) < THUD_NEAR:
+		Vibration.play(game, "thud", 0.0, 1.4)
 
 
 ## Drops `node` onto world point `to` from `height` cells over it in `time` seconds,

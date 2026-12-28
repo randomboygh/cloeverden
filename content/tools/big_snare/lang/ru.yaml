@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/big_snare/bundle.yaml
+"[tools.big_snare.bundle]": "Петля на крупного зверя"
+
+# content/tools/big_snare/data/items.yaml
+"[tools.items.big_snare]": "Петля на крупного зверя"
+"[tools.items.big_snare.about]": "Верёвочная петля на согнутом стволике держит крупного зверя за ногу: оленя долго, кабана и волка меньше, медведя лишь мгновение. Положите в неё плоды, корнеплоды или мясо. Пойманный кабан, волк или медведь бьёт того, кто подойдёт вплотную. Чтобы взвести петлю снова, положите новую приманку."
+
+# content/tools/big_snare/data/recipes.yaml
+"[tools.recipes.big_snare]": "Петля на крупного зверя"

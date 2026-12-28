@@ -784,6 +784,9 @@ func _place(id: String) -> bool:
 	if Placed.rest_of(id) == Placed.IN_WATER:
 		# A fish trap goes into water a cell deep: a pond dug round a spot off the camp.
 		shifts = [Vector3(0, 0, -14), Vector3(14, 0, 0)]
+	if Placed.rest_of(id) == Placed.OVER_PIT:
+		# The cover of a trap: over a pit dug beside a spot off the camp.
+		shifts = [Vector3(0, 0, -20), Vector3(20, 0, 0), Vector3(-20, 0, 0)]
 	if Placed.rest_of(id) == Placed.ON_TRUNK:
 		# A cup for sap hangs on a tree that has some, one a tree: each on a tree of its own grown off the camp, on the
 		# other side of it.
@@ -804,6 +807,8 @@ func _place(id: String) -> bool:
 				_wall_beside(camp + shift * CELL, Placed.size_of(id))
 			if Placed.rest_of(id) == Placed.IN_WATER:
 				_pond_round(camp + shift * CELL)
+			if Placed.rest_of(id) == Placed.OVER_PIT:
+				_pit_by(camp + shift * CELL)
 			if Placed.rest_of(id) == Placed.ON_TRUNK:
 				_sap_tree_by(camp + shift * CELL)
 			for facing in SpriteSheet.COMPASS:
@@ -865,6 +870,21 @@ func _pond_round(at: Vector3) -> void:
 			var c := foot + Vector3i(dx, -1, dz)
 			if w.is_solid(c.x, c.y - 1, c.z) and w.get_cell(c.x, c.y + 1, c.z) == Mat.AIR:
 				main.session.actions.build_cell(c, Mat.WATER)
+
+
+## A pit for a trap's cover (Placed.OVER_PIT) two cells east of the spot `at`, the ground round it made level.
+func _pit_by(at: Vector3) -> void:
+	var w = main.session.world
+	var foot := Vector3i(floori(at.x / CELL), 0, floori(at.z / CELL))
+	foot.y = w.surface_y(foot.x, foot.z)
+	for dz in range(-2, 3):
+		for dx in range(1, 6):
+			var in_pit: bool = absi(dz) < 2 and dx in [2, 3, 4]
+			for dy in range(-3, 3):
+				var c := foot + Vector3i(dx, dy, dz)
+				var to: int = Mat.AIR if dy >= 0 or in_pit and dy >= -Placed.PIT_DEEP else Mat.STONE
+				if w.get_cell(c.x, c.y, c.z) != to:
+					main.session.actions.build_cell(c, to)
 
 
 ## A grown tree that gives sap two cells east of the spot `at`, for a cup hung on its trunk (Placed.ON_TRUNK): the camp

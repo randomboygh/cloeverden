@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/big_snare/bundle.yaml
+"[tools.big_snare.bundle]": "Big snare"
+
+# content/tools/big_snare/data/items.yaml
+"[tools.items.big_snare]": "Big snare"
+"[tools.items.big_snare.about]": "A rope noose on a bent stem that holds a large beast by the leg: a deer for a long while, a boar or a wolf for less, a bear only for a moment. Bait it with fruit, roots or meat. A caught boar, wolf or bear strikes anyone who comes close. Lay new bait in it to set it again."
+
+# content/tools/big_snare/data/recipes.yaml
+"[tools.recipes.big_snare]": "Big snare"

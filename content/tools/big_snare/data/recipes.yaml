@@ -1,0 +1,9 @@
+# Recipe of the "Big snare" bundle: "Resources" branches for the stem and the stake, "Materials" rope; hunting level 3
+# opens it. All the recipe fields are in docs/DATA_MODEL.md.
+- id: big_snare
+  title: "[tools.recipes.big_snare]"
+  makes: big_snare
+  skill: hunt
+  level: 3
+  needs: {resources:branch: 4, materials:cord: 5}
+  time: 5
