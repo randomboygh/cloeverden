@@ -104,6 +104,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/common/ground_shift.gd`: How far the drawn ground is moved aside so that its outlines run smooth: shores, lake beds and cliffs follow the columns' square corners, and each corner of the columns is drawn up to MOST of a cell…
 - `src/client/common/hallmarks.gd`: The hallmarks of a maker's hand (Mastery, Marks): five metals, from copper to gold, each a small coin with a hammer struck in it (`icon`) and its words (`title`).
 - `src/client/common/item_icons.gd`: Pictures of items for the bag and the hotbar, and the small pictures of the interface (the hand, the sack, the vitals' heart, food and bolt, the weight).
+- `src/client/common/keys_fit.gd`: The part of the screen the game's interface is laid out in while the phone's keyboard is up: a window keeps its size and moves (kit/keys_lift.gd).
 - `src/client/common/load_trace.gd`: Where the loading of a world got to, kept where a page that hangs leaves it.
 - `src/client/common/measure.gd`: How a distance, a time and a date are written for the player, by the settings «Единицы измерения», «Формат времени» and «Формат даты» (Settings.use_marks).
 - `src/client/common/narrow_digits.gd`: A count («×200») in digits half as wide as the font's and as tall, for a cell too small for the font's: in the craft queue's, 24 px, «×200» takes 32 px in the font and 18 in these (the user's pick,…

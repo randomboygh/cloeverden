@@ -80,7 +80,7 @@ var _refit_frame := -1
 ## its parts fill it (0: as wide as its widest part).
 func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_to_group(KeysLift.UiFit.KEEPS_SIZE)
+	add_to_group(KeysLift.KeysFit.KEEPS_SIZE)
 	lift = KeysLift.new(self)
 	add_child(lift)
 	# Over the whole window, the camera cutout too.

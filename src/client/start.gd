@@ -224,8 +224,8 @@ func _leave_for(scene: String) -> void:
 
 
 func _fit() -> void:
-	_rect = UiFit.safe_rect(get_viewport())
-	hud.fit(_rect, _turning, UiFit.whole(get_viewport()))
+	_rect = UiFit.seen_rect(get_viewport())
+	hud.fit(_rect, _turning, get_viewport().get_visible_rect().size)
 
 
 ## As in Main: the engine crashes at its end on a translation still held. With the menu gone over to Main they are its.
@@ -243,7 +243,7 @@ func _process(delta: float) -> void:
 	_rect_clock += delta
 	if _rect_clock >= 0.5:
 		_rect_clock = 0.0
-		if not UiFit.safe_rect(get_viewport()).is_equal_approx(_rect):
+		if not UiFit.seen_rect(get_viewport()).is_equal_approx(_rect):
 			_fit()
 	if rest == null:
 		if _wait >= 0 or StartTimes.marks.has("menu"):

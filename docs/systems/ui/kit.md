@@ -94,7 +94,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
   opened on the map). The phone's keyboard makes no window smaller.
   **The phone's keyboard** (user 2026-12-28) changes neither the size nor the layout of a window: while a field in a
-  window has the keys, `UiFit.safe_rect` leaves the keyboard out, and `keys_lift.gd` (`KeysLift`, every window has one, `lift`)
+  window has the keys, `KeysFit.safe_rect` leaves the keyboard out, and `keys_lift.gd` (`KeysLift`, every window has one, `lift`)
   moves the window up whole by what `UiFit.seen_rect` leaves: wholly in sight where it fits, else its top, or as much
   higher as the field needs; a box taller than that room, the line written. Only the chat's field, which stands on the
   game's screen, still makes the HUD lower. `UiFit.made_keys` makes up a keyboard for tests and pictures.

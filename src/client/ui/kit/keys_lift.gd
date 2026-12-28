@@ -1,10 +1,11 @@
 extends Node
 ## Keeps the field written in in sight while the phone's keyboard is up (part of the UI kit, kit.gd; the user's ask,
-## 2026-12-28). A KitWindow has one: the window is laid out as if there were no keyboard (UiFit.safe_rect), and this
+## 2026-12-28). A KitWindow has one: the window is laid out as if there were no keyboard (KeysFit.safe_rect), and this
 ## moves it up whole. One that fits over the keyboard stands wholly in sight; a taller one has its top in sight, or goes
 ## as much higher as its field needs. With the keys let go it comes back.
 
 const UiFit := preload("res://src/client/common/ui_fit.gd")
+const KeysFit := preload("res://src/client/common/keys_fit.gd")
 
 ## The room kept between the keyboard and the field or the window, in the interface's pixels.
 const GAP := 8.0
@@ -27,7 +28,7 @@ func _init(w: Control) -> void:
 
 func _process(delta: float) -> void:
 	var field := window.get_viewport().gui_get_focus_owner()
-	if not (field is LineEdit or field is TextEdit) or not window.is_visible_in_tree() or UiFit.window_of(field) != window:
+	if not (field is LineEdit or field is TextEdit) or not window.is_visible_in_tree() or KeysFit.window_of(field) != window:
 		_to = 0.0
 		_in = 0.0
 		if up == 0.0:

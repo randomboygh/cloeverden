@@ -44,6 +44,7 @@ const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
+const KeysFit := preload("res://src/client/common/keys_fit.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
@@ -597,7 +598,7 @@ func _field_over_keyboard(main: Node) -> void:
 
 
 ## The phone's keyboard comes up for a window's field: the window keeps its size and moves up for the field to be seen, the
-## HUD stays; the keys let go, it is back. For the chat's field the HUD makes room (UiFit.safe_rect). In the new game's
+## HUD stays; the keys let go, it is back. For the chat's field the HUD makes room (KeysFit.safe_rect). In the new game's
 ## window and those of a server nothing that scrolls stands in another thing that does.
 func _window_over_keyboard(main: Node) -> void:
 	var was: Vector2i = root.size
@@ -606,7 +607,7 @@ func _window_over_keyboard(main: Node) -> void:
 	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
 		root.size = px
 		await _frames(3)
-		var fit := func() -> void: main.view.layout_ui(UiFit.safe_rect(root))
+		var fit := func() -> void: main.view.layout_ui(KeysFit.safe_rect(root))
 		var w: Control = preload("res://src/client/ui/menu/world_setup.gd").new(main)
 		main.hud.add_child(w)
 		await _frames(4)
