@@ -1055,7 +1055,7 @@ func set_zoom(to: float, least := BACK_OFF) -> void:
 
 func layout_ui(rect: Rect2) -> void:
 	safe_rect = rect
-	game.hud.fit(rect, turning, game.get_viewport().get_visible_rect().size)
+	game.hud.fit(rect, turning, UiFit.whole(game.get_viewport()))
 
 
 ## Browsers do not always report toolbars appearing or hiding, so the visible part

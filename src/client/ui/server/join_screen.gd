@@ -197,6 +197,7 @@ func layout(screen: Vector2) -> void:
 	_tell_going()
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_character.board.see_rows()
 	var rows := _tallest_page()
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
@@ -210,6 +211,8 @@ func layout(screen: Vector2) -> void:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_scroll.custom_minimum_size.y = maxf(rows - (s.y + 2 * MARGIN - screen.y), 60.0)
 		UiStyle.bar_room(_room, true, _scroll)
+		# One scroll, the page's.
+		_character.board.see_all()
 
 
 ## The height of the tallest tab's rows.

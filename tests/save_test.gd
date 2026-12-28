@@ -43,6 +43,7 @@ const HostScreen := preload("res://src/client/ui/server/host_screen.gd")
 const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
@@ -593,6 +594,60 @@ func _field_over_keyboard(main: Node) -> void:
 		field.release_focus()
 		list.queue_free()
 	await _frames(2)
+
+
+## The phone's keyboard comes up for a window's field: the window keeps its size and moves up for the field to be seen, the
+## HUD stays; the keys let go, it is back. For the chat's field the HUD makes room (UiFit.safe_rect). In the new game's
+## window and those of a server nothing that scrolls stands in another thing that does.
+func _window_over_keyboard(main: Node) -> void:
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+		root.size = px
+		await _frames(3)
+		var fit := func() -> void: main.view.layout_ui(UiFit.safe_rect(root))
+		var w: Control = preload("res://src/client/ui/menu/world_setup.gd").new(main)
+		main.hud.add_child(w)
+		await _frames(4)
+		_one_scroll("the new game, %s" % px)
+		w.show_tab(1)
+		await _frames(3)
+		_one_scroll("the new world, %s" % px)
+		var before: Rect2 = w.panel.get_global_rect()
+		var hud_size: Vector2 = main.hud.size
+		UiFit.made_keys = px.y * 0.55
+		w._seed.grab_focus()
+		fit.call()
+		await _until(func() -> bool: return w.lift.up > 0.0 and w.lift.up == w.lift._to)
+		var seen := px.y - UiFit.made_keys
+		_check(main.hud.size == hud_size and w.panel.get_global_rect().size.is_equal_approx(before.size), "the keyboard changes no size, %s" % px)
+		_check(Rect2(0, 0, px.x, seen).encloses(w._seed.get_global_rect()), "the field is over the keyboard, %s: %s" % [px, w._seed.get_global_rect()])
+		w._seed.release_focus()
+		fit.call()
+		await _until(func() -> bool: return w.lift.up == 0.0)
+		_check(w.panel.get_global_rect().is_equal_approx(before), "the window is back, %s" % px)
+		w.queue_free()
+		await _frames(1)
+		main.hud.chat.open(true)
+		await _frames(2)
+		fit.call()
+		_check(main.hud.size.y < hud_size.y, "the game's screen makes room for the chat's keyboard, %s" % px)
+		main.hud.chat.close()
+		UiFit.made_keys = 0.0
+		fit.call()
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## No list on the screen that scrolls stands in another that does.
+func _one_scroll(what: String) -> void:
+	for list: ScrollContainer in root.find_children("*", "ScrollContainer", true, false):
+		var n: Node = list.get_parent() if list.is_visible_in_tree() and list.get_v_scroll_bar().visible else null
+		while n != null:
+			_check(not (n is ScrollContainer and n.get_v_scroll_bar().visible), "one scroll in %s: %s" % [what, list.get_path()])
+			n = n.get_parent()
 
 
 ## The playtest keys Z (next season), X (rain) and T (time ×100) act only in developer mode
@@ -2492,14 +2547,13 @@ func _joining(main: Node) -> void:
 		var says := going.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 		_check(going.is_visible_in_tree() and join._going_as[0] == join._url.text and join._going_as[1] in says and going.size.x >= join._going_wide,
 			"where they go stands on the character's tab too, as wide as its rows: %s, %s of %s" % [says, going.size.x, join._going_wide])
-		# A finger on the pictures of the looks moves them, not the page they stand on.
+		# A finger on the pictures of the looks moves them, or the page where that scrolls whole.
 		var board: Control = join._character.board
 		board.open("hair")
 		await _frames(2)
-		join._scroll.ensure_control_visible(board._scroll)
+		_one_scroll("joining a server, size %s" % size)
 		await _frames(2)
-		_check(board._scroll.get_v_scroll_bar().max_value > board._scroll.size.y
-			and preload("res://src/client/ui/kit/drag_scroll.gd")._held_by_control(join._scroll, board._scroll.get_global_rect().get_center()), "the looks' pictures scroll by themselves")
+		_check(join._scroll.get_v_scroll_bar().visible != board._scroll.get_v_scroll_bar().visible, "the looks' pictures scroll, by themselves or with the page")
 		going.pressed.emit()
 		_check(join._tab == 1 and join._pages[1].visible, "a tap on it goes to the server's tab")
 		join._url.text = ""
@@ -10665,6 +10719,7 @@ func _run_windows() -> void:
 	await _station_recipes(main)
 	await _press_on_field(main)
 	await _field_over_keyboard(main)
+	await _window_over_keyboard(main)
 	await _feed_from_chest(main)
 	await _bag_panel(main)
 	await _trade_stands_still(main)

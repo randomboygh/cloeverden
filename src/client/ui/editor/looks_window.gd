@@ -19,8 +19,7 @@ func _ready() -> void:
 	build("[character]", 6)
 	_character = CharacterPage.new(Kit.ROW, true, true)
 	_character.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_character.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_character.scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_character.room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_character)
 	box.add_child(Kit.note("[looks_for_new]"))
 	show_fitted()
@@ -30,7 +29,10 @@ func layout(screen: Vector2) -> void:
 	var wide := Kit.double_fits(screen, MARGIN)
 	_character.vertical = not wide
 	_character.set_wide(wide)
-	_character.scroll.custom_minimum_size.y = 80.0
+	_character.board.see_rows()
+	# The room of the page: the window's, less its head and the note.
+	var others := box.get_combined_minimum_size().y - _character.get_combined_minimum_size().y
+	_character.fit_in(full_size(screen).y - UiStyle.PAD.y - UiStyle.PAD.w - others)
 
 
 func back() -> void:

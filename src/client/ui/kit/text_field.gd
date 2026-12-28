@@ -33,8 +33,8 @@ extends Node
 ##   handler, where a phone's browser may open none (tools/web_patch.py, 2026-12-04);
 ## - on the web, what a phone's keyboard writes is told by the field's `text_changed`, as any other key's: the engine
 ##   sets the field's text whole there and says nothing of it (2026-12-22: a list's search, a name, a seed went unheard);
-## - in a list that gets shorter while the field has the keys (the keyboard coming up) it stays in sight; a box
-##   taller than the list, the line being written.
+## - in a list that gets shorter while the field has the keys (a window laid out anew) it stays in sight; a box
+##   taller than the list, the line being written; one the list cut is scrolled whole as it takes the keys;
 ## This node, a child of the field, watches the page's counts of tab switches and of what its keyboard wrote while the
 ## field has the keys, and the touches.
 ## A box of several lines in a list (a TextEdit, Kit.text_box) gets the same by `fit_box`; its caret is drawn by the
@@ -331,6 +331,8 @@ func _watch(on: bool) -> void:
 	if _list != null:
 		_list_tall = _list.size.y
 		_list.resized.connect(_list_resized)
+		# One the list cut is seen whole: the window over the phone's keyboard goes by where the field stands (KeysLift).
+		_show_field.call_deferred()
 	if on and _tabs != null:
 		_seen = int(_tabs.gen)
 		_typed = int(_tabs.typed)

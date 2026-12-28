@@ -45,25 +45,72 @@ static func turns() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
+## The group of the windows (KitWindow) that keep their size and their layout while the phone's keyboard is up for a field of
+## theirs: they only move for the field to stay in sight (kit/keys_lift.gd).
+const KEEPS_SIZE := "keeps_size"
+## How long after such a field let the keys go the browser's keyboard may still be on its way down, in milliseconds.
+const KEYS_LEAVE := 1500
+## A phone's keyboard made up for the tests and the pictures: this many screen pixels at the bottom while a field has the keys.
+static var made_keys := 0.0
+## On a phone's browser: the part seen and the whole canvas before the keyboard came up, and when a field last had the keys.
+static var _rest := Rect2()
+static var _rest_whole := Vector2.ZERO
+static var _typed_at := -KEYS_LEAVE
+static var _kept := false
+
+
+## The part of the screen the interface is laid out in: what the player sees of it (seen_rect), but for the phone's
+## keyboard while a window's own field is written in (KEEPS_SIZE): the window would be laid out anew under the fingers.
+## The chat's field stands on the game's screen, so the HUD still makes room for it.
+static func safe_rect(screen: Viewport) -> Rect2:
+	var field := _field(screen)
+	var in_window := field != null and window_of(field) != null
+	if not OS.has_feature("web"):
+		return _app_rect(screen, not in_window)
+	var seen := seen_rect(screen)
+	if not turns():
+		return seen
+	var whole := screen.get_visible_rect().size
+	var now := Time.get_ticks_msec()
+	if field != null:
+		_typed_at = now
+		_kept = in_window
+	elif now - _typed_at > KEYS_LEAVE or seen.size.y >= _rest.size.y:
+		_kept = false
+		_rest = seen
+		_rest_whole = whole
+	if not _kept:
+		return seen
+	if _rest.size.y <= 0.0 or whole.x != _rest_whole.x:
+		# The phone was turned with the keyboard up: how much of the canvas shows without it is not known.
+		_rest = Rect2(Vector2.ZERO, whole)
+		_rest_whole = whole
+	return _rest
+
+
+## The whole screen `safe_rect` is a part of: some browsers make the canvas itself lower for the keyboard, and the
+## interface's scale goes by its shorter side.
+static func whole(screen: Viewport) -> Vector2:
+	var full := screen.get_visible_rect().size
+	return full.max(_rest_whole) if _kept and full.x == _rest_whole.x else full
+
+
+## The nearest window over control `c` that keeps its size under the keyboard; null for none.
+static func window_of(c: Node) -> Control:
+	while c != null and not c.is_in_group(KEEPS_SIZE):
+		c = c.get_parent()
+	return c as Control
+
+
 ## The part of the screen the player can see. Mobile browsers can lay the page out
 ## under their toolbars, so on the web this is the canvas clipped to the browser's
 ## visual viewport (which the phone's keyboard shortens); in a phone's app the screen
 ## without its camera cutout and above the keyboard, as the browser does it (the app's
 ## window keeps its size under the keyboard); elsewhere the whole window.
-static func safe_rect(screen: Viewport) -> Rect2:
-	var full: Rect2 = Rect2(Vector2.ZERO, screen.get_visible_rect().size)
+static func seen_rect(screen: Viewport) -> Rect2:
 	if not OS.has_feature("web"):
-		if not OS.has_feature("mobile"):
-			return full
-		var cut := full.intersection(Rect2(DisplayServer.get_display_safe_area()))
-		if cut.size.x <= 100.0 or cut.size.y <= 100.0:
-			cut = full
-		var keys := float(DisplayServer.virtual_keyboard_get_height())
-		# Only while a text field has the keys: the engine hears the keyboard's height only as
-		# it slides, so one put away by the phone while the game was away kept its height.
-		if keys > 0.0 and _typing(screen):
-			cut.size.y = minf(cut.size.y, full.size.y - keys - cut.position.y)
-		return cut if cut.size.y > 100.0 else full
+		return _app_rect(screen, true)
+	var full: Rect2 = Rect2(Vector2.ZERO, screen.get_visible_rect().size)
 	var js: Variant = JavaScriptBridge.eval("""(function () {
 		var c = document.querySelector('canvas'), v = window.visualViewport;
 		if (!c || !v) return '';
@@ -83,7 +130,24 @@ static func safe_rect(screen: Viewport) -> Rect2:
 	return r if r.size.x > 100.0 and r.size.y > 100.0 else full
 
 
-## Whether a text field has the keys (the phone's keyboard may be up for it).
-static func _typing(screen: Viewport) -> bool:
+## The part of an app's window that is seen: on a phone less the camera's cutout and, with `keys`, less the keyboard.
+static func _app_rect(screen: Viewport, keys: bool) -> Rect2:
+	var full := Rect2(Vector2.ZERO, screen.get_visible_rect().size)
+	var cut := full
+	var up := made_keys
+	if OS.has_feature("mobile"):
+		cut = full.intersection(Rect2(DisplayServer.get_display_safe_area()))
+		if cut.size.x <= 100.0 or cut.size.y <= 100.0:
+			cut = full
+		up = float(DisplayServer.virtual_keyboard_get_height())
+	# Only while a text field has the keys: the engine hears the keyboard's height only as
+	# it slides, so one put away by the phone while the game was away kept its height.
+	if keys and up > 0.0 and _field(screen) != null:
+		cut.size.y = minf(cut.size.y, full.size.y - up - cut.position.y)
+	return cut if cut.size.y > 100.0 else full
+
+
+## The text field that has the keys (the phone's keyboard may be up for it), null for none.
+static func _field(screen: Viewport) -> Control:
 	var f: Control = screen.gui_get_focus_owner()
-	return f is LineEdit or f is TextEdit
+	return f if f is LineEdit or f is TextEdit else null

@@ -225,7 +225,7 @@ func _leave_for(scene: String) -> void:
 
 func _fit() -> void:
 	_rect = UiFit.safe_rect(get_viewport())
-	hud.fit(_rect, _turning, get_viewport().get_visible_rect().size)
+	hud.fit(_rect, _turning, UiFit.whole(get_viewport()))
 
 
 ## As in Main: the engine crashes at its end on a translation still held. With the menu gone over to Main they are its.
