@@ -1,7 +1,7 @@
 # The beasts of the dry lands
 
 Part of [Beasts](../wildlife.md). The fennec, the monitor, the scorpion and the camel of the deserts, the gazelle, the zebra, the ostrich
-and the lion of the savanna (backlog 2ав.13, decision 387).
+and the lion of the savanna (backlog 2ав.13, decision 375).
 
 **Purpose.** The deserts and the savanna have a life of their own: herds to watch and to hunt, a pride to keep away from, a camel to tame
 for the long dry ways. All of them live by the rules every beast lives by; a kind is a bundle `content/animals/<beast>/`, and

@@ -1,4 +1,4 @@
-# The camels (backlog 2ав.13, decision 387): the camel and its calf. The fields are the same as for all creatures
+# The camels (backlog 2ав.13, decision 375): the camel and its calf. The fields are the same as for all creatures
 # (content/core/data/creatures.yaml), kept they live by the yard's rules (docs/systems/wildlife/yard.md) as the horses do.
 # Wild ones wander the deserts in small herds, now and then with a calf, far from any water (`waters`); a kept one that drank
 # its fill goes on for `dry_days`. Ridden (`rides`, docs/systems/wildlife/riding.md): it takes the horse's saddle,
