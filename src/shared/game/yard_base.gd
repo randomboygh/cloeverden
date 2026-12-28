@@ -317,7 +317,7 @@ func _look_round(a) -> void:
 ## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
 ## has grown in tenths: its wool or its milk, its next egg, a young one itself (-1 for one that gives nothing), how far
 ## the eggs it sits on are brooded or its next young one is carried in tenths (-1: neither), in how many days it dies of
-## hunger (-1: it has something in it, or bears any hunger), what it wears (Tack.look), what binds it to its owner
+## hunger (-1: it has something in it, or bears any hunger), what it wears or has in its beak (Tack.look), what binds it to its owner
 ## (Bonds.shown)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]

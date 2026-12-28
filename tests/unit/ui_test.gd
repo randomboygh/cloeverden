@@ -680,7 +680,7 @@ func _test_bench_kinds() -> void:
 		and nn.has("river, day") and nn.has("river, day: salmon run")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
-	_check(["hens", "sheep", "cows", "billy goats"].all(func(kept: String) -> bool: return nn.has("novelties, day: a yard of 24 " + kept)),
+	_check(["hens", "sheep", "cows", "billy goats"].all(func(kept: String) -> bool: return nn.has("novelties, day: a yard of 24 " + kept)) and nn.has("novelties, day: 12 tame ravens"),
 		"and a yard of hens, one of sheep, one of cows and one of billy goats among them")
 	var listed: Array = Benchmark.BenchLand.plan().novelties.things
 	_check(kinds_of.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds_of.size(), listed.size()])
@@ -4969,6 +4969,7 @@ class _FadeHud extends Control:
 	var _keys
 	var chat
 	var here_marks
+	var beast_marks
 	var sack_marks
 	var book_hint
 	var toasts

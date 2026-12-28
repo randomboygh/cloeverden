@@ -1,6 +1,6 @@
 # The homes of the beasts and their young
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_homes.gd`, a part of the chain between the day and `wildlife.gd`;
+Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_homes.gd`, a part of the chain between the day and the company of birds (`wildlife_company.gd`);
 the things are the bundle `animals/dens`.
 
 **Purpose.** A beast lives somewhere: a player learns where the wolves sleep, goes round a mother with young in spring and by a

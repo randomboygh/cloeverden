@@ -61,7 +61,8 @@ extends RefCounted
 ## 40: a shield held up (GUARD, BLOCKED; flag GUARDING in PEOPLE).
 ## 41: a dash (DASH), a pack's howl (HOWL), a beast run upon a spear (SPITTED).
 ## 42: a cart drawn by a tame animal, and how full it is, in TAME; whether one drives in RIDE.
-const VERSION := 42
+## 43: a tame bird warns of a beast (WARNED), and what it has in its beak in TAME.
+const VERSION := 43
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -828,6 +829,9 @@ const RANG := "rang"
 const BLOCKED := "blocked"
 ## The lead of a hungry pack howls, heard far off (WildlifePack): [its id, where (world units), whether it is at the player].
 const HOWL := "howl"
+## A tame bird cries out at a beast that goes for people (Companions.warned): [its id, and to its owner alone the beast's id, its kind and
+## where it is (world units); to others 0, "" and where the bird is].
+const WARNED := "warned"
 ## A beast ran upon a spear held out (WildlifeStrikes): [its id, where the one who holds it stands (world units)].
 const SPITTED := "spitted"
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
