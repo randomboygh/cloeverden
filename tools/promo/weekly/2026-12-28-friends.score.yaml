@@ -1,0 +1,99 @@
+# The music of the video «With friends» (2026-12-28-friends.json), written out note by note and played with the
+# game's own notes by tools/music_preview.gd --score. The tune is played by the new instruments of the last scene
+# (a lyre, a kalimba, a flute, bells), D major, bars of 8 steps (2 s). A section a scene:
+#  1 the looks: the lyre strums, a kalimba note for the braids, the pink hair, the glasses; a run higher with each
+#    random look, a chord as the window closes
+#  2 snowballs: a throw from each side, two notes and two notes back, a tap on each; the volley is the chord
+#  3 on the back: a little gait on the lyre, the flute has the tune
+#  4 the treasure: minor, a low beat as it is buried, a patter while the hint is written, a bell as it is saved,
+#    two blows of the spade, then the bells light up over the chest
+#  5 the board: the kalimba rocks, a chord as the note is pinned, the flute reads along
+#  6 the band: each instrument comes in as its player does, all together on the tune; the last chord lies under
+#    the end card
+step: 0.25
+key: 2
+lead: 0.0
+tail: 2.0
+echo: [0.25, 0.18]
+sections: [32, 28, 28, 40, 28, 46]
+tracks:
+  # The lyre.
+  - sound: note_pluck
+    loud: 0.62
+    notes:
+      - "-7:2 0:2 2:2 4:2 -9:2 -2:2 0:2 2:2 -4:2 0:2 -3:2 1:2 -7:2 0:2 -7+0+4:4"
+      - "0+4:2 -2+2:2 -:2 4:1 2:1 -:2 5:1 3:1 -:2 6:1 4:1 -:2 7:1 5:1 3:2 1:2 -7+0+4!:4"
+      - "0+4:4 -:2 4:1 7:1 -7:2 2+4:2 -3:2 2+4:2 -4:2 3+5:2 -4:2 3+5:2 -3:2 4+6:2"
+      - "-9:4 -5:4 -9:4 -5:4 -4+0:4 -2:1 0:1 2:1 -2:1 0:1 2:1 -5+2:3 -3+1+6:3 -7+0+4:8"
+      - "-7:4 -9:4 -4:4 -3:4 -9:4 -4:4 -3:4"
+      - "-:2 4!:2 7!:1 8!:1 9!:2 7!:2 5!:2 7!:1 8!:1 7!:4 -7+0:2 2+4:2 -7:2 2+4:2 -4+0:2 3+5:2 -3:2 4+6:2 -4+3+5:4 -7+0+2+4!:8"
+  # The kalimba.
+  - sound: note_kalimba
+    loud: 0.6
+    notes:
+      - "-:8 4:1 7:1 9:4 7+9:4 5+9:2 4:1 6:1 6:1 8:1 8:1 9:1 11:2 7+9:4"
+      - "9:2 8:2 7:1 9:1 -:2 8:1 10:1 -:2 9:1 11:1 -:2 10:1 12:1 -:2 11:1 9:1 7:1 5:1 4+7+9!:4"
+      - "-:16 7?:2 9?:2 10?:2 9?:2 8?:4"
+      - "-:9 2?:1 5?:1 7?:1 5?:1 9?:1 7?:1 5?:1 8?:1 -:23"
+      - "0:1 4:1 7:1 4:1 2:1 5:1 4+8:2 5:1 7:1 9:1 7:1 9+12:4 8:1 7:1 5:1 4:1 5:2 6:2 7:2 4+9:2"
+      - "-:10 2:1 4:1 5:1 7:1 4:1 2:1 4:1 7:1 0:1 4:1 7:1 4:1 9:1 7:1 4:1 2:1 3:1 5:1 7:1 5:1 4:1 6:1 8:1 6:1 3:1 5:1 7:1 9:1 7+9:8"
+  # The flute.
+  - sound: note_flute
+    loud: 0.5
+    cut: true
+    notes:
+      - "-:32"
+      - "-:28"
+      - "-:8 4:2 7:1 8:1 9:2 7:2 5:2 7:1 8:1 7:4 8:2 7:2"
+      - "-:40"
+      - "-:14 9?:2 8?:2 7?:2 5?:2 7?:4 8?:2"
+      - "-:18 4:2 7:1 8:1 9:2 7:2 5:1 6:1 7:2 8:2 6:2 9:2 8:2 7:8"
+  # The bells.
+  - sound: note_bell
+    loud: 0.42
+    notes:
+      - "-:28 7:4"
+      - "-:28"
+      - "-:6 9?:22"
+      - "-:17 9:13 4+7:3 9:1 11:1 14:5"
+      - "-:12 7?:16"
+      - "-:26 9:2 12:2 11:2 8:2 12:2 11:2 9+14:8"
+  - sound: gusli_note
+    loud: 0.4
+    notes:
+      - "-:32"
+      - "-7:4 -4:4 -3:4 -2:4 -4:4 -3:4 -7:4"
+      - "-:28"
+      - "-:40"
+      - "-:28"
+      - "-:18 -7:8 -4:4 -3:4 -4:4 -7:8"
+  - sound: drum_boom
+    bend: 0.333
+    loud: 0.45
+    notes:
+      - "-:32"
+      - "-:24 0!:4"
+      - "-:8 0?:4 0?:4 0?:4 0?:4 0?:4"
+      - "-:4 0:22 0:3 0:11"
+      - "-:28"
+      - "-:18 0?:4 0?:4 0?:4 0?:4 0?:4 0:8"
+  - sound: drum_tap
+    bend: 0.333
+    loud: 0.35
+    notes:
+      - "-:32"
+      - "-:4 0:2 0:2 0:2 0:2 0:2 0:2 0:2 0:2 0?:1 0?:1 0:1 0:1 -:4"
+      - "-:10 0?:4 0?:4 0?:4 0?:4 -:2"
+      - "-:40"
+      - "-:28"
+      - "-:20 0?:4 0?:4 0?:4 0?:4 -:10"
+  - sound: pad
+    held: true
+    loud: 0.22
+    notes:
+      - "-7:8 -9:8 -4:4 -3:4 -7:8"
+      - "-7:4 -4:4 -3:4 -2:4 -4:4 -3:4 -7:4"
+      - "-7:16 -4:8 -3:4"
+      - "-9:16 -4:10 -3:6 -7:8"
+      - "-7:4 -9:4 -4:4 -3:4 -9:4 -4:4 -3:4"
+      - "-7:26 -4:4 -3:4 -4:4 -7:8"
