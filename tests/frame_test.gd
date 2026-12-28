@@ -81,6 +81,9 @@ const NIGHT_FLOOR := 2.0
 ## quarter fails the job `perf`, which sets it against main's on the same machine.
 const LIGHT_SHARE := {IDLE: 0.36, NIGHT: 0.4}
 const SLOW_MEMORY := 2.0
+## How many times an idle scenario is played while it is over its limit: a machine's slow spell of a few seconds failed
+## main on 1.84 ms of 1.80 (2026-12-28), a minute after the same code took 1.41 there.
+const LIGHT_TRIES := 3
 ## The things that walk goes over, made one after another; how many it meets, and how far on the next one is.
 const STREWN := 40000
 const STREWN_MET := 10000
@@ -1498,8 +1501,7 @@ func _run_idle() -> void:
 			# moves it, a stall of the machine in a few of them does not.
 			var share: float = IDLE_SHARE if r[0] == IDLE else NIGHT_SHARE
 			var outside: float = _median_outside(r[1], r[2])
-			var limit: float = maxf(unit[r[0]] / share, IDLE_FLOOR if r[0] == IDLE else NIGHT_FLOOR)
-			limit = clampf(light[r[0]] * LIGHT_SHARE[r[0]], limit, limit * SLOW_MEMORY)
+			var limit := _light_limit(r[0])
 			print("%s: %.2f ms a frame past the budgets (limit %.2f, a chunk %.1f ms and a walk over the memory %.1f just then); the game's parts: %s" % [
 				r[0], outside, limit, unit[r[0]], light[r[0]], _parts_text(parts_us.get(r[0], {}), r[1].size())])
 			_check(outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor, or its share of a walk over the memory) past the budgets (%.2f ms of %.2f)" % [
@@ -1542,13 +1544,27 @@ func _run_idle() -> void:
 
 
 ## A scenario of frames with nothing to do, and beside it what it is judged by: the machine changes over the minutes of
-## the test, and in the middle of a scenario too, so the walk is taken on both sides of it.
+## the test, and in the middle of a scenario too, so the walk is taken on both sides of it. Over its limit it is played
+## again, LIGHT_TRIES times in all, and the last one is judged: a slow spell passes, a frame grown dearer stays so.
 func _light_scenario(what: String) -> void:
-	unit[what] = _chunk_cost()
-	var before := _light_cost()
-	await _settle()
-	await _scenario(what, 120, func(_i: int) -> bool: return false)
-	light[what] = maxf(before, _light_cost())
+	for i in LIGHT_TRIES:
+		unit[what] = _chunk_cost()
+		var before := _light_cost()
+		await _settle()
+		await _scenario(what, 120, func(_i: int) -> bool: return false)
+		light[what] = maxf(before, _light_cost())
+		var outside: float = _median_outside(runs[-1][1], runs[-1][2])
+		if outside < _light_limit(what) or i == LIGHT_TRIES - 1:
+			return
+		print("%s: %.2f ms a frame past the budgets (limit %.2f), once more" % [what, outside, _light_limit(what)])
+		runs.pop_back()
+		parts_us.erase(what)
+
+
+## What a frame of idle scenario `what` may take past the budgets, ms (see IDLE_SHARE, LIGHT_SHARE).
+func _light_limit(what: String) -> float:
+	var limit: float = maxf(unit[what] / (IDLE_SHARE if what == IDLE else NIGHT_SHARE), IDLE_FLOOR if what == IDLE else NIGHT_FLOOR)
+	return clampf(light[what] * LIGHT_SHARE[what], limit, limit * SLOW_MEMORY)
 
 
 ## Runs up to `frames` frames calling `act(i)` before each, until it returns true,
