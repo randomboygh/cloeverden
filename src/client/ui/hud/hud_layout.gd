@@ -209,6 +209,15 @@ func set_touch(on: bool) -> void:
 	_place()
 
 
+## The dash's button takes a place of its own while it is what the dash is asked for by (Dash).
+func set_dash_button(on: bool) -> void:
+	if on == _dash_by_button:
+		return
+	_dash_by_button = on
+	if size != Vector2.ZERO:
+		_place()
+
+
 func _place() -> void:
 	var w := size.x
 	var h := size.y
@@ -903,6 +912,8 @@ func bottom_bar_rect() -> Rect2:
 ## The top of the stick and the small buttons, in the HUD's pixels: a bar that has no room between them stands over it.
 func _controls_top() -> float:
 	var top := minf(stick_home.y, _jump.position.y)
+	if _dash_by_button:
+		top = minf(top, dash_button.position.y)
 	return minf(top, shield_button.position.y) if _shield_held and not _shield_beside else top
 
 

@@ -313,6 +313,7 @@ func apply() -> void:
 		if game.get("controls") != null:
 			var dash = game.controls.dash
 			dash.by = clampi(int(values.dash_by), 0, 1)
+			hud.set_dash_button(dash.by == dash.BY_BUTTON)
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
 		hud.fader.set_mode(clampi(int(values.fade_hud), 0, 2))
