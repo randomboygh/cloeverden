@@ -7,7 +7,7 @@ extends "res://src/client/ui/settings/settings_store.gd"
 const PIXEL_VIEW := "res://src/client/common/pixel_view.gd"
 const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
-const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
+const VOXEL_CONTOUR := "res://src/client/view/models/voxel_contour.gd"
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const MainOptions := preload("res://src/client/ui/settings/main_options.gd")
 const Connection := preload("res://src/client/net/connection.gd")

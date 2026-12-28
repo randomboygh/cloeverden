@@ -50,8 +50,8 @@ only `content/`).
 Over 100 files load `src/shared/world/world_data.gd`, `src/shared/content/items.gd`, `src/shared/content/lang.gd`,
 `src/shared/net/protocol.gd`, `src/shared/content/materials.gd`, `src/client/common/ui_style.gd`,
 `src/client/common/pixel_view.gd`; over 50 — `src/shared/log/journal.gd`, `src/shared/content/content.gd`,
-`src/shared/game/placed.gd`, `src/shared/content/ai_rules.gd`, `src/shared/content/tools.gd`,
-`src/client/common/item_icons.gd`, `src/shared/game/inventory.gd` (2026-12-28; `uses` gives the exact lists).
+`src/shared/game/placed/placed.gd`, `src/shared/content/ai_rules.gd`, `src/shared/content/tools.gd`,
+`src/client/common/item_icons.gd`, `src/shared/game/player/inventory.gd` (2026-12-28; `uses` gives the exact lists).
 Editing their interface touches the generator, meshes, rules, UI and tests: before editing run
 `python3 tools/doc_index.py uses <path>`.
 
@@ -59,12 +59,12 @@ Editing their interface touches the generator, meshes, rules, UI and tests: befo
 
 | Script | Loads |
 |---|---|
-| `game/world_actions.gd` ← the chain `actions_base` … `actions_dive` | `world_data`, `materials`, `items`, `tools`, `trees`, `bushes`, `plants`, `grass`, `biomes`, `ai_rules`, `growth`, `felling`, `inventory`, `placed`, `plans`, `clock`, `quality`, `vessels`, `body`, `lang` |
-| `game/wildlife.gd` | `world_data`, `body`, `ai_rules`, `materials`, `grass`, `biomes`, `items`, `tools`, `placed`, `lang` |
-| `game/placed.gd` ← the chain `placed_kinds` … `placed_fires` | `world_data`, `materials`, `items`, `inventory`, `body`, `tools`, `starts`, `content`, `lang`, `net/protocol` |
-| `game/character.gd` | `inventory`, `vitals`, `warmth`, `skill_set`, `items`, `starts`, `world_data`, `ai_rules`, `quality`, `lang` |
-| `game/workshop.gd` | `crafting`, `craft_queue`, `knowledge`, `items`, `tools`, `ai_rules`, `inventory`, `quality`, `lang` |
-| `game/clock.gd` | `world_gen`, `biomes`, `world_data` |
+| `game/hands/world_actions.gd` ← the chain `actions_base` … `actions_dive` | `world_data`, `materials`, `items`, `tools`, `trees`, `bushes`, `plants`, `grass`, `biomes`, `ai_rules`, `growth`, `felling`, `inventory`, `placed`, `plans`, `clock`, `quality`, `vessels`, `body`, `lang` |
+| `game/beasts/wildlife.gd` | `world_data`, `body`, `ai_rules`, `materials`, `grass`, `biomes`, `items`, `tools`, `placed`, `lang` |
+| `game/placed/placed.gd` ← the chain `placed_kinds` … `placed_fires` | `world_data`, `materials`, `items`, `inventory`, `body`, `tools`, `starts`, `content`, `lang`, `net/protocol` |
+| `game/player/character.gd` | `inventory`, `vitals`, `warmth`, `skill_set`, `items`, `starts`, `world_data`, `ai_rules`, `quality`, `lang` |
+| `game/craft/workshop.gd` | `crafting`, `craft_queue`, `knowledge`, `items`, `tools`, `ai_rules`, `inventory`, `quality`, `lang` |
+| `game/nature/clock.gd` | `world_gen`, `biomes`, `world_data` |
 | `world/world_gen.gd` → `world/land_layout.gd` | `trees`, `bushes`, `growth`; base — `materials`, `biomes`, `world_data` |
 | `world/world_data.gd` → `world/world_cells.gd` | `materials`, `trees`, `items`, `content`, `growth` |
 

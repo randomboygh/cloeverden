@@ -221,4 +221,4 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code and its steps on the floor by a thing) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code and its steps on the floor by a thing) is checked by `tests/unit/view/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

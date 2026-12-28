@@ -1,7 +1,7 @@
 extends "res://src/client/input/controls_acts.gd"
 ## The controls' part (Controls) with the strokes: a finger or the mouse led over the world digs, builds or paints.
 
-const Territory := preload("res://src/shared/game/territory.gd")
+const Territory := preload("res://src/shared/game/people/territory.gd")
 
 ## Touch indices now on the screen.
 var fingers := {}

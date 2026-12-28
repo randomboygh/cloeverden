@@ -4,7 +4,7 @@ one sprite of three frames 8x24, a stage each, drawn as a few cards between a be
 a sprout (two seed leaves), a rosette of jagged leaves flat on the ground (a dandelion's), and the grown weed, lower
 than a ripe crop (it must not hide it), with toothed leaves on two stalks and two yellow heads. Its colour is a yellower, paler green than the
 crops' so it reads apart from them. Lit from the upper left. The item `weeds` (what weeding gives) has its icon in
-tools/art/icon_nature_art.gd. Run from the repo:
+tools/art/icons/icon_nature_art.gd. Run from the repo:
     python3 tools/art/plants/weeds.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """

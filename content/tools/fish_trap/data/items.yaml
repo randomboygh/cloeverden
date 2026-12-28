@@ -3,7 +3,7 @@
 # how many cells it calls them from), much more often with bait of the "Fishing rod" bundle in it (`fish_bait`, one
 # eaten a fish); far from every player a fish of the water's biome comes in about once in `fish_days` days with bait.
 # It holds `fish_holds` fish at most; they stay in it alive and do not spoil (`keeps`), taken out like from a chest
-# (src/shared/game/actions_tame.gd).
+# (src/shared/game/hands/actions_tame.gd).
 - id: fish_trap
   title: "[tools.items.fish_trap]"
   description: "[tools.items.fish_trap.about]"

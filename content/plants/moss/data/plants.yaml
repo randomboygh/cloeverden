@@ -13,7 +13,7 @@
   finds: {moss_seeds: 0.1}
   chance: 0.9
   pick: true
-# Moss sown from its seeds (moss_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+# Moss sown from its seeds (moss_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/art/make_sown_art.gd.
 - id: sown_moss
   kind: crop
   title: "[plants.plants.moss]"

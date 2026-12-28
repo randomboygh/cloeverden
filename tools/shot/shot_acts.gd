@@ -523,7 +523,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			if shot.aim.has("way"):
 				# The way the stick points (WeaponAim._way, as _follow_stick keeps it), and the lock it makes.
 				aim._way = Vector2(shot.aim.way[0], shot.aim.way[1]).normalized()
-				aim.target = aim.lock_ahead(preload("res://src/shared/game/actions_fight.gd").shot_reach(aim._item, 1.0))
+				aim.target = aim.lock_ahead(preload("res://src/shared/game/hands/actions_fight.gd").shot_reach(aim._item, 1.0))
 		for i in 6:
 			await process_frame
 	# `stick_touch` [x, y]: a finger held there (shares of the screen), for the floating stick.
@@ -636,7 +636,7 @@ var _pack := []
 ## there, `asleep`, `follows`, `wild` nobody's, `mark` one of YardMarks.KINDS over it whatever it wants, `flip` it looks
 ## the other way. `animal_card`: the number of the one whose card is open (AnimalCard).
 func _place_flock(shot: Dictionary) -> void:
-	const Yard := preload("res://src/shared/game/yard.gd")
+	const Yard := preload("res://src/shared/game/beasts/yard.gd")
 	var life = main.session.wildlife
 	var yard = main.session.yard
 	for c in life.animals.duplicate():

@@ -10,7 +10,7 @@ extends RefCounted
 
 const Content := preload("res://src/shared/content/content.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
+const ShaderEntries := preload("res://src/client/view/shaders/shader_entries.gd")
 
 ## The last starts kept, the newest first, a line each.
 const FILE := "user://starts.txt"

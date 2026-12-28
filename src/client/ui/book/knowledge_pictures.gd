@@ -3,11 +3,11 @@ extends "res://src/client/ui/book/knowledge_ids.gd"
 
 const Pictures := preload("res://src/shared/content/pictures.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
-const Mastery := preload("res://src/shared/game/mastery.gd")
+const Mastery := preload("res://src/shared/game/craft/mastery.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
-const Specimens := preload("res://src/shared/game/specimens.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 ## (An animal group's strip shows its first animal, small.)
 const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "filter_bushes",

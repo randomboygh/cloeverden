@@ -120,7 +120,7 @@
   finds: {fly_agaric_seeds: 0.15}
   winter: false
   biomes: [biomes:birch_grove, biomes:taiga, biomes:pine_wood, biomes:forest_steppe, biomes:forest, biomes:tundra]
-# Mushrooms sown from its seeds (mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+# Mushrooms sown from its seeds (mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/art/make_sown_art.gd.
 - id: sown_mushrooms
   kind: crop
   title: "[plants.plants.mushrooms]"
@@ -130,7 +130,7 @@
   grow_days: 3
   gives: {mushroom: 2, mushrooms_seeds: 2}
   pick: true
-# Glow mushrooms sown from its seeds (glow_mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+# Glow mushrooms sown from its seeds (glow_mushrooms_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/art/make_sown_art.gd.
 - id: sown_glow_mushrooms
   kind: crop
   title: "[plants.plants.glow_mushrooms]"
@@ -140,7 +140,7 @@
   grow_days: 4
   gives: {glow_mushroom: 2, glow_mushrooms_seeds: 2}
   pick: true
-# Morel sown from its seeds (morel_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+# Morel sown from its seeds (morel_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/art/make_sown_art.gd.
 - id: sown_morel
   kind: crop
   title: "[plants.plants.morel]"
@@ -152,7 +152,7 @@
   gives: {morel: 2, morel_seeds: 2}
   pick: true
   sway: 0
-# Honey fungus sown from its spores (honey_fungus_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+# Honey fungus sown from its spores (honey_fungus_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/art/make_sown_art.gd.
 - id: sown_honey_fungus
   kind: crop
   title: "[plants.plants.honey_fungus]"
@@ -164,7 +164,7 @@
   gives: {honey_fungus: 3, honey_fungus_seeds: 2}
   pick: true
   sway: 0
-# Porcini sown from its spores (porcini_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+# Porcini sown from its spores (porcini_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/art/make_sown_art.gd.
 - id: sown_porcini
   kind: crop
   title: "[plants.plants.porcini]"
@@ -176,7 +176,7 @@
   gives: {porcini: 1, porcini_seeds: 2}
   pick: true
   sway: 0
-# Chanterelle sown from its spores (chanterelle_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+# Chanterelle sown from its spores (chanterelle_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/art/make_sown_art.gd.
 - id: sown_chanterelle
   kind: crop
   title: "[plants.plants.chanterelle]"
@@ -188,7 +188,7 @@
   gives: {chanterelle: 2, chanterelle_seeds: 2}
   pick: true
   sway: 0
-# Fly agaric sown from its spores (fly_agaric_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/make_sown_art.gd.
+# Fly agaric sown from its spores (fly_agaric_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns, any season but winter; its picture by tools/art/make_sown_art.gd.
 - id: sown_fly_agaric
   kind: crop
   title: "[plants.plants.fly_agaric]"

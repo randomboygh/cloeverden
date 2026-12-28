@@ -13,7 +13,7 @@ A manual run of the weekly audit (the Friday 2026-11-27 18:19 Moscow run was mis
 | Previous audit | [2026-11-14](WEEKLY_AUDIT_2026-11-14.md), `b35d371` (#576); no audit ran between |
 | Period | 2026-11-14 → 2026-11-28; `b35d371..e78f09f` is 378 commits (#577–#958), 2038 files, +130 899 / −16 300 lines |
 | Method | Read-only. **Godot is not installed in this container: no headless test, bench or game was run.** Run: `tools/lint.py`, `tools/doc_index.py --check`, `tools/lang_check.py --strict en,ru` (all 0 problems); GitHub runs of main; the code diff read. |
-| Full audit | The week also had the [full audit of 2026-11-27](../../audit/full-audit-2026-11-27/AUDIT.md) (`4abe839`, #942): the whole code, 106 findings. It is not repeated here. The 378 commits are therefore covered as follows: up to `4abe839` by that audit, and `4abe839..e78f09f` (#943–#958, 16 commits) read here in the diff. |
+| Full audit | The week also had the [full audit of 2026-11-27](../../history/audit/full-audit-2026-11-27/AUDIT.md) (`4abe839`, #942): the whole code, 106 findings. It is not repeated here. The 378 commits are therefore covered as follows: up to `4abe839` by that audit, and `4abe839..e78f09f` (#943–#958, 16 commits) read here in the diff. |
 
 ## B. Overall state
 

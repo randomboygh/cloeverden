@@ -153,8 +153,8 @@ empty, semi-transparent (alpha 128) is foliage tinted by the season. For a thing
 slice is its center, for a station the slice's corner is the north-west corner of its cells, the front faces south. A model
 can be drawn in any editor; any size will do as long as the slices are square.
 
-The prototype's models are drawn by code (`tools/art/voxel_art.gd`) and written into the mods by the command
-`godot --headless --path . --script res://tools/make_models.gd -- [model ...]` (without names —
+The prototype's models are drawn by code (`tools/art/voxels/voxel_art.gd`) and written into the mods by the command
+`godot --headless --path . --script res://tools/art/make_models.gd -- [model ...]` (without names —
 all of them; a hand-drawn model is overwritten, so name what to redo).
 
 ## How it works

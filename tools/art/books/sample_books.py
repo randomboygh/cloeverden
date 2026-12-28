@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The cover pictures of the sample books every bookcase shows (the Library, backlog 2g item 27: the
 `book_samples` of content/tools/books/data/items.yaml), each a 24x24 picture drawn by the shapes below and
-written as Picture text (src/shared/game/picture.gd: the dyes by id, ";", a digit a point, "." bare page).
+written as Picture text (src/shared/game/people/picture.gd: the dyes by id, ";", a digit a point, "." bare page).
 `python3 sample_books.py` prints each sample's `picture` line; paste them into items.yaml after a change.
 `--png DIR` also writes each cover as a PNG (8x) to look at."""
 

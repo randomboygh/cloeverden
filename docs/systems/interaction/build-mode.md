@@ -2,11 +2,11 @@
 
 Part of [Hands and the world: digging, building, chopping, mowing, gathering](../interaction.md). Controls, build mode, farm mode and their panels.
 
-- `src/client/input/look_swipe.gd` — in the first-person view (`CameraRig.first_person`) a finger or the mouse's
+- `src/client/input/touch/look_swipe.gd` — in the first-person view (`CameraRig.first_person`) a finger or the mouse's
   left button pressed on the world and moved past `SLOP` turns the view (`CameraRig.look_by`, `SPEED` radians a
   short side of the screen); let go before moving, it is a tap where it was pressed; held still `HOLD` (0.35 s),
   a held tap. `Controls.unhandled_input` gives it the events first; `Controls._ray` takes the camera's rays.
-- `src/client/input/auto_tool.gd` — the right tool from the bag by itself (backlog 2л.1, decision 222; setting
+- `src/client/input/work/auto_tool.gd` — the right tool from the bag by itself (backlog 2л.1, decision 222; setting
   «Сам брать инструмент», `auto_tool`, on by default): `Controls.dig_at` asks `for_cell` before `DIG` — a cell the
   hand's tool cannot work (`PointerWords.cell_word` red: a tree with a pickaxe, stone with a shovel, ore too hard for
   the pickaxe), or soft ground dug slowly by bare hands, takes the best tool of the class that digs it
@@ -17,7 +17,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   pickaxe and a shovel are swapped (`swappable`); a light in the hand in use stays, the tool goes into the other
   hand. The hands go to the server at once (`Mirror.send_input`) before the request; nothing new in the protocol.
   Test: `save_test.gd` (`_auto_tool`).
-- `src/client/input/far_tap.gd` — a tap on what is far (backlog 2м item 7, decisions 223 and 293; setting «Дойти по
+- `src/client/input/pilot/far_tap.gd` — a tap on what is far (backlog 2м item 7, decisions 223 and 293; setting «Дойти по
   касанию», `tap_walk`, on by default): it always leads there, and what the tap is for is done once the body is near.
   `Controls.tap` with nothing under the finger the hands do something with from where they are (`Gathering.idle`) asks
   `go`, which carries out what `plan` says of that point of the screen; the pointer's frame and words read the same
@@ -39,16 +39,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   shovel, a pickaxe or a hoe that works it. A net, a leister, a rod, an ice pick and a weapon that shoots go for what is
   under the finger from where one stands (`_aims`). Tests: `save_test.gd` (`_far_taps`, `_far_works`, `_tap_walk_follow`,
   `_tap_over_head`).
-- `src/client/input/water_aim.gd` — the water a tap is for (decision 293: a finger on the water means the water anywhere on
+- `src/client/input/work/water_aim.gd` — the water a tap is for (decision 293: a finger on the water means the water anywhere on
   a lake, not only over its shallow edge): `at` asks the rules what the hand in use wants there
   (`WorldActions.water_meant`, [bag-vitals.md](../character/bag-vitals.md)) and gives the top cell of the water the hands
   go for: the one under the finger while they reach it, else the nearest to the body on the line to the finger
   (`TapWalk.columns_to`).
-- `src/client/input/way_finder.gd` (`WayFinder`, the base of the chain way_finder ← tap_walk ← marker_walk ← follow_walk)
+- `src/client/input/pilot/way_finder.gd` (`WayFinder`, the base of the chain way_finder ← tap_walk ← marker_walk ← follow_walk)
   — what the ways are made of: where the body stands in a column (`_stand`), what it swims through (`_afloat`), leaps
   over (`_leap`: up to `LEAP` cells, reckoned from the body's own pace, `_flies`), keeps off (`_harms`: lava, fire) and
   what each costs. `way_probe.gd` is the probe body: it keeps the trunks, pieces and posts it met for one search.
-- `src/client/input/tap_walk.gd` — the walk itself: `start` to a point the body stands on or comes within a reach of,
+- `src/client/input/pilot/tap_walk.gd` — the walk itself: `start` to a point the body stands on or comes within a reach of,
   `walk_up` to what it does not stand on, till a question about the feet's place says it is near enough; where there is
   no way that near it goes as near as it can, and the caller settles whether the work can be done from there
   (`_as_near`). The way: first the straight line, then A* over columns in the box round it (a probe `Body`:
@@ -74,7 +74,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   chests and other stores are opened, shown in the bag and crafted from within `STORE_REACH` 5 units (`Stock.REACH`,
   `Gathering.reach_of`; a station with slots is still walked up to), building stays at `Tools.PLACE_REACH` 10 cells. Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`), `walks_test.gd` (slants, leaps, the wider search, out of the water);
   shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
-- `src/client/input/thing_press.gd` — a finger pressed on a thing (a chest, a station, a door, a sign, a bed, what lies on
+- `src/client/input/touch/thing_press.gd` — a finger pressed on a thing (a chest, a station, a door, a sign, a bed, what lies on
   the ground, a boat; `Gathering.target_at`), out of the modes only: what the tap does is done as the press lifts over it,
   as a button does (`Gathering.same`: lifted away from it, or over the interface, it does nothing), a far one is walked to
   then. Opened as the finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the
@@ -83,7 +83,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   thing, it goes on after the ground under the finger. A tree, a bush and an animal have none: a press on them is work that
   goes on while it is held. A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.
   Tests: `save_test.gd` (`_tap_answers`, `_thing_cards`, `_chest_by_touch`).
-- `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
+- `src/client/input/pilot/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
   instance `Controls.tap_walk`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
   (`MapView._walk_there`) calls `go_to(cell, name, pin)`. The body walks a leg at a time: TapWalk's way to the point
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
@@ -99,7 +99,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `src/client/ui/hud/walk_panel.gd` (under the state) shows where to and the distance left (`Measure.distance`), its cross stops the walk, and
   sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
-- `src/client/input/work_lock.gd` (`WorkLock`) — the lock on the action button: the work it is at goes on by itself; with it
+- `src/client/input/work/work_lock.gd` (`WorkLock`) — the lock on the action button: the work it is at goes on by itself; with it
   `self_care.gd` (`SelfCare`: a tool sharpened, a light taken in the dark, a wound bound up by itself) and `follow_walk.gd`
   (`FollowWalk`: after another player; `extends` marker_walk.gd, and is what `Controls.tap_walk` holds):
   [work-lock.md](work-lock.md).
@@ -125,14 +125,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the copy chosen (`drop_copy`, asking first); the palette's tabs go and its cells show the copies kept
   (`BuildBar._show_copies`): the first a frame, «a new copy» (`select_again`, `copy_index` -1), then each copy, the
   newest first, by its commonest block and its count (`choose_copy`). The copies are kept on the device, apart from
-  the worlds (`src/client/input/build_copies.gd`, user://building_copies.json, `BuildCopies.MOST` 20, as
+  the worlds (`src/client/input/building/build_copies.gd`, user://building_copies.json, `BuildCopies.MOST` 20, as
   `Plans.copy_to_plain`), read when the tool is first turned on. With «a new copy» a stroke (`_copy_stroke`) takes one
   off the box of columns drawn from the surface tapped (`Plans.capture` on the client's copies of the world, the
   things and the blueprint; its ground lit by `show_sheets`; a toast counts it; `add_copy` keeps and chooses it); with
   a copy chosen, the copy mirrored and turned (`copy_turned`) follows the finger, its middle over the cell pressed
   (`paste_at`; a level lower when it lay in the ground, `sunk`; over water a ready blueprint with «down» blocks lies on
   the surface, `Controls.pick` with `water`, and they go down to the bed, any other copy on the bed), its blocks drawn as their ghost will stand and its
-  things' cells white (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`), those it cannot go on as the cursor's
+  things' cells white (`src/client/view/marks/copy_ghost.gd`, `PlanView.show_copy`), those it cannot go on as the cursor's
   red boxes, and let go it is sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
   The ghost held is meshed a few columns a frame from the moment the copy is chosen or turned
   (`PlanView.prepare_copy`, asked by `BuildMode.update`), its body once a copy and turn, then only moved; its foot,
@@ -152,7 +152,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`next_repeats`), a button a part it may swap showing that block (`next_swap`, `ready_swaps`), its furniture
   (`toggle_furnish`). A new level of building names the blueprints it opens in its notice (`level_up.gd`), and the
   knowledge book's card of the skill lists them by level (`KnowledgeBook.skill_opens`).
-- `src/client/input/work_mode.gd` — what the build and the farming modes share (both extend it): the hands remembered on entry and given back on `leave`, the palette of the bag under a filter, the eraser, `auto`; a mode adds its hooks (`_filters`, `_in_palette`, `_show`, `_left`).
+- `src/client/input/work/work_mode.gd` — what the build and the farming modes share (both extend it): the hands remembered on entry and given back on `leave`, the palette of the bag under a filter, the eraser, `auto`; a mode adds its hooks (`_filters`, `_in_palette`, `_show`, `_left`).
   The favourites of the bag («Избранное», `Settings.favourite`, [bag-vitals.md](../character/bag-vitals.md)) go first in
   the palettes of both modes (`liked_first`; backlog 2з items 10 and 12), in the order they were marked, before what the
   blueprint near needs and the rest, with a gold star on their cells. They are marked in the bag alone (`BagSwitches`),
@@ -164,7 +164,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   on the ghost of a slope) ← `build_aim.gd` (where a thing is aimed, beside one of its kind, the taps that turn
   and take things) ← `build_carry.gd` (`drag`, `second_finger`, `release`: things carried, shown only where they
   fit) ← `build_mode.gd` (`_left`, `update`, `start_stroke`). The text below names the mode as a whole.
-- `src/client/input/build_mode.gd` — build mode (`game.build`): entry from the bag («Build») or from a panel
+- `src/client/input/building/build_mode.gd` — build mode (`game.build`): entry from the bag («Build») or from a panel
   cell with a block or thing, exit (the hands return what they held), the palette (`palette`, under one of
   the tabs `FILTERS`: «Blocks» / «Building» / «Furniture» / «Light» / «Decor», `tab_of`: a block by
   `Tools.use_of` "place", a thing by `Items.category`, stations and the other kinds under «Furniture»; a light
@@ -295,7 +295,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   action button is
   pressed once (`auto`) and builds the whole blueprint nearby, releases after the last cell or when the blocks
   run out. The settings are kept with the player (`"build"`).
-- `src/client/input/farm_mode.gd` — farm mode (`game.farm`), made like build mode: entry from the bag
+- `src/client/input/building/farm_mode.gd` — farm mode (`game.farm`), made like build mode: entry from the bag
   («Garden» for seeds, a bush, a hoe, a can with water, a sickle) or from a panel cell with seeds or a bush;
   the work (`Plans.WORKS`: till, sow, water, reap — the hand takes what it is done with; to sow with no seeds chosen
   yet, the first of the palette, a favourite when the bag has one), the figure (line or square), draw/erase (the

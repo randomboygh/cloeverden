@@ -18,7 +18,7 @@ const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 ## Loaded when the window asks for them: the world's content comes with them.
 const LOCAL_HOST := "res://src/client/net/local_host.gd"
-const FIGHT_LOG := "res://src/shared/game/fight_log.gd"
+const FIGHT_LOG := "res://src/shared/game/people/fight_log.gd"
 
 ## Seconds between two looks for a server that is not known of, and between two asks of one that is: for the menu, for
 ## its window.

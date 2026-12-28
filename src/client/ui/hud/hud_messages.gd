@@ -7,7 +7,7 @@ extends "res://src/client/ui/hud/hud_parts.gd"
 const Journal := preload("res://src/shared/log/journal.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Specimens := preload("res://src/shared/game/specimens.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const LateNotices := preload("res://src/client/ui/book/late_notices.gd")
 

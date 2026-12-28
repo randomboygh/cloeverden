@@ -9,7 +9,7 @@ the picture, the voices), which can be switched off on the "New world" screen se
 "Animals"). The behaviour is not described by a single line: the cat (4 kg, meat) hunts the rabbit, squirrel and
 sparrow and fears the wolf, the wolf (40 kg) looks for prey at night, the deer and rabbit graze and run from people,
 the crow (flies, omnivorous) catches sparrows and frogs, and the sparrows scatter from it, the perch in the water is
-out of the cat's reach, but not the owl's — all this is rules of `src/shared/game/wildlife.gd` and
+out of the cat's reach, but not the owl's — all this is rules of `src/shared/game/beasts/wildlife.gd` and
 `src/shared/content/ai_rules.gd` by the mass, diet, sight, speed, `human_wariness` and
 environment (`flies`, `swims`) of each kind. From a burning campfire and a torch in the hand the beasts keep away
 (`fire_wariness`, 0 for fish).
@@ -28,10 +28,10 @@ content/animals/
     sprites/creatures/rabbit.png  the picture: three rows (side, front, back) of frames (see `frames` below)
     sounds/rabbit_1.wav ...       the voice files
   sparrow/                        the "Sparrow" bundle with a README on how to make a creature (the former "Birds" mod)
-  fox/, boar/, bear/, hedgehog/   likewise; the boar and the fox are drawn by tools/make_sprites.gd from the user's references
+  fox/, boar/, bear/, hedgehog/   likewise; the boar and the fox are drawn by tools/art/make_sprites.gd from the user's references
   crow/, owl/, duck/, butterfly/  flyers (flies); how many frames of sitting, flapping, rest, hops (steps with `walks`) and death each has
                                   is in its data/creatures.yaml; the duck also swims
-  grouse/                         the black grouse, a flyer drawn by tools/make_sprites.gd from the user's reference: it walks on the ground (`walks`: its four `hop` frames are steps), flies off low, roosts in crowns
+  grouse/                         the black grouse, a flyer drawn by tools/art/make_sprites.gd from the user's reference: it walks on the ground (`walks`: its four `hop` frames are steps), flies off low, roosts in crowns
   lion/, gazelle/, zebra/, ostrich/, fennec/, monitor/, scorpion/, camel/   the beasts of the dry lands (docs/systems/wildlife/dry-lands.md);
                                   the ostrich's nest and egg, the scorpion's sting that slows, the camel ridden and laden
   dens/                           the "Dens" bundle: the homes the world lays for its beasts (`lair`; a species' `den` names its own)
@@ -90,7 +90,7 @@ content/animals/
                                   the meat or fish roasted and warms like a tea (`warms`); the vegetable and mushroom stews are in "Plants"
   shellfish/                      the "Shellfish and pearls" bundle: a sea clam by the sea and a pearl mussel by lakes and rivers live
                                   in the wet sand a few cells off the water, where a cell breathes bubbles on a day (`burrows`,
-                                  `burrows_by`; src/shared/game/shellfish.gd): dug with a shovel it gives 2–3 of its shellfish with the sand;
+                                  `burrows_by`; src/shared/game/nature/shellfish.gd): dug with a shovel it gives 2–3 of its shellfish with the sand;
                                   baked on a campfire, a chowder in a pot (cooking level 2), bait for the rod from a mussel; now and
                                   then a mussel holds a pearl (`also`): a pearl necklace (crafting 3), a pearl ring at the anvil (8)
   smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, cooking level 3)

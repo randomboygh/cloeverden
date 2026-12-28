@@ -13,7 +13,7 @@ extends RefCounted
 ## `game.placed`, `game.clock` and `game.wildlife`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Ice := preload("res://src/shared/game/ice.gd")
+const Ice := preload("res://src/shared/game/nature/ice.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")

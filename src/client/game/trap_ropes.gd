@@ -4,10 +4,10 @@ extends RefCounted
 ## told apart: it is the caught one within the rope's reach. Lines of the world's pixels, as the fishing line's. Owned by Props;
 ## without a sprung snare in sight a step is a look at a short list.
 
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
-const FishingLine := preload("res://src/client/view/fishing_line.gd")
+const FishingLine := preload("res://src/client/view/models/fishing_line.gd")
 
 const ROPE := Color(0.79, 0.65, 0.43, 1.0)
 const SHADE := Color(0.42, 0.31, 0.2, 1.0)

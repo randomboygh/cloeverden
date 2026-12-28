@@ -7,7 +7,7 @@ extends RefCounted
 ## Owned by Props.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 
 const CELL := WorldData.CELL

@@ -8,8 +8,8 @@ extends "res://src/client/ui/bag/slot_list.gd"
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const FactChips := preload("res://src/client/ui/bag/fact_chips.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Quality := preload("res://src/shared/game/craft/quality.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 

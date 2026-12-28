@@ -1,7 +1,7 @@
 # What only the steppe in bloom gives (decision 239, user's pick 5А), and nothing in the game needs: feather grass and
 # the dry bouquet tied of it, which set on a table never wilts (a vase of wild flowers does); the bulbs of its wild
 # tulips, which grow in a garden and give new ones; the seeds of its poppies for baking (plants/poppy_baking). Fields as
-# for the core's items (content/core/data/items.yaml); drawings: tools/art/icon_nature_art.gd, voxel_steppe_art.gd.
+# for the core's items (content/core/data/items.yaml); drawings: tools/art/icons/icon_nature_art.gd, voxel_steppe_art.gd.
 - id: feather_grass
   title: "[biomes.items.feather_grass]"
   description: "[biomes.items.feather_grass.about]"

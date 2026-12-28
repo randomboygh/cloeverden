@@ -1,9 +1,9 @@
-"""Draws the burning stone of the meteor (src/client/view/meteor_view.gd, shaders/meteor.gdshader) into assets/meteor.png:
+"""Draws the burning stone of the meteor (src/client/view/effects/meteor_view.gd, shaders/meteor.gdshader) into assets/meteor.png:
 python3 -I -B tools/art/meteor/meteor.py [another file]
 
 A stone broken along flat faces, with the thumb marks of its flight in them, turning over: TURNS pictures of SIZE pixels a
 side in a row, each seen straight. Every face has one flat tone by how it is turned to the light, and the seams between them
-glow along a part of their length, as the hot stone in the crater does (tools/art/voxel_meteor_art.gd). Of a pixel:
+glow along a part of their length, as the hot stone in the crater does (tools/art/voxels/voxel_meteor_art.gd). Of a pixel:
   red    the number of its tone × 32: 0 is out of the stone, 1..4 the crust from the dark to the light, 5 the crust beside
          a seam, 6 a seam, 7 the middle of one (CRUST in the shader gives them their colours);
   green  how far it lies out of the stone × 20, in pixels, FAR at most: the fire hugs the stone by it.

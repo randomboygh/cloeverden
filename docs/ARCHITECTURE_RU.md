@@ -32,7 +32,7 @@ graph TD
 ```
 
 - `src/shared/` — то, что крутит сервер. Он не загружает ничего из `src/client/` и `src/server/`: это
-  проверяет `_test_layers` в `tests/unit/content_test.gd`, нарушение валит CI.
+  проверяет `_test_layers` в `tests/unit/content/content_test.gd`, нарушение валит CI.
 - Внутри `src/shared/`: `content/` не грузит других папок `src/`, `world/` грузит только `content/`,
   `net/` — только `content/`, `game/` — `content/`, `world/` и `net/protocol.gd` (табличка чистит текст
   `Protocol.clean_text`, PR #452). Это проверяет тот же `_test_layers` (запрета для `game/` в нём нет).
@@ -45,7 +45,7 @@ graph TD
   которые берёт каждая папка: стиль UI и рисунки значков (`ui_style.gd`, `ui_icons.gd`, `ui_icons_later.gd`), вибрация
   телефона (`vibration.gd`, `thunder_shape.gd`), его наклон (`tilt.gd`), метки направлений звуков (`sound_marks.gd`),
   арифметика вида 3/4 (`pixel_view.gd`), атлас материалов (`pixel_textures.gd`), картинки вещей (`item_icons.gd`),
-  слова о смерти (`death_words.gd`); ничего другого из клиента она не грузит. `tests/unit/content_test.gd`
+  слова о смерти (`death_words.gd`); ничего другого из клиента она не грузит. `tests/unit/content/content_test.gd`
   (`CLIENT_LAYERS`) падает на загрузке против порядка.
 - Скрипты подключаются константой `preload("res://…")` с полным путём, без `class_name`; базовый
   скрипт расширяется `extends "res://…"`. При переносе файла меняются только пути.
@@ -65,7 +65,7 @@ graph TD
 | `scenes/start.tscn` (главная сцена в `project.godot`) | `src/client/start.gd` — одно главное меню, затем `main.tscn` ([ниже](#собственная-сцена-меню)) |
 | `scenes/main.tscn` | `src/client/main.gd` — игра |
 | `godot --headless --path . -- --server [--port N] [--seed N \| --world <папка>]` (из сборки ПК — `Cloeverden.console.exe --headless -- --server`) | `scenes/server.tscn` со `src/server/server_main.gd` — сервер без окна ([systems/network.md](systems/network_RU.md)) |
-| `godot --path . -- --join ws://host:port [--name X] [--bot]` | игра, сразу входящая на сервер; с `--bot` играет сама (`src/client/input/bot.gd`) |
+| `godot --path . -- --join ws://host:port [--name X] [--bot]` | игра, сразу входящая на сервер; с `--bot` играет сама (`src/client/input/pilot/bot.gd`) |
 | APK для Android (пресет `Android` в `export_presets.cfg`) | те же сцены; Android рисует через Vulkan (решение 188, [systems/android.md](systems/android_RU.md)) |
 | `godot --headless --path . --script res://tests/<имя>.gd` | тесты, каждый `extends SceneTree` |
 | `godot … --script res://tools/<имя>.gd` | инструменты: валидатор, скриншоты, карта, бенчмарки, генераторы ассетов |
@@ -134,7 +134,7 @@ Main как `game` (`Controls.new(self)`, `ChunkStreamer.new(self)`…) и че�
 не трогали и когда ждёт загрузка ([pitfalls.md](systems/rendering/pitfalls_RU.md)).
 
 Когда грузить больше нечего, Main переходит к тому, что нужно любому миру (`WorldAhead`,
-`src/client/view/world_ahead.gd`), по части за кадр и только пока меню не трогают и оно неподвижно (`Calm`): материалы
+`src/client/view/shaders/world_ahead.gd`), по части за кадр и только пока меню не трогают и оно неподвижно (`Calm`): материалы
 (`Main.materials_step`), затем в браузере их шейдерные программы, которые страница собирает по одной, начиная с
 лёгких, а тяжёлую — лишь когда меню простояло нетронутым 3 с или 10 с, потому что картинка телефона стоит, пока такая
 собирается ([pitfalls.md](systems/rendering/pitfalls_RU.md)). Мир, о котором попросили, доделывает оставшееся за своим
@@ -212,7 +212,7 @@ Main собирает игру по перечисленным фазам (`Phas
   (`vessels.gd` хранит суда на воде, решение 178). Жесты и таблички тоже хранятся на сервере
   (`gestures.gd`, `placed.gd`, решение 183) и сообщаются другим в их записях `people` и событиях.
 - Сигнал подключается методом, а не лямбдой с `self`: лямбда держит объект, и RefCounted не
-  освобождается (см. `src/shared/game/character_base.gd`).
+  освобождается (см. `src/shared/game/player/character_base.gd`).
 
 ## Работа по кадрам
 
@@ -251,7 +251,7 @@ Main собирает игру по перечисленным фазам (`Phas
 Окна собираются из набора (`src/client/ui/kit/`: статичные части `kit.gd`, `window.gd`, `switch.gd`,
 `choice_rows.gd`, `slot_strip.gd`, `fading_list.gd`, `two_tap.gd`, `shade.gd`) с общим стилем
 `common/ui_style.gd`; новое окно делается из набора, а новая общая часть идёт в набор и в «Галерею интерфейса»
-(«Тестирование → Отладка», `tests/unit/ui_test.gd`). Подробно: [systems/ui.md](systems/ui_RU.md).
+(«Тестирование → Отладка», `tests/unit/ui/ui_test.gd`). Подробно: [systems/ui.md](systems/ui_RU.md).
 
 ## Проверка на сервере
 

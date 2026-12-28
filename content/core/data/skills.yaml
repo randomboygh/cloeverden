@@ -192,7 +192,7 @@
   quality: 0
   health: 50
   carry: 60
-# Mastery of a kind of thing (group hand, backlog 2х item 9; src/shared/game/mastery.gd): the more things of the kind a
+# Mastery of a kind of thing (group hand, backlog 2х item 9; src/shared/game/craft/mastery.gd): the more things of the kind a
 # hand has made, the better the next ones come out. Five levels, each a metal of the hallmark beside the maker's name (copper,
 # bronze, iron, steel, gold); quality — the points the last level adds on top of what the materials, the skill and the
 # station gave (an even share a level): past 100 the thing is a masterpiece. A work gives a point and a quarter more for

@@ -20,7 +20,7 @@ extends RefCounted
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
-const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
+const ShaderEntries := preload("res://src/client/view/shaders/shader_entries.gd")
 const StartTimes := preload("res://src/client/ui/debug/start_times.gd")
 
 const SELF := "res://src/client/ui/debug/leftovers.gd"

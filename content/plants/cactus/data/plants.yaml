@@ -28,7 +28,7 @@
   finds: {cactus_fruit: 0.4, cactus_seeds: 0.2}
   winter: false
   biomes: [biomes:desert, biomes:rocky_desert, biomes:red_rocks, biomes:oasis]
-# Cactus sown from its seeds (cactus_seeds, found now and then on the wild one): a crop on sand or stone, unwatered; its picture by tools/make_sown_art.gd.
+# Cactus sown from its seeds (cactus_seeds, found now and then on the wild one): a crop on sand or stone, unwatered; its picture by tools/art/make_sown_art.gd.
 - id: sown_cactus
   kind: crop
   title: "[plants.plants.cactus]"

@@ -2,7 +2,7 @@
 // soft light on the picture that begins outside the dark contour every thing of voxels has (world.gdshader) and fades
 // pixel by pixel. Its mesh is the strips of that contour (VoxelContour.lay) and, at both ends of each, a triangle for the
 // half of the corner the outline may turn there; they are moved out of the thing as the contour's are, farther. What is
-// copied from world.gdshader is held to it by tests/unit/shader_pairs_test.gd.
+// copied from world.gdshader is held to it by tests/unit/view/shader_pairs_test.gd.
 //
 // Drawn as many times as it is pixels wide (a MultiMesh's instances, all in one place), a ring each from the thing's edge
 // outwards, and a pixel keeps the first ring that comes to it, by a mark of its own in the stencil buffer. The strips of

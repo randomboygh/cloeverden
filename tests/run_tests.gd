@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless unit tests, one file per topic under tests/unit/ (each extends test_case.gd).
+## Headless unit tests, one file per topic in the folders of tests/unit/ (each extends test_case.gd); a topic is asked for
+## by its name alone, whatever folder it lies in.
 ## Run: godot --headless --path . --script res://tests/run_tests.gd [-- topic ...]
 ## Names as arguments run only those files, e.g. `-- body shapes`; `-- --part world` and
 ## `-- --part game` run the two parts of the whole that tests/run_all.sh plays side by side.
@@ -33,7 +34,7 @@ const KEPT := {
 	"res://src/client/ui/settings/settings.gd": ["path", "testing_unlocked"],
 	"res://src/client/ui/settings/main_options.gd": ["all"],
 	"res://src/client/common/pixel_view.gd": ["up", "right", "squash", "slope", "box_views"],
-	"res://src/client/view/voxel_contour.gd": ["on"],
+	"res://src/client/view/models/voxel_contour.gd": ["on"],
 	"res://src/shared/log/journal.gd": ["path", "_role", "_scrub"],
 	"res://src/client/net/player_key.gd": ["path"],
 	"res://src/client/map_keeper.gd": ["root"],
@@ -46,6 +47,7 @@ const KEPT := {
 const TEMP_MODS := "res://content"
 
 var failures := 0
+var _found := {}
 
 
 func _init() -> void:
@@ -54,10 +56,11 @@ func _init() -> void:
 	OS.add_logger(errors)
 	_remove_temp_mods()
 	Content.test_mods = true
-	for name in _asked():
-		var file: GDScript = load("res://tests/unit/%s_test.gd" % name)
+	for name: String in _asked():
+		var path: String = _unit_files()[name]
+		var file: GDScript = load(path)
 		if file == null or not file.can_instantiate():
-			_fail("tests/unit/%s_test.gd does not load" % name)
+			_fail("%s does not load" % path.trim_prefix("res://"))
 			continue
 		var kept := _keep()
 		# The same rolls on every run and machine, and whatever files run before (audit TEST-4).
@@ -72,7 +75,7 @@ func _init() -> void:
 		# What each file costs, so a slow one is seen (docs/testing/TEST_COVERAGE.md).
 		print("%s: %d checks, %d failed, %.1f s" % [name, tests.checks, tests.failures, (Time.get_ticks_msec() - started) / 1000.0])
 		if errors.count > errors_before:
-			printerr("FAIL: tests/unit/%s_test.gd hit %d script errors (see SCRIPT ERROR above)" % [name, errors.count - errors_before])
+			printerr("FAIL: %s hit %d script errors (see SCRIPT ERROR above)" % [path.trim_prefix("res://"), errors.count - errors_before])
 			failures += errors.count - errors_before
 		_put_back(kept, name)
 		tests = null
@@ -87,15 +90,37 @@ func _fail(what: String) -> void:
 	printerr("FAIL: " + what)
 
 
+## The test files by topic: name -> path, from every folder of tests/unit/ in the order of the names.
+func _unit_files() -> Dictionary:
+	if _found.is_empty():
+		var paths := {}
+		for dir in DirAccess.get_directories_at("res://tests/unit"):
+			for f in DirAccess.get_files_at("res://tests/unit/" + dir):
+				if f.ends_with("_test.gd"):
+					var name := f.trim_suffix("_test.gd")
+					if paths.has(name):
+						_fail("two unit tests are called `%s`: %s and tests/unit/%s" % [name, paths[name], dir])
+					paths[name] = "res://tests/unit/%s/%s" % [dir, f]
+		var names := paths.keys()
+		names.sort()
+		for name: String in names:
+			_found[name] = paths[name]
+	return _found
+
+
 ## The files the arguments ask for, in the order of FILES, then those of the folder it does not name: the topics
 ## named, one of PARTS (`--part world`), or all of them. A name that is neither fails the run, which would pass
 ## with nothing checked.
 func _asked() -> Array:
 	var args := Array(OS.get_cmdline_user_args())
 	var files := FILES.duplicate()
-	for f in DirAccess.get_files_at("res://tests/unit"):
-		if f.ends_with("_test.gd") and not f.trim_suffix("_test.gd") in FILES:
-			files.append(f.trim_suffix("_test.gd"))
+	for name: String in _unit_files():
+		if not name in FILES:
+			files.append(name)
+	for name: String in FILES:
+		if not _unit_files().has(name):
+			_fail("FILES of run_tests.gd names `%s`, which is no file of tests/unit" % name)
+			files.erase(name)
 	for name in WORLD:
 		if not name in files:
 			_fail("WORLD of run_tests.gd names `%s`, which is no file of tests/unit" % name)

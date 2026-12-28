@@ -1,18 +1,18 @@
 extends RefCounted
 ## The land claimed, as the server tells it (Protocol.CLAIMS, SQUARES, LAND; the rules
-## are src/shared/game/territory.gd): a copy of the claims and squares (`copy`, a
+## are src/shared/game/people/territory.gd): a copy of the claims and squares (`copy`, a
 ## Territory with no rules), how many squares the player and their team hold and may
 ## hold, and the painting mode (`painting`, turned on and off by a tap on one's own
 ## boundary post: taps on the ground paint squares or clear them, LAND_PAINT). Tells
 ## whose land the player stands on as they walk (`entered`, from `update`; `here`), and
 ## the colour each owner picked (`color`, UiStyle.LAND_COLORS). `game` is the Main node.
 
-const Territory := preload("res://src/shared/game/territory.gd")
+const Territory := preload("res://src/shared/game/people/territory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Peace := preload("res://src/shared/game/peace.gd")
+const Peace := preload("res://src/shared/game/people/peace.gd")
 
 ## How long after asking to set a post down its claim still starts painting.
 const EXPECT_MS := 10000

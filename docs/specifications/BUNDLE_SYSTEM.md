@@ -24,7 +24,7 @@ the eras as data, reports from data.
 | 5. Recipes, stations, tools | 5а: the open classes `tool` and `prop` (the field type `word`), the station flags `storage`, `fire`, `repairs`, `serves`, `place_tool`, a tool class's name from data; 5б: the recipe fields `also`, `keeps`, `tools`, `wear`, `process`, the job's number in the queue, the recipe registry `content-recipes.md` | done: 5а — PR #243, 5б — PR #244 |
 | 6. Eras | the kind `eras` and the registry `Eras` (eras 0–3 in `core`), the field `era` on the items that open a step, each thing's derived era in the graph, the error «era earlier than the path», the warning «long chain», the era in the registries, the map of eras with the branches of progress | done, PR #245 |
 | 7. Integration | the hands and the graph on the same conditions; the hands' abilities in the start; supplementing bundles in old worlds; the whole chain of the reason on the «Mods» screen | done: 7а (old worlds, recipes with no tool, the chain of the reason) — PR #246, 7б (the hands' abilities in the start, the mods' READMEs) — PR #247 |
-| 8. Acceptance | the scenarios «add with no code» on an example mod (`tests/unit/bundle_system_test.gd`), a measurement of data loading (`tools/bench_content.gd`, the line «Loading» in «Test data»), a lookup of a record by id with no scan | done, PR #248 |
+| 8. Acceptance | the scenarios «add with no code» on an example mod (`tests/unit/content/bundle_system_test.gd`), a measurement of data loading (`tools/bench_content.gd`, the line «Loading» in «Test data»), a lookup of a record by id with no scan | done, PR #248 |
 
 Each stage is one or two PRs; after each, all the checks from `CLAUDE.md` pass, and the game does not change for
 the player except what is approved (new lines of the crafting window, new recipes in old worlds). Content is
@@ -111,7 +111,7 @@ The records themselves: [../generated/content-index.md](../generated/content-ind
 | G. Animals | `creatures` | kinds with behaviour from properties; hunting (`health`, `carcass`), fishing (`catch`), taming and the yard (`milk`, `wool`, eggs, young), riding and packs (`rides`, `packs`) | — |
 | H. Food and medicine | `items` with `food`, `heal`, `drink`, `spoils`; cooking recipes | berries, mushrooms, meat, fish, flatbread, a bandage, a poultice, water in vessels; spoilage, illnesses (`illnesses`), healing as a skill (`heal`) | — |
 | I. Clothes and armour, J. weapons and ammunition | `items` with `wear_on`, `warmth`, `look`, `bag_slots`; weapons — `range`, `ammo` | clothes by the body's slots, wearable bags; a spear, a sling, a bow, a shield (`guard`) | armour and damage to it |
-| K. Building | block cells (`place`), things on cells (`prop` with the flags `steps`, `door`, `window`, `furniture`), the blueprint (`src/shared/game/plans.gd`) | walls, a floor, a stair, doors, windows, furniture, a fireplace (decision 163), fences and gates, hatches, pitched roofs by a cell's shape, ready blueprints (`blueprints`) | — |
+| K. Building | block cells (`place`), things on cells (`prop` with the flags `steps`, `door`, `window`, `furniture`), the blueprint (`src/shared/game/plans/plans.gd`) | walls, a floor, a stair, doors, windows, furniture, a fireplace (decision 163), fences and gates, hatches, pitched roofs by a cell's shape, ready blueprints (`blueprints`) | — |
 | L. Technologies | — | — | none (decision 2В); the steps of progress are the eras (stage 6) |
 | M. Service | wear, repair, the queue, biomes, the start (`starts`, stage 4), skills (`skills`, decision 164) | exist | the drop table is a list inside a record |
 
@@ -214,7 +214,7 @@ The item `chips` does not exist, it is here as an example.
   `Crafting.check` does not let `wear` without `tools` through.
 - The opening of a recipe is by materials and by the `level` of its `skill` (`knowledge.gd`, section 9); there are no
   fields `tech` and `unlock` (decision 2В).
-- Quality (decision 181, `src/shared/game/quality.gd`): what is made gets the average quality of the `needs`
+- Quality (decision 181, `src/shared/game/craft/quality.gd`): what is made gets the average quality of the `needs`
   materials, but not above the ceiling of the work's skill (Crafting or Cooking), of the station (the item's
   field `quality_cap`: a campfire 70, a fireplace 90, the rest 100) and of the recipe (`quality_cap`: a wooden
   pickaxe and scythe — 30).
@@ -323,17 +323,17 @@ approves them. The marking can be corrected by one line `era` on an item.
 
 | Process | The rule (code) | Data | Now |
 |---|---|---|---|
-| gathering | `src/shared/game/world_actions.gd`, `tools.gd`: dig, chop, fell, mow, gather, dig a bush out | the fields of materials, trees, bushes, plants | exists |
-| hand crafting | `src/shared/game/workshop.gd` | a recipe with no `at` | exists |
-| station production | `workshop.gd`, `src/shared/game/placed.gd` | a recipe with `at` | exists |
+| gathering | `src/shared/game/hands/world_actions.gd`, `tools.gd`: dig, chop, fell, mow, gather, dig a bush out | the fields of materials, trees, bushes, plants | exists |
+| hand crafting | `src/shared/game/craft/workshop.gd` | a recipe with no `at` | exists |
+| station production | `workshop.gd`, `src/shared/game/placed/placed.gd` | a recipe with `at` | exists |
 | smelting and firing | the same | `process: smelt` | exists, without the furnaces' fuel |
 | building | `world_actions.place_at` (blocks), `placed.put_from_bag` (things), `plans.gd` (the blueprint) | `place`, `prop`, `place_tool`, `steps`, `door`, `window`, `furniture` | exists (decision 163); no roofs, gates and hatch |
-| hunting and fishing | `src/shared/game/wildlife.gd`, `fishing.gd` | `health`, `carcass`, `catch`, `range`, `ammo` | exists |
+| hunting and fishing | `src/shared/game/beasts/wildlife.gd`, `fishing.gd` | `health`, `carcass`, `catch`, `range`, `ammo` | exists |
 | growing | `world_actions.plant` | `plant`, `sow`, `crop` | bushes and sowing exist, trees from seeds — no |
 | animal husbandry | — | — | mechanics later |
 | cooking | a recipe at a campfire or furnace | `process: cook` | exists |
 | research | — | — | none (decision 2В) |
-| repair | `workshop.repair`; away from a station `src/shared/game/whetstone.gd` | `repair`, the flag `repairs`; `sharpens`, `sharpen_loss`, `brittle` | exists |
+| repair | `workshop.repair`; away from a station `src/shared/game/craft/whetstone.gd` | `repair`, the flag `repairs`; `sharpens`, `sharpen_loss`, `brittle` | exists |
 
 Each process is its own rule in `src/shared/game/` with its own fields; the only thing they share is the graph.
 If a plant and an animal come to have a common mechanic (for example, «gather a product once a season»), it is
@@ -498,7 +498,7 @@ that one, down to the switched-off one).
 | a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 58 used) |
 
 That the lines «with no code» really are added by data alone is checked by the acceptance test
-`tests/unit/bundle_system_test.gd` (stage 8): the example mod «Flax» and «Loom», written by the READMEs — a new
+`tests/unit/content/bundle_system_test.gd` (stage 8): the example mod «Flax» and «Loom», written by the READMEs — a new
 resource and a seed with two sources (a bush: pluck by hand, dig out with a shovel; a byproduct in scutching),
 one more source of the old fibre, a bush on a meadow by a biome patch, a knife of a new class, a station that
 replaces the workbench, a recipe with a non-consumed shuttle, the knife's wear and a byproduct, an alternative

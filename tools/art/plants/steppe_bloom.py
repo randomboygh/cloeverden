@@ -11,6 +11,7 @@ import sys
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 import hand_art  # noqa: E402
 from PIL import Image  # noqa: E402

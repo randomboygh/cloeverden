@@ -10,7 +10,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## `game` is the Main node.
 
 const Cards := preload("res://src/shared/content/cards.gd")
-const DeathFx := preload("res://src/client/view/death_fx.gd")
+const DeathFx := preload("res://src/client/view/effects/death_fx.gd")
 const LevelUp := preload("res://src/client/ui/hud/level_up.gd")
 
 ## The groups: icon, name and their effects. An effect is [kind, name, what]:

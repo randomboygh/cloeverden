@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Draws the four vegetables of the bundles "Potato", "Cabbage", "Onion" and "Beet" (content/plants/potato, cabbage,
 onion, beet; backlog 2и item 9): each crop's sprite (8x24 a frame, four stages: a sprout, young leaves, grown, ripe;
-in the style of the turnip and the carrot of tools/make_plant_art.py), its giant (16x24, two cards wide, as
+in the style of the turnip and the carrot of tools/art/make_plant_art.py), its giant (16x24, two cards wide, as
 tools/art/plants/giant_crops.py draws the giant turnip) and the voxel models (a row of 16x16 slices) of the
-vegetable and its seeds. The icons are drawn in the items' style by tools/make_icons.gd (tools/art/icon_nature_art.gd).
+vegetable and its seeds. The icons are drawn in the items' style by tools/art/make_icons.gd (tools/art/icons/icon_nature_art.gd).
 Run from the repo:
     python3 tools/art/plants/vegetables.py [preview.png]
 Everything is written again; a picture named in the bundle's `hand` list is left as it is. With a path it only

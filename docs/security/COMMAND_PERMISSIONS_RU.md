@@ -70,4 +70,4 @@
 
 1. Ветка в `match` функции `Server.command` (аргументы — строки: проверить число и границы).
 2. Строка в `COMMANDS` с ролью; без неё команда считается неизвестной.
-3. Строка в `help` и в таблице выше; проверка в `tests/unit/security_test.gd` `_test_commands`.
+3. Строка в `help` и в таблице выше; проверка в `tests/unit/net/security_test.gd` `_test_commands`.

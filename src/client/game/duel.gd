@@ -1,16 +1,16 @@
 extends RefCounted
 ## The player's duel as the server tells it (Protocol.DUEL; the rules are
-## src/shared/game/duels.gd): the challenges waiting for an answer (`asks`: [[id, name]…]), the
+## src/shared/game/people/duels.gd): the challenges waiting for an answer (`asks`: [[id, name]…]), the
 ## duel going on ({} none: "with", "name", "health" and "most" the other's, and "start" and "end",
 ## local seconds of its first blow and of its end) and whom the player challenged (`asked`, 0 none);
 ## how the last duel ended for the player (Protocol.DUEL_OVER, `over`). Asks the server to
 ## challenge, answer and give up through `game.net`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Duels := preload("res://src/shared/game/duels.gd")
+const Duels := preload("res://src/shared/game/people/duels.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
-const Guards := preload("res://src/shared/game/guards.gd")
+const Guards := preload("res://src/shared/game/people/guards.gd")
 
 ## The challenges or the duel changed.
 signal changed

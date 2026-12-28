@@ -14,9 +14,9 @@ extends RefCounted
 ## the main menu's music editor (MusicDesk) has one of its own, `flat`: there is no world and
 ## no ear in it, so its notes come from no place, by plain voices.
 
-const Melody := preload("res://src/shared/game/melody.gd")
+const Melody := preload("res://src/shared/game/people/melody.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Music := preload("res://src/shared/game/music.gd")
+const Music := preload("res://src/shared/game/people/music.gd")
 const ServerTime := preload("res://src/client/net/server_time.gd")
 const Score := preload("res://src/client/audio/music_score.gd")
 

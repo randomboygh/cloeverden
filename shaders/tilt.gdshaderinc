@@ -1,4 +1,4 @@
-// The tilt shift (the setting «Tilt shift», src/client/view/tilt_shift.gd): how much the picture is blurred at its
+// The tilt shift (the setting «Tilt shift», src/client/view/camera/tilt_shift.gd): how much the picture is blurred at its
 // height, shared by the blur's own passes, the scaling up and the grade.
 
 // x the blur's reach at the top and the bottom edge (its sigma, in the picture's pixels, 0 off), y how far from the

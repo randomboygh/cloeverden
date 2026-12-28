@@ -2,7 +2,7 @@
 
 Part of [Protocol and server](../network.md). The character on the server, the link of a player, the server node, saving, settings, the tunnel, the console.
 
-- `src/server/player.gd` (extends `src/shared/game/character.gd`) — the player's character on the server,
+- `src/server/player.gd` (extends `src/shared/game/player/character.gd`) — the player's character on the server,
   `who` for the rules: the body and hands are as the client sent them in `input` (`take_input`: the place, the
   feet's cell, the gaze step, hands, the hand at work, the brush, walking, swimming, jumped, jumps in the air,
   pressed against something, the screen — the direction of its width along the ground and the half-sizes in
@@ -110,7 +110,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
     `BEAST_LEFT` 2 chunks past it, so one standing on the edge does not come and go.
   - A forest fire's columns and the holes in the ice: only those in the client's chunks.
 
-  **Strangers in the dark** (protocol version 20, decision 244, the user's picks 2026-12-22; the rule is `src/shared/game/sight.gd`,
+  **Strangers in the dark** (protocol version 20, decision 244, the user's picks 2026-12-22; the rule is `src/shared/game/player/sight.gd`,
   `Session.sight`, the same for every device and on every server, with PvP off too). On a night with no moon one away from
   any light is barely a shape on the screen, so the server tells of them only to those who could make them out.
   `Sight.sees(who, other, was, now)` says what another player is to one: `HIDDEN`, `SHAPE` (no name) or `NAMED`.

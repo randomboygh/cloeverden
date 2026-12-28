@@ -21,7 +21,7 @@
   finds: {puffball_seeds: 0.15}
   winter: false
   biomes: [biomes:meadow, biomes:forest_steppe, biomes:floodplain, biomes:steppe, biomes:birch_grove]
-# Puffball sown from its seeds (puffball_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/make_sown_art.gd.
+# Puffball sown from its seeds (puffball_seeds, found now and then on the wild one): a crop on a bed or ground in the shade of the crowns; its picture by tools/art/make_sown_art.gd.
 - id: sown_puffball
   kind: crop
   title: "[plants.plants.puffball]"

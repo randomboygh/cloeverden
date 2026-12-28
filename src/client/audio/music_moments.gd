@@ -10,7 +10,7 @@ extends RefCounted
 ## RESTS by the setting); between any two pieces lies at least QUIET. Music by itself, with
 ## no moment, comes only after a long gap, as long as the setting asks.
 
-const Clock := preload("res://src/shared/game/clock.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")

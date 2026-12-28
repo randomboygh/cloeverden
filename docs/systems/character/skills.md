@@ -56,7 +56,7 @@ level (`SkillSet.mend_boost`), its `cure` (0.3) adds that share of an illness's 
 ill from stale or raw food and raw water (`SkillSet.guard`, `Illnesses.from_food` / `from_water`), its `seeds` (1.0) finds seeds and spores on wild plants up to twice as often (`SkillSet.seed_luck`, `Plants.harvest`'s `luck` on the finds that are some crop's or sapling's `gives`, `Plants.SEED_ITEMS`; mowing and picking, `ActionsDig.mow`; a felled tree's `seed_chance`, `Felling.fell`'s `luck`, and now and then a seed more picked off a tree in autumn, `ActionsGather._from_tree`), and it rolls the extra piece of what it makes
 (`Workshop.yield_role`). A medicine with `cures` (the balm) cures as it heals; a drink with `heal` (a healing
 tea) heals as it is drunk, over its `heal_time` when it has one (rosehip tea). What the
-character has learned is `SkillSet` (`src/shared/game/skill_set.gd`, `Character.skills`): points by the
+character has learned is `SkillSet` (`src/shared/game/player/skill_set.gd`, `Character.skills`): points by the
 skill's id, 10 levels, the first for `first` (120) points, each next `growth` (1.45) times dearer (the tenth —
 about three hours of pure work); Smithing's `first` is 30, a quarter (decision 255: what a smith smelts is dug and
 felled first, which takes far longer). The points are seconds of useful work: a rule gives a stroke that did
@@ -103,7 +103,7 @@ answer, the client's own strokes — `Controls._hasted`) and of a recipe (`Works
 thing with a chance up to `yield` (`SkillSet.extra`): gathering (berries, fruit, seeds and twigs from trees, mowing),
 chopping (a log at the stump), fishing (a second fish), cooking and butchering a carcass (`Workshop.yield_role`:
 a recipe of cooking or with a beast's carcass, `AiRules.CARCASSES`). A skill decides quality too (decision
-181, `src/shared/game/quality.gd`): what is got (gathering, chopping, digging, hunting, fishing, reaping) is
+181, `src/shared/game/craft/quality.gd`): what is got (gathering, chopping, digging, hunting, fishing, reaping) is
 better by the skill's `quality` at the last level (`SkillSet.quality_most`, 30 by default), what is made is no
 better than the ceiling `Quality.skill_cap` (50 without a skill, for Crafting and Cooking up to 100). A reserve
 of blows of a skilled hand (negative wear) stays at the things of old saves, new ones do not get it. The sum
@@ -122,7 +122,7 @@ Chopping: a new level» with the level and the speedup (`Hud.notice`). The first
 server at login do not raise a level. The test setting «Skill growth» (×1, ×2, ×20, ×200, `Settings.skill_rate`)
 multiplies all points (`SkillSet.rate`).
 
-**Masteries** (backlog 2х item 9; the rules are in `src/shared/game/mastery.gd`, [workshop.md](../crafting/workshop.md)). Five more
+**Masteries** (backlog 2х item 9; the rules are in `src/shared/game/craft/mastery.gd`, [workshop.md](../crafting/workshop.md)). Five more
 records of `skills`, of the group `hand` (`Skills.HAND`, `is_hand`): tools, weapons, clothes, ornaments, furniture. They have points
 and levels as the skills of the works have, so they are kept, sent and told with them and need nothing of their own on the
 wire or in the save; but their points are things made, not seconds (`first` 5, `growth` 1.55: 5, 13, 25, 44 and 73 of the simplest

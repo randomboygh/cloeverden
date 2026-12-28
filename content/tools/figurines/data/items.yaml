@@ -1,7 +1,7 @@
 # Items of the "Carved figurines" bundle of the "Tools and crafting" mod (backlog 2г item 14): little beasts and
 # people carved of a log with a knife, kept for their looks. Held in the hand, a tap on a table or on the figurines'
 # shelf (`on_table`, Placed.tap_top) stands one there, a tap on it takes it back. The shelf bears one on each of
-# its three boards (`tabletop` the lowest, `shelves` the two over it; models by tools/art/voxel_figurine_art.gd).
+# its three boards (`tabletop` the lowest, `shelves` the two over it; models by tools/art/voxels/voxel_figurine_art.gd).
 - id: figurine_hare
   title: "[tools.items.figurine_hare]"
   description: "[tools.items.figurine_hare.about]"
