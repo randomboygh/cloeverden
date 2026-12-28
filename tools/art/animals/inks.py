@@ -332,7 +332,7 @@ FISH = {
 }
 
 # The far legs are darker: what each letter turns into there.
-FAR = {"pig": {"1": "2", "2": "3", "L": "l", "l": "m", "H": "G"}, "goat": {"L": "l", "l": "m", "2": "3", "b": "c", "H": "G"}, "wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
+FAR = {"pig": {"1": "2", "2": "3", "w": "W", "W": "V", "L": "l", "l": "m", "H": "G"}, "goat": {"L": "l", "l": "m", "2": "3", "b": "c", "H": "G"}, "wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
 # The same fur in the other colour of a spotted coat.
 PATCH = {"1": "a", "s": "a", "2": "b", "3": "c", "4": "d"}
 # How much of its colour a letter of the FLOCKS keeps: the outline and the eye all of it, the beak and the legs the most.

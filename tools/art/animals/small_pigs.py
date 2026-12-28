@@ -5,7 +5,9 @@ A pig is a barrel on short legs: a straight back, ears that hang over the eyes, 
 wild boar's shoulders, bristles and tusks. A spotted coat is `patches` over the plain letters.
 """
 
-from small_kit import half, mirrored, part, spotted
+from math import pi, sin
+
+from small_kit import half, mirrored, part, recoloured, spotted
 from small_parts import BEASTS, far
 
 # What the letters of the coat turn into in the dark patches.
@@ -48,57 +50,81 @@ def belted(p, breed, first, last):
 def pig(hog):
     def views(breed):
         body = part(0, 1, """
-..sssssss..
-.sss1111111
-s1111111111
-11111111111
-11111111122
-21111112222
-.222222223.
-..3uU3u33..
+...ssssss....
+.ssssssssss1.
+s111111111111
+1111111111111
+1111111111122
+2111111112222
+.22222222222.
+...33uU3u3...
 """)
-        head = part(9, 1, """
-..CCC..
-.xxCCC.
-xxxxCEeC
-xxxyCCCoo
-.xxCCCCon
-.cyCCCCOO
-..ccccq..
+        head = part(10, 1, """
+..xx.....
+.xxxCC...
+.xyxCCC..
+CxyCCEeC.
+CCCCCCCCoo
+CCCCCCCCon
+.cCCCCCCOO
+..cccqqq..
 """)
         tail = part(-2, 2, """
 tt.
 .tt
 tt.
 """)
-        crest = []
         if hog:
             body = part(0, 0, """
-......dddd..
-..sssdddddd.
-.s1111111111
-s11111111111
-111111111112
-111111111122
-211111112222
-.2222222223.
-..33333333..
+......ddddd...
+..sssdddddddd.
+.ssssssssss111
+s1111111111111
+11111111111111
+11111111111122
+21111111112222
+.222222222222.
+...333333333..
 """)
-            crest = []
-            head = part(10, 1, """
-..CCC...
-.xxCCCC.
-xxxxCEeCC
-xxxyCCCCoo
-.xxCCCwCon
-.cyCCCwCOO
-..ccccccq.
+            head = part(11, 2, """
+..xx......
+.xxxCC....
+.xyxCCC...
+CxyCCEeC..
+CCCCCCCCCoo
+CCCCCCwCCon
+.cCCCCwCCOO
+..cccwqqq..
 """)
-        hind = part(1, 8, "22.\n2L.\nLl.\nHH.")
-        fore = part(7 + hog, 8, "22.\nLl.\nLl.\nHH.")
-        body = belted(dappled(body, breed, "sow", 0), breed, 6, 8)
+        # The legs from the hip and from the shoulder down: the ham and the shoulder are seen on the body and go with the step.
+        hind = part(0, 4, """
+.111..
+11112.
+11112.
+11122.
+.1223.
+.22...
+.Ll...
+.Ll...
+.HH...
+""")
+        fore = part(8 + hog, 4, """
+.11.
+1112
+1112
+1122
+.223
+.22.
+.Ll.
+.Ll.
+.HH.
+""")
+        body = belted(dappled(body, breed, "sow", 0), breed, 6, 9)
         head = dappled(head, breed, "sow", 1)
-        side = ([far(hind, 2, -1, "pig"), far(fore, 2, -1, "pig"), tail], [body] + crest, [hind, fore], [head])
+        near_fore = belted(fore, breed, 0, 9)
+        if breed == "belted":
+            near_fore = recoloured(near_fore, {"L": "W", "l": "V"})
+        side = ([far(hind, 2, -1, "pig"), far(near_fore, 2, -1, "pig"), tail], [body], [hind, near_fore], [head])
 
         chest = half(0, 1, """
 ...sss
@@ -146,7 +172,7 @@ xxCCCC
 ..wOOO
 ...cqq
 """)
-        leg = part(1, 9, "22\nLl\nHH")
+        leg = part(1, 9, "22\nLl\nLl\nHH")
         front = ([], [belted(chest, breed, 99, 0)], [leg, mirrored(leg, 11)], [face])
         rump = half(0, 1, """
 ...sss
@@ -199,24 +225,39 @@ BEASTS["hog"] = pig(1)
 
 def piglet(breed):
     body = part(0, 2, """
-.sssss.
-s111111
-1111112
-2111122
-.22223.
+..ssss..
+s1111111
+11111111
+21111122
+.222222.
 """)
     head = part(5, 1, """
-.CCC..
-xxCCC.
-xxCEe.
-xxCCoo
-.cCCOn
-..cq..
+..xx...
+.xxCC..
+.xyCEe.
+CCCCCoo
+cCCCCon
+.ccqq..
 """)
-    hind = part(1, 6, "2.\nL.\nH.")
-    fore = part(5, 6, "2.\nL.\nH.")
-    body = belted(dappled(body, breed, "piglet", 0), breed, 3, 4)
-    side = ([far(hind, 1, -1, "pig"), far(fore, 1, -1, "pig"), part(-1, 2, "t.\nt.")], [body], [hind, fore], [head])
+    hind = part(0, 4, """
+11.
+112
+122
+22.
+.L.
+.H.
+""")
+    fore = part(5, 4, """
+11.
+112
+122
+.2.
+.L.
+.H.
+""")
+    body = belted(dappled(body, breed, "piglet", 0), breed, 3, 5)
+    near_fore = belted(fore, breed, 0, 9)
+    side = ([far(hind, 1, -1, "pig"), far(near_fore, 1, -1, "pig"), part(-1, 2, "t.\nt.")], [body], [hind, near_fore], [head])
     face = half(0, 1, """
 .CCC
 xCCC
@@ -253,8 +294,25 @@ BEASTS["piglet"] = piglet
 
 
 
+def bent(p, dx, lift, rise, kneel=False):
+    """A leg in a step that swings from the hip: its top stays on the body `rise` rows lower, the foot is `dx` ahead and `lift` up, the
+    knee is a little ahead of the line between them while the foot is in the air."""
+    x, y, rows = p
+    tall = max(3, len(rows) - rise - lift)
+    # The shin and the hoof stay as they are, the ham above them is drawn longer or shorter.
+    low = 3 if tall > 5 else 2
+    ham = rows[:-low]
+    room = tall - low
+    drawn = [ham[min(len(ham) - 1, i * len(ham) // room)] for i in range(room)] + list(rows[-low:])
+    knee = 1.2 if lift and not kneel else 0
+    aside = [round(dx * j / (tall - 1) + knee * sin(pi * j / (tall - 1))) for j in range(tall)]
+    left = min(aside)
+    wide = max(aside) - left + len(rows[0])
+    return x + left, y + rise, [("." * (a - left) + row).ljust(wide, ".") for a, row in zip(aside, drawn)]
+
+
 # Rooting, frame by frame: how far ahead and down the head is, the body ahead, the tail; then the clods in the air from the snout's tip.
-ROOT = [((0, 1), 0, 0), ((1, 3), 0, 1), ((2, 3), 1, 0), ((2, 2), 1, -1), ((1, 3), 0, 0), ((2, 3), 1, 1), ((2, 2), 1, 0), ((1, 2), 0, -1)]
+ROOT = [((0, 2), 0, 0), ((1, 4), 0, 1), ((2, 4), 1, 0), ((2, 3), 1, -1), ((1, 4), 0, 0), ((2, 4), 1, 1), ((2, 3), 1, 0), ((1, 3), 0, -1)]
 CLODS = [
     ((3, 0, "D"),),
     ((1, 0, "D"),),

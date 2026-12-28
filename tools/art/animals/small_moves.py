@@ -156,9 +156,9 @@ MEASURES = {
     "goat": (2, (1, 5), 4),
     "buck": (2, (1, 5), 4),
     "kid": (1.6, (1, 4), 2),
-    "sow": (1.6, (1, 3), 2),
-    "hog": (1.8, (1, 3), 2),
-    "piglet": (1.1, (1, 2), 1),
+    "sow": (2, (1, 4), 3),
+    "hog": (2.2, (1, 3), 3),
+    "piglet": (1.4, (1, 3), 2),
 }
 # The heads drawn anew for the ground.
 GRAZING = {
@@ -292,7 +292,8 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         heads=None,
         kneel=False,
     ):
-        lifted = lambda p, q: stepped(moved(p, by[0], 0), q[0], q[1], by[1], kneel)
+        step = small_pigs.bent if fur == "pig" else stepped
+        lifted = lambda p, q: step(moved(p, by[0], 0), q[0], q[1], by[1], kneel)
         return laid(
             [lifted(far_hind, far_hind_step), lifted(far_fore, far_fore_step)]
             + shifted(tail, by[0] + swing[0], by[1] + swing[1]),
@@ -370,12 +371,17 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         posed(by=(-2, 0), nod=(-1, -1), heads=shut_heads, fore_step=(3, 1), far_fore_step=(3, 0)),
         posed(by=(-1, 0)),
     ]
+    if fur == "pig":
+        # Of the legs of one that fell only the shins are seen.
+        shin, wrist, far_shin, far_wrist = [(p[0] + 1, p[1], p[2][-4:]) for p in (hind, fore, far_hind, far_fore)]
+    else:
+        shin, wrist, far_shin, far_wrist = hind, fore, far_hind, far_fore
     flat = sink + 1
     head_down = flat + (3 if kind not in ("horse",) else 6)
     dead = laid(
-        [fallen(far_hind, far_hind[0] + 1, ground - 4), fallen(far_fore, far_fore[0] + 1, ground - 4)] + shifted(tail, 0, flat),
+        [fallen(far_shin, far_shin[0] + 1, ground - 4), fallen(far_wrist, far_wrist[0] + 1, ground - 4)] + shifted(tail, 0, flat),
         shifted(lying, 0, flat),
-        [fallen(hind, hind[0] + 3, ground - 2), fallen(fore, fore[0] + 3, ground - 2)],
+        [fallen(shin, shin[0] + 3, ground - 2), fallen(wrist, wrist[0] + 3, ground - 2)],
         shifted(shut_heads, 1, head_down),
     )
     states["death"] = [
@@ -402,7 +408,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         laid(
             shifted(tail, 0, sink),
             shifted(lying, 0, sink - 1),
-            [fallen(hind, hind[0] + 2, ground - 3), fallen(fore, fore[0] + 2, ground - 3)],
+            [fallen(shin, shin[0] + 2, ground - 3), fallen(wrist, wrist[0] + 2, ground - 3)],
             shifted(shut_heads, 1, head_down - 2),
         ),
         dead,
