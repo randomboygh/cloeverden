@@ -11,7 +11,7 @@ from math import cos, pi, sin
 import beast_kit
 import gaits
 from beast_joints import risen
-from beast_kit import far, mirrored, moved, part
+from beast_kit import far, moved, part
 from beasts import PARTS
 
 SIDE, FRONT, BACK = 0, 1, 2
