@@ -30,7 +30,7 @@
   brood: 1
   sprite: goat
   frames: 32
-  shade: 0.72
+  shade: 0.66
   walk: 6
   call: 3
   sit: 2
@@ -87,7 +87,7 @@
   count: 0
   sprite: buck
   frames: 37
-  shade: 0.72
+  shade: 0.66
   walk: 6
   attack: 5
   warns: 2
@@ -142,7 +142,7 @@
   count: 0
   sprite: kid
   frames: 32
-  shade: 0.72
+  shade: 0.66
   walk: 6
   call: 3
   sit: 2

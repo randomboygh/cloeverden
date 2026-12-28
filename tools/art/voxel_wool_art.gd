@@ -16,8 +16,8 @@ const WOOD_DARK := Color(0.45, 0.27, 0.16)
 const IRON := Color(0.5, 0.52, 0.58)
 const WOOL := Color(0.96, 0.93, 0.85)
 const WOOL_DARK := Color(0.82, 0.77, 0.67)
-const DOWN := Color(0.78, 0.74, 0.71)
-const DOWN_DARK := Color(0.62, 0.58, 0.57)
+const DOWN := Color(0.61, 0.58, 0.61)
+const DOWN_DARK := Color(0.49, 0.46, 0.5)
 const CORD := Color(0.86, 0.79, 0.62)
 
 

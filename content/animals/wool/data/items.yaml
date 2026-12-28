@@ -90,7 +90,7 @@
   icon: down_shawl
   wear_on: neck
   look: down_shawl
-  cloth: ["#c9c2bb", "#a39b98", "#7a7274"]
+  cloth: ["#8a838c", "#6c6570", "#4c4754"]
   warmth: 5
 - id: felt_boots
   title: "[animals.items.felt_boots]"
