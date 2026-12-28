@@ -86,9 +86,9 @@ def lion_side(pose, _ground):
     return [
         pose(body_by=(-1, 1), head_by=(0, 2)),
         pose(((2, 0), (2, 0)), ((-1, 0), (0, 0)), (-2, 2), (1, 2), (0, -1)),
-        laid_over(pose(((-5, 0), (-4, 0)), ((3, 4), (4, 4)), (1, -2), (-1, -1), (0, 1)), RAISED),
-        laid_over(pose(((-5, 1), (-4, 1)), ((3, 4), (4, 3)), (4, -1), (0, 0), (0, 1)), STRIKES),
-        laid_over(pose(((-3, 0), (-2, 0)), ((3, 0), (4, 0)), (4, 1), (0, 1)), PRESSES),
+        laid_over(pose(((-5, 0), (-4, 0)), ((3, 4), (4, 4)), (1, -2), (-1, -1), (0, 1)), RAISED, edged=False),
+        laid_over(pose(((-5, 1), (-4, 1)), ((3, 4), (4, 3)), (4, -1), (0, 0), (0, 1)), STRIKES, edged=False),
+        laid_over(pose(((-3, 0), (-2, 0)), ((3, 0), (4, 0)), (4, 1), (0, 1)), PRESSES, edged=False),
         pose(body_by=(2, 0), head_by=(0, 1)),
     ]
 
