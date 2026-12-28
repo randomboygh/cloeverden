@@ -4,13 +4,15 @@ A fish is drawn once from the side and once from above, as rows of letters witho
 tail beating are those drawings swayed, the leap of the salmon on their run is the same bent along a curved spine, the outline
 put round last. `build(name)` gives the side (facing right), coming at the camera and going away, the last two seen from above,
 as the camera looks down on a river. A row: still, eight of the tail beating, then the fins stirring or, of the salmon on their
-run, three of the leap (rising, at the top, falling).
+run, those of the leap (LEAP: rising, over the top, falling).
 """
 
 import math
 
 from small_kit import frame, half, outlined, rows
 
+# The leap by the way its middle points and how its back is bent (degrees), rising, over the top and falling.
+LEAP = ((52, -26), (36, 6), (18, 40), (0, 58), (-18, 40), (-36, 6), (-52, 26))
 # Still, then a round of the beat of the tail.
 BEATS = (None,) + tuple(i / 8 for i in range(8))
 
@@ -414,11 +416,11 @@ def fish(name):
     if leaps:
         axis = len(side) / 2 + 0.5
         put = lambda cells: place(cells, middle, 3)
-        east += [put(bend(side, axis, 48, -24)), put(bend(side, axis, 0, 58)), put(bend(side, axis, -48, 24))]
+        east += [put(bend(side, axis, heading, curve)) for heading, curve in LEAP]
         # From above foreshortened, or the half of it that is out of the water.
         short, end = squash(above, long - 2), above[::-1][: long * 4 // 7]
-        north += [put(grid(above)), put(grid(short)), put(grid(end))]
-        south += [put(grid(above[: long * 4 // 7])), put(grid(short[::-1])), put(grid(above[::-1]))]
+        north += [put(grid(above))] * 2 + [put(grid(short))] * 3 + [put(grid(end))] * 2
+        south += [put(grid(above[: long * 4 // 7])), put(grid(above[: long * 5 // 7]))] + [put(grid(short[::-1]))] * 3 + [put(grid(above[::-1]))] * 2
     else:
         still = side[:-1] + ["." + side[-1][:-1]]
         east.append(grid(still))

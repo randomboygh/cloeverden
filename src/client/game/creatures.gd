@@ -88,9 +88,7 @@ const JUMP := 3.0
 const IDLE_GAP := Vector2(2.0, 6.0)
 const IDLE_HOLD := Vector2(0.4, 0.9)
 const IDLE_LONG := Vector2(1.5, 3.5)
-## A fish's leap out of the water: how far into it (Animal.hop) it is level at the top, between rising and falling, and
-## how far into it it no longer turns round.
-const LEAP_TOP := Vector2(0.38, 0.64)
+## How far into its leap out of the water (Animal.hop) a fish no longer turns round.
 const LEAP_TURNED := 0.15
 ## Seconds after a leap it does not turn round in either.
 const LEAP_SETTLES := 0.3
@@ -161,7 +159,7 @@ const NEST_FORWARD := 3.0 / 16.0
 ## Seconds each frame of its flinch at a blow shows, and each frame of its death (the
 ## last stays).
 const HURT_FRAME := 0.15
-const DEATH_FRAME := 0.2
+const DEATH_FRAME := 0.12
 ## A body (a carcass naming the species, see show_bodies) and the beast it was come in
 ## either order, the carcass with the chunk's things on the ground and the beast's going
 ## with the animals: each waits BODY_WAIT seconds for the other, taken for it within
@@ -193,9 +191,9 @@ const FLINCH_SLACK := 0.75
 const FLASH_HOLD := 0.08
 const FLASH_TIME := 0.22
 const BLOW_HEIGHT := 0.3
-## A bird of the flocks in the air (Wings): how much later in their beat the wings of each next one are (frames), how many
+## A bird of the flocks in the air (Wings): how much later in their beat the wings of each next one are (shares of it), how many
 ## beats it makes from a glide to the next, and how far off its way (of an eighth of a turn) it keeps the view it has.
-const WAVE := 0.9
+const WAVE := 0.11
 const GLIDE_ROUND := 5.0
 const OCTANT_KEEP := 0.62
 ## Higher than SHARP_UNDER over the ground (world units) it goes out of focus, BLUR_RISE pixels a unit, BLUR_MOST at most.
@@ -270,6 +268,9 @@ class Kind:
 	var cry_aside := false
 	## Whether its idle frames are one animation.
 	var idle_anim := false
+	## Seconds each of its idle frames shows (`idle_times`), and whether it lies down in rings to warn and to strike (`coils`).
+	var idle_times: Array = []
+	var coils := false
 	## A fish's leap out of the water, the last of all: rising, at the top, falling.
 	var leap := 0
 	## The frames of one that is ridden (`ridden` of its species), the last of all: standing, its walk and its run with a rider,
@@ -680,6 +681,8 @@ func _build_looks() -> void:
 		k.hurt = mini(spec.get("hurt", 0), after)
 		k.death = mini(spec.get("death", 0), after)
 		k.idle_anim = spec.get("idle_anim", false) == true
+		k.idle_times = spec.get("idle_times", [])
+		k.coils = spec.get("coils", false) == true and k.kneel > 0
 		if String(spec.get("aloft", "")) != "":
 			k.wings = _wings_of(spec)
 			if k.wings != null:
@@ -757,7 +760,7 @@ func _show_aloft(a, look: Look, w: Wings, now: float, delta: float) -> void:
 	elif a.state == "glide":
 		frame = w.beats
 	else:
-		var beat: float = now * w.rate + a.id * WAVE
+		var beat: float = now * w.rate + a.id * WAVE * w.beats
 		frame = posmod(int(beat), w.beats)
 		if w.glides > 0.0:
 			# Some beats, then a glide, each bird in its own time.
@@ -1067,7 +1070,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	if k.leap > 0 and a.hop > 0.0:
 		look.idle = 0
 		look.change_at = now
-		return frames + mini(0 if a.hop < LEAP_TOP.x else 1 if a.hop < LEAP_TOP.y else 2, k.leap - 1)
+		return frames + mini(int(a.hop * k.leap), k.leap - 1)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	# The limp, the cry, the sitting, the run, the hurt and the death come last in the row (see looks).
 	var run: int = k.run
@@ -1095,6 +1098,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.stepping = false
 		look.change_at = now
 		return frames - 1
+	var coils: bool = k.coils and a.state in ["warn", "windup", "bite"]
 	var lies: bool = k.sit > 0 and a.state in ["rest", "freeze"] and not a.moving and not a.flying
 	var broods: bool = lies and a.on_eggs()
 	if look.on_eggs != broods:
@@ -1103,9 +1107,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	if k.kneel > 0:
 		if look.knelt < 0:
 			# First seen: as it is.
-			look.knelt = k.kneel if lies else 0
-		elif lies and look.knelt < k.kneel or not lies and look.knelt > 0:
-			if a.state in RUNS or a.state in FIGHTS or a.flying:
+			look.knelt = k.kneel if lies or coils else 0
+		elif (lies or coils) and look.knelt < k.kneel or not lies and not coils and look.knelt > 0:
+			if a.state in ["windup", "bite"]:
+				look.knelt = k.kneel if coils else 0
+			elif a.state in RUNS or a.state in FIGHTS and not coils and not k.coils or a.flying:
 				look.knelt = 0
 			else:
 				# On its way to the ground, or up from it.
@@ -1113,10 +1119,10 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 				look.bowed = 0
 				look.stepping = false
 				if now >= look.pose_at:
-					look.pose_at = now + KNEEL_FRAME
-					look.knelt += 1 if lies else -1
+					look.pose_at = now + (KNEEL_FRAME * 0.5 if k.coils else KNEEL_FRAME)
+					look.knelt += 1 if lies or coils else -1
 				look.change_at = look.pose_at
-				return frames - run - hurt - k.death - k.sit - k.kneel + clampi(look.knelt - (1 if lies else 0), 0, k.kneel - 1)
+				return frames - run - hurt - k.death - k.sit - k.kneel + clampi(look.knelt - (1 if lies or coils else 0), 0, k.kneel - 1)
 	if lies:
 		# Lying down: on its eggs, awake, in its first sitting frame, asleep in its last. Whether it sits on
 		# eggs may change as it lies there (RemoteWildlife.tended): looked at again in a while.
@@ -1264,8 +1270,18 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	var idles := frames - 1 - walk - hop - attack - tail
 	if idles <= 0 or now < look.change_at:
 		return look.idle
-	if k.bow > 0:
+	if k.bow > 0 and k.idle_times.is_empty():
 		return _stand(k, look, 1 + walk + idles, now)
+	if not k.idle_times.is_empty():
+		# One idle animation, each frame for a time of its own.
+		var next := look.idle - walk if look.idle > 0 else 0
+		if next >= mini(idles, k.idle_times.size()):
+			look.idle = 0
+			look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
+			return 0
+		look.idle = 1 + walk + next
+		look.change_at = now + k.idle_times[next]
+		return look.idle
 	if k.idle_anim:
 		# One idle animation: played through now and then, back to standing.
 		if look.idle == 0:
