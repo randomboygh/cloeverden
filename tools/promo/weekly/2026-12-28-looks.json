@@ -1,0 +1,76 @@
+{
+  "about": "Themed video «Looks» of 2026-12-28: how the picture looks, PRs #1806-#1901 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-looks.gd.",
+  "fps": 24,
+  "week": [
+    "2026-12-26",
+    "2026-12-27"
+  ],
+  "caption_y": 0.2,
+  "scenes": [
+    {
+      "shot": "looks-lcd",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Play on a retro LCD",
+      "prs": [
+        1863
+      ]
+    },
+    {
+      "shot": "looks-lights",
+      "seconds": 6.5,
+      "kind": "improved",
+      "title": "Colors dance on water",
+      "prs": [
+        1806,
+        1809
+      ]
+    },
+    {
+      "shot": "looks-lens",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Leaves brush the lens",
+      "prs": [
+        1865
+      ]
+    },
+    {
+      "shot": "looks-tilt",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Turn it into a toy town",
+      "prs": [
+        1895
+      ]
+    },
+    {
+      "shot": "looks-map",
+      "seconds": 7.5,
+      "kind": "improved",
+      "title": "Hills rise on your map",
+      "prs": [
+        1882
+      ],
+      "caption_y": 0.59,
+      "caption_to": 4.6
+    },
+    {
+      "shot": "looks-frost",
+      "seconds": 9.0,
+      "kind": "improved",
+      "title": "Watch frost glitter",
+      "prs": [
+        1901
+      ]
+    }
+  ],
+  "music": {
+    "score": "tools/promo/weekly/2026-12-28-looks.score.yaml"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "See it in a new light",
+    "line": "What's new: Dec 26 - 27"
+  }
+}
