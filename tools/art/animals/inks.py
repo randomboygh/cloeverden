@@ -203,7 +203,7 @@ GOATS = {
         "y=d9a08c E=ffffff e=0c0a0e n=2a2428 q=cfc4b6 B=6a6068 h=b9ae98 j=7a705f L=3d3841 l=2d2931 m=221f26 H=1a171c G=141216 "
         "T=2a262e t=e9e2d6 u=d99088 U=a8645e Z=9a4a4e s=504a53"
     ),
-    "pied": read(
+    "pinto": read(
         "k=1e191a 1=f8f1e3 2=e3d9c9 3=c1b5a8 4=978c84 a=7a4a30 b=613825 c=4a2b1e D=f8f1e3 w=f8f1e3 C=7a4a30 F=f3e8d6 x=613825 "
         "y=d99a88 E=ffffff e=0e0b0c n=3a2826 q=d9b8a0 B=94603c h=b8ab90 j=7d705a L=efe6d8 l=c9beb0 m=9b9088 H=33292a G=241d1e "
         "T=f8f1e3 t=e3d9c9 u=efaa9e U=cc8078 Z=9a4a4e s=f8f1e3"

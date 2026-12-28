@@ -1,6 +1,6 @@
 """The goats standing, as parts of letters: the doe, the buck and the kid, in the form of small_parts.py.
 
-The forequarters, the neck and the head have letters of their own (a, b, c and C, c), so that a pied coat is dark in front and
+The forequarters, the neck and the head have letters of their own (a, b, c and C, c), so that a pinto coat is dark in front and
 white behind with no patches drawn.
 """
 

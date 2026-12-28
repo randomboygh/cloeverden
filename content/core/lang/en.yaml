@@ -2251,6 +2251,8 @@
 "[field.creatures.naps.about]": "For what share of a day a plant eater of the day lies at noon; 0: not at all"
 "[field.creatures.speed]": "Speed"
 "[field.creatures.speed.about]": "Units per second at a run"
+"[field.creatures.step_cells]": "Ledge, cells"
+"[field.creatures.step_cells.about]": "How high a sheer ledge it goes up and down: a goat two cells, the others one. A kept one told to stay goes no higher than the others"
 "[field.creatures.sight]": "Sight"
 "[field.creatures.sight.about]": "Units it sees"
 "[field.creatures.human_wariness]": "Fear of people"

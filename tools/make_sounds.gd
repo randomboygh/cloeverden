@@ -163,6 +163,9 @@ const SOUNDS := {
 	"chick": ["animals/chicken", 3, false],
 	"sheep": ["animals/sheep", 4, false],
 	"lamb": ["animals/sheep", 3, false],
+	"goat": ["animals/goat", 4, false],
+	"billy_goat": ["animals/goat", 3, false],
+	"kid": ["animals/goat", 3, false],
 	"cow": ["animals/cow", 4, false],
 	"bull": ["animals/cow", 3, false],
 	"bull_snort": ["animals/cow", 3, false],
@@ -1795,6 +1798,26 @@ func _sheep(v: int) -> PackedFloat32Array:
 func _lamb(_v: int) -> PackedFloat32Array:
 	var b := _bleat(rng.randf_range(370.0, 420.0), rng.randf_range(0.45, 0.62), 1.32, rng.randf_range(9.0, 10.5))
 	return Synth.normalize(b, 0.42)
+
+
+## A goat's bleat, «me-e-e»: higher than a sheep's, harder and more shaken; every other time two short ones.
+func _goat(v: int) -> PackedFloat32Array:
+	var f := rng.randf_range(255.0, 295.0)
+	if v % 2 == 1:
+		var b := _bleat(f, rng.randf_range(0.34, 0.42), 1.16, rng.randf_range(11.0, 12.5))
+		b = _add(b, _bleat(f * 1.05, rng.randf_range(0.5, 0.62), 1.16, rng.randf_range(11.5, 13.0)), 0.9, float(b.size()) / Synth.RATE + 0.1)
+		return Synth.normalize(b, 0.48)
+	return Synth.normalize(_bleat(f, rng.randf_range(0.7, 0.95), 1.16, rng.randf_range(11.0, 13.0)), 0.48)
+
+
+## A billy's: low and hoarse.
+func _billy_goat(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_bleat(rng.randf_range(150.0, 172.0), rng.randf_range(0.6, 0.85), 1.04, rng.randf_range(10.0, 11.5)), 0.5)
+
+
+## A kid's: thin and short, almost a cry.
+func _kid(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_bleat(rng.randf_range(480.0, 560.0), rng.randf_range(0.36, 0.5), 1.42, rng.randf_range(12.0, 14.0)), 0.42)
 
 
 ## A low, «m-mu-u-u», of pitch `f`, `d` seconds long: a hum through the nose that opens, `opens` of the way through, into a

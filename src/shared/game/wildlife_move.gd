@@ -373,6 +373,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 	else:
 		a.hop = 0.0
 		a.lift = 0.0
+		if a.ledge > 0.0:
+			a.ledge = maxf(0.0, a.ledge - delta)
+			a.lift = sin(PI * a.ledge / LEDGE_TIME) * LEDGE_HIGH
 		var grip: float = spec.speed * (FLEE_GRIP if turned or a.state in ["flee", "charge", "circle"] else GRIP)
 		if a.state in ["rush", "bite"]:
 			grip = INF
@@ -384,6 +387,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			# Still: right at its depth over the floor it last looked at.
 			a.pos.y = a.floor_y + DIP * CELL - a.dip
 			a.target.y = a.pos.y
+		elif a.ledge > 0.0 and a.floor_y > 0.0:
+			# Stopped at the edge of a ledge it leapt onto: right on it.
+			a.pos.y = lerpf(a.pos.y, a.floor_y, minf(1.0, delta * 12.0))
 		_catch(a, spec)
 		return
 	if v.length() > d and a.hop == 0.0 and not turned:
@@ -396,7 +402,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		ny = a.floor_y
 	else:
 		ny = _look_floor(a, spec, np)
-	if ny > 0.0 and ((spec.swims and not spec.ashore) or absf(ny - a.pos.y) <= MAX_STEP):
+	if ny > 0.0 and ((spec.swims and not spec.ashore) or absf(ny - a.pos.y) <= _step_of(a, spec)):
+		if absf(ny - a.pos.y) > MAX_STEP and not diver:
+			a.ledge = LEDGE_TIME
 		if diver:
 			# At its own depth, never under the bed of shallower water ahead.
 			a.dip = minf(a.dip, _deepest(a))
@@ -451,6 +459,39 @@ func _dive(a: Animal, delta: float) -> void:
 ## DIP at the least.
 func _deepest(a: Animal) -> float:
 	return clampf(a.room - BED_GAP * CELL, DIP * CELL, DEEPEST * CELL)
+
+
+## How high a sheer step animal `a` of species `spec` goes up or down in its walk, in world units: MAX_STEP, or as many cells as
+## its kind can (`step_cells`, a goat's 2). A kept one told to stay goes no higher than the others: it does not leave its yard
+## over a low wall.
+static func _step_of(a: Animal, spec: Dictionary) -> float:
+	var cells: int = spec.get("step_cells", 1)
+	return MAX_STEP if cells <= 1 or a.owner >= 0 and a.stay.is_finite() else MAX_STEP + (cells - 1) * CELL
+
+
+## Where animal `a` that goes up ledges flees (a goat): of a few ways off from the threat, `away` and to both sides of it, the
+## one that brings it highest within FLEE_FAR, over a ledge what hunts it does not go up if there is one; straight on where the
+## land is flat.
+func _flee_up(a: Animal, spec: Dictionary, away: Vector3) -> Vector3:
+	var step := _step_of(a, spec)
+	var best := a.pos + away * FLEE_FAR
+	var most := 0.0
+	for turn: float in FLEE_TURNS:
+		var way := away.rotated(Vector3.UP, turn)
+		var y := a.pos.y
+		var up := 0.0
+		for i in range(1, int(FLEE_FAR / CELL) + 1):
+			var at := a.pos + way * (i * CELL)
+			var on := _floor_for(a, spec, at.x, at.z, y)
+			if on <= 0.0 or absf(on - y) > step:
+				break
+			up = maxf(up, on - a.pos.y + (LEDGE_WORTH if on - y > MAX_STEP else 0.0))
+			y = on
+		# A way a little lower than another is not worth a turn.
+		if up > most + CELL * 0.5:
+			most = up
+			best = a.pos + way * FLEE_FAR
+	return best
 
 
 ## A climber up a tree goes up or down its trunk at CLIMB_SPEED toward its target, the
@@ -511,6 +552,8 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 	var speed: float = spec.speed * (1.0 if a.state == "flee" or a.state == "hunt" else 0.7)
 	if a.state == "hunt" and a.prey != null:
 		a.target = a.prey.pos
+	elif spec.swims and not _hulls.is_empty() and Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z).length_squared() < DESCENT * DESCENT:
+		a.target = _beside_hulls(a, a.target)
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
 	var d := to.length()
 	var want := Vector2.ZERO

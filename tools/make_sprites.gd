@@ -74,6 +74,7 @@ const WORN := {
 	"wool_sweater": ["sweater", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
 	"wool_sweater_sleeves": ["sleeves", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
 	"wool_hat": ["knit_hat", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"down_shawl": ["shawl", "c9c2bb", "a39b98", "7a7274", "ece7e0", "c9c2bb"],
 	"wool_scarf": ["scarf", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
 	"felt_boots": ["felt_boots", "b4b4b8", "8a8a92", "5c5c66"],
 	"down_jacket": ["jacket", "5f97aa", "437488", "2f5566", "ced2dd", "9ea4b8"],

@@ -2251,6 +2251,8 @@
 "[field.creatures.naps.about]": "Какую долю суток дневной травоядный зверь лежит в полдень; 0: не лежит"
 "[field.creatures.speed]": "Скорость"
 "[field.creatures.speed.about]": "Единиц в секунду на бегу"
+"[field.creatures.step_cells]": "Уступ, кубов"
+"[field.creatures.step_cells.about]": "На какой отвесный уступ зверь поднимается и с какого спускается: коза на два куба, остальные на один. Свой зверь, которому велено стоять, выше остальных не лазает"
 "[field.creatures.sight]": "Зрение"
 "[field.creatures.sight.about]": "На сколько единиц видит"
 "[field.creatures.human_wariness]": "Боязнь людей"

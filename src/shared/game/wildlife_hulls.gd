@@ -138,3 +138,18 @@ func _over_hull(a: Animal, by: Vector2, seconds: float) -> bool:
 			if h.off(p).length() < h.wide + a.radius + HULL_LEAP:
 				return true
 	return false
+
+
+## Where a bird coming down on the water at `to` comes down: beside a hull that lies there, not in it; `to` where none does.
+func _beside_hulls(a: Animal, to: Vector3) -> Vector3:
+	for h: Hull in _hulls:
+		var off := h.off(Vector2(to.x, to.z))
+		var far := off.length()
+		var clear := h.wide + a.radius + HULL_CLEAR
+		if far >= clear:
+			continue
+		var out := off / far if far > 0.001 else Vector2(-h.ahead.y, h.ahead.x)
+		var by := out * (clear - far + 0.01)
+		if water_top(to.x + by.x, to.z + by.y) > -INF:
+			return to + Vector3(by.x, 0.0, by.y)
+	return to

@@ -169,10 +169,11 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: heat lightning held", {"heat": true}],
 	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).
 	["novelties, day: hail lying on the ground", {"weather": "hail", "ground": {"hail_lies": 1.0}}],
-	# A yard of hens, of sheep, of cows, of horses (BenchFlock): the animals drawn, their marks, the yard's rules.
+	# A yard of hens, of sheep, of cows, of billy goats, of horses (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
 	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
+	["novelties, day: a yard of 24 billy goats", {"flock": 24, "flock_gives": ["wool", "patient"]}],
 	["novelties, day: a yard of 24 saddled horses", {"flock": 24, "flock_gives": ["rides"]}],
 	# The trails a hunter reads (BenchTrails): beasts walking past, the prints and the trodden grass behind each.
 	["novelties, day: trails of 12 beasts", {"trails": 12}],

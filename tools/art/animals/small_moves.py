@@ -12,7 +12,7 @@ from small_parts import BARE, BEASTS
 HORSES = ["wild", "bay", "chestnut", "pinto", "grey", "black"]
 CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
 SHEEP = ["wild", "white", "faced", "grey", "black"]
-GOATS = ["wild", "white", "brown", "black", "pied"]
+GOATS = ["wild", "white", "brown", "black", "pinto"]
 HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],

@@ -155,6 +155,7 @@ const RAMPS := {
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
 	# What is knitted of it: greyer and a shade deeper, as on the figure the sun would melt the wool's own tones into the skin.
+	"shawlcloth": ["#3a3436", "#7a7274", "#a39b98", "#c9c2bb", "#ece7e0"],
 	"knit": ["#38322a", "#6f665c", "#a0968a", "#d0c8ba", "#f0eae0"],
 	# The cloth of the down jacket, and a wild goose's back (animals/flocks).
 	"downcloth": ["#1f3440", "#2f5566", "#437488", "#5f97aa", "#86b9c8"],
