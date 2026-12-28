@@ -1,5 +1,5 @@
 {
-  "about": "Themed video «Looks» of 2026-12-28: the picture's styles, PRs #1863-#1922 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-looks.gd.",
+  "about": "Themed video «Looks» of 2026-12-28: how the picture looks, PRs #1806-#1901 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-looks.gd.",
   "fps": 24,
   "week": [
     "2026-12-26",
@@ -17,23 +17,23 @@
       ]
     },
     {
-      "shot": "looks-lilac",
+      "shot": "looks-lights",
       "seconds": 6.5,
-      "kind": "new",
-      "title": "Paint the night lilac",
+      "kind": "improved",
+      "title": "Colors dance on water",
       "prs": [
-        1922
+        1806,
+        1809
       ]
     },
     {
-      "shot": "looks-ink",
+      "shot": "looks-lens",
       "seconds": 6.5,
       "kind": "new",
-      "title": "Walk into an ink sketch",
+      "title": "Leaves brush the lens",
       "prs": [
-        1922
-      ],
-      "caption_y": 0.565
+        1865
+      ]
     },
     {
       "shot": "looks-tilt",
@@ -70,7 +70,7 @@
   },
   "end": {
     "seconds": 4.0,
-    "subtitle": "Pick your look",
+    "subtitle": "See it in a new light",
     "line": "What's new: Dec 26 - 27"
   }
 }

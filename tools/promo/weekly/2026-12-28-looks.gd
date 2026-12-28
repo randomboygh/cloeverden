@@ -1,15 +1,15 @@
 extends RefCounted
-## The shots of the themed video «Looks» of 2026-12-28 (the picture's styles, PRs #1863-#1922): tools/promo/make_weekly.py
+## The shots of the themed video «Looks» of 2026-12-28 (how the picture looks, PRs #1806-#1901): tools/promo/make_weekly.py
 ## renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md, «The weekly video»). Keys as in
-## tools/shot/shots.gd; a look is put on inside the clip as its setting puts it on, by a function here (`film`,
+## tools/shot/shots.gd; what changes inside a clip (a look put on, a lamp lit, a gust) is done by a function here (`film`,
 ## tools/shot/film.gd), and the scene goes on under it. 24 frames a second, a beat of the melody is 12 frames, and the
-## looks change on its beats.
+## changes fall on it.
 
 const Film := preload("res://tools/shot/film.gd")
-const Crt := preload("res://src/client/view/crt.gd")
+const Crt := preload("res://src/client/view/camera/crt.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const AirEffects := preload("res://src/client/view/air_effects.gd")
+const AirEffects := preload("res://src/client/view/effects/air_effects.gd")
 
 ## What every scene has: a clip without the interface, the land settled first, close up (×7 on 9:16), high shadows.
 const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "shadows_all": true, "shadow_quality": 4,
@@ -30,22 +30,20 @@ static var SHOTS := {
 			[4, 4, 6, 5, "plants:carrot_seeds", 0.6, true]],
 		"route": [[-30, -7, 1], [170, 7, 1]], "camera": [[-30, -4, 0], [170, 4, 0]], "run_up": 30,
 		"frames_every": 158}.merged(CLIP),
-	# The lilac palette (#1922): two friends by a fire in an autumn wood at night.
-	"looks-lilac": {"film": _lilac, "at": [262, -620], "time": 0.93, "season": 2, "moon": 0.9,
+	# The trails of lights on the water (#1806, #1809): a night walk along a palm beach, lamps of four colours light up one
+	# after another, each with a trail of its own colour over the surf.
+	"looks-lights": {"film": _lights, "at": [-1355, -2801], "time": 0.95, "season": 1, "moon": 0.0, "beasts": [],
+		"looks": {"build": "stocky", "skin": 6, "hair": "curls", "hair_colour": 4, "eyes": 1, "face": "beard"},
+		"wear": [["tools:bandana", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_yellow"], "tools:leather_trousers", "tools:sandals"],
+		"clear_trees": [-7, -1, 28, 14], "clear_leaves": true,
+		"route": [[-30, -4, 0], [170, 17, 0]], "camera": [[-30, 0, 3], [170, 15, 3]], "run_up": 30,
+		"frames_every": 158}.merged(CLIP),
+	# Leaves past the lens (#1865): a windy day in an autumn maple wood.
+	"looks-lens": {"film": _lens, "at": [262, -620], "time": 0.42, "season": 2, "wind": 0.2, "gust": 1.5, "beasts": [],
 		"looks": {"build": "thin", "skin": 4, "hair": "long", "hair_colour": 9, "eyes": 4, "face": "blush"},
-		"wear": [["tools:bandana", "plants:dye_yellow"], ["animals:wool_sweater", "plants:dye_green"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
-		"clear_trees": [-9, -3, 9, 26], "clear_leaves": true, "litter": true, "level": [-9, -3, 9, 14], "mow": [-10, -5, 10, 14],
-		"put": [["core:campfire", [0, 4], {"fuel": 2000.0}], ["tools:hide_tent", [4, 0]], ["tools:tent", [-5, 0]]],
-		"company": [{"name": "Rowan", "at": [-2.6, 4.4], "face": [0, 4.4], "gear": {"body": "animals:wool_sweater", "legs": "tools:leather_trousers", "feet": "tools:high_boots"},
-			"dyes": {"body": "plants:dye_blue"}, "looks": {"build": "stocky", "skin": 6, "hair": "short", "hair_colour": 4, "eyes": 1, "face": "long_beard"},
-			"does": [[-20, "gesture", "sit", 400]]}],
-		"route": [[-20, 2.6, -1], [44, 2.6, 4.4]], "camera": [[0, 0, 1.5], [158, 0, 3.0]], "run_up": 24, "no_marks": true,
-		"acts": [[60, 260, "gesture", "sit"]], "frames_every": 158}.merged(CLIP),
-	# The ink drawing (#1922): a walk along a palm beach.
-	"looks-ink": {"film": _ink, "at": [-1355, -2801], "time": 0.42, "season": 1,
-		"looks": {"build": "stocky", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
-		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_yellow"], "tools:leather_trousers", "tools:high_boots"],
-		"route": [[-30, -3, 0], [170, 10, 0]], "camera": [[-30, 0, 0.5], [170, 7, 0.5]], "run_up": 30,
+		"wear": [["tools:hood", "plants:dye_blue"], ["animals:poncho", "plants:dye_teal"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
+		"clear_trees": [-9, -3, 18, 26], "clear_leaves": true, "litter": true, "level": [-9, -3, 18, 14], "mow": [-10, -5, 18, 14],
+		"route": [[-30, -4, 1], [170, 8, 1]], "camera": [[-30, 0, 1], [170, 6, 1]], "run_up": 30,
 		"frames_every": 158}.merged(CLIP),
 	# Tilt shift (#1895): a village with its hens, a toy town once the look is on; the camera goes slowly over it.
 	"looks-tilt": {"film": _tilt, "at": [320, -316], "time": 0.40, "season": 1,
@@ -71,9 +69,9 @@ static var SHOTS := {
 		"clear_trees": [-9, -4, 14, 22], "mow": [-10, -6, 16, 8], "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:raspberry", 12], ["plants:apple", 5], ["tools:torch", 3]],
 		"frames_every": 184}.merged(CLIP),
-	# Frost on the glass (#1901): it grows in plumes from the edges on a sunny winter morning and glitters as the phone is
+	# Frost on the glass (#1901): it grows in plumes from the edges on a winter evening at sunset and glitters as the phone is
 	# tilted. The end card lies over the last seconds.
-	"looks-frost": {"film": _frost, "at": [2656, 1553], "time": 0.7, "season": 3, "snow": 1.0, "air": -20.0, "beasts": [],
+	"looks-frost": {"film": _frost, "at": [2656, 1553], "time": 0.74, "season": 3, "snow": 1.0, "air": -20.0, "beasts": [],
 		"looks": {"build": "normal", "skin": 5, "hair": "bun", "hair_colour": 3, "eyes": 4, "face": "blush"},
 		"wear": [["animals:wool_hat", "plants:dye_red"], ["animals:wool_sweater", "plants:dye_teal"], "animals:wool_scarf", "tools:leather_trousers", "animals:felt_boots"],
 		"clear_trees": [-60, -5, 14, 60], "clear_leaves": true, "mow": [-14, -4, 14, 12],
@@ -85,15 +83,34 @@ static var SHOTS := {
 
 ## The world as it is, on a pocket game's glass from the fourth beat, and inverted from the ninth.
 static func _lcd(f: Film, i: int) -> void:
-	_look(f, Crt.LCD + 1 if i >= 108 else Crt.LCD if i >= 48 else 0, 0)
+	var crt: int = Crt.LCD + 1 if i >= 108 else Crt.LCD if i >= 48 else 0
+	if f.memo.get("look") != crt:
+		f.memo.look = crt
+		f.main.view.set_look(crt, 0, 0)
 
 
-static func _lilac(f: Film, i: int) -> void:
-	_look(f, 0, Crt.RETRO_LILAC if i >= 60 else 0)
+## The lamps: the frame each lights up at, its kind, and where it stands (cells off the player's first place).
+const LAMPS := [[-10, "tools:lantern", 1, 5], [24, "tools:sulfur_lantern", 7, 5], [60, "tools:glow_lamp", 13, 5], [96, "tools:firefly_jar", 19, 5]]
 
 
-static func _ink(f: Film, i: int) -> void:
-	_look(f, Crt.INK_DRAWING if i >= 48 else 0, 0)
+static func _lights(f: Film, i: int) -> void:
+	var main = f.main
+	if f.first:
+		# Shots hold the lights' flicker, and those set down later would stay dark.
+		main.effects.flicker_clock = 0.0
+	for l: Array in LAMPS:
+		if i == l[0]:
+			var x := floori(f.home.x / WorldData.CELL) + int(l[2])
+			var z := floori(f.home.z / WorldData.CELL) + int(l[3])
+			main.session.placed.put_light(l[1], Vector3i(x, main.world.surface_y(x, z), z))
+
+
+## The gusts of the clip, each with a few leaves (NearAir sends them in by the wind).
+static func _lens(f: Film, i: int) -> void:
+	var near = f.main.effects.near
+	if f.first:
+		near._rng.seed = 5
+	near._next = 0.0 if i in [-6, 48, 102] else 100.0
 
 
 ## The strong tilt shift comes in over half a second from the fourth beat (its passes are on from before the clip: switched on
@@ -110,13 +127,6 @@ static func _tilt(f: Film, i: int) -> void:
 	tilt._rects[1].material.set_shader_parameter("rich", l.rich * k)
 	tilt.glass_mat.set_shader_parameter("tilt", t)
 	f.main.view.grade_mat.set_shader_parameter("tilt", t)
-
-
-## The screen effect `crt` and the palette `palette`, as the settings set them.
-static func _look(f: Film, crt: int, palette: int) -> void:
-	if f.memo.get("look") != [crt, palette]:
-		f.memo.look = [crt, palette]
-		f.main.view.set_look(crt, palette, 0)
 
 
 # --- The map ----------------------------------------------------------------------------------
