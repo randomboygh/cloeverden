@@ -408,6 +408,8 @@ const RIDE_LIFT := 0.015
 ## many pixels up from the ground, how many to the right, whether at a gallop], and on a cart how far it is from where it
 ## stands to the seat (a Vector3 in the world); so much nearer the camera than the animal.
 var seat: Array = []
+## How much nearer the camera still it is drawn there, as the animal is over rising ground (Creatures.rider_lift).
+var seat_lift := 0.0
 const SEAT_LIFT := 0.01
 ## Another is on this figure's back (Others): its silhouette through what hides it is left out, else it shows over them.
 var bears := false
@@ -1015,7 +1017,7 @@ func place_sprite() -> void:
 	if mount != null:
 		lift = mount._lift + (RIDE_LIFT if way_drawn in ["n", "ne", "nw"] else -RIDE_LIFT)
 	if not seat.is_empty():
-		lift = SEAT_LIFT
+		lift = SEAT_LIFT + seat_lift
 	if lift != _lift:
 		_lift = lift
 		sprite.material_override.set_shader_parameter("depth_lift", lift)
