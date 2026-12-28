@@ -45,7 +45,9 @@ const FLEE_FAR := 6.0
 const FLEE_TURNS: Array[float] = [0.0, 0.5, -0.5, 1.0, -1.0]
 const LEDGE_WORTH := 1.0
 ## The share of its species' `speed` an animal walks at when nothing hurries it.
-const STROLL := 0.3
+const STROLL := 0.25
+## The same of a fish.
+const SWIM := 0.3
 ## How near (cells) to a fence or a shut gate an animal comes (see _fenced): about half its
 ## body, so a fast one does not slip through the rails between two steps.
 const FENCE_GAP := 0.25

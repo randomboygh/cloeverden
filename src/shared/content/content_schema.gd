@@ -1008,6 +1008,17 @@ const SCHEMAS := {
 		# Of its idle frames those with its head down at the ground: [the first one's number in the row, how many], shown as
 		# it drinks ([]: all the idle ones).
 		"graze": {"type": "list", "of": "int", "default": []},
+		# How many idle frames right before those of `graze` are its head on the way down (up again backwards); the idle ones
+		# after them are small stirrings as it stands: its tail one way and the other, last its head up.
+		"bow": {"type": "int", "min": 0, "default": 0},
+		# Frames right before the `sit` ones of it going down to lie (getting up backwards); whether the last but one of the
+		# `sit` ones is the last breathing in.
+		"kneel": {"type": "int", "min": 0, "default": 0},
+		"breathes": {"type": "bool", "default": false},
+		# The way a round of its walk covers in its picture (world units; 0: by its mass). One that goes in leaps: from when to
+		# when in a round (0..1) it is off the ground; it goes ahead then alone, though the rules move it evenly.
+		"stride": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
+		"bounds": {"type": "list", "of": "float", "default": []},
 		"flies": {"type": "bool", "default": false},
 		# The creature the main menu shows sitting on the game's name (the first one marked).
 		"menu": {"type": "bool", "default": false},

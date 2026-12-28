@@ -1,8 +1,9 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture — sprites/creatures/<sprite>.png
 # of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
-# back; in each the squirrel sitting, the hop's six frames, the idle's six (one animation: it nibbles), asleep (`sit`),
-# the run in long bounds's six, the blow's three, the death's five; killed, it lies on the last till its carcass is taken.
+# back; in each the squirrel sitting, the hop, standing about (it nibbles through the `bow` frames, those of `graze`;
+# its tail; its head up), lying down (`kneel`), asleep (`sit`, breathing), the run in long bounds, the blow, the
+# death; killed, it lies on the last till its carcass is taken.
 # Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices (calls, alarm) — its
 # sounds.yaml.
 - id: squirrel
@@ -16,15 +17,19 @@
   count: 10
   brood: 3
   sprite: squirrel
-  frames: 28
-  walk: 6
-  sit: 1
-  run: 6
+  frames: 43
+  walk: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  bounds: [0.25, 0.85]
+  breathes: true
+  kneel: 2
+  bow: 2
   roost: trees
   biomes: [biomes:forest, biomes:taiga, biomes:meadow]
   calls: squirrel
