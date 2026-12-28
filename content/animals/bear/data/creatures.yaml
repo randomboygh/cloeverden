@@ -44,6 +44,11 @@
   coat: fur
   track: bear
   carcass: carcass
+  # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
+  # everybody waits for it, the days a snare holds it.
+  trap_bait: [raw_meat, perch, plants:honeycomb]
+  trap_days: 8
+  tears_days: 0.0125
   bite: 18
   strike: sweep
   windup: 0.85

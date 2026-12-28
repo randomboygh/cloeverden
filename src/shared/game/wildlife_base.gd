@@ -396,6 +396,8 @@ class Animal:
 	var over_fences := false
 	## The way of one a fence does stop (its species' `raid_fenced`): WayIn, null for the others.
 	var raid_way = null
+	## The cell of the trap for large beasts it is in (WildlifeTraps), null for none.
+	var trap: Variant = null
 	## Attacks (see _fights): the one of the people it goes for (null: none), whether it
 	## hunts them (else it defends itself or its ground), the seconds its fury lasts yet,
 	## the seconds it leaves the people be after a fight, the seconds of its warning left,
@@ -746,6 +748,11 @@ func water_room(x: float, z: float) -> float:
 ## the water for one that comes ashore), DIP under the ice for a fish in frozen water;
 ## 0 or below where it cannot be (water for the one, land for the other).
 func _floor(spec: Dictionary, x: float, z: float) -> float:
+	if placed != null and not placed.set_traps.is_empty():
+		var over: Dictionary = placed.set_traps.get(Vector2i(floori(x / CELL), floori(z / CELL)), {})
+		if not over.is_empty() and Placed.is_pit(over):
+			# The cover of a pit is ground to it.
+			return maxf((over.cell.y + 1) * CELL, ground(x, z))
 	if spec.swims:
 		var top := water_top(x, z)
 		if top == -INF and spec.ashore:

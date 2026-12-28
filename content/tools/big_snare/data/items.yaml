@@ -1,3 +1,9 @@
+# Items of the "Big snare" bundle of the "Tools and crafting" mod: a noose of rope on a bent stem, for large beasts. It is
+# set down on the ground and baited like the live trap; a wild beast of 30 kg and more that sets foot in it, come for the
+# bait (a creature's `trap_bait`) or by chance, is held by the leg as long as its kind takes to tear itself out
+# (`tears_days`: a deer half a day of the game, a bear half a minute), and strikes whoever comes near if it bites
+# (src/shared/game/wildlife_traps.gd). Gone off (drawn as big_snare_sprung.png), it is set again by laying bait into it.
+# The models are drawn by tools/art/voxel_hunt_art.gd.
 - id: big_snare
   title: "[tools.items.big_snare]"
   description: "[tools.items.big_snare.about]"
@@ -7,4 +13,7 @@
   icon: big_snare
   model: big_snare
   prop: big_snare
+  storage: 1
   category: stations
+  trap: 10.0
+  big_trap: noose

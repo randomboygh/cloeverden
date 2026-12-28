@@ -106,6 +106,10 @@ var traps: Array = []
 var hives: Array = []
 ## The homes of wild beasts (an item's `lair`, WildlifeHomes).
 var lairs: Array = []
+## The traps for large beasts (an item's `big_trap`, WildlifeTraps), and those of them that are set by the columns of cells
+## they lie over: each step of a large beast looks there.
+var big_traps: Array = []
+var set_traps := {}
 ## The feeders of the yards (an item's `feeder`), out of which the kept animals eat (Yard).
 var feeders: Array = []
 ## The nests and the coops of the yards (an item's `nest` or `coop`), in which the kept animals lay (Yard).
@@ -128,6 +132,9 @@ static var widest := 2
 ## How far from a station's centre the centre of bellows blowing into it stands, in world units
 ## (blower_of): beside it, a side or a corner touching, or a cell between.
 const BLOW_REACH := 1.6
+## The cells a side of a pit's cover, and what is left of a broken one: its cells taken, nothing in them.
+const PIT_WIDE := 3
+const BROKEN_COVER := [[], [], [], [], [], [], [], [], []]
 ## What a station at work goes before one gone cold by among those with a slot free (alone_station), in slots.
 const WARM_FIRST := 1000
 ## The boxes of a kind whose item has no model: the plain crate VoxelProps draws for
@@ -218,6 +225,15 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		to.footprints[kind] = FIRE_BOXES
 		to.turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
 		to.sizes[kind] = 2
+		return
+	if rec.get("big_trap", "") == "pit":
+		# The cover of a pit is walked over: as high everywhere as the ground round it.
+		var cover: Array = []
+		for i in PIT_WIDE * PIT_WIDE:
+			cover.append(AABB(Vector3(0.0, 0.625, 0.0), Vector3(1.0, 0.375, 1.0)))
+		to.footprints[kind] = cover
+		to.turned[kind] = [cover, cover, cover, cover]
+		to.sizes[kind] = PIT_WIDE
 		return
 	if is_soft(rec):
 		# It takes its cell and stops nothing (is_soft); a cup's middle is by the trunk at its back.
@@ -337,6 +353,9 @@ func boxes_of(e: Dictionary) -> Array:
 		return [fence_boxes(e.join)]
 	if e.get("open", false) and opened_boxes.has(kind):
 		return opened_boxes[kind][e.get("turn", 0)]
+	if e.get("sprung", false) and is_pit(e):
+		# What is left of the cover takes its cells and stops nobody: one falls in.
+		return BROKEN_COVER
 	if turned.has(kind):
 		return turned[kind][e.get("turn", 0)]
 	var whole := AABB(Vector3.ZERO, Vector3.ONE)
@@ -452,7 +471,8 @@ func stand_by(e: Dictionary) -> Vector3:
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
 ## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `sap` the
 ## portions run into a cup hung on a trunk (Taps), `melt` how far snow has melted, `honey` and `bloom` a beehive's (Hives), `empty` the days a beast's home has stood empty (WildlifeHomes), `set_day` the game day it was set down on, by which it grows old
-## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
+## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept), `sprung` a
+## trap for large beasts that went off and `held` the beast in it (held_of).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := _made(item, cell, more)
@@ -523,6 +543,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
 		e.bloom = clampf(float(more.get("bloom", 0.0)), 0.0, 1.0)
+	if rec.get("big_trap", "") != "":
+		e.sprung = more.get("sprung", false) == true
+		e.held = more.held.duplicate() if e.sprung and more.get("held") is Dictionary else {}
 	if rec.get("lair", false):
 		e.empty = maxf(0.0, float(more.get("empty", 0.0)))
 	if rec.get("rope", 0) > 0:
@@ -693,6 +716,10 @@ static func more_of(d: Dictionary) -> Dictionary:
 			more[k] = d[k]
 	if d.get("open") is bool:
 		more.open = d.open
+	if d.get("sprung") is bool:
+		more.sprung = d.sprung
+	if d.get("held") is Dictionary:
+		more.held = held_of(d.held)
 	more.lit = d.get("out", false) != true
 	if d.get("items") is Dictionary:
 		more.items = d.items
@@ -713,6 +740,20 @@ static func more_of(d: Dictionary) -> Dictionary:
 	if not more.has("set_day"):
 		more.set_day = -1
 	return more
+
+
+## The beast in a trap as saved (`d`): {"kind", "tint", "health", "until": the day of the clock it gets free on, -1 before
+## anybody came near it}; {} for none.
+static func held_of(d: Dictionary) -> Dictionary:
+	if not d.get("kind") is String or d.kind == "":
+		return {}
+	var out := {"kind": d.kind, "tint": 0, "health": 1, "until": -1.0}
+	for k: String in ["tint", "health"]:
+		if d.get(k) is int or d.get(k) is float and is_finite(d[k]):
+			out[k] = maxi(int(d[k]), out[k])
+	if (d.get("until") is int or d.get("until") is float) and is_finite(d.until):
+		out.until = float(d.until)
+	return out
 
 
 ## The placed things as plain data for the save.
@@ -1256,6 +1297,11 @@ func _index(e: Dictionary) -> void:
 	if rec.get("lair", false):
 		lairs.append(e)
 		_add_to(_role_chunks.lairs, chunk, e)
+	if is_big_trap(e):
+		big_traps.append(e)
+		if not e.sprung:
+			for c: Vector3i in cells_of(e):
+				set_traps[Vector2i(c.x, c.z)] = e
 	if is_catcher(e):
 		catchers.append(e)
 	if e.has("top"):
@@ -1280,8 +1326,12 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs, big_traps]:
 		_drop(list, e)
+	if is_big_trap(e):
+		for c: Vector3i in cells_of(e):
+			if is_same(set_traps.get(Vector2i(c.x, c.z)), e):
+				set_traps.erase(Vector2i(c.x, c.z))
 	if is_same(balls.get(e.cell), e):
 		balls.erase(e.cell)
 	for role: String in _role_chunks:
@@ -1310,6 +1360,8 @@ func _reindex() -> void:
 	ropes = []
 	cups = []
 	lairs = []
+	big_traps = []
+	set_traps = {}
 	balls = {}
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}}
 	for e: Dictionary in things + lights:

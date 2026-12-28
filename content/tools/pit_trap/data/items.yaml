@@ -1,10 +1,20 @@
+# Items of the "Trap pit" bundle of the "Tools and crafting" mod: the cover of a pit for large beasts. The pit itself,
+# three cells a side and two deep, is dug with a shovel; the cover is laid over it (`big_trap: pit`) and looks like the
+# ground around. People and tame animals walk over it; a wild beast of 30 kg and more that sets foot on it, come for the
+# bait (a creature's `trap_bait`) or by chance, falls in and is held `holds_days` days of the game, then climbs out
+# (src/shared/game/wildlife_traps.gd). A broken cover (drawn as pit_cover_sprung.png) is good for nothing: a new one goes
+# over the same pit. The models are drawn by tools/art/voxel_hunt_art.gd.
 - id: pit_cover
   title: "[tools.items.pit_cover]"
   description: "[tools.items.pit_cover.about]"
   era: core:primitive
-  weight: 6.0
+  weight: 4.0
   stack: 2
   icon: pit_cover
   model: pit_cover
   prop: pit_cover
+  storage: 1
   category: stations
+  trap: 12.0
+  big_trap: pit
+  holds_days: 1.0

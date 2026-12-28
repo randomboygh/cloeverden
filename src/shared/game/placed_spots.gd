@@ -659,7 +659,12 @@ func _spot_at(who, aim: Vector2, level: int, top: int, n: int, offsets: Array[Ve
 		return (Vector2(a) + mid).distance_squared_to(aim) < (Vector2(b) + mid).distance_squared_to(aim))
 	# A hatch goes only into the floor or the ceiling tapped.
 	var levels: Array = [0] if rest == IN_FLOOR else [0, -1, 1]
-	for c in corners.slice(0, 6):
+	var most := 6
+	if rest == OVER_PIT:
+		# From any cell in the pit or at its edge.
+		levels = [0, -1, 1, 2]
+		most = 25
+	for c in corners.slice(0, most):
 		for dy: int in levels:
 			var corner := Vector3i(c.x, level + dy, c.y)
 			if _fits(who, corner, top, offsets, rest, high, cut_from):
@@ -672,6 +677,8 @@ func _spot_at(who, aim: Vector2, level: int, top: int, n: int, offsets: Array[Ve
 ## as `rest` says (ON_GROUND on solid ground, see ON_GROUND), with air over them for a
 ## thing `high` cells tall (a door); stairs may stand on air, as blocks are laid.
 func _fits(who, corner: Vector3i, top: int, offsets: Array[Vector3i] = [], rest := ON_GROUND, high := 1, cut_from := NO_CUT) -> bool:
+	if rest == OVER_PIT:
+		return corner.y <= top and _over_pit(who, corner)
 	if offsets.is_empty():
 		offsets = [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(1, 0, 1)]
 	for o: Vector3i in offsets:
@@ -686,6 +693,32 @@ func _fits(who, corner: Vector3i, top: int, offsets: Array[Vector3i] = [], rest 
 			if not _open(up, cut_from) or world.blockers.has(up) or _ghost_taken(up):
 				return false
 	return true
+
+
+## Whether the cover of a pit can lie with its north-west cell at `corner`: PIT_WIDE cells a side of nothing PIT_DEEP deep,
+## nobody and nothing in them but a broken cover (which it takes the place of), and solid ground all round at its level.
+func _over_pit(who, corner: Vector3i) -> bool:
+	var bare_pit := broken_cover(corner).is_empty()
+	for z in PIT_WIDE:
+		for x in PIT_WIDE:
+			for deep in PIT_DEEP:
+				var c := corner + Vector3i(x, -deep, z)
+				if world.get_cell(c.x, c.y, c.z) != Mat.AIR or who.overlaps_cell(c) or world.ladders.has(c) or not light_at(c).is_empty() \
+						or world.blockers.has(c) and (bare_pit or deep > 0):
+					return false
+	for i in PIT_WIDE:
+		for c: Vector3i in [Vector3i(i, 0, -1), Vector3i(i, 0, PIT_WIDE), Vector3i(-1, 0, i), Vector3i(PIT_WIDE, 0, i)]:
+			if not _solid(corner + c):
+				return false
+	return true
+
+
+## The cover with its north-west cell at `corner` a beast broke through, nobody in the pit now; {} for none.
+func broken_cover(corner: Vector3i) -> Dictionary:
+	for e: Dictionary in _at.get(corner, []):
+		if is_pit(e) and e.sprung and e.held.is_empty():
+			return e
+	return {}
 
 
 ## Whether the thing in cell `c` is a fence a wicket or a gate set down now takes the

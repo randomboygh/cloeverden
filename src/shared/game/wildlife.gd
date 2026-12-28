@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_company.gd"
+extends "res://src/shared/game/wildlife_traps.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -34,7 +34,7 @@ extends "res://src/shared/game/wildlife_company.gd"
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
 ## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← wildlife_homes (their
 ## homes and their young) ← wildlife_company (the birds that keep
-## their owner company) ← this one, which runs them (update) and decides what each does (_decide).
+## their owner company) ← wildlife_traps (caught in a pit or a snare) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 const SummerSteam := preload("res://src/shared/game/summer_steam.gd")
@@ -69,6 +69,7 @@ func update(delta: float) -> void:
 	step_runs(delta)
 	step_flocks(delta)
 	step_homes(delta)
+	step_big_traps(delta)
 	_step_howls(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
@@ -130,6 +131,9 @@ func update(delta: float) -> void:
 		_live(a, spec, dt)
 		a.idle = maxf(0.0, a.idle - dt)
 		a.hurt = maxf(0.0, a.hurt - dt)
+		if a.trap != null:
+			_held_step(a, spec, dt)
+			continue
 		a.think -= dt
 		if a.think <= 0.0:
 			a.think = (0.4 + rng.randf() * 0.3) * (1.0 if a.near else FAR_THINK)
@@ -147,6 +151,7 @@ func update(delta: float) -> void:
 			_fly(a, spec, dt)
 		else:
 			_move(a, spec, dt)
+			_treads_on(a)
 	_jostle()
 
 
@@ -432,9 +437,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 
 
 ## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night. Nor does any
-## a young one of the wild.
+## a young one of the wild, nor one caught in a trap.
 static func _kept_one(o: Animal) -> bool:
-	return AiRules.BORN.has(o.kind) or o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
+	return o.trap != null or AiRules.BORN.has(o.kind) or o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
 
 
 ## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
@@ -486,14 +491,6 @@ func _keep_off(a: Animal, spec: Dictionary) -> void:
 			a.target = a.pos
 			a.idle = rng.randf_range(LINGER.x, LINGER.y)
 			return
-
-
-## Something burst at world point `at` (x, z): the beasts within `reach` world units run from there for `seconds`.
-func startle(at: Vector2, reach: float, seconds := 12.0) -> void:
-	for a: Animal in animals:
-		if not a.gone and Vector2(a.pos.x, a.pos.z).distance_to(at) < reach:
-			a.hurt = maxf(a.hurt, seconds)
-			a.hurt_from = Vector3(at.x, a.pos.y, at.y)
 
 
 ## The land within `reach` world units of world point `at` (x, z) is another now (Meteor): the beasts that stood on it stand on

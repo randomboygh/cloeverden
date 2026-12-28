@@ -331,8 +331,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 				speed *= Natures.share(a.nature, "speed")
 		"bait":
 			speed *= 0.4
-		"windup", "rush", "bite", "circle", "stalk":
-			# A blow of its own, or round the one it hunts (WildlifeStrikes, WildlifePack).
+		"windup", "rush", "bite", "circle", "stalk", "held":
+			# A blow of its own, round the one it hunts (WildlifeStrikes, WildlifePack), or in a trap (WildlifeTraps).
 			speed = 0.0 if a.idle > 0.0 else speed * a.pace
 		"warn", "spent", "alert", "drink", "den":
 			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
@@ -689,6 +689,8 @@ func _jostle() -> void:
 ## Moves animal `a` over the ground by `by` (world units) when it can stand there;
 ## whether it did.
 func _shove(a: Animal, spec: Dictionary, by: Vector2) -> bool:
+	if a.trap != null:
+		return false
 	if by.length_squared() < 1e-8:
 		return true
 	# The very place it would be kept at (a Vector3 rounds): one pressed to a bank's edge ended up a hair on it, stuck there.

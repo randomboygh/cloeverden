@@ -29,7 +29,7 @@ static func prop(model: String):
 	match model:
 		"pit_cover":
 			return pit_cover()
-		"pit_cover_broken":
+		"pit_cover_sprung":
 			return pit_cover(true)
 		"big_snare":
 			return big_snare()
