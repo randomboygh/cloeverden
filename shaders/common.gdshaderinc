@@ -252,6 +252,12 @@ global uniform float light_reach;
 // PROTOTYPE: how far the ground's outlines are moved to run smooth, a texel per corner of the columns, 128 none.
 global uniform sampler2D warp_map : filter_nearest;
 global uniform vec4 warp_rect;
+// The way of corner `i` at height `y`: up to its level (the map's lower half) that of the lower outline through it, a cell
+// over it that of the upper one.
+vec2 warp_at(ivec2 i, float y) {
+	vec4 d = texelFetch(warp_map, i, 0);
+	return mix(d.xy, d.zw, clamp(y / 0.5 - texelFetch(warp_map, i + ivec2(0, int(warp_rect.z)), 0).x, 0.0, 1.0));
+}
 vec3 warped(vec3 p) {
 	if (warp_rect.w <= 0.0) {
 		return p;
@@ -260,8 +266,8 @@ vec3 warped(vec3 p) {
 	vec2 a = clamp(floor(q), vec2(0.0), vec2(warp_rect.z - 2.0));
 	vec2 f = clamp(q - a, 0.0, 1.0);
 	ivec2 i = ivec2(a);
-	vec2 d = mix(mix(texelFetch(warp_map, i, 0).rg, texelFetch(warp_map, i + ivec2(1, 0), 0).rg, f.x),
-		mix(texelFetch(warp_map, i + ivec2(0, 1), 0).rg, texelFetch(warp_map, i + ivec2(1, 1), 0).rg, f.x), f.y);
+	vec2 d = mix(mix(warp_at(i, p.y), warp_at(i + ivec2(1, 0), p.y), f.x),
+		mix(warp_at(i + ivec2(0, 1), p.y), warp_at(i + ivec2(1, 1), p.y), f.x), f.y);
 	return p + vec3(d.x, 0.0, d.y) * (0.5 * warp_rect.w);
 }
 
