@@ -21,6 +21,9 @@ static var CATCHES := {}
 ## The kinds that go about in the wild flocks of another and not by numbers of their own (they have no `count`) -> the kind
 ## of that flock: its `mate`, one to a flock (a rooster among the hens), and its `young`, where it has `wild_young` (calves).
 static var ESCORTS := {}
+## The kinds born to the wild families of another (its `young`, where it has a `litter`; WildlifeHomes) -> that kind: none
+## comes into the world by itself, and no blow nor beast takes one.
+static var BORN := {}
 
 
 ## The species the main menu shows on the game's name (the first marked `menu`), empty when
@@ -41,6 +44,7 @@ static func refresh() -> void:
 	CARCASSES = {}
 	CATCHES = {}
 	ESCORTS = {}
+	BORN = {}
 	for r in Content.records("creatures"):
 		SPECIES[r.id] = r
 		if r.get("carcass", "") != "":
@@ -49,6 +53,8 @@ static func refresh() -> void:
 			CATCHES[r.catch] = true
 	for id: String in SPECIES:
 		var spec: Dictionary = SPECIES[id]
+		if int(spec.litter[1]) > 0 and SPECIES.has(spec.young):
+			BORN[spec.young] = id
 		if spec.count <= 0 or spec.flock[1] <= 1:
 			continue
 		for other: String in [spec.get("mate", ""), spec.get("young", "") if float(spec.get("wild_young", 0.0)) > 0.0 else ""]:
@@ -106,6 +112,10 @@ static func check() -> PackedStringArray:
 				% [id, tail, SPECIES[id].frames])
 		if SPECIES[id].flock[0] > SPECIES[id].flock[1]:
 			out.append("creatures: `%s`: flock [from, to] has from above to" % id)
+		if SPECIES[id].litter[0] > SPECIES[id].litter[1]:
+			out.append("creatures: `%s`: litter [from, to] has from above to" % id)
+		if SPECIES[id].mother != "" and not SPECIES[id].mother in SPECIES[id].breeds:
+			out.append("creatures: `%s`: its mother is `%s`, none of its breeds" % [id, SPECIES[id].mother])
 		if SPECIES[id].wool != "" and SPECIES[id].milk != "":
 			out.append("creatures: `%s` gives both wool and milk: one thing grows on a tame animal" % id)
 		if SPECIES[id].warns > maxi(1, SPECIES[id].attack):

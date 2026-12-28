@@ -72,7 +72,7 @@ static func ahead(list: Array, at: Vector3, dir: Vector2, reach: float, cone: fl
 	var best_d := INF
 	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
 	for a in list:
-		if a.gone or a.health <= 0 or a.flying:
+		if a.gone or a.health <= 0 or a.flying or a.state == "den":
 			continue
 		if (a.perched and not shot) or absf(a.pos.y - at.y) > (reach if shot else 1.5):
 			continue
@@ -99,7 +99,7 @@ func on_line(at: Vector3, dir: Vector2, reach: float, grace: float) -> Animal:
 	if way == Vector2.ZERO:
 		return null
 	for a in animals:
-		if a.gone or a.health <= 0 or a.flying or absf(a.pos.y - at.y) > reach:
+		if a.gone or a.health <= 0 or a.flying or a.inside() or absf(a.pos.y - at.y) > reach:
 			continue
 		var off := Vector2(a.pos.x - at.x, a.pos.z - at.z)
 		var along := off.dot(way)
@@ -177,10 +177,34 @@ func _attacks_on() -> bool:
 	return rules == null or not "animal_attacks" in rules or rules.animal_attacks
 
 
-## Whether animal `a` (of `spec`) is a fighter: its kind bites, it is wild and the
-## rules let the animals attack.
+## Whether animal `a` (of `spec`) is a fighter: its kind bites (one that `bites_for_young` only with them by it), it is
+## wild and the rules let the animals attack.
 func _fighter(a: Animal, spec: Dictionary) -> bool:
-	return float(spec.get("bite", 0.0)) > 0.0 and a.owner < 0 and _attacks_on()
+	return float(spec.get("bite", 0.0)) > 0.0 and a.owner < 0 and _attacks_on() \
+			and (not spec.get("bites_for_young", false) or a.foe != null or _guards(a))
+
+
+## How far from its mother a young one is still by her (world units), and how near a person comes to one of the two before
+## she keeps them off it.
+const YOUNG_NEAR := 14.0
+const GUARDS := 5.0
+
+
+## Whether mother `a` has a young one of hers by her.
+func _guards(a: Animal) -> bool:
+	for o: Animal in a.litter:
+		if not o.gone and o.pos.distance_to(a.pos) < YOUNG_NEAR:
+			return true
+	return false
+
+
+## How far `at` is from mother `a` or the nearest of her young by her, INF for one with none.
+func _from_young(a: Animal, at: Vector3) -> float:
+	var best := INF
+	for o: Animal in a.litter:
+		if not o.gone and o.pos.distance_to(a.pos) < YOUNG_NEAR:
+			best = minf(best, minf(o.pos.distance_to(at), a.pos.distance_to(at)))
+	return best
 
 
 ## Animal `a` (of `spec`) begins to warn `who` off, for WARN seconds: it growls (its alarm) or paws the ground, and
@@ -235,7 +259,7 @@ func _calm_down(a: Animal) -> void:
 func _fights_back(a: Animal, spec: Dictionary, who) -> bool:
 	if not _fighter(a, spec) or a.health * 2 < int(spec.health) or not _reachable(a, who):
 		return false
-	return spec.human_wariness < 0.5 or a.foe != null
+	return spec.human_wariness < 0.5 or a.foe != null or _guards(a)
 
 
 ## Whether animal `a` can get at `who`: one of the people, alive, with a body, on land a

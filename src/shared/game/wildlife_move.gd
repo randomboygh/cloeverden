@@ -331,7 +331,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		"windup", "rush", "bite", "circle", "stalk":
 			# A blow of its own, or round the one it hunts (WildlifeStrikes, WildlifePack).
 			speed = 0.0 if a.idle > 0.0 else speed * a.pace
-		"warn", "spent", "alert", "drink":
+		"warn", "spent", "alert", "drink", "den":
 			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
@@ -584,7 +584,7 @@ func _jostle() -> void:
 	pushes.fill(Vector3.ZERO)
 	var low: Array[Animal] = []
 	for a in animals:
-		if a.near and a.rider == 0 and not a.aloft() and not a.gone and not (a.run != "" and a.hop > 0.0) and not sits_still(AiRules.SPECIES[a.kind]):
+		if a.near and a.rider == 0 and not a.inside() and not a.aloft() and not a.gone and not (a.run != "" and a.hop > 0.0) and not sits_still(AiRules.SPECIES[a.kind]):
 			low.append(a)
 	if low.is_empty():
 		return

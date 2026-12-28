@@ -442,6 +442,21 @@ class Animal:
 	var leap_rest := 0.0
 	## Where it last looked at the water ahead of it.
 	var ahead_from := Vector3.INF
+	## Its home (WildlifeHomes, its species' `den`): the cell of it (null: none; a mate's is its lead's), how many places were
+	## tried for one, the seconds it has been on its way there, and those it stays up after it was woken in it.
+	var den: Variant = null
+	var den_tries := 0
+	var homing := 0.0
+	var woken := 0.0
+	## The mother of a young one born in the wild (null: none, or she is gone), the young of a mother, and the spring she last
+	## had (or did not have) them.
+	var dam: Animal = null
+	var litter: Array[Animal] = []
+	var littered := -1
+
+	## In its home, out of sight and out of reach.
+	func inside() -> bool:
+		return state == "den"
 
 	## Off the ground, out of reach of those that walk.
 	func aloft() -> bool:
@@ -837,6 +852,12 @@ func _remove(a: Animal) -> void:
 func leave_flock(a: Animal) -> void:
 	a.lead = null
 	var next: Animal = null
+	for o in animals:
+		if o.lead == a and not AiRules.BORN.has(o.kind):
+			# Not a young one, while there is a grown one.
+			next = o
+			o.lead = null
+			break
 	for o in animals:
 		if o.lead == a:
 			if next == null:

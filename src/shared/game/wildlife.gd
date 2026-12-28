@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_day.gd"
+extends "res://src/shared/game/wildlife_homes.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -32,7 +32,8 @@ extends "res://src/shared/game/wildlife_day.gd"
 ## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
 ## wildlife_move (senses and bodies) ← wildlife_fight (hunting and who is gone for) ← wildlife_pack (wolves
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
-## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← this one, which runs them (update) and decides what each does (_decide).
+## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← wildlife_homes (their
+## homes and their young) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 const SummerSteam := preload("res://src/shared/game/summer_steam.gd")
@@ -66,6 +67,7 @@ func update(delta: float) -> void:
 	_refill_some(REFILL_MOST)
 	step_runs(delta)
 	step_flocks(delta)
+	step_homes(delta)
 	_step_howls(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
@@ -160,6 +162,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	if a.state in STRIKES:
 		# A blow of its own under way (_fight_step): nothing else for that moment.
 		return
+	if a.inside() and _stays_in(a, spec):
+		return
 	if a.still and a.hurt <= 0.0:
 		# A tame one asleep or on its eggs (Yard): it sits on, whatever comes by.
 		a.state = "rest"
@@ -233,7 +237,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if what == NOBODY and lead == null:
 			continue
 		for o: Animal in by_kind.get(kind, []):
-			if o == a or o.gone or (what == NOBODY and o.state != "flee"):
+			if o == a or o.gone or o.inside() or (what == NOBODY and o.state != "flee"):
 				continue
 			var d2 := a.pos.distance_squared_to(o.pos)
 			if d2 > sight2:
@@ -307,6 +311,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		_keep_by_owner(a)
 		return
 	if _raids(a):
+		return
+	if _goes_home(a, spec):
 		return
 	if not AiRules.is_active(a.kind, _daylight):
 		# Flyers sleep in the crowns, near their lead, climbers up a tree near; one
@@ -415,9 +421,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			a.idle = rng.randf_range(LINGER.x, LINGER.y)
 
 
-## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night.
+## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night. Nor does any
+## a young one of the wild.
 static func _kept_one(o: Animal) -> bool:
-	return o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
+	return AiRules.BORN.has(o.kind) or o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
 
 
 ## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the

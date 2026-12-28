@@ -1,10 +1,12 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture — sprites/creatures/<sprite>.png
 # of this bundle, drawn by tools/art/animals/write_beasts.py from parts as letters: rows for the side, the front and the
-# back; in each the deer standing, the walk's six frames, the idle's six (one animation: it grazes a while), the limp's
-# six, asleep (`sit`), the run's six, the blow's three, the death's five; killed, it lies on the last till its carcass is
+# back, once for the stag and once for the doe (`breeds`; `wild_breeds`: how many are does); in each the deer standing, the
+# walk's six frames, the idle's six (one animation: it grazes a while), the attack's six (it stamps through the first two as
+# it warns, `warns`, rears up and strikes with its hooves), the limp's six, asleep (`sit`), the run's six, the blow's three, the death's five; killed, it lies on the last till its carcass is
 # taken. Biomes — where it lives (soft references to "Biomes"; without them — everywhere); voices (calls, alarm) — its
-# sounds.yaml.
+# sounds.yaml. It runs from people; only a doe with her fawn by her keeps them off it (`bites_for_young`). The herd sleeps
+# on its bed (`den`, content/animals/dens).
 - id: deer
   title: "[animals.creatures.deer]"
   mass: 60
@@ -40,6 +42,16 @@
   coat: fur
   track: hoof
   carcass: carcass
+  bite: 8
+  windup: 0.6
+  rears: 3
+  bites_for_young: true
+  den: deer_lay
+  young: fawn
+  litter: [1, 1]
+  mother: doe
+# Its fawn: born in spring to a doe of a herd with a bed (the deer's `litter`, `mother`), goes with her and is grown by
+# autumn (`grows_to`); none comes by itself (no `count`) and no blow hurts it.
 - id: fawn
   title: "[animals.creatures.fawn]"
   mass: 15
@@ -68,3 +80,4 @@
   coat: fur
   track: hoof
   carcass: small_carcass
+  grows_to: [deer]

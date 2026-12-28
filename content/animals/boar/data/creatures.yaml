@@ -44,6 +44,11 @@
   strike: rush
   windup: 0.75
   rears: 3
+  den: boar_bed
+  young: piglet
+  litter: [2, 4]
+# Its piglet: born in spring to a herd with a bed (the boar's `litter`), goes with its mother and is grown by autumn
+# (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it.
 - id: piglet
   title: "[animals.creatures.piglet]"
   mass: 12
@@ -72,3 +77,4 @@
   coat: fur
   track: boar
   carcass: small_carcass
+  grows_to: [boar]
