@@ -42,3 +42,31 @@
   strike: sweep
   windup: 0.85
   rears: 3
+- id: bear_cub
+  title: "[animals.creatures.bear_cub]"
+  mass: 25
+  diet: [plants]
+  speed: 4.6
+  sight: 9
+  human_wariness: 0.8
+  active: any
+  count: 0
+  sprite: bear_cub
+  frames: 34
+  walk: 6
+  limp: 6
+  sit: 1
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [8, 3]
+  views: 3
+  likes: [plants:mushrooms]
+  biomes: [biomes:forest, biomes:taiga]
+  calls: bear
+  alarm: bear
+  health: 16
+  coat: fur
+  track: small_paw
+  carcass: small_carcass

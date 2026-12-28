@@ -16,6 +16,7 @@ SHEEP = ["wild", "white", "faced", "grey", "black"]
 HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],
+    "wolf_pup": ["grey", "black", "brown", "white"],
     "horse": HORSES,
     "foal": HORSES,
     "donkey": DONKEYS,
@@ -107,6 +108,7 @@ def eyes_shut(p, fur):
 
 FURS = {
     "wolf": "wolf",
+    "wolf_pup": "wolf",
     "horse": "cattle",
     "foal": "cattle",
     "donkey": "cattle",
@@ -133,6 +135,7 @@ NODS = {"stand": [0], "walk": [0, 1, 1, 0, 1, 1], "run": [1, 1, 1, 0, 0, 0]}
 # How many pixels a foot reaches, where the head goes to graze, how many rows the body sinks lying down.
 MEASURES = {
     "wolf": (2, (1, 5), 4),
+    "wolf_pup": (1.4, (1, 3), 2),
     "horse": (3, (0, 5), 5),
     "foal": (2, (0, 4), 4),
     "donkey": (2.4, (0, 5), 4),
@@ -280,7 +283,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         shifted(tail, 0, sink - 1), shifted(body, 0, sink), [toe(hind, 1), toe(fore, 2)], shifted(heads_now, 0, sink + dy)
     )
     states["lie"] = [lie(head, 0), lie(shut_heads, 2 if not short else 1)]
-    states["sleep"] = [lie(shut_heads, 2 if kind != "wolf" else 3)]
+    states["sleep"] = [lie(shut_heads, {"wolf": 3, "wolf_pup": 1}.get(kind, 2))]
     states["hurt"] = [
         posed(by=(-1, 1), nod=(-1, 1), heads=shut_heads, fore_step=(1, 0), far_fore_step=(1, 0)),
         posed(by=(-2, 0), nod=(-1, -1), heads=shut_heads, fore_step=(3, 1), far_fore_step=(3, 0)),
@@ -647,6 +650,7 @@ def quadruped(name, breed, gear=()):
 
 COLUMNS = {
     "wolf": ["stand", "walk", "idle", "bite", "howl", "sleep", "run", "hurt", "death"],
+    "wolf_pup": ["stand", "walk", "idle", "sleep", "run", "hurt", "death"],
     "bull": ["stand", "walk", "idle", "butt", "call", "lie", "run", "hurt", "death"],
 }
 for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf"):

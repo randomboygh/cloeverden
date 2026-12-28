@@ -25,8 +25,12 @@ QUIET = ["stand", "walk", "idle", "limp", "sleep", "run", "hurt", "death"]
 FIGHTS = ["stand", "walk", "idle", "attack", "limp", "sleep", "run", "hurt", "death"]
 STATES = {
     "bear": FIGHTS,
-    "deer": QUIET,
+    "bear_cub": QUIET,
+    # It fights for its fawn alone.
+    "deer": FIGHTS,
+    "fawn": QUIET,
     "boar": FIGHTS,
+    "piglet": QUIET,
     "fox": QUIET,
     "rabbit": QUIET,
     "squirrel": SMALL,
@@ -36,6 +40,10 @@ STATES = {
     # strikes it.
     "frog": ["stand", "leap", "idle"],
 }
+# The bundle of a young one is its mother's.
+BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar"}
+# The drawings one under another in a sheet, a coat each (`breeds`).
+LOOKS = {"deer": ["deer", "doe"]}
 
 
 def leaps(moves):
@@ -50,10 +58,11 @@ def leaps(moves):
 
 def write(name):
     rows = []
-    for moves in FRAMES[name]:
-        left, _top, right, ground = bounds(moves["stand"])
-        frames = [f for state in STATES[name] for f in (leaps(moves) if state == "leap" else moves[state])]
-        rows.append((frames, (left + right) // 2, ground))
+    for look in LOOKS.get(name, [name]):
+        for moves in FRAMES[look]:
+            left, _top, right, ground = bounds(moves["stand"])
+            frames = [f for state in STATES[name] for f in (leaps(moves) if state == "leap" else moves[state])]
+            rows.append((frames, (left + right) // 2, ground))
     half, high = 0, 0
     for frames, middle, ground in rows:
         left, top, right, bottom = bounds(frames)
@@ -65,7 +74,7 @@ def write(name):
         for i, frame in enumerate(frames):
             cell = picture(frame, PALETTES[name], (middle - half, ground - high, middle + half, ground))
             sheet.paste(cell, (i * half * 2, v * high))
-    hand_art.save(sheet, os.path.join(CONTENT, name, "sprites", "creatures", name + ".png"))
+    hand_art.save(sheet, os.path.join(CONTENT, BUNDLES.get(name, name), "sprites", "creatures", name + ".png"))
     print(name, sheet.size, "%d frames of %dx%d" % (len(rows[0][0]), half * 2, high))
 
 

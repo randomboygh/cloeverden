@@ -309,7 +309,7 @@ def tone(inks):
 def of(name, breed):
     """The inks animal `name` of coat `breed` is drawn in."""
     kind = name.split()[0]
-    if kind == "wolf":
+    if kind in ("wolf", "wolf_pup"):
         return WOLVES[breed]
     if kind in ("horse", "foal"):
         return day(HORSES[breed])

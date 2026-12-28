@@ -54,3 +54,30 @@
   strike: leap
   windup: 0.55
   rears: 2
+- id: wolf_pup
+  title: "[animals.creatures.wolf_pup]"
+  mass: 8
+  diet: [meat]
+  speed: 4.8
+  sight: 9
+  human_wariness: 0.8
+  active: night
+  count: 0
+  sprite: wolf_pup
+  frames: 28
+  walk: 6
+  sit: 1
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [8, 3]
+  views: 3
+  breeds: [grey, black, brown, white]
+  biomes: [biomes:taiga, biomes:forest, biomes:tundra]
+  calls: wolf_growl
+  alarm: wolf_growl
+  health: 8
+  coat: fur
+  track: small_paw
+  carcass: small_carcass

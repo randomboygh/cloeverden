@@ -8,6 +8,7 @@ the eye, n the nose, the rest its own (o O the ear's inside or the snout, c C ho
 wildcat's eye).
 """
 
+import beasts_young
 from beast_kit import far, halved, mirrored, moved, part
 
 PALETTES = {
@@ -265,3 +266,7 @@ back = (
     [part(0, -1, "ss\nll"), part(5, -1, "ss\nll")],
 )
 PARTS["frog"] = [side, front, back]
+
+# The young ones and the doe (beasts_young.py), in their parents' colours but for the piglet.
+PARTS.update(beasts_young.PARTS, doe=beasts_young.doe(PARTS["deer"]))
+PALETTES.update(beasts_young.PALETTES, bear_cub=PALETTES["bear"], fawn=PALETTES["deer"], doe=PALETTES["deer"])

@@ -144,6 +144,39 @@ Dd
 
 
 BEASTS["wolf"] = lambda breed: wolf()
+
+
+def wolf_pup():
+    tail = part(0, 3, "D.\nDd\n.d")
+    body = part(1, 4, """
+.DDDDD.
+DDdDddd
+mdddmdm
+mmwwlmm
+""")
+    head = part(5, 0, """
+.D..D..
+Dod.Dd.
+dddddd.
+ddmynd.
+dmlwwon
+mlwwwo.
+.lwww..
+""")
+    hind = part(1, 7, "mmd\n.md\n.ww")
+    fore = part(6, 7, "ml\nml\nww")
+    shaded = lambda p, dx: far(p, dx, -1, "wolf")
+    side = ([shaded(hind, 2), shaded(fore, 1), tail], [body], [hind, fore], [head])
+    fh = half(0, 0, "D...\nDo.d\nDddd\nddmd\nmynd\nmnwo\nlwwn\n.lww")
+    leg = part(1, 9, "m\nw")
+    front = ([part(3, 9, "D")], [half(1, 7, "mlw\ndml\nmlm")], [leg, mirrored(leg, 7)], [fh])
+    hb = half(0, 0, "D...\nDD.d\nDddd\nDddd\nmddD\n.ddD")
+    bb = half(1, 5, "ddD\nmdD\nmdD\nmmd\nmmd")
+    back = ([part(3, 9, "D")], [hb, bb], [leg, mirrored(leg, 7)], [part(3, 5, "D\nd\nm")])
+    return side, front, back
+
+
+BEASTS["wolf_pup"] = lambda breed: wolf_pup()
 PINTO = {
     "side": (
         """

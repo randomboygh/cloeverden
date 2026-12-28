@@ -96,7 +96,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls):
     ground = ground_of(PARTS[name][SIDE])
     far_hind, far_fore, *tail = back
     hind, fore = near
-    curled = name == "deer"  # its long legs and its neck fold under it as it sleeps
+    curled = name in ("deer", "doe", "fawn")  # its long legs and its neck fold under it as it sleeps
 
     def pose(hinds=((0, 0), (0, 0)), fores=((0, 0), (0, 0)), body_by=(0, 0), head_by=(0, 0), tail_by=(0, 0), heads=None, kneels=False):
         """hinds, fores: (reach, lift) of the near paw and of the far one; body_by moves all but the paws."""
@@ -311,6 +311,29 @@ def cat_facing(pose, _ground, _view):
     return [pose(body_by=1, head_by=1), pose(body_by=-3), pose(head_by=2), pose(head_by=1)]
 
 
+def deer_side(pose, _ground):
+    """It stamps with its head down (the first two), rears and strikes out with its fore hooves."""
+    return [
+        pose(body_by=(-1, 1), head_by=(0, 2)),
+        pose(fores=((2, 3), (0, 0)), body_by=(-1, 0), head_by=(0, 2)),
+        pose(((-1, 0), (-1, 0)), ((5, 4), (3, 5)), (-1, -3), (-1, -2)),
+        pose(((-3, 0), (-2, 0)), ((6, 1), (5, 2)), (2, -2), (1, 0)),
+        pose(((-2, 0), (-2, 0)), ((3, 0), (4, 0)), (2, 1), (1, 3)),
+        pose(body_by=(1, 0), head_by=(0, 1)),
+    ]
+
+
+def deer_facing(pose, _ground, _view):
+    return [
+        pose(body_by=1, head_by=2),
+        pose((2, 0), 0, 2),
+        pose((4, 5), -3, -1),
+        pose((3, 1), -2, 1),
+        pose(body_by=1, head_by=3),
+        pose(head_by=1),
+    ]
+
+
 def bear_side(pose, ground):
     """It gathers, rears up on its hind legs with a paw raised and comes down with a blow."""
     _back, _body, (hind, _fore), head = PARTS["bear"][SIDE]
@@ -493,10 +516,25 @@ DEER_GRAZING = [
 .....wwwn.
 """),
 ]
+FAWN_GRAZING = [
+    part(7, 9, """
+.lls....
+.llls...
+..mlls..
+.mOmsll.
+...mlEel
+...leeln
+....lwwn
+"""),
+]
 four_legged("bear", 2, (1, 6), 7, attack=(bear_side, bear_facing))
-four_legged("deer", 3, (0, 6), 6, grazing_head=DEER_GRAZING, falls=5)
+four_legged("deer", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING, falls=5)
+four_legged("doe", 3, (0, 6), 6, attack=(deer_side, deer_facing), grazing_head=DEER_GRAZING[1:], falls=5)
 four_legged("boar", 2, (1, 3), 3, attack=(boar_side, boar_facing))
 four_legged("fox", 2, (1, 3), 3)
+four_legged("bear_cub", 1.5, (1, 4), 4, falls=2)
+four_legged("fawn", 2, (0, 6), 5, grazing_head=FAWN_GRAZING, falls=4)
+four_legged("piglet", 1.3, (1, 2), 2, falls=2)
 four_legged("cat", 2, (1, 3), 3, attack=(cat_side, cat_facing))
 hopper(
     "rabbit",

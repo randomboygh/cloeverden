@@ -31,7 +31,7 @@ from small_kit import OUTLINE  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
-    "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "hen": "chicken",
+    "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "hen": "chicken",
     "rooster": "chicken", "chick": "chicken",
 }
 FLOCKS = list(flight_birds.FLOCKS)
