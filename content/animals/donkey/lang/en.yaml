@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/donkey/bundle.yaml
+"[animals.donkey.bundle]": "Donkeys"
+
+# content/animals/donkey/data/creatures.yaml
+"[animals.creatures.donkey]": "Donkey"
+"[animals.creatures.donkey_foal]": "Donkey foal"
+
+# content/animals/donkey/data/guide.yaml
+"[animals.guide.donkeys]": "Donkeys and the cart"
+"[animals.guide.donkeys.about]": "Wild donkeys live in the dry lands: the savanna, the rocky desert and the red rocks. Feed one mown grass, grain or apples from your hand eight times, and it is yours. It is kept as a horse is: it needs grass or hay and always water. Two well-fed donkeys in one yard have a foal, which grows up in eight well-fed days. A donkey is not ridden, but it carries packs without any saddle: 24 slots of things. A cart holds 40 slots, and a donkey or a horse draws it. Take the cart in your hand, go up to your own grown animal and put it to the cart. Then get on and drive, or call the animal and it follows you with the cart. A horse is faster, a donkey runs longer and is slowed less by the same load. How full the cart is can be seen from afar. A cart does not go into deep water and does not jump. Unhitched, it goes back into your bag with everything in it. If the animal dies, the cart and the things stay on the ground."
+
+# content/animals/donkey/data/items.yaml
+"[animals.items.packs]": "Packs"
+"[animals.items.packs.about]": "Put them on your tame grown donkey, and it carries 24 slots of your things. They fit a saddled horse too."
+"[animals.items.cart]": "Cart"
+"[animals.items.cart.about]": "Put your tame grown donkey or horse to it: it holds 40 slots of things, and you can ride on it. A laden cart goes slower."
+
+# content/animals/donkey/data/recipes.yaml
+"[animals.recipes.packs]": "Packs"
+"[animals.recipes.cart]": "Cart"
+
+# content/animals/donkey/data/sounds.yaml
+"[animals.sounds.donkey]": "Donkey: a bray"
+"[animals.sounds.donkey_snort]": "Donkey: a snort"
+"[animals.sounds.donkey_foal]": "Donkey foal: a bray"

@@ -18,7 +18,8 @@ var _put := []
 
 
 ## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
-## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, one that `rides`, under a saddle and bags; null where no bundle has one.
+## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
+## laden cart; null where no bundle has one.
 static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:
@@ -40,17 +41,22 @@ static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 		a.stay = at
 		a.food = 0.0
 		if AiRules.SPECIES[kind].rides:
-			for wears: Array in _tack():
+			for wears: Array in _tack(["saddle", "bags"]):
 				Tack.put_on(a, wears)
+		elif "draws" in gives:
+			for wears: Array in _tack(["cart"]):
+				Tack.put_on(a, wears)
+				for s in a.bags.slots.size():
+					a.bags.slots[s] = wears.duplicate()
 		out._put.append(a)
 		yard.tell(a)
 	return out
 
 
-## A saddle and saddlebags, a slot of a bag each.
-static func _tack() -> Array:
+## The first item of each of `kinds` (Tack.kind_of), a slot of a bag each.
+static func _tack(kinds: Array) -> Array:
 	var out := []
-	for wanted: String in ["saddle", "bags"]:
+	for wanted: String in kinds:
 		for id: String in Items.BY_ID:
 			if Tack.kind_of(id) == wanted:
 				out.append([id, 1])

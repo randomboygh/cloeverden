@@ -69,6 +69,7 @@ func step(at: Vector3, delta: float, jump: bool) -> Vector3:
 
 func _step(at: Vector3, delta: float, jump: bool) -> Vector3:
 	var p := at / CELL
+	jump = jump and not wheels
 	if noclip and not (vessel > 0.0 and floats(at)):
 		return _ghost(p, delta) * CELL
 	_from = p
@@ -161,11 +162,26 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 		reach = -INF
 	var from := p
 	p = _move_flat(p, delta, jump, reach)
+	if wheels and on_ground and _no_road(p) and not _no_road(from):
+		# Along the bank rather than stopped by it, where one of the two ways is open.
+		var along := Vector3(p.x, p.y, from.z)
+		var across := Vector3(from.x, p.y, p.z)
+		p = along if not _no_road(along) else (across if not _no_road(across) else from)
 	if dives and water_depth > UNDER and world.frozen_at(floori(p.x), floori(p.z)):
 		# Ice over the water ahead: no way up there, so no way on.
 		p = from
 	_leave_trail(p)
 	return _rise_fall(p, surface, delta, jump) * CELL
+
+
+## Whether a cart does not go to `p` (cells): the ground there is more than LEDGE lower than the wheels, or the water over it
+## deeper than FORD.
+func _no_road(p: Vector3) -> bool:
+	var ground := _ground_top(p, p.y - LEDGE, p.y + 0.01)
+	if ground <= -INF:
+		return true
+	var surface := _water_surface(Vector3(p.x, ground, p.z))
+	return surface - ground > FORD and not world.frozen_at(floori(p.x), floori(p.z))
 
 
 ## A skater's glide `v` (cells a second) pushed towards `want` for `delta` seconds: its heading

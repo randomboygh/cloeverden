@@ -1,0 +1,19 @@
+# Recipes of the "Donkeys" bundle: the packs and the cart ("Tools": the workbench). Recipe fields: docs/DATA_MODEL.md.
+- id: packs
+  title: "[animals.recipes.packs]"
+  makes: packs
+  level: 1
+  needs: {materials:leather: 2, materials:cloth: 5, materials:cord: 4}
+  tools: [needle]
+  wear: 3
+  at: tools:workbench
+  time: 14
+- id: cart
+  title: "[animals.recipes.cart]"
+  makes: cart
+  level: 2
+  needs: {materials:planks: 16, materials:iron_bar: 4, materials:leather: 2, materials:cord: 4}
+  tools: [axe]
+  wear: 6
+  at: tools:workbench
+  time: 30

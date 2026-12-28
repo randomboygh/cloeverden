@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/donkey/bundle.yaml
+"[animals.donkey.bundle]": "Ослы"
+
+# content/animals/donkey/data/creatures.yaml
+"[animals.creatures.donkey]": "Осёл"
+"[animals.creatures.donkey_foal]": "Ослёнок"
+
+# content/animals/donkey/data/guide.yaml
+"[animals.guide.donkeys]": "Ослы и телега"
+"[animals.guide.donkeys.about]": "Дикие ослы живут в сухих краях: в саванне, каменистой пустыне и среди красных скал. Покормите осла восемь раз с руки скошенной травой, зерном или яблоками, и он станет вашим. Содержат его так же, как лошадь: ему нужны трава или сено и всегда вода. У двух сытых ослов в одном дворе рождается ослёнок, вырастает он за восемь сытых суток. Верхом на осле не ездят, зато вьюки он носит без всякого седла: это 24 ячейки вещей. В телегу помещается 40 ячеек, и везёт её осёл или лошадь. Возьмите телегу в руку, подойдите к своему взрослому животному и запрягите его. Потом садитесь и правьте или позовите животное, и оно пойдёт за вами с телегой. Лошадь быстрее, а осёл бежит дольше, и тот же груз замедляет его меньше. Насколько полна телега, видно издалека. В глубокую воду телега не идёт и не прыгает. Если распрячь животное, телега вернётся в сумку вместе со всем, что в ней лежит. Если животное погибнет, телега и вещи останутся на земле."
+
+# content/animals/donkey/data/items.yaml
+"[animals.items.packs]": "Вьюки"
+"[animals.items.packs.about]": "Наденьте их на своего взрослого ручного осла, и он понесёт 24 ячейки ваших вещей. Подходят и осёдланной лошади."
+"[animals.items.cart]": "Телега"
+"[animals.items.cart.about]": "Запрягите в неё своего взрослого ручного осла или лошадь: в телегу помещается 40 ячеек вещей, и на ней можно ехать. Гружёная телега едет медленнее."
+
+# content/animals/donkey/data/recipes.yaml
+"[animals.recipes.packs]": "Вьюки"
+"[animals.recipes.cart]": "Телега"
+
+# content/animals/donkey/data/sounds.yaml
+"[animals.sounds.donkey]": "Осёл: крик"
+"[animals.sounds.donkey_snort]": "Осёл: фырканье"
+"[animals.sounds.donkey_foal]": "Ослёнок: крик"

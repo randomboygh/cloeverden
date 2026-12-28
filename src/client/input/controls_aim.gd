@@ -262,6 +262,8 @@ func animal_at(pos: Vector2):
 const BEAST_FINGER := 12.0
 const BEAST_POINTER := 8.0
 const BEAST_MIDDLE := 0.3
+## So many pixels round the middle of the cart behind one are its body.
+const CART_FINGER := 6.0
 
 
 ## The animal tapped at screen point `pos`, of those `may` (a call of one) lets through: the one whose middle is drawn
@@ -284,6 +286,11 @@ func _beast_at(pos: Vector2, may: Callable):
 		# Of two bodies under the finger the one whose middle is nearer.
 		var d := vp_pos.distance_to(Vector2(clampf(vp_pos.x, low.x - half, low.x + half), clampf(vp_pos.y, top.y, low.y))) \
 				+ 0.01 * vp_pos.distance_to((low + top) * 0.5)
+		if a.tack >= Tack.CARTED:
+			# The cart behind it is it too.
+			var cart: Vector3 = game.carts.middle(a)
+			if cart.is_finite():
+				d = minf(d, maxf(0.0, vp_pos.distance_to(view.image_of(cart)) - CART_FINGER))
 		if d < best_d and may.call(a):
 			best_d = d
 			best = a

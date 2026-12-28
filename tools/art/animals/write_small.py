@@ -22,6 +22,7 @@ import flight_birds  # noqa: E402
 import hand_art  # noqa: E402
 import inks  # noqa: E402
 import small_birds  # noqa: E402
+import small_donkey  # noqa: E402
 import small_fish  # noqa: E402
 import small_moves  # noqa: E402
 import small_rider  # noqa: E402
@@ -30,7 +31,7 @@ from small_kit import OUTLINE  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
-    "horse_tack": "horse", "foal": "horse", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "hen": "chicken",
+    "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "hen": "chicken",
     "rooster": "chicken", "chick": "chicken",
 }
 FLOCKS = list(flight_birds.FLOCKS)
@@ -100,12 +101,16 @@ def beast(name):
 
 def horse(gear=""):
     """The horse's rows in each coat, its last columns under a rider: from the front and from behind in the saddle, its head
-    lower; in the side's row the head alone from the front, laid over the rider. `gear`: what the "saddle" or the "bags" (with
-    the saddle) lay over those rows of any coat."""
+    lower; in the side's row the head alone from the front, laid over the rider. `gear`: what the "saddle", the "bags" (with
+    the saddle) or the "harness" lay over those rows of any coat."""
     if gear:
         out = [ridden("wild", view, gear) for view in range(3)]
         for row, under in zip(out, [ridden("wild", view, "") for view in range(3)]):
             row.frames = [{at: c for at, c in f.items() if g.get(at) != c} for f, g in zip(row.frames, under.frames)]
+            if gear == "harness":
+                # Its driver sits on the cart: nothing of it is seen in the columns under a rider.
+                own = sum(len(small_rider.horse("wild", 0, "")[0][state]) for state in small_moves.COLUMNS["horse"])
+                row.frames[own:] = [{} for _ in row.frames[own:]]
             letters = {c for f in row.frames for c in f.values()}
             assert letters <= set(inks.GEAR) | {OUTLINE}, "a coat's ink in the gear"
         return out
@@ -125,6 +130,21 @@ def ridden(breed, view, gear):
     front = standing(small_rider.horse(breed, 1, "")[0]["stand"], palette)
     aside, down = out.middle - front.middle, out.bottom - front.bottom
     out.frames += [{(x + aside, y + down): c for (x, y), c in f.items()} for f in small_rider.heads(breed)]
+    return out
+
+
+def donkey_gear():
+    """The rows of what the donkey wears (small_donkey.GEAR), laid over any coat in every column."""
+    out = []
+    palette = dict(inks.of("donkey", "wild"), **inks.GEAR)
+    for gear in small_donkey.GEAR.values():
+        bare, worn = small_moves.build("donkey", "wild"), small_moves.build("donkey", "wild", gear)
+        for view, under in zip(worn, bare):
+            stand = under["stand"][0]
+            row = standing([f for state in small_moves.COLUMNS["donkey"] for f in view[state]], palette, stand)
+            plain = standing([f for state in small_moves.COLUMNS["donkey"] for f in under[state]], palette, stand)
+            row.frames = [{at: c for at, c in f.items() if g.get(at) != c} for f, g in zip(row.frames, plain.frames)]
+            out.append(row)
     return out
 
 
@@ -173,10 +193,20 @@ def drawn(name):
     if name == "horse_tack":
         # In the cells of the horse's own sheet.
         bare = horse()
-        both = sheet(bare + horse("saddle") + horse("bags"))
-        assert both.height % (len(bare) + 6) == 0
-        cell = both.height // (len(bare) + 6)
+        both = sheet(bare + horse("saddle") + horse("bags") + horse("harness"))
+        assert both.height % (len(bare) + 9) == 0
+        cell = both.height // (len(bare) + 9)
         return both.crop((0, cell * len(bare), both.width, both.height))
+    if name == "donkey_tack":
+        # In the cells of the donkey's own sheet.
+        bare = beast("donkey")
+        both = sheet(bare + donkey_gear())
+        cell = both.height // (len(bare) + 9)
+        return both.crop((0, cell * len(bare), both.width, both.height))
+    if name == "donkey":
+        bare = beast("donkey")
+        both = sheet(bare + donkey_gear())
+        return both.crop((0, 0, both.width, both.height // (len(bare) + 9) * len(bare)))
     if name in small_birds.BIRDS:
         return sheet(land_bird(name))
     if name == "butterfly":
@@ -185,7 +215,7 @@ def drawn(name):
 
 
 def main():
-    names = ["horse_tack"] + list(small_moves.COLUMNS) + [name + "_flight" for name in FLOCKS] + list(small_birds.BIRDS) + FISH
+    names = ["horse_tack", "donkey_tack"] + list(small_moves.COLUMNS) + [name + "_flight" for name in FLOCKS] + list(small_birds.BIRDS) + FISH
     names = [name for name in names + ["butterfly"] if name != "milked"]
     for name in sys.argv[1:] or names:
         kind = name.replace("_flight", "")

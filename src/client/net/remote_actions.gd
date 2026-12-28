@@ -33,5 +33,5 @@ func _waits(a) -> bool:
 	return a.waits
 
 
-func _worn(a) -> int:
+func worn(a) -> int:
 	return a.tack

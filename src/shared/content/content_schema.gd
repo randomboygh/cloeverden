@@ -621,9 +621,11 @@ const SCHEMAS := {
 		"cargo_full": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"cargo_slow": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
 		# Put on a tame animal that is ridden (a creature's `rides`, Riding): a `saddle` lets one ride it, saddlebags on a
-		# saddled one hold `pack_slots` slots of things, which slow its gallop by `cargo_slow` at `cargo_full` kg.
+		# saddled one hold `pack_slots` slots of things, which slow its gallop by `cargo_slow` at `cargo_full` kg. A `cart`
+		# is drawn by one that `draws`: it holds `pack_slots` slots too, and one who sits on it drives.
 		"saddle": {"type": "bool", "default": false},
-		"pack_slots": {"type": "int", "min": 0, "max": 32, "default": 0},
+		"pack_slots": {"type": "int", "min": 0, "max": 48, "default": 0},
+		"cart": {"type": "bool", "default": false},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1182,8 +1184,13 @@ const SCHEMAS := {
 		# for each of `seat_walk` and `seat_run`, one for each frame of the walk and the run. `ridden`: its picture's frames
 		# past all others, under a rider from the front and from behind (standing, the walk's, the run's; in the side's row
 		# the head alone from the front, drawn over the rider). `tack`: the picture sprites/creatures/<tack>.png of what it
-		# wears, laid over any breed: the same frames in the rows of the views, for the saddle and then with its bags.
+		# wears, laid over any breed: the same frames in the rows of the views, for the saddle, then with its bags, then for
+		# the harness of a cart. One that `packs` bears bags without a saddle. One that `draws` is put to a cart: how much of
+		# the cart's `cargo_full` it takes for a full load (0: it draws none); its driver goes by `ride_walk`, `ride_run` and
+		# `ride_wind` as a rider does.
 		"rides": {"type": "bool", "default": false},
+		"packs": {"type": "bool", "default": false},
+		"draws": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		"ride_walk": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.3},
 		"ride_run": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.7},
 		"ride_wind": {"type": "float", "min": 1.0, "max": 600.0, "default": 40.0},

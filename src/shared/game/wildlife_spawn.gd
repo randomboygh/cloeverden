@@ -292,6 +292,10 @@ func _keep_by_owner(a: Animal) -> void:
 	if a.idle > 0.0:
 		return
 	if a.stay.is_finite():
+		if Tack.draws(a):
+			# In the shafts it stands where it was left.
+			a.target = a.pos
+			return
 		if a.pos.distance_to(a.target) < 0.3 or a.target.distance_to(a.stay) > TAME_ROAM:
 			if rng.randf() < 0.4:
 				a.idle = rng.randf_range(LINGER.x, LINGER.y)

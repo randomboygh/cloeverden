@@ -702,7 +702,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	_draw_contour(one, now)
 	if one.gone == INF:
 		_leave_prints(one, at, not f.body.swimming and f.riding == "" and one.rides == 0 and one.steed == 0, _down(a[1], e, at), bool(e[6]), delta)
-	one.head = at + Vector3(0.0, head + (PixelView.height_drawn(f.seat[1] / PixelView.PIXELS_PER_UNIT) if not f.seat.is_empty() else 0.0), 0.0)
+	one.head = at + (f.seat[4] if f.seat.size() > 4 else Vector3.ZERO) + Vector3(0.0, head + (PixelView.height_drawn(f.seat[1] / PixelView.PIXELS_PER_UNIT) if not f.seat.is_empty() else 0.0), 0.0)
 
 
 ## What `one` has ready in the other hand for the weapon drawn (Tools.loads, `e` their snapshot): their fire arrow burns on
