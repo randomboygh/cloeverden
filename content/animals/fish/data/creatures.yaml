@@ -15,8 +15,8 @@
   count: 5
   brood: 4
   sprite: roach
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   flock: [2, 4]
@@ -35,8 +35,8 @@
   count: 2
   brood: 2
   sprite: pike
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   catch: pike
@@ -54,8 +54,8 @@
   count: 4
   brood: 3
   sprite: salmon
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   flock: [2, 4]
@@ -75,8 +75,8 @@
   count: 5
   brood: 4
   sprite: cod
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   flock: [2, 4]
@@ -95,8 +95,8 @@
   count: 4
   brood: 3
   sprite: parrotfish
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   flock: [2, 4]
@@ -115,8 +115,8 @@
   count: 2
   brood: 2
   sprite: catfish
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   catch: catfish
@@ -135,8 +135,8 @@
   count: 3
   brood: 3
   sprite: burbot
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   catch: burbot
@@ -155,8 +155,8 @@
   count: 4
   brood: 3
   sprite: tench
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   flock: [2, 3]
@@ -181,8 +181,8 @@
   active: any
   count: 0
   sprite: spawning_sockeye
-  frames: 8
-  walk: 4
+  frames: 12
+  walk: 8
   leap: 3
   views: 3
   swims: true
@@ -202,8 +202,8 @@
   active: any
   count: 0
   sprite: roe_sockeye
-  frames: 8
-  walk: 4
+  frames: 12
+  walk: 8
   leap: 3
   views: 3
   swims: true
@@ -223,8 +223,8 @@
   active: any
   count: 0
   sprite: spawning_atlantic
-  frames: 8
-  walk: 4
+  frames: 12
+  walk: 8
   leap: 3
   views: 3
   swims: true
@@ -244,8 +244,8 @@
   active: any
   count: 0
   sprite: roe_atlantic
-  frames: 8
-  walk: 4
+  frames: 12
+  walk: 8
   leap: 3
   views: 3
   swims: true
@@ -265,8 +265,8 @@
   active: any
   count: 0
   sprite: spawning_pink
-  frames: 8
-  walk: 4
+  frames: 12
+  walk: 8
   leap: 3
   views: 3
   swims: true
@@ -286,8 +286,8 @@
   active: any
   count: 0
   sprite: roe_pink
-  frames: 8
-  walk: 4
+  frames: 12
+  walk: 8
   leap: 3
   views: 3
   swims: true

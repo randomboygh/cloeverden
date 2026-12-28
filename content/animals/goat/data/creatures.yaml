@@ -8,8 +8,9 @@
 # The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows for the
 # side, the front and the back, once for each of the `breeds` in their order, and for the grown ones all that once for each look
 # (`wool_looks`) of what grows on them: her udder full and milked, him in his long down and combed. In each the animal standing, the
-# walk's six, the idle's six (one animation, its head down in three of them: `graze`), the billy's attack (`attack`: the first
-# two of it, `warns`, lower his horns), the bleat (`call`), lying awake and asleep (`sit`), the run's six, the flinch's and the fall's.
+# walk, standing about (it grazes through the `bow` frames, those of `graze`; its tail; its head up), the billy's attack (`attack`:
+# the first two of it, `warns`, lower his horns), the bleat (`call`), lying down (`kneel`), lying awake and asleep (`sit`, breathing),
+# the run, the flinch's and the fall's.
 # Drawn darker than it looks (`shade`): the sun of the game would make a white coat one white blot.
 # What one lives off: `eats` armfuls of grass a day, half a cow's, out of a feeder or a haystack, all of which it finds itself
 # (`grazes`) where grass grows, but not in winter; `drinks` of water; after `starves_days` with nothing to eat it dies.
@@ -29,16 +30,20 @@
   count: 8
   brood: 1
   sprite: goat
-  frames: 32
+  frames: 47
   shade: 0.66
-  walk: 6
+  walk: 12
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  stride: 0.75
   views: 3
   breeds: [wild, white, brown, black, pinto]
   flock: [4, 6]
@@ -86,18 +91,22 @@
   active: day
   count: 0
   sprite: buck
-  frames: 37
+  frames: 52
   shade: 0.66
-  walk: 6
+  walk: 12
   attack: 5
   warns: 2
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  stride: 0.75
   views: 3
   breeds: [jack_wild, jack_white, jack_brown, jack_black, jack_pinto]
   roost: fold
@@ -141,16 +150,20 @@
   active: day
   count: 0
   sprite: kid
-  frames: 32
+  frames: 47
   shade: 0.66
-  walk: 6
+  walk: 12
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  stride: 0.6
   views: 3
   breeds: [jack_wild, jack_white, jack_brown, jack_black, jack_pinto]
   roost: fold

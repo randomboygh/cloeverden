@@ -2,8 +2,8 @@
 # is derived from mass and diet by general rules, not written down. The species' picture —
 # sprites/creatures/<sprite>.png of this bundle, drawn by tools/art/animals/write_small.py
 # from parts as letters: rows for the side, the front and the back, in each sitting, the wing beat (walk:
-# the frames a flyer plays in the air), the idle's other frames (one animation), the walk on the ground (hop
-# with walks: steps, not hops), the hurt and the death, four frames each; killed, it lies on its last frame of
+# the frames a flyer plays in the air), standing about (`bow`, `graze`), the walk on the ground (hop with walks:
+# steps, not hops), the hurt and the death; killed, it lies on its last frame of
 # death till its carcass is taken.
 # A heavy grain and berry eater of forest edges and bogs: walks on the ground in small flocks, flies off low
 # and not far from a threat and roosts in the crowns.
@@ -22,14 +22,16 @@
   brood: 3
   sprite: grouse
   biomes: [biomes:forest, biomes:taiga, biomes:birch_grove, biomes:forest_steppe, biomes:peat_bog]
-  frames: 20
-  walk: 4
-  hop: 4
+  frames: 31
+  walk: 8
+  hop: 8
   walks: true
   hurt: 4
   death: 4
   idle_anim: true
   views: 3
+  graze: [11, 2]
+  bow: 2
   flies: true
   flight: 16
   flock: [2, 4]
