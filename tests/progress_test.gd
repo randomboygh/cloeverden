@@ -1067,11 +1067,12 @@ func _gather(id: String) -> bool:
 ## let into the world by the player when none of them lives near: how animals come is
 ## not what is tested here. What only a bird leaves (a goose) comes off one let in with so
 ## little health left that it falls at the first blow: struck, a bird is gone into the air.
+## A wild one's young is no prey, though it may be the nearest: no blow takes it (AiRules.BORN).
 func _hunt(id: String) -> bool:
 	var life = main.session.wildlife
 	var kinds: Array = AiRules.SPECIES.keys().filter(func(k: String) -> bool:
 		var spec: Dictionary = AiRules.SPECIES[k]
-		return k != AiRules.HUMAN and spec.carcass == id and spec.health > 0)
+		return k != AiRules.HUMAN and spec.carcass == id and spec.health > 0 and not AiRules.BORN.has(k))
 	var walk := kinds.filter(func(k: String) -> bool: return not AiRules.SPECIES[k].flies and not AiRules.SPECIES[k].swims)
 	if kinds.is_empty():
 		return _fail("no animal leaves %s" % Items.title(id))

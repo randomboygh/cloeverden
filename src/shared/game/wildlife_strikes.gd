@@ -24,13 +24,15 @@ const STUNNED := 1.8
 const MEETS := 0.08
 const SPEAR_LONG := 0.7
 ## A sweep: how far past both bodies one is begun and one lands, how wide (the cosine of the half angle), its seconds, the
-## moment it lands (a share of them), the pace it comes on at while it rears up and as it strikes, its breath after.
+## moment it lands (a share of them), the pace it comes on at while it rears up and as it strikes (_sweep_pace), its breath after.
 const SWEEP_FROM := 0.7
 const SWEEP_REACH := 1.0
 const SWEEP_CONE := 0.35
 const SWEEP_TIME := 0.42
 const SWEEP_LANDS := 0.3
 const SWEEP_NEARS := 0.4
+## How far past both bodies from its foe it stops coming on: it does not push them before it.
+const SWEEP_STOPS := 0.3
 const SWEEP_SPENT := 0.8
 ## A leap: the ring it goes round at and the pace there, from how far it leaps, its speed (world units a second) and seconds,
 ## its breath after, and the seconds between two leaps (of a flock each waits by itself, and one at a time leaps).
@@ -247,7 +249,7 @@ func _wind_up(a: Animal, spec: Dictionary) -> void:
 	a.bite = float(spec.windup)
 	a.struck = false
 	a.idle = 0.0
-	a.pace = SWEEP_NEARS if spec.strike == "sweep" else 0.0
+	a.pace = _sweep_pace(a) if spec.strike == "sweep" else 0.0
 	_aim_at(a)
 
 
@@ -262,10 +264,17 @@ func _aim_at(a: Animal) -> void:
 	a.target = to
 
 
+## The pace at which `a` comes on as it rears up and strikes: none once it is right before its foe.
+func _sweep_pace(a: Animal) -> float:
+	return SWEEP_NEARS if _far_from_foe(a) > a.radius + PERSON_RADIUS + SWEEP_STOPS else 0.0
+
+
 func _make_ready(a: Animal, spec: Dictionary, dt: float) -> void:
 	a.bite -= dt
 	if a.bite > LOCKS:
 		_aim_at(a)
+	if spec.strike == "sweep":
+		a.pace = _sweep_pace(a)
 	if a.bite > 0.0:
 		return
 	match str(spec.strike):
@@ -275,7 +284,7 @@ func _make_ready(a: Animal, spec: Dictionary, dt: float) -> void:
 			a.bite = minf(RUSH_MOST, (_far_from_foe(a) + RUSH_PAST) / (float(spec.speed) * RUSH_PACE))
 		"sweep":
 			a.state = "bite"
-			a.pace = SWEEP_NEARS
+			a.pace = _sweep_pace(a)
 			a.bite = SWEEP_TIME
 		"leap":
 			a.state = "bite"
@@ -312,6 +321,7 @@ func _strike_step(a: Animal, spec: Dictionary, dt: float) -> void:
 		"sweep":
 			var lands := SWEEP_TIME * (1.0 - SWEEP_LANDS)
 			_head_on(a)
+			a.pace = _sweep_pace(a)
 			if was > lands and a.bite <= lands:
 				for who in _struck_by(a):
 					var off := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)

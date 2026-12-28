@@ -10,7 +10,8 @@ from math import cos, pi, sin
 
 import beast_kit
 import gaits
-from beast_kit import far, mirrored, moved, part
+from beast_joints import risen
+from beast_kit import far, moved, part
 from beasts import PARTS
 
 SIDE, FRONT, BACK = 0, 1, 2
@@ -350,66 +351,31 @@ def deer_facing(pose, _ground, _view):
     ]
 
 
-def bear_side(pose, ground):
-    """It gathers, rears up on its hind legs with a paw raised and comes down with a blow."""
-    _back, _body, (hind, _fore), head = PARTS["bear"][SIDE]
-    reared = part(3, -6, """
-....ssss....
-..ssllllls..
-.slllmlllll.
-.llllllmlmmm
-sllmlllllmmm
-lllllllmmmmm
-llmllllmmdmd
-lllllmmmmmmd
-llllmlmmmmdd
-llmlmmmmdmd.
-lllmmmmmmdd.
-mlmmmmmmmdd.
-mmmmdmmmddd.
-mmmmmmmmddd.
-mlmmmmmmdd..
-.mmmmmmmd...
-.mmmmmmdd...
-.mmmmmmmd...
-""")
-    raised = part(13, -7, "....umum\n...mmmmm\n...mmmmd\n..mmmmd.\n.mmmmd..\nmmmmd...\nmmmd....")
-    strikes = part(13, -2, "mmmm......\nmmmmmmm...\n.mmmmmmmm.\n...mmmmmmu\n.....mmmmm\n......mumu")
-    hangs = part(13, -1, "mmmmm.\n.mmmmm\n..mmmmu\n....umu")
-    foot, far_foot = moved(hind, 2), far(moved(hind, 8), 0, -1)
-    return [
-        pose(body_by=(-1, 1), head_by=(0, 2)),
-        on_ground(ground, [far(raised, 2, 5), far_foot], [moved(reared, 1, 2)], [foot], all_moved(head, -6, -4)),
-        on_ground(ground, [far(hangs, 1, 0), far_foot], [reared], [foot, raised], all_moved(head, -9, -8)),
-        on_ground(ground, [far(hangs, 1, 1), far_foot], [moved(reared, 1, 0)], [foot], all_moved(head, -7, -6) + [strikes]),
-        pose(fores=((2, 0), (3, 0)), body_by=(2, 1), head_by=(1, 3)),
-        pose(body_by=(1, 0), head_by=(0, 1)),
-    ]
+# The bear's blow (beast_joints.risen): it pushes itself up and stands with one paw drawn back (held till the blow); that one
+# comes out ahead and down, and it drops on its fore paws after it. An arm: the turns of the upper arm, the forearm and the paw,
+# each (up from ahead, out from its middle), or where on the ground its paw is.
+BEAR_BLOW = [
+    dict(hip=(5.4, 9.2), lean=54, look=42, right=((-60, 24), (0, 8), (-22, 8)), left=((-40, 24), (18, 8), (-6, 8))),
+    dict(hip=(5.0, 10.0), lean=84, look=62, right=((150, 40), (80, 15), (88, 0)), left=((-20, 40), (45, 10), (60, 5))),
+    dict(
+        hip=(6.0, 9.4), lean=59, look=30, right=((12, 20), (-8, 5), (-25, 5)), left=((-75, 25), (-20, 0), (-30, 0)),
+        facing=dict(right=((0, 55), (-60, -50), (-60, -40)), left=((-75, 25), (-40, 0), (-60, 0))),
+    ),
+    dict(
+        hip=(6.4, 8.8), lean=38, look=14, right=((-32, -8), (-50, -20), (-64, -20)), left=((-80, 20), (-46, 0), (-40, 0)),
+        facing=dict(right=((-56, 10), (-35, -66), (-60, -50)), left=((-80, 20), (-50, 0), (-50, 0))),
+    ),
+    dict(hip=(6.2, 8.8), lean=14, look=4, right=21, left=22, facing=dict(right=18, left=18)),
+]
 
 
-def bear_facing(pose, ground, view):
-    back, body, near, head = PARTS["bear"][view]
-    front = view == FRONT
-    trunk, heads = body[-1], head if front else body[:-1]
-    up = part(-4, -3, "umum.\nmmmm.\nmmmmm\n.mmmm\n..mmm\n...mm")
-    down = part(-3, 4, "..mmm\n.mmmm\nmmmmm\nmmmm.\numum.")
+def bear_side(pose, _ground):
+    """It gathers (the first), rises, strikes and drops on its fore paws."""
+    return [pose(body_by=(-1, 1), head_by=(0, 2)), *[risen(SIDE, **at) for at in BEAR_BLOW]]
 
-    def reared(arm, other, by):
-        arms = [arm, mirrored(other, 13)]
-        shown = all_moved(heads, 0, by - 8)
-        tall = [moved(trunk, 0, by - 8), moved(trunk, 0, by - 1)]
-        if front:
-            return on_ground(ground, back, tall, near + arms, shown)
-        return on_ground(ground, back + arms, shown + tall, near, [])
 
-    return [
-        pose(body_by=1, head_by=1),
-        reared(down, down, 3),
-        reared(up, down, 0),
-        reared(down, down, 1),
-        pose(body_by=1, head_by=3),
-        pose(head_by=1),
-    ]
+def bear_facing(pose, _ground, view):
+    return [pose(body_by=1, head_by=1), *[risen(view, **at) for at in BEAR_BLOW]]
 
 
 # When in a round of its leaps a hopper is down again.
