@@ -288,6 +288,7 @@ func _drive_body(delta: float, playing: bool) -> bool:
 	character.jump_off(controls.jump() and playing)
 	horseback.gait(delta, player.body)
 	player.body.load_scale = character.load_pace()
+	player.body.wheels = character.steed_cart
 	player.body.swim_scale = character.skills.boost("swim")
 	character.fit_worn(player.body)
 	var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}

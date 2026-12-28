@@ -200,6 +200,10 @@ var move_input := Vector2.ZERO
 var speed_scale := 1.0
 ## What the load and tiredness leave of the pace (see Character).
 var load_scale := 1.0
+## On a cart (Riding): no jump, no way into water deeper than FORD cells nor off a ledge higher than LEDGE.
+var wheels := false
+const FORD := 0.75
+const LEDGE := 1.05
 ## How much higher than others the body floats, in cells: BUOYED in a swimming vest (Items `buoys`), set by its owner
 ## (Character.fit_worn).
 var floats_up := 0.0

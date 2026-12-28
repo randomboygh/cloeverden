@@ -62,6 +62,27 @@ HORSES = {
     ),
 }
 
+# The donkey and its foal: the horse's letters, X the inside of the ears, W, w the pale ring of the eye and the belly, S the stripe
+# over the shoulders.
+DONKEYS = {
+    "wild": read(
+        "k=1b181d s=a89c90 1=a89c90 2=918579 3=70665f 4=564e4b C=a89c90 c=918579 S=4a4140 T=352d2f t=4a4140 x=70665f X=d8b8a4 "
+        "W=ece4d6 w=d9cfc0 E=ffffff e=0d0b10 L=c4bab0 l=a0968e m=766d69 H=3c333a G=262026 p=e4dacb q=bfb3a6 n=3a3032 v=70665f Z=9a4a4e"
+    ),
+    "brown": read(
+        "k=1b181d s=94694a 1=94694a 2=7c553b 3=5e3f2e 4=482f25 C=94694a c=7c553b S=3a2620 T=2c1f1e t=432e27 x=5e3f2e X=d0a48c "
+        "W=ecdcc4 w=d6c0a2 E=ffffff e=0d0b10 L=a47c5c l=7f5d46 m=5a4236 H=3c333a G=262026 p=e6d4ba q=c0a88c n=33262a v=5e3f2e Z=9a4a4e"
+    ),
+    "dark": read(
+        "k=1b181d s=5a4c48 1=5a4c48 2=483c3b 3=352c2e 4=292326 C=5a4c48 c=483c3b S=251e21 T=1e191c t=2d2528 x=352c2e X=b08a7c "
+        "W=dccdb8 w=b8a48e E=ffffff e=0d0b10 L=4c4040 l=3a3032 m=2a2326 H=3c333a G=262026 p=d4c4ae q=a8967f n=241c1f v=352c2e Z=9a4a4e"
+    ),
+    "white": read(
+        "k=1b181d s=eeeae2 1=eeeae2 2=d6d0c6 3=aea7a0 4=8a8480 C=eeeae2 c=d6d0c6 S=d6d0c6 T=aea7a0 t=d0c8bc x=c8c0b6 X=e4b4a4 "
+        "W=fbf8f2 w=eeeae2 E=ffffff e=0d0b10 L=e4ded4 l=c4bcb2 m=9a928c H=5a4e50 G=3c333a p=e8bfae q=c89c8c n=6a4a48 v=aea7a0 Z=9a4a4e"
+    ),
+}
+
 # The gear of the horse, over any coat: the saddle (5, 6 the seat, 7, 8 the cloth, 9 the girth), the bridle (0) and the bags
 # (+, * the roll, / % $ the bags).
 GEAR = read("6=623620 8=ad904d 9=412519 5=824d2e 7=8e3832 0=4c291c /=886c45 $=6c5331 %=4f3821 +=627855 *=4b6140")
@@ -323,6 +344,8 @@ def of(name, breed):
         return WOLVES[breed]
     if kind in ("horse", "foal"):
         return day(HORSES[breed])
+    if kind in ("donkey", "donkey_foal"):
+        return day(DONKEYS[breed])
     if kind in ("cow", "milked", "calf"):
         return day(CATTLE[breed])
     if kind == "bull":

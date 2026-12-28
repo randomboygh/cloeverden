@@ -15,8 +15,9 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 
 ## The parts of a model drawn apart, `<model><suffix>`, that Props moves: a vane's arrow, a wind chime's
-## tubes, a clock's pendulum, a sundial's shadow.
-const PARTS := ["_arrow", "_swing", "_shadow"]
+## tubes, a clock's pendulum, a sundial's shadow; and those of a cart Carts draws behind its animal: its body, its wheel,
+## what lies in it by how full it is.
+const PARTS := ["_arrow", "_swing", "_shadow", "_body", "_wheel", "_load_1", "_load_2", "_load_3"]
 
 
 func _init() -> void:

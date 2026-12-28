@@ -276,7 +276,7 @@ func _test_told() -> void:
 	_ask(a, Protocol.TEND, [horse.id, "mount"])
 	s.riding.step(s.players, 0.05)
 	var told := _events(a)
-	_check(told.get(Protocol.RIDE) == [horse.id, HORSE, 20, false, snappedf(Tack.slow(horse), 0.01)], "the rider is told what they ride: %s" % [told.get(Protocol.RIDE)])
+	_check(told.get(Protocol.RIDE) == [horse.id, HORSE, 20, false, snappedf(Tack.slow(horse), 0.01), false], "the rider is told what they ride: %s" % [told.get(Protocol.RIDE)])
 	var seen := _events(b)
 	_check(not seen.has(Protocol.RIDE) and not seen.has(Protocol.PACK), "others neither that nor what the bags hold")
 	_check(seen.has(Protocol.PEOPLE) and seen[Protocol.PEOPLE][0][16] == horse.id, "but who rides it")
@@ -285,7 +285,7 @@ func _test_told() -> void:
 	_check(told.has(Protocol.PACK) and told[Protocol.PACK][0] == horse.id and told[Protocol.PACK][1].slots.size() == 16, "the owner is told what the bags hold: %s" % [told.get(Protocol.PACK)])
 	_check(s.yard.shown(horse)[7] == Tack.PACKED, "everybody sees them")
 	_ask(a, Protocol.RIDE_OFF, [])
-	_check(_events(a).get(Protocol.RIDE) == [0, "", 0, false, 1.0], "and that they got off")
+	_check(_events(a).get(Protocol.RIDE) == [0, "", 0, false, 1.0, false], "and that they got off")
 	_end()
 
 
@@ -302,7 +302,7 @@ func _test_client() -> void:
 	w.take_tame([7, 1, "Аня", true, [5, 5, "", false, -1, -1, -1, Tack.PACKED, [0, "", "", -1, false, "", ""]]])
 	_check(h.tack == Tack.PACKED, "what it wears is taken")
 	w.take_tame([7, 1, "Аня", true, [5, 5, "", false, -1, -1, -1, 99, [0, "", "", -1, false, "", ""]]])
-	_check(h.tack == Tack.PACKED, "never more than there is")
+	_check(h.tack == Tack.CARTED + Tack.FILLS, "never more than there is")
 	var bags := Inventory.new(16)
 	bags.add(STONE, 4)
 	w.take_pack([7, bags.to_dict()])
@@ -316,7 +316,7 @@ func _test_client() -> void:
 	var g := Game.new()
 	g.character = Survivor.new()
 	var ride := Horseback.new(g)
-	ride.take([7, HORSE, 20, false, 1.0])
+	ride.take([7, HORSE, 20, false, 1.0, false])
 	_check(ride.busy() and g.character.steed == 7, "the player rides")
 	var body := Body.new()
 	g.character.body = body
@@ -335,7 +335,7 @@ func _test_client() -> void:
 		if g.character.steed_tired:
 			break
 	_check(g.character.steed_tired and not g.character.gallop and is_equal_approx(g.character.load_pace(), 1.3), "till it is spent")
-	ride.take([0, "", 0, false, 1.0])
+	ride.take([0, "", 0, false, 1.0, false])
 	_check(not ride.busy() and not g.character.gallop, "on foot again")
 	ride.free()
 	g.character = null
@@ -390,7 +390,7 @@ func _test_picture() -> void:
 	_check(spec.ridden == 1 + spec.walk + spec.run and spec.seat_walk.size() == spec.walk and spec.seat_run.size() == spec.run, "a frame and a height of the seat for each step")
 	var tex := CreaturePictures.picture(spec)
 	var tack := CreaturePictures.tack(spec)
-	_check(tack != null and tack.get_width() == tex.get_width() and tack.get_height() * CreaturePictures.rows_of(spec) == tex.get_height() * spec.views * 2,
+	_check(tack != null and tack.get_width() == tex.get_width() and tack.get_height() * CreaturePictures.rows_of(spec) == tex.get_height() * spec.views * 3,
 		"the saddle's picture is laid over the horse's frame by frame")
 
 

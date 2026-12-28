@@ -587,6 +587,14 @@
 "[breed.chestnut]": "chestnut"
 "[breed.pinto]": "pinto"
 
+# content/animals/donkey/data/creatures.yaml (breeds)
+"[breed.jack_wild]": "wild"
+"[breed.jack_brown]": "brown"
+"[breed.jack_dark]": "dark"
+"[breed.jack_white]": "white"
+"[breed.jack_black]": "black"
+"[breed.jack_pinto]": "pinto"
+
 # content/animals/cow/data/creatures.yaml (breeds)
 "[breed.pied]": "black pied"
 "[breed.red_pied]": "red pied"
@@ -2007,6 +2015,8 @@
 "[field.items.cargo.about]": "Slots of things it carries; they ride with it and stay in it at the shore"
 "[field.items.saddle]": "Saddle"
 "[field.items.saddle.about]": "Put on a tame animal that is ridden"
+"[field.items.cart]": "Cart"
+"[field.items.cart.about]": "Drawn by a tame animal that draws one; the driver sits on it"
 "[field.items.pack_slots]": "Slots of the saddlebags"
 "[field.items.pack_slots.about]": "Put on a saddled animal"
 "[field.items.cargo_full]": "Full load"
@@ -2417,6 +2427,10 @@
 "[field.creatures.milk_most.about]": "How much one milking gives"
 "[field.creatures.rides]": "Is ridden"
 "[field.creatures.rides.about]": "A tame one is saddled and carries its owner"
+"[field.creatures.packs]": "Carries packs"
+"[field.creatures.packs.about]": "A tame one carries bags without a saddle"
+"[field.creatures.draws]": "Draws a cart"
+"[field.creatures.draws.about]": "The share of a cart's full load it takes; 0 draws none"
 "[field.creatures.ride_walk]": "Pace at a walk"
 "[field.creatures.ride_walk.about]": "How many times faster than a person on foot it carries a rider"
 "[field.creatures.ride_run]": "Pace at a gallop"
@@ -7271,10 +7285,14 @@
 "[hang_the_bags]": "Hang the bags"
 "[open_the_bags]": "Open the bags"
 "[take_off_the_bags]": "Take off the bags"
+"[put_to_the_cart]": "Put to the cart"
+"[get_on_the_cart]": "Get on the cart"
+"[open_the_cart]": "Open the cart"
+"[unhitch]": "Unhitch"
 "[unsaddle]": "Unsaddle"
 "[put_a_saddle_on_it]": "It needs a saddle first"
 "[somebody_rides_it]": "Somebody is riding it"
-"[get_off_the_horse_first]": "Get off the horse first"
+"[get_off_the_horse_first]": "Get off first"
 "[lower_the_shield_first]": "Lower the shield first"
 
 # src/client/ui/server/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)

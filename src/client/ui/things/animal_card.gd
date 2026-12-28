@@ -312,10 +312,18 @@ func asks(a) -> Array:
 		out.append(["follow", "[call]", true] if a.waits else ["stay", "[stay]", true])
 		if Items.has(AiRules.SPECIES[a.kind].trapped):
 			out.append(["take", "[take_into_the_bag]", true])
-		if a.tack != Tack.BARE:
+		if a.tack >= Tack.CARTED:
+			if a.id == game.character.steed:
+				return [["off", "[get_off]", true]] + ([["open", "[open_the_cart]", true]] if not a.store.is_empty() else [])
+			out.append(["mount", "[get_on_the_cart]", game.character.steed == 0])
+			if not a.store.is_empty():
+				out.append(["open", "[open_the_cart]", true])
+			out.append(["unsaddle", "[unhitch]", true])
+		elif a.tack != Tack.BARE:
 			if a.id == game.character.steed:
 				return [["off", "[dismount]", true]] + ([["open", "[open_the_bags]", true]] if not a.store.is_empty() else [])
-			out.append(["mount", "[get_on]", game.character.steed == 0])
+			if Tack.carries(AiRules.SPECIES[a.kind], a.tack):
+				out.append(["mount", "[get_on]", game.character.steed == 0])
 			if not a.store.is_empty():
 				out.append(["open", "[open_the_bags]", true])
 			out.append(["unsaddle", "[take_off_the_bags]" if a.tack == Tack.PACKED else "[unsaddle]", true])

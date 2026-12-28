@@ -552,8 +552,6 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 	var speed: float = spec.speed * (1.0 if a.state == "flee" or a.state == "hunt" else 0.7)
 	if a.state == "hunt" and a.prey != null:
 		a.target = a.prey.pos
-	elif spec.swims and not _hulls.is_empty() and Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z).length_squared() < DESCENT * DESCENT:
-		a.target = _beside_hulls(a, a.target)
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
 	var d := to.length()
 	var want := Vector2.ZERO
@@ -585,6 +583,11 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 		height = maxf(height, below + 0.3)
 	a.pos.y = move_toward(a.pos.y, height, speed * RISE * delta)
 	if d < 0.01 and absf(a.pos.y - a.target.y) < 0.01:
+		var beside := _beside_hulls(a)
+		if beside != a.target:
+			# A boat lies where it comes down: a little farther, by its side.
+			a.target = beside
+			return
 		a.pos = a.target
 		a.flying = false
 		a.vel = Vector2.ZERO

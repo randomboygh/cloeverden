@@ -60,6 +60,29 @@ $.........$
 $$.......$$
 """),
 ]
+# The collar and the straps of one put to a cart.
+HARNESS = [
+    part(3, 9, """
+...........00.
+..........000.
+.........000..
+9999999990000.
+.........000..
+.....99..00...
+"""),
+    part(0, 12, """
+00.....00
+.00...00.
+..00000..
+"""),
+    part(0, 9, """
+...000...
+.0000000.
+00.....00
+0.......0
+0.......0
+"""),
+]
 BRIDLE = [
     [
         part(20, 4, """
@@ -104,9 +127,9 @@ GRAZING_BRIDLE = [
 
 def horse(breed, view, gear):
     """The horse seen from the side (`view` 0), the front or the back: its states and what draws its steps; `gear`: "" for none,
-    the "saddle", the "bags" (the saddle with them)."""
+    the "saddle", the "bags" (the saddle with them), the "harness" of a cart (over a saddle left on its back none is seen)."""
     parts = BEASTS["horse"](breed)[view]
-    worn = {"": [], "saddle": [SADDLE[view]], "bags": [BAGS[view], SADDLE[view]]}[gear]
+    worn = {"": [], "saddle": [SADDLE[view]], "bags": [BAGS[view], SADDLE[view]], "harness": [HARNESS[view]]}[gear]
     bridle = BRIDLE[view] if gear else []
     if view == 0:
         return quadruped_side("horse", parts, worn, (bridle, GRAZING_BRIDLE if gear else []))

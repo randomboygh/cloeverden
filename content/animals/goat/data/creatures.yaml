@@ -99,7 +99,7 @@
   idle_anim: true
   graze: [8, 3]
   views: 3
-  breeds: [wild, white, brown, black, pinto]
+  breeds: [jack_wild, jack_white, jack_brown, jack_black, jack_pinto]
   roost: fold
   step_cells: 2
   likes: [plants:tuft, plants:tall_grass, plants:clover]
@@ -152,7 +152,7 @@
   idle_anim: true
   graze: [8, 3]
   views: 3
-  breeds: [wild, white, brown, black, pinto]
+  breeds: [jack_wild, jack_white, jack_brown, jack_black, jack_pinto]
   roost: fold
   step_cells: 2
   likes: [plants:tuft, plants:tall_grass, plants:clover]

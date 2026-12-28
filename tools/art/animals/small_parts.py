@@ -6,6 +6,7 @@ the head), the lists small_kit.frame lays in that order; seen from behind the la
 patches are drawn (`PATCHES`, `PINTO`: # is a cell of the coat's other fur).
 """
 
+import small_donkey
 from inks import FAR, PATCH
 from small_kit import half, mirrored, part, recoloured, spotted
 
@@ -426,6 +427,8 @@ tT
 
 
 BEASTS["foal"] = foal
+BEASTS["donkey"] = small_donkey.donkey
+BEASTS["donkey_foal"] = small_donkey.donkey_foal
 PATCHES = {
     "pied": {
         "side": (

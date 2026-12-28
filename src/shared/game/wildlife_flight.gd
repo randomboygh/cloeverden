@@ -57,6 +57,8 @@ const BRAKE_LEN := 2.1
 const SKID_LEN := 1.1
 const SKID_SLOW := 0.16
 const DOWN_ASTRAY := 0.9
+## Two of them are given places no nearer than this to each other.
+const DOWN_APART := 0.6
 ## The place a flock comes down on lies this near the way of its wedge, has room for this many of FLOCK_SPOTS round it, all
 ## within DOWN_LEVEL of its height, and is this much farther from everyone than one who walks would frighten it from (world
 ## units, Wildlife.notice).
@@ -476,7 +478,8 @@ func _bring_down(f: Flock) -> void:
 		var want := Vector2(f.to.x, f.to.z) + Vector2(-f.way.y, f.way.x) * place.x - f.way * place.y
 		var spot := want
 		for k in 24:
-			if _can_rest(spec, spot) and not _by_people(spec, spot, DOWN_OFF * 0.5):
+			if _can_rest(spec, spot) and not _by_people(spec, spot, DOWN_OFF * 0.5) \
+					and f.birds.slice(0, i).all(func(b) -> bool: return Vector2(b.target.x, b.target.z).distance_to(spot) >= DOWN_APART):
 				break
 			spot = want.lerp(Vector2(f.to.x, f.to.z), minf(1.0, k / 12.0)) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.3, 2.2)
 		a.target = Vector3(spot.x, _floor(spec, spot.x, spot.y), spot.y)

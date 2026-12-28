@@ -24,6 +24,7 @@ const WoolArt := preload("res://tools/art/icon_wool_art.gd")
 const MilkArt := preload("res://tools/art/icon_milk_art.gd")
 const FlockArt := preload("res://tools/art/icon_flock_art.gd")
 const HorseArt := preload("res://tools/art/icon_horse_art.gd")
+const CartArt := preload("res://tools/art/icon_cart_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 const GemArt := preload("res://tools/art/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icon_meteor_art.gd")
@@ -34,7 +35,7 @@ const LayerArt := preload("res://tools/art/icon_layer_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's

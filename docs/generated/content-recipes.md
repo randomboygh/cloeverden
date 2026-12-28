@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 363 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 365 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -119,6 +119,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Fireplace `tools:fireplace` | Fireplace ×1 | Brick ×8, Stone ×4, Clay ×2 | Workbench | — | 10 s | Craftsmanship 3 | 5 | 3. Pottery and early metalworking | — |
 | Floating lanterns `tools:floating_lantern` | Floating lantern ×2 | Cloth ×1, Branch ×2, Tallow candle ×1 | hands | — | 5 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Forge `tools:forge` | Forge ×1 | Brick ×12, Stone ×8, Clay ×4 | Workbench | — | 12 s | Craftsmanship 2 | 5 | 3. Pottery and early metalworking | — |
+| Packs `animals:packs` | Packs ×1 | Leather ×2, Cloth ×5, Cord ×4 | Workbench | bone needle (wear 3) | 14 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
+| Cart `animals:cart` | Cart ×1 | Planks ×16, Iron ingot ×4, Leather ×2, Cord ×4 | Workbench | axe (wear 6) | 30 s | Craftsmanship 2 | 13 | 5. Iron | — |
 | Saddle `animals:saddle` | Saddle ×1 | Leather ×5, Planks ×2, Iron ingot ×2, Cord ×2 | Workbench | bone needle (wear 4) | 18 s | Craftsmanship 1 | 13 | 5. Iron | — |
 | Saddlebags `animals:saddlebags` | Saddlebags ×1 | Leather ×3, Cloth ×3, Cord ×3 | Workbench | bone needle (wear 3) | 14 s | Craftsmanship 1 | 7 | 2. Wood, bone and leather | — |
 | Bottle for a message `resources:post_bottle` | Bottle for a message ×1 | Glass bottle ×1, Branch ×1 | hands | — | 1 s | — | 1 | 0. Survival without tools | — |

@@ -1,0 +1,102 @@
+# The donkeys (idea 20 of the animals, decision 375): the donkey and its foal. The fields are the same as for all creatures
+# (content/core/data/creatures.yaml), kept they live by the yard's rules (docs/systems/wildlife/yard.md) as the horses do.
+# Wild ones live in the dry lands: the savanna, the rocky desert, the red rocks; the other `breeds` come with the foals.
+# Nobody rides a donkey (no `rides`): it carries packs on its bare back (`packs`, an item with `pack_slots`) or draws a cart (`draws`,
+# an item that is a `cart`; the number is the share of the cart's `cargo_full` it takes), Riding, docs/systems/wildlife/riding.md.
+# From the cart it is driven at `ride_walk` and `ride_run` of a walker's pace, `ride_wind` seconds at the run: slower than a horse, but it
+# lasts longer. `tack` is the picture of what it wears laid over any coat: nothing for a saddle, the packs, the harness. The pictures
+# are drawn by tools/art/animals/write_small.py (small_donkey.py).
+- id: donkey
+  title: "[animals.creatures.donkey]"
+  mass: 180
+  diet: [plants]
+  speed: 4.6
+  sight: 12
+  human_wariness: 0.8
+  active: day
+  count: 4
+  brood: 0.8
+  sprite: donkey
+  frames: 32
+  shade: 0.72
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  breeds: [jack_wild, jack_brown, jack_dark, jack_white]
+  flock: [2, 4]
+  wild_young: 0.2
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna, biomes:rocky_desert, biomes:red_rocks]
+  calls: donkey
+  alarm: donkey_snort
+  health: 28
+  coat: fur
+  track: hoof
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 8
+  grazes: 1
+  drinks: 10
+  starves_days: 10
+  dung: manure
+  dung_days: 0.5
+  mate: donkey
+  young: donkey_foal
+  bears_days: 10
+  packs: true
+  draws: 1.0
+  ride_walk: 1.15
+  ride_run: 1.4
+  ride_wind: 90
+  tack: donkey_tack
+- id: donkey_foal
+  title: "[animals.creatures.donkey_foal]"
+  mass: 60
+  diet: [plants]
+  speed: 5.2
+  sight: 10
+  human_wariness: 0.8
+  active: day
+  count: 0
+  sprite: donkey_foal
+  frames: 32
+  shade: 0.72
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  breeds: [jack_wild, jack_brown, jack_dark, jack_white]
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna, biomes:rocky_desert, biomes:red_rocks]
+  calls: donkey_foal
+  alarm: donkey_foal
+  health: 18
+  coat: fur
+  track: hoof
+  carcass: small_carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 4
+  grazes: 1
+  drinks: 5
+  starves_days: 10
+  dung: manure
+  dung_days: 1
+  grows_to: [donkey]
+  grows_days: 8

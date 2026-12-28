@@ -8,6 +8,9 @@ extends RefCounted
 ## One gets off by the action button (RIDE_OFF); it ends by itself when the rider dies, leaves, falls asleep, climbs a ladder,
 ## boards a vessel, or is parted from the animal by a leap (a teleport), and when the animal dies. It then waits where it was
 ## left. Who rides is not kept in the save, what the animal wears is. A dead animal's saddle, its bags and all they held fall where it stood.
+## One that `draws` is put to a cart instead (the user's pick 2026-12-28): the cart is its bags, and whoever sits on it drives by
+## the same numbers; on wheels nobody jumps nor goes into water deeper than FORD. The cart itself is drawn behind the animal by the
+## client alone (Carts): it stands in nobody's way.
 ## A rule of the server: it takes the one acting as `who` and tells what changed by signals.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -64,15 +67,24 @@ static func rides(a) -> bool:
 	return AiRules.SPECIES.has(a.kind) and AiRules.SPECIES[a.kind].get("rides", false) == true
 
 
-## What thing `item` in the hand does to tame animal `a`, which wears `look` (Tack.look): "saddle", "bags", "" nothing.
+## What thing `item` in the hand does to tame animal `a`, which wears `look` (Tack.look): "saddle", "bags", "cart", "" nothing.
 static func fits(a, item: String, look: int) -> String:
 	var kind := Tack.kind_of(item)
-	if kind == "" or not rides(a) or a.owner < 0:
+	if kind == "" or a.owner < 0 or not AiRules.SPECIES.has(a.kind):
 		return ""
-	return kind if look == (Tack.BARE if kind == "saddle" else Tack.SADDLED) else ""
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var fit := false
+	match kind:
+		"saddle":
+			fit = spec.rides and look == Tack.BARE
+		"bags":
+			fit = look == Tack.SADDLED or spec.packs and look == Tack.BARE
+		"cart":
+			fit = float(spec.draws) > 0.0 and look <= Tack.SADDLED
+	return kind if fit else ""
 
 
-## `who` puts the saddle or the bags in their hand on animal `a`.
+## `who` puts the saddle, the bags or the cart in their hand on animal `a`.
 func put_on(who, a) -> bool:
 	if fits(a, who.held(), Tack.look(a)) == "":
 		return false
@@ -85,14 +97,19 @@ func put_on(who, a) -> bool:
 				continue
 			Tack.put_on(a, one)
 			_wears(a)
+			if Tack.draws(a):
+				# It waits in the shafts for a word.
+				a.still = false
+				a.stay = a.pos
+				a.target = a.pos
 			packed.emit(a)
 			return true
 	return false
 
 
-## `who` takes the bags off animal `a` with all they hold, or the saddle of one without: into the bag, whole or not at all.
+## `who` takes the bags or the cart off animal `a` with all they hold, or the saddle of one without: into the bag, whole or not at all.
 func take_off(who, a) -> bool:
-	if a.rider != 0 or a.saddle.is_empty():
+	if a.rider != 0 or Tack.look(a) == Tack.BARE:
 		return false
 	var s: Array = Tack.bags_slot(a) if a.bags != null else a.saddle
 	if who.inventory.add_stack(s) < 1:
@@ -105,9 +122,9 @@ func take_off(who, a) -> bool:
 
 ## `who` gets on animal `a`, theirs by now (ActionsTame.ask).
 func mount(who, a) -> bool:
-	if not rides(a) or a.gone:
+	if a.gone or not rides(a) and not Tack.draws(a):
 		return false
-	if a.saddle.is_empty():
+	if not Tack.draws(a) and a.saddle.is_empty():
 		who.nag("ride", "[put_a_saddle_on_it]")
 		return false
 	if a.rider != 0:
@@ -126,6 +143,7 @@ func mount(who, a) -> bool:
 	a.idle = 0.0
 	who.steed = a.id
 	who.steed_kind = a.kind
+	who.steed_cart = Tack.draws(a)
 	who.steed_tired = a.breath < FRESH
 	_told(who, a)
 	who.carry_to(a.pos)
@@ -143,6 +161,7 @@ func dismount(who) -> bool:
 	_ran.erase(who.id)
 	who.steed = 0
 	who.steed_kind = ""
+	who.steed_cart = false
 	a.rider = 0
 	a.moving = false
 	a.vel = Vector2.ZERO
@@ -212,7 +231,7 @@ func step(players: Array, seconds: float) -> void:
 			continue
 		var by := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
 		if a.gone or not _able(who) or Carries.busy(who) or who.position.distance_to(a.pos) > PARTED \
-				or who.body != null and who.body.climbing:
+				or who.body != null and (who.body.climbing or who.steed_cart and who.body.swimming):
 			dismount(who)
 			continue
 		_go(who, a, by, seconds)
@@ -220,24 +239,24 @@ func step(players: Array, seconds: float) -> void:
 	if _look <= 0.0 and wildlife != null:
 		_look = LOOK
 		for a in wildlife.animals:
-			if not a.saddle.is_empty():
+			if not a.saddle.is_empty() or a.bags != null:
 				_wears(a)
 	for id: int in wearing.keys():
 		var a = wearing[id]
 		if a.gone and a.coop == null:
 			wearing.erase(id)
 			_fall(a)
-		elif a.saddle.is_empty():
+		elif a.saddle.is_empty() and a.bags == null:
 			wearing.erase(id)
 		elif a.rider == 0 and a.breath < 1.0:
 			a.breath = minf(1.0, a.breath + 2.0 * seconds / REST)
 
 
 ## What the player numbered `id` is told (Protocol.RIDE): [the animal they ride (0 none), its kind, its strength in
-## twentieths, whether it is spent, the share of its gallop it keeps with its load].
+## twentieths, whether it is spent, the share of its gallop it keeps with its load, whether they drive it from its cart].
 func view(id: int) -> Array:
 	var a = pairs.get(id)
-	return [0, "", 0, false, 1.0] if a == null else [a.id, a.kind, twentieths(a.breath), a.breath < FRESH and _spent.has(id), snappedf(Tack.slow(a), 0.01)]
+	return [0, "", 0, false, 1.0, false] if a == null else [a.id, a.kind, twentieths(a.breath), a.breath < FRESH and _spent.has(id), snappedf(Tack.slow(a), 0.01), Tack.draws(a)]
 
 
 static func twentieths(breath: float) -> int:
@@ -310,13 +329,16 @@ func _wears(a) -> void:
 func _on_packed(id: int) -> void:
 	if wearing.has(id):
 		packed.emit(wearing[id])
+		if yard != null and Tack.draws(wearing[id]):
+			# How full the cart looks is seen by everybody.
+			yard.tell(wearing[id])
 		if pairs.values().has(wearing[id]):
 			changed.emit(wearing[id].rider)
 
 
-## The saddle and the bags of dead animal `a` fall where it stood, and what the bags held.
+## The saddle and the bags or the cart of dead animal `a` fall where it stood, and what the bags held.
 func _fall(a) -> void:
-	var all: Array = [a.saddle]
+	var all: Array = [] if a.saddle.is_empty() else [a.saddle]
 	if a.bags != null:
 		all.append(a.bag_slot)
 		all.append_array(a.bags.take_all())

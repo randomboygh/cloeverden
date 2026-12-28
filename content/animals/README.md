@@ -61,6 +61,9 @@ content/animals/
   horse/                          the "Horses" bundle: the horse and the foal of six coats, wild herds of the wild one in the steppe, now and then in the
                                   forest-steppe; ridden under a saddle (`rides`, docs/systems/wildlife/riding.md), the saddle and the saddlebags;
                                   `joins: true`
+  donkey/                         the "Donkeys" bundle: the donkey and its foal of four coats, small wild herds in the savanna, the rocky desert and
+                                  the red rocks; not ridden, it bears packs without a saddle (`packs`) and draws a cart as the horse does (`draws`);
+                                  the packs and the cart; `joins: true`
   milk/                           the "Milk and cheese" bundle: milk that turns sour, the churn and the cheese press (made at the workbench),
                                   butter, cottage cheese, cheese ripening in the press (`ferments_in`) into an aged one that never spoils,
                                   milk porridge, pancakes, syrniki, a cheese flatbread and cocoa with milk
