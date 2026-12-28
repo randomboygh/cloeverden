@@ -16,7 +16,7 @@
   count: 8
   brood: 4
   sprite: butterfly
-  frames: 3
+  frames: 5
   flies: true
   flight: 8
   tints: ["#ffffff", "#f6d64a", "#f2984a", "#86a8f4", "#d49ae6"]

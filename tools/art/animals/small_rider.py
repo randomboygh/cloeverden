@@ -6,12 +6,13 @@ there it is a picture of its own. Under a rider the head is held `LOW` rows lowe
 hide the rider's face.
 """
 
+import gaits
 from small_kit import frame, part
-from small_moves import BOB, END_LEAP, NODS, quadruped_end, quadruped_side, shifted
+from small_moves import quadruped_end, quadruped_side, shifted
 from small_parts import BEASTS
 
 LOW = 5
-STEPS = [("stand", 0)] + [("walk", i) for i in range(6)] + [("run", i) for i in range(6)]
+STEPS = [("stand", 0)] + [("walk", i) for i in range(gaits.WALK)] + [("run", i) for i in range(gaits.RUN)]
 # By the view: the side, the front, the back.
 SADDLE = [
     part(7, 8, """
@@ -147,6 +148,11 @@ def heads(breed):
     head = BEASTS["horse"](breed)[1][3] + BRIDLE[1]
     out = []
     for state, i in STEPS:
-        by = {"stand": 0, "walk": BOB[i], "run": END_LEAP[i]}[state] + NODS[state][i] + LOW
+        walk, run = i / gaits.WALK, i / gaits.RUN
+        by = LOW + {
+            "stand": 0,
+            "walk": gaits.bob(walk) + gaits.nod(walk),
+            "run": gaits.whole(gaits.END_BODY, run) + gaits.whole(gaits.END_HEAD, run),
+        }[state]
         out.append(frame([], [], [], shifted(head, 0, by)))
     return out

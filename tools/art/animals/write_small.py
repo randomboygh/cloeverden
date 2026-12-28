@@ -151,7 +151,7 @@ def donkey_gear():
 def fish(name):
     """A fish's rows: all its ways of lying about one middle, the lowest frame of its swimming on the cell's last row."""
     out = []
-    swims = 6 if name in small_fish.FISH else 5
+    swims = len(small_fish.BEATS) + (1 if name in small_fish.FISH else 0)
     for view in small_fish.build(name):
         left, _, right, _ = box(view[0])
         bottom = max(box(f)[3] for f in view[:swims])

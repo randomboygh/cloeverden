@@ -15,10 +15,12 @@
   count: 4
   brood: 4
   sprite: frog
-  frames: 9
-  walk: 2
+  frames: 13
+  walk: 4
   idle_anim: true
   views: 3
+  graze: [7, 3]
+  bow: 2
   swims: true
   ashore: true
   hops: true

@@ -26,13 +26,16 @@
   count: 18
   brood: 4
   sprite: hen
-  frames: 15
-  walk: 4
+  frames: 26
+  walk: 8
   sit: 2
-  run: 4
+  run: 8
   death: 1
   idle_anim: true
   views: 3
+  stride: 0.5
+  graze: [11, 2]
+  bow: 2
   breeds: [wild, red, white, black, speckled]
   flock: [3, 5]
   roost: coop
@@ -76,15 +79,18 @@
   active: day
   count: 0
   sprite: rooster
-  frames: 15
-  walk: 4
+  frames: 26
+  walk: 8
   call: 1
   call_aside: true
   sit: 1
-  run: 4
+  run: 8
   death: 1
   idle_anim: true
   views: 3
+  stride: 0.55
+  graze: [11, 2]
+  bow: 2
   breeds: [wild, red, white, black, speckled]
   roost: coop
   biomes: [biomes:jungle]
@@ -123,13 +129,16 @@
   active: day
   count: 0
   sprite: chick
-  frames: 14
-  walk: 4
+  frames: 25
+  walk: 8
   sit: 1
-  run: 4
+  run: 8
   death: 1
   idle_anim: true
   views: 3
+  stride: 0.35
+  graze: [11, 2]
+  bow: 2
   breeds: [wild, red, white, black, speckled]
   roost: coop
   calls: chick

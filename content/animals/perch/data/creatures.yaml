@@ -16,8 +16,8 @@
   count: 8
   brood: 4
   sprite: perch
-  frames: 6
-  walk: 4
+  frames: 10
+  walk: 8
   views: 3
   swims: true
   tints: ["#ffffff", "#ffd860", "#d89a6c", "#a8c8f0"]
