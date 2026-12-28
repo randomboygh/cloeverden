@@ -57,7 +57,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   fallen trunk lying in the woods) is no wall for the contact shadow, as its bark stands well inside the cell or far out
   of it (`Job.open`, the cells without it: what asks where a wall stands or an edge is open reads those, what asks what
   covers a face `Job.c`). The tops round it carry where the bark is, over their `UV`, and the shader counts the texels from
-  the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
+  the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`). It goes by how thick the wood is: some 3 texels out from a twig, 10.5
+  from the thickest trunk (a wall's 7), and paler round a thin one (`wood_tone_gap`, `WoodShade.fade`, the same numbers in
+  both; the user's pick 2026-12-28); by a wall that shadow and the wall's multiply, as two
   walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
   never a face with material 63 or a trunk's cut, which read their `UV`.
 - What is set down (furniture, stations, stores, fences, doors) has its contact shadow baked too, in two places, none of

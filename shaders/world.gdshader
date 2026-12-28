@@ -1281,9 +1281,23 @@ vec2 contact_shadow(vec2 p, int walls, int shade, bool top, int under, float woo
 // each way a standing one's column is told in, and the first code of a lying one.
 const int WOOD_REACH = 3;
 const int WOOD_LONG = 4096;
+// How far out from the bark the shadow of wood goes, texels: WOOD_OUT_MIN and WOOD_OUT_BY more for each texel of its
+// radius, WOOD_OUT at most, so a thick trunk's is wide and a twig's a narrow rim. A thin one's is paler too: it starts as
+// a wall's does WOOD_PALE texels out, WOOD_PALE_BY fewer for each texel of its radius (the user's pick 2026-12-28).
+const float WOOD_OUT = 10.5;
+const float WOOD_OUT_MIN = 2.2;
+const float WOOD_OUT_BY = 0.6;
+const float WOOD_PALE = 2.4;
+const float WOOD_PALE_BY = 0.4;
 
-// Texels from point `p` of a cell's top (texels from its corner) to the bark of the standing wood of code `k`, 0 for
-// none, under 0 inside it.
+// The texels from a wall where its shadow is as dark as that of wood `r` texels in radius is `gap` texels from its bark.
+float wood_tone_gap(float gap, float r) {
+	float pale = clamp(WOOD_PALE - WOOD_PALE_BY * r, 0.0, 2.0);
+	return pale + max(gap, 0.0) * (CONTACT_REACH - pale) / min(WOOD_OUT_MIN + WOOD_OUT_BY * r, WOOD_OUT);
+}
+
+// How far point `p` of a cell's top (texels from its corner) is from the bark of the standing wood of code `k` (0 for
+// none), as wood_tone_gap counts it.
 float round_gap(int k, vec2 p) {
 	if (k == 0) {
 		return 1000.0;
@@ -1293,7 +1307,8 @@ float round_gap(int k, vec2 p) {
 	vec2 v = p - (vec2(float(c % side - WOOD_REACH), float(c / side - WOOD_REACH)) + 0.5) * CELL_TEXELS;
 	int r = (k - 1) / (side * side);
 	// A pillar of logs has no radius: a square of 6 texels.
-	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : length(v) - float(r) * 0.25;
+	float thick = float(r) * 0.25;
+	return r == 0 ? length(max(abs(v) - 3.0, vec2(0.0))) : wood_tone_gap(length(v) - thick, thick);
 }
 
 // The same to the nearer of the woods whose codes a top carries: two standing ones, or one lying.
@@ -1312,8 +1327,9 @@ float wood_gap(ivec2 wood, vec2 p) {
 	vec2 v = p - 0.5 * CELL_TEXELS;
 	int end = kx / 64;
 	float along = end == 63 ? -1000.0 : dot(v, way) - float(end - 40) * 0.5;
-	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - float(ky / 128) * 0.5;
-	return length(max(vec2(along, side), vec2(0.0)));
+	float thick = float(ky / 128) * 0.5;
+	float side = abs(dot(v, vec2(way.y, -way.x)) - float(ky % 128 - 64) * 0.5) - thick;
+	return wood_tone_gap(length(max(vec2(along, side), vec2(0.0))), thick);
 }
 
 // Where on the roof map a top at `p` (flags `flag`) looks for
@@ -1967,7 +1983,7 @@ void fragment() {
 	vec2 contact = vec2(1.0, NO_CREASE);
 	if (walls != 0 || shade != 0 || under >= 0 || by_wood) {
 		// (Round a trunk's bark too, along a log's: WoodShade.)
-		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under, by_wood ? max(wood_gap(wood, vec2(t) + 0.5), 0.0) : NO_CREASE);
+		contact = contact_shadow(vec2(t) + 0.5, walls, shade, top, under, by_wood ? wood_gap(wood, vec2(t) + 0.5) : NO_CREASE);
 	}
 	if (contact.x < 1.0) {
 		ao = 1.0 - CONTACT_SKY * pow(clamp(1.0 - floor(contact.y) / CONTACT_REACH, 0.0, 1.0), 1.7);

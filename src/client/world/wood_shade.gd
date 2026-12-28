@@ -15,8 +15,15 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
-## How far out from the bark the shadow goes, texels (world.gdshader's edge_tone).
-const OUT := 7.0
+## How far out from the bark the shadow goes, texels (world.gdshader's wood_tone_gap, the same numbers there): OUT_MIN and
+## OUT_BY more for each texel of its radius (`fade`), OUT at most. A thin one's is paler, by PALE and PALE_BY (`tone_gap`).
+const OUT := 10.5
+const OUT_MIN := 2.2
+const OUT_BY := 0.6
+const PALE := 2.4
+const PALE_BY := 0.4
+## How far out from a wall its contact shadow goes, texels (world.gdshader's CONTACT_REACH).
+const WALL := 7.0
 ## The most columns from a standing trunk's own its shadow reaches (a trunk 20 texels in radius, the thickest of the
 ## game's has 17): ChunkMesher.reach draws as many anew round a changed trunk.
 const REACH := 3
@@ -48,6 +55,20 @@ class Wood extends RefCounted:
 	## A lying piece's stretches: [its two ends (texels from the world's corner), its radius, the two ends of the
 	## run of stretches it belongs to].
 	var lines := []
+
+
+## How far out from the bark of wood `r` texels in radius its shadow goes, texels.
+static func fade(r: float) -> float:
+	return minf(OUT_MIN + OUT_BY * r, OUT)
+
+
+## How far from a wall, texels, its shadow is as dark as that of wood `r` texels in radius is `gap` texels from its bark;
+## inside the bark the gap itself (under 0).
+static func tone_gap(gap: float, r: float) -> float:
+	if gap < 0.0:
+		return gap
+	var pale := clampf(PALE - PALE_BY * r, 0.0, 2.0)
+	return pale + gap * (WALL - pale) / fade(r)
 
 
 ## Lists the columns of the trees whose shadow may reach the job's (`Job.wood_cols`).
@@ -159,13 +180,13 @@ static func _open(job, wood: Wood) -> void:
 		job.whole_cols[z * wide + x] &= ~bits
 
 
-## Notes standing `wood`, the last of the job's, for the columns whose nearest point lies within OUT of its bark.
+## Notes standing `wood`, the last of the job's, for the columns whose nearest point lies within `fade` of its bark.
 static func _reach(job, wood: Wood) -> void:
 	var at: int = job.woods.size() - 1
 	var wide: int = job.x1 - job.x0
 	var cx: int = wood.col.x - job.x0
 	var cz: int = wood.col.y - job.z0
-	var far := wood.r + OUT
+	var far := wood.r + fade(wood.r)
 	var half := TEXELS_CELL * 0.5
 	var m := mini(ceili((far + half) / TEXELS_CELL) - 1, REACH)
 	var code := _round(0, 0, wood.r)
@@ -189,7 +210,7 @@ static func _reach_lying(job, wood: Wood) -> void:
 		for z in range(part.position.y, part.end.y):
 			for x in range(part.position.x, part.end.x):
 				# No point of a column lies farther than 6 texels from its middle.
-				if _line_gap(l, x, z) < OUT + 6.0:
+				if _line_gap(l, x, z) < fade(l[2]) + 6.0:
 					_note(job, (z - job.z0) * wide + x - job.x0, at, LONG)
 
 
@@ -208,9 +229,10 @@ static func _rect(lines: Array) -> Rect2i:
 	var a := Vector2(INF, INF)
 	var b := -a
 	for l: Array in lines:
-		var out := Vector2(l[2] + OUT, l[2] + OUT)
-		a = a.min(l[0] - out).min(l[1] - out)
-		b = b.max(l[0] + out).max(l[1] + out)
+		var far: float = l[2] + fade(l[2])
+		var ring := Vector2(far, far)
+		a = a.min(l[0] - ring).min(l[1] - ring)
+		b = b.max(l[0] + ring).max(l[1] + ring)
 	var from := Vector2i((a / TEXELS_CELL).floor())
 	return Rect2i(from, Vector2i((b / TEXELS_CELL).ceil()) - from)
 
@@ -255,10 +277,10 @@ static func mark(job, buf: MeshBuffers, from: int, x: int, y: int, z: int, by: P
 				if y + 1 > wood.foot and not wood.rings.is_empty():
 					r = TreeLooks.ring_at(wood.rings, (y + 1 - wood.foot) / wood.grown).z * TEXELS_CELL * wood.grown
 					code = _round(dx, dz, r)
-				g = sqrt(dx * dx + dz * dz) * TEXELS_CELL - r
+				g = tone_gap(sqrt(dx * dx + dz * dz) * TEXELS_CELL - r, r)
 			else:
 				for l: Array in wood.lines:
-					g = minf(g, _line_gap(l, x, z))
+					g = minf(g, tone_gap(_line_gap(l, x, z), l[2]))
 			if g < gap:
 				second = first
 				next = gap

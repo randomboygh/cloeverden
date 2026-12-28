@@ -19,6 +19,7 @@ func run() -> void:
 	_test_two()
 	_test_lying()
 	_test_reach()
+	_test_fade()
 	_test_pillar()
 	_test_bank()
 	_test_not_marked()
@@ -57,7 +58,7 @@ func _marks(job: ChunkMesher.Job, level := 1.0) -> Dictionary:
 
 
 ## Texels from point `p` (texels from the corner of a top) to the wood of the top's codes `k`: wood_gap of
-## world.gdshader.
+## world.gdshader before wood_tone_gap.
 func _gap(k: Vector2i, p: Vector2) -> float:
 	if k.x < WoodShade.LONG:
 		return minf(_round_gap(k.x, p), _round_gap(k.y - 2, p))
@@ -78,25 +79,25 @@ func _round_gap(k: int, p: Vector2) -> float:
 	return (q.abs() - Vector2(3, 3)).max(Vector2.ZERO).length() if r == 0 else q.length() - r * 0.25
 
 
-## How the marks tell the gap to the bark, `truth` (of a point, texels from the world's corner): [texels nearer than the
-## shadow goes on tops with no mark, the most a marked top's texel is off where either gap is in the shadow, how many].
-func _errors(marks: Dictionary, truth: Callable) -> Array:
+## How the marks tell the gap to the bark, `truth` (of a point, texels from the world's corner), of wood whose shadow goes
+## `fade` texels out (WoodShade.fade): [texels nearer than that on tops with no mark, the most a marked top's texel is off where either gap is in the shadow, how many].
+func _errors(marks: Dictionary, truth: Callable, fade: float) -> Array:
 	var missing := 0
 	var off := 0.0
 	var seen := 0
 	for z in SIDE:
 		for x in SIDE:
 			var at := Vector2(x, z) * TEXELS
-			if not marks.has(Vector2i(x, z)) and truth.call(at + MID * TEXELS) > WoodShade.OUT + 6.0:
+			if not marks.has(Vector2i(x, z)) and truth.call(at + MID * TEXELS) > fade + 6.0:
 				continue
 			for i in TEXELS * TEXELS:
 				var p := Vector2(i % TEXELS, i / TEXELS) + MID
 				var want: float = maxf(truth.call(at + p), 0.0)
 				if not marks.has(Vector2i(x, z)):
-					missing += int(want < WoodShade.OUT)
+					missing += int(want < fade)
 					continue
 				var got := maxf(_gap(marks[Vector2i(x, z)], p), 0.0)
-				if minf(got, want) < WoodShade.OUT:
+				if minf(got, want) < fade:
 					seen += 1
 					off = maxf(off, absf(got - want))
 	return [missing, off, seen]
@@ -134,8 +135,8 @@ func _test_trunks() -> void:
 				continue
 			var r: float = TreeLooks.ring_at(look.rings, 0.0).z * TEXELS * Growth.own_scale(col)
 			var job := _job(w)
-			var e := _errors(_marks(job), _to_trunk(col, r))
-			_check(e[0] == 0 and e[1] < 0.2 and e[2] > 100,
+			var e := _errors(_marks(job), _to_trunk(col, r), WoodShade.fade(r))
+			_check(e[0] == 0 and e[1] < 0.2 and e[2] > 60,
 				"%s, %.1f texels thick: the ground's shadow starts at its bark (%d texels bare, off by %.2f)" % [what, r, e[0], e[1]])
 			_check(_walls(job) == 0, "%s: its cell casts no shadow of a wall" % what)
 
@@ -160,8 +161,9 @@ func _test_young() -> void:
 	var col := Vector2i(21, 23)
 	w.set_field(Vector3i(col.x, 0, col.y), ["plants:oak_sapling", 0.0, 1.0, "plants:oak"])
 	Growth.place_young(w, col.x, 1, col.y, kind)
-	var e := _errors(_marks(_job(w)), _to_trunk(col, 2.4 * Growth.own_scale(col)))
-	_check(e[0] == 0 and e[1] < 0.2 and e[2] > 100, "a young oak's shadow starts at its stem (%d bare, off by %.2f)" % [e[0], e[1]])
+	var r := 2.4 * Growth.own_scale(col)
+	var e := _errors(_marks(_job(w)), _to_trunk(col, r), WoodShade.fade(r))
+	_check(e[0] == 0 and e[1] < 0.2 and e[2] > 60, "a young oak's shadow starts at its stem (%d bare, off by %.2f)" % [e[0], e[1]])
 	Trunks.young_3d.erase(kind)
 	_check(_marks(_job(w)).is_empty(), "a young tree drawn by its cells is a wall as before")
 	if had != null:
@@ -180,7 +182,8 @@ func _test_two() -> void:
 		r.append(TreeLooks.ring_at(w.trunk_look(col).rings, 0.0).z * TEXELS * Growth.own_scale(col))
 	var a := _to_trunk(cols[0], r[0])
 	var b := _to_trunk(cols[1], r[1])
-	var e := _errors(_marks(_job(w)), func(p: Vector2) -> float: return minf(a.call(p), b.call(p)))
+	var e := _errors(_marks(_job(w)), func(p: Vector2) -> float: return minf(a.call(p), b.call(p)),
+		WoodShade.fade(minf(r[0], r[1])))
 	_check(e[0] == 0 and e[1] < 0.2, "two stumps side by side shade the ground between them together (%d bare, off by %.2f)" % [e[0], e[1]])
 
 
@@ -197,9 +200,10 @@ func _test_lying() -> void:
 			var lines: Array = job.woods[0].lines if job.woods.size() == 1 else []
 			var what := "%s's %s" % [id, TreeLooks.PIECES[piece]]
 			_check(not lines.is_empty(), "%s lies on the ground" % what)
-			var e := _errors(marks, _to_lines.bind(lines))
-			_check(e[0] == 0 and e[1] < 1.5 and e[2] > 500,
-				"%s: the shadow goes along its bark (%d bare, off by %.2f)" % [what, e[0], e[1]])
+			var e := _errors(marks, _to_lines.bind(lines),
+				WoodShade.fade(lines.reduce(func(least: float, l: Array) -> float: return minf(least, l[2]), INF)))
+			_check(e[0] == 0 and e[1] < 1.5 and e[2] > 300,
+				"%s: the shadow goes along its bark (%d bare, off by %.2f, %d texels)" % [what, e[0], e[1], e[2]])
 			var rect: Rect2i = job.lying.get(col, Rect2i())
 			var inside := rect == WoodShade.lying_rect(w, col)
 			for m: Vector2i in marks:
@@ -218,6 +222,16 @@ func _to_lines(p: Vector2, lines: Array) -> float:
 	return best
 
 
+## A thicker trunk's shadow is wider and darker than a thinner one's, and each ends as a wall's does.
+func _test_fade() -> void:
+	_check(WoodShade.fade(1.4) < 3.5 and WoodShade.fade(8.0) > 6.5 and WoodShade.fade(17.0) == WoodShade.OUT,
+		"a twig's shadow is a narrow rim, the thickest trunk's the widest")
+	for r: float in [1.4, 3.0, 8.0, 17.0]:
+		_check(is_equal_approx(WoodShade.tone_gap(WoodShade.fade(r), r), WoodShade.WALL), "the shadow round %.1f texels runs out" % r)
+	_check(WoodShade.tone_gap(0.0, 1.4) > 1.5 and WoodShade.tone_gap(0.0, 8.0) == 0.0,
+		"a twig's shadow is pale at its bark, a thick trunk's as dark as a wall's")
+
+
 ## No trunk's shadow goes farther than the columns looked at for it (REACH, LYING_REACH), whichever way it lies, and a
 ## fallen one's reaches no chunk past the ones beside (WorldData.snapshot).
 func _test_reach() -> void:
@@ -230,11 +244,11 @@ func _test_reach() -> void:
 		for piece in [Growth.PIECE_LOG, Growth.PIECE_FALLEN]:
 			var axis: PackedFloat32Array = p.get("pieces", {}).get(TreeLooks.PIECES[piece], {}).get("axis", PackedFloat32Array())
 			for i in range(0, axis.size(), 4):
-				lying = maxf(lying, (Vector2(axis[i], axis[i + 2]).length() + axis[i + 3]) * TEXELS)
+				lying = maxf(lying, (Vector2(axis[i], axis[i + 2]).length() + axis[i + 3]) * TEXELS + WoodShade.fade(axis[i + 3] * TEXELS))
 	_check(out > 10.0 and ceili((out + WoodShade.OUT + 4.0) / TEXELS) - 1 <= WoodShade.REACH,
 		"the thickest trunk (%.1f texels) shades no column past REACH" % out)
-	_check(lying > 40.0 and ceili((lying + WoodShade.OUT + 4.0) / TEXELS) - 1 <= WoodShade.LYING_REACH,
-		"the longest fallen trunk (%.1f texels) shades no column past LYING_REACH" % lying)
+	_check(lying > 40.0 and ceili((lying + 4.0) / TEXELS) - 1 <= WoodShade.LYING_REACH,
+		"the longest fallen trunk (its shadow %.1f texels out) shades no column past LYING_REACH" % lying)
 	_check(WoodShade.LYING_REACH < WorldData.CHUNK, "a fallen trunk shades the chunks beside its own at most")
 
 
@@ -269,7 +283,7 @@ func _test_bank() -> void:
 	var look := w.trunk_look(col)
 	var grown := Growth.own_scale(col)
 	var marks := _marks(_job(w), 2.0)
-	_check(marks.has(Vector2i(24, 23)) and marks.size() >= 3, "the bank's top beside a tree is shaded by its trunk (%s)" % marks)
+	_check(marks.has(Vector2i(24, 23)), "the bank's top beside a tree is shaded by its trunk (%s)" % marks)
 	var r: float = TreeLooks.ring_at(look.rings, 1.0 / grown).z * TEXELS * grown
 	if marks.has(Vector2i(24, 23)):
 		_check(absf(_gap(marks[Vector2i(24, 23)], Vector2(0.5, 4.5)) - (Vector2(4.5, 0.5).length() - r)) < 0.2,
