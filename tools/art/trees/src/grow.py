@@ -3,7 +3,7 @@ its real twigs, bark maps of their own. python3 grow.py <repo> [keys]"""
 import json, os, sys, math, random, types
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import export_p3d as E, p3d_wood as WD, p3d_seasons as PS3, where
+import bark_maps as BM, export_p3d as E, p3d_wood as WD, p3d_seasons as PS3, where
 UP = np.array([0.0, 1.0, 0.0])
 S, CX, CY = 30, 13, 14
 def unit(v):
@@ -43,12 +43,24 @@ def flare(l, k, h):
     y = np.arange(len(l.P)) * l.L / (len(l.P) - 1)
     l.R = l.R * (1 + k * np.exp(-y / h))
 
-def roots(n, r, L, rng, y0=1.6):
+def former_roots(n, r, L, rng, y0=1.6):
+    """The straight roots of before: only for the chances they use up, so that every approved crown stays the same."""
     out = []; a0 = rng.uniform(0, 6.28)
     for i in range(n):
         a = a0 + math.tau * (i + rng.uniform(-.25, .25)) / n
         p = az(a, 0) * r * 0.55 + UP * y0
         out.append(Limb(p, az(a, -0.10), L * rng.uniform(.5, .85), min(2.9, r * rng.uniform(.26, .36)), 0.6, rng, lift=-0.035, wander=.05, kind='root'))
+    return out
+
+def roots(n, r, L, rng):
+    """Roots that come out of the trunk's foot a hand up, bend, each its own way, and go into the ground."""
+    former_roots(n, r, L, rng)
+    rng = random.Random(int(r * 100) + n); n = max(3, n - 1); out = []; a0 = rng.uniform(0, 6.28)
+    for i in range(n):
+        a = a0 + math.tau * (i + rng.uniform(-.34, .34)) / n; far = L * rng.uniform(.35, .85); h = r * rng.uniform(.30, .60) + 1.0; bend = rng.uniform(-.5, .5)
+        u = np.linspace(0, 1, 13); x = r * .45 + far * u; y = h * (1 - u) ** 2.4 + .5 - 1.6 * u ** 3; b = a + bend * u ** 1.5
+        l = Limb([0, 0, 0], UP, 12, 1, 1, rng, kind='root'); l.P = np.stack([np.cos(b) * x, y, np.sin(b) * x], 1)
+        l.R = .6 + r * rng.uniform(.20, .30) * (1 - u) ** .8; l.r0 = float(l.R[0]); l.L = float(far + h); out.append(l)
     return out
 
 class Tree:
@@ -637,79 +649,6 @@ def noise(n, w, rng, ky, kx, seed_oct=3):
         a, b = rng.randint(-ky, ky), rng.randint(-kx, kx)
         out += np.sin(math.tau * (a * Y / n + b * X / w) + rng.uniform(0, 6.28))
     return out / 3.7
-def bark_oak():
-    """Deep furrows running up, meeting and parting round long lozenge plates, each plate's sunny edge raised."""
-    n, w = 128, 100; rng = random.Random(5); rel = np.full((n, w), 3)
-    m = 9
-    for i in range(m):
-        x0 = w * i / m; ph = rng.uniform(0, 6.28); k = rng.choice((2, 3, 3, 4)); am = rng.uniform(3.0, 5.0) * (1 if i % 2 else -1)
-        ph2 = rng.uniform(0, 6.28)
-        for y in range(n):
-            x = x0 + am * math.sin(math.tau * k * y / n + ph) + 1.1 * math.sin(math.tau * 9 * y / n + ph2)
-            wide = 2 + (math.sin(math.tau * 5 * y / n + ph2) > .1)
-            if math.sin(math.tau * 3 * y / n + ph * 2) < -.93: continue
-            c = int(round(x))
-            for q in range(wide): rel[y, (c + q) % w] = 0 if q == 0 else 1
-            if rel[y, (c - 1) % w] == 3: rel[y, (c - 1) % w] = 2
-            if rel[y, (c + wide) % w] == 3: rel[y, (c + wide) % w] = 4
-    for _ in range(46):
-        y, x, L = rng.randrange(n), rng.randrange(w), rng.randint(3, 6)
-        for q in range(L):
-            if rel[(y + q // 3) % n, (x + q) % w] >= 3: rel[(y + q // 3) % n, (x + q) % w] = 2
-    return rel
-def bark_spruce():
-    """Round scales lying like shingles, each its lower edge in the shade."""
-    n, w = 128, 100; rng = random.Random(6); P = []
-    for j in range(20):
-        for i in range(10): P.append((((j + rng.uniform(-.3, .3)) * n / 20), ((i + .5 * (j % 2) + rng.uniform(-.3, .3)) * w / 10)))
-    P = np.array(P); Y, X = np.mgrid[0:n, 0:w]
-    dy = np.abs(Y[..., None] - P[:, 0]); dy = np.minimum(dy, n - dy); dx = np.abs(X[..., None] - P[:, 1]); dx = np.minimum(dx, w - dx)
-    d = np.hypot(dy, dx * .6); idx = d.argsort(-1)[..., 0]
-    rel = np.full((n, w), 3); tone = np.array([rng.choice((3, 3, 3, 2, 4)) for _ in P]); rel = tone[idx].clip(3, 4) if False else np.where(tone[idx] == 2, 2, 3)
-    e = idx != np.roll(idx, 1, 0); f = idx != np.roll(idx, 1, 1)
-    rel[f] = 1; rel[e] = 1; rel[e & (tone[idx] == 3)] = 0
-    top = (idx != np.roll(idx, -1, 0)) & ~e & ~f; rel[top] = 4
-    return rel
-def bark_birch():
-    """White, its foot broken into black rough bark that climbs in tongues; over it black folds like a moustache where
-    old boughs were, fine level dashes, a peeling curl."""
-    n, w = 128, 100; rng = random.Random(12); rel = np.full((n, w), 3); nz = noise(n, w, rng, 3, 5)
-    rel[nz > 1.15] = 4
-    for x in range(w):
-        h = 7 + 5 * math.sin(math.tau * 3 * x / w + 1) + 4 * math.sin(math.tau * 7 * x / w) + rng.uniform(-1.5, 1.5)
-        for y in range(int(max(2, h))): rel[y, x] = (0 if (x + 2 * y) % 13 < 4 else 1) if y < h - 3 else 2
-        for y in range(3):
-            if rel[n - 1 - y, x] == 3 and rng.random() < .3: rel[n - 1 - y, x] = 2
-    for _ in range(9):           # a fold
-        y, x, a = rng.randint(24, 112), rng.randrange(w), rng.randint(12, 17)
-        for q in range(-a, a + 1):
-            yy = y - int(round(abs(q) * .28)); c = (x + q) % w
-            rel[yy, c] = 0
-            if abs(q) < a * .6: rel[yy - 1, c] = 0 if abs(q) < 6 else 1
-            if abs(q) < 6: rel[yy - 2, c] = 1
-    for _ in range(330):
-        y, x, L = rng.randint(14, n - 2), rng.randrange(w), rng.choice((7, 9, 11, 13, 16, 20))
-        c = [(x + q) % w for q in range(-1, L + 1)]
-        if (rel[max(0, y - 1):y + 2][:, c] < 3).any(): continue
-        rel[y, c[1:-1]] = rng.choice((1, 1, 2, 0, 0, 0))
-    return rel
-def furrows(seed, m, am=(2.0, 3.6), wide=2, cross=40, gap=-.9, waves=(2, 3, 3, 4), light=1):
-    """Cracks running up, `m` round the trunk, `wide` columns each, broken where a wave passes `gap`, `cross` short level ones."""
-    n, w = 128, 100; rng = random.Random(seed); rel = np.full((n, w), 3)
-    for i in range(m):
-        x0 = w * (i + rng.uniform(-.2, .2)) / m; ph, ph2 = rng.uniform(0, 6.28), rng.uniform(0, 6.28); k = rng.choice(waves); a = rng.uniform(*am) * (1 if i % 2 else -1)
-        for y in range(n):
-            if math.sin(math.tau * 3 * y / n + ph * 2) < gap: continue
-            c = int(round(x0 + a * math.sin(math.tau * k * y / n + ph) + .9 * math.sin(math.tau * 9 * y / n + ph2)))
-            wd = wide + (math.sin(math.tau * 5 * y / n + ph2) > .3)
-            for q in range(wd): rel[y, (c + q) % w] = 0 if q == 0 else 1
-            if light and rel[y, (c + wd) % w] == 3: rel[y, (c + wd) % w] = 4
-            if rel[y, (c - 1) % w] == 3: rel[y, (c - 1) % w] = 2
-    for _ in range(cross):
-        y, x, L = rng.randrange(n), rng.randrange(w), rng.randint(5, 9)
-        for q in range(L):
-            if rel[(y + q // 4) % n, (x + q) % w] >= 3: rel[(y + q // 4) % n, (x + q) % w] = 1
-    return rel
 def scales(seed, ny, nx, tall=1.0, low=.25, soft=0):
     """Plates `ny` up by `nx` round, taller than wide by `tall`, dark seams between, their upper edge raised."""
     n, w = 128, 100; rng = random.Random(seed)
@@ -720,7 +659,7 @@ def scales(seed, ny, nx, tall=1.0, low=.25, soft=0):
     rel[f] = 1; rel[np.roll(f, 1, 1) & ~f] = 1 if tall > 1.4 else 2; rel[e] = 1; rel[e & (tone[idx] == 3)] = 0 if not soft else 1
     rel[(idx != np.roll(idx, -1, 0)) & ~e & ~f] = 4
     return rel
-def smooth(seed, dashes, L=(6, 13), spots=0, foot=0, rings=0, dark=(1, 1, 2, 0)):
+def smooth(seed, dashes, L=(6, 13), spots=0, rings=0, dark=(1, 1, 2, 0)):
     """Smooth skin: level dashes (a cherry's, a bird cherry's pores), dark `spots`, faint `rings`, a cracked `foot`."""
     n, w = 128, 100; rng = random.Random(seed); rel = np.full((n, w), 3); nz = noise(n, w, rng, 2, 4); rel[nz > 1.0] = 4; rel[nz < -1.25] = 2
     for i in range(rings):
@@ -735,21 +674,9 @@ def smooth(seed, dashes, L=(6, 13), spots=0, foot=0, rings=0, dark=(1, 1, 2, 0))
     for _ in range(spots):
         y, x = rng.randrange(1, n - 1), rng.randrange(w); c = [(x + q) % w for q in range(6)]
         rel[y, c] = 0; rel[y - 1, c[1:-1]] = 1; rel[y + 1, c[1:-1]] = 4
-    if foot:
-        f = furrows(seed + 1, 9)
-        for x in range(w):
-            h = int(foot * (1 + .4 * math.sin(math.tau * 3 * x / w) + .3 * math.sin(math.tau * 7 * x / w + 2))); rel[:h, x] = f[:h, x]
     return rel
-BARK = {'oak': bark_oak, 'spruce': bark_spruce, 'birch': bark_birch,
-        'linden': lambda: furrows(11, 12, wide=1, cross=20), 'poplar': lambda: furrows(12, 8, am=(3, 5), wide=3, cross=20, waves=(3, 4, 5)),
-        'maple': lambda: scales(13, 8, 9, tall=2.6, low=.2), 'red_maple': lambda: scales(14, 8, 9, tall=2.6, low=.3),
-        'apple': lambda: scales(15, 15, 8, tall=1.3, low=.35), 'pear': lambda: scales(16, 16, 9, tall=1.0, low=.15), 'plum': lambda: smooth(17, 60, foot=46),
-        'cherry': lambda: np.maximum(0, smooth(18, 130, L=(12, 28), dark=(1, 0, 0, 0)) - 1), 'bird_cherry': lambda: smooth(19, 110, L=(5, 8)), 'rowan': lambda: smooth(20, 70, L=(6, 12), rings=0, foot=10),
-        'acacia': lambda: furrows(21, 9, wide=2, cross=60), 'ceiba': lambda: smooth(22, 20, spots=60), 'hevea': lambda: smooth(23, 40, rings=9), 'mahogany': lambda: scales(24, 14, 9, tall=1.4, low=.3),
-        'mangrove': lambda: furrows(25, 11, wide=1, cross=50), 'willow': lambda: furrows(26, 9, am=(4, 7), wide=3, cross=16, waves=(3, 4, 5)),
-        'palm': lambda: np.maximum(0, smooth(31, 30, L=(5, 9), rings=17) - 1), 'fan_palm': lambda: np.maximum(0, scales(32, 14, 9, tall=.7, low=.3) - 1),
-        'pine': lambda: scales(27, 9, 6, tall=2.0, low=.25), 'fir': lambda: smooth(28, 26, spots=36, foot=18), 'larch': lambda: scales(29, 13, 8, tall=1.6, low=.3),
-        'deadwood': lambda: furrows(30, 10, am=(1, 2.4), wide=2, cross=0, waves=(1, 2, 2), gap=-.8)}
+# The palms' own (palm_step reads them a column a cell of their own); the other species' are bark_maps.MAPS.
+BARK = {'palm': lambda: np.maximum(0, smooth(31, 30, L=(5, 9), rings=17) - 1), 'fan_palm': lambda: np.maximum(0, scales(32, 14, 9, tall=.7, low=.3) - 1)}
 CONIFER = ('spruce', 'fir', 'larch')
 
 # ---------------------------------------------------------------- putting it together
@@ -807,10 +734,14 @@ def fill_shell(t, key, s, o, cards, seed):
 def tubes_of(t, key, s, winter=False):
     built = [types.SimpleNamespace(C=l.P + [0, 0, 0], r=l.R, v=np.arange(len(l.P)) * l.L / (len(l.P) - 1), kind=l.kind, seed=i + 1) for i, l in enumerate(t.limbs)]
     out = []; rng = random.Random(3)
+    # A bough swells where it leaves its parent (not a dead tree's: its cells in the world are fitted to its boughs).
+    for tb in built:
+        tb.r = np.array(tb.r)
+        if tb.kind == 'limb' and tb.r[0] > 2.0 and key != 'deadwood': tb.thick = float(tb.r.max()); tb.r = tb.r * (1 + .60 * np.exp(-tb.v / max(2.5, tb.r[0] * 1.1)))
     for tb in built:
         if key == 'larch' and tb.kind == 'trunk': tb = types.SimpleNamespace(C=tb.C[:int(len(tb.C) * .30)], r=tb.r[:int(len(tb.r) * .30)], kind='trunk')
         if key in ('spruce', 'fir') and tb.kind == 'trunk': tb = types.SimpleNamespace(C=tb.C[:int(len(tb.C) * .17)], r=tb.r[:int(len(tb.r) * .17)], kind='trunk')
-        tol = .4 if tb.r[0] > 3 else .9
+        tol = .4 if tb.r[0] > 3 and tb.kind == 'trunk' else (.7 if tb.r[0] > 3 else .9)
         idx = E.rings_fit(tb.C, tb.r, tol, tol)
         least = .5 if key != 'deadwood' else .2
         idx = idx[tb.r[idx] >= least]
@@ -820,7 +751,7 @@ def tubes_of(t, key, s, winter=False):
             if n < 3: continue
             idx = E.rings_fit(tb.C[:n], tb.r[:n], tol, tol)
         along = 0.0 if tb.kind == 'trunk' else float(rng.randint(24, 60))
-        R = float(tb.r[idx].max())
+        R = getattr(tb, 'thick', float(tb.r[idx].max()))        # (as many sides as without the swelling)
         sd = E.sides_of(R, tb.kind) if tb.kind == 'trunk' else (6 if R > 3.6 else (4 if R > 2.2 else 3))
         fl = (1 if key == 'birch' or key in E.PALMS else 0) + (8 if tb.kind == 'root' else 0)
         if R < 1.7 and tb.kind == 'limb': fl |= 4
@@ -890,9 +821,9 @@ def look(key, s, v, tops):
         lk['stump'] = st; lk['faces'] = [dict(st['face'], bits=WD.CUT_BIT)]
     return lk
 def write(repo, key, looks, codes, place, little=(), saps=(), pieces=None):
-    rel = BARK[key](); h, w = codes.shape[:2]
-    img = np.zeros((h + 128, max(w, 100), 4), np.uint8); img[:h, :w] = codes; img[h:, :100, 0] = rel; img[h:, :100, 3] = 255
-    bark = [0, h, 100, 128]
+    rel = BARK[key]() if key in BARK else BM.of(key); h, w = codes.shape[:2]
+    img = np.zeros((h + 128, max(w, rel.shape[1]), 4), np.uint8); img[:h, :w] = codes; img[h:, :rel.shape[1], 0] = rel; img[h:, :rel.shape[1], 3] = 255
+    bark = [0, h, rel.shape[1], 128]
     img, places = E.with_faces(img, bark, [lk.get('faces', []) for lk in looks] + [[lk['stump']['face']] for lk in looks if lk.get('stump')] + [p['faces'] for p in (pieces or {}).values()])
     L = ['# grown by grow.py', 'codes: [%d, %d, "%s"]' % (img.shape[1], img.shape[0], E.b64(img)),
          '%s: [%s]' % ('frond' if key in CONIFER else 'modules', ', '.join('%g' % round(float(x), 4) for x in place))]
