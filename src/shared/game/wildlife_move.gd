@@ -417,7 +417,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		ny = a.floor_y
 	else:
 		ny = _look_floor(a, spec, np)
-	if ny > 0.0 and ((spec.swims and not spec.ashore) or absf(ny - a.pos.y) <= _step_of(a, spec)):
+	if ny > 0.0 and ((spec.swims and not spec.ashore) or absf(ny - a.pos.y) <= maxf(_step_of(a, spec), _bank_step(a, spec, np))):
 		if absf(ny - a.pos.y) > MAX_STEP and not diver:
 			a.ledge = LEDGE_TIME
 		if diver:
@@ -482,6 +482,14 @@ func _dive(a: Animal, delta: float) -> void:
 ## DIP at the least.
 func _deepest(a: Animal) -> float:
 	return clampf(a.room - BED_GAP * CELL, DIP * CELL, DEEPEST * CELL)
+
+
+## How high a bank animal `a` gets over into the water at `to` or out of it: a cell more than elsewhere for those who live at its
+## edge (their kind's `basks`, `wades`), so that a pool with steep sides holds nobody.
+func _bank_step(a: Animal, spec: Dictionary, to: Vector3) -> float:
+	if spec.basks <= 0.0 and spec.wades <= 0 or water_top(to.x, to.z) == -INF and water_top(a.pos.x, a.pos.z) == -INF:
+		return 0.0
+	return MAX_STEP + CELL
 
 
 ## How high a sheer step animal `a` of species `spec` goes up or down in its walk, in world units: MAX_STEP, or as many cells as

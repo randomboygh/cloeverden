@@ -59,4 +59,4 @@ func _stalks(o: Animal) -> bool:
 func _fair_game(a: Animal, spec: Dictionary, o: Animal) -> bool:
 	if o.state == "freeze":
 		return false
-	return not spec.fishes or a.pos.distance_to(o.pos) < FISHES_FROM and shallows(o.pos.x, o.pos.z, spec.wades) > 0.0
+	return not spec.fishes or a.pos.distance_to(o.pos) < FISHES_FROM and _floor(spec, o.pos.x, o.pos.z) > 0.0

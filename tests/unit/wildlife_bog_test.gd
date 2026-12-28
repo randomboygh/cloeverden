@@ -36,6 +36,7 @@ func run() -> void:
 	_test_turtle()
 	_test_beaver()
 	_test_moose()
+	_test_bank()
 
 
 ## The meadow of _life with a pond `deep` cells deep from the column BANK on.
@@ -209,3 +210,20 @@ func _test_moose() -> void:
 	var bog := _pond(2)
 	_check(bog._floor(AiRules.SPECIES[MOOSE], (BANK + 4) * CELL, 48 * CELL) > 0.0, "a moose walks through water two cells deep")
 	_check(not AiRules.is_pack_food("animals:wolf", MOOSE) and AiRules.is_pack_food("animals:wolf", CALF), "a grown one is too big for wolves, a calf is not")
+
+
+## A pool a cell below its banks: its beasts go down into it and come out.
+func _test_bank() -> void:
+	for kind: String in [BEAVER, TURTLE, SNAKE, CROCODILE, MOOSE]:
+		var life := _pond(3)
+		for z in range(40, 56):
+			for x in range(BANK, BANK + 12):
+				life.world.set_cell(x, 5, z, Mat.AIR)
+		var one := _put(life, kind, BANK - 2, 48)
+		one.target = Vector3((BANK + 2) * CELL, one.pos.y, one.pos.z)
+		one.think = 100.0
+		var got := _run(life, 12.0, func() -> bool: return one.pos.x > BANK * CELL + 0.2)
+		_check(got, "%s goes down a bank into the water" % kind)
+		one.target = Vector3((BANK - 3) * CELL, one.pos.y, one.pos.z)
+		one.think = 100.0
+		_check(_run(life, 12.0, func() -> bool: return one.pos.x < BANK * CELL - 0.2), "%s comes out" % kind)

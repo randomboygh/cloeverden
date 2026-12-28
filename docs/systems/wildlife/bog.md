@@ -20,9 +20,10 @@ from, one big prey. All of them live by the rules every beast lives by; a kind i
 The turtle, the snakes and the heron are away in winter (`winter: false`).
 
 **Rules.** `src/shared/game/wildlife_shore.gd`: freezing (the state `freeze`, for `SHELL_STAYS` or `DEAD_LIES` seconds; no beast hunts a
-frozen one; in the water both swim off instead) and the fishing bird (it goes only for prey nearer than `FISHES_FROM` in water no
+frozen one; in the water both swim off instead) and the fishing bird (it goes only for prey nearer than `FISHES_FROM`, on the bank or in water no
 deeper than its `wades`, at `FISHING_PACE`; its prey does not see it while it is on foot). The floor under a wader and one that lies low, and the
-water round a point (`shallows`, `by_water`): `wildlife_base.gd`. A swimmer's home is laid only by the water (`HOME_SHORE`, `wildlife_homes.gd`).
+water round a point (`shallows`, `by_water`): `wildlife_base.gd`. Those that `basks` or `wades` get over a bank a cell higher than any
+other step (`_bank_step`, `wildlife_move.gd`). A swimmer's home is laid only by the water (`HOME_SHORE`, `wildlife_homes.gd`).
 
 **On the screen.** `creatures.gd`: one playing dead holds the last frame of its death, one in its shell the lying one; a cry with
 `call_beat` goes round and round (the beaver at its twig). `voices.gd`: one with cry frames is silent while it swims.

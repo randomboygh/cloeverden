@@ -39,7 +39,6 @@
   ashore: true
   basks: 0.2
   sinks: 1.1
-  step_cells: 2
   biomes: [biomes:mangrove]
   calls: crocodile
   alarm: crocodile
