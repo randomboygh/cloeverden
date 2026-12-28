@@ -795,7 +795,7 @@ func hand_back(id: String, n: int) -> void:
 
 
 ## Puts up to `n` of item `id` (see _receive; `text` its slot's) into the ordinary chests within
-## the hand's reach that the character may open (Placed.stores_near): the nearest where such a
+## CHEST_REACH that the character may open (Placed.stores_near): the nearest where such a
 ## thing lies first, then the nearest with room, and tells which (or has `away` tell it, see _receive). Returns how
 ## many went in (decision 236).
 func _into_chests(id: String, n: int, worn: int, q: int, text: String, away: AwayWork = null) -> int:

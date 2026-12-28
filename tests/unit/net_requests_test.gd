@@ -751,6 +751,21 @@ func _test_requests_reach() -> void:
 		and net.request(Protocol.PROP_TAKE, [far_cell]).value == false and far_chest.count("resources:stone") == 1
 		and not placed.at(far_cell).is_empty(), "a chest out of the hand's reach is as none: nothing goes in or out, it is not taken")
 	placed._remove(placed.at(far_cell))
+	# A chest is used from farther than the rest: ten cells and the slack, where a workbench is as none.
+	var off := Vector3((WorldActions.STORE_REACH + WorldActions.HAND_REACH) * 0.5 + WorldActions.REACH_SLACK, 0.0, 0.0)
+	_check(WorldActions.within_hand(a, a.position + off, true) and not WorldActions.within_hand(a, a.position + off), "a store is in reach where another thing is not")
+	var store_cell := Vector3i(((a.position + off) / WorldData.CELL).floor())
+	var bench_cell := store_cell + Vector3i(0, 0, 2)
+	var store = placed.put("tools:chest", store_cell).items
+	placed.put("tools:workbench", bench_cell)
+	store.add("resources:stone", 1)
+	var had: int = a.inventory.count("resources:stone")
+	_check(net.request(Protocol.BAG_MOVE, [store_cell, 0, null]).value == 1 and store.is_empty() and a.inventory.count("resources:stone") == had + 1,
+		"a thing is taken out of a chest ten cells off")
+	_check(net.request(Protocol.PROP_TAKE, [bench_cell]).value == false and not placed.at(bench_cell).is_empty(), "a workbench there is out of reach")
+	a.inventory.remove("resources:stone", 1)
+	placed._remove(placed.at(store_cell))
+	placed._remove(placed.at(bench_cell))
 	w.add_drop("resources:stone", Vector3(14.0, 1.0, 14.0), 0.0, 1)
 	var far_key := WorldData.chunk_key(28, 28)
 	_check(net.request(Protocol.GATHER, [{"drop": [far_key, w.drops[far_key].size() - 1]}]).value == false

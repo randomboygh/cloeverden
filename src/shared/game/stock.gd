@@ -8,9 +8,10 @@ extends RefCounted
 
 const Inventory := preload("res://src/shared/game/inventory.gd")
 
-## How far from the character the chests it takes from may stand, in world units: farther than
-## one opens by hand (WorldActions.within_hand), so a workshop's chests need not stand right by the station.
-const REACH := 6.5
+## How far from the character the chests it takes from may stand, in world units (ten cells): all that is done with a chest
+## is done from there: crafting from it, opening it, laying things in, seeing it in the bag (WorldActions.STORE_REACH;
+## the user's pick of 2026-12-28).
+const REACH := 5.0
 
 ## The character's bag (Inventory).
 var bag
