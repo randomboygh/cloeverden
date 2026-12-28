@@ -8,7 +8,7 @@ const Film := preload("res://tools/shot/film.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const FightFx := preload("res://src/client/view/fight_fx.gd")
+const FightFx := preload("res://src/client/view/effects/fight_fx.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL
