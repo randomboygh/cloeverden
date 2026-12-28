@@ -351,52 +351,31 @@ def deer_facing(pose, _ground, _view):
     ]
 
 
-# The bear's blow (beast_joints.risen): it pushes itself up, stands with both paws raised and draws one back (held till the
-# blow); that one comes over its head, out ahead and down, and it drops after it. An arm: the turns of the upper arm, the
-# forearm and the paw, each (up from ahead, out from its middle).
-BEAR_RISES = [
-    dict(hip=(6.0, 7.8), lean=16, look=12, right=18, left=((-66, 0), (-36, 0), (-20, 0))),
-    dict(hip=(5.6, 8.8), lean=42, look=32, right=((-62, 15), (-25, 5), (-55, 5)), left=((-48, 15), (-10, 5), (-40, 5))),
-    dict(hip=(5.2, 9.6), lean=64, look=50, right=((-62, 30), (18, 10), (0, 10)), left=((-35, 30), (38, 10), (15, 10))),
-    dict(hip=(5.0, 10.0), lean=78, look=60, right=((-120, 45), (48, 25), (80, 5)), left=((-18, 45), (58, 15), (80, 5))),
+# The bear's blow (beast_joints.risen): it pushes itself up and stands with one paw drawn back (held till the blow); that one
+# comes out ahead and down, and it drops on its fore paws after it. An arm: the turns of the upper arm, the forearm and the paw,
+# each (up from ahead, out from its middle), or where on the ground its paw is.
+BEAR_BLOW = [
+    dict(hip=(5.4, 9.2), lean=54, look=42, right=((-60, 24), (0, 8), (-22, 8)), left=((-40, 24), (18, 8), (-6, 8))),
     dict(hip=(5.0, 10.0), lean=84, look=62, right=((150, 40), (80, 15), (88, 0)), left=((-20, 40), (45, 10), (60, 5))),
-]
-BEAR_STRIKES = [
-    dict(hip=(5.4, 9.8), lean=73, look=40, right=((98, 40), (62, 15), (35, 10)), left=((-40, 35), (15, 0), (10, 0))),
     dict(
         hip=(6.0, 9.4), lean=59, look=30, right=((12, 20), (-8, 5), (-25, 5)), left=((-75, 25), (-20, 0), (-30, 0)),
         facing=dict(right=((0, 55), (-60, -50), (-60, -40)), left=((-75, 25), (-40, 0), (-60, 0))),
     ),
     dict(
-        hip=(6.4, 9.0), lean=45, look=18, right=((-18, -10), (-38, -25), (-55, -25)), left=((-80, 20), (-42, 0), (-40, 0)),
-        facing=dict(right=((-50, 20), (-25, -72), (-60, -50)), left=((-80, 20), (-50, 0), (-50, 0))),
+        hip=(6.4, 8.8), lean=38, look=14, right=((-32, -8), (-50, -20), (-64, -20)), left=((-80, 20), (-46, 0), (-40, 0)),
+        facing=dict(right=((-56, 10), (-35, -66), (-60, -50)), left=((-80, 20), (-50, 0), (-50, 0))),
     ),
-    dict(
-        hip=(6.4, 8.4), lean=27, look=12, right=((-60, -5), (-55, -5), (-20, -5)), left=((-58, 5), (-48, 0), (-15, 0)),
-        facing=dict(lean=18, right=18, left=18),
-    ),
+    dict(hip=(6.2, 8.8), lean=14, look=4, right=21, left=22, facing=dict(right=18, left=18)),
 ]
 
 
 def bear_side(pose, _ground):
-    """It gathers (the first), rises, strikes, lands on its fore paws and gets up."""
-    return [
-        pose(body_by=(-1, 1), head_by=(0, 2)),
-        *[risen(SIDE, **at) for at in BEAR_RISES + BEAR_STRIKES],
-        pose(fores=((5, 0), (3, 0)), body_by=(2, 1), head_by=(1, 3)),
-        pose(fores=((3, 0), (2, 0)), body_by=(1, 1), head_by=(1, 2)),
-        pose(body_by=(1, 0), head_by=(0, 1)),
-    ]
+    """It gathers (the first), rises, strikes and drops on its fore paws."""
+    return [pose(body_by=(-1, 1), head_by=(0, 2)), *[risen(SIDE, **at) for at in BEAR_BLOW]]
 
 
 def bear_facing(pose, _ground, view):
-    return [
-        pose(body_by=1, head_by=1),
-        *[risen(view, **at) for at in BEAR_RISES + BEAR_STRIKES],
-        pose(body_by=1, head_by=3),
-        pose(body_by=1, head_by=2),
-        pose(head_by=1),
-    ]
+    return [pose(body_by=1, head_by=1), *[risen(view, **at) for at in BEAR_BLOW]]
 
 
 # When in a round of its leaps a hopper is down again.
