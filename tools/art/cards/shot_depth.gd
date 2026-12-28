@@ -95,6 +95,12 @@ func _bank_by(w, x: int, y: int, z: int) -> Vector3i:
 	return best
 
 
+## All that is laid out before the picture goes by undrawn too.
+func _settle(shot: Dictionary) -> void:
+	RenderingServer.render_loop_enabled = false
+	await super(shot)
+
+
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("steed"):
 		_mount(shot.steed)

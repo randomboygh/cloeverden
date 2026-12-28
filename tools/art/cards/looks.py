@@ -190,11 +190,11 @@ LOOKS = {
     'fossils': look('fossils', 372, 322, 2, find='materials/finds/icons/ammonite'),
     'amber': look('amber', 300, 262, 2, find='materials/finds/icons/amber'),
     'geode': look('geode', 262, 330, 2, find='materials/finds/icons/geode'),
-    'gold_panner': look('panning', 240, 214, 2, HERO, find=[('tools/gold_pan/icons/gold_pan', .5, .70, 4, 6)], beside=True),
+    'gold_panner': look('panning', 240, 214, 2, HERO, find=[('tools/gold_pan/icons/gold_pan', .5, .76, 4, 6)], beside=True),
     'sea_gifts': look('sea_gifts', 240, 205, 2, find='materials/finds/icons/seashell'),
     'bottle': look('bottle', 240, 205, 2, find='resources/bottle/icons/message_bottle'),
     'treasure': look('treasure', 246, 205, 2, HERO),
-    'trophy': look('angler', 240, 214, 2, HERO, find=[('animals/fish/icons/catfish', .5, .68, 4, 6)], beside=True),
+    'trophy': look('angler', 240, 214, 2, HERO, find=[('animals/fish/icons/pike', .5, .70, 4, 6)], beside=True),
     # Together.
     'campfire': look('campfire', 238, 215, 2, HERO, light=1.2),
     'concert': look('concert', 240, 205, 2, HERO),
