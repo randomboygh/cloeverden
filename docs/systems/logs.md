@@ -199,8 +199,16 @@ game goes through the run's cases by itself, a line over the screen telling whic
 stops the run; while it runs, «Other» tells the case in place of the button); then it starts again where it was
 started (the same world, the player where they stood, or the main menu) and opens the report there. Nothing harms
 the player meanwhile (the playtest switches `Benchmark.SAFE`: no hunger, thirst, tiredness nor drowning, cold, falls,
-blows or beast attacks, the walk through everything off but in the walks; put back after). Each case is one change from the base (the player's
-graphics settings, the world's pine wood, noon, clear weather).
+blows or beast attacks, the walk through everything off but in the walks; put back after). Each case is one change from the base (the
+settings as the game comes, the world's pine wood, noon, clear weather).
+
+A run plays with the settings and the playtest switches as the game comes, not the player's (the user's ask 2026-12-28), so that
+runs are set side by side whatever was turned on: `BenchSettings.set_aside` before the benchmark's world is made
+(`SaveChoice.choose_world`), `take_back` at the end. Only `BenchSettings.KEPT` stay the player's (language, measures, volumes, the
+window, lists of things) with what «New world» makes; a new setting is reset unless named there. So the quality is «high»
+with «Auto» held, on a weak device too, and the body's moves are not checked twice in the developer mode. A save meanwhile
+keeps the player's own (`saved_over`), so a run cut short loses nothing; playtest switches never saved are carried over the
+two restarts (`leave`, `give_back`). The report's head names the player's own settings that differ.
 
 Each case belongs to one run (`of`). The whole run is one list in the order it is timed (`BenchPlans._all`): the
 forest by day, its morning, evening and night, a walk away from it, the lake, the campfire, the ears. A run keeps its

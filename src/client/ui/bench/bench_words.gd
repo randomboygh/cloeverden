@@ -77,8 +77,12 @@ var _results: Array = []
 var _started := 0
 var _started_at := ""
 ## What the run changes, as it was (see _remember, _restore).
-var _saved_values := {}
-var _saved_map := 0
+## The base settings of the run (BenchPut._remember), the sun's shadow map among them, and the picture they draw.
+var _base_values := {}
+var _base_map := 0
+var _base_image := Vector2i.ZERO
+## What of the player's own settings was set aside for the run (BenchSettings.differing).
+var _own := {}
 ## How long the run waited for shaders before its cases (_warm), ms.
 var _warm_ms := 0
 ## The quick check's: how long its world took to be in play (ms from _asked_at), the cases left out for time (_late), the
@@ -144,12 +148,15 @@ func _make_report() -> void:
 	_add("Run %s (%s), %d min %d s, %d of %d cases timed." % [_started_at, ", ".join(_kinds), secs / 60, secs % 60,
 		_results.size(), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
-	var shadows: int = _saved_values.shadow_quality
+	var shadows: int = _base_values.shadow_quality
 	var rate := _screen_rate()
 	_add("Screen %d×%d%s, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
-		screen.x, screen.y, " at %d Hz" % roundi(rate) if rate > 0.0 else "", game.view.image_size.x,
-		game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]), _quality_name(), SHADOW_LEVELS[shadows],
-		s.map_side(_saved_map, shadows)], "muted")
+		screen.x, screen.y, " at %d Hz" % roundi(rate) if rate > 0.0 else "", _base_image.x,
+		_base_image.y, str(s.PIXEL_SIZES[_base_values.pixel_scale]), _quality_name(), SHADOW_LEVELS[shadows],
+		s.map_side(_base_map, shadows)], "muted")
+	_add("The settings and playtest switches were as the game comes for the run, then the player's again%s." % (
+		"" if _own.is_empty() else "; the player's own that differ: " + ", ".join(_own.keys().map(
+			func(k: String) -> String: return "%s %s" % [k, _own[k]]))), "muted")
 	_add(("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
 		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
 		+ "A frame over %d ms, or over twice the case's usual frame where that is longer (then said with its freezes), is "
@@ -542,12 +549,10 @@ static func _look(r: Dictionary, base: Dictionary) -> String:
 
 
 func _quality_name() -> String:
-	if _saved_values.get("auto_quality", false):
-		return "auto"
 	var presets: Array = game.settings.QUALITIES
 	for i in presets.size():
 		var q: Dictionary = presets[i]
-		if q.keys().all(func(k: String) -> bool: return _saved_values.get(k) == q[k]):
+		if q.keys().all(func(k: String) -> bool: return _base_values.get(k) == q[k]):
 			return PRESETS[i]
 	return "custom"
 
