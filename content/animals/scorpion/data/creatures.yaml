@@ -18,14 +18,14 @@
   count: 8
   brood: 3
   sprite: scorpion
-  frames: 49
+  frames: 48
   walk: 12
   attack: 6
   warns: 2
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 4
   idle_anim: true
   graze: [15, 3]
   bow: 2

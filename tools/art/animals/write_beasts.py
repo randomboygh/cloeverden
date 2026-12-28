@@ -62,7 +62,7 @@ STATES = {
     "grass_snake": SMALL,
     "viper": [state for state in FIGHTS if state != "limp"],
     # A bird: its walk is in the air, its steps on the ground are its `hop` frames.
-    "heron": ["stand", "fly", "idle", "walk", "sleep", "hurt", "death"],
+    "heron": ["stand", "fly", "idle", "walk", "kneel", "sleep", "hurt", "death"],
 }
 # The bundle of a young one is its mother's.
 BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel", "moose_calf": "moose"}
@@ -72,10 +72,10 @@ LOOKS = {"deer": ["deer", "doe"], "lion": ["lion", "lioness"], "ostrich": ["ostr
 
 
 def leaps(moves):
-    """The frog leaping off, stretched in the air, reaching for the ground and down, all set on the ground."""
+    """The frog's leap, all its frames set on the ground."""
     ground = bounds(moves["stand"])[3]
     out = []
-    for frame in (moves["walk"][3], moves["walk"][5], moves["walk"][8], moves["walk"][9]):
+    for frame in moves["leap"]:
         up = ground - bounds([frame])[3]
         out.append({(x, y + up): c for (x, y), c in frame.items()})
     return out

@@ -50,8 +50,12 @@ class Wire extends RefCounted:
 		var msg := Protocol.decode(bytes)
 		if spoil and msg[0] == Protocol.MOD_DATA:
 			for part: Array in msg[1]:
-				if part[3] == 0 and part[4].size() > 0:
+				if part[4].size() > 0:
 					spoil = false
+					if part[3] > 0:
+						# It came packed: spoiled unpacked, and sent so.
+						part[4] = part[4].decompress(part[3], FileAccess.COMPRESSION_ZSTD)
+						part[3] = 0
 					part[4][0] = part[4][0] ^ 0xFF
 					break
 		event.emit(msg[0], msg[1])

@@ -1023,6 +1023,10 @@ const SCHEMAS := {
 		"death": {"type": "int", "min": 0, "default": 0},
 		"leap": {"type": "int", "min": 0, "default": 0},
 		"idle_anim": {"type": "bool", "default": false},
+		# Seconds each of the idle frames shows, where they are not alike (a heron waits long and strikes quickly; []: all alike),
+		# and whether it goes into its rings through its `kneel` frames before it warns or strikes (a viper).
+		"idle_times": {"type": "list", "of": "float", "default": []},
+		"coils": {"type": "bool", "default": false},
 		# Of its idle frames those with its head down at the ground: [the first one's number in the row, how many], shown as
 		# it drinks ([]: all the idle ones).
 		"graze": {"type": "list", "of": "int", "default": []},

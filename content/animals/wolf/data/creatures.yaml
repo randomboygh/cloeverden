@@ -21,14 +21,14 @@
   count: 4
   brood: 2
   sprite: wolf
-  frames: 54
+  frames: 56
   walk: 12
   attack: 5
   call: 6
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   graze: [15, 3]
   views: 3
@@ -80,12 +80,12 @@
   active: night
   count: 0
   sprite: wolf_pup
-  frames: 43
+  frames: 45
   walk: 12
   sit: 2
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   idle_anim: true
   graze: [15, 3]
   views: 3
