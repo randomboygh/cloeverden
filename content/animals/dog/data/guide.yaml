@@ -1,0 +1,8 @@
+# The knowledge book's article on dogs: where a pup comes from and what a dog does. It opens with the first station set down, as
+# the articles on the other tame animals do (fields as for the core's guide.yaml).
+- id: dogs
+  title: "[animals.guide.dogs]"
+  description: "[animals.guide.dogs.about]"
+  order: 46
+  opens: station
+  item: "live_pup"

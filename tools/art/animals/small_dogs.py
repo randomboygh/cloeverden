@@ -4,6 +4,9 @@ curled over its back, "dog yard" its ears down and its tail up, "dog shepherd" s
 from small_kit import half, mirrored, part
 from small_parts import BEASTS, far
 
+# The looks, in the order of their rows (the `breeds` of the species: each look in the four coats).
+LOOKS = ["laika", "yard", "shepherd"]
+
 LEG_BACK = "mmm\n.md\n.mw\n.ww"
 LEG_FORE = "mm\nml\nlw\nww"
 
@@ -276,14 +279,35 @@ def barking_front(p):
     return x, y, r[: j + 1] + [r[j + 1][:i] + "P" * r[j].count("n") + r[j + 1][i + r[j].count("n"):]] + r[j + 2:]
 
 
-for look in ("laika", "yard", "shepherd"):
-    BEASTS["dog " + look] = lambda breed, look=look: dog(look)
-
-
-def dog_pup():
+def dog_pup(look):
+    """The pup, its ears and its muzzle those of the dog it grows into."""
     side, front, back = BEASTS["wolf_pup"]("")
     hind, fore = side[2]
-    head = part(5, 0, """
+    if look == "yard":
+        head = part(5, 1, """
+.dddd..
+dddddd.
+DDmmyd.
+DDlwwwn
+Drlwww.
+.rrr...
+""")
+        front_head = half(0, 1, ".ddd\ndddd\nDdmm\nDmyw\nDmww\nDlwn\n.lww")
+        back_head = half(0, 1, ".ddd\ndddd\nDddd\nDddd\nDddd\n.ddd")
+    elif look == "shepherd":
+        head = part(5, 0, """
+.D..D..
+.Dm.Dm.
+dmmmmm.
+ddmmyD.
+dmlDDDn
+mrlDDD.
+.rrr...
+""")
+        front_head = half(0, 0, "D...\nDm..\nDmmd\nmmmm\nmymm\nmmDD\nlmDn\n.lDD")
+        back_head = half(0, 0, "D...\nDD..\nDDdd\nDdDd\ndDDd\n.dDD")
+    else:
+        head = part(5, 0, """
 .D..D..
 .Dd.DD.
 dddddd.
@@ -292,12 +316,15 @@ dmlwwwn
 mrlwww.
 .rrr...
 """)
+        front_head = half(0, 0, "D...\nDd..\nDddd\ndmmd\nmymw\nmwww\nlwwn\n.lww")
+        back_head = half(0, 0, "D...\nDD..\nDddd\nDddd\nmddD\n.ddD")
     tail = part(0, 2, ".w\nl.\ndd\n.d")
     side = (side[0][:2] + [tail], side[1], [hind, fore], [head])
-    front_head = half(0, 0, "D...\nDd..\nDddd\ndmmd\nmymw\nmwww\nlwwn\n.lww")
     front = (front[0], [half(1, 8, "rrr\nmww")], front[2], [front_head])
-    back = (back[0], [half(0, 0, "D...\nDD..\nDddd\nDddd\nmddD\n.ddD"), half(1, 5, ".rr\nmdD\nmdD\nmmd\nmmd")], back[2], [part(3, 4, "w\nd\nd\nm")])
+    back = (back[0], [back_head, half(1, 5, ".rr\nmdD\nmdD\nmmd\nmmd")], back[2], [part(3, 4, "w\nd\nd\nm")])
     return side, front, back
 
 
-BEASTS["dog_pup"] = lambda breed: dog_pup()
+for look in LOOKS:
+    BEASTS["dog " + look] = lambda breed, look=look: dog(look)
+    BEASTS["dog_pup " + look] = lambda breed, look=look: dog_pup(look)

@@ -200,8 +200,10 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 			var body: Dictionary = wildlife.body_data(a)
 			body.q = q
 			# The eaters find it there (Wildlife.bodies).
-			wildlife.note_body(WorldData.chunk_key(cell.x, cell.z),
-					world.add_drop(spec.carcass, down if aloft else where, way.angle(), body))
+			var key := WorldData.chunk_key(cell.x, cell.z)
+			var lies: Array = world.add_drop(spec.carcass, down if aloft else where, way.angle(), body)
+			wildlife.note_body(key, lies)
+			wildlife.felled(owner_id(who), key, lies)
 		else:
 			world.heap_drop(spec.carcass, down, 1, Dice.angle(), q)
 		drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))

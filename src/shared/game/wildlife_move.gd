@@ -331,10 +331,13 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 				speed *= Natures.share(a.nature, "speed")
 		"bait":
 			speed *= 0.4
+		"heel":
+			# A dog at a trot (WildlifeDog).
+			speed *= a.pace
 		"windup", "rush", "bite", "circle", "stalk":
 			# A blow of its own, or round the one it hunts (WildlifeStrikes, WildlifePack).
 			speed = 0.0 if a.idle > 0.0 else speed * a.pace
-		"warn", "spent", "alert", "drink", "den":
+		"warn", "spent", "alert", "drink", "den", "sit":
 			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":

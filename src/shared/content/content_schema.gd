@@ -1153,6 +1153,19 @@ const SCHEMAS := {
 		"brings_days": {"type": "float", "min": 0.05, "default": 1.0},
 		"watches": {"type": "float", "min": 0.0, "max": 40.0, "default": 0.0},
 		"heals_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# A dog (WildlifeDog), a walker that `heals_days`: how far round its owner, or where it was told to stay, it goes for the
+		# beasts (world units), the heaviest it bites (kg; a heavier one it runs round barking); how far off it finds a beast when
+		# told to search, and the heaviest kill it brings (kg). `sits_up`, `fetching`: the last frames of its picture, sitting up
+		# with its tail going and the walk with prey in its mouth.
+		"guards": {"type": "float", "min": 0.0, "max": 40.0, "default": 0.0},
+		"dares": {"type": "float", "min": 0.0, "default": 0.0},
+		"searches": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
+		"fetches": {"type": "float", "min": 0.0, "default": 0.0},
+		"sits_up": {"type": "int", "min": 0, "default": 0},
+		"fetching": {"type": "int", "min": 0, "default": 0},
+		# One of a wild family's young taken up by its home or its mother becomes a tame one of this species, of the breeds
+		# that end in its own one's; the family goes for who took it.
+		"raised": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into"},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
