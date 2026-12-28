@@ -42,8 +42,6 @@ const WIDTH := Kit.ROW
 const ROW_H := 30
 ## A recent server's square trash button.
 const FORGET := 40
-## The fewest screen pixels a pixel of the figure takes before the page scrolls: the arrows still stand beside it.
-const FIGURE_LEAST := 4
 
 signal chosen(url: String, name: String, password: String)
 signal cancelled
@@ -201,11 +199,6 @@ func layout(screen: Vector2) -> void:
 	var rows := _tallest_page()
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
-	# Short of room, the figure gives of its own first.
-	while _character != null and panel.size.y + 2 * MARGIN > screen.y and _character.stage.shrink(FIGURE_LEAST):
-		rows = _tallest_page()
-		_scroll.custom_minimum_size.y = rows
-		panel.reset_size()
 	var s := panel.size
 	if s.y + 2 * MARGIN > screen.y:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO

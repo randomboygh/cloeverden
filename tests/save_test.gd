@@ -611,6 +611,36 @@ func _window_over_keyboard(main: Node) -> void:
 		main.hud.add_child(w)
 		await _frames(4)
 		_one_scroll("the new game, %s" % px)
+		# Far down a long tab the one picked is in sight as the tab opens after a short one.
+		var looks: Dictionary = w._character.looks
+		var board: Control = w._character.board
+		board.open("on_face")
+		await _frames(3)
+		board.open("hair")
+		w._character._pick("hair", board.options("hair")[-1])
+		await _frames(4)
+		_check(board._scroll.get_global_rect().grow(1.0).encloses(board._grid.get_child(-1).get_global_rect()), "the last picture is in sight, %s" % px)
+		w._character._take(looks)
+		# An arrow under the figure: a step by a tap, on and on while held, no hint then.
+		var stage: Control = w._character.stage
+		var arrow: Button = stage.preview.get_child(0)
+		var ways := {}
+		var from: String = stage.preview.facing()
+		_touch(arrow.get_global_rect().get_center(), true)
+		await _frames(1)
+		_touch(arrow.get_global_rect().get_center(), false)
+		await _frames(1)
+		_check(stage.preview.facing() != from, "a tap on the arrow turns the figure, %s" % px)
+		_touch(arrow.get_global_rect().get_center(), true)
+		await _until(func() -> bool:
+			ways[stage.preview.facing()] = true
+			return ways.size() == 8)
+		_touch(arrow.get_global_rect().get_center(), false)
+		await _frames(1)
+		from = stage.preview.facing()
+		_check(ways.size() == 8 and preload("res://src/client/ui/kit/button_tips.gd")._holds_itself(arrow), "held, it turns it round, no hint over it: %s" % [ways.keys()])
+		await create_timer(0.4).timeout
+		_check(stage.preview.facing() == from, "let go, the figure stands")
 		w.show_tab(1)
 		await _frames(3)
 		_one_scroll("the new world, %s" % px)

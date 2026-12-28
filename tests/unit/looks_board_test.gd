@@ -35,12 +35,16 @@ func _test_board() -> void:
 	var all := Looks.ids("hair")
 	var lit := func() -> Array: return range(board._grid.get_child_count()).filter(func(i: int) -> bool:
 		return board._grid.get_child(i).get_meta("lit", false))
+	var named := func() -> Array: return range(board._grid.get_child_count()).filter(func(i: int) -> bool:
+		return board._grid.get_child(i).has_meta("name") and board._grid.get_child(i).get_meta("name").visible)
+	_check(named.call() == lit.call() and board._grid.get_child(lit.call()[0]).get_meta("name").text == LooksBoard.title_of("hair", look.hair),
+		"its name stands on it")
 	_check(board._grid.get_child_count() == all.size() and lit.call() == [all.find(look.hair)], "the option picked is lit, and it alone")
 	board._grid.get_child(all.find("afro")).pressed.emit()
 	_check(told == [["hair", "afro"]], "a tap on a picture picks it: %s" % [told])
 	var tile: Node = board._grid.get_child(0)
 	board.show_looks(look.merged({"hair": "afro"}, true))
-	_check(board._grid.get_child(0) == tile and lit.call() == [all.find("afro")], "a pick lights another, the pictures stay")
+	_check(board._grid.get_child(0) == tile and lit.call() == [all.find("afro")] and named.call() == lit.call(), "a pick lights another, the pictures stay")
 	board.show_looks(look.merged({"hair": "afro", "skin": 7}, true))
 	_check(board._grid.get_child(0) != tile and board.field == "hair", "another skin draws them anew on the same tab")
 	told.clear()

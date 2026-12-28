@@ -1,8 +1,7 @@
 extends VBoxContainer
 ## What a player picks of their looks (Looks), as the «Персонаж» tab (CharacterPage) and a mirror's window (MirrorWindow)
-## have it (the owner's ask, 2026-12-27): a row of tabs with pictures, one for each field; under it the name of the field
-## shown and of the option picked; under that every option of it as a picture of the character as picked so far with that
-## option on, close up where it is about the face. A tap takes the option at once. The pictures are made one a frame
+## have it (the owner's ask, 2026-12-27): a row of tabs with pictures, one for each field; under it every option of it as a picture of the character as picked so far with that
+## option on, close up where it is about the face; the one picked is lit, its name at its top (the owner's ask, 2026-12-28). A tap takes the option at once. The pictures are made one a frame
 ## (Figure.standing), so a tab opens without a stop.
 
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -39,7 +38,6 @@ var field := ""
 var looks := {}
 var _fields := []
 var _tabs: HBoxContainer
-var _title: Label
 var _grid: GridContainer
 var _scroll: ScrollContainer
 ## The pictures still to make: [the option, where it goes].
@@ -56,10 +54,6 @@ func _init(fields := []) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		TabRow.set_pad(b, 2)
 	add_child(_tabs)
-	_title = UiStyle.label("")
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.clip_text = true
-	add_child(_title)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", GAP)
@@ -105,6 +99,8 @@ func show_looks(next: Dictionary) -> void:
 		_light()
 	else:
 		_fill()
+		# «Случайно» may have picked one out of sight.
+		_see_lit_next()
 
 
 ## Opens the tab of field `f`.
@@ -118,7 +114,14 @@ func open(f: String) -> void:
 		TabRow.dark_icon(tab, _fields[i] == field)
 	_fill()
 	_scroll.scroll_vertical = 0
-	_see_lit.call_deferred()
+	_see_lit_next()
+
+
+## As `_see_lit`, once the pictures made anew are laid out: a list scrolled while they are not kept the length it had
+## before, so its last rows could not be reached (2026-12-28).
+func _see_lit_next() -> void:
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_see_lit):
+		get_tree().process_frame.connect(_see_lit, CONNECT_ONE_SHOT)
 
 
 ## The option picked in sight as its tab opens; where the whole page scrolls it stays where it is, the tabs in sight.
@@ -148,12 +151,32 @@ func _fill() -> void:
 	_light()
 
 
-## The option picked lit, and its name over the pictures.
+## The option picked lit, its name on a strip of the frame's colour at the picture's top.
 func _light() -> void:
 	var all := options(field)
 	for i in all.size():
-		TabRow.light(_grid.get_child(i), all[i] == looks[field])
-	_title.text = "%s: %s" % [Lang.t(FIELDS[field][0]), Lang.t(title_of(field, looks[field]))]
+		var tile: Button = _grid.get_child(i)
+		var on: bool = all[i] == looks[field]
+		TabRow.light(tile, on)
+		if tile.has_meta("name"):
+			tile.get_meta("name").visible = on
+		elif on:
+			tile.set_meta("name", _name_on(tile, title_of(field, all[i])))
+
+
+## The strip with the name `text` at the top of `tile`, in as many lines as the name needs.
+func _name_on(tile: Button, text: String) -> Label:
+	var l := UiStyle.label(text, UiStyle.DARK_INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", 0)
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = UiStyle.ACCENT
+	strip.content_margin_bottom = 1
+	l.add_theme_stylebox_override("normal", strip)
+	tile.add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, PAD)
+	return l
 
 
 ## The button of option `option`, its picture empty yet.

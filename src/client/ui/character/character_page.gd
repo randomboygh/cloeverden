@@ -24,9 +24,8 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SavedCharacter := preload("res://src/client/ui/character/saved_character.gd")
 
-## What the page gives up on a short screen, a step after another (fit_in): [the rows of pictures seen at once, the fewest
-## screen pixels a pixel of the figure over them takes].
-const LEAST := [[2.2, 6], [1.6, 5], [1.2, 4]]
+## How many rows of the looks' pictures are seen at once at least, on a shorter screen fewer (fit_in).
+const ROWS := [2.2, 1.6, 1.2]
 
 ## A look was picked (Looks).
 signal looks_changed(looks: Dictionary)
@@ -138,12 +137,10 @@ func set_wide(wide: bool) -> void:
 
 
 ## Makes the page no taller than `tall` where it can (`fills`; after `set_wide`): fewer rows of the looks' pictures are seen
-## at once and the figure over them is smaller. The pictures are all that scrolls.
+## at once, the figure as large as ever (the owner's word, 2026-12-28). The pictures are all that scrolls.
 func fit_in(tall: float) -> void:
-	for least: Array in LEAST:
-		board.see_rows(least[0])
-		while vertical and get_combined_minimum_size().y > tall and stage.shrink(least[1]):
-			pass
+	for least: float in ROWS:
+		board.see_rows(least)
 		if get_combined_minimum_size().y <= tall:
 			return
 
