@@ -7,10 +7,7 @@ import flight_birds
 import gaits
 from beast_kit import bounds, drawn, far, moved, part
 from beast_moves import BACK, FRAMES, FRONT, SIDE, all_moved, bottom, deer_facing, deer_side, four_legged, ground_of, hung, lying, on_ground, shut, swollen
-from beasts import PARTS as COMMON
 from beasts_bog import GNAWS, JAWS, PARTS
-
-COMMON.update(PARTS)
 
 MOOSE_GRAZING = part(15, 11, """
 lls.........
@@ -212,6 +209,9 @@ def heron():
             dead = on_ground(ground, [], (all_moved(low, 0, sunk + 3) if view == BACK else []) + all_moved(trunk, 0, sunk), [], hangs if view == FRONT else all_moved(over, 0, sunk))
         half = pose(((0, 5), (0, 5)), (0, 5), heads=tucked)
         moves["death"] = [pose(((0, 2), (0, 2)), (0, 2), heads=tucked), half, dead, dead, dead]
+        # In the air it is as low as it may be over the ground.
+        sunk = max(0, bounds(moves["fly"])[3] - bounds(moves["stand"])[3])
+        moves["fly"] = [{(x, y - sunk): c for (x, y), c in f.items()} for f in moves["fly"]]
         out.append(moves)
     FRAMES["heron"] = out
 
@@ -340,10 +340,11 @@ def snake(name, long, thick, swing, waves, zigzag):
             ]
         end = on_its_back(view)
         moves["death"] = [slides(view, 0.4, 1.6, 0.8, eye=True), slides(view, 0.7, 1.5, 0.8, eye=True), end, end, end]
-        # Each frame on the same ground.
-        ground = max(bounds([f])[3] for f in moves["stand"] + moves["walk"])
+        # Each on the same ground, the frames of its way by the lowest of them.
+        ground = bounds(moves["stand"])[3]
         for state, frames in moves.items():
-            moves[state] = [{(x, y + ground - bounds([f])[3]) if state not in ("walk", "run", "stand", "idle") else (x, y): c for (x, y), c in f.items()} for f in frames]
+            down = [ground - bounds(frames if state in ("walk", "run") else [f])[3] for f in frames]
+            moves[state] = [{(x, y + by): c for (x, y), c in f.items()} for f, by in zip(frames, down)]
         out.append(moves)
     FRAMES[name] = out
 

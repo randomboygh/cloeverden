@@ -289,14 +289,18 @@ func _fights_back(a: Animal, spec: Dictionary, who) -> bool:
 
 
 ## Whether animal `a` can get at `who`: one of the people, alive, with a body, on land a
-## walker stands on (not in the water nor in a boat), not much above or below it.
+## walker stands on (not in the water nor in a boat), not much above or below it. One that lies in wait in the water (its
+## kind's `ambush`) gets at those in it and as near to it as that.
 func _reachable(a: Animal, who) -> bool:
 	if who == null or not who in people or not "vitals" in who:
 		return false
 	if who.has_method("is_dead") and who.is_dead():
 		return false
 	var at: Vector3 = who.position
-	if absf(at.y - a.pos.y) > MAX_STEP * 3.0 or ground(at.x, at.z) <= 0.0:
+	if absf(at.y - a.pos.y) > MAX_STEP * 3.0:
+		return false
+	var waits: float = AiRules.SPECIES[a.kind].ambush
+	if not by_water(at, waits) if waits > 0.0 else ground(at.x, at.z) <= 0.0:
 		return false
 	if "riding" in who and str(who.riding) != "":
 		return false

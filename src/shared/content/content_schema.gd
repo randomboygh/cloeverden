@@ -1015,6 +1015,8 @@ const SCHEMAS := {
 		"limp": {"type": "int", "min": 0, "default": 0},
 		"call": {"type": "int", "min": 0, "default": 0},
 		"call_aside": {"type": "bool", "default": false},
+		# Seconds a frame of its `call`, over and over while the voice lasts (a beaver gnawing); 0: once through.
+		"call_beat": {"type": "float", "min": 0.0, "max": 2.0, "default": 0.0},
 		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
@@ -1040,6 +1042,18 @@ const SCHEMAS := {
 		"menu": {"type": "bool", "default": false},
 		"swims": {"type": "bool", "default": false},
 		"ashore": {"type": "bool", "default": false},
+		# The share of its strolls that take one that swims and comes `ashore` onto the bank (0: Wildlife.SHORE_SWIM, SHORE_HOP).
+		"basks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# How deep under the surface its feet are as one that swims lies in the water, in cells (0: Wildlife.DIP, as a duck): a
+		# crocodile shows its eyes and its back alone. In shallower water it is on the bed.
+		"sinks": {"type": "float", "min": 0.0, "max": 3.0, "default": 0.0},
+		# How deep the water is that one that does not swim walks through on the bed, in cells (a moose, a heron); 0: none.
+		"wades": {"type": "int", "min": 0, "max": 3, "default": 0},
+		# A bird that eats only what swims, going up to it on foot in the shallows it `wades`, where it likes to stand (WildlifeShore).
+		"fishes": {"type": "bool", "default": false},
+		# What a frightened one on land does instead of running: draws into its `shell`, or plays `dead` before one come right up
+		# to it (WildlifeShore); shown by the last of its `sit` or `death` frames.
+		"freezes": {"type": "enum", "values": ["", "shell", "dead"], "default": ""},
 		"hops": {"type": "bool", "default": false},
 		# A flyer whose `hop` frames are a walk on the ground, not a hop (the black grouse): played
 		# by the path walked as a walker's steps, with no sitting frame between them.
@@ -1147,10 +1161,13 @@ const SCHEMAS := {
 		# What its bite makes one ill with (a scorpion's sting), nothing where a shield took the blow.
 		"bite_ill": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
 		"patient": {"type": "bool", "default": false},
+		# One that swims and `bites` lies in wait (WildlifeStrikes): it goes with no warning for whoever in its `sight` is in the
+		# water or within so many world units of it, and lets them be farther from it. 0: it does not.
+		"ambush": {"type": "float", "min": 0.0, "max": 8.0, "default": 0.0},
 		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
-		# the ring it goes round them at, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
+		# the ring it goes round them at, a `lunge` straight at them, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
 		# of its `attack` that show it (the rest are the blow).
-		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap"], "default": ""},
+		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap", "lunge"], "default": ""},
 		"windup": {"type": "float", "min": 0.1, "max": 3.0, "default": 0.5},
 		"rears": {"type": "int", "min": 1, "default": 1},
 		# Seconds of a hard run (fleeing or hunting) before it tires and slows (Wildlife.STAMINA,
@@ -1619,7 +1636,8 @@ const SCHEMAS := {
 	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it). An illness with
 	# a `chill` is held beside another one at once (Vitals.cold_illness): the air feels that many degrees
 	# colder, its `hunger` and `effort` unused; it sneezes once in `sneeze`[0]..`sneeze`[1] seconds
-	# (Gestures.SNEEZE; 0: never). One with a `pace` under 1 slows the walk to that share (Vitals.speed_factor).
+	# (Gestures.SNEEZE; 0: never). One with a `pace` under 1 slows the walk to that share (Vitals.speed_factor); with `heals` false the
+	# body does not mend by itself meanwhile (bandages and poultices still do).
 	"illnesses": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
@@ -1630,6 +1648,7 @@ const SCHEMAS := {
 		"hunger": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"effort": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"pace": {"type": "float", "min": 0.2, "max": 1.0, "default": 1.0},
+		"heals": {"type": "bool", "default": true},
 		"damp_wet": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"damp_below": {"type": "float", "min": -40.0, "max": 40.0, "default": 12.0},
 		"damp_time": {"type": "float", "min": 10.0, "max": 3600.0, "default": 180.0},

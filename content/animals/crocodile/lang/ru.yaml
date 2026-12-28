@@ -1,0 +1,11 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/crocodile/bundle.yaml
+"[animals.crocodile.bundle]": "Крокодилы"
+
+# content/animals/crocodile/data/creatures.yaml
+"[animals.creatures.crocodile]": "Крокодил"
+
+# content/animals/crocodile/data/sounds.yaml
+"[animals.sounds.crocodile]": "Крокодил: рык"

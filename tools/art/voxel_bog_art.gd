@@ -1,5 +1,5 @@
 extends RefCounted
-## Voxel models of the swamps' beasts (backlog 2ав line 13): the beaver's lodge (prop), a moose killed (drop). Called by
+## Voxel models of the swamps' beasts (backlog 2ав line 13): the beaver's lodge and the moose's bed (prop), a moose killed (drop). Called by
 ## `VoxelArt.prop` and `VoxelArt.drop`; one cell is 8 voxels, the front to the south (z grows to the viewer), y up.
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
@@ -27,6 +27,8 @@ static func prop(model: String) -> VoxelModel:
 			return beaver_lodge()
 		"beaver_lodge_snow":
 			return DenArt._snowed(beaver_lodge())
+		"moose_lay":
+			return moose_lay()
 	return null
 
 
@@ -87,6 +89,8 @@ static func _stick(m: VoxelModel, tops: Dictionary, out: Vector2, long: int, hig
 		if y < 0:
 			continue
 		var at := _slope(tops, out, out.orthogonal() * k, y)
+		if at.x < 0 or at.y < 0:
+			continue
 		# Not over the mouth.
 		if at.y <= 16 or at.x <= 11 or at.x >= 20 or y >= 6:
 			m.set_voxel(Vector3i(at.x, y, at.y), tone)
@@ -101,6 +105,23 @@ static func _slope(tops: Dictionary, out: Vector2, aside: Vector2, y: int) -> Ve
 			return at
 		last = at
 	return last
+
+
+## Where a moose lies: a broad oval of moss and grass pressed flat and dark, long blades round it.
+static func moose_lay() -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in 30:
+		for z in 22:
+			var off := Vector2((x + 0.5 - 15) / 14.5, (z + 0.5 - 11) / 10.5)
+			var d := off.length() * (1.0 + 0.07 * sin(off.angle() * 3.0 + 1.0) + 0.05 * sin(off.angle() * 5.0))
+			if d >= 1.0:
+				continue
+			var tones := DenArt.MOSS if d > 0.8 or DenArt._dice(x / 3, z / 2, 7) < 0.35 else DenArt.STRAW
+			m.set_voxel(Vector3i(x, 0, z), DenArt._of(tones, x + z / 2, 0, z) * (0.86 if d < 0.55 else 1.0))
+			if d > 0.8 and DenArt._dice(x, z, 8) < 0.55:
+				for y in range(1, 2 + int(DenArt._dice(x, z, 9) * 4.0)):
+					m.set_voxel(Vector3i(x, y, z), DenArt._of(DenArt.TURF if DenArt._dice(x, z, 4) < 0.7 else DenArt.STRAW, x, y, z))
+	return m
 
 
 ## A moose lying on its side: the high hump, pale shins along the ground, the heavy muzzle, an antler up.

@@ -153,7 +153,7 @@ static func reaches(hunter: String, other: String) -> bool:
 static func is_food(eater: String, target: String) -> bool:
 	var a: Dictionary = SPECIES[eater]
 	var b: Dictionary = SPECIES[target]
-	return "meat" in a.diet and b.mass <= a.mass * PREY_RATIO and reaches(eater, target)
+	return "meat" in a.diet and b.mass <= a.mass * PREY_RATIO and reaches(eater, target) and (not a.get("fishes", false) or b.swims)
 
 
 ## Whether a pack of `eater` (its whole `flock` together) could take `target`, which one

@@ -113,7 +113,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   well, a spring (`spring_water`, `LandLayout.spring_at`), rain and boiled water are safe) may make one ill, less with herbalism (`SkillSet.guard`; `Character.fall_ill` → `Vitals.fall_ill`: `illness`,
   `sick` seconds, `sick_hunger`, `sick_effort`, in the save). Ill, satiety goes `sick_hunger` times faster and
   work, jumps and swimming cost `sick_effort` times more (`_effort`); health is never taken; one with a `pace` (a scorpion's sting) slows the step
-  (`Vitals.ill_pace`); it passes by itself,
+  (`Vitals.ill_pace`), with one whose `heals` is false (a viper's venom) health does not come back by itself (`ill_heals`; it holds over the others); it passes by itself,
   ill again adds the time (up to `SICK_MOST`) and the stronger holds. A drink with `cures` (the herbal teas; the healing balm put on;
   a food with it, cloudberry jam of `plants/northern`, eaten by one ill though full)
   takes that share of the time off (`Vitals.cure`), drunk thirsty or not; death ends it; the test switch

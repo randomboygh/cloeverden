@@ -1,0 +1,40 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/turtle.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_bog.py, bog_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), lying down (`kneel`), asleep (`sit`),
+# the run, the blow, the death. Biomes: where it
+# lives; voices (calls, alarm): its sounds.yaml.
+# It basks on the bank (`basks`); frightened there it draws into its shell (`freezes`), where no beast hunts it, in the water it swims off.
+- id: turtle
+  title: "[animals.creatures.turtle]"
+  mass: 2
+  diet: [plants]
+  speed: 0.8
+  sight: 5
+  human_wariness: 0.7
+  active: day
+  count: 6
+  brood: 2
+  sprite: turtle
+  frames: 43
+  walk: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.3
+  kneel: 2
+  bow: 2
+  swims: true
+  ashore: true
+  basks: 0.6
+  freezes: shell
+  winter: false
+  biomes: [biomes:swamp, biomes:floodplain]
+  health: 5
+  coat: none
+  carcass: small_carcass

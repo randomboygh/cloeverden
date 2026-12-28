@@ -1,0 +1,5 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: crocodile
+  title: "[animals.sounds.crocodile]"
+  variants: 2
+  volume: 0.7
