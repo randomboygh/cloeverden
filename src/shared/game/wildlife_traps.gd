@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_company.gd"
+extends "res://src/shared/game/wildlife_dog.gd"
 ## Wildlife, the traps for large beasts (decision 375, backlog 2ав line 8; items with `big_trap`, Placed.big_traps): the cover
 ## laid over a pit and the big snare. A wild one heavy enough (AiRules.is_large) that sets foot on one, come for its bait
 ## (ActionsTame.step_traps) or by chance, on its way, in flight or after somebody, is caught; no person nor tame one is.

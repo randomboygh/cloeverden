@@ -210,7 +210,7 @@ func take_tame(args: Array) -> void:
 	a.broods = clampi(how[5], -1, 10)
 	a.dies = maxi(how[6], -1)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	var tack: int = clampi(how[7], Tack.BARE, Tack.CARTED + Tack.FILLS) if spec.get("tack", "") != "" else Tack.BARE
+	var tack: int = clampi(how[7], Tack.BARE, Tack.CARTED + Tack.FILLS) if spec.get("tack", "") != "" else clampi(how[7], Tack.BARE, Tack.HOLDS) if int(spec.get("fetching", 0)) > 0 else Tack.BARE
 	if tack != a.tack:
 		a.tack = tack
 		a.frame = -1

@@ -360,6 +360,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	companions.yard = yard
 	companions.dropped.connect(actions.drops_changed.emit)
 	wildlife.wounded.connect(companions.wounded)
+	wildlife.barked.connect(companions.warned.emit)
+	wildlife.laid.connect(actions.drops_changed.emit)
+	wildlife.kept_otherwise.connect(yard.tell)
 	actions.companions = companions
 	actions.yard = yard
 	riding.wildlife = wildlife

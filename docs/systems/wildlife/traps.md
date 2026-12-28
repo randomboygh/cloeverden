@@ -1,6 +1,6 @@
 # Traps for large beasts
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_traps.gd`, a part of the chain between the company of birds and `wildlife.gd`;
+Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_traps.gd`, a part of the chain between the dogs and `wildlife.gd`;
 the baiting is `ActionsTame.step_traps`, the things themselves `Placed` (`is_big_trap`, `spring`, `set_again`).
 
 **Purpose.** A hunter without a good weapon takes a deer, a boar, a wolf or a bear by digging and patience. The user's picks: the

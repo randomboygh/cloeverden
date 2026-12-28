@@ -150,6 +150,8 @@ const SOUNDS := {
 	"wolf_growl": ["animals/wolf", 2, false],
 	"sparrow": ["animals/sparrow", 3, false],
 	"fox": ["animals/fox", 3, false],
+	"dog_bark": ["animals/dog", 4, false],
+	"pup_yap": ["animals/dog", 3, false],
 	"boar": ["animals/boar", 4, false],
 	"bear": ["animals/bear", 3, false],
 	"hedgehog": ["animals/hedgehog", 3, false],
@@ -1435,6 +1437,23 @@ func _fox(v: int) -> PackedFloat32Array:
 		says.append([[2, 0, 2, 3][(i + v) % 4], [1.12, 1.4, 1.15, 1.75][(i + v) % 4], 0.8, rng.randf_range(0.75, 1.0), 0.13])
 	says[-1][2] = 1.25
 	return Synth.normalize(_open_air(_row("bark", says), 0.06), 0.5)
+
+
+## A dog's bark: one to three full ones, the last lower.
+func _dog_bark(v: int) -> PackedFloat32Array:
+	var says := []
+	for i in [2, 1, 3, 2][v % 4]:
+		says.append([[0, 2, 3, 1][(i + v) % 4], [0.88, 0.92, 0.85, 0.9][(i + v) % 4], 1.0, rng.randf_range(0.85, 1.0), 0.16])
+	says[-1][1] *= 0.95
+	return Synth.normalize(_open_air(_row("bark", says), 0.05), 0.6)
+
+
+## A pup's yaps, thin and quick.
+func _pup_yap(v: int) -> PackedFloat32Array:
+	var says := []
+	for i in 2 + v % 2:
+		says.append([[3, 1, 0, 2][(i + v) % 4], [1.75, 1.9, 1.8][(i + v) % 3], 0.6, rng.randf_range(0.75, 1.0), 0.1])
+	return Synth.normalize(_row("bark", says), 0.4)
 
 
 ## A boar's grunts, one to three, deeper than a pig's.

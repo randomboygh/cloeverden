@@ -79,6 +79,8 @@ static func drop(model: String):
 			return bird(ROOSTER)
 		"live_chick":
 			return chick()
+		"live_pup":
+			return pup()
 		"manure":
 			return manure(1)
 		"manure_2":
@@ -204,6 +206,25 @@ static func chick() -> VoxelModel:
 	m.set_voxel(Vector3i(-1, 2, 1), HOLE)
 	m.set_voxel(Vector3i(0, 2, 1), HOLE)
 	m.set_voxel(Vector3i(-1, 1, 2), BEAK)
+	return m
+
+
+## A pup sitting: a grey coat, a white breast and muzzle, its collar.
+static func pup() -> VoxelModel:
+	var m := VoxelModel.new()
+	var coat := Color(0.43, 0.45, 0.49)
+	var pale := Color(0.92, 0.89, 0.83)
+	_box(m, Vector3i(-2, 0, -2), Vector3i(1, 3, 1), coat)
+	_box(m, Vector3i(-1, 0, 0), Vector3i(0, 2, 1), pale)
+	m.set_voxel(Vector3i(-1, 1, -3), coat * 0.8)
+	_box(m, Vector3i(-2, 3, -1), Vector3i(1, 5, 2), coat)
+	_box(m, Vector3i(-2, 2, 0), Vector3i(1, 3, 1), COMB)
+	m.set_voxel(Vector3i(-2, 5, 0), coat * 0.7)
+	m.set_voxel(Vector3i(0, 5, 0), coat * 0.7)
+	m.set_voxel(Vector3i(-1, 3, 2), pale)
+	m.set_voxel(Vector3i(-1, 4, 1), pale)
+	m.set_voxel(Vector3i(-2, 4, 1), HOLE)
+	m.set_voxel(Vector3i(0, 4, 1), HOLE)
 	return m
 
 

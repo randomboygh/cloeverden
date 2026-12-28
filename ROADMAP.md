@@ -13,7 +13,7 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Next
 
-- 🐺 **Wild animals with a life of their own.** A dog raised from a wolf's pup, and new kinds.
+- 🐺 **Wild animals with a life of their own.** New kinds of beasts, tame ones and wild.
 - 📶 **Friends without the fuss.** What you do answers at once even over a slow connection.
 
 ## Later

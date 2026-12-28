@@ -68,7 +68,8 @@
   young: wolf_pup
   litter: [2, 3]
 # Its pup: born in spring in the den of a pack (the wolf's `litter`), of its mother's coat (the same `breeds`), and is grown
-# by autumn (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it.
+# by autumn (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it. Taken up at the den
+# it is the pup of a dog (`raised`), and the pack goes for who took it.
 - id: wolf_pup
   title: "[animals.creatures.wolf_pup]"
   mass: 8
@@ -101,3 +102,4 @@
   track: small_paw
   carcass: small_carcass
   grows_to: [wolf]
+  raised: dog_pup

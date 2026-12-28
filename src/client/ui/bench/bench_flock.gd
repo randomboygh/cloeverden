@@ -20,7 +20,8 @@ var _put := []
 ## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
 ## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, a `patient` one with `wool` (a billy
 ## goat), one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
-## laden cart; a bird that `brings` things (a raven), a thing in its beak; null where no bundle has one.
+## laden cart; a bird that `brings` things (a raven), a thing in its beak; one that
+## `guards` (a dog), prey in its mouth; null where no bundle has one.
 static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:
@@ -51,6 +52,8 @@ static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 					a.bags.slots[s] = wears.duplicate()
 		elif "brings" in gives:
 			a.carries = AiRules.SPECIES[kind].brings[0].item
+		elif "guards" in gives:
+			a.carries = AiRules.CARCASSES.keys()[0]
 		out._put.append(a)
 		yard.tell(a)
 	return out
