@@ -331,6 +331,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 				speed *= Natures.share(a.nature, "speed")
 		"bait":
 			speed *= 0.4
+		"eat":
+			# A walker comes up to its meal at a trot, it does not charge it.
+			speed *= 1.0 if spec.flies else MEAL_PACE
 		"windup", "rush", "bite", "circle", "stalk":
 			# A blow of its own, or round the one it hunts (WildlifeStrikes, WildlifePack).
 			speed = 0.0 if a.idle > 0.0 else speed * a.pace
@@ -436,6 +439,14 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 					world.tread(floori(a.pos.x / CELL), floori(a.pos.z / CELL), clock.now())
 	else:
 		a.target = a.pos
+		if not spec.swims:
+			# What stopped it is not the floor where it stands. Come a little into a fence (the floor is looked up every
+			# LOOK_AGAIN) it draws back out, or each step on would be one in the fence too.
+			if _look_floor(a, spec, a.pos) - a.pos.y > MAX_STEP:
+				var back := v.normalized() * LOOK_AGAIN
+				a.pos -= Vector3(back.x, 0.0, back.y)
+				a.target = a.pos
+				_look_floor(a, spec, a.pos)
 		a.climb = false
 		a.vel = Vector2.ZERO
 		a.hop = 0.0

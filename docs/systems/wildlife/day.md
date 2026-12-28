@@ -1,6 +1,6 @@
 # The day of a beast
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_day.gd`, a part of the chain between the feeding and `wildlife.gd`.
+Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_day.gd`, a part of the chain between the coming to food and the homes.
 
 **Purpose.** Hunger, water, rest and the weather give a beast's day a shape a player can learn, and a wary one shows that it has
 noticed somebody before it runs. The rules are one for all walkers; a kind differs by its data (`hunger_days`, `waters`, `naps`,

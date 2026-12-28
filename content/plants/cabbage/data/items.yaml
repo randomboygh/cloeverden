@@ -12,6 +12,7 @@
   title: "[plants.items.cabbage]"
   description: "[plants.items.cabbage.about]"
   weight: 0.8
+  lures: crops
   stack: 10
   food: 12
   drink: 2

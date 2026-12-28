@@ -39,6 +39,9 @@
   bow: 2
   flock: [2, 4]
   likes: [plants:mushrooms]
+  # Comes to food from afar (docs/systems/wildlife/food.md).
+  nose: 40
+  forages: [crops, meat]
   calls: boar
   alarm: boar
   health: 32

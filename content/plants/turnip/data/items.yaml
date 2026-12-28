@@ -12,6 +12,7 @@
   title: "[plants.items.turnip]"
   description: "[plants.items.turnip.about]"
   weight: 0.2
+  lures: crops
   stack: 20
   food: 10
   spoils: 24
