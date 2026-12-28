@@ -425,7 +425,7 @@ class Heron(Land):
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
 LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
-BEATS, BRAKES = 8, 4
+BEATS, BRAKES = 12, 4
 
 
 def seen(bird, outlined=True):
@@ -447,5 +447,5 @@ def flight(name, plan=False):
 
 
 def strokes(name):
-    """The four strokes of the wings of a bird of the land: the side, the front, the back."""
-    return [[seen(LAND[name](yaw, i * pi / 4)) for i in range(8)] for yaw in (0, pi / 2, -pi / 2)]
+    """A beat of the wings of a bird of the land: the side, the front, the back."""
+    return [[seen(LAND[name](yaw, 2 * pi * i / BEATS)) for i in range(BEATS)] for yaw in (0, pi / 2, -pi / 2)]

@@ -305,3 +305,12 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `start_check.gd` — the starts of new worlds over many seeds, kinds of world and biomes: in how many a place fit for one
   is found, how far water, clay, woods and food are, how long the search takes; run it after a change of the biomes, the
   climate or the start's numbers (about a minute for 20 worlds; `-- --kinds 0 --biomes taiga --rows`: only those, every start).
+- Smaller ones, each with its use in its first lines. Looking: `cave_map.gd` (the caves of a patch of land),
+  `escape_map.gd` (places a body falls into and cannot walk out of), `music_preview.gd` (pieces of music to WAV).
+  Making: `make_paintings.gd` (the pictures canvases come with), `make_sown_art.gd`, `make_curio_art.py`,
+  `make_dye_art.py` (plants, curiosities, the dyes' sources), `make_nes_lut.py` (the colours of «8 bit»), `tree_fit.gd`
+  (a tree's `look.yaml` from its 3D looks); `hand_art.gd` keeps them all off what was finished by hand. The build:
+  `content_cache.gd` (the mods' YAML parsed ahead), `script_order.gd` (the order the menu loads the scripts in),
+  `shader_names.gd` (the engine's names for the shaders' programs). CI and the repository: `docs_only.py` (does a merge
+  need a release), `release_notes.py`, `prune_releases.py`, `readme_news.py` (the README's news, called by
+  `doc_index.py`), `library_check.py` (what is out of order in the project's library).

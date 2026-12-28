@@ -23,13 +23,13 @@
   active: day
   count: 0
   sprite: sow
-  frames: 55
+  frames: 57
   walk: 12
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   root: 8
   idle_anim: true
   breathes: true
@@ -83,14 +83,14 @@
   active: day
   count: 0
   sprite: hog
-  frames: 60
+  frames: 62
   walk: 12
   attack: 5
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   root: 8
   idle_anim: true
   breathes: true
@@ -142,13 +142,13 @@
   active: day
   count: 0
   sprite: pigling
-  frames: 55
+  frames: 57
   walk: 12
   call: 3
   sit: 3
   run: 10
   hurt: 3
-  death: 5
+  death: 7
   root: 8
   idle_anim: true
   breathes: true

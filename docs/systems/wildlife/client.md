@@ -44,11 +44,12 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   back for a moment (`_pass`), its head goes to the ground and up again through its `bow` frames as it grazes and drinks (`_bow`),
   at peace it flicks its tail or looks up (`_stand`), it lies down and gets up through its `kneel` frames and breathes asleep
   (`breathes`, `BREATH`). One in leaps (`bounds`) goes ahead only while it is in the air, though the rules move it evenly (`_leap_ahead`).
-  A blow, a fright or a chase cuts all of it short.
+  A blow, a fright or a chase cuts all of it short. A viper (`coils`) draws into its rings by its `kneel` frames to warn; a killed one
+  falls through its `death` frames, `DEATH_FRAME` each.
 - `src/client/audio/voices.gd` — the voices (`calls`), the cry of fright (`alarm`), the crow and the howl of a species with
   `call` frames ([audio.md](../audio.md)); what one sees of a kept animal: [yard.md](yard.md);
   `src/client/world/tracks.gd` — the prints; the trails a hunter reads: [trails.md](trails.md).
-- A fish's leap (`leap`, see [data.md](data.md)): its frames by how far into it the fish is (`Animal.hop`, `LEAP_TOP`), drawn at their own
+- A fish's leap (`leap`, see [data.md](data.md)): its frames by how far into it the fish is (`Animal.hop`, an even share each), drawn at their own
   height with nothing of the water over them (`Kind.in_air`), its splash and sound as it breaks the surface and as it falls back
   (`Creatures.splashed` → `WaterEffects._on_fish`); in the air and `LEAP_SETTLES` after it the fish does not turn round, and one waiting under a fall
   beats its tail on the spot (`HOLD_RATE`). An animal that glided less than a pixel since its picture was put is not put

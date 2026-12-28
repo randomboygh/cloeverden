@@ -20,3 +20,7 @@ leap, and how many frames each has (`WALK` 12, `RUN` 10, `SHORT` 8). A new anima
 
 A sheet's columns and rows are what `creatures.yaml` of its bundle says (`frames`, `walk`, `breeds` and so on,
 `docs/systems/wildlife/data.md`): a frame added here is added there. The horse's `seat_*` are measured from its back here.
+
+An in-between of a head going down, a fall or a beast getting up is not drawn anew: `beast_kit.py` turns the parts drawn already
+(`turned`, `raised` round the nape), cuts them at the ground (`clipped`), draws a neck in (`drawn_in`) or lowers a body (`squashed`).
+A death is seven frames (`DEATH`), a bird's six, a wing beat twelve; a blow stays sharp on purpose.

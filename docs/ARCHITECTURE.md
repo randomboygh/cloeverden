@@ -1,7 +1,7 @@
 # Architecture
 
-Status: ACTIVE, checked against the code of `main` on 2026-11-14 (PR #581). Only what exists is here; the
-ideas (the editor, mods' scripts) are in the library, `plan/architecture/`. A Russian copy:
+Status: ACTIVE, checked against the code of `main` on 2026-12-28 (PR #1991). Only what exists is here; the
+ideas (mods' scripts) are in the library, `plan/architecture/`. A Russian copy:
 [ARCHITECTURE_RU.md](ARCHITECTURE_RU.md).
 
 ## Layers
@@ -104,7 +104,7 @@ its work in it from its first frame.
 
 ### The menu's own scene
 
-The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with some 90 scripts of the game's 580,
+The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with a small part of the game's 850 scripts,
 because compiling them all was seven of the ten seconds to the menu, and the seconds grow with every line written. The
 scene stands in for Main: `MainMenu`, `Settings`, `SaveChoice` (which world «Continue» is, the first part of
 `save_game.gd`) and `SoundBase` (the clicks, the first part of `sound.gd`) take it as `game` and find there the same
@@ -209,7 +209,8 @@ stops Main and the session's steps but not the node: the world keeps being finis
   of its config (`src/server/config.gd`).
 - `WorldActions` is a chain of parts by topic (`actions_base` ← `actions_gather` ← `actions_fight` ←
   `actions_water` ← `actions_dig` ← `actions_build` ← `actions_farm` ← `actions_nature` ← `actions_tame` ←
-  `actions_boat`, decision 168): building by blueprint and build mode (`plans.gd`), farming and farm mode
+  `actions_catch` ← `actions_leister` ← `actions_pond` ← `actions_boat` ←
+  `actions_dive`, decision 168): building by blueprint and build mode (`plans.gd`), farming and farm mode
   (decision 169), nature growing over and spreading in the warm seasons, taming, rafts and boats
   (`vessels.gd` keeps the vessels on the water, decision 178). Gestures and signs are kept on the server too
   (`gestures.gd`, `placed.gd`, decision 183) and told to the others in their `people` entries and events.

@@ -148,7 +148,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   closed all round, at most `POND_MOST` 64); the level turns to water at once when as many are poured as it has
   cells (`_poured`, not saved). A fish caught a little while ago in the hand (`fish_kind`: a swimmer's `catch`; `live_slot`: its stack younger than `ALIVE_DAYS` 0.25 of its spoiling, never a trophy; the user's pick 2Б) is let
   out over the water in front (`release_fish`, the client's action button sends `FRONT` instead of eating it:
-  `Controls._pond_kind`): `Wildlife.release` as the player's own (`owner`, `stay` where it went in; saved with the
+  `Controls.pond_kind`): `Wildlife.release` as the player's own (`owner`, `stay` where it went in; saved with the
   tame ones), a sea fish (`sea_fish`: a biome of its `where: sea`) only into the sea, the others only into fresh
   water (`made_water`: a player's water is fresh). A fish of a pond (`pond_fish`) bites at any hour
   (`Fishing.hours_chance`), a net scoops it out (`net_swing`). `step_ponds` (the session's step) every `POND_EVERY`:

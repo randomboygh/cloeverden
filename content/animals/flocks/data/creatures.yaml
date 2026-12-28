@@ -10,18 +10,19 @@
   active: day
   count: 0
   sprite: goose
-  frames: 15
+  frames: 29
   shade: 0.8
   walk: 0
   hop: 8
   walks: true
-  call: 1
+  call: 4
   sit: 1
-  death: 1
+  kneel: 2
+  death: 6
   idle_anim: true
   views: 3
-  graze: [2, 2]
-  bow: 1
+  graze: [6, 2]
+  bow: 5
   flies: true
   swims: true
   ashore: true
@@ -30,9 +31,9 @@
   aloft: goose_flight
   calls: goose
   alarm: goose
-  beats: 8
+  beats: 12
   brakes: 4
-  flap: 15.0
+  flap: 22.5
   rank: 1.1
   health: 4
   coat: feathers
@@ -49,27 +50,28 @@
   count: 0
   biomes: [biomes:meadow, biomes:steppe, biomes:forest_steppe, biomes:floodplain, biomes:swamp, biomes:peat_bog]
   sprite: crane
-  frames: 15
+  frames: 29
   shade: 0.8
   walk: 0
   hop: 8
   walks: true
-  call: 1
+  call: 4
   sit: 1
-  death: 1
+  kneel: 2
+  death: 6
   idle_anim: true
   views: 3
-  graze: [2, 2]
-  bow: 1
+  graze: [6, 2]
+  bow: 5
   flies: true
   flight: 24
   flock: [4, 7]
   aloft: crane_flight
   calls: crane
   alarm: crane
-  beats: 8
+  beats: 12
   brakes: 4
-  flap: 12.0
+  flap: 18.0
   glides: 0.3
   rank: 1.35
   health: 4
@@ -86,18 +88,19 @@
   count: 0
   biomes: [biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:pine_wood, biomes:taiga, biomes:tundra, biomes:stony_tundra, biomes:alpine_meadow]
   sprite: swan
-  frames: 15
+  frames: 29
   shade: 0.8
   walk: 0
   hop: 8
   walks: true
-  call: 1
+  call: 4
   sit: 1
-  death: 1
+  kneel: 2
+  death: 6
   idle_anim: true
   views: 3
-  graze: [2, 2]
-  bow: 1
+  graze: [6, 2]
+  bow: 5
   flies: true
   swims: true
   ashore: true
@@ -106,9 +109,9 @@
   aloft: swan_flight
   calls: swan
   alarm: swan
-  beats: 8
+  beats: 12
   brakes: 4
-  flap: 13.0
+  flap: 19.5
   rank: 1.45
   health: 5
   coat: feathers

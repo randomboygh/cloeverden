@@ -172,6 +172,8 @@ content/plants/
                         (madder root), blue (woad leaves), purple (murex snails) boiled in a pot on the campfire; a thing
                         with `cloth` is made dyed. Ash: a campfire or a fireplace that burns down leaves it (`ashes`
                         patched on them); chalk, ochre and murex are finds of "Materials"
+  ore_dyes/             "Ore dyes": teal, rust, slate, silver and gold, boiled of the plants that grow over ores ("Materials")
+  viburnum/             "Guelder rose": a bush whose berries turn sweet after the frost; what of berries is left in winter
   madder/               "Madder": low whorled leaves with small yellow flowers on meadows and in the forest steppe;
                         cut, a little fibre; digging the cell under it gives its red root (`root`)
   woad/                 "Woad": a stalk of blue-green leaves under yellow flowers on meadows and floodplains; picked
