@@ -6,6 +6,7 @@ sheets. Nothing of a frame goes below the ground the animal stands on.
 
 import gaits
 import small_donkey
+import small_goats  # noqa: F401 (puts the goats among BEASTS)
 from small_kit import frame, half, moved, part, recoloured
 from small_parts import BARE, BEASTS
 
@@ -14,6 +15,7 @@ HORSES = ["wild", "bay", "chestnut", "pinto", "grey", "black"]
 DONKEYS = ["wild", "brown", "dark", "white"]
 CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
 SHEEP = ["wild", "white", "faced", "grey", "black"]
+GOATS = ["wild", "white", "brown", "black", "pinto"]
 HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],
@@ -29,6 +31,9 @@ BREEDS = {
     "sheep": SHEEP,
     "ram": SHEEP,
     "lamb": SHEEP,
+    "goat": GOATS,
+    "buck": GOATS,
+    "kid": GOATS,
     "hen": HENS,
     "rooster": HENS,
     "chick": HENS,
@@ -94,7 +99,7 @@ def eyes_shut(p, fur):
     x, y, r = p
     g = [list(q) for q in r]
     hh = len(g)
-    a, b = {"wolf": ("n", "n"), "cattle": ("C", "k"), "sheep": ("F", "k")}[fur]
+    a, b = {"wolf": ("n", "n"), "cattle": ("C", "k"), "goat": ("C", "k"), "sheep": ("F", "k")}[fur]
     for j in range(hh):
         for i, c in enumerate(g[j]):
             if fur == "wolf":
@@ -121,6 +126,9 @@ FURS = {
     "sheep": "sheep",
     "ram": "sheep",
     "lamb": "sheep",
+    "goat": "goat",
+    "buck": "goat",
+    "kid": "goat",
 }
 # How many pixels a foot reaches, where the head goes to graze, how many rows the body sinks lying down.
 MEASURES = {
@@ -137,6 +145,9 @@ MEASURES = {
     "sheep": (1, (1, 2), 1),
     "ram": (1, (1, 2), 1),
     "lamb": (1.2, (1, 3), 2),
+    "goat": (2, (1, 5), 4),
+    "buck": (2, (1, 5), 4),
+    "kid": (1.6, (1, 4), 2),
 }
 # The heads drawn anew for the ground.
 GRAZING = {
@@ -167,6 +178,59 @@ tT11..
 ...qnq
 """)
     ],
+    "goat": [
+        part(8, 6, """
+aab.
+aabb
+.abb
+"""),
+        part(9, 6, """
+.hhh.
+h..jh
+"""),
+        part(11, 8, """
+.xCCC..
+xyEeCC.
+..eeCFF
+...CFFn
+...Bcqq
+"""),
+    ],
+    "buck": [
+        part(8, 6, """
+aabb.
+aaabb
+.abbc
+..bc.
+"""),
+        part(6, 4, """
+..hhhh..
+.hjjjhh.
+hj...jhh
+h.....jh
+"""),
+        part(11, 8, """
+.xCCC..
+xyEeCC.
+..eeCFF
+..BCFFn
+..BBcqq
+"""),
+    ],
+    "kid": [
+        part(6, 5, """
+aab
+.ab
+"""),
+        part(7, 5, "h"),
+        part(6, 6, """
+.CCC.
+xEeCC
+yeeCF
+..CFn
+...qq
+"""),
+    ],
 }
 
 
@@ -184,6 +248,11 @@ def swollen(ps):
 def body_among(parts):
     """Where in `parts` the body is, the largest of them: from behind the head's come before it."""
     return max(range(len(parts)), key=lambda i: sum(len(r) - r.count(".") for r in parts[i][2]))
+
+
+def folded(parts):
+    """The body of one that lies: its long hair, down to the ground as it stands, is spread out there."""
+    return [(x, y, r[:4] + r[-2:]) if len(r) > 6 else (x, y, r) for x, y, r in parts]
 
 
 def quadruped_side(kind, view, gear=(), bridle=((), ())):
@@ -269,6 +338,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         posed(nod=(0, -1)),
     ]
     shut_heads = [eyes_shut(p, fur) for p in head]
+    lying = folded(body) if kind == "buck" else body
     toe = lambda p, dx: (
         p[0] + dx,
         ground - 2,
@@ -276,13 +346,13 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
     )
     if short:
         toe = lambda p, dx: (p[0] + dx, ground - 1, [p[2][-1]])
-    lie = lambda heads_now, dy, trunk=body: laid(
+    lie = lambda heads_now, dy, trunk=lying: laid(
         shifted(tail, 0, sink - 1), shifted(trunk, 0, sink), [toe(hind, 1), toe(fore, 2)], shifted(heads_now, 0, sink + dy)
     )
     bent = lambda low: posed((0, low), (0, low), (0, low), (0, low), by=(0, low), kneel=True)
     states["kneel"] = [bent(round(sink * 0.35)), bent(round(sink * 0.7))]
     rests = 1 if short or kind == "wolf_pup" else 3 if kind == "wolf" else 2
-    states["sleep"] = [lie(shut_heads, rests, swollen(body)), lie(shut_heads, rests)]
+    states["sleep"] = [lie(shut_heads, rests, swollen(lying)), lie(shut_heads, rests)]
     states["lie"] = [lie(head, 0)] + states["sleep"]
     states["hurt"] = [
         posed(by=(-1, 1), nod=(-1, 1), heads=shut_heads, fore_step=(1, 0), far_fore_step=(1, 0)),
@@ -293,7 +363,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
     head_down = flat + (3 if kind not in ("horse",) else 6)
     dead = laid(
         [fallen(far_hind, far_hind[0] + 1, ground - 4), fallen(far_fore, far_fore[0] + 1, ground - 4)] + shifted(tail, 0, flat),
-        shifted(body, 0, flat),
+        shifted(lying, 0, flat),
         [fallen(hind, hind[0] + 3, ground - 2), fallen(fore, fore[0] + 3, ground - 2)],
         shifted(shut_heads, 1, head_down),
     )
@@ -320,7 +390,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         ),
         laid(
             shifted(tail, 0, sink),
-            shifted(body, 0, sink - 1),
+            shifted(lying, 0, sink - 1),
             [fallen(hind, hind[0] + 2, ground - 3), fallen(fore, fore[0] + 2, ground - 3)],
             shifted(shut_heads, 1, head_down - 2),
         ),
@@ -440,7 +510,22 @@ mlww.....
             posed(heads=[moo(head[0], 1)], nod=(1, -2)),
             posed(heads=[moo(head[0], 0)], nod=(0, -1)),
         ]
-    if kind == "bull":
+    if kind in ("goat", "buck", "kid"):
+
+        def bleat(p, wide):
+            x, y, r = p
+            j = [i for i, q in enumerate(r) if "q" in q]
+            if not j or "n" not in "".join(r):
+                return p
+            opened = r[j[0]].replace("q", "Z")
+            return (x, y, r[: j[0]] + [opened] + ([r[j[0]]] if wide else []) + r[j[0] + 1 :])
+
+        states["call"] = [
+            posed(heads=[bleat(p, False) for p in head], nod=(0, -1)),
+            posed(heads=[bleat(p, True) for p in head], nod=(1, -1)),
+            posed(heads=[bleat(p, False) for p in head], nod=(0, -1)),
+        ]
+    if kind in ("bull", "buck"):
         states["butt"] = [
             posed(nod=(0, 3), by=(0, 0)),
             posed(nod=(0, 3), by=(-1, 1), fore_step=(-3, 1)),
@@ -518,9 +603,10 @@ def quadruped_end(kind, view, v, gear=(), bridle=()):
         posed(nod=-1),
     ]
     shut_heads = [eyes_shut(p, fur) for p in own_heads]
+    lying = folded(trunk) if kind == "buck" else trunk
     paws = [(p[0], ground - 1, p[2][-1:]) for p in (l, r)]
 
-    def lie(heads_now, dy, trunk=trunk):
+    def lie(heads_now, dy, trunk=lying):
         return (
             laid([], shifted(trunk, 0, sink), paws, shifted(heads_now, 0, sink + dy))
             if v == 1
@@ -531,13 +617,13 @@ def quadruped_end(kind, view, v, gear=(), bridle=()):
 
     states["kneel"] = [posed(low, low, low, kneel=True) for low in (round(sink * 0.35), round(sink * 0.7))]
     rests = 1 if short else 2
-    states["sleep"] = [lie(shut_heads, rests, swollen(trunk)), lie(shut_heads, rests)]
+    states["sleep"] = [lie(shut_heads, rests, swollen(lying)), lie(shut_heads, rests)]
     states["lie"] = [lie(own_heads, 0)] + states["sleep"]
     states["hurt"] = [posed(by=1, heads=shut_heads), posed(by=0, nod=-1, heads=shut_heads, left=1, x=1), posed()]
     flat = sink + 1
     fall = laid(
         [],
-        ([] if v == 1 else shifted(shut_heads, 0, flat + 2)) + shifted(trunk, 0, flat),
+        ([] if v == 1 else shifted(shut_heads, 0, flat + 2)) + shifted(lying, 0, flat),
         [fallen(l, l[0] - len(l[2]) + 1, ground - 2, True), fallen(r, r[0] + 1, ground - 2)],
         shifted(shut_heads, 0, flat + 3) if v == 1 else shifted(tail, 0, flat - 1),
     )
@@ -653,7 +739,8 @@ COLUMNS = {
     "wolf_pup": ["stand", "walk", "idle", "kneel", "sleep", "run", "hurt", "death"],
     "bull": ["stand", "walk", "idle", "butt", "call", "kneel", "lie", "run", "hurt", "death"],
 }
-for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf"):
+COLUMNS["buck"] = COLUMNS["bull"]
+for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf", "goat", "kid"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death"]
 for kind in ("sheep", "ram", "lamb"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "death"]

@@ -308,7 +308,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if _hides_behind(a, threat_pos):
 			return
 		# As far as the land or the water goes (see _move).
-		a.target = a.pos + away.normalized() * 6.0
+		a.target = a.pos + away.normalized() * FLEE_FAR if spec.get("step_cells", 1) <= 1 else _flee_up(a, spec, away.normalized())
 		return
 	if a.owner >= 0:
 		_keep_by_owner(a)

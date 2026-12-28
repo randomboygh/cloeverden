@@ -164,6 +164,9 @@ const SOUNDS := {
 	"chick": ["animals/chicken", 3, false],
 	"sheep": ["animals/sheep", 4, false],
 	"lamb": ["animals/sheep", 3, false],
+	"goat": ["animals/goat", 4, false],
+	"billy_goat": ["animals/goat", 3, false],
+	"kid": ["animals/goat", 3, false],
 	"cow": ["animals/cow", 4, false],
 	"bull": ["animals/cow", 3, false],
 	"bull_snort": ["animals/cow", 3, false],
@@ -1720,6 +1723,57 @@ func _lamb(v: int) -> PackedFloat32Array:
 	if v % 3 == 0:
 		return Synth.normalize(_row("lamb", [[0, 1.05, 0.8, 1.0, 0.0]]), 0.42)
 	return Synth.normalize(_row("sheep", [[[0, 3, 1][v % 3], 1.75, 0.6, 1.0, 0.0]]), 0.42)
+
+
+## A bleat, «be-e-e», of pitch `f`, `d` seconds long: a voice rich in overtones and a little breath through a throat with
+## four bands of its own (an open «e»; `throat` times higher in a short one). It opens from a hum with the mouth shut,
+## rises, and sinks to its end, shaking `shakes` times a second in pitch and in loudness, the more the longer it goes on.
+func _bleat(f: float, d: float, throat: float, shakes: float) -> PackedFloat32Array:
+	var harm := []
+	for h in range(1, int(4600.0 / f)):
+		harm.append([float(h), pow(h, -0.75), 0.0])
+	var phase := rng.randf() * TAU
+	var rough := rng.randf() * TAU
+	# Slower toward the end, as the breath runs out.
+	var shake := func(t: float) -> float: return sin(TAU * shakes * (t - 0.12 * t * t / d) + phase)
+	var from := 0.12 * d
+	var hz := func(t: float) -> float:
+		var x := t / d
+		var bend := 0.86 + 0.2 * smoothstep(0.0, 0.22, x) - 0.17 * smoothstep(0.45, 1.0, x)
+		return f * bend * (1.0 + 0.045 * smoothstep(from, 3.0 * from, t) * shake.call(t) + 0.012 * sin(TAU * 37.0 * t + rough))
+	var amp := func(t: float, l: float) -> float:
+		var deep := 0.72 * smoothstep(from, 3.5 * from, t)
+		var beat := 1.0 - deep * pow(0.5 - 0.5 * shake.call(t), 1.4)
+		return beat * (0.35 * smoothstep(0.0, 0.03, t) + 0.65 * smoothstep(0.04, 0.13, t)) * smoothstep(l, l - 0.14, t) * (1.0 - 0.3 * t / l)
+	var breath := Synth.highpass(Synth.white(d, rng), 500.0)
+	var voice := Synth.mix(Synth.normalize(Synth.tone(d, hz, harm), 1.0), Synth.normalize(breath, 1.0), 0.16)
+	voice = Synth.shape(voice, amp)
+	var b := Synth.gain(Synth.lowpass(voice, 420.0), 0.22)
+	# The bands: where they stand with the mouth shut and open, how narrow and how loud each is.
+	for band: Array in [[340.0, 720.0, 5.0, 1.0], [1050.0, 1620.0, 8.0, 0.75], [2200.0, 2650.0, 9.0, 0.4], [3300.0, 3650.0, 9.0, 0.16]]:
+		var stands := func(t: float) -> float: return throat * lerpf(band[0], band[1], smoothstep(0.03, 0.14, t))
+		b = Synth.mix(b, Synth.bandpass(voice, stands, band[2]), band[3])
+	return b
+
+
+## A goat's bleat, «me-e-e»: higher than a sheep's, harder and more shaken; every other time two short ones.
+func _goat(v: int) -> PackedFloat32Array:
+	var f := rng.randf_range(255.0, 295.0)
+	if v % 2 == 1:
+		var b := _bleat(f, rng.randf_range(0.34, 0.42), 1.16, rng.randf_range(11.0, 12.5))
+		b = _add(b, _bleat(f * 1.05, rng.randf_range(0.5, 0.62), 1.16, rng.randf_range(11.5, 13.0)), 0.9, float(b.size()) / Synth.RATE + 0.1)
+		return Synth.normalize(b, 0.48)
+	return Synth.normalize(_bleat(f, rng.randf_range(0.7, 0.95), 1.16, rng.randf_range(11.0, 13.0)), 0.48)
+
+
+## A billy's: low and hoarse.
+func _billy_goat(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_bleat(rng.randf_range(150.0, 172.0), rng.randf_range(0.6, 0.85), 1.04, rng.randf_range(10.0, 11.5)), 0.5)
+
+
+## A kid's: thin and short, almost a cry.
+func _kid(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_bleat(rng.randf_range(480.0, 560.0), rng.randf_range(0.36, 0.5), 1.42, rng.randf_range(12.0, 14.0)), 0.42)
 
 
 ## A cow's moo, each time another one's, long or short.

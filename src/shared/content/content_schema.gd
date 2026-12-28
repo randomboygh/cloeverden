@@ -957,6 +957,9 @@ const SCHEMAS := {
 		"mass": {"type": "float", "min": 0.01},
 		"diet": {"type": "list", "of": "enum", "values": ["plants", "meat"], "least": 1},
 		"speed": {"type": "float", "min": 0.0},
+		# How high a sheer ledge it walks up and down, in cells: 2 for a goat, that gets away over the rocks from what cannot
+		# follow. A kept one told to stay goes up and down one alone (WildlifeMove._step_of).
+		"step_cells": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"sight": {"type": "float", "min": 0.0},
 		"human_wariness": {"type": "float", "min": 0.0, "max": 1.0},
 		# 0.5 and more: kept off by fires and lights (an item's `scares`); fish do not care.

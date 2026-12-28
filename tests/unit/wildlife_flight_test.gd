@@ -192,6 +192,15 @@ func _test_lands() -> void:
 	_check(over.call("biomes:desert") == [GOOSE], "geese alone over the desert")
 
 
+## How near each other the two nearest of `birds` are, over the ground.
+func _nearest(birds: Array) -> float:
+	var near := INF
+	for i in birds.size():
+		for k in i:
+			near = minf(near, _xz(birds[i].pos).distance_to(_xz(birds[k].pos)))
+	return near
+
+
 ## One that comes down: onto the lake, a place to each, there it rests and then goes on; down lies on the dry shore.
 func _test_down(w: WorldData) -> void:
 	var life := _life(w)
@@ -202,11 +211,16 @@ func _test_down(w: WorldData) -> void:
 	var water: float = life.water_top(LAKE.x * WorldData.CELL, LAKE.y * WorldData.CELL)
 	_check(f.birds.all(func(a) -> bool: return not a.flying and life._can_rest(AiRules.SPECIES[GOOSE], _xz(a.pos)) and absf(a.pos.y - water) < 0.3),
 		"every bird is on the water: %s" % [f.birds.map(func(a) -> float: return a.pos.y)])
-	var near := INF
-	for i in f.birds.size():
-		for k in i:
-			near = minf(near, _xz(f.birds[i].pos).distance_to(_xz(f.birds[k].pos)))
-	_check(near > 0.2, "each in a place of its own: %.2f" % near)
+	# Two of one flock may come down side by side: a little later their bodies have pushed them apart.
+	var near := []
+	for roll in range(12, 15):
+		var other := _life(w)
+		other.rng.seed = roll
+		var g := _send(other, GOOSE, 9, true)
+		_run_for(other, 60.0, func() -> bool: return g.state == "rest")
+		_run_for(other, 3.0)
+		near.append(snappedf(_nearest(g.birds), 0.01))
+	_check(near.min() > 0.2, "each in a place of its own: %s" % [near])
 	var way := f.course
 	_run_for(life, 30.0)
 	_check(f.state == "rest", "it rests a while")

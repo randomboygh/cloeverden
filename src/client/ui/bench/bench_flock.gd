@@ -18,7 +18,8 @@ var _put := []
 
 
 ## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
-## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
+## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, a `patient` one with `wool` (a billy
+## goat), one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
 ## laden cart; null where no bundle has one.
 static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
