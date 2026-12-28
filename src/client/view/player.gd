@@ -9,6 +9,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const XrayShader := preload("res://shaders/sprite_xray.gdshader")
@@ -1005,7 +1006,8 @@ func place_sprite() -> void:
 			drawn_at += Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px / PixelView.PIXELS_PER_UNIT
 	if reel != Vector3.ZERO and anim != "sleep" and not anim in DEATHS:
 		drawn_at += reel
-	sprite.global_position = PixelView.snap(drawn_at)
+	# (With the ground under it, where its outlines are drawn smooth.)
+	sprite.global_position = PixelView.snap(drawn_at + GroundShift.way(position))
 	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the
 	# cut under them.

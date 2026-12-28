@@ -470,9 +470,10 @@ func refresh_trees(which := "") -> void:
 
 
 ## Hands the cells of chunk `key` that cast light (lava, crystals), as mesh job `jm`
-## found them, to their lights (Effects.lit).
+## found them, to their lights (Effects.lit), and how far its corners are drawn aside to the map of that.
 func _apply_lit(key: Vector2i, jm: ChunkMesher.Job) -> void:
 	lights_found.emit(key, jm.glows, jm.glow_mats)
+	GroundShift.set_chunk(key, jm.shift)
 
 
 ## The chunks whose culling boxes still hold the views of a turn just ended (refit_boxes

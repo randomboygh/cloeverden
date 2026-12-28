@@ -148,7 +148,7 @@ global uniform sampler2D roof_map : filter_nearest;
 // (Every sampler here takes a texture unit in each shader including this, see
 // MAX_SAMPLERS in tools/lint.py. So the samplers only a few shaders read live in
 // includes of their own, each included after this one: ground.gdshaderinc (heat_map,
-// biome_map, biome_tints, print_map), lamp_shadows.gdshaderinc (light_blocks) and
+// biome_map, print_map), lamp_shadows.gdshaderinc (light_blocks) and
 // layers.gdshaderinc (solid_map).)
 // The mean height of the ground over LOW by LOW columns, a texel each (r = the tops'
 // mean plus one, over 255), read by low_land: where the fog lies low (see
@@ -248,6 +248,39 @@ global uniform vec2 light_side;
 // shear stretches a way (PixelView.light_range): the shaders ring them by the way in
 // the world (light_stretch), so their light stays round them however the view tilts.
 global uniform float light_reach;
+
+// How far the corners of the ground's cells are drawn aside so that its outlines run smooth, and how much of it is drawn
+// (GroundShift; the setting «Smooth shores and cliffs», 0 none). The array's last two layers are the biomes' tints
+// (biome_tint_of in ground.gdshaderinc): the grass has no texture unit left for a map more.
+global uniform sampler2DArray land_layers : filter_nearest;
+global uniform float shift_strength;
+
+// The move (cells) of the corner before column `c` at the height `y` (cells): that of the lower outline through it, a cell
+// over the level its second texel tells that of the upper one; under the lowest ground round it none.
+vec2 corner_way(ivec2 c, float y) {
+	ivec2 at = c & ivec2(511);
+	ivec3 texel = ivec3(at & ivec2(63), (at.y >> 6) * 8 + (at.x >> 6));
+	vec4 d = floor(texelFetch(land_layers, texel, 0) * 255.0 + 0.5) - 128.0;
+	if (d == vec4(0.0)) {
+		return vec2(0.0);
+	}
+	vec2 level = floor(texelFetch(land_layers, texel + ivec3(0, 64, 0), 0).rg * 255.0 + 0.5);
+	return mix(d.xy, d.zw, clamp(y - level.x, 0.0, 1.0)) * (clamp(y - level.y + 1.0, 0.0, 1.0) / 224.0);
+}
+
+// How far the ground at world point `p` is drawn from its place, and what stands there with it (GroundShift.way).
+vec3 ground_way(vec3 p) {
+	if (shift_strength <= 0.0) {
+		return vec3(0.0);
+	}
+	vec3 q = p / CELL;
+	vec2 a = floor(q.xz);
+	vec2 f = q.xz - a;
+	ivec2 c = ivec2(a);
+	vec2 d = mix(mix(corner_way(c, q.y), corner_way(c + ivec2(1, 0), q.y), f.x),
+		mix(corner_way(c + ivec2(0, 1), q.y), corner_way(c + 1, q.y), f.x), f.y);
+	return vec3(d.x, 0.0, d.y) * (CELL * shift_strength);
+}
 
 // Where the world point p is drawn: moved up the image by its height (PixelView.shear). The tops are never stretched
 // along it: PixelView.view_of gives a view_squash of 1 at any tilt.

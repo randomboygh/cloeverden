@@ -727,7 +727,18 @@ void vertex() {
 			}
 		}
 	}
-	VERTEX = shear(VERTEX);
+	// The ground is drawn aside for its smooth outlines, corner by corner (a chunk's meshes lie at the world's origin), a
+	// thing whole with the ground under it. Everything told of the place goes by world_pos, the cells as they are.
+	bool land = MODEL_MATRIX[3].xyz == vec3(0.0);
+	vec3 aside = ground_way(land ? VERTEX : MODEL_MATRIX[3].xyz);
+	if (land && abs(NORMAL.y) < 0.5 && aside != vec3(0.0) && int(round(UV2.x)) % 64 != NO_MATERIAL) {
+		// A wall turns with its outline.
+		vec3 half_x = vec3(0.5 * CELL, 0.0, 0.0);
+		vec3 bend_x = ground_way(VERTEX + half_x) - ground_way(VERTEX - half_x);
+		vec3 bend_z = ground_way(VERTEX + half_x.zyx) - ground_way(VERTEX - half_x.zyx);
+		NORMAL = normalize(NORMAL - vec3(dot(bend_x, NORMAL), 0.0, dot(bend_z, NORMAL)) / CELL);
+	}
+	VERTEX = shear(VERTEX + aside);
 	light_xz = VERTEX.xz;
 	if (is_contour(UV2.x)) {
 		// A strip of a thing's contour (VoxelContour): its outer corners go a pixel out of the thing on the screen
@@ -920,7 +931,7 @@ vec4 ground_marks(int kind, bool wall, vec2 w, vec3 p, vec3 n) {
 		} else if (!wall && (kind == MARKS_TURF || kind == MARKS_MOSS) && fract(m.z * 57.0) <= LAND_SHARE) {
 			// One of the land's own, by the biome at its middle, if that has any.
 			int b = int(land_of(floor(m.xy / CELL_TEXELS)).r * 255.0 + 0.5);
-			int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
+			int land = int(biome_tint_of(GRASS, b).a * 255.0 + 0.5);
 			if (land > 0) {
 				at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
 				many = 8;
@@ -1962,6 +1973,12 @@ void fragment() {
 	// The contact shadow, by the code the face carries in its colour's blue (MeshFaces.shaded).
 	float ao = 1.0;
 	int walls = edges & (edges >> 1) & 0x55;
+	if (shift_strength > 0.0 && walls > 5 && !top && !built) {
+		// A wall that turned with its smooth outline has no corner beside it to be in the shade of. Its way is the drawn
+		// face's own: NORMAL is evened out with the walls beside, and the shear leaves the way of a normal along the ground.
+		vec2 turned = abs((INV_VIEW_MATRIX * vec4(cross(dFdx(VERTEX), dFdy(VERTEX)), 0.0)).xz);
+		walls = min(turned.x, turned.y) > 0.12 * max(turned.x, turned.y) ? walls & 5 : walls;
+	}
 	int shade = tile == NONE || bark || cap ? 0 : int((built ? COLOR.b : 1.0 - COLOR.b) * 255.0 + 0.5) & 63;
 	vec2 contact = vec2(1.0, NO_CREASE);
 	if (walls != 0 || shade != 0 || under >= 0 || by_wood) {

@@ -110,6 +110,7 @@ const ABOUT := {
 	"[heat_shimmer]": "[heat_shimmer_about]",
 	"[fog]": "[fog_about]",
 	"[haze_at_the_edge]": "[haze_at_the_edge_about]",
+	"[smooth_outlines]": "[smooth_outlines_about]",
 	"[screen_effect]": "[screen_effect_about]",
 	"[chromatic_aberration]": "[chromatic_aberration_about]",
 	"[soft_glow]": "[soft_glow_about]",

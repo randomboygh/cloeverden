@@ -7,6 +7,7 @@ const Quality := preload("res://src/shared/game/quality.gd")
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
 const CaveLayers := preload("res://src/client/world/cave_layers.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -400,7 +401,19 @@ func pick(screen_pos: Vector2, past_leaves := false, water := false) -> Dictiona
 	var w = game.world
 	var skip := seen if not past_leaves else func(c: Vector3i) -> bool:
 		return w.get_cell(c.x, c.y, c.z) == Mat.LEAVES or seen.is_valid() and seen.call(c)
-	return VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip, water)
+	var hit: Dictionary = VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip, water)
+	if hit.is_empty() or GroundShift.strength <= 0.0:
+		return hit
+	# The ground is drawn aside there (GroundShift): the cell whose picture is under the finger, not the one that lies there.
+	var axis := 0 if hit.normal.x != 0 else (1 if hit.normal.y != 0 else 2)
+	if is_zero_approx(ray[1][axis]):
+		return hit
+	var met: Vector3 = ray[0] + ray[1] * ((hit.cell[axis] + (1.0 if hit.normal[axis] > 0 else 0.0) - ray[0][axis]) / ray[1][axis])
+	var off := GroundShift.undone(met * CELL) / CELL - met
+	if off.is_zero_approx():
+		return hit
+	var moved: Dictionary = VoxelRaycast.cast(w, ray[0] + off, ray[1], 500.0, max_level, skip, water)
+	return hit if moved.is_empty() else moved
 
 
 ## The cell under a screen point the hand works (digs) there, as `pick`. In the view in layers the rock over a tunnel is cut

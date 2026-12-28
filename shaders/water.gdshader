@@ -558,6 +558,7 @@ void vertex() {
 	kind = COLOR.b > 0.48 ? (COLOR.a > 0.97 && COLOR.a < 0.99 ? 3 : 2) : 0;
 	murk_here = (COLOR.b - (kind >= 2 ? 0.5 : 0.0)) / 0.45;
 	world_pos = VERTEX;
+	vec3 place = VERTEX;
 	world_normal = NORMAL;
 	data = UV2;
 	falls = COLOR.a < 0.15 ? 2.0 : (COLOR.a < 0.4 ? 3.0 : (COLOR.a < 0.6 ? 1.0 : 0.0));
@@ -582,7 +583,7 @@ void vertex() {
 		NORMAL = vec3(0.0, 1.0, 0.0);
 		world_normal = NORMAL;
 	}
-	VERTEX = shear(VERTEX);
+	VERTEX = shear(VERTEX + ground_way(place));
 	light_xz = VERTEX.xz;
 }
 

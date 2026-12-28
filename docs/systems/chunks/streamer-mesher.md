@@ -252,3 +252,26 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   so no face may name one as its neighbour (`_side_tiles`, `_tile_beside`); a druse's faces carry in UV where in the cell
   they lie (`ModelCells.ways`), for the view in layers. `world.gdshader` lets a druse shine by its own light (`GEM_LIT` of
   what falls on it, `GEM_GLOW`; `MeshFaces.GLINT_VOXEL`, `VoxelModel.glints`) and gives it rare glints (`sparkle`).
+
+## Smooth outlines
+
+Shores, lake beds, slopes and cliffs run along the cells but are drawn in smooth lines (the user's pick 2026-12-28; the
+setting `outlines`: 0 along the cells, 1 softer, 2 smooth, the default). Only vertices move, sideways and in the vertex
+shaders ([rendering/rules.md](../rendering/rules.md)); cells, shapes, bodies and the server stay as they are.
+
+- `outline_shift.gd` (`OutlineShift`) works out a chunk's corners inside the chunk's job, in small steps after the shapes:
+  the heights round the chunk are blurred, each level's line is drawn towards where the blurred land has it, at most
+  0.55 of a cell. A corner under a tall cliff keeps two outlines, its foot and its top. It reads only the job's copy of
+  the world, so it runs in a worker thread too.
+- `ground_shift.gd` (`GroundShift`) keeps the chunks' records, lays them into the global texture `land_layers` (`flush`,
+  once a frame, only what changed) and answers for the CPU: `way`, `undone`. `set_chunk` comes with the chunk's mesh
+  (`_apply_lit`), so a mesh and its outlines change in one frame.
+- Corners by a dug or built cell and under things set down are held at the cells; the ground round them comes back to its
+  smooth line over `HOLD` cells. An edit (`again`) only ever holds more corners, never moves new ones: `patch` need not
+  break other rows than it does. What is dug is told by the natural ground beside standing at the level of the hole, so a
+  block taken off right beside a higher wall counts as dug.
+- A cell with a moved corner is a quad of its own; `_plain_rows` and the caps merge only cells that do not move, else a
+  long row would not bend with the ground beside it and a crack would open. Hence 7–19 % more vertices and, on natural
+  land with many shores, 11–18 % more of a chunk's build.
+- Turned on from «along the cells», every chunk shown is built anew (`set_outlines`), as its rows were merged without
+  outlines; between the other two, and off, only `shift_strength` changes.
