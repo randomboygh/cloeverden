@@ -48,7 +48,7 @@ tests/                   headless tests (run_tests + unit/, save, progress, fram
 tools/                   lint (lint.py), compiling all scripts (parse_check.gd), the pre-commit hook (hooks/), the library check (library_check.py), the validator, screenshots (shot + shot/), the game's presentation and the weekly video (promo/), the map, benches, the profile, makers of pictures, sounds, icons (hand_art: what they leave), what an export carries besides the project (content_cache.gd: the mods' data parsed; script_order.gd: the scripts in the order the menu loads them), what is changed in an exported page (web_patch.py; web_programs.js and web_texts.js, the page's own scripts, first_programs.mjs, the shader programs put beside it for a first start); art/, sound/
   art/<topic>/           the drawings kept as data and the generators that read them (character/, animals/, trees/, snowflakes/): the source of the art tables and of the trees' pictures
 .github/                 CI (workflows/build.yml), the long game every night (workflows/nightly.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template, the form of a crash's report (ISSUE_TEMPLATE/crash.yml, filled by the game: `run_report.gd`)
-docs/                    this documentation (audit/ — audit reports, reports/weekly-audits/ — the weekly audits and open issues, planning/ — earlier hand-off notes (new ones go to the library's `planning/`), planning/archive/ — finished and dropped plans, balance/ — the balance model and tables, testing/ — how to check and CI,
+docs/                    this documentation (history/ — what is over: audit/ reports of audits, plans/ finished and dropped plans, reports/weekly-audits/ — the weekly audits and open issues, TECH_DEBT.md — technical debt and where the plans are, balance/ — the balance model and tables, testing/ — how to check and CI,
                          security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
                          media/ — the README's pictures, not imported: the presentation's key art, GIF loops and screenshots, the weeks' videos with their posters (weeks/), the icons of the week in brief (icons/, generated))
 ROADMAP.md               what is planned, told to players (the README links to it)
@@ -92,8 +92,8 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | A window or an interface element | from the parts of the kit `src/client/ui/kit/` ([systems/ui.md](systems/ui.md), «UI kit»); a new shared part goes into the kit and into the «Interface gallery»; a new window goes into its part's folder of `src/client/ui/` |
 | An interface picture | `assets/ui/` |
 | A document about the code | `docs/` (a system — `docs/systems/`) |
-| Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions.md`, `plan/backlog.md` |
-| A screenshot | the library: `cloeverden-builds/<section>/<topic>/` and a row in its README |
+| Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions/<topic>.md` (its list in `plan/decisions.md`), `plan/backlog.md` |
+| A screenshot | the library: `cloeverden-builds/<section>/<topic>/` and a row in the section's README |
 | A finished video of the week | the library, and a light copy for the README: `tools/promo/week_media.py`, a line in [WEEKLY_NEWS.md](WEEKLY_NEWS.md) |
 
 New top-level folders are not created without need.

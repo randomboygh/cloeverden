@@ -304,7 +304,7 @@ Godot 4.5.1 (GL Compatibility), чистый GDScript, без плагинов. 
 - [CLAUDE.md](CLAUDE.md): правила, проверки и подводные камни, коротко.
 - [docs/INDEX.md](docs/INDEX_RU.md): вход в документацию кода; [PROJECT_MAP.md](docs/PROJECT_MAP_RU.md)
   (папки), [SYSTEMS.md](docs/SYSTEMS_RU.md) (каждая система и её тесты), [ARCHITECTURE.md](docs/ARCHITECTURE_RU.md),
-  [ROADMAP.md](docs/ROADMAP_RU.md) (где живут планы).
+  [TECH_DEBT.md](docs/TECH_DEBT_RU.md) (где живут планы).
 - Моды: контент игры — данные YAML в `content/<мод>/`, у каждого мода свой README;
   [система контента](docs/systems/content_RU.md), [перевод](docs/TRANSLATION_RU.md).
 

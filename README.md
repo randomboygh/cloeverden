@@ -303,7 +303,7 @@ program as the game: single player runs it in the same process.
 - [CLAUDE.md](CLAUDE.md): rules, checks and pitfalls, the short version.
 - [docs/INDEX.md](docs/INDEX.md): the way into the documentation of the code; [PROJECT_MAP.md](docs/PROJECT_MAP.md)
   (folders), [SYSTEMS.md](docs/SYSTEMS.md) (each system and its tests), [ARCHITECTURE.md](docs/ARCHITECTURE.md),
-  [ROADMAP.md](docs/ROADMAP.md) (where the plans live).
+  [TECH_DEBT.md](docs/TECH_DEBT.md) (where the plans live).
 - Mods: the game's content is YAML data in `content/<mod>/`, each mod with its own README;
   [content system](docs/systems/content.md), [translation](docs/TRANSLATION.md).
 

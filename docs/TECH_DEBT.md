@@ -1,6 +1,6 @@
-# Roadmap
+# Technical debt, and where the plans are
 
-Status: ACTIVE. The stages and tasks are not duplicated here. A Russian copy: [ROADMAP_RU.md](ROADMAP_RU.md).
+Status: ACTIVE. The stages and tasks are not duplicated here. A Russian copy: [TECH_DEBT_RU.md](TECH_DEBT_RU.md).
 What is planned as players are told it: [`../ROADMAP.md`](../ROADMAP.md).
 
 ## Approved plans (the library)
@@ -20,16 +20,16 @@ What is planned as players are told it: [`../ROADMAP.md`](../ROADMAP.md).
 
 ## The technical audit of the code (stage 4, 2026-11-01)
 
-The findings by system — [audit/CODEBASE_AUDIT.md](audit/CODEBASE_AUDIT.md), the plan of steps and what waits
-for the user's decision — [planning/archive/REFACTORING_ROADMAP.md](planning/archive/REFACTORING_ROADMAP.md). Done (steps
-1–6, PR #289–#293): what was fixed and what is left — [audit/REFACTORING_REPORT.md](audit/REFACTORING_REPORT.md),
-measurements — [audit/PERFORMANCE_REPORT.md](audit/PERFORMANCE_REPORT.md).
+The findings by system — [history/audit/CODEBASE_AUDIT.md](history/audit/CODEBASE_AUDIT.md), the plan of steps and what waits
+for the user's decision — [history/plans/REFACTORING_ROADMAP.md](history/plans/REFACTORING_ROADMAP.md). Done (steps
+1–6, PR #289–#293): what was fixed and what is left — [history/audit/REFACTORING_REPORT.md](history/audit/REFACTORING_REPORT.md),
+measurements — [history/audit/PERFORMANCE_REPORT.md](history/audit/PERFORMANCE_REPORT.md).
 
-Testing and CI (stage 5, 2026-11-03, PR #346): the audit — [audit/TESTING_CI_AUDIT.md](audit/TESTING_CI_AUDIT.md),
-the plan and what is left — [planning/archive/TESTING_CI_ROADMAP.md](planning/archive/TESTING_CI_ROADMAP.md), the result —
-[audit/TESTING_CI_REPORT.md](audit/TESTING_CI_REPORT.md). The documentation audit (stage 6, 2026-11-05):
-[audit/DOCUMENTATION_AUDIT.md](audit/DOCUMENTATION_AUDIT.md), what was fixed and what is left —
-[audit/DOCUMENTATION_UPDATE_REPORT.md](audit/DOCUMENTATION_UPDATE_REPORT.md).
+Testing and CI (stage 5, 2026-11-03, PR #346): the audit — [history/audit/TESTING_CI_AUDIT.md](history/audit/TESTING_CI_AUDIT.md),
+the plan and what is left — [history/plans/TESTING_CI_ROADMAP.md](history/plans/TESTING_CI_ROADMAP.md), the result —
+[history/audit/TESTING_CI_REPORT.md](history/audit/TESTING_CI_REPORT.md). The documentation audit (stage 6, 2026-11-05):
+[history/audit/DOCUMENTATION_AUDIT.md](history/audit/DOCUMENTATION_AUDIT.md), what was fixed and what is left —
+[history/audit/DOCUMENTATION_UPDATE_REPORT.md](history/audit/DOCUMENTATION_UPDATE_REPORT.md).
 
 ## Technical debt and limits found by the stage 0 audit (proposals, not approved)
 

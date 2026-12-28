@@ -33,8 +33,8 @@ Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_i
   `io.github.randomboygh.cloeverden` (a new app: the old one's saves come over through a file, see below), the JavaScript names the page
   and the game share (`window.cloeverden_*`), the CI artifacts (`cloeverden-web` …), the library's
   `cloeverden-builds/`. Only the alias of the Android signing key, `survivium`, is kept: it is written inside
-  the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/audit/`,
-  `docs/planning/`, `docs/reports/`) keeps the name and the links of its day.
+  the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/history/`,
+  `docs/reports/`) keeps the name and the links of its day.
 
 ## How to rename
 
@@ -46,7 +46,7 @@ python3 tools/doc_index.py
 
 The script changes `config/name` and the saves folder `config/custom_user_dir_name` (the former one goes to
 the front of `OldSaves.FORMER`, so the saves move at the first start), the copies from the list above (the name
-as a whole word, as written and in capitals; `docs/audit/`, `docs/planning/`, `docs/reports/` are the history
+as a whole word, as written and in capitals; `docs/history/`, `docs/reports/` are the history
 of their day) and draws the logo, the splash and the preview card again (`tools/art/logo/README.md` names what this needs). Then look at
 `assets/ui/logo.png`, `assets/splash.png` and `assets/web/og.png`; the menu's glint, hat and
 sparrow fit any name by themselves. Last it lists the lower-case mentions left (addresses and identifiers):

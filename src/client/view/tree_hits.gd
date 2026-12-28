@@ -31,7 +31,7 @@ const CrownSnow := preload("res://src/client/view/crown_snow.gd")
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0
 ## The share of a chop's swing where the axe meets the trunk: frame 3 of 4, the crouch
-## (docs/planning/character-animations.md), as Controls.STRIKE.
+## (docs/history/plans/character-animations.md), as Controls.STRIKE.
 const STRIKE := 0.5
 ## Trees and bushes shaking at once (leaves.gdshader's and tree_volume.gdshader's
 ## `shakes` are this long).

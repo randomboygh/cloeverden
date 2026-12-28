@@ -32,8 +32,8 @@
   `io.github.randomboygh.cloeverden` (новое приложение: сохранения старого переходят через файл, см. ниже),
   JavaScript-имена, общие у страницы и игры (`window.cloeverden_*`), артефакты CI (`cloeverden-web` …),
   `cloeverden-builds/` библиотеки. Сохранён только псевдоним ключа подписи Android, `survivium`: он записан внутри
-  хранилища ключа в секретах ([systems/android.md](systems/android_RU.md)). Датированная история (`docs/audit/`,
-  `docs/planning/`, `docs/reports/`) хранит имя и ссылки своего дня.
+  хранилища ключа в секретах ([systems/android.md](systems/android_RU.md)). Датированная история (`docs/history/audit/`,
+  `docs/history/plans/`, `docs/reports/`) хранит имя и ссылки своего дня.
 
 ## Как переименовать
 
@@ -45,7 +45,7 @@ python3 tools/doc_index.py
 
 Скрипт меняет `config/name` и папку сохранений `config/custom_user_dir_name` (прежняя встаёт в начало
 `OldSaves.FORMER`, так что сохранения переезжают при первом запуске), копии из списка выше (имя целым словом, как
-написано и заглавными; `docs/audit/`, `docs/planning/`, `docs/reports/` — история своего дня) и заново рисует логотип,
+написано и заглавными; `docs/history/audit/`, `docs/history/plans/`, `docs/reports/` — история своего дня) и заново рисует логотип,
 заставку и карточку превью (`tools/art/logo/README.md` называет, что для этого нужно). Затем посмотреть
 `assets/ui/logo.png`, `assets/splash.png` и `assets/web/og.png`; блик, шляпа и воробей меню сами подстраиваются под
 любое имя. Последним он перечисляет оставшиеся упоминания строчными (адреса и идентификаторы): каждое — отдельный

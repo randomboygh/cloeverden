@@ -130,8 +130,8 @@ campfire), `plants.kind` (10 видов), `materials.role` (beach, bank, scree, 
 
 - Модель данных: [DATA_MODEL.md](../DATA_MODEL.md); загрузчик: [systems/content.md](../systems/content.md);
   крафт: [systems/crafting.md](../systems/crafting.md); сохранения: [systems/saving.md](../systems/saving.md).
-- Технический долг: [ROADMAP.md](../ROADMAP.md) (Т1, Т2, Т4, Т5, Т7); аудит:
-  [audit/AUDIT_REPORT.md](../audit/AUDIT_REPORT.md).
+- Технический долг: [TECH_DEBT.md](../TECH_DEBT.md) (Т1, Т2, Т4, Т5, Т7); аудит:
+  [history/audit/AUDIT_REPORT.md](../history/audit/AUDIT_REPORT.md).
 - Код: `src/shared/content/content.gd` (`SCHEMAS`, `resolve`), `src/shared/content/mods.gd`
   (`activate`, `RENAMED`), `src/shared/content/materials.gd` (`remap`, `RENAMED`),
   `src/client/common/pixel_textures.gd` (`MOST_MATERIALS`), `src/client/save_game.gd`,
