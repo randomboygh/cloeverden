@@ -18,16 +18,20 @@
   brood: 2
   sprite: fox
   biomes: [biomes:meadow, biomes:forest, biomes:taiga]
-  frames: 34
-  walk: 6
-  limp: 6
-  sit: 1
-  run: 6
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  stride: 0.68
+  breathes: true
+  kneel: 2
+  bow: 2
   calls: fox
   alarm: fox
   health: 5

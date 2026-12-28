@@ -16,15 +16,19 @@
   count: 10
   brood: 3
   sprite: squirrel
-  frames: 28
-  walk: 6
-  sit: 1
-  run: 6
+  frames: 43
+  walk: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  bounds: [0.25, 0.85]
+  breathes: true
+  kneel: 2
+  bow: 2
   roost: trees
   biomes: [biomes:forest, biomes:taiga, biomes:meadow]
   calls: squirrel

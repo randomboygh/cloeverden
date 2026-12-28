@@ -26,15 +26,20 @@
   count: 10
   brood: 1
   sprite: sheep
-  frames: 16
+  frames: 32
   shade: 0.72
-  walk: 4
+  walk: 8
   call: 1
-  sit: 2
-  run: 4
+  sit: 3
+  run: 8
   death: 1
   idle_anim: true
   views: 3
+  stride: 0.65
+  breathes: true
+  kneel: 2
+  graze: [11, 3]
+  bow: 2
   breeds: [wild, white, faced, grey, black]
   flock: [4, 6]
   roost: fold
@@ -76,15 +81,20 @@
   active: day
   count: 0
   sprite: ram
-  frames: 16
+  frames: 32
   shade: 0.72
-  walk: 4
+  walk: 8
   call: 1
-  sit: 2
-  run: 4
+  sit: 3
+  run: 8
   death: 1
   idle_anim: true
   views: 3
+  stride: 0.65
+  breathes: true
+  kneel: 2
+  graze: [11, 3]
+  bow: 2
   breeds: [wild, white, faced, grey, black]
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
@@ -123,15 +133,20 @@
   active: day
   count: 0
   sprite: lamb
-  frames: 16
+  frames: 32
   shade: 0.72
-  walk: 4
+  walk: 8
   call: 1
-  sit: 2
-  run: 4
+  sit: 3
+  run: 8
   death: 1
   idle_anim: true
   views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  graze: [11, 3]
+  bow: 2
   breeds: [wild, white, faced, grey, black]
   roost: fold
   calls: lamb

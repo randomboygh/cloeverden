@@ -20,17 +20,21 @@
   count: 4
   brood: 2
   sprite: wolf
-  frames: 39
-  walk: 6
+  frames: 54
+  walk: 12
   attack: 5
   call: 6
-  sit: 1
-  run: 6
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 2]
+  graze: [15, 3]
   views: 3
+  stride: 0.8
+  breathes: true
+  kneel: 2
+  bow: 2
   breeds: [grey, black, brown, white]
   wild_breeds:
     - {breed: white, biome: biomes:tundra}

@@ -20,18 +20,22 @@
   brood: 2
   sprite: boar
   biomes: [biomes:forest, biomes:swamp]
-  frames: 40
-  walk: 6
+  frames: 61
+  walk: 12
   attack: 6
   warns: 3
-  limp: 6
-  sit: 1
-  run: 6
+  limp: 12
+  sit: 2
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
-  graze: [8, 3]
+  graze: [15, 3]
   views: 3
+  stride: 0.75
+  breathes: true
+  kneel: 2
+  bow: 2
   flock: [2, 4]
   likes: [plants:mushrooms]
   calls: boar

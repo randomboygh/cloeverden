@@ -29,16 +29,21 @@
   count: 8
   brood: 0.8
   sprite: cow
-  frames: 32
+  frames: 47
   shade: 0.72
-  walk: 6
+  walk: 12
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
   views: 3
+  stride: 0.85
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
   breeds: [wild, pied, red_pied, fawn, belted]
   flock: [5, 7]
   wild_young: 0.25
@@ -84,18 +89,23 @@
   active: day
   count: 0
   sprite: bull
-  frames: 37
+  frames: 52
   shade: 0.72
-  walk: 6
+  walk: 12
   attack: 5
   warns: 2
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
   views: 3
+  stride: 0.85
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
   breeds: [wild, pied, red_pied, fawn, belted]
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
@@ -133,16 +143,21 @@
   active: day
   count: 0
   sprite: calf
-  frames: 32
+  frames: 47
   shade: 0.72
-  walk: 6
+  walk: 12
   call: 3
-  sit: 2
-  run: 6
+  sit: 3
+  run: 10
   hurt: 3
   death: 5
   idle_anim: true
   views: 3
+  stride: 0.6
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
   breeds: [wild, pied, red_pied, fawn, belted]
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
