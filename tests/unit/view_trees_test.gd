@@ -19,6 +19,7 @@ func run() -> void:
 	_test_palm_volumes()
 	_test_bush_volumes()
 	_test_young_volumes()
+	_test_crown_over_piece()
 	_test_sapling_volumes()
 	_test_volume_seasons()
 	_test_fruit_cards()
@@ -331,6 +332,30 @@ func _test_young_volumes() -> void:
 	_check(not Trunks.young_drawn(w, col), "a species without 3D young looks leaves its young tree to the trunk mesher and Foliage")
 	Trunks.young_3d[oak] = stem
 	TreeVolumes.use_materials([])
+
+
+## The leaves of a tree drawn in 3D that hang over a broken trunk or a stump are still the tree's: Foliage draws no crown of
+## its own there (balls of the leaves drawn by cells stood over every broken trunk near a wide crown, 2026-12-28).
+func _test_crown_over_piece() -> void:
+	var oak := Trees.index("plants:oak")
+	for kind: int in [Growth.PIECE_BROKEN, -1]:
+		var w := WorldData.new(40, Vector2i(32, 32))
+		for z in 32:
+			for x in 32:
+				w.set_cell(x, 0, z, Mat.STONE)
+		Growth.place(w, 15, 1, 15, oak, 1.0)
+		var at := Vector2i(13, 15)
+		if kind >= 0:
+			Growth.place_piece(w, at.x, 1, at.y, oak, kind)
+		else:
+			w.add_tree(at.x, at.y, oak)
+			w.set_cell(at.x, 1, at.y, Mat.LOG)
+		_check(Growth.standing_look(w, Vector2i(15, 15)) >= 0
+			and (Growth.piece_look(w, at) if kind >= 0 else Growth.stump_look(w, at)) >= 0, "an oak stands by a stump or a broken trunk")
+		var job := Foliage.start(w, 0, 0, 32)
+		while not Foliage.step(job, 1 << 20):
+			pass
+		_check(w.leaf_col(at.x, at.y) != 0 and job.nc == 0, "the oak's leaves over it are drawn with the oak alone (%d cards)" % job.nc)
 
 
 ## A 3D tree's turn and own height's step as a corner's COLOR tells them to the shader (TreeVolumes._Surface.add):
