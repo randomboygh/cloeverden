@@ -388,6 +388,10 @@ sun_view={
 "type": "vec3",
 "value": Vector3(0, 0, 1)
 }
+sun_spots={
+"type": "float",
+"value": 0.0
+}
 cloud_slant={
 "type": "vec2",
 "value": Vector2(0, 0)

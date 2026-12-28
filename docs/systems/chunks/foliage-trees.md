@@ -149,7 +149,23 @@ baked: `tools/art/trees/src/crown_shade.py`, run last of all, sends rays to the 
 the crown and writes a level a corner (0 open .. 15, a look's `ao` in volume.yaml; a frond's root and tip apart, a
 clump one level); `TreeVolumes.ranked` packs it into the leaf word (CUSTOM1.w, `AO_UNIT`: no more bytes a corner),
 the shader multiplies the leaves' lit and shaded tones by it (`AO_DARK` the darkest). Saplings, bushes and wood have
-none. A torch, a lantern or a fire
+none.
+
+**A broadleaf's crown is open** (2026-12-28): whole clumps are left out where a smooth field in the tree's own space is
+over `GAP_OVER` (`crown_gap` of the shader, each tree its own gaps, the same at any turn of the camera and in its
+shadow), a tenth of a conifer's fronds too (`FROND_GAPS`). `TreeVolumes._opened` takes the dark core out of what is
+drawn (the look keeps it as `core`, for `tools/tree_fit.gd`: the server's crown cells are as before; the shadow's copy
+keeps its own) and lays the thickest limbs of the look's winter in its place (`limbs`, no more quads than the core
+had), all year. The crown's far side, seen through a gap, takes less of the baked shade and its darkest tones are
+lifted, else a gap is a black hole.
+**Colours**: each tree's leaves are a little warmer or cooler, lighter or darker than its neighbours' (`LEAF_COOL`,
+`LEAF_WARM`, `LEAF_DIM`, by its foot). **Light through the leaves** (`LEAF_GLOW`): the rim of a crown turned a little
+away from the sun glows, a quarter as much on red leaves and pink blossom (more burns like neon), none in a shadow.
+**Spots of sun** in the trees' shade: the `CASTER` copy lets the sun through where the ground has a spot
+(`spot_hole`; `TreeVolumes.spot`, a row of the `codes` atlas), so they lie still in the world while the shadow goes over
+them; how large they are is the global `sun_spots`, set by `Sky._update_rays` with the sun rays (one setting).
+
+A torch, a lantern or a fire
   lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
   `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.3) of it through
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced

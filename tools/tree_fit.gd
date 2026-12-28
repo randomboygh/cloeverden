@@ -189,19 +189,11 @@ static func fit_text(sp: int, since := 0) -> String:
 	return _text(kept, looks, stumps, pieces)
 
 
-## The crown cells of 3D look `lk` (TreeVolumes._look) as look.yaml's `crown` gives them (TreeLooks.crown_of): [x0, z0,
-## nx, nz, spans in base64]; [] for none.
-static func crown_cells(lk: Dictionary) -> Array:
-	if lk.is_empty():
-		return []
-	# Each column (its own frame x, z + CROWN_REACH) -> [its lowest cell, its highest].
-	var cols := {}
-	var crown: Dictionary = lk.parts[0]
+## Marks in `cols` (crown_cells) what crown part `crown` of a look fills, its fronds and bunches as large as `frond`, `bunch`.
+static func _mark_crown(cols: Dictionary, crown: Dictionary, frond: Vector3, bunch: Vector3) -> void:
 	var pos: PackedVector3Array = crown.pos
 	var nrm: PackedVector3Array = crown.nrm
 	var custom: PackedFloat32Array = crown.custom
-	var frond: Vector3 = lk.frond
-	var bunch: Vector3 = lk.bunch
 	for q in int(crown.quads):
 		var b := q * 4
 		var p := pos[b] * TEX
@@ -225,6 +217,19 @@ static func crown_cells(lk: Dictionary) -> Array:
 				_point(cols, pos[b + k] * TEX)
 				mid += pos[b + k] * TEX
 			_point(cols, mid / 4.0)
+
+
+## The crown cells of 3D look `lk` (TreeVolumes._look) as look.yaml's `crown` gives them (TreeLooks.crown_of): [x0, z0,
+## nx, nz, spans in base64]; [] for none.
+static func crown_cells(lk: Dictionary) -> Array:
+	if lk.is_empty():
+		return []
+	# Each column (its own frame x, z + CROWN_REACH) -> [its lowest cell, its highest].
+	var cols := {}
+	_mark_crown(cols, lk.parts[0], lk.frond, lk.bunch)
+	# A broadleaf's dark core is not drawn (TreeVolumes._opened), but its crown is as full of leaves as it was.
+	if lk.has("core"):
+		_mark_crown(cols, lk.core, lk.frond, lk.bunch)
 	if cols.is_empty():
 		# No crown drawn (the dead tree): where its limbs spread, the corners of its wood over its trunk's first fork.
 		var tubes := tubes_of(lk.parts[1])
