@@ -164,16 +164,15 @@ func _light() -> void:
 			tile.set_meta("name", _name_on(tile, title_of(field, all[i])))
 
 
-## The strip with the name `text` at the top of `tile`, in as many lines as the name needs.
+## The name `text` over the picture at the top of `tile`, in as many lines as it needs: no ground of its own (the
+## user's pick, 2026-12-28), a dark outline to read over any hair.
 func _name_on(tile: Button, text: String) -> Label:
-	var l := UiStyle.label(text, UiStyle.DARK_INK)
+	var l := UiStyle.label(text, Color.WHITE)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_constant_override("line_spacing", 0)
-	var strip := StyleBoxFlat.new()
-	strip.bg_color = UiStyle.ACCENT
-	strip.content_margin_bottom = 1
-	l.add_theme_stylebox_override("normal", strip)
+	l.add_theme_color_override("font_outline_color", UiStyle.DARK_INK)
+	l.add_theme_constant_override("outline_size", 4)
 	tile.add_child(l)
 	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, PAD)
 	return l
