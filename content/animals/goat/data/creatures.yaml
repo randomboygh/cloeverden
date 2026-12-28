@@ -1,0 +1,178 @@
+# The goats of the yard (backlog 2ав.9, the user's picks of 2026-12-28): the goat, the billy goat and the kid. The fields are the
+# same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom is derived from mass and diet by
+# general rules, not written down. Kept, they live by the yard's rules (docs/systems/wildlife/yard.md), as the sheep do.
+# Wild ones live in flocks on the rocks and the alpine meadows, a billy (`mate`) and now and then a kid (`wild_young`) in each, and
+# seldom on a plateau (`strays_to`, `strays`). They go up and down ledges two cells high (`step_cells`), where no other beast
+# goes, and run from a wolf that way; a kept one told to stay keeps to its level, and a fence holds it. They grow tame from the
+# hand (`tame_food`, `tame_feeds`) and are never carried in the bag: a flock is led home, called by a whistle.
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows for the
+# side, the front and the back, once for each of the `breeds` in their order, and for the grown ones all that once for each look
+# (`wool_looks`) of what grows on them: her udder full and milked, him in his long down and combed. In each the animal standing, the
+# walk's six, the idle's six (one animation, its head down in three of them: `graze`), the billy's attack (`attack`: the first
+# two of it, `warns`, lower his horns), the bleat (`call`), lying awake and asleep (`sit`), the run's six, the flinch's and the fall's.
+# Drawn darker than it looks (`shade`): the sun of the game would make a white coat one white blot.
+# What one lives off: `eats` armfuls of grass a day, half a cow's, out of a feeder or a haystack, all of which it finds itself
+# (`grazes`) where grass grows, but not in winter; `drinks` of water; after `starves_days` with nothing to eat it dies.
+# What they give: the goat `milk` every `milk_days`, half a cow's, into an empty pail (an item's `milks`), kid or no kid; the billy
+# down, his `wool`, every `wool_days`, with shears or half of it with a knife (one thing grows on one animal, AiRules.check). Droppings
+# (`dung`, the "Manure" bundle) every `dung_days`. With a billy in the yard a fed goat bears a kid every `bears_days` days in
+# spring, and in the other seasons if she sleeps under a roof (`roost: fold`), while there are fewer than `herd` goats there; the
+# kid is grown up in `grows_days`, two times out of three a goat (`grows_to`).
+- id: goat
+  title: "[animals.creatures.goat]"
+  mass: 40
+  diet: [plants]
+  speed: 5.6
+  sight: 11
+  human_wariness: 0.6
+  active: day
+  count: 8
+  brood: 1
+  sprite: goat
+  frames: 32
+  shade: 0.66
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [8, 3]
+  views: 3
+  breeds: [wild, white, brown, black, pinto]
+  flock: [4, 6]
+  wild_young: 0.2
+  roost: fold
+  step_cells: 2
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:rock, biomes:alpine_meadow]
+  strays_to: [biomes:plateau]
+  strays: 0.1
+  calls: goat
+  alarm: goat
+  health: 18
+  coat: fur
+  track: hoof
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  sex: female
+  tame_feeds: 5
+  milk: milk
+  milk_days: 1
+  milk_most: 2
+  wool_looks: 2
+  breed_days: 0
+  herd: 10
+  eats: 4
+  grazes: 1
+  drinks: 5
+  starves_days: 10
+  dung: manure
+  dung_days: 1
+  mate: billy_goat
+  young: kid
+  bears_days: 6
+# Lets people come up to it (`patient`): it goes only for the one who hit it, and lowers its horns first (`warns`). A tame one never
+# fights.
+- id: billy_goat
+  title: "[animals.creatures.billy_goat]"
+  mass: 55
+  diet: [plants]
+  speed: 5.6
+  sight: 11
+  human_wariness: 0.4
+  patient: true
+  active: day
+  count: 0
+  sprite: buck
+  frames: 37
+  shade: 0.66
+  walk: 6
+  attack: 5
+  warns: 2
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [8, 3]
+  views: 3
+  breeds: [jack_wild, jack_white, jack_brown, jack_black, jack_pinto]
+  roost: fold
+  step_cells: 2
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:rock, biomes:alpine_meadow]
+  strays_to: [biomes:plateau]
+  strays: 0.1
+  calls: billy_goat
+  alarm: billy_goat
+  health: 24
+  coat: fur
+  track: hoof
+  carcass: carcass
+  bite: 8
+  strike: rush
+  windup: 0.75
+  rears: 2
+  tame_food: [resources:fiber, plants:grain]
+  sex: male
+  tame_feeds: 5
+  wool: goat_down
+  wool_days: 3
+  wool_most: 3
+  wool_looks: 2
+  breed_days: 0
+  herd: 10
+  eats: 4
+  grazes: 1
+  drinks: 5
+  starves_days: 10
+  dung: manure
+  dung_days: 1
+- id: kid
+  title: "[animals.creatures.kid]"
+  mass: 10
+  diet: [plants]
+  speed: 5.2
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: kid
+  frames: 32
+  shade: 0.66
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [8, 3]
+  views: 3
+  breeds: [jack_wild, jack_white, jack_brown, jack_black, jack_pinto]
+  roost: fold
+  step_cells: 2
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:rock, biomes:alpine_meadow]
+  strays_to: [biomes:plateau]
+  strays: 0.1
+  calls: kid
+  alarm: kid
+  health: 6
+  coat: fur
+  carcass: small_carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 5
+  breed_days: 0
+  herd: 10
+  eats: 2
+  grazes: 1
+  drinks: 3
+  starves_days: 10
+  dung: manure
+  dung_days: 2
+  grows_to: [goat, goat, billy_goat]
+  grows_days: 5

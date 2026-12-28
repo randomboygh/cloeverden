@@ -10,7 +10,7 @@
 
 # content/animals/milk/data/items.yaml
 "[animals.items.milk]": "Milk"
-"[animals.items.milk.about]": "A jug of cow's milk. It can be drunk; in two days it turns sour."
+"[animals.items.milk.about]": "A jug of milk, a cow's or a goat's. It can be drunk; in two days it turns sour."
 "[animals.items.sour_milk]": "Sour milk"
 "[animals.items.sour_milk.about]": "Milk that has turned sour by itself. It can be drunk, made into cottage cheese or churned into butter."
 "[animals.items.butter]": "Butter"

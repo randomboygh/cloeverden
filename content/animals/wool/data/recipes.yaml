@@ -56,6 +56,15 @@
   tools: [needle]
   wear: 1
   time: 6
+- id: down_shawl
+  title: "[animals.recipes.down_shawl]"
+  makes: down_shawl
+  level: 2
+  needs: {goat_down: 9}
+  at: tools:workbench
+  tools: [needle]
+  wear: 2
+  time: 14
 - id: felt_boots
   title: "[animals.recipes.felt_boots]"
   makes: felt_boots

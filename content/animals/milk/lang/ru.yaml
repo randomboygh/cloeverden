@@ -10,7 +10,7 @@
 
 # content/animals/milk/data/items.yaml
 "[animals.items.milk]": "Молоко"
-"[animals.items.milk.about]": "Крынка коровьего молока. Можно пить; через двое суток скисает в простоквашу."
+"[animals.items.milk.about]": "Крынка молока, коровьего или козьего. Можно пить; через двое суток скисает в простоквашу."
 "[animals.items.sour_milk]": "Простокваша"
 "[animals.items.sour_milk.about]": "Молоко, скисшее само. Её пьют, делают из неё творог и сбивают масло."
 "[animals.items.butter]": "Масло"

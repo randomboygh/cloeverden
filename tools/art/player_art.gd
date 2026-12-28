@@ -76,7 +76,7 @@ const VIEW := {"s": "front", "se": "front", "e": "side", "ne": "back", "n": "bac
 ## The shapes clothes are worn in (painted): on the head WearArt's; the others by the rows of the trunk (_clothes).
 const SHAPES := ["shirt", "coat", "trousers", "wraps", "boots", "tall_boots", "tunic", "vest", "poncho", "cloak", "apron", "kilt",
 	"sandals", "moccasins", "high_boots", "snowshoes", "skates", "beads", "fangs", "amulet", "bracelet", "ring",
-	"sweater", "sleeves", "scarf", "felt_boots", "jacket", "jacket_sleeves"]
+	"sweater", "sleeves", "scarf", "shawl", "felt_boots", "jacket", "jacket_sleeves"]
 
 static var _drawn := {}
 static var _marks := []
@@ -483,6 +483,15 @@ static func _clothes(dir: String, trunk: Dictionary, feet: Dictionary, near: Arr
 		var tail: bool = i == n - 2 if view == "front" else (i == n - 1 if view == "side" else i == 1)
 		if tail and j in [1, 2]:
 			w.scarf[p] = "1" if j == 1 else "4"
+		# A shawl over the shoulders: its ends crossed on the breast, its corner down the back, a light fluffy edge.
+		var hangs: int = {"front": [n, n, 1, -1], "back": [n, n, n, 0], "side": [n, n, -1, -1]}[view][j]
+		if view == "side" and j == 2 and i < n - 1:
+			w.shawl[p] = "4"
+		elif mid <= hangs:
+			var edge: bool = view == "front" and j == 2 and mid == 1 or view == "back" and (j == 2 and mid > 0 or j == 3)
+			w.shawl[p] = "4" if edge else ("3" if view == "front" and mid == 0 and j > 0 else tone)
+		if view != "side" and j == 1 and mid == n / 2:
+			w.shawl[p + (Vector2i.LEFT if i == 0 else Vector2i.RIGHT)] = "4" if i == 0 else "2"
 	# A cloak, a coat and a kilt stand out over the hips.
 	for p: Vector2i in trunk:
 		if trunk[p][0] == 3 and view != "side" and trunk[p][1] in [0, trunk[p][2] - 1]:
