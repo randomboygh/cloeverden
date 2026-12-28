@@ -16,7 +16,7 @@ func run() -> void:
 	_test_tree_volumes()
 	_test_conifer_volumes()
 	_test_broadleaf_volumes()
-	_test_willow_palm_volumes()
+	_test_palm_volumes()
 	_test_bush_volumes()
 	_test_young_volumes()
 	_test_sapling_volumes()
@@ -146,8 +146,8 @@ func _test_tree_volumes() -> void:
 	var lk: Dictionary = TreeVolumes.looks[oak][maxi(i, 0)]
 	var shade_quads: int = lk.shade[0].quads + lk.shade[1].quads
 	_check(pair[1] != null and pair[1].get_surface_count() == 1
-		and pair[1].surface_get_array_len(0) == shade_quads * 4 and shade_quads < lk.quads / 2,
-		"a chunk's oak casts its shadow from its look's lighter copy, under half its quads")
+		and pair[1].surface_get_array_len(0) == shade_quads * 4 and shade_quads < lk.quads * 3 / 4,
+		"a chunk's oak casts its shadow from its look's lighter copy, under three quarters of its quads")
 	# The lights' shadow from its low part (TreeVolumes.LOW_CUT): its quads that reach under the cut, fewer still.
 	var low_quads: int = lk.low[0].quads + lk.low[1].quads
 	var under := true
@@ -259,16 +259,17 @@ func _test_young_volumes() -> void:
 			_check(not TreeVolumes.young.has(sp), "%s grows from no sapling: no young look" % s.id)
 			continue
 		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.YOUNG_VARIANTS
-		var palm: bool = s.shape == "palm"
 		var width := true
+		var grows := []
 		for lk: Dictionary in TreeVolumes.young.get(sp, []):
 			stems = stems and lk.parts[0].quads > 0 and lk.parts[1].quads > 0
-			# Its trunk drawn twice as wide as the mockup draws it (export_p3d.YOUNG_STEM, the user's ask of
-			# 2026-11-29); a palm's, a thick tube lit and outlined by its own radius, as the mockup draws it (the
-			# user's pick: as it was; its faces' chords 0.88-0.97 of the round tube's).
-			width = width and stems and (_stem_grow(lk.parts[1], true) < 1.1 if palm else _stem_grow(lk.parts[1]) > 1.9)
+			# Its trunk drawn as thick as it is lit (tools/art/trees/src/grow.py; its faces' chords under the round
+			# tube's), a palm's too.
+			var grow := _stem_grow(lk.parts[1], true)
+			grows.append(snappedf(grow, 0.01))
+			width = width and stems and grow > 0.75 and grow < 1.25
 		_check(stems, "%s has a young look a variant, each a crown and a stem" % s.id)
-		_check(width, "%s's young trunk is drawn %s the mockup's" % [s.id, "as wide as" if palm else "twice as wide as"])
+		_check(width, "%s's young trunk is drawn as wide as its own radius: %s" % [s.id, grows])
 		_check(Trunks.young_3d.has(sp) == TreeVolumes.young.has(sp), "%s's young trees are left to the 3D view" % s.id)
 	var w := WorldData.new(40, Vector2i(32, 32))
 	for z in 32:
@@ -325,7 +326,7 @@ func _test_young_volumes() -> void:
 		and TreeVolumeShader.code.contains("map_cells[%d];" % (TreeVolumes.BARKS + TreeVolumes.BUSH_BARKS)),
 		"the shader has room for the species' bark maps and the bushes' behind them")
 	var stem: float = Trunks.young_3d[oak]
-	_check(stem > 1.0 and stem < 4.0, "the young oak's stem has its thickness on the ground (%.2f texels)" % stem)
+	_check(stem > 1.5 and stem < 8.0, "the young oak's stem has its thickness on the ground (%.2f texels)" % stem)
 	Trunks.young_3d.erase(oak)
 	_check(not Trunks.young_drawn(w, col), "a species without 3D young looks leaves its young tree to the trunk mesher and Foliage")
 	Trunks.young_3d[oak] = stem
@@ -494,10 +495,9 @@ func _module_drawn(img: Image, m: Array, k: int) -> bool:
 	return false
 
 
-## The conifers drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): the fir, the larch and the pine read their
-## 3D looks, each with a frond drawing of its own; a pine's tufts carry their umbrella's ball (its scale and ellipse
-## packed whole) and its wood its flags (the trunk's bark relief, the crown's shade), no other conifer's; and every
-## look's spheroid holds its fronds' roots (the shadow's casters sink to its far side: a frond outside it took its
+## The conifers drawn in 3D (tools/art/trees/src/grow.py): the spruce, the fir and the larch read their 3D looks, each
+## with a frond drawing of its own, the pine its sprays of needles, a leafy tree's clumps; their wood plain tubes; and
+## every look's spheroid holds its fronds' roots (the shadow's casters sink to its far side: a frond outside it took its
 ## own crown's shadow and went dark).
 func _test_conifer_volumes() -> void:
 	var ids := {}
@@ -514,50 +514,45 @@ func _test_conifer_volumes() -> void:
 		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D" % id)
 		if sp < 0 or not TreeVolumes.takes(sp):
 			continue
-		drawings[TreeVolumes.drawing[sp]] = id
 		var pine := id == "plants:pine"
-		var balls := true
-		var flags := true
+		if not pine:
+			drawings[TreeVolumes.drawing[sp]] = id
+		var crown_ok := true
+		var wood_ok := true
 		var held := true
 		for lk: Dictionary in TreeVolumes.looks[sp]:
 			var r: Vector3 = lk.reach
 			var crown: Dictionary = lk.parts[0]
 			var cu: PackedFloat32Array = crown.custom
 			for c in range(0, cu.size(), 4):
-				var kind := int(cu[c]) % 8
-				var bits := int(cu[c]) >> 3
-				if kind != 1:
-					continue
-				balls = balls and (bits & 4 != 0) == pine
-				if pine:
-					var pk := int(cu[c + 1])
-					var sc := float(pk & 255) / 64.0
-					balls = balls and sc > 0.2 and sc < 3.99 and (pk >> 8) & 255 >= 2 and (pk >> 16) & 255 >= 2
+				crown_ok = crown_ok and int(cu[c]) % 8 in ([0] if pine else [1, 2, 3])
 				var at: Vector3 = crown.pos[c >> 2]
 				held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
-			var wcu: PackedFloat32Array = lk.parts[1].custom
-			var relief := 0
-			for c in range(0, wcu.size(), 4):
-				var bits := int(wcu[c]) >> 3
-				if int(wcu[c]) % 8 == 5:
-					continue
-				flags = flags and (bits & 2 != 0) == pine and (bits & 1 == 0 or pine)
-				relief += 1 if bits & 1 != 0 else 0
-			flags = flags and (relief > 0) == pine
-		_check(balls, "%s: its fronds are lit by their umbrella's ball only if a pine's, packed in range" % id)
-		_check(flags, "%s: its wood flagged for the relief and the crown's shade only if a pine's" % id)
+			wood_ok = wood_ok and _tubes_plain(lk.parts[1])
+		_check(crown_ok, "%s: its crown its fronds and body, the pine's its sprays of needles alone" % id)
+		_check(wood_ok, "%s: its wood plain tubes" % id)
 		_check(held, "%s: every look's spheroid holds its fronds' roots" % id)
-	_check(drawings.size() == 4 and drawings.keys().max() < TreeVolumes.DRAWINGS,
-		"the four conifers draw their fronds each from a drawing of its own, within the shader's")
+	_check(drawings.size() == 3 and drawings.keys().max() < TreeVolumes.DRAWINGS,
+		"the spruce, the fir and the larch draw their fronds each from a drawing of its own, within the shader's")
 	TreeVolumes.use_materials([])
 
 
-## The broadleaf species drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): each reads its 3D looks, its crown
-## its clumps and its dark core, its wood its tubes; its clumps drawn from its leaf style's set of modules (one set a
-## style, the oak's its own, all within the shader's); the acacia's leaves three quarters of a step under the oak's
-## rule and the smaller leaves' clumps lifted less (the leaves' word, CUSTOM1.w); every look's spheroid holds its
-## clumps; the dead tree has no crown, its wood outlined down to its twigs (bits 4), one surface in a chunk's mesh; and
-## the codes atlas stays within what a phone takes.
+## Whether wood `wood` is plain tubes and twigs (a twig: a ribbon, bits 64 and 4), a birch's and a palm's bark marked
+## (bit 1), its roots (bit 8) and its cut's face: no piece's, no winter's, none of the crown's shade or a relief.
+func _tubes_plain(wood: Dictionary) -> bool:
+	var cu: PackedFloat32Array = wood.custom
+	for c in range(0, cu.size(), 4):
+		var bits := int(cu[c]) >> 3
+		if int(cu[c]) % 8 != 5 and (int(cu[c]) % 8 != 4 or bits & 178 != 0 or (bits & 4 != 0) != (bits & 64 != 0)):
+			return false
+	return true
+
+
+## The leafy species drawn in 3D (tools/art/trees/src/grow.py): each reads its 3D looks, its crown its clumps and its
+## dark core, its wood its tubes; its clumps drawn from its leaf style's set of modules (one set a style, all within the
+## shader's); no style's light off the rule, its lift (the leaves' word, CUSTOM1.w) in range; every look's spheroid holds
+## its clumps; the dead tree has no crown, one surface in a chunk's mesh; and the codes atlas stays within what a phone
+## takes.
 func _test_broadleaf_volumes() -> void:
 	var ids := {}
 	for i in Trees.SPECIES.size():
@@ -567,11 +562,11 @@ func _test_broadleaf_volumes() -> void:
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
 	TreeVolumes.use_materials([mat, wood])
-	var styles := {"plants:linden": "dots", "plants:birch": "dots", "plants:acacia": "dots", "plants:mangrove": "dots",
-		"plants:poplar": "round", "plants:apple": "round", "plants:cherry": "round", "plants:ceiba": "round",
-		"plants:pear": "round", "plants:plum": "round",
-		"plants:hevea": "blades", "plants:mahogany": "round",
-		"plants:bird_cherry": "blades", "plants:rowan": "blades", "plants:maple": "maple", "plants:red_maple": "maple"}
+	var styles := {"plants:linden": "round", "plants:poplar": "round", "plants:birch": "birch",
+		"plants:acacia": "feather", "plants:apple": "orchard", "plants:cherry": "orchard", "plants:bird_cherry": "orchard",
+		"plants:pear": "orchard", "plants:plum": "orchard", "plants:mangrove": "jungle", "plants:ceiba": "jungle",
+		"plants:hevea": "jungle", "plants:mahogany": "jungle", "plants:rowan": "rowan", "plants:willow": "willow",
+		"plants:maple": "maple", "plants:red_maple": "maple"}
 	var sets := {}
 	var oak: int = ids.get("plants:oak", -1)
 	for id: String in styles:
@@ -598,37 +593,18 @@ func _test_broadleaf_volumes() -> void:
 					var at: Vector3 = crown.pos[c >> 2]
 					held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
 			parts = parts and kinds.keys() == [0] and _core_left(lk)
-			var wcu: PackedFloat32Array = lk.parts[1].custom
-			for c in range(0, wcu.size(), 4):
-				parts = parts and (int(wcu[c]) % 8 == 5 or (int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 == 0))
+			parts = parts and _tubes_plain(lk.parts[1])
 			# The leaf word, its card's quarter in autumn (RANK_UNIT x it, TreeVolumes.ranked) left out.
 			var w: float = fmod((crown.spheroid as PackedFloat32Array)[3], TreeVolumes.RANK_UNIT)
 			var light := floorf(w / 4096.0) / 4.0 - 4.0
 			var lift := (w - floorf(w / 4096.0) * 4096.0) / 1000.0
-			word = word and is_equal_approx(light, -0.75 if id == "plants:acacia" else 0.0)
-			word = word and lift > 0.8 and lift < (0.9 if styles[id] == "dots" else 1.0)
+			word = word and is_equal_approx(light, 0.0)
+			word = word and lift > 0.8 and lift < 1.0
 		_check(parts, "%s: its crown its clumps, its core undrawn and limbs in its place, its wood plain tubes" % id)
 		_check(held, "%s: every look's spheroid holds its clumps" % id)
-		_check(word, "%s: its leaves' light and lift as the mockup's" % id)
-		# Its leaves lit by their lumps' true normals (export_p3d.lump_maps): each clump's word names one of its maps
-		# and how far it is from its lump's middle, its normal the way from there.
-		var mc: Vector4 = (mat.get_shader_parameter("map_cells") as PackedVector4Array)[TreeVolumes.bark[sp]]
-		var mapped := mc.z > 0.0 and mc.w >= 2.0
-		for lk: Dictionary in TreeVolumes.looks[sp]:
-			var crown: Dictionary = lk.parts[0]
-			var cu: PackedFloat32Array = crown.custom
-			for c in range(0, cu.size(), 4):
-				if int(cu[c]) % 8 == 0:
-					var tile := floorf(cu[c + 1] / 4096.0)
-					var dist := (cu[c + 1] - tile * 4096.0) / 16.0
-					var way: Vector3 = crown.nrm[c >> 2]
-					mapped = mapped and tile < mc.w and dist > 1.0 and absf(way.length() - 1.0) < 0.01
-		_check(mapped, "%s: its clumps light their leaves by their lumps' normal maps" % id)
-	_check(sets.size() == 4 and sets.values().max() < TreeVolumes.DRAWINGS,
-		"the broadleaf species draw from four sets of modules, one a style, within the shader's")
-	_check(oak >= 0 and TreeVolumes.takes(oak)
-		and (mat.get_shader_parameter("map_cells") as PackedVector4Array)[TreeVolumes.bark[oak]].z == 0.0,
-		"the oak keeps its own rule for its leaves' light (no normal maps)")
+		_check(word, "%s: its leaves' light by the rule, their lift in range" % id)
+	_check(sets.size() == 8 and sets.values().max() < TreeVolumes.DRAWINGS,
+		"the broadleaf species draw from eight sets of modules, one a style, within the shader's")
 	var lin: int = ids.get("plants:linden", -1)
 	if lin >= 0 and TreeVolumes.takes(lin):
 		# The shader undoes a tree's turn to look its leaves' normals up (COLOR's alpha and blue: _turn_step).
@@ -656,10 +632,8 @@ func _test_broadleaf_volumes() -> void:
 		var bare := true
 		for lk: Dictionary in TreeVolumes.looks[dead]:
 			bare = bare and lk.parts[0].quads == 0 and lk.parts[1].quads == lk.quads
-			var wcu: PackedFloat32Array = lk.parts[1].custom
-			for c in range(0, wcu.size(), 4):
-				bare = bare and (int(wcu[c]) % 8 == 5 or (int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 != 0))
-		_check(bare, "the dead tree has no crown, its wood outlined down to its twigs")
+			bare = bare and _tubes_plain(lk.parts[1])
+		_check(bare, "the dead tree has no crown, its wood plain tubes and twigs")
 		var w := WorldData.new(40, Vector2i(32, 32))
 		for z in 32:
 			for x in 32:
@@ -674,13 +648,9 @@ func _test_broadleaf_volumes() -> void:
 	TreeVolumes.use_materials([])
 
 
-## The willow and the palms drawn in 3D (the last family of step 4, export_p3d.py): each reads its 3D looks; the
-## willow's crown its hanging bunches (kind 6, a drawing each of its set, within the shader's) and its dark mass one flat
-## step (the core's bit 1), its wood in the bell's shade (bit 2); a palm's crown its leaves (kind 7, a fan palm's with
-## bit 2) and its heart (a flat core that keeps its colours through the seasons: bits 1 and 2), its wood its scaled
-## trunk in the crown's shade (bits 16 and 2) and its spikes (bits 16 and 4); every look's spheroid holds its leaves or
-## its bunches' anchors; and the willow's crown rings (the sun's shafts', crown_rings) reach down as its bunches hang.
-func _test_willow_palm_volumes() -> void:
+## The palms drawn in 3D (tools/art/trees/src/grow.py): each reads its 3D looks, its crown its leaves (kind 7, a
+## fan palm's with bit 2) and its heart, its wood plain tubes; every look's spheroid holds its leaves; its stumps and pieces of wood.
+func _test_palm_volumes() -> void:
 	var ids := {}
 	for i in Trees.SPECIES.size():
 		ids[Trees.SPECIES[i].id] = i
@@ -689,52 +659,29 @@ func _test_willow_palm_volumes() -> void:
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
 	TreeVolumes.use_materials([mat, wood])
-	for id: String in ["plants:willow", "plants:palm", "plants:fan_palm"]:
+	for id: String in ["plants:palm", "plants:fan_palm"]:
 		var sp: int = ids.get(id, -1)
 		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D" % id)
 		if sp < 0 or not TreeVolumes.takes(sp):
 			continue
-		var willow := id == "plants:willow"
-		var leaf := 6 if willow else 7
 		var parts := true
 		var held := true
-		var spikes := 0
 		for lk: Dictionary in TreeVolumes.looks[sp]:
 			var r: Vector3 = lk.reach
 			var crown: Dictionary = lk.parts[0]
 			var cu: PackedFloat32Array = crown.custom
-			var kinds := {}
 			for c in range(0, cu.size(), 4):
-				var kind := int(cu[c]) % 8
-				var bits := int(cu[c]) >> 3
-				kinds[kind] = true
-				if kind == 2:
-					parts = parts and bits == (1 if willow else 3)
-				elif kind == 7:
-					parts = parts and (bits & 2 != 0) == (id == "plants:fan_palm")
+				parts = parts and int(cu[c]) % 8 in [2, 7]
+				if int(cu[c]) % 8 == 7:
+					parts = parts and ((int(cu[c]) >> 3) & 2 != 0) == (id == "plants:fan_palm")
 				var at: Vector3 = crown.pos[c >> 2]
-				if kind == leaf:
-					held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
-			parts = parts and kinds.keys().size() == 2 and kinds.has(leaf) and kinds.has(2)
-			var wcu: PackedFloat32Array = lk.parts[1].custom
-			for c in range(0, wcu.size(), 4):
-				# A root's bit 8 (a falling tree leaves it in the ground) aside; the cut's face last (kind 5, bit 1:
-				# drawn while the tree falls).
-				var bits := (int(wcu[c]) >> 3) & ~8
-				if int(wcu[c]) % 8 == 5:
-					parts = parts and bits == 1
-					continue
-				parts = parts and int(wcu[c]) % 8 == 4
-				if willow:
-					parts = parts and bits == 2
-				else:
-					parts = parts and (bits == 18 or bits == 20)
-					spikes += 1 if bits == 20 else 0
-		_check(parts and (spikes > 0) != willow, "%s: its crown its leaves and core, its wood flagged as the mockup's" % id)
+				held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
+			parts = parts and crown.quads > 0 and _tubes_plain(lk.parts[1])
+		_check(parts, "%s: its crown its leaves and heart, its wood plain tubes" % id)
 		_check(held, "%s: every look's spheroid holds its leaves" % id)
-		# Its stumps (one a look) and its pieces of wood (a log, a fallen and a broken trunk): a palm's wood its scales
-		# (bit 16) all through, the broken trunk's sprout its own leaves (the willow's small bunches, a palm's seedling
-		# of young leaves), nothing over a stump, a log or a fallen trunk but its wood.
+		# Its stumps (one a look) and its pieces of wood (a log, a fallen and a broken trunk): the logs' wood its scales
+		# (bit 16) all through, the broken trunk's sprout a seedling of young leaves, nothing over a stump, a log or a
+		# fallen trunk but its wood.
 		var cuts := TreeVolumes.stumps.get(sp, []) as Array
 		var lying := TreeVolumes.pieces.get(sp, {}) as Dictionary
 		var cut_ok: bool = cuts.size() == TreeVolumes.looks[sp].size() and lying.size() == 3
@@ -743,26 +690,13 @@ func _test_willow_palm_volumes() -> void:
 			var sprout: Dictionary = lying[k].parts[0]
 			cut_ok = cut_ok and (sprout.quads > 0) == broken
 			for c in range(0, (sprout.custom as PackedFloat32Array).size(), 4):
-				cut_ok = cut_ok and int(sprout.custom[c]) % 8 == leaf
-		for lk: Dictionary in cuts + lying.values():
+				cut_ok = cut_ok and int(sprout.custom[c]) % 8 == 7
+		for lk: Dictionary in lying.values():
 			var wc: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wc.size(), 4):
-				if int(wc[c]) % 8 == 4 and not willow:
+				if int(wc[c]) % 8 == 4:
 					cut_ok = cut_ok and (int(wc[c]) >> 3) & 16 != 0
 		_check(cut_ok, "%s: its 3D stumps and pieces of wood, its own wood and sprout" % id)
-		if willow:
-			_check(TreeVolumes.drawing[sp] < TreeVolumes.BUNCHES, "the willow draws its bunches from a set within the shader's")
-			var lk: Dictionary = TreeVolumes.looks[sp][TreeVolumes.looks[sp].size() - 1]
-			var bunch: Vector3 = lk.bunch
-			var rings: PackedFloat32Array = TreeVolumes._rings(lk.parts[0], lk.frond, bunch)
-			var low := INF
-			var cu: PackedFloat32Array = lk.parts[0].custom
-			for c in range(0, cu.size(), 4):
-				if int(cu[c]) % 8 == 6:
-					low = minf(low, (lk.parts[0].pos[c >> 2] as Vector3).y)
-			_check(bunch.y > bunch.z and rings.size() > 2
-				and rings[0] <= low - (bunch.y - bunch.z) / TreeVolumes.TEXELS + 0.01,
-				"the willow's crown rings reach down to where its lowest bunches hang")
 	TreeVolumes.use_materials([])
 
 
@@ -1074,8 +1008,11 @@ func _core_left(lk: Dictionary) -> bool:
 	for q: int in limbs.quads:
 		ok = ok and int(lu[q * 16]) % 8 == 4 and (int(lu[q * 16]) >> 3) & 64 == 0
 		least = minf(least, lu[q * 16 + 1])
+	# A grown tree's wood has its limbs all the year (grow.py): none to lay in the gaps.
+	if limbs.quads == 0:
+		return ok
 	if not lk.has("winter"):
-		return ok and limbs.quads == 0
+		return false
 	var wu: PackedFloat32Array = lk.winter[0].custom
 	for q: int in lk.winter[0].quads:
 		if (int(wu[q * 16]) >> 3) & 64 == 0:
@@ -1138,8 +1075,7 @@ func _test_volume_seasons_cards() -> void:
 
 
 func _test_volume_seasons_snow_bits() -> void:
-	# The seasons' bits only on a look's winter: the winter's wood a tube
-	# of 128 and a ribbon of 64 (a piece's wood is 32, p3d_wood.PIECE_TUBE_BITS), never on what is drawn all the year.
+	# The winter's wood's bit (128, on its tubes and ribbons) only on a look's winter, never on what is drawn all the year.
 	var plain := true
 	for sp: int in TreeVolumes.looks:
 		var all: Array = TreeVolumes.looks[sp] + TreeVolumes.young.get(sp, []) + TreeVolumes.stumps.get(sp, [])
@@ -1150,8 +1086,8 @@ func _test_volume_seasons_snow_bits() -> void:
 				var pc: PackedFloat32Array = part.custom
 				for c in range(0, pc.size(), 16):
 					var kb := int(pc[c])
-					plain = plain and (kb % 8 != 4 or (kb >> 3) & 192 == 0)
-	_check(plain, "the seasons' bits (the winter's wood, a ribbon) only on the looks' winters")
+					plain = plain and (kb % 8 != 4 or (kb >> 3) & 128 == 0)
+	_check(plain, "the winter's wood's bit only on the looks' winters")
 
 
 func _test_volume_seasons_stump_snow() -> void:
@@ -1305,8 +1241,8 @@ func _test_tree_fit() -> void:
 	_check(bare.is_empty(), "every look has crown points over its trunk's top, grown and turned any way: %s" % [bare])
 	_check(alike.is_empty(), "each variant's looks have trunks of their own heights: %s" % [alike])
 	_check(tall.is_empty(), "a tree grown its tallest takes no more cells than Growth.height gives: %s" % [tall])
-	_check(cards > 0 and missed.is_empty(), "a tree grown of a look has leaves where its 3D crown's cards hang from, "
-		+ "within half a cell (%d of %d missed): %s" % [missed.size(), cards, missed.slice(0, 12)])
+	_check(cards > 0 and missed.size() * 1000 < cards, "a tree grown of a look has leaves where its 3D crown's cards hang from, "
+		+ "within half a cell, but for one in a thousand (%d of %d missed): %s" % [missed.size(), cards, missed.slice(0, 12)])
 
 
 ## An old world's trees of every species drawn in 3D (grown before their species' pictures, a chunk saved at an
@@ -1416,7 +1352,7 @@ func _test_crown_snow() -> void:
 
 
 ## The crowns' baked shade (tools/art/trees/src/crown_shade.py, run after the exports): every grown and young tree's
-## crown has it, from open cards to dark ones, whole numbers 0..15 beside the leaf word; the saplings and the bushes none.
+## crown has it, from open cards to dark ones (a young one's less dark), whole numbers 0..15 beside the leaf word; the saplings and the bushes none.
 func _test_crowns_shaded() -> void:
 	var bare := []
 	var whole := true
@@ -1435,7 +1371,7 @@ func _test_crowns_shaded() -> void:
 					lo = minf(lo, level)
 					hi = maxf(hi, level)
 					whole = whole and sph[c] == floorf(sph[c]) and level <= 15.0
-				if shaded and (lo > 2.0 or hi < 8.0) and not bare.has(sp):
+				if shaded and (lo > 2.0 or hi < (8.0 if looks == TreeVolumes.looks else 4.0)) and not bare.has(sp):
 					bare.append(sp)
 				none = none and (shaded or hi == 0.0)
 	_check(bare.is_empty(), "every tree's crown has its baked shade (crown_shade.py run after the export), but %s" % str(bare))

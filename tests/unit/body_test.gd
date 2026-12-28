@@ -1352,8 +1352,12 @@ func _test_ground_bush_garden() -> void:
 	# The bush garden lies east, beyond the area above.
 	gen.generate_area(Vector2i(3, -1), Vector2i(8, 2))
 	# (The manor's bushes lie north, out of these chunks.)
-	_check(w.bushes.size() == gen.plan_bushes().filter(func(b: Array) -> bool:
-		return not TestGround.MANOR.has_point(Vector2i(b[0], b[1]))).size(), "every bush of the plan grows")
+	var stood := {}
+	for b: Vector3i in w.bushes:
+		stood[Vector2i(b.x, b.z)] = true
+	var missing: Array = gen.plan_bushes().filter(func(b: Array) -> bool:
+		return not TestGround.MANOR.has_point(Vector2i(b[0], b[1])) and not stood.has(Vector2i(b[0], b[1])))
+	_check(missing.is_empty(), "every bush of the plan grows, but %s" % [missing])
 
 
 func _test_ground_stream() -> void:
