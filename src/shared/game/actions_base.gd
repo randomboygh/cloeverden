@@ -17,12 +17,15 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Stock := preload("res://src/shared/game/stock.gd")
 const CELL := WorldData.CELL
 ## How far from the body a thing on the ground or a placed thing is taken or used, in
 ## world units (five cells, half of Tools.PLACE_REACH; Gathering.REACH), and what the rules
 ## let pass over it and over a tool's reach: the body the server knows lags a step
 ## behind the player's (С6, plan/architecture/server.md).
 const HAND_REACH := 2.5
+## The same for what stores things: a chest, a boat's cargo, the bags of a tame animal, as far as one crafts from them.
+const STORE_REACH := Stock.REACH
 const REACH_SLACK := 1.5
 ## A cracked cell (building decay, WorldData.cracks) takes this share of a swing to break.
 const CRACKED_SWING := 0.5
@@ -105,10 +108,10 @@ func too_far(who, cell: Vector3i, reach: int) -> bool:
 
 
 ## Whether world point `at` is within the hand's reach of `who` (HAND_REACH with the
-## slack): a thing on the ground, a placed thing, a chest.
-static func within_hand(who, at: Vector3) -> bool:
+## slack): a thing on the ground, a placed thing; with `store` one that stores things (STORE_REACH).
+static func within_hand(who, at: Vector3, store := false) -> bool:
 	var from: Vector3 = who.position
-	return at.distance_to(from + Vector3(0.0, 0.5, 0.0)) <= HAND_REACH + REACH_SLACK
+	return at.distance_to(from + Vector3(0.0, 0.5, 0.0)) <= (STORE_REACH if store else HAND_REACH) + REACH_SLACK
 
 
 ## Where a thing let go in `cell` comes to lie: on the ground under it, in world units.

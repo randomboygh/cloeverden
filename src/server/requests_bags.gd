@@ -192,11 +192,11 @@ func _chests_beyond(where: Variant, from) -> Array:
 
 
 ## What the ordinary chests (Items.is_chest: never a drying rack, a trap or a box for
-## travellers, decision 236) within the hand's reach that `who` may open (Territory "chests")
+## travellers, decision 236) within a store's reach that `who` may open (Territory "chests")
 ## hold, nearest first: where things go without the player naming the store.
 func _plain_chests() -> Array:
 	return session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
-		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who, true).map(func(e: Dictionary) -> Variant: return e.items)
+		WorldActions.STORE_REACH + WorldActions.REACH_SLACK, who, true).map(func(e: Dictionary) -> Variant: return e.items)
 
 
 ## The favourites of the player a request brings (`given`, whatever a client sent): only ids, as

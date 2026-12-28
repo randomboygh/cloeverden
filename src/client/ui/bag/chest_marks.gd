@@ -19,6 +19,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const PlaceMarks := preload("res://src/client/game/place_marks.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Stock := preload("res://src/shared/game/stock.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
@@ -31,9 +32,8 @@ const NEAR := 2.5
 const STAND_MSEC := 2000
 const STAND_ROOM := 0.3
 const STAY_MSEC := 4000
-## How far from the player the chests show what they hold then (world units): farther than the hands open one, as a pin
-## tells which to go to.
-const SHOWN := 6.0
+## How far from the player the chests show what they hold then (world units): as far as the bag shows them and a tap opens.
+const SHOWN := Stock.REACH
 ## The plate's side, the picture's (an item's icon) and the tip's height, in pixels of the pin.
 const SIDE := 18
 const PICTURE := 12
@@ -238,7 +238,7 @@ func _on_the_way() -> bool:
 ## The ordinary chests no farther than `r` world units from the player (every thing, `held`; every storage and the cargoes
 ## of the boats, while something is searched for).
 func _within(r: float) -> Array:
-	var here: Vector3 = game.player.position
+	var here: Vector3 = game.player.position + Vector3(0.0, 0.5, 0.0)
 	var lo := Vector2i(floori((here.x - r) / WorldData.CELL), floori((here.z - r) / WorldData.CELL))
 	var hi := Vector2i(floori((here.x + r) / WorldData.CELL), floori((here.z + r) / WorldData.CELL))
 	var out := []

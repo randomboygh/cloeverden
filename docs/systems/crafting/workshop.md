@@ -56,7 +56,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
 - `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`), builds the blueprint's blocks
   from (`Plans.stock_of`) and lights and feeds a fire from (`Placed.light`, `feed`), all three by `Stock.of(who, placed)`:
   the bag and the chests near it
-  may open (`Placed.chests_near`: within `Stock.REACH` = `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
+  may open (`Placed.chests_near`: within `Stock.REACH` = `Workshop.CHEST_REACH`, 5 units, as far as a chest opens, and in a claim only
   with its «chests» right; everything that stores, a rack or the travellers' box too), nearest first, counted as one bag (`count`) and spent from the bag first, then the
   chests (`remove`); tools only from the bag (`slots`). The
   workshop's `why_not`, `start`, `dye_why_not` and `waits_for` (what a job keeps) and the craft tab

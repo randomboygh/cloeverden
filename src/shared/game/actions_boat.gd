@@ -484,13 +484,13 @@ func take_vessel(who, id: int) -> bool:
 
 
 ## The cargo (an Inventory) of vessel `id` when `who` may reach into it: alive, sitting in
-## it or within the hand's reach of its hull (Vessels.far_to), with the right to the chests
+## it or within a store's reach (STORE_REACH) of its hull (Vessels.far_to), with the right to the chests
 ## where it floats (Territory "chests"); null otherwise or for a vessel that carries nothing.
 func cargo(who, id: int):
 	var v: Dictionary = vessels.of(id)
 	if v.is_empty() or v.get("items") == null or who.is_dead():
 		return null
-	if vessel_id(who) != id and (VesselsScript.far_to(v, who.position) > HAND_REACH + REACH_SLACK
+	if vessel_id(who) != id and (VesselsScript.far_to(v, who.position) > STORE_REACH + REACH_SLACK
 			or absf(v.at.y - who.position.y) > 2.0):
 		return null
 	if not _may(who, _cell_of(v.at), "chests"):

@@ -310,7 +310,9 @@ func _reached(thing: Dictionary) -> bool:
 
 ## How far the hands reach for `thing`, in world units, as Gathering.target_at.
 func _reach_of(thing: Dictionary) -> float:
-	return game.controls.tool_record().reach * CELL if thing.has("bush") else float(game.gathering.REACH)
+	if thing.has("bush"):
+		return game.controls.tool_record().reach * CELL
+	return float(game.gathering.reach_of(thing.prop) if thing.has("prop") else game.gathering.REACH)
 
 
 ## How far `cell` is from the body across the ground, in cells.
