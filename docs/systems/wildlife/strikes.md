@@ -15,7 +15,7 @@ bite takes is as it was (`bite`). One with `bite_ill` (the scorpion) gives that 
   - `sweep` (the bear): rears up, coming on slowly till `SWEEP_STOPS` from its foe (it pushes nobody), and strikes all within
     `SWEEP_REACH` before it (`SWEEP_CONE`).
   - `leap` (the wolf): goes round the person at `RING` (`circle`) and leaps from there; of a flock one at a time (`_its_turn`).
-  - `lunge` (the crocodile): throws itself straight at the person from `POUNCE_FROM`, a leap with no going round. With `ambush` it gives no
+  - `lunge` (the crocodile, the golden eagle): throws itself straight at the person from `POUNCE_FROM`, a leap with no going round. With `ambush` it gives no
     warning, gets at those in the water and at its edge and lets go of one who went off from it ([bog.md](bog.md)).
   - none: bites where it stands, `BITE_REACH` past both bodies.
 - **A spear held out** (`_spear_set`): one who stands with a spear drawn for `SPEAR_SET` 0.35 s and turned to the beast stops a rush

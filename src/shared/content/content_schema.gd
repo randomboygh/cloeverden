@@ -1103,6 +1103,8 @@ const SCHEMAS := {
 			"share": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "lives_in"},
 		}},
+		# The one of its `breeds` it looks like all the winter (a ptarmigan turns white); drawn so by the client alone.
+		"winter_breed": {"type": "string", "default": ""},
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
@@ -1168,6 +1170,17 @@ const SCHEMAS := {
 		# One that swims and `bites` lies in wait (WildlifeStrikes): it goes with no warning for whoever in its `sight` is in the
 		# water or within so many world units of it, and lets them be farther from it. 0: it does not.
 		"ambush": {"type": "float", "min": 0.0, "max": 8.0, "default": 0.0},
+		# The ways of the mountains' beasts (WildlifeHeights). `aloof`: it walks off from people and goes only for one who is alone,
+		# and only hungry. `soars`: a flyer that circles high for a while and comes down on its prey. `sentry`: the first of a
+		# family to see somebody whistles (its `alarm`, its `call` frames), then all hide in their home. `hoards`: it carries what
+		# it `lays` into its home by the mouthful (its `fetching` frames). `spars`: the breed whose males clash horns in autumn
+		# (their `attack` frames, the sound `clash`).
+		"aloof": {"type": "bool", "default": false},
+		"soars": {"type": "bool", "default": false},
+		"sentry": {"type": "bool", "default": false},
+		"hoards": {"type": "bool", "default": false},
+		"spars": {"type": "string", "default": ""},
+		"clash": {"type": "sound", "default": ""},
 		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
 		# the ring it goes round them at, a `lunge` straight at them, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
 		# of its `attack` that show it (the rest are the blow).

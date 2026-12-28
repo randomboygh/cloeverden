@@ -206,6 +206,18 @@ const SOUNDS := {
 	"viper_hiss": ["animals/viper", 2, false],
 	"heron": ["animals/heron", 3, false],
 	"grouse": ["animals/grouse", 3, false],
+	"snow_leopard": ["animals/snow_leopard", 3, false],
+	"snow_leopard_growl": ["animals/snow_leopard", 2, false],
+	"ibex": ["animals/ibex", 3, false],
+	"ibex_snort": ["animals/ibex", 2, false],
+	"ibex_clash": ["animals/ibex", 3, false],
+	"yak": ["animals/yak", 3, false],
+	"yak_snort": ["animals/yak", 2, false],
+	"yak_calf": ["animals/yak", 2, false],
+	"marmot_whistle": ["animals/marmot", 3, false],
+	"pika": ["animals/pika", 3, false],
+	"eagle": ["animals/eagle", 3, false],
+	"ptarmigan": ["animals/ptarmigan", 3, false],
 	# A hoof of one ridden coming down (Horseback).
 	"hoof": ["animals/horse", 4, false],
 	# A jet of milk into the pail (Controls._did).
@@ -2136,6 +2148,144 @@ func _chuf(high: float, long: float) -> PackedFloat32Array:
 	var breath := _rolled(Synth.mix(_even(air), _even(throat), 0.6), 38.0, 0.5)
 	breath = Synth.shape(breath, func(t: float, l: float) -> float: return smoothstep(0.0, 0.3 * l, t) * pow(smoothstep(l, 0.35 * l, t), 1.5))
 	return _add(b, Synth.lowpass(breath, 2600.0), 0.75, 0.12)
+
+
+## A snow leopard's: it does not roar. A soft chuff, the breath fluttering through its nose, twice or three times; or, now and
+## then, its long hoarse yowl over the slopes.
+func _snow_leopard(v: int) -> PackedFloat32Array:
+	if v % 3 == 2:
+		var yowl := Synth.lowpass(_row("cat", [[0, 0.52, 1.25, 1.0, 0.0]]), 2100.0)
+		return Synth.normalize(_open_air(_rolled(yowl, 40.0, 0.35), 0.08), 0.5)
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	for i in 2 + v % 2:
+		var puff := _rolled(Synth.lowpass(_said("puff", i + v, 0.72, 0.62), 1900.0), 27.0, 0.9)
+		b = _add(b, Synth.normalize(puff, 1.0), [1.0, 0.8, 0.6][i], at)
+		at += puff.size() / float(Synth.RATE) + 0.1
+	return Synth.normalize(b, 0.6)
+
+
+## Its growl as it warns: a smaller chest than a lion's, the pulses quicker, a hiss of breath over them.
+func _snow_leopard_growl(v: int) -> PackedFloat32Array:
+	var b := _row("roar", [[[1, 0.86, 1.3, 1.0, 0.0]], [[2, 0.9, 1.0, 0.7, -0.15], [1, 0.82, 1.1, 1.0, 0.0]]][v % 2])
+	b = _add(b, _row("hiss", [[v % 2, 0.72, 0.8, 1.0, 0.0]]), 0.28, 0.3)
+	return Synth.normalize(Synth.shape(b, func(t: float, l: float) -> float: return lerpf(0.45, 1.0, smoothstep(0.0, 0.6 * l, t)) * smoothstep(l, 0.8 * l, t)), 0.55)
+
+
+## An ibex's bleat: a goat's, lower and short, with the mountain behind it.
+func _ibex(v: int) -> PackedFloat32Array:
+	return Synth.normalize(_open_air(_row("goat", [
+		[[3, 0.8, 0.7, 1.0, 0.0]],
+		[[5, 0.82, 0.6, 0.8, 0.16], [0, 0.72, 0.7, 1.0, 0.0]],
+		[[7, 0.75, 0.75, 1.0, 0.0]],
+	][v % 3]), 0.1), 0.45)
+
+
+## An ibex startled: a sharp blow through the nose, half a whistle, once or twice.
+func _ibex_snort(v: int) -> PackedFloat32Array:
+	return Synth.normalize(_row("puff", [
+		[[0, 1.2, 0.4, 1.0, 0.0]],
+		[[2, 1.25, 0.5, 0.8, 0.14], [2, 1.15, 0.6, 1.0, 0.0]],
+	][v % 2], 0.05), 0.4)
+
+
+## Two pairs of horns clashing: a hard dry crack, the hollow knock of the horn under it, a rattle as they slide apart, the rocks
+## giving it back.
+func _ibex_clash(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.4)
+	var knock := func(at: float, level: float, high: float) -> void:
+		var crack := Synth.env(Synth.highpass(Synth.white(0.03, rng), 1800.0), 0.0005, 0.004)
+		b = _add(b, Synth.normalize(crack, 1.0), 0.45 * level, at)
+		for one: Array in [[410.0, 7.0, 0.05, 1.0], [930.0, 9.0, 0.035, 0.8], [1720.0, 8.0, 0.02, 0.5]]:
+			var ring := Synth.bandpass(Synth.white(0.2, rng), one[0] * high * rng.randf_range(0.96, 1.04), one[1])
+			b = _add(b, Synth.normalize(Synth.env(ring, 0.001, one[2]), 1.0), one[3] * level, at)
+	knock.call(0.0, 1.0, [1.0, 0.92, 1.07][v % 3])
+	knock.call(rng.randf_range(0.02, 0.035), 0.55, 1.15)
+	for i in 2 + v % 2:
+		knock.call(0.11 + 0.055 * i + rng.randf_range(0.0, 0.02), 0.2 - 0.04 * i, 1.3)
+	return Synth.normalize(_open_air(b, 0.14), 0.6)
+
+
+## A yak does not moo: it grunts, deep and short, a few times over.
+func _yak(v: int) -> PackedFloat32Array:
+	return _grunts([
+		[[0, 0.7, 1.3, 0.8, 0.22], [3, 0.66, 1.4, 1.0, 0.0]],
+		[[1, 0.72, 1.3, 1.0, 0.18], [0, 0.68, 1.3, 0.8, 0.25], [3, 0.7, 1.2, 0.6, 0.0]],
+		[[3, 0.62, 1.7, 1.0, 0.0]],
+	][v % 3], 420.0, 1800.0)
+
+
+## A yak's grunts: a boar's, with the nose they come through (`nose` Hz) in front, so that a phone's small speaker gives them too.
+func _grunts(says: Array, nose: float, dull: float) -> PackedFloat32Array:
+	var b := Synth.lowpass(_row("boar", says), dull)
+	return Synth.normalize(Synth.mix(Synth.gain(Synth.normalize(b, 1.0), 0.5), Synth.normalize(Synth.bandpass(b, nose, 1.4), 1.0)), 0.6)
+
+
+## Its snort at one who comes too near: one deep blow, or two.
+func _yak_snort(v: int) -> PackedFloat32Array:
+	return Synth.normalize(_rolled(_row("puff", [[[0, 0.75, 0.8, 1.0, 0.0]], [[2, 0.8, 0.9, 0.8, 0.1], [0, 0.72, 0.8, 1.0, 0.0]]][v % 2]), 26.0, 0.5), 0.5)
+
+
+## Its calf's grunts: higher, thinner and quick.
+func _yak_calf(v: int) -> PackedFloat32Array:
+	return _grunts([
+		[[1, 1.35, 0.8, 1.0, 0.12], [0, 1.4, 0.75, 0.8, 0.0]],
+		[[3, 1.3, 1.1, 1.0, 0.0]],
+	][v % 2], 800.0, 3000.0)
+
+
+## A marmot's whistle at a stranger, heard over the whole slope: a sharp cry that leaps up and falls, once or a few times running.
+## Its throat makes it, not its lips: some breath in it, and no two alike.
+func _marmot_whistle(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	var many: int = [1, 4, 2][v % 3]
+	for i in many:
+		var long := rng.randf_range(0.26, 0.32) if many < 3 else rng.randf_range(0.13, 0.17)
+		var high := rng.randf_range(2450.0, 2620.0)
+		var way := func(t: float) -> float:
+			var k := t / long
+			return high * (0.8 + 0.24 * smoothstep(0.0, 0.16, k) - 0.24 * pow(maxf(0.0, k - 0.3) / 0.7, 1.4))
+		var cry := Synth.tone(long, way)
+		cry = Synth.mix(cry, Synth.tone(long, func(t: float) -> float: return 2.0 * way.call(t)), 0.16)
+		cry = Synth.mix(Synth.normalize(cry, 1.0), Synth.normalize(Synth.bandpass(Synth.white(long, rng), way, 5.0), 1.0), 0.22)
+		cry = Synth.shape(_rolled(cry, 55.0, 0.18), func(t: float, l: float) -> float: return smoothstep(0.0, 0.025, t) * pow(smoothstep(l, 0.35 * l, t), 1.3))
+		b = _add(b, cry, 1.0 - 0.1 * i, at)
+		at += long + rng.randf_range(0.1, 0.17)
+	return Synth.normalize(_open_air(b, 0.16), 0.42)
+
+
+## A pika's: a short nasal squeak, "eek", once or twice.
+func _pika(v: int) -> PackedFloat32Array:
+	return Synth.normalize(_open_air(_row("squeal", [
+		[[0, 2.0, 0.22, 1.0, 0.0]],
+		[[1, 2.1, 0.2, 1.0, 0.14], [0, 2.0, 0.2, 0.8, 0.0]],
+		[[1, 1.9, 0.26, 1.0, 0.0]],
+	][v % 3], 0.04), 0.06), 0.35)
+
+
+## A golden eagle's: a thin yelp for so big a bird, "kyek, kyek", a few in a row, each sinking.
+func _eagle(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	for i: int in [3, 4, 2][v % 3]:
+		# A chick's peep rises: turned end to end it sinks, as an eagle's does.
+		var yelp := _said("chick", i + v, (0.6 - 0.02 * i) * rng.randf_range(0.97, 1.03), 2.1)
+		yelp.reverse()
+		b = _add(b, Synth.fade(yelp, 0.012, 0.06), 1.0 - 0.12 * i, at)
+		at += yelp.size() / float(Synth.RATE) + rng.randf_range(0.12, 0.2)
+	return Synth.normalize(_open_air(Synth.lowpass(b, 4200.0), 0.12), 0.42)
+
+
+## A ptarmigan's: a dry croak that rattles like a stick along a fence, slower to its end, and a few clucks after it.
+func _ptarmigan(v: int) -> PackedFloat32Array:
+	var croak := _rolled(Synth.lowpass(_row("crow", [[[2, 0, 5][v % 3], 0.78, 1.15, 1.0, 0.0]]), 2600.0), 23.0, 0.95)
+	if v % 3 == 2:
+		return Synth.normalize(croak, 0.42)
+	var says := []
+	for i in 3 + v % 2:
+		says.append([[1, 3, 4][i % 3], 0.75, 0.9, 0.9 - 0.12 * i, 0.05 + 0.02 * i])
+	return Synth.normalize(_add(croak, _row("hen", says, 0.04), 0.7, float(croak.size()) / Synth.RATE + 0.04), 0.42)
 
 
 ## A hoof on the ground: a dull thud, the hollow knock of the horn over it, a little earth.

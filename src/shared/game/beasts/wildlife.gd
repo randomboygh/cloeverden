@@ -1,4 +1,4 @@
-extends "res://src/shared/game/beasts/wildlife_shore.gd"
+extends "res://src/shared/game/beasts/wildlife_heights.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -35,7 +35,8 @@ extends "res://src/shared/game/beasts/wildlife_shore.gd"
 ## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger,
 ## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
 ## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← wildlife_traps (caught in a pit or a snare) ←
-## wildlife_shore (the beasts of the water's edge: who freezes, who fishes) ←
+## wildlife_shore (the beasts of the water's edge: who freezes, who fishes) ← wildlife_heights (those of the mountains: who
+## keeps aside, soars, whistles, hoards, spars) ←
 ## this one, which runs them (update) and decides what each does (_decide).
 
 
@@ -48,6 +49,8 @@ const FAR_MOST := 16
 const LONGEST_STEP := 0.5
 ## How near (world units) its prey a beast of the night breaks into a run (_raids).
 const RAID_RUSH := 4.0
+## The states of one of a flock that frighten the others.
+const ALARMS := ["flee", "whistle"]
 
 ## Where in the list the steps of those no one looks at begin in the next update: the
 ## ones the last one left out (see FAR_MOST).
@@ -194,12 +197,14 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	var watch := Vector3.INF
 	var watch_d := INF
 	var watch_what := ""
+	if spec.sentry and _to_ground(a):
+		return
 	if a.owner < 0 and AiRules.is_threat(a.kind, AiRules.HUMAN):
 		# A person within its notice (WARY of its sight, less for one stalking) startles
 		# it; once fleeing it stays wary until they are out of sight, so it does not
 		# wander back at the edge of its fear. One that is tamed by hand does not flee
 		# from a person holding its food. A mother does not leave her young: she looks at them, and keeps them off (_fights).
-		var stays := _guards(a) and _fighter(a, spec) and a.hurt <= 0.0
+		var stays := a.soar > 0.0 or _guards(a) and _fighter(a, spec) and a.hurt <= 0.0
 		for who in people:
 			if not spec.tame_food.is_empty() and a.hurt <= 0.0 and who.held() in spec.tame_food:
 				continue
@@ -250,7 +255,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if what == NOBODY and lead == null:
 			continue
 		for o: Animal in by_kind.get(kind, []):
-			if o == a or o.gone or o.inside() or (what == NOBODY and o.state != "flee"):
+			if o == a or o.gone or o.inside() or (what == NOBODY and not o.state in ALARMS):
 				continue
 			var d2 := a.pos.distance_squared_to(o.pos)
 			if d2 > sight2:
@@ -278,13 +283,15 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 						continue
 				prey = o
 				prey_d = d
-			elif o.state == "flee" and lead != null and _lead(o) == lead and a.pos.distance_to(o.fear) < sight:
+			elif o.state in ALARMS and lead != null and _lead(o) == lead and a.pos.distance_to(o.fear) < sight:
 				alarm = o.fear
 	# One of the flock fleeing frightens the rest.
 	if threat_pos == null and alarm != null:
 		threat_pos = alarm
 		threat_what = "alarm"
 	if _still_frozen(a) or threat_pos != null and _freezes(a, spec, threat_d, threat_what):
+		return
+	if threat_pos != null and _takes_cover(a, spec, threat_pos, threat_d, threat_what):
 		return
 	if threat_pos != null:
 		# Off the food it was at, too.
@@ -389,7 +396,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if spec.flies and not spec.fishes:
 			_lift_off(a)
 		return
-	if _day(a, spec, lead):
+	if _own_way(a, spec) or _day(a, spec, lead):
 		return
 	var was := a.state
 	a.state = "wander"
@@ -441,7 +448,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		var loves: bool = not spec.get("loves", []).is_empty()
 		var to: Variant = null if (spec.likes.is_empty() and not loves) or rng.randf() > (LOVE_CHANCE if loves else GRAZE_CHANCE) \
 				else _place(spec, a.pos, LOVE_REACH if loves else 6.0, false, 8 if loves else 4)
-		a.target = to if to != null else a.pos + Vector3(rng.randf_range(-6.0, 6.0), 0.0, rng.randf_range(-6.0, 6.0))
+		a.target = to if to != null else _stroll(a, spec)
 		a.cause = "graze" if to != null else ""
 		if dives(spec) and (was != "wander" or rng.randf() < DIVE_CHANCE):
 			# A new way at a new depth (after a fright, up again from the deep).
@@ -453,9 +460,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 
 
 ## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night. Nor does any
-## a young one of the wild, nor one caught in a trap.
+## a young one of the wild, nor one caught in a trap, nor a bird that keeps its owner company.
 static func _kept_one(o: Animal) -> bool:
-	return o.trap != null or AiRules.BORN.has(o.kind) or o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
+	var spec: Dictionary = AiRules.SPECIES[o.kind]
+	return o.trap != null or AiRules.BORN.has(o.kind) or o.owner >= 0 and (float(spec.get("eats", 0.0)) > 0.0 or Companions.keeps_company(spec))
 
 
 ## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
