@@ -75,7 +75,8 @@ func _made() -> Dictionary:
 	node.mesh = lines
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.extra_cull_margin = 4.0
+	# (The view leans what is high up aside, as for the fishing line.)
+	node.extra_cull_margin = 16.0
 	game.world_root.add_child(node)
 	return {"node": node, "lines": lines, "beast": null, "laid": []}
 

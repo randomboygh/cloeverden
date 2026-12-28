@@ -20,13 +20,14 @@ const SPRUNG_SCARES := 8.0
 const SPRUNG_SECONDS := 6.0
 const LET_OUT_RUNS := 8.0
 ## Where in the pit a beast stands (cells from its north-west corner): near the north side, in sight over the south edge; how
-## far about there it treads, and how near its walls it falls.
+## far about there it treads, and how far onto the cover it comes before that breaks.
 const PIT_SPOT := Vector2(1.5, 1.05)
 const PIT_TREADS := Vector2(0.45, 0.15)
-const PIT_WALL := 0.6
-## The ring round a snare's stem its beast tugs in (world units), the seconds it stands between two tugs, with nobody near and
+const PIT_EDGE := 0.3
+## The ring round a snare's stem its beast tugs in (world units), how far (radians) from due east or west, the seconds it stands between two tugs, with nobody near and
 ## with somebody within TUG_NEAR, and its pace then.
 const ROPE_LONG := Vector2(0.95, 1.3)
+const ROPE_SWING := 0.7
 const TUGS := Vector2(1.6, 4.0)
 const TUGS_NEAR := Vector2(0.3, 1.1)
 const TUG_NEAR := 5.0
@@ -92,10 +93,17 @@ func _treads_on(a: Animal) -> bool:
 	if placed == null or placed.set_traps.is_empty() or a.trap != null or a.owner >= 0 or a.gone or a.aloft():
 		return false
 	var e: Dictionary = placed.set_traps.get(Vector2i(floori(a.pos.x / CELL), floori(a.pos.z / CELL)), {})
-	if e.is_empty() or absf(a.pos.y - _level(e)) > MAX_STEP or not AiRules.is_large(a.kind, AiRules.SPECIES[a.kind]):
+	if e.is_empty() or Placed.is_pit(e) and not _well_on(e, a.pos) or absf(a.pos.y - _level(e)) > MAX_STEP or not AiRules.is_large(a.kind, AiRules.SPECIES[a.kind]):
 		return false
 	catch_in(e, a)
 	return true
+
+
+## Whether `at` is PIT_EDGE inside the edges of the cover `e`.
+static func _well_on(e: Dictionary, at: Vector3) -> bool:
+	var x: float = at.x / CELL - e.cell.x
+	var z: float = at.z / CELL - e.cell.z
+	return minf(x, z) >= PIT_EDGE and maxf(x, z) <= Placed.PIT_WIDE - PIT_EDGE
 
 
 ## The height (world units) of the ground round trap `e`, and of where its beast stands.
@@ -115,10 +123,10 @@ func catch_in(e: Dictionary, a: Animal) -> void:
 	if a.foe != null:
 		_calm_down(a)
 	if Placed.is_pit(e):
-		# It falls with what is left of its way, no nearer a wall than it stands.
-		var from := Vector2(e.cell.x, e.cell.z) * CELL
-		var far := (Placed.PIT_WIDE - PIT_WALL) * CELL
-		a.pos = Vector3(clampf(a.pos.x, from.x + PIT_WALL * CELL, from.x + far), _bottom(e), clampf(a.pos.z, from.y + PIT_WALL * CELL, from.y + far))
+		# It slides down to where it treads.
+		var spot := (Vector2(e.cell.x, e.cell.z) + PIT_SPOT) * CELL
+		var about := PIT_TREADS * CELL
+		a.pos = Vector3(clampf(a.pos.x, spot.x - about.x, spot.x + about.x), _bottom(e), clampf(a.pos.z, spot.y - about.y, spot.y + about.y))
 	_hold(a, e)
 	var mid := Placed.center(e)
 	startle(Vector2(mid.x, mid.z), SPRUNG_SCARES, SPRUNG_SECONDS)
@@ -170,6 +178,11 @@ func _hold(a: Animal, e: Dictionary) -> void:
 	a.vel = Vector2.ZERO
 	a.looked = Vector3(INF, 0.0, INF)
 	a.target = a.pos
+	if not Placed.is_pit(e):
+		# The first tug at once, away from the stem.
+		a.target = _spot_in(e, 1.0, signf(a.pos.x - Placed.rope_from(e).x))
+		a.target.y = a.pos.y
+		a.pace = TUG_PACE
 
 
 ## A step of `dt` seconds of beast `a` in its trap.
@@ -238,15 +251,18 @@ static func _within_blow(a: Animal, who) -> bool:
 	return off.length() <= a.radius + PERSON_RADIUS + HELD_REACH and absf(who.position.y - a.pos.y) <= HELD_HIGH
 
 
-## Somewhere the beast of trap `e` stands (`about` 0: the middle of it), on the level it is on.
-func _spot_in(e: Dictionary, about: float) -> Vector3:
+## Somewhere the beast of trap `e` stands (`about` 0: the middle of it), on the level it is on. The one in a snare keeps to the
+## east or the west of the stem (`side` 1, -1; 0: either), where the rope is in sight.
+func _spot_in(e: Dictionary, about: float, side := 0.0) -> Vector3:
 	var corner := Vector3(e.cell) * CELL
 	if Placed.is_pit(e):
 		var off := PIT_SPOT + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * PIT_TREADS * about
 		return corner + Vector3(off.x, 0.0, off.y) * CELL
 	var stem := Placed.rope_from(e)
 	var mid := Placed.center(e)
-	var way := Vector2(mid.x - stem.x, mid.z - stem.z).normalized() if about == 0.0 else Vector2.from_angle(rng.randf() * TAU)
+	var way := Vector2(mid.x - stem.x, mid.z - stem.z).normalized() if about == 0.0 else Vector2.from_angle(rng.randf_range(-ROPE_SWING, ROPE_SWING))
+	if about != 0.0 and (side < 0.0 or side == 0.0 and rng.randf() < 0.5):
+		way.x = -way.x
 	var at := stem + Vector3(way.x, 0.0, way.y) * rng.randf_range(ROPE_LONG.x, ROPE_LONG.y)
 	at.y = corner.y
 	return at

@@ -1050,6 +1050,7 @@ func way_of(a) -> String:
 ## The frame of its row animal `a` shows now.
 func _frame(a, look: Look, beat: float, now: float) -> int:
 	var k: Kind = looks[a.kind]
+	_in_pit(a, look, k.views)
 	# The leap out of the water comes last of all, past the death, as a horse's frames under its rider (astride).
 	var frames: int = k.frames - k.leap - k.ridden
 	var walk: int = k.walk
