@@ -42,6 +42,12 @@ voices, steps, quiet music from notes.
   the recordings: less breath and sharpness, a smoother pitch; 0 is as real as measured. An animal with no free recording borrows a
   near one's, higher or lower: the fox, the deer and the squirrel a dog's bark, the wolf's growl a dog's, the horse a foal's
   neigh, the donkey's foal a grown one's bray, the snorts and the hedgehog a pig's breath, the rabbit a pig's squeal.
+  The flocks are as `tame` as the rest. A throat that rolls (the raven, the heron) beats unevenly (`_rolled`): an even tremble
+  sounds like a machine. The ostrich is a bull's bellow with only its deep tones left, the grouse a hen's clucks and a breath.
+- How loud a voice is: equal peaks are not equally loud, so `Synth.heard` measures the loudest fifth of a second as the ear
+  hears it, and `_level` brings the variants of one voice within `UNEVEN` dB. With the sound's `volume` a big beast's call is
+  about -22 dB, a middle one's -23, a small or a young one's -25 to -27, a snort -28, a rustle -33; those heard from afar
+  (a rooster, a howl, cranes) -17 to -19. A new voice's `volume` is set to fit these.
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
   evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
   northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain
@@ -137,7 +143,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 - The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli, a flute, a kalimba, a lyre, bells): an item with `note_sound` is an instrument
   (`Tools.use_of` "play"); held, the action button says «Играть» and opens the music window (`MusicWindow`,
   [ui/hud.md](ui/hud.md)), or «Подыграть» when someone within `Music.JOIN_REACH` plays a melody (`Instruments.lead_near`).
-- The rule is the server's `src/shared/game/music.gd` (a module of the session, `Session.music`): live keys held and
+- The rule is the server's `src/shared/game/people/music.gd` (a module of the session, `Session.music`): live keys held and
   let go (`PLAY_NOTE` [semitone above C4, on]: within the item's `note_lowest`..`note_highest`, at most C3..C7
   `Melody.LOWEST_SEMI`..`HIGHEST_SEMI`; at most `NOTES_A_SECOND` struck a second and `MOST_KEYS` held; none while
   playing along with another's melody; put away or joining, the instrument lets them go), a melody of the player's from a step (`PLAY_MELODY`
@@ -168,13 +174,13 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   out while plain (`Melody.make`), so old saves and the presets' text keep their [step, row, length]. A melody is up
   to `MOST_STEPS` (1024) steps, `MOST_NOTES` a track, `MOST_MELODY_NOTES` in all (under the server socket's inbound
   buffer); a player keeps `MOST_KEPT_NOTES` in all their melodies (`Music.save` refuses more, the window says so).
-  Shared between players (copied, shared, pasted) it is ABC notation, standard 2.1 (`src/shared/game/melody_abc.gd`, user
+  Shared between players (copied, shared, pasted) it is ABC notation, standard 2.1 (`src/shared/game/people/melody_abc.gd`, user
   2026-12-15): `MelodyAbc.write` gives X, T (the name), M:4/4, L:1/8 (a step an eighth), Q:1/4= the pace, the voices
   named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`, `flute`, `kalimba`, `lyre`, `bells`; overlapping notes, or notes of
   another loudness, in more voices, `main2` …), K:C, then each voice's bars after `[V:id]`, so the text still reads
   with its line ends lost (a phone's paste field drops them); a sign where the bar does not give it yet, `!p!`, `!f!`
   where the loudness changes. `MelodyAbc.read` takes the first tune of any ABC text (a message round it, lines run
-  together) and plays all of it (user 2026-12-15, the test piece `tests/unit/carol_of_the_bells.abc`): fields, inline
+  together) and plays all of it (user 2026-12-15, the test piece `tests/unit/sound/carol_of_the_bells.abc`): fields, inline
   fields, voices (named as a track → that track, a percussion one → the drum, others → the tune, a note two voices
   play in unison kept once), the key's and the bar's accidentals (kept as the sharps and flats written), lengths,
   chords (each note its own length, the chord as long as its first), rests, ties, broken rhythm, tuplets, repeats with
@@ -191,7 +197,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
   here. The main menu's music editor has an `Instruments` of its own, `flat`: with no world and no ear its notes come
   from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
-- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, drawn by `tools/art/player_moves_art.gd`) as a gesture
+- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, drawn by `tools/art/player/player_moves_art.gd`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
   note heard (`Instruments._rise`, not for the editor's own notes), at most one each `TUNE_GAP` (0.25 s), and one each
@@ -202,7 +208,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   `Music.FIRE_REST` (×1.5) faster (`Character.music_rest`).
 - Tunes from the sea: a third of the message bottles (`resources/bottle`, `opens_or_chance`) hold a sheet of notes
   (`resources:sea_tune`) instead of the traveller's note. It comes with a number as its slot's text
-  (`Treasure.open`), from which `src/shared/game/sea_tune.gd` composes the same melody on the server and on every
+  (`Treasure.open`), from which `src/shared/game/people/sea_tune.gd` composes the same melody on the server and on every
   client (`Treasure.tune_of`, named one of the sheet's `tune_titles` by the number): the game's music's ways
   (`music_score.gd`) with a motif of its own, a random key, mode (major, minor, dorian, the two pentatonics), meter
   (4/4, 3/4, 6/8) and pace, 8–16 bars, the tune plus the gusli's chords (strummed or broken), the pipe's held tones and
@@ -226,7 +232,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 - The ball (`ball_kick`, three variants, louder the faster it goes: `BallView`) and the tall clock's stroke (`clock_strike`, `GardenDecor`) are
   made there too.
 
-**Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
+**Tests.** `tests/unit/sound/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 
 **In more detail.** The READMEs of the mods `content/sounds/` and `content/music/`, decisions 89 and 143 in
 `plan/decisions.md`.

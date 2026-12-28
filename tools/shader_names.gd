@@ -13,8 +13,8 @@ extends SceneTree
 
 const SaveGame := preload("res://src/client/save_game.gd")
 const SettingsFile := preload("res://src/client/ui/settings/settings.gd")
-const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
-const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const ShaderEntries := preload("res://src/client/view/shaders/shader_entries.gd")
+const ShaderWarmup := preload("res://src/client/view/shaders/shader_warmup.gd")
 const SHADERS := "res://shaders"
 ## Drawn to see what the engine does with an empty entry.
 const TRIAL := "shader_type spatial;\nrender_mode unshaded;\nvoid fragment() { ALBEDO = vec3(0.25, 0.5, 0.125); }\n"

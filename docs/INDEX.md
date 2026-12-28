@@ -43,7 +43,7 @@ edited by hand.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | layers, entry points, the modules of `Main`, the session and the server, signals, work by frames, how to extend | ACTIVE | change how systems link, add a system |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | the graph of layers and folders, nodes with many dependents, who is handed to whom during play | ACTIVE | what breaks from an edit |
 | [DECISIONS.md](DECISIONS.md) | architectural decisions with reasons and the numbers of the `plan/decisions.md` journal | ACTIVE | before changing a principle |
-| [ROADMAP.md](ROADMAP.md) | where the stages and the backlog are; technical debt T1–T11 and its state; stage reports | ACTIVE | plan work |
+| [TECH_DEBT.md](TECH_DEBT.md) | where the stages and the backlog are; technical debt T1–T11 and its state; stage reports | ACTIVE | plan work |
 | [generated/code-index.md](generated/code-index.md) | every script with the first line of its description, which folders load which (`tools/doc_index.py`) | generated | find a file by meaning |
 
 **Game systems**
@@ -103,14 +103,14 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [reports/weekly-audits/INDEX.md](reports/weekly-audits/INDEX.md), [reports/weekly-audits/OPEN_ISSUES.md](reports/weekly-audits/OPEN_ISSUES.md) | the weekly audits (Fridays, since 2026-11-14): a dated report each, their chronology, and the register of the problems still open | ACTIVE (the register); the reports ARCHIVED | what is broken or risky now, before planning a week |
-| [audit/SECURITY_AUDIT.md](audit/SECURITY_AUDIT.md), [audit/SECURITY_REMEDIATION_REPORT.md](audit/SECURITY_REMEDIATION_REPORT.md) | stage 7 (2026-11-06): the security audit, 22 findings, fixes, tests, residual risks | ARCHIVED | the history of the server's defence, what is left |
-| [audit/DOCUMENTATION_AUDIT.md](audit/DOCUMENTATION_AUDIT.md), [audit/DOCUMENTATION_UPDATE_REPORT.md](audit/DOCUMENTATION_UPDATE_REPORT.md) | stage 6 (2026-11-05): the documentation audit, what was fixed, discrepancies and questions | ARCHIVED | the history of the documentation |
-| [audit/TESTING_CI_AUDIT.md](audit/TESTING_CI_AUDIT.md), [planning/archive/TESTING_CI_ROADMAP.md](planning/archive/TESTING_CI_ROADMAP.md), [audit/TESTING_CI_REPORT.md](audit/TESTING_CI_REPORT.md) | stage 5 (2026-11-03): the audit of tests and CI, the plan (the «Next» section holds the open tasks), the result with measurements | ARCHIVED; the plan is DONE | the history and next steps of tests and CI |
-| [audit/CODEBASE_AUDIT.md](audit/CODEBASE_AUDIT.md), [planning/archive/REFACTORING_ROADMAP.md](planning/archive/REFACTORING_ROADMAP.md), [audit/REFACTORING_REPORT.md](audit/REFACTORING_REPORT.md), [audit/PERFORMANCE_REPORT.md](audit/PERFORMANCE_REPORT.md) | stage 4 (2026-11-01): 131 findings by system, the refactoring plan (what waits for the user's decision), what was done, measurements | ARCHIVED; the plan and reports are DONE | the code's technical debt, before fixing a system |
-| [audit/full-audit-2026-12-03/AUDIT.md](audit/full-audit-2026-12-03/AUDIT.md) | the full audit of 2026-12-03 (Godot run, failing scratch tests and measurements): 68 findings on bottlenecks and corner cases (10 High, no Critical), the fix order, the owner's decisions; the evidence by area in `areas/` | REPORT (dated; the open rows are the plan) | before touching world growth and chunk life, joins and rejoins, per-frame scans, death, beds and seats, snowdrifts, the knowledge book |
-| [audit/full-audit-2026-11-27/AUDIT.md](audit/full-audit-2026-11-27/AUDIT.md) | the full audit of 2026-11-27 (read-only, nothing run): 106 findings by importance in nine themes, the order to fix them, the owner's decisions; the evidence by area in `areas/` | REPORT (dated; the open rows are the plan) | before refactoring saves, `placed.gd`, `chunk_streamer.gd`, `server.gd`, `main.gd`, the tests |
-| [audit/AUDIT_REPORT.md](audit/AUDIT_REPORT.md), [audit/CLEANUP_REPORT.md](audit/CLEANUP_REPORT.md) | stage 0 (2026-10-30): the state, the findings, what was cleaned | ARCHIVED | the history of the reorganization |
-| [planning/](planning/), [planning/archive/](planning/archive/) | `planning/`: earlier hand-off notes, new ones go to the library's `planning/` (character animations); `planning/archive/`: finished and dropped plans (the relief mesher and its merge, the in-game editor, the stage roadmaps above, clothes and dyes, zones and creatures) | dated notes | pick up a thread's unfinished work; the history of a dropped plan |
+| [history/audit/SECURITY_AUDIT.md](history/audit/SECURITY_AUDIT.md), [history/audit/SECURITY_REMEDIATION_REPORT.md](history/audit/SECURITY_REMEDIATION_REPORT.md) | stage 7 (2026-11-06): the security audit, 22 findings, fixes, tests, residual risks | ARCHIVED | the history of the server's defence, what is left |
+| [history/audit/DOCUMENTATION_AUDIT.md](history/audit/DOCUMENTATION_AUDIT.md), [history/audit/DOCUMENTATION_UPDATE_REPORT.md](history/audit/DOCUMENTATION_UPDATE_REPORT.md) | stage 6 (2026-11-05): the documentation audit, what was fixed, discrepancies and questions | ARCHIVED | the history of the documentation |
+| [history/audit/TESTING_CI_AUDIT.md](history/audit/TESTING_CI_AUDIT.md), [history/plans/TESTING_CI_ROADMAP.md](history/plans/TESTING_CI_ROADMAP.md), [history/audit/TESTING_CI_REPORT.md](history/audit/TESTING_CI_REPORT.md) | stage 5 (2026-11-03): the audit of tests and CI, the plan (the «Next» section holds the open tasks), the result with measurements | ARCHIVED; the plan is DONE | the history and next steps of tests and CI |
+| [history/audit/CODEBASE_AUDIT.md](history/audit/CODEBASE_AUDIT.md), [history/plans/REFACTORING_ROADMAP.md](history/plans/REFACTORING_ROADMAP.md), [history/audit/REFACTORING_REPORT.md](history/audit/REFACTORING_REPORT.md), [history/audit/PERFORMANCE_REPORT.md](history/audit/PERFORMANCE_REPORT.md) | stage 4 (2026-11-01): 131 findings by system, the refactoring plan (what waits for the user's decision), what was done, measurements | ARCHIVED; the plan and reports are DONE | the code's technical debt, before fixing a system |
+| [history/audit/full-audit-2026-12-03/AUDIT.md](history/audit/full-audit-2026-12-03/AUDIT.md) | the full audit of 2026-12-03 (Godot run, failing scratch tests and measurements): 68 findings on bottlenecks and corner cases (10 High, no Critical), the fix order, the owner's decisions; the evidence by area in `areas/` | REPORT (dated; the open rows are the plan) | before touching world growth and chunk life, joins and rejoins, per-frame scans, death, beds and seats, snowdrifts, the knowledge book |
+| [history/audit/full-audit-2026-11-27/AUDIT.md](history/audit/full-audit-2026-11-27/AUDIT.md) | the full audit of 2026-11-27 (read-only, nothing run): 106 findings by importance in nine themes, the order to fix them, the owner's decisions; the evidence by area in `areas/` | REPORT (dated; the open rows are the plan) | before refactoring saves, `placed.gd`, `chunk_streamer.gd`, `server.gd`, `main.gd`, the tests |
+| [history/audit/AUDIT_REPORT.md](history/audit/AUDIT_REPORT.md), [history/audit/CLEANUP_REPORT.md](history/audit/CLEANUP_REPORT.md) | stage 0 (2026-10-30): the state, the findings, what was cleaned | ARCHIVED | the history of the reorganization |
+| [history/plans/](history/plans/) | an earlier hand-off note (character animations; new ones go to the library's `planning/`); finished and dropped plans (the relief mesher and its merge, the in-game editor, the stage roadmaps above, clothes and dyes, zones and creatures) | dated notes | pick up a thread's unfinished work; the history of a dropped plan |
 | [specifications/BUNDLE_SYSTEM_READINESS.md](specifications/BUNDLE_SYSTEM_READINESS.md) | readiness for the bundle system (stage 0) and the answers to its questions | ARCHIVED | the history of decision 152 |
 
 
@@ -118,14 +118,14 @@ edited by hand.
 
 | What | Where |
 |---|---|
-| The index and the decision journal | `plan/README.md` and `plan/decisions.md` |
+| The index and the decision journal | `plan/README.md`; `plan/decisions.md` (the list by number), `plan/decisions/<topic>.md` (the full texts) |
 | The MVP stages and their state | `plan/mvp.md` |
 | The backlog (the only task list, GitHub Issues are not kept) | `plan/backlog.md` |
 | Game design by topic | `plan/design/*.md` |
 | Implementation details: rendering, performance, mods, the server | `plan/architecture/rendering.md`, `performance.md`, `modding.md`, `server.md` (the server is built, stages С1–С7) |
 | The editor's design; builds and hosting | `plan/architecture/editor.md` (built, [systems/content.md](systems/content.md) has the code), `deployment.md`; the early idea of the network `networking.md` is DEPRECATED, replaced by `server.md` |
 | The history of closed topics (variants, rounds, old measurements, finished plans) | `plan/history/*.md` |
-| Screenshots by topic (the index is in its README) | `cloeverden-builds/` |
+| Screenshots by topic (each section's index is in its README) | `cloeverden-builds/<section>/` |
 | The stages' specs: 0 (audit), the bundle system, 4 (refactoring), 5 (tests and CI), 6 (documentation), 7 (security), balance | `audition.md`, `bundles.md`, `refactoring.md`, `testing_ci.md`, `documentation_audit.md`, `security_audit.md`, `game_balance.md` (ARCHIVED, in the library's `plan/history/tasks/`) |
 | The bundle system's plan: analysis of the spec, the data audit, stages with files and risks | `plan/history/bundle-system.md` |
 
@@ -142,9 +142,9 @@ mods from `modding.md` — `plan/history/modding.md`; the done backlog items —
 ## How to search without reading everything
 
 - A file by meaning: [generated/code-index.md](generated/code-index.md), then `git grep`.
-- Who uses a file: `python3 tools/doc_index.py uses src/shared/game/inventory.gd`.
-- What decision no. N does: `plan/decisions.md`, the «Decision journal» table.
-- How it looked: `cloeverden-builds/README.md`.
+- Who uses a file: `python3 tools/doc_index.py uses src/shared/game/player/inventory.gd`.
+- What decision no. N does: `grep -n '^| N |' plan/decisions/*.md`; the list by number and by topic is `plan/decisions.md`.
+- How it looked: `cloeverden-builds/<section>/README.md`.
 
 ## How to keep the documentation
 
@@ -157,7 +157,7 @@ mods from `modding.md` — `plan/history/modding.md`; the done backlog items —
 - After editing the mods' data: `godot --headless --path . --script res://tools/content_report.gd` (writes
   `generated/content-index.md`, `content-graph.md`, `content-recipes.md`, `content-checks.md`); CI checks
   that they are fresh with the same script with `-- --check`.
-- An architectural decision taken: a row in the `plan/decisions.md` journal and, if it changes a principle of
+- An architectural decision taken: a row in `plan/decisions/<topic>.md`, a short line in `plan/decisions.md` and, if it changes a principle of
   the code, in [DECISIONS.md](DECISIONS.md).
 - An outdated document is not deleted silently: `Статус: DEPRECATED` goes on top with the reason and a link
   to the replacement, the topic's history goes to `plan/history/`.

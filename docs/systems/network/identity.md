@@ -122,7 +122,7 @@ has no character here by anything newer, or the world is theirs; of several reco
 ## The world's own character
 
 A world has one character of the player whose world it is, alone and on a server alike: `players/local.json` is their
-record in both (`src/shared/game/own_player.gd`, `OwnPlayer`). It is not copied anywhere, so what they earn on the server
+record in both (`src/shared/game/player/own_player.gd`, `OwnPlayer`). It is not copied anywhere, so what they earn on the server
 is theirs alone too, and no other server gets it. Besides the parts of a player the record says whose it is:
 
 | Field | What |
@@ -197,12 +197,12 @@ the server's look at it 0.9 ms, once a join.
 
 ## Tests
 
-`tests/unit/seal_test.gd` (the seal, the old keys, the device's file), `tests/unit/character_code_test.gd` (how a code is
+`tests/unit/net/seal_test.gd` (the seal, the old keys, the device's file), `tests/unit/player/character_code_test.gd` (how a code is
 read, its key, what is shown and followed, the device's file, what the game tells a server, the file of saves),
-`tests/unit/own_player_test.gd`
+`tests/unit/player/own_player_test.gd`
 (every row of the table above, both choices, the numbers in every part of a save, worlds of before, a world given away),
-`tests/unit/world_file_test.gd` (its file: what is in it, taken, given back, refused; the mods and the map that come),
-`tests/unit/security_test.gd` `_test_identity` (one who stands between, one who says another's public half or an old HELLO,
+`tests/unit/net/world_file_test.gd` (its file: what is in it, taken, given back, refused; the mods and the map that come),
+`tests/unit/net/security_test.gd` `_test_identity` (one who stands between, one who says another's public half or an old HELLO,
 characters going over), `_test_code` (a code on two devices, one without the code, a code given up, bans and rights),
 `_test_code_early` (a code the server has not met), `_test_own_character` (only the owner's key opens it) and `_test_owner` (the
 owner's role handed over; past the lists that came with a world),

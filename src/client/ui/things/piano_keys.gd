@@ -14,7 +14,7 @@ extends Control
 ## and play nothing.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Melody := preload("res://src/shared/game/melody.gd")
+const Melody := preload("res://src/shared/game/people/melody.gd")
 
 ## The notes' names, a white key's by its place in the octave.
 const NAMES := ["[note_c]", "[note_d]", "[note_e]", "[note_f]", "[note_g]", "[note_a]", "[note_b]"]

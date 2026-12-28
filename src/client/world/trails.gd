@@ -10,7 +10,7 @@ extends Node
 ## The maps hold the ground near the player: prints are laid as it comes near (_near) and forgotten behind. A trail is
 ## looked over only when something changed for it (_due), and at most WORK of its prints are laid or shaded a frame.
 
-const BeastWay := preload("res://src/shared/game/beast_way.gd")
+const BeastWay := preload("res://src/shared/game/beasts/beast_way.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

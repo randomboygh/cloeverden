@@ -9,8 +9,8 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Treasure := preload("res://src/shared/game/treasure.gd")
-const Melody := preload("res://src/shared/game/melody.gd")
+const Treasure := preload("res://src/shared/game/placed/treasure.gd")
+const Melody := preload("res://src/shared/game/people/melody.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 
 const WIDTH := Kit.WIDTH

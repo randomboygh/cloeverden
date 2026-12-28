@@ -12,8 +12,8 @@ const HeadStrip := preload("res://src/client/ui/kit/head_strip.gd")
 const StoreTypes := preload("res://src/client/ui/bag/store_types.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
-const Hives := preload("res://src/shared/game/hives.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
+const Hives := preload("res://src/shared/game/beasts/hives.gd")
 
 ## A type was folded or opened.
 signal turned

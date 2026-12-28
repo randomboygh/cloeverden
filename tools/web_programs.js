@@ -7,7 +7,7 @@
   // (tools/web_patch.py): they are not built at all. The engine hears that they are; a draw with one is left out and
   // told on the console as a SHADER ERROR.
   //
-  // Put off. A program linked while `on` (behind the loading screen, src/client/view/shader_queue.gd) is not built
+  // Put off. A program linked while `on` (behind the loading screen, src/client/view/shaders/shader_queue.gd) is not built
   // then. The engine hears at once that it is, draws nothing with it and goes on making the world, and the browser
   // builds the programs one after another in its graphics process, where a phone's takes 16 s for all of them
   // (Adreno 840, 2026-12-23). No question is put to WebGL on the way: an answer waits for every program given before
@@ -15,7 +15,7 @@
   // textures' ones, the binding points of its blocks) is kept, and done once all are built. A program drawn with before
   // that is waited for, as each is without this.
   //
-  // Behind the menu (src/client/view/world_ahead.gd) the same goes gently (`behind`): the picture of a phone stands while its
+  // Behind the menu (src/client/view/shaders/world_ahead.gd) the same goes gently (`behind`): the picture of a phone stands while its
   // graphics process builds a program.
   //
   // The last start's. The game asks for the same programs at every start, until an update changes a shader or the player

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/eagle/bundle.yaml
+"[animals.eagle.bundle]": "Беркуты"
+
+# content/animals/eagle/data/creatures.yaml
+"[animals.creatures.eagle]": "Беркут"
+
+# content/animals/eagle/data/items.yaml
+"[animals.items.eagle_nest]": "Гнездо беркута"
+"[animals.items.eagle_nest.about]": "Широкая груда веток, в ней крупные перья. Пока они там, беркут стережёт гнездо и бьёт каждого, кто подойдёт."
+
+# content/animals/eagle/data/sounds.yaml
+"[animals.sounds.eagle]": "Беркут: клёкот"

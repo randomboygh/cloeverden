@@ -1,5 +1,5 @@
 # The rare phenomenon of the taiga (Phenomena): the fields are told in src/shared/content/content_schema.gd.
-# A meteorite comes down in the taiga (src/shared/game/meteorites.gd, backlog 2х item 8): once a year, another season each time,
+# A meteorite comes down in the taiga (src/shared/game/nature/meteorites.gd, backlog 2х item 8): once a year, another season each time,
 # on a clear night somebody is awake under; far off as a rule, now and then right before the eyes of one who is in the taiga.
 - id: meteorite
   title: "[biomes.phenomena.meteorite]"

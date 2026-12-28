@@ -1,6 +1,6 @@
 extends RefCounted
 ## The player's team as the server tells it (Protocol.TEAM, INVITES; the rules are
-## src/shared/game/teams.gd): the team ({} for none: "id", "name", "lead", "members"
+## src/shared/game/people/teams.gd): the team ({} for none: "id", "name", "lead", "members"
 ## [[id, name]…]), the invitations waiting ([[id, name]…]) and those the player sent
 ## waiting for an answer (`sent`: [[id, until (Time seconds)]…]), and where the other
 ## members are, however far (`mates`: [[id, name, column]…], Protocol.MATES; the map

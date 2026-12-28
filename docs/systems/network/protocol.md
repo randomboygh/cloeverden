@@ -16,7 +16,7 @@ loop in one's own process (the server inside the game), over the network — thr
 from the terminal (`--server`, С3.1: login by name and key, the host's console; С3.2: the world comes from the
 server as ready chunks — `chunk`, `forget`, `cells`, `drops` with a list, `taken` — the client does not
 generate it (decision 153, 1А), joining by `--join ws://…`; С3.2; from the menu — the «Join» screen, С5.1);
-other players on screen (`person`, `people`, `person_gone` → `src/client/view/others.gd`), in the dark only those the
+other players on screen (`person`, `people`, `person_gone` → `src/client/view/figures/others.gd`), in the dark only those the
 player's eye makes out ([server.md](server.md) «Strangers in the dark»), and the server's check of
 movement (3А; С3.3); the client always plays through the protocol so that nothing works only through the loop
 and the price of the protocol is measured on a phone (the `Connection` counters). С6: things are handed over

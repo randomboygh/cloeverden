@@ -7,7 +7,7 @@ extends "res://src/client/ui/things/paint_window.gd"
 ## server with them (Protocol.BOOK_WRITE: the dyes it paints with anew are paid then, as a canvas's are); the
 ## button turns green once the bag holds it (`kept`). The window stays; the cross goes back to the book.
 
-const Books := preload("res://src/shared/game/books.gd")
+const Books := preload("res://src/shared/game/people/books.gd")
 
 ## «Сохранить»: the picture and the cover's dye ("" its own colours) to write into the book.
 signal sent(picture: String, cover: String)

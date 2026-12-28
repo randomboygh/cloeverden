@@ -9,7 +9,7 @@ bloomery, the drying rack, the smokehouse, the compost bin, the campfire and the
 made at one goes into the craft queue (`Workshop.works_alone`), a group does not speed it up (`Crews`), bellows do
 (`Placed.blown`). A fire works only while it burns; what lies in a cold one waits.
 
-**Rules: `src/shared/game/station_loads.gd`** (static functions: the workshop of the one acting, the station).
+**Rules: `src/shared/game/placed/station_loads.gd`** (static functions: the workshop of the one acting, the station).
 
 - *What goes in.* A thing goes in as what some recipe of the station is made of above all (`Crafting.main_need`: the
   first of its `needs`, so the order in the recipe's data matters, or the group of its `any` that its `main` names: any fish
@@ -69,7 +69,7 @@ and joined pictures beside it make another thing. The craft tab of such a recipe
 the place of «×5», and a line for each station near it is laid into (`StationWork`): its slots, the hours its fire burns
 on and a button that takes what is ready.
 
-**Tests**: `tests/unit/station_loads_test.gd`, `campfire_slots_test.gd`, `cooking_model_test.gd`; `actions_placed_test`
+**Tests**: `tests/unit/hands/station_loads_test.gd`, `campfire_slots_test.gd`, `cooking_model_test.gd`; `actions_placed_test`
 (`_test_alone_station`, `_test_laid_into_furnaces`); `net_requests_test` and `security_test` (`_test_requests_station`);
 `save_test` (`_kiln_by_hand`, `_batch_by_button`, `_station_recipes`).
 
@@ -90,7 +90,7 @@ the fire, a slot of twenty 80 (user's picks 2026-12-23: 1А, 2А).
   `InventoryWindow._fire_away`). What lay in the slots lies on the ground beside it (`Placed.lay_beside`), also from a
   fireplace taken up: it is no chest, so it carries nothing in it. The start's campfire on a server is everyone's: the
   button is dim.
-- *Seen at the fire* (pick 3А; `src/client/game/cooking.gd`, owned by `Props`, and `src/client/view/cooking_model.gd`). Round a
+- *Seen at the fire* (pick 3А; `src/client/game/cooking.gd`, owned by `Props`, and `src/client/view/models/cooking_model.gd`). Round a
   campfire each roast hangs on a stick of its own, its colour going from the raw thing's to the done one's in four steps;
   what is boiled (a recipe with the tool `pot`) is in a pot on a bar over the flames, the dish's colour in it, a second one
   in a small pot by the stones. In a hearth they hang over the coals, what is ready stands on its shelf. The mesh is put

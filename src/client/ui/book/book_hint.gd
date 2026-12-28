@@ -21,7 +21,7 @@ const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Notice := preload("res://src/shared/game/notice.gd")
+const Notice := preload("res://src/shared/game/player/notice.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
 ## A tap: article `id` is opened.

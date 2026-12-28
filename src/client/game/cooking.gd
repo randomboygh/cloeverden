@@ -3,9 +3,9 @@ extends RefCounted
 ## their sticks brown, the pot fills with the colour of its dish (CookingModel). Owned by Props, which tells it of the
 ## fires as they come and go; drawn anew only when what is seen changes (a slot laid, taken or a step browner).
 
-const CookingModel := preload("res://src/client/view/cooking_model.gd")
+const CookingModel := preload("res://src/client/view/models/cooking_model.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 

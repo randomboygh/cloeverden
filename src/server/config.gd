@@ -14,7 +14,7 @@ extends RefCounted
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")

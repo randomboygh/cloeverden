@@ -3,8 +3,8 @@
 (Storms.wash_up): a piece of driftwood of the "Flotsam" bundle (content/resources/flotsam; a crooked bough bleached
 silver-grey by salt and sun, its bark gone, a broken stub of a branch on it), a tangle of seaweed (olive-brown ribbons
 lying flat in loops, a few round bladders on them) and the seashell of the "Finds" bundle (content/materials/finds;
-a ribbed fan, pale pink). The icons in the items' style are drawn by tools/make_icons.gd
-(tools/art/icon_nature_art.gd). Run from the repo:
+a ribbed fan, pale pink). The icons in the items' style are drawn by tools/art/make_icons.gd
+(tools/art/icons/icon_nature_art.gd). Run from the repo:
     python3 tools/art/resources/flotsam.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """

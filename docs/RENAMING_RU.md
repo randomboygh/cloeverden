@@ -15,8 +15,8 @@
 - CI (`.github/workflows/build.yml`, задачи `pc` и `publish`) — имена программ `<Имя>.exe`,
   `<Имя>.console.exe`, `<Имя>.x86_64`, архивов `<имя>-windows.zip`, `<имя>-linux.tar.gz` и текст релиза;
 - рисовалки: `tools/art/logo/make_logo.py` (логотип, имя заглавными на своей доске: `assets/ui/logo*.png` главного
-  меню и `src/client/ui/menu/logo_places.gd`), `tools/make_splash.py` (заставка `assets/splash.png`) и
-  `tools/make_icon.py` (карточка превью ссылки `assets/web/og.png`), которые берут логотип оттуда;
+  меню и `src/client/ui/menu/logo_places.gd`), `tools/art/make_splash.py` (заставка `assets/splash.png`) и
+  `tools/art/make_icon.py` (карточка превью ссылки `assets/web/og.png`), которые берут логотип оттуда;
 - презентация `tools/promo/make_promo.py`: финальная карточка тизера и ключевой арт (`docs/media/key-art.png` в
   README) рисуются с логотипом; после переименования `build` делает их заново из отснятых скриншотов (сначала `shoot`,
   если их нет, см. `tools/promo/README.md`).
@@ -32,8 +32,8 @@
   `io.github.randomboygh.cloeverden` (новое приложение: сохранения старого переходят через файл, см. ниже),
   JavaScript-имена, общие у страницы и игры (`window.cloeverden_*`), артефакты CI (`cloeverden-web` …),
   `cloeverden-builds/` библиотеки. Сохранён только псевдоним ключа подписи Android, `survivium`: он записан внутри
-  хранилища ключа в секретах ([systems/android.md](systems/android_RU.md)). Датированная история (`docs/audit/`,
-  `docs/planning/`, `docs/reports/`) хранит имя и ссылки своего дня.
+  хранилища ключа в секретах ([systems/android.md](systems/android_RU.md)). Датированная история (`docs/history/audit/`,
+  `docs/history/plans/`, `docs/reports/`) хранит имя и ссылки своего дня.
 
 ## Как переименовать
 
@@ -45,7 +45,7 @@ python3 tools/doc_index.py
 
 Скрипт меняет `config/name` и папку сохранений `config/custom_user_dir_name` (прежняя встаёт в начало
 `OldSaves.FORMER`, так что сохранения переезжают при первом запуске), копии из списка выше (имя целым словом, как
-написано и заглавными; `docs/audit/`, `docs/planning/`, `docs/reports/` — история своего дня) и заново рисует логотип,
+написано и заглавными; `docs/history/audit/`, `docs/history/plans/`, `docs/reports/` — история своего дня) и заново рисует логотип,
 заставку и карточку превью (`tools/art/logo/README.md` называет, что для этого нужно). Затем посмотреть
 `assets/ui/logo.png`, `assets/splash.png` и `assets/web/og.png`; блик, шляпа и воробей меню сами подстраиваются под
 любое имя. Последним он перечисляет оставшиеся упоминания строчными (адреса и идентификаторы): каждое — отдельный

@@ -7,7 +7,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
-const TouchButton := preload("res://src/client/input/touch_button.gd")
+const TouchButton := preload("res://src/client/input/touch/touch_button.gd")
 
 ## How many sounds from the interface play at once: a card put together (CardMaking) has as many ringing one over another.
 const UI_VOICES := 5

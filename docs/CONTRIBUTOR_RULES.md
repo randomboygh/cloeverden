@@ -16,14 +16,14 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   `world` ← `view` ← `net` ← `game` ← `input` ← `audio` ← `ui` ← the root: a folder loads only from itself and
   the folders before it, a helper every folder needs goes into `common/` (`content_test.gd`, `CLIENT_LAYERS`).
 - A rule takes the one acting as `who` (on the server `src/server/player.gd`, which extends
-  `src/shared/game/character.gd`: the body, the hands, the bag; `src/client/game/character.gd` is the
+  `src/shared/game/player/character.gd`: the body, the hands, the bag; `src/client/game/character.gd` is the
   client's copy of it) and tells what it changed through signals the client's views connect to
   (`world_actions.gd`, `placed.gd`, `wildlife.gd`).
 - The server trusts nothing a socket sends (`docs/security/`): a new request checks its args' types and
   bounds (slots, sizes, corners), reach and land rights, and goes into `Requests.PACED` if it takes the
   hands' time; a new `input` field is derived or clamped on the server; a new command gets its role in
   `Server.COMMANDS`; text a player typed goes through `Protocol.clean_text`. Each fix gets a check in
-  `tests/unit/security_test.gd` or `server_test.gd` `_security`.
+  `tests/unit/net/security_test.gd` or `server_test.gd` `_security`.
   Reach is the request's (`Requests._near`); land rights are the rule's (`territory.may` inside `placed.gd`:
   `douse`, `draw_water`, `swing`, `take_up`), so a bot or a console that calls the rule is held to them too.
   A rule asks of `who` only what `character_base.gd` declares (`held`, `feet`, `teleport`, ...), with no `has_method`.
@@ -91,7 +91,7 @@ Each in one line; the system's context doc has the detail.
   module's own cache: `Sky._global`, `CameraRig.send_player_pos`), as each set repacks the material; a code
   that sets `player_pos` behind the camera's back resets `CameraRig.player_pos_sent` (`tools/shot.gd`).
 - A lambda that uses `self`, connected to a signal of something the object holds, makes a cycle a
-  RefCounted is never freed from: connect a method (`src/shared/game/character.gd`).
+  RefCounted is never freed from: connect a method (`src/shared/game/player/character.gd`).
 - `var i := expr` with a Variant `expr` is a parse error: type it. `typed_array = expr if c else []`
   is a runtime error that silently aborts the function. A self-typed return (`-> VoxelModel`) without
   `class_name` is a parse error that hangs the `make_*` tools: `--check-only` first.
@@ -121,7 +121,7 @@ Each in one line; the system's context doc has the detail.
   upgrade.
 - The engine's own physics is off (`physics/2d/physics_engine`, `physics/3d/physics_engine` = `Dummy` in
   `project.godot`): its bodies, areas, shapes and rays do nothing. The game walks its own bodies
-  (`src/shared/game/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group
+  (`src/shared/game/player/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group
   tasks it starts, four at every step of its physics: some 65 MB more an hour (2026-12-22). For the same reason the
   browser culls in one piece (`threaded_cull_minimum_instances.web`).
 - `rendering/gl_compatibility/item_buffer_size` is 2048 in a browser (`.web`), the engine's own 16 384 on a PC. The

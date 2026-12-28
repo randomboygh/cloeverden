@@ -1,4 +1,4 @@
-"""Draws the four floats a fishing rod may have (src/client/view/fishing_float.gd) into assets/fishing_float.png:
+"""Draws the four floats a fishing rod may have (src/client/view/models/fishing_float.gd) into assets/fishing_float.png:
 python3 -I -B tools/art/animals/fishing_float.py [another file]
 
 LOOKS are the drawings, a letter a pixel (INK), as each lies on calm water: its first OVER rows are over the water. The sheet has

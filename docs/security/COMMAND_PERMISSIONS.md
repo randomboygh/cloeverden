@@ -71,4 +71,4 @@ answer is false. Off a test server all but `ai_debug`, which changes nothing, ar
 1. A branch in the `match` of the function `Server.command` (the arguments are strings: check the number and
    the bounds).
 2. A row in `COMMANDS` with a role; without it the command is considered unknown.
-3. A row in `help` and in the table above; a check in `tests/unit/security_test.gd` `_test_commands`.
+3. A row in `help` and in the table above; a check in `tests/unit/net/security_test.gd` `_test_commands`.

@@ -7,9 +7,9 @@ extends RefCounted
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
-const SkillSet := preload("res://src/shared/game/skill_set.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
+const Quality := preload("res://src/shared/game/craft/quality.gd")
+const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
+const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")

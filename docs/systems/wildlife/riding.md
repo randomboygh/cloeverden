@@ -7,8 +7,8 @@ packs and how both draw a cart (backlog 2ав.11, decision 375).
 rider and bears a second bag. The horse itself is a kept animal like the cow ([yard.md](yard.md)): it is tamed by hand, eats,
 drinks, sleeps under a roof and has foals of six coats; only riding is code.
 
-**Files.** `src/shared/game/riding.gd` (`Riding`, `session.riding`: who rides what, the pace, the strength, the bags, the end of
-a ride), `src/shared/game/tack.gd` (`Tack`: what the animal wears, put on, taken off, saved), `actions_tame.gd` (the asking of
+**Files.** `src/shared/game/beasts/riding.gd` (`Riding`, `session.riding`: who rides what, the pace, the strength, the bags, the end of
+a ride), `src/shared/game/beasts/tack.gd` (`Tack`: what the animal wears, put on, taken off, saved), `actions_tame.gd` (the asking of
 the animal), `Character.steed…`, `steed_pace`, `load_pace` (`character_hazards.gd`), `src/client/game/horseback.gd`
 (`Horseback`: the player's own gallop, the horses under their riders, their hooves), `Creatures.astride` (the picture),
 `Player.seat` (the figure astride), `src/client/game/carts.gd` (`Carts`: the carts as drawn), `RemoteWildlife.take_pack`, `stores_near` (the bags in the bag's window).
@@ -75,4 +75,4 @@ on its animal (`_beast_at` of `controls_aim.gd`).
 **Another beast** is data: `packs` and `draws` for a load, to ride `rides`, `ride_walk`, `ride_run`, `ride_wind`, and for the picture `ridden`, `tack`, `seat_up`,
 `seat_back`, `seat_walk`, `seat_run`.
 
-**Tests.** `tests/unit/riding_test.gd`, `cart_test.gd`, `security_test.gd` (`_test_requests_ride`).
+**Tests.** `tests/unit/beasts/riding_test.gd`, `cart_test.gd`, `security_test.gd` (`_test_requests_ride`).

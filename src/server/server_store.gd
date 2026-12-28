@@ -30,8 +30,8 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
-const Music := preload("res://src/shared/game/music.gd")
-const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const Music := preload("res://src/shared/game/people/music.gd")
+const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 const WorldBackups := preload("res://src/server/world_backups.gd")
 
 const PLAYERS := WorldStore.PLAYERS

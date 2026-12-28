@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/marmot/bundle.yaml
+"[animals.marmot.bundle]": "Marmots"
+
+# content/animals/marmot/data/creatures.yaml
+"[animals.creatures.marmot]": "Marmot"
+
+# content/animals/marmot/data/items.yaml
+"[animals.items.marmot_burrow]": "Marmots' burrow"
+"[animals.items.marmot_burrow.about]": "A family of marmots lives here and sleeps here all winter. One of them always looks round: if it whistles, somebody is near, and not always it is you."
+
+# content/animals/marmot/data/sounds.yaml
+"[animals.sounds.marmot_whistle]": "Marmot: a whistle"

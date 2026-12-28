@@ -42,16 +42,16 @@
 - `src/shared/content/content_schema.gd`: `materials.toughness`; `skills.effort` (0,4), `might` (0), `care` (0,5);
   `first` 120, `growth` 1,45 по умолчанию.
 - `src/shared/content/tools.gd`: `swing_time` по прочности, `toughness`, `hits_to`, `ROLE_OF` / `role_of`.
-- `src/shared/game/skill_set.gd`: `effort`, `blow`, `care_chance`, `spares`.
-- `src/shared/game/vitals.gd`: `spend(action, share)`, `cost_of`, `busy`, `WORK_COST`, `BUSY`, `WORK_REST`.
-- `src/shared/game/character.gd`: `act(action, role)`; правила рук (`actions_*.gd`, `plans.gd`) платят с ролью работы.
-- `src/shared/game/actions_gather.gd`: удар топора — `_blow`, «осталось ударов» через `hits_to`, лишнее бревно у
+- `src/shared/game/player/skill_set.gd`: `effort`, `blow`, `care_chance`, `spares`.
+- `src/shared/game/player/vitals.gd`: `spend(action, share)`, `cost_of`, `busy`, `WORK_COST`, `BUSY`, `WORK_REST`.
+- `src/shared/game/player/character.gd`: `act(action, role)`; правила рук (`actions_*.gd`, `plans.gd`) платят с ролью работы.
+- `src/shared/game/hands/actions_gather.gd`: удар топора — `_blow`, «осталось ударов» через `hits_to`, лишнее бревно у
   пня; `actions_fight.gd`: удар по зверю — `_blow("hunt")`; `actions_base.gd`: `_blow`.
-- `src/shared/game/workshop.gd`: бережность в `use_tool` и износе рецепта.
+- `src/shared/game/craft/workshop.gd`: бережность в `use_tool` и износе рецепта.
 - `src/shared/game/rules.gd`: `tool_wear` включён, `pvp_damage` 4; `src/client/ui/settings/settings.gd`: износ включён.
 - `src/client/ui/character/person_panel.gd`: шкала — только уровень; подсказка с эффектами и инструментом в руке.
 - `src/client/ui/bag/fact_chips.gd`: `power_hint` — сила с примером из данных.
-- Новое: `tools/balance_report.gd` (таблицы), `tests/unit/balance_test.gd` (пределы, 377 проверок), `docs/balance/`.
+- Новое: `tools/balance_report.gd` (таблицы), `tests/unit/content/balance_test.gd` (пределы, 377 проверок), `docs/balance/`.
 
 Данные:
 - Деревья `hits` ×4: 12 / 16 / 20 / 24 (дуб) / 32 (сейба).

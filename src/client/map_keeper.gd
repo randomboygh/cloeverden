@@ -18,7 +18,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
-const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 
 ## The markers and the trail (_marks), what teammates were passed (MapShare.to_dict), what was seen of others (Seen.pack),
 ## what was told on the screen (MessageLog.pack).

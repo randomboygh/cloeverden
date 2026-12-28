@@ -9,7 +9,7 @@ shows grows with the skill: `trail_first` (30) cells at level `trail_from` (1), 
 last one (`SkillSet.trail_cells`, `core/data/skills.yaml`); the skill's lines and its card tell the length. Only the wild
 ones leave a trail, and only the species with a `track` ([data.md](data.md)); none of what flies or swims.
 
-**Files.** `src/shared/game/beast_way.gd` (one way: its points, its loops, a past made up), `beast_ways.gd` (the ways of
+**Files.** `src/shared/game/beasts/beast_way.gd` (one way: its points, its loops, a past made up), `beast_ways.gd` (the ways of
 the session's beasts, `Session.ways`), `src/server/player_link.gd` (`_trail_events`, the event `trail`),
 `src/client/net/remote_wildlife.gd` (`take_trail`, `Animal.way`), `src/client/world/trails.gd` (the drawing, a child of
 `Tracks`), `trample.gd` (`lay`, `lift`: the grass), `src/client/ui/bench/bench_trails.gd` (the benchmark's case).
@@ -62,6 +62,6 @@ is told nothing, so no client can show more than its player's skill does. A leve
 **A new species** gets a trail by one field, `track`; a new shape of prints is an entry of `Trails.SHAPES` and a value of the
 field in `content_schema.gd` (`trails_test` holds the two together).
 
-**Tests.** `tests/unit/trails_test.gd` (ways, loops, the past, flocks, the drawing, walking over it, a beast gone, the
+**Tests.** `tests/unit/world/trails_test.gd` (ways, loops, the past, flocks, the drawing, walking over it, a beast gone, the
 benchmark's case), `skills_test.gd` (`_test_trail_reach`), `net_requests_test.gd` (`_test_requests_trail`), `far_world_test.gd`
 (`_test_trails`: over a socket), `shader_pairs_test.gd` (the numbers held in the shaders too).

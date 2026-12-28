@@ -2,7 +2,7 @@
 # mouth of a little pen of twigs, berries or grain laid inside for bait. It is placed like the live trap (`trap` -
 # how many cells its bait calls birds from); a black grouse or a duck that comes for its bait (the creature's
 # `trap_bait`) puts its head through the noose and is caught dead: its carcass lies in the snare
-# (src/shared/game/actions_tame.gd). The birds name it in their records (`trap_in`, content/animals/grouse, duck).
+# (src/shared/game/hands/actions_tame.gd). The birds name it in their records (`trap_in`, content/animals/grouse, duck).
 - id: snare
   title: "[tools.items.snare]"
   description: "[tools.items.snare.about]"

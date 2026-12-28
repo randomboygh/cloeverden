@@ -9,7 +9,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const Figure := preload("res://src/client/view/figures/figure.gd")
 const PreviewShader := preload("res://shaders/figure_preview.gdshader")
 
 ## Each field's name and picture, in the order the tabs go.

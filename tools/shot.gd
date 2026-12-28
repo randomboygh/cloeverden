@@ -1011,7 +1011,7 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			var ways := {"e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0), "n": Vector2i(0, -1)}
 			var side := ""
 			for w: String in ways:
-				if side == "" and load("res://src/shared/game/fishing.gd").leister_fish(near, main.session.world, hp.position,
+				if side == "" and load("res://src/shared/game/hands/fishing.gd").leister_fish(near, main.session.world, hp.position,
 						float(hp.tool().reach) * CELL, Vector2(ways[w])) != null:
 					side = w
 			if side == "":
@@ -1267,7 +1267,7 @@ static func _along(shot: Dictionary, i: int) -> float:
 
 
 ## A bot that only walks one way (shot key `walk`).
-class Walker extends "res://src/client/input/bot.gd":
+class Walker extends "res://src/client/input/pilot/bot.gd":
 	var way := Vector2.ZERO
 
 	func move(_delta: float) -> Vector2:

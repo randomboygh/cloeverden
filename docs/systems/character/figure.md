@@ -2,7 +2,7 @@
 
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The sheet of the player's frames from PNG layers.
 
-- `src/client/view/figure.gd` — the sheet of the player's frames from `content/core/sprites/` by `player.yaml`
+- `src/client/view/figures/figure.gd` — the sheet of the player's frames from `content/core/sprites/` by `player.yaml`
   (layers, the marks of the hands `hands.png`, a sheet for each tool in the hand or the item's icon), built by
   a part of a row per frame (`Figure.only`: just that many columns from `first` on, the standing frames the bag's
   figure shows, `FigurePreview`, or those of a throw; the world's player steps its sheet in `Player.build_step`,
@@ -14,13 +14,13 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   shows the standing one (`SpriteSheet.frame_at`), so new rare frames go to the end; `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the sheet of frames by data.
 - **The body** (the user's reference and picks of 2026-12-27; it took the place of the chibi of stage 3): 13×16 px with its
   outline in the 32×32 frame. A head nine wide with ears and the old eyes, no neck, a trunk of four rows, feet a row high,
-  two hands like cubes of 2×2. **Of an arm only the hand is ever drawn** (the user's rule). `tools/art/player_art.gd`
+  two hands like cubes of 2×2. **Of an arm only the hand is ever drawn** (the user's rule). `tools/art/player/player_art.gd`
   (`PlayerArt`) puts each frame together of those parts: `HEAD`, `TRUNK`, `_feet`, `_block`; no frame is drawn by itself.
   The outline round everything is the game's own (`SpriteSheet.outline_rect`, `player.yaml` `outline`, a dark brown), under
   the feet too; where a hand meets the body, and where a thing held crosses it from row `seam_from` down (`Figure._seam`,
   under the face), the line is a lighter brown (`seam`). The body is an odd number of pixels wide in an even frame: its
   middle is a pixel left of the frame's in every direction.
-- **The poses** (`tools/art/player_moves_art.gd`, `PlayerMoves`): a frame is a few words, where the two hands are, whether
+- **The poses** (`tools/art/player/player_moves_art.gd`, `PlayerMoves`): a frame is a few words, where the two hands are, whether
   each is before or behind the body, how the head nods and the body leans, which way the thing held points. A thing is one
   picture turned round the hand (`ToolArt.turned`), so a new one needs no movement of its own, only its shape in
   `ToolArt.SHAPES` and the work it plays (`anim`, `player.yaml` `works`):
@@ -36,7 +36,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
     frame**, mowing and carried (the user's word; `ToolArt.sheet` complains of a pixel cut as it is drawn, `view_sprites_test`
     looks at every scythe on every build);
   - `guard`, `guard_walk`: a shield held up before the body, standing and walking, the other hand drawn back. A shield's sheet
-    (`tools/art/shield_art.gd`) has two columns, hung at the side and raised, and is laid over the fists
+    (`tools/art/things/shield_art.gd`) has two columns, hung at the side and raised, and is laid over the fists
     (`Figure.shields_of`, `guard_columns`); the body faces `Player.guard_way`, the one who attacks;
   - the hand that waves, points or beckons is free of what it holds meanwhile (`free`); clapping, paddling and playing both
     are (`bare`).
@@ -67,8 +67,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   of the figure elsewhere (the reflection in the water, a wall mirror) takes the texture with the frame, or it shows
   stripes of the wrong sheet. An arrow leaves the bow half the swing after the reply (`Controls._did`, `Props.fly_shot`);
   a spear thrown or a fish pulled out flies at once.
-- **To change the drawings**: edit the letters or the poses, run `godot --headless --path . --script res://tools/make_sprites.gd
-  -- --all` (half a minute), then `--import`, and look at the pictures that changed. `tools/art/player_looks_art.gd` has the
+- **To change the drawings**: edit the letters or the poses, run `godot --headless --path . --script res://tools/art/make_sprites.gd
+  -- --all` (half a minute), then `--import`, and look at the pictures that changed. `tools/art/player/player_looks_art.gd` has the
   hair, the faces and the eyes set close, `player_wear_art.gd` what is worn on the head; clothes on the body follow the rows
   of the trunk (`PlayerArt._clothes`). The way there is in the library, `cloeverden-builds/character/simple-redraw/`.
 - The deaths (`die_sit`, `die_back`, `die_face`, columns 95-106) are not drawn in the layers: `Figure._fall_down`
@@ -92,7 +92,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   others as field 18 of `PEOPLE`. `Figure.dressed(gear, looks)` puts in the hair slot, bottom to
   top, `player/eyes/<eye_gap>.png` and `eyes/<eye_shape>.png` (over the body's own eyes), `face/<face>.png`,
   `mouth/<mouth>.png`, `beard/<beard>.png`, `hair/<hair>.png` (none for bald), `brows/<brows>.png` and
-  `face/<on_face>.png`, drawn by `tools/art/player_looks_art.gd` (`LAYERS`: a folder each); what lies at the eyes has a
+  `face/<on_face>.png`, drawn by `tools/art/player/player_looks_art.gd` (`LAYERS`: a folder each); what lies at the eyes has a
   second picture for eyes set close (`<option>_close.png`). A hair style that would stand out of a hat is drawn as a flatter
   one under it (`hair_in_hat`), but under a hat open above (`open_hats`). A look of before 2026-12-27 names its beard as
   `face`: `Looks.clean` reads it into `beard`. A look at random (`Looks.random`, the bots' and the button «Random») has a
@@ -113,7 +113,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   takes its form from them (`Figure.form_of`) for the fists and the hands' places (`Figure.anchors(form)`), so tools are
   held where its hands are. The looks had a `figure` too till 2026-12-27 (straight, bust, curvy): `Looks.clean` leaves it out
   of an old save's or an older game's look.
-- Looks that follow the life lived (`src/shared/game/looks_life.gd`, the user's picks of 2026-12-20; numbers in
+- Looks that follow the life lived (`src/shared/game/player/looks_life.gd`, the user's picks of 2026-12-20; numbers in
   `player.yaml` `life`): the server runs `LooksLife.step` in `Character.update` every `WARM_EVERY` with the game
   days gone by and the sun on the skin (daylight, less under clouds, none under a roof or in a cave). Kept hungry
   (satiety under `hungry`) the build goes a step thinner along `builds` in `build_days`, kept full (`full` or
@@ -128,7 +128,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   emits `state_changed`, so the owner gets them in `YOU` and the others in `PERSON`. Shot `people-life` shows
   the steps side by side (shot key `people_looks`: rows of others' looks).
 
-**Whether another player looks at the game** (`src/shared/game/presence.gd`, `src/client/presence_watch.gd`).
+**Whether another player looks at the game** (`src/shared/game/player/presence.gd`, `src/client/presence_watch.gd`).
 The client tells the server (request `presence` [why, ago], when it changes, at once when the game goes to the
 background) why the player does not look: `hidden` (the game minimised or its page hidden, `Away`; also set by the
 server when the connection is lost and the character lingers), `typing` (`Hud.typing`), `menu` (a system window over

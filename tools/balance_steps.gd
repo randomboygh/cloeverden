@@ -5,7 +5,7 @@ extends RefCounted
 ## the best tool had, a tool worn out is made again, and a recipe closed by a skill's level is opened by doing more of
 ## the work that grows it (`learn`). The points, the pace, the care and the fade of a recipe repeated are a real
 ## SkillSet's, the blows and the seconds Tools', what a tree leaves Felling's: a change of them changes the price
-## (tests/unit/balance_test.gd holds the two together). Chances are taken at their mean, so nothing here is random.
+## (tests/unit/content/balance_test.gd holds the two together). Chances are taken at their mean, so nothing here is random.
 ## Only the work of the hands is counted: no walking, searching, carrying, eating or resting, and no fuel of the
 ## stations (a log burns for twenty minutes).
 
@@ -19,10 +19,10 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
-const SkillSet := preload("res://src/shared/game/skill_set.gd")
-const Workshop := preload("res://src/shared/game/workshop.gd")
-const Felling := preload("res://src/shared/game/felling.gd")
-const Plans := preload("res://src/shared/game/plans.gd")
+const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
+const Workshop := preload("res://src/shared/game/craft/workshop.gd")
+const Felling := preload("res://src/shared/game/hands/felling.gd")
+const Plans := preload("res://src/shared/game/plans/plans.gd")
 
 ## The work that gives a thing in the world (Content.ACTIONS), the usual one first, and the skill's role it teaches.
 const ACTS := {"fell": "chop", "gather": "gather", "mow": "gather", "dig": "dig"}

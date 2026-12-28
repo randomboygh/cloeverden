@@ -21,11 +21,11 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (`docs/testing/CI_PI
   marked `back`: it closes any open window at once, but in the world with nothing open the pause menu waits for a
   second back within 2 s (`Hud._back_waits`, a toast asks), since a thumb on the stick by the screen's edge starts
   the back swipe by chance. Each back is logged (`back: …`, the journal's `input`).
-- `src/client/view/camera_rig.gd` `_safe_rect`: the HUD keeps off the camera cutout
+- `src/client/view/camera/camera_rig.gd` `_safe_rect`: the HUD keeps off the camera cutout
   (`DisplayServer.get_display_safe_area`) and above the keyboard (`DisplayServer.virtual_keyboard_get_height`,
   read ten times a second by `poll_safe_rect`): the app's window keeps its size under the keyboard, so the
   interface moves up as in the browser.
-- `assets/app/`: the icons drawn by `tools/make_icon.py` (Android's plain, adaptive and one-colour ones, the
+- `assets/app/`: the icons drawn by `tools/art/make_icon.py` (Android's plain, adaptive and one-colour ones, the
   Windows program's `icon.ico`).
 - `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `cloeverden-android`) and `release` (the APKs as files of the release); `.github/actions/godot` unpacks the template `android_release.apk`, and `tools/android_patch.py` changes it before the export (below).
 
@@ -72,7 +72,7 @@ paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`
 refusing a shader logs it as the world loads, long before the end), under the game's own journal of that run
 ([logs.md](logs.md)); a run that ended with no close, pause or «Quit» (the file `user://running` left) is a crash,
 and the main menu then offers «Send a report» ([logs.md](logs.md) «The report after a crash»); «Testing» → «Debug» has
-«Shader check» (`src/client/view/shader_probe.gd`: each 3D
+«Shader check» (`src/client/view/shaders/shader_probe.gd`: each 3D
 shader drawn alone, with and without lights; a step the app crashed on is marked so at the next run; its results
 are in «Analytics» → «System»); the shader warm-up tells each mix it draws.
 

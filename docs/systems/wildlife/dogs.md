@@ -1,9 +1,9 @@
 # Dogs raised from a wolf's pup
 
-- `src/shared/game/wildlife_dog.gd` (`WildlifeDog`, a part of the chain of `wildlife.gd`): all a dog does; `src/shared/game/dogs.gd` (`Dogs`):
+- `src/shared/game/beasts/wildlife_dog.gd` (`WildlifeDog`, a part of the chain of `wildlife.gd`): all a dog does; `src/shared/game/beasts/dogs.gd` (`Dogs`):
   who is one, what a save keeps.
-- `src/shared/game/actions_tame.gd`: taking the pup (`pup_near`), the ask `search`, feeding a wounded one.
-- `content/animals/dog/` (the bundle joins begun worlds); tests `tests/unit/dog_test.gd`, `security_test.gd` (another's dog).
+- `src/shared/game/hands/actions_tame.gd`: taking the pup (`pup_near`), the ask `search`, feeding a wounded one.
+- `content/animals/dog/` (the bundle joins begun worlds); tests `tests/unit/beasts/dog_test.gd`, `security_test.gd` (another's dog).
 
 A dog is any tame walker whose species has `heals_days`; the rest are fields of its own ([data.md](data.md)), so another such beast
 is data. Decision 375, line 7 of queue 2ав; the user's picks of 2026-12-28 are marked «pick». Trust, the name and the card are those of

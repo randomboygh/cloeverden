@@ -1,5 +1,5 @@
 # The character's frame sheet. The pictures lie alongside in player/ and held/; they were drawn by
-# tools/make_sprites.gd, and can be redrawn in any editor, keeping the sizes
+# tools/art/make_sprites.gd, and can be redrawn in any editor, keeping the sizes
 # of the frames and the hand marks.
 # frame — the frame size in pixels: the feet stand on the row above the last, the outermost pixels of the
 # frame are left for the outline. directions — the rows of the sheet from top to bottom. layers — the layers
@@ -103,7 +103,7 @@ animations:
   paddle:
     frames: [56, 57, 58, 59, 60, 61]
     fps: 4.0
-  # Gestures (decision 183, src/shared/game/gestures.gd): wave, nod "yes", shake "no",
+  # Gestures (decision 183, src/shared/game/people/gestures.gd): wave, nod "yes", shake "no",
   # point, beckon "come here", bow, clap; "sit" is the sit frame. They loop while the gesture goes on.
   wave:
     frames: [62, 63]

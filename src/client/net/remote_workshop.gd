@@ -1,4 +1,4 @@
-extends "res://src/shared/game/workshop.gd"
+extends "res://src/shared/game/craft/workshop.gd"
 ## The client's copy of the player's workshop (plan/architecture/server.md): the queue,
 ## the pause and the knowledge as the server's events give them (Protocol.SHOP, YOU).
 ## It learns nothing itself and makes nothing: the server does; the craft tab reads it
