@@ -418,6 +418,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			var land: bool = rng.randf() < (SHORE_HOP if spec.hops else SHORE_SWIM)
 			var near: Variant = _place(spec, a.pos, SHORE_WALK * 2.0, false, 8, a.home) if land \
 					else _place(spec, a.pos, SHORE_WALK, false, 4)
+			if near == null and water_top(a.pos.x, a.pos.z) == -INF and Vector2(a.home.x - a.pos.x, a.home.z - a.pos.z).length() > SHORE:
+				# Frightened far off its water: back to it.
+				near = a.home
 			a.target = near if near != null else a.pos
 			return
 		# A grazer looks for what it likes now and then (looking is the dear part of a
