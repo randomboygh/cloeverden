@@ -94,7 +94,7 @@ CxyCCEeC..
 CCCCCCCCCoo
 CCCCCCwCCon
 .cCCCCwCCOO
-..cccwqqq..
+..ccccqqq..
 """)
         # The legs from the hip and from the shoulder down: the ham and the shoulder are seen on the body and go with the step.
         hind = part(0, 4, """
