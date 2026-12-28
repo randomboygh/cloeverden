@@ -190,6 +190,7 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 	var way: Vector2 = a.vel if a.vel.length() > 0.1 else Vector2(a.facing, 0.0)
 	var aloft: bool = a.aloft()
 	var down := fall_spot(a, who.position) if aloft else floor_under(_cell_at(where))
+	_touched(who, spec, a)
 	var killed: bool = wildlife.hurt(a, power, who.position, who, lands)
 	if killed:
 		met.emit(who, "creatures", a.kind, "killed")
@@ -209,6 +210,16 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 		drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 		who.note("hunted")
 		_learn_each(who, "hunt")
+
+
+## `who` strikes beast `a` of species `spec` with a bare hand: poison on its skin, or it nips the hand.
+func _touched(who, spec: Dictionary, a) -> void:
+	if str(who.held()) != "" or a.owner >= 0:
+		return
+	if spec.touch_ill != "" and who.has_method("fall_ill"):
+		who.fall_ill(spec.touch_ill)
+	if spec.pinches > 0.0 and wildlife.rng.randf() < spec.pinches:
+		who.vitals.wound(float(spec.bite), "animal:" + a.kind)
 
 
 ## How much harder than thrown a spear held out wounds a beast that ran upon it (Wildlife.spitted), and how much it wears it.

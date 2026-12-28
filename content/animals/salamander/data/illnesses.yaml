@@ -1,0 +1,10 @@
+# The poison of a salamander's skin on a bare hand (`touch_ill` of the salamander): for three quarters of a minute the head swims, the
+# step is slower and work costs more (fields in content_schema.gd).
+- id: salamander_skin
+  title: "[animals.illnesses.salamander_skin]"
+  description: "[animals.illnesses.salamander_skin.about]"
+  icon: sick
+  time: 45
+  hunger: 1.2
+  effort: 1.3
+  pace: 0.8

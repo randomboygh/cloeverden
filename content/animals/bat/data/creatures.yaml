@@ -1,0 +1,40 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. Its `biomes` are kinds of cave, so it lives under the ground
+# (docs/systems/wildlife/caves.md). The species' picture, sprites/creatures/bat.png of this bundle, is drawn by
+# tools/art/animals/write_beasts.py from parts as letters (beasts_cave.py, cave_moves.py); voices (calls, alarm): its sounds.yaml. `count`: on a square all of halls.
+# A flock of them hangs under the vault by day, wakes at dusk and flies out of the cave after midges till the dawn; whoever comes
+# under it with a light or a noise has it circling over the head for a while, and it bites nobody. Its droppings heap up under it.
+- id: bat
+  title: "[animals.creatures.bat]"
+  mass: 0.02
+  diet: [meat]
+  speed: 3.6
+  sight: 5
+  human_wariness: 0.3
+  fire_wariness: 0.0
+  active: night
+  waters: false
+  count: 260
+  brood: 1
+  flock: [4, 7]
+  sprite: bat
+  frames: 32
+  walk: 12
+  sit: 2
+  hurt: 3
+  death: 6
+  idle_anim: true
+  breathes: true
+  views: 3
+  flies: true
+  hangs: true
+  flight: 20
+  biomes: [biomes:cave, biomes:mushroom_cave, biomes:flooded_cave, biomes:crystal_cave, biomes:turquoise_cave, biomes:emerald_cave, biomes:amethyst_cave, biomes:topaz_cave, biomes:deep_cave]
+  calls: bat
+  alarm: bat
+  health: 1
+  coat: fur
+  den: bat_guano
+  lays: guano
+  lays_days: 1.5
+  clutch: 6

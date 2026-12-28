@@ -39,6 +39,8 @@ const LURE_BAIT := 0.3
 const LURE_BARE := 0.04
 ## How far from the float a fish sees it, in world units.
 const LURE_REACH := 5.0
+## A fish farther under or over the float than this (world units) is in another water: a cave's under a lake.
+const SAME_WATER := 5.0
 ## How many floats there are (their looks: FishingFloat): a rod has one of 1..FLOATS.
 const FLOATS := 4
 ## A fish this near the float (world units, over the ground) bites; one that has not got
@@ -296,7 +298,7 @@ func fish_near(at: Vector3, reach := LURE_REACH):
 	var best = null
 	var best_d := reach
 	for a in wildlife.animals:
-		if a.gone or a.bait.is_finite() or catch_of(a) == "":
+		if a.gone or a.bait.is_finite() or catch_of(a) == "" or absf(a.pos.y - at.y) > SAME_WATER:
 			continue
 		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length()
 		if d < best_d:
@@ -404,7 +406,7 @@ func fish_around(at: Vector3, reach := LURE_REACH) -> Array:
 	if wildlife == null:
 		return out
 	for a in wildlife.animals:
-		if a.gone or a.bait.is_finite() or catch_of(a) == "":
+		if a.gone or a.bait.is_finite() or catch_of(a) == "" or absf(a.pos.y - at.y) > SAME_WATER:
 			continue
 		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length()
 		if d < reach:

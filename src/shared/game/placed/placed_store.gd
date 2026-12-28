@@ -277,6 +277,9 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 			if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
 				walls.append(v)
 		voxels = walls
+	elif float(rec.get("web", 0.0)) > 0.0:
+		# A web is walked through (Placed.web_at).
+		voxels = []
 	to.sizes[kind] = n
 	var all := []
 	var spots := []

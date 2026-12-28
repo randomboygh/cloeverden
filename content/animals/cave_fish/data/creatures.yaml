@@ -1,0 +1,24 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. Its `biomes` are kinds of cave, so it lives under the ground
+# (docs/systems/wildlife/caves.md). The species' picture, sprites/creatures/cave_fish.png of this bundle, is drawn by
+# tools/art/animals/write_small.py (small_fish.py); voices (calls, alarm): its sounds.yaml. `count`: on a square all of halls.
+# It has lived so long without light that it is pale and has no eyes: it fears no one it does not feel, and bites at any hour.
+- id: cave_fish
+  title: "[animals.creatures.cave_fish]"
+  mass: 0.15
+  diet: [plants]
+  speed: 1.6
+  sight: 2
+  human_wariness: 0.6
+  fire_wariness: 0.0
+  active: any
+  count: 30
+  brood: 2
+  sprite: cave_fish
+  frames: 10
+  walk: 8
+  views: 3
+  swims: true
+  flock: [2, 4]
+  catch: cave_fish
+  biomes: [biomes:flooded_cave]

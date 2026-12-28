@@ -1,0 +1,26 @@
+# What gathers under a flock of bats: a heap on the floor of their cave that is seen to grow (`fill_models`), from which droppings may be
+# taken by hand (`lair`, the fields as in content/animals/dens), and the droppings themselves, a fertiliser stronger than manure.
+# Drawn by tools/art/voxels/voxel_cave_art.gd.
+- id: bat_guano
+  title: "[animals.items.bat_guano]"
+  description: "[animals.items.bat_guano.about]"
+  weight: 100.0
+  stack: 1
+  icon: bat_guano
+  model: bat_guano
+  prop: bat_guano
+  furniture: true
+  lair: true
+  storage: 1
+  open_to_all: true
+  fill_models: 3
+  source: special
+- id: guano
+  title: "[animals.items.guano]"
+  description: "[animals.items.guano.about]"
+  weight: 0.2
+  stack: 30
+  icon: guano
+  model: guano
+  lies_days: 8
+  fertilises: 1.5

@@ -1,0 +1,44 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. Its `biomes` are kinds of cave, so it lives under the ground
+# (docs/systems/wildlife/caves.md). The species' picture, sprites/creatures/mole.png of this bundle, is drawn by
+# tools/art/animals/write_beasts.py from parts as letters (beasts_cave.py, cave_moves.py); voices (calls, alarm): its sounds.yaml. `count`: on a square all of halls.
+# It lives in the soft floor of the mushroom caves, under its heap; now and then the earth stirs beside it, the mole looks out and
+# is gone again. In the heap lies what it dug up (`digs_up`).
+- id: mole
+  title: "[animals.creatures.mole]"
+  mass: 0.1
+  diet: [meat]
+  speed: 1.2
+  sight: 4
+  human_wariness: 0.7
+  active: any
+  waters: false
+  hunger_days: 2
+  count: 90
+  brood: 3
+  sprite: mole
+  frames: 54
+  walk: 12
+  call: 9
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.38
+  breathes: true
+  kneel: 2
+  biomes: [biomes:mushroom_cave]
+  alarm: mole
+  health: 1
+  coat: fur
+  den: molehill
+  lays_days: 2.5
+  digs_up:
+    - {item: tools:bait, share: 0.62}
+    - {item: resources:flint, share: 0.22}
+    - {item: resources:stone, share: 0.12}
+    - {item: resources:crystal, share: 0.03}

@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/cave_spider/bundle.yaml
+"[animals.cave_spider.bundle]": "Cave spiders"
+
+# content/animals/cave_spider/data/creatures.yaml
+"[animals.creatures.cave_spider]": "Cave spider"
+
+# content/animals/cave_spider/data/items.yaml
+"[animals.items.spider_web]": "Spider's web"
+"[animals.items.spider_web.about]": "It holds the feet of whoever walks into it, and its master feels it. Cut it with a knife for the silk, or burn it with a torch."
+"[animals.items.spider_silk]": "Spider's silk"
+"[animals.items.spider_silk.about]": "Thin and very strong. Two strands twist into a thread."
+
+# content/animals/cave_spider/data/recipes.yaml
+"[animals.recipes.linen_thread_from_silk]": "Thread (of silk)"
+
+# content/animals/cave_spider/data/sounds.yaml
+"[animals.sounds.spider_hiss]": "Cave spider: a hiss"

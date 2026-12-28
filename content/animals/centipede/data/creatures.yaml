@@ -1,0 +1,42 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. Its `biomes` are kinds of cave, so it lives under the ground
+# (docs/systems/wildlife/caves.md). The species' picture, sprites/creatures/centipede.png of this bundle, is drawn by
+# tools/art/animals/write_beasts.py from parts as letters (beasts_cave.py, cave_moves.py); voices (calls, alarm): its sounds.yaml. `count`: on a square all of halls.
+# It hunts in the dark of the deepest caves: it comes near nobody with a light and may bite one without (`lurks`), once; with its
+# venom (`bite_ill`) wounds do not close for a while.
+- id: centipede
+  title: "[animals.creatures.centipede]"
+  mass: 0.4
+  diet: [meat]
+  speed: 2.4
+  sight: 6
+  human_wariness: 0.6
+  active: any
+  waters: false
+  hunger_days: 1.5
+  count: 70
+  brood: 2
+  sprite: centipede
+  frames: 51
+  walk: 12
+  attack: 6
+  warns: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  coils: true
+  views: 3
+  stride: 0.5
+  breathes: true
+  kneel: 2
+  biomes: [biomes:deep_cave, biomes:lava_cave, biomes:ruby_cave]
+  alarm: centipede
+  health: 4
+  coat: none
+  bite: 5
+  windup: 0.6
+  rears: 3
+  bite_ill: centipede_venom
+  lurks: true

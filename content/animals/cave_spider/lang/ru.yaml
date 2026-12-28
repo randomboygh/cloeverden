@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/cave_spider/bundle.yaml
+"[animals.cave_spider.bundle]": "Пещерные пауки"
+
+# content/animals/cave_spider/data/creatures.yaml
+"[animals.creatures.cave_spider]": "Пещерный паук"
+
+# content/animals/cave_spider/data/items.yaml
+"[animals.items.spider_web]": "Паутина"
+"[animals.items.spider_web.about]": "Держит за ноги того, кто в неё зашёл, и хозяин это чувствует. Её можно срезать ножом на шёлк или сжечь факелом."
+"[animals.items.spider_silk]": "Паучий шёлк"
+"[animals.items.spider_silk.about]": "Тонкий и очень прочный. Из двух прядей скручивается нить."
+
+# content/animals/cave_spider/data/recipes.yaml
+"[animals.recipes.linen_thread_from_silk]": "Нить (из паучьего шёлка)"
+
+# content/animals/cave_spider/data/sounds.yaml
+"[animals.sounds.spider_hiss]": "Пещерный паук: шипение"

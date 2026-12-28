@@ -38,7 +38,8 @@ def digs():
         drawn([], [heap(2)], [], [head(0, 3)]), drawn([], [heap(2)], [], [head(0, 1)]), drawn([], [heap(2)], [], []),
     ]
     for moves in FRAMES["mole"]:
-        moves["dig"] = shown
+        by = bounds(moves["stand"])[3] - bounds(shown)[3]
+        moves["dig"] = [{(x, y + by): c for (x, y), c in f.items()} for f in shown]
 
 
 def crayfish():

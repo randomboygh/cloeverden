@@ -279,7 +279,7 @@ def main():
     names = [name for name in names + ["butterfly"] if name != "milked"]
     for name in sys.argv[1:] or names:
         kind = name.replace("_flight", "")
-        bundle = "flocks" if kind in FLOCKS else "fish" if name in FISH and name != "perch" else BUNDLES.get(name, name)
+        bundle = "flocks" if kind in FLOCKS else "fish" if name in FISH and name not in ("perch", "cave_fish") else BUNDLES.get(name, name)
         im = drawn(name)
         hand_art.save(im, os.path.join(OUT, bundle, "sprites", "creatures", name + ".png"))
         print(name, im.size)

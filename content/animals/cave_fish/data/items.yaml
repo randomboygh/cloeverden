@@ -1,0 +1,16 @@
+# The blind fish of the flooded caves in the bag (creatures.yaml, `catch`): eaten raw or fried as any fish (`groups`).
+- id: cave_fish
+  title: "[animals.items.cave_fish]"
+  description: "[animals.items.cave_fish.about]"
+  groups: [fish]
+  weight: 0.15
+  lures: meat
+  stack: 10
+  food: 3
+  spoils: 1.5
+  rots_to: core:rot
+  model: cave_fish
+  icon: cave_fish
+  anim: eat
+  catch_weight: [0.03, 0.3]
+  trophy: 0.22

@@ -1,0 +1,41 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. Its `biomes` are kinds of cave, so it lives under the ground
+# (docs/systems/wildlife/caves.md). The species' picture, sprites/creatures/cave_spider.png of this bundle, is drawn by
+# tools/art/animals/write_beasts.py from parts as letters (beasts_cave.py, cave_moves.py); voices (calls, alarm): its sounds.yaml. `count`: on a square all of halls.
+# It sits at its web in the deep caves and goes for whoever comes right up to it or is caught in the web, follows nobody far and
+# keeps off fire (`webs`).
+- id: cave_spider
+  title: "[animals.creatures.cave_spider]"
+  mass: 0.6
+  diet: [meat]
+  speed: 2.6
+  sight: 6
+  human_wariness: 0.3
+  active: any
+  waters: false
+  hunger_days: 6
+  count: 60
+  brood: 2
+  sprite: cave_spider
+  frames: 51
+  walk: 12
+  attack: 6
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  biomes: [biomes:deep_cave, biomes:ruby_cave]
+  alarm: spider_hiss
+  health: 6
+  coat: none
+  bite: 7
+  strike: lunge
+  windup: 0.55
+  rears: 3
+  webs: true
+  den: spider_web

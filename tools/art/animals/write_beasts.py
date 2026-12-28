@@ -1,5 +1,5 @@
-"""Draws the sheets of the wild beasts of beasts.py, beasts_dry.py, beasts_bog.py and beasts_high.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
-parts as letters, moved by beast_moves.py, dry_moves.py, bog_moves.py and high_moves.py.
+"""Draws the sheets of the wild beasts of beasts.py, beasts_dry.py, beasts_bog.py, beasts_high.py and beasts_cave.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
+parts as letters, moved by beast_moves.py, dry_moves.py, bog_moves.py, high_moves.py and cave_moves.py.
 
     python3 -I -B write_beasts.py [bear fox ...]
 
@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.join(HERE, "..", ".."))
 from PIL import Image  # noqa: E402
 import bog_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
+import cave_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import dry_camel  # noqa: E402
 import dry_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import hand_art  # noqa: E402
@@ -27,6 +28,7 @@ CONTENT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 SMALL = ["stand", "walk", "idle", "kneel", "sleep", "run", "hurt", "death"]
 QUIET = ["stand", "walk", "idle", "limp", "kneel", "sleep", "run", "hurt", "death"]
 FIGHTS = ["stand", "walk", "idle", "attack", "limp", "kneel", "sleep", "run", "hurt", "death"]
+NO_LIMP = [state for state in FIGHTS if state != "limp"]
 STATES = {
     "bear": FIGHTS,
     "bear_cub": QUIET,
@@ -53,7 +55,7 @@ STATES = {
     "ostrich": FIGHTS,
     "monitor": FIGHTS,
     # Too little health to limp, as the small ones.
-    "scorpion": [state for state in FIGHTS if state != "limp"],
+    "scorpion": NO_LIMP,
     "moose": FIGHTS,
     "moose_calf": QUIET,
     # `call`: it gnaws a twig.
@@ -61,7 +63,7 @@ STATES = {
     "crocodile": FIGHTS,
     "turtle": SMALL,
     "grass_snake": SMALL,
-    "viper": [state for state in FIGHTS if state != "limp"],
+    "viper": NO_LIMP,
     # A bird: its walk is in the air, its steps on the ground are its `hop` frames.
     "heron": ["stand", "fly", "idle", "walk", "kneel", "sleep", "hurt", "death"],
     "snow_leopard": FIGHTS,
@@ -75,6 +77,15 @@ STATES = {
     # Birds, as the heron is.
     "eagle": ["stand", "fly", "idle", "walk", "attack", "kneel", "sleep", "hurt", "death"],
     "ptarmigan": ["stand", "fly", "idle", "walk", "kneel", "sleep", "hurt", "death"],
+    # Those of the caves have too little health to limp.
+    "salamander": SMALL,
+    # `dig`: it comes up out of the earth, looks round and is gone again.
+    "mole": ["stand", "walk", "idle", "dig", "kneel", "sleep", "run", "hurt", "death"],
+    "crayfish": NO_LIMP,
+    "cave_spider": NO_LIMP,
+    "centipede": NO_LIMP,
+    # Standing, idle and asleep it hangs from the vault; its walk is in the air.
+    "bat": ["stand", "fly", "idle", "sleep", "hurt", "death"],
 }
 # The bundle of a young one is its mother's.
 BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel", "moose_calf": "moose",

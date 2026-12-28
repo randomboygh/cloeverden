@@ -498,6 +498,8 @@ class Look:
 	## lasts this many seconds.
 	var hurt_at := -1.0
 	var cry_at := -1.0
+	## When it came up out of the earth to look round (the state "peek"), -1: it did not.
+	var peek_at := -1.0
 	var cry_time := CRY_TIME
 	## Whether it is drawn on its eggs (_put).
 	var on_eggs := false
@@ -1216,6 +1218,15 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return frames - tail + k.limp + mini(int(gone / one), k.cry - 1)
 		look.cry_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
+	if a.state == "peek" and k.cry > 0:
+		# Up out of the earth for a look and back again (WildlifeCaves): the frames of its cry, once.
+		if look.peek_at < 0.0:
+			look.peek_at = now
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now
+		return frames - tail + k.limp + mini(int((now - look.peek_at) / (Wildlife.PEEK_TIME / k.cry)), k.cry - 1)
+	look.peek_at = -1.0
 	if a.flying and walk > 0:
 		look.idle = 0
 		# posmod: an instance id may be negative, and % of a negative number is negative,
@@ -1233,7 +1244,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return 1 + mini(int(a.hop * walk), walk - 1)
 		return 1 if a.hop > 0.2 and a.hop < 0.8 else 2
 	var hop: int = k.hop
-	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0:
+	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0 and not spec.hangs:
 		# A flyer that does not hop (a butterfly) sits still with its wings still, and now
 		# and then opens and shuts them a few times (at rest, then the first beat).
 		look.idle = 0
