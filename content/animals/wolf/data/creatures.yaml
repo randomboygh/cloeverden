@@ -1,9 +1,10 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture —
 # sprites/creatures/<sprite>.png of this bundle, drawn by tools/art/animals/write_small.py from parts as letters: rows for
-# the side, the front and the back, once for each of the `breeds` in their order; in each the wolf standing, the walk's six
-# frames, the idle's six (one animation: it sniffs at the ground, then looks about), the bite's five (the first also as it
-# warns one off), the howl's six (`call`), asleep (`sit`), the gallop's six, the blow's three, the death's five; killed, it
+# the side, the front and the back, once for each of the `breeds` in their order; in each the wolf standing, the walk,
+# standing about (it sniffs at the ground through the `bow` frames, those of `graze`; its tail; its head up), the bite
+# (the first also as it warns one off), the howl (`call`), lying down (`kneel`), asleep (`sit`, breathing), the
+# gallop, the blow, the death; killed, it
 # lies on the last till its carcass is taken. Its coats (`breeds`): grey, now and then black or brown, in the tundra white
 # (`wild_breeds`: the share of each, the land it is met on). Biomes — where it lives (soft references to "Biomes"; without
 # them — everywhere); voices (calls, alarm) — its sounds.yaml.

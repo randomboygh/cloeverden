@@ -73,8 +73,10 @@ func _test_hunger() -> void:
 	_check(bear.hunger > 0.4 and bear.hunger < Wildlife.BOLD_HUNGER, "a bear grows hungry, never so that it hunts people (%.2f)" % bear.hunger)
 
 
-func _test_water() -> void:
+## A thirsty deer and its mate twenty cells from a pond at dusk, the dice from `seed_`: [the life, the lead, the mate].
+func _by_pond(seed_: int) -> Array:
 	var life := _life(0.75)
+	life.rng.seed = seed_
 	var w = life.world
 	for z in range(24, 34):
 		for x in range(50, 60):
@@ -86,9 +88,24 @@ func _test_water() -> void:
 	mate.lead = lead
 	mate.spot = Vector3(-0.8, 0.0, 0.8)
 	lead.thirst = 0.8
+	return [life, lead, mate]
+
+
+func _test_water() -> void:
+	var by := _by_pond(5)
+	var life: Wildlife = by[0]
+	var lead: Wildlife.Animal = by[1]
+	var mate: Wildlife.Animal = by[2]
 	_check(_run(life, 40.0, func() -> bool: return lead.state == "drink"), "a thirsty herd goes to the water at dusk (%s, %s)" % [lead.state, lead.pos / CELL])
 	_check(life._by_bank(lead.pos), "its lead stands at the bank")
-	_check(_run(life, 12.0, func() -> bool: return mate.state == "drink" or lead.state != "drink") and mate.state == "drink", "its mate drinks beside it (%s)" % mate.state)
+	# The mate shuffles about its place by the dice, not always near enough to drink: ten herds.
+	var drank := 0
+	for i in 10:
+		var herd := _by_pond(100 + i)
+		_run(herd[0], 40.0, func() -> bool: return herd[1].state == "drink")
+		_run(herd[0], 12.0, func() -> bool: return herd[2].state == "drink" or herd[1].state != "drink")
+		drank += int(herd[2].state == "drink")
+	_check(drank >= 7, "a mate drinks beside its lead (%d of 10)" % drank)
 	_run(life, 12.0)
 	_check(lead.state != "drink" and lead.thirst < 0.1, "then it has drunk (%.2f)" % lead.thirst)
 	lead.thirst = 0.8

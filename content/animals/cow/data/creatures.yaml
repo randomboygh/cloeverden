@@ -6,9 +6,10 @@
 # bag: a herd is led home, called by a whistle.
 # The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows
 # for the side, the front and the back, once for each of the `breeds` in their order, and for the cow all that once for each
-# look of her udder (`wool_looks`: full, milked); in each the animal standing, the walk's six, the idle's six (one
-# animation: it grazes and flicks its tail), the bull's attack (`attack`: the first two of it, `warns`, paw the ground),
-# the low (`call`), lying awake and asleep (`sit`), the run's six, the flinch's and the fall's.
+# look of her udder (`wool_looks`: full, milked); in each the animal standing, the walk, standing about (it grazes
+# through the `bow` frames, those of `graze`; its tail; its head up), the bull's attack (`attack`: the first two of
+# it, `warns`, paw the ground), the low (`call`), lying down (`kneel`), lying awake and asleep (`sit`, breathing), the
+# run, the flinch's and the fall's.
 # Drawn darker than it looks (`shade`): the sun of the game would make a white coat one white blot.
 # What one lives off: `eats` armfuls of grass a day, twice a sheep's, out of a feeder or a haystack, all of which it finds
 # itself (`grazes`) where grass grows, but not in winter; `drinks` of water; after `starves_days` with nothing to eat it dies.

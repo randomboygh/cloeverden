@@ -6,9 +6,10 @@
 # from the hand (`tame_food`, `tame_feeds`). They are never carried in the bag: a flock is led home, called by a whistle.
 # The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_small.py from parts as letters: rows
 # for the side, the front and the back, once for each of the `breeds` in their order, and for the ewe and the ram all that
-# once for each look of the wool (`wool_looks`: the whole fleece, half grown, just shorn); in each the animal standing, the
-# walk's four, the idle's three (one animation: it grazes), the bleat (`call`), lying awake and asleep (`sit`), the run's
-# four, lying dead. Drawn darker than it looks (`shade`): the sun of the game would make a white fleece one white blot.
+# once for each look of the wool (`wool_looks`: the whole fleece, half grown, just shorn); in each the animal
+# standing, the walk, standing about (it grazes through the `bow` frames, those of `graze`; its tail; its head up),
+# the bleat (`call`), lying down (`kneel`), lying awake and asleep (`sit`, breathing), the run, lying dead. Drawn
+# darker than it looks (`shade`): the sun of the game would make a white fleece one white blot.
 # What one lives off: `eats` armfuls of grass a day out of a feeder or a haystack, all of which it finds itself (`grazes`)
 # where grass grows, but not in winter; `drinks` of water; after `starves_days` with nothing to eat it dies.
 # What it gives: `wool` every `wool_days`, `wool_most` pieces sheared with shears and half of them with a knife; droppings

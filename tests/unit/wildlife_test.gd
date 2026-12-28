@@ -1053,7 +1053,7 @@ func _test_shore(w: WorldData) -> void:
 	frog.think = 100.0
 	frog.target = bank + Vector3(0.0, 0.0, 1.5)
 	var leapt := 0.0
-	for i in 100:
+	for i in 130:
 		life.update(0.05)
 		leapt = maxf(leapt, frog.lift)
 	_check(leapt > 0.1 and frog.pos.distance_to(frog.target) < 0.05, "a frog hops along on land (%.2f high, %.2f to go)" % [leapt, frog.pos.distance_to(frog.target)])

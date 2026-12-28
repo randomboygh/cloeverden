@@ -396,12 +396,17 @@ func _test_glide() -> void:
 	var a = wild.by_id(1)
 	wild.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
 	_check(a.pos == Vector3.ZERO and a.gliding, "a snapshot near starts a glide from where the animal is drawn")
-	a.since -= a.span * 0.5
-	wild.glide(0.0)
-	_check(a.pos.x > 0.2 and a.pos.x < 0.8 and a.gliding, "half way through, half way there: %s" % a.pos)
-	a.since -= a.span
-	wild.glide(0.0)
-	_check(a.pos == Vector3(1.0, 0.0, 0.0) and not a.gliding, "and then there")
+	var steps: Array[float] = []
+	var half := INF
+	for i in 120:
+		var was: float = a.pos.x
+		if half == INF and wild.clock - a.since >= a.span * 0.5:
+			half = was
+		wild.glide(1.0 / 60.0)
+		steps.append(a.pos.x - was)
+	_check(half > 0.05 and half < 0.8, "half way through it is on its way (%.2f)" % half)
+	_check(steps[0] < steps.max() * 0.5 and steps.min() >= -0.02, "it starts off gently and does not swing back (%.3f, %.3f at most, %.3f at least)" % [steps[0], steps.max(), steps.min()])
+	_check(a.pos == Vector3(1.0, 0.0, 0.0) and not a.gliding, "and then there: %s" % a.pos)
 	wild.take_snap([[1, Vector3(10.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
 	_check(a.pos == Vector3(10.0, 0.0, 0.0) and not a.gliding, "a far one is put there at once")
 	var loop := RemoteWildlife.new()
