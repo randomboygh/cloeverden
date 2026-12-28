@@ -1,0 +1,15 @@
+{
+  "about": "The themed video «With friends» of 2026-12-28 (PRs #1769-#1991): the new looks, snowballs, a ride on a friend's back, a treasure of one's own, a board for notes and the new instruments; its melody is played by those instruments, each coming in as its player does in the last scene",
+  "week": ["2026-12-25", "2026-12-28"],
+  "scenes": [
+    {"shot": "friends-look", "seconds": 8.5, "kind": "new", "title": "Create your own look", "prs": [1930, 1936, 1991], "caption_y": 0.05},
+    {"shot": "friends-snow", "seconds": 7.5, "kind": "new", "title": "Start a snowball fight", "prs": [1932], "caption_y": 0.05},
+    {"shot": "friends-back", "seconds": 7.5, "kind": "new", "title": "Carry your friends", "prs": [1908], "caption_y": 0.7},
+    {"shot": "friends-cache", "seconds": 10.5, "kind": "new", "title": "Bury a treasure", "prs": [1941], "caption_y": 0.1},
+    {"shot": "friends-board", "seconds": 7.5, "kind": "new", "title": "Leave notes for all", "prs": [1944], "caption_y": 0.1},
+    {"shot": "friends-band", "seconds": 11.5, "kind": "new", "title": "Play new instruments", "prs": [1859]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-28-friends.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Better with friends", "line": "December 2026"},
+  "fps": 24
+}
