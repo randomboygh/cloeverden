@@ -17,6 +17,8 @@ const PixelView := preload("res://src/client/common/pixel_view.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
 
 ## How far over the animal's feet the text's lowest line hangs (world units up the picture, at any tilt of the camera).
 const TEXT_OVER := 0.9
@@ -273,12 +275,14 @@ static func doing(m: Array) -> String:
 		"bait":
 			return Lang.t("swims to the float")
 		"eat":
-			return Lang.f("eats: %s", [_kind_title(cause)])
+			return Lang.f("eats: %s", [_food_title(cause)])
 	if float(m[IDLE]) > 0.0:
 		return Lang.t("stands")
 	match cause:
 		"graze":
 			return Lang.t("goes to graze")
+		"food":
+			return Lang.t("goes to food it scents")
 		"lead":
 			return Lang.t("follows the leader")
 		"owner":
@@ -288,6 +292,13 @@ static func doing(m: Array) -> String:
 		"raid":
 			return Lang.t("comes for one asleep in a yard")
 	return Lang.t("wanders")
+
+
+## What one eats: the beast whose body it is, a thing on the ground or the crop of a bed.
+static func _food_title(id: String) -> String:
+	if AiRules.SPECIES.has(id):
+		return _kind_title(id)
+	return Lang.t(Items.title(id) if Items.has(id) else str(Plants.BY_ID.get(id, {}).get("title", id)))
 
 
 static func _kind_title(kind: String) -> String:

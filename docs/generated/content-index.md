@@ -220,7 +220,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:spruce_wreath` | Spruce wreath | Decor | A thick ring of spruce twigs with cones and rowan berries. Hang it on a wall for the winter. | `plants/winter_decor` | 1. Primitive tools | 0 / 1 | ok |
 | `plants:spruce_garland` | Spruce garland | Decor | Spruce twigs bound on a cord with cones and rowan berries, two cells long. Hang it along a wall. | `plants/winter_decor` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:boundary_post` | Boundary post | Construction |  | `tools/boundary_post` | 1. Primitive tools | 1 / 3 | ok |
-| `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:wicket` | Wicket | Construction | A pole leaf in a fence line, one cell wide. A tap opens and closes it. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:gate` | Gate | Construction | Two pole leaves in a fence line, two cells wide. A tap opens both. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:fiber_hat` | Woven hat | Clothes and bags | A hat woven of dry grass. Warms the head a little. | `tools/fiber_clothes` | 0. Survival without tools | 0 / 1 | ok |
@@ -1952,7 +1952,7 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `core:tips_body` | Body and health |  |  | `core` | 4 / 0 | ok |
 | `core:tips_food` | Food and water |  |  | `core` | 7 / 0 | ok |
 | `core:tips_weather` | Weather and seasons |  |  | `core` | 7 / 0 | ok |
-| `core:tips_garden` | Garden and orchard |  |  | `core` | 11 / 0 | ok |
+| `core:tips_garden` | Garden and orchard |  |  | `core` | 12 / 0 | ok |
 | `core:tips_fishing` | Fishing and water |  |  | `core` | 11 / 0 | ok |
 | `core:tips_hunting` | Hunting and animals |  |  | `core` | 10 / 0 | ok |
 | `core:tips_building` | Building |  |  | `core` | 4 / 0 | ok |

@@ -32,12 +32,10 @@ extends "res://src/shared/game/wildlife_dog.gd"
 ## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
 ## wildlife_move (senses and bodies) ← wildlife_fight (hunting and who is gone for) ← wildlife_pack (wolves
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
-## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← wildlife_homes (their
-## homes and their young) ← wildlife_company (the birds that keep
+## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger,
+## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
 ## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← this one, which runs them (update) and decides what each does (_decide).
 
-
-const SummerSteam := preload("res://src/shared/game/summer_steam.gd")
 
 ## How often the fires that keep the animals off are looked for again, in seconds.
 const FIRE_EVERY := 0.5
@@ -46,8 +44,6 @@ const FIRE_EVERY := 0.5
 const FAR_MOST := 16
 ## The longest step, in seconds, of one that waited (see FAR_MOST, OUT_STEP).
 const LONGEST_STEP := 0.5
-## How much farther off one stepping quietly frightens a beast that looks at them (`alert`).
-const ALERT_NOTICE := 1.25
 ## How near (world units) its prey a beast of the night breaks into a run (_raids).
 const RAID_RUSH := 4.0
 
@@ -79,6 +75,7 @@ func update(delta: float) -> void:
 			_settle_timer = SETTLE_EVERY
 	_daylight = clock.daylight()
 	_step_bodies(delta)
+	step_fares()
 	_fire_timer -= delta
 	if _fire_timer <= 0.0:
 		_fire_timer = FIRE_EVERY
@@ -279,6 +276,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		threat_pos = alarm
 		threat_what = "alarm"
 	if threat_pos != null:
+		# Off the food it was at, too.
+		_leave_fare(a, GAVE_UP_DAYS)
 		a.state = "flee"
 		a.cause = threat_what
 		a.idle = 0.0
@@ -326,7 +325,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		return
 	if _raids(a):
 		return
-	if _goes_home(a, spec):
+	if a.fare == null and _goes_home(a, spec):
 		return
 	if not AiRules.is_active(a.kind, _daylight):
 		# Flyers sleep in the crowns, near their lead, climbers up a tree near; one
@@ -366,6 +365,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	if _feeds(a, spec):
 		return
 	if _pecks(a, spec):
+		return
+	if _forages(a, spec, lead):
 		return
 	# A hunter out of breath gives up the chase, and starts a new one with some wind back.
 	var winded: bool = a.wind <= 0.0 or (a.state != "hunt" and a.wind < STAMINA * 0.5)
@@ -464,24 +465,6 @@ func _raids(a: Animal) -> bool:
 	a.idle = 0.0
 	a.prey = a.raid
 	return true
-
-
-## How near person `who` comes before animal `a` that fears people, of `sight`, takes
-## fright: WARY of its sight, QUIET_NOTICE (FISH_NOTICE a fish) of that while they step
-## quietly (Character.quiet: stalking, the user's pick 2026-12-02), less by their skill of
-## hunting (SkillSet.stealth, up to 30 % at its last level); its whole sight once it flees.
-## Nearer in the steam after a summer rain (SummerSteam), and the more it trusts people (Bonds.wary). `who` without `quiet` (a test's stand-in) is never quiet.
-func notice(a: Animal, sight: float, who) -> float:
-	if a.state == "flee":
-		return sight
-	sight *= SummerSteam.hides(clock, world, who.position) * Bonds.wary(a)
-	if who.has_method("quiet") and who.quiet():
-		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
-		if a.state == "alert":
-			# It looks at them already: one who goes on toward it is noticed sooner than one who waits till it turns away.
-			skill = minf(skill * ALERT_NOTICE, 1.0 / QUIET_NOTICE)
-		return sight * WARY * (FISH_NOTICE if dives(AiRules.SPECIES[a.kind]) else QUIET_NOTICE) * skill
-	return sight * WARY
 
 
 ## A bird of a flock come down to rest (WildlifeFlight) does not walk or swim up to a person who frightens it: it stays

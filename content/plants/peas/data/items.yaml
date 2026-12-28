@@ -4,6 +4,7 @@
   title: "[plants.items.peas]"
   description: "[plants.items.peas.about]"
   weight: 0.02
+  lures: crops
   stack: 50
   food: 2
   model: peas

@@ -606,6 +606,9 @@ const SCHEMAS := {
 		# Burning (a fire, a light set down or in a hand), it keeps the animals that fear fire
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},
+		# Left on the ground it draws the beasts that eat such food (a creature's `forages`): raw meat and fish, or roots and
+		# fruit; "" draws none. In a chest or a bag nothing does.
+		"lures": {"type": "enum", "values": ["", "meat", "crops"], "default": ""},
 		# A vessel (Vessels): launched on water from the bag, it carries one at this share of
 		# the walking pace; `oars` — how it is seen rowed (its oars come with it): 2 a pair at
 		# its oarlocks (Boats._oars, the `row` animation), 1 one short oar dipped on each side
@@ -1106,6 +1109,13 @@ const SCHEMAS := {
 		# `peck_takes` of that bed's harvest is gone; never a bed a scarecrow keeps (an item's `scares_birds`). 0: never.
 		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
 		"peck_takes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
+		# A walker that comes to food (WildlifeForage): from how many cells off it scents it (0: it eats what it sees), what it
+		# `forages` (meat: bodies, and things that lure so; crops: ripe beds from dusk to dawn, and roots or fruit thrown down),
+		# the share of a bed's harvest it eats (1: the crop is gone) and the beds it eats at one visit.
+		"nose": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"forages": {"type": "list", "of": "word", "default": []},
+		"crop_takes": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		"crop_beds": {"type": "int", "min": 1, "max": 8, "default": 1},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		# Where it is met too, but seldom: the share `strays` of its `count` lives in the biomes it `strays_to`.
 		"strays_to": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},

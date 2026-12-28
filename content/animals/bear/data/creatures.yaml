@@ -38,6 +38,9 @@
   kneel: 2
   bow: 2
   likes: [plants:mushrooms]
+  # Comes to food from afar (docs/systems/wildlife/food.md).
+  nose: 44
+  forages: [meat, crops]
   calls: bear
   alarm: bear
   health: 50

@@ -1158,7 +1158,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		var blows: int = attack - k.rears
 		return frames - tail - blows + mini(int(gone / (Wildlife.blow_time(spec) / blows)), blows - 1)
 	look.bite_at = -1.0
-	if look.bowed > 0 and k.bow > 0 and a.state != "drink" and (a.moving or a.state in ["alert", "spent"]):
+	if look.bowed > 0 and k.bow > 0 and not a.state in ["drink", "eat"] and (a.moving or a.state in ["alert", "spent"]):
 		# Its head comes up as it starts off.
 		return _bow(k, look, false, now)
 	if attack > 0 and a.state == "warn":
@@ -1178,8 +1178,8 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.change_at = now + ALERT_LOOK
 		return 0
-	if a.state == "drink" and not a.moving:
-		# Its head down at the water, turned to it: the frames its species names (`graze`), else its idle ones over and over.
+	if a.state in ["drink", "eat"] and not a.moving:
+		# Its head down at the water or its meal, turned to it: the frames its species names (`graze`), else its idle ones over and over.
 		var down: Array = spec.get("graze", [])
 		_turn(look, Vector2(a.facing, 0.0), k.views)
 		look.idle = 0
