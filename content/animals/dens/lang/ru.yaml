@@ -1,0 +1,19 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/dens/bundle.yaml
+"[animals.dens.bundle]": "Логова и норы"
+
+# content/animals/dens/data/items.yaml
+"[animals.items.wolf_den]": "Волчье логово"
+"[animals.items.wolf_den.about]": "Нора под бугром, где спит волчья семья и растут волчата"
+"[animals.items.fox_den]": "Лисья нора"
+"[animals.items.fox_den.about]": "Днём здесь спит лиса"
+"[animals.items.hare_hole]": "Заячья нора"
+"[animals.items.hare_hole.about]": "Здесь прячется и спит заяц"
+"[animals.items.bear_den]": "Берлога"
+"[animals.items.bear_den.about]": "Здесь медведь спит всю зиму. Проходите мимо тихим шагом"
+"[animals.items.deer_lay]": "Оленья лёжка"
+"[animals.items.deer_lay.about]": "Примятая трава, на которой спит оленье стадо"
+"[animals.items.boar_bed]": "Кабанья лёжка"
+"[animals.items.boar_bed.about]": "Куча листьев и веток, где спят кабаны"

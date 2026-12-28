@@ -210,7 +210,8 @@ func _test_beasts() -> void:
 	var s10 := _at(Skills.of_role("hunt").levels)
 	for kind in AiRules.SPECIES:
 		var a: Dictionary = AiRules.SPECIES[kind]
-		if a.health <= 0:
+		if a.health <= 0 or AiRules.BORN.has(kind):
+			# (No blow hurts a young one of the wild.)
 			continue
 		if a.mass >= BIG_MASS:
 			_check(Tools.hits_to(a.health, s0.blow("hunt", best)) >= LEAST_BIG_HITS,

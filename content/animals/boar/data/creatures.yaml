@@ -49,3 +49,41 @@
   strike: rush
   windup: 0.75
   rears: 3
+  den: boar_bed
+  young: piglet
+  litter: [2, 4]
+# Its piglet: born in spring to a herd with a bed (the boar's `litter`), goes with its mother and is grown by autumn
+# (`grows_to`); none comes by itself (no `count`), no blow hurts it, and the mother goes for who comes near it.
+- id: piglet
+  title: "[animals.creatures.piglet]"
+  mass: 12
+  diet: [plants]
+  speed: 4.6
+  sight: 8
+  human_wariness: 0.8
+  active: any
+  count: 0
+  sprite: piglet
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  bow: 2
+  likes: [plants:mushrooms]
+  biomes: [biomes:forest, biomes:swamp]
+  calls: boar
+  alarm: boar
+  health: 8
+  coat: fur
+  track: boar
+  carcass: small_carcass
+  grows_to: [boar]

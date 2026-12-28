@@ -203,7 +203,7 @@ func _may(cell: Vector3i, action: String) -> bool:
 func _beast_on(cell: Vector3i) -> bool:
 	var aim := (Vector3(cell) + TOP) * CELL
 	for a in game.wildlife.animals:
-		if not a.gone and absf(a.pos.y - aim.y) <= 1.5 * CELL \
+		if not a.gone and a.state != "den" and absf(a.pos.y - aim.y) <= 1.5 * CELL \
 				and Vector2(a.pos.x - aim.x, a.pos.z - aim.z).length() <= a.radius + 0.5 * CELL:
 			return true
 	return false

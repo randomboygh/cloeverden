@@ -123,7 +123,7 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 			_gap = 0.0
 		_say(spec.alarm, a.pos, spec)
 		return
-	if crows or spec.calls == "" or a.state == "rest" or not _awake(spec, daylight):
+	if crows or spec.calls == "" or a.state in ["rest", "den"] or not _awake(spec, daylight):
 		return
 	var seen: bool = int(spec.get("call", 0)) > 0
 	if seen and a.near and (a.moving or a.state in BUSY):
@@ -139,7 +139,7 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 
 ## Animal `a` that `crows`, awake and standing in peace, may cry now.
 func _cry(a, spec: Dictionary, delta: float, daylight: float, dawn: bool) -> void:
-	if a.moving or a.state in ["rest", "flee"] or not _awake(spec, daylight):
+	if a.moving or a.state in ["rest", "den", "flee"] or not _awake(spec, daylight):
 		return
 	if _since(spec.calls) < (DAWN_GAP if dawn else CRY_GAP) or rng.randf() >= delta / (DAWN_EVERY if dawn else CRY_EVERY):
 		return

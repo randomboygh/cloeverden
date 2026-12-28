@@ -89,6 +89,8 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 	var bold: bool = spec.human_wariness < 0.5 and not spec.get("patient", false)
 	var near_d := INF
 	var near_who = null
+	var guarded := INF
+	var from_young = null
 	for who in people:
 		if not _reachable(a, who):
 			continue
@@ -96,6 +98,17 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		if d < near_d:
 			near_d = d
 			near_who = who
+		if not a.litter.is_empty():
+			# A mother keeps them off her young, whoever she fears.
+			var off := _from_young(a, who.position)
+			if off < GUARDS and off < guarded:
+				guarded = off
+				from_young = who
+	if from_young != null:
+		near_who = from_young
+		near_d = 0.0
+		hungry = false
+		bold = true
 	if near_who != null and hungry and near_d < spec.sight and _strong_enough(a, spec, near_who):
 		_set_upon(a, spec, near_who)
 		return true

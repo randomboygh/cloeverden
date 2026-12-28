@@ -39,6 +39,9 @@ const float FLECK_PALE = 0.8;
 // How far over its shaft's end it lies, in world units: the end is found a 16th of a unit under the ground.
 const float FLECK_OVER = 0.09;
 
+// How much of a fleck's light is added where the sun itself lights its spot.
+const float FLECK_OVER_SPOT = 0.4;
+
 varying float phase;
 varying float strength;
 // How long the shaft is, in world units.
@@ -131,7 +134,9 @@ void fragment() {
 			float moon = length(v - vec2(0.94, 0.34) * moon_side * 1.9 * (1.0 - eclipse));
 			k = step(length(v), 0.95) * step(0.95, moon) * (0.8 + 0.2 * sin(t * 0.6)) * strength * amount * bitten * 0.55;
 		} else {
-			k *= 1.0 - bitten;
+			// Over a spot the sun lights through the crown's shadow (tree_volume.gdshader's spot_hole) only a little brighter;
+			// alone where the sun casts none.
+			k *= (1.0 - bitten) * mix(1.0, FLECK_OVER_SPOT, sun_shadowed);
 		}
 		float steps = mode == 2 ? 8.0 : 12.0;
 		k = floor(k * steps + 0.5) / steps;
