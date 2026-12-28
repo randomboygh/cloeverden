@@ -135,7 +135,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:water_lily_seeds` | Water lily seeds | Planting | Sow them on shallow still water, a pond or a lake; they need no watering. | `plants/water_lily` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:woad_seeds` | Woad seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
-| `resources:crystal` | Rock crystal | Blocks | Clear rock crystal from the walls of a crystal cave. It glows softly in the dark. | `resources/caves` | 1. Primitive tools | 1 / 7 | ok |
+| `resources:crystal` | Rock crystal | Blocks | Clear rock crystal from the walls of a crystal cave. It glows softly in the dark. | `resources/caves` | 0. Survival without tools | 1 / 7 | ok |
 | `resources:amethyst` | Amethyst | Blocks | Violet quartz that grows in whole brushes in the amethyst caves. | `resources/caves` | 5. Iron | 1 / 3 | ok |
 | `resources:emerald` | Emerald | Blocks | A deep green stone, the dearer the clearer it is. | `resources/caves` | 5. Iron | 1 / 3 | ok |
 | `resources:topaz` | Topaz | Blocks | A golden stone, as warm as a candle in the dark of its cave. | `resources/caves` | 5. Iron | 1 / 3 | ok |
@@ -646,7 +646,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:flax_stalks` | Flax stems | Materials | Cut wild flax. Linen thread is spun from it. | `plants/flax` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:linen_thread` | Linen thread | Materials | A thin strong thread. Cloth is woven from it on a loom. | `plants/flax` | 0. Survival without tools | 0 / 4 | ok |
 | `animals:spider_web` | Spider's web | Decor | It holds the feet of whoever walks into it, and its master feels it. Cut it with a knife for the silk, or burn it with a torch. | `animals/cave_spider` | 0. Survival without tools | 1 / 1 | ok |
-| `animals:spider_silk` | Spider's silk | Materials | Thin and very strong. Two strands twist into a thread. | `animals/cave_spider` | — | 0 / 2 | errors: 1 |
+| `animals:spider_silk` | Spider's silk | Materials | Thin and very strong. Two strands twist into a thread. | `animals/cave_spider` | 0. Survival without tools | 0 / 2 | ok |
 | `tools:sulfur_torch` | Sulphur torch | Light | A branch wrapped in cloth rubbed with sulphur. Burns with a blue flame, twice as long as a plain torch. | `tools/sulfur_light` | 5. Iron | 0 / 1 | ok |
 | `tools:sulfur_lantern` | Sulphur lantern | Light | Glass in a copper frame with sulphur burning blue inside. Shines as far as a common lantern and burns as long. | `tools/sulfur_light` | 5. Iron | 1 / 2 | ok |
 | `tools:sulfur_lantern_empty` | Empty sulphur lantern | Light | A lantern with its sulphur burned out. Put a piece of sulphur in and it shines blue again. | `tools/sulfur_light` | 5. Iron | 2 / 1 | ok |
@@ -1222,7 +1222,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:linen_thread` | Linen thread | Materials |  | `plants/flax` | 0. Survival without tools | 2 / 0 | ok |
 | `plants:linen_thread_from_flax_stalks` | Linen thread on the spinning wheel | Materials |  | `plants/flax` | 2. Wood, bone and leather | 3 / 0 | ok |
 | `plants:cloth` | Linen cloth | Materials |  | `plants/flax` | 2. Wood, bone and leather | 3 / 0 | ok |
-| `animals:linen_thread_from_silk` | Thread (of silk) | Materials |  | `animals/cave_spider` | — | 2 / 0 | errors: 1, warnings: 1 |
+| `animals:linen_thread_from_spider_silk` | Thread (of silk) | Materials |  | `animals/cave_spider` | 0. Survival without tools | 2 / 0 | ok |
 | `tools:sulfur_torch` | Sulphur torch | Light |  | `tools/sulfur_light` | 5. Iron | 4 / 0 | ok |
 | `tools:sulfur_lantern` | Sulphur lantern | Light |  | `tools/sulfur_light` | 5. Iron | 5 / 0 | ok |
 | `tools:sundial` | Sundial | Decor |  | `tools/sundial` | 3. Pottery and early metalworking | 4 / 0 | ok |

@@ -1,6 +1,6 @@
 # A recipe of the "Cave spiders" bundle: silk cut out of a web twists into thread without a spinning wheel.
-- id: linen_thread_from_silk
-  title: "[animals.recipes.linen_thread_from_silk]"
+- id: linen_thread_from_spider_silk
+  title: "[animals.recipes.linen_thread_from_spider_silk]"
   makes: plants:linen_thread
   needs: {spider_silk: 2}
   process: refine

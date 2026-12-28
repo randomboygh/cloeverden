@@ -14,7 +14,7 @@
 "[animals.items.spider_silk.about]": "Тонкий и очень прочный. Из двух прядей скручивается нить."
 
 # content/animals/cave_spider/data/recipes.yaml
-"[animals.recipes.linen_thread_from_silk]": "Нить (из паучьего шёлка)"
+"[animals.recipes.linen_thread_from_spider_silk]": "Нить (из паучьего шёлка)"
 
 # content/animals/cave_spider/data/sounds.yaml
 "[animals.sounds.spider_hiss]": "Пещерный паук: шипение"

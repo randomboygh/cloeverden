@@ -26,8 +26,9 @@ const CAVE_APART := 5
 const CAVE_ROOF := 1
 const CAVE_MEETS := 3.0
 ## The bat: the room it needs from the floor to the vault (cells, the least and the most), how far under the vault its feet
-## are drawn (world units), how high it flies over the open land, and how far from the mouth of its cave it hunts.
+## are drawn (world units), how far off it looks for a vault to hang under, how high it flies over the open land, and how far from the mouth of its cave it hunts.
 const VAULT := Vector2i(4, 9)
+const VAULT_NEAR := 1.5
 const HANG_LOW := 0.75
 const BAT_HIGH := Vector2(1.4, 3.0)
 const BAT_ROAM := 9.0
@@ -58,8 +59,13 @@ const PEEK_SCARED := 2.5
 ## The spider: how far it strays from the middle of its web and how far it follows (world units).
 const WEB_KEEPS := 0.7
 const WEB_FOLLOWS := 4.0
+## Its spring ends this far past the one it goes for (world units): it is not thrown out of its web by it.
+const WEB_SPRING_PAST := 0.4
+const WEB_SPRING_LEAST := 0.12
 ## A lurker goes for one within its sight; it keeps this far from a light in a hand (world units).
 const LIGHT_KEEPS := 4.5
+## After its bite it lets everybody be for so long (seconds).
+const LURK_REST := 45.0
 
 ## The height (world units) the questions about the ground are asked from; INF: of the open land.
 var _hall_y := INF
@@ -79,9 +85,11 @@ var _cave_ways := {}
 func _go_under(a: Animal) -> void:
 	var under: bool = AiRules.CAVERS.has(a.kind)
 	_hall_y = a.pos.y if under else INF
-	if under != _swapped:
-		_swapped = under
-		if under:
+	# A bat is met on the land too, so everybody is somebody to it.
+	var deep: bool = under and not AiRules.SPECIES[a.kind].hangs
+	if deep != _swapped:
+		_swapped = deep
+		if deep:
 			_all_people = people
 			people = _deep_people
 		else:
@@ -343,6 +351,15 @@ func _new(kind: String, pos: Vector3, tint: int) -> Animal:
 	var a := super(kind, pos, tint)
 	if AiRules.SPECIES[kind].get("hangs", false):
 		var up := _vault_over(pos)
+		var was := _hall_y
+		_hall_y = pos.y
+		for i in 12:
+			if up.is_finite():
+				break
+			var by := pos + Vector3(rng.randf_range(-VAULT_NEAR, VAULT_NEAR), 0.0, rng.randf_range(-VAULT_NEAR, VAULT_NEAR))
+			by.y = _floor(AiRules.SPECIES[kind], by.x, by.z)
+			up = _vault_over(by) if by.y > 0.0 else up
+		_hall_y = was
 		if up.is_finite():
 			a.pos = up
 			a.target = up
@@ -504,6 +521,11 @@ func _lay_in(a: Animal, spec: Dictionary) -> void:
 func _flutters(a: Animal, spec: Dictionary) -> bool:
 	if not spec.hangs:
 		return false
+	if a.lead != null and not a.perched and not a.flying and a.roost.y < a.lead.roost.y - 1.0:
+		# No vault over the place it came to: it hangs by its lead.
+		a.roost = a.lead.roost + Vector3(0.4 - 0.2 * (a.id % 5), 0.0, 0.3 - 0.3 * (a.id % 3))
+		a.pos = a.roost
+		a.perched = true
 	a.calm = maxf(0.0, a.calm)
 	var by = null if a.soar > 0.0 or a.calm > 0.0 or a.cause in ["out", "midges"] else _rouses(a)
 	if by != null or a.hurt > 0.0 and a.soar <= 0.0:
@@ -670,18 +692,24 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 	# It never flies straight: a wobble of its own.
 	var t := Time.get_ticks_msec() * 0.001 * 3.1 + a.id * 1.7
 	var want := Vector2(to.x, to.z).limit_length(1.0) * speed
-	if to.length() > 0.8:
+	if to.length() > 0.8 and (a.cause != "swirl" or to.length() < SWIRL_RING.y * 2.0):
 		want = want.rotated(sin(t) * 0.55)
 	a.vel = a.vel.move_toward(want, speed * BAT_GRIP * delta)
 	var np := a.pos + Vector3(a.vel.x, clampf(to.y * 2.0 + sin(t * 1.9) * 0.4, -speed * 0.7, speed * 0.7), a.vel.y) * delta
 	if _in_rock(np):
-		# Along the rock: by its height alone, or past the corner.
-		np = Vector3(a.pos.x, np.y, a.pos.z)
-		if _in_rock(np):
-			np = a.pos + Vector3(a.vel.x, 0.0, a.vel.y).rotated(Vector3.UP, 1.3 if a.id % 2 == 0 else -1.3) * delta
-			if _in_rock(np):
-				np = a.pos
-		a.vel *= 0.6
+		# Along the rock, the freest way first; with none, it turns.
+		var way := np - a.pos
+		var free := false
+		for part: Vector3 in [Vector3(way.x, 0.0, way.z), Vector3(way.x, way.y, 0.0), Vector3(0.0, way.y, way.z), Vector3(way.x, 0.0, 0.0),
+				Vector3(0.0, 0.0, way.z), Vector3(0.0, way.y, 0.0), Vector3(0.0, -way.y, 0.0)]:
+			if part.length() > 0.2 * way.length() and not _in_rock(a.pos + part):
+				np = a.pos + part
+				a.vel = Vector2(part.x, part.z) / maxf(delta, 0.001)
+				free = true
+				break
+		if not free:
+			np = a.pos
+			a.vel = -a.vel * 0.5
 		a.homing += delta
 		if a.homing > 6.0:
 			# Lost behind a corner: it is at its place again the moment nobody looks.
@@ -812,6 +840,13 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 	return super(a, spec, fire)
 
 
+## The spider springs no farther than to the one it goes for.
+func _make_ready(a: Animal, spec: Dictionary, dt: float) -> void:
+	super(a, spec, dt)
+	if spec.webs and a.state == "bite" and a.foe != null:
+		a.bite = clampf((_far_from_foe(a) + WEB_SPRING_PAST) / POUNCE_SPEED, WEB_SPRING_LEAST, a.bite)
+
+
 ## A lurker is a match for anyone in the dark and for nobody with a light.
 func _strong_enough(a: Animal, spec: Dictionary, who) -> bool:
 	return not _lit(who) if spec.lurks else super(a, spec, who)
@@ -836,3 +871,5 @@ func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 	super(a, spec, who)
 	if spec.lurks:
 		a.hunger = 0.0
+		_calm_down(a)
+		a.calm = LURK_REST

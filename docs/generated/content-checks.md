@@ -10,10 +10,10 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Check | Kind | Found | What it finds | How to fix |
 |---|---|---|---|---|
 | Loading and schemas | error | 0 | broken references, fields against the schema, a repeated id, a recipe's station that is no station, wear without a tool, the start's camp, two eras of one order | by the message |
-| No source | error | 1 | no recipe makes the item, the world does not give it and the start has none | a recipe or a source in the world (a cell's `item`, a tree's or bush's `log`, `seed`, `fruit`, a plant's `gives`); what a quest or trade gives is marked `source: special` |
+| No source | error | 0 | no recipe makes the item, the world does not give it and the start has none | a recipe or a source in the world (a cell's `item`, a tree's or bush's `log`, `seed`, `fruit`, a plant's `gives`); what a quest or trade gives is marked `source: special` |
 | Out of reach | error | 0 | there are ways to the item, but each needs something out of reach | by the reason in the message: give what is missing earlier, another station or tool, one more way |
 | No tool | error | 0 | a recipe needs a tool class no item belongs to | an item of that class or another class in the recipe |
-| Recipe never made | error | 1 | a material, station or tool of the recipe is out of reach | by the reason in the message, as for «Out of reach» |
+| Recipe never made | error | 0 | a material, station or tool of the recipe is out of reach | by the reason in the message, as for «Out of reach» |
 | Never grows | error | 0 | a plant, bush or tree grows in no biome, and nothing plants or sows it | put it in a biome (`trees`, `bushes`) or give an item that plants or sows it, and a way to that item |
 | No food | error | 0 | nothing an animal eats (`likes`) grows in the world | give the plant a place in the world or fix `likes` |
 | Blueprint never finished | error | 0 | a ready blueprint asks for a block or a thing no one can make or find (what only a special source gives counts as such): its ghost stays a ghost | another block or thing in the blueprint, or a recipe or a source in the world for what it asks for |
@@ -27,17 +27,9 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Long chain | warning | 0 | the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step | a shorter chain, a later `era` for the thing or a larger `depth` for the era |
 | Station before its recipes | warning | 0 | the station can be made at its skill level, and none of the recipes at it is open then: whoever builds it can do nothing there | the station's `skill` and `level` as those of its first recipe, or that recipe open earlier |
 | Recipe before its station | warning | 0 | the recipe opens at a lower level of the same skill than the station it is made at | the recipe's `level` no lower than its station's, or another station |
-| Names | warning | 1 | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |
+| Names | warning | 0 | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |
 
 ## Found
-
-### No source (1)
-
-- Spider's silk `animals:spider_silk`: items: `animals:spider_silk` has no source: no recipe makes it, nothing in the world gives it and the start has none (when a quest or a trade gives it, mark it `source: special`)
-
-### Recipe never made (1)
-
-- Thread (of silk) `animals:linen_thread_from_silk`: recipes: `animals:linen_thread_from_silk` can never be made: lacking `animals:spider_silk`
 
 ### Dead end (10)
 
@@ -79,7 +71,3 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 - Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`, Silver ring `tools:silver_ring`, Pearl ring `animals:pearl_ring`
 - Wreath of wild flowers `plants:wild_wreath`, Flower wreath `plants:flower_wreath`
 - Thyme tea `plants:thyme_tea`, Mint tea `plants:mint_tea`
-
-### Names (1)
-
-- recipes: `animals:linen_thread_from_silk`: `silk` is not among what it needs

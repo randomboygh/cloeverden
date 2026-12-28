@@ -8,7 +8,7 @@
   mass: 0.15
   diet: [plants]
   speed: 1.6
-  sight: 2
+  sight: 3
   human_wariness: 0.6
   fire_wariness: 0.0
   active: any

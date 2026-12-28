@@ -37,6 +37,8 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const PlayerScript := preload("res://src/client/view/figures/player.gd")
+## How far over or under the player one that hangs under the vault is drawn (world units).
+const HALL_SEEN := 5.5
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const FlockShades := preload("res://src/client/view/light/flock_shades.gd")
@@ -346,6 +348,8 @@ class Kind:
 		var m := PlayerScript.sprite_material(SpriteShader, tex)
 		if lift > 0.0:
 			m.set_shader_parameter("depth_lift", lift)
+		if spec.hangs:
+			m.set_shader_parameter("over_cut", 1.0)
 		if fish and not in_air(shown):
 			# Its own picture only casts the shadow on the bed; the fish is drawn over it
 			# after the water, which is drawn at priority 0 (as Player.underwater).
@@ -569,6 +573,8 @@ var effects
 var boats
 ## The sky (Sky): the light the shadows of the birds high in the air fall by.
 var sky
+## The player (Player): a bat under the vault is seen from its own hall alone.
+var player
 ## The kinds with a picture of their flight (Wings), and whether their shadows were begun this frame.
 var _winged: Array[Wings] = []
 var _shading := false
@@ -892,6 +898,9 @@ func _process(delta: float) -> void:
 		if look.sprite.visible == (a.state == "den"):
 			# In its home nothing is seen of it.
 			look.sprite.visible = a.state != "den"
+		if player != null and looks[a.kind].spec.hangs:
+			# Seen over the cut, so only from the hall it is in, or in the open.
+			look.sprite.visible = absf(a.pos.y - player.position.y) < HALL_SEEN
 		if a.fresh:
 			a.fresh = false
 			var sprite := look.sprite

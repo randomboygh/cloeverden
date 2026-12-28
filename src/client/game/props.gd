@@ -497,6 +497,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not open and Items.in_wall(Items.get_item(item)):
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m.goes_on = 1 << 4
+		m.no_contour = float(Items.get_item(item).get("web", 0.0)) > 0.0
 		m.boards = VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
 		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
 			# A picture keeps its own colours.

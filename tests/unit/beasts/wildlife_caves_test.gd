@@ -160,6 +160,17 @@ func _test_bats() -> void:
 
 
 	life = _hall()
+	flock = _flock(life, 48.5, 47.5)
+	var over := _caver(56, 47)
+	over.position.y = (ROOF + 2) * CELL
+	life.people = [over]
+	life.clock.time_of_day = life.clock.time_at_sun(NIGHT)
+	var seen := [0]
+	_check(_run(life, 40.0, func() -> bool:
+		for a in flock:
+			seen[0] += 1 if a.cause == "out" else 0
+		return flock.all(func(a) -> bool: return a.pos.y > (ROOF + 1) * CELL)) and seen[0] > 10, "one on the land sees them fly out (%d)" % seen[0])
+	life = _hall()
 	for z in range(SHAFT.position.y, SHAFT.end.y):
 		for x in range(SHAFT.position.x, SHAFT.end.x):
 			life.world.set_cell(x, ROOF, z, Mat.STONE)
@@ -231,6 +242,11 @@ func _test_spider() -> void:
 	_check(one.foe == null and one.pos.distance_to(Vector3(middle.x, one.pos.y, middle.z)) < 2.0, "a spider sits at its web (%s, %.1f)" % [one.state, one.pos.distance_to(middle)])
 	who.position = middle
 	_check(_run(life, 4.0, func() -> bool: return one.foe == who), "and goes for who is caught in it (%s)" % one.state)
+	var strayed := [0.0]
+	_run(life, 8.0, func() -> bool:
+		strayed[0] = maxf(strayed[0], one.pos.distance_to(who.position))
+		return false)
+	_check(strayed[0] < 2.6, "its spring does not carry it out of the web (%.1f)" % strayed[0])
 	who.position = middle + Vector3(12.0, 0.0, 0.0)
 	_run(life, 12.0)
 	_check(one.foe == null and one.pos.distance_to(middle) < Wildlife.WEB_FOLLOWS + 1.5, "but follows nobody far (%s, %.1f)" % [one.state, one.pos.distance_to(middle)])
@@ -242,7 +258,7 @@ func _test_web() -> void:
 	var middle := Placed.center(e)
 	_check(life.placed.web_at(middle) == e, "one in the middle of a web is in it")
 	_check(life.placed.web_at(middle + Vector3(3.0, 0.0, 0.0)).is_empty(), "one past it is not")
-	_check(not life.world.blockers.has(Vector3i(49, FLOOR, 49)), "it is walked through")
+	_check(life.world.blockers.get(Vector3i(49, FLOOR, 49), []) == [], "it is walked through")
 	var one := Survivor.new()
 	one.placed = life.placed
 	one.at = middle

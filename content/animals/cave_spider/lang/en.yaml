@@ -14,7 +14,7 @@
 "[animals.items.spider_silk.about]": "Thin and very strong. Two strands twist into a thread."
 
 # content/animals/cave_spider/data/recipes.yaml
-"[animals.recipes.linen_thread_from_silk]": "Thread (of silk)"
+"[animals.recipes.linen_thread_from_spider_silk]": "Thread (of silk)"
 
 # content/animals/cave_spider/data/sounds.yaml
 "[animals.sounds.spider_hiss]": "Cave spider: a hiss"

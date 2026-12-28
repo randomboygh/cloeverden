@@ -485,7 +485,7 @@ const SCHEMAS := {
 		# A home that is a web: the share of the pace left to who walks through it (0: it holds nobody), and what it is cut into with
 		# a knife, lived in or not, how many; a fire in the hands burns it.
 		"web": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
-		"web_gives": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes"},
+		"web_gives": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"web_count": {"type": "int", "min": 1, "max": 20, "default": 1},
 		# Food that spoils: it keeps this many game days (slower in the cold, see
 		# Inventory.spoil), then turns into `rots_to` (nothing if none); 0 keeps for ever.

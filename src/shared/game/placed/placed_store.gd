@@ -277,9 +277,6 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 			if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
 				walls.append(v)
 		voxels = walls
-	elif float(rec.get("web", 0.0)) > 0.0:
-		# A web is walked through (Placed.web_at).
-		voxels = []
 	to.sizes[kind] = n
 	var all := []
 	var spots := []
@@ -288,6 +285,9 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		var boxes := footprint(turned_voxels, n, rec.get("steps", false))
 		if rec.get("fence", false):
 			boxes = _fenced(boxes)
+		if float(rec.get("web", 0.0)) > 0.0:
+			# A web takes its cells and stops nobody (Placed.web_at).
+			boxes = boxes.map(func(_box) -> Array: return [])
 		if rec.get("seat", 1.0) > 1.0:
 			spots.append(seat_spots(turned_voxels, n))
 			boxes = _seat_boxes(boxes, spots[-1])

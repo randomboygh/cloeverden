@@ -393,8 +393,8 @@ func _test_old_worlds() -> void:
 		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
 			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
-	# (the cows, the dogs, the goats, the ravens, the sheep and the beasts of the dry lands and of the swamps say they `joins` and need nothing of any other mod, the dens are only things; the horses' saddle and the ostrich's eggs in a pan need "Materials" and more).
-	_check(bare == ["core", "animals/bat", "animals/beaver", "animals/camel", "animals/cave_fish", "animals/cave_spider", "animals/centipede", "animals/cow", "animals/crayfish", "animals/crocodile", "animals/dens", "animals/dog", "animals/eagle", "animals/fennec", "animals/gazelle", "animals/goat", "animals/grass_snake", "animals/heron", "animals/ibex", "animals/lion", "animals/marmot", "animals/mole", "animals/monitor", "animals/pika", "animals/ptarmigan", "animals/raven", "animals/salamander", "animals/scorpion", "animals/sheep", "animals/snow_leopard", "animals/turtle", "animals/viper", "animals/wolf", "animals/yak", "animals/zebra"], "a bundle joins only a world that has its mod: %s" % [bare])
+	# (the cows, the dogs, the goats, the ravens, the sheep and the beasts of the dry lands, the swamps, the mountains and the caves say they `joins` and need nothing of any other mod, the dens are only things; the horses' saddle the ostrich's eggs in a pan and the cave spider's silk need "Materials" and more).
+	_check(bare == ["core", "animals/bat", "animals/beaver", "animals/camel", "animals/cave_fish", "animals/centipede", "animals/cow", "animals/crayfish", "animals/crocodile", "animals/dens", "animals/dog", "animals/eagle", "animals/fennec", "animals/gazelle", "animals/goat", "animals/grass_snake", "animals/heron", "animals/ibex", "animals/lion", "animals/marmot", "animals/mole", "animals/monitor", "animals/pika", "animals/ptarmigan", "animals/raven", "animals/salamander", "animals/scorpion", "animals/sheep", "animals/snow_leopard", "animals/turtle", "animals/viper", "animals/wolf", "animals/yak", "animals/zebra"], "a bundle joins only a world that has its mod: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
 	var fine := true
 	for content in range(1, 10):
@@ -988,7 +988,7 @@ func _test_crafting() -> void:
 ## kind, mixed too) in place of a recipe for each kind; the old recipes' ids lead to it.
 func _test_recipe_groups() -> void:
 	var fish := Items.in_group("fish")
-	_check(fish.size() == 15 and fish.has("animals:roach") and fish.has("animals:perch") and Items.in_group("berries").has("plants:rowan")
+	_check(fish.size() == 16 and fish.has("animals:roach") and fish.has("animals:perch") and Items.in_group("berries").has("plants:rowan")
 		and Items.in_group("mushrooms").has("plants:porcini") and not Items.in_group("mushrooms").has("plants:fly_agaric"),
 		"the groups come from the items' `groups`: %s" % [fish])
 	var salted := Crafting.get_recipe("animals:salted_fish")
