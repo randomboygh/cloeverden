@@ -30,13 +30,14 @@ const GemArt := preload("res://tools/art/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icon_meteor_art.gd")
 const ShieldArt := preload("res://tools/art/icon_shield_art.gd")
 const DenArt := preload("res://tools/art/icon_den_art.gd")
+const DryArt := preload("res://tools/art/icon_dry_art.gd")
 const LayerArt := preload("res://tools/art/icon_layer_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's

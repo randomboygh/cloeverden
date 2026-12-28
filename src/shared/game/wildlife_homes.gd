@@ -7,7 +7,8 @@ extends "res://src/shared/game/wildlife_day.gd"
 ## In spring the families have their `litter`: the young go with their mother, no blow nor beast takes one, and by
 ## autumn they are grown. She keeps people off them (WildlifeStrikes._fights); a blow at one sets her on who struck.
 ## A home nobody lives in any more counts the days (`empty`): it may be dug away (Placed.take_up), and after a season it has
-## grown over. The young taken home (backlog 2ав line 7) will be taken out of a home: a family's are the `litter` of its mother.
+## grown over. A home that stores (an ostrich's nest) has the eggs of its family in it (`lays`), and one that `guards_den` keeps
+## people off it while there are any (_lay_in, _kept_home). The young taken home (backlog 2ав line 7) will be taken out of a home: a family's are the `litter` of its mother.
 
 const LandWorld := preload("res://src/shared/world/world_data.gd")
 
@@ -91,7 +92,51 @@ func _see_to(a: Animal) -> bool:
 			_remove(a)
 			return true
 		return false
+	_lay_in(a, spec)
 	return _have_young(a, spec)
+
+
+## The family of lead or lone `a` lays an egg into its home every `lays_days`, up to its `clutch`: all it would have by now.
+## A home new to the world has some already.
+func _lay_in(a: Animal, spec: Dictionary) -> void:
+	if spec.lays == "" or not Items.has(spec.lays):
+		return
+	var e: Dictionary = placed.named(spec.den, a.den)
+	if e.get("items") == null:
+		return
+	var now: float = clock.now()
+	var due := 0
+	if not e.has("laid"):
+		e.laid = now
+		due = _home_dice.randi_range(1, maxi(1, int(spec.clutch) - 1))
+	elif e.items.count(spec.lays) >= int(spec.clutch):
+		# The next one is counted from when there is room again.
+		e.laid = now
+	else:
+		due = floori((now - e.laid) / float(spec.lays_days))
+		e.laid += due * float(spec.lays_days)
+	due = mini(due, int(spec.clutch) - e.items.count(spec.lays))
+	if due > 0:
+		e.items.add(spec.lays, due)
+
+
+## The home that is not empty of a family that `guards_den`, near `a` (YOUNG_NEAR): where it is, INF for none.
+func _kept_home(a: Animal) -> Vector3:
+	if not AiRules.SPECIES[a.kind].get("guards_den", false) or a.owner >= 0:
+		return Vector3.INF
+	var e := home_of(a)
+	if e.is_empty() or e.get("items") == null or e.items.is_empty():
+		return Vector3.INF
+	var at := Placed.center(e)
+	return at if at.distance_to(a.pos) < YOUNG_NEAR else Vector3.INF
+
+
+## Whether whom `a` drives off its home is DRIVES from it, whether anything is left in it or not.
+func _driven_off(a: Animal) -> bool:
+	if not AiRules.SPECIES[a.kind].get("guards_den", false):
+		return false
+	var e := home_of(a)
+	return not e.is_empty() and Placed.center(e).distance_to(a.foe.position) > DRIVES
 
 
 ## Lead or lone `a` takes the nearest home of its kind that no other family has, else one place is tried for a new one.

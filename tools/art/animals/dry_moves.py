@@ -5,7 +5,7 @@ from math import pi, sin
 
 import beast_kit
 import gaits
-from beast_kit import far, moved, part
+from beast_kit import bounds, far, moved, part
 from beast_moves import BACK, FRAMES, FRONT, SIDE, all_moved, bottom, four_legged, ground_of, hung, lying, on_ground, shut, swollen
 from beasts_dry import PARTS
 
@@ -138,12 +138,14 @@ def tongue(name):
     """The tongue out in the idle, first long, then short."""
     for view, dx, dy in ((SIDE, 1, 0), (FRONT, 0, 1)):
         idle = FRAMES[name][view]["idle"]
+        ground = bounds(FRAMES[name][view]["stand"])[3] - 1
         for i, long in ((0, 2), (1, 3), (6, 3), (7, 2)):
             tips = [at for at, c in idle[i].items() if c in "wvE" and (view == FRONT or at[0] > 11)]
             x = max(a for a, _ in tips) + 1 if view == SIDE else 4
             y = max(b for a, b in tips if view == FRONT or a == x - 1) + (view == FRONT)
             for k in range(long):
-                idle[i][(x + dx * k, y + dy * k)] = "r"
+                if y + dy * k < ground:
+                    idle[i][(x + dx * k, y + dy * k)] = "r"
 
 
 # The leg of the ostrich's kick: drawn up, thrown forward, coming down.

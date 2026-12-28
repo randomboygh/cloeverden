@@ -103,20 +103,20 @@ def lying(p, x, y, left=False):
     return (x, y, [r[::-1] for r in rows] if left else rows)
 
 
-def four_legged(name, step, graze, sinks, attack=None, grazing_head=None, falls=3, hips=False, curled=False, dead_head=None):
+def four_legged(name, step, graze, sinks, attack=None, grazing_head=None, falls=3, hips=False, curled=False, dead_head=None, worn=()):
     """The movements of a beast on four legs. step: how far a paw reaches; graze: (columns, rows) its head is moved by to the
     ground, `grazing_head` drawn there instead where given; sinks: how many rows lower it lies; falls: how much lower than its
     body the head of a dead one is; attack: side_attack, front_attack of the beast; hips: its legs in the side view are drawn from
     the hip and the shoulder down and swing from there; curled: its long legs and its neck fold under it as it sleeps;
-    dead_head: its head and its neck along the ground."""
+    dead_head: its head and its neck along the ground; worn: what hangs on its side over the legs."""
     FRAMES[name] = [
-        four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head),
+        four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head, worn),
         four_legged_facing(name, FRONT, graze, sinks, attack),
         four_legged_facing(name, BACK, graze, sinks, attack),
     ]
 
 
-def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head):
+def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips, curled, dead_head, worn):
     back, body, near, head = PARTS[name][SIDE]
     ground = ground_of(PARTS[name][SIDE])
     far_hind, far_fore, *tail = back
@@ -125,6 +125,9 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
     # Of a leg drawn from the hip only the shin is seen as it lies: two columns of it, whole along their length.
     shin = lambda p: (p[0], p[1], [(r.replace(".", "") * 2)[:2] for r in p[2][-(7 if dead_head else 5) :]])
     shins = [shin(p) if hips else p for p in (hind, fore, far_hind, far_fore)]
+
+    def laden(dx, dy):
+        return all_moved(worn, dx, min(dy, ground - bottom(body)))
 
     def pose(hinds=((0, 0), (0, 0)), fores=((0, 0), (0, 0)), body_by=(0, 0), head_by=(0, 0), tail_by=(0, 0), heads=None, kneels=False):
         """hinds, fores: (reach, lift) of the near paw and of the far one; body_by moves all but the paws."""
@@ -139,7 +142,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
             ground,
             [under(far_hind, hinds[1]), under(far_fore, fores[1])] + all_moved(tail, bx + tail_by[0], by + tail_by[1]),
             all_moved(body, bx, by),
-            [under(hind, hinds[0]), under(fore, fores[0])],
+            [under(hind, hinds[0]), under(fore, fores[0])] + laden(bx, by),
             all_moved(heads or head, bx + head_by[0], by + head_by[1]),
         )
 
@@ -196,7 +199,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
             ground,
             [] if curled else all_moved(tail, 0, sinks - 1),
             all_moved(trunk, 0, sinks),
-            [paw(hind, 1), paw(fore, 2)],
+            [paw(hind, 1), paw(fore, 2)] + laden(0, sinks),
             all_moved(asleep, 0, sinks + (0 if curled else 2)),
         )
         for trunk in (swollen(body), body)
@@ -213,7 +216,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
         ground,
         [lying(shins[2], shins[2][0] + 1, floor - 4), lying(shins[3], shins[3][0] + 1, floor - 4)] + all_moved(tail, 0, low),
         all_moved(body, 0, low),
-        [lying(shins[0], shins[0][0] + 3, floor - 2), lying(shins[1], shins[1][0] + 3, floor - 2)],
+        [lying(shins[0], shins[0][0] + 3, floor - 2), lying(shins[1], shins[1][0] + 3, floor - 2)] + laden(0, low),
         dead_head or all_moved(asleep, 1, low + falls),
     )
     out["death"] = [
@@ -223,7 +226,7 @@ def four_legged_side(name, step, graze, sinks, attack, grazing_head, falls, hips
             ground,
             all_moved(tail, 0, sinks),
             all_moved(body, 0, sinks - 1),
-            [lying(shins[0], shins[0][0] + 2, floor - 3), lying(shins[1], shins[1][0] + 2, floor - 3)],
+            [lying(shins[0], shins[0][0] + 2, floor - 3), lying(shins[1], shins[1][0] + 2, floor - 3)] + laden(0, sinks - 1),
             all_moved(asleep, 1, low + falls - 2),
         ),
         dead,

@@ -1,0 +1,11 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/monitor/bundle.yaml
+"[animals.monitor.bundle]": "Вараны"
+
+# content/animals/monitor/data/creatures.yaml
+"[animals.creatures.monitor]": "Варан"
+
+# content/animals/monitor/data/sounds.yaml
+"[animals.sounds.monitor]": "Варан: шипение"

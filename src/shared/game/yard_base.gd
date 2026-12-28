@@ -176,6 +176,8 @@ func _eat(a, spec: Dictionary, walks: bool) -> void:
 ## Thirsty, animal `a` drinks: open fresh water near where it stays, or a rain catcher there.
 func _drink(a, spec: Dictionary, walks: bool) -> void:
 	var day := float(spec.get("drinks", 0.0))
+	# As much as it drinks at once lasts it `dry_days`: a camel comes seldom and drinks for all of them.
+	day *= float(spec.get("dry_days", 1.0))
 	if day <= 0.0 or a.drink > PECKISH:
 		return
 	if a.by_water:

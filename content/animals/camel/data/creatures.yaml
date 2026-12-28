@@ -1,0 +1,116 @@
+# The camels (backlog 2ав.13, decision 387): the camel and its calf. The fields are the same as for all creatures
+# (content/core/data/creatures.yaml), kept they live by the yard's rules (docs/systems/wildlife/yard.md) as the horses do.
+# Wild ones wander the deserts in small herds, now and then with a calf, far from any water (`waters`); a kept one that drank
+# its fill goes on for `dry_days`. Ridden (`rides`, docs/systems/wildlife/riding.md): it takes the horse's saddle,
+# then bags or packs, steps a little slower than a horse and gallops three times as long. It draws no cart.
+# The pictures are drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_dry.py, dry_moves.py, dry_camel.py): rows for
+# the side, the front and the back; in each the camel standing, the walk, standing about, the limp, lying down, asleep, the run,
+# the blow, the death and, last, the frames under a rider (`ridden`). `tack` is what it wears, laid over it.
+- id: camel
+  title: "[animals.creatures.camel]"
+  mass: 450
+  diet: [plants]
+  speed: 4.8
+  sight: 12
+  human_wariness: 0.8
+  active: day
+  waters: false
+  count: 5
+  brood: 0.8
+  sprite: camel
+  frames: 78
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  ridden: 23
+  idle_anim: true
+  views: 3
+  stride: 1.0
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  flock: [2, 4]
+  wild_young: 0.2
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:desert, biomes:rocky_desert, biomes:oasis]
+  calls: camel
+  alarm: camel_snort
+  health: 38
+  coat: fur
+  track: hoof
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 8
+  grazes: 1
+  drinks: 3
+  dry_days: 5
+  starves_days: 14
+  dung: manure
+  dung_days: 0.5
+  mate: camel
+  young: camel_calf
+  bears_days: 10
+  rides: true
+  ride_walk: 1.25
+  ride_run: 1.55
+  ride_wind: 120
+  tack: camel_tack
+  seat_up: 17
+  seat_back: 3
+  seat_walk: [0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0]
+  seat_run: [2, 1, 1, 0, 0, 1, 2, 2, 2, 2]
+- id: camel_calf
+  title: "[animals.creatures.camel_calf]"
+  mass: 90
+  diet: [plants]
+  speed: 5.2
+  sight: 10
+  human_wariness: 0.8
+  active: day
+  waters: false
+  count: 0
+  sprite: camel_calf
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  stride: 0.75
+  breathes: true
+  kneel: 2
+  graze: [15, 3]
+  bow: 2
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:desert, biomes:rocky_desert, biomes:oasis]
+  calls: camel_calf
+  alarm: camel_calf
+  health: 20
+  coat: fur
+  track: hoof
+  carcass: small_carcass
+  tame_food: [resources:fiber, plants:grain, plants:apple]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 4
+  grazes: 1
+  drinks: 2
+  dry_days: 3
+  starves_days: 14
+  dung: manure
+  dung_days: 1
+  grows_to: [camel]
+  grows_days: 8

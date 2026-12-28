@@ -1,4 +1,4 @@
-# Riding: the horse, the donkey, the cart
+# Riding: the horse, the camel, the donkey, the cart
 
 Part of [Beasts](../wildlife.md). How a tame horse is saddled, ridden and loaded (backlog 2х.13, decision 239), how a donkey bears
 packs and how both draw a cart (backlog 2ав.11, decision 375).
@@ -20,6 +20,9 @@ an `Inventory` of its own (`Animal.bags`), into which neither laden chests nor b
 
 **The packs.** An animal whose species `packs` (the donkey) takes an item with `pack_slots` on its bare back; the donkey's are the
 `packs` of 24 slots, the horse's saddlebags have 16, and either fits both. A donkey has no `rides`, so nobody gets on it.
+
+**The camel** is a horse by its data: the same saddle, then saddlebags or packs over it (no `packs` of its own, so none on a bare
+back), `ride_walk` 1.25, `ride_run` 1.55, `ride_wind` 120 s. It draws no cart.
 
 **The cart** (`cart: true` of an item, 40 slots) goes on one that `draws`, bare or saddled, as its bags: the same slot, the same
 `Inventory`, taken off by the card into the bag with its load. The animal then stands where it is put to it (`stay`), does not lie

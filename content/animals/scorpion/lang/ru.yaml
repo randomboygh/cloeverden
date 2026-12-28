@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/scorpion/bundle.yaml
+"[animals.scorpion.bundle]": "Скорпионы"
+
+# content/animals/scorpion/data/creatures.yaml
+"[animals.creatures.scorpion]": "Скорпион"
+
+# content/animals/scorpion/data/illnesses.yaml
+"[animals.illnesses.scorpion_sting]": "Укус скорпиона"
+"[animals.illnesses.scorpion_sting.about]": "Нога онемела: минуту шаг медленнее."
+
+# content/animals/scorpion/data/sounds.yaml
+"[animals.sounds.scorpion]": "Скорпион: шорох"

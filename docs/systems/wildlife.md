@@ -25,7 +25,8 @@ only the page the change reaches.
 | How an animal comes to trust people, its name, its nature and its parents. | [wildlife/bonds.md](wildlife/bonds.md) |
 | Dogs raised from a wolf's pup: taking the pup, guarding, fighting, the search, the kill, lying wounded. | [wildlife/dogs.md](wildlife/dogs.md) |
 | Birds that keep their owner company (the raven): what they bring, warn of, how they heal. | [wildlife/companions.md](wildlife/companions.md) |
-| Riding: the saddle, the bags, the pace and the strength of a horse; the donkey's packs and the cart. | [wildlife/riding.md](wildlife/riding.md) |
+| Riding: the saddle, the bags, the pace and the strength of a horse and a camel; the donkey's packs and the cart. | [wildlife/riding.md](wildlife/riding.md) |
+| The dry lands: the lion, the gazelle, the zebra, the ostrich, the fennec, the monitor, the scorpion, the camel. | [wildlife/dry-lands.md](wildlife/dry-lands.md) |
 | Trails: the way a wild beast came by, as far back as the hunter's skill shows it. | [wildlife/trails.md](wildlife/trails.md) |
 
 **Who uses it.** The world session (`session.gd`: creates, `start_wildlife` after the world is ready, the step
