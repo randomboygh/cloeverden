@@ -101,12 +101,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stretch of a cone's trunk inside it, which the core hides in the mockup; the willow's dark mass one flat step down to
   the void lines, a palm's heart a flat dark ball that keeps its colour through the seasons), a tube (the trunk, a
   limb, a root, its bark read from the species' bark map round and along it, with the moss, lichens, knots and hollows of the
-  tree's own over it (`bark_life`, [marks.md](../rendering/marks.md)), its rim and halftones as the pictures'
+  tree's own over it (`bark_life`, [marks.md](../rendering/marks.md)) and its light last (`wood_light`: a warm strip toward the sun, a
+  half-tone, a cool far edge; darker and greyer at the foot, darker in the crown; a bough lit from over; never darker than
+  the bark's darkest step), its rim and halftones as the pictures'
   bark; lit and laid as the round tube under each pixel, not as its faces (`round_normal`: the vertex hands over its
   normal times its corner's distance from the middle line and that distance, `nrm` and `src.x`, so a pixel's place
   across the tube is exact however a face tapers), its bark (`round_bark`, from the tree's own random) a strip round
   the tube a screen pixel to a cell, of n cells (the power of 2 nearest the round's length in pixels: an oak's trunk
-  64), moved a cell for each n-th of a round the camera turns about the tube, so it turns with the camera a whole
+  64; a species' map holds one drawn for each of 64, 32 and 16 cells, `BARK_WIDE`, `bark_maps.py`), moved a cell for each n-th of a round the camera turns about the tube, so it turns with the camera a whole
   pixel at once and stands still between; an upright tube (a trunk) on the plumb line, so all its bark steps
   together (its faces' own ways part by degrees); its rows the round wood's under the pixel (held still and stepped a
   column of its map at a time, it redrew half a trunk's pixels each step, a column being narrower than a pixel; the
