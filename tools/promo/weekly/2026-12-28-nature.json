@@ -1,0 +1,15 @@
+{
+  "about": "Themed video «Nature» of 2026-12-28: how trees, light, shores, water and seasons look now, from #1769-#1992 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-nature.gd.",
+  "fps": 24,
+  "week": ["2026-12-25", "2026-12-28"],
+  "scenes": [
+    {"shot": "nature-trees", "seconds": 5.5, "kind": "new", "title": "Every tree grown anew", "caption_y": 0.7, "prs": [1989, 1992]},
+    {"shot": "nature-spots", "seconds": 5.5, "kind": "new", "title": "Sunlight on the grass", "prs": [1964]},
+    {"shot": "nature-shores", "seconds": 5.5, "kind": "improved", "title": "Smooth, winding shores", "prs": [1968]},
+    {"shot": "nature-dive", "seconds": 6.5, "kind": "new", "title": "Dive to the seabed", "prs": [1911]},
+    {"shot": "nature-leaves", "seconds": 5.5, "kind": "improved", "title": "Autumn leaves fall", "prs": [1873]},
+    {"shot": "nature-winter", "seconds": 8.0, "kind": "improved", "title": "Low sun, long shadows", "caption_y": 0.6, "prs": [1935]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-28-nature.score.yaml"},
+  "end": {"seconds": 3.0, "subtitle": "Nature, drawn anew", "line": "December 2026"}
+}
