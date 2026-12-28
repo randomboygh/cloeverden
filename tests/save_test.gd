@@ -499,13 +499,23 @@ func _hung_on_trunk(main: Node) -> void:
 	await _frames(4)
 	_check(main.controls.placed_at(main.view.screen_of(sheet)).get("prop", {}).get("cell") == at,
 		"a tap of the build mode finds the note where it is drawn")
-	# A new one aimed at the trunk under the crown, whose cells hang lower than its leaves are drawn, goes onto the trunk.
+	# A new one aimed at the trunk under the crown, whose cells hang lower than its leaves are drawn, goes onto the trunk
+	# (cells of leaves laid before it: not every oak's hang so low).
+	var hung: Array[Vector3i] = []
+	for z in range(col.y + 2, col.y + 5):
+		for y in range(feet.y + 1, feet.y + 7):
+			var c := Vector3i(col.x, y, z)
+			if world.get_cell(c.x, c.y, c.z) == Mat.AIR:
+				world.set_cell(c.x, c.y, c.z, Mat.LEAVES)
+				hung.append(c)
 	var bark: Vector2 = main.view.screen_of(Vector3(col.x + 0.5, feet.y + 0.5, col.y + 1.0) * main.CELL)
 	var aimed: Dictionary = main.build._aimed(bark, true, "tools:note")
 	var met: Vector3i = main.controls.pick(bark).cell
 	_check(world.get_cell(met.x, met.y, met.z) == Mat.LEAVES and aimed.get("cell") == Vector3i(col.x, feet.y, col.y)
 		and main.build._aim(aimed, Items.get_item("tools:note")) == at,
-		"a note aimed at the trunk under a crown goes onto the trunk: %s" % [aimed])
+		"a note aimed at the trunk under a crown goes onto the trunk: %s, the first cell met %s" % [aimed, met])
+	for c in hung:
+		world.set_cell(c.x, c.y, c.z, Mat.AIR)
 	# One new from the bag held up over the trunk's west side, by hand and into the blueprint (the player stands south of it).
 	var west := Vector3i(col.x - 1, feet.y, col.y)
 	for ghost: bool in [false, true]:

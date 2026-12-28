@@ -26,7 +26,39 @@ rings, the stumps' cuts and rings, the pieces' axes and a broken trunk's rings, 
 were measured on the pictures by those packs and are kept (`tree_fit.gd` lowers a trunk its crown would not reach
 over).
 
-## The trees in 3D (the pseudo-3D trees)
+## The trees as they are now (`grow.py`, `grow_bush.py`)
+
+Every tree, palm and bush was grown anew, none of its earlier parts kept (the user's ask of 2026-12-28, thread «Сделать
+деревья реалистичнее»; sheets 13 to 33 in the library's `cloeverden-builds/trees/realism/`). `src/grow.py` grows a
+species' trunk, boughs and twigs by its own habit (`HABIT` and a rule each: `oak`, `birch`, `broad`, `conifer`,
+`spruce`, `pine`, `palm`, `dead`), hangs a spray of leaves on a real twig's end (`LEAF`, `STYLE`, `spray`), draws its
+bark, and writes the whole `volume.yaml`: the 3 sizes x 2 variants, their winters, the stumps, the pieces of wood, the
+young tree (`young`: the smallest tree's rule at the young one's size) and the sapling (`sapling`: lone leaves,
+`lone_leaf`, on `p3d_sapling.STAGES`' stems). `src/grow_bush.py` does the bushes (all but the banana). How big each
+stands is `ref/sizes.json`, measured on the trees they took the place of, so the trunks' cells of log and the stumps'
+cuts still hold. The colours are data: the ramps of `look.yaml` (a tree) and of the bush's own `volume.yaml`.
+
+What the user holds them to: no black in a crown, on a bough or a trunk (`SHADE_FLOOR` of `tree_volume.gdshader`), yet the
+shades keep their contrast and go to a dark hue of the tree's own leaves, not to blue and not to pale; the maple's leaves small;
+the pine's crown calm (cushions of needles, no lone strokes); no twig with a bright line of its own.
+
+From the repository's root, after a change of either program (a few seconds a species, `xargs -P 4` over the keys):
+
+```
+python3 tools/art/trees/src/grow.py . oak,birch,...            # the keys: export_p3d.KEYS
+python3 tools/art/trees/src/grow_bush.py . [raspberry,...]     # all bushes by default
+python3 tools/art/trees/src/export_shade.py [key,...]
+python3 tools/art/trees/src/order_crowns.py [key,...]
+python3 tools/art/trees/src/crown_shade.py [key,...]
+godot --headless --path . --script res://tools/tree_fit.gd -- oak,... [--since N]
+python3 tools/art/trees/book_pictures.py [species ...]
+```
+
+What follows is the former trees' program. `grow.py` still takes from it what draws a tube, a stump, a log, a fallen and
+a broken trunk, a conifer's and a palm's sapling (`export_p3d.py`, `p3d_wood.py`, `p3d_seasons.py`), so it stays; do not run
+`export_p3d.py` or `export_bush.py` themselves: they would write the former trees back.
+
+## The former trees in 3D (the pseudo-3D trees)
 
 `src/p3d_ball.py` (the oak's crown: one bumpy body, its leaf clumps, the dark core), `src/p3d_spruce.py` (the spruce:
 one frond drawing laid along every branch of the tiers), `src/p3d_tubes.py` (the trunk, the limbs and the roots as
