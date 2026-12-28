@@ -227,8 +227,10 @@ func _families(kind: String, key: Vector2i, n: int) -> int:
 	var middle := (Vector2(key) + Vector2(0.5, 0.5)) * LandWorld.CHUNK
 	var groups := wanted(kind) / maxf(1.0, (spec.flock[0] + spec.flock[1]) * 0.5)
 	var land := clampf(SPAWN_REACH / sqrt(maxf(groups, 0.0001)), LAND_LEAST, LAND_MOST)
-	for e: Dictionary in placed.role_round("lairs", Vector3(middle.x, 0.0, middle.y), land):
-		if e.item == spec.den and float(e.get("empty", 0.0)) <= 0.0:
+	# Over all the homes: they are few, the squares of the index in so wide a land are thousands.
+	for e: Dictionary in placed.lairs:
+		if e.item == spec.den and float(e.get("empty", 0.0)) <= 0.0 and absf(e.cell.x - middle.x) <= land \
+				and absf(e.cell.z - middle.y) <= land:
 			return 0
 	return n
 
