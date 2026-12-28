@@ -31,6 +31,9 @@ const NEAR := 2.5
 const STAND_MSEC := 2000
 const STAND_ROOM := 0.3
 const STAY_MSEC := 4000
+## How far from the player the chests show what they hold then (world units): farther than the hands open one, as a pin
+## tells which to go to.
+const SHOWN := 6.0
 ## The plate's side, the picture's (an item's icon) and the tip's height, in pixels of the pin.
 const SIDE := 18
 const PICTURE := 12
@@ -219,7 +222,7 @@ func _chests(now: int) -> Array:
 	var stands := now - _stood_from >= STAND_MSEC
 	if not stands and now >= _stay_until:
 		return []
-	var near := _within(game.gathering.STORES_REACH)
+	var near := _within(SHOWN)
 	if stands and _nearest <= NEAR:
 		_stay_until = now + STAY_MSEC
 	return near if now < _stay_until else []
