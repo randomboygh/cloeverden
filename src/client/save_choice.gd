@@ -6,6 +6,8 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
+## Compiled only when the benchmark's world starts: the main menu's scene has this script too.
+const BENCH_SETTINGS := "res://src/client/ui/bench/bench_settings.gd"
 ## Compiled only when a world's file was taking the place of a world as the game stopped.
 const WORLD_FILE := "res://src/client/ui/menu/world_file.gd"
 
@@ -43,6 +45,10 @@ func choose_world() -> void:
 	if bench_next:
 		bench_next = false
 		enabled = false
+		# The benchmark plays with the game's own settings from the first chunk on (not the tools that only use its world).
+		var aside: GDScript = load(BENCH_SETTINGS)
+		if aside.next:
+			aside.set_aside(game.settings)
 		# Every bundle here, whatever «Новый мир» switched off: the same land on every device.
 		game.world_mods = Mods.resolve(Mods.all()).order
 		game.world_seed = WorldStore.BENCH_SEED
