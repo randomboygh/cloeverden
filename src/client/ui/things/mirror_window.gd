@@ -72,8 +72,12 @@ func _ready() -> void:
 	show_fitted()
 
 
-## The figure a step smaller while the window is taller than the screen.
+## On a short screen fewer rows of the pictures are seen at once, and only then the figure is a step smaller.
 func layout(screen: Vector2) -> void:
+	for rows: float in [2.2, 1.6, 1.2]:
+		board.see_rows(rows)
+		if panel.get_combined_minimum_size().y <= screen.y - 16.0:
+			return
 	while panel.get_combined_minimum_size().y > screen.y - 16.0 and stage.shrink():
 		pass
 

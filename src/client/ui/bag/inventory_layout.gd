@@ -428,7 +428,10 @@ func layout(screen: Vector2) -> void:
 			panel.reset_size()
 			over = panel.size.y - high
 		if over > 0.0:
-			_person_scroll.custom_minimum_size.y = maxf(slot, person.get_combined_minimum_size().y - over)
+			var left: float = person.get_combined_minimum_size().y - over
+			# One scroll, the tab's: the state and the skills stand in it whole.
+			person.side_height(person.side_full())
+			_person_scroll.custom_minimum_size.y = maxf(slot, left)
 			panel.reset_size()
 	elif _bag_page.visible and over > 0.0:
 		# Less room on the screen: fewer rows, whole ones.

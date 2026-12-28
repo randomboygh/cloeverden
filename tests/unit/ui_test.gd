@@ -1747,10 +1747,16 @@ func _test_window() -> void:
 		w.fit()
 		_check(w.size == host.size, "a window covers the screen")
 		if tall:
-			_check(w.panel.position.y == KitWindow.MARGIN, "a panel taller than the screen stands at its top (the keyboard is up)")
+			_check(w.panel.position.y == KitWindow.MARGIN, "a panel taller than the screen stands at its top")
 		else:
 			_check(absf(w.panel.position.y - (host.size.y - w.panel.size.y) * 0.5) <= 1.0, "a short one stands in the middle")
 		host.free()
+	# Over the phone's keyboard a window moves up whole (KeysLift): in its place where it is clear of it, wholly in sight
+	# where it fits, else its top or its field, never farther than the keyboard is high.
+	for c: Array in [["clear", 100, 300, 200, 600, 0], ["fits", 150, 650, 300, 600, 58], ["tall, field high", 100, 900, 200, 600, 92],
+			["tall, field low", 100, 900, 800, 600, 238], ["no keyboard", 100, 900, 800, 1000, 0], ["at the end", 100, 990, 980, 600, 400]]:
+		var up: float = KitWindow.KeysLift.lift(Rect2(0, c[1], 300, c[2] - c[1]), Rect2(10, c[3], 200, 30), Rect2(0, 0, 300, c[4]), 1000.0)
+		_check(is_equal_approx(up, c[5]), "a window over the keyboard, %s: %s up, wanted %s" % [c[0], up, c[5]])
 	# A window of a set width keeps it whatever it shows (a long note, a list's bar),
 	# and a text straight in its column keeps the rows' room from the frame.
 	var screen := Control.new()

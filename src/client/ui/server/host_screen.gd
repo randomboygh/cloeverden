@@ -173,8 +173,6 @@ const ABOUT := {
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
 const SETUP_SETTINGS := 2
 const SETUP_SERVER := 3
-## The fewest screen pixels a pixel of the figure takes before the page scrolls: the arrows still stand beside it.
-const FIGURE_LEAST := 4
 
 signal cancelled
 signal play
@@ -1432,8 +1430,11 @@ func _refresh() -> void:
 	var lines: Array = node.log_lines.slice(-LOG_SHOWN)
 	var text := "\n".join(lines.map(func(t: String) -> String: return t.get_slice("] ", 1)))
 	if text != _log.text:
+		# Read elsewhere in a page that scrolls whole (layout), the page stays where it is.
+		var bar := _scroll.get_v_scroll_bar()
+		var at_end := bar.value >= bar.max_value - bar.page - 1.0
 		_log.text = text
-		_to_newest.call_deferred()
+		_to_newest.call_deferred(at_end)
 
 
 ## Opens the page «Нагрузка сервера» in place of the tabs and of the buttons under them (_show_over).
@@ -1509,8 +1510,12 @@ func _show_over(title: String, page: Control) -> void:
 	fit.call_deferred()
 
 
-## The log's well scrolled to its last line.
-func _to_newest() -> void:
+## The log's well scrolled to its last line, or the page it stands in whole, if that was at its end (`page`).
+func _to_newest(page := false) -> void:
+	if _log_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+		if page:
+			_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
+		return
 	_log_scroll.scroll_vertical = int(_log_scroll.get_v_scroll_bar().max_value)
 
 
@@ -1523,6 +1528,9 @@ func layout(screen: Vector2) -> void:
 	if _character != null:
 		# The figure as big as the inventory draws it on this screen.
 		_character.set_wide(screen.x > screen.y)
+		_character.board.see_rows()
+	if _log_scroll != null:
+		_log_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var tallest := _tallest_page()
@@ -1535,17 +1543,16 @@ func layout(screen: Vector2) -> void:
 		rows += c.get_combined_minimum_size().y + box.get_theme_constant("separation")
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
-	# Short of room, the figure gives of its own first.
-	while _character != null and panel.size.y + 2 * MARGIN > screen.y and _character.stage.shrink(FIGURE_LEAST):
-		rows += _tallest_page() - tallest
-		tallest = _tallest_page()
-		_scroll.custom_minimum_size.y = rows
-		panel.reset_size()
 	var s := panel.size
 	if s.y + 2 * MARGIN > screen.y:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_scroll.custom_minimum_size.y = maxf(rows - (s.y + 2 * MARGIN - screen.y), 60.0)
 		UiStyle.bar_room(_room, true, _scroll)
+		# One scroll, the page's: the looks' pictures and the log stand in it whole.
+		if _character != null:
+			_character.board.see_all()
+		if _log_scroll != null:
+			_log_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
 
 ## The height of the tallest tab's rows. A hidden page is never laid out, so a wrapped
