@@ -16,6 +16,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 7200
   repair: {resources:meteoric_iron: 1}
 # A slab of the stone cut thin before a small light: the crystals shine through. It burns for ever.

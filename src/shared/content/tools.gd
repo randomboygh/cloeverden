@@ -56,7 +56,7 @@ static func _static_init() -> void:
 static func refresh() -> void:
 	var s: Dictionary = Starts.START
 	HAND = {"id": "", "title": "[hands]", "tool": "hand", "power": s.hand_power, "area": s.hand_area, "swing": s.hand_swing,
-		"reach": s.hand_reach, "mows": s.hand_mows, "slow": s.hand_slow}
+		"reach": s.hand_reach, "blow_reach": s.hand_blow_reach, "mows": s.hand_mows, "slow": s.hand_slow}
 
 
 ## The tool record of item `id` (see Items) for the work in the world: bare hands for "",
@@ -231,6 +231,13 @@ const SHIELD := "shield"
 static func weapon(id: String) -> Dictionary:
 	var item := Items.get_item(id) if id != "" else {}
 	return item if not item.is_empty() and item.tool in WEAPON_KINDS else {}
+
+
+## How far a blow with item `id` held lands past the body of the one struck, in world units: a sword's own, a fist's with
+## nothing that strikes in the hand.
+static func blow_reach(id: String) -> float:
+	var arm := weapon(id)
+	return float((arm if not arm.is_empty() else of(id)).get("blow_reach", 1.4))
 
 
 ## Whether the item record `t` strikes an animal in front before it works anything else:

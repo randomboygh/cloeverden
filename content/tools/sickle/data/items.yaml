@@ -15,7 +15,7 @@
   power: 1
   area: 3
   swing: 0.45
-  reach: 8
+  reach: 4
   durability: 360
   repair: {resources:flint: 1, materials:cord: 1}
 - id: copper_sickle
@@ -32,7 +32,7 @@
   power: 2
   area: 4
   swing: 0.4
-  reach: 8
+  reach: 4
   durability: 900
   repair: {materials:copper_bar: 1}
 - id: iron_sickle
@@ -49,6 +49,6 @@
   power: 3
   area: 5
   swing: 0.35
-  reach: 8
+  reach: 4
   durability: 2400
   repair: {materials:iron_bar: 1}

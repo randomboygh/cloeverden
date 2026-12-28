@@ -925,7 +925,7 @@ func _test_requests_signs() -> void:
 	_check(req.PACED.has(Protocol.NOTE_WRITE), "writing a note takes the hands' time")
 	# A board for notes (Protocol.NOTE_PIN, NOTE_UNPIN, backlog 2о item 9): the right types, a slot of the bag, a board
 	# within reach, a place with a note.
-	var board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(9, 2, 16))
+	var board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(11, 2, 13))
 	var far_board: Dictionary = p[0].placed.put("tools:note_board", Vector3i(28, 2, 32))
 	var hung_text := Inventory.text_of(a.inventory.slots[ns])
 	_check(req._rule(Protocol.NOTE_PIN, [board.cell, "0"]) == null and req._rule(Protocol.NOTE_PIN, [board.cell, 9999]) == null
@@ -3706,6 +3706,7 @@ func _test_land_where_things_stand() -> void:
 			["tools:wide_bookcase", 1, Vector3i(15, 2, 22)], ["tools:door_2x3", 2, Vector3i(17, 2, 15)],
 			["tools:canvas_small", 2, Vector3i(19, 2, 15)], ["tools:wooden_bench", 2, Vector3i(21, 2, 15)]]:
 		var e: Dictionary = s.placed.put(on[0], on[2], {"turn": on[1], "by": p[3]})
+		p[2].teleport((Vector3(on[2]) + Vector3(-1.5, 0.0, 0.5)) * WorldData.CELL)
 		var cells: Array[Vector3i] = s.placed.cells_of(e)
 		_check(not cells.is_empty() and s.territory.claim_at(e.cell).is_empty()
 			and cells.all(func(c: Vector3i) -> bool: return s.territory.claim_at(c).get("by", 0) == p[3]),

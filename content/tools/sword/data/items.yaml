@@ -23,7 +23,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 240
   repair: {resources:branch: 1}
 - id: stone_sword
@@ -42,7 +42,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 360
   repair: {resources:flint: 1, materials:cord: 1}
 - id: copper_sword
@@ -61,7 +61,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 900
   repair: {materials:copper_bar: 1}
 - id: bronze_sword
@@ -80,7 +80,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 1500
   repair: {materials:bronze_bar: 1}
 - id: iron_sword
@@ -99,7 +99,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 2400
   repair: {materials:iron_bar: 1}
 - id: steel_sword
@@ -118,6 +118,6 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 3600
   repair: {materials:steel_bar: 1}
