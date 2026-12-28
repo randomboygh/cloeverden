@@ -1011,8 +1011,8 @@ func _test_shore(w: WorldData) -> void:
 	var ashore := 0
 	var far := 0.0
 	var steps := 0
-	# The duck's way is a draw of the seeded numbers, which the beasts that come round the person take too: it changes with
-	# the kinds there are and the plants they find, and in one of them alone it may not happen to go ashore.
+	# The duck's way is a draw of the seeded numbers, and in one of them alone it may not happen to go ashore. No other beast
+	# comes to frighten it off.
 	for draw in 4:
 		life = Wildlife.new()
 		life.world = w
@@ -1023,6 +1023,7 @@ func _test_shore(w: WorldData) -> void:
 		life.people[0].position = Vector3(100.0, 6.0, 100.0) * WorldData.CELL
 		life.rules = Rules.new()
 		life.rules.animal_attacks = false
+		life.density = 0.0
 		life.rng.seed = 4 + draw
 		var duck := _animal(life, "animals:duck", at)
 		duck.pos.y = life.water_top(at.x, at.z) - Wildlife.DIP * WorldData.CELL
@@ -1039,6 +1040,14 @@ func _test_shore(w: WorldData) -> void:
 				far = maxf(far, maxf(maxf(pond.position.x - cell.x, cell.x - pond.end.x), maxf(pond.position.y - cell.y, cell.y - pond.end.y)))
 	_check(aloft < steps / 5 and ashore > 0 and far < Wildlife.SHORE / WorldData.CELL + 1.0,
 		"a duck paddles, walks the bank near its pond and flies seldom (%d of %d aloft, %d ashore, %.1f cells out)" % [aloft, steps, ashore, far])
+	var lost := life.animals[0]
+	lost.pos = Vector3(lost.home.x - 9.0, life.ground(lost.home.x - 9.0, lost.home.z), lost.home.z)
+	lost.target = lost.pos
+	lost.idle = 0.0
+	for i in 1200:
+		life.update(0.05)
+	_check(Vector2(lost.pos.x - lost.home.x, lost.pos.z - lost.home.z).length() < 6.0, "one frightened far off its water walks back to it")
+	life.density = 1.0
 	_check(life.wanted("animals:frog") == 0, "no frogs while it is dry")
 	life.clock.puddles = 1.0
 	_check(is_equal_approx(life.wanted("animals:frog"), AiRules.SPECIES["animals:frog"].count * life.density), "frogs come out after rain")

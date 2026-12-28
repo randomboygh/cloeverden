@@ -137,6 +137,8 @@ const HEAD_LIFT := 0.016
 const RIDE_RESTS := 0.12
 ## The states in which it stands up to someone, its attack frames shown.
 const FIGHTS := ["warn", "windup", "bite", "spent"]
+## Seconds of a frame of a dog sitting up, its tail going.
+const WAG := 0.16
 ## Seconds between two looks at where the one is whom a beast looks at.
 const ALERT_LOOK := 0.3
 ## One that limps (RemoteWildlife.Animal.limps) with no frames of it (`limp`) goes so many pixels lower on every other step, on
@@ -273,6 +275,11 @@ class Kind:
 	## The frames of one that is ridden (`ridden` of its species), the last of all: standing, its walk and its run with a rider,
 	## from the front and from behind; in the side's row the head alone, laid over the rider from the front (astride).
 	var ridden := 0
+	## A dog's (WildlifeDog), the last of its row: sitting up with its tail going, then its walk with prey in its mouth; and all
+	## the frames past the death but the leap: these and the ridden ones.
+	var sits_up := 0
+	var fetching := 0
+	var ends := 0
 	## What it wears (`tack`), as a kind whose looks of the wool are the saddle, the bags and the harness on it; null for none.
 	var tack: Kind = null
 	## The materials of the head alone, by frame and tint.
@@ -640,8 +647,11 @@ func _build_looks() -> void:
 		k.leap = spec.get("leap", 0)
 		k.walk = CreaturePictures.walk_frames(spec)
 		k.ridden = spec.get("ridden", 0)
+		k.sits_up = spec.get("sits_up", 0)
+		k.fetching = spec.get("fetching", 0)
+		k.ends = k.ridden + k.sits_up + k.fetching
 		k.tack = _tack_of(k)
-		var after := k.frames - 1 - k.walk - k.leap - k.ridden
+		var after := k.frames - 1 - k.walk - k.leap - k.ends
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
 		k.warns = clampi(spec.get("warns", 1), 1, maxi(1, k.attack))
@@ -1033,7 +1043,7 @@ func way_of(a) -> String:
 func _frame(a, look: Look, beat: float, now: float) -> int:
 	var k: Kind = looks[a.kind]
 	# The leap out of the water comes last of all, past the death, as a horse's frames under its rider (astride).
-	var frames: int = k.frames - k.leap - k.ridden
+	var frames: int = k.frames - k.leap - k.ends
 	var walk: int = k.walk
 	if k.leap > 0 and a.hop > 0.0:
 		look.idle = 0
@@ -1197,6 +1207,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.change_at = now + 1.0 / HOLD_RATE
 		return 1 + posmod(int(now * HOLD_RATE) + a.get_instance_id(), walk)
+	if a.moving and k.fetching > 0 and a.tack == Tack.HOLDS:
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
+		return k.frames - k.fetching + int(look.walked / k.stride * k.fetching) % k.fetching
 	if a.moving and walk > 0 and not spec.flies:
 		# Two steps a round of the walk, however many frames it has; a round of the run
 		# RUN_ROUND of those.
@@ -1211,6 +1226,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		var at := _settle(a, look, k, now)
 		if at >= 0:
 			return at
+	if k.sits_up > 0 and a.state == "sit" and not a.moving:
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now + WAG
+		return k.frames - k.ends + int(now / WAG) % k.sits_up
 	look.stepping = false
 	var idles := frames - 1 - walk - hop - attack - tail
 	if idles <= 0 or now < look.change_at:
@@ -1259,7 +1279,7 @@ func _settle(a, look: Look, k: Kind, now: float) -> int:
 	if k.bounds != Vector2.ZERO:
 		_put(a, look)
 	if k.limp > 0 and a.limps:
-		return k.frames - k.leap - k.ridden - k.limp - k.cry - k.kneel - k.sit - k.run - k.hurt - k.death + int(fposmod(on, 1.0) * k.limp)
+		return k.frames - k.leap - k.ends - k.limp - k.cry - k.kneel - k.sit - k.run - k.hurt - k.death + int(fposmod(on, 1.0) * k.limp)
 	return 1 + int(fposmod(on, 1.0) * k.walk) % k.walk
 
 
@@ -2061,7 +2081,7 @@ func _draw_body(b: Body, now: float) -> bool:
 		PixelView.flash_sprite(b.sprite, red)
 	if f != b.frame:
 		b.frame = f
-		b.sprite.material_override = k.material(b.tint, k.shown(b.wool, b.view, k.frames - k.ridden - death + f))
+		b.sprite.material_override = k.material(b.tint, k.shown(b.wool, b.view, k.frames - k.ends - death + f))
 		# What it wore fell off it (Riding).
 		for card in b.sprite.get_children():
 			if card is MeshInstance3D:

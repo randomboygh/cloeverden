@@ -123,9 +123,12 @@ func pace_of(a, at := INF) -> float:
 	return pace * Bonds.gives(a) * (ROUGH_PACE if a.rough and spec.roost == "coop" else 1.0)
 
 
-## What animal `a` wants most now: "food", "water", a "roof" over its head at night, or "" for nothing.
+## What animal `a` wants most now: "food", "water", a "roof" over its head at night, to "heal" (a beaten dog,
+## Dogs.lies), or "" for nothing.
 static func needs(a) -> String:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	if a.lies_till >= 0.0:
+		return "heal"
 	var dry: float = a.drink if float(spec.get("drinks", 0.0)) > 0.0 else INF
 	if minf(a.food, dry) > WANTS:
 		return "roof" if a.rough and spec.roost == "coop" else ""

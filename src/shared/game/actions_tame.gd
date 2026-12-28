@@ -52,6 +52,7 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 const Riding := preload("res://src/shared/game/riding.gd")
 const Tack := preload("res://src/shared/game/tack.gd")
 const Bonds := preload("res://src/shared/game/bonds.gd")
+const WildlifeDog := preload("res://src/shared/game/wildlife_dog.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
@@ -140,6 +141,8 @@ func _let_tend(who, a) -> bool:
 func tend_kind(who, dir := Vector2.ZERO) -> String:
 	if released_kind(who.held()) != "":
 		return "release"
+	if pup_near(who) != null:
+		return "cub"
 	var a = tended(who, dir)
 	if a == null:
 		return ""
@@ -204,7 +207,39 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 	var kind := tend_kind(who, dir)
 	if kind == "release":
 		return release(who)
+	if kind == "cub":
+		return _take_pup(who, pup_near(who))
 	return _tend(who, tended(who, dir), kind) if kind != "" else {}
+
+
+## The wild family's young one `who` can take up now (WildlifeDog.pup_by), null for none, or with a beast at them.
+func pup_near(who) -> Variant:
+	if wildlife == null or AiRules.BORN.is_empty():
+		return null
+	if not Tools.weapon(who.held()).is_empty() and wildlife.in_front(who.position, Vector2(who.facing_step()), TEND_REACH, wildlife.STRIKE_CONE, false, AiRules.attacks) != null:
+		return null
+	return WildlifeDog.pup_by(wildlife.animals, who, TEND_REACH)
+
+
+## `who` takes up young one `pup`: it goes into the bag as what it is raised into, its looks but for its coat by chance, and
+## its family goes for them. The swing done.
+func _take_pup(who, pup) -> Dictionary:
+	if not _may(who, _cell_at(pup.pos), "animals"):
+		return {"swing": IDLE_SWING}
+	var kind: String = AiRules.SPECIES[pup.kind].raised
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	if not Items.has(spec.trapped) or not who.act("gather", "hunt"):
+		return {}
+	var coat := AiRules.breed_of(AiRules.SPECIES[pup.kind], pup.tint)
+	var like: Array = spec.breeds.filter(func(b: String) -> bool: return b.ends_with("_" + coat))
+	var breed: String = like[_trap_rng.randi() % like.size()] if not like.is_empty() else ""
+	if who.give(spec.trapped, 1, 0, Inventory.NORMAL, breed + Marks.MARK) < 1:
+		return {"swing": IDLE_SWING}
+	var at: Vector3 = pup.pos
+	met.emit(who, "creatures", kind, "tamed")
+	wildlife.rob(pup, who)
+	who.say("[pup_in_your_arms]")
+	return _work(spec.tend_swing, "", at + Vector3(0.0, 0.2, 0.0))
 
 
 ## `who` does `kind` (see tend_kind) to animal `a`: the swing done, {} for nothing.
@@ -221,6 +256,7 @@ func _tend(who, a, kind: String) -> Dictionary:
 			who.inventory.remove(who.held(), 1)
 			if yard != null:
 				yard.feed(a)
+				wildlife.nursed(a)
 			else:
 				a.fed_at = clock.now()
 			a.idle = 1.5
@@ -290,11 +326,11 @@ func _take_off(who, a, id: String, n: int) -> void:
 
 
 ## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how
-## near (world units over the ground, past its body) it must be: given what the hand holds or shorn or milked with it
+## near (world units over the ground, past its body) it must be (`search`: a dog looks for a beast, WildlifeDog.seek): given what the hand holds or shorn or milked with it
 ## (by_hand; a tap on it, a wild one too), stroked or taken up by the hand, called or told to stay by the voice, got on, its
 ## bags or its saddle taken off (Riding).
 const ASKS := {"hand": TEND_REACH, "stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH,
-	"mount": TOUCH_REACH, "unsaddle": TOUCH_REACH}
+	"mount": TOUCH_REACH, "unsaddle": TOUCH_REACH, "search": VOICE_REACH}
 const TOUCH_REACH := 2.0
 const VOICE_REACH := 12.0
 ## How near its owner (world units over the ground) an animal that follows is with them: a second whistle leaves it
@@ -336,6 +372,14 @@ func ask(who, id: int, what: String) -> Dictionary:
 			if a.rider != 0:
 				return {}
 			_tell_to(who, a, what)
+		"search":
+			if float(spec.searches) <= 0.0 or yard != null and Yard.kept(a) and a.food <= 0.0:
+				who.nag("tend", Lang.line("[dog_is_hungry]", [Bonds.called(a)]) if float(spec.searches) > 0.0 else "[too_far]")
+				return {}
+			if not wildlife.seek(a):
+				who.say(Lang.line("[dog_smells_nothing]", [Bonds.called(a)]))
+				return {}
+			who.say(Lang.line("[dog_took_a_trail]", [Bonds.called(a)]))
 		"mount":
 			if riding == null or not riding.mount(who, a):
 				return {"swing": IDLE_SWING}

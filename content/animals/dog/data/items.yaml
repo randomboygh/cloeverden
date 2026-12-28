@@ -1,0 +1,10 @@
+# The pup in the arms: a live thing in the bag (`alive`: let out with the action button; each of its breeds has a picture of its
+# own, `<icon>_<breed>`, drawn by tools/art/animals/write_small.py).
+- id: live_pup
+  title: "[animals.items.live_pup]"
+  description: "[animals.items.live_pup.about]"
+  weight: 4.0
+  stack: 1
+  icon: live_pup
+  model: live_pup
+  alive: true
