@@ -67,14 +67,14 @@ var _look := 0.0
 var _told := {}
 
 
-## Whether a species keeps its tamer company (see the top).
+## Whether a species is a flyer that keeps its tamer company (see the top); one on foot is a dog (WildlifeDog).
 static func keeps_company(spec: Dictionary) -> bool:
-	return not spec.get("brings", []).is_empty() or float(spec.get("watches", 0.0)) > 0.0 or float(spec.get("heals_days", 0.0)) > 0.0
+	return spec.get("flies", false) and (not spec.get("brings", []).is_empty() or float(spec.get("watches", 0.0)) > 0.0 or float(spec.get("heals_days", 0.0)) > 0.0)
 
 
 ## Whether tame animal `a` gets away wounded from what would kill another.
 static func heals(a) -> bool:
-	return a.owner >= 0 and float(AiRules.SPECIES[a.kind].get("heals_days", 0.0)) > 0.0
+	return a.owner >= 0 and float(AiRules.SPECIES[a.kind].get("heals_days", 0.0)) > 0.0 and keeps_company(AiRules.SPECIES[a.kind])
 
 
 ## What bird `a` is about for the save, {} for nothing: {finds: when it goes for the next thing, away: [why it is off, when it is back],

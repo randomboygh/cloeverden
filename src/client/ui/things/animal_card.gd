@@ -292,6 +292,8 @@ static func wanting(a) -> String:
 	if a.dies >= 0:
 		return Lang.f("[animal_dies_in]", [maxi(1, a.dies)])
 	match a.wants:
+		"heal":
+			return "[animal_lies_hurt]"
 		"food":
 			return "[animal_wants_food]"
 		"water":
@@ -310,6 +312,8 @@ func asks(a) -> Array:
 		out.append(["stroke", "[stroke]", not a.stroked])
 	if mine:
 		out.append(["follow", "[call]", true] if a.waits else ["stay", "[stay]", true])
+		if float(AiRules.SPECIES[a.kind].searches) > 0.0:
+			out.append(["search", "[dog_search]", a.food > 0 and a.wants != "heal"])
 		if Items.has(AiRules.SPECIES[a.kind].trapped):
 			out.append(["take", "[take_into_the_bag]", true])
 		if a.tack >= Tack.CARTED:

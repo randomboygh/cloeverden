@@ -384,6 +384,20 @@ class Animal:
 	var trip := 0.0
 	var carries := ""
 	var alarm := 0.0
+	## A dog (WildlifeDog): when it gets up, beaten (days of the clock, -1 it is on its feet), the seconds before it barks again,
+	## the beast it last barked at, the beast it leads its owner to and the seconds left of that, how long it has stood by them,
+	## the quality of the prey in its mouth (`carries`).
+	var lies_till := -1.0
+	var bark_wait := 0.0
+	var warned_of := -1
+	var seeks: Animal = null
+	var seek_left := 0.0
+	var sat_for := 0.0
+	var carries_q := 0
+	## Where it is, by the name a person has it: whom a beast fights (`foe`) is a person or a dog.
+	var position: Vector3:
+		get:
+			return pos
 	## Ridden (Riding, its species' `rides`): the number of the player on it (0 none), the saddle on it (a slot of a bag, []
 	## none), its saddlebags (their slot, and an Inventory of what they hold, null none; Tack), and the share of its strength
 	## for a gallop left, 0..1.

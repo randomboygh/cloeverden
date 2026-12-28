@@ -5,6 +5,7 @@ sheets. Nothing of a frame goes below the ground the animal stands on.
 """
 
 import gaits
+import small_dogs
 import small_donkey
 import small_goats  # noqa: F401 (puts the goats among BEASTS)
 import small_pigs
@@ -22,6 +23,8 @@ HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],
     "wolf_pup": ["grey", "black", "brown", "white"],
+    "dog": ["grey", "black", "brown", "white"],
+    "dog_pup": ["grey", "black", "brown", "white"],
     "horse": HORSES,
     "foal": HORSES,
     "donkey": DONKEYS,
@@ -38,7 +41,7 @@ BREEDS = {
     "kid": GOATS,
     "sow": PIGS,
     "hog": PIGS,
-    "piglet": PIGS,
+    "pigling": PIGS,
     "hen": HENS,
     "rooster": HENS,
     "chick": HENS,
@@ -104,12 +107,12 @@ def eyes_shut(p, fur):
     x, y, r = p
     g = [list(q) for q in r]
     hh = len(g)
-    a, b = {"wolf": ("n", "n"), "cattle": ("C", "k"), "goat": ("C", "k"), "pig": ("C", "k"), "sheep": ("F", "k")}[fur]
+    a, b = {"wolf": ("n", "n"), "dog": ("D", "D"), "cattle": ("C", "k"), "goat": ("C", "k"), "pig": ("C", "k"), "sheep": ("F", "k")}[fur]
     for j in range(hh):
         for i, c in enumerate(g[j]):
-            if fur == "wolf":
+            if fur in ("wolf", "dog"):
                 if c == "y":
-                    g[j][i] = "n"
+                    g[j][i] = a
                 continue
             if c in "Ee":
                 under = j + 1 < hh and r[j + 1][i] in "Ee"
@@ -120,6 +123,8 @@ def eyes_shut(p, fur):
 FURS = {
     "wolf": "wolf",
     "wolf_pup": "wolf",
+    "dog": "dog",
+    "dog_pup": "dog",
     "horse": "cattle",
     "foal": "cattle",
     "donkey": "cattle",
@@ -136,12 +141,14 @@ FURS = {
     "kid": "goat",
     "sow": "pig",
     "hog": "pig",
-    "piglet": "pig",
+    "pigling": "pig",
 }
 # How many pixels a foot reaches, where the head goes to graze, how many rows the body sinks lying down.
 MEASURES = {
     "wolf": (2, (1, 5), 4),
     "wolf_pup": (1.4, (1, 3), 2),
+    "dog": (2, (1, 5), 3),
+    "dog_pup": (1.4, (1, 3), 2),
     "horse": (3, (0, 5), 5),
     "foal": (2, (0, 4), 4),
     "donkey": (2.4, (0, 5), 4),
@@ -158,7 +165,7 @@ MEASURES = {
     "kid": (1.6, (1, 4), 2),
     "sow": (2, (1, 3), 2),
     "hog": (2.2, (1, 2), 2),
-    "piglet": (1.4, (1, 2), 1),
+    "pigling": (1.4, (1, 2), 1),
 }
 # The heads drawn anew for the ground.
 GRAZING = {
@@ -308,7 +315,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
     calmer = 0.7 if kind in ("cow", "milked", "bull", "calf") else 1
     states = {"stand": [posed()]}
 
-    def walking(i):
+    def walking(i, heads=None):
         t = i / walk_frames
         hind_at, fore_at, far_hind_at, far_fore_at = map(scaled, gaits.feet(t))
         return posed(
@@ -319,6 +326,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
             by=(0, gaits.bob(t)),
             nod=(0, gaits.nod(t)),
             swing=(0, gaits.sway(t)),
+            heads=heads,
         )
 
     def running(i):
@@ -363,7 +371,7 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
     )
     bent = lambda low: posed((0, low), (0, low), (0, low), (0, low), by=(0, low), kneel=True)
     states["kneel"] = [bent(round(sink * 0.35)), bent(round(sink * 0.7))]
-    rests = 1 if short or kind == "wolf_pup" else 3 if kind == "wolf" else 2
+    rests = 1 if short or kind in ("wolf_pup", "dog_pup") else 3 if kind in ("wolf", "dog") else 2
     states["sleep"] = [lie(shut_heads, rests, swollen(lying)), lie(shut_heads, rests)]
     states["lie"] = [lie(head, 0)] + states["sleep"]
     states["hurt"] = [
@@ -488,6 +496,8 @@ mlww.....
         ]
     if fur == "pig":
         small_pigs.side_moves(kind, states, posed, head)
+    if FURS[kind] == "dog":
+        small_dogs.side_moves(kind, states, posed, frame, view, lambda i, h, prey: walking(i, [h, prey]))
     if kind in ("horse", "foal", "donkey", "donkey_foal"):
 
         def neigh(p, wide):
@@ -592,11 +602,11 @@ def quadruped_end(kind, view, v, gear=(), bridle=()):
     walk_frames, run_frames = (gaits.SHORT, gaits.SHORT) if short else (gaits.WALK, gaits.RUN)
     states["stand"] = [posed()]
 
-    def walking(i, low=0):
-        """A step, the head `low` rows lower than usual."""
+    def walking(i, low=0, prey=None):
+        """A step, the head `low` rows lower than usual, `prey` in its mouth."""
         t = i / walk_frames
         lifts = short_step(gaits.foot(t)[1]), short_step(gaits.foot(t + 0.5)[1])
-        return posed(*lifts, gaits.bob(t), gaits.nod(t) + low, gaits.wag(t))
+        return posed(*lifts, gaits.bob(t), gaits.nod(t) + low, gaits.wag(t), own_heads + [prey] if prey else None)
 
     def running(i, low=0):
         t = i / run_frames
@@ -737,6 +747,8 @@ DDDd
             posed(heads=[howling]),
             posed(heads=[rising]),
         ]
+    if fur == "dog":
+        small_dogs.end_moves(kind, states, posed, frame, view, v, walking)
     op = lambda p: (p[0], p[1], [q.replace("q", "Z") for q in p[2]])
     cry = [op(p) for p in own_heads]
     states["call"] = [posed(nod=-1, heads=cry), posed(nod=-2, heads=cry), posed(nod=-1, heads=cry)]
@@ -758,11 +770,13 @@ def quadruped(name, breed, gear=()):
 COLUMNS = {
     "wolf": ["stand", "walk", "idle", "bite", "howl", "kneel", "sleep", "run", "hurt", "death"],
     "wolf_pup": ["stand", "walk", "idle", "kneel", "sleep", "run", "hurt", "death"],
+    "dog": ["stand", "walk", "idle", "bite", "bark", "kneel", "sleep", "run", "hurt", "death", "sit", "carry"],
+    "dog_pup": ["stand", "walk", "idle", "bark", "kneel", "sleep", "run", "hurt", "death", "sit"],
     "bull": ["stand", "walk", "idle", "butt", "call", "kneel", "lie", "run", "hurt", "death"],
 }
 COLUMNS["buck"] = COLUMNS["bull"]
 COLUMNS["hog"] = COLUMNS["bull"] + ["root"]
-COLUMNS["sow"] = COLUMNS["piglet"] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death", "root"]
+COLUMNS["sow"] = COLUMNS["pigling"] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death", "root"]
 for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf", "goat", "kid"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death"]
 for kind in ("sheep", "ram", "lamb"):

@@ -27,6 +27,14 @@ WOLVES = {
     ),
 }
 
+# The dog and its pup, by the coat of the wolf they come of: the wolf's letters, y the eye, r the collar.
+DOGS = {
+    "grey": read("k=17151a D=4a4d57 d=6d727c m=a3a29f l=cfc9bb w=f0eada y=100d12 n=0b0a0e P=8f2f35 p=d65a54 t=ffffff r=b8322e B=7a5f44 b=a88a64"),
+    "black": read("k=0f0e13 D=26252c d=36353e m=4c4850 l=b07a48 w=d9a468 y=0a090c n=060508 P=8f2f35 p=d65a54 t=ffffff r=b8322e B=7a5f44 b=a88a64"),
+    "brown": read("k=1f120d D=8a4a22 d=ac6430 m=c98444 l=e6bb80 w=f6e6c8 y=140c0a n=0f0a0a P=8f2f35 p=d65a54 t=ffffff r=2f6f8f B=7a5f44 b=a88a64"),
+    "white": read("k=2c2a30 D=a59d8e d=b9b1a2 m=c4bcac l=cdc6b7 w=dcd6c9 y=141218 n=0b0a0e P=8f2f35 p=d65a54 t=ffffff r=b8322e B=7a5f44 b=a88a64"),
+}
+
 # The horse and the foal: s, 1-4 the coat from light to dark, T, t the mane and the tail, C, c, F the head, x the ears, E, e the eye,
 # p, n, q the muzzle, L, l the legs, H the hooves.
 HORSES = {
@@ -364,6 +372,8 @@ def of(name, breed):
     kind = name.split()[0]
     if kind in ("wolf", "wolf_pup"):
         return WOLVES[breed]
+    if kind in ("dog", "dog_pup"):
+        return DOGS[breed]
     if kind in ("horse", "foal"):
         return day(HORSES[breed])
     if kind in ("donkey", "donkey_foal"):
@@ -378,7 +388,7 @@ def of(name, breed):
         return day(LAMBS[breed])
     if kind in ("goat", "buck", "kid"):
         return day(GOATS[breed])
-    if kind in ("sow", "hog", "piglet"):
+    if kind in ("sow", "hog", "pigling"):
         return day(PIGS[breed])
     if kind == "chick":
         return CHICK

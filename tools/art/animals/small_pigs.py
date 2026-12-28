@@ -27,7 +27,7 @@ SPOTS = {
 ..##...
 .......
 """),
-    "piglet": ("""
+    "pigling": ("""
 .##....
 .##..##
 .....##
@@ -221,7 +221,7 @@ BEASTS["sow"] = pig(0)
 BEASTS["hog"] = pig(1)
 
 
-def piglet(breed):
+def pigling(breed):
     body = part(0, 2, """
 ..ssss..
 s1111111
@@ -251,7 +251,7 @@ cCCCCon
 .L.
 .H.
 """)
-    body = belted(dappled(body, breed, "piglet", 0), breed, 3, 5)
+    body = belted(dappled(body, breed, "pigling", 0), breed, 3, 5)
     near_fore = belted(fore, breed, 0, 9)
     side = ([far(hind, 1, -1, "pig"), far(near_fore, 1, -1, "pig"), part(-1, 2, "t.\nt.")], [body], [hind, near_fore], [head])
     face = half(0, 1, """
@@ -281,12 +281,12 @@ xxCC
 2222
 .223
 """)
-    rump = dappled(rump, breed, "piglet", 0)
+    rump = dappled(rump, breed, "pigling", 0)
     back = ([], [half(0, 1, "xxCC\nxx..\nx..."), rump], [leg, mirrored(leg, 7)], [part(3, 4, "tt\n.t")])
     return side, front, back
 
 
-BEASTS["piglet"] = piglet
+BEASTS["pigling"] = pigling
 
 
 
@@ -349,7 +349,7 @@ def side_moves(kind, states, posed, head):
         posed(heads=[squeal(p, wide) for p in head], nod=(0, nod)) for wide, nod in ((False, 0), (True, -1), (False, 0))
     ]
     # The piglet is lower: its snout is at the ground sooner.
-    less = 1 if kind == "piglet" else 0
+    less = 1 if kind == "pigling" else 0
     states["root"] = [
         with_clods(posed(nod=(nod[0] - (less and nod[0] > 1), max(1, nod[1] - less)), by=(by, 0), swing=(0, swing)), i)
         for i, (nod, by, swing) in enumerate(ROOT)
@@ -368,7 +368,7 @@ def end_moves(kind, states, posed, view):
     """The rooting from the front (`view` 1) or from behind; the head behind the body stays joined to it in a grunt."""
     if view == 2:
         states["call"] = [posed(swing=1), posed(nod=-1), posed(swing=-1)]
-    low = 1 if kind == "piglet" else 2
+    low = 1 if kind == "pigling" else 2
     states["root"] = [
         with_clods(posed(nod=max(1, nod[1] - 3 + low), swing=swing, by=0), i, True) for i, (nod, _, swing) in enumerate(ROOT)
     ]
