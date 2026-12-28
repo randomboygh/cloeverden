@@ -186,7 +186,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		# A person within its notice (WARY of its sight, less for one stalking) startles
 		# it; once fleeing it stays wary until they are out of sight, so it does not
 		# wander back at the edge of its fear. One that is tamed by hand does not flee
-		# from a person holding its food.
+		# from a person holding its food. A mother does not leave her young: she looks at them, and keeps them off (_fights).
+		var stays := _guards(a) and _fighter(a, spec) and a.hurt <= 0.0
 		for who in people:
 			if not spec.tame_food.is_empty() and a.hurt <= 0.0 and who.held() in spec.tame_food:
 				continue
@@ -195,7 +196,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			# person by the trunk keeps it up there (it ran down and up again).
 			var d := (a.foot if a.foot.is_finite() else a.pos).distance_to(at)
 			var frightens := notice(a, sight, who)
-			if d < frightens and d < threat_d:
+			if d < frightens and d < threat_d and not stays:
 				threat_pos = at
 				threat_d = d
 				threat_what = "person"
@@ -304,6 +305,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				a.target = tree
 				a.climb = true
 				return
+		if _hides_behind(a, threat_pos):
+			return
 		# As far as the land or the water goes (see _move).
 		a.target = a.pos + away.normalized() * 6.0
 		return

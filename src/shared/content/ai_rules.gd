@@ -160,6 +160,9 @@ static func is_threat(self_kind: String, other: String) -> bool:
 	var b: Dictionary = SPECIES[other]
 	if other == HUMAN:
 		return a.human_wariness >= 0.5
+	if BORN.get(self_kind, "") == other:
+		# A young one of the wild is not afraid of its own.
+		return false
 	return is_food(other, self_kind) or is_pack_food(other, self_kind) or ("meat" in b.diet and b.mass >= a.mass * THREAT_RATIO and reaches(other, self_kind))
 
 

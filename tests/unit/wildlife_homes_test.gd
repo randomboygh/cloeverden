@@ -160,6 +160,7 @@ func _test_young() -> void:
 	_run(life, 6.0)
 	_check(life.animals.filter(func(a) -> bool: return a.kind == CUB).size() == n, "once a spring")
 	var cub: Wildlife.Animal = cubs[0]
+	_check(not AiRules.is_threat(CUB, BEAR) and AiRules.is_threat(FAWN, WOLF), "a cub is not afraid of bears, a fawn is of wolves")
 	var health := cub.health
 	_check(not life.hurt(cub, 50, cub.pos + Vector3(1, 0, 0)) and cub.health == health and not cub.gone, "no blow hurts a cub")
 	_check(cub.hurt > 0.0, "it takes fright")
@@ -176,6 +177,8 @@ func _test_guard() -> void:
 	var who := _walker(cub.pos + Vector3(2.0, 0.0, 0.0))
 	life.people = [who]
 	_check(_run(life, 3.0, func() -> bool: return bear.state == "warn"), "a mother warns who comes near her cub (%s)" % bear.state)
+	_run(life, 1.5)
+	_check(cub.pos.distance_to(who.position) > bear.pos.distance_to(who.position), "the cub is behind her")
 	_check(_run(life, 8.0, func() -> bool: return bear.foe == who), "then she goes for them")
 	life = _life(1, 0.5)
 	bear = _put(life, BEAR, 40, 40)
@@ -196,9 +199,12 @@ func _test_doe() -> void:
 	life = _life(1, 0.38)
 	doe = _put(life, DEER, 40, 40)
 	life.bear(doe, FAWN)
-	who = _walker(doe.pos + Vector3(2.0, 0.0, 0.0))
+	who = _walker(doe.pos + Vector3(5.5, 0.0, 0.0))
 	who.loud = true
 	life.people = [who]
+	_run(life, 3.0)
+	_check(doe.state != "flee" and doe.pos.distance_to(who.position) < 7.0, "one with a fawn does not leave it (%s)" % doe.state)
+	who.position = doe.pos + Vector3(2.0, 0.0, 0.0)
 	_check(_run(life, 3.0, func() -> bool: return doe.state == "warn"), "one with a fawn warns (%s)" % doe.state)
 	_check(_run(life, 10.0, func() -> bool: return doe.foe == who), "and drives off who stays")
 

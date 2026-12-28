@@ -187,7 +187,7 @@ func _fighter(a: Animal, spec: Dictionary) -> bool:
 ## How far from its mother a young one is still by her (world units), and how near a person comes to one of the two before
 ## she keeps them off it.
 const YOUNG_NEAR := 14.0
-const GUARDS := 5.0
+const GUARDS := 4.0
 
 
 ## Whether mother `a` has a young one of hers by her.

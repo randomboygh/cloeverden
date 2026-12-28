@@ -179,13 +179,16 @@ func _seen_from(at: Vector3, more := 0.0) -> bool:
 	return false
 
 
-## Lays home `item` with its north-west cell at `corner`, the grass under it trodden down.
+## Lays home `item` with its north-west cell at `corner`, the grass and the flowers under it and a cell round it trodden down.
 func lay_home(item: String, corner: Vector3i) -> Dictionary:
 	var n := Placed.size_of(item)
-	for z in n:
-		for x in n:
+	for z in range(-1, n + 1):
+		for x in range(-1, n + 1):
 			var c := corner + Vector3i(x, -1, z)
-			placed.level_ground(c)
+			if x >= 0 and z >= 0 and x < n and z < n:
+				placed.level_ground(c)
+			elif world.surface_y(c.x, c.z) != corner.y:
+				continue
 			world.set_turf(c, "")
 			if farm != null:
 				farm.grass_changed.emit(c)
@@ -492,6 +495,20 @@ func _grow(a: Animal) -> bool:
 ## A young one follows its mother, not the lead of her flock.
 func _follow(a: Animal, spec: Dictionary, lead: Animal) -> void:
 	super(a, spec, a.dam if a.dam != null and not a.dam.gone else lead)
+
+
+## Young one `a` runs from `threat` (world units) no farther than behind its mother, where she is near; false: she is not.
+func _hides_behind(a: Animal, threat: Vector3) -> bool:
+	if a.dam == null or a.dam.gone or a.dam.inside() or a.dam.pos.distance_to(a.pos) > YOUNG_NEAR:
+		return false
+	var away := Vector2(a.dam.pos.x - threat.x, a.dam.pos.z - threat.z)
+	if away.length() < 0.01:
+		return false
+	# Each at its own side of her.
+	var by := away.normalized().rotated((float(a.id % 3) - 1.0) * 0.6) * (a.dam.radius + a.radius + 0.7)
+	var to := Vector3(a.dam.pos.x + by.x, a.pos.y, a.dam.pos.z + by.y)
+	a.target = to if to.distance_to(a.pos) > 0.4 else a.pos
+	return true
 
 
 ## No blow hurts a young one of the wild: it runs, and its mother by it goes for `by`.
