@@ -1365,18 +1365,6 @@ func _death_fog(_v: int) -> PackedFloat32Array:
 
 # --- Animals -----------------------------------------------------------------
 
-## A voice: harmonics of a pitch that moves by `hz(t)`, its brightness `bright` (how
-## much of the higher harmonics), a share of breath `noise`, shaped by `amp(t, l)`.
-func _voice(seconds: float, hz: Callable, bright: float, noise: float, amp: Callable) -> PackedFloat32Array:
-	var harm := []
-	for h in range(1, 8):
-		harm.append([float(h), pow(bright, h - 1), 0.0])
-	var v := Synth.tone(seconds, hz, harm)
-	var breath := Synth.bandpass(Synth.white(seconds, rng), 1200.0, 0.8)
-	v = Synth.mix(Synth.normalize(v, 1.0), Synth.normalize(breath, 1.0), noise)
-	return Synth.shape(v, amp)
-
-
 ## A startled rabbit: it drums on the ground with its hind feet, or squeals, short and thin.
 func _rabbit(v: int) -> PackedFloat32Array:
 	if v % 2 == 1:
@@ -1790,7 +1778,8 @@ func _horse_snort(v: int) -> PackedFloat32Array:
 
 
 ## A donkey's bray: it saws in and out, a thin squeal of the breath drawn in ("hee") and a loud hoarse bark of the breath let out
-## ("haw"), `times` over, the first ones held back, the last ones dying away; `f` the pitch of the squeal, `throat` as in _whinny.
+## ("haw"), `times` over, the first ones held back, the last ones dying away; `f` the pitch of the squeal, `throat` how high
+## its throat rings beside a grown one's.
 func _bray(f: float, times: int, throat: float) -> PackedFloat32Array:
 	var b := Synth.silence(0.1)
 	var at := 0.0

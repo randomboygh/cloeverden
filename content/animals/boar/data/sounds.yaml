@@ -1,5 +1,5 @@
 # Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
 - id: boar
   title: "[animals.sounds.boar]"
-  variants: 2
+  variants: 4
   volume: 0.7

@@ -1,5 +1,5 @@
 # Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
 - id: crow
   title: "[animals.sounds.crow]"
-  variants: 3
+  variants: 4
   volume: 0.6
