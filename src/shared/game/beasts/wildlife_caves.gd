@@ -200,6 +200,11 @@ func _place(spec: Dictionary, around: Vector3, reach: float, tree: bool, tries :
 	return null
 
 
+## With no day in a cave nobody there lies down for its food or for the noon.
+func _lies_up(a: Animal, spec: Dictionary) -> bool:
+	return is_inf(_hall_y) and super(a, spec)
+
+
 ## No rain falls in a cave.
 func _hides_from_rain(a: Animal, spec: Dictionary) -> bool:
 	return is_inf(_hall_y) and super(a, spec)
@@ -613,12 +618,12 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 		want = want.rotated(sin(t) * 0.55)
 	a.vel = a.vel.move_toward(want, speed * BAT_GRIP * delta)
 	var np := a.pos + Vector3(a.vel.x, clampf(to.y * 2.0 + sin(t * 1.9) * 0.4, -speed * 0.7, speed * 0.7), a.vel.y) * delta
-	if world.get_cell(floori(np.x / CELL), floori((np.y + 0.2) / CELL), floori(np.z / CELL)) != Mat.AIR:
+	if _in_rock(np):
 		# Along the rock: by its height alone, or past the corner.
 		np = Vector3(a.pos.x, np.y, a.pos.z)
-		if world.get_cell(floori(np.x / CELL), floori((np.y + 0.2) / CELL), floori(np.z / CELL)) != Mat.AIR:
+		if _in_rock(np):
 			np = a.pos + Vector3(a.vel.x, 0.0, a.vel.y).rotated(Vector3.UP, 1.3 if a.id % 2 == 0 else -1.3) * delta
-			if world.get_cell(floori(np.x / CELL), floori((np.y + 0.2) / CELL), floori(np.z / CELL)) != Mat.AIR:
+			if _in_rock(np):
 				np = a.pos
 		a.vel *= 0.6
 		a.homing += delta
@@ -630,6 +635,13 @@ func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
 	a.pos = np
 	if absf(a.vel.x) > 0.15 * speed and signf(a.vel.x) != a.facing:
 		a.facing = signf(a.vel.x)
+
+
+## Whether one in the air at world point `at` would be in the rock, its feet or its head.
+func _in_rock(at: Vector3) -> bool:
+	var x := floori(at.x / CELL)
+	var z := floori(at.z / CELL)
+	return world.get_cell(x, floori(at.y / CELL), z) != Mat.AIR or world.get_cell(x, floori((at.y + 0.2) / CELL), z) != Mat.AIR
 
 
 ## The ways out being looked for: a few places of one of them a frame.
@@ -691,7 +703,17 @@ func _digs_in(a: Animal, spec: Dictionary) -> bool:
 		_lie_in(a, e)
 		a.hurt = 0.0
 		return true
-	return false
+	# Out for another reason (new to its heap, dug up): it makes for it.
+	var home := Placed.center(e)
+	home.y = a.pos.y
+	if a.pos.distance_to(home) < PEEK_REACH * 0.5:
+		_lie_in(a, e)
+		return true
+	a.state = "wander"
+	a.cause = "home"
+	a.idle = 0.0
+	a.target = home
+	return true
 
 
 func _own_way(a: Animal, spec: Dictionary) -> bool:
