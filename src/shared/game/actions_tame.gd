@@ -233,6 +233,8 @@ func _tend(who, a, kind: String) -> Dictionary:
 					# One whose wool or udder is seen has it whole.
 					a.shorn_at = clock.now() - (AiRules.grown_days(spec) if spec.wool_looks > 1 else 0.0)
 					Bonds.begin(a, clock.now(), wildlife.animals + wildlife.housed)
+					if companions != null:
+						companions.one_of(a)
 					who.say(Lang.line("[tame_now_named]", [spec.title, a.name]))
 				else:
 					if yard != null:
@@ -370,6 +372,8 @@ func name_animal(who, id: int, text: String) -> bool:
 func _bid(a, what: String) -> void:
 	a.stay = a.pos if what == "stay" else Vector3.INF
 	a.going = Vector3.INF
+	if companions != null:
+		companions.one_of(a)
 	if yard != null and what == "follow":
 		# Off its eggs, or woken.
 		yard.get_up(a)

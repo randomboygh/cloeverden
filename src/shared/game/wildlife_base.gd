@@ -210,6 +210,8 @@ signal bit(a: Animal, who)
 signal limped(a: Animal)
 ## Beast `a` that came by night for tame animal `prey` (Animal.raid) took it.
 signal carried_off(a: Animal, prey: Animal)
+## A tame companion was struck or caught and flies away to heal (WildlifeCompany.wound).
+signal wounded(a: Animal)
 
 
 class Animal:
@@ -370,6 +372,16 @@ class Animal:
 	## Its droppings not left yet, in pieces, and whether it left them since the last midnight (Yard, its species' `dung`).
 	var dung := 0.0
 	var fouled := false
+	## A bird that keeps its owner company (WildlifeCompany, Companions): why it is off or on its way ("" it is not; "find" for
+	## a thing, "heal" its wound, "back" on its way home), when it is back (days of the clock) and when it goes for the next thing
+	## (-1: not known yet), the seconds of its way off or home yet, the thing in its beak ("" none), and the seconds of its
+	## alarm left.
+	var leaves := ""
+	var back_at := -1.0
+	var finds_at := -1.0
+	var trip := 0.0
+	var carries := ""
+	var alarm := 0.0
 	## Ridden (Riding, its species' `rides`): the number of the player on it (0 none), the saddle on it (a slot of a bag, []
 	## none), its saddlebags (their slot, and an Inventory of what they hold, null none; Tack), and the share of its strength
 	## for a gallop left, 0..1.
@@ -969,8 +981,9 @@ func _new(kind: String, pos: Vector3, tint: int) -> Animal:
 	return a
 
 
-## Tame animal `a` goes into the coop at `cell` (Yard), out of sight: out of `animals` as one gone.
-func house(a: Animal, cell: Vector3i) -> void:
+## Tame animal `a` goes into the coop at `cell` (Yard), or flies out of sight with none (null, Companions): out of `animals`
+## as one gone.
+func house(a: Animal, cell: Variant) -> void:
 	if a.gone:
 		return
 	_remove(a)

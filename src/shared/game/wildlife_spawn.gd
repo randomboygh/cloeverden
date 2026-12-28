@@ -4,6 +4,7 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## kept by their owners, bred and let go.
 
 const Tack := preload("res://src/shared/game/tack.gd")
+const Companions := preload("res://src/shared/game/companions.gd")
 
 ## How near its owner a tamed one following keeps, and how far from where it was told to
 ## stay it wanders, in world units.
@@ -327,7 +328,7 @@ func _keep_by_owner(a: Animal) -> void:
 ## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
 ## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, bears: the days it carried its next
 ## young one, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}; one that is ridden what it wears
-## and its strength (Tack.to_data).
+## and its strength (Tack.to_data); a bird that keeps its owner company its errand (Companions.to_data).
 func tamed_list() -> Array:
 	var out := []
 	for a: Animal in animals + housed:
@@ -358,6 +359,7 @@ func tamed_list() -> Array:
 				if a.coop != null:
 					t.coop = [a.coop.x, a.coop.y, a.coop.z]
 			t.merge(Tack.to_data(a))
+			t.merge(Companions.to_data(a))
 			out.append(t)
 	return out
 
@@ -381,6 +383,7 @@ func add_tamed(list: Array) -> void:
 			a.gone = true
 			a.coop = coop
 			housed.append(a)
+		Companions.from_data(self, a, t)
 		a.owner = maxi(0, int(t.get("owner", 0)))
 		a.owner_name = str(t.get("name", "")).left(NAME_MOST)
 		Bonds.from_data(a, t.get("bond"), _now(), animals + housed)

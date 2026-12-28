@@ -20,12 +20,12 @@ var _put := []
 ## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
 ## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, a `patient` one with `wool` (a billy
 ## goat), one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
-## laden cart; null where no bundle has one.
+## laden cart; a bird that `brings` things (a raven), a thing in its beak; null where no bundle has one.
 static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:
 		var spec: Dictionary = AiRules.SPECIES[id]
-		if spec.eats > 0.0 and gives.all(func(field: String) -> bool: return true if spec.get(field) else false):
+		if (spec.eats > 0.0 or "brings" in gives) and gives.all(func(field: String) -> bool: return true if spec.get(field) else false):
 			kind = id
 			break
 	if kind == "" or game.session == null or game.session.wildlife == null:
@@ -49,6 +49,8 @@ static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 				Tack.put_on(a, wears)
 				for s in a.bags.slots.size():
 					a.bags.slots[s] = wears.duplicate()
+		elif "brings" in gives:
+			a.carries = AiRules.SPECIES[kind].brings[0].item
 		out._put.append(a)
 		yard.tell(a)
 	return out

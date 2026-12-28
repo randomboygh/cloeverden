@@ -1142,6 +1142,17 @@ const SCHEMAS := {
 		"tame_feeds": {"type": "int", "min": 1, "default": 3},
 		# Which names it is given tamed (Bonds): "female", "male", or "" for those that suit any.
 		"sex": {"type": "enum", "values": ["", "female", "male"], "default": ""},
+		# A tame bird that keeps its owner company (Companions): the things it brings now and then, one of them by their
+		# `share` of those its trust (0..1) is enough for, about every `brings_days` days; how far round its owner (world
+		# units) it warns of a beast that goes for people; the days after which it is back when wounded (0: it dies as any).
+		"brings": {"type": "entries", "default": [], "fields": {
+			"item": {"type": "ref:items", "soft": true, "rel": "drops", "via": "bring"},
+			"share": {"type": "float", "min": 0.0, "default": 1.0},
+			"trust": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		}},
+		"brings_days": {"type": "float", "min": 0.05, "default": 1.0},
+		"watches": {"type": "float", "min": 0.0, "max": 40.0, "default": 0.0},
+		"heals_days": {"type": "float", "min": 0.0, "default": 0.0},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
@@ -2253,7 +2264,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

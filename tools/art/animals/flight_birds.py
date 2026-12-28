@@ -380,6 +380,18 @@ class Crow(Land):
     top_bands, under_bands = ((-1.6, "b"), (2.0, "u")), ((-1, "b"),)
 
 
+class Raven(Land):
+    size = 0.8
+    flap = 38
+    root, arm, hand, sweep = (1.6, 1.0), 6.8, 9.6, 3.0
+    chord = [(3.4, -4.0), (4.4, -3.6), (3.2, -3.2), (0.2, -2.8)]
+    length, width = 6.6, 3.1
+    head, beak, tail = (8.2, 1.2, 2.7), (3.6, 1.3, "n"), (-5.2, -11.6, 2.8)
+    inks = "ubBbubE"
+    edge = "B"
+    top_bands, under_bands = ((-1.6, "b"), (1.6, "u")), ((-1, "b"),)
+
+
 class Sparrow(Land):
     size = 0.62
     root, arm, hand, sweep = (1.4, 1.0), 4.6, 6.2, 2.2
@@ -392,7 +404,7 @@ class Sparrow(Land):
 
 
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
-LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "sparrow": Sparrow}
+LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
 BEATS, BRAKES = 8, 4
 

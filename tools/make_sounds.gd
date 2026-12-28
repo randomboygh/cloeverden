@@ -27,6 +27,9 @@ const OWN_BREATH := {"crane": 0.5, "swan": 0.4}
 ## An instrument's note: the highest its peak may come, and the moment after the stroke (seconds) its ringing is drawn out from.
 const PEAK := 0.9
 const RINGS_FROM := 0.05
+## How many times a second a raven's croak rolls, and how deep.
+const CROAK := 34.0
+const CROAK_DEEP := 0.6
 ## A struck note's noise: the moment from which it dies (seconds), and how fast (dB a second).
 const NOISE_FROM := 0.06
 const NOISE_FALL := 80.0
@@ -151,6 +154,7 @@ const SOUNDS := {
 	"bear": ["animals/bear", 3, false],
 	"hedgehog": ["animals/hedgehog", 3, false],
 	"crow": ["animals/crow", 4, false],
+	"raven": ["animals/raven", 4, false],
 	"owl": ["animals/owl", 4, false],
 	"duck": ["animals/duck", 3, false],
 	"goose": ["animals/flocks", 6, false],
@@ -1457,6 +1461,17 @@ func _hedgehog(v: int) -> PackedFloat32Array:
 func _crow(v: int) -> PackedFloat32Array:
 	var says: Array = [[[3, 1.0, 1.0, 1.0, 0.4], [4, 1.0, 1.1, 0.9, 0.0]], [[0, 0.95, 1.15, 1.0, 0.32], [1, 0.95, 1.15, 0.9, 0.32], [2, 0.95, 1.1, 0.95, 0.0]], [[5, 0.95, 1.1, 1.0, 0.0]], [[2, 0.9, 1.25, 1.0, 0.35], [0, 0.9, 1.2, 0.85, 0.0]]][v % 4]
 	return Synth.normalize(_open_air(_row("crow", says), 0.05), 0.5)
+
+
+## A raven's croaks, one to three: the crow's throat far lower and slower, rolling (its loudness beats CROAK times a second).
+func _raven(v: int) -> PackedFloat32Array:
+	var says: Array = [[[3, 0.62, 1.05, 1.0, 0.16], [5, 0.6, 1.0, 0.9, 0.0]], [[5, 0.58, 1.3, 1.0, 0.0]],
+		[[0, 0.64, 1.0, 1.0, 0.12], [2, 0.63, 1.0, 0.95, 0.12], [1, 0.6, 1.15, 0.85, 0.0]], [[3, 0.55, 1.3, 1.0, 0.25], [3, 0.57, 1.1, 0.8, 0.0]]][v % 4]
+	var b := _row("crow", says)
+	for i in b.size():
+		var t := i / float(Synth.RATE)
+		b[i] *= 1.0 - CROAK_DEEP * (0.5 + 0.5 * sin(TAU * CROAK * t + 0.8 * sin(TAU * 5.0 * t)))
+	return Synth.normalize(_open_air(b, 0.06), 0.55)
 
 
 ## A duck's quacks: a loud one and each after it shorter and quieter, or two or three by the way.

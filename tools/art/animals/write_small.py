@@ -32,7 +32,7 @@ OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
     "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
-    "hen": "chicken", "rooster": "chicken", "chick": "chicken",
+    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven",
 }
 FLOCKS = list(flight_birds.FLOCKS)
 RUN = ["%s_%s" % (look, kind) for kind in small_fish.RUN for look in ("spawning", "roe")]
@@ -172,6 +172,33 @@ def land_bird(name):
     return out
 
 
+def catch():
+    """The rows of a thing in the raven's beak (its `tack`), laid over it in every column: a small light trifle under the tip of the beak from
+    the side and the front, nothing from behind and where it lies dead."""
+    out = []
+    beats = len(small_birds.build("raven")[0]["fly"])
+    for v, row in enumerate(land_bird("raven")):
+        frames = []
+        for i, cells in enumerate(row.frames):
+            # Its feet are in the beak's inks; in the air they are drawn up.
+            flies = 0 < i <= beats
+            beak = [at for at, c in cells.items() if c in "Nn" and (flies or at[1] < row.bottom - 4)]
+            if v == 2 or not beak or i == len(row.frames) - 1:
+                frames.append({})
+                continue
+            if v == 0:
+                x, y = max(beak)
+                x -= 1
+            else:
+                y = max(y for _, y in beak)
+                xs = [x for x, at in beak if at == y]
+                x = min(xs) + (len(xs) - 1) // 2
+            thing = {(x, y): "A", (x + 1, y): "a", (x, y + 1): "a", (x + 1, y + 1): "d"}
+            frames.append({at: c for at, c in thing.items() if at[1] < row.bottom})
+        out.append(Row(frames, dict(row.palette, **inks.CATCH), row.middle, row.bottom))
+    return out
+
+
 def flight(name):
     """A bird of the flocks in the air: its middle in the middle of the cell."""
     palette = inks.of(name, "")
@@ -208,6 +235,14 @@ def drawn(name):
         bare = beast("donkey")
         both = sheet(bare + donkey_gear())
         return both.crop((0, 0, both.width, both.height // (len(bare) + 9) * len(bare)))
+    if name == "raven_catch":
+        # In the cells of the raven's own sheet.
+        bare = land_bird("raven")
+        both = sheet(bare + catch())
+        return both.crop((0, both.height // 2, both.width, both.height))
+    if name == "raven":
+        both = sheet(land_bird(name) + catch())
+        return both.crop((0, 0, both.width, both.height // 2))
     if name in small_birds.BIRDS:
         return sheet(land_bird(name))
     if name == "butterfly":
@@ -216,7 +251,7 @@ def drawn(name):
 
 
 def main():
-    names = ["horse_tack", "donkey_tack"] + list(small_moves.COLUMNS) + [name + "_flight" for name in FLOCKS] + list(small_birds.BIRDS) + FISH
+    names = ["horse_tack", "donkey_tack", "raven_catch"] + list(small_moves.COLUMNS) + [name + "_flight" for name in FLOCKS] + list(small_birds.BIRDS) + FISH
     names = [name for name in names + ["butterfly"] if name != "milked"]
     for name in sys.argv[1:] or names:
         kind = name.replace("_flight", "")

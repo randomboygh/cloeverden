@@ -8,12 +8,15 @@ from small_kit import frame, half, part, recoloured
 from small_moves import bottom, shifted
 
 COLUMNS = ["stand", "fly", "idle", "hop", "dead"]
-COLUMNS_OF = {"grouse": ["stand", "fly", "idle", "hop", "hurt", "dead"]}
+COLUMNS_OF = {
+    "grouse": ["stand", "fly", "idle", "hop", "hurt", "dead"],
+    "raven": ["stand", "fly", "idle", "hop", "call", "dead"],
+}
 # The feather an eye is shut with, and how far the head goes to peck, ahead and down.
-LID = {"duck": "g", "grouse": "b", "owl": "m", "crow": "b", "sparrow": "c"}
-PECK = {"duck": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "sparrow": (1, 3)}
+LID = {"duck": "g", "grouse": "b", "owl": "m", "crow": "b", "raven": "b", "sparrow": "c"}
+PECK = {"duck": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "raven": (1, 4), "sparrow": (1, 3)}
 # These step along the ground (`walks` in creatures.yaml), the others hop.
-WALKERS = ("duck", "grouse", "crow")
+WALKERS = ("duck", "grouse", "crow", "raven")
 
 
 def feet(y, near, far, drawn, other=None):
@@ -341,6 +344,105 @@ BIRDS["crow"] = side, front, back
 side = (
     [],
     [
+        part(-5, 5, """
+.......uvuubb..
+....buuvuubbbt.
+BBbbbuubbbbbttt
+.BBBBBbbbbbbbt.
+..BBB..BBBBBB..
+""")
+    ],
+    feet(10, 3, 6, "n\nnn"),
+    [
+        part(5, 0, """
+.buub....
+bvuubb...
+buubbNNN.
+bbbbEnnnn
+tbbbbnnn.
+.ttbb....
+.t.tt....
+""")
+    ],
+)
+front = (
+    [],
+    [
+        half(0, 5, """
+ubbtt
+ubtbt
+bbbtb
+bbbbt
+Bbbbb
+BBBB.
+""")
+    ],
+    feet(11, 2, 6, "n\nn"),
+    [
+        half(1, 0, """
+.bub
+buub
+bbub
+bEbN
+bbNn
+tbbn
+.tbt
+""")
+    ],
+)
+back = (
+    [],
+    [
+        half(0, 5, """
+.uuub
+uvuub
+uuubb
+bubbb
+BbbbB
+BBBBB
+.BBBB
+...BB
+""")
+    ],
+    feet(11, 2, 6, "n\nn"),
+    [
+        half(1, 0, """
+.buu
+buvu
+buuu
+bbuu
+bbbb
+.bbb
+""")
+    ],
+)
+BIRDS["raven"] = side, front, back
+# Its head from the side, the front and the back as it cries: the beak open, the feathers of its throat on end.
+CRIES = [
+    part(5, 0, """
+.buub.NN.
+bvuubNNnn
+buubbNr..
+bbbbErnn.
+tbbbbbnnn
+ttbbb....
+t.ttb....
+"""),
+    half(1, 0, """
+.bub
+buub
+bbub
+bEbN
+bbNr
+tbnr
+t.tn
+"""),
+    back[3][0],
+]
+
+side = (
+    [],
+    [
         part(-2, 2, """
 ....mll.
 ..mDlDlw
@@ -477,6 +579,9 @@ def bird(name, v):
         "hop": hop,
         "dead": [laid([], sunk, (forward[0], low), shut)],
     }
+    if name == "raven":
+        cry = [CRIES[v]]
+        out["call"] = [posed(nod=(0, 1)), posed(-1, forward, heads=cry), posed(-1, (2 * forward[0], 1), heads=cry), posed(nod=forward)]
     if name == "grouse":
         back = (-1 if side else 0, 1)
         out["hurt"] = [posed(1, heads=shut), posed(1, back, heads=shut), posed(heads=shut), posed(1)]
