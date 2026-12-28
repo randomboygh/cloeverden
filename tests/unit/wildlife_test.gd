@@ -2163,9 +2163,9 @@ func _test_attacks(w: WorldData) -> void:
 		steps += 1
 		life.update(0.05)
 		seen[boar.state] = true
-	_check(seen.has("charge") and seen.has("bite") and bitten.size() == 2
+	_check(seen.has("windup") and seen.has("rush") and bitten.size() == 2
 		and is_equal_approx(who.vitals.health, Vitals.MAX - 2.0 * spec.bite) and who.said.back() == "Boar attacks!",
-		"it goes for them, leaps and bites twice (health %.0f)" % who.vitals.health)
+		"it makes ready, runs at them and strikes twice (health %.0f)" % who.vitals.health)
 	_check(boar.foe == null and boar.calm > 0.0 and boar.state != "charge", "then it is done and lets them be")
 	for i in 40:
 		life.update(0.05)
@@ -2214,7 +2214,7 @@ func _test_attacks(w: WorldData) -> void:
 		wolf.think = 0.0
 		wolf.calm = 0.0
 	life.update(0.05)
-	_check(pack[0].state == "charge" and pack[0].hunting and pack[2].foe == who, "but hunts a wounded one in winter")
+	_check(pack[0].state == "stalk" and pack[0].hunting and pack[2].foe == who, "but hunts a wounded one in winter, round them first")
 	who.riding = "boats:raft"
 	for wolf in pack:
 		wolf.think = 0.0

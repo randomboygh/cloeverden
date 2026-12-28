@@ -51,7 +51,7 @@ func step(delta: float, free: bool) -> void:
 		press()
 	_key_was = key
 	if by == BY_PUSH and free:
-		_pushes(_stick())
+		_pushes(game.controls.pushed())
 	else:
 		_out = false
 		_ended = -INF
@@ -64,9 +64,10 @@ func offered() -> bool:
 
 ## The button or the key: the way the body is walked, else back from the enemy near, else the way it faces.
 func press() -> void:
-	var way: Vector2 = game.player.body.move_input
+	var body = game.player.body
+	var way: Vector2 = body.move_input
 	if way.length() < 0.1:
-		var foe: Vector3 = game.controls.shield.enemy()
+		var foe := _enemy()
 		var me: Vector3 = game.player.position
 		way = Vector2(me.x - foe.x, me.z - foe.z) if foe.is_finite() else Vector2(game.character.facing_step())
 	go(way)
@@ -74,25 +75,24 @@ func press() -> void:
 
 ## Dashes along `way` (over the ground), where the body may and has the strength.
 func go(way: Vector2) -> void:
-	if _again > 0.0 or way.length() < 0.1 or not Dashes.able(game.character) or not game.player.body.on_ground:
+	var body = game.player.body
+	if _again > 0.0 or way.length() < 0.1 or not Dashes.able(game.character) or not body.on_ground:
 		return
-	if not game.character.vitals.can("dash"):
+	var vitals = game.character.vitals
+	if not vitals.can("dash"):
 		game.character.nag("dash", "[no_strength_to_dash]")
 		return
 	_again = Dashes.EVERY
-	Dashes.push(game.player.body, way)
+	Dashes.push(body, way)
 	game.net.request(Protocol.DASH, [way.normalized()])
 	if game.fight_fx != null:
 		game.fight_fx.dashed(way)
 
 
-## The stick and the walking keys as they are pushed on the screen.
-func _stick() -> Vector2:
-	var v: Vector2 = game.hud.stick_value() if game.controls.touch else Vector2.ZERO
-	if not game.controls._typing():
-		v += Vector2(float(Keys.held("walk_right")) - float(Keys.held("walk_left")),
-			float(Keys.held("walk_down")) - float(Keys.held("walk_up")))
-	return v
+## Where the nearest enemy is (Shield.enemy); INF with none near.
+func _enemy() -> Vector3:
+	var shield = game.controls.shield
+	return shield.enemy()
 
 
 func _pushes(v: Vector2) -> void:
@@ -117,6 +117,6 @@ func _watch(delta: float) -> void:
 	if _look_in > 0.0:
 		return
 	_look_in = LOOK_EVERY
-	if by == BY_BUTTON and game.controls.shield.enemy().is_finite():
+	if by == BY_BUTTON and _enemy().is_finite():
 		_stay = STAYS
 	near = _stay > 0.0

@@ -309,6 +309,15 @@ func _typing() -> bool:
 	return game.hud.typing() or field is TextEdit or field is LineEdit and (field as LineEdit).is_editing()
 
 
+## The stick and the walking keys as they are pushed on the screen (Dash).
+func pushed() -> Vector2:
+	var v: Vector2 = game.hud.stick_value() if touch else Vector2.ZERO
+	if not _typing():
+		v += Vector2(float(Keys.held("walk_right")) - float(Keys.held("walk_left")),
+			float(Keys.held("walk_down")) - float(Keys.held("walk_up")))
+	return v
+
+
 func read_move() -> Vector2:
 	var v := Vector2.ZERO
 	if _typing():

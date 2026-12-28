@@ -571,17 +571,11 @@ func _build_touch() -> void:
 	shield_button.expand_icon = true
 	shield_button.add_theme_constant_override("icon_max_width", 24)
 	_octagon_look(shield_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
-	for b: Button in [_jump, shield_button]:
-		for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
-			var box: StyleBox = b.get_theme_stylebox(state)
-			box.content_margin_left = 2
-			box.content_margin_right = 2
 	shield_button.visible = false
 	shield_button.held.connect(_hold_shield)
 	add_child(shield_button)
 	dash_button = TouchButton.new()
 	dash_button.text = "[dash_button]"
-	dash_button.custom_minimum_size = Vector2(56, 56)
 	dash_button.icon = UiStyle.icon("dash")
 	dash_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dash_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -589,8 +583,14 @@ func _build_touch() -> void:
 	dash_button.visible = false
 	dash_button.held.connect(func(on: bool) -> void:
 		if on:
-			game.controls.dash.press())
+			var dash = game.controls.dash
+			dash.press())
 	add_child(dash_button)
+	for b: Button in [_jump, shield_button, dash_button]:
+		for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
+			var box: StyleBox = b.get_theme_stylebox(state)
+			box.content_margin_left = 2
+			box.content_margin_right = 2
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -952,7 +952,8 @@ func _show_shield() -> void:
 
 ## The dash's button comes and goes so too, where the setting asks for it (Dash.offered).
 func _show_dash() -> void:
-	var on: bool = touch and game.controls != null and game.controls.dash.offered() and not game.build.on and not game.farm.on
+	var dash = game.controls.dash if game.controls != null else null
+	var on: bool = touch and dash != null and dash.offered() and not game.build.on and not game.farm.on
 	if on != dash_button.visible:
 		dash_button.visible = on
 		_place()
