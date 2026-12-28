@@ -1,0 +1,15 @@
+{
+  "about": "Themed video «Tame animals» of 2026-12-28: novelties of the tame animals of #1945-#1974 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-pets.gd.",
+  "fps": 24,
+  "week": ["2026-12-26", "2026-12-28"],
+  "scenes": [
+    {"shot": "pets-trust", "seconds": 5.5, "kind": "new", "title": "Earn a wild one's trust", "caption_y": 0.13, "prs": [1952]},
+    {"shot": "pets-ride", "seconds": 5.5, "kind": "new", "title": "Saddle up and ride", "prs": [1945]},
+    {"shot": "pets-goats", "seconds": 5.5, "kind": "new", "title": "Goats climb cliffs", "caption_y": 0.86, "prs": [1960]},
+    {"shot": "pets-cart", "seconds": 5.5, "kind": "new", "title": "Hitch up a donkey cart", "prs": [1957]},
+    {"shot": "pets-dog", "seconds": 5.5, "kind": "new", "title": "Your dog protects you", "caption_y": 0.76, "prs": [1974]},
+    {"shot": "pets-raven", "seconds": 8.5, "kind": "new", "title": "A raven brings gifts", "caption_y": 0.78, "prs": [1967]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-28-pets.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Tame animals", "line": "What's new: Dec 26 - 28"}
+}
