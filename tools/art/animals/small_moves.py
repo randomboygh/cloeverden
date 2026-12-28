@@ -156,9 +156,9 @@ MEASURES = {
     "goat": (2, (1, 5), 4),
     "buck": (2, (1, 5), 4),
     "kid": (1.6, (1, 4), 2),
-    "sow": (2, (1, 4), 3),
-    "hog": (2.2, (1, 3), 3),
-    "piglet": (1.4, (1, 3), 2),
+    "sow": (2, (1, 3), 2),
+    "hog": (2.2, (1, 2), 2),
+    "piglet": (1.4, (1, 2), 1),
 }
 # The heads drawn anew for the ground.
 GRAZING = {

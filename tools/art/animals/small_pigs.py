@@ -105,7 +105,6 @@ CCCCCCwCCon
 .1223.
 .22...
 .Ll...
-.Ll...
 .HH...
 """)
         fore = part(8 + hog, 4, """
@@ -115,7 +114,6 @@ CCCCCCwCCon
 1122
 .223
 .22.
-.Ll.
 .Ll.
 .HH.
 """)
@@ -172,7 +170,7 @@ xxCCCC
 ..wOOO
 ...cqq
 """)
-        leg = part(1, 9, "22\nLl\nLl\nHH")
+        leg = part(1, 9, "22\nLl\nHH")
         front = ([], [belted(chest, breed, 99, 0)], [leg, mirrored(leg, 11)], [face])
         rump = half(0, 1, """
 ...sss
@@ -242,7 +240,6 @@ cCCCCon
     hind = part(0, 4, """
 11.
 112
-122
 22.
 .L.
 .H.
@@ -250,7 +247,6 @@ cCCCCon
     fore = part(5, 4, """
 11.
 112
-122
 .2.
 .L.
 .H.
@@ -312,7 +308,7 @@ def bent(p, dx, lift, rise, kneel=False):
 
 
 # Rooting, frame by frame: how far ahead and down the head is, the body ahead, the tail; then the clods in the air from the snout's tip.
-ROOT = [((0, 2), 0, 0), ((1, 4), 0, 1), ((2, 4), 1, 0), ((2, 3), 1, -1), ((1, 4), 0, 0), ((2, 4), 1, 1), ((2, 3), 1, 0), ((1, 3), 0, -1)]
+ROOT = [((0, 1), 0, 0), ((1, 3), 0, 1), ((2, 3), 1, 0), ((2, 2), 1, -1), ((1, 3), 0, 0), ((2, 3), 1, 1), ((2, 2), 1, 0), ((1, 2), 0, -1)]
 CLODS = [
     ((3, 0, "D"),),
     ((1, 0, "D"),),
