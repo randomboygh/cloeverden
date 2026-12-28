@@ -192,7 +192,7 @@ func _on_event(kind: String, args: Variant) -> void:
 				Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE, Protocol.VESSEL_CARGO:
 			_take_things(kind, args)
 		Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.STEP, Protocol.TRAIL, Protocol.LIMP, Protocol.TAME, \
-				Protocol.PACK, Protocol.MINDS:
+				Protocol.PACK, Protocol.MINDS, Protocol.HOWL, Protocol.SPITTED:
 			_take_animals(kind, args)
 		Protocol.MELODIES, Protocol.MUSIC, Protocol.MUSIC_STOP, Protocol.MUSIC_NOTE, Protocol.MUSIC_AT:
 			_take_music(kind, args)
@@ -500,6 +500,12 @@ func _take_animals(kind: String, args: Variant) -> void:
 		Protocol.LIMP:
 			if args is Array:
 				game.wildlife.take_limp(args)
+		Protocol.HOWL:
+			if args is Array and args.size() == 3 and args[0] is int and args[1] is Vector3 and args[1].is_finite() and args[2] is bool:
+				game.pack_howls(args[0], args[1])
+		Protocol.SPITTED:
+			if args is Array and args.size() == 2 and args[0] is int and args[1] is Vector3 and args[1].is_finite():
+				game.creatures.ran_on_spear(args[0], args[1])
 		Protocol.TAME:
 			if args is Array:
 				game.wildlife.take_tame(args)

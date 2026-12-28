@@ -293,6 +293,7 @@ func step(delta: float) -> void:
 	# The last blow goes by the real time of the frame, not the slowed one.
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	_step_blows(delta)
+	_step_kicks(delta)
 	_step_shots(delta)
 	var zoom := 1.0
 	var aside := Vector2.ZERO
@@ -486,6 +487,13 @@ func parried(at: Vector3, from: Vector3, mine: bool) -> void:
 	_sparkle(at, way, 0.5)
 
 
+## The body dashes along `way` (Dash): dust off the ground where it stood.
+func dashed(way: Vector2) -> void:
+	var at: Vector3 = game.player.position
+	_ground_dust(at)
+	_ground_dust(at - Vector3(way.x, 0.0, way.y).normalized() * 0.2)
+
+
 func _ahead(to: Vector3) -> Vector3:
 	var d := Vector3(to.x - game.player.position.x, 0.0, to.z - game.player.position.z)
 	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
@@ -566,6 +574,23 @@ func last_blow(at: Vector3) -> void:
 	if game.link.alone():
 		_slowed = true
 		Engine.time_scale = look.last_pace
+
+
+## A beast that rushes throws up the ground: as it paws it making ready, and on its way.
+func _step_kicks(delta: float) -> void:
+	_kick_in -= delta
+	if _kick_in > 0.0:
+		return
+	_kick_in = KICKS
+	for a in game.wildlife.animals:
+		if (a.state == "rush" or a.state == "windup" and AiRules.SPECIES[a.kind].strike == "rush") and not a.gone \
+				and a.pos.distance_to(game.player.position) < KICKS_SEEN:
+			_ground_dust(a.pos)
+
+## Seconds between two such puffs, how far off they are drawn (world units).
+const KICKS := 0.16
+const KICKS_SEEN := 24.0
+var _kick_in := 0.0
 
 
 ## Dust, snow or chips of the ground under `at`.

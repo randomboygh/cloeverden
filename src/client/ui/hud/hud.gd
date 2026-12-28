@@ -571,14 +571,26 @@ func _build_touch() -> void:
 	shield_button.expand_icon = true
 	shield_button.add_theme_constant_override("icon_max_width", 24)
 	_octagon_look(shield_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
-	for b: Button in [_jump, shield_button]:
+	shield_button.visible = false
+	shield_button.held.connect(_hold_shield)
+	add_child(shield_button)
+	dash_button = TouchButton.new()
+	dash_button.text = "[dash_button]"
+	dash_button.icon = UiStyle.icon("dash")
+	dash_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dash_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	_octagon_look(dash_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+	dash_button.visible = false
+	dash_button.held.connect(func(on: bool) -> void:
+		if on:
+			var dash = game.controls.dash
+			dash.press())
+	add_child(dash_button)
+	for b: Button in [_jump, shield_button, dash_button]:
 		for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
 			var box: StyleBox = b.get_theme_stylebox(state)
 			box.content_margin_left = 2
 			box.content_margin_right = 2
-	shield_button.visible = false
-	shield_button.held.connect(_hold_shield)
-	add_child(shield_button)
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -938,6 +950,15 @@ func _show_shield() -> void:
 	shield_button.visible = on
 
 
+## The dash's button comes and goes so too, where the setting asks for it (Dash.offered).
+func _show_dash() -> void:
+	var dash = game.controls.dash if game.controls != null else null
+	var on: bool = touch and dash != null and dash.offered() and not game.build.on and not game.farm.on
+	if on != dash_button.visible:
+		dash_button.visible = on
+		_place()
+
+
 ## Shows the game's state on the HUD, every frame (Main); the slow part every
 ## STATE_EVERY, or now with `all`.
 func update_state(all := false) -> void:
@@ -966,6 +987,7 @@ func update_state(all := false) -> void:
 		_jump.text = word
 		_jump.icon = UiStyle.icon("down" if word == "[dive]" else "up")
 	_show_shield()
+	_show_dash()
 	# The map turns with the camera smoothly, every frame.
 	minimap.set_view_up(PixelView.up)
 	if not bag.visible:

@@ -209,6 +209,15 @@ func set_touch(on: bool) -> void:
 	_place()
 
 
+## The dash's button takes a place of its own while it is what the dash is asked for by (Dash).
+func set_dash_button(on: bool) -> void:
+	if on == _dash_by_button:
+		return
+	_dash_by_button = on
+	if size != Vector2.ZERO:
+		_place()
+
+
 func _place() -> void:
 	var w := size.x
 	var h := size.y
@@ -220,14 +229,15 @@ func _place() -> void:
 	var bottom := h - MARGIN
 	# The controls' own size setting, whatever the interface's: undo the latter.
 	var k: float = CONTROL_SIZES[control_size] * _screen_scale / scale.x
-	for c: Control in [stick, action_button, _jump, shield_button]:
+	for c: Control in [stick, action_button, _jump, shield_button, dash_button]:
 		c.scale = Vector2(k, k)
 	var stick_size: Vector2 = stick.size * k
 	action_button.size = action_button.custom_minimum_size
-	# The jump and the shield: two squares of one size, wider only where a language's word is.
-	var side := maxf(SMALL_BUTTON, maxf(_jump.get_minimum_size().x, shield_button.get_minimum_size().x))
+	# The jump, the shield and the dash: squares of one size, wider only where a language's word is.
+	var side := maxf(SMALL_BUTTON, maxf(_jump.get_minimum_size().x, maxf(shield_button.get_minimum_size().x, dash_button.get_minimum_size().x)))
 	_jump.size = Vector2(side, side)
 	shield_button.size = Vector2(side, side)
+	dash_button.size = Vector2(side, side)
 	var action_w := action_button.size.x * k
 	var jump_w := _jump.size.x * k
 	if left_handed:
@@ -244,6 +254,10 @@ func _place() -> void:
 	var beside := _jump.position.x + (jump_w + 6 if left_handed else -6 - jump_w)
 	_shield_beside = beside + jump_w + 6 <= stick_home.x if left_handed else beside >= stick_home.x + stick_size.x + 6
 	shield_button.position = Vector2(beside, _jump.position.y) if _shield_beside else _jump.position - Vector2(0, 6 + jump_w)
+	# The dash's over the jump one, or past the shield's where that one stands there.
+	dash_button.position = _jump.position - Vector2(0, 6 + jump_w)
+	if _shield_held and not _shield_beside:
+		dash_button.position.x += jump_w + 6 if left_handed else -6 - jump_w
 	# A floating stick held stays under its finger.
 	if not stick.held():
 		stick.position = stick_home
@@ -388,7 +402,7 @@ func cards_top(from: float, to: float) -> float:
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
 	for c: Control in [vitals, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
-			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button]:
+			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump, shield_button, dash_button]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)
 	return out
@@ -898,6 +912,8 @@ func bottom_bar_rect() -> Rect2:
 ## The top of the stick and the small buttons, in the HUD's pixels: a bar that has no room between them stands over it.
 func _controls_top() -> float:
 	var top := minf(stick_home.y, _jump.position.y)
+	if _dash_by_button:
+		top = minf(top, dash_button.position.y)
 	return minf(top, shield_button.position.y) if _shield_held and not _shield_beside else top
 
 

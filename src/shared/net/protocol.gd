@@ -59,8 +59,9 @@ extends RefCounted
 ## 38: riding (RIDE_OFF, RIDE, PACK; what a tame animal wears in TAME; whom others ride in PEOPLE).
 ## 39: the trust, the nature, the name and the parents of a tame animal in TAME, told of a wild one being tamed too; NAME_ANIMAL.
 ## 40: a shield held up (GUARD, BLOCKED; flag GUARDING in PEOPLE).
-## 41: a cart drawn by a tame animal, and how full it is, in TAME; whether one drives in RIDE.
-const VERSION := 41
+## 41: a dash (DASH), a pack's howl (HOWL), a beast run upon a spear (SPITTED).
+## 42: a cart drawn by a tame animal, and how full it is, in TAME; whether one drives in RIDE.
+const VERSION := 42
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -155,6 +156,8 @@ const FRONT := "front"
 const DRAW := "draw"
 ## Raises the shield in either hand before the body, or lowers it: [on] (Guards.raise); whether it is as asked.
 const GUARD := "guard"
+## Dashes: [the way over the ground (Vector2)] (Dashes.dash); whether it did.
+const DASH := "dash"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
 ## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag)] (ask).
@@ -823,6 +826,10 @@ const RANG := "rang"
 ## A shield met a blow (Guards.blocked): [whose (the number of a player seen, 0 the player's own), the shield's item id,
 ## where the blow came from (world units), whether it is held up still: one nobody has the strength for goes down].
 const BLOCKED := "blocked"
+## The lead of a hungry pack howls, heard far off (WildlifePack): [its id, where (world units), whether it is at the player].
+const HOWL := "howl"
+## A beast ran upon a spear held out (WildlifeStrikes): [its id, where the one who holds it stands (world units)].
+const SPITTED := "spitted"
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.

@@ -328,7 +328,10 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 				speed *= Natures.share(a.nature, "speed")
 		"bait":
 			speed *= 0.4
-		"warn", "bite", "alert", "drink":
+		"windup", "rush", "bite", "circle", "stalk":
+			# A blow of its own, or round the one it hunts (WildlifeStrikes, WildlifePack).
+			speed = 0.0 if a.idle > 0.0 else speed * a.pace
+		"warn", "spent", "alert", "drink":
 			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
@@ -358,7 +361,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 	var want := Vector2.ZERO
 	if speed > 0.0 and d > 0.05:
 		# A hunter runs at its prey full tilt, the rest slow down as they come.
-		want = to / d * speed * (1.0 if a.state == "hunt" else clampf(d / (speed * BRAKE), 0.25, 1.0))
+		want = to / d * speed * (1.0 if a.state in ["hunt", "rush", "bite", "circle"] else clampf(d / (speed * BRAKE), 0.25, 1.0))
 	# In the way of a hull, whose side it goes round instead: nothing stops it on its spot then.
 	var turned := false
 	if a.floor_wet and a.near and not _hulls.is_empty() and not a.bait.is_finite():
@@ -370,8 +373,10 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 	else:
 		a.hop = 0.0
 		a.lift = 0.0
-		var grip: float = spec.speed * (FLEE_GRIP if turned or a.state == "flee" or a.state == "charge" else GRIP)
-		a.vel = a.vel.move_toward(want, grip * delta)
+		var grip: float = spec.speed * (FLEE_GRIP if turned or a.state in ["flee", "charge", "circle"] else GRIP)
+		if a.state in ["rush", "bite"]:
+			grip = INF
+		a.vel = want if is_inf(grip) else a.vel.move_toward(want, grip * delta)
 	var v := a.vel * delta
 	if v.length_squared() < 1e-10:
 		a.vel = Vector2.ZERO

@@ -285,7 +285,8 @@ func _test_stamina() -> void:
 	_check(tree10 <= tree0 * SKILLED_TREE_COST, "an oak costs the skilled at most %.0f%% of the stamina it costs the unskilled (%.0f of %.0f)" % [SKILLED_TREE_COST * 100.0, tree10, tree0])
 	_check(Tools.hits_to(oak.hits, best.power) * Vitals.cost_of("chop", 1.0) < tree0 * 0.5, "and the best axe at least halves it too")
 	for action in Vitals.COSTS:
-		_check(Vitals.COSTS[action] <= Vitals.MAX / 10.0, "%s costs no more than a tenth of the stamina" % action)
+		# A dash is no work but a way out of a blow, eight in a row and no more (the user's word on the film, 2026-12-28).
+		_check(Vitals.COSTS[action] <= Vitals.MAX / (8.0 if action == "dash" else 10.0), "%s costs no more than its share of the stamina" % action)
 	_check(Vitals.cost_of("chop", s10.effort("chop")) < Vitals.cost_of("chop", 1.0), "the skilled pay less a swing")
 	# A busy body rests slower: the formula the tables use is the one Vitals runs.
 	var v := Vitals.new()

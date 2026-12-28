@@ -39,7 +39,7 @@ to invite from however far; protocol version 7; with each one's days, skills and
 shown to the team `marks_share` → `team_marks`: version 9; a piece of the explored map to a teammate near `map_piece`
 → the event `map_piece` to that teammate: version 10; trading `trade_ask`, `trade_answer`, `trade_put`,
 `trade_ready`, `trade_cancel` → `trade`: version 11; a weapon drawn `draw` [bool] (SPARING) and shot `shoot`
-[point aimed at] (PACED), the time between them the draw the server counts: version 12; a shield held up `guard` [bool] → `blocked`, flag `GUARDING` 256: version 40, [territory/teams-land.md](../territory/teams-land.md); duels
+[point aimed at] (PACED), the time between them the draw the server counts: version 12; a shield held up `guard` [bool] → `blocked`, flag `GUARDING` 256: version 40, [territory/teams-land.md](../territory/teams-land.md); a dash `dash` [the way over the ground], and the events `howl` [id, place, whether at this player] and `spitted` [id, where the spear's holder stands]: version 41, [wildlife/strikes.md](../wildlife/strikes.md); duels
 `duel_ask`, `duel_answer`, `duel_yield` (and `duel_bot` [level], a bot called by one who may cheat) → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
@@ -50,7 +50,7 @@ a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md]
 [crafting/workshop.md](../crafting/workshop.md); `knowledge` with only the parts of it that changed: version 34; a player on another's back, `carry_ask` [number], `carry_answer` [number, yes],
 `carry_down` → `carry` [the askings, who carries me, their name, whom I carry], and in `people` the number of the one who carries them: version 36,
 [territory/teams-land.md](../territory/teams-land.md); a horse ridden, `ride_off` → `ride`, its bags in `pack`, what it wears in `tame`, whom others
-ride in `people`: version 38, whether they drive it from its cart: version 41, [wildlife/riding.md](../wildlife/riding.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
+ride in `people`: version 38, whether they drive it from its cart: version 42, [wildlife/riding.md](../wildlife/riding.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,

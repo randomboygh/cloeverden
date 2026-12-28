@@ -232,7 +232,7 @@ func _test_bull() -> void:
 	seen = _watch(bull, Wildlife.WARN - 0.7 - 0.2)
 	_check(not seen.has("charge") and butted.is_empty(), "for a second and a half in all, time to step away")
 	seen = _watch(bull, 12.0)
-	_check(seen.has("charge") and seen.has("bite") and butted.size() == 2 and is_equal_approx(who.vitals.health, Vitals.MAX - 2.0 * spec.bite),
+	_check(seen.has("windup") and seen.has("rush") and butted.size() == 2 and is_equal_approx(who.vitals.health, Vitals.MAX - 2.0 * spec.bite),
 		"then it goes for them and butts twice (%d, health %.0f)" % [butted.size(), who.vitals.health])
 	_check(bull.foe == null and bull.calm > 0.0, "and lets them be")
 	# One badly hurt runs.

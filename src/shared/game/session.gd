@@ -314,6 +314,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.rules = rules
 	wildlife.guards = guards
 	wildlife.people = players
+	wildlife.rooms = rooms
+	wildlife.spitted.connect(actions.spit)
 	actions.wildlife = wildlife
 	actions.placed = placed
 	# The birds that peck the ripe beds (ActionsFarm.bird_bed, peck).

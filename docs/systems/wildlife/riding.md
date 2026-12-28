@@ -49,7 +49,7 @@ From then on the animal is where its rider's body is (`Riding.step`; `Wildlife.u
   sleep, a ladder, a vessel, a leap, their leaving, and the animal's death. It then waits where it was left (`stay`).
 - **A dead one's things** (the saddle, the bags, all they held) fall where it stood.
 
-**The network** (versions 38 and 41). `ride` [id, kind, strength in twentieths, spent, the share of the gallop its load leaves, whether from a cart] to the rider;
+**The network** (versions 38 and 42). `ride` [id, kind, strength in twentieths, spent, the share of the gallop its load leaves, whether from a cart] to the rider;
 the last field of `people` is the animal the other player rides; `tame` tells what an animal wears (`Tack.look`: 0 bare, 1 saddled, 2 with bags, 3 to 6 put to a cart, from empty to heaped); `pack` [id, the bags] goes only to
 those who keep it. In the requests of a bag its bags are "a" and its id (`Riding.bags` asks who, and how near). A horse whose
 rider is only a shape in the dark is not told of at all (`PlayerLink._with_unknown`).

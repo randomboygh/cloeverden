@@ -4,6 +4,9 @@ extends "res://src/server/requests_base.gd"
 ## fights and coming back.
 
 
+const Dashes := preload("res://src/shared/game/dashes.gd")
+
+
 ## Does request `kind` with `args` when it is one of this part's; what the rule gave
 ## back, null for another kind or args that do not fit.
 func _rule_hands(kind: String, args: Array) -> Variant:
@@ -18,6 +21,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.FRONT:
 			if _fit(args, [TYPE_INT]):
 				return actions.act_in_front(who, args[0])
+		Protocol.DASH:
+			if _fit(args, [TYPE_VECTOR2]):
+				return Dashes.dash(who, args[0])
 		Protocol.GUARD:
 			if _fit(args, [TYPE_BOOL]):
 				return session.guards.raise(who, args[0])

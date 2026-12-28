@@ -69,7 +69,7 @@ const DARK := 90006
 const FAR := Vector3i(6000, FEET, 6000)
 const NEAR := Vector3i(36, FEET, 16)
 const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE_FLOAT, "TYPE_STRING": TYPE_STRING,
-	"TYPE_VECTOR2I": TYPE_VECTOR2I, "TYPE_VECTOR3": TYPE_VECTOR3, "TYPE_VECTOR3I": TYPE_VECTOR3I,
+	"TYPE_VECTOR2": TYPE_VECTOR2, "TYPE_VECTOR2I": TYPE_VECTOR2I, "TYPE_VECTOR3": TYPE_VECTOR3, "TYPE_VECTOR3I": TYPE_VECTOR3I,
 	"TYPE_DICTIONARY": TYPE_DICTIONARY, "TYPE_ARRAY": TYPE_ARRAY, "TYPE_PACKED_BYTE_ARRAY": TYPE_PACKED_BYTE_ARRAY,
 	"TYPE_PACKED_STRING_ARRAY": TYPE_PACKED_STRING_ARRAY, "TYPE_PACKED_INT32_ARRAY": TYPE_PACKED_INT32_ARRAY}
 
@@ -621,6 +621,8 @@ func _any(type: int) -> Variant:
 			if roll < 0.8:
 				return Vector2i(rng.randi_range(0, SIZE - 1), rng.randi_range(0, SIZE - 1))
 			return _one([Vector2i(1 << 30, -(1 << 30)), Vector2i(-1, -1)])
+		TYPE_VECTOR2:
+			return _one([Vector2.RIGHT, Vector2(rng.randf_range(-9.0, 9.0), rng.randf_range(-9.0, 9.0)), Vector2.ZERO, Vector2(1e20, 1.0), Vector2(NAN, INF)])
 		TYPE_VECTOR3:
 			return _one([a.position, b.position, a.position + Vector3(3.0, 0.0, 0.0), Vector3(1e9, 0.0, -1e9), Vector3.INF, Vector3(NAN, 0.0, 0.0)])
 		TYPE_VECTOR3I:

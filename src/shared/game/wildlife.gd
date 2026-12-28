@@ -30,7 +30,8 @@ extends "res://src/shared/game/wildlife_day.gd"
 ## wildlife_base (the numbers, the Animal, the ground) ← wildlife_herds (how many live in
 ## each district: hunted out, born in spring, frightened away) ← wildlife_spawn (where they come
 ## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
-## wildlife_move (senses and bodies) ← wildlife_fight (hunting and attacks) ← wildlife_feed (the bodies
+## wildlife_move (senses and bodies) ← wildlife_fight (hunting and who is gone for) ← wildlife_pack (wolves
+## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
 ## of beasts and who eats them) ← wildlife_day (hunger, water, rest, rain, looking up) ← this one, which runs them (update) and decides what each does (_decide).
 
 
@@ -65,6 +66,7 @@ func update(delta: float) -> void:
 	_refill_some(REFILL_MOST)
 	step_runs(delta)
 	step_flocks(delta)
+	_step_howls(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
 		_settle_timer = 0.0
@@ -131,8 +133,11 @@ func update(delta: float) -> void:
 			_decide(a, spec)
 			if a.flock > 0 and not a.flying:
 				_keep_off(a, spec)
-		if a.foe != null or a.bite > 0.0 or a.warn > 0.0 or a.calm > 0.0:
+		if a.foe != null or a.bite > 0.0 or a.warn > 0.0 or a.calm > 0.0 or a.state in STRIKES:
 			_fight_step(a, spec, dt)
+			if a.gone:
+				# It died on a spear.
+				continue
 		if a.state == "eat":
 			_eat_step(a, spec, dt)
 		if a.flying:
@@ -152,8 +157,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		# To the hook under the float.
 		a.dip_to = HOOK * CELL
 		return
-	if a.state == "bite":
-		# Its jaws close (see _fight_step): nothing else for that moment.
+	if a.state in STRIKES:
+		# A blow of its own under way (_fight_step): nothing else for that moment.
 		return
 	if a.still and a.hurt <= 0.0:
 		# A tame one asleep or on its eggs (Yard): it sits on, whatever comes by.
@@ -499,7 +504,7 @@ func mind(a: Animal) -> Array:
 	var sight: float = spec.get("sight", 0.0)
 	var cause := a.cause
 	var toward := Vector3.INF
-	if a.foe != null and a.state in ["warn", "charge", "bite"]:
+	if a.foe != null and a.state in AiRules.ATTACKS:
 		cause = "hunt_person" if a.hunting else "defend"
 		toward = a.foe.position
 	elif a.state == "flee":

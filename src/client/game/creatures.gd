@@ -103,19 +103,21 @@ const IDLE_FRAME := 0.35
 const WARN_FRAME := 0.25
 ## The states in which one with `run` frames gallops: at its full speed, as it flees,
 ## hunts or charges (it goes about at a third of it, Wildlife._move).
-const RUNS := ["flee", "hunt", "charge", "gallop"]
+const RUNS := ["flee", "hunt", "charge", "rush", "gallop"]
 ## What an animal wears is drawn so much nearer the camera than its body, its head over its rider so much (Player.SEAT_LIFT is
 ## between the two); and a ridden one stands once it has not moved for so many seconds.
 const TACK_LIFT := 0.004
 const HEAD_LIFT := 0.016
 const RIDE_RESTS := 0.12
 ## The states in which it stands up to someone, its attack frames shown.
-const FIGHTS := ["warn", "bite"]
+const FIGHTS := ["warn", "windup", "bite", "spent"]
 ## Seconds between two looks at where the one is whom a beast looks at.
 const ALERT_LOOK := 0.3
 ## One that limps (RemoteWildlife.Animal.limps) with no frames of it (`limp`) goes so many pixels lower on every other step, on
 ## the bad leg.
 const LIMP_PX := 1.0
+## The part of its wind-up in which a beast's frames of it go by; the last is held for the rest.
+const REARS_IN := 0.6
 ## Seconds each frame of its head at the water or the grass shows (a species with `graze`).
 const DRINK_FRAME := 0.5
 ## The way a round of the run covers, in rounds of the walk's way (two steps): the
@@ -217,6 +219,10 @@ class Kind:
 	var warns := 1
 	## Its limp, after the attack: how one that `limps` walks.
 	var limp := 0
+	## The first so many are its wind-up before a blow (Wildlife's `windup` state), gone through once in `windup` seconds; the
+	## rest the blow.
+	var rears := 1
+	var windup := 0.5
 	var cry := 0
 	var sit := 0
 	var run := 0
@@ -389,6 +395,8 @@ class Look:
 	var flutter_end := 0.0
 	## The sprite's scale.x last put (0 before the first): set only when it changes.
 	var flip := 0.0
+	## Whether what is drawn of its attack is its wind-up, not the blow.
+	var readies := false
 	## When its bite began to be drawn (-1: it does not bite now).
 	var bite_at := -1.0
 	## A fish: how deep under the surface it was last drawn (world units, see _sink;
@@ -583,6 +591,8 @@ func _build_looks() -> void:
 		k.attack = mini(spec.get("attack", 0), after)
 		k.warns = clampi(spec.get("warns", 1), 1, maxi(1, k.attack))
 		k.limp = mini(spec.get("limp", 0), after)
+		k.rears = clampi(spec.get("rears", 1), 1, maxi(1, k.attack - 1))
+		k.windup = float(spec.get("windup", 0.5))
 		k.cry = mini(spec.get("call", 0), after)
 		k.cry_aside = spec.get("call_aside", false) == true
 		k.sit = mini(spec.get("sit", 0), after)
@@ -981,15 +991,23 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.change_at = now + _rng.randf_range(SIT_GAP.x, SIT_GAP.y)
 		return 0
 	var attack: int = k.attack
-	if attack > 0 and a.state == "bite":
-		# The leap to bite: its attack frames one after another, the
-		# last held till it is done (Wildlife.BITE_TIME).
+	if attack > 0 and a.state in ["windup", "bite"]:
+		# Making ready, turned to the one it goes for, the last frame of that held; then the blow, its last frame held.
 		look.idle = 0
-		if look.bite_at < 0.0:
+		var ready: bool = a.state == "windup"
+		if look.bite_at < 0.0 or look.readies != ready:
 			look.bite_at = now
+			look.readies = ready
 		look.change_at = now
-		var leap: int = attack - k.warns + 1
-		return frames - tail - leap + mini(int((now - look.bite_at) / (Wildlife.BITE_TIME / leap)), leap - 1)
+		var gone := now - look.bite_at
+		if ready:
+			_look_up(a, look, k.views)
+			if k.warns > 1:
+				# It paws the ground.
+				return frames - tail - attack + int(gone / WARN_FRAME * 2.0) % k.rears
+			return frames - tail - attack + mini(int(gone / (k.windup * REARS_IN / k.rears)), k.rears - 1)
+		var blows: int = attack - k.rears
+		return frames - tail - blows + mini(int(gone / (Wildlife.blow_time(spec) / blows)), blows - 1)
 	look.bite_at = -1.0
 	if attack > 0 and a.state == "warn":
 		# Warning one off: turned to them, crouched, its first attack frame, or those of its warning over and over.
@@ -997,6 +1015,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.change_at = now
 		return frames - tail - attack + int(now / WARN_FRAME) % k.warns
+	if a.state == "spent":
+		# Out of breath after its blow.
+		look.idle = 0
+		look.change_at = now
+		return 0
 	if a.state == "alert":
 		# Its head up, still, turned to the one who came near.
 		_look_up(a, look, k.views)
@@ -1367,6 +1390,15 @@ func hold(a, seconds: float) -> void:
 	for b in _dying:
 		if b.dies_at != INF and absf(b.dies_at - now) < 0.1:
 			b.dies_at += seconds
+
+
+## Animal `id` ran upon the spear of one standing at `from` (Protocol.SPITTED).
+func ran_on_spear(id: int, from: Vector3) -> void:
+	for a in _looks:
+		if a.id == id:
+			flinch(a, 0.0, from)
+			_tufts(a, from, 0.0)
+			return
 
 
 ## Tufts of fur or feathers come off animal `a` (of the copy) struck from `from`, in

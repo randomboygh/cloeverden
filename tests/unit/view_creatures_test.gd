@@ -124,12 +124,7 @@ func _test_boar_states() -> void:
 	_check(seen.size() == 6 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 7),
 		"it walks about in its walk frames (%s)" % [seen.keys()])
 	a.moving = false
-	a.state = "bite"
-	var bite: Array[int] = []
-	look.bite_at = now
-	for i in 4:
-		bite.append(c._frame(a, look, 0.0, now + (i + 0.5) * Wildlife.BITE_TIME / 4.0))
-	_check(bite == [15, 16, 17, 18], "it runs its tusks in from the last frame of its warning (%s)" % [bite])
+	_check(_strike(c, a, look, 1.0, 3) == [[13, 14, 15], [16, 17, 18]], "it paws the ground making ready, then runs its tusks in")
 	a.state = "warn"
 	seen.clear()
 	for i in 12:
@@ -221,12 +216,7 @@ func _test_bear_states() -> void:
 	c._on_born(a)
 	var look = c._looks[a]
 	var now := Time.get_ticks_msec() * 0.001
-	a.state = "bite"
-	var bite: Array[int] = []
-	look.bite_at = now
-	for i in 6:
-		bite.append(c._frame(a, look, 0.0, now + (i + 0.5) * Wildlife.BITE_TIME / 6.0))
-	_check(bite == [13, 14, 15, 16, 17, 18], "the bear strikes through its six attack frames (%s)" % [bite])
+	_check(_strike(c, a, look, 1.0, 3) == [[13, 14, 15], [16, 17, 18]], "the bear rears up through the first half of its attack frames and strikes through the rest")
 	a.state = "wander"
 	look.hurt_at = now
 	_check(c._frame(a, look, 0.0, now) == 32, "a blow landed: the bear flinches")
@@ -397,12 +387,7 @@ func _test_wolf_states() -> void:
 		return list
 	_check(going.call("wander") == [1, 2, 3, 4, 5, 6] and going.call("hunt") == [25, 26, 27, 28, 29, 30],
 		"it walks about in its walk frames and gallops after its prey")
-	a.state = "bite"
-	var bite: Array[int] = []
-	look.bite_at = now
-	for i in 5:
-		bite.append(c._frame(a, look, 0.0, now + (i + 0.5) * Wildlife.BITE_TIME / 5.0))
-	_check(bite == [13, 14, 15, 16, 17], "it bites through its five attack frames (%s)" % [bite])
+	_check(_strike(c, a, look, 1.0, 3) == [[13, 14], [15, 16, 17]], "it crouches in the first two of its attack frames and leaps through the rest")
 	a.state = "rest"
 	_check(c._frame(a, look, 0.0, now) == 24, "asleep, it lies curled up")
 	a.state = "wander"
@@ -467,13 +452,25 @@ func _test_cattle_states() -> void:
 		paws.append(c._frame(a, look, 0.0, 10.0 + (i + 0.5) * CreaturesView.WARN_FRAME))
 	_check(paws == [13, 14, 13, 14, 13], "it paws the ground (%s)" % [paws])
 	_check(look.view == CreaturesView.SIDE and look.side == signf(PixelView.screen_dir(Vector2(-1.0, 0.0)).x), "turned to the one it warns, not moving a step")
-	a.state = "bite"
-	var butt: Array[int] = []
-	look.bite_at = 20.0
-	for i in 4:
-		butt.append(c._frame(a, look, 0.0, 20.0 + (i + 0.5) * Wildlife.BITE_TIME / 4.0))
-	_check(butt == [14, 15, 16, 17], "and butts from there (%s)" % [butt])
+	_check(_strike(c, a, look, 20.0, 3) == [[13, 14], [15, 16, 17]], "and so as it makes ready; then it butts")
 	c.free()
+
+
+## The frames animal `a` shows from `now` on as it makes ready and as it strikes (`blows` moments of the blow), each once, in order.
+func _strike(c, a, look, now: float, blows: int) -> Array:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var out := [[], []]
+	a.moving = false
+	a.state = "windup"
+	for i in 24:
+		var f: int = c._frame(a, look, 0.0, now + i * float(spec.windup) / 24.0)
+		if not f in out[0]:
+			out[0].append(f)
+	a.state = "bite"
+	c._frame(a, look, 0.0, now + 5.0)
+	for i in blows:
+		out[1].append(c._frame(a, look, 0.0, now + 5.0 + (i + 0.5) * Wildlife.blow_time(spec) / blows))
+	return out
 
 
 ## The black grouse (tools/art/animals/small_birds.py): a flyer whose wing beats are its walk frames and
