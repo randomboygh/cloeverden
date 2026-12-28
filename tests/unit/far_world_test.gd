@@ -73,6 +73,10 @@ class Made extends RefCounted:
 	func pack(key: Vector2i) -> Dictionary:
 		return {"key": key}
 
+	## The looks of the beasts let in go by it (Wildlife._wild_look).
+	func biome_of(_x: int, _z: int) -> int:
+		return Biomes.NONE
+
 
 ## What of the client's world the mirror calls for these events besides the copies: RemoteGen, ChunkStreamer, Boats,
 ## WorldActions and Effects.

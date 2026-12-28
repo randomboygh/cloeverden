@@ -247,7 +247,7 @@ func animal_at(pos: Vector2):
 	var best: Variant = null
 	var best_d: float = SHOT_FINGER if touch else SHOT_POINTER
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or Vector2(a.pos.x - me.x, a.pos.z - me.z).length() > reach:
+		if a.gone or a.flying or a.state == "den" or Vector2(a.pos.x - me.x, a.pos.z - me.z).length() > reach:
 			continue
 		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
 		if d < best_d:
@@ -277,7 +277,7 @@ func _beast_at(pos: Vector2, may: Callable):
 	var best: Variant = null
 	var best_d: float = BEAST_FINGER if touch else BEAST_POINTER
 	for a in game.wildlife.animals:
-		if a.gone or a.flying:
+		if a.gone or a.flying or a.state == "den":
 			continue
 		var body: Vector2 = game.creatures.looks[a.kind].body
 		var low: Vector2 = view.image_of(a.pos + Vector3(0.0, a.lift + BEAST_MIDDLE, 0.0))

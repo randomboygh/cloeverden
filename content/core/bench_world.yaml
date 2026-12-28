@@ -79,7 +79,7 @@ town:
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 # The last of them stand by the camp too, so the quick check has whatever came to the game last.
 novelties:
-  rows: [-17, -14, 8, 4, 5]
+  rows: [-17, -14, 8, 5, 5]
   margin: 10
   # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
   # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
@@ -130,6 +130,8 @@ novelties:
     - tools:tall_clock
     - tools:pallasite_lamp
     - [tools:note_board, {notes: 12}]
+    - animals:bear_den
+    - animals:wolf_den
 # The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
 # wood behind the west one, the water behind the east one, the campfire and the lantern (`fires`) between them. `things`
 # names the block whose things they are: its last ones, as many as the rows hold, so nothing is to be added here.

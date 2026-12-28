@@ -44,7 +44,7 @@
   carcass: carcass
   bite: 8
   windup: 0.6
-  rears: 3
+  rears: 2
   bites_for_young: true
   den: deer_lay
   young: fawn

@@ -458,9 +458,9 @@ class Animal:
 	func inside() -> bool:
 		return state == "den"
 
-	## Off the ground, out of reach of those that walk.
+	## Off the ground, out of reach of those that walk; or in its home (state "den").
 	func aloft() -> bool:
-		return flying or perched
+		return flying or perched or state == "den"
 
 
 var world

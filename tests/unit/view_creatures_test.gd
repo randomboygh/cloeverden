@@ -14,7 +14,7 @@ func run() -> void:
 	_test_drawn_states("animals:rabbit", "the hare")
 	_test_drawn_states("animals:squirrel", "the squirrel", 0, "animals:small_carcass", 0)
 	_test_drawn_states("animals:hedgehog", "the hedgehog", 0, "animals:small_carcass", 0)
-	_test_drawn_states("animals:deer", "the deer", 0, "animals:carcass")
+	_test_drawn_states("animals:deer", "the deer", 6, "animals:carcass")
 	_test_drawn_states("animals:cat", "the wildcat", 4)
 	_test_frog_hops()
 	_test_wolf_states()
@@ -239,7 +239,7 @@ func _test_bear_states() -> void:
 	c.free()
 
 
-## A beast of tools/art/animals/beasts.py that is no danger to a player: the walk, the idle and the run six frames each, `attack`
+## A beast of tools/art/animals/beasts.py that is no danger to a player (a doe keeps them off her fawn): the walk, the idle and the run six frames each, `attack`
 ## frames of an attack, `limp` of a limp, one asleep, the hurt three, the death five; it runs as it flees, walks about, plays its hurt frames as
 ## a blow lands and its idle as one animation, lies asleep at rest; killed, it falls through its frames of death and lies on
 ## the last.

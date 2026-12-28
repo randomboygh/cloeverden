@@ -111,7 +111,7 @@ func _settle_home(a: Animal, spec: Dictionary) -> void:
 		var corner := Vector2i(floori(c.x), floori(c.z)) + Vector2i(_home_dice.randi_range(-HOME_REACH, HOME_REACH),
 			_home_dice.randi_range(-HOME_REACH, HOME_REACH)) - Vector2i(n, n) / 2
 		var y := home_fits(corner, n)
-		if y < 0 or lives_in(spec, world.biome_at(corner.x, corner.y)) <= 0.0:
+		if y < 0 or gen != null and lives_in(spec, world.biome_at(corner.x, corner.y)) <= 0.0:
 			return
 		best = lay_home(spec.den, Vector3i(corner.x, y, corner.y))
 	a.den = best.cell
@@ -216,26 +216,66 @@ func _count_empty() -> void:
 				placed.fall_apart(e)
 
 
-## Chunk `key` has the families whose homes stand in it, whatever the dice say (`n`), and no new one on the land of another
-## (LAND_LEAST).
+## No family by the dice (`n`) where the home of another of the kind stands within its land (LAND_LEAST).
 func _families(kind: String, key: Vector2i, n: int) -> int:
 	var spec: Dictionary = AiRules.SPECIES[kind]
-	if placed == null or clock == null or spec.den == "" or placed.lairs.is_empty():
+	if n == 0 or placed == null or clock == null or spec.den == "" or placed.lairs.is_empty():
 		return n
-	var side := LandWorld.CHUNK
-	var here := 0
-	var middle := (Vector2(key) + Vector2(0.5, 0.5)) * side
+	var middle := (Vector2(key) + Vector2(0.5, 0.5)) * LandWorld.CHUNK
 	var groups := wanted(kind) / maxf(1.0, (spec.flock[0] + spec.flock[1]) * 0.5)
 	var land := clampf(SPAWN_REACH / sqrt(maxf(groups, 0.0001)), LAND_LEAST, LAND_MOST)
-	var others := false
 	for e: Dictionary in placed.role_round("lairs", Vector3(middle.x, 0.0, middle.y), land):
-		if e.item != spec.den or float(e.get("empty", 0.0)) > 0.0:
+		if e.item == spec.den and float(e.get("empty", 0.0)) <= 0.0:
+			return 0
+	return n
+
+
+## The families whose homes stand in chunk `key` come with it, at home.
+func _populate_chunk(key: Vector2i) -> void:
+	super(key)
+	if placed == null or clock == null:
+		return
+	for e: Dictionary in placed.lairs:
+		if LandWorld.chunk_key(e.cell.x, e.cell.z) != key or float(e.get("empty", 0.0)) > 0.0 or _family_of(e.cell) != null:
 			continue
-		if LandWorld.chunk_key(e.cell.x, e.cell.z) == key:
-			here += 1
-		elif Vector2(e.cell.x, e.cell.z).distance_to(middle) < land:
-			others = true
-	return here if here > 0 else 0 if others else n
+		for kind: String in AiRules.SPECIES:
+			if AiRules.SPECIES[kind].den == e.item:
+				_come_home(kind, e)
+				break
+
+
+## A family of `kind` at its home `e`: as many as go together, the first the lead.
+func _come_home(kind: String, e: Dictionary) -> void:
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	var at := Placed.center(e)
+	at.y = ground(at.x, at.z)
+	if at.y <= 0.0:
+		return
+	var lead: Animal = null
+	for i in _home_dice.randi_range(spec.flock[0], spec.flock[1]):
+		var a := _new(kind, at, -1)
+		animals.append(a)
+		if lead == null:
+			lead = a
+			a.den = e.cell
+		else:
+			a.lead = lead
+			a.spot = Vector3(_home_dice.randf_range(-FLOCK_REACH, FLOCK_REACH), 0.0, _home_dice.randf_range(-FLOCK_REACH, FLOCK_REACH))
+		_kin_of = -1
+		born.emit(a)
+		if Items.get_item(e.item).get("lair_inside", false) or _sleeps(a, spec):
+			_lie_in(a, e)
+
+
+## One whose ground went out of the land kept goes home while its home's is there; else it goes with it.
+func _leave() -> void:
+	for a in animals:
+		if a.near or a.owner >= 0 or a.gone or world.chunk_at(floori(a.pos.x / CELL), floori(a.pos.z / CELL)) != null:
+			continue
+		var e := home_of(a)
+		if not e.is_empty() and world.chunk_at(e.cell.x, e.cell.z) != null:
+			_lie_in(a, e)
+	super()
 
 
 ## Whether it is the hour for `a` to be asleep.
@@ -430,7 +470,7 @@ func bear(a: Animal, kind: String) -> Animal:
 func _grow(a: Animal) -> bool:
 	if a.dam != null and a.dam.gone:
 		a.dam = null
-	if clock.season == clock.SPRING or clock.season == clock.SPRING + 1 or a.near and not a.inside():
+	if clock.season == clock.SPRING or clock.season == clock.SPRING + 1 or not a.inside() and _seen_from(a.pos):
 		return false
 	var to: Array = AiRules.SPECIES[a.kind].grows_to
 	if not to.is_empty():

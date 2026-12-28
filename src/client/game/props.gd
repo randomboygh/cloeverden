@@ -135,6 +135,8 @@ var _redress_drops: Array = []
 ## (RemotePlaced.renewed), to be drawn as they are: in the order they came, the nearest chunks first (_follow_renewed).
 ## Of them those not drawn at all yet: [cell, item] -> true.
 var _renewed: Array[Dictionary] = []
+## Whether the beasts' homes are drawn under the snow (_follow_snow).
+var _lairs_snowed := false
 var _undrawn := {}
 ## How much longer than REDRESS_US a frame the last of them took, in usec: made up for by the frames after it.
 var _overtime := 0
@@ -405,7 +407,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
 		",".join(stuck), ",".join(covers), held, sheets]
 	if not _models.has(key):
-		var m = VoxelProps.prop(kind)
+		var snowed := kind.ends_with(SNOWED) and Items.with_prop(kind) == ""
+		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(SNOWED))), false, SNOWED) if snowed else VoxelProps.prop(kind)
 		if not held.is_empty():
 			# What lies in a nest or a feeder (_held_look).
 			m = _with_feed(m, held[1], held[0]) if held[1] != "" else VoxelProps.filled(kind, held[0])
@@ -831,9 +834,30 @@ func _model_of(e: Dictionary, turn: int):
 	if Placed.is_sundial(e):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
-	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
+	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e))
+
+
+## Snow lying deeper than this (Clock.snow) covers a beast's home, and one shallower than the second is off it again.
+const LAIR_SNOW := Vector2(0.35, 0.25)
+## What the model of one under the snow ends with.
+const SNOWED := "_snow"
+
+
+## The model of thing `e` by its name: a beast's home under the snow is its `<prop>_snow`, where there is one.
+func _prop_of(e: Dictionary) -> String:
+	var prop: String = Items.get_item(e.item).prop
+	return prop + SNOWED if _lairs_snowed and Placed.is_lair(e) and VoxelProps.of_item(Items.get_item(e.item), false, SNOWED) != null else prop
+
+
+## Snow came to lie, or is gone: the beasts' homes are drawn anew.
+func _follow_snow() -> void:
+	var snow: float = game.clock.snow if game.clock != null else 0.0
+	var lies := snow > (LAIR_SNOW.y if _lairs_snowed else LAIR_SNOW.x)
+	if lies != _lairs_snowed:
+		_lairs_snowed = lies
+		_renewed.append_array(game.placed.lairs)
 
 
 ## Which places of board `e` have a note, a bit a place (Placed.pin_note).
@@ -1138,6 +1162,7 @@ func update() -> void:
 	if cut != _cut_at:
 		_recut(cut)
 	_follow_heat()
+	_follow_snow()
 	_follow_renewed()
 	_follow_days()
 	if not _vanes.is_empty():

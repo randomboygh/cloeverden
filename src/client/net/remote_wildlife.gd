@@ -98,9 +98,13 @@ class Animal:
 	func on_eggs() -> bool:
 		return broods >= 0 and int(AiRules.SPECIES[kind].clutch) > 0
 
-	## Off the ground, out of reach of those that walk.
+	## In its home, out of sight and out of reach.
+	func inside() -> bool:
+		return state == "den"
+
+	## Off the ground, out of reach of those that walk; or in its home (state "den").
 	func aloft() -> bool:
-		return flying or perched
+		return flying or perched or state == "den"
 
 
 signal born(a: Animal)

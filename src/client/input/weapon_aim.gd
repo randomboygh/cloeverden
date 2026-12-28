@@ -243,7 +243,7 @@ func lock_ahead(reach: float, fight := false) -> Dictionary:
 	var best := {}
 	var best_score := INF
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or not _huntable(a.kind) or fight and not AiRules.attacks(a):
+		if a.gone or a.flying or a.state == "den" or not _huntable(a.kind) or fight and not AiRules.attacks(a):
 			continue
 		var score := _score(me, way, a.pos, reach)
 		if score < best_score:
@@ -401,7 +401,7 @@ func _near_point(point: Vector3) -> Dictionary:
 	var best := {}
 	var best_d := 1.5 * CELL
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or not _huntable(a.kind):
+		if a.gone or a.flying or a.state == "den" or not _huntable(a.kind):
 			continue
 		var d := Vector2(a.pos.x - point.x, a.pos.z - point.z).length()
 		if d < best_d:
