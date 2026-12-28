@@ -394,6 +394,13 @@ func _test_loading() -> void:
 	for key in made:
 		gen.stages[key] = WorldGen.SHAPED
 	_check(s.wanted().is_empty() and s.near_first and is_equal_approx(s.near_progress(), 0.75), "all made, and still nothing else till they are built")
+	# A chunk of the save comes back SHAPED at once, with nothing round it yet: what it stands among is made too.
+	var beyond := corner + Vector2i(1, 1)
+	var had: Variant = gen.stages.get(beyond)
+	gen.stages.erase(beyond)
+	_check(s.wanted() == [corner] and gen.needed(corner) == [beyond, WorldGen.TERRAIN], "a chunk of the save waits for its neighbours, and they are asked for: %s" % [s.wanted()])
+	if had != null:
+		gen.stages[beyond] = had
 	for i in CHUNK_STEPS * 12:
 		if s.near_left() == 0:
 			break
