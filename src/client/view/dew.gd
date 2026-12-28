@@ -24,8 +24,9 @@ const PICTURES := 8
 ## How dense a spoke and a ring of a web are (the picture's alpha; a drop's is 1).
 const SPOKE := 0.3
 const RING := 0.55
-## The brightest glints at once, and the sun's light they need.
-const GLINTS := 14
+## The brightest glints at once with all the dew lying (fewer as it dries, Effects), and the sun's light they need. Few and
+## small (the user's pick, 2026-12-28): more of them, or bigger, read as signs on the ground.
+const GLINTS := 5
 const SUNNY := 0.25
 
 ## The world the webs hang in (WorldData) and its clock, given by Effects.

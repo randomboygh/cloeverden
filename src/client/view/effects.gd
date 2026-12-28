@@ -467,6 +467,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	_update_petals(view, sky, clock, outside)
 	dew.world = world
 	dew.clock = clock
+	_show_share(_dew_glints, sky.dew)
 	dew.update(delta, sky.dew, sky.sun_light, PixelView.world_at(view, ground), enabled)
 	step_moths(delta, view, sky, clock, enabled and calm)
 	bolt_time -= delta
@@ -511,15 +512,16 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 ## (update, with its slow part).
 ## The dew's webs and glints (Dew): few and slow stars, each at a point of the grass it is given.
 func _make_dew() -> void:
-	var stars := _emitter(Dew.GLINTS, 1.1, Vector2(5.0 * PX, 5.0 * PX), 1.5)
+	var stars := _emitter(Dew.GLINTS, 1.1, Vector2(SMALL_STAR.size(), SMALL_STAR.size()) * PX, 1.5)
 	stars.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	stars.gravity = Vector3.ZERO
 	stars.initial_velocity_min = 0.0
 	stars.initial_velocity_max = 0.0
 	stars.lifetime_randomness = 0.5
 	stars.color_ramp = _ramp([Color(1.0, 0.97, 0.88, 0.0), Color(1.0, 0.97, 0.88, 1.0), Color(0.9, 0.96, 1.0, 0.0)])
-	(stars.mesh as QuadMesh).material.set_shader_parameter("shape", _star())
+	(stars.mesh as QuadMesh).material.set_shader_parameter("shape", _star(SMALL_STAR))
 	dew = Dew.new(stars)
+	_dew_glints = stars
 	add_child(dew)
 
 
