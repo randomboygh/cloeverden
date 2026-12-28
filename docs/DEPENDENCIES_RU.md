@@ -47,17 +47,16 @@ graph LR
 ## Узлы, от которых зависит больше всего
 
 Больше 40 файлов грузят `src/shared/world/world_data.gd`, `src/shared/content/materials.gd`,
-`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/common/ui_style.gd`; больше 20 — `src/client/common/pixel_view.gd`,
-`src/shared/content/content.gd`, `src/shared/content/trees.gd`, `src/shared/world/world_gen.gd`
-(2026-11-09; точные списки даёт `uses`).
-Правка их интерфейса затрагивает генератор, меши, правила, UI и тесты: перед правкой
-`python3 tools/doc_index.py uses <путь>`.
+`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/common/ui_style.gd`; больше 20 —
+`src/client/common/pixel_view.gd`, `src/shared/content/content.gd`, `src/shared/content/trees.gd`,
+`src/shared/world/world_gen.gd` (2026-11-09; точные списки даёт `uses`). Правка их интерфейса затрагивает генератор,
+меши, правила, UI и тесты: перед правкой `python3 tools/doc_index.py uses <путь>`.
 
 ## Правила внутри shared
 
 | Скрипт | Грузит |
 |---|---|
-| `game/world_actions.gd` ← цепочка `actions_base` … `actions_boat` | `world_data`, `materials`, `items`, `tools`, `trees`, `bushes`, `plants`, `grass`, `biomes`, `ai_rules`, `growth`, `felling`, `inventory`, `placed`, `plans`, `clock`, `quality`, `vessels`, `body`, `lang` |
+| `game/world_actions.gd` ← цепочка `actions_base` … `actions_dive` | `world_data`, `materials`, `items`, `tools`, `trees`, `bushes`, `plants`, `grass`, `biomes`, `ai_rules`, `growth`, `felling`, `inventory`, `placed`, `plans`, `clock`, `quality`, `vessels`, `body`, `lang` |
 | `game/wildlife.gd` | `world_data`, `body`, `ai_rules`, `materials`, `grass`, `biomes`, `items`, `tools`, `placed`, `lang` |
 | `game/placed.gd` ← цепочка `placed_kinds` … `placed_fires` | `world_data`, `materials`, `items`, `inventory`, `body`, `tools`, `starts`, `content`, `lang`, `net/protocol` |
 | `game/character.gd` | `inventory`, `vitals`, `warmth`, `skill_set`, `items`, `starts`, `world_data`, `ai_rules`, `quality`, `lang` |

@@ -35,6 +35,7 @@ const Pictures := preload("res://src/shared/content/pictures.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
@@ -902,7 +903,7 @@ func _put(a, look: Look) -> bool:
 	if look.stepping and looks[a.kind].bounds != Vector2.ZERO:
 		var ahead := _leap_ahead(a, look, looks[a.kind])
 		at += Vector3(look.along.x, 0.0, look.along.y) * ahead
-	at = PixelView.snap(at)
+	at = PixelView.snap(at + GroundShift.way(a.pos))
 	if at == look.sprite.position:
 		return false
 	look.sprite.position = at
@@ -1731,7 +1732,8 @@ func _flinch_step(delta: float) -> void:
 			_flinching.remove_at(i)
 		if red != PixelView.sprite_flash(look.sprite):
 			PixelView.flash_sprite(look.sprite, red)
-		look.sprite.position = PixelView.snap((a.pos if still.is_empty() else still[1]) + Vector3(0.0, a.lift, 0.0)) + right * px.x \
+		var stands: Vector3 = a.pos if still.is_empty() else still[1]
+		look.sprite.position = PixelView.snap(stands + GroundShift.way(stands) + Vector3(0.0, a.lift, 0.0)) + right * px.x \
 			+ Vector3(0.0, px.y / PixelView.PIXELS_PER_UNIT, 0.0)
 
 
@@ -1760,7 +1762,7 @@ func _on_born(a) -> void:
 	_show(a, sprite, 0)
 	# Lit by a real shadow's twin: a beast walking by a fire would redraw its cube every frame (PixelView.LAYER_MOVING).
 	sprite.layers = PixelView.LAYER_MOVING
-	sprite.position = PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0))
+	sprite.position = PixelView.snap(a.pos + GroundShift.way(a.pos) + Vector3(0.0, a.lift, 0.0))
 	add_child(sprite)
 	_sprites[a] = sprite
 	var look := Look.new()
@@ -2002,7 +2004,7 @@ func _adopt(b: Body, look: Look, now: float) -> void:
 		b.sprite.queue_free()
 	b.sprite = look.sprite
 	# Put back from a flinch it was in (_on_gone ended it): where it stands, not red.
-	b.sprite.position = PixelView.snap(look.animal.pos + Vector3(0.0, look.animal.lift, 0.0))
+	b.sprite.position = PixelView.snap(look.animal.pos + GroundShift.way(look.animal.pos) + Vector3(0.0, look.animal.lift, 0.0))
 	PixelView.flash_sprite(b.sprite, 0)
 	b.view = look.view
 	b.side = look.side if look.view == SIDE else 1.0

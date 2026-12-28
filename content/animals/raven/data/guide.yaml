@@ -1,0 +1,8 @@
+# The knowledge book's article on ravens: how one is won over and what it does. It opens with the first station set down, as the
+# articles on the other tame animals do (fields as for the core's guide.yaml).
+- id: ravens
+  title: "[animals.guide.ravens]"
+  description: "[animals.guide.ravens.about]"
+  order: 45
+  opens: station
+  item: "materials:feather"

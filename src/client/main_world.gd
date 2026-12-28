@@ -384,6 +384,18 @@ func pack_howls(id: int, at: Vector3) -> void:
 		creatures.cry(a, sound.lasts(voice, said))
 
 
+## A tame bird, animal `id`, cries out at beast `beast` of `kind` at `at` (Protocol.WARNED): seen and heard crying; its owner's screen
+## shows which way the beast is (BeastMarks).
+func bird_warns(id: int, beast: int, kind: String, at: Vector3) -> void:
+	var a = wildlife.by_id(id) if wildlife != null else null
+	if a != null and sound != null:
+		var voice: String = creatures.AiRules.SPECIES[a.kind].alarm
+		if voice != "":
+			creatures.cry(a, sound.lasts(voice, sound.play(voice, a.pos, 1.0, 1.0, "Nature")))
+	if kind != "" and creatures.AiRules.SPECIES.has(kind):
+		warned_of.emit(beast, kind, at)
+
+
 ## A teammate (or the player, `id`) called the team to column `cell` (Team.take_call): its quiet
 ## sound from there, heard as far as the call reaches, and a mark at the screen's edge when it is
 ## off the screen; the maps and the world's overlay draw it from `team.calls`.

@@ -95,6 +95,9 @@ DONKEYS = {
 # (+, * the roll, / % $ the bags).
 GEAR = read("6=623620 8=ad904d 9=412519 5=824d2e 7=8e3832 0=4c291c /=886c45 $=6c5331 %=4f3821 +=627855 *=4b6140")
 
+# The trifle in the raven's beak, from light to dark.
+CATCH = read("A=ffe9b0 a=e0a848 d=8a5a24")
+
 # The cow and the calf: s, 1-4 the coat, W, w, V its other fur, C, F, c the head, h, j the horns, x, y the ears, E, e the eye, p, P, n, q
 # the muzzle, u, U the udder, L, l the legs, H the hooves, T, t the tuft of the tail.
 CATTLE = {
@@ -292,6 +295,7 @@ BIRDS = {
     "grouse": read("k=17131a B=23242f b=34374a E=ffffff e=0c0a0e l=a9abb4 n=4a4248 r=c33a35 u=3d5f9e v=6d5f58 w=dcdcd8"),
     "owl": read("k=17131a D=543a28 d=543a28 E=ffffff e=0c0a0e l=97704a m=775437 o=cf9a3c s=c9a070 w=e3cda4"),
     "crow": read("k=17131a B=24222b b=34323e E=ffffff e=0c0a0e G=66646c g=85838a n=625d68 s=a09ea4 u=575566"),
+    "raven": read("k=120f16 B=1d1c27 b=2b2b3b E=ffffff e=0c0a0e n=4d4a55 N=7b7784 r=8c3b3b u=414a70 v=6672a6 t=363749"),
     "sparrow": read(
         "k=17131a c=7c6a60 D=46291d d=46291d E=ffffff e=0c0a0e l=a4653a m=7d4a2c N=4a4040 o=c28a6c v=b3a48f w=dccfb8"
     ),

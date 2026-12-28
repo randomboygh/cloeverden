@@ -29,7 +29,7 @@ void vertex() {
 	world_pos = VERTEX;
 	rows_near = CUSTOM0;
 	rows_far = CUSTOM1;
-	VERTEX = shear(VERTEX);
+	VERTEX = shear(VERTEX + ground_way(VERTEX));
 	// After the shear the height changes only the depth: the same place on the screen.
 	VERTEX.y += LIFT;
 }

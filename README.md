@@ -35,7 +35,7 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 - 🌱 **A garden of your own.** Beds, seeds of every plant, weeds and a scarecrow, a greenhouse for the winter,
   flowers to cross for new colours, a beehive and a cellar for the harvest.
 - 🐑 **A yard of your own.** Tame hens, sheep, goats and cows for eggs, wool and milk; chicks, lambs, kids and calves
-  are born at home, and all of them come to your whistle.
+  are born at home, and all of them come to your whistle. A tame raven brings you finds and warns of beasts.
 - 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm,
   bags carry your things, and a herbal tea helps when you fall ill.
 - 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; thirteen skills grow as you use them.

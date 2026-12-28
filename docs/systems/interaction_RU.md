@@ -16,14 +16,16 @@
 | Рубка, правила рук, плоты и лодки, работа в группе. | [interaction/hands_RU.md](interaction/hands_RU.md) |
 | Чертёж (планы) и что может инструмент. | [interaction/plans_RU.md](interaction/plans_RU.md) |
 | Управление, режим строительства, режим земледелия и их панели. | [interaction/build-mode_RU.md](interaction/build-mode_RU.md) |
+| Работа, которая идёт сама: замок на кнопке действия, карьер, заточка инструмента, следование за игроком. | [interaction/work-lock.md](interaction/work-lock.md) |
+| Автопилот «Тестирования»: игрок, который играет сам. | [interaction/autopilot.md](interaction/autopilot.md) |
 | Рамка курсора, призрак чертежа, сбор и вещи на земле. | [interaction/cursor-gathering_RU.md](interaction/cursor-gathering_RU.md) |
 
-**Контракт `who`** (общий `src/shared/game/character.gd` и его наследники). `inventory`, `position`,
-`held_back`, `feet()`, `facing_step()`, `moving()`, `overlaps_cell(cell)`, `held()`, `tool()`, `brush()`,
-`act(action)` (платит выносливостью, false — нет сил), `give(id, n, worn)`, `use_tool()` (износ),
-`nag(reason, text)`, `say(text)`, `note(stat, n)` (статистика жизни), `is_dead()`, `sacks` (где лежат мешки
-после смерти). Взмах, который что-то сделал, возвращает `{"swing", "work", "time", "at"}`, пустой — `{}` или
-только `{"swing"}`.
+**Контракт `who`** (общий `src/shared/game/character.gd` и его наследники). `inventory`, `position`, `held_back`,
+`feet()`, `facing_step()`, `moving()`, `overlaps_cell(cell)`, `held()`, `tool()`, `brush()`, `act(action)` (платит
+выносливостью, false — нет сил), `give(id, n, worn)`, `use_tool()` (износ), `nag(reason, text)`, `say(text)`,
+`note(stat, n)` (статистика жизни), `is_dead()`, `sacks` (где лежат мешки после смерти), `finds` (что находится время
+от времени: `finds.found(id, chance)`, [interaction/hands.md](interaction/hands_RU.md)). Взмах, который что-то сделал,
+возвращает `{"swing", "work", "time", "at"}`, пустой — `{}` или только `{"swing"}`.
 
 **Данные.** Земледелие: материалы ролей `bed` / `bed_wet` (бандл `resources/soil`), предметы с `crop`
 (зерно), растения вида `crop` (`grows: field`, `grow_days`, `mown`, кадры стадий; пшеница — бандл
@@ -54,16 +56,20 @@
 пальца и прошло больше 1 с после касания. Джойстик и `TouchButton` следят за своим индексом касания, чтобы
 работали два пальца.
 
-**Тесты.** `tests/unit/boat_test.gd` (спуск, в том числе на плоскую воду моря, ход по воде, двое в лодке,
-берег, судно у берега и в сумку, вёсла лодки и старые вёсла как доски, прыжок с судна, сохранение, лёд, смерть),
+**Тесты.** `tests/unit/boat_test.gd` (спуск, в том числе на плоскую воду моря, ход по воде, двое в лодке, берег, судно
+у берега и в сумку, вёсла лодки и старые вёсла как доски, прыжок с судна, сохранение, лёд, смерть),
 `tests/unit/farming_test.gd` (грядка, посев, полив, дождь, рост, зима, жатва, сохранение),
 `tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
 `actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
-`actions_doors_test.gd` (`openings`),
-`tests/unit/plans_test.gd` (формы чертежа, стройка по клеткам из сумки, стирание, сохранение, вещи-призраки:
-поставлены, сдвинуты, повёрнуты, сняты, сохранены, построены после блоков, `_test_ghost_things`),
-`tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (весь путь игры от голых рук до всех
-рецептов через те же вызовы). После правки инструментов, материалов, станков, рецептов или рук —
-обязательно `progress_test`.
+`actions_doors_test.gd` (`openings`), `finds_test.gd` (среднее и самое долгое ожидание того, что находится время от
+времени), `volcanic_test.gd` (залежи на земле и в стенах пещер, нужные им инструменты, синее пламя серы, огни
+кратера), `northern_test.gd` (залежи и ягоды тундры и ледяной пустоши, что из них делают), `jungle_test.gd` (какао,
+сок гевеи в чашке, твёрдость красного дерева, мяч, что из них делают), `gem_caves_test.gd` (пещеры и друзы самоцветов,
+нужные им инструменты, украшения из них), `tests/unit/plans_test.gd` (формы чертежа, стройка по клеткам из сумки,
+стирание, сохранение, вещи-призраки: поставлены, сдвинуты, повёрнуты, сняты, сохранены, построены после блоков,
+`_test_ghost_things`; каждый вид крыши и каждый готовый чертёж построены до конца, по лестницам поднимаются,
+`_test_roofs_built`, `_test_ready_built`; дома демо-мира скопированы и построены так же, `_test_copy_of_demo`),
+`tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (весь путь игры от голых рук до всех рецептов через
+те же вызовы). После правки инструментов, материалов, станков, рецептов или рук — обязательно `progress_test`.
 
 **Подробнее.** `plan/design/character.md` («Взаимодействие с миром»), `plan/design/ui.md` (управление).

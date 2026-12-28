@@ -166,6 +166,22 @@ func remesh_chunk(key: Vector2i) -> void:
 	wet_rects.erase(key)
 
 
+## The outlines of the ground are drawn by step `step` of the setting (GroundShift.STRENGTHS). Turned on, every chunk
+## drawn is built again, the nearest first: level ground built without them lies in long rows, which cannot bend.
+func set_outlines(step: int) -> void:
+	if not GroundShift.set_strength(step) or chunk_nodes.is_empty():
+		return
+	if job != null and not job.edit:
+		_drop_job()
+	if stashed != null:
+		_unstash(stashed.key)
+	var home := _player_chunk() if game.player != null else kept_home
+	var keys := chunk_nodes.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - home).length_squared() < (b - home).length_squared())
+	for key: Vector2i in keys:
+		remesh_chunk(key)
+
+
 ## The game day is `day`: the client's copy of the world over a socket keeps it for the cells
 ## set from now on (WorldData.build_day; over the loop the session sets it), and once a day the
 ## chunks a built cell of which went a wear step further (WorldData.wear_step) are drawn again,

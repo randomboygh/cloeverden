@@ -316,6 +316,14 @@ light_spots={
 "type": "sampler2D",
 "value": ""
 }
+land_layers={
+"type": "sampler2DArray",
+"value": ""
+}
+shift_strength={
+"type": "float",
+"value": 0.0
+}
 roof_map={
 "type": "sampler2D",
 "value": ""
@@ -353,10 +361,6 @@ fog_ways={
 "value": 0.0
 }
 biome_map={
-"type": "sampler2D",
-"value": ""
-}
-biome_tints={
 "type": "sampler2D",
 "value": ""
 }

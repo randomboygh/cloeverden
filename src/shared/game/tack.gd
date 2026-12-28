@@ -14,10 +14,14 @@ const SADDLED := 1
 const PACKED := 2
 const CARTED := 3
 const FILLS := 3
+## A tame bird with a thing in its beak (Companions): the one look of its `tack`.
+const HOLDS := 1
 
 
 ## How animal `a` is shown.
 static func look(a) -> int:
+	if a.carries != "":
+		return HOLDS
 	if a.bags == null:
 		return BARE if a.saddle.is_empty() else SADDLED
 	return CARTED + _fill(a.bags) if draws(a) else PACKED

@@ -18,7 +18,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 ## `hint` alone: a crop with its seeds, a by-product with the thing it comes out of.
 const TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
 	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "milk": "[way_milk_s]",
-	"lay": "[way_lay_s]", "shed": "[way_shed_s]", "leave": "[way_leave_s]",
+	"lay": "[way_lay_s]", "shed": "[way_shed_s]", "bring": "[way_bring_s]", "leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
 	"ferment": "[way_ferment_s]", "ripen": "[way_ripen_s]", "hive": "[way_hive_s]", "tap": "[way_tap_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "bury": "[way_bury_s]", "treasure": "[way_treasure_s]",

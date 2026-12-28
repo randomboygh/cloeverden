@@ -16,8 +16,16 @@
 | Тема | Страница |
 |---|---|
 | `wildlife.gd` и его цепочка частей. | [wildlife/rules_RU.md](wildlife/rules_RU.md) |
+| День зверя: голод, вода, отдых, дождь, оглядывание, хромота. | [wildlife/day.md](wildlife/day.md) |
+| Логова, зимний сон, детёныши весной и мать, которая их бережёт. | [wildlife/homes.md](wildlife/homes.md) |
+| Как зверь бьёт, рывок с его пути, волчья стая зимой. | [wildlife/strikes.md](wildlife/strikes.md) |
 | Правила по свойствам, копия клиента, рисование, голоса. | [wildlife/client_RU.md](wildlife/client_RU.md) |
 | Вид `creatures` и его поля. | [wildlife/data_RU.md](wildlife/data_RU.md) |
+| Двор: как домашние животные едят, пьют, дают, размножаются и спят. | [wildlife/yard.md](wildlife/yard.md) |
+| Как животное начинает доверять людям, его имя, нрав и родители. | [wildlife/bonds.md](wildlife/bonds.md) |
+| Птицы-спутники хозяина (ворон): что приносят, о чём предупреждают, как лечатся. | [wildlife/companions.md](wildlife/companions.md) |
+| Езда: седло, сумки, шаг и силы лошади; вьюки осла и телега. | [wildlife/riding.md](wildlife/riding.md) |
+| Следы: путь, которым пришёл дикий зверь, насколько далеко его показывает навык охотника. | [wildlife/trails.md](wildlife/trails.md) |
 
 **Кто использует.** Сеанс мира (`session.gd`: создаёт, `start_wildlife` после готовности мира, шаг
 `step_wildlife` каждый кадр из Main), `player_link.gd` (события для клиента); копию — `creatures.gd`,
@@ -28,10 +36,15 @@
 `gen.lay_out`. Ныряет только рыба (см. «Глубина»); сторона зверя у клиента выводится из его движения, сервер её
 не знает. Голоса бандл приносит готовыми `.wav` (синтез — таблица в `tools/make_sounds.gd`).
 
-**Тесты.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
-`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_herds_test.gd` (численность по округам: убийства, уловы, страх, весна, уход охотников, сохранения), `tests/unit/wildlife_feed_test.gd` (стаи, усталость, тела, падальщики, гниение, вороны у грядок и пугало; стая ждёт тактов мышления, а не
-порядка случайных чисел); рисованные: `tests/unit/view_creatures_test.gd` (`animal_flinch`, `boar_states`: кадры кабана и
-его тело, `fox_states`: лисы, `grouse_states`: взмахи крыльев и шаги тетерева, `deer_states`: оленя).
+**Тесты.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`, `fishing`,
+`birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_day_test.gd` (день),
+`tests/unit/wildlife_homes_test.gd` (логова и детёныши), `tests/unit/wildlife_strikes_test.gd` (удары, копьё, стая),
+`tests/unit/wildlife_herds_test.gd` (численность по округам: убийства, уловы, страх, весна, уход охотников,
+сохранения), `tests/unit/wildlife_feed_test.gd` (стаи, усталость, тела, падальщики, гниение, вороны у грядок и пугало;
+стая ждёт тактов мышления, а не порядка случайных чисел), `tests/unit/yard_test.gd` и `tests/unit/yard_flock_test.gd`
+(двор), `tests/unit/raven_test.gd` (ворон); рисованные: `tests/unit/view_creatures_test.gd` (`animal_flinch`,
+`boar_states`: кадры кабана и его тело, `fox_states`: лисы, `grouse_states`: взмахи крыльев и шаги тетерева,
+`deer_states`: оленя).
 
 **Подробнее.** `plan/design/creatures-ai.md`; `plan/architecture/ai.md` — замысел движка поведения
 (формулы помечены как черновик, в коде проще).
