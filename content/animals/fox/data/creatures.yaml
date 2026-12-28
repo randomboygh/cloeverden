@@ -33,6 +33,9 @@
   breathes: true
   kneel: 2
   bow: 2
+  # Comes to meat from afar (docs/systems/wildlife/food.md).
+  nose: 36
+  forages: [meat]
   calls: fox
   alarm: fox
   health: 5

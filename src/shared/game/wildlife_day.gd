@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_feed.gd"
+extends "res://src/shared/game/wildlife_forage.gd"
 ## Wildlife, the day of a beast (plan/design/creatures-ai.md: rules for all, kinds differ only by their data): it grows
 ## hungry over a day of the game, not over a minute, so a hunter hunts once or twice a day and lies up fed the rest;
 ## a walker goes to the water at dawn and at dusk, lies down at noon and stands under the trees while it rains, a flock
@@ -68,6 +68,11 @@ func _live(a: Animal, spec: Dictionary, dt: float) -> void:
 		a.hunger = maxf(0.0, a.hunger - days * (GRAZES if most == 1.0 else OMNIVORE_GRAZES))
 	a.thirst = minf(1.0, a.thirst + days / DRINK_DAYS)
 	a.errand = maxf(0.0, a.errand - dt)
+	a.sniff = maxf(0.0, a.sniff - dt)
+	a.balked = maxf(0.0, a.balked - dt)
+	a.full = maxf(0.0, a.full - days)
+	if a.fare != null and a.state != "eat":
+		a.fare.left -= dt
 	a.eased = maxf(0.0, a.eased - dt)
 	a.cover_at = maxf(0.0, a.cover_at - dt)
 	if a.state == "alert":

@@ -13,6 +13,7 @@
   title: "[plants.items.pumpkin]"
   description: "[plants.items.pumpkin.about]"
   weight: 2.0
+  lures: crops
   stack: 5
   food: 12
   drink: 3

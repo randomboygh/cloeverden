@@ -1377,12 +1377,18 @@ func bird_bed(at: Vector3, reach: float, kept: Callable) -> Variant:
 	return best
 
 
-## A bird has pecked ripe bed `cell`: `share` of its harvest is gone (pecked_of).
+## A bird or a beast has eaten at ripe bed `cell`: `share` of its harvest is gone (pecked_of), all of it (1) with the crop
+## itself; of a giant half at most.
 func peck(cell: Vector3i, share: float) -> void:
 	var f: Variant = world.field_at(cell)
 	if f == null or share <= 0.0:
 		return
-	_put(f, F_PECKED, share)
+	if share >= 1.0 and giant_on(cell) == "":
+		# Eaten up: the bed lies empty, as after a reaping.
+		world.set_field(cell, _left_by(f, 0.0) if Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) else null)
+		looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
+		return
+	_put(f, F_PECKED, minf(share, 0.5) if share >= 1.0 else share)
 	world.note_edit(cell.x, cell.z)
 
 

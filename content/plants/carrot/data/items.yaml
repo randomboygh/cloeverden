@@ -12,6 +12,7 @@
   title: "[plants.items.carrot]"
   description: "[plants.items.carrot.about]"
   weight: 0.1
+  lures: crops
   stack: 30
   food: 6
   drink: 1

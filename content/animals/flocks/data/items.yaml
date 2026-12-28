@@ -25,6 +25,7 @@
   title: "[animals.items.goose_carcass]"
   description: "[animals.items.goose_carcass.about]"
   weight: 3.0
+  lures: meat
   stack: 3
   model: goose_carcass
   icon: goose_carcass
