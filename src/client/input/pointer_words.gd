@@ -179,7 +179,7 @@ func _cell_word(cell: Vector3i, normal: Vector3i) -> Array:
 	if farm != "":
 		return ["[too_far_n3]", false] if not _anywhere and actions.too_far(who, cell, t.reach) else [FARM[farm], true]
 	var tree: Variant = actions.tree_of(cell)
-	var near: Vector3i = actions.trunk_cell(who, tree) if tree != null and Tools.can_chop(t) else cell
+	var near: Vector3i = actions.worked_cell(who, cell, t)
 	if not _anywhere and actions.too_far(who, near, t.reach):
 		return ["[too_far_n3]", false]
 	if tree != null and t.tool == "axe":

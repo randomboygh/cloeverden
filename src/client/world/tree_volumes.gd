@@ -617,6 +617,7 @@ const MODULE := 30
 ## drawings a set of modules, the juniper's frond a frond drawing); their ramp rows (COLOR.r 128 + the row), [] none.
 static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, maps: Array) -> Array:
 	var rows := []
+	var styles := {}
 	for i in Bushes.TYPES.size():
 		var b: Dictionary = Bushes.TYPES[i]
 		if str(b.get("volume", "")) == "":
@@ -637,8 +638,13 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 			push_warning("tree volumes: no room for the bark of %s" % path)
 			continue
 		var d := -1
-		if data.has("modules") and modules.size() < DRAWINGS:
+		# (Bushes of one leaf style share its drawings, as the trees do.)
+		var style := str(data.get("style", ""))
+		if data.has("modules") and styles.has(style):
+			d = styles[style]
+		elif data.has("modules") and modules.size() < DRAWINGS:
 			d = modules.size()
+			styles[style] = d
 			modules.append([pics.size(), data.modules])
 		elif data.has("frond") and fronds.size() < DRAWINGS:
 			d = fronds.size()

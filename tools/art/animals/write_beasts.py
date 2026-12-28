@@ -1,5 +1,5 @@
-"""Draws the sheets of the nine wild beasts of beasts.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
-parts as letters, moved by beast_moves.py.
+"""Draws the sheets of the wild beasts of beasts.py, beasts_dry.py and beasts_bog.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
+parts as letters, moved by beast_moves.py, dry_moves.py and bog_moves.py.
 
     python3 -I -B write_beasts.py [bear fox ...]
 
@@ -13,6 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.join(HERE, "..", ".."))
 from PIL import Image  # noqa: E402
+import bog_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
+import dry_camel  # noqa: E402
+import dry_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import hand_art  # noqa: E402
 from beast_kit import bounds, picture  # noqa: E402
 from beast_moves import FRAMES  # noqa: E402
@@ -39,11 +42,33 @@ STATES = {
     # Its leap is the game's (`hops`: it lifts the frog itself), so its frames are those in the air alone, set on the
     # ground; nobody strikes it.
     "frog": ["stand", "leap", "idle"],
+    "fennec": QUIET,
+    "gazelle": QUIET,
+    # Past these its columns are those under a rider (dry_camel.STEPS).
+    "camel": QUIET,
+    "camel_calf": QUIET,
+    "zebra": FIGHTS,
+    "lion": FIGHTS,
+    "ostrich": FIGHTS,
+    "monitor": FIGHTS,
+    # Too little health to limp, as the small ones.
+    "scorpion": [state for state in FIGHTS if state != "limp"],
+    "moose": FIGHTS,
+    "moose_calf": QUIET,
+    # `call`: it gnaws a twig.
+    "beaver": ["stand", "walk", "idle", "limp", "call", "kneel", "sleep", "run", "hurt", "death"],
+    "crocodile": FIGHTS,
+    "turtle": SMALL,
+    "grass_snake": SMALL,
+    "viper": [state for state in FIGHTS if state != "limp"],
+    # A bird: its walk is in the air, its steps on the ground are its `hop` frames.
+    "heron": ["stand", "fly", "idle", "walk", "sleep", "hurt", "death"],
 }
 # The bundle of a young one is its mother's.
-BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar"}
+BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel", "moose_calf": "moose"}
 # The drawings one under another in a sheet, a coat each (`breeds`).
-LOOKS = {"deer": ["deer", "doe"]}
+LOOKS = {"deer": ["deer", "doe"], "lion": ["lion", "lioness"], "ostrich": ["ostrich", "ostrich_hen"],
+         "moose": ["moose", "moose_cow"]}
 
 
 def leaps(moves):
@@ -56,26 +81,74 @@ def leaps(moves):
     return out
 
 
-def write(name):
+def rows_of(name, looks=None):
+    """The rows of beast `name`: [its frames, its middle column, the row under its feet, its palette]; `looks`: what it is drawn
+    as, by the names of FRAMES."""
     rows = []
-    for look in LOOKS.get(name, [name]):
+    for look in looks or LOOKS.get(name, [name]):
         for moves in FRAMES[look]:
-            left, _top, right, ground = bounds(moves["stand"])
+            left, _top, right, ground = bounds(FRAMES[name][len(rows) % 3]["stand"] if looks else moves["stand"])
             frames = [f for state in STATES[name] for f in (leaps(moves) if state == "leap" else moves[state])]
-            rows.append((frames, (left + right) // 2, ground))
+            rows.append([frames, (left + right) // 2, ground, PALETTES[name if looks else look]])
+    return rows
+
+
+def ridden(rows, gear):
+    """The camel's three `rows` with its columns under a rider in `gear`: the side's hold the head alone, where it is from the front."""
+    aside, down = rows[0][1] - rows[1][1], rows[0][2] - rows[1][2]
+    rows[0][0] += [{(x + aside, y + down): c for (x, y), c in f.items()} for f in dry_camel.heads()]
+    for view in (1, 2):
+        rows[view][0] += dry_camel.under_rider(gear, view)
+    return rows
+
+
+def sheet_of(rows, others=()):
+    """The sheet of `rows`, its cells large enough for `others` too."""
     half, high = 0, 0
-    for frames, middle, ground in rows:
+    for frames, middle, ground, _palette in [*rows, *others]:
         left, top, right, bottom = bounds(frames)
-        assert bottom == ground, (name, "a frame off the ground")
+        assert bottom == ground, "a frame off the ground"
         half = max(half, middle - left, right - middle)
         high = max(high, ground - top)
     sheet = Image.new("RGBA", (half * 2 * len(rows[0][0]), high * len(rows)), (0, 0, 0, 0))
-    for v, (frames, middle, ground) in enumerate(rows):
+    for v, (frames, middle, ground, palette) in enumerate(rows):
         for i, frame in enumerate(frames):
-            cell = picture(frame, PALETTES[name], (middle - half, ground - high, middle + half, ground))
+            cell = picture(frame, palette, (middle - half, ground - high, middle + half, ground))
             sheet.paste(cell, (i * half * 2, v * high))
-    hand_art.save(sheet, os.path.join(CONTENT, BUNDLES.get(name, name), "sprites", "creatures", name + ".png"))
-    print(name, sheet.size, "%d frames of %dx%d" % (len(rows[0][0]), half * 2, high))
+    return sheet
+
+
+def worn(bare, dressed):
+    """What the `dressed` sheet has that the `bare` one has not."""
+    out = Image.new("RGBA", bare.size, (0, 0, 0, 0))
+    seen, under = dressed.load(), bare.load()
+    for y in range(bare.height):
+        for x in range(bare.width):
+            if seen[x, y] != under[x, y] and seen[x, y][3]:
+                out.putpixel((x, y), seen[x, y])
+    return out
+
+
+def camels():
+    """The camel's sheet and that of its gear, in cells alike: the rows of the views for the saddle, the bags and the harness."""
+    plain = ridden(rows_of("camel"), ())
+    looks = []
+    for gear in dry_camel.GEAR:
+        dry_camel.camel("camel_worn", gear)
+        looks.append(ridden(rows_of("camel", ["camel_worn"]), gear))
+    every = [row for look in looks for row in look] + plain
+    own = sheet_of(plain, every)
+    gear = Image.new("RGBA", (own.width, own.height * len(looks)), (0, 0, 0, 0))
+    for i, look in enumerate(looks):
+        gear.paste(worn(own, sheet_of(look, every)), (0, i * own.height))
+    return own, gear
+
+
+def write(name):
+    sheets = {name: sheet_of(rows_of(name))} if name != "camel" else dict(zip(("camel", "camel_tack"), camels()))
+    for file, sheet in sheets.items():
+        hand_art.save(sheet, os.path.join(CONTENT, BUNDLES.get(file, file), "sprites", "creatures", file + ".png"))
+        print(file, sheet.size)
 
 
 for beast in sys.argv[1:] or STATES:

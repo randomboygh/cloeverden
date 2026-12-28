@@ -9,6 +9,8 @@ extends RefCounted
 ## freezing night), and so does heat, mildly; stamina follows real seconds, as the hands and feet do. Shared, so the
 ## server can run the same rules; these numbers are the default difficulty.
 
+const Illnesses := preload("res://src/shared/content/illnesses.gd")
+
 const MAX := 100.0
 ## Health is counted in cells of CELL (the HUD draws them): the most health is MAX plus
 ## whole cells a skill adds (SkillSet.health_bonus, Character sets `most`).
@@ -283,7 +285,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		_hurt(STARVE_PER_DAY * days, "hunger")
 	if water <= 0.0:
 		_hurt(DRY_PER_DAY * days, "thirst")
-	elif not is_dead() and ((satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or (fireside and satiety > 0.0)):
+	elif not is_dead() and ill_heals() and ((satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or (fireside and satiety > 0.0)):
 		health = minf(most, health + HEAL_PER_DAY * days * (2.0 if asleep else 1.0))
 	if visions > 0.0:
 		visions = maxf(0.0, visions - delta)
@@ -632,10 +634,16 @@ func fall_ill(id: String, seconds: float, hunger: float, effort: float, chill :=
 		cold_sick = minf(SICK_MOST, cold_sick + seconds)
 		damp = 0.0
 		return true
-	if sick <= 0.0 or hunger + effort >= sick_hunger + sick_effort:
+	if sick <= 0.0:
+		illness = ""
+	# One the body does not mend with (`heals`) holds over the others, which add what they cost to it.
+	var mends := bool(Illnesses.get_record(id).get("heals", true))
+	var venom := not mends or not ill_heals()
+	if sick <= 0.0 or not mends or (not venom and hunger + effort >= sick_hunger + sick_effort):
 		illness = id
-		sick_hunger = maxf(1.0, hunger)
-		sick_effort = maxf(1.0, effort)
+	if sick <= 0.0 or venom or hunger + effort >= sick_hunger + sick_effort:
+		sick_hunger = maxf(maxf(1.0, hunger), sick_hunger if venom else 1.0)
+		sick_effort = maxf(maxf(1.0, effort), sick_effort if venom else 1.0)
 	sick = minf(SICK_MOST, sick + seconds)
 	return true
 
@@ -695,9 +703,19 @@ func fall(levels: float, soft := false) -> float:
 	return hurt
 
 
-## The pace the body allows: slower when tired or with no energy left.
+## The pace the body allows: slower when tired or with no energy left, and with an illness that slows (its `pace`).
 func speed_factor() -> float:
-	return TIRED_PACE if stamina < TIRED or energy <= 0.0 else 1.0
+	return (TIRED_PACE if stamina < TIRED or energy <= 0.0 else 1.0) * ill_pace()
+
+
+## The share of its pace the illness that holds leaves (its record's `pace`), 1 when well.
+func ill_pace() -> float:
+	return float(Illnesses.get_record(illness).get("pace", 1.0)) if sick > 0.0 else 1.0
+
+
+## Whether the body mends by itself with the illness that holds (its record's `heals`: not with a viper's venom).
+func ill_heals() -> bool:
+	return sick <= 0.0 or bool(Illnesses.get_record(illness).get("heals", true))
 
 
 ## Lies down to sleep (`on`) or wakes; "" or why not ("rested": not sleepy enough).

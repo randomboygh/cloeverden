@@ -29,8 +29,8 @@ const CELL := WorldData.CELL
 ## How far from the player a thing on the ground or a placed thing can be taken or used,
 ## in world units (the rules' own, which the server checks with a slack).
 const REACH := WorldActions.HAND_REACH
-## How far from the player the middle of a store is for the bag's window to show it, and its pin too (ChestMarks).
-const STORES_REACH := REACH + 1.0
+## The same for what stores things, opened by a tap (reach_of) or shown by the bag's window.
+const STORES_REACH := WorldActions.STORE_REACH
 ## How near the point on the screen a thing must be, in pixels of the world image: a
 ## finger is wider than a mouse pointer.
 const FINGER := 14.0
@@ -55,11 +55,17 @@ func _init(g) -> void:
 	game = g
 
 
+## How far from the player placed thing `e` is used, in world units: a store farther than the rest, but not a station, which
+## one works at.
+static func reach_of(e: Dictionary) -> float:
+	return STORES_REACH if e.items != null and not Crafting.works_at(e.item) else REACH
+
+
 ## The thing to gather nearest the screen point, or {}: {"drop": [chunk key, index]},
 ## {"bush": cell}, {"web": the cell of the bush a web is told by (Dew)}, {"prop": a record of Props.placed} or {"vessel": id} (a raft or a boat
 ## with a seat free, Boats), with "at" its position in world units. Bushes are within the
 ## reach of the tool in hand, things on the ground and placed things within
-## REACH, vessels a step off (ActionsBoat.in_step). With `most` (world units) every kind is looked for that far instead (a tap
+## their own (reach_of), vessels a step off (ActionsBoat.in_step). With `most` (world units) every kind is looked for that far instead (a tap
 ## beyond the reach walks there, TapWalk).
 func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 	if not game.ready_to_play:
@@ -89,7 +95,8 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			if absf(off.x) > THING_ROUND or absf(off.y) > THING_ROUND:
 				continue
 		var at: Vector3 = game.placed.center(e)
-		if at.distance_to(player_pos) <= reach:
+		var far := at.distance_to(player_pos)
+		if far <= reach or far <= STORES_REACH and far <= reach_of(e):
 			# One hung on a trunk is drawn out of its bark, off its cells.
 			at += game.props.off_of(e)
 			var d := _screen_distance(at, vp_pos)

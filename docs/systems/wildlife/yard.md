@@ -29,7 +29,8 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
 - **Food.** `Animal.food` is the days it still has enough for: `eats` portions of its `tame_food` a day, less what it
   finds itself (`grazes` × the share of grass round it, none in winter). At `PECKISH` half a day it goes to a feeder (an
   item's `feeder`: a trough, a hay stack) within `REACH` 6 units of where it stays; a hand feeds it too.
-- **Water.** `drinks` a day, out of open fresh water near or a rain catcher (`rain_water`: a waterer, a barrel).
+- **Water.** `drinks` a day, out of open fresh water near or a rain catcher (`rain_water`: a waterer, a barrel). A full drink lasts
+  `dry_days` (1; a camel 5), and it drinks for all of them at once.
 - **Hunger.** One whose species `starves_days` (a hen 7, a hare none) dies after so many days with nothing to eat
   (`Animal.hungry`; a portion eaten and it begins anew; thirst alone never kills). Only the days its owner or one of their
   team is in the world count (`attended`): a server's clock goes on with nobody in it, and a night away would be half a

@@ -5,10 +5,10 @@ extends "res://tests/unit/test_case.gd"
 ## them (FoundGlow) and what its mesh is made of.
 
 const ChestMarks := preload("res://src/client/ui/bag/chest_marks.gd")
+const Gathering := preload("res://src/client/game/gathering.gd")
 const StoreSeek := preload("res://src/client/ui/bag/store_seek.gd")
 const KnowledgeBook := preload("res://src/client/ui/book/knowledge_book.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
-const Gathering := preload("res://src/client/game/gathering.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const FoundGlow := preload("res://src/client/view/found_glow.gd")
@@ -99,7 +99,6 @@ class _Boats:
 
 class _Game:
 	var player := {"position": Vector3.ZERO}
-	var gathering := {"STORES_REACH": Gathering.STORES_REACH}
 	var view := _View.new()
 	var bag := _Bag.new()
 	var chunks := _Chunks.new()
@@ -170,12 +169,15 @@ func _shown(marks) -> Array:
 
 func _test_near() -> void:
 	var game := _game([["tools:chest", Vector3i(20, 1, 20), LOG], ["tools:chest", Vector3i(24, 1, 20), ""],
-		["tools:barrel", Vector3i(12, 1, 20), "plants:blueberry"], ["tools:chest", Vector3i(40, 1, 40), LOG]])
+		["tools:barrel", Vector3i(14, 1, 20), "plants:blueberry"], ["tools:chest", Vector3i(40, 1, 40), LOG]])
+	# A tap opens a chest from as far as its pin shows and the bag lists it; a station is walked up to.
+	_check(Gathering.reach_of(game.placed.at(Vector3i(20, 1, 20))) == ChestMarks.SHOWN and Gathering.STORES_REACH == ChestMarks.SHOWN
+		and Gathering.reach_of(game.placed.put("tools:workbench", Vector3i(40, 1, 30))) == Gathering.REACH, "a chest is opened from as far as its pin shows")
 	var marks := ChestMarks.new(game, game.bag)
 	_play(marks, 1500)
 	_check(_shown(marks).is_empty(), "walking by a chest shows no pin")
 	_play(marks, 1200)
-	_check(_shown(marks) == [Vector2i(12, 20), Vector2i(20, 20)],
+	_check(_shown(marks) == [Vector2i(14, 20), Vector2i(20, 20)],
 		"standing by one shows what those near hold, but none over an empty one nor one far away: %s" % [_shown(marks)])
 	var chest: Dictionary = game.placed.at(Vector3i(20, 1, 20))
 	var pin: Dictionary = marks._pins[chest.cell]
@@ -188,7 +190,7 @@ func _test_near() -> void:
 	_check(pin.picture == ItemIcons.of_item(STONE), "and changes by itself with what takes more slots")
 	chest.items.take_all()
 	_play(marks, 500)
-	_check(_shown(marks) == [Vector2i(12, 20)], "a chest emptied loses its pin")
+	_check(_shown(marks) == [Vector2i(14, 20)], "a chest emptied loses its pin")
 	chest.items.add(LOG, 5)
 	# Off to another chest: the pins stay for the way there, then go.
 	for i in 40:

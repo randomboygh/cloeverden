@@ -65,10 +65,20 @@ func _ready() -> void:
 	_reset()
 
 
+## The ghosts' shader (ghost_shader), made once.
+static var _shader: Shader
+
+
 ## A copy of the world's shader that draws see-through, tinted and with no mark in the
-## stencil (it is not solid for the player's silhouette).
+## stencil (it is not solid for the player's silhouette). One for all the ghosts, the blocks, the things and the copy: the
+## renderer builds every Shader by itself, and it is as large as the ground's. With one each the first ghost in the build mode
+## stopped a phone for 7.6 s (Mali-G76, 2026-12-28), so it is made with the world's materials too (Main.ghost_mat) and
+## built with them.
 static func ghost_shader() -> Shader:
+	if _shader != null:
+		return _shader
 	var s := Shader.new()
+	s.resource_name = "world.gdshader ghost"
 	s.code = WorldShader.code \
 		.replace("render_mode world_vertex_coords, cull_back;",
 			"render_mode world_vertex_coords, cull_back, blend_mix, depth_draw_always;") \
@@ -79,6 +89,7 @@ static func ghost_shader() -> Shader:
 		.replace("\tCOMPAT_COLORS\n", "\tvec4 gt = ((ghost_short[code / 32] >> (code % 32)) & 1) != 0 ? ghost_short_tint : ghost_tint;\n"
 			+ "\tALBEDO = mix(ALBEDO, ALBEDO * 0.4 + gt.rgb * 0.6, gt.a);\n"
 			+ "\tEMISSION = mix(EMISSION, gt.rgb * ghost_glow, gt.a);\n\tALPHA = ghost_alpha;\n\tCOMPAT_COLORS\n")
+	_shader = s
 	return s
 
 

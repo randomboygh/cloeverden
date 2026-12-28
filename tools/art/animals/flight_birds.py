@@ -403,8 +403,27 @@ class Sparrow(Land):
     top_bands, under_bands = ((-1.4, "l"), (1.4, "m")), ((-9, "v"),)
 
 
+class Heron(Land):
+    """Broad bowed wings that beat slowly, the neck folded on the shoulders, the legs far behind the tail."""
+
+    size = 0.72
+    flap, rest, bend = 32, 8, 30
+    root, arm, hand, sweep = (1.5, 1.2), 9.4, 10.0, 2.0
+    chord = [(3.0, -5.0), (4.0, -4.8), (3.2, -4.0), (0.6, -2.8)]
+    length, width = 6.6, 2.7
+    head, beak, tail = (9.0, 2.2, 2.0), (5.6, 0.95, "o"), (-5.0, -8.0, 1.8)
+    inks = "lwmwbwe"
+    edge = "D"
+    top_bands, under_bands = ((-1.6, "l"), (1.8, "s")), ((-0.6, "m"),)
+
+    def body(self):
+        super().body()
+        for side in (1, -1):
+            self.scene.rod((-5.5, side * 0.5, -0.4), (-15.0, side * 0.4, -0.2), 0.75, 0.7, "r", 12)
+
+
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
-LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow}
+LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
 BEATS, BRAKES = 8, 4
 

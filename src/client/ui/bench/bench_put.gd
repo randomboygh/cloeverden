@@ -38,7 +38,6 @@ const GROUND_STATE := ["snow", "wet", "hail_lies", "puddles", "soak", "shrooms",
 var step := 0
 var case_name := ""
 var _stop := false
-var _saved_boost := 1.0
 var _saved_hour := 12.0
 var _saved_weather := -1
 var _saved_clock := {}
@@ -46,14 +45,9 @@ var _saved_at := Vector3.ZERO
 var _hidden_here: Array = []
 ## The hands before a case put a light in one (_take): [left, right, the one in use]; empty when none was put.
 var _saved_hands: Array = []
-## The base settings of the run: the player's with the limit lifted, «Авто» held, the real
-## time and weather set aside.
-var _base_values := {}
 var _hour := -1.0
 var _weather := ""
 var _place := ""
-## The player's playtest switches as they were (SAFE's fields).
-var _saved_safe := {}
 ## The place was just reached: the first case there waits longer for it to be built.
 var _new_place := false
 var _anchor := {}
@@ -171,7 +165,7 @@ func _apply(c: Dictionary) -> bool:
 		s.noclip = true
 		s.apply()
 	var values: Dictionary = c.get("values", {})
-	var map: int = c.get("map", _saved_map)
+	var map: int = c.get("map", _base_map)
 	if not values.is_empty() or map != s.shadow_map:
 		s.values.merge(values, true)
 		s.shadow_map = map
@@ -437,7 +431,7 @@ func _undo(c: Dictionary, next := {}) -> void:
 		s.apply()
 	if c.has("values") or c.has("map"):
 		s.values.merge(_base_values, true)
-		s.shadow_map = _saved_map
+		s.shadow_map = _base_map
 		s.apply()
 	if c.has("weather") and _cheats:
 		_weather = BASE_WEATHER
@@ -592,16 +586,16 @@ static func _weather_index(id: String) -> int:
 	return 0
 
 
-## Keeps what the run changes and sets the base: the limit lifted, «Авто» held, the real
-## time and weather set aside, the clock stopped.
+## Keeps what the run changes and sets the base: every setting and playtest switch that tells on the frames as the game
+## comes (BenchSettings), so that runs of any device and day are set side by side whatever its player has turned on;
+## «Авто» held, the clock stopped.
 func _remember() -> void:
 	var s = game.settings
 	var clock = game.clock
-	_saved_values = s.values.duplicate(true)
-	# Whatever saves the settings meanwhile (a turn of the camera) saves the player's own.
-	s.saved_over = _saved_values
-	_saved_map = s.shadow_map
-	_saved_boost = s.time_boost
+	# The player's own aside (done already in the benchmark's world, SaveChoice.choose_world); whatever saves the settings
+	# meanwhile (a turn of the camera) saves those.
+	BenchSettings.set_aside(s)
+	_own = BenchSettings.differing(s)
 	_saved_hour = clock.time_of_day * 24.0
 	_saved_weather = -1 if clock.weather_auto else clock.weather
 	_saved_clock = {}
@@ -621,24 +615,20 @@ func _remember() -> void:
 	_hidden_here = []
 	_saved_hands = []
 	_fire_lit = false
-	_base_values = _saved_values.duplicate(true)
-	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
-	_base_values.vsync = 0
+	# No limit of frames, vsync on, «высокое» as the game comes, but held: «Авто» would move it.
+	_base_values = s.values.duplicate(true)
 	_base_values.auto_quality = false
 	# The settings' tabs are opened with every row, whatever the player's windows show (MainOptions).
 	_base_values.all_settings = true
-	if _cheats:
-		_base_values.real_time = false
-		_base_values.real_weather = false
+	_base_map = s.shadow_map
 	s.values.merge(_base_values, true)
 	if _cheats:
 		s.time_boost = 0.0
 	# Nothing harms the player meanwhile (sent with the settings by apply, Settings.send_cheats).
-	_saved_safe = {}
 	for k: String in SAFE:
-		_saved_safe[k] = s.get(k)
 		s.set(k, SAFE[k])
 	s.apply()
+	_base_image = game.view.image_size
 
 
 ## The lights with a real shadow now light what PixelView.lit_by_shadow says (moving_lit changed).
@@ -661,12 +651,7 @@ func _restore() -> void:
 		game.chunks.steady = false
 	_undo({})
 	var s = game.settings
-	s.values.merge(_saved_values, true)
-	s.saved_over = {}
-	s.shadow_map = _saved_map
-	s.time_boost = _saved_boost
-	for k: String in _saved_safe:
-		s.set(k, _saved_safe[k])
+	BenchSettings.take_back(s)
 	s.apply()
 	s.save()
 	# The benchmark's world is left as it is: the game starts again where the run was started.

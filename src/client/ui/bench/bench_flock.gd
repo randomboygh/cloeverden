@@ -14,7 +14,10 @@ const ROW := 6
 const STEP := 3
 
 var _life
+var _actions
 var _put := []
+## What lay on the ground before them (WorldCells.drops): the things by chunk.
+var _lay := {}
 
 
 ## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
@@ -33,6 +36,9 @@ static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 		return null
 	var out := new()
 	out._life = game.session.wildlife
+	out._actions = game.session.actions
+	for key: Vector2i in out._life.world.drops:
+		out._lay[key] = out._life.world.drops[key].duplicate()
 	var yard = game.session.yard
 	var looks: int = maxi(1, AiRules.SPECIES[kind].breeds.size())
 	var owner: int = WorldActions.owner_id(game.host.player)
@@ -70,8 +76,23 @@ static func _tack(kinds: Array) -> Array:
 	return out
 
 
+## Takes the animals out of the world with all they have on and carry, and what they brought and laid down: one gone in its
+## tack leaves that lying (Riding), and the donkeys' carts and loads of carts stood in the picture of every case after
+## theirs (0.6.1982: 22 fps where there had been 60).
 func drop() -> void:
 	for a in _put:
+		a.saddle = []
+		a.bags = null
+		a.carries = ""
 		if not a.gone:
 			_life._remove(a)
 	_put.clear()
+	var drops: Dictionary = _life.world.drops
+	for key: Vector2i in drops.keys():
+		var lay: Array = _lay.get(key, [])
+		var had: int = drops[key].size()
+		for i in range(had - 1, -1, -1):
+			if not lay.any(func(d: Array) -> bool: return is_same(d, drops[key][i])):
+				_life.world.take_drop(key, i)
+		if drops.get(key, []).size() != had:
+			_actions.drops_changed.emit(key)

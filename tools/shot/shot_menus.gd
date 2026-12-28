@@ -21,7 +21,6 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			# Looks picked on «Персонаж» (not kept on the device).
 			setup._character.looks = setup._character.Looks.clean(shot.looks)
 			setup._character._show_looks()
-			setup._character.choices.refresh()
 		if not (shot.setup is String and shot.setup == "character"):
 			setup.show_tab(1)
 			if shot.setup is String:

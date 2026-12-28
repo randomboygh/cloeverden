@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/ostrich/bundle.yaml
+"[animals.ostrich.bundle]": "Страусы"
+
+# content/animals/ostrich/data/creatures.yaml
+"[animals.creatures.ostrich]": "Страус"
+
+# content/animals/ostrich/data/items.yaml
+"[animals.items.ostrich_nest]": "Гнездо страуса"
+"[animals.items.ostrich_nest.about]": "Широкая ямка в земле, а в ней яйца. Пока они есть, страусы держатся рядом и бьют ногой того, кто подойдёт."
+"[animals.items.ostrich_egg]": "Яйцо страуса"
+"[animals.items.ostrich_egg.about]": "Одного хватит на целую сковороду: яичница на четверых или большой омлет."
+"[animals.items.ostrich_carcass]": "Туша страуса"
+"[animals.items.ostrich_carcass.about]": "Разделайте ножом: будет мясо и целая охапка перьев."
+
+# content/animals/ostrich/data/recipes.yaml
+"[animals.recipes.raw_meat_from_ostrich_carcass]": "Сырое мясо (разделать страуса)"
+"[animals.recipes.fried_eggs_from_ostrich_egg]": "Яичница (яйцо страуса)"
+"[animals.recipes.omelette_from_ostrich_egg]": "Омлет (яйцо страуса)"
+
+# content/animals/ostrich/data/sounds.yaml
+"[animals.sounds.ostrich]": "Страус: уханье"
+"[animals.sounds.ostrich_hiss]": "Страус: шипение"

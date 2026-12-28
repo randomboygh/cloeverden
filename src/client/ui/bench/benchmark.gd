@@ -4,8 +4,8 @@ extends "res://src/client/ui/bench/bench_measure.gd"
 ## then writes a report of where the frames drop, for whoever looks for what to make
 ## lighter. Which cases a run times are its kinds' (BenchPlans, the part before this one: a general run of a few
 ## minutes, and one for each kind of situation: the shadows, the graphics, the weather, the water, the world's
-## building, any of them together; the user's asks 2026-12-13), each one change from the base (the player's own
-## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day, a weather, a graphics
+## building, any of them together; the user's asks 2026-12-13), each one change from the base (the
+## settings as the game comes, the player's own set aside: BenchPut._remember; a forest, noon, clear weather, the camera as it is): the time of day, a weather, a graphics
 ## setting, parts of the picture hidden (RenderToggles), the shaders changed (BenchShaders), vsync, a torch in hand,
 ## a forest fire round the player (Cheats «wildfire»), a place, the world built while walking (_walk).
 ##
@@ -34,8 +34,8 @@ extends "res://src/client/ui/bench/bench_measure.gd"
 ## Cheats «weather_now»), for MEASURE_MS of frames timed on the clock (PerfPanel.on_frame:
 ## the frame and its parts, the game's code (with what of it is held to the chunks' budgets), the engine, the
 ## drawing (with the renderer's own time on the CPU and the GPU, _measure_drawing) and the rest) with the
-## renderer's counts. The frame-rate limit is lifted, «Авто» quality held and the real
-## time and weather set aside for the run; the clock stops, the camera does not drift (_process).
+## renderer's counts. The player's settings are set aside for those of the game as it comes
+## (BenchSettings), «Авто» quality held; the clock stops, the camera does not drift (_process).
 ## Everything goes back as it was at the end: the settings, the clock, the weather with what
 ## it left on the ground (Cheats «weather_state»), the player to where they stood. A tap on
 ## the line over the screen stops it. Tests run it where the player stands (`stay`), without
@@ -113,6 +113,11 @@ func _process(_delta: float) -> void:
 		elif not _back_in and game.menu != null and game.menu.visible and not game.menu.loading:
 			_show_report = false
 			game.menu.open_benchmark()
+	if not _queued and not in_bench_world():
+		if not _in_world() and not (game.menu != null and game.menu.visible and not game.menu.loading):
+			return
+		# Back where a run was started, or where one left in the middle led: the playtest switches never saved too.
+		BenchSettings.give_back(game.settings)
 	if not running and not _queued and not _show_report:
 		# Asleep until a run starts or is queued (start, _to_bench_world, the run's end).
 		set_process(false)
@@ -250,6 +255,7 @@ func _to_bench_world() -> void:
 	BenchLand.come_to = "forest" if _quick() else "spawn"
 	if _back_in:
 		game.save.flush()
+	BenchSettings.leave(game.settings)
 	game.save.get_script().bench_next = true
 	Journal.info("perf", "benchmark: to its world")
 	game.restart(true)

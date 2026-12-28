@@ -174,7 +174,7 @@ func _test_growth() -> void:
 	who.item = "tools:stone_hoe"
 	clock.season = 1
 	# Rain wets the open beds, not those under a roof; a dry time dries them.
-	var roofed := Vector3i(14, 1, 14)
+	var roofed := Vector3i(13, 1, 13)
 	actions.dig_at(who, roofed, Vector3i.UP)
 	w.set_cell(roofed.x, 4, roofed.z, Mat.STONE)
 	var open := Vector3i(13, 1, 12)
@@ -1218,7 +1218,7 @@ func _test_greenhouse() -> void:
 	_check(Placed.size_of("tools:greenhouse") == 4, "a greenhouse takes four by four cells")
 	who.item = "tools:stone_hoe"
 	var inside := Vector3i(10, 1, 10)
-	var outside := Vector3i(16, 1, 10)
+	var outside := Vector3i(14, 1, 10)
 	for c: Vector3i in [inside, outside]:
 		actions.dig_at(who, c, Vector3i.UP)
 	var e := placed.put("tools:greenhouse", Vector3i(9, 2, 9))
@@ -1408,6 +1408,7 @@ func _test_pecked() -> void:
 	for i in 2:
 		for x in range(4, 28):
 			var c := Vector3i(x, 1, 4 + i * 8)
+			who.position = (Vector3(c) + Vector3(0.5, 1.0, 1.5)) * WorldData.CELL
 			actions.dig_at(who, c, Vector3i.UP)
 			actions.plant_at(who, GRAIN, c)
 			actions.wet(c, clock.now() + 100.0)
@@ -1428,6 +1429,7 @@ func _test_pecked() -> void:
 	for i in 2:
 		w.drops.clear()
 		for c: Vector3i in rows[i]:
+			who.position = (Vector3(c) + Vector3(0.5, 1.0, 1.5)) * WorldData.CELL
 			actions.dig_at(who, c, Vector3i.UP)
 		for k: Vector2i in w.drops:
 			for d: Array in w.drops[k]:

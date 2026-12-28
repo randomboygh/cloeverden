@@ -68,8 +68,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   left there (`_in_danger`): with no way to the goal it goes to the nearest safe ground (`_to_safety`,
   «[walk_to_safe_ground]»), and where the search takes over `OUT_FIRST_MS` it does so first (`_out_first`; a far walk
   goes on from the shore). Stuck (no nearer along the way left) for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]».
-  The axe reaches only the cells beside the body (`reach` 3, counted to the trunk wherever the crown was tapped:
-  `ActionsDig.dig_at`). Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`), `walks_test.gd` (slants, leaps, the wider search, out of the water);
+  The reaches (`reach` of the tool, cells from the body's middle; the user's picks 2026-12-28): the axe 3, bare hands, a sword,
+  a sickle and a watering can 4, a pickaxe, a shovel, a scythe and a hoe 5. The axe and the hands count it to the trunk wherever
+  the crown was tapped (`ActionsDig.worked_cell`); things lying or set down are taken and used within `HAND_REACH` 2.5 units,
+  chests and other stores are opened, shown in the bag and crafted from within `STORE_REACH` 5 units (`Stock.REACH`,
+  `Gathering.reach_of`; a station with slots is still walked up to), building stays at `Tools.PLACE_REACH` 10 cells. Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`), `walks_test.gd` (slants, leaps, the wider search, out of the water);
   shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
 - `src/client/input/thing_press.gd` — a finger pressed on a thing (a chest, a station, a door, a sign, a bed, what lies on
   the ground, a boat; `Gathering.target_at`), out of the modes only: what the tap does is done as the press lifts over it,

@@ -19,7 +19,8 @@ extends "res://src/shared/world/world_gen.gd"
 ##                                      upper point opens on the top of a grassy mound
 ##   bushes     x 62..96,   z -9..5     rows of raspberries, blueberries, shrubs and
 ##                                      mixed, three cells apart, in the open
-##   forest     x -46..-12, z -10..10   rows of oaks and spruces 8 cells apart, rows of bushes
+##   forest     x -46..-12, z -12..12   rows of oaks and spruces 8 cells apart (the spruces' farther
+##                                      off, their low boughs reach 9 cells), rows of bushes
 ##   materials  x 16..48,   z -10..10   strips of every top, 4 cells deep
 ##   hut        x 50..58,   z -4..4     plank walls with a door, a stone roof
 ##   pond       x -44..-14, z 14..38    water 1, 2, 3 and 5 cells deep over sand
@@ -895,8 +896,8 @@ func plan_trees() -> Array:
 		out.append([x, -7, oak])
 		out.append([x, 7, oak])
 	for x in range(-29, -12, 8):
-		out.append([x, -7, spruce])
-		out.append([x, 7, spruce])
+		out.append([x, -11, spruce])
+		out.append([x, 11, spruce])
 	# A tree of each species in the middle of its pen of the plant garden.
 	for i in Trees.SPECIES.size():
 		var m := garden_middle(0, i)

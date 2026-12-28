@@ -5,15 +5,18 @@ Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_strikes.gd` (the blo
 Backlog 2ав.2, decision 375; the look approved by the user from a film on 2026-12-28.
 
 **Purpose.** Each kind has a blow of its own, made ready in plain sight: whoever steps out of its way in time is whole. How much a
-bite takes is as it was (`bite`).
+bite takes is as it was (`bite`). One with `bite_ill` (the scorpion) gives that illness too, unless a shield took all of it, and is done after one bite.
 
 - **A blow** goes `charge` (gets near) → `windup` (`windup` seconds, turned to its foe, the first `rears` attack frames) → `rush`
   or `bite` → `spent` (out of breath). Its way (`Animal.aim`) is fixed `LOCKS` 0.2 s before the wind-up ends, a little ahead of one
   who walks (`LEADS`). A blow it takes does not break these states off (`hurt`). The kind's `strike`:
   - `rush` (the boar, the bull, the billy goat): begun within `RUSH_FROM`; it paws the ground, then runs straight on, `RUSH_PAST` beyond the one it
     aimed at, and hits whoever is in its way once; what stops it stuns it (`STUNNED`).
-  - `sweep` (the bear): rears up, coming on slowly, and strikes all within `SWEEP_REACH` before it (`SWEEP_CONE`).
+  - `sweep` (the bear): rears up, coming on slowly till `SWEEP_STOPS` from its foe (it pushes nobody), and strikes all within
+    `SWEEP_REACH` before it (`SWEEP_CONE`).
   - `leap` (the wolf): goes round the person at `RING` (`circle`) and leaps from there; of a flock one at a time (`_its_turn`).
+  - `lunge` (the crocodile): throws itself straight at the person from `POUNCE_FROM`, a leap with no going round. With `ambush` it gives no
+    warning, gets at those in the water and at its edge and lets go of one who went off from it ([bog.md](bog.md)).
   - none: bites where it stands, `BITE_REACH` past both bodies.
 - **A spear held out** (`_spear_set`): one who stands with a spear drawn for `SPEAR_SET` 0.35 s and turned to the beast stops a rush
   or a leap: the beast is stunned and wounded by three blows' worth (`ActionsFight.spit`, wear 3). Event `spitted`.

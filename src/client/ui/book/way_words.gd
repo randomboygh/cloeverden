@@ -58,11 +58,12 @@ static func hint(key: String, k, room := 0.0) -> String:
 
 ## The ways to item `id` as the hint tells them, of ContentWays.to_item: only from what is in the world by itself or is
 ## had in the bag; what bare hands mow is gathered; a crop comes of its seeds; a by-product, with no other way, of a
-## recipe known, or else of what the recipe that gives the most of it takes (a hide of a carcass, so of the hunt).
+## recipe known, or else of what the recipe that gives the most of it takes, one of a single kind's body (a moose's)
+## only where no other gives it (a hide of a carcass, so of the hunt).
 static func _ways_to(id: String, k) -> Array:
 	var ways := ContentWays.shared()
 	var out := []
-	var most := 0.0
+	var most := [0, 0.0]
 	var gives := {}
 	var known := []
 	for w: Dictionary in ways.to_item(id):
@@ -71,8 +72,12 @@ static func _ways_to(id: String, k) -> Array:
 			if k.knows(r):
 				known.append(w)
 			for e: Dictionary in r.also:
-				if e.item == id and e.chance * e.count > most and not r.needs.is_empty():
-					most = e.chance * e.count
+				if e.item != id or r.needs.is_empty():
+					continue
+				# (Two kinds are enough: past that the amount decides.)
+				var hunted: int = mini(ways.to_item(r.needs.keys()[0]).filter(func(way: Dictionary) -> bool: return way.via == "hunt").size(), 2)
+				if [hunted, e.chance * e.count] > most:
+					most = [hunted, e.chance * e.count]
 					gives = r
 			continue
 		if not (TEXTS.has(w.via) or ALONE.has(w.via)) or w.via == "melt":

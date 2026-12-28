@@ -1,0 +1,50 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/monitor.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_dry.py, dry_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the attack, the limp, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# The desert monitor lizard: comes to carrion from afar (`nose`, `forages`), and fed it lies in the sun. It lets people be (`patient`)
+# and bites only the one who hit it, its tongue out first (`warns`).
+- id: monitor
+  title: "[animals.creatures.monitor]"
+  mass: 8
+  diet: [meat]
+  speed: 4.6
+  sight: 9
+  human_wariness: 0.45
+  patient: true
+  active: day
+  hunger_days: 2
+  waters: false
+  count: 5
+  brood: 2
+  sprite: monitor
+  frames: 61
+  walk: 12
+  attack: 6
+  warns: 2
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.6
+  breathes: true
+  kneel: 2
+  biomes: [biomes:desert, biomes:rocky_desert, biomes:red_rocks]
+  nose: 36
+  forages: [meat]
+  calls: monitor
+  alarm: monitor
+  health: 9
+  coat: none
+  track: small_paw
+  carcass: small_carcass
+  bite: 4
+  windup: 0.5
+  rears: 2

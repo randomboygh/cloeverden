@@ -22,6 +22,8 @@ STAR_AROUND = 8
 STAR_UP = 5
 CONE_UP = 10
 STAR_WIDEN = 1.0 / np.cos(np.pi / STAR_AROUND)
+CROWD = 4
+CROWD_WIDEN = 1.2
 INSIDE = 0.9
 KIND_CORE = (2, 3)
 KIND_TUBE = 4
@@ -94,14 +96,15 @@ def reach(mid, d, tri):
 CONE = np.cos(np.radians(30.0))
 
 
-def star(pts, many, cone=False):
+def star(pts, many, cone=False, crowd=False):
     """A star round the middle of points `pts` (n, 3): a grid of ways (fewer for `many` false), each as far as the
     points reach that way (the farthest one's projection among those within CONE of it), a way none reaches as near
-    as the star reaches anywhere; None for too few points."""
+    as the star reaches anywhere; None for too few points. One of a `crowd` of lumps (more than CROWD in a crown) is an
+    octahedron: they cover each other, the cards round them give the edge."""
     if len(pts) < 4:
         return None
     mid = (pts.min(0) + pts.max(0)) * 0.5
-    nu, nv = (STAR_AROUND, CONE_UP if cone else STAR_UP) if many else (6, 4)
+    nu, nv = (STAR_AROUND, CONE_UP if cone else STAR_UP) if many else ((4, 2) if crowd else (6, 4))
     d = ways(nu, nv)
     v = pts - mid
     n = np.linalg.norm(v, axis=1)
@@ -117,7 +120,7 @@ def star(pts, many, cone=False):
     r[0, :] = r[0].max()
     r[-1, :] = r[-1].max()
     r[:, -1] = r[:, 0]
-    return mid, d, r * STAR_WIDEN
+    return mid, d, r * (CROWD_WIDEN if crowd and not many else STAR_WIDEN)
 
 
 def inside(p, stars):
@@ -189,7 +192,7 @@ def shade(lk):
     stars = []
     new = {f: [] for f in FIELDS}
     for g, pp in zip(groups, pts):
-        s = star(np.array(pp), len(g) >= 64, cone)
+        s = star(np.array(pp), len(g) >= 64, cone, len(groups) > CROWD)
         if cone and s is not None:
             # A cone's tiers lie far from its middle up and down: a way's farthest hit on the core itself (the points
             # within CONE of a way reach out past the tiers' notches).

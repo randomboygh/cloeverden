@@ -1747,10 +1747,16 @@ func _test_window() -> void:
 		w.fit()
 		_check(w.size == host.size, "a window covers the screen")
 		if tall:
-			_check(w.panel.position.y == KitWindow.MARGIN, "a panel taller than the screen stands at its top (the keyboard is up)")
+			_check(w.panel.position.y == KitWindow.MARGIN, "a panel taller than the screen stands at its top")
 		else:
 			_check(absf(w.panel.position.y - (host.size.y - w.panel.size.y) * 0.5) <= 1.0, "a short one stands in the middle")
 		host.free()
+	# Over the phone's keyboard a window moves up whole (KeysLift): in its place where it is clear of it, wholly in sight
+	# where it fits, else its top or its field, never farther than the keyboard is high.
+	for c: Array in [["clear", 100, 300, 200, 600, 0], ["fits", 150, 650, 300, 600, 58], ["tall, field high", 100, 900, 200, 600, 92],
+			["tall, field low", 100, 900, 800, 600, 238], ["no keyboard", 100, 900, 800, 1000, 0], ["at the end", 100, 990, 980, 600, 400]]:
+		var up: float = KitWindow.KeysLift.lift(Rect2(0, c[1], 300, c[2] - c[1]), Rect2(10, c[3], 200, 30), Rect2(0, 0, 300, c[4]), 1000.0)
+		_check(is_equal_approx(up, c[5]), "a window over the keyboard, %s: %s up, wanted %s" % [c[0], up, c[5]])
 	# A window of a set width keeps it whatever it shows (a long note, a list's bar),
 	# and a text straight in its column keeps the rows' room from the frame.
 	var screen := Control.new()
@@ -2997,6 +3003,58 @@ func _test_bag_switches_kept() -> void:
 	next.load()
 	_check(states.call(next) == [3, 1, 0, 1, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
+
+
+## A benchmark plays with the settings and the playtest switches as the game comes, all but those that cost no frame
+## (BenchSettings); a save meanwhile keeps the player's own, and they come back after, the switches never saved too.
+func _test_settings_aside() -> void:
+	var Aside := Benchmark.BenchSettings
+	var was: String = Settings.path
+	Settings.path = "user://test_settings_aside.cfg"
+	var s := Settings.new(null)
+	var mine := {"auto_quality": false, "pixel_scale": 4, "shadow_quality": 0, "fps_limit": 3, "outlines": 0, "ui_size": 4,
+		"auto_torch": true, "camera_turn": 3, "crt": 2, "language": "ru", "sound_volume": 0, "window_mode": 2, "world_seed": 7}
+	s.values.merge(mine, true)
+	s.shadow_map = 3
+	s.player_speed = 4.0
+	s.no_hunger = true
+	var own: Dictionary = s.values.duplicate(true)
+	Aside.set_aside(s)
+	var kept: Array = mine.keys().filter(func(k: String) -> bool: return s.values[k] == mine[k])
+	_check(kept == ["language", "sound_volume", "window_mode", "world_seed"] and s.values.pixel_scale == Settings.DEFAULTS.pixel_scale
+		and s.shadow_map == Settings.default_shadow_map() and s.player_speed == 1.0 and not s.no_hunger,
+		"what tells on the frames is as the game comes: kept %s" % [kept])
+	_check(Aside.differing(s).size() == mine.size() - kept.size() + 3 and Aside.differing(s).pixel_scale == 4 and Aside.differing(s).shadow_map == 3,
+		"the report knows what was the player's: %s" % [Aside.differing(s)])
+	s.values.pixel_scale = 0
+	s.save()
+	Aside.set_aside(s)
+	var next := Settings.new(null)
+	next.load()
+	_check(next.values == own, "a save in the middle of a run keeps the player's own")
+	Aside.take_back(s)
+	_check(s.values == own and s.shadow_map == 3 and s.player_speed == 4.0 and s.no_hunger and s.saved_over.is_empty()
+		and Aside.differing(s).is_empty(), "and all are back after the run")
+	_check(Aside.KEPT.all(func(k: String) -> bool: return Settings.DEFAULTS.has(k)), "every setting kept is one there is")
+	# By the benchmark's world: the game starts anew there and back, the switches of before are carried over.
+	Aside.leave(s)
+	next = Settings.new(null)
+	next.load()
+	Aside.set_aside(next)
+	_check(not Aside.next and next.shadow_map == Settings.default_shadow_map() and Aside.differing(next).shadow_map == 3,
+		"in its world the switches of before are known")
+	var game := {"menu": {"alone": true}}
+	Aside.take_back(next)
+	next = Settings.new(game)
+	var dev: bool = Settings.testing_unlocked
+	Settings.testing_unlocked = true
+	Aside.give_back(next)
+	Settings.testing_unlocked = dev
+	_check(next.shadow_map == 3 and next.player_speed == 4.0 and Aside._left.is_empty(), "and given back where it was started")
+	for file: String in [Settings.path, Settings.path + ".bak"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	Settings.path = was
 
 
@@ -4716,6 +4774,7 @@ class _BenchSettings:
 	var values := {"shadow_quality": 3, "pixel_scale": 2, "water_fx": 1, "sun_rays": true}
 	var shadow_map := 0
 	var noclip := false
+	var DEFAULTS := {}
 	var SHADOW_MAPS := [1024, 2048]
 	var QUALITIES := [{}, {}, {}]
 	var PIXEL_SIZES := [1, 1.5, 2, 3]

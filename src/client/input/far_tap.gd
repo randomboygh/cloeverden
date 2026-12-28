@@ -167,9 +167,9 @@ func _to_cell(hit: Dictionary, works: bool) -> Dictionary:
 	if tree != null:
 		var trunk: Vector3i = actions.trunk_cell(game.character, tree)
 		if works and word[1]:
-			# Chopped at its trunk, the one cell of it the axe must be near (WorldActions.dig_at).
+			# Chopped and shaken from by its trunk (WorldActions.worked_cell); the axe strikes the trunk itself.
 			var goal := trunk if Tools.can_chop(t) else cell
-			return _within(_mid(goal), t.reach * CELL, goal, c.work_again.bind(c.active, goal, hit.normal), word)
+			return _within(_mid(actions.worked_cell(game.character, cell, t)), t.reach * CELL, goal, c.work_again.bind(c.active, goal, hit.normal), word)
 		return {} if _flat(trunk) <= NEAR else _up_to(_mid(trunk), trunk, _beside.bind(_mid(trunk), BESIDE), word, then, _able.bind(trunk, t.reach))
 	if works and Tools.mows(t) and actions.can_mow(cell, t) and (t.tool == "scythe" or actions.picking(cell) != ""):
 		return _within(_mid(cell), t.reach * CELL, cell, then, word)
@@ -310,7 +310,9 @@ func _reached(thing: Dictionary) -> bool:
 
 ## How far the hands reach for `thing`, in world units, as Gathering.target_at.
 func _reach_of(thing: Dictionary) -> float:
-	return game.controls.tool_record().reach * CELL if thing.has("bush") else float(game.gathering.REACH)
+	if thing.has("bush"):
+		return game.controls.tool_record().reach * CELL
+	return float(game.gathering.reach_of(thing.prop) if thing.has("prop") else game.gathering.REACH)
 
 
 ## How far `cell` is from the body across the ground, in cells.

@@ -1,0 +1,37 @@
+# What the ostriches give: the nest a family lays on its land (`lair`, the fields as in content/animals/dens), a store whose
+# eggs are seen in it (`storage`, `fill_models`) and taken by hand while the family is away or driven off (WildlifeHomes);
+# the egg, as much as eight of a hen; the bird killed, plucked and butchered. Drawn by tools/art/voxel_dry_art.gd.
+- id: ostrich_nest
+  title: "[animals.items.ostrich_nest]"
+  description: "[animals.items.ostrich_nest.about]"
+  weight: 100.0
+  stack: 1
+  icon: ostrich_nest
+  model: ostrich_nest
+  prop: ostrich_nest
+  furniture: true
+  lair: true
+  storage: 1
+  open_to_all: true
+  fill_models: 4
+  source: special
+- id: ostrich_egg
+  title: "[animals.items.ostrich_egg]"
+  description: "[animals.items.ostrich_egg.about]"
+  weight: 1.4
+  stack: 4
+  food: 24
+  spoils: 30
+  rots_to: core:rot
+  icon: ostrich_egg
+  model: ostrich_egg
+  anim: eat
+- id: ostrich_carcass
+  title: "[animals.items.ostrich_carcass]"
+  description: "[animals.items.ostrich_carcass.about]"
+  weight: 14.0
+  lures: meat
+  stack: 1
+  model: ostrich_carcass
+  icon: ostrich_carcass
+  gnawed: small_carcass

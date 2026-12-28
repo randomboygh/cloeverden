@@ -26,8 +26,6 @@ const BODY_AHEAD := 2.0
 const BODY_CLOSE := 0.5
 const BODY_CONE := 0.35
 const TAKE_SWING := 0.25
-## Cells a crown spreads round its trunk at most, with the slack (gathering from a tree).
-const TREE_SPREAD := 6
 ## Things shaken off a crown land this far from its trunk's middle (cells, least and most).
 const SHAKE_FROM := 0.8
 const SHAKE_TO := 2.4
@@ -253,7 +251,7 @@ func _fallen(gone: Array[Vector3i], before: Dictionary, alone := true) -> void:
 ## takes a thing off the ground (with the ones lying close to it), {"tree": trunk's
 ## column} gathers from a standing tree, {"bush": cell} does what the tool does to a bush, {"web": cell} takes a spider's web (_take_web).
 ## True if anything was done. A target out of reach (a thing farther than HAND_REACH, a
-## bush beyond the tool's reach, a trunk beyond it and TREE_SPREAD, each with its slack) or of another shape does nothing.
+## bush or a trunk beyond the tool's reach, each with its slack) or of another shape does nothing.
 func gather(who, target: Dictionary) -> bool:
 	if target.has("drop"):
 		var d: Variant = target.drop
@@ -263,9 +261,8 @@ func gather(who, target: Dictionary) -> bool:
 		var col: Variant = target.tree
 		if not col is Vector2i or not world.trees.has(col):
 			return false
-		# The crown spreads round the trunk: across the ground, the tool's reach and the crown's.
-		var from: Vector3 = who.position / CELL
-		if Vector2(col.x + 0.5 - from.x, col.y + 0.5 - from.z).length() > t.reach + TREE_SPREAD:
+		# By its trunk, however wide the crown (the user's ask 2026-12-28: no shaking a tree from 7 m off).
+		if too_far(who, trunk_cell(who, col), t.reach + 2):
 			return false
 		if not _may(who, trunk_cell(who, col), "harvest"):
 			return false

@@ -194,10 +194,13 @@ func _place(spec: Dictionary, around: Vector3, reach: float, tree: bool, tries :
 			if y != -1 and (home == null or y <= 0 or p.distance_to(home) > SHORE or world.leaf_col(x, z) >> y != 0):
 				continue
 		# Not over water or under a crown.
+		elif y == -1 and spec.wades > 0:
+			if shallows(p.x, p.z, spec.wades) <= 0.0:
+				continue
 		elif y <= 0 or world.leaf_col(x, z) >> y != 0:
 			continue
-		# The shore, when it may go there, is where it goes.
-		var score := 1 if spec.swims and y != -1 else 0
+		# The shore, when it may go there, is where it goes; the shallows, for a bird that fishes there.
+		var score := 1 if spec.swims and y != -1 or spec.fishes and y == -1 else 0
 		var loves: Array = spec.get("loves", [])
 		if (not spec.likes.is_empty() or not loves.is_empty()) and y > 0:
 			for plant in Grass.plants_on(world, x, y - 1, z):
@@ -340,7 +343,10 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		"windup", "rush", "bite", "circle", "stalk", "held", "pit":
 			# A blow of its own, round the one it hunts (WildlifeStrikes, WildlifePack), or in a trap (WildlifeTraps).
 			speed = 0.0 if a.idle > 0.0 else speed * a.pace
-		"warn", "spent", "alert", "drink", "den", "sit", "root":
+		"hunt":
+			# One that fishes goes up to its prey step by step (WildlifeShore).
+			speed *= FISHING_PACE if spec.fishes and not a.flying else 1.0
+		"warn", "spent", "alert", "drink", "den", "sit", "freeze", "root":
 			# Stands its ground growling, or its jaws close; looks at who comes, drinks, or roots.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
@@ -411,7 +417,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		ny = a.floor_y
 	else:
 		ny = _look_floor(a, spec, np)
-	if ny > 0.0 and ((spec.swims and not spec.ashore) or absf(ny - a.pos.y) <= _step_of(a, spec)):
+	if ny > 0.0 and ((spec.swims and not spec.ashore) or absf(ny - a.pos.y) <= maxf(_step_of(a, spec), _bank_step(a, spec, np))):
 		if absf(ny - a.pos.y) > MAX_STEP and not diver:
 			a.ledge = LEDGE_TIME
 		if diver:
@@ -476,6 +482,14 @@ func _dive(a: Animal, delta: float) -> void:
 ## DIP at the least.
 func _deepest(a: Animal) -> float:
 	return clampf(a.room - BED_GAP * CELL, DIP * CELL, DEEPEST * CELL)
+
+
+## How high a bank animal `a` gets over into the water at `to` or out of it: a cell more than elsewhere for those who live at its
+## edge (their kind's `basks`, `wades`), so that a pool with steep sides holds nobody.
+func _bank_step(a: Animal, spec: Dictionary, to: Vector3) -> float:
+	if spec.basks <= 0.0 and spec.wades <= 0 or water_top(to.x, to.z) == -INF and water_top(a.pos.x, a.pos.z) == -INF:
+		return 0.0
+	return MAX_STEP + CELL
 
 
 ## How high a sheer step animal `a` of species `spec` goes up or down in its walk, in world units: MAX_STEP, or as many cells as
@@ -628,7 +642,7 @@ static func _catch_reach(a: Animal, b: Animal) -> float:
 func _catch(a: Animal, spec: Dictionary) -> void:
 	if a.state != "hunt" or a.prey == null:
 		return
-	if a.prey.gone or (a.prey.aloft() and not spec.flies):
+	if a.prey.gone or a.prey.state == "freeze" or (a.prey.aloft() and not spec.flies):
 		a.prey = null
 		a.state = "wander"
 	elif a.pos.distance_to(a.prey.pos) < _catch_reach(a, a.prey):

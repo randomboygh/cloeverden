@@ -1,7 +1,8 @@
 extends Control
 ## A window of the UI kit (kit.gd): it covers the whole screen over a shade of what is
 ## behind, its panel in the middle, or at the top when the panel is taller than the
-## screen (the phone's keyboard is up). A window extends this script, calls `build` in
+## screen. The phone's keyboard changes neither its size nor its layout: the window moves up for the field written in
+## (KeysLift). A window extends this script, calls `build` in
 ## its `_ready` with its title, adds its parts to `box` and calls `show_fitted` last;
 ## it lays its parts out for the screen in `layout`. Its head (`make_head`) has the cross in the
 ## right corner, which closes it (`close`), and in the left one the arrow «Назад» while there is a screen of its own
@@ -10,6 +11,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
+const KeysLift := preload("res://src/client/ui/kit/keys_lift.gd")
 ## By a name of its own: windows that write to the journal have a const `Journal`.
 const KitJournal := preload("res://src/shared/log/journal.gd")
 
@@ -49,6 +51,8 @@ var closes := true
 var head_title: Label
 var arrow: Button
 var cross: Button
+## Moves the window up over the phone's keyboard (`build`).
+var lift: KeysLift
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
@@ -76,6 +80,9 @@ var _refit_frame := -1
 ## its parts fill it (0: as wide as its widest part).
 func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group(KeysLift.KeysFit.KEEPS_SIZE)
+	lift = KeysLift.new(self)
+	add_child(lift)
 	# Over the whole window, the camera cutout too.
 	if backdrop.a > 0.0:
 		shade = Shade.new(backdrop)
@@ -194,7 +201,7 @@ func fit() -> void:
 ## Covers the screen, sizes the panel for it (`shape`) and puts it in its place (`stand`).
 func _lay() -> void:
 	var screen: Vector2 = get_parent().size
-	position = Vector2.ZERO
+	position = Vector2(0.0, -lift.up if lift != null else 0.0)
 	size = screen
 	shape(screen)
 	stand()
@@ -203,8 +210,8 @@ func _lay() -> void:
 ## Lets the window lay its parts out for a screen `screen` large (`layout`) and finds how large it is drawn. A screen
 ## with less room than the window takes (a large interface on a phone: 300 or 240 UI pixels on its short side)
 ## is laid out for as if it were larger, and the panel drawn as much smaller (Kit.shrink): its rows keep
-## the kit's widths (Kit.WIDTH) and nothing of it is past the screen's edges. The phone's keyboard takes
-## room from `layout` alone: the letters stay as large.
+## the kit's widths (Kit.WIDTH) and nothing of it is past the screen's edges. Where the screen is made lower for the
+## chat's keyboard, that takes room from `layout` alone: the letters stay as large.
 func shape(screen: Vector2) -> void:
 	var up := Kit.up_of(self)
 	var tall := maxf(screen.y, get_viewport_rect().size.y / up) if is_inside_tree() else INF

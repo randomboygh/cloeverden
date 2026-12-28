@@ -53,6 +53,7 @@ const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
+const BuildQueue := preload("res://src/client/view/build_queue.gd")
 
 ## The mixes of lights: [the sun's shadow, a light without a shadow (the torch, the far
 ## fires), the layers the nearest fire's real shadow falls from (0 without one), whether
@@ -155,6 +156,10 @@ var passes := true
 var stages: Array = []
 var stages_total := 0
 var stage_cast := 0
+## On Mobile (start, ask): the engine builds the kinds' shaders on its worker threads, hidden as they are, and none is drawn
+## till it has come to the last one (_built_beside), so the picture goes on meanwhile. Null once they are built.
+var beside: BuildQueue
+var beside_ms := 0
 ## Ahead: every kind of a mix in one frame (start's `software`), or `batch` of them (FEW), 0 for by their code.
 var all_at_once := false
 var batch := 0
@@ -241,13 +246,43 @@ func start(software := false, anew := false, built := false) -> void:
 	game.perf.mark("warm-up")
 	all_at_once = software
 	batch = FEW if built else 0
+	began_us = Time.get_ticks_usec()
+	gl_start = _gl_totals()
+	gl_last = gl_start
+	if passes:
+		_begin()
+	else:
+		_build_beside()
+
+
+## On Mobile: nothing is drawn yet, the view neither: its first drawing asks for the programs of all the kinds, and waits for
+## the code of those shaders that are new.
+func _build_beside() -> void:
+	beside = BuildQueue.new()
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## Whether the engine's threads have come to all the kinds of the hidden view, asked every frame: first to their shaders'
+## code, then, the view drawn with nothing shown, to the driver's programs. At once where there is nothing to wait for.
+func _built_beside() -> bool:
+	if beside == null:
+		return true
+	if not beside.passed():
+		return false
+	if viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		return false
+	beside = null
+	return true
+
+
+## Ahead: the first kinds of the first mix.
+func _begin() -> void:
+	start_frame = Engine.get_process_frames()
+	step_us = Time.get_ticks_usec()
 	_next_window()
 	_say()
 	_begin_mix(ahead[0])
-	began_us = Time.get_ticks_usec()
-	step_us = began_us
-	gl_start = _gl_totals()
-	gl_last = gl_start
 	_show_more(ahead[0], all_at_once)
 
 
@@ -262,12 +297,15 @@ func ask(apart := false) -> Array:
 	_make_windows([[MapShader, false], [MapSkyShader, false]] + ([[GradeShader, false]] if apart else []))
 	if not apart:
 		_next_window()
+	elif not passes:
+		_build_beside()
 	return wanted()
 
 
-## Draws the next of the windows' shaders (`ask`, `apart`), and nothing else; false when none is left.
+## Draws the next of the windows' shaders (`ask`, `apart`), and nothing else, once what is built beside is there; false when
+## none is left.
 func ask_window() -> bool:
-	return _next_window()
+	return not _built_beside() or _next_window()
 
 
 ## Draws nothing till it is asked again (ask_for, ask_window).
@@ -326,10 +364,11 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 ## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
 ## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24). So the shade on
 ## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of, and the light round lava and crystals (GlowSkin).
+## The blueprint's ghosts (PlanBlocks.ghost_material) are seen in the build mode alone and cast nothing.
 func _add_faces(kinds: Dictionary) -> void:
 	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
 		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND | PixelView.LAYER_DRIFTS],
-		[WindowGlow.shared_material(), PixelView.LAYER_THINGS]]
+		[WindowGlow.shared_material(), PixelView.LAYER_THINGS], [game.ghost_mat, 1]]
 	if game.chunks != null and game.chunks.haze_material() != null:
 		faces.append([game.chunks.haze_material(), PixelView.LAYER_UNLIT])
 	var drawn: Array[MeshInstance3D] = []
@@ -338,7 +377,7 @@ func _add_faces(kinds: Dictionary) -> void:
 		face.mesh = face_mesh()
 		face.material_override = m[0]
 		face.layers = m[1]
-		if m[1] == PixelView.LAYER_UNLIT:
+		if m[1] == PixelView.LAYER_UNLIT or m[0] == game.ghost_mat:
 			face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		drawn.append(face)
 	drawn.append(FloorShadeMesh.sample())
@@ -898,6 +937,8 @@ func _time_frame() -> void:
 func _summarize() -> void:
 	var total := (Time.get_ticks_usec() - began_us) / 1000000.0
 	var line := "Warm-up: %.1f s, %d mixes x %d kinds in %d frames" % [total, ahead_total, copies.size(), frames]
+	if beside_ms > 0:
+		line += ", %.1f s of it waiting for the engine's threads" % (beside_ms / 1000.0)
 	var entries := ShaderEntries.told()
 	if entries != "":
 		line += "; " + entries
@@ -928,6 +969,11 @@ func step() -> bool:
 	# The freeze log names these frames: their shaders are the warm-up's own, built
 	# behind the loading screen (a phone's log showed them as if missed, 2026-11-15).
 	game.perf.mark("warm-up")
+	if beside != null:
+		if _built_beside():
+			beside_ms = (Time.get_ticks_usec() - began_us) / 1000
+			_begin()
+		return false
 	_time_frame()
 	var window := _next_window()
 	if not _all_shown():

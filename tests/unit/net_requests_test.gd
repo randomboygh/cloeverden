@@ -372,29 +372,34 @@ func _test_requests_knowledge() -> void:
 	host.flush(net)
 
 
+## What was told without what goes out by the machine's clock whatever happened (PlayerLink.CLOCK_EVERY, TRAILS_EVERY).
+func _by_itself(told := events) -> Array:
+	return told.filter(func(e: Array) -> bool: return not e[0] in [Protocol.CLOCK, Protocol.TRAIL])
+
+
 func _test_requests_flush() -> void:
 	events.clear()
 	host.flush(net)
-	_check(events.is_empty(), "a flush with nothing changed sends nothing")
+	_check(_by_itself().is_empty(), "a flush with nothing changed sends nothing")
 	a.vitals.stamina -= 1.0
 	host.flush(net)
-	_check(events.size() == 1 and events[0][0] == Protocol.VITALS and events[0][1][2] == a.vitals.stamina,
+	_check(_by_itself().size() == 1 and _by_itself()[0][0] == Protocol.VITALS and _by_itself()[0][1][2] == a.vitals.stamina,
 		"the body's state goes out when it changes, by itself")
 	events.clear()
 	a.vitals.see_visions(30.4)
 	host.flush(net)
-	_check(events.size() == 1 and events[0][0] == Protocol.VITALS and events[0][1][10] == 31,
+	_check(_by_itself().size() == 1 and _by_itself()[0][0] == Protocol.VITALS and _by_itself()[0][1][10] == 31,
 		"visions go out in whole seconds left")
 	events.clear()
 	a.vitals.visions -= 0.2
 	host.flush(net)
-	_check(events.is_empty(), "less than a second of visions gone sends nothing")
+	_check(_by_itself().is_empty(), "less than a second of visions gone sends nothing")
 	a.vitals.visions = 0.0
 	host.flush(net)
 	events.clear()
 	a.vitals.spores_in(7.4)
 	host.flush(net)
-	_check(events.size() == 1 and events[0][0] == Protocol.VITALS and events[0][1][14] == 8,
+	_check(_by_itself().size() == 1 and _by_itself()[0][0] == Protocol.VITALS and _by_itself()[0][1][14] == 8,
 		"spores in the eyes go out in whole seconds left")
 	a.vitals.spores = 0.0
 	host.flush(net)
@@ -407,7 +412,7 @@ func _test_requests_chest() -> void:
 	chest = placed.at(cell).items
 	_check(chest != null and placed.at(Vector3i(11, 2, 10)).is_empty(), "a thing placed is found by its north-west cell")
 	host.flush(net)
-	_check(events == [[Protocol.PROP, [placed.record(placed.at(cell))]]] and copy.at(cell).item == "tools:chest"
+	_check(_by_itself() == [[Protocol.PROP, [placed.record(placed.at(cell))]]] and copy.at(cell).item == "tools:chest"
 		and copy.at(cell).items != null and copy.chest_items == copy.at(cell).items and w.blockers.has(cell),
 		"the thing placed reaches the client's copy with its cells")
 	events.clear()
@@ -751,6 +756,21 @@ func _test_requests_reach() -> void:
 		and net.request(Protocol.PROP_TAKE, [far_cell]).value == false and far_chest.count("resources:stone") == 1
 		and not placed.at(far_cell).is_empty(), "a chest out of the hand's reach is as none: nothing goes in or out, it is not taken")
 	placed._remove(placed.at(far_cell))
+	# A chest is used from farther than the rest: ten cells and the slack, where a workbench is as none.
+	var off := Vector3((WorldActions.STORE_REACH + WorldActions.HAND_REACH) * 0.5 + WorldActions.REACH_SLACK, 0.0, 0.0)
+	_check(WorldActions.within_hand(a, a.position + off, true) and not WorldActions.within_hand(a, a.position + off), "a store is in reach where another thing is not")
+	var store_cell := Vector3i(((a.position + off) / WorldData.CELL).floor())
+	var bench_cell := store_cell + Vector3i(0, 0, 2)
+	var store = placed.put("tools:chest", store_cell).items
+	placed.put("tools:workbench", bench_cell)
+	store.add("resources:stone", 1)
+	var had: int = a.inventory.count("resources:stone")
+	_check(net.request(Protocol.BAG_MOVE, [store_cell, 0, null]).value == 1 and store.is_empty() and a.inventory.count("resources:stone") == had + 1,
+		"a thing is taken out of a chest ten cells off")
+	_check(net.request(Protocol.PROP_TAKE, [bench_cell]).value == false and not placed.at(bench_cell).is_empty(), "a workbench there is out of reach")
+	a.inventory.remove("resources:stone", 1)
+	placed._remove(placed.at(store_cell))
+	placed._remove(placed.at(bench_cell))
 	w.add_drop("resources:stone", Vector3(14.0, 1.0, 14.0), 0.0, 1)
 	var far_key := WorldData.chunk_key(28, 28)
 	_check(net.request(Protocol.GATHER, [{"drop": [far_key, w.drops[far_key].size() - 1]}]).value == false
@@ -1017,7 +1037,7 @@ func _test_requests_animal() -> void:
 	events.clear()
 	s.wildlife._remove(rabbit)
 	host.flush(net)
-	_check(events == [[Protocol.ANIMAL_GONE, [rabbit.id]]] and wild.animals.is_empty() and wild.by_id(rabbit.id) == null,
+	_check(_by_itself() == [[Protocol.ANIMAL_GONE, [rabbit.id]]] and wild.animals.is_empty() and wild.by_id(rabbit.id) == null,
 		"an animal gone leaves the copy")
 
 
@@ -1381,10 +1401,11 @@ func _test_requests_repeat() -> void:
 	a.inventory.add("resources:fiber", 3)
 	var msg := Protocol.encode(Protocol.request(Protocol.CRAFT, 1000, ["materials:cord", 1]))
 	var first: Array = host.deliver(msg)
-	var again: Array = host.deliver(msg)
-	_check(Protocol.decode(first.back()) == [1000, 1] and again.back() == first.back() and again.size() == 1 and shop.queue.jobs.size() == 1,
+	var again := _by_itself(host.deliver(msg).map(Protocol.decode))
+	_check(Protocol.decode(first.back()) == [1000, 1] and again == [[1000, 1]] and shop.queue.jobs.size() == 1,
 		"a request sent twice is answered the same and done once, with nothing changed to tell")
-	_check(host.deliver(Protocol.encode(Protocol.request(Protocol.CRAFT, 50, ["materials:cord", 1]))) == [Protocol.encode([50, null])]
+	var late: Array = host.deliver(Protocol.encode(Protocol.request(Protocol.CRAFT, 50, ["materials:cord", 1])))
+	_check(_by_itself(late.map(Protocol.decode)) == [[50, null]]
 		and shop.queue.jobs.size() == 1, "a request older than the last answered is refused")
 	_check(net.request(Protocol.CRAFT, ["materials:cord", 1]).value == null, "so is the connection's next, behind the count")
 

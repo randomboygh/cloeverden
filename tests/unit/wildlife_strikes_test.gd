@@ -98,9 +98,13 @@ func _test_bear() -> void:
 	var who := _prey(life, 30, 30)
 	var bear := _put(life, BEAR, 33, 30)
 	var got := _hits(life)
+	var pushed := []
 	life._go_for(bear, who, false)
-	_fight(life, who, 1.6)
+	_fight(life, who, 1.6, func(_t: float) -> void:
+		if not life.pushes.is_empty() and life.pushes[0] != Vector3.ZERO:
+			pushed.append(life.pushes[0]))
 	_check(got.size() == 1, "a bear strikes one who stands (%d)" % got.size())
+	_check(pushed.is_empty(), "it rears up right before them and does not push them (%d steps)" % pushed.size())
 	life = _life(0.0)
 	who = _prey(life, 30, 30)
 	bear = _put(life, BEAR, 33, 30)

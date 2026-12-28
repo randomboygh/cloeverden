@@ -200,9 +200,9 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		return {}
 	var t: Dictionary = who.tool()
 	var tree: Variant = tree_of(cell)
-	# An axe must be near the trunk, wherever the crown was tapped (the user's ask 2026-12-20: the axe reaches the
-	# cells next to the body only).
-	if too_far(who, trunk_cell(who, tree) if tree != null and Tools.can_chop(t) else cell, t.reach):
+	# An axe and the hands must be near the trunk, wherever the crown was tapped (the user's asks 2026-12-20: the axe
+	# reaches the cells next to the body only, 2026-12-28: a tree is not shaken from afar).
+	if too_far(who, worked_cell(who, cell, t), t.reach):
 		who.nag("far", "[too_far]")
 		return {}
 	if tree != null:
@@ -231,6 +231,13 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		who.nag("tool", Tools.lacking(t, dug_record(cell)))
 		return {}
 	return crewed(dig(who, dig_targets(who, Tools.area_cells(cell, normal), t), cell_swing(t, cell)), "dig")
+
+
+## The cell tool `t` of `who` must be near to work `cell`: the trunk of the tree it is part of for an axe and bare hands,
+## else the cell itself.
+func worked_cell(who, cell: Vector3i, t: Dictionary) -> Vector3i:
+	var tree: Variant = tree_of(cell) if Tools.can_chop(t) or Tools.can_gather(t) else null
+	return trunk_cell(who, tree) if tree != null else cell
 
 
 ## The deposit lying on cell `cell` (a plant with `breaks_to`: obsidian on basalt, sulphur by a hot spring), "" for none

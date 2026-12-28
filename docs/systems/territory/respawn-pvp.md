@@ -26,8 +26,8 @@ start, duels, the host's journal of fights, the decay of abandoned land.
 
 **How it is built (Т5: PvP)**
 - `src/shared/game/fights.gd` (`Session.fights`): a player hits a player. A blow — by the action button
-  (`WorldActions.strike`): with a sword and a knife at `STRIKE_REACH` 1.4 units, with a fist — only one standing
-  point-blank; a working tool (`Tools.fights`: an axe, a pickaxe, a shovel, a scythe, a sickle, a hoe, an ice pick)
+  (`WorldActions.strike`): as far as the item's `blow_reach` past the body (`Tools.blow_reach`):
+  a sword 1.4 units (`STRIKE_REACH`), a knife and a fist 0.9 (`hand_blow_reach` of the start; decision of 2026-12-28); a working tool (`Tools.fights`: an axe, a pickaxe, a shovel, a scythe, a sickle, a hoe, an ice pick)
   hits a player only in a fight with them (`Fights.in_fight`: both tagged, or their duel; the user's ask 2026-12-27), so
   that work next to others does not wound and a fight is not begun with one. In a fight it reaches as far as a sword and
   has its item's power, but a blow takes at least `TOOL_BLOW` 0.5 s, about half of what the sword of its metal does; a

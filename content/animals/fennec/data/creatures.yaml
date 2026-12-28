@@ -1,0 +1,42 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/fennec.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_dry.py, dry_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the limp, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# The fox of the desert: by day a pair sleeps in its burrow (`den`), by night it is out after beetles, lizards and roots.
+- id: fennec
+  title: "[animals.creatures.fennec]"
+  mass: 1.5
+  diet: [plants, meat]
+  speed: 6.0
+  sight: 12
+  human_wariness: 0.8
+  active: night
+  waters: false
+  count: 6
+  brood: 3
+  sprite: fennec
+  frames: 55
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.55
+  breathes: true
+  kneel: 2
+  flock: [1, 2]
+  biomes: [biomes:desert, biomes:rocky_desert]
+  den: fennec_den
+  calls: fennec
+  alarm: fennec
+  health: 4
+  coat: fur
+  track: small_paw
+  carcass: small_carcass

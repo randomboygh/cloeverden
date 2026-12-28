@@ -225,7 +225,9 @@ const SCHEMAS := {
 		"keeps_wet": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# Seconds of the hands watering with this can takes (ActionsFarm.water).
 		"water_swing": {"type": "float", "min": 0.05, "default": 0.6},
-		"reach": {"type": "int", "min": 1, "default": 8},
+		"reach": {"type": "int", "min": 1, "default": 4},
+		# How far its blow lands past the body of the one struck (world units; Tools.blow_reach).
+		"blow_reach": {"type": "float", "min": 0.1, "max": 3.0, "default": 1.4},
 		"durability": {"type": "int", "min": 0, "default": 0},
 		# A weapon that shoots or is thrown: how far, in cells, and what it shoots (one of
 		# it out of the bag a shot; none: the weapon itself is thrown).
@@ -1013,6 +1015,8 @@ const SCHEMAS := {
 		"limp": {"type": "int", "min": 0, "default": 0},
 		"call": {"type": "int", "min": 0, "default": 0},
 		"call_aside": {"type": "bool", "default": false},
+		# Seconds a frame of its `call`, over and over while the voice lasts (a beaver gnawing); 0: once through.
+		"call_beat": {"type": "float", "min": 0.0, "max": 2.0, "default": 0.0},
 		"sit": {"type": "int", "min": 0, "default": 0},
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
@@ -1038,6 +1042,18 @@ const SCHEMAS := {
 		"menu": {"type": "bool", "default": false},
 		"swims": {"type": "bool", "default": false},
 		"ashore": {"type": "bool", "default": false},
+		# The share of its strolls that take one that swims and comes `ashore` onto the bank (0: Wildlife.SHORE_SWIM, SHORE_HOP).
+		"basks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# How deep under the surface its feet are as one that swims lies in the water, in cells (0: Wildlife.DIP, as a duck): a
+		# crocodile shows its eyes and its back alone. In shallower water it is on the bed.
+		"sinks": {"type": "float", "min": 0.0, "max": 3.0, "default": 0.0},
+		# How deep the water is that one that does not swim walks through on the bed, in cells (a moose, a heron); 0: none.
+		"wades": {"type": "int", "min": 0, "max": 3, "default": 0},
+		# A bird that eats only what swims, going up to it on foot in the shallows it `wades`, where it likes to stand (WildlifeShore).
+		"fishes": {"type": "bool", "default": false},
+		# What a frightened one on land does instead of running: draws into its `shell`, or plays `dead` before one come right up
+		# to it (WildlifeShore); shown by the last of its `sit` or `death` frames.
+		"freezes": {"type": "enum", "values": ["", "shell", "dead"], "default": ""},
 		"hops": {"type": "bool", "default": false},
 		# A flyer whose `hop` frames are a walk on the ground, not a hop (the black grouse): played
 		# by the path walked as a walker's steps, with no sitting frame between them.
@@ -1102,6 +1118,9 @@ const SCHEMAS := {
 		"litter": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [0, 0]},
 		"mother": {"type": "string", "default": ""},
 		"bites_for_young": {"type": "bool", "default": false},
+		# A family keeps people off its home too while something lies in it: an ostrich off its eggs (what it `lays`, one every
+		# `lays_days` into a `den` that has `storage`, up to its `clutch`).
+		"guards_den": {"type": "bool", "default": false},
 		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
 		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
 		# much, and a beast may come by night and take it. `fold`: a tame one lies down under a roof near where it
@@ -1139,11 +1158,16 @@ const SCHEMAS := {
 		# when hit; a meat eater hunts a person when hungry and its flock is strong enough. A `patient` one lets those
 		# who come near be: it goes for no one but who hit it, and warns them first (a bull).
 		"bite": {"type": "float", "min": 0.0, "default": 0.0},
+		# What its bite makes one ill with (a scorpion's sting), nothing where a shield took the blow.
+		"bite_ill": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
 		"patient": {"type": "bool", "default": false},
+		# One that swims and `bites` lies in wait (WildlifeStrikes): it goes with no warning for whoever in its `sight` is in the
+		# water or within so many world units of it, and lets them be farther from it. 0: it does not.
+		"ambush": {"type": "float", "min": 0.0, "max": 8.0, "default": 0.0},
 		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
-		# the ring it goes round them at, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
+		# the ring it goes round them at, a `lunge` straight at them, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
 		# of its `attack` that show it (the rest are the blow).
-		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap"], "default": ""},
+		"strike": {"type": "enum", "values": ["", "rush", "sweep", "leap", "lunge"], "default": ""},
 		"windup": {"type": "float", "min": 0.1, "max": 3.0, "default": 0.5},
 		"rears": {"type": "int", "min": 1, "default": 1},
 		# Seconds of a hard run (fleeing or hunting) before it tires and slows (Wildlife.STAMINA,
@@ -1222,6 +1246,8 @@ const SCHEMAS := {
 		"eats": {"type": "float", "min": 0.0, "default": 0.0},
 		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
+		# How many days it goes on having drunk its fill, which is `drinks` for each of them (a camel).
+		"dry_days": {"type": "float", "min": 0.1, "max": 30.0, "default": 1.0},
 		# After how many days with nothing to eat it dies, 0: never (thirst alone never kills). Only the days its
 		# owner or one of their team is in the world count, and the owner is told two days before (Yard).
 		"starves_days": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1625,7 +1651,8 @@ const SCHEMAS := {
 	# after `damp_time` seconds of that (Character._chill_through; drying or warming eases it). An illness with
 	# a `chill` is held beside another one at once (Vitals.cold_illness): the air feels that many degrees
 	# colder, its `hunger` and `effort` unused; it sneezes once in `sneeze`[0]..`sneeze`[1] seconds
-	# (Gestures.SNEEZE; 0: never).
+	# (Gestures.SNEEZE; 0: never). One with a `pace` under 1 slows the walk to that share (Vitals.speed_factor); with `heals` false the
+	# body does not mend by itself meanwhile (bandages and poultices still do).
 	"illnesses": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"stale_below": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
@@ -1635,6 +1662,8 @@ const SCHEMAS := {
 		"time": {"type": "float", "min": 1.0, "max": 1800.0, "default": 480.0},
 		"hunger": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
 		"effort": {"type": "float", "min": 1.0, "max": 5.0, "default": 1.5},
+		"pace": {"type": "float", "min": 0.2, "max": 1.0, "default": 1.0},
+		"heals": {"type": "bool", "default": true},
 		"damp_wet": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"damp_below": {"type": "float", "min": -40.0, "max": 40.0, "default": 12.0},
 		"damp_time": {"type": "float", "min": 10.0, "max": 3600.0, "default": 180.0},
@@ -1854,7 +1883,8 @@ const SCHEMAS := {
 		"hand_power": {"type": "int", "min": 0, "default": 1},
 		"hand_area": {"type": "int", "min": 1, "default": 1},
 		"hand_swing": {"type": "float", "min": 0.05, "default": 0.45},
-		"hand_reach": {"type": "int", "min": 1, "default": 8},
+		"hand_reach": {"type": "int", "min": 1, "default": 4},
+		"hand_blow_reach": {"type": "float", "min": 0.1, "max": 3.0, "default": 0.9},
 		"hand_mows": {"type": "enum", "values": ["none", "tall", "all"], "default": "all"},
 		"hand_slow": {"type": "float", "min": 1.0, "default": 2.0},
 		"bag": {"type": "amounts", "of": "ref:items", "default": {}, "rel": "starts_with"},

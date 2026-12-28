@@ -5,6 +5,7 @@ extends "res://src/shared/game/wildlife_pack.gd"
 ##   - `rush` (a boar, a bull): paws the ground, then runs straight on, past the one it aimed at; what stops it stuns it.
 ##   - `sweep` (a bear): rears up, coming on slowly, and strikes all before it.
 ##   - `leap` (a wolf): goes round the person (`circle`) and leaps at them from there; of a flock one at a time.
+##   - `lunge` (a crocodile): throws itself straight at the person, as in a leap, with no going round.
 ##   - "" (any other): bites where it stands.
 ## After its blow it stands out of breath (`spent`). One who stands with a spear drawn and turned to it stops a rush or a leap
 ## (spitted: ActionsFight wounds it, a client shows it).
@@ -24,13 +25,15 @@ const STUNNED := 1.8
 const MEETS := 0.08
 const SPEAR_LONG := 0.7
 ## A sweep: how far past both bodies one is begun and one lands, how wide (the cosine of the half angle), its seconds, the
-## moment it lands (a share of them), the pace it comes on at while it rears up and as it strikes, its breath after.
+## moment it lands (a share of them), the pace it comes on at while it rears up and as it strikes (_sweep_pace), its breath after.
 const SWEEP_FROM := 0.7
 const SWEEP_REACH := 1.0
 const SWEEP_CONE := 0.35
 const SWEEP_TIME := 0.42
 const SWEEP_LANDS := 0.3
 const SWEEP_NEARS := 0.4
+## How far past both bodies from its foe it stops coming on: it does not push them before it.
+const SWEEP_STOPS := 0.3
 const SWEEP_SPENT := 0.8
 ## A leap: the ring it goes round at and the pace there, from how far it leaps, its speed (world units a second) and seconds,
 ## its breath after, and the seconds between two leaps (of a flock each waits by itself, and one at a time leaps).
@@ -67,7 +70,7 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 			and (a.state == "stalk" or _guarded(a, spec, a.foe)) and _stalk_step(a, spec, 0.0):
 		return true
 	if a.foe != null:
-		if a.rage > 0.0 and _reachable(a, a.foe):
+		if a.rage > 0.0 and _reachable(a, a.foe) and not _driven_off(a):
 			a.idle = 0.0
 			if spec.get("patient", false) and not a.state in AiRules.ATTACKS:
 				_warn_off(a, spec, a.foe)
@@ -91,6 +94,7 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 	var near_who = null
 	var guarded := INF
 	var from_young = null
+	var keeps := _guards(a)
 	for who in people:
 		if not _reachable(a, who):
 			continue
@@ -98,8 +102,8 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		if d < near_d:
 			near_d = d
 			near_who = who
-		if not a.litter.is_empty():
-			# A mother keeps them off her young, whoever she fears.
+		if keeps:
+			# A mother keeps them off her young, a family off its nest, whoever they fear.
 			var off := _from_young(a, who.position)
 			if off < GUARDS and off < guarded:
 				guarded = off
@@ -109,6 +113,12 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		near_d = 0.0
 		hungry = false
 		bold = true
+	if spec.ambush > 0.0 and from_young == null:
+		# It lies still in the water and gives no warning: whoever comes in or right up to it is thrown at.
+		if near_who == null or near_d > spec.sight:
+			return false
+		_go_for(a, near_who, false)
+		return true
 	if near_who != null and hungry and near_d < spec.sight and _strong_enough(a, spec, near_who):
 		_set_upon(a, spec, near_who)
 		return true
@@ -132,7 +142,7 @@ static func blow_time(spec: Dictionary) -> float:
 	match str(spec.get("strike", "")):
 		"sweep":
 			return SWEEP_TIME
-		"leap":
+		"leap", "lunge":
 			return POUNCE_TIME
 	return BITE_TIME
 
@@ -227,6 +237,8 @@ func _begins(a: Animal, spec: Dictionary) -> bool:
 			return d < a.radius + PERSON_RADIUS + SWEEP_FROM
 		"leap":
 			return false
+		"lunge":
+			return d < POUNCE_FROM
 	return _in_reach(a, a.foe)
 
 
@@ -247,7 +259,7 @@ func _wind_up(a: Animal, spec: Dictionary) -> void:
 	a.bite = float(spec.windup)
 	a.struck = false
 	a.idle = 0.0
-	a.pace = SWEEP_NEARS if spec.strike == "sweep" else 0.0
+	a.pace = _sweep_pace(a) if spec.strike == "sweep" else 0.0
 	_aim_at(a)
 
 
@@ -262,10 +274,17 @@ func _aim_at(a: Animal) -> void:
 	a.target = to
 
 
+## The pace at which `a` comes on as it rears up and strikes: none once it is right before its foe.
+func _sweep_pace(a: Animal) -> float:
+	return SWEEP_NEARS if _far_from_foe(a) > a.radius + PERSON_RADIUS + SWEEP_STOPS else 0.0
+
+
 func _make_ready(a: Animal, spec: Dictionary, dt: float) -> void:
 	a.bite -= dt
 	if a.bite > LOCKS:
 		_aim_at(a)
+	if spec.strike == "sweep":
+		a.pace = _sweep_pace(a)
 	if a.bite > 0.0:
 		return
 	match str(spec.strike):
@@ -275,9 +294,9 @@ func _make_ready(a: Animal, spec: Dictionary, dt: float) -> void:
 			a.bite = minf(RUSH_MOST, (_far_from_foe(a) + RUSH_PAST) / (float(spec.speed) * RUSH_PACE))
 		"sweep":
 			a.state = "bite"
-			a.pace = SWEEP_NEARS
+			a.pace = _sweep_pace(a)
 			a.bite = SWEEP_TIME
-		"leap":
+		"leap", "lunge":
 			a.state = "bite"
 			a.pace = POUNCE_SPEED / float(spec.speed)
 			a.bite = POUNCE_TIME
@@ -312,6 +331,7 @@ func _strike_step(a: Animal, spec: Dictionary, dt: float) -> void:
 		"sweep":
 			var lands := SWEEP_TIME * (1.0 - SWEEP_LANDS)
 			_head_on(a)
+			a.pace = _sweep_pace(a)
 			if was > lands and a.bite <= lands:
 				for who in _struck_by(a):
 					var off := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
@@ -320,7 +340,7 @@ func _strike_step(a: Animal, spec: Dictionary, dt: float) -> void:
 						_land_bite(a, spec, who)
 			if a.foe != null and a.bite <= 0.0:
 				_out_of_breath(a, SWEEP_SPENT, 0.3)
-		"leap":
+		"leap", "lunge":
 			_head_on(a)
 			_meet(a, spec)
 			if a.foe != null and a.state == "bite" and a.bite <= 0.0:
@@ -388,10 +408,12 @@ func _in_reach(a: Animal, who, more := 1.0) -> bool:
 
 
 ## Animal `a` bites `who`: they lose its kind's `bite` of health, less what a raised shield takes (Guards), and are thrown back;
-## one that hunts is furious anew, one that defends is done after DEFEND_BITES.
+## one that hunts is furious anew, one that defends is done after DEFEND_BITES, one with venom after one bite.
 func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 	var kept: float = guards.take(who, a.pos) if guards != null else 0.0
 	who.vitals.wound(float(spec.bite) * (1.0 - kept), "animal:" + a.kind)
+	if spec.get("bite_ill", "") != "" and kept < 1.0 and who.has_method("fall_ill"):
+		who.fall_ill(spec.bite_ill)
 	var away := Vector2(who.position.x - a.pos.x, who.position.z - a.pos.z)
 	if away.length() > 0.01 and "body" in who and who.body != null:
 		who.body.knock(away, KNOCK * (1.0 - kept), KNOCK_HOP * (1.0 - kept))
@@ -401,5 +423,5 @@ func _land_bite(a: Animal, spec: Dictionary, who) -> void:
 	bit.emit(a, who)
 	if a.hunting:
 		a.rage = maxf(a.rage, HUNT_RAGE)
-	elif a.bites >= DEFEND_BITES:
+	elif a.bites >= DEFEND_BITES or spec.get("bite_ill", "") != "":
 		_calm_down(a)

@@ -104,7 +104,10 @@ static func _timed(who, v, out: Array) -> void:
 	if v.sick > 0.0:
 		var ill := Illnesses.get_record(v.illness)
 		out.append(state("ill", BAD, _illness(ill), "", ill.get("title", "[fx_ill]"),
-			[Lang.f("[fx_ill_does]", [roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0)])], v.sick))
+			([Lang.f("[fx_ill_does]", [roundi((v.sick_hunger - 1.0) * 100.0), roundi((v.sick_effort - 1.0) * 100.0)])] \
+				if v.sick_hunger > 1.0 or v.sick_effort > 1.0 or v.ill_heals() else []) \
+				+ ([Lang.f("[fx_ill_slows]", [roundi((1.0 - v.ill_pace()) * 100.0)])] if v.ill_pace() < 1.0 else []) \
+				+ ([] if v.ill_heals() else [Lang.t("[fx_ill_no_healing]")]), v.sick))
 	# A cold, held beside the other (Vitals.cold_sick): the air colder.
 	if v.cold_sick > 0.0:
 		var ill := Illnesses.get_record(v.cold_illness)

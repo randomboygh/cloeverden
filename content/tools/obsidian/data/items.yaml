@@ -16,6 +16,7 @@
   swing: 0.3
   draw: 0.8
   reach: 4
+  blow_reach: 0.9
   durability: 240
   brittle: true
   repair: {resources:obsidian: 1}
@@ -36,7 +37,7 @@
   draw: 0.8
   strong_area: 3
   strong_chop: 0.4
-  reach: 8
+  reach: 4
   durability: 240
   brittle: true
   repair: {resources:obsidian: 2}

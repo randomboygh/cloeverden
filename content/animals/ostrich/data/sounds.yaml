@@ -1,0 +1,9 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: ostrich
+  title: "[animals.sounds.ostrich]"
+  variants: 3
+  volume: 0.55
+- id: ostrich_hiss
+  title: "[animals.sounds.ostrich_hiss]"
+  variants: 2
+  volume: 0.5

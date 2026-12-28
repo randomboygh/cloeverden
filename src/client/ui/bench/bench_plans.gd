@@ -39,6 +39,7 @@ const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const BenchLand := preload("res://src/shared/world/bench_land.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Quick := preload("res://src/client/ui/bench/bench_quick.gd")
+const BenchSettings := preload("res://src/client/ui/bench/bench_settings.gd")
 
 ## The kinds of runs, in the order «Другое» offers them, and their names there.
 const KINDS := ["general", "shadows", "graphics", "weather", "water", "world", "new"]
@@ -598,7 +599,11 @@ func estimate(kinds: Array) -> Array:
 	_kinds = kinds
 	_notes = []
 	_cheats = game.settings.may_cheat()
+	# With the settings the run plays with, not the player's.
+	var own: Dictionary = game.settings.values
+	game.settings.values = BenchSettings.values_of(game.settings)
 	var plan := _plan()
+	game.settings.values = own
 	_kinds = was[0]
 	_notes = was[1]
 	_cheats = was[2]

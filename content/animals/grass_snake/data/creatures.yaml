@@ -1,0 +1,38 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/grass_snake.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_bog.py, bog_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the way it winds along, standing about (its tongue out
+# and in), lying down in rings (`kneel`), asleep (`sit`), the flight, the blow, the death. Biomes: where it
+# lives; voices (calls, alarm): its sounds.yaml.
+# Drawn larger than life. It harms nobody, swims and eats frogs; one come right up to it finds it playing dead (`freezes`).
+- id: grass_snake
+  title: "[animals.creatures.grass_snake]"
+  mass: 0.3
+  diet: [meat]
+  speed: 2.2
+  sight: 5
+  human_wariness: 0.7
+  active: day
+  hunger_days: 3
+  count: 6
+  brood: 3
+  sprite: grass_snake
+  frames: 43
+  walk: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  stride: 0.7
+  kneel: 2
+  swims: true
+  ashore: true
+  basks: 0.6
+  freezes: dead
+  winter: false
+  biomes: [biomes:swamp, biomes:peat_bog, biomes:floodplain]
+  alarm: snake_hiss
+  health: 1
+  coat: none

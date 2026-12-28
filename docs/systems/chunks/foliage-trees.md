@@ -151,6 +151,16 @@ clump one level); `TreeVolumes.ranked` packs it into the leaf word (CUSTOM1.w, `
 the shader multiplies the leaves' lit and shaded tones by it (`AO_DARK` the darkest). Saplings, bushes and wood have
 none.
 
+**Every tree, palm and bush is grown by `tools/art/trees/src/grow.py` and `grow_bush.py`** (2026-12-28,
+[README](../../../tools/art/trees/README.md); where this page tells of a mockup's crown, it is the former trees'): a
+leafy crown, the willow's and the pine's too, is sprays of leaves (clumps) on the ends of its own twigs, so the limbs in a
+gap are the tree's (its wood keeps them all year, twigs as ribbons, bits 64 and 4); the spruce, the fir and the larch are
+fronds; a palm's leaf is a strip the shader cuts into leaflets or a fan's fingers (`palm_cut`). No look has the lumps'
+normal maps now (`map_cells` 0): a leaf is lit by its spray's own normal. Bushes of one leaf `style` share a set of drawings,
+as the trees do: `DRAWINGS` holds 16 sets. **No black on a tree** (the user, 2026-12-28): a tone in the shade is raised to
+`SHADE_FLOOR` and more by its own light, its hue the leaf's, not the shadow's blue, and what lies in another's shadow keeps
+to the same; `leaves.gdshader` (the crowns drawn by cells) has the same floor.
+
 **A broadleaf's crown is open** (2026-12-28): whole clumps are left out where a smooth field in the tree's own space is
 over `GAP_OVER` (`crown_gap` of the shader, each tree its own gaps, the same at any turn of the camera and in its
 shadow), a tenth of a conifer's fronds too (`FROND_GAPS`). `TreeVolumes._opened` takes the dark core out of what is
@@ -178,7 +188,7 @@ A torch, a lantern or a fire
   lower, the maple's wider and higher), and from the middle plane near a crown's top a shaft showed over the leaves in
   front of it. Its shadows are a lighter mesh (`TreeVolumes.build_pair`: one surface of the looks' `shade`, which
   `tools/art/trees/src/export_shade.py` adds to each look of a `volume.yaml` after `export_p3d.py` and `export_bush.py`:
-  the crown's cards kept for the leafy edge, its dark core laid again as a coarse star of 8 x 5 quads a piece (6 x 4
+  the crown's cards kept for the leafy edge, its dark core laid again as a coarse star of 8 x 5 quads a piece (4 x 2 a lump of a crown of more than four, 6 x 4
   for a small lump) reaching as far as the core and the cards do, the wood's tubes of 6 sides or more with half as
   many, every two stretches of a tube one, and the tubes inside the star or under the ground left out: about half the
   quads, 2026-12-02; a palm's crown and the pine's tufts kept whole, stumps and pieces cast their own mesh) on

@@ -1,0 +1,44 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/scorpion.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_dry.py, dry_moves.py): rows for
+# the side, the front and the back; in each the beast standing, the walk, standing about (its head goes down through
+# the `bow` frames to those of `graze`; its tail; its head up), the attack, lying down (`kneel`), asleep (`sit`, breathing),
+# the run, the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# Drawn larger than life. It fears nobody and raises its tail (the first frames of the attack, `warns`) at one who comes right up to it,
+# then stings: `bite_ill` slows the step for a while (illnesses.yaml).
+- id: scorpion
+  title: "[animals.creatures.scorpion]"
+  mass: 0.05
+  diet: [meat]
+  speed: 1.6
+  sight: 3
+  human_wariness: 0.4
+  active: night
+  waters: false
+  count: 8
+  brood: 3
+  sprite: scorpion
+  frames: 49
+  walk: 12
+  attack: 6
+  warns: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 5
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.4
+  breathes: true
+  kneel: 2
+  biomes: [biomes:desert, biomes:rocky_desert, biomes:red_rocks]
+  calls: scorpion
+  alarm: scorpion
+  health: 1
+  coat: none
+  bite: 3
+  windup: 0.6
+  rears: 2
+  bite_ill: scorpion_sting

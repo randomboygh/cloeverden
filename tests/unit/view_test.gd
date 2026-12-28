@@ -21,6 +21,7 @@ const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const WorldAhead := preload("res://src/client/view/world_ahead.gd")
+const BuildQueue := preload("res://src/client/view/build_queue.gd")
 const Calm := preload("res://src/client/common/calm.gd")
 const StartTimes := preload("res://src/client/ui/debug/start_times.gd")
 const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
@@ -309,6 +310,7 @@ class FakeFaceGame:
 	var world_mat := ShaderMaterial.new()
 	var low_mat := ShaderMaterial.new()
 	var water_mat := ShaderMaterial.new()
+	var ghost_mat := ShaderMaterial.new()
 	var chunks := FakeFaceChunks.new()
 
 
@@ -332,6 +334,7 @@ func run() -> void:
 	_test_torn_ice()
 	_test_hidden()
 	_test_cave_layers()
+	_test_cut_afloat()
 	_test_things_shown()
 	_test_other_bundles()
 	_test_light_maps()
@@ -351,6 +354,7 @@ func run() -> void:
 	_test_warmup_stages()
 	_test_shader_queue()
 	_test_world_ahead()
+	_test_build_queue()
 	_test_shader_entries()
 	_test_shaders_anew()
 	_test_dark_sun()
@@ -922,6 +926,27 @@ class _LayerSettings:
 ## Which of the things set down are drawn (ChunkStreamer.shows_thing, as layer_keeps in layers.gdshaderinc has them): none
 ## over the cut; in the view in layers those it leaves alone, and of those it thins out the player's own room behind
 ## their slice, no floor between.
+## The level the cut goes by (ChunkStreamer.level_kept): a jump leaves it, water and a boat take it up with the body.
+func _test_cut_afloat() -> void:
+	var body := Body.new()
+	body.on_ground = false
+	_check(ChunkStreamer.level_kept(20, 21, body) == 20 and ChunkStreamer.level_kept(20, 17, body) == 17
+		and ChunkStreamer.level_kept(20, 23, body) == 22, "a jump leaves the cut, a fall takes it down, a climb in the air a level behind")
+	body.swimming = true
+	_check(ChunkStreamer.level_kept(15, 16, body) == 16, "come up from a dive the cut is at the swimmer's own level")
+	body.swimming = false
+	body.afloat = true
+	_check(ChunkStreamer.level_kept(15, 16, body) == 16, "in a boat too")
+	# The water's surface round the swimmer, in the cell over the feet's, stays whole by the settings the game starts with.
+	var s = SettingsScript.new(null)
+	var base := Vector3i(10, 16, 10)
+	var whole := func(from: Vector3i) -> bool:
+		return CaveLayers.share(base + Vector3i(0, 1, 0), from, s.layer_fade(), s.layer_density(), s.layer_line(), s.layer_back()) == 1.0
+	_check(whole.call(base) and not whole.call(base - Vector3i(0, 1, 0)), "the layers leave the water round a swimmer")
+	if s is Node:
+		s.free()
+
+
 func _test_things_shown() -> void:
 	var up := PixelView.up
 	PixelView.up = Vector2(0.0, -1.0)
@@ -1920,6 +1945,61 @@ func _test_world_ahead() -> void:
 		other.world_root.free()
 	_check(weak.most == 0, "and a scene that goes leaves the page building nothing")
 	g.world_root.free()
+	_test_world_ahead_threaded()
+
+
+## Android's renderer builds the shaders on its worker threads: the next part waits till they have come to the last one's, and
+## the hidden view is made once, no kind drawn.
+func _test_world_ahead_threaded() -> void:
+	WorldAhead.asked.clear()
+	var g := FakeMenuGame.new()
+	g.parts = 2
+	var idle := FakePage.new()
+	var asker := FakeAsker.new(idle)
+	var ahead = WorldAhead.new(g, null, asker)
+	ahead.threaded = true
+	ahead.behind(300)
+	_check(g.parts == 2, "no part is made before the threads have come to what they were given")
+	_settle(ahead)
+	_check(g.parts < 0 and g.sky.sun != null and ahead.made and asker.gone and asker.drawn.is_empty() and idle.asked == 0,
+		"the materials, the sky, then the hidden view, no kind drawn: %s, %s" % [g.parts, asker.drawn])
+	_check(WorldAhead.summary.contains("the shaders built") and WorldAhead.asked == asker.mixes, WorldAhead.summary)
+	ahead = WorldAhead.new(g, null, asker)
+	ahead.threaded = true
+	asker.gone = false
+	_settle(ahead)
+	_check(ahead.made and not asker.gone, "back in the menu nothing is asked for again")
+	WorldAhead.asked.clear()
+	WorldAhead.summary = ""
+	g.world_root.free()
+
+
+## The menu let be till `ahead` has made all, a second at most.
+func _settle(ahead) -> void:
+	for i in 200:
+		if ahead.made:
+			return
+		ahead.behind(300)
+		OS.delay_msec(5)
+
+
+## BuildQueue tells when the worker threads have come to what they were given before it was first asked.
+func _test_build_queue() -> void:
+	var done := [false]
+	var slow := func() -> void:
+		OS.delay_msec(60)
+		done[0] = true
+	var id := WorkerThreadPool.add_group_task(func(_i: int) -> void: slow.call(), OS.get_processor_count() * 2, -1, true)
+	var queue := BuildQueue.new()
+	_check(not queue.passed(), "asked just now, the threads have not come to it")
+	var till := Time.get_ticks_msec() + 3000
+	while not queue.passed() and Time.get_ticks_msec() < till:
+		OS.delay_msec(2)
+	_check(done[0] and Time.get_ticks_msec() < till, "it passes behind those given before")
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	_check(not queue.passed(), "asked again, it waits anew")
+	while not queue.passed() and Time.get_ticks_msec() < till + 3000:
+		OS.delay_msec(2)
 
 
 ## A PC's engine finds a file of no programs for each of the game's 3D shaders, so it builds only those it draws with

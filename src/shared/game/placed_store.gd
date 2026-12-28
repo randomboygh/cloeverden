@@ -548,6 +548,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.held = more.held.duplicate() if e.sprung and more.get("held") is Dictionary else {}
 	if rec.get("lair", false):
 		e.empty = maxf(0.0, float(more.get("empty", 0.0)))
+		if more.has("laid"):
+			e.laid = float(more.laid)
 	if rec.get("rope", 0) > 0:
 		# A rope left hanging (Ropes): the cells it hangs, as many as its item's `rope` at most.
 		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope))

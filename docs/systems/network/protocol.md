@@ -20,9 +20,10 @@ other players on screen (`person`, `people`, `person_gone` → `src/client/view/
 player's eye makes out ([server.md](server.md) «Strangers in the dark»), and the server's check of
 movement (3А; С3.3); the client always plays through the protocol so that nothing works only through the loop
 and the price of the protocol is measured on a phone (the `Connection` counters). С6: things are handed over
-only where the player stands (a chest, a thing on a cell, a thing on the ground — within
-`WorldActions.HAND_REACH` 5 units with the slack `REACH_SLACK` 1.5; a bush — within the tool's reach + 2
-cells, a tree trunk — in it + `TREE_SPREAD` 6 cells of the crown; `WorldActions.within_hand`,
+only where the player stands (a thing on a cell, a thing on the ground — within
+`WorldActions.HAND_REACH` 2.5 units, a chest and all that stores things, a boat's cargo and an animal's bags too, within
+`STORE_REACH` 5, both with the slack `REACH_SLACK` 1.5; a bush and a tree's trunk — within the
+tool's reach + 2 cells; `WorldActions.within_hand`,
 `Requests._near`), a request with a number not higher than the last is not done a second time, and the server
 does the players' requests one at a time, whole — two who took one stack at once will not double it
 (`tests/server_test.gd` `_trades`: simultaneous, a repeated number, a dropped link). Chat is beside: the

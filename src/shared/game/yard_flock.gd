@@ -72,7 +72,7 @@ func live(a, days: float) -> void:
 		left -= d
 		a.food = clampf(a.food - d * (1.0 - finds) * Natures.share(a.nature, "eats"), 0.0, full(spec))
 		if float(spec.get("drinks", 0.0)) > 0.0:
-			a.drink = maxf(0.0, a.drink - d)
+			a.drink = maxf(0.0, a.drink - d / float(spec.get("dry_days", 1.0)))
 		var pace := pace_of(a, clock.now() - left)
 		# What is shorn or milked off it is counted from a moment (Animal.shorn_at), which the time badly kept
 		# pushes on and the time well kept pulls back.

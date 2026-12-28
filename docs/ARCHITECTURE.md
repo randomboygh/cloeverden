@@ -135,8 +135,8 @@ build, and has since before the engine was there (`tools/web_programs.js`); `Res
 With nothing left to load Main goes on to what every world needs (`WorldAhead`, `src/client/view/world_ahead.gd`), a part a
 frame and only while the menu is let be and still (`Calm`): the materials (`Main.materials_step`), then in the browser the shader
 programs they bring, built by the page one at a time, the lightest first and a heavy one only once the menu has stood
-untouched for 3 s or 10 s, as a phone's picture stands while it is built
-([pitfalls.md](systems/rendering/pitfalls.md)). A world asked for makes what is left behind its loading screen
+untouched for 3 s or 10 s, as a phone's picture stands while it is built; on Android's renderer the engine's worker threads
+build them ([pitfalls.md](systems/rendering/pitfalls.md)). A world asked for makes what is left behind its loading screen
 (`_build_materials`, `ShaderQueue`). The pictures made of the mods' and the changed copies of the shaders are static
 (`PixelTextures`, `main_scene.gd` `_copy`, `TreeVolumes.variant`): Main started again draws with the same ones, and makes the
 pictures anew only when the mods were read again (`Content.generation`).

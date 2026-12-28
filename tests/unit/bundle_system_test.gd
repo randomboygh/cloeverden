@@ -62,7 +62,7 @@ func run() -> void:
 	Content.refresh()
 	Mods.rescan()
 	_check(Content.problems.is_empty() and ContentGraph.new().errors.is_empty() and Items.get_item("_ex:loom").is_empty()
-		and Starts.START.bag.is_empty() and Tools.HAND.reach == 8, "without the mod the base game loads clean, as it was")
+		and Starts.START.bag.is_empty() and Tools.HAND.reach == 4, "without the mod the base game loads clean, as it was")
 
 
 ## Data alone loads clean: records, the patches of a biome and of the start, the era, the

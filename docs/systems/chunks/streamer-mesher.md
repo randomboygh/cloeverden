@@ -97,7 +97,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   started gets the lag budget at once, and the session
   makes only the first `WANTED_MOST` (4) pending chunks of the order it has not made (`wanted()` →
   `Session.wanted`, `wanted_only`; at other times they go first; so too in the browser behind the loading screen, till the
-  chunks play starts with are built, `near_first`: by its rings the session made the whole zone first, twice as much on a
+  chunks play starts with are built, `near_first`, those of the save with their neighbours last: by its rings the session made the whole zone first, twice as much on a
   phone; and in play there while any of the reach is not made); walking into new
   land a phone (4–5× slower than a PC here) needs about a second of building a second for the whole zone and
   has a third of it (2026-11-15), so the sides of the zone wait until the player stops; **the fog at the edge** (the setting «Fog at the edge», key `edge_mist`,

@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/ostrich/bundle.yaml
+"[animals.ostrich.bundle]": "Ostriches"
+
+# content/animals/ostrich/data/creatures.yaml
+"[animals.creatures.ostrich]": "Ostrich"
+
+# content/animals/ostrich/data/items.yaml
+"[animals.items.ostrich_nest]": "Ostrich's nest"
+"[animals.items.ostrich_nest.about]": "A wide hollow in the ground with eggs in it. While there are eggs, the ostriches stay close and kick anyone who comes near."
+"[animals.items.ostrich_egg]": "Ostrich's egg"
+"[animals.items.ostrich_egg.about]": "One is enough for a whole pan: fried eggs for four or a big omelette."
+"[animals.items.ostrich_carcass]": "Ostrich's body"
+"[animals.items.ostrich_carcass.about]": "Butcher it with a knife for meat and a whole armful of feathers."
+
+# content/animals/ostrich/data/recipes.yaml
+"[animals.recipes.raw_meat_from_ostrich_carcass]": "Raw meat (butcher an ostrich)"
+"[animals.recipes.fried_eggs_from_ostrich_egg]": "Fried eggs (an ostrich's egg)"
+"[animals.recipes.omelette_from_ostrich_egg]": "Omelette (an ostrich's egg)"
+
+# content/animals/ostrich/data/sounds.yaml
+"[animals.sounds.ostrich]": "Ostrich: a boom"
+"[animals.sounds.ostrich_hiss]": "Ostrich: a hiss"

@@ -16,7 +16,7 @@
   anim: dig
   power: 1
   swing: 0.25
-  reach: 10
+  reach: 5
   durability: 300
   repair: {materials:planks: 1}
 - id: copper_shovel
@@ -30,7 +30,7 @@
   anim: dig
   power: 2
   swing: 0.2
-  reach: 10
+  reach: 5
   durability: 900
   repair: {materials:copper_bar: 1}
 - id: bronze_shovel
@@ -44,7 +44,7 @@
   anim: dig
   power: 2
   swing: 0.17
-  reach: 10
+  reach: 5
   durability: 1500
   repair: {materials:bronze_bar: 1}
 - id: iron_shovel
@@ -58,7 +58,7 @@
   anim: dig
   power: 3
   swing: 0.14
-  reach: 10
+  reach: 5
   durability: 2400
   repair: {materials:iron_bar: 1}
 - id: steel_shovel
@@ -72,6 +72,6 @@
   anim: dig
   power: 4
   swing: 0.12
-  reach: 10
+  reach: 5
   durability: 3600
   repair: {materials:steel_bar: 1}

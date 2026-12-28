@@ -191,7 +191,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   morning's dew (the global `dew`: how much lies and the sun's light; the rule is `src/shared/game/dew.gd`,
   [time-weather.md](../time-weather.md)): `grass.gdshader` silvers the plants and lets drops on the blades' top texels flash
   one by one (shaken off where someone has just walked), `src/client/view/dew.gd` (held by Effects) hangs the spiders' webs
-  between bushes (`web.gdshader`, one MultiMesh) and the few star glints; `dew_pin` holds it for the benchmark and the shot
+  between bushes (`web.gdshader`, one MultiMesh) and the few small star glints (`Dew.GLINTS`, fewer as the dew dries: `_show_share`); `dew_pin` holds it for the benchmark and the shot
   key `dew` (shot `dew`); `diamond_dust` — the diamond dust of a hard frost
   (`Sky.diamond_dust_target`): from `DUST_FROM` degrees (all of it at `DUST_FULL`) on a calm clear sunny day, none
   under clouds (`DUST_CLOUDS`), in a wind (`DUST_WIND`) or with anything falling, easing over `DUST_EASE_DAYS`;
