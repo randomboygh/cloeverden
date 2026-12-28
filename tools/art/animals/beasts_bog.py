@@ -1,4 +1,4 @@
-"""The beasts of the swamps as parts of letters, in the form of beasts.py: the moose, bull and cow, the beaver, the crocodile, the
+"""The beasts of the swamps as parts of letters, in the form of beasts.py: the moose, bull, cow and calf, the beaver, the crocodile, the
 pond turtle and the heron. The grass snake and the viper have no parts: bog_moves.py bends their bodies along a wave.
 
 The legs of the side are drawn from the hip and the shoulder down, over the body, and swing from there (`hips` in
@@ -96,6 +96,45 @@ PARTS["moose_cow"] = [
     (*legs, [head]),
     ([under], [chest], paws, [ears, face]),
     ([under], [ears, nape, rump], paws, [stub]),
+]
+
+# The moose's calf: rusty, all legs, a short square muzzle and big ears; no bell under its throat.
+PALETTES["moose_calf"] = dict(PALETTES["moose"], s="#a57450", l="#8b5f42", m="#704b34", d="#573a29", D="#432a1e", w="#b39a80", v="#8f7862", u="#8a6a52", o="#c08d72")
+tail = part(-1, 7, "m.\nd.")
+body = part(0, 5, """
+.......ss..
+.sssssssss.
+sllllllllll
+llllllllllm
+mlllllllmmm
+.mmmmmmmmd.
+""")
+head = part(8, 0, """
+mm.......
+mom.ss...
+.mmsss...
+..ssslEl.
+..slleel.
+..sllluuu
+.sslluuun
+ssll.uuu.
+slll.....
+llm......
+""")
+hind = part(0, 8, "lll.\nllll\nlllm\n.lm.\n.lm.\n.wv.\n.wv.\n.wv.\n.wv.\n.wv.\n.cc.")
+fore = part(7, 9, "lll\nllm\n.lm\n.lm\n.wv\n.wv\n.wv\n.wv\n.wv\n.cc")
+legs = ([far(hind, 2, -1), far(fore, 2, -1), tail], [body], [hind, fore], [head])
+ears = halved(0, 1, "mm...\nmom..\n.mm..")
+face = halved(2, 0, "..s\n.ss\n.ll\nlEl\nlel\n.ll\n.uu\nuuu\nnuu\n.uu")
+chest = halved(1, 5, "...s\n..ss\n.sll\nslll\nllll\nllll\nmmlm\n.mdd")
+leg = part(1, 12, "lm\nlm\nwv\nwv\nwv\nwv\ncc")
+under = part(4, 12, "D\nD\nV\nV\nV\nC")
+nape = halved(2, 0, "..s\n.ss\n.sl\n.ll\n.ll")
+rump = halved(1, 4, "...s\n..ss\n.ssl\nslll\nllll\nllll\nllll\nmmlm\n.mdd")
+PARTS["moose_calf"] = [
+    legs,
+    ([under], [chest], [leg, mirrored(leg, 9)], [ears, face]),
+    ([under], [ears, nape, rump], [leg, mirrored(leg, 9)], [part(4, 7, "m\nd")]),
 ]
 
 # The beaver: round and low, a flat scaly tail, orange teeth.

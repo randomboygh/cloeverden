@@ -33,6 +33,18 @@ mlllllllkkluuu.
 .mmmlllllluuuun
 ....mmdd.uuuunn
 """
+CALF_GRAZING = part(9, 9, """
+ss........
+llss.m....
+.lllsmom..
+..lllssss.
+...lllllEl
+....llleel
+.....lluuu
+......uuun
+.......uu.
+""")
+CALF_DEAD = part(9, 14, "ss..mm...\nllssmsss.\nllllllkuu\nmmlllluun")
 ANTLERS_DOWN = part(19, 6, "h.h..h.h.\nhhh.hhhh.\n.hhhhhhH.\n..hhhhH..\n....HH...\n....HH...")
 ANTLERS_DEAD = part(12, 11, "h..h..h....\nhh.hh.hh...\n.hhhhhhhH..\n..hhhhhH...\n....HHH....")
 
@@ -340,6 +352,7 @@ four_legged("moose", 3.4, (0, 9), 8, attack=(deer_side, deer_facing), grazing_he
             dead_head=[ANTLERS_DEAD, part(13, 16, FALLEN_HEAD)])
 four_legged("moose_cow", 3.4, (0, 9), 8, attack=(deer_side, deer_facing), grazing_head=[MOOSE_GRAZING], hips=True, curled=True,
             dead_head=[part(13, 16, FALLEN_HEAD)])
+four_legged("moose_calf", 2.4, (0, 7), 7, grazing_head=[CALF_GRAZING], hips=True, curled=True, dead_head=[CALF_DEAD])
 four_legged("beaver", 1.4, (1, 2), 1, falls=1, hips=True)
 gnaws()
 four_legged("crocodile", 1.6, (1, 1), 2, attack=(crocodile_side, crocodile_facing), falls=1, hips=True)
