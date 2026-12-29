@@ -61,6 +61,10 @@ func _build_while_paused() -> void:
 		t = perf.note("net", t)
 	if not ready_to_play or world == null:
 		return
+	if warmup != null:
+		# The loading screen waits for it: paused in the middle of it, the game never came out of the loading (2026-12-29).
+		_step_warmup()
+		t = perf.note("warm-up", t)
 	chunks.paused = true
 	chunks.yields = _menu_first()
 	chunks.run_jobs(_world_made())
