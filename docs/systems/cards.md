@@ -9,7 +9,7 @@ card's sketch, three equal cards of a grade make one of the next, up to the fift
 collects, the trophy fish and those of the beasts, the insects, the curios and gems, are cards themselves («Collections»).
 
 **Files**
-- `content/*/data/cards.yaml` (the game's 176 in `content/core/data/`) — the records, kind `cards`, additive; the fields
+- `content/*/data/cards.yaml` (the game's 184 in `content/core/data/`) — the records, kind `cards`, additive; the fields
   are told in `src/shared/content/content_schema.gd`. `content/core/cards/<id>.png` — their pictures.
 - `src/shared/content/cards.gd` — the registry: `ALL`, `BY_ID`, `SHELVES`, `WAYS` (deed → what with → cards), the ten shelves
   `CATEGORIES`, the five `GRADES`, `PARTS` 4 and `SAME` 3. A card none of whose ways is left (its beast's bundle is off) is
