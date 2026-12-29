@@ -300,7 +300,7 @@ static func text_room(l: Label) -> void:
 
 ## Holds the column `box` that fills a panel made by hand to the words' edge (WordsEdge), and gives it back.
 static func words_edge(box: Container) -> Container:
-	WordsEdge.keep(box)
+	WordsEdge.keep(box, true, true, true)
 	return box
 
 

@@ -2,7 +2,7 @@ extends RefCounted
 ## The words' edge of the UI kit (docs/systems/ui/kit.md «The words' edge»): in a raised panel (a window, a card, a window
 ## opened on the map) whatever has a frame of its own (a button, a field, a well, a slot) reaches the panel's pad, and
 ## bare words that begin a line, a switch's caption too, stand UiStyle.BAR_GAP further in; those that end one keep as much
-## on the right. `keep(box)` holds to it for the column that fills a panel, whatever is added to it later: every window
+## on the right, and as much over the first line and under the last of a panel. `keep(box)` holds to it for the column that fills a panel, whatever is added to it later: every window
 ## (KitWindow) and card (AskCard) does it by itself, a panel made by hand calls it. A list that is inset (UiStyle.inset,
 ## Kit.scroll) has the room already and is left as it is; so is a line begun by a bare picture, which is put into
 ## UiStyle.inset whole. In a sunken well (UiStyle.well) words and buttons stand on its one edge. tests/text_edges.gd looks
@@ -11,14 +11,25 @@ extends RefCounted
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 
-## What `keep` watches, by a meta of the node: [whether its left side is the panel's, whether its right one is].
+## What `keep` watches, by a meta of the node: [whether its left side is the panel's, whether its right one is,
+## the rooms over its first line and under its last, where its top and bottom are the panel's].
 const KEPT := &"words_edge"
 
 
-static func keep(box: Container, left := true, right := true) -> void:
+static func keep(box: Container, left := true, right := true, ends := false) -> void:
+	var rooms: Array = box.get_meta(KEPT)[2] if box.has_meta(KEPT) else []
 	if not box.has_meta(KEPT):
 		box.child_order_changed.connect(_fill.bind(box))
-	box.set_meta(KEPT, [left, right])
+	var made := ends and rooms.is_empty()
+	if made:
+		for i in 2:
+			rooms.append(Control.new())
+			rooms[i].custom_minimum_size.y = maxf(0.0, UiStyle.BAR_GAP - box.get_theme_constant("separation"))
+			rooms[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_meta(KEPT, [left, right, rooms])
+	if made:
+		box.add_child(rooms[0], false, Node.INTERNAL_MODE_FRONT)
+		box.add_child(rooms[1], false, Node.INTERNAL_MODE_BACK)
 	_fill(box)
 
 
@@ -44,6 +55,26 @@ static func _fill(box: Container) -> void:
 			room(c, l, r)
 		elif c is BoxContainer or c is GridContainer:
 			keep(c, l, r)
+	if not sides[2].is_empty():
+		for c: Control in parts:
+			if not c.visibility_changed.is_connected(_ends):
+				c.visibility_changed.connect(_ends.bind(box))
+		_ends(box)
+
+
+## The room over the first line of `box` and under its last, held only while that line is bare words.
+static func _ends(box: Container) -> void:
+	var parts := box.get_children().filter(func(c: Node) -> bool: return c is Control and c.visible)
+	var rooms: Array = box.get_meta(KEPT)[2]
+	for i in 2:
+		if is_instance_valid(rooms[i]):
+			rooms[i].visible = not parts.is_empty() and bare(parts[-i])
+
+
+## Whether `c` is words and pictures alone, with nothing framed among them.
+static func bare(c: Node) -> bool:
+	return c is Label or c is TextureRect or c is ColorRect or (c is BoxContainer or c is GridContainer or c is MarginContainer) \
+		and c.get_children().all(func(p: Node) -> bool: return p is CanvasItem and not p.visible or bare(p))
 
 
 ## The room beside words `c`, on the sides it lies at.

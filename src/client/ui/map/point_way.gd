@@ -1,5 +1,5 @@
 extends "res://src/client/ui/map/way_to.gd"
-## The points of the map the player keeps on the screen (the switch «Метка на экране» in the window of a marker or of a
+## The points of the map the player keeps on the screen (the pin in the window of a marker or of a
 ## place discovered, MapView): their own markers and the places, Markers.PINNED_MOST of them at the most, kept with the
 ## markers in the save. Their marks (WayMarks) are a plate of the point's own colour with its picture.
 
@@ -32,7 +32,7 @@ func _init(g) -> void:
 	rim = 9.0
 	tip = 15.0
 	names_new = true
-	hide_word = "[hide_the_mark]"
+	hide_word = "[unpin]"
 	walk_word = "[walk_here]"
 	hidden_word = "[point_mark_back_on_the_map]"
 

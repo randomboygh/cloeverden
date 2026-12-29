@@ -1112,8 +1112,8 @@ func _sack_way(main: Node) -> void:
 	await _frames(2)
 	_check(map.editing == -5 and map._popup.visible and map._sign_text.text.ends_with(hud.sack_way.facts(0)) and not map._name.is_visible_in_tree(),
 		"a tap on the sack on the map tells of it: %s" % map._sign_text.text)
-	_check(map._marked.is_visible_in_tree() and not map._marked.button_pressed and await _tap(map._marked) and not hud.sack_way.is_off(0),
-		"its switch brings the mark back")
+	_check(map._pin.is_visible_in_tree() and map._pin.tooltip_text == "[pin_on_the_screen]" and await _tap(map._pin) and not hud.sack_way.is_off(0),
+		"its pin brings the mark back")
 	map._walk_there()
 	await _frames(2)
 	_check(main.controls.tap_walk.walking_far() and not map.visible and marks._marks.size() == 1, "«Walk here» walks to the sack")

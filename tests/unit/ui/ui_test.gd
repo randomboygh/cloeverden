@@ -199,7 +199,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 26 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 26200
+const START_LINES := 26300
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -1766,6 +1766,13 @@ func _test_words_edge() -> void:
 	var listed := UiStyle.label("listed")
 	box.add_child(UiStyle.inset(listed))
 	_check(not listed.has_theme_stylebox_override("normal"), "an inset part has its room already")
+	var rooms := func() -> Array: return [box.get_child(0, true).visible, box.get_child(-1, true).visible]
+	_check(rooms.call() == [true, true], "bare words keep the room at the top and the bottom")
+	var button := Kit.button("last", box.queue_redraw)
+	box.add_child(button)
+	_check(rooms.call() == [true, false], "a button at the bottom stands on the pad")
+	button.visible = false
+	_check(rooms.call() == [true, true], "and the words over it have the room once it is hidden")
 	box.free()
 
 

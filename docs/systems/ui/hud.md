@@ -427,7 +427,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   `way_card.gd` (`WayCard`): «Идти к мешку» (`MarkerWalk`) or «Скрыть метку» (`Markers.put_sack_off`, saved with the
   markers), brought back in the sack's window on the map. The same marks lead to the points of the map the player keeps on the
   screen (user 2026-12-29): `point_way.gd` (`PointWay`; both extend `way_to.gd`, what `WayMarks` and `WayCard` ask of a kind
-  of spots) has the player's markers and the discovered places with «Метка на экране» on (`Markers.pin`, `pin_place`,
+  of spots) has the player's markers and the discovered places with the pin of their window lit (`Markers.pin`, `pin_place`,
   `pinned`), `Markers.PINNED_MOST` (5) at the most, saved with the markers. Their plate is smaller and in the point's colour
   with its picture (`assets/ui/point_mark.png`, greys tinted, the same generator); each says its name for 10 s as it
   appears, on its ground where that is built, and is gone within `PointWay.FOUND`. Marks one way stand one before another

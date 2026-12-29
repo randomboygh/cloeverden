@@ -17,6 +17,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Keys := preload("res://src/client/input/keys.gd")
 const Minimap := preload("res://src/client/ui/map/minimap.gd")
 const MapFrame := preload("res://src/client/ui/map/map_frame.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Places := preload("res://src/shared/game/player/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -130,9 +131,9 @@ var _shared: Button
 var _sign: Array = []
 ## The place discovered whose window is open ([kind, x, z] of Knowledge.places).
 var _place: Array = []
-## The sack whose window is open, by its last day (SackWay.ends), and the check of its mark on the screen.
+## The sack whose window is open, by its last day (SackWay.ends), and the pin that keeps a mark on the screen.
 var _sack_day := INF
-var _marked: Button
+var _pin: Button
 ## The grid of the markers' pictures (a place keeps its own).
 var _icon_grid: GridContainer
 ## «Идти сюда»: the body walks to the spot of the window open (MarkerWalk).
@@ -169,7 +170,9 @@ func _ready() -> void:
 	_build_well(left)
 	_foot_room = MarginContainer.new()
 	_foot_room.add_theme_constant_override("margin_left", UiStyle.BAR_GAP)
+	_foot_room.add_theme_constant_override("margin_bottom", UiStyle.BAR_GAP)
 	left.add_child(_foot_room)
+	Kit.words_edge(left)
 	_foot = BoxContainer.new()
 	_foot.add_theme_constant_override("separation", GAP)
 	_foot_room.add_child(_foot)
@@ -255,21 +258,23 @@ func _build_popup() -> void:
 	box.add_child(_popup_info)
 	_sign_text = UiStyle.label("", UiStyle.INK)
 	_sign_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	box.add_child(_sign_text)
 	_name = Kit.field("[marker_name]", 0.0, Markers.NAME_MOST)
 	_name.text_changed.connect(_on_name)
 	_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
-	box.add_child(_name)
 	_edit_rows.append(_name)
+	# At the end of the name, or of what is said of one's own sack: the pin, as the craft tab's. Pinned, the marker, the
+	# place or the sack has its mark on the screen (WayMarks).
+	_pin = Kit.icon_button("pin", "", _toggle_pin, BUTTON - 4)
+	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_sign_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := Kit.row(2)
+	for c: Control in [_sign_text, _name, _pin]:
+		head.add_child(c)
+	box.add_child(head)
 	# The marker shown to the player's team (Team.sync_marks), only in a team (_show_popup).
 	_shared = Kit.check("[seen_by_the_team]")
 	_shared.toggled.connect(_on_shared)
 	box.add_child(_shared)
-	# The mark on the screen of the marker, the place or one's own sack whose window it is (WayMarks).
-	_marked = Kit.check("[mark_on_the_screen]")
-	_marked.visible = false
-	_marked.toggled.connect(_on_marked)
-	box.add_child(_marked)
 	var grid := GridContainer.new()
 	grid.columns = ICON_ROW
 	grid.add_theme_constant_override("h_separation", 2)
@@ -729,39 +734,40 @@ func _show_sack(i: int) -> void:
 	_place_popup(sack_way.cell(i))
 
 
-## The switch of the mark on the screen: as the spot has it, and off for good where Markers.PINNED_MOST are kept there
-## already (it says so).
-func _light_marked() -> void:
-	_marked.visible = editing != -3 and markers != null
-	var on := false
-	match editing:
-		-5:
-			var i := sack_way.of_day(_sack_day)
-			on = i >= 0 and not sack_way.is_off(i)
-		-4:
-			on = markers.is_pinned_place(_place)
-		_:
-			on = editing >= 0 and markers.list[editing].get("pinned", false)
-	_marked.show_value(on)
-	var full := editing != -5 and not on and markers != null and markers.pins_full()
-	_marked.disabled = full
-	_marked.text = Lang.f("[mark_on_the_screen_full]", [Markers.PINNED_MOST, Markers.PINNED_MOST]) if full else "[mark_on_the_screen]"
+## Whether the spot whose window is open has its mark on the screen.
+func _pinned() -> bool:
+	if editing == -5:
+		var i := sack_way.of_day(_sack_day)
+		return i >= 0 and not sack_way.is_off(i)
+	if editing == -4:
+		return markers.is_pinned_place(_place)
+	return editing >= 0 and markers.list[editing].get("pinned", false)
 
 
-func _on_marked(on: bool) -> void:
+func _light_pin() -> void:
+	_pin.visible = editing != -3 and markers != null
+	var on := _pinned()
+	TabRow.light(_pin, on)
+	_pin.tooltip_text = "[unpin]" if on else "[pin_on_the_screen]"
+
+
+## The pin: the spot kept on the screen, or no more when it was. Where Markers.PINNED_MOST are kept already it says so.
+func _toggle_pin() -> void:
+	var on := not _pinned()
 	if editing == -5:
 		var i := sack_way.of_day(_sack_day)
 		if i >= 0:
 			sack_way.put_off(i, not on)
+	elif on and markers.pins_full():
+		_popup_info.text = Lang.f("[pinned_already]", [Markers.PINNED_MOST, Markers.PINNED_MOST])
 		return
-	if editing == -4:
+	elif editing == -4:
 		markers.pin_place(_place, on)
-		return
-	var i := _edited()
-	if i >= 0:
-		markers.pin(i, on)
+	elif _edited() >= 0:
+		markers.pin(editing, on)
 		_light_buttons()
 		_top.queue_redraw()
+	_light_pin()
 
 
 ## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
@@ -799,7 +805,7 @@ func _light_buttons() -> void:
 
 ## Shows the window by column `cell`, saying where it is and how far.
 func _place_popup(cell: Vector2i) -> void:
-	_light_marked()
+	_light_pin()
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_s_from_you]", [cell.x, cell.y, Measure.distance(away * WorldData.CELL)])
 	_move.visible = game != null and game.get("settings") != null and game.settings.testing_unlocked and game.settings.may_cheat()

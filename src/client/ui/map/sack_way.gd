@@ -25,7 +25,7 @@ func _init(g) -> void:
 	side = 45
 	rim = 11.0
 	tip = 18.5
-	hide_word = "[hide_the_mark]"
+	hide_word = "[unpin]"
 	walk_word = "[walk_to_the_sack]"
 	hidden_word = "[mark_back_on_the_map]"
 
