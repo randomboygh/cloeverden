@@ -3,7 +3,7 @@
 - id: bird_call
   title: "[animals.recipes.bird_call]"
   makes: bird_call
-  level: 1
+  level: 2
   needs: {resources:branch: 1, materials:cord: 1}
   tools: [knife]
   time: 4
@@ -20,7 +20,7 @@
 - id: goose_with_apples
   title: "[animals.recipes.goose_with_apples]"
   makes: goose_with_apples
-  level: 2
+  level: 9
   count: 4
   needs: {goose_carcass: 1, plants:apple: 4}
   also: [{item: goose_down, count: 2}]
@@ -30,7 +30,7 @@
 - id: down_jacket
   title: "[animals.recipes.down_jacket]"
   makes: down_jacket
-  level: 2
+  level: 5
   needs: {goose_down: 8, materials:cloth: 4, materials:cord: 1}
   at: tools:workbench
   tools: [needle]

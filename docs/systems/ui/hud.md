@@ -32,6 +32,13 @@ minimap folds the same way (user 2026-12-21): «Controls → Level and cut»: of
 `level_folded`, `Settings.set_level_column`, `Hud.set_level_fold`); folded, one button showing the level (`level_fold`)
 opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`); folded by default (user 2026-12-21).
 
+The touch buttons stand in one block as tall as the stick (the user's grid, 2026-12-29; `HudLayout._place_buttons`): a cell
+is a third of the stick's height less the gaps (`BUTTON_GAP`, `_button_size`); the action button 3 by 2 in the corner, always with
+its word; beside it the jump (2 by 1) and over that the dash (2 by 1, only while `Dash.offered`, in a duel always); over the
+action button at the screen's edge the shield (2 by 1, while `Shield.offered`). The three small ones show their pictures alone, and
+each keeps its place while another is hidden. The block grows with «Controls size» as the stick does, less where it would
+reach the stick. On a screen held upright the hotbar always stands over the stick and the buttons.
+
 The touch controls for the left hand (queue 2м item 3): «Controls → Controls for» left hand puts the stick in
 the bottom right corner and the action button in the bottom left with the jump beside it, the right-handed layout
 mirrored (`left_handed`, `Hud.set_left_handed`, `Hud._place`); the hotbar, the mode bars and the music keys take
@@ -355,7 +362,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   above the panel (measured as under «Blocks», `BuildBar._row_width`), on a low one all stay in the one row, the bar drawn
   smaller. The bar is placed anew when other buttons ask other room (the copy tool's, a ready blueprint's own:
   `Hud._on_mode_bar_resized`), so it stays in the middle and on the clock. Hands are not shown, the chosen cell is the hand at work; the bag's label is hidden (the
-  palette counts blocks); the action button «Build» («Level» when levelling; always 88×88, words wrap inside)
+  palette counts blocks); the action button «Build» («Level» when levelling; always of one size, words wrap inside)
   is pressed once and held pressed («Stop») while it builds (released in the same frame building stops:
   `Hud.update_state`: the action button and the sleep screen every frame, the rest of the state every
   `STATE_EVERY` 0.1 s). In the bag, blocks and everything that is placed have a wide button «Build» (a hammer):

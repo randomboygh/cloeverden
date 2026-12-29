@@ -4,7 +4,7 @@
 - id: feather_bed
   title: "[tools.recipes.feather_bed]"
   makes: feather_bed
-  level: 4
+  level: 7
   needs: {plants:kapok: 12, materials:cloth: 4}
   tools: [needle]
   wear: 2

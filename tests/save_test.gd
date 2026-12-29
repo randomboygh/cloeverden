@@ -10310,6 +10310,25 @@ func _run_duel_hud() -> void:
 	_check(hud.drop_cells().size() == 2 and hud.slot_of(hud.hotbar_slots[0]) == -1,
 		"nothing from the bag is let go on a duel's things, only on the hands")
 	_check(hud._action_mode == UiStyle.DUEL_LOOK, "the action button takes the duel's look")
+	_check(not hud.clock_panel.visible and not hud._bag_meter.visible and not hud.hotbar_strip.scrolls(),
+		"the clock and the bag's weight hide in a duel and its things need no arrows")
+	hud.dash_button.visible = true
+	hud.shield_button.visible = true
+	var was_size: int = hud.control_size
+	for left in [false, true]:
+		for k in hud.CONTROL_SIZES.size():
+			hud.control_size = k
+			hud.left_handed = left
+			hud._place()
+			var parts: Array = [hud.stick, hud.action_button, hud._jump, hud.dash_button, hud.shield_button, hud.hotbar]
+			for i in parts.size():
+				_check(hud.get_global_rect().encloses(parts[i].get_global_rect()), "a duel's control %d on the screen, size %d, left %s" % [i, k, left])
+				for j in range(i + 1, parts.size()):
+					_check(not parts[i].get_global_rect().intersects(parts[j].get_global_rect()),
+						"a duel's controls %d and %d lie apart, size %d, left %s" % [i, j, k, left])
+	hud.control_size = was_size
+	hud.left_handed = false
+	hud._place()
 	# Ended with no word of how: the band stays as long as an end's word would (DuelBar.END_SHOWN).
 	main.duel.take([], [], 0)
 	await _wait_ms(int(DuelBar.END_SHOWN * 1000.0) + 300)
@@ -10317,6 +10336,7 @@ func _run_duel_hud() -> void:
 	# (The state is back where the body has something to tell: _left_corner.)
 	_check(not hud.dueling and not hud.duel_bar.visible and hud.minimap.visible
 		and hud.vitals.get_parent().visible == hud.vitals.visible and hud.one_hand()
+		and hud.clock_panel.visible and hud._bag_meter.visible
 		and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
 	_check(hud.slot_of(hud.hotbar_slots[0]) == 0 and hud.drop_cells().size() > 2, "the hotbar is the bag's first row again")
 	hud.fit(was)

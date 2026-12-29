@@ -34,7 +34,7 @@
 - id: truffle_roast
   title: "[animals.recipes.truffle_roast]"
   makes: truffle_roast
-  level: 3
+  level: 8
   count: 2
   needs: {raw_meat: 3, truffle: 1}
   any: {frying: 1}

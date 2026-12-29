@@ -14,7 +14,7 @@
   makes: roe_flatbread
   needs: {plants:flatbread: 1, salted_roe: 1}
   skill: cook
-  level: 1
+  level: 3
   time: 2
 - id: bait_from_salmon_roe
   title: "[animals.recipes.bait_from_salmon_roe]"

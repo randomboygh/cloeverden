@@ -8,6 +8,7 @@
   needs: {materials:planks: 3, resources:branch: 2}
   tools: [axe]
   time: 8
+  level: 1
 - id: waterer
   title: "[animals.recipes.waterer]"
   makes: waterer
@@ -16,6 +17,7 @@
   tools: [axe]
   wear: 2
   time: 10
+  level: 1
 - id: haystack
   title: "[animals.recipes.haystack]"
   makes: haystack
@@ -23,3 +25,4 @@
   needs: {resources:branch: 8, materials:cord: 1}
   tools: [axe]
   time: 8
+  level: 1

@@ -1,9 +1,9 @@
-# Recipes of the "Training" bundle at the workbench, Crafting level 1.
+# Recipes of the "Training" bundle at the workbench, Crafting level 2.
 - id: straw_target
   title: "[tools.recipes.straw_target]"
   makes: straw_target
   skill: craft
-  level: 1
+  level: 2
   needs: {resources:fiber: 12, materials:cord: 2, materials:planks: 2}
   at: workbench
   time: 10
@@ -11,7 +11,7 @@
   title: "[tools.recipes.straw_dummy]"
   makes: straw_dummy
   skill: craft
-  level: 1
+  level: 2
   needs: {resources:log: 2, resources:fiber: 10, materials:cord: 2}
   at: workbench
   time: 10

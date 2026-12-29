@@ -57,6 +57,12 @@ func act_in_front(who, top: int) -> Dictionary:
 			return {"swing": IDLE_SWING}
 	if dived(who):
 		return dive_work(who)
+	if in_duel(who) and boat_kind(who) != "ashore":
+		var arm := Tools.weapon(who.held())
+		if Tools.shoots(arm):
+			return shoot(who)
+		if Tools.strikes(who.held(), who.tool()):
+			return duel_blow(who)
 	var pond := pond_work(who)
 	if not pond.is_empty():
 		return pond

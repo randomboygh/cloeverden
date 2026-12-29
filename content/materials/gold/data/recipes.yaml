@@ -11,7 +11,7 @@
 - id: gold_block
   title: "[materials.recipes.gold_block]"
   makes: gold_block
-  level: 8
+  level: 9
   needs: {gold_bar: 3}
   at: tools:anvil
   time: 5
