@@ -45,7 +45,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `[x, z, colour, picture, name, shown to the team]`, older saves have the first three or five; who sees it, «Кому видно»: the player, the team, everyone,
   and the team's calls «Сюда»: [teams-land.md](../territory/teams-land.md)): the map's window of a marker (`_show_popup`) sets
   them. What is changed there is a draft (`_draft` beside `_was`) until «Применить» (`apply`); a tap aside leaves all as it was.
-  «Применить» is off while nothing is changed (a new spot may be set at once) or it may not be done, the reason said over it
+  The pin alone acts at once (`_toggle_pin`; a new spot is set by it). «Применить» is off while nothing is changed (a new spot may be set at once) or it may not be done, the reason said over it
   (`_why_not`). The bin puts the spot back as it was before anything was set (`_remove_marker`): a marker goes at once, a place
   discovered gets its own name and look back. «Всем» makes the marker the name of a mountain, a lake or an island
   ([place-names.md](../territory/place-names.md)). On the full map a marker with a picture is a round pin of its colour
@@ -53,7 +53,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   colour (`dot_image`, a diamond without one). Every window of the map (a marker, a place, a sign, a new spot) has
   «Идти сюда»: the body walks there by itself (`MarkerWalk`, [build-mode.md](../interaction/build-mode.md)), a dotted
   line to it on both maps (`Minimap.draw_walk`). The window's one row of acts: the bin, in the developer mode «Переместиться
-  сюда» (`MapView._move_there`: `Character.travel_to_column`), the walk, then «Применить», the main one; a sign has the walk alone. The distance and the scale bar are in the player's measures
+  сюда» (`MapView._move_there`: `Character.travel_to_column`), the walk, then «Применить», the main one; a sign and a sack have the walk alone. The distance and the scale bar are in the player's measures
   ([lang.md](../lang.md) «Measures»). Signs written (`Placed.is_sign`) are collected by `set_marks` into
   `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
   it. The special places the player discovered (`Knowledge.places`, noted by the server's `Places.look` once a

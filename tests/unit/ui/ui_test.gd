@@ -3889,9 +3889,8 @@ func _test_map_draft() -> void:
 	_check(map._name.text == "" and map._draft.icon == "", "and forgets it")
 	map._pick_icon("home")
 	map._on_name("Home")
-	map._toggle_pin()
 	map.apply()
-	_check(marks.count() == 1 and marks.list[0].name == "Home" and marks.list[0].icon == "home" and marks.list[0].pinned and map.editing == -2,
+	_check(marks.count() == 1 and marks.list[0].name == "Home" and marks.list[0].icon == "home" and map.editing == -2,
 		"«Apply» sets it all: %s" % [marks.list])
 	map._show_popup(0)
 	_check(map._apply.disabled, "a marker as it is has nothing to apply")
@@ -3899,6 +3898,11 @@ func _test_map_draft() -> void:
 	_check(not map._apply.disabled and marks.list[0].name == "Home", "a changed one has")
 	map._on_name("Home")
 	_check(map._apply.disabled, "put back, nothing again")
+	map._on_name("House")
+	map._toggle_pin()
+	_check(marks.list[0].pinned and marks.list[0].name == "Home" and not map._apply.disabled, "the pin acts at once, the rest waits")
+	map._on_name("Home")
+	_check(map._apply.disabled, "and the pin alone leaves nothing to apply")
 	map._pick_who(MapView.ALL)
 	_check(map._apply.disabled and map._note.text == Lang.t("[name_only_where_you_are]") and not map._icon_grid.visible, "a name only where one is")
 	var cell: Vector2i = marks.list[0].cell
@@ -3913,11 +3917,15 @@ func _test_map_draft() -> void:
 	_check(map._sign_text.text == "Lake Home" and not map._name.visible and not map._remove.visible and map._apply.disabled,
 		"another's name is told, and nothing may be done but pinning: " + map._sign_text.text)
 	map._toggle_pin()
-	_check(not map._apply.disabled, "which may be applied")
+	_check(map._apply.disabled and marks.place_pins.size() == 1, "which is done at once")
 	map._hide_popup()
 	map._show_popup(0)
 	map._remove_marker()
 	_check(marks.count() == 0 and map.editing == -1 and map._name.text == "" and not map._draft.pin, "the bin takes the marker off, the window is a new spot's")
+	map._pick_icon("ore")
+	map._toggle_pin()
+	_check(marks.count() == 1 and marks.list[0].pinned and marks.list[0].icon == "ore" and map.editing == 0 and map._apply.disabled,
+		"a new spot pinned is set as the window has it")
 	map.minimap.free()
 	map.get_parent().free()
 

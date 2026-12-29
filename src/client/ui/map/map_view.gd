@@ -806,11 +806,12 @@ func _show_draft() -> void:
 
 ## The buttons under the window: `why` is what keeps the draft from being applied.
 func _show_acts(why: String) -> void:
-	_apply.visible = editing != -3
+	# A sack has only its pin, which needs no «Применить».
+	_apply.visible = editing != -3 and editing != -5
 	_apply.disabled = why != "" or editing != -1 and _draft == _was
-	# A sign has nothing to change: the walk is all its window does.
-	_walk.text = "[walk_here]" if editing == -3 else ""
-	_walk.size_flags_horizontal = Control.SIZE_EXPAND_FILL if editing == -3 else Control.SIZE_FILL
+	# Nothing of a sign or a sack is changed: the walk is all their window does.
+	_walk.text = "" if _apply.visible else "[walk_here]"
+	_walk.size_flags_horizontal = Control.SIZE_FILL if _apply.visible else Control.SIZE_EXPAND_FILL
 	match editing:
 		-3, -5:
 			_remove.visible = false
@@ -905,14 +906,41 @@ func _pinned() -> bool:
 	return editing >= 0 and markers.list[editing].get("pinned", false)
 
 
-## The pin: the spot kept on the screen, or no more when it was. Where Markers.PINNED_MOST are kept already it says so.
+## The pin: the spot kept on the screen, or no more when it was, at once (user 2026-12-29); the rest of the draft waits for
+## «Применить». A new spot is set as the window has it, for only what is set can be kept; one about to be a name of the land
+## is pinned with it. Where Markers.PINNED_MOST are kept already it says so.
 func _toggle_pin() -> void:
-	if not _draft.pin and not _was.pin and editing != -5 and markers.pins_full():
+	if not _draft.pin and editing != -5 and markers.pins_full():
 		_say(Lang.f("[pinned_already]", [Markers.PINNED_MOST, Markers.PINNED_MOST]))
 		_popup.position = _kept(_popup.position, Kit.fit_panel(_popup, _room()))
 		return
 	_draft.pin = not _draft.pin
+	if editing == -1 and _draft.who != ALL:
+		var i := _set_marker(_draft)
+		if i < 0:
+			_draft.pin = false
+			return
+		editing = i
+		_was = _draft.duplicate()
+	elif editing != -1:
+		_was.pin = _draft.pin
+		_keep(_draft.pin)
 	_redraft()
+
+
+## Keeps the spot of the window open on the screen (`on`), or no more.
+func _keep(on: bool) -> void:
+	match editing:
+		-5:
+			var i := sack_way.of_day(_sack_day)
+			if i >= 0:
+				sack_way.put_off(i, not on)
+		-4:
+			markers.pin_place(_place, on)
+		-6:
+			markers.pin_place(PlaceNames.pin_of(_land_of()), on)
+		_:
+			markers.pin(editing, on)
 
 
 ## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
@@ -1040,19 +1068,11 @@ func apply() -> void:
 		return
 	var d := _draft
 	match editing:
-		-5:
-			var i := sack_way.of_day(_sack_day)
-			if i >= 0:
-				sack_way.put_off(i, not d.pin)
 		-4:
 			markers.rename_place(_place, d.name, Lang.t(Places.title(_place[0])))
 			markers.recolor_place(_place, d.color)
-			markers.pin_place(_place, d.pin)
 		-6:
-			var land := _land_of()
-			if d.name != _was.name:
-				_names().mend(land, d.name)
-			markers.pin_place(PlaceNames.pin_of(land), d.pin)
+			_names().mend(_land_of(), d.name)
 		_:
 			if d.who == ALL:
 				_names().ask(_cell_edited(), d.name, d.pin)
@@ -1061,12 +1081,12 @@ func apply() -> void:
 	_hide_popup()
 
 
-## The marker of the window open as draft `d` has it, set first when it is a new one.
-func _set_marker(d: Dictionary) -> void:
+## The marker of the window open as draft `d` has it, set first when it is a new one; its index, -1 when there are too many.
+func _set_marker(d: Dictionary) -> int:
 	_last_color = d.color
 	var i := markers.add(_new_cell, d.color, d.icon, d.name) if editing == -1 else editing
 	if i < 0:
-		return
+		return -1
 	markers.rename(i, d.name)
 	markers.set_icon(i, d.icon)
 	if markers.list[i].color != d.color:
@@ -1074,6 +1094,7 @@ func _set_marker(d: Dictionary) -> void:
 	if d.who != _was.who:
 		markers.set_shared(i, d.who == TEAM)
 	markers.pin(i, d.pin)
+	return i
 
 
 ## The bin: the spot as it was before anything was set there, at once. A marker is taken off and the window is a new spot's; a
