@@ -67,6 +67,8 @@ of the lowest first). A tap with a thing for a table in the hand sets it on the 
 takes back (or lights) the highest thing there (`Placed.top_slot_for`, also for the hint, `Gathering.top_action`).
 Their models are drawn by `tools/art/voxels/voxel_figurine_art.gd` (side views as letter rows, each of its own wood).
 
+A board for draughts and chess (`board_game`) on a table is opened by a tap, not taken: [board-games.md](board-games.md).
+
 **Snowman** (2026-11-23; the bundle `plants/snowman`) — furniture on one cell rolled by hand from snow (6),
 branches (2), charcoal and a carrot. It is not a voxel model but a flat picture (the item's `picture`:
 `sprites/things/<picture>.png`, drawn by `tools/art/things/snowman_sprite.py` from pixel circles): rows are the views

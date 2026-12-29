@@ -75,7 +75,7 @@ func _fill(e: Dictionary, d: Dictionary) -> void:
 	for k: String in now:
 		if not e.has(k) or e[k] != now[k]:
 			differs.append(k)
-	for k: String in ["by", "mark", "quality", "wreath", "shutters", "cut", "set_day"]:
+	for k: String in ["by", "mark", "quality", "wreath", "shutters", "cut", "set_day", "parties"]:
 		if e.has(k) and not now.has(k):
 			differs.append(k)
 	if differs.is_empty():

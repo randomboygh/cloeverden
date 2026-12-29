@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/parquet/bundle.yaml
+"[materials.parquet.bundle]": "Parquet"
+
+# content/materials/parquet/data/items.yaml
+"[materials.items.parquet]": "Herringbone parquet"
+"[materials.items.parquet.about]": "Light boards and boards of mahogany, laid in a herringbone. A floor for the finest rooms."
+"[materials.items.parquet_steps]": "Stepped parquet"
+"[materials.items.parquet_steps.about]": "Light boards and boards of mahogany, laid in steps that run aslant across the floor."
+"[materials.items.parquet_rows]": "Slanting parquet"
+"[materials.items.parquet_rows.about]": "Light boards laid across and boards of mahogany laid along, in slanting rows."
+
+# content/materials/parquet/data/materials.yaml
+"[materials.materials.parquet]": "Herringbone parquet"
+"[materials.materials.parquet_steps]": "Stepped parquet"
+"[materials.materials.parquet_rows]": "Slanting parquet"
+
+# content/materials/parquet/data/recipes.yaml
+"[materials.recipes.parquet]": "Herringbone parquet"
+"[materials.recipes.parquet_steps]": "Stepped parquet"
+"[materials.recipes.parquet_rows]": "Slanting parquet"

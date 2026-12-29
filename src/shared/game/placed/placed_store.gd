@@ -529,6 +529,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
 	if note_room(item) > 0:
 		e.notes = _note_list(more.get("notes", []), note_room(item))
+	if party_room(e) > 0:
+		e.parties = _party_list(more.get("parties", []), e)
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
 			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
@@ -625,6 +627,14 @@ static func _book_list(list: Variant, most: int) -> Array:
 		for t: Variant in list:
 			if out.size() < most and t is String and t != "":
 				out.append(t.left(Books.MOST_TEXT))
+	return out
+
+
+## The parties `list` of the board games on thing `e` (BoardParty), one a place, {} where there is none or no board.
+static func _party_list(list: Variant, e: Dictionary) -> Array:
+	var out: Array = []
+	for slot in party_room(e):
+		out.append(BoardParty.clean(list[slot]) if list is Array and slot < list.size() and is_board(e, slot) else {})
 	return out
 
 
@@ -764,6 +774,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.books = d.books
 	if d.get("notes") is Array:
 		more.notes = d.notes
+	if d.get("parties") is Array:
+		more.parties = d.parties
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	if not more.has("set_day"):

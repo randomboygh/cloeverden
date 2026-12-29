@@ -814,13 +814,21 @@ func light_put_spot(who, id: String, aim: Vector3i, top: int, hang := HANG_NONE)
 		return null
 	if hang != HANG_NONE:
 		# Hung on the wall or from the ceiling tapped: that cell only (backlog 2з item 4).
-		return aim if hangs_on(id, hang) and _light_fits(who, aim, top, {}, false, hang) else null
+		return aim if hangs_on(id, hang) and _light_fits(who, aim, top, {}, false, hang) and _hangs_free(id, aim) else null
+	if hangs_only(id):
+		return null
 	var floats: bool = Items.get_item(id).get("floats", false)
 	for dy: int in [0, -1, 1]:
 		var c := aim + Vector3i(0, dy, 0)
 		if _light_fits(who, c, top, {}, floats):
 			return c
 	return null
+
+
+## Whether what hangs down below cell `cell` has room there: a thing that only hangs (hangs_only) reaches into the cell
+## under it.
+func _hangs_free(id: String, cell: Vector3i) -> bool:
+	return not hangs_only(id) or not world.is_solid(cell.x, cell.y - 1, cell.z)
 
 
 ## Whether a light can stand in `cell`: air over solid ground (one that `floats`: the top
@@ -840,9 +848,11 @@ func _light_fits(who, cell: Vector3i, top: int, own := {}, floats := false, hang
 ## as it was when it can be, else stands (moved_hang).
 func light_move_spot(who, e: Dictionary, cell: Vector3i) -> Variant:
 	var floats := floats_light(e)
-	if hang_of(e) != HANG_NONE and _light_fits(who, cell, cell.y, e, false, hang_of(e)):
+	if hang_of(e) != HANG_NONE and _light_fits(who, cell, cell.y, e, false, hang_of(e)) and _hangs_free(e.item, cell):
 		# One hung stays hung where its wall or ceiling goes on (moved_hang).
 		return cell
+	if hangs_only(e.item):
+		return null
 	for dy: int in [0, -1, 1]:
 		var c := cell + Vector3i(0, dy, 0)
 		if _light_fits(who, c, c.y, e, floats):

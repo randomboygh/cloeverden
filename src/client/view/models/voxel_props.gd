@@ -147,11 +147,15 @@ const CELL_VOXELS := 8
 ## north (-z; turned by the caller, the side the light hangs on): a tall one (a torch) leans out of an iron
 ## ring on a bracket, a box (a lantern, a jar) hangs from an arm out of the wall. From a ceiling it hangs on a
 ## chain from the cell's top, its bottom at the cell's floor when `low` (the cell under it solid), else lower.
-static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
-	var key := "hung|%s|%s|%s" % [item.get("id", ""), ceiling, low]
+## One with a model of its own hung (`<model>_hung`: a basket on its cords) hangs by its top and reaches down as far as it
+## does, `bare` as its `bare_model`.
+static func hung(item: Dictionary, ceiling: bool, low: bool, bare := false) -> Dictionary:
+	var key := "hung|%s|%s|%s|%s" % [item.get("id", ""), ceiling, low, bare]
 	if _read.has(key):
 		return _read[key]
-	var m := standing(item)
+	var own: VoxelModel = of_item(item, true, "", item.get("bare_model", "")) if bare else of_item(item, true, "_hung")
+	var basket := own != null
+	var m := own if basket else standing(item)
 	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)
 	var hi := -lo
 	for p: Vector3i in m.voxels:
@@ -166,6 +170,8 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 		# A chain from the ceiling down to its top. No plate where it is fixed: with the ceiling left out by the view
 		# in layers or the build mode's cut its top is seen from above, and a plate was a black square over the light.
 		var top_y := half if not low else maxi(half, high)
+		if basket:
+			top_y = CELL_VOXELS - 2
 		shift = Vector3i(0, top_y - hi.y, 0)
 		for y in range(hi.y + shift.y + 1, CELL_VOXELS):
 			out.set_voxel(Vector3i(0, y, 0), IRON_LIT if y % 2 == 0 else IRON)
@@ -181,6 +187,12 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 		for z in range(lo.z + shift.z, hi.z + shift.z + 1):
 			out.set_voxel(Vector3i(lo.x - 1, ring, z), IRON)
 			out.set_voxel(Vector3i(hi.x + 1, ring, z), IRON)
+	elif basket:
+		# A basket: its front half against the wall, on a hook (its back left out below).
+		shift = Vector3i(0, CELL_VOXELS - 3 - hi.y, -half)
+		for x in 2:
+			out.set_voxel(Vector3i(x, hi.y + shift.y + 1, -half), IRON)
+			out.set_voxel(Vector3i(x, hi.y + shift.y + 1, -half + 1), IRON_LIT)
 	else:
 		# A box: hangs from a hook at the end of an arm out of the wall, a voxel clear of it.
 		shift = Vector3i(0, 2 - lo.y, maxi(0, -half + 2 - lo.z))
@@ -194,6 +206,8 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 	var n := 0
 	for p: Vector3i in m.voxels:
 		var q := p + shift
+		if basket and not ceiling and p.z < 0:
+			continue
 		if lean:
 			q.z += (p.y - lo.y) / LEAN
 		out.set_like(q, m, p)

@@ -1218,6 +1218,18 @@ func _told_in_full() -> void:
 	main.placed.take_gone(mat.key, mat.item)
 	_check(main.placed.by_key(wide.key).open and drawn.call(wide) == wide.item and drawn.call(mat) == "", "taken, it leaves the door, open, on the screen")
 	main.placed.take_gone(wide.key, wide.item)
+	# A beast's home told to be filled: drawn anew when its turn comes, not in the frame that tells of it.
+	var heap: Dictionary = store.put("animals:bat_guano", feet + Vector3i(5, 6, 8))
+	main.placed.take_props([Placed.record(heap)], false)
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0) and drawn.call(heap) == heap.item, "a bats' heap is drawn")
+	var bare: Node = node.call(heap)
+	heap.items.add("animals:guano", 6)
+	main.placed.take_chest(heap.key, Placed.told_items(heap))
+	_check(node.call(heap) == bare and not main.props._renewed.is_empty(), "told to be full, it waits its turn")
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0) and node.call(heap) != bare
+		and main.props._held_look(main.placed.by_key(heap.key))[0] == 3 and node.call(heap).get_meta("cut_model") == main.props._model_of(main.placed.by_key(heap.key), int(heap.turn)),
+		"and is drawn full")
+	main.placed.take_gone(heap.key, heap.item)
 	# The contour switched off and on in the settings: things, lights, a fire's logs and what lies on the ground take meshes
 	# without it and with it.
 	var near: Vector3 = main.player.position + Vector3(1.0, 0.0, 1.0)

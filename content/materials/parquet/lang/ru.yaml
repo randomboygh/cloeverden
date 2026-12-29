@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/parquet/bundle.yaml
+"[materials.parquet.bundle]": "Паркет"
+
+# content/materials/parquet/data/items.yaml
+"[materials.items.parquet]": "Паркет ёлочкой"
+"[materials.items.parquet.about]": "Светлые доски и доски красного дерева, уложенные ёлочкой. Пол для лучших комнат."
+"[materials.items.parquet_steps]": "Паркет лесенкой"
+"[materials.items.parquet_steps.about]": "Светлые доски и доски красного дерева, уложенные лесенкой наискосок."
+"[materials.items.parquet_rows]": "Паркет косыми рядами"
+"[materials.items.parquet_rows.about]": "Светлые доски поперёк и доски красного дерева вдоль, косыми рядами."
+
+# content/materials/parquet/data/materials.yaml
+"[materials.materials.parquet]": "Паркет ёлочкой"
+"[materials.materials.parquet_steps]": "Паркет лесенкой"
+"[materials.materials.parquet_rows]": "Паркет косыми рядами"
+
+# content/materials/parquet/data/recipes.yaml
+"[materials.recipes.parquet]": "Паркет ёлочкой"
+"[materials.recipes.parquet_steps]": "Паркет лесенкой"
+"[materials.recipes.parquet_rows]": "Паркет косыми рядами"

@@ -83,7 +83,7 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window window window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat brews scares_birds light light light alone alone alone"
+	+ "seat board_game brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -125,7 +125,13 @@ const MEANT := {
 	Protocol.PROP_OPEN: ["wreath shutters", "thing:door window"],
 	Protocol.PROP_RING: ["", "thing:bell_reach"],
 	Protocol.THANK: ["", "thing"],
+	Protocol.BOARD_BEGIN: ["", "thing:board_game", "0..1", "board", "0..10", "0..2"],
+	Protocol.BOARD_JOIN: ["", "thing:board_game", "0..1"],
+	Protocol.BOARD_MOVE: ["", "thing:board_game", "0..1", "0..3", "board move"],
+	Protocol.BOARD_SAY: ["", "thing:board_game", "0..1", "board word"],
 	Protocol.THANKS_READ: ["", "0..5"],
+	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
+	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
 	Protocol.PROP_PLUCK: ["", "thing:target taps"],
 	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board", "0..2?"],
@@ -195,8 +201,8 @@ const WHERE := {
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
 	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT]
 ## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
-## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud, who thanked them for what they built.
-const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS]
+## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud, who thanked them for what they built, who named the land.
+const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS, Protocol.PLACE_NAMES]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
 ## How many times at most those of them that changed nothing yet are tried (nearly always one or two, a third of a second each).
@@ -220,8 +226,8 @@ const MAKES := {
 	Protocol.DIG: "", Protocol.FRONT: "", Protocol.GATHER: "", Protocol.FARM_WORK: "",
 	# The blocks a door or a window is cut out of.
 	Protocol.PROP_PUT: "place", Protocol.PROP_PUT_AT: "place", Protocol.PROP_MOVE: "place", Protocol.BUILD: "place",
-	# Left to be made at a station that works by itself.
-	Protocol.CRAFT: "", Protocol.POT_COOK: "dish",
+	# Left to be made at a station that works by itself; a pot takes its water out of a waterskin, which is left empty.
+	Protocol.CRAFT: "", Protocol.POT_COOK: "dish fills_to",
 	# One thing made of another: a bottle opened or filled, a lamp refilled, a plum eaten to its stone, a book or a note
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
@@ -567,8 +573,18 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _one(a.inventory.gear.keys())
 		"who":
 			return FRIEND if rng.randf() < 0.6 else rng.randi_range(THIEF, MATE)
+		"land kind":
+			return _one(["mountain", "lake", "island", "sea"])
+		"land middle":
+			return Vector2i(FAR.x, FAR.z) if rng.randf() < 0.6 else Vector2i(rng.randi_range(-8, 8), rng.randi_range(-8, 8))
 		"title":
 			return _one(["", "Not mine", "x".repeat(20)])
+		"board":
+			return _one(["chess", "russian", "english", "go"])
+		"board move":
+			return _one(["e2e4", "c3d4", "d6c5", "h8a1", "x".repeat(40), ""])
+		"board word":
+			return _one(["resign", "draw", "no_draw", "close", "Not mine"])
 		"words":
 			return _one(["", "Not mine", "x".repeat(599), "x".repeat(2000)])
 		"gestures":

@@ -1,0 +1,26 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/hanging_basket/bundle.yaml
+"[plants.hanging_basket.bundle]": "Подвесные корзины с цветами"
+
+# content/plants/hanging_basket/data/items.yaml
+"[plants.items.hanging_basket]": "Пёстрая подвесная корзина"
+"[plants.items.hanging_basket.about]": "Живые цветы в плетёной корзине. Вешается под потолок или на стену. Зимой на улице остаётся одна зелень, а в закрытой комнате корзина цветёт круглый год."
+"[plants.items.hanging_basket_yellow]": "Подвесная корзина с жёлтыми цветами"
+"[plants.items.hanging_basket_white]": "Подвесная корзина с белыми цветами"
+"[plants.items.hanging_basket_red]": "Подвесная корзина с красными цветами"
+"[plants.items.hanging_basket_pink]": "Подвесная корзина с розовыми цветами"
+"[plants.items.hanging_basket_orange]": "Подвесная корзина с оранжевыми цветами"
+"[plants.items.hanging_basket_violet]": "Подвесная корзина с лиловыми цветами"
+"[plants.items.hanging_basket_blue]": "Подвесная корзина с синими цветами"
+
+# content/plants/hanging_basket/data/recipes.yaml
+"[plants.recipes.hanging_basket]": "Пёстрая подвесная корзина"
+"[plants.recipes.hanging_basket_yellow]": "Подвесная корзина с жёлтыми цветами"
+"[plants.recipes.hanging_basket_white]": "Подвесная корзина с белыми цветами"
+"[plants.recipes.hanging_basket_red]": "Подвесная корзина с красными цветами"
+"[plants.recipes.hanging_basket_pink]": "Подвесная корзина с розовыми цветами"
+"[plants.recipes.hanging_basket_orange]": "Подвесная корзина с оранжевыми цветами"
+"[plants.recipes.hanging_basket_violet]": "Подвесная корзина с лиловыми цветами"
+"[plants.recipes.hanging_basket_blue]": "Подвесная корзина с синими цветами"

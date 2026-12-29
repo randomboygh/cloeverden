@@ -441,6 +441,7 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 	var top: Array = e.get("top", []).duplicate()
 	var since: Array = e.get("top_since", []).duplicate()
 	since.resize(top.size())
+	var parties: Array = e.get("parties", []).duplicate()
 	var lit := int(e.get("top_lit", 0))
 	if slot >= 0:
 		var took := []
@@ -453,6 +454,11 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 		slot = top_slot_for(e, c, false)
 		if slot < 0:
 			return false
+		if slot < parties.size():
+			if BoardParty.going(parties[slot]):
+				who.nag("board", "[board_is_taken]")
+				return false
+			parties[slot] = {}
 		if Items.get_item(there).get("top_light", 0.0) > 0.0:
 			lit ^= 1 << slot
 		else:
@@ -461,8 +467,15 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 				return false
 			top[slot] = ""
 			lit &= ~(1 << slot)
-	_renew(e, {"top": top, "top_lit": lit, "top_since": since})
+	_renew(e, {"top": top, "top_lit": lit, "top_since": since, "parties": parties})
 	return true
+
+
+## The party of the board game at place `slot` of `e` is now `p` ({} none): BoardGames changes it.
+func set_party(e: Dictionary, slot: int, p: Dictionary) -> void:
+	var parties: Array = e.parties.duplicate()
+	parties[slot] = p
+	_renew(e, {"parties": parties})
 
 
 ## Books on a bookcase (backlog 2г item 27, user's pick 1А): a bookcase (an item with `book_spots`) holds a
