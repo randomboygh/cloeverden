@@ -25,7 +25,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT = os.path.join(ROOT, "content")
-LANGS = ["en", "ru", "es", "pt", "fr", "de", "it", "pl", "tr", "uk"]
+LANGS = ["en", "fr", "it", "de", "es", "pl", "pt", "ru", "tr", "uk"]
 SOURCE = "en"
 RUSSIAN = re.compile(r"[А-Яа-яЁё]")
 KEY = re.compile(r"^\[[a-z0-9_.]+\]$")

@@ -15,13 +15,13 @@
 
 <p align="center">
   <a href="../../README.md">English</a> ·
-  <a href="README.ru.md">Русский</a> ·
-  <b>Español</b> ·
-  <a href="README.pt.md">Português</a> ·
   <a href="README.fr.md">Français</a> ·
-  <a href="README.de.md">Deutsch</a> ·
   <a href="README.it.md">Italiano</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <b>Español</b> ·
   <a href="README.pl.md">Polski</a> ·
+  <a href="README.pt.md">Português</a> ·
+  <a href="README.ru.md">Русский</a> ·
   <a href="README.tr.md">Türkçe</a> ·
   <a href="README.uk.md">Українська</a>
 </p>

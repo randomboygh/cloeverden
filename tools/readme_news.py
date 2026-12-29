@@ -18,7 +18,7 @@ import re
 
 import build_info
 
-LANGS = ("ru", "es", "pt", "fr", "de", "it", "pl", "tr", "uk")  # the game's (src/shared/content/lang.gd), English aside
+LANGS = ("fr", "it", "de", "es", "pl", "pt", "ru", "tr", "uk")  # the game's (src/shared/content/lang.gd), English aside
 PAGES = {"README.md": "en", **{"docs/readme/README.%s.md" % lang: lang for lang in LANGS}}
 BEGIN = "<!-- news: written by tools/doc_index.py from docs/WEEKLY_NEWS.md, do not edit -->"
 END = "<!-- /news -->"
