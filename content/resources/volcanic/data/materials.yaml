@@ -58,7 +58,7 @@
   item: cut_basalt
   hardness: 2
   toughness: 4
-  wear: stone
+  wear: block
   step: step_stone
   hit: hit_stone
   decay: 0.5

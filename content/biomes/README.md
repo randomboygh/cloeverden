@@ -94,6 +94,7 @@ content/biomes/
   `cone_rise` and `cone_reach` — its height in levels and its reach in cells (least, most), `crater_share` — the share
   of the reach its crater takes, `crater` — the material on the crater's floor; `springs_below` — the soil noise's
   level under which a hot spring lies (-1 — none); the water's colour is in `tints`.
+- `water_heat`: how warm the biome's water is, degrees (0 — common water): it warms a bather, never freezes and steams.
 - What grows: `trees` — shares of species at the nodes of the tree lattice (`{plants:oak: 0.85, plants:spruce:
   0.15}`; the remainder of the share up to one is empty), `tree_chance` — the chance of a tree at a node, `groves` — the chance
   where the forest noise is high (meadow groves); `bushes` — shares of bushes, `bush_sparsity` — one bush attempt

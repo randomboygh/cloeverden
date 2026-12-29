@@ -252,6 +252,12 @@ stays within `BY` 8 cells of the fall for `STAY` 10 s grows calm as from a tea (
 they stay: sleep rests faster), and a fish comes to a float that near `LURE` 1.15 times as often (`Fishing.step`).
 Drawing: `fall_bow.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
+**Hot springs** (`WorldCells.water_heat`, the biome's field `water_heat`: the volcanic land's). Their water never freezes
+(`frozen_at`, `ice_margin`; the mesh marks its faces for `water.gdshader`, `WaterMesher.HOT`, their falls too), the snow is
+thawed round them (`fx.warm_water` in the heat map of `effects_fires.gd`), and steam stands over them all year, thin in
+summer and thick in the cold: `hot_springs.gd` ([camera-effects.md](rendering/camera-effects.md)). Bathing:
+[character/bag-vitals.md](character/bag-vitals.md).
+
 **Steam after a summer rain** (`src/shared/game/nature/summer_steam.gd`, decision 323 item 9). When the sun comes out by day while water still
 runs off the roofs (`Clock.dripping`, a little over two minutes after a summer rain), the ground and the roofs steam; none under
 clouds, in rain, in a strong wind or in a land of sand storms. `SummerSteam.strength` tells it from the clock alone, so

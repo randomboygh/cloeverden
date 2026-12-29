@@ -15,6 +15,7 @@ extends RefCounted
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -1290,10 +1291,20 @@ func wild_top(x: int, z: int) -> int:
 	return top_level(c.wild[col] & ~(c.air[col] | c.water[col] | c.leaf[col] | c.logs[col]) & all_bits)
 
 
+## How warm (degrees) the water of column (x, z) feels to a body in it: a hot spring's, by the `water_heat` of the
+## biome the column lies in; 0 for any other water, for the sea by a volcano and for a dry column. It never freezes.
+func water_heat(x: int, z: int) -> float:
+	var heat := Biomes.water_heat(biome_at(x, z))
+	if heat <= 0.0:
+		return 0.0
+	var top := top_level(water_col(x, z))
+	return heat if top >= 0 and not sea(x, top, z) else 0.0
+
+
 ## Whether the water of column (x, z) is ice: all water is in a frozen world, while it
 ## freezes the columns ice_margin says, but for the open holes cut in it (ice_holes).
 func frozen_at(x: int, z: int) -> bool:
-	if not water_frozen and (ice_spread <= 0.0 or ice_margin(x, z) <= 0.0):
+	if not water_frozen and (ice_spread <= 0.0 or ice_margin(x, z) <= 0.0) or water_heat(x, z) > 0.0:
 		return false
 	return ice_holes.is_empty() or ice_holes.get(Vector2i(x, z), -1.0) < 0.0
 
@@ -1323,7 +1334,7 @@ func icy() -> bool:
 ## per texel from the depth at the vertices, with a ragged edge: keep the two alike.
 func ice_margin(x: int, z: int) -> float:
 	var bits := water_col(x, z)
-	if bits == 0:
+	if bits == 0 or water_heat(x, z) > 0.0:
 		return -1.0
 	var top := top_level(bits)
 	var depth := 0
