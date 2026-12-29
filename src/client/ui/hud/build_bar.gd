@@ -620,7 +620,8 @@ func _show_panel() -> void:
 	_light_clear(_clear, _asks.armed == _clear)
 	_dim(_undo, b.undos == 0)
 	_dim(_redo, b.redos == 0)
-	_hangs.visible = Placed.is_light_item(b.chosen()) and Placed.hangs_on(b.chosen(), Placed.HANG_CEILING)
+	_hangs.visible = Placed.is_light_item(b.chosen()) and Placed.hangs_on(b.chosen(), Placed.HANG_CEILING) \
+		and not Placed.hangs_only(b.chosen())
 	TabRow.light(_on_floor, not b.hang_up)
 	TabRow.light(_on_ceiling, b.hang_up)
 	_row2.visible = _two and _forms.visible

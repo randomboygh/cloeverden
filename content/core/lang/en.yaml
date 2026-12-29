@@ -1918,6 +1918,8 @@
 "[field.items.hangs_as.about]": "The thing it becomes when set down at a tap on the side of a wall in the build mode (a rug hung up)"
 "[field.items.light_hangs]": "A light hangs"
 "[field.items.light_hangs.about]": "Where the light also hangs in the build mode: on a wall at a tap on its side, from a ceiling at a tap under it, or both; it falls when that wall or ceiling is gone"
+"[field.items.bare_model]": "Model without flowers"
+"[field.items.bare_model.about]": "The model it has hung outside in winter, when its flowers have fallen."
 "[field.items.lies_as]": "Taken down as"
 "[field.items.lies_as.about]": "The thing it goes back into the bag as when taken down (a rug hung on a wall)"
 "[field.items.writes_to]": "Written, becomes"
@@ -6428,6 +6430,7 @@
 "[is_burning_put_it_out]": "%s is burning: put it out first"
 "[1_is_melting_it_cant_be_taken]": "%s is melting: it can't be taken"
 "[1_with_things]": "+1 %s with things"
+"[hang_it_on_a_wall_or]": "It does not stand: hang it on a wall or from a ceiling in the build mode"
 "[nowhere_to_place_it_needs]": "Nowhere to place it: needs a free cell on the ground in front of you"
 
 # src/shared/game/placed/placed_fires.gd

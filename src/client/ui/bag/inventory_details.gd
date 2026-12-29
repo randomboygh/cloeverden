@@ -378,7 +378,7 @@ func _show_info(inv) -> void:
 	_icon.texture = ItemIcons.of_stack(s)
 	_show_mend(inv if mine else null)
 	var card: bool = s != null and CardThings.is_card(s[0])
-	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
+	_set_down.visible = mine and (Placed.is_light_item(s[0]) and not Placed.hangs_only(s[0]) or Notes.is_note(s[0]) or card)
 	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "build"
 	_set_down.icon = UiStyle.centred(UiStyle.icon(USES[down][0]))
 	_set_down.tooltip_text = USES[down][1]

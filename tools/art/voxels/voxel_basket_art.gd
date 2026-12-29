@@ -1,6 +1,6 @@
 extends RefCounted
 ## Voxel models of the hanging baskets of flowers (bundle plants/hanging_basket): a wicker bowl on three cords with moss
-## at its rim, flowers over it and stems trailing down. Called by `VoxelArt.drop`; one cell is 8 voxels, the middle at 0
+## at its rim, flowers over it and stems trailing down; its bare form is only the greenery left outside in winter. Called by `VoxelArt.drop`; one cell is 8 voxels, the middle at 0
 ## (the light things' way: VoxelProps.standing, hung), z grows to the viewer.
 
 const VoxelModel := preload("res://src/client/view/models/voxel_model.gd")
@@ -27,24 +27,40 @@ const PETALS := {
 }
 const PIED := ["pink", "white", "violet", "yellow"]
 
-## The kinds of baskets: how wide the bowl is and how deep, how high the flowers stand over the rim, how many of them,
-## how many stems trail and how far down.
-const KINDS := {
-	"a": {"r": 5.0, "deep": 6, "dome": 2.6, "blooms": 13, "stems": [0.05, 0.45, 2.5, 3.0, 3.6, 4.4, 5.6], "trail": [7, 4, 5, 8, 4, 3, 5], "stem_blooms": 2},
-	"b": {"r": 4.5, "deep": 6, "dome": 4.4, "blooms": 24, "stems": [0.1, 0.6, 2.4, 3.1, 3.9, 4.7, 5.5], "trail": [2, 1, 1, 2, 2, 2, 2], "stem_blooms": 1},
-	"c": {"r": 4.5, "deep": 6, "dome": 1.8, "blooms": 5, "stems": [0.0, 0.45, 0.8, 2.45, 2.85, 3.2, 4.0, 5.4], "trail": [9, 12, 5, 4, 13, 8, 6, 6], "stem_blooms": 6},
-}
-## The rim's level: the bowl is under it.
+## How wide the bowl is and how deep, how high the flowers stand over its rim and how many, and the stems that trail over it:
+## each one's angle (PI / 2 is to the viewer: none there, so the wicker is seen) and how far down it reaches.
+const WIDE := 5.0
+const DEEP := 6
+const DOME := 2.6
+const BLOOMS := 13
+const STEMS := [0.05, 0.45, 2.5, 3.0, 3.6, 4.4, 5.6]
+const TRAILS := [7, 4, 5, 8, 4, 3, 5]
+## The rim's level, the bowl under it: hung, with room for the stems below, and lying on the ground.
 const RIM := 15
+const RIM_LYING := DEEP - 1
 
 
-static func basket(kind := "a", colours: Array = PIED) -> VoxelModel:
-	var k: Dictionary = KINDS[kind]
+## The model `name` (hanging_basket, with its flowers' colour and `_hung`), null for another.
+static func of_name(name: String) -> VoxelModel:
+	if not name.begins_with("hanging_basket"):
+		return null
+	var hung := name.ends_with("_hung")
+	var colour := name.trim_suffix("_hung").trim_prefix("hanging_basket").trim_prefix("_")
+	if colour == "bare":
+		return basket([], true)
+	if colour != "" and not PETALS.has(colour):
+		return null
+	return basket(PIED if colour == "" else [colour, colour, "white"], hung)
+
+
+## A basket with flowers of `colours` (none: only its greenery): `hung` on its cords, else as it lies on the ground.
+static func basket(colours: Array, hung: bool) -> VoxelModel:
 	var m := VoxelModel.new()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7 + kind.unicode_at(0)
-	var r: float = k.r
-	var deep: int = k.deep
+	rng.seed = 104
+	var r := WIDE
+	var deep := DEEP
+	var rim := RIM if hung else RIM_LYING
 	# The bowl: rows of wicker, over and under by turns, a lighter plait at the rim.
 	for y in deep:
 		var ry := r * sqrt(1.0 - pow(float(deep - 1 - y) / (deep + 0.4), 3.0))
@@ -54,38 +70,38 @@ static func basket(kind := "a", colours: Array = PIED) -> VoxelModel:
 				continue
 			var a := int(round(Vector2(v).angle() / TAU * 20.0))
 			var c := WICKER_LIGHT if y == deep - 1 else (WICKER if posmod(a + y, 2) == 0 else WICKER_DARK)
-			m.set_voxel(Vector3i(v.x, RIM - deep + 1 + y, v.y), c)
+			m.set_voxel(Vector3i(v.x, rim - deep + 1 + y, v.y), c)
 	# Moss and leaves in a dome over the rim.
 	var skin := []
-	var dome: float = k.dome
+	var dome := DOME
 	for y in range(0, ceili(dome) + 1):
 		var ry := (r - 0.3) * sqrt(maxf(0.0, 1.0 - pow(y / (dome + 0.6), 2.0)))
 		var up := (r - 0.3) * sqrt(maxf(0.0, 1.0 - pow((y + 1) / (dome + 0.6), 2.0)))
 		for v: Vector2i in _disc(ry):
-			var p := Vector3i(v.x, RIM + 1 + y, v.y)
-			m.set_voxel(p, MOSS if y == 0 else _leaf(p, rng))
+			var p := Vector3i(v.x, rim + 1 + y, v.y)
+			m.set_voxel(p, MOSS if y == 0 else _leaf(p, rng, rim))
 			if Vector2(v).length() > up - 0.7:
 				skin.append(p)
 	# Stems over the rim and down, most at the sides, so the wicker is seen between them (angle PI / 2 is to the viewer).
-	for i in k.stems.size():
-		var a: float = k.stems[i]
-		var long: int = k.trail[i]
+	for i in STEMS.size():
+		var a: float = STEMS[i]
+		var long: int = TRAILS[i]
 		var out := r + 0.8
-		for d in range(-1, long + 1):
+		for d in range(-1, mini(long, rim - 1) + 1):
 			var sway := a + 0.1 * sin(d * 0.8 + i)
-			var p := Vector3i(roundi(cos(sway) * out), RIM - d, roundi(sin(sway) * out))
+			var p := Vector3i(roundi(cos(sway) * out), rim - d, roundi(sin(sway) * out))
 			m.set_voxel(p, LEAF_LIGHT if d % 3 == 0 else (LEAF if d < long else LEAF_DARK))
 			if posmod(d, 3) == 1 and d < long:
 				var side := Vector3i(1, 0, 0) if absf(cos(sway)) < 0.75 else Vector3i(0, 0, 1)
 				m.set_voxel(p + side * (1 if d % 2 == 0 else -1), LEAF_DARK)
-			if not colours.is_empty() and d >= 1 and (d + i) % int(k.stem_blooms) == 0 and d >= long - 3 and d % 2 == long % 2:
+			if not colours.is_empty() and d >= 1 and (d + i) % 2 == 0 and d >= long - 3 and d % 2 == long % 2:
 				var pet: Array = PETALS[colours[(i + d) % colours.size()]]
 				m.set_voxel(p, pet[0])
 				m.set_voxel(p + Vector3i.DOWN, pet[1])
 	# Blooms over the dome, kept apart: petals about an eye, lying on the dome's top and standing on its steep side.
 	var taken := []
 	for tries in 2500:
-		if colours.is_empty() or taken.size() >= int(k.blooms):
+		if colours.is_empty() or taken.size() >= BLOOMS:
 			break
 		var p: Vector3i = skin[rng.randi() % skin.size()]
 		var near := false
@@ -102,20 +118,22 @@ static func basket(kind := "a", colours: Array = PIED) -> VoxelModel:
 		for o: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), -under]:
 			m.set_voxel(eye + o, pet[0])
 		m.set_voxel(eye + under, pet[1])
+	if not hung:
+		return m
 	# Three cords from the rim to the knot over the middle.
-	var top := RIM + 9
+	var top := rim + 9
 	for i in 3:
 		var a := TAU * i / 3.0 + PI / 2.0 + 0.35
-		for y in range(RIM, top + 1):
-			var out := (r - 0.4) * (1.0 - float(y - RIM) / (top - RIM))
+		for y in range(rim, top + 1):
+			var out := (r - 0.4) * (1.0 - float(y - rim) / (top - rim))
 			var p := Vector3i(roundi(cos(a) * out), y, roundi(sin(a) * out))
 			m.set_voxel(p, CORD if y % 3 != 0 else CORD_DARK)
 	m.set_voxel(Vector3i(0, top, 0), CORD_DARK)
 	return m
 
 
-static func _leaf(p: Vector3i, rng: RandomNumberGenerator) -> Color:
-	var x := rng.randf() * 0.5 - p.x * 0.04 - p.z * 0.03 + (p.y - RIM) * 0.08
+static func _leaf(p: Vector3i, rng: RandomNumberGenerator, rim: int) -> Color:
+	var x := rng.randf() * 0.5 - p.x * 0.04 - p.z * 0.03 + (p.y - rim) * 0.08
 	return LEAF_LIGHT if x > 0.5 else (LEAF_DARK if x < 0.12 else LEAF)
 
 

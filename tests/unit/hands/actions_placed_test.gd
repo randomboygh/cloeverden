@@ -17,6 +17,7 @@ func run() -> void:
 	_test_bellows()
 	_test_lights()
 	_test_hung_lights()
+	_test_hanging_basket()
 	_test_moved_keeps()
 	_test_seasonal_lights()
 	_test_station_flags()
@@ -361,6 +362,42 @@ func _test_placed() -> void:
 	_check(fire.lit, "under a roof the rain does not reach it")
 	placed.put_out(fire)
 	_check(placed.destroy(fire) and not placed.things.has(fire), "and destroyed once it is out")
+
+
+## A hanging basket (queue 2ад line 2) only hangs: from a ceiling or on a wall with a free cell under its own, never
+## standing, from the bag or moved; it does not burn, and goes back into the bag.
+func _test_hanging_basket() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 1, z, Mat.STONE)
+	for x in range(6, 16):
+		for y in range(2, 5):
+			w.set_cell(x, y, 9, Mat.STONE)
+		w.set_cell(x, 5, 10, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	var id := "plants:hanging_basket"
+	who.give(id, 2)
+	_check(Placed.is_light_item(id) and Placed.hangs_only(id) and not Placed.hangs_only("tools:lantern")
+		and not Placed.hangs_only("tools:lantern_empty") and not Placed.hangs_on(id, Placed.HANG_NONE), "a basket only hangs")
+	_check(not placed.put_light_from_bag(who, id, 40) and not placed.put_light_at(who, id, Vector3i(10, 2, 11), 40)
+		and who.inventory.count(id) == 2, "it does not stand on the ground")
+	_check(not placed.put_light_at(who, id, Vector3i(10, 2, 10), 40, 0, 1), "nor hang where the ground is right under it")
+	var under := Vector3i(12, 4, 10)
+	_check(placed.put_light_at(who, id, under, 40, 1, Placed.HANG_CEILING) and placed.put_light_at(who, id, Vector3i(9, 3, 10), 40, 0, 1),
+		"it hangs from a ceiling and on a wall")
+	var e: Dictionary = placed.light_at(under)
+	_check(not placed.move(who, e, Vector3i(12, 2, 12), 1) and placed.light_at(under) == e, "moved to the open ground it stays")
+	_check(placed.move(who, e, Vector3i(11, 4, 10), 1) and Placed.hang_of(placed.light_at(Vector3i(11, 4, 10))) == Placed.HANG_CEILING,
+		"moved along its ceiling it hangs there")
+	placed.step(100.0)
+	e = placed.light_at(Vector3i(11, 4, 10))
+	_check(float(e.burnt) == 0.0 and placed.take_light(who, e) and who.inventory.count(id) == 1 and who.burning.get(id, []).is_empty(),
+		"it does not burn, and goes back into the bag")
 
 
 ## A light hung (backlog 2з item 4): a torch on a wall beside its cell, a lantern from a ceiling over it, only

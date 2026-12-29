@@ -50,6 +50,7 @@ const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
+const HangingFlowers := preload("res://src/client/game/hanging_flowers.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
@@ -235,6 +236,8 @@ var decor
 var ropes
 ## The balls lying about and rolling (BallView).
 var balls
+## The hanging baskets, whose flowers fall outside in winter (HangingFlowers).
+var baskets
 ## The ivies on the walls (IvyView).
 var ivies
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
@@ -257,6 +260,7 @@ func _init(g) -> void:
 	ropes = TrapRopes.new(g)
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
+	baskets = HangingFlowers.new(g, self)
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
@@ -526,6 +530,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 		return
 	_note_hung(e)
 	if Placed.is_light(e):
+		baskets.add(e)
 		_add_lamp(e)
 		_arrive(e, null)
 		return
@@ -1240,6 +1245,7 @@ func update() -> void:
 	decor.update()
 	ropes.update()
 	ivies.update()
+	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1414,6 +1420,7 @@ func _on_removed(e: Dictionary) -> void:
 	_vanes.erase(e.key)
 	bees.remove(e.key)
 	decor.remove(e.key)
+	baskets.remove(e.key)
 	balls.remove(e.key, e.item)
 	cooking.remove(e.key)
 	if not game.placed.still:
@@ -1631,10 +1638,17 @@ func _turn_light(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 	node.set_meta("turn", turn)
 
 
+## Light `e` drawn anew where it hangs: its flowers fell or came back (HangingFlowers).
+func redraw_light(e: Dictionary) -> void:
+	var node: Node = _nodes.get(e.key)
+	if node is MeshInstance3D:
+		node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
+
+
 ## The mesh of light `e` turned `turn` quarters, standing or hung.
 func _light_shape(e: Dictionary, turn: int) -> Mesh:
 	var hang := Placed.hang_of(e)
-	return _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell)).mesh
+	return _standing_turned(e.item, turn) if hang == Placed.HANG_NONE else _hung(e.item, hang, turn, _low(e.cell), baskets.is_bare(e.key)).mesh
 
 
 ## Where the model of thing `e` stands: its north-west cell's corner, a light's in the middle
@@ -1902,7 +1916,7 @@ func _add_lamp(e: Dictionary) -> void:
 	var item := Items.get_item(e.item)
 	var turn := int(e.get("turn", 0))
 	var hang := Placed.hang_of(e)
-	var hung := _hung(e.item, hang, turn, _low(e.cell)) if hang != Placed.HANG_NONE else {}
+	var hung := _hung(e.item, hang, turn, _low(e.cell), baskets.is_bare(e.key)) if hang != Placed.HANG_NONE else {}
 	var mesh: Mesh = _standing_turned(e.item, turn) if hung.is_empty() else hung.mesh
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
@@ -1932,13 +1946,13 @@ func _add_lamp(e: Dictionary) -> void:
 
 ## Light `id` hung as `hang` says (Placed.hang_of: on the wall of side SIDES[hang - 1], or from the ceiling turned
 ## `turn`), its bottom at its cell's floor when `low` (VoxelProps.hung): {"mesh", and "top", "mid", "low" — where
-## its flame, its middle and a fire inside are, in voxels from the middle of its cell's floor}.
-func _hung(id: String, hang: int, turn: int, low: bool) -> Dictionary:
-	var key := "%s/%d/%d/%s" % [id, hang, turn, low]
+## its flame, its middle and a fire inside are, in voxels from the middle of its cell's floor}; `bare` without its flowers.
+func _hung(id: String, hang: int, turn: int, low: bool, bare := false) -> Dictionary:
+	var key := "%s/%d/%d/%s/%s" % [id, hang, turn, low, bare]
 	if _standing.has(key):
 		return _standing[key]
 	var ceiling := hang == Placed.HANG_CEILING
-	var h := VoxelProps.hung(Items.get_item(id), ceiling, low)
+	var h := VoxelProps.hung(Items.get_item(id), ceiling, low, bare)
 	var quarters := turn if ceiling else hang - 1
 	var m = h.model
 	if quarters != 0:

@@ -48,9 +48,9 @@ static func hang_of_hit(hit: Dictionary, id: String) -> int:
 
 
 ## Whether light `id` in the hand goes under the ceiling (the panel's «Под потолок», hang_up; the
-## camera never shows a ceiling's underside, user 2026-12-20): it may hang so.
+## camera never shows a ceiling's underside, user 2026-12-20): it may hang so; one that only hangs always does.
 func hangs_up(id: String) -> bool:
-	return hang_up and Placed.hangs_on(id, Placed.HANG_CEILING)
+	return (hang_up or Placed.hangs_only(id)) and Placed.hangs_on(id, Placed.HANG_CEILING)
 
 
 ## Where light `id` set down at a tap on hit `hit` goes and how it hangs: [cell, hang]. On the side of a

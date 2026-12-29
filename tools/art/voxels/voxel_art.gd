@@ -273,6 +273,9 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var basket = BasketArt.of_name(model)
+	if basket != null:
+		return basket
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy
@@ -358,16 +361,6 @@ static func drop(model: String) -> VoxelModel:
 			return _log(Color(0.3, 0.19, 0.15), Color(0.62, 0.28, 0.18))
 		"kapok":
 			return _fluff(Color(0.97, 0.95, 0.88))
-		"fb_a":
-			return BasketArt.basket("a")
-		"fb_bare":
-			return BasketArt.basket("a", [])
-		"fb_b":
-			return BasketArt.basket("b")
-		"fb_c":
-			return BasketArt.basket("c")
-		"fb_yellow", "fb_white", "fb_red", "fb_pink", "fb_orange", "fb_violet", "fb_blue":
-			return BasketArt.basket("a", [model.trim_prefix("fb_"), model.trim_prefix("fb_"), "white"])
 		"mammoth_tusk":
 			return NorthArt.tusk()
 		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":

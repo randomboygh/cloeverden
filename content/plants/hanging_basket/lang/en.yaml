@@ -1,3 +1,26 @@
-"[plants.hanging_basket.bundle]": "Hanging flower basket"
-"[plants.items.hanging_basket]": "Hanging flower basket"
-"[plants.items.hanging_basket.about]": "Hanging flower basket"
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/hanging_basket/bundle.yaml
+"[plants.hanging_basket.bundle]": "Hanging flower baskets"
+
+# content/plants/hanging_basket/data/items.yaml
+"[plants.items.hanging_basket]": "Hanging basket of wild flowers"
+"[plants.items.hanging_basket.about]": "Living flowers in a wicker basket. Hangs from a ceiling or on a wall. Outside in winter only the greenery is left; in a closed room it blooms all year."
+"[plants.items.hanging_basket_yellow]": "Hanging basket of yellow flowers"
+"[plants.items.hanging_basket_white]": "Hanging basket of white flowers"
+"[plants.items.hanging_basket_red]": "Hanging basket of red flowers"
+"[plants.items.hanging_basket_pink]": "Hanging basket of pink flowers"
+"[plants.items.hanging_basket_orange]": "Hanging basket of orange flowers"
+"[plants.items.hanging_basket_violet]": "Hanging basket of violet flowers"
+"[plants.items.hanging_basket_blue]": "Hanging basket of blue flowers"
+
+# content/plants/hanging_basket/data/recipes.yaml
+"[plants.recipes.hanging_basket]": "Hanging basket of wild flowers"
+"[plants.recipes.hanging_basket_yellow]": "Hanging basket of yellow flowers"
+"[plants.recipes.hanging_basket_white]": "Hanging basket of white flowers"
+"[plants.recipes.hanging_basket_red]": "Hanging basket of red flowers"
+"[plants.recipes.hanging_basket_pink]": "Hanging basket of pink flowers"
+"[plants.recipes.hanging_basket_orange]": "Hanging basket of orange flowers"
+"[plants.recipes.hanging_basket_violet]": "Hanging basket of violet flowers"
+"[plants.recipes.hanging_basket_blue]": "Hanging basket of blue flowers"

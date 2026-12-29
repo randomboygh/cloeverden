@@ -983,20 +983,27 @@ static func fire_light(share: float) -> float:
 
 ## True for item `id` that is set down as a light on a cell of its own: it gives light
 ## (`light`), or is an empty one refilled into one (`refills_to`: an empty lantern stands
-## where its full one burned down), and is no thing placed on cells (`prop`).
+## where its full one burned down), or hangs as lights do (`light_hangs`: a basket of flowers, hangs_only), and is no
+## thing placed on cells (`prop`).
 static func is_light_item(id: String) -> bool:
 	var item := Items.get_item(id)
 	var full := Items.refills_to(id)
-	return (item.get("light", 0.0) > 0.0 or item.get("light_hangs", "none") != "none" \
-			or full != "" and Items.get_item(full).get("light", 0.0) > 0.0) \
+	return (item.get("light", 0.0) > 0.0 or item.get("light_hangs", "none") != "none" or full != "" and Items.get_item(full).get("light", 0.0) > 0.0) \
 			and item.get("prop", "none") == "none"
 
 
-## Whether light item `id` may hang so (`hang`, HANG_NONE ... HANG_CEILING): any stands on
-## the ground; on a wall as its `light_hangs` says "wall" or "both", from a ceiling "ceiling" or "both".
+## Whether item `id` only hangs, on a wall or from a ceiling, and never stands: it hangs as a light does
+## (`light_hangs`) and gives none (a basket of flowers).
+static func hangs_only(id: String) -> bool:
+	var item := Items.get_item(id)
+	return item.get("light_hangs", "none") != "none" and item.get("light", 0.0) <= 0.0 and Items.refills_to(id) == ""
+
+
+## Whether light item `id` may hang so (`hang`, HANG_NONE ... HANG_CEILING): any but one that
+## only hangs (hangs_only) stands on the ground; on a wall as its `light_hangs` says "wall" or "both", from a ceiling "ceiling" or "both".
 static func hangs_on(id: String, hang: int) -> bool:
 	if hang == HANG_NONE:
-		return true
+		return not hangs_only(id)
 	var how: String = Items.get_item(id).get("light_hangs", "none")
 	if hang == HANG_CEILING:
 		return how == "ceiling" or how == "both"

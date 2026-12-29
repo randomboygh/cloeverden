@@ -380,7 +380,10 @@ const SCHEMAS := {
 		# A light that also hangs (backlog 2з item 4): set down at a tap on the side of a wall it hangs on that
 		# wall ("wall", "both"), at a tap on the underside of a ceiling on a chain from it ("ceiling", "both");
 		# it falls as a thing to pick up when that wall or ceiling is gone (Placed.hangs_on, HANG_CEILING).
+		# A thing that hangs but gives no light only hangs, it does not stand (Placed.hangs_only: a basket of flowers).
 		"light_hangs": {"type": "enum", "values": ["none", "wall", "ceiling", "both"], "default": "none"},
+		# The model one that hangs has outside in winter, its flowers fallen (HangingFlowers).
+		"bare_model": {"type": "string", "default": ""},
 		"lies_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# Books of one's own (backlog 2г item 27, Books): a blank book is written into the item its `writes_to`
 		# names, a written book has `book` (its text a slot's, a page of `canvas_width` × `canvas_height` points
