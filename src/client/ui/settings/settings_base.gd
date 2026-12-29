@@ -246,6 +246,8 @@ const DEFAULTS := {
 	# Where the asks of other players stand (AskList.PLACES; the owner's pick 2026-12-22): 0 at the top
 	# in the middle, 1 with the toasts on the left, 2 over the hotbar.
 	"asks_place": 0,
+	# How the playing cards look (CardFace; the owner's pick 2026-12-30): 1 the usual suits with the forest's court.
+	"card_look": 1,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,

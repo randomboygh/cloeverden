@@ -1,6 +1,6 @@
 extends RefCounted
-## The player's parties of draughts and chess while their window is shut (BoardWindow): a rival who sat down, moved, offered a
-## draw or ended the party is told by a toast, and a piece set down on any board near is heard. It follows the things' copies
+## The player's parties of draughts, chess and cards while their window is shut (BoardWindow, CardWindow): a rival who sat down, moved, offered a
+## draw or ended the party is told by a toast, and a piece or a card set down on any table near is heard. It follows the things' copies
 ## as they come anew (`parties`, BoardGames). `game` is the Main node.
 
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -8,6 +8,8 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const Party := preload("res://src/shared/game/people/board_party.gd")
+const CardParty := preload("res://src/shared/game/people/card_party.gd")
+const Durak := preload("res://src/shared/game/people/durak_rules.gd")
 
 var game
 ## [thing's key, place] -> the party as it was last told.
@@ -37,11 +39,17 @@ func _came(e: Dictionary) -> void:
 			_known.erase(key)
 			continue
 		_known[key] = p
-		if was.is_empty() or was == p:
+		if was.is_empty() or was == p or CardParty.is_cards(was) != CardParty.is_cards(p):
 			continue
-		if p.moves.length() > was.moves.length():
-			game.sound.play("place", Placed.center(e), 0.5, 1.7)
-		var said := news(was, p, Party.side_of(p, game.link.my_id(0)))
+		var said := ""
+		if CardParty.is_cards(p):
+			if lain(was, p):
+				game.sound.play("rustle", Placed.center(e), 0.4, 1.5)
+			said = card_news(was, p, CardParty.seat_of(p, game.link.my_id(0)))
+		else:
+			if p.moves.length() > was.moves.length():
+				game.sound.play("place", Placed.center(e), 0.5, 1.7)
+			said = news(was, p, Party.side_of(p, game.link.my_id(0)))
 		var window = game.hud.sign_window
 		var seen: bool = window != null and window.get("slot") == slot and window.get("cell") == key[0]
 		if said != "" and not seen:
@@ -61,4 +69,27 @@ static func news(was: Dictionary, p: Dictionary, mine: int) -> String:
 		return Lang.line("[board_draw_offered]", [rival])
 	if Party.going(p) and Party.moves(p).size() > Party.moves(was).size() and Party.turn(p) == mine:
 		return Lang.line("[board_rival_moved]", [rival, Party.said(p)[-1]])
+	return ""
+
+
+## Whether a card was laid down or the cards were dealt as party `was` became `p`.
+static func lain(was: Dictionary, p: Dictionary) -> bool:
+	return CardParty.going(p) and (not CardParty.going(was) or str(p.table).length() > str(was.table).length())
+
+
+## What is told to who holds seat `mine` when the party of cards `was` became `p`, "" for nothing.
+static func card_news(was: Dictionary, p: Dictionary, mine: int) -> String:
+	if mine < 0:
+		return ""
+	if p.stage == "over":
+		if was.stage == "over" or p.end == "closed":
+			return ""
+		if p.end == "draw":
+			return "[card_over_draw]"
+		var s := CardParty.seat_of(p, p.fool)
+		return Lang.line("[card_over_left]" if p.end == "left" else "[card_over_fool]", [Protocol.clean_text(p.names[s], CardParty.NAME_LONG)]) if s >= 0 else ""
+	if CardParty.going(p) and not CardParty.going(was):
+		return "[card_dealt]"
+	if mine in Durak.waits(p) and (not mine in Durak.waits(was) or was.att != p.att):
+		return "[card_your_turn]"
 	return ""

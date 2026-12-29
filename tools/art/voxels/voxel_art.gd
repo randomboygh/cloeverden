@@ -91,7 +91,7 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
-	if kind.begins_with("game_"):
+	if kind.begins_with("game_") or kind == "card_table":
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
@@ -361,7 +361,7 @@ static func drop(model: String) -> VoxelModel:
 			return _weeds()
 		"bouquet":
 			return _bouquet()
-		"game_board":
+		"game_board", "card_deck":
 			return BoardArt.prop(model)
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":

@@ -808,17 +808,19 @@ func _gesture_and_death(shot: Dictionary) -> void:
 				await process_frame
 	if shot.has("board_window"):
 		# The board for draughts and chess nearest in the list opened (BoardWindow): the squares touched on it one after
-		# another, or {back: n}, the board as it stood after move n.
+		# another, or {back: n}, the board as it stood after move n; {card: "Qc"}: at cards, that one of the hand touched.
 		for i in 3:
 			await process_frame
 		for e: Dictionary in main.placed.things:
 			if Placed.party_room(e) > 0:
-				main.hud.open_board(e, range(Placed.party_room(e)).filter(func(k: int) -> bool: return Placed.is_board(e, k))[0])
+				main.hud.open_board(e, range(Placed.party_room(e)).filter(func(k: int) -> bool: return Placed.is_played(e, k))[0])
 				break
 		for i in 6:
 			await process_frame
 		var bw = main.hud.sign_window
-		if shot.board_window is Dictionary:
+		if shot.board_window is Dictionary and shot.board_window.has("card"):
+			bw.play(_cards(shot.board_window.card)[0])
+		elif shot.board_window is Dictionary:
 			bw._look_back(int(shot.board_window.back))
 		else:
 			for name: String in shot.board_window:

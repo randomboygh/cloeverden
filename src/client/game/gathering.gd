@@ -216,7 +216,7 @@ func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
 
 
 ## What a tap on the top of table `e` at its cell `c` does: "put" (the thing for a table in the hand set
-## there), "ring" (the bell there), "play" (the board for draughts and chess there opened), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
+## there), "ring" (the bell there), "play" (the board or the pack of cards there opened), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
 func top_action(e: Dictionary, c: Vector3i) -> String:
 	if Items.get_item(game.character.held()).get("on_table", false) and Placed.top_slot_for(e, c, true) >= 0:
 		return "put"
@@ -225,7 +225,7 @@ func top_action(e: Dictionary, c: Vector3i) -> String:
 		return ""
 	if Items.get_item(there).get("bell_reach", 0.0) > 0.0:
 		return "ring"
-	if Items.get_item(there).get("board_game", false):
+	if Items.get_item(there).get("board_game", false) or Items.get_item(there).get("card_game", false):
 		return "play"
 	return "light" if Items.get_item(there).get("top_light", 0.0) > 0.0 else "take"
 
@@ -271,7 +271,7 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[read_n2]", true]
 		if Placed.is_note_board(e):
 			return [title, "[notes_n2]", true]
-		if Placed.is_board(e, 0) and not Placed.is_tabletop(e):
+		if Placed.is_played(e, 0) and not Placed.is_tabletop(e):
 			return [title, "[board_play_n2]", true]
 		if Placed.is_card(e):
 			var named := CardThings.title(e.get("text", ""))
@@ -485,7 +485,7 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_note_board(target.prop):
 		game.hud.open_note_board(target.prop)
 		return true
-	if target.has("prop") and Placed.is_board(target.prop, 0) and not Placed.is_tabletop(target.prop):
+	if target.has("prop") and Placed.is_played(target.prop, 0) and not Placed.is_tabletop(target.prop):
 		game.hud.open_board(target.prop, 0)
 		return true
 	if target.has("prop") and Placed.is_card(target.prop):

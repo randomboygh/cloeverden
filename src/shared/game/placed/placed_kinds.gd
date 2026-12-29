@@ -20,6 +20,7 @@ const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
+const CardParty := preload("res://src/shared/game/people/card_party.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
@@ -455,7 +456,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (a client is told it so, the save adds to it: saved): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "sap" the portions run into a cup (Taps), "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "notes" the notes on a board ("" an empty place, Placed.pin_note), "parties" the board games on it (BoardParty), "text" for a sign written or a thing dyed, "mark" the signature of whoever made it (Marks), "quality" how good such a thing came out when not plain, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "notes" the notes on a board ("" an empty place, Placed.pin_note), "parties" the board and card games on it (BoardParty, CardParty), "text" for a sign written or a thing dyed, "mark" the signature of whoever made it (Marks), "quality" how good such a thing came out when not plain, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list, "set_day" the game day it was set down on (Placed.put), "empty" the days a beast's home has stood with nobody in it, "laid" the game day the last egg was laid in it}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -672,19 +673,34 @@ static func book_room(item: String) -> int:
 ## Whether draughts and chess are played at place `slot` of thing `e` (an item with `board_game`): on a table of its own
 ## at 0, on a common table where a board stands (BoardGames).
 static func is_board(e: Dictionary, slot: int) -> bool:
+	return _played_at(e, slot, "board_game")
+
+
+## Whether cards are played at place `slot` of thing `e` (an item with `card_game`): at a table for them at 0, on a common
+## table where a pack lies (CardGames).
+static func is_card_place(e: Dictionary, slot: int) -> bool:
+	return _played_at(e, slot, "card_game")
+
+
+## Whether any game is played there.
+static func is_played(e: Dictionary, slot: int) -> bool:
+	return is_board(e, slot) or is_card_place(e, slot)
+
+
+static func _played_at(e: Dictionary, slot: int, field: String) -> bool:
 	if is_light(e) or slot < 0:
 		return false
-	if Items.get_item(e.get("item", "")).get("board_game", false):
+	if Items.get_item(e.get("item", "")).get(field, false):
 		return slot == 0
 	var top: Array = e.get("top", [])
-	return slot < top.size() and top[slot] != "" and Items.get_item(str(top[slot])).get("board_game", false)
+	return slot < top.size() and top[slot] != "" and Items.get_item(str(top[slot])).get(field, false)
 
 
-## How many places of thing `e` have a party: 0 for a thing with no board.
+## How many places of thing `e` have a party: 0 for a thing with no board and no cards.
 static func party_room(e: Dictionary) -> int:
 	var most: int = maxi(e.get("top", []).size(), 1)
 	for slot in most:
-		if is_board(e, slot):
+		if is_played(e, slot):
 			return most
 	return 0
 

@@ -103,6 +103,22 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and session.board_games.say(who, e, args[1], args[2])
+		Protocol.CARD_BEGIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.card_games.begin(who, e, args[1], args[2], args[3], args[4], _now())
+		Protocol.CARD_JOIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.card_games.join(who, e, args[1], _now())
+		Protocol.CARD_ACT:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.card_games.act(who, e, args[1], args[2], args[3], args[4], args[5], _now())
+		Protocol.CARD_HAND:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return session.card_games.hand(who, e, args[1]) if not e.is_empty() else []
 		Protocol.THANK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

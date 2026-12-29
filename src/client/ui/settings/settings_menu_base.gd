@@ -80,6 +80,7 @@ const ABOUT := {
 	"[stick_kind]": "[stick_kind_about]",
 	"[windows]": "[windows_about]",
 	"[asks_place]": "[asks_place_about]",
+	"[card_look]": "[card_look_about]",
 	"[fade_when_idle]": "[fade_when_idle_about]",
 	"[news_marks]": "[news_marks_about]",
 	"[newcomer_hints]": "[newcomer_hints_about]",

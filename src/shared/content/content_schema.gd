@@ -463,6 +463,8 @@ const SCHEMAS := {
 		# Draughts and chess are played on it (BoardGames): a table of its own (with a `prop`, its squares two voxels
 		# wide on top of its model) or a board for a table (`on_table`, its squares a voxel wide).
 		"board_game": {"type": "bool", "default": false},
+		# Cards are played on it (CardGames): a table for them (with a `prop`) or a pack for a common table (`on_table`).
+		"card_game": {"type": "bool", "default": false},
 		# A plate on it says the day the last stone fell from the sky before it was made (Workshop, Placed.plate_day).
 		"day_plate": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},

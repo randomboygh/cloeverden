@@ -4,6 +4,8 @@ extends "res://tools/shot/shot_touch.gd"
 
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
+const CardParty := preload("res://src/shared/game/people/card_party.gd")
+const DurakRules := preload("res://src/shared/game/people/durak_rules.gd")
 
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
@@ -1471,6 +1473,8 @@ func _party(one: Array) -> Dictionary:
 	if one.is_empty():
 		return {}
 	var more: Dictionary = one[2] if one.size() > 2 else {}
+	if one[0] in CardParty.GAMES:
+		return _card_party(one[0], one[1], more)
 	var p := BoardParty.begin(one[0], int(more.get("mins", 0)), 0, 7, "Маша", Time.get_ticks_msec() / 1000.0, main.clock.now())
 	var mine := int(more.get("mine", 0))
 	p.who = [8, 7]
@@ -1486,6 +1490,37 @@ func _party(one: Array) -> Dictionary:
 		p.moves += (" " if p.moves != "" else "") + m
 	p.said = " ".join(said)
 	return p.merged(more.get("say", {}), true)
+
+
+## A party of cards (CardParty): the hands ("7s 10h; Qc"), the player's first ("" for one who only looks on), and in `more` "rule",
+## "secs", "deck" how many cards are left with the trump "trump" under them, "table" ["9s Js", "Jc"], what else its record says ("say").
+## No hands: its seats are being taken, by "seats" players.
+func _card_party(of: String, hands: String, more: Dictionary) -> Dictionary:
+	var names := ["Randomboy", "Маша", "Тимур", "Соня", "Лёва", "Аня"]
+	var p := CardParty.begin(of, more.get("rule", "throw"), int(more.get("secs", 0)), main.link.my_id(0), names[0], Time.get_ticks_msec() / 1000.0, main.clock.now())
+	var held: Array = Array(hands.split(";", false)).map(func(h: String) -> Array: return _cards(h))
+	for i in range(1, maxi(held.size(), int(more.get("seats", 1)))):
+		p.who.append(20 + i)
+		p.names.append(names[i])
+	if held.is_empty():
+		return p.merged(more.get("say", {}), true)
+	DurakRules.deal(p)
+	var trump: int = _cards(more.get("trump", "6h"))[0]
+	var table: Array = (more.get("table", []) as Array).map(func(t: String) -> Array: return (_cards(t) + [CardParty.NONE]).slice(0, 2))
+	var out: Array = [trump]
+	for list: Array in held + table:
+		out.append_array(list)
+	var deck: Array = range(CardParty.CARDS).filter(func(c: int) -> bool: return CardParty.rank(c) >= DurakRules.LEAST_RANK and not c in out)
+	deck = ([trump] + deck).slice(0, int(more.get("deck", 12)))
+	p.merge({"trump": trump, "table": table, "deck": deck.size(), "count": held.map(func(h: Array) -> int: return h.size()), "hidden": {"deck": deck, "hands": held},
+		"att": 1, "def": 0, "most": 6}, true)
+	return p.merged(more.get("say", {}), true)
+
+
+## Cards written "10h Qc" as their numbers.
+static func _cards(t: String) -> Array:
+	return Array(t.strip_edges().split(" ", false)).map(func(c: String) -> int:
+		return "schd".find(c.right(1)) * CardParty.RANKS + ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"].find(c.left(-1)))
 
 
 ## The text of a note [by, author, words] of a shot, "" for [] (an empty place of a board).

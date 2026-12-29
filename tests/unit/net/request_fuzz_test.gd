@@ -83,7 +83,7 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat board_game brews scares_birds light light light alone alone alone"
+	+ "seat board_game card_game card_game brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -129,6 +129,10 @@ const MEANT := {
 	Protocol.BOARD_JOIN: ["", "thing:board_game", "0..1"],
 	Protocol.BOARD_MOVE: ["", "thing:board_game", "0..1", "0..3", "board move"],
 	Protocol.BOARD_SAY: ["", "thing:board_game", "0..1", "board word"],
+	Protocol.CARD_BEGIN: ["", "thing:card_game", "0..1", "cards", "card rule", "card time"],
+	Protocol.CARD_JOIN: ["", "thing:card_game", "0..1"],
+	Protocol.CARD_ACT: ["", "thing:card_game", "0..1", "0..9", "card act", "-1..51", "-1..51"],
+	Protocol.CARD_HAND: ["", "thing:card_game", "0..1"],
 	Protocol.THANKS_READ: ["", "0..5"],
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
@@ -219,6 +223,10 @@ const OPEN := {
 	Protocol.PROP_PLUCK: ["thing: *: stuck"],
 	# A note of one's own on a board, on any land, and off it again (whose and how many: signs_test).
 	Protocol.NOTE_PIN: ["thing: *: notes"], Protocol.NOTE_UNPIN: ["thing: *: notes"],
+	# Anybody sits down to a game at anyone's table (security_test: a stranger does nothing to the party of others).
+	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"], Protocol.BOARD_MOVE: ["thing: *: parties"],
+	Protocol.BOARD_SAY: ["thing: *: parties"], Protocol.CARD_BEGIN: ["thing: *: parties"], Protocol.CARD_JOIN: ["thing: *: parties"],
+	Protocol.CARD_ACT: ["thing: *: parties"],
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
@@ -583,6 +591,14 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _one(["chess", "russian", "english", "go"])
 		"board move":
 			return _one(["e2e4", "c3d4", "d6c5", "h8a1", "x".repeat(40), ""])
+		"cards":
+			return _one(["durak", "durak", "chess"])
+		"card rule":
+			return _one(["throw", "pass", "none"])
+		"card time":
+			return _one([0, 30, 60, 7])
+		"card act":
+			return _one(["start", "start", "leave", "again", "close", "throw", "throw", "beat", "pass", "take", "done", "Not mine"])
 		"board word":
 			return _one(["resign", "draw", "no_draw", "close", "Not mine"])
 		"words":

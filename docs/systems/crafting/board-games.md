@@ -2,6 +2,8 @@
 
 Part of [Crafting](../crafting.md). The game table and the board for a table, the party, its rules, clock and window (decisions 403, 421).
 
+Cards are played the same way, with hands nobody else is told of: [card-games.md](card-games.md).
+
 - **The things** (bundle `tools/board_games`, item field `board_game`). `game_table` is a table of its own (`prop`, two cells, its top the
   board); `game_board` lies on any table (`on_table`, `Placed.tap_top`), so a common table may have several. `Placed.is_board(e, slot)`
   tells where a board is: place 0 of a game table, a place of a table's `top`. A party is played by two players of a server; there is
