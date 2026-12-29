@@ -64,12 +64,9 @@ extends RefCounted
 ## 43: a tame bird warns of a beast (WARNED), and what it has in its beak in TAME.
 ## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
-<<<<<<< HEAD
 ## 46: a pot of anything cooked over a fire (POT_COOK).
-=======
-## 46: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
->>>>>>> 9d0382e4e (Name mountains, lakes and islands on the map)
-const VERSION := 46
+## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
+const VERSION := 47
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
