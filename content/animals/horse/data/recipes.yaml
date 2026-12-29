@@ -3,7 +3,7 @@
 - id: saddle
   title: "[animals.recipes.saddle]"
   makes: saddle
-  level: 1
+  level: 3
   needs: {materials:leather: 5, materials:planks: 2, materials:iron_bar: 2, materials:cord: 2}
   tools: [needle]
   wear: 4
@@ -12,7 +12,7 @@
 - id: saddlebags
   title: "[animals.recipes.saddlebags]"
   makes: saddlebags
-  level: 1
+  level: 4
   needs: {materials:leather: 3, materials:cloth: 3, materials:cord: 3}
   tools: [needle]
   wear: 3

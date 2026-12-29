@@ -4,7 +4,7 @@
   title: "[plants.recipes.dye_teal]"
   makes: dye_teal
   skill: craft
-  level: 3
+  level: 5
   count: 2
   needs: {materials:copperwort: 3, tools:waterskin_full: 1}
   tools: [pot]
@@ -16,7 +16,7 @@
   title: "[plants.recipes.dye_rust]"
   makes: dye_rust
   skill: craft
-  level: 3
+  level: 5
   count: 2
   needs: {materials:rustwort: 3, tools:waterskin_full: 1}
   tools: [pot]
@@ -28,7 +28,7 @@
   title: "[plants.recipes.dye_slate]"
   makes: dye_slate
   skill: craft
-  level: 3
+  level: 6
   count: 2
   needs: {materials:tinwort: 3, tools:waterskin_full: 1}
   tools: [pot]
@@ -40,7 +40,7 @@
   title: "[plants.recipes.dye_silver]"
   makes: dye_silver
   skill: craft
-  level: 3
+  level: 7
   count: 2
   needs: {materials:silverweed: 3, tools:waterskin_full: 1}
   tools: [pot]
@@ -52,7 +52,7 @@
   title: "[plants.recipes.dye_gold]"
   makes: dye_gold
   skill: craft
-  level: 3
+  level: 8
   count: 2
   needs: {materials:goldbloom: 3, tools:waterskin_full: 1}
   tools: [pot]

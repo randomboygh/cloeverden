@@ -3,7 +3,7 @@
 - id: sulfur_torch
   title: "[tools.recipes.sulfur_torch]"
   makes: sulfur_torch
-  level: 2
+  level: 3
   needs: {resources:branch: 1, materials:cloth: 1, resources:sulfur: 1}
   time: 3
 - id: sulfur_lantern

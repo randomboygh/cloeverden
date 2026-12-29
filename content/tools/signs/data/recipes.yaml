@@ -10,9 +10,11 @@
   makes: signpost
   needs: {materials:planks: 1, resources:branch: 2}
   time: 4
+  level: 1
 - id: notice_board
   title: "[tools.recipes.notice_board]"
   makes: notice_board
   needs: {materials:planks: 3}
   at: workbench
   time: 5
+  level: 1

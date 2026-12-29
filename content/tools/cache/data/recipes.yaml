@@ -5,3 +5,4 @@
   makes: cache_box
   needs: {materials:planks: 4, materials:paper: 1}
   time: 2
+  level: 4

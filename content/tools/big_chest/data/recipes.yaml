@@ -6,3 +6,4 @@
   needs: {materials:planks: 14, materials:cord: 2}
   at: workbench
   time: 16
+  level: 1

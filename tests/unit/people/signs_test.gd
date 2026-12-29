@@ -664,8 +664,8 @@ func _last_book(who) -> int:
 	return at
 
 
-const BANNERS := {"tools:banner_small": [Vector2i(12, 8), 1], "tools:banner": [Vector2i(16, 12), 2],
-	"tools:banner_large": [Vector2i(24, 16), 3]}
+const BANNERS := {"tools:banner_small": [Vector2i(12, 8), 3], "tools:banner": [Vector2i(16, 12), 5],
+	"tools:banner_large": [Vector2i(24, 16), 7]}
 
 
 func _test_banners() -> void:

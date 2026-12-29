@@ -1,7 +1,7 @@
 # Recipes of the "Fermenting" bundle: the fermenting barrel of planks and willow branches for hoops tied with cord
 # ("Materials", "Resources"), at the workbench ("Tools"), crafting level 2; what is set in it to ferment: kvass wort
 # of two flatbreads ("Ears") and a full waterskin (given back empty), turnips or carrots with a handful of salt
-# ("Resources"), by hand at cooking level 1; apple juice pressed by hand and a beer wort of grain boiled with a full
+# ("Resources"), by hand at cooking level 3 (the brines at 1); apple juice pressed by hand and a beer wort of grain boiled with a full
 # waterskin in a clay pot on a campfire, cooking level 4; mushrooms pickled in vinegar (cider left on in the barrel),
 # cooking level 4 (decision 202). What each turns into and in how many days is in items.yaml (`ferments`).
 - id: fermenting_barrel
@@ -16,7 +16,7 @@
   makes: kvass_wort
   count: 2
   skill: cook
-  level: 1
+  level: 3
   needs: {flatbread: 2, tools:waterskin_full: 1}
   also: [{item: tools:waterskin, count: 1}]
   process: refine

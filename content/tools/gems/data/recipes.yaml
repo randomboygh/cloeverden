@@ -6,6 +6,7 @@
   needs: {resources:turquoise: 2, materials:cord: 1}
   tools: [knife]
   time: 6
+  level: 2
 - id: amethyst_pendant
   title: "[tools.recipes.amethyst_pendant]"
   makes: amethyst_pendant
