@@ -1,7 +1,6 @@
-[gd_resource type="AudioBusLayout" load_steps=5 format=3]
+[gd_resource type="AudioBusLayout" load_steps=5 format=3 uid="uid://5d132xwpie1d"]
 
 [sub_resource type="AudioEffectDelay" id="grotto_repeats"]
-dry = 1.0
 tap1_active = false
 tap2_active = false
 feedback_active = true
@@ -14,17 +13,13 @@ predelay_msec = 20.0
 predelay_feedback = 0.0
 room_size = 0.2
 damping = 0.6
-spread = 1.0
 hipass = 0.02
-dry = 1.0
 wet = 0.07
 
 [sub_resource type="AudioEffectDelay" id="hall_repeats"]
-dry = 1.0
 tap1_active = false
 tap2_active = false
 feedback_active = true
-feedback_delay_ms = 340.0
 feedback_level_db = -7.5
 feedback_lowpass = 2600.0
 
@@ -33,9 +28,7 @@ predelay_msec = 20.0
 predelay_feedback = 0.0
 room_size = 0.4
 damping = 0.7
-spread = 1.0
 hipass = 0.02
-dry = 1.0
 wet = 0.1
 
 [resource]

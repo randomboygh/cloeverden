@@ -117,7 +117,8 @@ Nature so, and takes the music's hold on it along (`Volumes.nature_duck`).
   `default_bus_layout.tres` to the page, where `tools/web_echo.js` makes the same echo of a delay, a filter and a
   convolver when the first sound goes through the bus; within about 1 dB of the engine's in the first second. It knows these two
   effects and, of the delay, the feedback only. A misspelt property in the `.tres` is ignored in silence (`feedback_active`,
-  not `feedback/active`): the test looks at the effects as loaded.
+  not `feedback/active`): the test looks at the effects as loaded. The engine writes the file anew on an import and leaves out
+  the values that are its own defaults: `web_patch.py` knows them (`DEFAULTS`; look again on an engine upgrade).
 - The price with four sounds at once, of one core of a desktop: 0.6 % in the browser (on the browser's sound thread, not
   the game's), 0.5 % in the engine; a convolver of two channels and two seconds cost 2.5 %.
 

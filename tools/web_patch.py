@@ -219,15 +219,22 @@ BUS_ECHO = ("getInputNode(){if(!this._echoed){this._echoed=true;window.cloeverde
     "this._gainNode,this._soloNode)}return this._gainNode}")
 LAYOUT = Path(__file__).parent.parent / "default_bus_layout.tres"
 
+# The values of the effects in the engine, which leaves out of the file those that are the same whenever it writes it anew
+# (an import does, and so the export's own): audio_effect_delay.h, audio_effect_reverb.h.
+DEFAULTS = {
+    "AudioEffectDelay": {"feedback_active": False, "feedback_delay_ms": 340.0, "feedback_level_db": -6.0, "feedback_lowpass": 16000.0},
+    "AudioEffectReverb": {"predelay_msec": 150.0, "predelay_feedback": 0.4, "room_size": 0.8, "damping": 0.5, "hipass": 0.0, "wet": 0.5},
+}
+
 
 def echoes(layout: str) -> dict:
     """The effects of each bus that has any, by its number: {5: {"delay": {...}, "reverb": {...}}}."""
     effects = {}
     for kind, name, body in re.findall(r'\[sub_resource type="(\w+)" id="(\w+)"\]\n(.*?)(?=\n\[)', layout, re.S):
-        if kind not in ("AudioEffectDelay", "AudioEffectReverb"):
+        if kind not in DEFAULTS:
             sys.exit("%s: web_echo.js knows no %s" % (LAYOUT, kind))
         values = {key: json.loads(value) for key, value in re.findall(r"^(\w+) = (.+)$", body, re.M)}
-        effects[name] = ("delay" if kind == "AudioEffectDelay" else "reverb", values)
+        effects[name] = ("delay" if kind == "AudioEffectDelay" else "reverb", {**DEFAULTS[kind], **values})
     buses = {}
     for bus, name in re.findall(r'^bus/(\d+)/effect/\d+/effect = SubResource\("(\w+)"\)$', layout, re.M):
         kind, values = effects[name]
