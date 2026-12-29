@@ -809,6 +809,31 @@ vec2 face_texel(vec3 p, vec3 n) {
 	return floor(TEXELS * (abs(n.y) > 0.5 ? p.xz : vec2(abs(n.x) > 0.5 ? p.z : p.x, -p.y)));
 }
 
+// Lays the courses of a wall (bricks, blocks, boards) round the edges of its cells: moves the texel `tm` of the tile `drawn`
+// (the material's three, its top's, its sides' and its underside's). Walls to the east and the west (`aside`) go half a
+// brick on, so that round a corner a whole brick of one shows its end on the other. Along an open edge of a top (`edges`, as
+// in UV2.x) lies the first course of the wall under it, folded over; `level`: how high the top is, in texels. The course to
+// the north or the south goes through at a corner. The joint at the end of a course is left out where the wall ends.
+void bond(inout ivec2 tm, inout int drawn, int edges, bool aside, int level) {
+	ivec2 at = tm & ivec2(7);
+	if (drawn % 3 == 1) {
+		tm.x = (tm.x + (aside ? 4 : 0) - (at.x == 7 && ((edges >> 6) & 3) % 3 != 0 ? 1 : 0)) & 15;
+	} else if (drawn % 3 == 0) {
+		// The open edge whose course the texel is in, north and south first.
+		int e = at.y < 4 && (edges & 3) % 3 != 0 ? 0 : (at.y > 2 && ((edges >> 2) & 3) % 3 != 0 ? 1
+				: (at.x < 4 && ((edges >> 4) & 3) % 3 != 0 ? 2 : (at.x > 2 && ((edges >> 6) & 3) % 3 != 0 ? 3 : 4)));
+		if (e < 4) {
+			int deep = e < 2 ? at.y : at.x;
+			// To the south and the east the joint inside is the last one of the course beside, a texel farther in.
+			deep = (e & 1) == 0 ? deep : (deep == 3 ? 3 : min(7 - deep, 2));
+			int along = e < 2 ? tm.x : tm.y + 4;
+			bool ends = e < 2 && at.x == 7 && ((edges >> 6) & 3) % 3 != 0;
+			tm = ivec2(along - (ends ? 1 : 0), deep - level) & ivec2(15);
+			drawn++;
+		}
+	}
+}
+
 // Patches on bare ground by the material's `ground` kind: damp and dry soil with
 // pebbles, dunes on sand, moss and lichen on rock. Multiplies the tile colour. `spots` are two of its patches
 // (ground_patch by the material's number and by that and 7).
@@ -1776,7 +1801,12 @@ void fragment() {
 			over.rgb *= over.a > 0.5 ? vec3(1.0) : layer;
 		}
 		tm.y = (tm.y - hung) & (int(TEXELS) - 1);
-		col = tile_texel(mat * 3 + side, tm);
+		// Which of its textures the texel is of.
+		int drawn = mat * 3 + side;
+		if (wear != 0 && wear != WEAR_METAL && !slanted && !cap && (look & (TRUNK | PRIORITY_MASK)) == 0) {
+			bond(tm, drawn, edges, abs(world_normal.x) > 0.5, int(floor(world_pos.y * TEXELS + 0.5)));
+		}
+		col = tile_texel(drawn, tm);
 		tex_lum = dot(col, vec3(1.0 / 3.0));
 		// (Nothing over the turf hanging down a wall.)
 		if (wall && (marks == MARKS_TURF || marks == MARKS_MOSS) && col.g >= col.r) {
@@ -1785,7 +1815,7 @@ void fragment() {
 		relief = relief_deep(look);
 		// (Also for hoarfrost on bare ground: it whitens the texels lighter than the one behind, a bed's ridges.)
 		if (relief > 0.0 || wear != 0 || cracked || (hoarfrost > 0.0 && top && side == 0)) {
-			tex_up = dot(tile_texel(mat * 3 + side, ivec2(tm.x, (tm.y + int(TEXELS) - 1) & (int(TEXELS) - 1))), vec3(1.0 / 3.0));
+			tex_up = dot(tile_texel(drawn, ivec2(tm.x, (tm.y + int(TEXELS) - 1) & (int(TEXELS) - 1))), vec3(1.0 / 3.0));
 		}
 	}
 	// A cracked block's cracks (crack_mark), drawn over its edges' lines as well.
