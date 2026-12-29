@@ -20,7 +20,6 @@ const UI_SIZES := Choices.UI_SIZES
 ## The size of the joystick and the touch buttons, the same five steps.
 const CONTROL_SIZES := Choices.CONTROL_SIZES
 ## The side of the jump's and the shield's buttons: the longest words («Нырнуть», 56 px) fit whole.
-const SMALL_BUTTON := 60.0
 ## A window at the bottom whose top is less than this many UI pixels below the middle of
 ## the screen covers the character: the view lifts them (lift_view).
 const FIGURE_ROOM := 28
@@ -209,15 +208,6 @@ func set_touch(on: bool) -> void:
 	_place()
 
 
-## The dash's button takes a place of its own while it is what the dash is asked for by (Dash).
-func set_dash_button(on: bool) -> void:
-	if on == _dash_by_button:
-		return
-	_dash_by_button = on
-	if size != Vector2.ZERO:
-		_place()
-
-
 func _place() -> void:
 	var w := size.x
 	var h := size.y
@@ -229,35 +219,14 @@ func _place() -> void:
 	var bottom := h - MARGIN
 	# The controls' own size setting, whatever the interface's: undo the latter.
 	var k: float = CONTROL_SIZES[control_size] * _screen_scale / scale.x
-	for c: Control in [stick, action_button, _jump, shield_button, dash_button]:
-		c.scale = Vector2(k, k)
+	stick.scale = Vector2(k, k)
 	var stick_size: Vector2 = stick.size * k
-	action_button.size = action_button.custom_minimum_size
-	# The jump, the shield and the dash: squares of one size, wider only where a language's word is.
-	var side := maxf(SMALL_BUTTON, maxf(_jump.get_minimum_size().x, maxf(shield_button.get_minimum_size().x, dash_button.get_minimum_size().x)))
-	_jump.size = Vector2(side, side)
-	shield_button.size = Vector2(side, side)
-	dash_button.size = Vector2(side, side)
-	var action_w := action_button.size.x * k
-	var jump_w := _jump.size.x * k
 	if left_handed:
-		# «Для левши»: the stick on the right, the action button in the left corner, the
-		# jump beside it (the right-handed layout mirrored).
+		# «Для левши»: the stick on the right, the buttons in the left corner (the right-handed layout mirrored).
 		stick_home = Vector2(w - MARGIN - 4 - stick_size.x, bottom - stick_size.y)
-		action_button.position = Vector2(MARGIN, bottom - action_button.size.y * k)
-		_jump.position = Vector2(MARGIN + action_w + 6, bottom - _jump.size.y * k)
 	else:
 		stick_home = Vector2(MARGIN + 4, bottom - stick_size.y)
-		action_button.position = Vector2(w - MARGIN - action_w, bottom - action_button.size.y * k)
-		_jump.position = Vector2(action_button.position.x - 6 - jump_w, bottom - _jump.size.y * k)
-	# The shield's button beside the jump one, on the stick's side; over it where big controls leave no room there.
-	var beside := _jump.position.x + (jump_w + 6 if left_handed else -6 - jump_w)
-	_shield_beside = beside + jump_w + 6 <= stick_home.x if left_handed else beside >= stick_home.x + stick_size.x + 6
-	shield_button.position = Vector2(beside, _jump.position.y) if _shield_beside else _jump.position - Vector2(0, 6 + jump_w)
-	# The dash's over the jump one, or past the shield's where that one stands there.
-	dash_button.position = _jump.position - Vector2(0, 6 + jump_w)
-	if _shield_held and not _shield_beside:
-		dash_button.position.x += jump_w + 6 if left_handed else -6 - jump_w
+	_place_buttons(k)
 	# A floating stick held stays under its finger.
 	if not stick.held():
 		stick.position = stick_home
@@ -276,7 +245,8 @@ func _place() -> void:
 	var fixed := hands * SLOT + 12 + (hands + 1) * GAP + 8
 	var room := w - 2 * MARGIN - fixed
 	var count := _strip_count()
-	var most := (6 - hands) if portrait else count
+	# (A duel's things are never more than fit there, _duel_most.)
+	var most := count if dueling or not portrait else 6 - hands
 	hotbar_strip.set_counts(count, SlotStrip.fitting(room, count, most))
 	_bar_sep.visible = count > 0
 	_show_page()
@@ -297,7 +267,7 @@ func _place() -> void:
 			else:
 				# Over the buttons: short of the minimap's column on the right, under the screen's top.
 				across = minf(across, _right_column() - 8 - MARGIN)
-				tall = _controls_top() - 8 - _clock_height() + 2 - MARGIN
+				tall = _controls_top() - 8 - _under_bar() - MARGIN
 		mode_bar.fit(across, portrait, tall)
 		_mode_bar_size = mode_bar.get_combined_minimum_size()
 	bar.reset_size()
@@ -305,23 +275,29 @@ func _place() -> void:
 	var bh := bar.size.y * bar.scale.y
 	var x := floorf((w - bw) * 0.5)
 	var y := bottom - bh
-	var low := not touch or gap.y - gap.x >= bw
+	# The clock and the bag's tab hang on the bar's right end and may be wider than a bar of the bare hands alone.
+	var wide := maxf(bw, 0.0 if dueling else _clock_wide())
+	if mode_bar == null and not dueling:
+		wide = maxf(wide, _bag_meter.size.x)
+	# (On a screen held upright always over them, however short it is: the user's ask, 2026-12-29.)
+	var low := not touch or gap.y - gap.x >= wide and not portrait
 	if touch:
 		if low:
-			x = clampf(x, gap.x, gap.y - bw)
+			x = clampf(x, gap.x + wide - bw, gap.y - bw)
 		else:
 			y = _controls_top() - 8 - bh
 			if mode_bar != null and not portrait:
 				x = maxf(MARGIN, minf(x, _right_column() - 8 - bw))
 	# The clock under the hotbar's right end, overlapping its outline.
-	y -= _clock_height() - 2
+	y -= _under_bar()
 	bar.position = Vector2(x, y)
 	clock_panel.position.y = y + bh - 2
 	_align_clock()
 	# The tab sits on the hotbar's frame at its right end, overlapping its outline; the
 	# build mode's palette counts the blocks itself.
 	_bag_meter.position = Vector2(x + bw - _bag_meter.size.x, y - _bag_meter.size.y + 2)
-	_bag_meter.visible = mode_bar == null
+	_bag_meter.visible = mode_bar == null and not dueling
+	clock_panel.visible = not dueling
 
 	_place_book_hint()
 	_place_stick_zone(y)
@@ -364,7 +340,7 @@ func _on_book_hint() -> void:
 func _place_chat() -> void:
 	var bottom := size.y - MARGIN
 	if touch:
-		bottom = (minf(action_button.position.y, _jump.position.y) if left_handed else stick_home.y) - 6
+		bottom = (_buttons_top() if left_handed else stick_home.y) - 6
 	if _shown_bar().position.x < MARGIN + ChatBox.WIDTH + 8:
 		bottom = minf(bottom, _bag_meter.position.y - 4)
 		if book_hint.visible:
@@ -379,7 +355,7 @@ func asks_bottom() -> float:
 	if book_hint.visible:
 		y = minf(y, book_hint.position.y)
 	if touch:
-		y = minf(y, minf(action_button.position.y, _jump.position.y))
+		y = minf(y, _buttons_top())
 		y = minf(y, stick_home.y)
 	return y
 
@@ -526,6 +502,45 @@ func _place_keys() -> void:
 		_keys.position.x = MARGIN
 
 
+## The room between the buttons of the touch screen's block, their own pixels.
+const BUTTON_GAP := 3.0
+
+
+## The size of a button of the block `across` by `down` cells, its own pixels: a cell is a third of the stick's height, the
+## gaps between three taken off.
+func _button_size(across: int, down: int) -> Vector2:
+	var cell := floorf((stick.size.y - 2.0 * BUTTON_GAP) / 3.0)
+	return Vector2(across, down) * (cell + BUTTON_GAP) - Vector2(BUTTON_GAP, BUTTON_GAP)
+
+
+## The touch screen's buttons in one block three cells tall, as the stick is (the user's grid, 2026-12-29): the action
+## button 3 by 2 in the corner, beside it the jump and over that the dash, over the action button the shield, each 2 by 1
+## with its picture alone. Each keeps its place while another is hidden. At scale `k` of the controls, less where the block
+## would reach the stick.
+func _place_buttons(k: float) -> void:
+	action_button.custom_minimum_size = _button_size(3, 2)
+	action_button.size = action_button.custom_minimum_size
+	for b: Button in [_jump, dash_button, shield_button]:
+		b.size = _button_size(2, 1)
+	var block := _button_size(5, 3)
+	k = minf(k, (size.x - 2 * MARGIN - 4 - stick.size.x * stick.scale.x - 8) / block.x)
+	for b: Button in [action_button, _jump, dash_button, shield_button]:
+		b.scale = Vector2(k, k)
+	var step := (_button_size(1, 1).y + BUTTON_GAP) * k
+	var corner := Vector2(MARGIN if left_handed else size.x - MARGIN - block.x * k, size.y - MARGIN - block.y * k)
+	# The columns of the action button (the shield over it at the screen's edge) and of the jump, from the block's left.
+	action_button.position = corner + Vector2(0.0 if left_handed else 2.0, 1.0) * step
+	shield_button.position = corner + Vector2(0.0 if left_handed else 3.0, 0.0) * step
+	dash_button.position = corner + Vector2(3.0 if left_handed else 0.0, 1.0) * step
+	_jump.position = corner + Vector2(3.0 if left_handed else 0.0, 2.0) * step
+
+
+## The top of the block of buttons, in the HUD's pixels; with a shield in a hand its button's, so that nothing moves as an
+## enemy comes.
+func _buttons_top() -> float:
+	return shield_button.position.y if _shield_held else action_button.position.y
+
+
 ## Whether the hotbar shows the left hand only: a touch screen held upright with the
 ## setting «Вторая рука» off (Settings `second_hand`), out of a duel (both hands show in one) and with no arrows ready
 ## beside the bow (Tools.loads) nor a shield beside the weapon.
@@ -557,7 +572,7 @@ func _place_stick_zone(bar_y: float) -> void:
 		return
 	var gap := _controls_gap()
 	var middle := floorf((gap.x + gap.y) * 0.5)
-	var top := minf(bar_y + _bar_height() + _clock_height() - 2, stick_home.y)
+	var top := minf(bar_y + _bar_height() + _under_bar(), stick_home.y)
 	if left_handed:
 		stick_zone.position = Vector2(middle, top)
 		stick_zone.size = Vector2(size.x - middle, size.y - top)
@@ -629,6 +644,10 @@ func _show_page() -> void:
 		hotbar_slots[i].visible = i < count and hotbar_strip.is_shown(i)
 
 
+## The least things a duel's hotbar takes, whatever the interface's size (_duel_most).
+const DUEL_LEAST := 6
+
+
 ## How many things the hotbar's strip holds: the bag's first row, or a duel's things.
 func _strip_count() -> int:
 	return duel_items.size() if dueling else hotbar_slots.size()
@@ -679,11 +698,20 @@ func refresh_counts() -> void:
 	_bag_meter.queue_redraw()
 
 
+## How many things a duel's hotbar takes: on a screen held upright as many as fit across it with no arrows, so that
+## none is scrolled to in a fight (DUEL_LEAST at least: with a large interface the arrows are there); else all.
+func _duel_most() -> int:
+	if not portrait or size == Vector2.ZERO:
+		return hotbar_slots.size()
+	var room := size.x - 2 * MARGIN - (2 * SLOT + 12 + 3 * GAP + 8)
+	return clampi(floori(room / (SLOT + GAP)), DUEL_LEAST, hotbar_slots.size())
+
+
 ## A duel's hotbar: its things anew (Duel.things), each cell the first stack of its thing in the
 ## bag with how many there are in all; laid out again when their number changed.
 func _show_duel_things() -> void:
 	var slots: Array = game.character.slots()
-	var things := Duel.things(slots, hotbar_slots.size())
+	var things := Duel.things(slots, _duel_most())
 	var was := duel_items.size()
 	duel_items = things
 	var own = game.character.inventory
@@ -891,9 +919,14 @@ func _fit_clock() -> void:
 	clock_panel.scale = Vector2.ONE * Kit.shrink(maxf(wide, CLOCK_WIDTH), size.x - 2 * MARGIN, Kit.up_of(self))
 
 
-## How tall the clock stands on the screen, in the HUD's pixels.
-func _clock_height() -> float:
-	return clock_panel.size.y * clock_panel.scale.y
+## How wide the clock may stand on the screen, in the HUD's pixels.
+func _clock_wide() -> float:
+	return maxf(clock_panel.size.x, CLOCK_WIDTH) * clock_panel.scale.x
+
+
+## How far the clock reaches under the bar, overlapping its outline, in the HUD's pixels; 0 in a duel, which hides it.
+func _under_bar() -> float:
+	return 0.0 if dueling else clock_panel.size.y * clock_panel.scale.y - 2.0
 
 
 ## The room of the bar at the bottom (the hotbar, or a mode's bar), in the HUD's pixels: its
@@ -911,12 +944,9 @@ func bottom_bar_rect() -> Rect2:
 	return Rect2(left, bar.position.y, right - left, _bar_height())
 
 
-## The top of the stick and the small buttons, in the HUD's pixels: a bar that has no room between them stands over it.
+## The top of the stick and the buttons, in the HUD's pixels: a bar that has no room between them stands over it.
 func _controls_top() -> float:
-	var top := minf(stick_home.y, _jump.position.y)
-	if _dash_by_button:
-		top = minf(top, dash_button.position.y)
-	return minf(top, shield_button.position.y) if _shield_held and not _shield_beside else top
+	return minf(stick_home.y, _buttons_top())
 
 
 ## The free span between the touch controls of the two corners, in the HUD's pixels: x its
@@ -924,10 +954,9 @@ func _controls_top() -> float:
 ## all the while a shield is in a hand, so that the bar does not move when an enemy comes.
 func _controls_gap() -> Vector2:
 	var stick_w: float = stick.size.x * stick.scale.x
-	var last := shield_button if _shield_held and _shield_beside else _jump
 	if left_handed:
-		return Vector2(last.position.x + last.size.x * last.scale.x + 8, stick_home.x - 8)
-	return Vector2(stick_home.x + stick_w + 8, last.position.x - 8)
+		return Vector2(_jump.position.x + _jump.size.x * _jump.scale.x + 8, stick_home.x - 8)
+	return Vector2(stick_home.x + stick_w + 8, _jump.position.x - 8)
 
 
 ## The bar shown at the bottom: the hotbar, or the build or the farming mode's bar.

@@ -544,7 +544,8 @@ func act_in_front() -> void:
 		return
 	# A sword's strong blow is the sword's (WorldActions.strong_blow): no axe taken for the tree before it.
 	# Nor is the tool changed in the middle of a fight.
-	if not (aim.strong() and aim.last_share >= WorldActions.STRONG_FROM) and not aim.melee_locked():
+	if not (aim.strong() and aim.last_share >= WorldActions.STRONG_FROM) and not aim.melee_locked() \
+			and not game.duel.dueling():
 		auto_tool.for_front()
 	aim.last_share = 0.0
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.

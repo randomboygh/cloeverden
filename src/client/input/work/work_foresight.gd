@@ -31,6 +31,8 @@ func _init(g) -> void:
 func front(top: int) -> Dictionary:
 	var who = game.character
 	var kind: String = game.actions.front_kind(who)
+	if game.controls.duel_blow() and kind != "hit":
+		return _swing(who, "")
 	match kind:
 		"place":
 			return _place_front(who, top)
