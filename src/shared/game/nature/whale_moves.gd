@@ -7,6 +7,7 @@ extends RefCounted
 
 enum {BREATH, DIVE, LEAP}
 const NODES := 17
+## A larger one goes by the same moves, as many times larger, and slower by the root of it, as a great weight does (`slow`).
 ## World units a second it swims, and how deep its spine lies under the surface between two breaths.
 const PACE := 1.35
 const DEEP := 1.35
@@ -20,13 +21,21 @@ const LEAP_OUT := 1.0
 const LEAP_IN := 3.05
 
 
+static func slow(c: Dictionary) -> float:
+	return sqrt(c.size)
+
+
+static func pace_of(c: Dictionary) -> float:
+	return c.get("pace", PACE * sqrt(c.size))
+
+
 static func _bump(x: float) -> float:
 	return 0.0 if absf(x) >= 1.0 else pow(cos(x * PI * 0.5), 2.0)
 
 
 ## How deep the spine goes at `u` along the course.
 static func depth(c: Dictionary, u: float) -> float:
-	var deep: float = c.get("deep", DEEP)
+	var deep: float = c.get("deep", DEEP) * c.size
 	var y := -deep
 	for a: Array in c.acts:
 		var x: float = (u - a[1]) / c.length
@@ -39,7 +48,7 @@ static func depth(c: Dictionary, u: float) -> float:
 				else:
 					# Over the top of the arch and down.
 					var top: float = deep + 0.12 * c.size
-					y += top - (GONE - deep + top) * smoothstep(0.0, 0.85, x) - 0.6 * x * x
+					y += top - (GONE * c.size - deep + top) * smoothstep(0.0, 0.85, x) - 0.6 * c.size * x * x
 	return y
 
 
@@ -53,7 +62,7 @@ static func ground(c: Dictionary, u: float) -> Vector2:
 
 ## Everything of the whale of course `c` at `t` seconds: {spine, way, flippers, fluke, u (how far its head has gone), out}.
 static func state(c: Dictionary, t: float) -> Dictionary:
-	var pace: float = c.get("pace", PACE)
+	var pace := pace_of(c)
 	var u := t * pace
 	var long: float = c.length
 	var step := long / (NODES - 1)
@@ -66,12 +75,12 @@ static func state(c: Dictionary, t: float) -> Dictionary:
 	for a: Array in c.acts:
 		if a[0] == DIVE:
 			lift = maxf(lift, 1.0)
-	var beat: float = TAU * t * 0.3 / c.size
+	var beat: float = TAU * t * 0.3 / slow(c)
 	for i in NODES:
 		var s := float(i) / (NODES - 1)
 		var g := ground(c, q)
 		# The stroke: up and down, from the shoulders back; less as the back is out.
-		var calm := smoothstep(0.35, 0.95, -depth(c, u - long * 0.6) / c.get("deep", DEEP))
+		var calm := smoothstep(0.35, 0.95, -depth(c, u - long * 0.6) / (c.get("deep", DEEP) * c.size))
 		var swing: float = (0.03 + 0.06 * s + 0.5 * pow(maxf(s - 0.25, 0.0) / 0.75, 1.7)) * c.size * lerpf(0.3, 1.0, calm)
 		var h: float = y + swing * sin(beat - s * 3.6)
 		if s < 0.25:
@@ -84,13 +93,13 @@ static func state(c: Dictionary, t: float) -> Dictionary:
 		spine[i] = Vector4(g.x, h, g.y, 0.0)
 		# On to the next node, in small steps.
 		for k in 4:
-			var d := 0.05
+			var d: float = 0.05 * c.size
 			var dy := (depth(c, q) - depth(c, q - d)) / d
 			q -= step / 4.0 / sqrt(1.0 + dy * dy)
 		y = depth(c, q)
 	var way := Vector2.from_angle(c.way + c.get("bend", 0.0) * (u - long * 0.4))
 	var scull := sin(beat * 0.5)
-	var turn := clampf(c.get("bend", 0.0) * 6.0, -0.5, 0.5)
+	var turn := clampf(c.get("bend", 0.0) * 6.0 * c.size, -0.5, 0.5)
 	var out := {
 		"spine": spine, "way": way, "u": u,
 		"flippers": Vector4(-0.42 + 0.16 * scull - turn * 0.5, 0.55 + 0.14 * sin(beat * 0.5 + 0.8), -0.42 + 0.16 * scull + turn * 0.5, 0.55 + 0.14 * sin(beat * 0.5 + 0.8)),
@@ -103,7 +112,7 @@ static func state(c: Dictionary, t: float) -> Dictionary:
 			var k := smoothstep(-0.55, -0.3, past)
 			out.fluke = (out.fluke as Vector2).lerp(Vector2(lerpf(0.5, -0.95, smoothstep(-0.32, 0.0, past)), lerpf(-3.0, 2.5, smoothstep(-0.1, 0.2, past))), k)
 		elif a[0] == LEAP:
-			_leap(c, out, t - a[1] / pace)
+			_leap(c, out, (t - a[1] / pace) / slow(c))
 	return out
 
 
