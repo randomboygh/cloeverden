@@ -22,8 +22,10 @@ After the pictures: `godot --headless --path . --import`.
   must lie in the box of its sign (`SIGNS_AT`), so a grade's frame is one picture for all of them, the collections and the sign of the hunt (`Cards.SIGNS`) too.
 - `shots.gd` — the scenes, in the keys of `tools/shot.gd` (`docs/systems/testing.md`), with `hero`: what is taken away for a second
   shot, so the thing in front of the scene stands out of the window and there is something behind it.
-- `shot_depth.gd` — the shot tool that also writes the picture before the grade and the depth.
-- `looks.py` — which spot of which shot each card shows, how many of the card's pixels a pixel of the shot takes, what is laid over it.
+- `shot_depth.gd` — the shot tool that also writes the picture before the grade and the depth; `hall` sets the beasts, the lamps and
+  the home of one of them in the hall of a cave.
+- `looks.py` — which spot of which shot each card shows, how many of the card's pixels a pixel of the shot takes (1, 2, or 4 for a tiny
+  beast), what is laid over it.
 - `pictures.py` — cuts a card's picture: the scene, what is behind the thing that stands out, the heights, the sketch; the rain, snow,
   sand and lightning of the weather cards, the fish of the fishing ones and the finds and dishes (their own icons, four times as
   large, lying on the land of the shot) are put in here.

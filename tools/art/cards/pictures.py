@@ -25,12 +25,16 @@ def depth(folder, name):
 
 
 def cut(a, at, k):
-    """The part of a shot behind a card: the spot `at` under EYE, `k` times as large."""
+    """The part of a shot behind a card: the spot `at` under EYE, `k` times as large. A tiny beast's shot, four times as large,
+    comes out at half the card's size, as one twice as large."""
     x0 = int(round(at[0] - EYE[0] / k)) + ORIGIN[0] // k
     y0 = int(round(at[1] - EYE[1] / k)) + ORIGIN[1] // k
     p = 240
     b = np.pad(a, ((p, p), (p, p)) + ((0, 0),) * (a.ndim - 2), mode='edge')
-    return b[y0 + p:y0 + p + AREA[1] // k, x0 + p:x0 + p + AREA[0] // k]
+    out = b[y0 + p:y0 + p + AREA[1] // k, x0 + p:x0 + p + AREA[0] // k]
+    if k < 4:
+        return out
+    return twice(out.astype(float)).round().astype(int) if a.ndim == 3 else np.repeat(np.repeat(out, 2, 0), 2, 1)
 
 
 def grow(m, r):
@@ -295,7 +299,8 @@ def picture(folder, name, at, k, how=None, colours=COLOURS, over='', fish='', fi
     back, d, m = front, cut(depth(folder, name), at, k), np.zeros(front.shape[:2], bool)
     if how:
         m, behind, db = hero(folder, name, how)
-        m, back, d = seen(cut(m, at, k), k), cut(behind, at, k), cut(db, at, k)
+        m, back, d = seen(cut(m, at, k), min(k, 2)), cut(behind, at, k), cut(db, at, k)
+    high_by, k = k, min(k, 2)
     if find and how and not beside:
         front, m = back, np.zeros_like(m)
     if light != 1.0:
@@ -322,7 +327,7 @@ def picture(folder, name, at, k, how=None, colours=COLOURS, over='', fish='', fi
     lift = np.clip(.46 / max(float(np.quantile(lum(ndi.median_filter(whole, (3, 3, 1))), .8)), .08), 1.0, 2.1)
     ink[0, 0] = int(round((lift - 1.0) * 200))
     out = np.minimum(np.round(ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * k), 3).astype(int)
-    high = np.round(np.clip(relief(d, k), -HIGH, HIGH)).astype(int) + HIGH + (2 * HIGH + 1) * out
+    high = np.round(np.clip(relief(d, high_by), -HIGH, HIGH)).astype(int) + HIGH + (2 * HIGH + 1) * out
     apart = grow(m, 2.5) if m.any() else m
     while True:
         both = few(np.hstack([front, np.where(apart[..., None], back, front)]), colours)

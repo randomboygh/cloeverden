@@ -859,6 +859,18 @@
     - {event: near, creature: animals:goat}
     - {event: killed, creature: animals:goat}
     - {event: tamed, creature: animals:goat, parts: 4}
+- id: pig
+  title: "[core.cards.pig]"
+  description: "[core.cards.pig.about]"
+  category: beast
+  order: 415
+  picture: cards/pig.png
+  mini: "#86bb1e8abd65788241285809ffe8ff6fb032727e7e88c238cfbbd455941dcbc4479fad8cb64a45ffb1ec914136ea8599:757155b62b8975575559512b57511755595577957555555777933911555755333bb995557536f44f5555572ddff255553975559339553ec2900984855ccc339092b970003fdf0bb270070bfb01550000000001550077000798150000005555b75aaaa075755700aa00077570"
+  ways:
+    - {event: near, creature: animals:sow}
+    - {event: near, creature: animals:hog}
+    - {event: killed, creature: animals:sow}
+    - {event: killed, creature: animals:hog}
 - id: hen
   title: "[core.cards.hen]"
   description: "[core.cards.hen.about]"
@@ -945,6 +957,75 @@
     - {event: caught, item: animals:butterfly_orange}
     - {event: caught, item: animals:butterfly_blue}
     - {event: caught, item: animals:butterfly_purple}
+- id: bat
+  title: "[core.cards.bat]"
+  description: "[core.cards.bat.about]"
+  category: beast
+  order: 371
+  picture: cards/bat.png
+  mini: "#955029502508f19a271d222e6d32109c4b1a7240298c3d15fb691d4245407f4212c66226e44304914f338d481ba55323:334a144666d636747e70e66639a7550ff06699755f5000dd395b2fe550df39582a55e0bb395b2555ee0d455f57ce5e6da7ff5ff5e00044a555e5a5c01c7eaaaaac5034caeaaaae5f14aaa7aeee5e14444ae4aaae1444ae4aaaaa14444afe5e5511145e4444411147eb222222"
+  ways:
+    - {event: near, creature: animals:bat}
+    - {event: killed, creature: animals:bat}
+- id: salamander
+  title: "[core.cards.salamander]"
+  description: "[core.cards.salamander.about]"
+  category: beast
+  order: 372
+  picture: cards/salamander.png
+  mini: "#99550cff6c17e27c3abe693c190203ffec00660e05a4562df98e41cf5205733411e99c10ffd84ecc72426f3a2ebd7d08:76dda2738397d3dd72371d93ddd3ddd7b8bbdd3d3d323d78333333dd33d6dd33ddd3dd87d33d3dd3dd3d3dddeee73e7dd3efb53fac03da509fbaa7a73447464a44addddd77d7dddddd3ddddd333dd332228888883d33d8228882338282d222273d2823333dd7dd8833773777"
+  ways:
+    - {event: near, creature: animals:salamander}
+    - {event: killed, creature: animals:salamander}
+- id: mole
+  title: "[core.cards.mole]"
+  description: "[core.cards.mole.about]"
+  category: beast
+  order: 373
+  picture: cards/mole.png
+  mini: "#99471c8b4f3ca74e1c814126f8ad23fb6006b5653e9f593185280092584acf66268d482c8544136f3612b5581fc63a05:33731671199930333b319111bbb3bb176367ddbd33bb3b13dc3b0bbbbbb3decdabbeb3b6dd8d3bb73737d855dab7b636dffff330dd0eccc0e3eaa0ddccc0022e4050c0000ced4deca200e20ee022eeaa0ae2222c2e2eaae2e2dd2a2222c2add02e222222dec0eeeeee274ccc"
+  ways:
+    - {event: near, creature: animals:mole}
+    - {event: killed, creature: animals:mole}
+- id: cave_crayfish
+  title: "[core.cards.cave_crayfish]"
+  description: "[core.cards.cave_crayfish.about]"
+  category: beast
+  order: 374
+  picture: cards/cave_crayfish.png
+  mini: "#1018350f4a40fcb87f486c79e24c0abc7b5686a0a92f353e286f765a302938602843535e5f8b9879766cfff4a484553d:1111166b970a11111d6b9b791111186bb33911111b6bbb3d111111cbb7b3111111c79f9011111bd7dd7d11318f2dddbd11138fff5500111f11192e70111449700c677f52552bccc2f252222b38c2a11a97fb8882aaadddbd3cc2aaadddddcc32aaaa7b3bbb32000aaaaaaaaa"
+  ways:
+    - {event: near, creature: animals:crayfish}
+    - {event: killed, creature: animals:crayfish}
+- id: cave_spider
+  title: "[core.cards.cave_spider]"
+  description: "[core.cards.cave_spider.about]"
+  category: beast
+  order: 375
+  picture: cards/cave_spider.png
+  mini: "#427069d1e2de2a8f954f8781235a61698f96064b5ca5c4c38aa7a4bccac840b1b49ab5b261b08fe9ece818777cd59c6d:376b818815075b851385b59578b513b59533616b3158d66963b5749059cb64d887b875d08bb9b6b03758eeee64d64e6eee444c643c0e2e308c43c00e240cfccf06c6a40434406606e3e34e222222eea6e22a2222eaa422a2eeae2ee2a2a222a224a222222a224a2a2aa222a2"
+  ways:
+    - {event: near, creature: animals:cave_spider}
+    - {event: killed, creature: animals:cave_spider}
+- id: centipede
+  title: "[core.cards.centipede]"
+  description: "[core.cards.centipede.about]"
+  category: beast
+  order: 376
+  picture: cards/centipede.png
+  mini: "#c4aa26227490dcedf8339196547c4d4f00141a6b7b3d91b075302110616b4ca9bb1f817bae581f1a566e02284c938e19:bbb166661661bb111661166dbb6113669dd6b3311716666db66966696dddb39b3636bbd3b3b696b996dd3331366669ddb8888c88ee0e7d8f050cc0f77771d3664d17777333717171aaaa3331111177aaaa71633b777aaa163333a777a7133a73777777a3aa7aa7227aaa3aa3"
+  ways:
+    - {event: near, creature: animals:centipede}
+    - {event: killed, creature: animals:centipede}
+- id: cave_fish
+  title: "[core.cards.cave_fish]"
+  description: "[core.cards.cave_fish.about]"
+  category: beast
+  order: 660
+  picture: cards/cave_fish.png
+  mini: "#5d7957175d7b1f5c745c8035e9844bffdca7436434858c2907314332675e2d687e0b5b68c57f6a5b727f0d475e975a4a:196666633773111263399999d11111bbbbbbd1111bbbbbbb8211111bbbbb11112111bbbb1111a1111bb012111beb11102221b454b10722211fc91173222211eeb107222222888709922222eead9a9222222aaaaaaaaaaaaaaaadaaaaaaaaaaadaaaaaaaaaaaeddadaaaaaaaa"
+  ways:
+    - {event: fished, item: animals:cave_fish}
 - id: roach
   title: "[core.cards.roach]"
   description: "[core.cards.roach.about]"

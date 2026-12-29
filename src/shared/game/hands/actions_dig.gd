@@ -155,17 +155,114 @@ func _floods(c: Vector3i) -> bool:
 
 
 ## Fills with water the hollows the cells `dug` opened (flood_cells), as the pit fills at
-## once: the client gets the cells as it does any dug cell.
+## once: the client gets the cells as it does any dug cell. The water is of the kind it came from (_kind_beside),
+## and what grows on it and by it comes only in spring (_bare_banks).
 func _flood(dug: Array[Vector3i]) -> void:
 	for c in dug:
 		if world.get_cell(c.x, c.y, c.z) != Mat.AIR:
 			continue
 		var cells: Variant = flood_cells(c)
-		if cells == null:
+		if cells == null or cells.is_empty():
 			continue
+		var kind := _kind_beside(cells)
+		var bed := _bed_beside(cells)
+		var banks := _bank_plants(cells)
 		for n: Vector3i in cells:
 			world.set_cell(n.x, n.y, n.z, Mat.WATER)
+			world.set_water_kind(n.x, n.y, n.z, kind)
 			_changed(n)
+		_silt(cells, bed)
+		_bare_banks(cells, banks)
+
+
+## The kind (WorldCells.water_kind) of the water that runs into the open cells `cells`: that of the water beside them,
+## of several a river's first, then a lake's, a swamp's, a bog's and the sea's last.
+func _kind_beside(cells: Array[Vector3i]) -> int:
+	var best := KINDS_FIRST.size()
+	for c in cells:
+		for d: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK, Vector3i.DOWN, Vector3i.UP]:
+			var n: Vector3i = c + d
+			if world.get_cell(n.x, n.y, n.z) == Mat.WATER:
+				var at := KINDS_FIRST.find(world.water_kind(n.x, n.y, n.z))
+				best = mini(best, at if at >= 0 else best)
+	return KINDS_FIRST[best] if best < KINDS_FIRST.size() else 0
+
+
+const KINDS_FIRST: Array[int] = [WorldData.RIVER_WATER, 0, WorldData.SWAMP, WorldData.BOG, WorldData.SEA_WATER]
+
+
+## The loose ground (Mat.can_slope) the water beside the open cells `cells` lies on, that of the most of them, -1 for none.
+func _bed_beside(cells: Array[Vector3i]) -> int:
+	var count := {}
+	for c in cells:
+		for d: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
+			var n: Vector3i = c + d
+			while n.y > 0 and world.get_cell(n.x, n.y, n.z) == Mat.WATER:
+				n.y -= 1
+			var m: int = world.get_cell(n.x, n.y, n.z)
+			if n.y < c.y and Mat.can_slope(m):
+				count[m] = count.get(m, 0) + 1
+	var best := -1
+	for m: int in count:
+		if best < 0 or count[m] > count[best]:
+			best = m
+	return best
+
+
+## The water run into `cells` brings the bed `bed` (_bed_beside) of where it came from over the bare earth under it: dark
+## earth showed through the shallow water of a ditch as a patch at a river's sandy bank.
+func _silt(cells: Array[Vector3i], bed: int) -> void:
+	if bed < 0:
+		return
+	for c in cells:
+		var g := c + Vector3i.DOWN
+		var m: int = world.get_cell(g.x, g.y, g.z)
+		if m != bed and m == Mat.DIRT and world.is_natural(g.x, g.y, g.z):
+			world.set_material(g.x, g.y, g.z, bed)
+			_changed(g)
+
+
+## What grows now on the ground water in the open cells `cells` would bring plants to (Grass._near_water: sedge, reeds):
+## ground cell -> its plants. Asked before the water comes, for _bare_banks.
+func _bank_plants(cells: Array[Vector3i]) -> Dictionary:
+	var out := {}
+	var reach := 0
+	for id: String in Plants.BY_ID:
+		reach = maxi(reach, int(Plants.BY_ID[id].get("near_water", 0)))
+	var tops := {}
+	for c in cells:
+		var col := Vector2i(c.x, c.z)
+		tops[col] = maxi(tops.get(col, 0), c.y)
+	var seen := {}
+	for col: Vector2i in tops:
+		var top: int = tops[col]
+		for way: Vector2i in Grass.NEAR_WAYS:
+			for r in range(1, reach + 1):
+				var at := col + way * r
+				if seen.has(at) or tops.has(at):
+					continue
+				seen[at] = true
+				for y in range(maxi(top - 1, 1), top + 3):
+					var g := Vector3i(at.x, y, at.y)
+					if world.get_cell(g.x, y + 1, g.z) == Mat.AIR and Mat.can_slope(world.get_cell(g.x, y, g.z)) \
+							and world.turf_at(g) == null and world.field_at(g) == null:
+						out[g] = Grass.plants_on(world, g.x, y, g.z)
+	return out
+
+
+## The water just run into `cells` has no lilies on it, nor its banks (`banks`: _bank_plants before it came) the plants
+## it brings, till spring, as if they were picked: they stood there full grown the moment a ditch was dug.
+func _bare_banks(cells: Array[Vector3i], banks: Dictionary) -> void:
+	for c in cells:
+		if not Grass.plants_on(world, c.x, c.y, c.z).is_empty():
+			world.set_turf(c, "")
+			grass_changed.emit(c)
+	for g: Vector3i in banks:
+		var had: Array = banks[g]
+		if Grass.plants_on(world, g.x, g.y, g.z).any(func(id: String) -> bool:
+				return not id in had and int(Plants.BY_ID.get(id, {}).get("near_water", 0)) > 0):
+			world.set_turf(g, "")
+			grass_changed.emit(g)
 
 
 ## Works at `cell`, tapped on its face `normal`, with the hand in use: an axe chops the
