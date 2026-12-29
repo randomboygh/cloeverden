@@ -13,9 +13,10 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 
 ## Seconds the screen stays free before a card opens.
 const SETTLE := 0.4
-## The orders of the cards known: the controls before a server's rules.
+## The orders of the cards known: the controls, a server's rules, the thanks said while the player was away.
 const CONTROLS := 0
 const SERVER := 10
+const THANKS := 20
 
 var hud
 ## The card shown now and its id; null and "" with none.
