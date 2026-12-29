@@ -11,7 +11,7 @@
   title: "[plants.recipes.hot_cocoa]"
   makes: hot_cocoa
   skill: cook
-  level: 3
+  level: 5
   count: 2
   needs: {cocoa_beans: 2, tools:waterskin_full: 1}
   tools: [pot]
@@ -23,7 +23,7 @@
   title: "[plants.recipes.chocolate]"
   makes: chocolate
   skill: cook
-  level: 5
+  level: 10
   count: 2
   needs: {cocoa_beans: 4, honey: 1}
   tools: [pot]

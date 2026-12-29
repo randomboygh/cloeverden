@@ -1,6 +1,6 @@
 # Recipes of the "Dried fruit" bundle: any three berries, or any three mushrooms (the items' `groups`, a recipe's
 # `any`), dry on the drying rack ("Tools") into a handful that never spoils; apples mashed alone or with any berries
-# dry there into two sheets of pastila. Food, so cooking opens them: the drying at level 1, the pastila at level 2
+# dry there into two sheets of pastila. Food, so cooking opens them: the drying at level 1, the pastila at level 3
 # (decision 202).
 - id: dried_berries
   title: "[plants.recipes.dried_berries]"
@@ -25,7 +25,7 @@
 - id: pastila
   title: "[plants.recipes.pastila]"
   makes: pastila
-  level: 2
+  level: 3
   skill: cook
   count: 2
   needs: {apple: 3}
@@ -35,7 +35,7 @@
 - id: pastila_from_berries
   title: "[plants.recipes.pastila_from_berries]"
   makes: pastila
-  level: 2
+  level: 3
   skill: cook
   count: 2
   needs: {apple: 2}

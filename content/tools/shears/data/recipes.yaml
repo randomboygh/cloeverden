@@ -12,7 +12,7 @@
   title: "[tools.recipes.iron_shears]"
   makes: iron_shears
   skill: smith
-  level: 7
+  level: 8
   needs: {materials:iron_bar: 2}
   at: anvil
   time: 6
@@ -20,7 +20,7 @@
   title: "[tools.recipes.steel_shears]"
   makes: steel_shears
   skill: smith
-  level: 9
+  level: 10
   needs: {materials:steel_bar: 2}
   at: anvil
   time: 6

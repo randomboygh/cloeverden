@@ -1,11 +1,11 @@
 # Recipes of the "Marinade" bundle of the "Plants" mod: when there is no salt, meat and fish keep the same in vinegar (cider soured in the
 # fermenting barrel, the "Fermenting" bundle): two pieces of raw meat or two fish of any kinds (`any: {fish: 2}`) with a bottle of
-# vinegar make the same salted meat and fish as with salt (the "Salting" bundle of "Animals"). Cooking level 3 opens them (decision 202).
+# vinegar make the same salted meat and fish as with salt (the "Salting" bundle of "Animals"). Cooking level 4 opens them (decision 202).
 - id: salted_meat_from_raw_meat
   title: "[plants.recipes.salted_meat_from_raw_meat]"
   makes: animals:salted_meat
   skill: cook
-  level: 3
+  level: 4
   count: 2
   needs: {animals:raw_meat: 2, vinegar: 1}
   process: refine
@@ -14,7 +14,7 @@
   title: "[plants.recipes.salted_fish_from_vinegar]"
   makes: animals:salted_fish
   skill: cook
-  level: 3
+  level: 4
   count: 2
   needs: {vinegar: 1}
   any: {fish: 2}
