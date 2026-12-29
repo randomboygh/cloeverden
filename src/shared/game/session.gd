@@ -635,7 +635,7 @@ func remove_player(who) -> void:
 	duels.forget(who, players)
 	carries.forget(who, players)
 	riding.forget(who)
-	place_names.left(who.id)
+	place_names.left(who)
 	sight.forget(who)
 	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
@@ -803,6 +803,7 @@ func step_players(delta: float) -> void:
 	duels.step(players, Time.get_ticks_msec() / 1000.0)
 	carries.step(players, Time.get_ticks_msec() / 1000.0)
 	riding.step(players, d)
+	place_names.step(delta, players, world)
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step), the rooms warm and cool (Rooms.step);
@@ -854,7 +855,6 @@ func step_things(delta: float) -> void:
 		_slow_wait = 0.0
 		_slow_days = 0.0
 	deeds.step(d, self)
-	place_names.step(d, players, world)
 	_sack_wait -= d
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK

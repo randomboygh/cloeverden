@@ -691,7 +691,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _place_here or _hosts != requests.may_host:
 		_place_here = false
 		_hosts = requests.may_host
-		out.append(_event(Protocol.PLACE_HERE, [session.place_names.here_of(who.id), _hosts]))
+		out.append(_event(Protocol.PLACE_HERE, [session.place_names.here_of(who), _hosts]))
 	if _ride:
 		_ride = false
 		out.append(_event(Protocol.RIDE, session.riding.view(who.id)))
@@ -1492,8 +1492,8 @@ func _on_place_names(entries: Array) -> void:
 		_names.append_array(entries)
 
 
-func _on_place_moved(id: int) -> void:
-	if id == who.id:
+func _on_place_moved(them) -> void:
+	if them == who:
 		_place_here = true
 
 
