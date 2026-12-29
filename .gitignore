@@ -12,3 +12,5 @@ __pycache__/
 logs/
 # The unit tests' temporary mods (run_tests.gd removes them at its start and end).
 content/_*/
+# The Gradle build of the APK, unpacked from the engine's template (prototype/android-server/build.sh).
+/android/
