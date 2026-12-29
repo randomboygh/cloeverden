@@ -11,6 +11,7 @@ extends "res://src/shared/world/world_gen.gd"
 ## (FORGET). A chunk sent again (its looks changed) is restored anew and `changed` tells
 ## the streamer to build its mesh again.
 
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const Session := preload("res://src/shared/game/session.gd")
 ## The most bytes a chunk's record may unpack to (a chunk is a few hundred KB at most).
 const CHUNK_MOST := 8 << 20
@@ -201,7 +202,7 @@ func step(job: Job, n: int) -> bool:
 
 
 ## Cell `cell` of the copy of the world `w` as the server sent it (`v`: material, form
-## << 8). A bed watered or dried keeps its crop, and so does grass or bare ground under a
+## << 8 | the kind of water << Protocol.KIND_SHIFT). A bed watered or dried keeps its crop, and so does grass or bare ground under a
 ## wild sowing or a sapling: set_cell would forget it, and the crop would vanish here
 ## until its chunk came again.
 static func take_cell(w, cell: Vector3i, v: int) -> void:
@@ -211,6 +212,7 @@ static func take_cell(w, cell: Vector3i, v: int) -> void:
 	if bed != null and (Mat.is_bed(m) or m == Mat.GRASS or m == Mat.DIRT):
 		w.set_field(cell, bed)
 	w.set_form(cell.x, cell.y, cell.z, v >> 8 & 31)
+	w.set_water_kind(cell.x, cell.y, cell.z, v >> Protocol.KIND_SHIFT)
 
 
 # --- What the session does over the loop (Main.world_maker) -------------------------

@@ -1526,8 +1526,8 @@ func _test_weeds() -> void:
 
 
 ## Beds water themselves (ActionsFarm.auto_water): one within DITCH_REACH cells of fresh water at
-## most DITCH_BELOW levels under it is wet and grows, one further off stays dry; water at the sea's
-## level (a ditch dug from the sea) waters nothing; a drip barrel wets the beds with a crop within
+## most DITCH_BELOW levels under it is wet and grows, one further off stays dry; the sea's water
+## (a ditch dug from the sea) waters nothing; a drip barrel wets the beds with a crop within
 ## its `drips`, spending its `drip_water` on each, and none once it is dry; a bed looked at in
 ## vain waits AUTO_RECHECK before it is looked at again.
 func _test_auto_water() -> void:
@@ -1594,7 +1594,18 @@ func _test_auto_water() -> void:
 		for c: Vector3i in [Vector3i(26, y, 26), Vector3i(26, y, 28)]:
 			w.set_cell(c.x, c.y, c.z, Mat.DIRT if y < w.sea_level else Mat.GRASS)
 	w.set_cell(26, w.sea_level, 27, Mat.WATER)
-	_check(not actions.by_ditch(salt), "water at the sea's level waters no bed")
+	w.set_water_kind(26, w.sea_level, 27, WorldData.SEA_WATER)
+	_check(not actions.by_ditch(salt), "the sea's water waters no bed")
+	# A ditch of an old save: its water has no kind, and is asked by what it joins.
+	w.set_cell(26, w.sea_level, 27, Mat.WATER)
+	w.set_cell(25, w.sea_level, 27, Mat.WATER)
+	w.set_water_kind(25, w.sea_level, 27, WorldData.SEA_WATER)
+	_check(not actions.by_ditch(salt), "nor does an old ditch dug from the sea")
+	w.set_cell(25, w.sea_level, 27, Mat.WATER)
+	w.set_natural(25, w.sea_level, 27, true)
+	w.set_water_kind(25, w.sea_level, 27, WorldData.RIVER_WATER)
+	_check(actions.by_ditch(salt), "a ditch dug at the sea's level from a river waters it")
+	w.set_cell(25, w.sea_level, 27, Mat.AIR)
 	w.set_cell(26, w.sea_level, 27, Mat.AIR)
 	w.set_cell(26, w.sea_level - 1, 27, Mat.WATER)
 	_check(actions.by_ditch(salt), "fresh water a level lower does")

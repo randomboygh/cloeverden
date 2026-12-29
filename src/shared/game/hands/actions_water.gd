@@ -83,6 +83,8 @@ func fresh_water(water: Vector3) -> bool:
 	var cell := Vector3i(floori(water.x / CELL), floori(water.y / CELL) - 1, floori(water.z / CELL))
 	if _made(cell):
 		return _made_fresh(cell)
+	if world.sea(cell.x, cell.y, cell.z) and not world.is_natural(cell.x, cell.y, cell.z):
+		return false
 	if wildlife == null or wildlife.gen == null:
 		return true
 	var gen = wildlife.gen

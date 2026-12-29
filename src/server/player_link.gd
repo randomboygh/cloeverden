@@ -937,9 +937,10 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 	var cells := []
 	for cell: Vector3i in _cells:
 		if _sent.has(WorldData.chunk_key(cell.x, cell.z)):
-			# The material, and the form of a built block over it (WorldData.forms).
+			# The material, the form of a built block over it (WorldData.forms) and whose water it is (water_kind).
 			var w = session.world
-			cells.append([cell, w.get_cell(cell.x, cell.y, cell.z) | w.form_at(cell.x, cell.y, cell.z) << 8])
+			cells.append([cell, w.get_cell(cell.x, cell.y, cell.z) | w.form_at(cell.x, cell.y, cell.z) << 8 \
+				| w.water_kind(cell.x, cell.y, cell.z) << Protocol.KIND_SHIFT])
 	_cells.clear()
 	if not cells.is_empty():
 		out.append(_event(Protocol.CELLS, cells))

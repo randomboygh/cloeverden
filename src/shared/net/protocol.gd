@@ -809,9 +809,10 @@ const FORGET := "forget"
 ## All that stands, floats and is claimed in these chunks is told by now: [key…], over a socket, once
 ## for each chunk that came. What the player's map remembered there of earlier visits gives way (Seen).
 const SEEN := "seen"
-## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
-## form of a built slope or stairs, WorldData.forms).
+## Cells of the world changed (dug, built, cut): [[cell, material | form << 8 | kind << KIND_SHIFT], …] (the
+## form of a built slope or stairs, WorldData.forms; the kind of water, WorldData.water_kind: an older client passes it over).
 const CELLS := "cells"
+const KIND_SHIFT := 13
 ## Grass cells cut short, a plant on them picked or crushed (WorldData.turf ""): [cell, …].
 const GRASS := "grass"
 ## A puffball breathed out its spores (ActionsGather.spores): [at].
