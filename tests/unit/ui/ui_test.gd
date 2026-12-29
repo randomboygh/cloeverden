@@ -175,6 +175,7 @@ func run() -> void:
 	_test_start_kept()
 	_test_start_alone()
 	_test_icons_alike()
+	_test_use_icons()
 	_test_script_order()
 	_test_leftovers()
 	_test_touch_guard()
@@ -222,6 +223,27 @@ func _test_icons_alike() -> void:
 				if row.length() != rows[0].length() or Array(row.split("")).any(func(c: String) -> bool: return c != "." and not UiStyle.PALETTE.has(c)):
 					other.append("%s: %s" % [name, row])
 	_check(other.is_empty(), "the interface's icons are 12 by 12, in the palette's letters: %s" % [other])
+
+
+## The bag's main button shows what it does with the thing: each act has a drawn picture, and one act never wears another's.
+func _test_use_icons() -> void:
+	var uses: Dictionary = InventoryWindow.USES
+	var later: Dictionary = load(UiStyle.LATER).ICONS
+	var missing := uses.keys().filter(func(k: String) -> bool: return not UiStyle.ICONS.has(uses[k][0]) and not later.has(uses[k][0]))
+	_check(missing.is_empty(), "every act of the bag's main button has a picture: %s" % [missing])
+	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out"]
+	var seen := {}
+	for k: String in apart:
+		seen[uses[k][0]] = true
+	_check(seen.size() == apart.size(), "different acts have different pictures: %d of %d" % [seen.size(), apart.size()])
+	var drunk := ["tools:waterskin_full", "plants:rosehip_tea", "plants:kvass", "animals:milk", "animals:milk_cocoa"]
+	var eaten := ["plants:apple", "animals:meat_stew", "resources:snow", "tools:berry_ice", "plants:bandage"]
+	_check(drunk.all(Items.is_drink) and not eaten.any(Items.is_drink), "what is drunk is told from what is eaten: %s, %s" % [
+		drunk.map(Items.is_drink), eaten.map(Items.is_drink)])
+	_check(InventoryWindow._build_use_of("resources:stone") == "build" and InventoryWindow._build_use_of("tools:chest") == "set",
+		"blocks are built with, a chest is set down")
+	_check(InventoryWindow._farm_use("tools:stone_hoe") == "till" and InventoryWindow._farm_use("tools:iron_sickle") == "reap" \
+		and InventoryWindow._farm_use("plants:carrot_seeds") == "farm", "a farming tool shows its own work, seeds are planted")
 
 
 func _test_start_alone() -> void:

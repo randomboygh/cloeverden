@@ -400,6 +400,7 @@ func add_tamed(list: Array) -> void:
 			housed.append(a)
 		Companions.from_data(self, a, t)
 		Dogs.from_data(a, t)
+		Dogs.hidden_from_data(self, a, t)
 		a.rooted_at = float(t.get("rooted", -1.0))
 		a.owner = maxi(0, int(t.get("owner", 0)))
 		a.owner_name = str(t.get("name", "")).left(NAME_MOST)

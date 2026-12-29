@@ -446,8 +446,8 @@ func _ready() -> void:
 	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
 	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
-		[UiStyle.icon("hammer"), "[wash_the_dye_out]", func() -> void: _redye_chosen("")],
-		[UiStyle.icon("hammer"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
+		[UiStyle.icon("brush"), "[wash_the_dye_out]", func() -> void: _redye_chosen("")],
+		[UiStyle.icon("brush"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
 	])
 	_wash = _vat_line.get_child(0)
 	_redye = _vat_line.get_child(1)
@@ -1163,7 +1163,7 @@ func _show_vat() -> void:
 		+ [["[where]", [[ItemIcons.of_item(_station.item), "", false, Lang.t(Items.title(_station.item))]]],
 		["[wash_with]", [[ItemIcons.of_item(washes), "%d/%d" % [n, has_wash], has_wash < n, Lang.t(Items.title(washes))]]]])
 	_redye.disabled = _dye == "" or _why_not_redye(_dye) != ""
-	_redye.icon = UiStyle.centred(ItemIcons.of_item(_dye)) if _dye != "" else UiStyle.centred(UiStyle.icon("hammer"))
+	_redye.icon = UiStyle.centred(ItemIcons.of_item(_dye)) if _dye != "" else UiStyle.centred(UiStyle.icon("brush"))
 	_redye.tooltip_text = Lang.f("[dye_it_s]", [Items.title(_dye)]) if _dye != "" else "[pick_a_dye_in_the_bag]"
 	_wash.disabled = _why_not_redye("") != ""
 	_wash.icon = UiStyle.centred(ItemIcons.of_item(washes))
@@ -1394,6 +1394,10 @@ func _show_details(near: Dictionary) -> void:
 	_facts.show_groups([["[book_skill]", skill], ["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
 		["[with]", tools], ["[time]", time], [_batch.text, [] if short else batch], ["[product]", made], ["[byproduct_n2]", also]])
 	_make_one.disabled = not can
+	# What a station makes by itself is laid into it, as with the bag's own button (InventoryDetails.USES).
+	var lays: bool = game.workshop.works_alone(r)
+	_make_one.icon = UiStyle.icon("to_chest" if lays else "hammer")
+	_make_one.tooltip_text = "[lay_into_the_station]" if lays else "[make_one]"
 	_make_five.visible = times >= 5 and not _batch.visible
 	_make_most.visible = times > 1
 	_make_parts.visible = parts_only

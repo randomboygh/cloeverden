@@ -342,6 +342,9 @@ Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and
   `h`, `s`, `d`), one pixel wide. An arrow or a cross is shaded only below, so both its halves are the same.
 - An icon that stands on a lit button is darkened whole there (`TabRow.dark_icon`): what must be seen in it is a hole
   (`.`), not a darker line.
+- One act has one icon wherever it is offered, and different acts have different ones: what the bag's main button does is in
+  `USES` of `inventory_details.gd` (`ui_test` `_test_use_icons`); a drink is told from food by `Items.is_drink`. In the craft
+  tab what is laid into a station has the bag's «lay» (`to_chest`), what is made by hand the hammer.
 
 ## Dots and novelty marks
 

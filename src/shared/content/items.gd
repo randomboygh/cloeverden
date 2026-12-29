@@ -447,6 +447,12 @@ static func drink(id: String) -> float:
 	return get_item(id).get("drink", 0.0)
 
 
+## Whether item `id` is drunk, not eaten: it quenches as much as it feeds or more (a tea, kvass, cocoa), and is not frozen
+## (`chills`: snow, berries in ice).
+static func is_drink(id: String) -> bool:
+	return drink(id) > 0.0 and drink(id) >= food(id) and chills(id) <= 0.0
+
+
 ## Game days item `id` keeps before it spoils (Inventory.spoil), 0 for what keeps.
 static func spoils(id: String) -> float:
 	return get_item(id).get("spoils", 0.0)
