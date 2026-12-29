@@ -41,6 +41,9 @@ var boards := {}
 ## Whether its faces are darker toward its creases (VoxelShade: NONE, HUNG, STANDS), a thing set down or hung up. Set, as
 ## `marks`, on a model of one's own.
 var creases := VoxelShade.NONE
+## How many voxels from its corner, along x and z, throw the shade on the floor (VoxelShade.floor_of); 0 is all of them. For a
+## thing drawn wider than the cells it stands on (a carved pole): its shade reaches no farther than FloorShade looks.
+var foot := 0
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -211,6 +214,7 @@ func marked(bits: int):
 	out.goes_on = goes_on
 	out.boards = boards
 	out.creases = creases
+	out.foot = foot
 	return out
 
 
@@ -223,6 +227,7 @@ func cut_below(rows: int):
 	out.goes_on = goes_on
 	out.boards = boards
 	out.creases = creases
+	out.foot = foot
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue

@@ -30,6 +30,7 @@ static func carved(item: String, text: String) -> VoxelModel:
 		_add(out, VoxelProps.of_item(rec, true, "_" + is_cut.beasts[i] + ("_painted" if is_cut.painted else "")), y, tone)
 		y += Carvings.TALL
 	_add(out, VoxelProps.of_item(rec, true, "_cap"), y, 1.0)
+	out.foot = 2 * MIDDLE
 	return out
 
 

@@ -24,6 +24,7 @@ extends "res://tests/unit/test_case.gd"
 
 const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
 const PoleModel := preload("res://src/client/view/models/pole_model.gd")
+const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -130,6 +131,8 @@ func _test_pole() -> void:
 		for painted in [true, false]:
 			var m = PoleModel.carved(POLE, Carvings.write([beast], painted))
 			_check(m != null and m.voxels.keys().any(func(v: Vector3i) -> bool: return v.y >= 10), "%s has a model, painted %s" % [beast, painted])
+	for tile: Vector2i in VoxelShade.floor_of(PoleModel.carved(POLE, "deer,eagle,owl")):
+		_check(maxi(absi(tile.x), absi(tile.y)) <= 1, "its shade on the floor stays within a cell of it, wings and all: %s" % tile)
 	var w := _flat(32)
 	var placed := _placed(w)
 	var who := Who.new()
