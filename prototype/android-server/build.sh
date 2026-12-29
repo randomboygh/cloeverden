@@ -24,6 +24,31 @@ mkdir -p android/build
 unzip -q "$templates/android_source.zip" -d android/build
 echo "$version" > android/.build_version
 touch android/build/.gdignore
+# The shadows of Adreno 8xx (tools/android_patch.py), in the engine's library of the .aar.
+python3 - <<'P'
+import sys, zipfile, os
+sys.path.insert(0, "tools")
+from android_patch import patch
+p = "android/build/libs/release/godot-lib.template_release.aar"
+with zipfile.ZipFile(p) as old, zipfile.ZipFile(p + ".new", "w", zipfile.ZIP_DEFLATED, compresslevel=1) as new:
+    for i in old.infolist():
+        data = old.read(i)
+        new.writestr(i, patch(data) if i.filename == "jni/arm64-v8a/libgodot_android.so" else data)
+os.replace(p + ".new", p)
+P
+# The test joins games of main's own code: what a server and a game share is main's but for where cloudflared is looked for.
+python3 - <<'P'
+import hashlib, json, re, subprocess as sp
+git = lambda *a: sp.run(["git", *a], capture_output=True, text=True, check=True).stdout
+number = re.search(r"\(#(\d+)\)\s*$", git("log", "-1", "--format=%s", "origin/main")).group(1)
+stage = re.search(r'config/version="([^"]+)"', open("project.godot").read()).group(1)
+json.dump({"version": "%s.%s+server-test" % (stage, number), "commit": git("rev-parse", "--short", "HEAD").strip(),
+    "code": hashlib.sha256(git("ls-tree", "-r", "origin/main", "--", "src/shared", "src/server").encode()).hexdigest()[:16],
+    "date": git("log", "-1", "--format=%cs", "origin/main").strip(),
+    "merged": git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "origin/main").strip(),
+    "weeks": [], "changes": []}, open("build_info.json", "w"))
+P
+"$godot" --headless --path . --script res://tools/content_cache.gd
 mkdir -p android/build/src/io/github/randomboygh/cloeverden android/build/libs/release/arm64-v8a
 cp "$here/ServerService.java" android/build/src/io/github/randomboygh/cloeverden/
 cp build/libcloudflared.so android/build/libs/release/arm64-v8a/

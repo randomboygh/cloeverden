@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.net.wifi.WifiManager;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -91,6 +92,12 @@ public class ServerService extends Service {
 
 	public static String failed() {
 		return failed;
+	}
+
+	/** The battery's charge in %, and "!" after it while it is being charged, for the log. */
+	public static String battery(Context context) {
+		BatteryManager b = (BatteryManager) context.getSystemService(BATTERY_SERVICE);
+		return b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%" + (b.isCharging() ? "!" : "");
 	}
 
 	/**
