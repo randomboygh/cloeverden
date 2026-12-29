@@ -73,7 +73,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   and under the light, every other texel in a checker. The drawn shadows
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things
   (`WorldData.blockers`) hold the light for the thing's whole height (a door of two or three cells), windows
-  (`Placed.lets_light`, an item with `window`) let it through; an open door is not solid and lets light
+  (`Placed.lets_light`, an item with `window`, its shutters not shut) let it through; an open door is not solid and lets light
   through, and the maps follow when it opens and closes (`Placed.opened`). A map is made `MAP_ROWS` rows a frame, but a
   changed cell's columns are mended at once (`_mend`), on the map in use and on one being made: rock laid bare by a blow
   was black for some frames while the old map still held the block (2026-12-26). So the campfires, the torch in

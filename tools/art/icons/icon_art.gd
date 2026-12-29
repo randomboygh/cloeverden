@@ -29,6 +29,7 @@ const CartArt := preload("res://tools/art/icons/icon_cart_art.gd")
 const JungleArt := preload("res://tools/art/icons/icon_jungle_art.gd")
 const BoardArt := preload("res://tools/art/icons/icon_board_art.gd")
 const WickerArt := preload("res://tools/art/icons/icon_wicker_art.gd")
+const CarvedArt := preload("res://tools/art/icons/icon_carved_art.gd")
 const GemArt := preload("res://tools/art/icons/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icons/icon_meteor_art.gd")
 const ShieldArt := preload("res://tools/art/icons/icon_shield_art.gd")
@@ -45,7 +46,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, BoardArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, CarvedArt, BoardArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -64,6 +65,8 @@ const GROUPS := ["abcd", "efgh", "ijkl", "mnop", "qrst", "uvwx"]
 const RAMPS := {
 	"bark": ["#42221a", "#64392a", "#8a573a", "#ae7b50", "#d0a46e"],
 	"endgrain": ["#6e3c20", "#b47a44", "#d8a462", "#f0ca88", "#fff0c0"],
+	"carved": ["#2e1a10", "#59361f", "#804f2e", "#9c6238", "#b87c4c"],
+	"carving": ["#7a5434", "#cc995e", "#edc280", "#f6d8a0", "#fff0c8"],
 	"wood": ["#4a2014", "#7c3e24", "#a8643a", "#d0924f", "#f2c47c"],
 	"stone": ["#34323e", "#5a5868", "#86848f", "#b4b2b6", "#e2e0da"],
 	"flint": ["#23283a", "#384058", "#56627e", "#8290ae", "#cfdcf0"],

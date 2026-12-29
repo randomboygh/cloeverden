@@ -3,6 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## and the global textures. Its other topics have files of their own: view_trees, view_build,
 ## view_sprites, view_camera, view_effects, view_creatures and sound.
 
+const ShuttersLook := preload("res://src/client/view/models/shutters_look.gd")
+const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const CaveLayers := preload("res://src/client/world/cave_layers.gd")
 const FireShadows := preload("res://src/client/view/light/fire_shadows.gd")
@@ -338,6 +340,7 @@ func run() -> void:
 	_test_things_shown()
 	_test_other_bundles()
 	_test_light_maps()
+	_test_shutters_look()
 	_test_edge_haze()
 	_test_auto_quality()
 	_test_frame_pace()
@@ -1057,7 +1060,48 @@ func _test_light_maps() -> void:
 	m.data.fill(0)
 	shadows._map_blockers(w, m)
 	_check(door.open and not solid.call(Vector3i(10, 4, 10)), "an open door lets it through")
+	placed.things[-1].shutters = Placed.shutters_of({"id": "tools:carved_shutters_sun", "shut": true})
+	m.data.fill(0)
+	shadows._map_blockers(w, m)
+	_check(solid.call(Vector3i(14, 5, 10)), "a window with its shutters shut does not")
 	shadows.free()
+
+
+## Shutters (ShuttersLook) lie on the wall beside their window open, stand out from it where another opening or its
+## shutters or a wall coming up leave no room, and cover the window shut; alike whichever way it is turned.
+func _test_shutters_look() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var on := {"id": "tools:carved_shutters_sun"}
+	var word := func(e: Dictionary) -> String: return ShuttersLook.look_of(e, placed, w).get_slice("|", 4)
+	var a := placed.put("tools:window_2x2", Vector3i(10, 4, 10), {"shutters": on})
+	_check(word.call(a) == "0", "alone on its wall both lie on it")
+	var b := placed.put("tools:window_2x2", Vector3i(14, 4, 10), {"shutters": on})
+	_check(word.call(a) == "0" and word.call(b) == "0", "two cells between two windows are enough")
+	var c := placed.put("tools:window_2x2", Vector3i(17, 4, 10))
+	_check(word.call(b) == "0", "one beside a window with none too")
+	c.shutters = Placed.shutters_of(on)
+	_check(word.call(b) == "2" and word.call(c) == "1", "one between two with shutters is not: %s %s" % [word.call(b), word.call(c)])
+	c.shutters = Placed.shutters_of({"id": on.id, "back": true})
+	_check(word.call(b) == "0" and word.call(c) == "0", "on the two sides of the wall they are not in each other's way")
+	w.set_cell(9, 4, 11, Mat.STONE)
+	_check(word.call(a) == "1", "a wall coming up beside it")
+	# The same along the other axis, a window turned: its unturned west is the north.
+	var d := placed.put("tools:window_2x2", Vector3i(30, 4, 30), {"turn": 1, "shutters": on})
+	placed.put("tools:door", Vector3i(31, 4, 32), {"turn": 1})
+	_check(word.call(d) == "2", "a door right beside a window turned: %s" % [word.call(d)])
+	for kind: String in ["window", "window_1x2", "window_2x1", "window_2x2", "window_3x2"]:
+		var plain := VoxelProps.prop(kind)
+		var size := ShuttersLook.window_size("tools:" + kind)
+		var shut = ShuttersLook.hung(plain, "tools:carved_shutters_vine||0|1|0")
+		var open = ShuttersLook.hung(plain, "tools:carved_shutters_vine||0|0|0")
+		var covered := true
+		for x in size.x:
+			for y in size.y:
+				covered = covered and shut.voxels.has(Vector3i(x, y, 8)) and not open.voxels.has(Vector3i(x, y, 8))
+		_check(covered and open.voxels.has(Vector3i(-1, 0, 8)) and open.voxels.has(Vector3i(size.x, 0, 8)), "leaves of the size of %s" % kind)
 
 
 ## The fog over the chunks not built (EdgeHaze): a missing chunk's fog is whole at once,

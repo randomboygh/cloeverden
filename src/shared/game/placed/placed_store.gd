@@ -486,7 +486,7 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `items` what a thing that stores holds (Inventory.to_dict), `lit` false a fire put
 ## there cold, `fuel` the seconds a fire has left (a new one's `fuel_start` when left out),
 ## `by` who put it from their bag (an int), `turn`, `open` a door, `text` a sign's words,
-## `mark` the name of whoever made it (Marks), `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
+## `mark` the name of whoever made it (Marks), `grave` who died there for a cross (see put_grave), `wreath` a door's, `shutters` a window's (shutters_of), `cut` the blocks
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
@@ -549,6 +549,10 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		var wreath := str(more.get("wreath", ""))
 		if wreath != "" and Items.has(wreath) and Items.get_item(wreath).get("wreath", false):
 			e.wreath = Items.get_item(wreath).id
+	if rec.get("window", false):
+		var shutters := shutters_of(more.get("shutters"))
+		if not shutters.is_empty():
+			e.shutters = shutters
 	var cut: Variant = more.get("cut", {})
 	if is_opening(item) and cut is Dictionary:
 		# What it cut out of a wall (put_at, _move_opening): none where it went into a gap;
@@ -676,7 +680,7 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 
 ## Places what a world's plan sets down (TestGround.plan_things): [item, north-west cell,
 ## turn (0 when left out), the seconds a fire has to burn (its `fuel_start` when left
-## out, -1), {text: a sign's words, wreath: a door's wreath, items: [[id, count]...] a
+## out, -1), {text: a sign's words, wreath: a door's wreath, shutters: a window's, items: [[id, count]...] a
 ## store's contents, top: a table's things, top_lit}], a light on its cell (see
 ## put_light); a thing hung on a wall (`wall`) is turned with its back to the wall.
 func put_plan(t: Array) -> void:
@@ -694,7 +698,7 @@ func put_plan(t: Array) -> void:
 	if text == "" and Items.get_item(t[0]).get("canvas_picture", "") != "":
 		text = Picture.made(t[0])
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
-		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
+		"wreath": str(more.get("wreath", "")), "shutters": more.get("shutters"), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", [])),
 		"notes": _plan_notes(t[0], int(more.get("notes", 0)))})
 	if e.items != null:
@@ -749,6 +753,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 			more[k] = d[k]
 	if d.get("open") is bool:
 		more.open = d.open
+	if d.get("shutters") is Dictionary:
+		more.shutters = d.shutters
 	if d.get("sprung") is bool:
 		more.sprung = d.sprung
 	if d.get("held") is Dictionary:

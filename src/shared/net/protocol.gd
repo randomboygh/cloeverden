@@ -69,7 +69,8 @@ extends RefCounted
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
 ## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED).
 ## 50: a picture of the photo mode put on a canvas (PHOTO_PRINT).
-const VERSION := 50
+## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
+const VERSION := 51
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -663,7 +664,7 @@ const PROP := "prop"
 const PROP_GONE := "prop_gone"
 ## A campfire was put out or lit: [cell, lit].
 const PROP_LIT := "prop_lit"
-## A door was opened or shut: [cell, open] (Placed.opened).
+## A door or a window's shutters were opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
 ## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
 ## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
