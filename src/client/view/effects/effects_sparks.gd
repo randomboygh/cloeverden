@@ -339,7 +339,8 @@ func sack_glow(at: Vector3) -> Node3D:
 ## the back of one who walks (LEAD_WALK units a second and over), who leaves them behind as a tail, drawn on towards the
 ## sack. The tail is longer than the ring: LEAD_STILL of the sparks are enough for one who stands, and a walker's are drawn
 ## twice as hard, else it would be off the screen before one sees where it bends. How many there are tells how near the sack
-## is (the user's word 2026-12-29): all of them LEAD_CLOSE world units from it, only LEAD_FEW of them LEAD_FAR off and on.
+## is (the user's word 2026-12-29: few by it, very few far off): LEAD_MOST of them LEAD_CLOSE world units from it, only
+## LEAD_FEW LEAD_FAR off and on.
 const LEAD_STARS := 12
 const LEAD_DOTS := 48
 const LEAD_STILL := 0.5
@@ -348,7 +349,8 @@ const LEAD_TIME := 2.4
 const LEAD_PULL := 0.8
 const LEAD_RING := 1.1
 const LEAD_BACK := 0.5
-const LEAD_FEW := 0.12
+const LEAD_MOST := 0.35
+const LEAD_FEW := 0.06
 const LEAD_CLOSE := 8.0
 const LEAD_FAR := 40.0
 var _lead: Array[CPUParticles3D] = []
@@ -371,7 +373,7 @@ func lead(from: Vector3, to: Vector3, share: float, delta: float) -> void:
 	_lead_from = from
 	var way := Vector3(to.x - from.x, 0.0, to.z - from.z).normalized() if on else Vector3.ZERO
 	var walks := _lead_walk.length()
-	var near := lerpf(1.0, LEAD_FEW, clampf(inverse_lerp(LEAD_CLOSE, LEAD_FAR, from.distance_to(to)), 0.0, 1.0)) if on else 0.0
+	var near := lerpf(LEAD_MOST, LEAD_FEW, clampf(inverse_lerp(LEAD_CLOSE, LEAD_FAR, from.distance_to(to)), 0.0, 1.0)) if on else 0.0
 	for p in _lead:
 		if p.emitting != on:
 			p.emitting = on
