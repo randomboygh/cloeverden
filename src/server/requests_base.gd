@@ -25,6 +25,7 @@ const Cheats := preload("res://src/server/cheats.gd")
 const DuelBots := preload("res://src/server/duel_bots.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
@@ -67,7 +68,7 @@ const REVIVE_NEAR := 1.0
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.VESSEL_BOARD, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.IVY_CUT, Protocol.MIRROR_LOOKS,
-	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
+	Protocol.PROP_PLUCK, Protocol.PHOTO_PRINT, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
 	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.ROPE_THROW,
 	Protocol.BURY, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
 const WORK_AHEAD := 2.0

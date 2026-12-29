@@ -84,6 +84,8 @@ var _side: VBoxContainer
 var _note: Label
 var _said_until := 0
 var _save: Button
+## A photo hangs there (PhotoPrint): its frame may be changed and the photo wiped off, nothing painted on it.
+var photo := false
 ## The text sent by the last «Сохранить», "" when none waits for the server.
 var _sent := ""
 var _ask := TwoTap.new(ASK_WAIT)
@@ -103,7 +105,8 @@ func may_paint() -> bool:
 
 
 func _ready() -> void:
-	_palette = Picture.palette()
+	photo = Picture.is_photo(was)
+	_palette = Picture.read(item, was).dyes if photo else Picture.palette()
 	_frames = Picture.frames_of(item)
 	frame = clampi(Picture.read(item, was).frame, 0, _frames.size() - 1)
 	grid.show_picture(Picture.size_of(item), to_palette(was), _palette)
@@ -126,7 +129,21 @@ func _ready() -> void:
 	var paints := may_paint()
 	_note = Kit.note("" if paints else "[whoever_builds_on_this_land_paints]")
 	Kit.text_room(_note)
-	if paints:
+	if paints and photo:
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.lines = false
+		if _frames.size() > 1:
+			_side.add_child(_frame_row())
+		_side.add_child(_note)
+		var row := Kit.row(4)
+		row.add_child(_ask.guard(Kit.icon_button("trash", "[photo_wipe]", Callable(), ROW_H), wipe_photo))
+		_save = Kit.accent_button("[save]", save)
+		_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(_save)
+		_side.add_child(row)
+		_note.text = Lang.t("[photo_on_canvas]")
+		game.placed.added.connect(_on_added)
+	elif paints:
 		_side.add_child(_tool_row())
 		_side.add_child(_options())
 		_side.add_child(_palette_grid())
@@ -239,7 +256,7 @@ func _frame_row() -> HBoxContainer:
 	var caption := Kit.caption("[paint_frame]")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(caption)
-	var side := _swatch_side(_palette.size())
+	var side := _swatch_side(_palette.size() if not photo else _frames.size())
 	for i in _frames.size():
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -378,6 +395,12 @@ func clear() -> void:
 	var bare := PackedByteArray()
 	bare.resize(grid.points.size())
 	grid.replace(bare)
+
+
+## The photo wiped off the canvas, bare again: painted on with dyes or taken down for another photo.
+func wipe_photo() -> void:
+	game.net.request(Protocol.PAINT, [cell, ""])
+	close()
 
 
 ## The picture in the grid as a canvas keeps it.

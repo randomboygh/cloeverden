@@ -133,6 +133,7 @@ const MEANT := {
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
 	Protocol.PAINT: ["dye", "thing:canvas_width", "picture"],
+	Protocol.PHOTO_PRINT: ["photo_needs + dye", "slot", "photo"],
 	Protocol.PROP_DESTROY: ["", "thing:fire"],
 	Protocol.BOOK_WRITE: ["writes_to book", "slot", "title", "words", "nothing", "gestures", "dye"],
 	Protocol.BOOK_SHELVE: ["book", "thing:book_spots", "slot"],
@@ -250,7 +251,7 @@ const SPENDS := {
 	# What things are made, mended and dyed of. A thing laid into a station that works by itself may go on its fire, take the
 	# water out of a vessel with it and break the tool it takes.
 	Protocol.CRAFT: "", Protocol.REPAIR: "", Protocol.SHARPEN: "sharpens", Protocol.REDYE: "dye @washes",
-	Protocol.REDYE_THING: "dye @washes", Protocol.PAINT: "dye", Protocol.MIRROR_LOOKS: "dye",
+	Protocol.REDYE_THING: "dye @washes", Protocol.PAINT: "dye", Protocol.PHOTO_PRINT: "dye photo_needs", Protocol.MIRROR_LOOKS: "dye",
 	Protocol.BAG_PUT: "fuel empties_to durability", Protocol.BAG_MOVE: "fuel empties_to durability",
 	Protocol.BAG_ALL: "empties_to durability", Protocol.WORK_TURN: "empties_to durability",
 	Protocol.POT_COOK: "",
@@ -577,6 +578,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return Looks.random(rng)
 		"picture":
 			return _picture(str(s.placed.at(before[0]).get("item", "")))
+		"photo":
+			return _one(["", "#", "#" + "a0".repeat(9) + ";" + "123".repeat(900), "#" + "zz".repeat(9) + ";111", "plants:dye_red;111"])
 		"recipe":
 			return recipe
 		"made there":

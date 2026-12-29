@@ -10,6 +10,7 @@ extends "res://tests/unit/test_case.gd"
 ## as an own mod of that name.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -883,6 +884,21 @@ func _test_requests_signs() -> void:
 	var far_canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(28, 2, 26))
 	_check(req._rule(Protocol.PAINT, [far_canvas.cell, red]) == false, "a canvas out of reach is not painted")
 	_check(req.PACED.has(Protocol.PAINT), "painting takes the hands' time")
+	# A photo on a canvas of the bag (Protocol.PHOTO_PRINT): a slot and a text not too long; made safe, paid.
+	a.inventory.add("tools:canvas_mini", 1)
+	var clean_at := PhotoPrint.slot_of(a.inventory, "tools:canvas_mini")
+	var photo := "#" + "a1b2c3".repeat(3) + ";" + "1".repeat(64)
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, "#".repeat(Requests.PAINT_MAX + 1)]) == null and req._rule(Protocol.PHOTO_PRINT, [clean_at, 7]) == null
+		and req._rule(Protocol.PHOTO_PRINT, ["0", photo]) == null and req._rule(Protocol.PHOTO_PRINT, [9999, photo]) == null
+		and req._rule(Protocol.PHOTO_PRINT, [clean_at]) == null, "no photo of a text too long, no text or no slot")
+	for dye: String in ["plants:dye_red", "plants:dye_yellow", "plants:dye_blue"]:
+		a.inventory.add(dye, 1)
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, "#nothing;" + "1".repeat(64)]) == false, "nor one of no colours")
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, photo + "\u202e[b]" + "z".repeat(900)]) == true
+		and a.inventory.slots.any(func(s) -> bool: return Inventory.text_of(s) == photo) and a.inventory.count("plants:dye_blue") == 0,
+		"what is put on the canvas is made safe, the dyes paid")
+	a.inventory.remove("tools:canvas_mini", a.inventory.count("tools:canvas_mini"))
+	_check(req.PACED.has(Protocol.PHOTO_PRINT), "making the picture takes the hands' time")
 	# Books (Protocol.BOOK_*, backlog 2г item 27): the right types, texts not too long, a slot of the bag, a book
 	# in it, its title and others' parts its author's only; a bookcase within reach.
 	a.inventory.add("tools:blank_book", 1)
