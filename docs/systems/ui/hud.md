@@ -365,8 +365,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   palette counts blocks); the action button «Build» («Level» when levelling; always of one size, words wrap inside)
   is pressed once and held pressed («Stop») while it builds (released in the same frame building stops:
   `Hud.update_state`: the action button and the sleep screen every frame, the rest of the state every
-  `STATE_EVERY` 0.1 s). In the bag, blocks and everything that is placed have a wide button «Build» (a hammer):
-  it enters the mode. Notifications (`Hud.toast`) — a list of three under the state (the toasts said in a frame are shown at its end, only the last three of them; what is told while the loading screen still covers the
+  `STATE_EVERY` 0.1 s). In the bag, blocks (a hammer) and everything that is set down
+  (`act_place`, an arrow) have a wide button that enters the mode. Notifications (`Hud.toast`) — a list of three under the state (the toasts said in a frame are shown at its end, only the last three of them; what is told while the loading screen still covers the
   game, a skill's new level and a card's part too, waits for it to fade and for the card of the entry to be read, then comes
   three at a time, the lines first: `late_notices.gd`, `Hud.when_seen`): a new one floats to the
   end from transparency, rising, and the oldest (by time or when the list overflows) goes up into
