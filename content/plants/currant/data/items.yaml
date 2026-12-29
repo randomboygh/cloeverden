@@ -10,6 +10,9 @@
   model: currant
   icon: currant
   anim: eat
+  pot: core:berry
+  pot_amount: 3
+  pot_color: "#865ea7"
 - id: currant_bush
   title: "[plants.items.currant_bush]"
   weight: 2.0

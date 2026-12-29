@@ -34,6 +34,7 @@ const MeteorArt := preload("res://tools/art/voxels/voxel_meteor_art.gd")
 const SteppeArt := preload("res://tools/art/voxels/voxel_steppe_art.gd")
 const RunArt := preload("res://tools/art/voxels/voxel_run_art.gd")
 const HighArt := preload("res://tools/art/voxels/voxel_high_art.gd")
+const DishArt := preload("res://tools/art/things/dish_art.gd")
 const TrophyArt := preload("res://tools/art/voxels/voxel_trophy_art.gd")
 const CaveArt := preload("res://tools/art/voxels/voxel_cave_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -273,6 +274,9 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var dish := DishArt.colours(model)
+	if not dish.is_empty():
+		return _stew(dish[0], dish[1], dish[2])
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket

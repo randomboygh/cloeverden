@@ -64,7 +64,8 @@ extends RefCounted
 ## 43: a tame bird warns of a beast (WARNED), and what it has in its beak in TAME.
 ## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
-const VERSION := 45
+## 46: a pot of anything cooked over a fire (POT_COOK).
+const VERSION := 46
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -433,6 +434,9 @@ const BAG_SPREAD := "bag_spread"
 const SORT := "sort"
 ## Makes another thing of what lies unfinished in a station's slot: [cell, i, recipe id] (StationLoads.turn).
 const WORK_TURN := "work_turn"
+## Cooks a pot of whatever there is over a fire: [cell, [item id of each handful, at most Dishes.MOST]] (PotCook.cook); true
+## when it stands there.
+const POT_COOK := "pot_cook"
 ## Destroys the stack in a slot of a bag or a chest, the bin: [where, i]
 ## (Inventory.take_slot); the stack taken.
 const BAG_DESTROY := "bag_destroy"
