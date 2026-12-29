@@ -34,10 +34,12 @@ const float HIGHEST = 46.0;
 const float GLOW = 0.95;
 const float COVER = 0.55;
 const vec3 GOLD = vec3(1.0, 0.93, 0.72);
-// How high over the ground a patch lies, in world units, how bright it is and its rim, and its colour.
+// How high over the ground a patch lies and how much higher as far as what hides it goes, in world units, how bright
+// it is and its rim, and its colour.
 const float PATCH_OVER = 0.09;
-const float PATCH_GLOW = 0.23;
-const float PATCH_RIM = 0.17;
+const float OVER_GRASS = 0.7;
+const float PATCH_GLOW = 0.42;
+const float PATCH_RIM = 0.16;
 const vec3 PATCH_GOLD = vec3(1.0, 0.92, 0.7);
 
 varying vec2 band;
@@ -77,6 +79,8 @@ void vertex() {
 		vec2 at = side_way * (lane * widen) + beam_way * ((q.y - 0.5) * COLOR.r * widen);
 		world_pos = o + vec3(at.x, PATCH_OVER, at.y);
 		VERTEX = shear(world_pos);
+		// Only depth: over the grass and the flowers too, which would cut the discs to pieces.
+		VERTEX.y += OVER_GRASS;
 	}
 	sheared_xz = VERTEX.xz;
 }
@@ -112,7 +116,7 @@ void fragment() {
 		ALBEDO = light_color * GOLD * k;
 	} else {
 		float d = length(band * 2.0 - vec2(1.0));
-		k = (PATCH_GLOW + PATCH_RIM * smoothstep(0.55, 0.85, d)) * (1.0 - smoothstep(0.88, 1.0, d))
+		k = (PATCH_GLOW + PATCH_RIM * smoothstep(0.7, 0.86, d)) * (1.0 - smoothstep(0.9, 1.0, d))
 			* (0.4 + 0.6 * breathe) * strength * amount;
 		k *= 1.0 - smoothstep(0.02, 0.2, eclipse);
 		k = floor(k * 32.0 + dither) / 32.0;

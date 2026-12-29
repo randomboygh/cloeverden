@@ -42,18 +42,23 @@ const GAP := Vector2(0.05, 0.35)
 ## How long a beam is drawn, in world units, and how far along its way its foot stands from the others'.
 const LENGTH := Vector2(11.0, 16.0)
 const UNEVEN := 1.2
-## The patches of sun round a beam's foot, pale discs one over another like lights out of focus: how many, how wide, how far
-## from the foot along the beams and across them, and how much of each shows.
-const PATCHES := Vector2i(3, 5)
-const PATCH_WIDTH := Vector2(0.4, 1.3)
-const PATCH_OFF := Vector2(1.3, 0.6)
-const PATCH_LIGHT := Vector2(0.35, 1.0)
+## The patches of sun where a group comes down: discs one over another like lights out of focus, from hardly seen to bright,
+## in bunches. How many bunches, how far from the group's foot across the picture and up and down it, and how much lower in
+## it (out from under the crown); how many discs in a bunch, how far from its middle at most, how wide, and how much of each
+## shows (more pale ones than bright).
+const BUNCHES := Vector2i(4, 6)
+const BUNCH_OFF := Vector2(3.4, 2.4)
+const BUNCH_DOWN := 1.4
+const PATCHES := Vector2i(9, 14)
+const PATCH_OFF := 1.25
+const PATCH_WIDTH := Vector2(0.5, 0.85)
+const PATCH_LIGHT := Vector2(0.15, 1.0)
 ## How far the beams' way in the picture is from a handsome slant to the sun's own (0..1), see _beam_way.
 const LEAN := 0.75
 ## How high over its foot a beam's top is, as far as what hides what goes: over the tallest crowns.
 const OVER_CROWNS := 24.0
 const MAX_BEAMS := 128
-const MAX_PATCHES := 384
+const MAX_PATCHES := 768
 ## Floats of one instance in a MultiMesh's buffer: a transform (12) and a colour (4).
 const INSTANCE_FLOATS := 16
 ## How high over a spot crowns are looked for that hide it (_seen), in world units.
@@ -454,7 +459,6 @@ func _fill_group(w, out: Group, foot: Vector2) -> void:
 		all += widths[i]
 	var aside := Vector2(-out.way.y, out.way.x)
 	var x := -0.5 * all
-	var feet := []
 	for i in count:
 		var width: float = widths[i]
 		var strength := rng.randf_range(BRIGHT.x, BRIGHT.y) if i == bright else rng.randf_range(PALE.x, PALE.y)
@@ -467,17 +471,21 @@ func _fill_group(w, out: Group, foot: Vector2) -> void:
 			continue
 		var length := rng.randf_range(LENGTH.x, LENGTH.y)
 		_put(out.beams, Vector3(at.x, ground, at.y), Color(width, length, phase, strength))
-		feet.append(at)
-	# (After all the beams: their look does not hang on the patches.)
-	for at: Vector2 in feet:
+	for i in rng.randi_range(BUNCHES.x, BUNCHES.y):
+		var aim := _within(rng) * BUNCH_OFF
+		var bunch := foot + PixelView.right * aim.x + PixelView.up * (aim.y - BUNCH_DOWN)
 		for k in rng.randi_range(PATCHES.x, PATCHES.y):
-			var spot := at + out.way * (rng.randf_range(-1.0, 1.0) * PATCH_OFF.x) + aside * (rng.randf_range(-1.0, 1.0) * PATCH_OFF.y)
-			var under := _ground(w, spot)
-			# (More small ones than wide.)
-			var wide := lerpf(PATCH_WIDTH.x, PATCH_WIDTH.y, pow(rng.randf(), 1.5))
-			var light := rng.randf_range(PATCH_LIGHT.x, PATCH_LIGHT.y)
-			if under > -INF:
-				_put(out.patches, Vector3(spot.x, under, spot.y), Color(wide, 0.0, rng.randf(), light))
+			var spot := bunch + _within(rng) * PATCH_OFF
+			var look := Color(rng.randf_range(PATCH_WIDTH.x, PATCH_WIDTH.y), 0.0, rng.randf(),
+				lerpf(PATCH_LIGHT.x, PATCH_LIGHT.y, pow(rng.randf(), 1.6)))
+			var ground := _ground(w, spot)
+			if ground > -INF:
+				_put(out.patches, Vector3(spot.x, ground, spot.y), look)
+
+
+## A point within a unit of nought, the oftener the nearer to it.
+static func _within(rng: RandomNumberGenerator) -> Vector2:
+	return Vector2.from_angle(rng.randf() * TAU) * rng.randf()
 
 
 ## Adds one instance at `at` in `look` to MultiMesh data `data`: a transform (no turn)
