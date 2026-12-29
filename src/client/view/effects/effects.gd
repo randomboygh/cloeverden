@@ -224,8 +224,20 @@ func _ready() -> void:
 	burning_shots = BurningShots.new()
 	add_child(burning_shots)
 	burning_shots.setup(self)
+	lanterns = SkyLanternView.new()
+	add_child(lanterns)
 	windows.fire_full = FIRE_ENERGY
 
+
+
+## A sky lantern was let go near: `flight` as SkyLanterns.let_go gives it.
+func lantern_flies(flight: Array) -> void:
+	lanterns.add(flight)
+
+
+## Takes the sky lanterns away (the benchmark's).
+func clear_lanterns() -> void:
+	lanterns.clear()
 
 
 ## The figure `key` holds a burning shot drawn, its head at world point `at`, INF for none (BurningShots.nock).
@@ -499,6 +511,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 				PixelView.twin_follow(f.light, energy / shadow_energy)
 		_light_lamps(view, sky)
 	burning_shots.update(delta, sky)
+	lanterns.update(delta, world, clock, sky.daylight)
 	refresh_shadows(delta)
 	# The glows take what the fires, the lights set down and the torch leave of the lights
 	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first, then a crater's fires.

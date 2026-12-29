@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sky_lantern/bundle.yaml
+"[tools.sky_lantern.bundle]": "Sky lanterns"
+
+# content/tools/sky_lantern/data/items.yaml
+"[tools.items.sky_lantern]": "Sky lantern"
+"[tools.items.sky_lantern.about]": "A paper dome over a candle. Take it in hand under the open sky and let it go: the wind carries it high and far away. Put a written note into it, and someone will find it where the lantern comes down. Rain puts it out."
+"[tools.items.sky_lantern_round]": "Round sky lantern"
+"[tools.items.sky_lantern_round.about]": "A round paper lantern with ribs. Let go under the open sky, it rises over the treetops and drifts off with the wind. It can carry a written note. Rain puts it out."
+"[tools.items.sky_lantern_box]": "Box sky lantern"
+"[tools.items.sky_lantern_box.about]": "A paper box on twigs. Let go under the open sky, it floats low over the ground and stays in sight for long. It can carry a written note. Rain puts it out."
+"[tools.items.sky_lantern_fallen]": "Fallen lantern"
+"[tools.items.sky_lantern_fallen.about]": "A lantern the wind brought from afar. There is something inside its scorched paper: open it in the bag."
+
+# content/tools/sky_lantern/data/recipes.yaml
+"[tools.recipes.sky_lantern]": "Sky lanterns"
+"[tools.recipes.sky_lantern_round]": "Round sky lanterns"
+"[tools.recipes.sky_lantern_box]": "Box sky lanterns"

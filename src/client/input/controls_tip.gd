@@ -161,6 +161,8 @@ func use_word() -> String:
 			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
 		"kite":
 			return "[reel_in_kite]" if game.character.kite_up else "[fly_kite]"
+		"sky_lantern":
+			return "[let_the_lantern_go]"
 		"bird_call":
 			return "[blow_the_bird_call]"
 	return ""

@@ -182,6 +182,14 @@ func _fly_kite() -> void:
 	game.net.request(Protocol.KITE, [])
 
 
+## Lets go the sky lantern in the hand (SkyLanterns): the server says why it may not go.
+func _let_go_lantern() -> void:
+	if cooldown > 0.0:
+		return
+	cooldown = 0.6
+	game.net.request(Protocol.SKY_LANTERN, [-1])
+
+
 ## The bird call in the hand blown (Gestures.BIRD_CALL): a flock on its way that hears it comes down near.
 func _blow_bird_call() -> void:
 	if cooldown > 0.0:
@@ -529,6 +537,9 @@ func act_in_front() -> void:
 			return
 		"kite":
 			_fly_kite()
+			return
+		"sky_lantern":
+			_let_go_lantern()
 			return
 		"bird_call":
 			_blow_bird_call()

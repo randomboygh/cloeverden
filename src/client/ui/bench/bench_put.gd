@@ -13,6 +13,7 @@ const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
 const BenchKites := preload("res://src/client/ui/bench/bench_kites.gd")
 const BenchTrails := preload("res://src/client/ui/bench/bench_trails.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const CardViewer := preload("res://src/client/ui/book/card_viewer.gd")
 const TRIP_MOST_MS := 40000
@@ -175,6 +176,12 @@ func _apply(c: Dictionary) -> bool:
 		_trails = BenchTrails.make(game, c.trails)
 	if c.has("kites"):
 		_kites = BenchKites.make(game, c.kites)
+	if c.has("lanterns"):
+		# Low over the ground all of them, where each asks for its light on it (SkyLanternView).
+		var ids := Array(Items.IDS).filter(func(id: String) -> bool: return SkyLanterns.is_lantern(id))
+		for i in c.lanterns if not ids.is_empty() else 0:
+			var to: Vector2 = Vector2.from_angle(i * 2.4) * (1.0 + 0.3 * i)
+			game.effects.lantern_flies([ids[i % ids.size()], game.player.position + Vector3(to.x, 0.9, to.y), Vector2(0.3, 0.0), i * 997, "", false])
 	for k: String in c.get("held", {}):
 		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
 		game.effects.hold_air(k, c.held[k])
@@ -390,6 +397,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if _kites != null:
 		_kites.drop()
 		_kites = null
+	if c.has("lanterns"):
+		game.effects.clear_lanterns()
 	for k: String in c.get("held", {}):
 		game.effects.hold_air(k, -1.0)
 	for k: String in c.get("view_held", {}):

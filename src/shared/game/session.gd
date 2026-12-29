@@ -67,6 +67,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/placed/treasure.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
+const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 
 ## The parts of world.json only a server writes and reads (ServerStore): the teams, the fights, the journal of who
 ## killed whom and each player's numbers in fights (FightLog, two parts) and the start (Peace). Single player leaves them
@@ -120,6 +121,9 @@ var _sack_wait := 0.0
 const SLOW_THINGS := 5.0
 var _slow_wait := 0.0
 var _slow_days := 0.0
+
+## A sky lantern was let go: its flight as SkyLanterns.let_go gives it.
+signal lantern_flew(flight: Array)
 
 var world
 ## The layout of the land (WorldGen), for the biomes; null when any ground will do.
@@ -473,6 +477,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"ice_holes": ice.to_saved(),
 		"buried": Treasure.to_saved(world),
 		"sea_post": SeaPost.to_saved(world),
+		"sky_post": SkyLanterns.to_saved(world),
 		"thanks": thanks.to_saved(),
 		"place_names": place_names.to_saved(),
 		"decay": decay.to_dict(),
@@ -538,6 +543,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 		ice.from_saved(meta.ice_holes)
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
+	SkyLanterns.from_saved(world, meta.get("sky_post"))
 	thanks.from_saved(meta.get("thanks"))
 	place_names.from_saved(meta.get("place_names"))
 	meteorites.from_saved(meta.get("meteorites"))
@@ -907,7 +913,7 @@ func step_wildlife(delta: float) -> void:
 
 
 ## The wind around the players, one of them a tick (Storms.step_around), the bottles players sent by sea
-## washed up in a storm now and then (SeaPost.step), and what falls from the sky (Meteorites.step)
+## washed up in a storm now and then (SeaPost.step), the sky lanterns with notes come down (SkyLanterns.step), and what falls from the sky (Meteorites.step)
 ## and the eclipses (Eclipses.step), and the camp a traveller left, laid once in a long while far out (Camps.step), and the
 ## sunken boat (Wrecks.step).
 func step_storms(delta: float) -> void:
@@ -923,6 +929,7 @@ func step_storms(delta: float) -> void:
 	if _sea_post_wait <= 0.0:
 		_sea_post_wait = SeaPost.LOOK_EVERY
 		SeaPost.step(world, clock, players, actions)
+		SkyLanterns.step(world, clock, actions)
 
 
 ## What the burning shots set alight as they come down, lightning and the forest fires round the players

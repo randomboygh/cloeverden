@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 380 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 383 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -325,6 +325,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wall board `tools:notice_board` | Wall board ×1 | Planks ×3 | Workbench | — | 5 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Bone skates `tools:skates` | Bone skates ×1 | Bone ×2, Hide ×1, Cord ×1 | hands | — | 10 s | Craftsmanship 2 | 2 | 1. Primitive tools | — |
 | Iron skates `tools:iron_skates` | Iron skates ×1 | Iron ingot ×1, Hide ×1 | Anvil | — | 6 s | Smithing 8 | 14 | 5. Iron | — |
+| Sky lanterns `tools:sky_lantern` | Sky lantern ×2 | Paper ×2, Branch ×1, Tallow candle ×1 | hands | — | 5 s | Craftsmanship 5 | 5 | 2. Wood, bone and leather | — |
+| Round sky lanterns `tools:sky_lantern_round` | Round sky lantern ×2 | Paper ×2, Branch ×1, Tallow candle ×1 | hands | — | 5 s | Craftsmanship 5 | 5 | 2. Wood, bone and leather | — |
+| Box sky lanterns `tools:sky_lantern_box` | Box sky lantern ×2 | Paper ×2, Branch ×1, Tallow candle ×1 | hands | — | 5 s | Craftsmanship 5 | 5 | 2. Wood, bone and leather | — |
 | Snowshoes `tools:snowshoes` | Snowshoes ×1 | Branch ×4, Hide ×1, Cord ×2 | hands | — | 8 s | Craftsmanship 2 | 2 | 1. Primitive tools | — |
 | Soapstone lamp `tools:soapstone_lamp` | Soapstone lamp ×1 | Soapstone ×3, Fat ×1 | hands | knife | 5 s | Craftsmanship 4 | 15 | 5. Iron | — |
 | Soapstone stove `tools:soapstone_stove` | Soapstone stove ×1 | Soapstone ×24 | Workbench | — | 14 s | Craftsmanship 6 | 15 | 5. Iron | — |

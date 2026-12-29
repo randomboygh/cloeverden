@@ -48,6 +48,8 @@ content/tools/
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   grapple/                      a rope with a grappling hook: a tap throws it onto a cliff's edge up to 4 cells, it hangs and is climbed as a ladder (`rope`, `rope_reach`)
   kite/                         in the hand, a tap launches it: it flies downwind, higher in a stronger wind, falls in still air (`kite_*`)
+  sky_lantern/                  three paper lanterns let go into the sky: they rise, go with the wind and burn out; one with a note comes down
+                                far off to be found (`sky_*`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)
   floating_lantern/             a candle in a cloth shade on a raft, made in summer: set down only on open water, it bobs and
                                 glows (`floats`, `glow_inside`), burns out and is gone, goes out when the water freezes

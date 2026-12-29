@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sky_lantern/bundle.yaml
+"[tools.sky_lantern.bundle]": "Небесные фонарики"
+
+# content/tools/sky_lantern/data/items.yaml
+"[tools.items.sky_lantern]": "Небесный фонарик"
+"[tools.items.sky_lantern.about]": "Бумажный купол над свечой. Возьмите в руку под открытым небом и отпустите: ветер унесёт его высоко и далеко. Положите внутрь написанную записку, и её найдут там, где фонарик опустится. Дождь его гасит."
+"[tools.items.sky_lantern_round]": "Круглый небесный фонарик"
+"[tools.items.sky_lantern_round.about]": "Круглый бумажный фонарик с рёбрами. Отпустите под открытым небом: он поднимется над кронами и поплывёт по ветру. Может унести написанную записку. Дождь его гасит."
+"[tools.items.sky_lantern_box]": "Небесный фонарик-коробочка"
+"[tools.items.sky_lantern_box.about]": "Бумажная коробочка на веточках. Отпустите под открытым небом: она плывёт низко над землёй и долго остаётся на виду. Может унести написанную записку. Дождь её гасит."
+"[tools.items.sky_lantern_fallen]": "Упавший фонарик"
+"[tools.items.sky_lantern_fallen.about]": "Фонарик, который ветер принёс издалека. Под обгоревшей бумагой что-то есть: откройте его в сумке."
+
+# content/tools/sky_lantern/data/recipes.yaml
+"[tools.recipes.sky_lantern]": "Небесные фонарики"
+"[tools.recipes.sky_lantern_round]": "Круглые небесные фонарики"
+"[tools.recipes.sky_lantern_box]": "Небесные фонарики-коробочки"
