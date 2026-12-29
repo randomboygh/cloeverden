@@ -1,0 +1,10 @@
+# A centipede's venom (`bite_ill` of the centipede): as a viper's, for two minutes the body does not mend by itself (`heals`); a bandage or a
+# poultice still works (fields in content_schema.gd).
+- id: centipede_venom
+  title: "[animals.illnesses.centipede_venom]"
+  description: "[animals.illnesses.centipede_venom.about]"
+  icon: sick
+  time: 120
+  hunger: 1.0
+  effort: 1.0
+  heals: false

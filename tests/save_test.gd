@@ -10392,7 +10392,12 @@ func _run_server_store() -> void:
 	_check(main.session.clock.day == 5 and absf(main.session.clock.time_of_day - 0.6) < 0.01, "the clock goes on from the save")
 	_check(main.hud.messages.list.any(func(e: Dictionary) -> bool: return e.sub == told_last.sub and e.at == told_last.at and e.pages == told_last.pages),
 		"what was told on the screen comes back: %d messages" % main.hud.messages.list.size())
-	_check(str(main.session.placed.to_list()) == str(props), "the props stand where they stood")
+	# The beasts live on meanwhile: a new home is made here and there and one fills up, so of theirs only the place is asked for.
+	var stand: Array = main.session.placed.to_list()
+	_check(str(stand.filter(func(e: Dictionary) -> bool: return not Placed.is_lair(e))) == str(props.filter(func(e: Dictionary) -> bool: return not Placed.is_lair(e))),
+		"the props stand where they stood")
+	_check(props.filter(Placed.is_lair).all(func(e: Dictionary) -> bool: return stand.any(func(o: Dictionary) -> bool: return o.item == e.item and str(o.cell) == str(e.cell))),
+		"and so do the homes of the beasts")
 	_check(main.session.placed.cell_of("tools:workbench") != null and main.session.placed.chest_items.count("resources:log") == 2,
 		"the workbench placed and what the chest holds come back")
 	_check(main.host.workshop.queue.jobs.size() >= 1 and main.host.workshop.knowledge.seen.has("resources:fiber"),

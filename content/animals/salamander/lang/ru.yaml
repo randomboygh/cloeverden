@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salamander/bundle.yaml
+"[animals.salamander.bundle]": "Огненные саламандры"
+
+# content/animals/salamander/data/creatures.yaml
+"[animals.creatures.salamander]": "Огненная саламандра"
+
+# content/animals/salamander/data/illnesses.yaml
+"[animals.illnesses.salamander_skin]": "Яд саламандры"
+"[animals.illnesses.salamander_skin.about]": "Голова немного кружится от яда с её кожи. Меньше чем за минуту пройдёт само."

@@ -33,6 +33,7 @@ const SteppeArt := preload("res://tools/art/voxels/voxel_steppe_art.gd")
 const RunArt := preload("res://tools/art/voxels/voxel_run_art.gd")
 const HighArt := preload("res://tools/art/voxels/voxel_high_art.gd")
 const TrophyArt := preload("res://tools/art/voxels/voxel_trophy_art.gd")
+const CaveArt := preload("res://tools/art/voxels/voxel_cave_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 
@@ -238,6 +239,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 	var bog = BogArt.prop(model)
 	if bog != null:
 		return bog
+	var cave = CaveArt.prop(model)
+	if cave != null:
+		return cave
 	var high = HighArt.prop(model)
 	if high != null:
 		return high
@@ -567,6 +571,10 @@ static func drop(model: String) -> VoxelModel:
 			return _crayfish(Color(0.34, 0.34, 0.22), Color(0.5, 0.48, 0.3))
 		"boiled_crayfish":
 			return _crayfish(Color(0.74, 0.24, 0.14), Color(0.92, 0.46, 0.26))
+		"guano":
+			return _heap(Color(0.31, 0.24, 0.19))
+		"cave_fish":
+			return _fish(Color(0.8, 0.68, 0.66), Color(0.9, 0.82, 0.78), Color(0.78, 0.5, 0.5))
 		"roach":
 			return _fish(Color(0.55, 0.58, 0.6), Color(0.78, 0.8, 0.8), Color(0.6, 0.25, 0.18))
 		"perch":

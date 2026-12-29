@@ -29,6 +29,7 @@ only the page the change reaches.
 | The dry lands: the lion, the gazelle, the zebra, the ostrich, the fennec, the monitor, the scorpion, the camel. | [wildlife/dry-lands.md](wildlife/dry-lands.md) |
 | The swamps: the moose, the beaver, the turtle, the grass snake, the viper, the heron, the crocodile. | [wildlife/bog.md](wildlife/bog.md) |
 | The mountains: the snow leopard, the ibex, the yak, the marmot, the pika, the golden eagle, the ptarmigan. | [wildlife/mountains.md](wildlife/mountains.md) |
+| The caves: the bat, the fire salamander, the mole, the crayfish, the blind fish, the spider and its web, the centipede. | [wildlife/caves.md](wildlife/caves.md) |
 | Trails: the way a wild beast came by, as far back as the hunter's skill shows it. | [wildlife/trails.md](wildlife/trails.md) |
 
 **Who uses it.** The world session (`session.gd`: creates, `start_wildlife` after the world is ready, the step

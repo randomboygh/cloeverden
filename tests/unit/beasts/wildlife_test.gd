@@ -61,11 +61,11 @@ func _test_wildlife() -> void:
 		life.density = 1.0
 		life.start(7)
 		made.append(life.animals.map(func(a: Wildlife.Animal) -> String: return "%s %v" % [a.kind, a.pos]))
-		# The swimmers find no water here (see _test_swimmers). Each chunk made has its
+		# The swimmers find no water here (see _test_swimmers), those of the caves no hall (wildlife_caves_test.gd). Each chunk made has its
 		# share of a kind's count: about that many on the whole world, the fractions rolled.
 		var all := 0.0
 		for kind in AiRules.SPECIES:
-			if kind != AiRules.HUMAN and not AiRules.SPECIES[kind].swims:
+			if kind != AiRules.HUMAN and not AiRules.SPECIES[kind].swims and not AiRules.CAVERS.has(kind):
 				all += AiRules.SPECIES[kind].count * 121.0 / Wildlife.ROAM_CHUNKS
 		var chunks := {}
 		for a in life.animals:

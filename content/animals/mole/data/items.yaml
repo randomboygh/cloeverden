@@ -1,0 +1,16 @@
+# The mole's heap of loose earth: it lives under it, and what it dug up may lie in it (`lair`, the fields as in content/animals/dens).
+# Drawn by tools/art/voxels/voxel_cave_art.gd.
+- id: molehill
+  title: "[animals.items.molehill]"
+  description: "[animals.items.molehill.about]"
+  weight: 100.0
+  stack: 1
+  icon: molehill
+  model: molehill
+  prop: molehill
+  furniture: true
+  lair: true
+  lair_inside: true
+  storage: 1
+  open_to_all: true
+  source: special

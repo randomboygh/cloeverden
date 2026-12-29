@@ -35,12 +35,13 @@ const BogArt := preload("res://tools/art/icons/icon_bog_art.gd")
 const LayerArt := preload("res://tools/art/icons/icon_layer_art.gd")
 const HighArt := preload("res://tools/art/icons/icon_high_art.gd")
 const TrophyArt := preload("res://tools/art/icons/icon_trophy_art.gd")
+const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, TrophyArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -128,6 +129,8 @@ const RAMPS := {
 	"ash": ["#34343c", "#5c5c66", "#8a8a92", "#b4b4b8", "#dcdcdc"],
 	"juniper": ["#122a22", "#1e4636", "#2e6a4e", "#4a9468", "#8cc49c"],
 	"fish": ["#1e2c3a", "#4a6278", "#7c98ac", "#b4ccd8", "#eaf6fc"],
+	# The skin of a fish that has never seen the light (animals/cave_fish).
+	"blush": ["#4c343c", "#a07c80", "#ceb0ae", "#ead4ce", "#fff4ee"],
 	# A live crayfish's dark olive brown, and the bright red it turns when boiled.
 	"crayfish": ["#1c1a12", "#3a3a24", "#5c5a36", "#86804e", "#b4aa78"],
 	"crayred": ["#4a1010", "#8c2418", "#c4442a", "#e87444", "#ffbc8c"],

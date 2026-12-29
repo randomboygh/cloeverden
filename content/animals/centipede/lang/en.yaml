@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/centipede/bundle.yaml
+"[animals.centipede.bundle]": "Centipedes"
+
+# content/animals/centipede/data/creatures.yaml
+"[animals.creatures.centipede]": "Centipede"
+
+# content/animals/centipede/data/illnesses.yaml
+"[animals.illnesses.centipede_venom]": "Centipede bite"
+"[animals.illnesses.centipede_venom.about]": "For a couple of minutes health does not come back by itself. A bandage helps."
+
+# content/animals/centipede/data/sounds.yaml
+"[animals.sounds.centipede]": "Centipede: a rustle"

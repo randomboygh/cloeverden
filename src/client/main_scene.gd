@@ -311,6 +311,7 @@ func _build_scene() -> void:
 	tracks.strode.connect(effects.bushes.stride)
 	creatures.effects = effects
 	creatures.sky = sky
+	creatures.player = player
 	fire_shadows = FireShadowsScript.new(self)
 	world_root.add_child(fire_shadows)
 	sun_rays = SunRaysScript.new(self)
