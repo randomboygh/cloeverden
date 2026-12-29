@@ -3,11 +3,14 @@ extends "res://tests/unit/test_case.gd"
 ## catcher and the well; frozen water, melted and eaten snow; water poured into a drip barrel; fireflies caught into a jar; gold washed out of a river with a pan.
 
 const Eaves := preload("res://src/shared/world/eaves.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const RemoteGen := preload("res://src/client/net/remote_gen.gd")
 
 
 func run() -> void:
 	_test_water_holds()
 	_test_dug_water_kind()
+	_test_ditch_like_its_water()
 	_test_drinking()
 	_test_under_the_water()
 	_test_water_meant()
@@ -46,6 +49,60 @@ func _test_dug_water_kind() -> void:
 	_check(not actions.fresh_water(at.call(6, 5)), "a ditch dug from the sea is salty")
 	_check(actions.fresh_water(at.call(32, 5)), "a ditch dug from a river or a lake is fresh")
 	_check(actions.fresh_water(at.call(15, 15)), "a pond poured alone is fresh")
+
+
+## A ditch dug from a river, a swamp or the sea is of its water (WorldData.water_kind), a cell dug on from it too, its bed
+## that of where it came from; no lily and no plant of the banks stands there at once, they come in spring; the client's
+## copy (RemoteGen.take_cell) hears the kind.
+func _test_ditch_like_its_water() -> void:
+	var sand := Mat.IDS.find("resources:sand")
+	for kind: int in [WorldData.RIVER_WATER, WorldData.SWAMP, WorldData.SEA_WATER, 0]:
+		var w := WorldData.new(40, Vector2i(48, 24))
+		var meadow := Biomes.IDS.find("biomes:meadow")
+		for z in 24:
+			for x in 48:
+				var wet := x < 4
+				w.set_cell(x, 0, z, Mat.STONE)
+				w.set_cell(x, 1, z, sand if wet else Mat.DIRT)
+				w.set_cell(x, 2, z, Mat.WATER if wet else Mat.GRASS)
+				for y in 3:
+					w.set_natural(x, y, z, true)
+				if wet:
+					w.set_water_kind(x, 2, z, kind)
+				w.chunk_at(x, z).biome[WorldData.col_of(x, z)] = meadow
+		w.refresh_shapes()
+		var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+		var told := {}
+		actions.grass_changed.connect(func(c: Vector3i) -> void: told[c] = true)
+		var before := _by_water(w)
+		# Cell after cell, as it is dug by hand.
+		for x in range(4, 40):
+			w.set_cell(x, 2, 12, Mat.AIR)
+			actions._flood([Vector3i(x, 2, 12)] as Array[Vector3i])
+		var same := true
+		for x in range(4, 40):
+			same = same and w.get_cell(x, 2, 12) == Mat.WATER and w.water_kind(x, 2, 12) == kind \
+				and w.get_cell(x, 1, 12) == sand and not w.is_natural(x, 2, 12) \
+				and Grass.plants_on(w, x, 2, 12).is_empty()
+		_check(same, "a ditch is as the water it is dug from: its kind (%d), its bed, no lilies" % kind)
+		var after := _by_water(w)
+		_check(after.keys().all(func(c: Vector3i) -> bool: return before.has(c)), "nothing new grows by it at once (kind %d)" % kind)
+		w.turf.clear()
+		_check(_by_water(w).size() > after.size() and not told.is_empty(), "it does once spring clears the marks (kind %d)" % kind)
+		var copy := WorldData.new(40, Vector2i(48, 24))
+		RemoteGen.take_cell(copy, Vector3i(9, 2, 12), Mat.WATER | w.water_kind(9, 2, 12) << Protocol.KIND_SHIFT)
+		_check(copy.get_cell(9, 2, 12) == Mat.WATER and copy.water_kind(9, 2, 12) == kind, "the client hears whose water it is (%d)" % kind)
+
+
+## The ground cells of level 2 in `w` with a plant that grows by the water.
+func _by_water(w: WorldData) -> Dictionary:
+	var out := {}
+	for z in range(1, 23):
+		for x in range(5, 47):
+			if w.get_cell(x, 2, z) == Mat.GRASS and Grass.plants_on(w, x, 2, z).any(
+					func(id: String) -> bool: return int(Plants.BY_ID.get(id, {}).get("near_water", 0)) > 0):
+				out[Vector3i(x, 2, z)] = true
+	return out
 
 
 ## Stairs (a thing of one cell with `steps`) are set down in the cell in front, turned
