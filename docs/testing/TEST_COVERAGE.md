@@ -23,7 +23,7 @@ nearest script loading it that a test does name, or «no test reaches it».
 | Integration | saving and loading the game, the server and clients over the network | `tests/save_test.gd`, `tests/server_test.gd` |
 | System | the path from an empty bag to every recipe by the game's calls; frames in the game's scenarios | `tests/progress_test.gd`, `tests/frame_test.gd` |
 | End-to-end | the web build in Chrome as PC, phone (twice in one browser), upright phone | `tests/browser_smoke.mjs` (CI) |
-| The page's scripts | which shader programs the browser builds and when, which it keeps for the next start or takes from the build, with a stand-in for WebGL; the files not saved yet as the page goes | `tests/web_programs_test.mjs`, `tests/web_draft_test.mjs` |
+| The page's scripts | which shader programs the browser builds and when, which it keeps for the next start or takes from the build, with a stand-in for WebGL; the files not saved yet as the page goes; the engine's wasm kept on the device through updates | `tests/web_programs_test.mjs`, `tests/web_draft_test.mjs`, `tests/web_cache_test.mjs` |
 | A long game | half an hour of walking in Chrome: the memory, the objects, the frames | `tools/long_session.mjs` (every night, `nightly.yml`) |
 | A server with many players | 4, 8 and 16 light players over sockets, each in land of its own: a tick's work by step, long ticks, pings, traffic, memory | `tools/long_server.py`, `tools/server_bots.gd` (every night, `nightly.yml`) |
 | Hands at random | whatever a finger, the mouse, the keys or «back» can do in the game's windows and its menu, by chance, for a script's error | `tests/hands_test.gd` (every night, `nightly.yml`) |
