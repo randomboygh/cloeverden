@@ -4,129 +4,155 @@
   title: "[animals.items.stag_antlers]"
   description: "[animals.items.stag_antlers.about]"
   category: trophy
+  sign: hunt
   order: 300
   of: animals:stag_antlers
   size: [35.0, 115.0]
   unit: cm
   picture: cards/stag_antlers.png
+  mini: "#5726179be5423e4149bffc4e7ec439907b4d70ae3acdc39a82462b4c7f2a2d611ab09a7e66613193b7615aa12c234112:7613414133ed76114413334179e4d1333347cc99c61333dba055144395cb95a431e1198dc5a13144118568a433316d85acfee6e16605cf0e9444e5f510006ee950c966a0c31c0faa446a0410f96e6ee9cbbca6ee999a5bb29e66a99e67b29aa9e414e9ff9f966eeeeee92fa9"
   gloss: 0.4
 - id: moose_antlers
   title: "[animals.items.moose_antlers]"
   description: "[animals.items.moose_antlers.about]"
   category: trophy
+  sign: hunt
   order: 310
   of: animals:moose_antlers
   size: [60.0, 190.0]
   unit: cm
   picture: cards/moose_antlers.png
+  mini: "#deaa682f471e71b23d528f33947d569fa56388c649696d3f13350b6f964c376e23b39065b17340facd90ca9351724a35:aaaa36232663113a133322371a22a923aaab89a9a33297997b41a3a265b9bbb14aa56bbb7d0018a3b0d7b00f11a340db700fa6734e0fbeefa6225c048cec1226ecc154cc1335cff52881fa2c18fa21aaff411a492aaa7db1a3966881a718aa366181a31111323381aaaaaa22"
   gloss: 0.4
 - id: ibex_horns
   title: "[animals.items.ibex_horns]"
   description: "[animals.items.ibex_horns.about]"
   category: trophy
+  sign: hunt
   order: 320
   of: animals:ibex_horns
   size: [40.0, 130.0]
   unit: cm
   picture: cards/ibex_horns.png
+  mini: "#b5a8a08ba63a69655e6bb947414e379a7c6087d2489f6b3b583926d8beae241b2284ce3091a867958988bbe6585d892c:66666333363377711663363f7d00cb63331f0000019c3c5722000cc6b578da8000cff7a80d82057258430d2877527a2cecd885258400efbf8227ad906ccf74d7ad00122a78584dd0ff40585820dd2c4c2aaa20dd2fc00954fddd1f0d254d02a4ff400d5d24429259dddd2dd9"
   gloss: 0.4
 - id: gazelle_horns
   title: "[animals.items.gazelle_horns]"
   description: "[animals.items.gazelle_horns.about]"
   category: trophy
+  sign: hunt
   order: 330
   of: animals:gazelle_horns
   size: [15.0, 42.0]
   unit: cm
   picture: cards/gazelle_horns.png
+  mini: "#6c542ee8c52aa49186140d26463630ac7d43f8ce2ccfbc2df1d648a59830fbe5b8debc53c79a44ffe02e8c6438907553:66166666116116616d667d61116e16660d661774711699d81104766613b2b13e1811d39971398b66649b67397766d00866397116d3088d04ddddf3989793099f33e95e503e54345c55f244f444fc55ee030340ec5ef5fff450ecce255a24b4ecc4055e44c400044c4444f944"
   gloss: 0.4
 - id: yak_horns
   title: "[animals.items.yak_horns]"
   description: "[animals.items.yak_horns.about]"
   category: trophy
+  sign: hunt
   order: 340
   of: animals:yak_horns
   size: [45.0, 105.0]
   unit: cm
   picture: cards/yak_horns.png
+  mini: "#7dbe364b3b1df9f7ff60792d41631d7f6a748aca3cad95eb6e9e33a5c781d7d1e86fb62f3043172c151ab39e7e543545:8331138666676660b4130660066666b11806b6b6666041186339906668c00d30b06666483dbbbbbb668dfc0bbb8b06bdf46b66bb660ff1b0635406ed3f5edddd5e5d6cffddddffd8604cddddc440bb08ccd546bba90b8848b6bb2a660b00bbb7ea800bbbbb772ab00bbbbb75"
   gloss: 0.4
 - id: boar_tusks
   title: "[animals.items.boar_tusks]"
   description: "[animals.items.boar_tusks.about]"
   category: trophy
+  sign: hunt
   order: 350
   of: animals:boar_tusks
   size: [8.0, 28.0]
   unit: cm
   picture: cards/boar_tusks.png
+  mini: "#eae6c4f3ea2b6d422def9d1ca95414a92505331b23ed660fa3acc1cdb631a58469c2b4906f1906c38517e9f1ea82633c:6fd9111d77772d3311911347477311999945d77a0b119f227de82d1145745086cda8ea55ae6c55552ea50acf25555a02065ff4f55c0ab6552ff55cbba2555d2555abffccccc555af2fffffffffaf2a6622222ff65cc45dddcffc444d333345cc3343d3d334557c4d4d33349d"
   gloss: 0.4
 - id: bear_claw
   title: "[animals.items.bear_claw]"
   description: "[animals.items.bear_claw.about]"
   category: trophy
+  sign: hunt
   order: 360
   of: animals:bear_claw
   size: [45.0, 150.0]
   unit: mm
   picture: cards/bear_claw.png
+  mini: "#ae7f60244719071a0f724e39f1cba02f593f3e65255c983d573223746c498ace4d65422d17321e8a5c433d3220ce9d77:6661e8e6663d7766eb8661687e65661166666e3eed911c67e888bd00b266edb8e83d0311cebe8e3dd0b1eeb88ec3d00eec2ec11cd00c15c555c130fc22c55511eff2676c55cc2402aa7c55cc2406aa76c551e4317776575c4f21776c5c1942cecc21555921b62cc55c11c111"
   gloss: 0.4
 - id: wolf_fang
   title: "[animals.items.wolf_fang]"
   description: "[animals.items.wolf_fang.about]"
   category: trophy
+  sign: hunt
   order: 370
   of: animals:wolf_fang
   size: [25.0, 70.0]
   unit: mm
   picture: cards/wolf_fang.png
+  mini: "#6282aaa6b3b4d7e2f3c18c428b97a04e312e6b636f8ca2b48350294218097390b27e8490fbe7b5b59c7b9e7345506a93:7777a67774aa7777db11770a711d39111a00a7733941aa000a0339f000afa74339fa000a11d335b111aa11d338fa7700aab33e5a000a00f33e5a044aa00edcdb7411111bccc6117aa110dcc677aaa010bdccfaaaff4fff6c170a22222216c28522222222fb9b2222222227f2"
   gloss: 0.4
 - id: crocodile_skull
   title: "[animals.items.crocodile_skull]"
   description: "[animals.items.crocodile_skull.about]"
   category: trophy
+  sign: hunt
   order: 380
   of: animals:crocodile_skull
   size: [30.0, 85.0]
   unit: cm
   picture: cards/crocodile_skull.png
+  mini: "#538230eacbaf151f116d7252d2b492fde4ad87ba3d2d571d446e2b7b7171aa979058ab576a9a39654d5993856d4d4a37:0808808c066ccc0735130c6b06c015a93ccb8c0ca53df0cc7880e5e9000c0888154e38700c0e154d9c080c87454df0ccc07315499706cffa554e98cc082a554498c66f35fe424e6cc8853a4f4f6607e555415fc012e5ee4f5f02abf4441ee28b90222df228bb0377777806cb"
   gloss: 0.4
 - id: lion_mane
   title: "[animals.items.lion_mane]"
   description: "[animals.items.lion_mane.about]"
   category: trophy
+  sign: hunt
   order: 390
   of: animals:lion_mane
   size: [12.0, 42.0]
   unit: cm
   picture: cards/lion_mane.png
+  mini: "#8e8436323931d7bc43435073622b0e5651486883a5594d2190601da94d41aec4980e3625f5d04624110eb89e4bd6892c:57457133113533315955171311bb8f84807787bb9f970000011b999400009bbbf88f80005dbbffff40005666cfec47005666cffc45000332fff2410ee702ffc8decee82ffffd8ccee02c8fd7ea2ee70f8f8fca2f272f8ffcccce07ee888cc2ae71ec84882cce552ccc2222ce"
   gloss: 0.4
 - id: ostrich_plume
   title: "[animals.items.ostrich_plume]"
   description: "[animals.items.ostrich_plume.about]"
   category: trophy
+  sign: hunt
   order: 400
   of: animals:ostrich_plume
   size: [25.0, 75.0]
   unit: cm
   picture: cards/ostrich_plume.png
+  mini: "#e0daedbca930674f28afa6c3413658998c97806232c1a77f0f033ba0882e3a330d192d1bc4bdd0faf6f97b676b4f321c:2111966629196111926611112111955e1199211730c3cc96a9e30d000051b133d050d0c76c3dc840c0c563004e0dd3c563ce4ddd0c0553c8cc4c5d02e3550bba2fa6e3ec4bff6662e3ecbaff6662435ebba22266235abbb2622627abbbe722f2b5a92b67ff2665277d2f6626"
   gloss: 0.4
 - id: eagle_feather
   title: "[animals.items.eagle_feather]"
   description: "[animals.items.eagle_feather.about]"
   category: trophy
+  sign: hunt
   order: 410
   of: animals:eagle_feather
   size: [25.0, 68.0]
   unit: cm
   picture: cards/eagle_feather.png
+  mini: "#acb7b75d545b7da6652a06037c798461391d9db49e8fae87a27f5c472312b6c5c3e6dec7cbb498a5b9a86c9c4091939d:d60dd66daae2677660a06f7d6677dda9910a60ddda135962d00dd739910d0000a13131d7000aa1313fd7600af9891dd6700a89894add000a885100660d0b8854a7e2aaabc1106eee600cc440eeeeff4bf10a2eeefffc14ffff72f4d44f4fffffcfb1411f4840414cffffff14"
   gloss: 0.4
 - id: viper_slough
   title: "[animals.items.viper_slough]"
   description: "[animals.items.viper_slough.about]"
   category: trophy
+  sign: hunt
   order: 420
   of: animals:viper_slough
   size: [35.0, 90.0]
   unit: cm
   picture: cards/viper_slough.png
+  mini: "#60a02d6f4a34ba8e3fe9d7c192c3338e787b95643bc8baa009090c3b302984852e76ba2c416918fef7de9dd53affdb4c:a661111cbb4b611111577bbb161115dd37b41119988897549988c0bb075b89c0bbbb7d50bbd3dddd359b473555559c0ebd59cccc04b0b375bb4eee0cbe73dd727b00ff65577770b0f2cacc772a0b6aa2225362004426643792ebe55773591224ea9519916ee4e226bbe44ee4"
   gloss: 0.4

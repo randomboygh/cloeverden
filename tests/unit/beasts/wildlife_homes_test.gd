@@ -29,6 +29,7 @@ func run() -> void:
 	_test_young()
 	_test_guard()
 	_test_doe()
+	_test_casts()
 	_test_empty()
 	_test_families()
 	_test_map()
@@ -207,6 +208,43 @@ func _test_doe() -> void:
 	who.position = doe.pos + Vector3(2.0, 0.0, 0.0)
 	_check(_run(life, 3.0, func() -> bool: return doe.state == "warn"), "one with a fawn warns (%s)" % doe.state)
 	_check(_run(life, 10.0, func() -> bool: return doe.foe == who), "and drives off who stays")
+
+
+## A stag casts its antlers in spring where nobody sees, a doe never; an eagle leaves a feather by its nest.
+func _test_casts() -> void:
+	var lying := func(life: Wildlife, id: String) -> Array:
+		var out := []
+		for key in life.world.drops:
+			out += life.world.drops[key].filter(func(d: Array) -> bool: return d[0] == id)
+		return out
+	var life := _life(Clock.SPRING, 0.5)
+	var told := []
+	life.strewn.connect(func(key: Vector2i) -> void: told.append(key))
+	var stag := _put(life, DEER, 40, 40)
+	stag.tint = 0
+	var doe := _put(life, DEER, 60, 60)
+	doe.tint = 1
+	for a in [stag, doe]:
+		life._cast(a, AiRules.SPECIES[DEER])
+		a.cast_at = life.clock.now()
+	life.people = [_walker(stag.pos)]
+	life._cast(stag, AiRules.SPECIES[DEER])
+	_check(lying.call(life, "animals:stag_antlers").is_empty(), "no antlers before somebody's eyes")
+	life.people = []
+	for i in 3:
+		life._cast(stag, AiRules.SPECIES[DEER])
+		life._cast(doe, AiRules.SPECIES[DEER])
+	_check(lying.call(life, "animals:stag_antlers").size() == 1 and told.size() == 1, "a stag casts its antlers once, a doe none (%d)" % lying.call(life, "animals:stag_antlers").size())
+	life.clock.season = 1
+	stag.cast_at = 0.0
+	life._cast(stag, AiRules.SPECIES[DEER])
+	_check(lying.call(life, "animals:stag_antlers").size() == 1, "none in summer")
+	var eagle := _at_home(life, "animals:eagle", 80, 80)
+	life._cast(eagle, AiRules.SPECIES["animals:eagle"])
+	eagle.cast_at = life.clock.now()
+	life._cast(eagle, AiRules.SPECIES["animals:eagle"])
+	var feathers: Array = lying.call(life, "animals:eagle_feather")
+	_check(feathers.size() == 1, "an eagle leaves a feather by its nest (%d)" % feathers.size())
 
 
 func _test_empty() -> void:

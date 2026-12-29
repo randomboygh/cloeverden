@@ -53,6 +53,17 @@ static func _fish(item: String) -> bool:
 	return Items.get_item(item).get("trophy", 0.0) > 0.0
 
 
+## Whether thing `item` is a trophy of a beast (content/animals/trophies: a thing of the trophies' collection that is no fish).
+## Any of it hangs on a trophy board and in a frame on a wall, an ordinary one too.
+static func of_beast(item: String) -> bool:
+	return Cards.of_item(item).get("category", "") == "trophy" and not _fish(item)
+
+
+## Whether thing `item` goes into a case or a frame on a wall (Placed.tap_pin): an insect, a trophy of a beast.
+static func pinned(item: String) -> bool:
+	return Items.get_item(item).get("insect", false) or of_beast(item)
+
+
 ## The size of one of thing `item` by roll `u` (0..1).
 static func roll(item: String, u: float) -> int:
 	var s := sizes(item)

@@ -3433,6 +3433,21 @@ const ICONS := {
 		"............",
 		"............",
 	],
+	# The sign of the beasts' trophies on that shelf: antlers.
+	"card_hunt": [
+		".w........w.",
+		".w..w..w..m.",
+		".w..w..w..m.",
+		".ww.w..w.mm.",
+		"..wwm..wwm..",
+		"...wm..wm...",
+		"...wwwwwm...",
+		"....wwwm....",
+		"....wwwm....",
+		".....wm.....",
+		"............",
+		"............",
+	],
 	"card_insect": [
 		".w........w.",
 		"wwm..wm..wwm",

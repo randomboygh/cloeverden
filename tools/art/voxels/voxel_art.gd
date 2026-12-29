@@ -32,6 +32,7 @@ const MeteorArt := preload("res://tools/art/voxels/voxel_meteor_art.gd")
 const SteppeArt := preload("res://tools/art/voxels/voxel_steppe_art.gd")
 const RunArt := preload("res://tools/art/voxels/voxel_run_art.gd")
 const HighArt := preload("res://tools/art/voxels/voxel_high_art.gd")
+const TrophyArt := preload("res://tools/art/voxels/voxel_trophy_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 
@@ -263,6 +264,9 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var trophy = TrophyArt.drop(model)
+	if trophy != null:
+		return trophy
 	var wool = WoolArt.drop(model)
 	if wool != null:
 		return wool

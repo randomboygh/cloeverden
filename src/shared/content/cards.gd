@@ -9,9 +9,9 @@ const Content := preload("res://src/shared/content/content.gd")
 ## The shelves of the album, in its order (the `category` of a card).
 const CATEGORIES := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew"]
 ## The collections: what is caught and found is a card by itself, looked at as those of the album are. Their signs and colours
-## follow the shelves' in the frames (`SIGNS`).
+## follow the shelves' in the frames (`SIGNS`), and after them those a card names itself by its `sign` (sign_of).
 const COLLECTIONS := ["trophy", "insect", "curio"]
-const SIGNS := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew", "trophy", "insect", "curio"]
+const SIGNS := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew", "trophy", "insect", "curio", "hunt"]
 ## The grades of a card, from the one put together of parts to the richest.
 const GRADES := ["sketch", "copper", "silver", "gold", "gem"]
 ## What the grades and the shelves are called (keys).
@@ -117,3 +117,8 @@ static func check() -> PackedStringArray:
 		if r.get("picture", "") != "" and not Content.exists(Content.asset(r, r.picture)):
 			out.append("card %s: no picture %s" % [r.id, r.picture])
 	return out
+
+
+## The sign on card `r` (SIGNS; "card_<sign>" its icon): its own `sign`, else its shelf's.
+static func sign_of(r: Dictionary) -> String:
+	return r.sign if r.get("sign", "") != "" else r.get("category", "")

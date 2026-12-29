@@ -47,6 +47,11 @@
   coat: fur
   track: hoof
   carcass: carcass
+  trophy: stag_antlers
+  trophy_breed: stag
+  casts: stag_antlers
+  casts_days: 10
+  casts_in_spring: true
   # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
   # everybody waits for it, the days a snare holds it.
   trap_bait: [plants:apple, plants:carrot, plants:grain]

@@ -249,7 +249,7 @@ static func top_lit(e: Dictionary, slot: int) -> bool:
 ## (items with `insect`) pinned, kept in its record as `top` like a table's things (InsectCase draws them), a fine one
 ## (Specimens) with its size and its finder.
 
-## True for a case for insects (an item with `pins`).
+## True for a case for insects (an item with `pins`); the trophies of beasts go into it too (Specimens.pinned).
 static func is_case(e: Dictionary) -> bool:
 	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("pins", 0)) > 0
 
@@ -263,7 +263,7 @@ static func pin_action(e: Dictionary, held: String) -> String:
 	for id in top:
 		if str(id) != "":
 			used += 1
-	if held != "" and Items.get_item(held).get("insect", false) and used < most:
+	if held != "" and Specimens.pinned(held) and used < most:
 		return "pin"
 	return "look" if used > 0 else ""
 
@@ -292,7 +292,7 @@ func tap_pin(who, e: Dictionary) -> bool:
 static func find_in(e: Dictionary, slot: int) -> Array:
 	if is_trophy_board(e):
 		var on := trophy_of(e)
-		return [on.fish, Fishing.trophy_text(on.grams, on.angler)] if slot == 0 and not on.is_empty() else []
+		return [on.fish, trophy_line(on)] if slot == 0 and not on.is_empty() else []
 	if is_case(e):
 		var top: Array = e.get("top", [])
 		return Specimens.parted(top[slot]) if slot >= 0 and slot < top.size() and top[slot] != "" else []
@@ -329,13 +329,14 @@ func tap_trophy(who, e: Dictionary) -> bool:
 	match trophy_action(e, held, who.inventory):
 		"hang":
 			var i := best_trophy(who.inventory, held)
-			if not on.is_empty() and who.give(on.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(on.grams, on.angler)) < 1:
+			if not on.is_empty() and who.give(on.fish, 1, 0, Inventory.NORMAL, trophy_line(on)) < 1:
 				who.nag("full", "[the_bag_is_full]")
 				return false
 			var s: Array = who.inventory.take_slot(i, 1)
-			text = Specimens.joined(s[0], Inventory.text_of(s))
+			var own := Inventory.text_of(s)
+			text = Specimens.joined(s[0], own if own != "" else "0|")
 		"lighter":
-			who.nag("trophy", "[trophy_on_board_is_heavier]")
+			who.nag("trophy", "[trophy_on_board_is_larger]" if Specimens.of_beast(held) else "[trophy_on_board_is_heavier]")
 			return false
 		_:
 			return false

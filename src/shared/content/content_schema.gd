@@ -1159,6 +1159,15 @@ const SCHEMAS := {
 		# body leaves (a carcass to butcher).
 		"health": {"type": "int", "min": 0, "default": 0},
 		"carcass": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "hunt"},
+		# The trophy of the grown wild beast (content/animals/trophies), beside its body in about one killing of three
+		# (ActionsFight._leave_trophy), and what a wild one loses by itself on its land, by its home where it `guards_den`, where
+		# nobody sees: one in `casts_days`, in spring alone if it `casts_in_spring` (WildlifeHomes._cast). `trophy_breed`: which of
+		# its `breeds` has them, "" any.
+		"trophy": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "hunt"},
+		"trophy_breed": {"type": "string", "default": ""},
+		"casts": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},
+		"casts_days": {"type": "float", "min": 0.5, "default": 10.0},
+		"casts_in_spring": {"type": "bool", "default": false},
 		# Attacks (Wildlife._fights): the health a bite takes from a person (0: it never goes
 		# for the people). One that does not fear people keeps its ground and fights back
 		# when hit; a meat eater hunts a person when hungry and its flock is strong enough. A `patient` one lets those
@@ -1797,10 +1806,12 @@ const SCHEMAS := {
 	# any). The first deed of a day gives all its parts, the next ones one each, no more than `most` a day. A card none of
 	# whose ways is left (the bundle of its beast is off) is not in the album. A card with `of` in place of `ways` is what
 	# that thing of a collection looks like (Cards.COLLECTIONS): nothing is put together, the thing itself is the card;
+	# `sign` is a sign other than its shelf's (the antlers of a beast's trophy beside the fish);
 	# `gloss` and `sheen` are how it shines and how its colours change as the card turns.
 	"cards": {
 		"category": {"type": "enum", "values": ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew",
 			"trophy", "insect", "curio"]},
+		"sign": {"type": "enum", "values": ["", "hunt"], "default": ""},
 		"order": {"type": "int", "min": 0, "default": 100},
 		"of": {"type": "ref:items", "soft": true, "default": "", "rel": "earned_by"},
 		"size": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},

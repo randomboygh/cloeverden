@@ -193,7 +193,7 @@ func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, fr
 	_tell("grade", grade + 1)
 	_tell("parts", clampi(parts, 1, 4) if grade == 0 else 4)
 	_tell("part_from", clampi(from, 0, 3) if grade == 0 else 0)
-	_tell("category", maxi(Cards.SIGNS.find(c.get("category", "")), 0))
+	_tell("category", maxi(Cards.SIGNS.find(Cards.sign_of(c)), 0))
 	_tell("frame", load(FRAME % (grade + 1)))
 	_tell("palette", load(PALETTE))
 	_tell("words", names.get_texture())

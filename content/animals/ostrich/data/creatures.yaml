@@ -45,6 +45,8 @@
   coat: feathers
   track: bird
   carcass: ostrich_carcass
+  trophy: ostrich_plume
+  trophy_breed: ostrich_cock
   bite: 10
   windup: 0.6
   rears: 2

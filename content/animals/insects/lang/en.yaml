@@ -32,9 +32,9 @@
 "[animals.items.dragonfly]": "Dragonfly"
 "[animals.items.dragonfly.about]": "A quick blue flier over the water on summer days."
 "[animals.items.insect_case]": "Insect case"
-"[animals.items.insect_case.about]": "A case for a wall with six places. Tap it with an insect in hand to pin it; tap a pinned one to see its card, hold it to take it back."
+"[animals.items.insect_case.about]": "A case for a wall with six places. Tap it with an insect in hand to pin it, or with a trophy of the hunt; tap a pinned one to see its card, hold it to take it back."
 "[animals.items.insect_frame]": "Insect frame"
-"[animals.items.insect_frame.about]": "A small frame for a wall with one place. Tap it with an insect in hand to pin it; tap again to see its card, hold it to take it back."
+"[animals.items.insect_frame.about]": "A small frame for a wall with one place. Tap it with an insect in hand to pin it, or with a trophy of the hunt; tap again to see its card, hold it to take it back."
 
 # content/animals/insects/data/recipes.yaml
 "[animals.recipes.net]": "Insect net"
