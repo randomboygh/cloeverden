@@ -107,7 +107,8 @@ func _process(_delta: float) -> void:
 		if in_bench_world():
 			start()
 	elif _show_report:
-		if _in_world():
+		# Once the world is seen: the report opens over the paused game, whose menu took itself for the main one before.
+		if _in_world() and game.warmup == null and (game.menu == null or game.menu.settled):
 			_show_report = false
 			_open_report()
 		elif not _back_in and game.menu != null and game.menu.visible and not game.menu.loading:

@@ -9097,6 +9097,7 @@ func _run_story() -> void:
 	_run_craft()
 	await _run_stats_paused()
 	await _run_away()
+	await _run_warm_pause()
 	await _run_freeze()
 	await _code_reminder()
 	await _run_duel_hud()
@@ -9864,6 +9865,8 @@ func _run_start() -> void:
 func _run_stats_paused() -> void:
 	var hud = main.hud
 	var perf = main.perf
+	# The warm-up's end counts the statistics anew (PerfPanel.warmed_up), under the pause too.
+	await _warmed()
 	hud.toggle_stats()
 	hud.toggle_menu()
 	# The frame the menu opened in was still the game's.
@@ -9935,6 +9938,43 @@ func _run_away() -> void:
 		"a benchmark run goes on in the background, muted, the time away told to it (%d ms)" % counting)
 
 
+## Till the shaders are made ready, half a minute at most.
+func _warmed() -> void:
+	var until := Time.get_ticks_msec() + 30000
+	while main.warmup != null and Time.get_ticks_msec() < until:
+		await process_frame
+
+
+## A warm-up of three frames.
+class ShortWarmup:
+	extends "res://src/client/view/shaders/shader_warmup.gd"
+	var steps_left := 3
+
+	func step() -> bool:
+		steps_left -= 1
+		return steps_left <= 0
+
+
+## The game paused in the middle of the shaders' warm-up: it goes on, as the loading screen waits for it. The report of a
+## benchmark waits for its end: opened over it, the game never came out of the loading (a user's phone, 2026-12-29).
+func _run_warm_pause() -> void:
+	var bench = main.benchmark
+	await _warmed()
+	var long := ShortWarmup.new(main)
+	long.steps_left = 1 << 30
+	main.warmup = long
+	bench._show_report = true
+	bench.set_process(true)
+	await _frames(4)
+	_check(bench._show_report and not main.hud.settings_open() and not main.get_tree().paused, "the benchmark's report waits for the warm-up")
+	bench._show_report = false
+	main.hud.toggle_menu()
+	main.warmup = ShortWarmup.new(main)
+	await _frames(6)
+	_check(main.get_tree().paused and main.warmup == null, "the warm-up goes on under the pause")
+	main.hud.toggle_menu()
+
+
 ## «Отправить отчёт» after a long freeze (HudMenus.offer_report; the user's pick 2026-12-23): the first one is told by a
 ## card over the game; once it was closed or left alone, the next one by a line; after a report sent, by a card again. The
 ## pause has the button until then.
@@ -9948,9 +9988,7 @@ func _run_freeze() -> void:
 	root.size = Vector2i(360, 800)
 	await _frames(3)
 	# While the shaders are made ready the game stands still by itself: nothing is told till then.
-	var until := Time.get_ticks_msec() + 30000
-	while main.warmup != null and Time.get_ticks_msec() < until:
-		await process_frame
+	await _warmed()
 	main.benchmark.running = true
 	main.perf.stalled.emit(30)
 	main.benchmark.running = false
