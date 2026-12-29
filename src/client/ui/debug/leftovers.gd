@@ -27,7 +27,7 @@ const SELF := "res://src/client/ui/debug/leftovers.gd"
 const USER := "user://"
 const SHADERS := "shader_cache"
 const PIPELINES := "vulkan"
-## ModZip.COPY, PACKED and STAGE, SavesFile.COPY and PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT
+## ModZip.COPY and PACKED, `mod_stage` (where versions before 0.6.2013 unpacked a mod), SavesFile.COPY and PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT
 ## (ui_test holds them together: to load those scripts here would make every start longer).
 const PASSING := ["mod_import.zip", "mod_export.zip", "mod_stage", "saves_import.zip", "saves_export.zip", "world_import",
 	"photo.png", "bench_save", "shared"]
