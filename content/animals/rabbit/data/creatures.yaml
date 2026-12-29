@@ -60,3 +60,48 @@
   trapped: tools:live_rabbit
   trap_days: 1
   den: hare_hole
+  young: leveret
+  litter: [1, 2]
+# Its leveret: born in spring in the wild (the hare's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes by
+# itself (no `count`) and no blow hurts it. A pair of tame ones has them too (`breed_days`): one of those eats as a hare
+# does and is grown after `grows_days` well fed.
+- id: leveret
+  title: "[animals.creatures.leveret]"
+  mass: 0.8
+  diet: [plants]
+  speed: 4.8
+  sight: 8
+  human_wariness: 0.9
+  active: day
+  count: 0
+  sprite: leveret
+  frames: 57
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  breathes: true
+  kneel: 2
+  bow: 2
+  bounds: [0.25, 0.85]
+  likes: [plants:tuft, plants:flowers, plants:clover]
+  loves: [plants:clover]
+  biomes: [biomes:meadow, biomes:forest]
+  alarm: rabbit
+  health: 2
+  coat: fur
+  track: hare
+  carcass: small_carcass
+  tame_food: [plants:carrot, plants:turnip]
+  tame_feeds: 3
+  breed_days: 0
+  herd: 8
+  eats: 0.5
+  grazes: 1
+  grows_to: [rabbit]
+  grows_days: 3

@@ -1,7 +1,7 @@
 extends "res://tests/unit/test_case.gd"
 ## The smooth outlines of the ground (OutlineShift works them out, GroundShift holds them for the shaders and the code):
 ## a slanting shore runs straighter, level ground and what people build stay as the cells lie, no long quad of the mesh
-## lies along corners that move, and an edit changes only the ground round it.
+## lies along corners that move, an edit changes only the ground round it, and two chunks draw the corners between them alike.
 
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const OutlineShift := preload("res://src/client/world/outline_shift.gd")
@@ -27,6 +27,7 @@ func run() -> void:
 	_test_rows()
 	_test_way()
 	_test_things()
+	_test_edges()
 	GroundShift.strength = was
 	GroundShift.prepare(RoofMap.tints())
 
@@ -210,3 +211,51 @@ func _test_things() -> void:
 	GroundShift.held = Callable()
 	GroundShift.forget(KEY)
 	_check(GroundShift.way(on) == Vector3.ZERO, "a chunk let go of is forgotten")
+
+
+## Two chunks beside each other whose records differ along their edge (one built before the other's slopes were known, or
+## before an edit): both draw the stiller corners, whichever came last. Else a crack shows between them.
+func _test_edges() -> void:
+	GroundShift.held = Callable()
+	var rec := OutlineShift.of_chunk(_steps(func(x: int, z: int) -> bool: return x * 3 > z + 72), AT, AT)
+	var row := -1
+	for z in range(1, 16):
+		if _move(rec, 16, z).length() > 0.05:
+			row = z
+	_check(row > 0, "a corner on the edge moves")
+	var by := KEY + Vector2i(1, 0)
+	var edge := Vector3(AT + 16, 5, AT + row) * 0.5
+	var beside := edge + Vector3(0.001, 0.0, 0.0)
+	GroundShift.set_chunk(KEY, rec)
+	_check(GroundShift.way(edge - Vector3(0.001, 0.0, 0.0)).length() > 0.01, "alone the chunk draws it moved")
+	for last: Vector2i in [by, KEY]:
+		GroundShift.forget(KEY)
+		GroundShift.forget(by)
+		var recs := {KEY: rec, by: PackedByteArray()}
+		GroundShift.set_chunk(KEY if last == by else by, recs[KEY if last == by else by])
+		GroundShift.set_chunk(last, recs[last])
+		_check(_map_at(AT + 16, AT + row) == GroundShift.NONE, "by a chunk with level rows it stands (%s last)" % last)
+		_check(GroundShift.way(edge - Vector3(0.001, 0.0, 0.0)).length() < 0.01, "for what stands on it too")
+	# Both move it, one less.
+	var less := PackedByteArray()
+	less.resize(rec.size())
+	less.fill(128)
+	var i := (row * N) * GroundShift.BYTES
+	for b in 4:
+		less[i + b] = 130
+	less[i + 4] = 0
+	less[i + 5] = 0
+	GroundShift.set_chunk(by, less)
+	_check(_map_at(AT + 16, AT + row) == less.decode_u32(i), "of two moves the smaller one is drawn")
+	_check(GroundShift.way(edge - Vector3(0.001, 0.0, 0.0)).distance_to(GroundShift.way(beside)) < 0.002, "on both sides alike")
+	GroundShift.set_chunk(by, PackedByteArray())
+	GroundShift.forget(by)
+	GroundShift.set_chunk(KEY, rec)
+	_check(_map_at(AT + 16, AT + row) == rec.decode_u32((row * N + 16) * GroundShift.BYTES), "with the other gone it moves whole again")
+	GroundShift.forget(KEY)
+
+
+## The four bytes of the map's corner x, z.
+static func _map_at(x: int, z: int) -> int:
+	var c := GroundShift._images[z / 64 * 8 + x / 64].get_pixel(x % 64, z % 64)
+	return c.r8 | c.g8 << 8 | c.b8 << 16 | c.a8 << 24

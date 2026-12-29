@@ -91,6 +91,9 @@ const PLAYER_BUTTON := 72
 ## The room of a player's ping before them.
 const PING_WIDTH := 48
 const OWNER_BUTTON := 148
+## A name's room beside its buttons, at least: it takes what they leave of the row and is cut there, so that buttons with
+## longer words (another language) do not widen the window, which would then be drawn smaller (KitWindow.shape).
+const NAME_LEAST := 60
 ## Players a server may be set to take.
 const PLAYER_COUNTS := [2, 4, 8, 16, 32]
 ## «Настройки»: the rows' names and values narrower, more of them in a row's width.
@@ -1124,12 +1127,12 @@ func _build_running() -> void:
 		if node.saves != null:
 			_backups_row = Kit.leads(Kit.button("", _show_backups_page, WIDTH))
 			p.add_child(NewsMarks.watch(_backups_row, "running/backups"))
-	p.add_child(Kit.caption("[address_for_friends_on_the]"))
+	p.add_child(Kit.note("[address_for_friends_on_the]"))
 	var addresses := addresses_of(node.config.port)
 	for a: String in addresses:
 		p.add_child(UiStyle.label(a, UiStyle.ACCENT))
 	if addresses.is_empty():
-		p.add_child(Kit.caption("[no_network_this_computer_only]"))
+		p.add_child(Kit.note("[no_network_this_computer_only]"))
 	else:
 		var copy := _button("[copy_the_address]", func() -> void:
 			Clipboard.copy(addresses[0]))
@@ -1224,12 +1227,12 @@ func _fill_owner(owners: Array, others: Array) -> void:
 	_owner.text = ", ".join(owners) if not owners.is_empty() else Lang.t("[nobody_listed]")
 	Kit.clear(_heirs)
 	if others.is_empty():
-		_heirs.add_child(Kit.caption("[no_one_to_own]"))
+		_heirs.add_child(Kit.note("[no_one_to_own]", WIDTH))
 	for o: Array in others:
 		var row := Kit.row(4)
 		var l := UiStyle.label(o[0])
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.custom_minimum_size = Vector2(WIDTH - OWNER_BUTTON - 4, ROW_H)
+		l.custom_minimum_size = Vector2(NAME_LEAST, ROW_H)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.clip_text = true
@@ -1272,7 +1275,7 @@ func _fill_names(column: VBoxContainer, names: Array, text: String, action: Call
 		var row := Kit.row(4)
 		var l := UiStyle.label(n)
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.custom_minimum_size = Vector2(WIDTH - NAME_BUTTON - 4, ROW_H)
+		l.custom_minimum_size = Vector2(NAME_LEAST, ROW_H)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.clip_text = true
@@ -1380,7 +1383,7 @@ func _refresh() -> void:
 		for p: Array in people:
 			var row := Kit.row(4)
 			var l := UiStyle.label("%s%s" % [p[0], "" if p[2] else Lang.t("[no_connection]")])
-			l.custom_minimum_size = Vector2(WIDTH - 2 * PLAYER_BUTTON - PING_WIDTH - 12, ROW_H)
+			l.custom_minimum_size = Vector2(NAME_LEAST, ROW_H)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.clip_text = true

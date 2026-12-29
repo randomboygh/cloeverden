@@ -82,7 +82,12 @@ func _see_to(a: Animal) -> bool:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if spec.casts != "":
 		_cast(a, spec)
-	if spec.den == "" or a.run != "" or a.flock > 0 or a.lead != null and a.lead != a or not Items.has(spec.den):
+	if a.run != "" or a.flock > 0 or a.lead != null and a.lead != a:
+		return false
+	if spec.den == "":
+		# With no home of its own: the young are born where the family is.
+		return _have_young(a, spec)
+	if not Items.has(spec.den):
 		return false
 	if a.den != null and placed.named(spec.den, a.den).is_empty():
 		a.den = null
@@ -501,7 +506,7 @@ func _live(a: Animal, spec: Dictionary, dt: float) -> void:
 
 
 ## The spring's young of the family of lead or lone `a`, once a year, where nobody sees them come: as many in the same home
-## the same year, whenever its land is made anew.
+## the same year, whenever its land is made anew (one of a kind without homes by its own number).
 func _have_young(a: Animal, spec: Dictionary) -> bool:
 	if int(spec.litter[1]) <= 0 or a.littered == clock.springs or clock.season != clock.SPRING and clock.season != clock.SPRING + 1 \
 			or not AiRules.SPECIES.has(spec.young):
@@ -510,11 +515,11 @@ func _have_young(a: Animal, spec: Dictionary) -> bool:
 	if mother == null:
 		a.littered = clock.springs
 		return false
-	if not mother.inside() and _seen_from(mother.pos):
+	if mother.flying or not mother.inside() and _seen_from(mother.pos):
 		return false
 	a.littered = clock.springs
 	var dice := RandomNumberGenerator.new()
-	dice.seed = hash([a.den, clock.springs])
+	dice.seed = hash([a.den if spec.den != "" else a.id, clock.springs])
 	if dice.randf() > LITTERS:
 		return false
 	for i in dice.randi_range(spec.litter[0], spec.litter[1]):

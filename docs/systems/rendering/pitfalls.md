@@ -11,7 +11,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `floor(world_pos * TEXELS)` on non-axial faces needs a shift by a part of a texel; headless does not see it
   — render with ±eps and compare the shots.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
-- The shear draws a node y units up `PixelView.slope` × y north (slope 2 at tilt -4): a fixed `extra_cull_margin` loses it high up in a low view (the player on a roof at level 36). Grow the margin with height × slope (`Player._fit_cull`, `Cursor.show_cells`) or fit a sheared box.
+- The shear draws a node y units up `PixelView.slope` × y north (slope 2 at tilt -4): a fixed `extra_cull_margin` loses it high up in a low view (the player on a roof at level 36; the kite and the campfires on a peak, 2026-12-29). What stands somewhere gets `PixelView.cull_margin(its top)` (÷ its scale) or a sheared box; what goes about anywhere, unshaded and casting no shadow, `PixelView.CULL_ANYWHERE`. Not a huge margin for what is lit: the lights pair by the same box.
 - A mesh put on another one is culled, and lit by the lights near it, by its own box, not by its parent's: the sack at a boat's bow and the oars were gone wherever the picture shows less than the lake's height (10 units) under the boat (a phone held across, a low tilt, 2026-12-22), and the sack that showed was black by a torch. `Boats._fit` fits every mesh under the vessel's node. Look at a thing on another one with `tools/shot.gd` at a phone's size too (`--phone`, 2608x1200): 1280x720 showed the sack by a hair.
 - A thing in flight (`Props.fly_shot`: an arrow, a fish pulled out, a bottle thrown into the sea; `Props.fly`: a thing taken up on its way to the player) gets the sheared box of its whole way (`_fit_way`), grown by its length (the old 24-unit margin lost it over the sea at level 20, only its shadow showed).
 - A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
@@ -43,7 +43,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
   `shadow_quality`, user 2026-12-11): «off» none (neither the sun's and the moon's nor the lights'); «low» the
   sun's and the moon's, and every fire, lamp and torch draws its shadows on the ground (`fire_shadows.gd`: the
-  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker; the wedges
+  player's, the animals', the campfires', the trunks' and the bushes' wedges, and the sprites standing in them darker; the wedges
   lie over the grass in depth too, `FireShadows.GRASS_OVER`, or the grass standing in them stayed lit);
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
@@ -91,7 +91,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A drawn trunk shadow is
   as wide as the trunk's bark drawn in 3D half the fire's height up (`FireShadows._girth`, `TRUNK_AT`; the tree's
   look, grown its own height), not as its cells: the species' grown girth made a young or middling tree's shadow
-  up to twice its width. A window casts no
+  up to twice its width. The bushes near throw drawn shadows too (`_bushes`: by the reach of their 3D look, ragged at the
+  sides, narrower once bare) and the wood lying in the woods from along its bark (`_lying`; it threw a standing trunk's).
+  Two wedges of one light over each other take its light back twice, a blot darker than the night, so the trunks, bushes and
+  logs are cast nearest first, each only past the sides of the shadows before it (`_cast_past`). The wedges bend over the
+  slopes: their mesh is cut in pieces (`WEDGE_PIECES`) whose corners take the ground's height from the light's map
+  (`ground_under` in fire_shadow.gdshader), for casters up to `SAME_GROUND` over or under the light. A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
   `toon_light` lights a face by the sun and the moon in bands (`SUN_EDGES`, `SUN_BANDS`), each coming in over `SUN_BLEND`
   of the cosine: with hard edges all the flat ground jumped a band in one frame, morning and evening (2026-12-26).

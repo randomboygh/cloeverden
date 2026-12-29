@@ -74,8 +74,7 @@ func show_copy(copy: Dictionary, at: Variant, piles: Array = []) -> void:
 		_piles_due = piles
 		_foot_due = true
 	position = Vector3(at - Vector3i(0, BASE, 0)) * CELL
-	# The shaders draw it its height times PixelView.slope north: the margin covers that, as the cursor's does.
-	extra_cull_margin = 16.0 + (at.y + copy.size.y) * CELL * maxf(PixelView.slope, 1.0)
+	extra_cull_margin = PixelView.cull_margin((at.y + copy.size.y) * CELL)
 	_foot.extra_cull_margin = extra_cull_margin
 	_things.extra_cull_margin = extra_cull_margin
 

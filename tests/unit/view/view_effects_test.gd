@@ -29,6 +29,9 @@ const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/nature/shellfish.gd")
 const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
+const KiteView := preload("res://src/client/view/models/kite_view.gd")
+const Tumbleweeds := preload("res://src/client/view/effects/tumbleweeds.gd")
+const CameraRig := preload("res://src/client/view/camera/camera_rig.gd")
 const BlownSnow := preload("res://src/client/view/effects/blown_snow.gd")
 
 
@@ -330,6 +333,7 @@ func run() -> void:
 	_test_walls_mended()
 	_test_drawn_beside_real()
 	_test_trunk_shadow_width()
+	_test_standing_shadows()
 	_test_shadow_lights()
 	_test_two_real()
 	_test_shadow_refresh()
@@ -344,6 +348,7 @@ func run() -> void:
 	_test_sheltered()
 	_test_roof_warmth()
 	_test_moths()
+	_test_high_up()
 	_test_glow_lights()
 	_test_window_glow()
 	_test_lamp_open()
@@ -1258,6 +1263,43 @@ func _test_trunk_shadow_width() -> void:
 			if width > maxf(up, foot) + 0.001 or width < minf(up, foot) - 0.001:
 				bad.append([Trees.SPECIES[species].id, scale, width, up, foot])
 	_check(bad.is_empty(), "a trunk's drawn shadow is as wide as its bark low down: %s" % [bad])
+
+
+## The bushes and the wood lying by a fire draw their shadows, from a slope too; one behind another only what is past its
+## sides, as two wedges of a light over each other would take its light back twice; a log's falls from along it, not from
+## its column as a standing trunk's.
+func _test_standing_shadows() -> void:
+	var g := {"world": WorldData.new(48, Vector2i(64, 64)), "sky": {"leaf_amount": 1.0}, "actions": null}
+	var w: WorldData = g.world
+	for z in range(10, 40):
+		for x in range(10, 40):
+			w.set_cell(x, 0, z, Mat.GRASS)
+	var f = FireShadows.new(g)
+	f._ready()
+	var cell := WorldData.CELL
+	var l := {"id": Vector3i(0, 0, 0), "at": Vector3(25.5, 1.0, 25.5) * cell, "height": FireShadows.FIRE_HEIGHT, "range": 6.0,
+		"strength": 1.0, "torch": false, "held": false, "real": false, "player_real": false, "index": 0}
+	var tall := 0
+	for i in Bushes.TYPES.size():
+		if FireShadows._bush_size(i, Vector2i(29, 25)).y > FireShadows._bush_size(tall, Vector2i(29, 25)).y:
+			tall = i
+	w.add_bush(Vector3i(29, 1, 25), tall)
+	_check(f._cast_standing(l, 0) == 1 and absf(f._wedges[0][2].angle()) < 0.01,
+		"a bush by a fire draws its shadow away from it: %s" % [f._wedges])
+	f._wedges.clear()
+	w.add_bush(Vector3i(33, 1, 25), tall)
+	_check(f._cast_standing(l, 0) == 1, "one right behind it draws none of its own: %s" % [f._wedges])
+	w.add_bush(Vector3i(25, 3, 29), tall)
+	_check(f._cast_standing(l, 0) == 2, "one up a slope does")
+	f._wedges.clear()
+	var oak := Trees.index("plants:oak")
+	w.set_cell(18, 1, 25, Mat.LOG)
+	w.add_tree(18, 25, oak)
+	w.tree_pieces[Vector2i(18, 25)] = 0
+	var lying: Array = f._lying(Vector2i(18, 25), Vector3(18.5, 1.0, 25.5) * cell)
+	_check(not lying.is_empty() and lying.all(func(c: Array) -> bool: return c[1] < 1.5 and c[3] > 0.0),
+		"a log's shadow falls from along its bark, as high as it lies: %s" % [lying])
+	f.free()
 
 
 ## Every placed thing's merged mesh (VoxelModel.build_merged_mesh, optimization row 16) covers
@@ -2263,3 +2305,35 @@ func _test_blown_snow() -> void:
 	var wet := BlownSnow.Way.new(blown, Vector2(0.0, -6.0), Vector2.RIGHT)
 	_check(wet.go(99) and Array(wet.points).all(func(p: Vector3) -> bool: return p.x <= 6.0), "a way ends at open water")
 	blown.free()
+
+
+## What stands or flies high up is culled by a box that holds where the shaders draw it in the lowest view: a fixed
+## margin lost campfires, the kite, a tumbleweed and the plan's ghosts in the mountains.
+func _test_high_up() -> void:
+	_check(is_equal_approx(PixelView.STEEPEST, 1.0 + CameraRig.LOWER * PixelView.TILT_STEP), "STEEPEST is the lowest view's slope")
+	var top := 24.0
+	var e = Effects.new()
+	var corner := Vector3(3.0, top, 5.0)
+	var fire: Dictionary = e.add_campfire(corner, null)
+	var lamp: Dictionary = e.add_lamp(corner, 4.0, {"cell": Vector3i(6, 48, 10), "item": "tools:lantern"})
+	var dragged: Dictionary = e.add_campfire(Vector3(3.0, 0.0, 5.0), null)
+	e.shift_fire(dragged, Vector3(0.0, top, 0.0))
+	var kite := KiteView.new()
+	var weed := MeshInstance3D.new()
+	weed.material_override = ShaderMaterial.new()
+	Tumbleweeds._place({"node": weed, "at": corner, "roll": 0.0})
+	var nodes: Array = [fire.model, fire.flames, fire.sparks, fire.smoke, lamp.flame, dragged.flames, dragged.smoke, weed]
+	nodes.append_array(kite.get_children())
+	PixelView.set_view(0.0, -CameraRig.LOWER * PixelView.TILT_STEP)
+	var lost := []
+	for i in nodes.size():
+		var n: GeometryInstance3D = nodes[i]
+		# (The kite's parts are laid each frame: up there too.)
+		var at := Transform3D(n.transform.basis, corner if n.get_parent() == kite else n.position)
+		if not (at * AABB(Vector3.ZERO, Vector3.ZERO).grow(n.extra_cull_margin)).has_point(PixelView.shear(at.origin)):
+			lost.append(i)
+	PixelView.set_view(0.0, 0.0)
+	_check(lost.is_empty(), "high up in the lowest view all is drawn (lost: %s)" % [lost])
+	kite.free()
+	weed.free()
+	e.free()

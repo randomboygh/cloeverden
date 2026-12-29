@@ -261,10 +261,10 @@ func _cap(key: Vector2i) -> void:
 		mi = MeshInstance3D.new()
 		mi.material_override = _depth
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.extra_cull_margin = 16.0
 		add_child(mi)
 		_caps[key] = mi
 	mi.mesh = mesh
+	mi.extra_cull_margin = PixelView.cull_margin(mesh.get_aabb().end.y)
 
 
 ## Shows `mesh` for chunk `key` of the ghost world (drops it when null: no blocks).
@@ -280,8 +280,8 @@ func _show(key: Vector2i, mesh: ArrayMesh) -> void:
 		mi = MeshInstance3D.new()
 		mi.material_override = _depth
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.extra_cull_margin = 16.0
 		add_child(mi)
 		_meshes[key] = mi
 	mi.mesh = mesh
+	mi.extra_cull_margin = PixelView.cull_margin(mesh.get_aabb().end.y)
 	_cap(key)

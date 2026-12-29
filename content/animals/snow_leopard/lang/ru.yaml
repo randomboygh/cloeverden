@@ -6,6 +6,7 @@
 
 # content/animals/snow_leopard/data/creatures.yaml
 "[animals.creatures.snow_leopard]": "Снежный барс"
+"[animals.creatures.leopard_cub]": "Детёныш снежного барса"
 
 # content/animals/snow_leopard/data/items.yaml
 "[animals.items.leopard_lay]": "Лёжка барса"
@@ -14,3 +15,4 @@
 # content/animals/snow_leopard/data/sounds.yaml
 "[animals.sounds.snow_leopard]": "Барс: фырканье"
 "[animals.sounds.snow_leopard_growl]": "Барс: рычание"
+"[animals.sounds.leopard_cub]": "Детёныш снежного барса: мяуканье"

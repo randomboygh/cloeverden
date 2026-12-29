@@ -54,3 +54,40 @@
   trap_days: 7
   tears_days: 0.1
   den: leopard_lay
+  young: leopard_cub
+  litter: [1, 2]
+# Its cub: born in spring (the snow leopard's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. She walks off from people, but goes for whoever comes near it.
+- id: leopard_cub
+  title: "[animals.creatures.leopard_cub]"
+  mass: 12
+  diet: [meat]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.8
+  active: night
+  count: 0
+  sprite: leopard_cub
+  frames: 57
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.6
+  breathes: true
+  kneel: 2
+  bow: 2
+  step_cells: 2
+  biomes: [biomes:rock, biomes:alpine_meadow, biomes:glacier]
+  calls: leopard_cub
+  alarm: leopard_cub
+  health: 10
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  grows_to: [snow_leopard]
