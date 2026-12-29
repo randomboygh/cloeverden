@@ -233,6 +233,10 @@ var sleep_rate := 1.0
 var rest_rate := 1.0
 ## Whether the body sits by a burning fire now (Character._warm sets it): see FIRESIDE_PACE.
 var fireside := false
+## In a hot spring (Character._warm): being afloat there costs no stamina; `bath_rest` while still in it: warmth goes
+## FIRESIDE_PACE times as fast and the body heals as by a fire.
+var bathing := false
+var bath_rest := false
 ## Seconds of breath left and the most the lungs hold (AIR); under the water it goes instead of stamina.
 var air := AIR
 var air_most := AIR
@@ -289,7 +293,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		_hurt(STARVE_PER_DAY * days, "hunger")
 	if water <= 0.0:
 		_hurt(DRY_PER_DAY * days, "thirst")
-	elif not is_dead() and ill_heals() and ((satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or (fireside and satiety > 0.0)):
+	elif not is_dead() and ill_heals() and ((satiety > WELL_FED and water >= THIRSTY and warmth >= COLD) or ((fireside or bath_rest) and satiety > 0.0)):
 		health = minf(most, health + HEAL_PER_DAY * days * (2.0 if asleep else 1.0))
 	if visions > 0.0:
 		visions = maxf(0.0, visions - delta)
@@ -336,7 +340,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 			mending = 0.0
 	if under:
 		pass
-	elif swimming and fatigue:
+	elif swimming and fatigue and not bathing:
 		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * build_effort * _effort() * delta)
 		if stamina <= 0.0 and not floats:
 			_hurt(DROWN * delta, "water")
@@ -385,7 +389,7 @@ func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false,
 	if not cold:
 		want = COMFORT
 		warmth = COMFORT
-	var pace := FIRESIDE_PACE if sat_by_fire else 1.0
+	var pace := FIRESIDE_PACE if sat_by_fire or bath_rest else 1.0
 	warmth += (want - warmth) * minf(1.0, WARM_PACE * pace * days)
 	if swimming:
 		wet = 1.0

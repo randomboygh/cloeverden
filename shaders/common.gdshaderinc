@@ -185,7 +185,7 @@ const float CELL_TEXELS = 8.0;
 // rows of the marks of natural ground (ground_marks in world.gdshader).
 const int ATLAS_COLUMNS = 16;
 const int ATLAS_ROWS = 12;
-const int ATLAS_MARKS = 89;
+const int ATLAS_MARKS = 91;
 
 // Where texel `t` of atlas tile `tile` is in the terrain atlas, as a UV.
 vec2 atlas_uv(int tile, vec2 t) {

@@ -101,7 +101,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   under the rim and floored with `crater` (lava: drawn flowing, with sparks and smoke over it, no snow on or round it and blue fires round it by night, see
   [rendering/camera-effects.md](rendering/camera-effects.md) `lava_vents.gd`, `crater_fires.gd`); the cuts `CONE` and `CRATER` keep rivers, lakes and cave mouths off
   it. Hot springs lie in the deepest hollows of the low patches, where the soil noise is under `springs_below`: a pool
-  a level or two into the ground, on black sand, its water tinted by the record. What the land gives, and the tools it
+  a level or two into the ground, on black sand, its water tinted by the record and warm by its `water_heat` (`WorldCells.water_heat`: any water in a column of that biome; see [time-weather.md](time-weather.md) «Hot springs»). What the land gives, and the tools it
   takes: [interaction/hands.md](interaction/hands.md) «Deposits». With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `shore_low` levels lower, down to the sea's level, fading out `shore_fade_from`..`shore_fade_to` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `shallows_wide` cells, and a lake's shore rises a level every `lake_shore_run` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
   water above the sea rises to its level (`_banks`), and farther goes down a level per column, up to
   `BANK_SLOPE` columns: the bank of a river above a rapid, going past land laid out lower, is a slope, not a
@@ -120,6 +120,10 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   marked `POOL_SPOT`, and `_swamp_pools` (the first window pass, before `_entrances`) keeps it only where the eight
   columns round it are dry and lie at that level or a level over it, by the rows' layout alone (the same in every
   window), else turns it back into dry ground. Test `generation_test._test_swamps`.
+- With the setting `pools` 1 (new worlds, folder letter `q`; 0 — old ones) a hot spring's columns are laid out as
+  `POOL_SPOT` too and judged by the same `_swamp_pools`: its water is level, with banks and islets where the ground
+  goes up, where in old worlds each column's water lay at its own ground's height and fell in steps from one to the
+  next. Test `volcanic_test._test_level_pools`.
 - With the setting `springs` 1 (new worlds, folder letter `f`; 0 — old ones; backlog 2н.7) each `SPRING_GRID` square
   has one spot (`spring_spot`, a hash, kept `SPRING_CLEAR` / `SPRING_CLEAR_SOUTH` from the square's edges) where a
   spring may rise with its biome's `spring_chance` (+`SPRING_WOODS` on a wooded mountainside, `WOODS`). `_springs`

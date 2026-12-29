@@ -39,6 +39,8 @@ static var GLACIER := -1
 ## The volcanic land of new worlds (where: volcanic, see LandLayout._volcanic), -1 when no
 ## loaded bundle gives it.
 static var VOLCANIC := -1
+## The biomes with hot springs (`water_heat`).
+static var HOT: Array = []
 ## The land of the far islands of new worlds (where: island, islands 1); its variants (a
 ## tropical island, a rocky one) by the column's climate, as a beach's. -1 when no bundle gives it.
 static var ISLAND := -1
@@ -78,6 +80,7 @@ static func refresh(only: Variant = null) -> void:
 	ALPINE = -1
 	GLACIER = -1
 	VOLCANIC = -1
+	HOT = []
 	ISLAND = -1
 	CLIMATE = []
 	VARIANTS = {}
@@ -102,6 +105,8 @@ static func refresh(only: Variant = null) -> void:
 		var i := RECORDS.size()
 		RECORDS.append(b)
 		IDS.append(b.id)
+		if b.water_heat > 0.0:
+			HOT.append(i)
 		if b.where == "by_water":
 			b.variant = false
 			continue
@@ -158,7 +163,7 @@ static func refresh(only: Variant = null) -> void:
 ## plays with its own, swapping the tables round the layout of each frame.
 static func tables() -> Array:
 	return [RECORDS, IDS, SEA, BEACH, ROCK, PLATEAU, SWAMP, ALPINE, GLACIER, CLIMATE, VARIANTS, CAVES, CAVE_SHARES, VOLCANIC, SNOWLESS_FROM,
-		_pick_ids, _pick_win, ISLAND, _dry_ids, _dry_win, CAVES_INSTEAD]
+		_pick_ids, _pick_win, ISLAND, _dry_ids, _dry_win, CAVES_INSTEAD, HOT]
 
 
 ## Puts back tables `t` (see tables).
@@ -184,6 +189,7 @@ static func use(t: Array) -> void:
 	_dry_ids = t[18]
 	_dry_win = t[19]
 	CAVES_INSTEAD = t[20]
+	HOT = t[21]
 
 
 ## Whether biome `a` comes before `c`: the smaller window first, the first loaded on a tie.
@@ -415,6 +421,11 @@ static func color(b: int) -> Color:
 ## How thick a fog lies over biome `b`'s ground (its `mist`, 0..1).
 static func mist(b: int) -> float:
 	return of(b).get("mist", 0.0)
+
+
+## How warm (degrees) the water in the land of biome `b` feels to a body: hot springs (its `water_heat`), 0 for plain water.
+static func water_heat(b: int) -> float:
+	return RECORDS[b].get("water_heat", 0.0) if b >= 0 and b < RECORDS.size() else 0.0
 
 
 ## How strong the northern lights are over biome `b` on a clear winter night (its `aurora`,

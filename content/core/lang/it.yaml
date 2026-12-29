@@ -2964,6 +2964,8 @@
 # src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Per posarlo serve un attrezzo: %s"
 "[there_is_no_wall_in]": "Davanti a te non c'è un muro"
+"[cut_the_ivy_n2]": "tagliare l'edera"
+"[ivy_needs_soil_by_a]": "L'edera si pianta nella terra ai piedi di un muro"
 "[needs_a_level_space_in]": "Serve un posto piano %d×%d davanti a te"
 "[no_room_for_stairs_in]": "Davanti a te non c'è posto per i gradini"
 "[no_room_here]": "Qui non c'è posto: %s"

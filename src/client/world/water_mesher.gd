@@ -18,7 +18,7 @@ static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, 
 			while depth < 8 and w.get_cell(int(base.x) + o.x, int(base.y) - depth, int(base.z)) == WATER:
 				depth += 1
 			var foam := 1 << (12 + k) | shape << (16 + 2 * k)
-			var murk: int = w.murk(int(base.x) + o.x, int(base.y), int(base.z))
+			var murk := murk_of(w, int(base.x) + o.x, int(base.y), int(base.z))
 			var top := water_top(int(base.y))
 			var sea: bool = w.sea(int(base.x) + o.x, int(base.y), int(base.z))
 			var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk / 2.0), sea, surf_here(sea, int(base.y)))
@@ -35,7 +35,7 @@ static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, 
 			while depth < 8 and w.get_cell(n.x, n.y - depth, n.z) == WATER:
 				depth += 1
 			var foam := 1 << (12 + k) | shape << (16 + 2 * k)
-			var murk: int = w.murk(n.x, n.y, n.z)
+			var murk := murk_of(w, n.x, n.y, n.z)
 			var sea: bool = w.sea(n.x, n.y, n.z)
 			var col := water_color(depth - 1.0 + 1.0, 1.0, kind(false, murk / 2.0), sea, surf_here(sea, int(below.y)))
 			_piece(water, below, 1.0 + SWASH_LIFT, k, CORNER, Vector3.UP, col, Vector2(float(foam), float(depth)), shape)
@@ -211,7 +211,7 @@ static func lip_fill(buf: MeshBuffers, keys: PackedInt32Array, w: WorldData, c: 
 			depth += 1
 		var x := int(base.x) + o.x
 		var z := int(base.z) + o.y
-		var murk: int = w.murk(x, int(base.y), z)
+		var murk := murk_of(w, x, int(base.y), z)
 		var top := water_top(int(base.y))
 		var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk / 2.0), w.sea(x, int(base.y), z))
 		_piece(buf, base, top, k, CORNER, Vector3.UP, col, Vector2(0.0, float(depth)))
@@ -226,7 +226,7 @@ static func lip_fill(buf: MeshBuffers, keys: PackedInt32Array, w: WorldData, c: 
 ## open water beside, and an upright quad of spray and mist at its foot. They are marked
 ## by vertex alpha (FALL_SHEET, FALL_FOAM, FALL_SPRAY, see water.gdshader).
 static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x0: int, z0: int, from := 0,
-		runs := 1 << 30) -> int:
+		runs := 1 << 30, w: WorldData = null) -> int:
 	var j := from
 	var n := keys.size()
 	while j < n and runs > 0:
@@ -241,8 +241,10 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 		var base := Vector3(x0 + (key & 63), key >> 25, z0 + (key >> 6 & 63))
 		var foot := base.y - k + (water_top(int(base.y) - k) if wet else 1.0)
 		var lip := water_top(int(base.y))
+		var first := buf.colors.size()
 		if key >> 24 & 1:
 			_diag_fall(buf, base, q, trim == 1, k, wet, foot, float((key & 4095) % 97))
+			_heat_fall(buf, first, w, base, Vector3i(-CORNER_DIRS[q].x, 0, -CORNER_DIRS[q].y))
 			continue
 		var d: int = FALL_DIRS[q]
 		var out := Vector3(DIRS[d])
@@ -277,7 +279,20 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 			_fall_foam(buf, faces, base + out + Vector3(0.0, -k, 0.0), out, spill)
 			_fall_spray(buf, base + out + Vector3(0.5, foot - base.y, 0.5) + out * (reach - 0.4), k,
 				float((key & 4095) % 97))
+		_heat_fall(buf, first, w, base, Vector3i.ZERO)
 	return j
+
+
+## Marks the faces of a fall from colour `first` on as hot water (HOT_KIND: they never freeze) where it runs off a hot
+## spring in the column of `base`, or in the one `beside` it (the lip that fills the corner of a dry cell).
+static func _heat_fall(buf: MeshBuffers, first: int, w: WorldData, base: Vector3, beside: Vector3i) -> void:
+	if w == null:
+		return
+	var c := Vector3i(base)
+	if w.water_heat(c.x, c.z) <= 0.0 and w.water_heat(c.x + beside.x, c.z) <= 0.0 and w.water_heat(c.x, c.z + beside.z) <= 0.0:
+		return
+	for i in range(first, buf.colors.size()):
+		buf.colors[i].b = HOT_KIND
 
 
 ## A fall over the diagonal lip of a step (see lip_cuts) across corner `q` of the cell at
@@ -422,10 +437,19 @@ const DEEP_ALPHA := 0.98
 
 
 const MURK := 0.45
+## The «murk» of a hot spring's water (murk_of), over a bog's 2, and what stands for it in COLOR.b: past the thickest murk
+## (water.gdshader, HOT_KIND). It is clear, and no ice covers it.
+const HOT := 3
+const HOT_KIND := 0.47
+
+
+## How murky the water of cell (x, y, z) is (WorldData.murk), HOT for a hot spring's (WorldCells.water_heat).
+static func murk_of(w: WorldData, x: int, y: int, z: int) -> int:
+	return HOT if w.water_heat(x, z) > 0.0 else w.murk(x, y, z)
 
 
 static func kind(shore: bool, murk: float) -> float:
-	return (SHORE_WATER if shore else 0.0) + murk * MURK
+	return (SHORE_WATER if shore else 0.0) + (HOT_KIND if murk > 1.0 else murk * MURK)
 
 
 ## Vertex colour of water for water.gdshader: r the depth of the water over the ground
@@ -522,15 +546,21 @@ static func murk_corners(w: WorldData, c: PackedByteArray, i: int, dz: int, base
 	var around := PackedFloat32Array()
 	var all := 0.0
 	var wet := 0
+	var hot := 0
 	for oz in range(-1, 2):
 		for ox in range(-1, 2):
 			if c[i + ox + oz * dz] == WATER:
-				var m: float = w.murk(int(base.x) + ox, int(base.y), int(base.z) + oz) / 2.0
+				var m := murk_of(w, int(base.x) + ox, int(base.y), int(base.z) + oz) / 2.0
 				around.append(m)
 				all += m
 				wet += 1
+				hot += 1 if m * 2.0 >= HOT else 0
 			else:
 				around.append(-1.0)
+	if hot > 0:
+		# All hot, or (a pool open into other water, which is rare) none of it: the shader tells it by the face.
+		var one := HOT / 2.0 if hot == wet else 0.0
+		return PackedFloat32Array([one, one, one, one])
 	var out := PackedFloat32Array()
 	for k in 4:
 		var o: Vector2i = CORNER_DIRS[k]
@@ -696,7 +726,7 @@ static func murk_beside(w: WorldData, c: PackedByteArray, i: int, dz: int, x: in
 	for oz in range(-2, 3):
 		for ox in range(-2, 3):
 			if c[i + ox + oz * dz] == WATER:
-				murk = maxi(murk, w.murk(x + ox, y, z + oz))
+				murk = maxi(murk, murk_of(w, x + ox, y, z + oz))
 	return murk
 
 

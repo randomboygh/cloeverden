@@ -115,7 +115,7 @@
   opens: start
   icon: thermo
   section: body
-  states: [feel, warm, clothes, fire, fireside, roof]
+  states: [feel, warm, clothes, fire, fireside, bath, roof]
   hint_at: cold
   hint: "[core.guide.cold.hint]"
   advice: "[core.guide.cold.advice]"

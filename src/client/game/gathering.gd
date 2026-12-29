@@ -15,6 +15,7 @@ const WorldActions := preload("res://src/shared/game/hands/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const Vessels := preload("res://src/shared/game/placed/vessels.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
@@ -98,6 +99,8 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 		if e.get("items") == null and Placed.is_wreck(e):
 			# A sunken boat only lies there: the finger means its chest or the bed.
 			continue
+		if Ivy.is_ivy(e):
+			continue
 		var at: Vector3 = game.placed.center(e)
 		var far := at.distance_to(player_pos)
 		if far <= reach or far <= STORES_REACH and far <= reach_of(e):
@@ -116,6 +119,12 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 					best.top = _top_cell(e, vp_pos)
 				elif Placed.is_case(e) or Placed.is_trophy_board(e):
 					best.pin = _pin_near(e, vp_pos)
+	if Ivy.cuts(Items.get_item(game.character.held())):
+		var leaf: Dictionary = game.props.ivy_at(_screen_distance.bind(vp_pos), prop_d, player_pos, reach)
+		if not leaf.is_empty():
+			prop_d = leaf.d
+			best_d = leaf.d
+			best = {"prop": leaf.e, "at": leaf.at, "ivy": leaf.cell}
 	# A vessel is big too, and long: the finger's distance is to the line from its stern to its bow.
 	if game.character.vessel == 0:
 		for id in game.boats.vessels:
@@ -243,6 +252,8 @@ func act_of(target: Dictionary) -> Array:
 			title = Lang.f("[thing_by_s]", [title, Marks.name_in(e.mark)])
 		if Placed.is_rope(e):
 			return [title, "[take_n2]", true]
+		if Ivy.is_ivy(e):
+			return [title, "[cut_the_ivy_n2]", true]
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":
 			return [title, "[refuel_n2]", true]
 		if Placed.is_light(e):
@@ -392,7 +403,7 @@ func is_on(target: Dictionary, screen_pos: Vector2) -> bool:
 ## ground is known by its place: the server's word of a chunk lays its list anew (Mirror), and a river carries it on.
 func same(a: Dictionary, b: Dictionary) -> bool:
 	if a.has("prop"):
-		return b.has("prop") and is_same(a.prop, b.prop)
+		return b.has("prop") and is_same(a.prop, b.prop) and a.get("ivy") == b.get("ivy")
 	if a.has("vessel"):
 		return a.vessel == b.get("vessel")
 	if a.has("web"):
@@ -443,6 +454,9 @@ func gather(target: Dictionary) -> bool:
 		# A rope left hanging goes back into the bag (Ropes, Placed.take_up), so does a ball.
 		var taken = game.net.request(Protocol.PROP_TAKE, [target.prop.key])
 		return taken.done and taken.value is bool and taken.value
+	if target.has("ivy"):
+		var off = game.net.request(Protocol.IVY_CUT, [target.prop.key, target.ivy])
+		return off.done and off.value is bool and off.value
 	if target.has("prop") and Placed.is_door(target.prop):
 		var swung = game.net.request(Protocol.PROP_OPEN, [target.prop.key])
 		return swung.done and swung.value is bool and swung.value

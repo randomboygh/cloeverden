@@ -58,6 +58,9 @@ func _gather(target: Dictionary) -> void:
 			or target.has("tree") or target.has("web")):
 		_ask(Protocol.GATHER, [target], _foresee_gather.bind(target), _gathered.bind(target))
 		return
+	if cooldown <= 0.0 and ahead.on() and target.has("ivy"):
+		_ask(Protocol.IVY_CUT, [target.prop.key, target.ivy], Callable(), _gathered.bind(target))
+		return
 	if cooldown <= 0.0 and game.gathering.gather(target):
 		if target.has("bush") or target.has("tree"):
 			_worked(target.at, Mat.LEAVES)

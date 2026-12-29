@@ -344,7 +344,7 @@ static func step(job: Job, columns: int) -> bool:
 		elif job.water_j < job.water_plain.size():
 			job.water_j = _plain_rows(job.water, job.water_plain, job.x0, job.z0, true, job.water_j, PLAIN_RUNS, job.shift)
 		elif job.falls_j < job.water_falls.size():
-			job.falls_j = Water.fall_faces(job.water, job.faces, job.water_falls, job.x0, job.z0, job.falls_j, PLAIN_RUNS)
+			job.falls_j = Water.fall_faces(job.water, job.faces, job.water_falls, job.x0, job.z0, job.falls_j, PLAIN_RUNS, job.w)
 		else:
 			job.banks_j = Water.bank_faces(job.water, job.water_banks, job.bank_patches, job.x0, job.z0, job.banks_j, BANK_RUNS)
 		columns -= 1
@@ -517,7 +517,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			for k in 4:
 				if fills & (1 << k):
 					foam |= _diag_shape(c, sh, cov, i, dz, k, _fill_shape(c, cov, i, dy, k)) << (16 + 2 * k)
-			var murk: int = w.murk(x, y, z) if nb[2] == AIR else 0
+			var murk := Water.murk_of(w, x, y, z) if nb[2] == AIR else 0
 			var sea: bool = nb[2] == AIR and w.sea(x, y, z)
 			# Open water has no land beside it, so no foam.
 			if cov[nb[0]] or cov[nb[1]] or cov[nb[4]] or cov[nb[5]]:
@@ -935,7 +935,7 @@ static func patch(old: Job, part: Job) -> Job:
 	_plain_rows(job.solid, job.plain, job.x0, job.z0, false, 0, 1 << 30, job.shift)
 	_plain_rows(job.water, job.water_plain, job.x0, job.z0, true, 0, 1 << 30, job.shift)
 	job.water_falls = _merged_keys(old.water_falls, part.water_falls, old, part)
-	Water.fall_faces(job.water, face_table(), job.water_falls, job.x0, job.z0)
+	Water.fall_faces(job.water, face_table(), job.water_falls, job.x0, job.z0, 0, 1 << 30, job.w)
 	job.plain_j = job.plain.size()
 	job.water_j = job.water_plain.size()
 	job.falls_j = job.water_falls.size()

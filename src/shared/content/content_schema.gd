@@ -59,8 +59,9 @@ const SCHEMAS := {
 		# courses run on unbroken, and marks of wear lie over them instead, each kind its own
 		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
 		# chips, damp, moss in the joints; lime: spots where it has come off, runs of rain; metal:
-		# plates of their own tone, dents, scratches, tarnish; world.gdshader wear_mark); none for natural ground.
-		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone", "lime", "metal"], "default": "none"},
+		# plates of their own tone, dents, scratches, tarnish; block: stone in blocks of a cell, six-sided
+		# on top; world.gdshader wear_mark, bond); none for natural ground.
+		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone", "lime", "metal", "block"], "default": "none"},
 		# Natural ground: the kind of marks strewn over its tiles so that they do not repeat (stones,
 		# cracks, roots, lichens, layers of a wall; Mat.MARKS, tools/art/ground_marks, world.gdshader
 		# ground_marks); none for what is laid by hand.
@@ -526,6 +527,10 @@ const SCHEMAS := {
 		# portions and fills up in `tap_days` of the game; the tree stands on and gives it again and again.
 		"taps": {"type": "int", "min": 0, "max": 9, "default": 0},
 		"tap_days": {"type": "float", "min": 0.01, "default": 1.0},
+		# An ivy (Ivy), hung at the foot of a wall (`wall`): it climbs it in full in this many days of the game, 0 for what
+		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
+		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"sprouts_after": {"type": "int", "min": 0, "max": 10000, "default": 0},
 		# A ball (Balls): set down it blocks nothing, who walks into it kicks it, and it rolls and bounces off the walls;
 		# the fastest a kick sends it, world units a second.
 		"ball": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
@@ -1608,6 +1613,9 @@ const SCHEMAS := {
 		"crater_share": {"type": "float", "min": 0.0, "max": 0.6, "default": 0.22},
 		"crater": {"type": "ref:materials", "soft": true, "default": "", "rel": "spawns"},
 		"springs_below": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
+		# How warm (degrees) the water in this land feels to a body in it (hot springs: WorldCells.water_heat): it
+		# steams and never freezes; 0 for plain water.
+		"water_heat": {"type": "float", "min": 0.0, "max": 45.0, "default": 0.0},
 		# With the setting springs 1: the chance a spring of clean water rises in a square of
 		# LandLayout.SPRING_GRID cells of the biome (at the square's one spot, see _springs).
 		"spring_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -2127,7 +2135,7 @@ const SCHEMAS := {
 		# The states of the character it explains (the client's BodyState.KEYS): the hint of one leads to it (PersonHints).
 		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm",
 			"visions", "spores", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
-			"clothes", "fire", "fireside", "roof", "wet", "toil"], "default": []},
+			"clothes", "fire", "fireside", "bath", "roof", "wet", "toil"], "default": []},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
 		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},

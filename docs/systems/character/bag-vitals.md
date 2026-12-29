@@ -212,6 +212,12 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   of the `warmth` of what is worn), `feel` (fire, clothes — wet by half, a wet body −`WET_CHILL`, a roof
   +`ROOF`, in water colder than air). Counted by the character's step (`_warm`; rain and snow wet the body less by the best `rain_guard` worn, `Character.rain_guard`: a tarred cloak; one below 0 takes the rain up, a down jacket: half as wet again, but under a cloak; under the open sky by day the best `sun_guard` worn takes that many degrees of heat off, less under clouds, never below `COMFY_HIGH`, `Warmth.sun_shade`: a straw hat); the tile with a thermometer
   and the drop in `vitals_panel.gd`.
+- Bathing in a hot spring (`character_needs.gd`, `_bath_heat`): a body at least `BATH_DEEP` cells deep in water with a
+  biome's `water_heat` feels that heat whatever the air, so it warms up in winter as well; swimming there costs no
+  stamina. Keeping still (slower than `BATH_STILL`, `Vitals.bath_rest`) rests it as by a fire: it heals and gains golden
+  health. A body warmed through (`warmth` over `WARMED`) takes no chill while wet, so it has time to dry in the frost.
+  The state `bath` (`Character.sources`, "in" or "rest") is a tile of the panel. Not aboard a boat nor on a steed.
+  Test `volcanic_test._test_bath`.
 - `src/shared/game/placed/rooms.gd` — the warmth of a home (`Session.rooms`, the server's alone, not saved). A room is the air
   shut in round a body: a flood through the columns' bits from its cell, stopped by blocks, water and shut doors, windows and
   hatches (`Placed.near_role("openings")`, `opening_cells`); where it reaches the open sky (leaves hold nothing in) or goes

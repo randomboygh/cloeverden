@@ -112,13 +112,14 @@ const NOVELTIES := [
 		["whirls of dust and leaves", {"whirls": true}],
 		["front of a downpour", {"wall": true}],
 		["8 kites in a storm", {"weather": "storm", "kites": 8}]]],
-	# On the ground: hoarfrost and dew (Sky), ash (AshFall), hail lying, the steam after rain, the border of the peaceful
+	# On the ground: hoarfrost and dew (Sky), ash (AshFall), hail lying, the steam after rain and of a hot spring (HotSprings), the border of the peaceful
 	# circle, a waterfall's rainbow, an eclipse's crescents (EclipseSuns), the trails a hunter reads.
 	["what lies on the ground held", [["hoarfrost", {"hoar": 1.0}],
 		["dew", {"dew": 1.0}],
 		["ash falling and lying", {"ash": true}],
 		["hail lying on the ground", {"weather": "hail", "ground": {"hail_lies": 1.0}}],
 		["steam after rain", {"land_steam": true}],
+		["hot spring's steam", {"spring_steam": true}],
 		["peaceful circle's border", {"peace": true}],
 		["a waterfall's rainbow", {"fall_bow": true}],
 		["crescents of an eclipse", {"eclipse": 0.7}],

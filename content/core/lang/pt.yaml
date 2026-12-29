@@ -2964,6 +2964,8 @@
 # src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Para colocar é preciso uma ferramenta: %s"
 "[there_is_no_wall_in]": "Não há parede à sua frente"
+"[cut_the_ivy_n2]": "cortar a hera"
+"[ivy_needs_soil_by_a]": "A hera é plantada na terra ao pé de uma parede"
 "[needs_a_level_space_in]": "Precisa de um espaço plano de %d×%d à sua frente"
 "[no_room_for_stairs_in]": "Não há espaço para degraus à sua frente"
 "[no_room_here]": "Não há espaço aqui: %s"
