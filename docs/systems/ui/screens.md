@@ -23,7 +23,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   none built) has shares of its own, and while its shaders warm up a line stands in the tip's place (`_say_anew`): it takes
   longer, the picture may freeze for a second or two, the game has not hung. While shaders warm up, the world is not drawn, and
   the loading screen does not leave until the warm-up ends and the calm first frames pass
-  (`MainMenu._settle`). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
+  (`MainMenu._settle`: under 50 ms, or even ones where the device is slower, 5 s at most). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
   that does not fit (landscape, a large interface) stands beside the logo if the width allows, or the logo
   rises to the top and the buttons scroll in the panel (`MenuPages._fit`); a logo or a menu wider than the screen
   (a large interface on a phone held upright) is drawn smaller; a flock of birds flies at one speed
