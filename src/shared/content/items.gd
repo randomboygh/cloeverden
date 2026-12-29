@@ -243,14 +243,6 @@ static func by_track() -> Dictionary:
 	return out
 
 
-## What a sperm whale may leave on the water (Whales): the first item with `left_by_whale`, "" for none, and then no whales come.
-static func left_by_whale() -> String:
-	for id: String in IDS:
-		if BY_ID[id].get("left_by_whale", false):
-			return id
-	return ""
-
-
 ## The name of group `g` for the player («any fish»): the phrase `[group.<g>]` of the lang files (a mod
 ## with a group of its own brings it).
 static func group_title(g: String) -> String:
@@ -646,11 +638,6 @@ static func vigor(id: String) -> float:
 
 static func vigor_time(id: String) -> float:
 	return get_item(id).get("vigor_time", 0.0)
-
-
-## For how many days of the game the scent of item `id` rubbed on hides one from beasts of prey (Vitals.masked).
-static func masks(id: String) -> float:
-	return get_item(id).get("masks", 0.0)
 
 
 ## The share of an illness's time left that item `id` takes off drunk (a herbal tea).

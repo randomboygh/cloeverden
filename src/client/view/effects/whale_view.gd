@@ -63,6 +63,13 @@ func hold(c: Dictionary, stays := -1.0, level := NAN) -> void:
 	_let_in(c.merged({"stays": stays, "level": level if is_finite(level) else sea()}))
 
 
+## For the benchmark: a humpback going by the player on the grass, breathing as it goes, the land's top its water.
+func go_round() -> void:
+	var feet: Vector3 = game.player.position
+	hold({"id": -1, "kind": "humpback", "at": Vector2(feet.x - 6.0, feet.z - 9.0), "way": 0.0, "bend": 0.0, "size": 10.0, "length": 62.5, "pace": 4.3,
+		"till": 125.0, "acts": [[Moves.BREATH, 40.0], [Moves.BREATH, 70.0]], "age": 6.0}, -1.0, feet.y)
+
+
 func _let_in(c: Dictionary) -> void:
 	swimmers[c.id] = {"c": c, "age": c.age, "m": null, "fx": null, "was": -1.0, "marks": {}}
 	if not WhaleModel.is_built(c.kind) and not _making.has(c.kind):

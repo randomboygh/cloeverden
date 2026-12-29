@@ -621,11 +621,10 @@ const SCHEMAS := {
 		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
 		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
 		"candle_flame": {"type": "bool", "default": false},
-		# Rubbed on, it hides one from beasts of prey for so many days of the game (Vitals.masked).
+		# A perfume (Vitals.masked), an incense (Vitals.scented), ambergris (docs/systems/whales.md).
 		"masks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
-		# A light that smells: who sleeps so many cells off or nearer while it burns has a longer rested morning (Vitals.scented).
 		"scents": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
-		"left_by_whale": {"type": "bool", "default": false},
+		"left_by_whale": {"type": "bool", "default": false, "way": {"via": "world"}},
 		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
 		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
 		"glow_inside": {"type": "bool", "default": false},

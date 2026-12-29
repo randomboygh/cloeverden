@@ -110,7 +110,7 @@ func step(delta: float) -> void:
 
 ## Whether one may come now.
 func due() -> bool:
-	return gen != null and gen.has_method("lay_out_apart") and Items.left_by_whale() != "" and (last < 0.0 or clock.now() - last >= REST * clock.season_length())
+	return gen != null and gen.has_method("lay_out_apart") and left_by_whale() != "" and (last < 0.0 or clock.now() - last >= REST * clock.season_length())
 
 
 ## Whether `who` sits in a boat on deep open water.
@@ -409,12 +409,20 @@ func _meet(who, kind: String) -> void:
 
 ## The kinds `who` has met of those that are about (Notice, CardDeeds).
 func met(who) -> Array:
-	return _met.get(who.id, {}).keys()
+	return _met.get(who.id, {}).keys() if not _met.is_empty() else []
+
+
+## What a sperm whale may leave on the water: the first item with `left_by_whale`, "" for none, and then no whales come.
+static func left_by_whale() -> String:
+	for id: String in Items.IDS:
+		if Items.BY_ID[id].get("left_by_whale", false):
+			return id
+	return ""
 
 
 ## A lump of ambergris comes up at `at` (world units) and floats there.
 func leave_ambergris(at: Vector2) -> void:
-	var id: String = Items.left_by_whale()
+	var id: String = left_by_whale()
 	var col := Vector2i((at / CELL).floor())
 	if id == "" or world.chunk_at(col.x, col.y) == null:
 		return

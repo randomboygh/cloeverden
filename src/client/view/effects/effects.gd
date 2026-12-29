@@ -697,6 +697,16 @@ func step_whales(delta: float) -> void:
 		whales.step(delta)
 
 
+## A humpback goes by the player over and over (the benchmark's), or none any more.
+func hold_whale(on: bool) -> void:
+	if whales == null:
+		return
+	if on:
+		whales.go_round()
+	else:
+		whales.clear()
+
+
 ## A meteor struck at `at`: the trees that go down now fall away from there (TreeHits.blown_from).
 func blown_from(at: Vector3) -> void:
 	trees.blown_from(at)

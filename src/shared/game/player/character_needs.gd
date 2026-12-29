@@ -320,13 +320,14 @@ func eat(i: int) -> bool:
 		if cured:
 			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		return true
-	if Items.masks(id) > 0.0:
+	var masks: float = Items.get_item(id).get("masks", 0.0)
+	if masks > 0.0:
 		# Rubbed on, over a bit that is left of the last.
 		var a_second: float = clock.days(1.0) if clock != null else 0.0
-		if a_second <= 0.0 or vitals.masked > MASK_AGAIN * Items.masks(id) / a_second:
+		if a_second <= 0.0 or vitals.masked > MASK_AGAIN * masks / a_second:
 			nag("masked", "[the_scent_still_holds]")
 			return false
-		vitals.masked = minf(Vitals.MASKED_MOST, Items.masks(id) / a_second)
+		vitals.masked = minf(Vitals.MASKED_MOST, masks / a_second)
 		sources["masked"] = s[0]
 		inventory.use_slot(i, 1)
 		say("[beasts_do_not_scent_you]")

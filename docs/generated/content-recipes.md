@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 380 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 382 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -387,6 +387,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Frame hive `plants:frame_hive` | Frame hive ×1 | Planks ×8, Branch ×2, Cord ×1 | Workbench | — | 16 s | Building 2 | 5 | 1. Primitive tools | — |
 | Smoker `plants:smoker` | Smoker ×1 | Clay pot ×1, Fiber ×3, Branch ×1 | hands | — | 4 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
 | Wax candle `plants:wax_candle` | Wax candle ×1 | Beeswax ×1, Fiber ×1 | hands | — | 3 s | Craftsmanship 2 | 7 | 1. Primitive tools | — |
+| Ambergris incense `animals:incense` | Ambergris incense ×3 | Ambergris ×1, Beeswax ×2 | hands | — | 4 s | Craftsmanship 3 | 7 | 1. Primitive tools | — |
+| Ambergris perfume `animals:ambergris_perfume` | Ambergris perfume ×3 | Ambergris ×1, Fat ×1, Wild flowers ×3 | hands | — | 4 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
 | Cocoa beans `plants:cocoa_beans` | Cocoa beans ×3 | Cocoa pod ×1 | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
 | Churn `animals:churn` | Churn ×1 | Planks ×4, Branch ×1, Cord ×2 | Workbench | — | 10 s | Cook 2 | 5 | 1. Primitive tools | — |
 | Cheese press `animals:cheese_press` | Cheese press ×1 | Planks ×6, Stone ×2, Cord ×1 | Workbench | — | 14 s | Cook 4 | 5 | 1. Primitive tools | — |

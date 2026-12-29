@@ -219,8 +219,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		var hallmark := Marks.hallmark_in(maker)
 		groups.append(["[maker]", [[UiStyle.icon("hammer") if hallmark == 0 else Hallmarks.icon(hallmark), name, false,
 			Lang.f("[made_by_s]", [name]) if hallmark == 0 else Lang.f("[made_by_s_hallmark]", [name, Hallmarks.title(hallmark)])]]])
-	if Items.masks(id) > 0.0:
-		groups.append(["[health_n2]", [[UiStyle.icon("clock"), Lang.f("[d]", [str(snappedf(Items.masks(id), 0.1))]), false, "[hides_your_scent]"]]])
+	if Items.get_item(id).get("masks", 0.0) > 0.0:
+		groups.append(["[health_n2]", [[UiStyle.icon("clock"), Lang.f("[d]", [str(snappedf(Items.get_item(id).get("masks", 0.0), 0.1))]), false, "[hides_your_scent]"]]])
 	if Items.food(id) > 0.0:
 		var food := [[ItemIcons.picture("food"), "+%d" % roundi(Items.food(id) * k), false, "[satiety]"]]
 		var keeps := Items.spoils(id)

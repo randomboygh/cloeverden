@@ -236,7 +236,7 @@ func _test_ambergris() -> void:
 		w.meeting.legs = ["leave"]
 		_run(w, 45.0)
 		for d: Array in w.world.drops:
-			_check(d[0] == Items.left_by_whale() and d[2] == 1 and is_equal_approx(d[1].y, (SEA + 1) * WorldData.CELL) and d[3] == w.clock.now() + Whales.FLOATS,
+			_check(d[0] == Whales.left_by_whale() and d[2] == 1 and is_equal_approx(d[1].y, (SEA + 1) * WorldData.CELL) and d[3] == w.clock.now() + Whales.FLOATS,
 				"a lump floats up: %s" % [d])
 		_check(w.world.drops.size() <= 1, "one at the most")
 		left += w.world.drops.size()
@@ -315,7 +315,7 @@ func _test_moves() -> void:
 func _test_scent() -> void:
 	var id := ""
 	for i: String in Items.IDS:
-		if Items.masks(i) > 0.0:
+		if Items.get_item(i).get("masks", 0.0) > 0.0:
 			id = i
 	_check(id != "", "there is a scent to rub on")
 	var v := Vitals.new()
