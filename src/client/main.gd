@@ -126,6 +126,7 @@ func _make_input_and_settings() -> void:
 	carry = Carry.new(self)
 	thanks = Thanks.new(self)
 	place_names = PlaceNames.new(self)
+	board_play = BoardPlay.new(self)
 	horseback = Horseback.new(self)
 	add_child(horseback)
 	carts = Carts.new(self)
@@ -216,6 +217,7 @@ func _make_game_modules() -> void:
 	trip = Trip.new(self)
 	character.clock = clock
 	character.placed = placed
+	board_play.follow(placed)
 	gathering = Gathering.new(self)
 	hands = HandsScript.new(self)
 	workshop = RemoteWorkshop.new(character, placed, rules)

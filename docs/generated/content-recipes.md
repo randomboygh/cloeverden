@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 383 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 385 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -78,6 +78,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Great banner `tools:banner_large` | Great banner ×1 | Log ×2, Cloth ×4, Cord ×2 | Workbench | — | 8 s | Craftsmanship 7 | 7 | 2. Wood, bone and leather | — |
 | Big chest `tools:big_chest` | Big chest ×1 | Planks ×14, Cord ×2 | Workbench | — | 16 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Bloomery `tools:bloomery` | Bloomery ×1 | Clay ×8, Stone ×10, Brick ×6 | Workbench | — | 14 s | Smithing 6 | 5 | 3. Pottery and early metalworking | — |
+| Game board `tools:game_board` | Game board ×1 | Planks ×1, Branch ×4 | hands | knife | 8 s | Craftsmanship 3 | 5 | 1. Primitive tools | — |
+| Game table `tools:game_table` | Game table ×1 | Planks ×5, Branch ×4 | Workbench | — | 10 s | Craftsmanship 5 | 5 | 1. Primitive tools | — |
 | Wooden bow `tools:wooden_bow` | Wooden bow ×1 | Planks ×1, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Arrows `tools:arrow` | Arrow ×4 | Branch ×1, Flint ×1, Fiber ×1 | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Fletched arrows `tools:arrow_from_feather`, Bone-tipped arrows `tools:arrow_from_bone` |
 | Fletched arrows `tools:arrow_from_feather` | Arrow ×6 | Branch ×1, Flint ×1, Feather ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | Arrows `tools:arrow`, Bone-tipped arrows `tools:arrow_from_bone` |

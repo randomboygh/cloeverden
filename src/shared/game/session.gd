@@ -38,6 +38,7 @@ const Music := preload("res://src/shared/game/people/music.gd")
 const Crews := preload("res://src/shared/game/hands/crews.gd")
 const Trades := preload("res://src/shared/game/people/trades.gd")
 const Duels := preload("res://src/shared/game/people/duels.gd")
+const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
@@ -180,6 +181,8 @@ var carries := Carries.new()
 var thanks := Thanks.new()
 ## The names players give to mountains, lakes and islands.
 var place_names: PlaceNames
+## Draughts and chess on the boards set down.
+var board_games := BoardGames.new()
 ## Players on their own horses, and what those wear (Riding).
 var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
@@ -361,6 +364,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	actions.hives = hives
 	taps.placed = placed
 	taps.clock = clock
+	board_games.placed = placed
+	board_games.clock = clock
+	placed.added.connect(board_games.note)
 	ivy.placed = placed
 	ivy.clock = clock
 	ivy.players = players
@@ -833,6 +839,7 @@ func step_things(delta: float) -> void:
 	hives.step(d)
 	taps.step(d)
 	ivy.step(d)
+	board_games.step(Time.get_ticks_msec() / 1000.0)
 	yard.step(d)
 	companions.step(d)
 	cats.step(d)

@@ -216,7 +216,7 @@ func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
 
 
 ## What a tap on the top of table `e` at its cell `c` does: "put" (the thing for a table in the hand set
-## there), "ring" (the bell there), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
+## there), "ring" (the bell there), "play" (the board for draughts and chess there opened), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
 func top_action(e: Dictionary, c: Vector3i) -> String:
 	if Items.get_item(game.character.held()).get("on_table", false) and Placed.top_slot_for(e, c, true) >= 0:
 		return "put"
@@ -225,6 +225,8 @@ func top_action(e: Dictionary, c: Vector3i) -> String:
 		return ""
 	if Items.get_item(there).get("bell_reach", 0.0) > 0.0:
 		return "ring"
+	if Items.get_item(there).get("board_game", false):
+		return "play"
 	return "light" if Items.get_item(there).get("top_light", 0.0) > 0.0 else "take"
 
 
@@ -269,6 +271,8 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[read_n2]", true]
 		if Placed.is_note_board(e):
 			return [title, "[notes_n2]", true]
+		if Placed.is_board(e, 0) and not Placed.is_tabletop(e):
+			return [title, "[board_play_n2]", true]
 		if Placed.is_card(e):
 			var named := CardThings.title(e.get("text", ""))
 			return [Lang.t(named) if named != "" else title, "[look_at_the_card]", named != ""]
@@ -311,6 +315,8 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
 				"ring":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[touch_it_n2]", true]
+				"play":
+					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[board_play_n2]", true]
 				"take":
 					var plate := Placed.plate_text(e, slot)
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))) + (Lang.f("[fell_on_day]", [plate.to_int()]) if plate != "" else ""), "[take_n2]", true]
@@ -479,6 +485,9 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_note_board(target.prop):
 		game.hud.open_note_board(target.prop)
 		return true
+	if target.has("prop") and Placed.is_board(target.prop, 0) and not Placed.is_tabletop(target.prop):
+		game.hud.open_board(target.prop, 0)
+		return true
 	if target.has("prop") and Placed.is_card(target.prop):
 		# A collectible card hung: looked at on the whole screen, then back to where it hangs.
 		return game.hud.show_card_of(target.prop.get("text", ""), _hung_at.bind(target.prop))
@@ -514,6 +523,9 @@ func gather(target: Dictionary) -> bool:
 		return hung.done and hung.value is bool and hung.value
 	if target.has("prop") and not Placed.find_in(target.prop, 0).is_empty():
 		return _look(target.prop, 0)
+	if target.has("top") and top_action(target.prop, target.top) == "play":
+		game.hud.open_board(target.prop, Placed.top_slot_for(target.prop, target.top, false))
+		return true
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.key, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
