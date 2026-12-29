@@ -120,9 +120,11 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   of a chunk is less than an idle frame), and more while the machine's memory is slow (`LIGHT_SHARE` of the walk).
   Over it the scenario is played again, three times in all (`LIGHT_TRIES`), so a failure is no passing hiccup.
 - `frame_test` failed on `[time: <scenario>, <what>]` — it was over in two passes one after the other: where only such
-  checks (`_check_time`) fail, `run_all.sh` plays the whole test once more and fails on what was over both times. So it
-  is the code, unless the machine was slow for minutes. Over in one of the two, the run passes with a warning
-  that names it: the same name coming often is a scenario near its limit.
+  checks (`_check_time`) fail, `run_all.sh` plays the whole test once more and fails on what was over both times. In CI
+  what was over both times in `frames-first` is judged by `frames` on another machine (`SLOW_LATER`, `SLOW_BEFORE` of
+  `run_all.sh`), and only what is over there too is red: that is the code, no rerun. A run that passes so has a warning
+  that names it: the same name coming often is a frame grown dearer. Count the frames over in the logs of the last
+  runs by the hour before calling it the machine (2026-12-29: 1 a walk had become 5 in a day of merges).
 - `frame_browser` failed and `frame_test` did not — the frame does whole what a PC gives to a worker thread, so a
   phone's browser freezes there and a PC does not. The line names the frame and its parts (`world`: the land,
   `chunks`: meshes and plants, `save`): the step without a budget is in the one that grew.

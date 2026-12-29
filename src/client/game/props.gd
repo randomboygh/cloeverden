@@ -1006,7 +1006,13 @@ func _watch_held(e: Dictionary) -> void:
 
 func _on_held(cell: Vector3i) -> void:
 	var e: Dictionary = game.placed.by_key(cell)
-	if not e.is_empty() and _nodes.has(e.key) and _held_looks.has(e.key) and _held_looks[e.key] != _held_look(e):
+	if e.is_empty() or not _nodes.has(e.key) or not _held_looks.has(e.key) or _held_looks[e.key] == _held_look(e):
+		return
+	if Placed.is_lair(e):
+		# A beast's home filled as the land comes, the bats' heap with every chunk of caves: its new look took 7 to 15 ms of
+		# the frame the server told of it in (2026-12-29), so it waits its turn too.
+		_renewed.append(e)
+	else:
 		_on_opened(e)
 
 

@@ -3,8 +3,8 @@ name: Test and build
 # Every job runs side by side on a machine of its own, fastest first to fail: `lint` (no
 # Godot, seconds), `checks` (every script compiles, the mods' data, the content reports),
 # `tests` (unit tests, save, server), `progress` (the way to every recipe, in three parts on
-# three machines), `frames` (alone, it measures frame times, with worker threads and then as in
-# the browser, without), the web export and the Windows
+# three machines), `frames-first` (alone, it measures frame times, with worker threads and then as in
+# the browser, without; `frames` after it judges, on another machine where times were over), the web export and the Windows
 # and Linux exports, then the browser smoke test as a desktop, as a phone and as a phone
 # held upright. A pull request's cost is set against main's by `perf` and, in the browser with a
 # processor slowed down to a weak phone's, by `phone`: neither is a required check.
@@ -235,28 +235,82 @@ jobs:
           path: logs
           if-no-files-found: ignore
 
-  frames:
+  # The frame tests on the first machine. GitHub's machines have slow spells of minutes, when every part of a frame takes twice
+  # as long: 5 of 61 runs of 2026-12-29 were red by them, on trees with nothing in common. So times alone, over in both
+  # plays, are not failed here but handed on to `frames` (tests/run_all.sh, SLOW_LATER); anything else fails at once.
+  frames-first:
     needs: changes
     # A failed `changes` still runs it (a skipped required check would pass).
     if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    outputs:
+      slow: ${{ steps.slow.outputs.slow }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/godot
         with:
           templates: false
       - name: Play without a screen and check frame times
-        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh frame_test
+        run: GODOT=~/godot/godot LOGS=logs SLOW_LATER="$RUNNER_TEMP/slow.txt" tests/run_all.sh frame_test
       # The browser's build has no worker threads: the land and the meshes a PC's threads make are made in the frames.
       - name: The same as in the browser, without worker threads
         if: ${{ !cancelled() }}
-        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh frame_browser
+        run: GODOT=~/godot/godot LOGS=logs SLOW_LATER="$RUNNER_TEMP/slow.txt" tests/run_all.sh frame_browser
+      - name: What another machine is to judge
+        id: slow
+        run: |
+          touch "$RUNNER_TEMP/slow.txt"
+          { echo "slow<<END_OF_SLOW"; cat "$RUNNER_TEMP/slow.txt"; echo "END_OF_SLOW"; } >> "$GITHUB_OUTPUT"
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-frames
+          retention-days: 3
+          path: logs
+          if-no-files-found: ignore
+
+  # The verdict of the frame tests (the required check): a few seconds where `frames-first` found nothing slow; else the tests
+  # it found slow played again on this other machine, red by the times that are over here too: code grown dearer is so on
+  # every machine.
+  frames:
+    needs: [changes, frames-first]
+    # Runs after a failed `frames-first` too, to be red itself: a skipped required check would pass.
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      SLOW_BEFORE: ${{ needs.frames-first.outputs.slow }}
+    steps:
+      - name: The first machine's verdict
+        env:
+          FIRST: ${{ needs.frames-first.result }}
+        run: |
+          echo "frames-first: $FIRST"
+          echo "over its times twice there: ${SLOW_BEFORE:-nothing}"
+          [ "$FIRST" = success ]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.SLOW_BEFORE != '' }}
+      - uses: ./.github/actions/godot
+        if: ${{ env.SLOW_BEFORE != '' }}
+        with:
+          templates: false
+      - name: Play what was slow there on this machine
+        if: ${{ env.SLOW_BEFORE != '' }}
+        run: |
+          code=0
+          for check in frame_test frame_browser; do
+            if grep -q "^$check: " <<<"$SLOW_BEFORE"; then
+              GODOT=~/godot/godot LOGS=logs tests/run_all.sh "$check" || code=1
+            fi
+          done
+          exit "$code"
+      - name: Keep the logs
+        if: ${{ always() && env.SLOW_BEFORE != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-frames-again
           retention-days: 3
           path: logs
           if-no-files-found: ignore
