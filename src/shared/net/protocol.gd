@@ -853,6 +853,8 @@ const WARNED := "warned"
 ## A beast ran upon a spear held out (WildlifeStrikes), or was bitten by a dog, or a dog by it (WildlifeDog.nipped): [the id of the
 ## one struck, where the one who strikes stands (world units)].
 const SPITTED := "spitted"
+## A whale swims near (Whales.swims), or the one told of goes another way now: its course (Whales.record).
+const WHALE := "whale"
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.

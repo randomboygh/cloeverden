@@ -187,6 +187,12 @@ static func lamp_heat(placed, p: Vector3) -> float:
 	return best
 
 
+## Whether a light set down that smells (an item's `scents`, cells) burns by world point `p` (Placed.scents).
+static func scented(placed, p: Vector3) -> bool:
+	return placed != null and placed.scents.any(func(e: Dictionary) -> bool:
+		return e.get("lit", false) and placed.center(e).distance_to(p) <= Items.get_item(e.item).scents * WorldData.CELL)
+
+
 ## The degrees shut room `room` (Rooms.Room, null for none) adds to the feel `feel_t` of a body under its roof that a fire
 ## beside it warms by `fire`: what any shut room holds and what its fires warmed it over that. It only takes the cold
 ## away, never past Vitals.COMFY_HIGH: people air a room too warm. None with a door open but what is still held.

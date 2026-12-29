@@ -13,6 +13,7 @@ extends RefCounted
 ## `game.placed`, `game.clock` and `game.wildlife`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Whales := preload("res://src/shared/game/nature/whales.gd")
 const Ice := preload("res://src/shared/game/nature/ice.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
@@ -184,7 +185,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_server(kind, args)
 		Protocol.CHUNK, Protocol.FORGET, Protocol.CRACKS, Protocol.CRUMBLED, Protocol.CELLS, Protocol.GRASS, \
 				Protocol.SPORES, Protocol.ICE_HOLES, Protocol.DROPS, Protocol.TAKEN, Protocol.SEEN, Protocol.FIRES, \
-				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.BALL:
+				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.WHALE, Protocol.BALL:
 			_take_land(kind, args)
 		Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED, \
 				Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, \
@@ -414,6 +415,10 @@ func _take_land(kind: String, args: Variant) -> void:
 		Protocol.METEOR:
 			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
 				game.meteor_falls(args[0], args[1])
+		Protocol.WHALE:
+			var course := Whales.from_record(args)
+			if not course.is_empty():
+				game.whale_swims(course)
 		Protocol.BALL:
 			if args is Array and args.size() == 3 and args[0] is Vector3i and args[1] is Vector3 and args[1].is_finite() \
 					and args[2] is Vector2 and args[2].is_finite() and args[2].length() < 256.0 and game.get("props") != null:

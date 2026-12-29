@@ -56,6 +56,8 @@ const RESTED_SLEEP := 0.25
 const RESTED_DAYS := 0.5
 ## How many times longer that lasts for one who slept with a cat on the bed (`purred`, Cats).
 const PURRED := 1.5
+## And for one who slept by a burning scent (`scented`, an item's `scents`).
+const SCENTED := 2.0
 const RESTED_SHARE := 0.25
 ## A varied table (backlog 2n item 5): TABLE_DISHES different dishes (an item's `dish`)
 ## eaten within TABLE_DAYS of game time give a «hearty table» while it holds: stamina comes
@@ -102,6 +104,8 @@ const SPORES_MAX := 60.0
 ## drunk again, it adds up to CALM_MAX seconds.
 const CALM_SLEEP := 1.5
 const CALM_MAX := 600.0
+## The longest the scent that hides one from beasts (an item with `masks`) lasts, seconds.
+const MASKED_MOST := 4800.0
 ## The most a tea's warmth (degrees), its strength (a share) and their time (seconds) can be,
 ## as the item fields `warms`, `vigor` and their `_time` allow (content_schema.gd).
 const TEA_MOST := 30.0
@@ -180,6 +184,8 @@ var visions := 0.0
 var spores := 0.0
 ## Seconds of calm still left (see calm_down).
 var calm := 0.0
+## Seconds of a scent over one's own still left: beasts of prey do not go for one first (WildlifeStrikes).
+var masked := 0.0
 ## A warming tea (see tea_warm): degrees the air feels warmer, and seconds it still lasts.
 var tea_heat := 0.0
 var tea_heat_time := 0.0
@@ -192,6 +198,7 @@ var rested := 0.0
 var slept_well := 0.0
 ## Whether a cat lay on the bed this sleep (Cats, PURRED).
 var purred := false
+var scented := false
 ## The dishes eaten lately (id -> seconds until it drops out of the table, TABLE_DAYS), the
 ## seconds the hearty table still lasts (while TABLE_DISHES of them are remembered: the
 ## time of the one that drops out first among them) and how many different ones there are
@@ -301,6 +308,8 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		spores = maxf(0.0, spores - delta)
 	if calm > 0.0:
 		calm = maxf(0.0, calm - delta)
+	if masked > 0.0:
+		masked = maxf(0.0, masked - delta)
 	if tea_heat_time > 0.0:
 		tea_heat_time = maxf(0.0, tea_heat_time - delta)
 		if tea_heat_time <= 0.0:
@@ -473,8 +482,9 @@ func wake_rested(seconds: float) -> bool:
 	slept_well = 0.0
 	if not good or seconds <= 0.0:
 		return false
-	rested = minf(RESTED_MOST, seconds * (PURRED if purred else 1.0))
+	rested = minf(RESTED_MOST, seconds * (PURRED if purred else 1.0) * (SCENTED if scented else 1.0))
 	purred = false
+	scented = false
 	return true
 
 
@@ -734,6 +744,7 @@ func sleep(on: bool) -> String:
 	if on != asleep:
 		slept_well = 0.0
 		purred = false
+		scented = false
 	asleep = on
 	return ""
 
@@ -779,6 +790,7 @@ func revive(share: float) -> void:
 	visions = 0.0
 	spores = 0.0
 	calm = 0.0
+	masked = 0.0
 	tea_heat = 0.0
 	tea_heat_time = 0.0
 	vigor = 0.0
@@ -797,7 +809,7 @@ func revive(share: float) -> void:
 
 func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
-		"mending": mending, "mend_rate": mend_rate, "visions": visions, "spores": spores, "calm": calm, "extra": extra, "extra_time": extra_time,
+		"mending": mending, "mend_rate": mend_rate, "visions": visions, "spores": spores, "calm": calm, "masked": masked, "extra": extra, "extra_time": extra_time,
 		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time,
 		"rested": rested, "slept_well": slept_well, "dishes": dishes.duplicate(),
 		"illness": illness, "sick": sick, "sick_hunger": sick_hunger, "sick_effort": sick_effort, "cold_illness": cold_illness, "cold_sick": cold_sick, "sick_chill": sick_chill, "damp": damp, "drunk": drunk}
@@ -817,6 +829,7 @@ func from_dict(d: Dictionary) -> void:
 	visions = clampf(float(d.get("visions", 0.0)), 0.0, VISIONS_MAX)
 	spores = clampf(float(d.get("spores", 0.0)), 0.0, SPORES_MAX)
 	calm = clampf(float(d.get("calm", 0.0)), 0.0, CALM_MAX)
+	masked = clampf(float(d.get("masked", 0.0)), 0.0, MASKED_MOST)
 	tea_heat = clampf(float(d.get("tea_heat", 0.0)), 0.0, TEA_MOST)
 	tea_heat_time = clampf(float(d.get("tea_heat_time", 0.0)), 0.0, TEA_TIME_MOST)
 	vigor = clampf(float(d.get("vigor", 0.0)), 0.0, VIGOR_MOST)

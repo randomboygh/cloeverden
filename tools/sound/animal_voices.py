@@ -37,6 +37,7 @@ RECORDINGS = {
     "com_goats": "commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg",
     "com_wolf": "commons.wikimedia.org/wiki/File:Wolf_howls.ogg",
     "com_donkey": "commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+    "com_humpback": "commons.wikimedia.org/wiki/File:Humpbackwhale2.ogg",
     "dog_growl": 'opengameart.org, "Dog Snarl Grunt Grumble", growl',
     "dog_grumble": 'opengameart.org, "Dog Snarl Grunt Grumble", grumble',
     "dog_snarl": 'opengameart.org, "Dog Snarl Grunt Grumble", snarl',
@@ -97,6 +98,14 @@ RECORDINGS = {
 # looked at together, `hush` where the recording is quiet (its hiss is taken off), `cut` what of it is listened to (Hz),
 # `breath` the share of the breath that is the animal's own, `gate` the share of its loudest under which it is silent.
 CALLS = {
+    # Its song, each a drawn-out note as long as a breath.
+    "whale": [
+        {"from": "com_humpback", "at": (0.9, 4.6), "pitch": (440, 760), "harmonics": 6, "hop": 0.02, "hush": (19.0, 20.8)},
+        {"from": "com_humpback", "at": (5.05, 7.7), "pitch": (560, 740), "harmonics": 6, "hop": 0.02, "hush": (19.0, 20.8)},
+        {"from": "com_humpback", "at": (21.05, 24.3), "pitch": (600, 740), "harmonics": 6, "hop": 0.02, "hush": (19.0, 20.8)},
+        {"from": "com_humpback", "at": (24.75, 27.8), "pitch": (620, 800), "harmonics": 6, "hop": 0.02, "hush": (19.0, 20.8)},
+        {"from": "com_humpback", "at": (28.05, 31.1), "pitch": (640, 860), "harmonics": 6, "hop": 0.02, "hush": (19.0, 20.8)},
+    ],
     "cat": [
         {"from": "esc_5-214759-A-5", "at": (0.0, 0.77), "pitch": (520, 760), "harmonics": 14},
         {"from": "esc_5-214759-B-5", "at": (2.34, 3.22), "pitch": (520, 760), "harmonics": 14},

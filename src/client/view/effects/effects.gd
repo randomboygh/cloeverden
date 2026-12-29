@@ -48,6 +48,8 @@ var trees
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The whales about (WhaleView).
+var whales
 ## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
 var splashes
 ## The steam off the wet land and the roofs in the sun after a summer rain (Steam).
@@ -687,6 +689,12 @@ func tree_shaken_at(col: Vector2i, delay: float, from: Vector3) -> void:
 func step_meteor(delta: float) -> void:
 	if meteor != null:
 		meteor.step(delta)
+
+
+## The whales go on for `delta` seconds (WhaleView.step).
+func step_whales(delta: float) -> void:
+	if whales != null:
+		whales.step(delta)
 
 
 ## A meteor struck at `at`: the trees that go down now fall away from there (TreeHits.blown_from).

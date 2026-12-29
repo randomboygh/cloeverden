@@ -90,6 +90,12 @@ const PADDLE_AHEAD := 0.2
 ## The hulls farther than this from the player (world units) are left out of `keels`.
 const KEELS_NEAR := 40.0
 
+## A wave that rocks a vessel (rock): how far over at the most (radians), for how long, one swing of it, and how fast it goes (units a second).
+const ROCK_TILT := 0.24
+const ROCKS := 7.0
+const ROCK_PERIOD := 1.9
+const WAVE_PACE := 14.0
+
 var game
 ## By vessel id: {"node": MeshInstance3D, "item", "at", "turn", "by"} as last told, and "store":
 ## what the bag window shows of its cargo (as a chest's entry: {"item", "items" (an
@@ -414,7 +420,12 @@ func _process(delta: float) -> void:
 		# its voxels fell on the screen's pixels each frame anew, the hull jerking against its rower and its
 		# planks' dark lines flickering.
 		node.position = PixelView.snap(one.pos)
-		node.rotation.y = lerp_angle(node.rotation.y, turn, k)
+		one.lies = lerp_angle(one.get("lies", node.rotation.y), turn, k)
+		node.rotation = Vector3(0.0, one.lies, 0.0)
+		if one.has("rock"):
+			# (In the world's axes: the turn comes first.)
+			var tilt := rocked(one, delta)
+			node.basis = Basis(Vector3.RIGHT, tilt.x) * Basis(Vector3.BACK, tilt.y) * Basis(Vector3.UP, one.lies) * Basis.from_scale(node.scale)
 		_shade(one, node)
 		var going: bool = (one.pos - was).length() > GOING * delta
 		if id == mine:
@@ -445,6 +456,30 @@ func _process(delta: float) -> void:
 		# Last: the oars are where this frame shows them.
 		_fit(one)
 	_wakes()
+
+
+## A wave from `at` rocks the vessels within `reach` (world units), the more the nearer; `power` 1 throws one beside it well over.
+func rock(at: Vector3, reach: float, power: float) -> void:
+	for one: Dictionary in vessels.values():
+		var off := Vector2(one.pos.x - at.x, one.pos.z - at.z)
+		if off.length() < reach:
+			# It comes to the farther ones later.
+			one.rock = {"way": off.normalized().rotated(0.4), "power": power * sqrt(1.0 - off.length() / reach), "t": -off.length() / WAVE_PACE}
+
+
+## How vessel `one` lies on such a wave `delta` seconds on: its tilt about x and about z (radians), dying away.
+static func rocked(one: Dictionary, delta: float) -> Vector2:
+	if not one.has("rock"):
+		return Vector2.ZERO
+	var r: Dictionary = one.rock
+	r.t += delta
+	if r.t <= 0.0:
+		return Vector2.ZERO
+	if r.t > ROCKS:
+		one.erase("rock")
+		return Vector2.ZERO
+	var tilt: float = ROCK_TILT * r.power * sin(r.t * TAU / ROCK_PERIOD) * minf(r.t * 3.0, 1.0) * pow(1.0 - r.t / ROCKS, 1.5)
+	return Vector2(r.way.y, -r.way.x) * tilt
 
 
 ## The wakes of the WaterEffects.BOAT_WAKES vessels nearest the player that leave one.

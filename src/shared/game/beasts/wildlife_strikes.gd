@@ -99,7 +99,8 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		if not _reachable(a, who):
 			continue
 		var d := a.pos.distance_to(who.position)
-		if d < near_d:
+		# (One with a scent over their own is not made out, Vitals.masked.)
+		if d < near_d and float(who.vitals.get("masked")) <= 0.0:
 			near_d = d
 			near_who = who
 		if keeps:

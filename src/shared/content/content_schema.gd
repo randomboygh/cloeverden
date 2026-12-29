@@ -618,6 +618,11 @@ const SCHEMAS := {
 		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
 		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
 		"candle_flame": {"type": "bool", "default": false},
+		# Rubbed on, it hides one from beasts of prey for so many days of the game (Vitals.masked).
+		"masks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A light that smells: who sleeps so many cells off or nearer while it burns has a longer rested morning (Vitals.scented).
+		"scents": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
+		"left_by_whale": {"type": "bool", "default": false},
 		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
 		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
 		"glow_inside": {"type": "bool", "default": false},
@@ -1923,7 +1928,7 @@ const SCHEMAS := {
 		"ways": {"type": "entries", "default": [], "fields": {
 			"event": {"type": "enum", "values": ["land", "weather", "sky", "phenomenon", "near", "killed", "tamed", "bitten",
 				"made", "station", "gathered", "fished", "harvest", "giant", "crossing", "found", "caught", "road",
-				"weapon", "duel", "training", "built", "blocks", "fire", "crew", "trade", "music"]},
+				"weapon", "duel", "training", "built", "blocks", "fire", "crew", "trade", "music", "whale"]},
 			"parts": {"type": "int", "min": 1, "max": 128, "default": 2},
 			"word": {"type": "string", "default": ""},
 			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "earned_by"},
@@ -2156,18 +2161,18 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills", "tips", "start"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon", "dawn"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon", "dawn", "whale"]},
 		# When the article is needed: the first time this event comes in a character's life (Knowledge.EVENTS; "" never),
 		# a quiet line on the screen (BookHint, decision 242) names what has come over them (`hint`) and what to do about
 		# it at once (`advice`, both keys), and a tap on it opens the article. Its picture is the article's `icon`.
 		"hint_at": {"type": "enum", "values": ["", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt",
 			"tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire",
-			"skill", "weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"],
+			"skill", "weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn", "whale"],
 			"default": ""},
 		"hint": {"type": "string", "default": ""},
 		"advice": {"type": "string", "default": ""},
 		# The states of the character it explains (the client's BodyState.KEYS): the hint of one leads to it (PersonHints).
-		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm",
+		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "masked",
 			"visions", "spores", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
 			"clothes", "fire", "fireside", "bath", "roof", "wet", "toil"], "default": []},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.

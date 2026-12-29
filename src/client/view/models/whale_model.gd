@@ -22,14 +22,14 @@ const KINDS := {
 		"length": 112.0,
 		"rings": [[0, 5.2, 5.6, 3.6, 3.4], [1.5, 7.2, 7.6, 5.2, 3.4], [8, 8.4, 9.0, 6.0, 3.2], [20, 9.2, 9.6, 6.8, 2.9], [32, 9.8, 9.4, 8.6, 2.5],
 			[44, 10.4, 9.0, 10.4, 2.2], [56, 9.8, 8.8, 9.8, 2.0], [68, 8.2, 8.2, 8.0, 2.0], [80, 5.8, 6.6, 6.0, 2.0],
-			[92, 3.4, 4.6, 4.0, 1.9], [102, 1.9, 2.8, 2.4, 1.8], [112, 0.9, 1.0, 0.9, 2.0]],
+			[92, 3.4, 4.6, 4.0, 1.9], [102, 1.9, 2.8, 2.4, 1.8], [112, 0.1, 0.1, 0.1, 2.0]],
 		"fin": [68.0, 82.0, 2.6],
 		"flipper": [8.6, -5.0, 38.0, 13.0, 8.0, 5.0],
 		"fluke": [102.0, 17.0, 2.5],
 		"hole": [3.4, -0.05],
 	},
 }
-const SKINS := {"humpback": preload("res://assets/whale_humpback.png"), "sperm": preload("res://assets/whale_sperm.png")}
+const SKINS := {"humpback": "res://assets/whale_humpback.png", "sperm": "res://assets/whale_sperm.png"}
 ## The knobs on a humpback's head, each with a hair in it: [from the snout, how far round from the back (turns, its right above 0), radius].
 ## The skin has them painted at the same places.
 const KNOBS := {
@@ -55,16 +55,40 @@ var _n := PackedVector3Array()
 var _uv := PackedVector2Array()
 var _part := PackedVector2Array()
 var _i := PackedInt32Array()
+## The points of its body, ring by ring, and what is still to do for the mesh (work): a phone would stand still for half a second
+## with all of it in one frame.
+var _at := PackedVector3Array()
+var _left: Array[Callable] = []
+var _done := 0
+## By kind, the mesh and the skin once they are made.
+static var _meshes := {}
+static var _skins := {}
 
 
 static func build(kind: String) -> ArrayMesh:
-	return new()._built(kind)
+	if not _meshes.has(kind):
+		new(kind).work(INF)
+	return _meshes[kind]
+
+
+## Whether the mesh of `kind` is made already.
+static func is_built(kind: String) -> bool:
+	return _meshes.has(kind)
+
+
+## The skin of `kind` with its smaller copies (the import makes none).
+static func skin_of(kind: String) -> Texture2D:
+	if not _skins.has(kind):
+		var img: Image = (load(SKINS[kind]) as Texture2D).get_image()
+		img.generate_mipmaps()
+		_skins[kind] = ImageTexture.create_from_image(img)
+	return _skins[kind]
 
 
 ## Gives `mat` (whale.gdshader) what is a whale's of `kind`, `size` times the first one, for good.
 static func dress(mat: ShaderMaterial, kind: String, size: float) -> void:
 	var k: Dictionary = KINDS[kind]
-	mat.set_shader_parameter("skin", SKINS[kind])
+	mat.set_shader_parameter("skin", skin_of(kind))
 	mat.set_shader_parameter("length_px", k.length)
 	mat.set_shader_parameter("size", size)
 	mat.set_shader_parameter("seen", 4.4 * sqrt(size))
@@ -72,15 +96,31 @@ static func dress(mat: ShaderMaterial, kind: String, size: float) -> void:
 	mat.set_shader_parameter("fluke_at", k.fluke[0] + 3.0)
 
 
-func _built(kind: String) -> ArrayMesh:
+## The mesh of `kind`, made by `work`.
+func _init(kind: String) -> void:
 	var k: Dictionary = KINDS[kind]
-	_body(kind, k)
-	_back_fin(k)
-	for side in [1.0, -1.0]:
-		_flipper(kind, k, side)
-		_fluke(k, side)
-	_knobs(kind, k)
-	_outline()
+	_plan_body(kind, k)
+	_left.append(_back_fin.bind(k))
+	for side: float in [1.0, -1.0]:
+		_left.append(_flipper.bind(kind, k, side))
+		_left.append(_fluke.bind(k, side))
+	for d: Array in KNOBS.get(kind, []):
+		_left.append(_knob.bind(kind, k, d))
+	_left.append(_outline.bind(kind))
+
+
+## Goes on with the mesh for about `most` milliseconds; true once it is made.
+func work(most: float) -> bool:
+	var from := Time.get_ticks_usec()
+	while _done < _left.size():
+		_left[_done].call()
+		_done += 1
+		if Time.get_ticks_usec() - from > most * 1000.0:
+			break
+	return _done >= _left.size()
+
+
+func _finish(kind: String) -> void:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _v
@@ -90,7 +130,7 @@ func _built(kind: String) -> ArrayMesh:
 	a[Mesh.ARRAY_INDEX] = _i
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
+	_meshes[kind] = m
 
 
 ## [half width, back, belly, squareness] at `z`, smooth between the rings.
@@ -155,65 +195,81 @@ static func skin_at(kind: String, z: float, w: float) -> Vector3:
 	return Vector3(p.x, p.y, z)
 
 
-func _body(kind: String, k: Dictionary) -> void:
+## The body's work, ring by ring: its points, how they are turned, then the faces between them.
+func _plan_body(kind: String, k: Dictionary) -> void:
 	var rows := int(k.length / RING) + 1
 	# The rings lie closer at the snout, which is round.
 	var zs := PackedFloat32Array([0.0, 0.35])
 	for i in range(1, rows):
 		zs.append(minf(i * RING, k.length))
 	rows = zs.size()
-	var wide := AROUND + 1
-	var at := PackedVector3Array()
 	for z in zs:
-		# (The first point round once more at the end: the skin's rows run on there.)
-		for j in wide:
-			at.append(skin_at(kind, z, TAU * j / AROUND))
+		_left.append(_ring_points.bind(kind, z))
 	for i in rows:
-		for j in wide:
-			var p := at[i * wide + j]
-			var along := at[mini(i + 1, rows - 1) * wide + j] - at[maxi(i - 1, 0) * wide + j]
-			var n := along.cross(at[i * wide + (j + 1) % AROUND] - at[i * wide + (j + AROUND - 1) % AROUND])
-			if n.dot(Vector3(p.x, p.y, 0.0)) < 0.0:
-				n = -n
-			if i == 0:
-				n = Vector3(p.x * 0.3, p.y * 0.3, -2.0)
-			_put(p, n, Vector2(p.z / k.length, j / float(AROUND) * BODY_ROWS / ROWS))
-	# From the back down, so that what lies over the rest is drawn first.
+		_left.append(_ring_turned.bind(i, rows, float(k.length)))
 	for h in AROUND / 2:
-		for i in rows - 1:
-			for side in 2:
-				var j := h if side == 0 else AROUND - 1 - h
-				_quad(i * wide + j, i * wide + j + 1, (i + 1) * wide + j + 1, (i + 1) * wide + j)
+		_left.append(_strip_faces.bind(h, rows))
+	_left.append(_snout)
+
+
+func _ring_points(kind: String, z: float) -> void:
+	# (The first point round once more at the end: the skin's rows run on there.)
+	for j in AROUND + 1:
+		_at.append(skin_at(kind, z, TAU * j / AROUND))
+
+
+func _ring_turned(i: int, rows: int, long: float) -> void:
+	var wide := AROUND + 1
+	for j in wide:
+		var p := _at[i * wide + j]
+		var along := _at[mini(i + 1, rows - 1) * wide + j] - _at[maxi(i - 1, 0) * wide + j]
+		var n := along.cross(_at[i * wide + (j + 1) % AROUND] - _at[i * wide + (j + AROUND - 1) % AROUND])
+		if n.dot(Vector3(p.x, p.y, 0.0)) < 0.0:
+			n = -n
+		if i == 0:
+			n = Vector3(p.x * 0.3, p.y * 0.3, -2.0)
+		_put(p, n, Vector2(p.z / long, j / float(AROUND) * BODY_ROWS / ROWS))
+
+
+## The faces along the body `h` strips from the back: laid from the back down, so that what lies over the rest is drawn first.
+func _strip_faces(h: int, rows: int) -> void:
+	var wide := AROUND + 1
+	for i in rows - 1:
+		for side in 2:
+			var j := h if side == 0 else AROUND - 1 - h
+			_quad(i * wide + j, i * wide + j + 1, (i + 1) * wide + j + 1, (i + 1) * wide + j)
+
+
+func _snout() -> void:
 	var tip := _put(Vector3(0, -0.1, -0.7), Vector3.FORWARD, Vector2.ZERO)
 	for j in AROUND:
 		_facing(tip, j, j + 1, Vector3.FORWARD)
 
 
-## The knobs of KNOBS, a low dome each; its skin is what is painted under it.
-func _knobs(kind: String, k: Dictionary) -> void:
-	for d: Array in KNOBS.get(kind, []):
-		var w: float = d[1] * TAU
-		var p := skin_at(kind, d[0], w)
-		var out := (skin_at(kind, d[0], w + 0.04) - skin_at(kind, d[0], w - 0.04)).cross(skin_at(kind, d[0] + 0.3, w) - skin_at(kind, d[0] - 0.3, w)).normalized()
-		if out.dot(Vector3(p.x, p.y, 0.0)) < 0.0:
-			out = -out
-		var one := out.cross(Vector3.BACK).normalized()
-		var two := one.cross(out)
-		var uv := Vector2(d[0] / k.length, fposmod(d[1], 1.0) * BODY_ROWS / ROWS)
-		var top := _put(p + out * d[2] * 0.5, out, uv)
-		var first := _v.size()
-		for ring in 2:
-			var a := 0.75 if ring == 0 else 1.45
-			for j in 8:
-				var to := one * cos(TAU * j / 8.0) + two * sin(TAU * j / 8.0)
-				# Along the body and round it, in the skin's own points.
-				_put(p + to * d[2] * sin(minf(a, PI * 0.5)) + out * d[2] * (0.5 * cos(a) - (0.1 if ring == 1 else 0.0)), out * cos(a) + to * sin(a),
-					uv + Vector2(to.z * d[2] / k.length, 0.0))
+## A knob of KNOBS, a low dome; its skin is what is painted under it.
+func _knob(kind: String, k: Dictionary, d: Array) -> void:
+	var w: float = d[1] * TAU
+	var p := skin_at(kind, d[0], w)
+	var out := (skin_at(kind, d[0], w + 0.04) - skin_at(kind, d[0], w - 0.04)).cross(skin_at(kind, d[0] + 0.3, w) - skin_at(kind, d[0] - 0.3, w)).normalized()
+	if out.dot(Vector3(p.x, p.y, 0.0)) < 0.0:
+		out = -out
+	var one := out.cross(Vector3.BACK).normalized()
+	var two := one.cross(out)
+	var uv := Vector2(d[0] / k.length, fposmod(d[1], 1.0) * BODY_ROWS / ROWS)
+	var top := _put(p + out * d[2] * 0.5, out, uv)
+	var first := _v.size()
+	for ring in 2:
+		var a := 0.75 if ring == 0 else 1.45
 		for j in 8:
-			var e := (j + 1) % 8
-			_facing(top, first + j, first + e, out)
-			_facing(first + j, first + 8 + j, first + 8 + e, out)
-			_facing(first + j, first + 8 + e, first + e, out)
+			var to := one * cos(TAU * j / 8.0) + two * sin(TAU * j / 8.0)
+			# Along the body and round it, in the skin's own points.
+			_put(p + to * d[2] * sin(minf(a, PI * 0.5)) + out * d[2] * (0.5 * cos(a) - (0.1 if ring == 1 else 0.0)), out * cos(a) + to * sin(a),
+				uv + Vector2(to.z * d[2] / k.length, 0.0))
+	for j in 8:
+		var e := (j + 1) % 8
+		_facing(top, first + j, first + e, out)
+		_facing(first + j, first + 8 + j, first + 8 + e, out)
+		_facing(first + j, first + 8 + e, first + e, out)
 
 
 ## A face seen from where `out` looks, whichever way round its points come.
@@ -223,17 +279,27 @@ func _facing(a: int, b: int, c: int, out: Vector3) -> void:
 
 
 ## All of it once more, inside out: the dark line round it.
-func _outline() -> void:
+func _outline(kind: String) -> void:
 	var n := _v.size()
 	_v.append_array(_v.duplicate())
 	_n.append_array(_n.duplicate())
 	_uv.append_array(_uv.duplicate())
-	for i in n:
+	var faces := _i.size()
+	for from in range(0, n, 1500):
+		_left.append(_line_points.bind(from, mini(from + 1500, n)))
+	for from in range(0, faces, 3000):
+		_left.append(_line_faces.bind(from, mini(from + 3000, faces), n))
+	_left.append(_finish.bind(kind))
+
+
+func _line_points(from: int, to: int) -> void:
+	for i in range(from, to):
 		_part.append(_part[i] + Vector2(0.0, OUTLINE))
-	var inside := PackedInt32Array()
-	for i in range(0, _i.size(), 3):
-		inside.append_array([_i[i] + n, _i[i + 2] + n, _i[i + 1] + n])
-	_i.append_array(inside)
+
+
+func _line_faces(from: int, to: int, n: int) -> void:
+	for i in range(from, to, 3):
+		_i.append_array([_i[i] + n, _i[i + 2] + n, _i[i + 1] + n])
 
 
 ## A thin blade between the outlines `fore` and `aft` (each its points from the root to the tip), `thick` at its root; `skin` gives the

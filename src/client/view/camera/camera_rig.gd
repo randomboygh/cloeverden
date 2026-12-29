@@ -288,6 +288,14 @@ var _whole_scale := 1.0
 ## How fast the camera goes along with `follow` (a share a second), and how large a share the picture may back off.
 const FOLLOW_PACE := 12.0
 const BACK_OFF := 0.82
+## What a whale near by does with the camera (WhaleView): the picture drawn `back` times as large besides, down to BACK_FAR.
+const BACK_FAR := 0.5
+var back := 1.0
+## And the camera moved toward it (the screen plane), so that both are in the picture.
+var lean := Vector2.ZERO
+## `zoom` before `back` came into it, and how far that may go down this time (set_zoom).
+var _asked := 1.0
+var _least := 1.0
 
 var first_person := false
 ## The vertical angle of the perspective view in degrees (Settings.perspective), 0 off.
@@ -858,7 +866,7 @@ func _reel_room(player, aside: Vector3) -> float:
 ## Starts or stops the drift of a view left alone: the culling boxes then hold the views
 ## all round, as for a smooth turn; on any input the view glides to the nearest step.
 func _drowse(_delta: float) -> void:
-	var drift := drift_rate() > 0.0
+	var drift := drift_rate() > 0.0 and back > 0.999
 	if drift == _drifting:
 		return
 	_drifting = drift
@@ -1035,11 +1043,26 @@ func on_screen_resized() -> void:
 ## time (BACK_OFF at the most): the image is made larger by no more than that needs.
 func set_zoom(to: float, least := BACK_OFF) -> void:
 	least = maxf(least, BACK_OFF)
-	to = maxf(to, least)
+	_asked = maxf(to, least)
+	_least = least if _asked < 0.999 else 1.0
+	_zoom_picture()
+
+
+## Draws the camera back, `part` 0 (not at all) to 1: by whole pixels of the screen where the picture's are several wide, so that they
+## are all alike once it stands still. Not in the first person, nor seen from behind.
+func draw_back(part: float) -> void:
+	var far := maxf(BACK_FAR, ceilf(_whole_scale * BACK_FAR - 0.1) / _whole_scale) if _whole_scale >= 2.0 else BACK_FAR
+	back = lerpf(1.0, far, part) if not perspective else 1.0
+	_zoom_picture()
+
+
+func _zoom_picture() -> void:
+	var to := _asked * back
 	if is_equal_approx(to, zoom):
 		return
 	zoom = to
 	var spare := Vector2i.ZERO
+	var least := _least * (BACK_FAR if back < 0.999 else 1.0)
 	if zoom < 0.999:
 		var screen: Vector2 = game.get_viewport().get_visible_rect().size
 		spare = Vector2i((screen / _whole_scale * (1.0 / least - 1.0) * 0.5).ceil())
@@ -1146,7 +1169,7 @@ func update(delta: float) -> void:
 		target = PixelView.screen_plane(follow)
 		reeled = Vector2.ZERO
 	else:
-		target += aside
+		target += aside + lean
 	cam_target = cam_target.lerp(target, minf(1.0, delta * (FOLLOW_PACE if follow.is_finite() else 6.0)))
 	# The reel's swing rides on the eased line of the walk, not eased itself: in time with the figure (the owner's pick 2026-12-18).
 	cam_reeled = reeled

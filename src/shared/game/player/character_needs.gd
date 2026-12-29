@@ -316,6 +316,17 @@ func eat(i: int) -> bool:
 		if cured:
 			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		return true
+	if Items.masks(id) > 0.0:
+		# Rubbed on, over a bit that is left of the last.
+		var a_second: float = clock.days(1.0) if clock != null else 0.0
+		if a_second <= 0.0 or vitals.masked > MASK_AGAIN * Items.masks(id) / a_second:
+			nag("masked", "[the_scent_still_holds]")
+			return false
+		vitals.masked = minf(Vitals.MASKED_MOST, Items.masks(id) / a_second)
+		sources["masked"] = s[0]
+		inventory.use_slot(i, 1)
+		say("[beasts_do_not_scent_you]")
+		return true
 	if Items.holds(id) > 0 and Items.drink(id) > 0.0 and Items.calm(id) <= 0.0 and Items.fortify(id) <= 0.0:
 		return _drink_vessel(i)
 	# A drink is what quenches more than it feeds (a tea, kvass, beer): drunk, any food in it eaten too.

@@ -24,14 +24,14 @@ const GOOD := 1
 const BAD := -1
 const PLAIN := 0
 ## The keys a state may have; an article of «Книга знаний» names those it explains (`states` of a `guide` record).
-const KEYS := ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "visions", "spores", "drunk", "ill", "cold", "chilled",
+const KEYS := ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "masked", "visions", "spores", "drunk", "ill", "cold", "chilled",
 	"sleep", "food", "water", "breath", "load", "feel", "swimming", "clothes", "fire", "fireside", "bath", "roof", "wet", "toil"]
 ## Degrees a part of the weather must give to be shown on its own.
 const SHOWN_DEGREES := 1
 ## Wetter than this is shown (as VitalsPanel.WET_SHOWN).
 const WET_SHOWN := 0.05
 ## The item field each timed effect comes from, for a picture when its thing is not known.
-const FIELDS := {"gold": "fortify", "warm": "warms", "vigor": "vigor", "calm": "calm", "visions": "visions", "mend": "heal_time", "drunk": "strong"}
+const FIELDS := {"gold": "fortify", "warm": "warms", "vigor": "vigor", "calm": "calm", "masked": "masks", "visions": "visions", "mend": "heal_time", "drunk": "strong"}
 
 
 ## The states of character `who` (the client's copy), in a fixed order: timed effects,
@@ -92,6 +92,9 @@ static func _timed(who, v, out: Array) -> void:
 	if v.calm > 0.0:
 		out.append(state("calm", GOOD, _picture(who, "calm", "sleep"), "", "[fx_calm]", [Lang.f("[fx_calm_does]", [str(Vitals.CALM_SLEEP)])],
 			v.calm, _source(who, "calm")))
+	if v.masked > 0.0:
+		out.append(state("masked", GOOD, _picture(who, "masked", "sleep"), "", "[fx_masked]", [Lang.t("[fx_masked_does]")],
+			v.masked, _source(who, "masked")))
 	if v.visions > 0.0:
 		out.append(state("visions", PLAIN, _picture(who, "visions", "sleep"), "", "[fx_visions]", [Lang.t("[fx_visions_does]")],
 			v.visions, _source(who, "visions")))

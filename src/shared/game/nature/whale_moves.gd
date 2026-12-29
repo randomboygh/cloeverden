@@ -3,15 +3,23 @@ extends RefCounted
 ## flippers and flukes are held, when it blows and splashes. The body follows the way its head took through the water, so its back rolls
 ## through the surface from the blowholes to the tail; the stroke of the flukes runs along all of it, faint at the head.
 ## A course: {at (Vector2), way (radians), bend (radians a unit), size, length (units), kind, acts: [[what, where along it]…]}, the acts BREATH, DIVE,
-## LEAP by the distance the head has gone.
+## LEAP, UNDER by the distance the head has gone. With `till` (units) it comes up out of the deep where the course begins, too deep to be seen
+## there, and is as deep again by `till`: nothing is left to see of it a length later (over).
 
-enum {BREATH, DIVE, LEAP}
+enum {BREATH, DIVE, LEAP, UNDER}
 const NODES := 17
+## By kind how long the first one of it is, in world units (WhaleModel.KINDS has it in pixels).
+const LONG := {"humpback": 6.25, "sperm": 7.0}
 ## A larger one goes by the same moves, as many times larger, and slower by the root of it, as a great weight does (`slow`).
 ## World units a second it swims, and how deep its spine lies under the surface between two breaths.
 const PACE := 1.35
 const DEEP := 1.35
 const GONE := 5.0
+## Nothing of it is seen with its spine so deep, and over how much of its length it goes there.
+const SUNK := 2.2
+const SINKS := 0.5
+## How deep its spine is as it goes under a boat, seen from it as a shadow.
+const UNDER_DEEP := 0.95
 ## Half the length of the rise to a breath (shares of its length).
 const RISE := 0.62
 ## Seconds a leap takes from its last strokes under the water till it swims on.
@@ -49,7 +57,18 @@ static func depth(c: Dictionary, u: float) -> float:
 					# Over the top of the arch and down.
 					var top: float = deep + 0.12 * c.size
 					y += top - (GONE * c.size - deep + top) * smoothstep(0.0, 0.85, x) - 0.6 * c.size * x * x
+			UNDER:
+				y += (deep - UNDER_DEEP * c.size) * _bump(x / 0.9)
+	if c.has("till"):
+		var far: float = SINKS * c.length
+		var hid := maxf(1.0 - smoothstep(0.0, far, u), smoothstep(c.till - far, c.till, u))
+		y = lerpf(y, minf(y, -SUNK * c.size), hid)
 	return y
+
+
+## Whether nothing is left to see of the whale of course `c` (one with `till`) at `t` seconds.
+static func over(c: Dictionary, t: float) -> bool:
+	return t * pace_of(c) > c.till + c.length
 
 
 static func ground(c: Dictionary, u: float) -> Vector2:
