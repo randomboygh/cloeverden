@@ -3,9 +3,9 @@
 CI's `release` job runs it on main after every job passed. The release is the version the game shows,
 <stage>.<PR> (tools/build_info.py), tagged `v<stage>.<PR>` on the merged commit. Its notes are the
 «What's new» lines of every pull request merged since the last release's tag (the squash merges'
-subjects end with "(#N)"), grouped by kind, in English and then in Russian, with the downloads and a
-link comparing the two tags. With no release before, the notes start where the stage began (the
-commit that set application/config/version in project.godot).
+subjects end with "(#N)"), grouped by kind, in English only (the game shows the other languages from
+build_info.json), with the downloads and a link comparing the two tags. With no release before, the
+notes start where the stage began (the commit that set application/config/version in project.godot).
 
     python3 tools/release_notes.py out.md   (GITHUB_TOKEN, GITHUB_REPOSITORY; a checkout with history and tags)
 
@@ -28,11 +28,11 @@ PR_OF = re.compile(r"\(#(\d+)\)\s*$")
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 # The kinds as build_info.py names them, in the order the notes show them.
 SECTIONS = [
-    ("new", "New", "Новое"),
-    ("better", "Improved", "Улучшено"),
-    ("fix", "Fixed", "Исправлено"),
-    ("fast", "Optimized", "Оптимизировано"),
-    ("inside", "Core", "Ядро"),
+    ("new", "New"),
+    ("better", "Improved"),
+    ("fix", "Fixed"),
+    ("fast", "Optimized"),
+    ("inside", "Core"),
 ]
 LIMIT = 120000  # characters: a release body holds 125000
 
@@ -88,26 +88,23 @@ def pull(repo: str, token: str, number: int) -> dict:
 
 def notes(repo: str, prs: list, tag: str, previous: str, version: str) -> str:
     """prs: [(number, title, changes)] the newest first, changes as build_info.lines_of gives them."""
-    out = []
-    for lang, head in (("en", "What's new"), ("ru", "Что нового")):
-        part = []
-        for kind, en, ru in SECTIONS:
-            items = []
-            for number, title, changes in prs:
-                for c in changes:
-                    if c["kind"] != kind:
-                        continue
-                    text = c["texts"].get(lang) or c["texts"].get("en") or c["text"]
-                    items.append(f"- {text} (#{number})")
-            if items:
-                part.append(f"### {en if lang == 'en' else ru}\n\n" + "\n".join(items))
-        silent = [f"- {title} (#{number})" for number, title, changes in prs if not changes]
-        if silent and lang == "en":
-            part.append("### Other pull requests\n\n" + "\n".join(silent))
-        if part:
-            out.append(f"## {head}\n\n" + "\n\n".join(part))
-    if not out:
-        out.append("## What's new\n\nNothing a player sees.")
+    part = []
+    for kind, head in SECTIONS:
+        items = []
+        for number, title, changes in prs:
+            for c in changes:
+                if c["kind"] != kind:
+                    continue
+                # A change with no English line goes by its pull request's title.
+                item = f"- {c['texts'].get('en') or title} (#{number})"
+                if item not in items:
+                    items.append(item)
+        if items:
+            part.append(f"### {head}\n\n" + "\n".join(items))
+    silent = [f"- {title} (#{number})" for number, title, changes in prs if not changes]
+    if silent:
+        part.append("### Other pull requests\n\n" + "\n".join(silent))
+    out = ["## What's new\n\n" + ("\n\n".join(part) if part else "Nothing a player sees.")]
     name = re.search(r'^config/name="([^"]+)"', open("project.godot", encoding="utf-8").read(), re.MULTILINE)
     name = name.group(1) if name else "Cloeverden"
     out.append(
