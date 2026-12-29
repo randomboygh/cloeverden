@@ -123,8 +123,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - With the setting `pools` 1 (new worlds, folder letter `q`; 0 — old ones) a hot spring's columns are laid out as
   `POOL_SPOT` too and judged by the same `_swamp_pools`: its water is level, with banks and islets where the ground
   goes up, where in old worlds each column's water lay at its own ground's height and fell in steps from one to the
-  next. It is not in `UpdateWorld.LAND`: no reason of its own to offer an old world the update. Test
-  `volcanic_test._test_level_pools`.
+  next. Test `volcanic_test._test_level_pools`.
 - With the setting `springs` 1 (new worlds, folder letter `f`; 0 — old ones; backlog 2н.7) each `SPRING_GRID` square
   has one spot (`spring_spot`, a hash, kept `SPRING_CLEAR` / `SPRING_CLEAR_SOUTH` from the square's edges) where a
   spring may rise with its biome's `spring_chance` (+`SPRING_WOODS` on a wooded mountainside, `WOODS`). `_springs`
