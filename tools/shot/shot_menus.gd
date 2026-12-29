@@ -105,6 +105,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				list._pick(posmod(int(shot.world_pick), list.worlds.size()))
 			for i in 150:
 				await process_frame
+			if shot.get("update", false):
+				# «Обновить мир» of the world picked.
+				list.update()
+				for i in 10:
+					await process_frame
 			if shot.get("hand", false):
 				# «Передать мир» of the world picked.
 				list._hand_over(list.worlds[list.picked])
