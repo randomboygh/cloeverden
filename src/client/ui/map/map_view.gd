@@ -45,8 +45,9 @@ const TAP_SLOP := 6.0
 ## Seconds a finger or the mouse's left button is held still on the map to call the team there
 ## (a call «Сюда», Team.call_here; queue 2ж item 5); the ring that fills under it shows after
 ## HOLD_SHOW of them.
-const HOLD_CALL := 0.5
-const HOLD_SHOW := 0.12
+const Press := preload("res://src/client/common/press.gd")
+const HOLD_CALL := Press.HOLD_MS / 1000.0
+const HOLD_SHOW := Press.RING_MS / 1000.0
 ## The scale bar is no longer than this.
 const SCALE_WIDTH := 72
 ## Room for the scale bar's number, right of it.
@@ -633,7 +634,7 @@ func _hold_step() -> void:
 		_held_done = true
 		_top.queue_redraw()
 		if minimap.team.call_here(Vector2i(cell_at(_press_at).floor())) and game != null:
-			Vibration.buzz(game, 20)
+			Vibration.buzz(game, Press.BUZZ_MS)
 
 
 ## A tap at `p`: closes the marker's window when one is open, else opens it for the
@@ -979,8 +980,7 @@ func _draw_top(l: Control) -> void:
 		var held := (Time.get_ticks_msec() - _hold_from) / 1000.0
 		if held >= HOLD_SHOW:
 			var share := clampf((held - HOLD_SHOW) / (HOLD_CALL - HOLD_SHOW), 0.0, 1.0)
-			l.draw_arc(_press_at, 15.0, 0.0, TAU, 32, Color(UiStyle.DARK_INK, 0.6), 5.0)
-			l.draw_arc(_press_at, 15.0, -PI / 2.0, -PI / 2.0 + TAU * share, 32, UiStyle.TEAM, 3.0)
+			Press.draw_ring(l, _press_at, share, UiStyle.TEAM)
 	var r := 1.0 + clampi(zoom_index - 2, 0, 4)
 	minimap.draw_mates(l, rect, centre, zoom(), true, r)
 	minimap.draw_calls(l, rect, centre, zoom(), 2)

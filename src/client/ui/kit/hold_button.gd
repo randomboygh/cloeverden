@@ -8,6 +8,7 @@ extends Button
 ## (the HUD), and hears `tapped` in place of `pressed`, which a hold ends with too.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Press := preload("res://src/client/common/press.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const ButtonTips := preload("res://src/client/ui/kit/button_tips.gd")
@@ -18,7 +19,7 @@ signal tapped
 signal chosen(i: int)
 
 ## How long a finger rests on the button before its list opens, ms (as the hotbar's hands, HandTools).
-const HOLD_MS := 350
+const HOLD_MS := Press.HOLD_MS
 ## The room between the button and its list, UI px.
 const GAP := 4
 
@@ -60,6 +61,7 @@ func _gui_input(event: InputEvent) -> void:
 	var real: bool = event.device != InputEvent.DEVICE_ID_EMULATION
 	if event is InputEventScreenTouch or event is InputEventMouseButton and real and event.button_index == MOUSE_BUTTON_LEFT:
 		_finger = -1
+		Press.end(self)
 		if event.pressed and not disabled:
 			_used = list != null
 			if list != null:
@@ -68,10 +70,12 @@ func _gui_input(event: InputEvent) -> void:
 				_finger = event.index if event is InputEventScreenTouch else HoldList.MOUSE
 				_down_at = event.position
 				_down_ms = Time.get_ticks_msec()
+				Press.begin(self, get_global_transform_with_canvas() * event.position)
 		set_process(_finger != -1)
 	elif (event is InputEventScreenDrag or event is InputEventMouseMotion and real) and _finger != -1 \
-			and event.position.distance_to(_down_at) > ButtonTips.HOLD_SLIP:
+			and event.position.distance_to(_down_at) > Press.SLIP:
 		_finger = -1
+		Press.end(self)
 		set_process(false)
 
 
@@ -80,7 +84,9 @@ func _process(_delta: float) -> void:
 		var finger := _finger
 		_finger = -1
 		open()
+		Press.end(self)
 		if list != null:
+			Press.done(self, layer.get("game"))
 			_used = true
 			list.follow(finger, self)
 	if _finger == -1:

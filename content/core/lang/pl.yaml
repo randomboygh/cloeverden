@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Grzyby (dowolne)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nLPM weź, przeciągnij, by przestawić, dwuklik, by obrócić"
+"[lmb_turn_drag_hold_menu]": "%s\nLPM obróć, przeciągnij, by przestawić, przytrzymaj, by otworzyć menu"
 "[lmb_take]": "%s\nLPM weź"
 "[lmb]": "%s\nLPM %s"
 "[go_to_sleep_n2]": "idź spać"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Naciśnij jeszcze raz, by usunąć wszystkie plany w pobliżu"
 "[press_for_the_next_shape]": "%s (naciśnij: następna figura)"
 "[press_for_the_next_form]": "%s (naciśnij: następny kształt)"
-"[double_tap_a_slopes_blueprint_to]": "Stuknij dwukrotnie plan pojedynczego skosu lub schodów, by go obrócić (%s)"
+"[tap_a_slopes_blueprint_to]": "Stuknij plan pojedynczego skosu lub schodów, by go obrócić (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Skosy i stopnie rysuje się linią, płaszczyzną lub kwadratem"
 "[height_floor_walls_cube_with]": "Wysokość: podłoga %s, ściany %s, sześcian %s (z podłogą i sufitem)"
 "[replacing_the_material_press_to]": "Zamiana materiału: pociągnięcie zaznacza zbudowane bloki do przebudowy z bloku w ręce (przytrzymaj, by rysować)"

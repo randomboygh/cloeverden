@@ -339,7 +339,7 @@ const PLAN := "plan"
 ## Takes the blueprint's ghost off every cell near the player: [] (Plans.clear).
 const PLAN_CLEAR := "plan_clear"
 ## Turns the slopes and stairs of the ghost column at a cell a quarter (the build mode's
-## double tap on a ghost slope): [cell] (Plans.turn_form).
+## tap on a ghost slope): [cell] (Plans.turn_form).
 const PLAN_TURN := "plan_turn"
 ## Sets the ghost of a thing of the bag into the blueprint where it would be set down (the
 ## build mode with things set down by the blueprint, the user's picks of 2026-11-26): [item,

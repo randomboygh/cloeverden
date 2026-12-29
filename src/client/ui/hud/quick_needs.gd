@@ -15,14 +15,15 @@ const Vitals := preload("res://src/shared/game/player/vitals.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const VitalsPanel := preload("res://src/client/ui/hud/vitals_panel.gd")
+const Press := preload("res://src/client/common/press.gd")
 const ButtonTips := preload("res://src/client/ui/kit/button_tips.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 
 ## The needs in their order, each with its tip.
 const NEEDS := {"satiety": "[eat]", "water": "[drink]", "energy": "[go_to_sleep]"}
 ## How long a press must last to open the list, ms; how far the finger may slip meanwhile.
-const HOLD_MS := 350
-const HOLD_SLIP := 10.0
+const HOLD_MS := Press.HOLD_MS
+const HOLD_SLIP := Press.SLIP
 ## The most rows of the list (its rows' look: HoldList).
 const LIST_ROWS := 8
 ## Seconds between two bites or gulps the body takes by itself.
@@ -136,13 +137,16 @@ func _press(what: String, finger: int, at: Vector2) -> void:
 		return
 	close_list()
 	if what != "energy":
+		Press.begin(self, get_viewport_transform() * at)
 		get_tree().create_timer(HOLD_MS / 1000.0, true).timeout.connect(_held.bind(_turn))
 
 
 func _held(turn: int) -> void:
 	if turn == _turn and _down != "":
 		open_list(_down)
+		Press.end(self)
 		if list != null:
+			Press.done(self, game)
 			list.follow(HoldList.MOUSE if _finger == -2 else _finger, _parts[_down])
 
 
@@ -150,6 +154,7 @@ func _let_go(what: String, b: Control, at: Vector2) -> void:
 	_down = ""
 	_finger = -1
 	_turn += 1
+	Press.end(self)
 	_light()
 	# An open list follows the finger itself (HoldList): its row, off it, or the list stays.
 	if list != null:

@@ -266,6 +266,11 @@ func _fighting(id: int) -> bool:
 	return game.duel != null and game.duel.against(id) or game.team != null and game.team.fight > 0
 
 
+## Whether a tap on player `id` strikes them: in a duel or a fight with them, with a weapon or a tool that may fight.
+func at_war(id: int) -> bool:
+	return (shoots() or _melee_reach() > 0.0) and _fighting(id) and not _spared(id)
+
+
 ## How far the hand in use locks on (melee): MELEE_LOCK with a sword or a knife, TOOL_LOCK with a tool that may fight, 0
 ## with anything else.
 func _melee_reach() -> float:

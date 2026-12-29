@@ -238,7 +238,7 @@ const DEFAULTS := {
 	"auto_sharpen": false,
 	"auto_torch": false,
 	"auto_bandage": false,
-	# «Идти следом» on the card of another player (PersonCard, FollowWalk).
+	# «Идти следом» on the card of another player (PersonMenu, FollowWalk).
 	"follow_player": true,
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).

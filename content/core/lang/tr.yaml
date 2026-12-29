@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Mantarlar (herhangi)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nSol tık al, taşımak için sürükle, döndürmek için çift tık"
+"[lmb_turn_drag_hold_menu]": "%s\nSol tık döndür, taşımak için sürükle, menü için basılı tut"
 "[lmb_take]": "%s\nSol tık al"
 "[lmb]": "%s\nSol tık %s"
 "[go_to_sleep_n2]": "uyu"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Yakındaki tüm planları kaldırmak için yine bas"
 "[press_for_the_next_shape]": "%s (bas: sonraki şekil)"
 "[press_for_the_next_form]": "%s (bas: sonraki biçim)"
-"[double_tap_a_slopes_blueprint_to]": "Tek başına bir eğimin ya da merdivenin planını çevirmek için çift dokun (%s)"
+"[tap_a_slopes_blueprint_to]": "Tek başına bir eğimin ya da merdivenin planını çevirmek için dokun (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Eğimler ve basamaklar çizgi, düzlem ya da kareyle çizilir"
 "[height_floor_walls_cube_with]": "Yükseklik: zemin %s, duvarlar %s, küp %s (zemin ve tavanla)"
 "[replacing_the_material_press_to]": "Malzeme değiştirme: bir fırça darbesi, elindeki bloğun yerine yeniden yapılacak inşa edilmiş blokları işaretler (çizmek için bas)"

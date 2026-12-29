@@ -217,7 +217,7 @@ func _test_flights() -> void:
 	_check(sorted.fit.size() == 10 and sorted.hanging.is_empty(), "and its hanging cells are not told as uneven ground")
 
 
-## A double tap on the ghost of a slope turns it (Plans.turn_form, the user's pick of
+## A tap on the ghost of a slope turns it (Plans.turn_form, the user's pick of
 ## 2026-11-26 in place of the turn button): every formed cell of the column joined to the
 ## cell tapped turns a quarter, the copies hear of it; a column of cubes, one out of reach
 ## and one apart over a gap do not.

@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Setas (cualquiera)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nClic izq. tomar, arrastrar para mover, doble clic para girar"
+"[lmb_turn_drag_hold_menu]": "%s\nClic izq. girar, arrastrar para mover, mantener para el menú"
 "[lmb_take]": "%s\nClic izq. tomar"
 "[lmb]": "%s\nClic izq. %s"
 "[go_to_sleep_n2]": "dormir"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Pulsa otra vez para quitar todos los planos cercanos"
 "[press_for_the_next_shape]": "%s (pulsa para la siguiente figura)"
 "[press_for_the_next_form]": "%s (pulsa para la siguiente forma)"
-"[double_tap_a_slopes_blueprint_to]": "Toca dos veces el plano de una pendiente o escalera suelta para girarla (%s)"
+"[tap_a_slopes_blueprint_to]": "Toca el plano de una pendiente o escalera suelta para girarla (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Las rampas y escalones se dibujan con línea, plano o cuadrado"
 "[height_floor_walls_cube_with]": "Altura: suelo %s, paredes %s, cubo %s (con suelo y techo)"
 "[replacing_the_material_press_to]": "Reemplazo de material: un trazo marca los bloques construidos que se reconstruirán con el bloque en la mano (pulsa para dibujar)"

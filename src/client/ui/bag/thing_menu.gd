@@ -1,14 +1,13 @@
-extends "res://src/client/ui/kit/tap_card.gd"
-## The card of a thing a finger was held on (ThingPress; decision 293, the user's pick of 2026-12-25), over the finger (TapCard):
-## one set down, a raft or a boat, or what lies on the ground. In its head its picture and name (with its maker's), under it how
-## full it is, then a button across the card for everything that can be done with it (`rows`): first what a tap does
-## (Gathering.act_of); then a thanks to another player who set it down (Thanks); of a chest the bag spread over the chests near, of a fire its fuel and putting it out, of a boat
-## its cargo, of one's own post the page of its land, of a case or a trophy board taking off the insect or the fish under the
-## finger; then, for a thing set down, moving it in the build mode; and last, for all that goes there (Placed.goes_into_bag;
-## the user's ask of 2026-12-25), taking it into the bag. One's own post there frees its land, so its button asks for a second
-## press. What the land keeps from the player is not offered. A thing far off is walked up to first (Controls.do_at).
-## It is written anew as the thing changes, and closes by itself after SHOW_TIME seconds, by its buttons, by the next tap on
-## the world, as a mode or a window opens, or when the thing is gone.
+extends "res://src/client/ui/kit/hold_menu.gd"
+## The menu of a thing a finger was held on (ThingPress; decision 293, a menu in place of a card since the user's pick of
+## 2026-12-29), by the finger (HoldMenu): one set down, a raft or a boat, or what lies on the ground. In its head its picture
+## and name (with its maker's) and how full it is, then a row for everything that can be done with it (`rows`): first, amber,
+## what a tap does (Gathering.act_of); then a thanks to another player who set it down (Thanks); of a chest the bag spread
+## over the chests near, of a fire its fuel and putting it out, of a boat its cargo (sitting in it, going ashore first), of
+## one's own post the page of its land, of a case or a trophy board taking off the insect or the fish under the finger; then,
+## for a thing set down, moving it in the build mode; and last, for all that goes there (Placed.goes_into_bag; the user's ask
+## of 2026-12-25), taking it into the bag. One's own post there frees its land, so its row asks for a second press. What the
+## land keeps from the player is not offered. A thing far off is walked up to first (Controls.do_at).
 
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
@@ -16,82 +15,52 @@ const Placed := preload("res://src/shared/game/placed/placed.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
-const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
-## Seconds the card shows, and how often the thing is looked at again, ms.
-const SHOW_TIME := 10.0
-const LOOK_EVERY := 500
-## How long a button that asks first waits for its second press, seconds.
-const ASK_WAIT := 4.0
+## The icon of each row but the first, and of the first by its word (Gathering.act_of; else OTHERWISE).
+const ICONS := {"thank": "m_heart", "ashore": "m_off", "cargo": "chest", "land": "m_flag", "spread": "to_chest_all", "light": "m_fire",
+	"feed": "m_fuel", "put_out": "m_drop", "off": "act_take", "move": "m_move", "take": "take", "unclaim": "take", "apart": "hammer"}
+const TAPS := {"[take_n2]": "act_take", "[refuel_n2]": "m_fuel", "[read_n2]": "book", "[notes_n2]": "book", "[books_n2]": "book",
+	"[look_at_the_card]": "eye", "[mirror_n2]": "eye", "[go_to_sleep_n2]": "m_sleep", "[not_sleepy_n2]": "m_sleep", "[sit_down_n2]": "m_sit",
+	"[put_out_n2]": "m_drop", "[light_n2]": "m_fire", "[set_on_the_table_n2]": "act_place", "[set_on_the_shelf_n2]": "act_place",
+	"[hang_trophy_n2]": "act_hang", "[pin_insect_n2]": "act_hang", "[hang_the_wreath_n2]": "act_hang", "[craft_n2]": "hammer", "[mark_the_land]": "m_flag",
+	"[see_whose_land]": "m_flag", "[draw_water_n2]": "m_drop", "[drink_n2]": "act_drink", "[fill_n2]": "m_drop", "[pour_in_n2]": "m_drop",
+	"[take_the_sap_n2]": "m_drop", "[the_sap_runs_n2]": "m_drop", "[read_the_weather_n2]": "eye", "[read_the_time_n2]": "clock"}
+const OTHERWISE := "act_take"
 
-## The thing whose card it is (Gathering.target_at), {} while closed, and its item.
+## The thing whose menu it is (Gathering.target_at), {} while closed, and its item.
 var target := {}
 var _item := ""
-var _looked_at := 0
-## What the card is made for: its buttons (the first word of each of `rows`), and whether there is a line over them.
-var _made_for := []
-var _buttons: Array[Button] = []
-var _asks := TwoTap.new(ASK_WAIT)
+## The thing of the menu closed last: its row is done after that.
+var _was := {}
 
 
-## Opens the card of `thing` over `screen_pos` (screen pixels).
-func show_thing(thing: Dictionary, screen_pos: Vector2) -> void:
+## Opens the menu of `thing` at `screen_pos` (screen pixels), the finger `finger` still down on it (-1 none).
+func show_thing(thing: Dictionary, screen_pos: Vector2, finger := -1) -> void:
 	target = thing
 	_item = game.gathering.item_of(thing)
-	_made_for = []
-	_asks.disarm()
-	_write()
-	_open(screen_pos, SHOW_TIME)
+	open_menu(screen_pos, finger)
 
 
 func close() -> void:
 	super()
+	if not target.is_empty():
+		_was = target
 	target = {}
 
 
-func _process(delta: float) -> void:
-	super(delta)
-	if not visible or Time.get_ticks_msec() - _looked_at < LOOK_EVERY:
-		return
+func stands() -> bool:
 	target = game.gathering.still(target, _item)
-	if target.is_empty() or game.controls.mode().on:
-		close()
-	else:
-		_write()
-
-
-## Says what the thing is and what can be done with it now. The card is made anew only when it has other buttons: a finger may
-## be on one.
-func _write() -> void:
-	_looked_at = Time.get_ticks_msec()
-	var now := rows()
-	var line := facts()
-	var made_for := now.map(func(r: Array) -> String: return r[0]) + [line != ""]
-	if made_for != _made_for:
-		_made_for = made_for
-		_clear()
-		card = AskCard.new(picture(), title(), line)
-		add_child(card)
-		_buttons.clear()
-		for r: Array in now:
-			_buttons.append(card.action(r[1], _press.bind(r[0])))
-			if r[0] == "thank":
-				_buttons[-1].icon = UiStyle.icon("heart")
-		if visible:
-			card.minimum_size_changed.connect(_fit)
-			_fit()
-	for i in now.size():
-		_buttons[i].text = now[i][1]
-		_buttons[i].disabled = not now[i][2]
-	card.head().text = title()
-	if line != "":
-		card.sub().text = line
+	return not target.is_empty()
 
 
 # --- What it says -------------------------------------------------------------------------
+
+
+func head() -> Array:
+	return [picture(), title(), facts()]
 
 
 ## The thing's name, with its maker's; how many of them lie there. Of a table the table's, whatever stands on it.
@@ -151,9 +120,30 @@ static func _full(words: String, store) -> String:
 	return Lang.f(words, [store.slots.filter(func(s) -> bool: return s != null).size(), store.slots.size()])
 
 
-## What can be done with the thing: [what (_do), the button's words, whether it can be done now] each.
 func rows() -> Array:
+	return offers().map(func(r: Array) -> Dictionary:
+		return {"id": r[0], "icon": _icon_of(r[0]), "text": r[1], "off": not r[2], "main": r[0] == "tap", "asks": r[0] == "unclaim",
+			"stays": r[0] == "feed"})
+
+
+func _icon_of(what: String) -> String:
+	if what != "tap":
+		return ICONS[what]
+	if target.has("vessel"):
+		return "boat"
+	var word: String = game.gathering.act_of(target)[1]
+	return "act_open" if word in ["[open]", "[close_n2]"] else TAPS.get(word, OTHERWISE)
+
+
+## What can be done with the thing: [what (_do), the row's words, whether it can be done now] each.
+func offers() -> Array:
 	var out := []
+	if target.has("vessel") and target.vessel == game.character.vessel:
+		# Sitting in it: nobody takes it up or gets in.
+		out.append(["ashore", "[leave_the_boat]", true])
+		if not game.boats.store_of(target.vessel).is_empty():
+			out.append(["cargo", "[open_the_cargo]", true])
+		return out
 	var act: Array = game.gathering.act_of(target)
 	# A straw dummy is struck by a press of its own (Controls.tap).
 	if act[1] != "" and not (target.has("prop") and Placed.trains(target.prop) and not Placed.is_target(target.prop)):
@@ -180,7 +170,7 @@ func rows() -> Array:
 	return out
 
 
-## Adds to `out` (rows) what can be done with placed thing `e` besides what a tap does.
+## Adds to `out` (offers) what can be done with placed thing `e` besides what a tap does.
 func _rows_of(e: Dictionary, out: Array) -> void:
 	var land = game.land
 	var item := Items.get_item(e.item)
@@ -227,19 +217,12 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		out.append(["take", "[take_into_the_bag]", not (Placed.is_fire(e) and e.lit) and Placed.melt_stage(e) == 0])
 
 
-# --- What its buttons do --------------------------------------------------------------------
+# --- What its rows do --------------------------------------------------------------------
 
 
-## Button `what` (rows) pressed. The card stays only for the fire's fuel, given a piece at a time, and for a second press.
-func _press(what: String) -> void:
-	if what == "unclaim" and not _asks.ask(_buttons[_made_for.find(what)]):
-		_until = maxi(_until, Time.get_ticks_msec() + int(ASK_WAIT * 1000.0))
-		return
-	var thing := target
-	var id := _item
-	if what != "feed":
-		close()
-	game.controls.do_at(thing, _do.bind(what, thing, id))
+func act(what: String) -> void:
+	var thing := target if not target.is_empty() else _was
+	game.controls.do_at(thing, _do.bind(what, thing, _item))
 
 
 ## Does `what` with `thing` of item `id`, the hands at it now.
@@ -250,6 +233,8 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 	match what:
 		"tap":
 			game.controls.use_thing(thing)
+		"ashore":
+			game.net.request(Protocol.VESSEL_JUMP, [])
 		"thank":
 			game.thanks.say(thing.prop)
 		"spread":

@@ -858,7 +858,7 @@ func _on_shield_changed(on: bool) -> void:
 
 
 ## Opens the inventory window on the tab «Земля» with the land of boundary post `e`, wherever the player stands (its card,
-## ThingCard).
+## ThingMenu).
 func open_land(e: Dictionary) -> void:
 	var land = game.land
 	if not bag.visible:
@@ -893,6 +893,9 @@ func close_cards() -> void:
 		person.close()
 		animal.close()
 		thing.close()
+		beast.close()
+		build_menu.close()
+		cell_menu.close()
 		sack.close()
 		link_card.close()
 
