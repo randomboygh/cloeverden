@@ -29,7 +29,15 @@ high, its fire hidden inside, no `serves`); the hide for a wall and the framed f
 on a wall like the notice board (`wall`, `Placed.ON_WALL`; models one voxel thick on the cell's north edge). Since 2026-11-29: a bookcase (one cell, two high) and a wide bookcase (2×2), open shelves of books drawn in the model that keep nothing (the user's pick), and a wall shelf (`wall`) with books and a jug. A door
 wreath (an item with `wreath`) held in the hand is hung on a door at a tap (`Placed.swing` → `hang_wreath`): the door
 keeps it (`wreath` in its record and save), Props draws it on the door's first leaf (`_with_wreath`) so it swings with
-the door, and the door taken up gives it back. **Things on a table** (2026-11-29, the manor's additions; the user's
+the door, and the door taken up gives it back. **Shutters** (an item with `shutters`; the user's picks 2026-12-29) are one thing
+for a window of any size: held in the hand and tapped on a window, they are hung on its outside (`Placed._out_side`: the
+side with more open sky, on a tie the one the player stands on; land right "build"); a tap then shuts and opens them
+(`Placed.tap_shutters` by `PROP_OPEN`, right "doors"). The window keeps them as `shutters` {id, dye, back, shut} in its
+record, save and `PROP` (`Placed.shutters_of` checks them), moves with them and gives them back when taken up. Shut, they
+let no light of the sun, moon and fires through (`Placed.lets_light`; `is_window` is true all the same). Their look is
+`src/client/view/models/shutters_look.gd`: the leaves are models of their own by the leaf's size (`<model>_4x8` …
+`_8x16`, a window three wide has a third one shut); open they lie on the wall beside the window, or stand straight out
+where an opening, other shutters or a wall leave no room. **Things on a table** (2026-11-29, the manor's additions; the user's
 picks 1А–4Б): a table and a stone table have `tabletop` (the voxel level of their top) and bear one thing on each of
 their cells; a jug, mugs, bread in a bowl, a vase of flowers and a candlestick (the bundle `tools/tableware`; the vase and the
 bread are made by recipes of `plants/evening_primrose` and `plants/ears`) have `on_table`. Held in the hand, a
@@ -58,6 +66,8 @@ figurines (hare, duck, horse, figure, fox, deer, bear) carved by hand of a log w
 of the lowest first). A tap with a thing for a table in the hand sets it on the lowest free slot of the cell, else
 takes back (or lights) the highest thing there (`Placed.top_slot_for`, also for the hint, `Gathering.top_action`).
 Their models are drawn by `tools/art/voxels/voxel_figurine_art.gd` (side views as letter rows, each of its own wood).
+
+A board for draughts and chess (`board_game`) on a table is opened by a tap, not taken: [board-games.md](board-games.md).
 
 **Snowman** (2026-11-23; the bundle `plants/snowman`) — furniture on one cell rolled by hand from snow (6),
 branches (2), charcoal and a carrot. It is not a voxel model but a flat picture (the item's `picture`:

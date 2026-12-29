@@ -1,0 +1,58 @@
+# The hanging baskets, woven of branches by hand, Gathering 9 (decision 409: comfort comes late): pied of wild flowers, or of the
+# colour of the seeds ("Grass").
+- id: hanging_basket
+  title: "[plants.recipes.hanging_basket]"
+  makes: hanging_basket
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, wild_flowers: 6}
+  time: 8
+- id: hanging_basket_yellow
+  title: "[plants.recipes.hanging_basket_yellow]"
+  makes: hanging_basket_yellow
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds: 4}
+  time: 8
+- id: hanging_basket_white
+  title: "[plants.recipes.hanging_basket_white]"
+  makes: hanging_basket_white
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds_white: 4}
+  time: 8
+- id: hanging_basket_red
+  title: "[plants.recipes.hanging_basket_red]"
+  makes: hanging_basket_red
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds_red: 4}
+  time: 8
+- id: hanging_basket_pink
+  title: "[plants.recipes.hanging_basket_pink]"
+  makes: hanging_basket_pink
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds_pink: 4}
+  time: 8
+- id: hanging_basket_orange
+  title: "[plants.recipes.hanging_basket_orange]"
+  makes: hanging_basket_orange
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds_orange: 4}
+  time: 8
+- id: hanging_basket_violet
+  title: "[plants.recipes.hanging_basket_violet]"
+  makes: hanging_basket_violet
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds_violet: 4}
+  time: 8
+- id: hanging_basket_blue
+  title: "[plants.recipes.hanging_basket_blue]"
+  makes: hanging_basket_blue
+  skill: gather
+  level: 9
+  needs: {resources:branch: 6, moss: 3, materials:cord: 2, flowers_seeds_blue: 4}
+  time: 8

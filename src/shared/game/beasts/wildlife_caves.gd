@@ -288,6 +288,10 @@ func _populate_chunk(key: Vector2i) -> void:
 	super(key)
 
 
+func _halls_here() -> bool:
+	return _mouth_here or _cave_here.any(func(b: int) -> bool: return b != Biomes.NONE)
+
+
 ## A flock that hangs is behind every mouth but one with another flock by it.
 func _families(kind: String, key: Vector2i, n: int) -> int:
 	if not _mouth_here or not AiRules.SPECIES[kind].hangs:

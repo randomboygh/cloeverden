@@ -20,11 +20,13 @@ const Treasure := preload("res://src/shared/game/placed/treasure.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const OwnTreasure := preload("res://src/shared/game/placed/own_treasure.gd")
 const Melody := preload("res://src/shared/game/people/melody.gd")
+const BoardParty := preload("res://src/shared/game/people/board_party.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cheats := preload("res://src/server/cheats.gd")
 const DuelBots := preload("res://src/server/duel_bots.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
@@ -67,9 +69,9 @@ const REVIVE_NEAR := 1.0
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.VESSEL_BOARD, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.CARVE, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.IVY_CUT, Protocol.MIRROR_LOOKS,
-	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
+	Protocol.PROP_PLUCK, Protocol.PHOTO_PRINT, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
 	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.ROPE_THROW,
-	Protocol.BURY, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
+	Protocol.BURY, Protocol.SKETCH, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
@@ -93,7 +95,8 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
 	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK,
-	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ]
+	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ, Protocol.NAME_PLACE, Protocol.UNNAME_PLACE,
+	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding) and to one with a shield up (Guards).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]
@@ -152,6 +155,9 @@ var own_rules := {}
 ## (Server.put_mod: (mod, bytes) -> {"files", "skipped", "error"}).
 var may_author := false
 var author := Callable()
+## Whether the player may take names of the land off (Protocol.UNNAME_PLACE): the server's hosts (Server.is_host, with each
+## message), and in a single game its player (LocalHost).
+var may_host := false
 ## The mod being put (Protocol.MOD_PUT): its id, the pieces it has in all, the bytes so
 ## far and how many came; when the last was taken (seconds).
 var _put_mod := ""

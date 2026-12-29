@@ -9,7 +9,10 @@ extends "res://tests/unit/test_case.gd"
 ## put on a server only by its owner or an author the owner named, in pieces in order and bounds, not too often, and only
 ## as an own mod of that name.
 
+const Landforms := preload("res://src/shared/world/landforms.gd")
+const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -597,8 +600,10 @@ func _test_requests() -> void:
 	_test_requests_name_animal()
 	_test_requests_trade()
 	_test_requests_duel()
+	_test_requests_names()
 	_test_requests_carry()
 	_test_requests_thank()
+	_test_requests_board()
 	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
@@ -883,6 +888,21 @@ func _test_requests_signs() -> void:
 	var far_canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(28, 2, 26))
 	_check(req._rule(Protocol.PAINT, [far_canvas.cell, red]) == false, "a canvas out of reach is not painted")
 	_check(req.PACED.has(Protocol.PAINT), "painting takes the hands' time")
+	# A photo on a canvas of the bag (Protocol.PHOTO_PRINT): a slot and a text not too long; made safe, paid.
+	a.inventory.add("tools:canvas_mini", 1)
+	var clean_at := PhotoPrint.slot_of(a.inventory, "tools:canvas_mini")
+	var photo := "#" + "a1b2c3".repeat(3) + ";" + "1".repeat(64)
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, "#".repeat(Requests.PAINT_MAX + 1)]) == null and req._rule(Protocol.PHOTO_PRINT, [clean_at, 7]) == null
+		and req._rule(Protocol.PHOTO_PRINT, ["0", photo]) == null and req._rule(Protocol.PHOTO_PRINT, [9999, photo]) == null
+		and req._rule(Protocol.PHOTO_PRINT, [clean_at]) == null, "no photo of a text too long, no text or no slot")
+	for dye: String in ["plants:dye_red", "plants:dye_yellow", "plants:dye_blue"]:
+		a.inventory.add(dye, 1)
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, "#nothing;" + "1".repeat(64)]) == false, "nor one of no colours")
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, photo + "\u202e[b]" + "z".repeat(900)]) == true
+		and a.inventory.slots.any(func(s) -> bool: return Inventory.text_of(s) == photo) and a.inventory.count("plants:dye_blue") == 0,
+		"what is put on the canvas is made safe, the dyes paid")
+	a.inventory.remove("tools:canvas_mini", a.inventory.count("tools:canvas_mini"))
+	_check(req.PACED.has(Protocol.PHOTO_PRINT), "making the picture takes the hands' time")
 	# Books (Protocol.BOOK_*, backlog 2г item 27): the right types, texts not too long, a slot of the bag, a book
 	# in it, its title and others' parts its author's only; a bookcase within reach.
 	a.inventory.add("tools:blank_book", 1)
@@ -1010,6 +1030,23 @@ func _test_requests_table() -> void:
 		and a.inventory.count("plants:ivy") == 1, "one near is cut, once")
 	a.take_input(_input(a.position, a.feet(), held_before))
 	_check(req.PACED.has(Protocol.IVY_CUT), "cutting ivy takes the hands' time")
+	# Drawing on a wall (Protocol.SKETCH): a way, cells and their points, in reach, with the ink in the bag.
+	w.set_cell(5, 3, 8, Mat.STONE)
+	var wall := Vector3i(5, 3, 8)
+	var dots := PackedByteArray()
+	dots.resize(16)
+	dots.fill(0x55)
+	_check(req._rule(Protocol.SKETCH, [2, [wall]]) == null and req._rule(Protocol.SKETCH, ["x", [wall], dots]) == null
+		and req._rule(Protocol.SKETCH, [2, wall, dots]) == null and req._rule(Protocol.SKETCH, [2, [wall], [1]]) == null, "no drawing at all is refused")
+	_check(req._rule(Protocol.SKETCH, [2, ["x"], dots]) == false and req._rule(Protocol.SKETCH, [-1, [wall], dots]) == false
+		and req._rule(Protocol.SKETCH, [2, [wall], dots.slice(1)]) == false and req._rule(Protocol.SKETCH, [2, [Vector3i(1 << 30, -5, 1 << 30)], dots]) == false
+		and req._rule(Protocol.SKETCH, [2, range(500).map(func(i: int) -> Vector3i: return Vector3i(i, 3, 8)), dots]) == false, "nor cells that are none, too many or too few points")
+	_check(req._rule(Protocol.SKETCH, [2, [wall], dots]) == false, "nothing is drawn without chalk")
+	a.inventory.add("materials:chalk", 1)
+	_check(req._rule(Protocol.SKETCH, [2, [Vector3i(28, 3, 8)], dots]) == false and req._rule(Protocol.SKETCH, [2, [wall], dots]) == true
+		and req.session.drawings.count == 1, "nor out of reach; near it is")
+	a.inventory.remove("materials:chalk", 1)
+	_check(req.PACED.has(Protocol.SKETCH), "drawing takes the hands' time")
 	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
 	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))
 	a.inventory.add("animals:ladybird", 1)
@@ -1702,6 +1739,71 @@ func _test_requests_thank() -> void:
 	_check(req.SPARING.has(Protocol.THANK) and not req.WHILE_DEAD.has(Protocol.THANK), "thanking over and over is spared, and the dead thank nobody")
 	thanks.from_saved(null)
 	placed._remove(e)
+
+
+## The names of the land (PlaceNames): only the form the player is at and has reached is named, once, with a short clean name,
+## three times a game day; another's name is not mended, and taken off by the host alone.
+func _test_requests_names() -> void:
+	var names = host.session.place_names
+	var may: bool = req.may_host
+	var f := Landforms.Form.new()
+	f.kind = "mountain"
+	f.cell = Vector2i(8, 8)
+	f.across = 4
+	f.bits = PackedByteArray([255, 255])
+	names.here.erase(a)
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", Vector2i(8, 8)]) == null and req._rule(Protocol.NAME_PLACE, [1, Vector2i(8, 8), "x"]) == null
+		and req._rule(Protocol.NAME_PLACE, ["mountain", Vector3i(8, 8, 8), "x"]) == null and req._rule(Protocol.UNNAME_PLACE, ["mountain"]) == null,
+		"a name of the land of another shape is refused")
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "Far"]) == false, "nobody names what they are not at")
+	names.here[a] = [[f, false]]
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "Low"]) == false, "nor a mountain from its foot")
+	names.here[a] = [[f, true]]
+	_check(req._rule(Protocol.NAME_PLACE, ["lake", f.cell, "Other"]) == false and req._rule(Protocol.NAME_PLACE, ["mountain", Vector2i(12, 8), "Aside"]) == false
+		and req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, " \n "]) == false and names.given.is_empty(), "nor another form, nor with nothing")
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "A\nB" + "x".repeat(4000)]) == true, "on its top it is named")
+	var e: Dictionary = names.of_form(f)
+	_check(e.name.length() <= PlaceNames.NAME_MOST and not "\n" in e.name and e.by == a.id, "with a short name on one line: " + str(e.name))
+	e.by = a.id + 1
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "Mine"]) == false and e.name != "Mine", "another's name stays")
+	req.may_host = false
+	_check(req._rule(Protocol.UNNAME_PLACE, ["mountain", f.cell]) == false and names.given.size() == 1, "a player takes no name off")
+	req.may_host = true
+	_check(req._rule(Protocol.UNNAME_PLACE, ["mountain", f.cell]) == true and names.given.is_empty(), "the host does")
+	_check(req.SPARING.has(Protocol.NAME_PLACE) and req.SPARING.has(Protocol.UNNAME_PLACE) and not req.WHILE_DEAD.has(Protocol.NAME_PLACE),
+		"naming over and over is spared, and the dead name nothing")
+	req.may_host = may
+	names.here.erase(a)
+
+
+## A board for draughts and chess (BoardGames): every ask of its types, in reach, for the board's own place; a stranger moves nobody's
+## pieces, a move is one the rules allow, its words no longer than a move is.
+func _test_requests_board() -> void:
+	var placed = host.session.placed
+	var at := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(-1, 0, -1)
+	var e: Dictionary = placed.put("tools:game_table", at, {"by": a.id + 1})
+	var key: Vector3i = e.key
+	var kinds := [Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY]
+	for kind: String in kinds:
+		for bad: Array in [[], ["x"], [key], [key, "0"], [key, 0, 5], [key, 0, "chess", "0", 0], [key, 0, "0", "e2e4"], [key, 0, {}]]:
+			_check(req._rule(kind, bad) == null, "%s of another shape is refused: %s" % [kind, bad])
+		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared, and the dead do not play" % kind)
+	var far: Dictionary = placed.put("tools:game_table", at + Vector3i(20, 0, 0), {})
+	_check(req._rule(Protocol.BOARD_BEGIN, [far.key, 0, "chess", 0, 0]) == false, "a board out of the hand's reach is not played at")
+	placed._remove(far)
+	for slot: int in [-1, 1, 1 << 40]:
+		_check(req._rule(Protocol.BOARD_BEGIN, [key, slot, "chess", 0, 0]) == false, "no board at place %d" % slot)
+	_check(req._rule(Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == true, "another's table is played at by anybody")
+	var others: Dictionary = placed.by_key(key).parties[0].merged({"who": [a.id + 1, a.id + 2]}, true)
+	placed.set_party(placed.by_key(key), 0, others)
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false and req._rule(Protocol.BOARD_SAY, [key, 0, "resign"]) == false
+		and req._rule(Protocol.BOARD_SAY, [key, 0, "close"]) == false and req._rule(Protocol.BOARD_JOIN, [key, 0]) == false,
+		"a stranger does nothing to the game of two others")
+	placed.set_party(placed.by_key(key), 0, others.merged({"who": [a.id, a.id + 2]}, true))
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "x".repeat(41)]) == null and req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e5"]) == false
+		and req._rule(Protocol.BOARD_MOVE, [key, 0, -1, "e2e4"]) == false, "nor does the player what the rules do not allow")
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == true, "a move of theirs is made")
+	placed._remove(placed.by_key(key))
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

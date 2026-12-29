@@ -10,14 +10,16 @@ extends SceneTree
 const Items := preload("res://src/shared/content/items.gd")
 const VoxelArt := preload("res://tools/art/voxels/voxel_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
+const ShuttersLook := preload("res://src/client/view/models/shutters_look.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 
 ## The parts of a model drawn apart, `<model><suffix>`, that Props moves: a vane's arrow, a wind chime's
 ## tubes, a clock's pendulum, a sundial's shadow; and those of a cart Carts draws behind its animal: its body, its wheel,
-## what lies in it by how full it is; and a beast's trophy as it hangs on a board (TrophyBoard).
-const PARTS := ["_arrow", "_swing", "_shadow", "_body", "_wheel", "_load_1", "_load_2", "_load_3", "_mounted"]
+## what lies in it by how full it is; a beast's trophy as it hangs on a board (TrophyBoard);
+## a basket of flowers on its cords and without its flowers in winter (VoxelProps.hung).
+const PARTS := ["_arrow", "_swing", "_shadow", "_body", "_wheel", "_load_1", "_load_2", "_load_3", "_mounted", "_hung", "_bare"]
 
 
 func _init() -> void:
@@ -65,6 +67,12 @@ func _init() -> void:
 			var part := VoxelProps.model_path(item, name + suffix)
 			if not HandArt.kept(part) and VoxelArt.drop(name + suffix) != null:
 				_save(VoxelArt.drop(name + suffix), part, true)
+		# The leaves of shutters, a file a size (ShuttersLook.LEAVES).
+		if item.get("shutters", false):
+			for size: Vector2i in ShuttersLook.LEAVES:
+				var leaf := "%s_%dx%d" % [name, size.x, size.y]
+				if not HandArt.kept(VoxelProps.model_path(item, leaf)):
+					_save(VoxelArt.CarvedArt.leaf(leaf), VoxelProps.model_path(item, leaf), false)
 		# A heap of many of it lying (`heap_models`): `<model>_2`, `_3`.
 		for i in range(2, item.get("heap_models", []).size() + 2):
 			var heap := VoxelProps.model_path(item, "%s_%d" % [name, i])

@@ -22,8 +22,11 @@ const SeasonalArt := preload("res://tools/art/voxels/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
+const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
+const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
+const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
@@ -91,10 +94,14 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
+	if kind.begins_with("carved_door_"):
+		return CarvedArt.prop(kind)
 	if kind.begins_with("stone_statue"):
 		return StatueModel.block(Items.get_item(Items.with_prop(kind)).statue)
 	if kind == PoleArt.POLE:
 		return PoleArt.prop()
+	if kind.begins_with("game_"):
+		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
 	match kind:
@@ -285,9 +292,14 @@ static func drop(model: String) -> VoxelModel:
 	var dish := DishArt.colours(model)
 	if not dish.is_empty():
 		return _stew(dish[0], dish[1], dish[2])
+	if model.trim_prefix("carved_shutters_") in CarvedArt.SHUTTER:
+		return CarvedArt.drop(model)
 	var pole = PoleArt.drop(model)
 	if pole != null:
 		return pole
+	var basket = BasketArt.of_name(model)
+	if basket != null:
+		return basket
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy
@@ -363,6 +375,8 @@ static func drop(model: String) -> VoxelModel:
 			return _weeds()
 		"bouquet":
 			return _bouquet()
+		"game_board":
+			return BoardArt.prop(model)
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)

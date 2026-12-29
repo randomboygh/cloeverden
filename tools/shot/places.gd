@@ -1557,6 +1557,45 @@ func hung_room(w, at: Vector3) -> Vector3:
 	return (Vector3(a + Vector3i(4, 0, 7)) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## The front of a house with a porch for what hangs (hanging baskets) on flat ground near `at`: a log wall ten cells
+## wide and five high, a roof of planks four cells deep before it on four posts. `ceiling` are the items hung in a row from
+## the porch's edge, `wall` those on the wall beside them. Returns where the player stands, before the porch.
+func flower_porch(w, at: Vector3, ceiling: Array, wall: Array) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var wide := 16
+	var a := spot + Vector3i(-wide / 2, 0, -7)
+	for x in range(a.x - 3, a.x + wide + 3):
+		for z in range(a.z - 6, a.z + 12):
+			for y in range(a.y, a.y + 9):
+				var m := Mat.AIR
+				var inside := x >= a.x and x < a.x + wide
+				if inside and z < a.z and z >= a.z - 4 and y < a.y + 5:
+					m = logs
+				elif inside and z >= a.z - 4 and z < a.z + (2 if x < a.x + wide / 2 or wall.is_empty() else 0) and y == a.y + 5:
+					m = planks
+				if w.get_cell(x, y, z) != m:
+					w.set_cell(x, y, z, m)
+			if x >= a.x and x < a.x + wide and z >= a.z and z < a.z + 2:
+				w.set_cell(x, a.y - 1, z, planks)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - a.x - 8) < 24 and key.y - a.z > -30 and key.y - a.z < 24:
+			w.remove_tree(key.x, key.y)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - a.x - 8) <= 18 and c.z - a.z >= -12 and c.z - a.z <= 14:
+			w.remove_bush(c)
+	var p = main.session.placed
+	for i in ceiling.size():
+		p.put_light(ceiling[i], a + Vector3i(1 + i * 3 if not wall.is_empty() else 1 + i * 2, 4, 1), 0.0, i, 5)
+	for i in wall.size():
+		p.put_light(wall[i], a + Vector3i(1 + wide / 2 + i * 3, 4, 0), 0.0, 0, 1)
+	for dx in range(-24, 33, 8):
+		for dz in range(-24, 25, 8):
+			main.chunks.on_cell_changed(a + Vector3i(4 + dx, 0, 3 + dz))
+	return (Vector3(a + Vector3i(wide / 2, 0, 6)) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A house of two floors for the build cut of the floors (2026-11-27) on flat ground near
 ## `at`: two rooms of brick 9×7, each five levels high as the build mode's room (a floor of
 ## planks, walls three high, a ceiling of planks), the upper one on the lower one's

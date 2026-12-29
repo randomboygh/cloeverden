@@ -133,6 +133,8 @@ func action_name() -> String:
 			return "[throw_snowball]"
 		"bow", "sling":
 			return "[shoot]"
+	if kind == "" and not sketch_ahead().is_empty():
+		return "[sketch_draw]"
 	# Bare hands, and what works as them (a knife, a needle, a torch, a stick).
 	return "[gather]"
 
@@ -236,6 +238,11 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		if not far.is_empty():
 			# What a tap there walks to.
 			game.cursor.show_cells([far.cell], far.word[1], far.top)
+			return
+	if ink_held() > 0 and stroke.is_empty() and not mode().on:
+		var wall := pick(screen_pos)
+		if not wall.is_empty() and sketches(wall.cell, wall.normal):
+			game.cursor.show_cells([wall.cell], true)
 			return
 	var hit := pick_work(screen_pos) if dig and not mode().on else pick(screen_pos)
 	if hit.is_empty():

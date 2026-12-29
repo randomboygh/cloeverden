@@ -125,6 +125,8 @@ func _make_input_and_settings() -> void:
 	duel = Duel.new(self)
 	carry = Carry.new(self)
 	thanks = Thanks.new(self)
+	place_names = PlaceNames.new(self)
+	board_play = BoardPlay.new(self)
 	horseback = Horseback.new(self)
 	add_child(horseback)
 	carts = Carts.new(self)
@@ -207,6 +209,7 @@ func _make_game_modules() -> void:
 	placed = RemotePlaced.new()
 	placed.read_footprints()
 	props.watch(placed)
+	drawings.changed.connect(props.drawings.changed)
 	wildlife = RemoteWildlife.new()
 	# The animals glide between the server's snapshots: over a socket, and from the server
 	# inside the game, which steps 20 times a second (Runner.LOCAL_TICK).
@@ -215,6 +218,7 @@ func _make_game_modules() -> void:
 	trip = Trip.new(self)
 	character.clock = clock
 	character.placed = placed
+	board_play.follow(placed)
 	gathering = Gathering.new(self)
 	hands = HandsScript.new(self)
 	workshop = RemoteWorkshop.new(character, placed, rules)

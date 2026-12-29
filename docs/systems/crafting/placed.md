@@ -100,7 +100,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
   its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling
   on a chain, with no plate over it, for the ceiling is seen cut away; `Props._hung`); the view in layers leaves it whole
-  in the player's room (`layer_keeps_light`, [rendering/rules.md](../rendering/rules.md)). A light that lost its ground, wall
+  in the player's room (`layer_keeps_light`, [rendering/rules.md](../rendering/rules.md)). A thing that has `light_hangs`
+  and gives no light (`Placed.hangs_only`: the hanging baskets of flowers, bundle `plants/hanging_basket`, eight items: pied and
+  of the seven colours of the sown flowers) is such a light that never stands and does not burn: the build mode always looks for
+  the ceiling over the cell tapped, and it needs a free cell under its own (`_hangs_free`). Its model hung is its own,
+  `<model>_hung`, by its top, on a wall only its front half. Its `bare_model` is how it looks outside in winter:
+  each client works that out (`src/client/game/hanging_flowers.gd`, by a `Rooms` of its own: in a shut room it blooms all
+  year, `rooms_test`), nothing of it is saved or sent. A light that lost its ground, wall
   or ceiling falls (`_fall_light`): it lies as a
   thing to pick up on the ground below, what it burned lost (a floating one is just gone). The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.
@@ -168,7 +174,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   the caret, switching the tab; [ui.md](../ui.md)). The test setting «Key log» («Debug», off by default) outputs
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
 - Paintings (backlog 2в item 10, decision 210, the bundle `tools/paintings`: canvases 8×8, 16×8, 8×16, 16×16, 32×16,
-  16×24 and 32×24 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
+  16×24, 32×24, 48×32, 32×48 and 64×40 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
   wider than a cell lies along the wall: `_backed` picks the turn with the most solid cells behind it), the
   picture's bottom row at voxel level `canvas_at` of the model. The picture is the record's `text`
   (`src/shared/game/people/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen,
@@ -196,6 +202,14 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
+- Photos on canvases (backlog 2аг line 11, the user's picks 2026-12-29: larger canvases, a photo's own colours, a button of
+  the photo mode, a canvas and a portion each of red, yellow and blue): any canvas with `photo_needs` (what it takes) takes
+  a picture of the photo mode ([../ui/hud.md](../ui/hud.md)). Its text is a picture's whose list names, in place of dyes,
+  threes of colours of its own (`#` and 18 hex digits, `Picture.is_ink`, at most `PHOTO_INKS` 16: 48 colours); dyes and
+  such colours are never on one picture, and rugs, banners and books keep none (`Picture.clean`). The request `photo_print`
+  ([slot, text], `src/shared/game/people/photo_print.gd`) puts it on one canvas of the bag nothing is painted on
+  (`Picture.untouched`: bare or as the workbench made it). On the wall `Placed.paint` lets its frame be changed and the photo wiped
+  off, no new colour of its own come (`PaintWindow.photo`: the grid shown, the frames, the bin, «Сохранить»).
 - Woven rugs (backlog 2г item 25, the bundle `tools/woven_rugs` and the 2×2 `rug` of `tools/furniture`: rugs
   16×16, 16×8, 24×16, 32×24 and a runner 32×8 points, cloth at the loom) — canvases with `canvas_fringe` and no `wall`:
   they lie on the floor (`Picture.lies`), the picture on the model's top face, row 0 at its north edge, and

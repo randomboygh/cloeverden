@@ -177,6 +177,15 @@ func _take(model) -> bool:
 	return true
 
 
+## Model `model` is drawn no more: what was made for it goes with it.
+func forget(model) -> void:
+	if _making.has(model):
+		WorkerThreadPool.wait_for_task_completion(_making[model].id)
+		_making.erase(model)
+	for made: Dictionary in [_merged, _casters, _whole, _floors, _lying, _lying_hot]:
+		made.erase(model)
+
+
 ## The models read anew (Props.remodel): every mesh made again when asked for.
 func clear() -> void:
 	recontour()

@@ -1,0 +1,24 @@
+# Items of the "Board games" bundle of the "Tools and crafting" mod (backlog 2аг item 12, decision 403): draughts and
+# chess for two players on one board (`board_game`, BoardGames), a table of its own or a board for any table (`on_table`,
+# Placed.tap_top). The pieces are drawn on it from the party played there (BoardModel), so the models are bare boards:
+# the table's squares are two voxels wide, the board's one (tools/art/voxels/voxel_board_art.gd).
+- id: game_table
+  title: "[tools.items.game_table]"
+  description: "[tools.items.game_table.about]"
+  weight: 9.0
+  stack: 1
+  icon: game_table
+  model: game_table
+  prop: game_table
+  weathers: []
+  furniture: true
+  board_game: true
+- id: game_board
+  title: "[tools.items.game_board]"
+  description: "[tools.items.game_board.about]"
+  weight: 1.5
+  stack: 1
+  icon: game_board
+  model: game_board
+  on_table: true
+  board_game: true

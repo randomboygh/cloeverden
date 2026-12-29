@@ -30,9 +30,9 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.chalk]": "Chalk"
-"[materials.items.chalk.about]": "Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye."
+"[materials.items.chalk.about]": "Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye; draws on stone, brick and boards."
 "[materials.items.ochre]": "Ochre"
-"[materials.items.ochre.about]": "Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye."
+"[materials.items.ochre.about]": "Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye; draws on stone, brick and boards."
 
 # content/materials/finds/data/plants.yaml
 "[materials.plants.sunken_shell]": "Seashell on the bed"

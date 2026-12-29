@@ -363,6 +363,13 @@ func region(key: Vector2i) -> Dictionary:
 	return regions[key]
 
 
+## Whether column `cell` is on the map (the teammates' pieces too).
+func knows(cell: Vector2i) -> bool:
+	var key := WorldData.chunk_key(cell.x, cell.y)
+	var r: Dictionary = regions.get(Vector2i(key.x >> REGION_SHIFT, key.y >> REGION_SHIFT), {})
+	return not r.is_empty() and _seen_of(r).get_pixel(key.x & (REGION - 1), key.y & (REGION - 1)).a > 0.5
+
+
 ## The chunks of `rect` as a picture, a pixel each: opaque where the chunk is on the map, less where it still comes up.
 func explored(rect: Rect2i) -> Image:
 	var out := Image.create_empty(rect.size.x, rect.size.y, false, Image.FORMAT_RGBA8)
@@ -906,7 +913,7 @@ func draw_heres(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 	for c: Array in team.calls:
 		var box := TeamMarksDraw.draw_here(canvas, rect, to_screen(Vector2(c[2]), rect, centre, zoom, turn), px, now - c[4])
 		if names and c[1] != "":
-			_draw_name(canvas, rect, c[1], Vector2(box.get_center().x, box.end.y + 1 + UiStyle.FONT_SIZE), UiStyle.TEAM, [], true)
+			draw_name(canvas, rect, c[1], Vector2(box.get_center().x, box.end.y + 1 + UiStyle.FONT_SIZE), UiStyle.TEAM, [], true)
 
 
 ## Draws the markers the teammates show the team (Team.marks) over a map drawn as draw_ground
@@ -921,7 +928,7 @@ func draw_team_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: f
 		var box := TeamMarksDraw.draw_shared(canvas, rect, p, Markers.COLORS[m[3]][1], m[4], pins)
 		if pins and box.has_area() and zoom >= names:
 			var text: String = m[1] if m[5] == "" else Lang.f("[shared_marker_name]", [m[5], m[1]])
-			_draw_name(canvas, rect, text, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.TEAM, taken)
+			draw_name(canvas, rect, text, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.TEAM, taken)
 
 
 ## Forgets the bells whose time on the maps is over (call_at).
@@ -1235,7 +1242,7 @@ func draw_sack_words(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: flo
 	for s: Array in sacks:
 		var box := sack_box(s[0], rect, centre, zoom)
 		var y := box.end.y + UiStyle.FONT_SIZE + 2
-		_draw_name(canvas, rect, s[1], Vector2(box.get_center().x, y if y <= rect.end.y - 2 else box.position.y - 4),
+		draw_name(canvas, rect, s[1], Vector2(box.get_center().x, y if y <= rect.end.y - 2 else box.position.y - 4),
 			UiStyle.INK, taken, true)
 
 
@@ -1303,7 +1310,7 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 				# Seen by the team (the map's «Видна команде»).
 				TeamMarksDraw.draw_corner(canvas, box)
 			if m.name != "" and (zoom >= names or i == lit):
-				_draw_name(canvas, rect, m.name, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken, i == lit)
+				draw_name(canvas, rect, m.name, Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken, i == lit)
 		elif m.icon != "":
 			var tex := Markers.dot_image(m.icon, color)
 			var box := Rect2(p - (tex.get_size() * 0.5).floor(), tex.get_size())
@@ -1341,7 +1348,7 @@ func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, 
 			continue
 		canvas.draw_texture(tex, box.position)
 		if pins and (zoom >= names or is_lit):
-			_draw_name(canvas, rect, place_name(pl), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK,
+			draw_name(canvas, rect, place_name(pl), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK,
 				taken, is_lit)
 	for m: Array in PlaceMarks.running(knowledge, calendar):
 		var p := to_screen(Vector2(m[1], m[2]), rect, centre, zoom, turn)
@@ -1352,7 +1359,7 @@ func draw_places(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, 
 			continue
 		canvas.draw_texture(tex, box.position)
 		if pins and zoom >= names:
-			_draw_name(canvas, rect, Lang.t(m[0].title), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
+			draw_name(canvas, rect, Lang.t(m[0].title), Vector2(p.x, p.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
 	for c: Array in PlaceMarks.circles(calendar):
 		_draw_circle(canvas, rect, centre, zoom, c, pins, turn, taken)
 
@@ -1381,7 +1388,7 @@ func _draw_circle(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 		return
 	canvas.draw_texture(tex, box.position)
 	if pins:
-		_draw_name(canvas, rect, Lang.t(r.title), Vector2(mid.x, box.end.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
+		draw_name(canvas, rect, Lang.t(r.title), Vector2(mid.x, box.end.y + 2 + UiStyle.FONT_SIZE), UiStyle.INK, taken)
 
 
 ## The name of place `pl` ([kind, x, z]): the one the player gave it, else its own.
@@ -1405,7 +1412,7 @@ func place_at(at: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
 
 ## Text `text` outlined dark, its baseline's middle at `at`, kept inside `rect` across; left
 ## out where it would cover a text in `taken` (unless `always`), and added to it.
-static func _draw_name(canvas: CanvasItem, rect: Rect2, text: String, at: Vector2, color: Color, taken: Array,
+static func draw_name(canvas: CanvasItem, rect: Rect2, text: String, at: Vector2, color: Color, taken: Array,
 		always := false) -> void:
 	var w := UiStyle.text_width(text)
 	var x := clampf(floorf(at.x - w * 0.5), rect.position.x + 2, rect.end.x - w - 2)
