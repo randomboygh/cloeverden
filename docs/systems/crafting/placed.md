@@ -269,6 +269,19 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   beast of each tier, the paint; «Carve» sends request `carve` [cell, text] (paced, within reach, where one may build;
   `Placed.carve` keeps only the beasts the item has and refuses a taller pole under a roof). It costs nothing. Shot flags
   `carved-poles`, `pole-window`.
+- The stone statue (the bundle `tools/stone_statue`, of 12 cut stone at a workbench with a pickaxe, Digging 9; user's picks
+  1А 2Г 3А 4А, 2026-12-29) — an item with `statue`. Its text is the beast and the stone (`"animals:bear|moss"`; `grey`, `moss`,
+  `basalt`; "" the block not cut yet; `src/shared/game/people/statues.gd`). Any grown beast or bird drawn from three sides can be
+  cut (`Statues.can_be`; a creature's `statue: none` keeps it out), a mod's too: the body is made of the beast's own picture as it is
+  first drawn (`src/client/view/models/statue_model.gd`), from the side view for the turns that show its side and from the front
+  and back views for the others; a creature's `statue: flat` has one look all round, `horn_rows` rows of its side view are two
+  horns. A bear is some 7000 voxels, 9 ms on a PC, once a text and a turn. A small beast stands on a higher plinth.
+  How long it is decides how many cells it takes: `statue` cells by two, the item itself (2) or a twin of it (3, 4; `lies_as`,
+  never in a bag), taken by `Statues.item_for` when it is set down (`put_as`) and when it is cut anew. Antlers and tails stand out
+  of the cells. A tap opens `src/client/ui/things/statue_window.gd`: the beasts met by their pictures, the rest dark; «Carve» sends
+  the same request `carve`. `Placed.carve` takes only a beast of the knowledge book of who asks (or the one it is), and sets the
+  thing down anew on its new cells, a cell aside where that helps; with no room it stays as it was and says so. A blueprint keeps
+  the block without the beast. Shot flags `stone-statues`, `statue-window`.
 - Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
   `src/shared/game/people/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
   [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`

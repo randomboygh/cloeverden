@@ -56,6 +56,8 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 	if item.place_tool != "none" and not Tools.holds(inv, item.place_tool):
 		who.nag("put", Lang.line("[to_place_it_you_need]", [Items.tool_title(item.place_tool)]))
 		return false
+	# A statue of a large beast stands on more cells (Statues).
+	item = Items.get_item(put_as(item.id, -1, Marks.own(Inventory.text_of(inv.slots[slot]))))
 	var turn := view if view >= 0 and faces_view(item.id) else turn_facing(who.facing_step())
 	var shape := _shape_of(item.id, turn)
 	var n := size_of(item.id)
@@ -103,7 +105,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 		who.nag("put", "[too_far]")
 		return false
 	# A rug tapped onto the side of a wall hangs there (put_as); the bag's rug is what is taken.
-	item = Items.get_item(put_as(item.id, face))
+	item = Items.get_item(put_as(item.id, face, Marks.own(Inventory.text_of(inv.slots[slot]))))
 	var found := put_spot(who, item.id, aim, top, view, kept, face)
 	var spot: Variant = found[0]
 	var turn: int = found[1]
@@ -194,7 +196,9 @@ func put_ghost(who, t: Dictionary) -> int:
 	var inv = who.inventory
 	var slot := -1
 	for i in inv.slots.size():
-		if slot < 0 and inv.slots[i] != null and inv.slots[i][0] == item.get("id", ""):
+		# (A statue of a beast too long for the ghost's cells is not the one meant.)
+		if slot < 0 and inv.slots[i] != null and inv.slots[i][0] == item.get("id", "") \
+				and put_as(item.id, -1, Marks.own(Inventory.text_of(inv.slots[i]))) == item.id:
 			slot = i
 	if slot < 0 or item.get("prop", "none") == "none":
 		return 0

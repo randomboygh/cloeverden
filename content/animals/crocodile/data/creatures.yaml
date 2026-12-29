@@ -31,6 +31,7 @@
   idle_anim: true
   graze: [15, 3]
   views: 3
+  statue: flat
   stride: 0.9
   breathes: true
   kneel: 2

@@ -107,6 +107,7 @@ content/tools/
   wicker_furniture/             an armchair (`seat` 3) and a folding screen woven by hand of branches and fiber, the cloth on them dyed
                                 in a vat (Gathering 5 and 7)
   carved_pole/                  a whole log with the heads of one to three beasts carved on it, painted or bare, picked at a tap
+  stone_statue/                 a beast met, life-size in stone on a plinth, picked at a tap (three stones)
                                 (`carvings`; Chopping 9)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent

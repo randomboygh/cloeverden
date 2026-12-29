@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 373 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 374 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -339,6 +339,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wool scarf `animals:wool_scarf` | Wool scarf ×1 | Wool yarn ×4 | Workbench | bone needle (wear 1) | 6 s | — | 4 | 1. Primitive tools | — |
 | Down shawl `animals:down_shawl` | Down shawl ×1 | Goat down ×9 | Workbench | bone needle (wear 2) | 14 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
 | Felt boots `animals:felt_boots` | Felt boots ×1 | Sheep's wool ×10 | Workbench | — | 12 s | Craftsmanship 2 | 3 | 1. Primitive tools | — |
+| Stone statue `tools:stone_statue` | Stone statue ×1 | Cut stone ×12 | Workbench | pickaxe | 20 s | Digging 9 | 4 | 1. Primitive tools | — |
 | Sulphur torch `tools:sulfur_torch` | Sulphur torch ×1 | Branch ×1, Cloth ×1, Sulphur ×1 | hands | — | 3 s | Craftsmanship 3 | 15 | 5. Iron | — |
 | Sulphur lantern `tools:sulfur_lantern` | Sulphur lantern ×1 | Glass ×2, Copper ingot ×1, Sulphur ×1 | Workbench | — | 8 s | Craftsmanship 4 | 15 | 5. Iron | — |
 | Sundial `tools:sundial` | Sundial ×1 | Cut stone ×3, Copper ingot ×1 | Workbench | — | 10 s | Digging 4 | 7 | 3. Pottery and early metalworking | — |
