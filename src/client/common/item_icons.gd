@@ -9,6 +9,7 @@ extends RefCounted
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Dishes := preload("res://src/shared/content/dishes.gd")
+const DishIcons := preload("res://src/client/common/dish_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -160,8 +161,7 @@ static func _bowl(id: String) -> Texture2D:
 	# The dish itself does not show in it: one picture for bowls of the same.
 	var key := "bowl:" + Dishes.AND.join(ids)
 	if not _cache.has(key):
-		# By its path: the menu's own scene reads this script and never needs a bowl (ui_test START_LINES).
-		var img: Image = load("res://src/client/common/dish_icons.gd").bowl(ids)
+		var img := DishIcons.bowl(ids)
 		var tex := UiStyle.UiAtlas.add(img, key)
 		UiStyle.remember(tex, img)
 		_cache[key] = tex
