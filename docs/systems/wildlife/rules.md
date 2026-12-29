@@ -269,7 +269,7 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
   each with the way up, against `Currents.at`. It is found once, a point a tick (`_find_ways`): a point is dear on a phone and a
   far one waits for the end of its river to be looked for (`Currents.waits`); walking `RUN_AGAIN` cells on adds and drops only
   its ends; `top` and `mouth` say where the river ends. The middle is `Currents.middle`'s, the zero line of the river's own noise,
-  told also in wide bends and where rivers meet, whose water stands (no current, no `probe`): there and through a lake the way
+  told also in wide bends and where rivers meet, whose water stands (no current): there and through a lake the way
   goes on along the line. Where it stands by the player themselves the way up is told a little farther along it, by a current or by
   higher water (`_way_up`), else by where the sea is (`Currents.rises`). Where the player's own place tells of no river (past
   where it begins), one is asked for round them (`RUN_ROUND`). Without these no run came to 11 banks of rivers in a hundred, now to one
