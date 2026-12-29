@@ -109,8 +109,8 @@ jobs:
 
   # Seconds, no Godot: the project's rules for scripts, text files, the Python, shell and
   # browser test scripts, the workflows (tools/lint.py); the docs name only files that
-  # exist and the code index is fresh (tools/doc_index.py). Then the page's script that builds
-  # the shaders beside the world, with a stand-in for WebGL.
+  # exist and the code index is fresh (tools/doc_index.py). Then the page's scripts, with stand-ins
+  # for the browser: the shaders built beside the world, the files not saved yet, the engine kept.
   lint:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -128,6 +128,8 @@ jobs:
         run: node tests/web_programs_test.mjs
       - name: The page's draft of the files not saved yet
         run: node tests/web_draft_test.mjs
+      - name: The engine kept by the page
+        run: node tests/web_cache_test.mjs
 
   # A minute: every script compiles (tools/parse_check.gd), the mods' data with every
   # bundle by itself (tools/validate.gd), the content reports in docs/generated and the
@@ -318,8 +320,8 @@ jobs:
           # The engine's audio position worklet posted a message per 128 sound frames of
           # every sound playing, the phone's garbage collector stalled on them.
           python3 tools/web_patch.py build/web
-          # The engine's files named by their content and kept on the device by a service
-          # worker: a deploy no longer makes the phone download the 9 MB engine again.
+          # The engine's files named by their content, its wasm kept on the device by the page:
+          # a deploy no longer makes the phone download the 9 MB engine again.
           python3 tools/web_cache.py build/web
           # The link preview, the phone keyboard test page (assets/web/keyboard.html), and the
           # home screen icon drawn at its size rather than the export's smoothed one (tools/art/make_icon.py).
