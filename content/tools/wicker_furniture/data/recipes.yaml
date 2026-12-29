@@ -1,0 +1,16 @@
+# Recipes of the "Wicker furniture" bundle: woven by hand of branches and fiber ("Resources"), tied with rope, with a
+# little cloth ("Materials"). Comfort and looks, so they open late (decision 407).
+- id: wicker_chair
+  title: "[tools.recipes.wicker_chair]"
+  makes: wicker_chair
+  skill: gather
+  level: 5
+  needs: {resources:branch: 10, resources:fiber: 12, materials:cord: 2, materials:cloth: 1}
+  time: 10
+- id: wicker_screen
+  title: "[tools.recipes.wicker_screen]"
+  makes: wicker_screen
+  skill: gather
+  level: 7
+  needs: {resources:branch: 12, resources:fiber: 16, materials:cord: 4, materials:cloth: 1}
+  time: 12

@@ -104,6 +104,8 @@ content/tools/
   mahogany/                     red planks of a mahogany's log, a rocking chair (`seat` 3), a canopy bed (`bedding` 3.5, over a feather bed),
                                 a grandfather clock that tells the time by night too and strikes the hours (`strikes`), a canoe, a
                                 third faster than the boat and with half its cargo; at the workbench (Crafting 6-8)
+  wicker_furniture/             an armchair (`seat` 3) and a folding screen woven by hand of branches and fiber, the cloth on them dyed
+                                in a vat (Gathering 5 and 7)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
