@@ -1581,9 +1581,10 @@ func _low_windows(main: Node) -> void:
 	hud.set_low_windows(bag.TO_BOTTOM)
 	await _frames(2)
 	var wide: Vector2 = hud.size
-	var room: float = wide.y - bag.HOTBAR
-	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.panel.position.y - maxf(bag.EDGE, floorf((room - bag.panel.size.y) * 0.5))) < 1.0,
-		"a landscape screen keeps the window in the middle: %.0f %s" % [bag.panel.position.y, wide])
+	# In the middle of the room over the hotbar, under the state where it would cover it (_bag_under_state).
+	var mid := maxf(bag._least_top(), floorf((wide.y - bag.HOTBAR - bag.panel.size.y * bag.drawn) * 0.5))
+	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.panel.position.y - mid) <= 1.0,
+		"a landscape screen keeps the window in the middle: %.0f of %.0f, %s" % [bag.panel.position.y, mid, wide])
 	hud.set_low_windows(bag.MIDDLE)
 	root.size = was
 	await _frames(2)
@@ -2815,6 +2816,28 @@ func _server_card(main: Node, at: String) -> void:
 	_check(card._parts.vertical or card.size.x > card.size.y, "the message beside the rules only on a wide screen %s" % at)
 
 
+## The bag on a phone's side stands under the character's state on every tab, as tall on each, and not lower than it
+## did (a player ate from the bag and saw none of it, 2026-12-29); in one part, on a phone of 16:9, it stands beside it.
+func _bag_under_state(main: Node) -> void:
+	var hud = main.hud
+	for px: Vector2i in [Vector2i(2608, 1200), Vector2i(1200, 2608), Vector2i(2560, 1440), Vector2i(1920, 1080)]:
+		root.size = px
+		await _frames(3)
+		hud.toggle_bag()
+		var talls := {}
+		for tab: String in ["person", "bag", "craft"]:
+			hud.bag.show_tab(tab)
+			hud.update_state(true)
+			await _frames(3)
+			var window: Rect2 = hud.bag.panel.get_global_rect()
+			talls[window] = tab
+			_check(not hud.vitals.get_global_rect().intersects(window), "the state clear of the bag's tab %s at %s: %s, %s" % [
+				tab, px, hud.vitals.get_global_rect(), window])
+			_inside("the bag's tab %s at %s" % [tab, px], [hud.bag.panel])
+		_check(talls.size() == 1, "the window stays where it is on every tab at %s: %s" % [px, talls])
+		hud.toggle_bag()
+
+
 ## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
 ## stands along the screen's edges, the settings, a window of the kit, the chat and its phrases all keep
 ## inside the screen (the bag lost two columns of cells and its buttons past the right edge, 2026-12-22).
@@ -2823,6 +2846,7 @@ func _large_interface(main: Node) -> void:
 	var was: Vector2i = root.size
 	var turns: bool = main.view.turning
 	main.view.turning = true
+	await _bag_under_state(main)
 	for size: int in [3, 4]:
 		main.settings.set_value("ui_size", size)
 		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
@@ -2837,6 +2861,9 @@ func _large_interface(main: Node) -> void:
 				await _frames(3)
 				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag.panel, hud.top_row, hud.vitals, hud.minimap,
 					hud.hotbar, hud.clock_panel, hud._bag_meter])
+				if px.x > px.y:
+					_check(not hud.vitals.get_global_rect().intersects(hud.bag.panel.get_global_rect()),
+						"the state clear of the bag's tab %s, %s: %s, %s" % [tab, at, hud.vitals.get_global_rect(), hud.bag.panel.get_global_rect()])
 				_check(hud.quick.shown.size() == 3 and hud.quick._parts.values().all(func(c: Control) -> bool:
 						return c.is_visible_in_tree() and hud.vitals.get_global_rect().grow(1.0).encloses(c.get_global_rect())),
 					"every need on the state to be tapped, %s: %s in %s" % [at, hud.quick.shown, hud.vitals.get_global_rect()])
