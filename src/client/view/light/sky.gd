@@ -1431,6 +1431,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 			fx.splashes.update(delta, clock, indoor)
 		if fx.land_steam != null:
 			fx.land_steam.update(delta, clock, indoor)
+		if fx.hot_springs != null:
+			fx.hot_springs.update(delta, clock, indoor)
 		if fx.dive != null:
 			fx.dive.update(delta, maxf(sky_light, flash))
 		if fx.wall != null:

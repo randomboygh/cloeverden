@@ -73,6 +73,8 @@ var torch_flames: Array[CPUParticles3D] = []
 ## Each fire: {"light": OmniLight3D, "base": float, "unit": Vector3i (the world unit it
 ## stands in), "at": Vector3 (its middle on the ground)}
 var fires: Array = []
+## The world units (x, z) with a hot spring's water near the view -> the unit its surface lies in (HotSprings gives them).
+var warm_water := {}
 ## The texture of heat_map, made once and drawn again in place: a new texture for each
 ## fire that came made the shaders' global swap textures every frame of a joining,
 ## which Vulkan on Android can draw after they are freed (PixelTextures.set_global).
@@ -720,6 +722,16 @@ func heat_map(size: int) -> ImageTexture:
 				var roof_heat := heat if under_roof else 0.0
 				if heat > was.r or roof_heat > was.b:
 					img.set_pixel(x, z, Color(maxf(heat, was.r), c.y / 64.0 if heat > was.r else was.g, maxf(roof_heat, was.b), 1.0))
+	# The ground beside a hot spring (HotSprings) is warm a unit round it and thaws in ragged spots a unit farther.
+	for u: Vector2i in warm_water:
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				var x := posmod(u.x + dx, size)
+				var z := posmod(u.y + dz, size)
+				var heat := clampf(1.0 - Vector2(dx, dz).length() * 0.3, 0.0, 1.0)
+				var was := img.get_pixel(x, z)
+				if heat > was.r:
+					img.set_pixel(x, z, Color(heat, warm_water[u] / 64.0, was.b, 1.0))
 	if _heat_texture != null and _heat_texture.get_size() == Vector2(size, size):
 		_heat_texture.update(img)
 	else:
