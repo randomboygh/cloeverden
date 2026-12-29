@@ -37,17 +37,17 @@ const BEAMS := Vector2i(4, 6)
 const BRIGHT_WIDTH := Vector2(1.0, 1.6)
 const PALE_WIDTH := Vector2(0.4, 0.9)
 const BRIGHT := Vector2(0.85, 1.0)
-const PALE := Vector2(0.3, 0.65)
+const PALE := Vector2(0.4, 0.7)
 const GAP := Vector2(0.05, 0.35)
 ## How long a beam is drawn, in world units, and how far along its way its foot stands from the others'.
 const LENGTH := Vector2(11.0, 16.0)
 const UNEVEN := 1.2
-## A beam's patch on the ground to its width, the least of its light, and the small ones beside it: how many at most, how wide, how far off.
-const PATCH := 1.1
-const PATCH_LEAST := 0.6
-const SMALL := 3
-const SMALL_WIDTH := Vector2(0.3, 0.6)
-const SMALL_OFF := Vector2(0.5, 1.3)
+## The patches of sun round a beam's foot, pale discs one over another like lights out of focus: how many, how wide, how far
+## from the foot along the beams and across them, and how much of each shows.
+const PATCHES := Vector2i(3, 5)
+const PATCH_WIDTH := Vector2(0.4, 1.3)
+const PATCH_OFF := Vector2(1.3, 0.6)
+const PATCH_LIGHT := Vector2(0.35, 1.0)
 ## How far the beams' way in the picture is from a handsome slant to the sun's own (0..1), see _beam_way.
 const LEAN := 0.75
 ## How high over its foot a beam's top is, as far as what hides what goes: over the tallest crowns.
@@ -454,6 +454,7 @@ func _fill_group(w, out: Group, foot: Vector2) -> void:
 		all += widths[i]
 	var aside := Vector2(-out.way.y, out.way.x)
 	var x := -0.5 * all
+	var feet := []
 	for i in count:
 		var width: float = widths[i]
 		var strength := rng.randf_range(BRIGHT.x, BRIGHT.y) if i == bright else rng.randf_range(PALE.x, PALE.y)
@@ -466,14 +467,17 @@ func _fill_group(w, out: Group, foot: Vector2) -> void:
 			continue
 		var length := rng.randf_range(LENGTH.x, LENGTH.y)
 		_put(out.beams, Vector3(at.x, ground, at.y), Color(width, length, phase, strength))
-		var lit := maxf(strength, PATCH_LEAST)
-		_put(out.patches, Vector3(at.x, ground, at.y), Color(width * PATCH, 0.0, phase, lit))
-		for k in rng.randi_range(0, SMALL):
-			var off := at + Vector2.from_angle(rng.randf() * TAU) * (width * 0.5 + rng.randf_range(SMALL_OFF.x, SMALL_OFF.y) * 0.5)
-			var under := _ground(w, off)
+		feet.append(at)
+	# (After all the beams: their look does not hang on the patches.)
+	for at: Vector2 in feet:
+		for k in rng.randi_range(PATCHES.x, PATCHES.y):
+			var spot := at + out.way * (rng.randf_range(-1.0, 1.0) * PATCH_OFF.x) + aside * (rng.randf_range(-1.0, 1.0) * PATCH_OFF.y)
+			var under := _ground(w, spot)
+			# (More small ones than wide.)
+			var wide := lerpf(PATCH_WIDTH.x, PATCH_WIDTH.y, pow(rng.randf(), 1.5))
+			var light := rng.randf_range(PATCH_LIGHT.x, PATCH_LIGHT.y)
 			if under > -INF:
-				_put(out.patches, Vector3(off.x, under, off.y), Color(rng.randf_range(SMALL_WIDTH.x, SMALL_WIDTH.y), 0.0,
-					rng.randf(), lit))
+				_put(out.patches, Vector3(spot.x, under, spot.y), Color(wide, 0.0, rng.randf(), light))
 
 
 ## Adds one instance at `at` in `look` to MultiMesh data `data`: a transform (no turn)

@@ -1,7 +1,7 @@
 // Sunlight among the trees (sun_rays.gd): mode 0 a god ray, a wide soft beam that comes down the picture (`beam_way`)
 // through the crowns to its foot on the ground, the instance's origin (COLOR: width, length in the picture, phase,
-// strength), many rays side by side in it, drifting as the leaves move; mode 1 a patch of sun a beam leaves on the ground
-// (COLOR: width, -, phase, strength), stretched along the beam and breathing with it. A beam is laid half over the picture
+// strength), many rays side by side in it, drifting as the leaves move; mode 1 a patch of sun at its foot on the ground
+// (COLOR: width, -, phase, strength), a pale disc with a lighter rim, as a light out of focus is. A beam is laid half over the picture
 // and half added to it, so a few of them one over another stay light and never burn out; a patch is added. Both in
 // dithered steps like the rest of the light, the dither held to the world's texels (light_texel) so it does not crawl as
 // the camera moves. New light dissolves in texel by texel while the old dissolves out (`fade`, `fade_out`).
@@ -34,9 +34,10 @@ const float HIGHEST = 46.0;
 const float GLOW = 0.95;
 const float COVER = 0.55;
 const vec3 GOLD = vec3(1.0, 0.93, 0.72);
-// How high over the ground a patch lies, in world units, how much longer it is than wide, and its colour.
+// How high over the ground a patch lies, in world units, how bright it is and its rim, and its colour.
 const float PATCH_OVER = 0.09;
-const float PATCH_LONG = 1.8;
+const float PATCH_GLOW = 0.23;
+const float PATCH_RIM = 0.17;
 const vec3 PATCH_GOLD = vec3(1.0, 0.92, 0.7);
 
 varying vec2 band;
@@ -73,7 +74,7 @@ void vertex() {
 		// Wider and narrower as the leaves over it move.
 		float t = game_time + phase * 37.0;
 		float widen = 0.9 + 0.1 * sin(t * 0.37) + 0.05 * sin(t * 0.61 + 1.7);
-		vec2 at = side_way * (lane * widen) + beam_way * ((q.y - 0.5) * COLOR.r * PATCH_LONG * widen);
+		vec2 at = side_way * (lane * widen) + beam_way * ((q.y - 0.5) * COLOR.r * widen);
 		world_pos = o + vec3(at.x, PATCH_OVER, at.y);
 		VERTEX = shear(world_pos);
 	}
@@ -110,16 +111,11 @@ void fragment() {
 		ALPHA = k * COVER;
 		ALBEDO = light_color * GOLD * k;
 	} else {
-		// A few spots run together, each by a gap in the leaves, ragged, the middle a step brighter.
-		vec2 v = band * 2.0 - vec2(1.0);
-		float turn = phase * 40.0;
-		float d = length(v - 0.25 * vec2(sin(turn), cos(turn * 1.3))) / 0.62;
-		d = min(d, length(v - vec2(0.45 * sin(turn * 2.1), -0.58)) / 0.36);
-		d = min(d, length(v - vec2(0.5 * cos(turn * 1.7), 0.55)) / 0.4);
-		d *= 1.0 + 0.2 * sin(v.x * 9.0 + turn) * sin(v.y * 8.0 + turn * 1.9);
-		k = (step(d, 1.0) * 0.6 + step(d, 0.6) * 0.4) * (0.6 + 0.4 * breathe) * strength * amount * 0.75;
+		float d = length(band * 2.0 - vec2(1.0));
+		k = (PATCH_GLOW + PATCH_RIM * smoothstep(0.55, 0.85, d)) * (1.0 - smoothstep(0.88, 1.0, d))
+			* (0.4 + 0.6 * breathe) * strength * amount;
 		k *= 1.0 - smoothstep(0.02, 0.2, eclipse);
-		k = floor(k * 12.0 + 0.5) / 12.0;
+		k = floor(k * 32.0 + dither) / 32.0;
 		ALPHA = 0.0;
 		ALBEDO = light_color * PATCH_GOLD * k;
 	}
