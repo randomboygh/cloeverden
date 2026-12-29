@@ -38,6 +38,7 @@ const Music := preload("res://src/shared/game/people/music.gd")
 const Crews := preload("res://src/shared/game/hands/crews.gd")
 const Trades := preload("res://src/shared/game/people/trades.gd")
 const Duels := preload("res://src/shared/game/people/duels.gd")
+const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
 const Riding := preload("res://src/shared/game/beasts/riding.gd")
 const Hives := preload("res://src/shared/game/beasts/hives.gd")
@@ -172,6 +173,8 @@ var duels := Duels.new()
 var duel_bots
 ## Players carried on the back of others (Carries).
 var carries := Carries.new()
+## The thanks players say to each other for what they built.
+var thanks := Thanks.new()
 ## Players on their own horses, and what those wear (Riding).
 var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
@@ -449,6 +452,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"ice_holes": ice.to_saved(),
 		"buried": Treasure.to_saved(world),
 		"sea_post": SeaPost.to_saved(world),
+		"thanks": thanks.to_saved(),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 		"meteorites": meteorites.to_saved(),
@@ -511,6 +515,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 		ice.from_saved(meta.ice_holes)
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
+	thanks.from_saved(meta.get("thanks"))
 	meteorites.from_saved(meta.get("meteorites"))
 	eclipses.from_saved(meta.get("eclipses"))
 	camps.from_saved(meta.get("camps"))

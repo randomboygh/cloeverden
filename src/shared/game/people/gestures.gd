@@ -37,6 +37,8 @@ const BIRD_CALL := {"name": "bird_call", "title": "", "anim": "blow", "time": 2.
 ## to every other gesture. Asked for by the game of the one who walks, told again while the way is looked for; no button of
 ## the wheel (not in LIST). Its time is a little under a round of the cloud, so that one told once is seen once.
 const THINK := {"name": "think", "title": "", "anim": "", "time": 1.0, "icon": false, "moves": true}
+## A bow for another's work, a heart over the head (Thanks): made by the server as a thanks is said, never asked for.
+const THANKS := {"name": "thanks", "title": "", "anim": "bow", "time": 2.6}
 ## Seconds the icon of a gesture shows over the head.
 const ICON_TIME := 2.5
 
@@ -47,7 +49,7 @@ static func of(name: String) -> Dictionary:
 	for g: Dictionary in LIST:
 		if g.name == name:
 			return g
-	for g: Dictionary in [SNEEZE, BIRD_CALL, THINK]:
+	for g: Dictionary in [SNEEZE, BIRD_CALL, THINK, THANKS]:
 		if g.name == name:
 			return g
 	if name.begins_with("play_"):
@@ -84,6 +86,11 @@ static func sound_of(name: String, held := "") -> String:
 ## `who` (a Character) sneezes at `now` (SNEEZE); false when it cannot (_of_itself).
 static func sneeze(who, now: float) -> bool:
 	return _of_itself(who, SNEEZE, now)
+
+
+## `who` bows with a heart over the head at `now` (THANKS); false when it cannot (_of_itself).
+static func thank(who, now: float) -> bool:
+	return _of_itself(who, THANKS, now)
 
 
 ## `who` does `g` of itself at `now` (a sneeze, a thought), unless asleep, swimming or making another

@@ -192,6 +192,8 @@ var _trade := true
 var _duel := true
 ## Who carries the player or whom they carry changed, or an asking (Carries.changed): a CARRY is due.
 var _carry := true
+## The player was thanked for what they built, or thanked (Thanks.changed): a THANKS is due.
+var _thanks := true
 ## The animal the player rides, or its strength, changed (Riding.changed): a RIDE is due.
 var _ride := true
 ## The tame animals whose saddlebags are to be told of (Protocol.PACK), and those whose were, by id.
@@ -375,6 +377,7 @@ func _init(s) -> void:
 	session.duels.ended.connect(_on_duel_ended)
 	session.duels.over.connect(_on_duel_over)
 	session.carries.changed.connect(_on_carry)
+	session.thanks.changed.connect(_on_thanks)
 	session.riding.changed.connect(_on_ride)
 	session.riding.packed.connect(_on_tame)
 	session.teams.near_changed.connect(_on_near_changed)
@@ -434,6 +437,7 @@ func leave() -> void:
 	session.duels.ended.disconnect(_on_duel_ended)
 	session.duels.over.disconnect(_on_duel_over)
 	session.carries.changed.disconnect(_on_carry)
+	session.thanks.changed.disconnect(_on_thanks)
 	session.riding.changed.disconnect(_on_ride)
 	session.riding.packed.disconnect(_on_tame)
 	session.teams.near_changed.disconnect(_on_near_changed)
@@ -664,6 +668,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _carry:
 		_carry = false
 		out.append(_event(Protocol.CARRY, session.carries.view(who.id, session.players)))
+	if _thanks:
+		_thanks = false
+		out.append(_event(Protocol.THANKS, session.thanks.view(who.id)))
 	if _ride:
 		_ride = false
 		out.append(_event(Protocol.RIDE, session.riding.view(who.id)))
@@ -1451,6 +1458,12 @@ func _on_duel(ids: Array) -> void:
 func _on_carry(ids: Array) -> void:
 	if ids.has(who.id):
 		_carry = true
+
+
+## Players `ids` thanked or were thanked: this one when among them.
+func _on_thanks(ids: Array) -> void:
+	if ids.has(who.id):
+		_thanks = true
 
 
 ## What player `id` rides, or its strength, changed (Riding.changed).

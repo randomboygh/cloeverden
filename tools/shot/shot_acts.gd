@@ -819,7 +819,7 @@ func _hold_thing(shot: Dictionary) -> void:
 ## A card over the game (EntryCards) come in whole; last too, for the screen as it stands. `controls_card` true: the
 ## controls card (ControlsCard). `server_card` {title, motd, pvp, newcomer, circle, loss}: the card of a server (ServerCard) as at the
 ## first entry, `mine` whether the player is still safe, `rules` false and `fresh` true as at a later one with another
-## message.
+## message. `thanks_card` [[number, item, on a bridge, who, their name]…]: the thanks said while the player was away (ThanksCard).
 func _entry_card(shot: Dictionary) -> void:
 	if shot.get("controls_card", false):
 		# Before: it opens as to a newcomer in the game, with no toast about it later.
@@ -833,6 +833,11 @@ func _entry_card(shot: Dictionary) -> void:
 			return card
 		main.hud.close_windows()
 		main.hud.cards.ask("server_rules", main.hud.EntryCards.SERVER, make, Callable(), true)
+	elif shot.has("thanks_card"):
+		main.hud.close_windows()
+		main.thanks.waiting = shot.thanks_card
+		main.thanks.total = 23
+		main.hud.ask_thanks()
 	else:
 		return
 	for i in 600:

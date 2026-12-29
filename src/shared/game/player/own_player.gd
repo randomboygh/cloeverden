@@ -230,6 +230,12 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 		_change(e, "by", from, to)
 		if e.get("text") is String:
 			e.text = signed_anew(str(e.get("item", "")), e.text, from, to)
+	# The thanks said to them and by them (Thanks.to_saved).
+	var thanks := _dict(meta.get("thanks"))
+	for t: Dictionary in _dicts(thanks.get("given")):
+		_change(t, "from", from, to)
+		_change(t, "to", from, to)
+	_join(_dict(thanks.get("counts")), "played", from, to)
 
 
 ## The same of a player's record: what they wrote in their bag.
