@@ -39,6 +39,7 @@ const Crews := preload("res://src/shared/game/hands/crews.gd")
 const Trades := preload("res://src/shared/game/people/trades.gd")
 const Duels := preload("res://src/shared/game/people/duels.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
+const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
 const Riding := preload("res://src/shared/game/beasts/riding.gd")
 const Hives := preload("res://src/shared/game/beasts/hives.gd")
@@ -177,6 +178,8 @@ var duel_bots
 var carries := Carries.new()
 ## The thanks players say to each other for what they built.
 var thanks := Thanks.new()
+## The names players give to mountains, lakes and islands.
+var place_names: PlaceNames
 ## Players on their own horses, and what those wear (Riding).
 var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
@@ -267,6 +270,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	clock = c
 	rules = r
 	placed = p
+	place_names = PlaceNames.new(g)
 	clock.world = world
 	clock.gen = gen
 	# What was gathered belongs to the clock's spring (WorldData.spring, audit DATA-101).
@@ -470,6 +474,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"buried": Treasure.to_saved(world),
 		"sea_post": SeaPost.to_saved(world),
 		"thanks": thanks.to_saved(),
+		"place_names": place_names.to_saved(),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 		"meteorites": meteorites.to_saved(),
@@ -534,6 +539,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
 	thanks.from_saved(meta.get("thanks"))
+	place_names.from_saved(meta.get("place_names"))
 	meteorites.from_saved(meta.get("meteorites"))
 	eclipses.from_saved(meta.get("eclipses"))
 	camps.from_saved(meta.get("camps"))
@@ -629,6 +635,7 @@ func remove_player(who) -> void:
 	duels.forget(who, players)
 	carries.forget(who, players)
 	riding.forget(who)
+	place_names.left(who.id)
 	sight.forget(who)
 	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
@@ -847,6 +854,7 @@ func step_things(delta: float) -> void:
 		_slow_wait = 0.0
 		_slow_days = 0.0
 	deeds.step(d, self)
+	place_names.step(d, players, world)
 	_sack_wait -= d
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK
