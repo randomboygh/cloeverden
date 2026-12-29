@@ -64,6 +64,8 @@ var shows := true
 ## Whether the columns of the deaths are made (player.yaml `falls`): only the player's own
 ## figure lies dead (others' are gone at death).
 var falls := true
+## Whether the dances' columns are made (player.yaml `dance_*`): only while the figure dances.
+var dances := false
 ## How many of the sheet's columns are made, from column `first` on, 0 for all: a picture that shows the standing
 ## frames alone (FigurePreview, `idle`'s columns) asks for those, a throw (Player.throw) for those of its work, a
 ## sheet as narrow and a small part of the work (no sleeper, no falls). Set before the first step.
@@ -173,16 +175,28 @@ func _read() -> bool:
 	return false
 
 
-## The columns a living figure needs: the last ones, those of an instrument played (`play_*`) and of the deaths (`falls`),
-## are a quarter of the sheet, and made only with an instrument in the hand and for one dead.
+## The columns a living figure needs: the last ones, in this order those of the dances (`dance_*`), of an instrument played
+## (`play_*`) and of the deaths (`falls`), are a third of the sheet, and made only for one dancing (`dances`), with an
+## instrument in the hand and for one dead.
 func _columns_wanted() -> int:
 	var out := target.columns
 	for col: Variant in data().get("falls", {}):
 		out = mini(out, int(col))
 	if not held.values().any(func(thing: Variant) -> bool: return thing is Dictionary and thing.get("plays", false)):
-		for anim: String in target.animations:
-			if anim.begins_with("play_"):
-				out = mini(out, int(target.animations[anim].frames.min()))
+		out = mini(out, _first_of("play_"))
+		if not dances:
+			out = mini(out, _first_of("dance_"))
+	return out
+
+
+## The first column of the animations named `kind`..., but for those of others they show (the standing one).
+func _first_of(kind: String) -> int:
+	var out := target.columns
+	for anim: String in target.animations:
+		if anim.begins_with(kind):
+			for col: int in target.animations[anim].frames:
+				if col > 0:
+					out = mini(out, col)
 	return out
 
 
@@ -661,6 +675,7 @@ func step() -> bool:
 		if _part <= rows + target.directions.size():
 			return false
 	target.falls_made = dying
+	target.dances_made = dances or target.columns > _first_of("dance_")
 	if shows:
 		target.show(_img)
 	if keep_image:

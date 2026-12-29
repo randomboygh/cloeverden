@@ -44,6 +44,8 @@ var grips := {}
 var shifts := {}
 ## Whether the deaths' columns are drawn (Figure.falls).
 var falls_made := false
+## Whether the dances' columns are drawn (Figure.dances).
+var dances_made := false
 ## Images filled with one colour, by size and colour (filled).
 static var _filled := {}
 

@@ -151,40 +151,56 @@ animations:
   guard_walk:
     frames: [78, 79, 80, 79]
     fps: 6.7
+  # Dances (Gestures, `dance`): a frame a half beat of the music heard (Player.dance_at), `fps` the pace with none; four
+  # beats and again. `turns`: the body turned so many eighths clockwise more with each frame.
+  # A step aside and a clap; squats with a foot kicked out; round and round, the arms out and up; a slow sway.
+  dance_step:
+    frames: [81, 0, 82, 0, 83, 0, 82, 0]
+    fps: 4.0
+  dance_squat:
+    frames: [84, 85, 84, 86, 84, 85, 84, 87]
+    fps: 4.0
+  dance_spin:
+    frames: [88, 89, 88, 89, 88, 89, 88, 89]
+    fps: 4.0
+    turns: 1
+  dance_sway:
+    frames: [90, 90, 90, 91, 92, 92, 92, 91]
+    fps: 4.0
   # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
   # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
   play_pipe:
-    frames: [81, 82]
+    frames: [93, 94]
     fps: 3.0
   play_drum:
-    frames: [83, 84]
+    frames: [95, 96]
     fps: 4.0
   play_gusli:
-    frames: [85, 86]
+    frames: [97, 98]
     fps: 3.0
   play_flute:
-    frames: [87, 88]
+    frames: [99, 100]
     fps: 3.0
   play_kalimba:
-    frames: [89, 90]
+    frames: [101, 102]
     fps: 4.0
   play_lyre:
-    frames: [91, 92]
+    frames: [103, 104]
     fps: 3.0
   play_bells:
-    frames: [93, 94]
+    frames: [105, 106]
     fps: 4.0
   # Death: one of the three at random (Player.DEATHS), played once and its last frame held while the
   # body lies dead: sat down, lay down and died; fell on the back; fell face down. In water the body
   # lies as asleep. Their columns are not drawn: Figure makes them from others (`falls`).
   die_sit:
-    frames: [95, 96, 96, 96, 97, 98]
+    frames: [107, 108, 108, 108, 109, 110]
     fps: 5.0
   die_back:
-    frames: [99, 100, 101, 102]
+    frames: [111, 112, 113, 114]
     fps: 8.0
   die_face:
-    frames: [103, 104, 105, 106]
+    frames: [115, 116, 117, 118]
     fps: 8.0
 # falls — the columns of the deaths, made from others (Figure._fall_down): column `from` as drawn
 # facing the row's way (or `view`: the way it is taken from, s the front, n the back) turned `turn`
@@ -192,18 +208,18 @@ animations:
 # falls to the screen's left or right. Lying (90) it lies as asleep does, on the frame's bottom, in
 # the middle of it.
 falls:
-  95: {from: 0}
-  96: {from: 52}
-  97: {from: 52, turn: 35}
-  98: {from: 51, view: s, turn: 90}
-  99: {from: 1}
-  100: {from: 1, turn: 30}
-  101: {from: 1, turn: 65}
-  102: {from: 1, view: s, turn: 90}
-  103: {from: 1}
-  104: {from: 1, turn: 30, ahead: true}
-  105: {from: 1, turn: 65, ahead: true}
-  106: {from: 1, view: n, turn: 90, ahead: true}
+  107: {from: 0}
+  108: {from: 52}
+  109: {from: 52, turn: 35}
+  110: {from: 51, view: s, turn: 90}
+  111: {from: 1}
+  112: {from: 1, turn: 30}
+  113: {from: 1, turn: 65}
+  114: {from: 1, view: s, turn: 90}
+  115: {from: 1}
+  116: {from: 1, turn: 30, ahead: true}
+  117: {from: 1, turn: 65, ahead: true}
+  118: {from: 1, view: n, turn: 90, ahead: true}
 # blink — the column of the idle animation with the eyes shut.
 blink: 1
 works:
