@@ -38,7 +38,7 @@ const vec3 GOLD = vec3(1.0, 0.93, 0.72);
 // its middle is, and its colour.
 const float PATCH_OVER = 0.09;
 const float OVER_GRASS = 0.7;
-const float PATCH_GLOW = 0.6;
+const float PATCH_GLOW = 0.3;
 const vec3 PATCH_GOLD = vec3(1.0, 0.92, 0.7);
 
 varying vec2 band;

@@ -49,9 +49,9 @@ const UNEVEN := 1.2
 const BUNCHES := Vector2i(4, 6)
 const BUNCH_OFF := Vector2(3.4, 2.4)
 const BUNCH_DOWN := 1.4
-const PATCHES := Vector2i(9, 14)
-const PATCH_OFF := 1.25
-const PATCH_WIDTH := Vector2(0.9, 1.9)
+const PATCHES := Vector2i(6, 9)
+const PATCH_OFF := 1.7
+const PATCH_WIDTH := Vector2(1.6, 3.2)
 const PATCH_LIGHT := Vector2(0.15, 1.0)
 ## How far the beams' way in the picture is from a handsome slant to the sun's own (0..1), see _beam_way.
 const LEAN := 0.75
