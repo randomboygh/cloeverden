@@ -34,9 +34,9 @@ const OFF_PEOPLE := 9.0
 const ABOUT := 70.0
 const RUNS_OFF := 4.0
 const GONE_AT := 11.0
-## From how far (world units) a cat that hid comes home, and how many places are tried.
+## From how far (world units) a cat that hid comes home; how many places are tried for it, as for a mouse.
 const BACK_FROM := Vector2(9.0, 14.0)
-const BACK_TRIES := 8
+const TRIES := 16
 
 var world
 var clock
@@ -109,14 +109,29 @@ func food_near(at: Vector3) -> Variant:
 
 ## A mouse comes to the food at `at`: that one, null with no room for it.
 func call_mouse(at: Vector3) -> Variant:
-	var m = wildlife.come(AiRules.NIBBLERS.keys()[_rng.randi() % AiRules.NIBBLERS.size()], at, COMES_FROM, OFF_PEOPLE)
-	if m == null:
+	var kind: String = AiRules.NIBBLERS.keys()[_rng.randi() % AiRules.NIBBLERS.size()]
+	var from: Variant = _hole(AiRules.SPECIES[kind], at)
+	if from == null:
 		return null
+	var m = wildlife._add(kind, from)
 	m.sniff = 0.0
 	m.full = 0.0
 	m.think = 0.0
 	_mice[m] = ABOUT
 	return m
+
+
+## Where a mouse of species `spec` comes to `at` from: any ground off the people, null for none.
+func _hole(spec: Dictionary, at: Vector3) -> Variant:
+	for i in TRIES:
+		var way := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(COMES_FROM * 0.5, COMES_FROM)
+		var from := Vector3(at.x + way.x, at.y, at.z + way.y)
+		if not _known(from) or wildlife._near_people(from, OFF_PEOPLE):
+			continue
+		from.y = wildlife.walked(spec, from.x, from.z)
+		if from.y > 0.0 and absf(from.y - at.y) < 3.0:
+			return from
+	return null
 
 
 ## Mouse `m` is done: it runs off from the people and is out of the world once it is far from them or out of sight.
@@ -158,7 +173,7 @@ func _comes_back(a) -> void:
 		return
 	a.pos = home
 	var from := home
-	for i in BACK_TRIES:
+	for i in TRIES:
 		var way := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(BACK_FROM.x, BACK_FROM.y)
 		var at := Vector3(home.x + way.x, home.y, home.z + way.y)
 		if not _known(at):

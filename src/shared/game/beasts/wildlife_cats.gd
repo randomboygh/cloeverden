@@ -21,7 +21,7 @@ const CATS_APART := 0.55
 ## How near (world units) to the place it goes to it has come.
 const COME := 0.2
 ## Where on a bed the cats lie, in shares of its half size from its middle: at the feet, then beside the head.
-const BED_SPOTS: Array[Vector2] = [Vector2(0.45, 0.5), Vector2(-0.45, 0.5)]
+const BED_SPOTS: Array[Vector2] = [Vector2(0.62, 0.5), Vector2(-0.62, 0.5)]
 ## How many times a day of the game it takes up another pastime.
 const PASTIMES := 40.0
 ## The hunt: from how far it creeps and springs (world units), how fast it creeps, the seconds of its spring, how near it
@@ -177,11 +177,10 @@ func _lies_by_fire(a: Animal) -> bool:
 	return false
 
 
-## Whether another cat lies at `at` or is on its way there.
+## Whether another cat lies at `at`.
 func _taken(a: Animal, at: Vector3) -> bool:
 	for o: Animal in animals:
-		if o != a and o.owner >= 0 and AiRules.SPECIES[o.kind].homely \
-				and (_flat(o.lies_on, at) if o.lies_on.is_finite() else _flat(o.target, at) if o.cause in ["bed", "fireside"] else INF) < CATS_APART:
+		if o != a and o.lies_on.is_finite() and _flat(o.lies_on, at) < CATS_APART:
 			return true
 	return false
 
