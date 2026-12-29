@@ -108,9 +108,6 @@ var dirty_rects := {}
 ## (key -> true): their plants are built again over Foliage.WET_REACH more round the
 ## columns of the change (see Foliage.part_columns).
 var wet_rects := {}
-## The plants round every change built again over WET_REACH more, as before optimization row 10 (the benchmark's
-## «dig, old way»).
-var plants_all_round := false
 ## The finished mesh and plant jobs of the chunks within KEEP_CHUNKS of the player
 ## ([ChunkMesher.Job, Foliage.Job] by key), which an edit patches; the chunks within
 ## REFILL_CHUNKS with none, in the order to build them again, for idle frames;
@@ -754,7 +751,7 @@ func run_jobs(spent := 0) -> void:
 				job.old_plants = kept[key][1]
 				job.mesh = ChunkMesher.start_rect(world, rect.position.x, rect.position.y, rect.end.x, rect.end.y, true)
 				_smoothen(job.mesh, job.old_mesh)
-				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect, wet or plants_all_round))
+				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect, wet))
 			elif keep and regrow.has(key):
 				job.again = true
 				job.plants = Foliage.start(world, x, z, CHUNK)

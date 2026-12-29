@@ -134,7 +134,7 @@ static func use_of(id: String) -> String:
 		return "plant"
 	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 1.0:
 		return "sow"
-	if int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0:
+	if int(item.get("taps", 0)) > 0 or float(item.get("climbs", 0.0)) > 0.0 or float(item.get("ball", 0.0)) > 0.0:
 		return "set"
 	if item.prop != "none":
 		return "prop"

@@ -53,6 +53,8 @@ const Cooking := preload("res://src/client/game/cooking.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
+const Ivy := preload("res://src/shared/game/placed/ivy.gd")
+const IvyView := preload("res://src/client/game/ivy_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const RopeModel := preload("res://src/client/view/models/rope_model.gd")
@@ -233,6 +235,8 @@ var decor
 var ropes
 ## The balls lying about and rolling (BallView).
 var balls
+## The ivies on the walls (IvyView).
+var ivies
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
 var bed_marks
 ## What cooks at the fires set down, drawn at them (Cooking).
@@ -252,6 +256,7 @@ func _init(g) -> void:
 	decor = GardenDecor.new(g, self)
 	ropes = TrapRopes.new(g)
 	balls = BallView.new(g)
+	ivies = IvyView.new(g, self)
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
@@ -262,6 +267,11 @@ func _init(g) -> void:
 ## The ball lying in `cell` was kicked at world point `at` (Protocol.BALL): it rolls (BallView.kicked).
 func ball_kicked(cell: Vector3i, at: Vector3, way: Vector2) -> void:
 	balls.kicked(cell, at, way)
+
+
+## The piece of an ivy nearest the finger (IvyView.nearest).
+func ivy_at(off: Callable, most: float, from: Vector3, reach: float) -> Dictionary:
+	return ivies.nearest(off, most, from, reach)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -505,6 +515,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 
 
 func _on_added(e: Dictionary, still := false) -> void:
+	if Ivy.is_ivy(e):
+		ivies.add(e)
+		return
+	ivies.changed(e.cell)
 	# What comes with its land and a home a beast laid out of sight wait their turn (_follow_renewed).
 	if not still and game.ready_to_play and (game.placed.still or Placed.is_lair(e)) and not Placed.is_light(e):
 		_undrawn[[e.key, e.item]] = true
@@ -765,6 +779,9 @@ func _follow_renewed() -> void:
 ## what a new look needs (its model, its meshes, PropMeshes.ready) is made a part a frame and kept, the rest next time.
 func _renew(e: Dictionary, till: int) -> bool:
 	if not game.placed.stands(e):
+		return true
+	if Ivy.is_ivy(e):
+		ivies.add(e)
 		return true
 	var first := _undrawn.has([e.key, e.item])
 	var node: Node = null
@@ -1222,6 +1239,7 @@ func update() -> void:
 	wasps.update()
 	decor.update()
 	ropes.update()
+	ivies.update()
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1385,6 +1403,10 @@ func _on_opened(e: Dictionary) -> void:
 
 
 func _on_removed(e: Dictionary) -> void:
+	if Ivy.is_ivy(e):
+		ivies.remove(e.key)
+		return
+	ivies.changed(e.cell)
 	if _undrawn.erase([e.key, e.item]):
 		return
 	_held_looks.erase(e.key)
@@ -2552,6 +2574,7 @@ func refit_boxes() -> void:
 			if node is MeshInstance3D:
 				fit(node)
 	floor_shade.refit()
+	ivies.refit()
 
 
 ## The model a thing lying on the ground is drawn with as `look` (heap_look): its item's own, or that of a heap of it, a
@@ -2590,6 +2613,7 @@ func on_cell_changed(cell: Vector3i) -> void:
 	WorldActions.bushes_lose_ground(game.world, cell)
 	cooking.on_cell_changed(cell)
 	floor_shade.on_cell_changed(cell)
+	ivies.changed(cell)
 	var reach: int = game.effects.SHELTER_REACH + 2
 	for at: Vector3i in _fires:
 		if cell.y > at.y and absi(cell.x - at.x) <= reach and absi(cell.z - at.z) <= reach:

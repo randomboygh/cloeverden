@@ -597,6 +597,7 @@ func _test_requests() -> void:
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_carry()
+	_test_requests_thank()
 	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
@@ -956,6 +957,28 @@ func _test_requests_table() -> void:
 		"no arrows taken for a cell that is no cell, a target out of reach or no target")
 	_check(req.PACED.has(Protocol.PROP_PLUCK), "taking arrows out of a target takes the hands' time")
 	_check(req.PACED.has(Protocol.TOP_TAP), "setting a thing on a table takes the hands' time")
+	# Ivy cut off its wall (Protocol.IVY_CUT): a cell and a place on the wall it may reach, with a blade in the hand, in reach.
+	var w = p[0].world
+	for x in [5, 6, 28]:
+		w.set_cell(x, 1, 9, Mat.DIRT)
+		for y in [2, 3]:
+			w.set_cell(x, y, 8, Mat.STONE)
+	var near_ivy: Dictionary = p[0].placed.put("plants:ivy", Vector3i(5, 2, 9))
+	var far_ivy: Dictionary = p[0].placed.put("plants:ivy", Vector3i(28, 2, 9))
+	_check(req._rule(Protocol.IVY_CUT, [near_ivy.cell]) == null and req._rule(Protocol.IVY_CUT, [near_ivy.cell, "x"]) == null
+		and req._rule(Protocol.IVY_CUT, [near_ivy.cell, Vector2i(1 << 30, 0)]) == null and req._rule(Protocol.IVY_CUT, [near_ivy.cell, Vector2i(0, -1)]) == null,
+		"no cell of the wall, or one no ivy reaches, is refused")
+	_check(req._rule(Protocol.IVY_CUT, [near_ivy.cell, Vector2i(0, 1)]) == false, "nothing is cut with bare hands")
+	a.inventory.add("tools:flint_knife", 1)
+	var held_before: Array = a.in_hands()
+	a.take_input(_input(a.position, a.feet(), ["tools:flint_knife", ""]))
+	_check(req._rule(Protocol.IVY_CUT, [far_ivy.cell, Vector2i(0, 1)]) == false and req._rule(Protocol.IVY_CUT, [sign.cell, Vector2i(0, 1)]) == false
+		and req._rule(Protocol.IVY_CUT, [near_ivy.cell, Vector2i(0, 5)]) == false and a.inventory.count("plants:ivy") == 0,
+		"nor out of reach, off a sign, or where there is no wall")
+	_check(req._rule(Protocol.IVY_CUT, [near_ivy.cell, Vector2i(0, 1)]) == true and req._rule(Protocol.IVY_CUT, [near_ivy.cell, Vector2i(0, 1)]) == false
+		and a.inventory.count("plants:ivy") == 1, "one near is cut, once")
+	a.take_input(_input(a.position, a.feet(), held_before))
+	_check(req.PACED.has(Protocol.IVY_CUT), "cutting ivy takes the hands' time")
 	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
 	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))
 	a.inventory.add("animals:ladybird", 1)
@@ -1598,6 +1621,30 @@ func _test_requests_duel() -> void:
 	req.may_cheat = false
 	_check(req._rule(Protocol.DUEL_BOT, [0]) == false and req.session.duel_bots == null and req.SPARING.has(Protocol.DUEL_BOT)
 		and not req.WHILE_DEAD.has(Protocol.DUEL_BOT), "one who may not cheat calls no rival of the server's")
+
+
+## A thanks for another's thing (Thanks): said once, in the hand's reach, for no thing of one's own, nobody's or none; only
+## one's own thanks are read.
+func _test_requests_thank() -> void:
+	var placed = host.session.placed
+	var thanks = host.session.thanks
+	var at := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(-1, 0, -1)
+	var e: Dictionary = placed.put("tools:stool", at, {"by": a.id})
+	_check(req._rule(Protocol.THANK, ["x"]) == null and req._rule(Protocol.THANK, []) == null and req._rule(Protocol.THANKS_READ, ["1"]) == null
+		and req._rule(Protocol.THANKS_READ, []) == null, "a thanks of another shape is refused")
+	_check(req._rule(Protocol.THANK, [e.key]) == false, "nobody thanks themself")
+	e.by = 0
+	_check(req._rule(Protocol.THANK, [e.key]) == false, "nor nobody")
+	e.by = a.id + 1
+	var far: Dictionary = placed.put("tools:stool", at + Vector3i(20, 0, 0), {"by": a.id + 1})
+	_check(req._rule(Protocol.THANK, [far.key]) == false and thanks.given.is_empty(), "nor out of the hand's reach")
+	placed._remove(far)
+	_check(req._rule(Protocol.THANK, [e.key]) == true and req._rule(Protocol.THANK, [e.key]) == false and thanks.given.size() == 1,
+		"another is thanked, once")
+	_check(req._rule(Protocol.THANKS_READ, [1 << 40]) == false and thanks.given[0].new, "what was said to another is not marked as read")
+	_check(req.SPARING.has(Protocol.THANK) and not req.WHILE_DEAD.has(Protocol.THANK), "thanking over and over is spared, and the dead thank nobody")
+	thanks.from_saved(null)
+	placed._remove(e)
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

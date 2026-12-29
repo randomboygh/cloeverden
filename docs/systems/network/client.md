@@ -42,8 +42,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   until «What's new» is opened: `unseen`, `see`). Till the answer, or till there is none (signal `answered`), it is
   `asking`: a throbber in the dot's place and on the page (`busy`, also while `update` loads the new page); a menu gone
   before that leaves the asking to the next one. `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
-  `is_new`); `coming` — the changes the newer build brings; `update` reloads the web page past the browser's
-  cache, else opens the latest release's APK, Windows or Linux file.
+  `is_new`); `coming` — the changes the newer build brings; `update` brings the new page and the changed
+  parts of the game's pack into the browser (`tools/web_cache.js`) and loads the page anew, else opens the latest release's APK, Windows or Linux file.
 - `src/client/net/mod_fetch.gd` — the game's side of the mods' files (decision 189): `begin(connection, hash,
   bundles)` finds where each file of the server's set is on this device (`plan`: the game's own file when its
   hash is the same, the built-in copy's, one kept from a server before), asks for the list (unless the set is

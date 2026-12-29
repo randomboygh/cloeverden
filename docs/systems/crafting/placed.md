@@ -117,7 +117,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
 - Wells (`draws_with`: `tools:well`, 2×2, drawn with `tools:bucket`): no record of water, they never run dry. A tap
   (the same `prop_drink`, the «chests» right) with the bucket, empty or full, in the bag drinks one's fill and tops up
   every vessel of fresh water in the bag, the empty ones filled (`draw_from_well`); without it «a bucket is needed».
-- What stops nobody (`is_soft`: a cup, a ball) takes its cell, so nothing else goes there, but no body (`world.blockers` holds
+- What stops nobody (`is_soft`: a cup, a ball, an ivy) takes its cell, so nothing else goes there, but no body (`world.blockers` holds
   an empty list for it).
 - Cups for a tree's sap (`taps`, `is_cup`, `Placed.ON_TRUNK`; the rule in `taps.gd`, [interaction/hands.md](../interaction/hands.md)):
   hung with a knife in the bag at the foot of the nearest grown trunk that gives sap within `TRUNK_FAR` cells of the aim
@@ -125,6 +125,17 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   why); the ghost and a move go by the same `_trunk_spot`. The record's `sap` is the portions in it (saved, told by
   `prop_water`), `sap_in` the whole ones; its model changes with them (`fill_models`: `<model>_1`, `_2`). A trunk is one
   column of cells and thicker than it: `src/client/view/models/bark_hang.gd` draws what hangs there out of the bark.
+- Ivy (`climbs`, `plants/ivy`, `Placed.AT_FOOT`): `src/shared/game/placed/ivy.gd`. A cutting (off the wild ivy of the leafy woods, or
+  off a wall) is set down in soil at the foot of a wall, its back to it, and climbs it in full in `climbs` days (`age`, by
+  `set_day`), `WIDE` cells to either side and `HIGH` up; nothing is told as it grows. With a knife or a sickle in the hand a tap cuts it
+  off a cell of the wall (`ivy_cut`, paced, the «build» right; `cut`), a cutting for the bag; the cells cut stay bare, kept as
+  hexadecimal bits in the record's `text`; the root's cell cut, it is all gone, as when its wall or its soil goes (`step`). By walls
+  older than `sprouts_after` days, on natural soil under the open sky, one comes up by itself now and then (`sprout`), never near another
+  nor by a place cleared of one (`cleared`, saved as the world's `ivy`). It harms nothing and does not wear.
+  Drawn by `src/client/game/ivy_view.gd` (a mesh an ivy, made `BUDGET` microseconds a frame, the old one shown meanwhile; anew when the wall,
+  what hangs on it, the day of a growing one or the look of the year changes) with `src/client/view/models/ivy_model.gd`: the stems and leaves
+  worked out from the root's cell and the wall alone, round windows and doors, red in autumn, bare in winter (`year`).
+  Tests: `ivy_test.gd`, `security_test.gd`.
 - Balls (`ball`, `tools/rubber`): `src/shared/game/placed/balls.gd` — a step of the session: whoever walks into one kicks it their way,
   the faster the harder, at most `ball` world units a second; off one who stands it bounces softly; a stranger kicks on
   another's land where they may open doors, its owner everywhere. `ball_roll.gd` — how it goes, the same steps on the

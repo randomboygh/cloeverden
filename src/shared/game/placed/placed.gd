@@ -627,6 +627,11 @@ func take_sap(who, e: Dictionary) -> bool:
 	return true
 
 
+## Ivy `e` was cut (Ivy.cut): `text` says the cells it is off now.
+func cut_ivy(e: Dictionary, text: String) -> void:
+	_renew(e, {"text": text})
+
+
 ## Where the ball in `cell` lies: the middle of its cell on the ground, which may slope there (world units).
 func ball_rest(cell: Vector3i) -> Vector3:
 	var y: float = world.ground_height(cell.x + 0.5, cell.z + 0.5, cell.y)

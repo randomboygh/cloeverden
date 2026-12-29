@@ -206,10 +206,10 @@ func why_no_trunk(id: String, aim: Vector3i) -> String:
 	return Lang.line("[no_room_here]", [Items.title(id)])
 
 
-## The turn thing `id` looked for with turn `turn` gets at cell `spot`: one hung on a wall (ON_WALL) with its back to it
+## The turn thing `id` looked for with turn `turn` gets at cell `spot`: one hung on a wall (ON_WALL, AT_FOOT) with its back to it
 ## as wall_turn has it, the blueprint's ghost walls too while a ghost thing's place is looked for (_ghosts).
 func _hung_turn(id: String, spot: Variant, turn: int) -> int:
-	if spot == null or rest_of(id) != ON_WALL:
+	if spot == null or not rest_of(id) in [ON_WALL, AT_FOOT]:
 		return turn
 	for k in 4:
 		var t := posmod(turn + k, 4)
@@ -729,7 +729,7 @@ func _swappable(c: Vector3i) -> bool:
 
 ## Whether a thing resting as `rest` (ON_GROUND…) can stand in cell `c`: on solid ground
 ## (for a ladder on a ladder too; under water for one IN_WATER, see _wet), anywhere, in a
-## floor (a solid cell beside it), or on a trunk beside it that gives sap and has no cup.
+## floor (a solid cell beside it), in soil at the foot of a wall, or on a trunk beside it that gives sap and has no cup.
 func _rests(c: Vector3i, rest: int) -> bool:
 	match rest:
 		ANYWHERE:
@@ -745,6 +745,13 @@ func _rests(c: Vector3i, rest: int) -> bool:
 		IN_FLOOR, ON_WALL:
 			for d: Vector3i in SIDES:
 				if _solid(c + d):
+					return true
+			return false
+		AT_FOOT:
+			if not Ivy.earth(world, c + Vector3i.DOWN):
+				return false
+			for d: Vector3i in SIDES:
+				if Ivy.wall(world, c + d):
 					return true
 			return false
 		ON_TRUNK:

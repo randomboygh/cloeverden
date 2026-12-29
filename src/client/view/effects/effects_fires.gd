@@ -955,12 +955,6 @@ func casting(player) -> bool:
 	return player != null and player.torch.shadow_enabled and player.torch.visible
 
 
-## Keeps the real shadows of the lights as they are, not drawn again for the swaying plants (`on`), or draws
-## them again as before (the benchmark's case of their share).
-func hold_shadows(on: bool) -> void:
-	shadow_refresh.held = on
-
-
 ## Draws the shadows the players' figures stand in again every frame though nobody walks (`on`), or only as one moves, as
 ## before (the benchmark's case of what following them costs).
 func follow_always(on: bool) -> void:

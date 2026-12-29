@@ -77,8 +77,6 @@ var _legend_grid: GridContainer
 var _plain_choices := choices
 ## The column of the pages made anew each time they show.
 var _plain: VBoxContainer
-## The benchmark's: false builds every section anew each time it shows, as before optimization row 18.
-var keep := true
 ## The rows, as the tests read them.
 var shown_rows: Array[Dictionary]:
 	get:
@@ -240,7 +238,7 @@ func _fill() -> void:
 	var which := page
 	var info := build_info()
 	_tell_version()
-	_version_row.visible = which != "settings" and which != "keys"
+	_version_row.visible = not which in ["settings", "keys", "bench"]
 	_changes.visible = which == "test"
 	_feedback.visible = which == "changes"
 	clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
@@ -275,10 +273,6 @@ func _fill() -> void:
 	var key := "%s/%s" % [which, sections.get(which, "")]
 	var rows: Array = section_rows(sections[which]) if PAGES.has(which) and not which in SHARED_TABS else []
 	var shape := _shape(rows) if PAGES.has(which) and not which in SHARED_TABS else []
-	if not keep:
-		for e: Dictionary in _kept.values():
-			e.list.queue_free()
-		_kept.clear()
 	var kept: Dictionary = _kept.get(key, {})
 	var reuse: bool = not kept.is_empty() and kept.shape == shape and kept.lang == Lang.code
 	if not kept.is_empty() and not reuse:
@@ -321,6 +315,9 @@ func _fill() -> void:
 	elif which == "keys":
 		head_title.text = "[keys_title]"
 		_keys_page.fill()
+	elif which == "bench":
+		head_title.text = "[benchmark]"
+		_bench_page.fill()
 	elif which == "parts":
 		head_title.text = "[what_is_drawn]"
 		_add_parts()
@@ -367,7 +364,8 @@ func back() -> void:
 
 func go_back() -> void:
 	if _leads_back():
-		open(_back_to)
+		# A page opened from a page of its own («Бенчмарк» → its report) leads on to the settings.
+		open(_back_to, "settings")
 		_scrolls.restore(page, [scroll])
 	else:
 		close()

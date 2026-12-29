@@ -21,6 +21,7 @@ const GlWatch := preload("res://src/client/ui/debug/gl_watch.gd")
 const TradeWindow := preload("res://src/client/ui/people/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/hud/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/hud/controls_card.gd")
+const ThanksCard := preload("res://src/client/ui/people/thanks_card.gd")
 const ServerCard := preload("res://src/client/ui/server/server_card.gd")
 const ServerWords := preload("res://src/client/ui/server/server_words.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
@@ -46,13 +47,8 @@ const STALL_CARD_TIME := 20.0
 const MENU_LOOK_EVERY := 0.1
 var _menu_look_left := 0.0
 var _menu_seen := false
-## The benchmark's: the world goes on being drawn behind a menu that covers it (its case «pause menu, world drawn»,
-## the frame as it was before world_covered).
-var draw_behind_menu := false
 ## «Книга знаний», kept hidden once closed (_show_book); null before it was first opened.
 var book_window: Control = null
-## The benchmark's: false makes the book anew at every open, as before optimization row 18.
-var keep_book := true
 ## The game stands still for the book (_show_book) till it closes.
 var _book_holds := false
 ## A collectible card on the whole screen (show_card), and whether it holds a world of this device alone still.
@@ -294,6 +290,15 @@ func open_server_card() -> void:
 	cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read, true)
 	# Seen with this very press (NewsMarks.watch): nothing leads to its button any more.
 	paint_news.call_deferred()
+
+
+## The sheet of the thanks said while the player was away (Thanks.waiting), as its turn comes.
+func ask_thanks() -> void:
+	cards.ask("thanks", EntryCards.THANKS, func() -> Control:
+		var card := ThanksCard.new()
+		card.rows = game.thanks.rows()
+		card.total = game.thanks.total
+		return card, game.thanks.close)
 
 
 ## What the card of the server says as things stand (ServerCard.stamp).
@@ -597,7 +602,7 @@ func system_menu_open() -> bool:
 ## while the blur grows or fades.
 func world_covered() -> bool:
 	var view = game.get("view")
-	return _menu_seen and view != null and view.menu_blur >= 1.0 and not draw_behind_menu
+	return _menu_seen and view != null and view.menu_blur >= 1.0
 
 
 ## Whether that is so behind a collectible card on the whole screen: there the 3D view is not drawn over a world that goes
@@ -1065,7 +1070,7 @@ func _show_book(start: Array) -> Control:
 	close_cards()
 	book_button.modulate = UiStyle.ACCENT
 	var made := book_window != null and is_instance_valid(book_window)
-	if not (made and keep_book and book_window.reopen(start)):
+	if not (made and book_window.reopen(start)):
 		if made:
 			book_window.queue_free()
 		book_window = load(KNOWLEDGE_BOOK).new(game)

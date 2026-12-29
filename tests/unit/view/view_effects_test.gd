@@ -500,8 +500,6 @@ func _test_shadow_follow() -> void:
 	_check(left == [0, 0, 10, 10, 0, 0], "a light that casts from others alone, or from nothing, is left out: %s" % [left])
 	r.always = true
 	_check(drawn.call(4, Vector3.ZERO)[2] == 4, "for the benchmark one that stands is followed as one that walks")
-	r.held = true
-	_check(drawn.call(4, Vector3(0.1, 0.0, 0.0)) == [0, 0, 0, 0, 0, 0], "and none is drawn again while they are held")
 	for light: OmniLight3D in lights:
 		light.free()
 	figure.free()
@@ -779,7 +777,7 @@ func _test_hearth_light() -> void:
 
 ## What moves on its own (PixelView.LAYER_MOVING: animals, boats, tumbleweeds, the thing held for placing) is lit by
 ## a real shadow's twin, never by the light with the shadow, whose cube the engine would draw again each frame one of
-## them moves (optimization row 24); it still casts from it. The benchmark's «as before» (moving_lit) lights it again.
+## them moves (optimization row 24); it still casts from it.
 func _test_moving_layer() -> void:
 	var e = Effects.new()
 	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
@@ -793,10 +791,6 @@ func _test_moving_layer() -> void:
 		and light.light_cull_mask & PixelView.LAYER_THINGS != 0,
 		"a real shadow lights the things set down, its twin what moves, which still casts (%x, %x)" % [
 			light.light_cull_mask, twin.light_cull_mask])
-	PixelView.moving_lit = true
-	PixelView.real_shadow(light, true)
-	_check(light.light_cull_mask & M != 0 and twin.light_cull_mask & M == 0, "as before, the real shadow lights it")
-	PixelView.moving_lit = false
 	PixelView.shadow_on_things = things_were
 	light.free()
 	e.free()

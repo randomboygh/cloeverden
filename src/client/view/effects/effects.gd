@@ -705,13 +705,6 @@ func hold_air(key: String, value: float) -> void:
 		air.held[key] = value
 
 
-## Holds a frost's steam over open water at `value` whatever the air (WaterEffects.steam_pin; the benchmark's case
-## `steam`), or lets it go when `value` is negative.
-func hold_steam(value: float) -> void:
-	if water != null:
-		water.steam_pin = value
-
-
 ## Holds the fires round a crater (CraterFires.held) burning round world point `at` on any ground, whatever lies there
 ## (the benchmark's case `crater`), or lets them go when it is Vector3.INF.
 func hold_crater(at: Vector3) -> void:

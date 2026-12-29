@@ -344,7 +344,8 @@ static func _decaying(c, col: int, y: int) -> bool:
 static func decays_thing(e: Dictionary) -> bool:
 	var it: Dictionary = Items.get_item(e.item)
 	if it.is_empty() or int(it.get("storage", 0)) > 0 or it.get("fire", false) or not it.get("serves", []).is_empty() \
-			or it.get("sign_lines", 0) or it.get("grave", false) or it.get("lair", false) or it.get("card", false):
+			or it.get("sign_lines", 0) or it.get("grave", false) or it.get("lair", false) or it.get("card", false) \
+			or float(it.get("climbs", 0.0)) > 0.0:
 		return false
 	return it.get("fence", false) or it.get("door", false) or it.get("ladder", false) or it.get("hatch", false) \
 		or it.get("furniture", false)

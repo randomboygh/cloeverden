@@ -301,6 +301,7 @@ func _test_renumber() -> void:
 		"tame": [{"kind": "wolf", "owner": 0}, {"kind": "wolf", "owner": 2}, {"kind": "wolf"}],
 		"vessels": [raft, {"id": 2, "item": "tools:raft", "by": -1}],
 		"sea_post": [{"at": 1.0, "by": 0, "item": "tools:note", "text": Notes.make("tools:note", 0, "", "far")}, {"at": 2.0, "by": 2}],
+		"thanks": {"given": [{"from": 2, "to": 0}, {"from": 0, "to": 2}], "counts": {"0": 3, "5": 1}},
 		"teams": {"teams": [{"id": 1, "lead": 5, "members": [5, 2]}]}}
 	OwnPlayer.renumber(meta, [0], 5)
 	var land: Dictionary = meta.territory
@@ -318,6 +319,7 @@ func _test_renumber() -> void:
 	_check(meta.tame.map(func(a: Dictionary) -> int: return a.owner) == [5, 2, 5], "the animals tamed: %s" % [meta.tame])
 	_check(meta.vessels[0].by == 5 and meta.vessels[1].by == -1 and Notes.read(meta.vessels[0].items.slots[0][5]).by == 5, "the boats, with what is in them")
 	_check(meta.sea_post[0].by == 5 and Notes.read(meta.sea_post[0].text).by == 5 and meta.sea_post[1].by == 2, "the bottles at sea")
+	_check(meta.thanks.given[0].to == 5 and meta.thanks.given[1].from == 5 and int(meta.thanks.counts["5"]) == 4, "the thanks: %s" % [meta.thanks])
 	_check(meta.teams.teams[0].members == [5, 2] and meta.teams.teams[0].lead == 5, "the teams as they were")
 	# The world a session reads from it has it so.
 	var before := JSON.stringify(meta)

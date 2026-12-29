@@ -89,9 +89,6 @@ const REACH_LIGHTS := 7
 const LAYERS_REACH := ((1 << REACH_LIGHTS) - 1) * REACH_FIRST
 ## What such a light lights and casts from by its own layer alone (within): what there is much of round it.
 const REACHABLE := LAYER_GROUND | LAYER_THINGS | LAYER_TREE_CASTER | LAYER_PLANT_CASTER
-## The benchmark's «as before» (BenchWalker): a real shadow lights LAYER_MOVING too, as it lit the animals on
-## LAYER_THINGS before optimization row 24.
-static var moving_lit := false
 ## How many torches, fires and other point lights Android's renderer (Vulkan Mobile) lights
 ## a mesh with at most: the first it finds of those that reach the mesh, in no order, the
 ## rest left out. Lights of no energy count too, so they are hidden, and the glows give way
@@ -615,9 +612,9 @@ static func real_shadow(light: OmniLight3D, on: bool, own := 0) -> void:
 		twin_follow(light, light.light_energy)
 
 
-## The layers a real shadow lights: the ground, and the things with `things` (what moves too with moving_lit).
+## The layers a real shadow lights: the ground, and the things with `things`.
 static func lit_by_shadow(things: bool) -> int:
-	return LIT_BY_SHADOW | ((LAYER_THINGS | (LAYER_MOVING if moving_lit else 0)) if things else 0)
+	return LIT_BY_SHADOW | (LAYER_THINGS if things else 0)
 
 
 ## The twin of `light` (see real_shadow) burns at `energy`, as far and in the colour of it.

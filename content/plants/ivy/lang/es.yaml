@@ -1,0 +1,9 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/ivy/bundle.yaml
+"[plants.ivy.bundle]": "Hiedra"
+
+# content/plants/ivy/data/items.yaml
+"[plants.items.ivy]": "Hiedra"
+"[plants.items.ivy.about]": "Plántala en la tierra al pie de un muro: trepa sola, enrojece en otoño y queda desnuda en invierno. Lo que sobre se corta con un cuchillo o una hoz."

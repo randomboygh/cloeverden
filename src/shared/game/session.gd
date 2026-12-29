@@ -38,9 +38,11 @@ const Music := preload("res://src/shared/game/people/music.gd")
 const Crews := preload("res://src/shared/game/hands/crews.gd")
 const Trades := preload("res://src/shared/game/people/trades.gd")
 const Duels := preload("res://src/shared/game/people/duels.gd")
+const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
 const Riding := preload("res://src/shared/game/beasts/riding.gd")
 const Hives := preload("res://src/shared/game/beasts/hives.gd")
+const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const Taps := preload("res://src/shared/game/placed/taps.gd")
 const Balls := preload("res://src/shared/game/placed/balls.gd")
 const Yard := preload("res://src/shared/game/beasts/yard.gd")
@@ -172,12 +174,16 @@ var duels := Duels.new()
 var duel_bots
 ## Players carried on the back of others (Carries).
 var carries := Carries.new()
+## The thanks players say to each other for what they built.
+var thanks := Thanks.new()
 ## Players on their own horses, and what those wear (Riding).
 var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
 var hives := Hives.new()
 ## The cups hung on the trunks of rubber trees, the sap running into them (Taps).
 var taps := Taps.new()
+## The ivies on walls: cut, coming up by themselves on old houses (Ivy).
+var ivy := Ivy.new()
 ## The balls: kicked by who walks into them, rolling, coming to rest (Balls).
 var balls := Balls.new()
 ## The tame animals kept in the yards: their food, their water, what they give (Yard).
@@ -349,6 +355,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	actions.hives = hives
 	taps.placed = placed
 	taps.clock = clock
+	ivy.placed = placed
+	ivy.clock = clock
+	ivy.players = players
+	placed.ivy = ivy
 	balls.world = world
 	balls.placed = placed
 	yard.world = world
@@ -449,12 +459,14 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"ice_holes": ice.to_saved(),
 		"buried": Treasure.to_saved(world),
 		"sea_post": SeaPost.to_saved(world),
+		"thanks": thanks.to_saved(),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
 		"meteorites": meteorites.to_saved(),
 		"eclipses": eclipses.to_saved(),
 		"camps": camps.to_saved(),
 		"wrecks": wrecks.to_saved(),
+		"ivy": ivy.to_saved(),
 	}
 	var start: Array = gen.start_to_saved()
 	if not start.is_empty():
@@ -511,10 +523,12 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 		ice.from_saved(meta.ice_holes)
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
+	thanks.from_saved(meta.get("thanks"))
 	meteorites.from_saved(meta.get("meteorites"))
 	eclipses.from_saved(meta.get("eclipses"))
 	camps.from_saved(meta.get("camps"))
 	wrecks.from_saved(meta.get("wrecks"))
+	ivy.from_saved(meta.get("ivy"))
 	world.lights_from_list(meta.get("nature"))
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)
@@ -780,7 +794,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the pigs root the ground (Rooting.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), an ivy comes up on an old wall (Ivy.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the pigs root the ground (Rooting.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
@@ -799,6 +813,7 @@ func step_things(delta: float) -> void:
 	actions.step_traps(d)
 	hives.step(d)
 	taps.step(d)
+	ivy.step(d)
 	yard.step(d)
 	companions.step(d)
 	rooting.step(d)

@@ -8,14 +8,11 @@ const Clock := preload("res://src/shared/game/nature/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const BenchShaders := preload("res://src/client/ui/bench/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench/bench_walker.gd")
 const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
 const BenchKites := preload("res://src/client/ui/bench/bench_kites.gd")
 const BenchTrails := preload("res://src/client/ui/bench/bench_trails.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
-const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
-const PhotoMode := preload("res://src/client/ui/photo/photo_mode.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const CardViewer := preload("res://src/client/ui/book/card_viewer.gd")
 const TRIP_MOST_MS := 40000
@@ -53,8 +50,6 @@ var _new_place := false
 var _anchor := {}
 var _layer: CanvasLayer
 var _label: Label
-## The shaders a case changed (BenchShaders.recode), to put back after it.
-var _recoded := {}
 ## Vsync as it was before a case turned it off (DisplayServer.VSyncMode), -1 when none did.
 var _vsync := -1
 ## The collectible card a case holds on the screen (`card`).
@@ -153,10 +148,6 @@ func _apply(c: Dictionary) -> bool:
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})
-		if c.has("phenomenon"):
-			# A rare phenomenon held at its height: its plants are built into the chunks round before the case is timed
-			# (ChunkStreamer.regrow counts as left to build).
-			s.set_phenomenon(c.phenomenon)
 		if c.has("eclipse"):
 			s.send_cheats({"eclipse": c.eclipse})
 	if c.get("walk", false) and _cheats:
@@ -170,48 +161,20 @@ func _apply(c: Dictionary) -> bool:
 		s.values.merge(values, true)
 		s.shadow_map = map
 		s.apply()
-	if c.get("pace", false) and not _anchor.is_empty():
-		# «Предел FPS → ровно» (FramePace) held at once from the base's frames, not after its first 5 s window.
-		var pace = game.auto_quality.pace
-		pace.seen_rate = _screen_rate()
-		pace.window(_anchor.fps)
 	for part: String in c.get("hide", []):
 		if not game.render_toggles.is_hidden(part):
 			game.render_toggles.set_hidden(part, true)
 			_hidden_here.append(part)
 	if c.has("hud"):
 		game.hud.visible = c.hud
-	if c.has("moon"):
-		game.sky.moon_override = c.moon
-	if c.get("keep_dark", false):
-		game.sky.keep_dark = true
-	if c.get("keep_moon_shadow", false):
-		game.sky.keep_moon_shadow = true
-	if c.get("no_ever_light", false):
-		game.sky.show_ever_light(false)
-	if c.has("recode"):
-		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
-	if c.get("crowns", false) and TreeVolumes.set_crowns_before(true):
-		game.chunks.refresh_trees()
-	if c.get("unmerged", false):
-		game.props.unmerged = true
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
 	if c.has("flock"):
-		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", ["lays"]))
+		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", []), c.get("flock_of", ""))
 	if c.has("trails"):
 		_trails = BenchTrails.make(game, c.trails)
 	if c.has("kites"):
 		_kites = BenchKites.make(game, c.kites)
-	if c.get("moving_lit", false):
-		PixelView.moving_lit = true
-		_relight()
-	if c.get("grade_whole", false):
-		game.view.force_whole = true
-	if c.get("tick_every_frame", false):
-		_tick_every_frame(true)
-	if c.get("sky_every_frame", false):
-		game.sky.every_frame = true
 	for k: String in c.get("held", {}):
 		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
 		game.effects.hold_air(k, c.held[k])
@@ -225,9 +188,6 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("dew"):
 		game.sky.dew_pin = c.dew
 		game.sky.slow_now = true
-	if c.has("steam"):
-		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
-		game.effects.hold_steam(c.steam)
 	if c.has("crater"):
 		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
 		game.effects.hold_crater(game.player.position)
@@ -260,8 +220,6 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_snow(true)
 	if c.get("fall_deep", false):
 		game.effects.hold_falls(true)
-	if c.get("fog_ways", false):
-		game.tracks.hold_fog(true)
 	if c.get("dive", false):
 		game.effects.hold_dive(true)
 	if c.get("near", false):
@@ -274,40 +232,17 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_spring_steam(true)
 	if c.get("heat", false):
 		game.sky.hold_heat(true)
-	if c.has("photo_filter"):
-		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
-		for f: Array in PhotoMode.FILTERS:
-			if f[0] == c.photo_filter:
-				var u := PhotoMode.look_uniforms(f[1])
-				u["photo_on"] = true
-				for k: String in u:
-					game.view.set_grade(k, u[k])
-	if c.has("look"):
-		# A screen effect (Crt.LOOKS) on the world's picture, whatever the setting.
-		game.view.set_look(c.look, 0, 0)
 	if c.get("peace", false):
 		# The peaceful circle of a server's start (Land.peace) laid by the player, who stands just out of it to the south.
 		var p: Vector3 = game.player.position / WorldData.CELL
 		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
 	if c.has("card") and not Cards.ALL.is_empty():
-		# A collectible card of the richest grade alive over the whole screen (CardViewer); `made`: put together just now,
-		# in silence; `find`: a thing of a collection instead, got just now; `paused`: shown as the game itself shows it, which
-		# pauses a world of one's own; `server`: the same with the world going on, as a server's does.
-		var record: Dictionary = Cards.ALL[0] if not c.get("find", false) or Cards.OF.is_empty() else Cards.OF.values()[0]
-		var made := 1 if c.get("made", false) else 0
-		if c.get("paused", false) or c.get("server", false):
-			_card = game.hud.show_card(record.id, Cards.GRADES.size() - 1, made)
-			if c.get("server", false):
-				game.get_tree().paused = false
-		else:
-			_card = CardViewer.new(record, Cards.GRADES.size() - 1, made)
-			game.hud.add_child(_card)
+		# A collectible card of the richest grade alive over the whole screen (CardViewer), the world going on, as a server's does.
+		_card = game.hud.show_card(Cards.ALL[0].id, Cards.GRADES.size() - 1, 0)
+		game.get_tree().paused = false
 	if c.get("glow", false):
 		# The glow of the storages a search finds (FoundGlow) round every thing of the place, their pins over them.
 		game.hud.hold_pins(true, true)
-	if c.get("pins", false):
-		# The pins over the chests (ChestMarks) over every thing of the place.
-		game.hud.hold_pins(true)
 	if c.get("lock", false):
 		game.hud.hold_lock(true)
 	if c.has("leave_out"):
@@ -323,18 +258,16 @@ func _apply(c: Dictionary) -> bool:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if c.vsync else DisplayServer.VSYNC_DISABLED)
 	if c.has("hold") or c.has("switch"):
 		await _hold(c.get("hold", c.get("switch", "")))
-	if c.get("still", false):
-		game.effects.hold_shadows(true)
 	if c.get("follow", false):
 		game.effects.follow_always(true)
 	if c.get("one_shadow", false):
 		game.effects.nearest_alone(true)
-	if c.get("tap", false):
-		game.hud.open_person()
 	if c.get("windows", false):
-		await _windows_ready(c.get("whole", false), not c.get("as_is", false))
+		await _windows_ready(not c.get("as_is", false))
+	if c.get("map_open", false):
+		var over = game.hud.map_view
+		over.open()
 	if c.get("menu", false):
-		game.hud.draw_behind_menu = c.get("drawn", false)
 		if not game.hud.pause_open():
 			game.hud.toggle_menu()
 	await get_tree().process_frame
@@ -342,11 +275,10 @@ func _apply(c: Dictionary) -> bool:
 
 
 ## The windows' case set up: with `grow` the bag grown to one of every thing where the switches allow it (the playtest's
-## «Бесплатные предметы», Protocol.GIVE_ALL), waited for; the settings made; with `whole` every window built whole each
-## time, as before optimization row 18. The light the cases after it hold goes into the bag first: the bag back to its own
+## «Бесплатные предметы», Protocol.GIVE_ALL), waited for; the settings made. The light the cases after it hold goes into the bag first: the bag back to its own
 ## slots (Workshop.take_back_all) keeps them full, so a torch asked for later found no room and its cases were left out (a
 ## phone's browser, 2026-12-24).
-func _windows_ready(whole: bool, grow := true) -> void:
+func _windows_ready(grow := true) -> void:
 	var s = game.settings
 	if grow and _cheats and not s.free_items:
 		if not stay and _give(HELD_LIGHT):
@@ -360,9 +292,6 @@ func _windows_ready(whole: bool, grow := true) -> void:
 	var hud = game.hud
 	hud.settings_menu()
 	_window_section = hud.settings_window.sections.get("settings", "game")
-	hud.bag.whole = whole
-	hud.settings_window.keep = not whole
-	hud.keep_book = not whole
 
 
 ## The windows' case undone: the windows closed, the bag back to its own slots, the settings' section as it was.
@@ -374,10 +303,7 @@ func _windows_undone() -> void:
 		hud.settings_window.close()
 	if hud.book_window != null and is_instance_valid(hud.book_window) and hud.book_window.visible:
 		hud.book_window.close()
-	hud.bag.whole = false
-	hud.settings_window.keep = true
 	hud.settings_window.sections["settings"] = _window_section
-	hud.keep_book = true
 	if _window_grew:
 		_window_grew = false
 		game.settings.set_free_items(false)
@@ -446,28 +372,12 @@ func _undo(c: Dictionary, next := {}) -> void:
 		# in the middle of the case, _restore).
 		_fire_lit = false
 		s.send_cheats({"wildfire": false})
-	if c.has("phenomenon") and _cheats:
-		s.set_phenomenon("")
 	if c.has("eclipse") and _cheats:
 		s.send_cheats({"eclipse": -1.0})
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
 	game.hud.visible = true
-	if c.has("moon"):
-		game.sky.moon_override = -1.0
-	if c.get("keep_dark", false):
-		game.sky.keep_dark = false
-	if c.get("keep_moon_shadow", false):
-		game.sky.keep_moon_shadow = false
-	if c.get("no_ever_light", false):
-		game.sky.show_ever_light(true)
-	BenchShaders.restore(_recoded)
-	_recoded = {}
-	if c.get("crowns", false) and TreeVolumes.set_crowns_before(false):
-		game.chunks.refresh_trees()
-	if c.get("unmerged", false):
-		game.props.unmerged = false
 	if _walker != null:
 		_walker.drop()
 		_walker = null
@@ -480,15 +390,6 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if _kites != null:
 		_kites.drop()
 		_kites = null
-	if PixelView.moving_lit:
-		PixelView.moving_lit = false
-		_relight()
-	if c.get("grade_whole", false):
-		game.view.force_whole = false
-	if c.get("tick_every_frame", false):
-		_tick_every_frame(false)
-	if c.get("sky_every_frame", false):
-		game.sky.every_frame = false
 	for k: String in c.get("held", {}):
 		game.effects.hold_air(k, -1.0)
 	for k: String in c.get("view_held", {}):
@@ -499,8 +400,6 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if c.has("dew"):
 		game.sky.dew_pin = -1.0
 		game.sky.slow_now = true
-	if c.has("steam"):
-		game.effects.hold_steam(-1.0)
 	if c.has("crater"):
 		game.effects.hold_crater(Vector3.INF)
 	if c.has("burning_shots"):
@@ -526,8 +425,6 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_snow(false)
 	if c.get("fall_deep", false):
 		game.effects.hold_falls(false)
-	if c.get("fog_ways", false):
-		game.tracks.hold_fog(false)
 	if c.get("dive", false):
 		game.effects.hold_dive(false)
 	if c.get("near", false):
@@ -540,16 +437,12 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_spring_steam(false)
 	if c.get("heat", false):
 		game.sky.hold_heat(false)
-	if c.has("photo_filter"):
-		game.view.set_grade("photo_on", false)
-	if c.has("look"):
-		game.view.set_look(game.settings.value("crt"), game.settings.value("palette"), game.settings.value("retro_pixel"))
 	if c.get("peace", false):
 		game.land.take_start([])
 	if _card != null:
 		_card.close(true)
 		_card = null
-	if c.get("pins", false) or c.get("glow", false):
+	if c.get("glow", false):
 		game.hud.hold_pins(false)
 	if c.get("lock", false):
 		game.hud.hold_lock(false)
@@ -558,20 +451,18 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1
-	if c.get("still", false):
-		game.effects.hold_shadows(false)
 	if c.get("follow", false):
 		game.effects.follow_always(false)
 	if c.get("one_shadow", false):
 		game.effects.nearest_alone(false)
-	if c.get("tap", false) and game.hud.bag_open():
-		game.hud.toggle_bag()
 	if c.get("autosave", false):
 		game.save.bench_stop()
 	if c.get("windows", false):
 		_windows_undone()
+	if c.get("map_open", false):
+		var over = game.hud.map_view
+		over.close()
 	if c.get("menu", false):
-		game.hud.draw_behind_menu = false
 		if game.hud.pause_open():
 			game.hud.toggle_menu()
 	if not _saved_hands.is_empty() and (not c.has("hold") or c.hold != next.get("hold", "")):
@@ -607,8 +498,8 @@ func _remember() -> void:
 		_saved_clock[k] = clock.get(k)
 	_saved_at = game.player.position
 	_place = "here"
-	if _quick() and not stay and game.gen.has_method("place"):
-		# It comes into its world where its first cases are (BenchLand.come_to): no trip there.
+	if not stay and game.gen.has_method("place"):
+		# The player comes into its world where the first cases are (BenchLand.come_to): no trip there.
 		var there: Vector2 = Vector2(game.gen.place(_here())) + Vector2(0.5, 0.5)
 		if there.distance_to(Vector2(_saved_at.x, _saved_at.z) / WorldData.CELL) < STAND_NEAR:
 			_place = _here()
@@ -633,19 +524,6 @@ func _remember() -> void:
 		s.set(k, SAFE[k])
 	s.apply()
 	_base_image = game.view.image_size
-
-
-## The lights with a real shadow now light what PixelView.lit_by_shadow says (moving_lit changed).
-func _relight() -> void:
-	var lights: Array = []
-	if game.effects != null:
-		for f in game.effects.fires:
-			lights.append(f.light)
-	if game.player != null and "torch" in game.player:
-		lights.append(game.player.torch)
-	for light in lights:
-		if light is OmniLight3D and light.shadow_enabled:
-			PixelView.real_shadow(light, true)
 
 
 ## Puts everything back as it was before the run, the player where they stood.
@@ -697,13 +575,21 @@ func _show_line(building := -1, shaders := -1) -> void:
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		panel.add_child(_label)
 	_layer.visible = true
-	_label.text = Lang.f("[benchmark_progress]", [step, steps]) + ("\n" + case_name if case_name != "" else "")
+	_label.text = Lang.f("[benchmark_progress]", [step, steps]) + "\n" + Lang.f("[benchmark_left]", [_left_min()]) + ("\n" + case_name if case_name != "" else "")
 	if building >= 0:
 		_label.text += "\n" + Lang.f("[benchmark_building]", [building])
 	if shaders >= 0:
 		_label.text += "\n" + Lang.f("[benchmark_shaders]", [shaders])
 	if _stop:
 		_label.text = Lang.t("[benchmark_stopping]")
+
+
+## About how many minutes are left of the run, the case under way counted in, 1 at the least.
+func _left_min() -> int:
+	var rest: Array = _plan_list.slice(maxi(0, step - 1))
+	var ms: int = rest.reduce(func(sum: int, c: Dictionary) -> int: return sum + Quick.ms_of(c), 0) if _quick() \
+		else _cases_ms(rest, _place)
+	return maxi(1, ceili(ms / 60000.0))
 
 
 func _hide_line() -> void:
@@ -716,12 +602,3 @@ func _on_line_input(event: InputEvent) -> void:
 		stop()
 		_show_line()
 
-
-## The server inside the game stepped every frame and its animals put where each snapshot says (`on`), as before
-## optimization row 22, or 20 times a second with the animals gliding between (Runner.LOCAL_TICK).
-func _tick_every_frame(on: bool) -> void:
-	var host = game.get("host")
-	if host == null or host.runner == null:
-		return
-	host.runner.tick = 0.0 if on else host.runner.LOCAL_TICK
-	game.wildlife.smooth = not on

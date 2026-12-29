@@ -9,6 +9,8 @@ const Footfalls := preload("res://src/client/world/footfalls.gd")
 const LandingMark := preload("res://src/client/world/landing_mark.gd")
 
 const FRAME := 1.0 / 60.0
+## How far one going through the fog comes in a second, in world units.
+const PACE := 4.0
 
 
 func run() -> void:
@@ -40,7 +42,7 @@ func _test_way() -> void:
 		var most := 0.0
 		for i in count:
 			var was := Vector2(_open(t, 4.25, 0.25), _open(t, 4.25, 1.25))
-			t.elapsed += 0.25 / FogWays.PACE
+			t.elapsed += 0.25 / PACE
 			fog.stride(Vector3(x + (i + 1) * 0.25, 1.0, 0.25), Vector2(0.25, 0.0), 1.0)
 			var by := (Vector2(_open(t, 4.25, 0.25), _open(t, 4.25, 1.25)) - was).abs()
 			most = maxf(most, maxf(by.x, by.y))
@@ -117,7 +119,7 @@ func _test_feet() -> void:
 			var at: Vector3 = feet._was
 			for i in frames:
 				var up := float(i + 1) / frames
-				at = Vector3(at.x + FogWays.PACE * FRAME, WorldData.CELL + high * 4.0 * up * (1.0 - up), at.z)
+				at = Vector3(at.x + PACE * FRAME, WorldData.CELL + high * 4.0 * up * (1.0 - up), at.z)
 				t.trample.elapsed += FRAME
 				feet.go(at, high == 0.0, skates, true, FRAME)
 			return at.x
@@ -140,7 +142,7 @@ func _test_feet() -> void:
 	turner.rest(at)
 	var been := PackedVector3Array()
 	for i in 180:
-		at += (Vector3.LEFT if i < 70 else Vector3.BACK) * FogWays.PACE * FRAME
+		at += (Vector3.LEFT if i < 70 else Vector3.BACK) * PACE * FRAME
 		t.trample.elapsed += FRAME
 		turner.go(at, true, false, true, FRAME)
 		been.append(at)
