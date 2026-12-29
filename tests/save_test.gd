@@ -6134,11 +6134,11 @@ func _own_dish(main: Node) -> void:
 	var inv = main.character.inventory
 	var cook: String = SkillSet.Skills.of_role("cook").id
 	var skills := [main.host.player.skills, main.workshop.knowledge.skills]
-	var had: Array = skills.map(func(s) -> float: return s.points_of(cook))
-	var skilled := func(points: Array) -> void:
-		for i in 2:
-			skills[i].points[cook] = points[i]
-			skills[i]._level(cook)
+	var had: Array = skills.map(func(s) -> Dictionary: return s.to_dict())
+	# (A recipe stays open at the best level ever had, so the whole of it is set.)
+	var skilled := func(points: float) -> void:
+		for s in skills:
+			s.from_dict({"points": {cook: points}})
 	var feet := _bare_ground(main)
 	var meat := "animals:raw_meat"
 	var root_ := "plants:potato"
@@ -6149,11 +6149,11 @@ func _own_dish(main: Node) -> void:
 		await _in_bag(main, {0: [meat, 2], 1: [root_, 3], 2: ["resources:stone", 1], 3: ["tools:pot", 1], 4: [water, 1]})
 		var fire: Dictionary = placed.put(item, feet + Vector3i(3, 0, 0), {"fuel": 600.0})
 		await _frames(4)
-		skilled.call([0.0, 0.0])
+		skilled.call(0.0)
 		hud.open_prop(main.placed.at(fire.cell))
 		await _frames(4)
 		_check(bag._station().get("cell") == fire.cell and not bag.pot.shown(), "%s: a beginner's fire shows no pot" % item)
-		skilled.call([1.0e6, 1.0e6])
+		skilled.call(1.0e6)
 		bag.refresh()
 		await _frames(3)
 		var pot = bag.pot
@@ -6207,7 +6207,8 @@ func _own_dish(main: Node) -> void:
 		_check(pot.ids().is_empty() and inv.count(meat) == 1, "the window closed, the pot is empty and the bag has all")
 		placed.take_away(fire)
 		await _frames(3)
-	skilled.call(had)
+	for i in 2:
+		skills[i].from_dict(had[i])
 	main.settings.set_bag_switch("manual", by_hand)
 	for held in kept:
 		held.from_dict(kept[held])
