@@ -219,6 +219,9 @@ const OPEN := {
 	Protocol.PROP_PLUCK: ["thing: *: stuck"],
 	# A note of one's own on a board, on any land, and off it again (whose and how many: signs_test).
 	Protocol.NOTE_PIN: ["thing: *: notes"], Protocol.NOTE_UNPIN: ["thing: *: notes"],
+	# A game on a board: anyone may sit down to it, on anyone's land (docs/systems/crafting/board-games.md).
+	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"], Protocol.BOARD_MOVE: ["thing: *: parties"],
+	Protocol.BOARD_SAY: ["thing: *: parties"],
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {

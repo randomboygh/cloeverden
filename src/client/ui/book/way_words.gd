@@ -53,7 +53,9 @@ static func hint(key: String, k, room := 0.0) -> String:
 				least = rank
 			elif rank == least and w.via == best[0].via:
 				best.append(w)
-	return _line(best, ids, k, room) if not best.is_empty() else Lang.t("[step_missing]")
+	if best.is_empty():
+		return Lang.t("[floats_where_a_sperm_whale_dived]" if ids.any(func(id: String) -> bool: return Items.get_item(id).get("left_by_whale", false)) else "[step_missing]")
+	return _line(best, ids, k, room)
 
 
 ## The ways to item `id` as the hint tells them, of ContentWays.to_item: only from what is in the world by itself or is
