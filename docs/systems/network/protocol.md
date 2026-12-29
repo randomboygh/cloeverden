@@ -53,7 +53,10 @@ a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md]
 [territory/teams-land.md](../territory/teams-land.md); a horse ridden, `ride_off` → `ride`, its bags in `pack`, what it wears in `tame`, whom others
 ride in `people`: version 38, whether they drive it from its cart: version 42, [wildlife/riding.md](../wildlife/riding.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); a pot of any products
-put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md](../crafting/own-dish.md); a carved pole's beasts, `carve` [cell, text]: version 47, [crafting/placed.md](../crafting/placed.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md](../crafting/own-dish.md); draughts and chess, `board_begin` [cell, place, game, minutes, side],
+`board_join` [cell, place], `board_move` [cell, place, number, move], `board_say` [cell, place, word], and `parties` of a thing in `prop`: version 48,
+[crafting/board-games.md](../crafting/board-games.md); a carved pole's beasts, `carve` [cell, text]: version 49,
+[crafting/placed.md](../crafting/placed.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
@@ -133,7 +136,7 @@ length up to `CHAT_MAX` 160.
   fit is answered `null`; through a socket and through the loop alike (`paced`) the hands' work goes at its pace: a request from `PACED`
   (dig, place, act, gather, plant, place a thing or light) adds the seconds of its swing, and one that comes
   when more than `WORK_AHEAD` 2 s of them lie ahead is refused (`{}` or `false`); a request of `SPARING`
-  (`team_name`, `land_rights`, `land_color`, `gesture`, `prop_ring`, `thank`, `presence`: each change of land is sent to every player, a bell is
+  (`team_name`, `land_rights`, `land_color`, `gesture`, `prop_ring`, `thank`, `board_*`, `name_place`, `unname_place`, `presence`: each change of land is sent to every player, a bell is
   heard far) is done at
   most `SPARING_TIMES` 6 times in `SPARING_WINDOW` 2 s, the rest answered `false` (audit NET-3); a dead player's request not in
   `WHILE_DEAD` is refused the same way; what looks wrong — the

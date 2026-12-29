@@ -42,15 +42,18 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   forgotten too — `_input`; the windows opened on it, of a marker and of the layers, stand over it all in the well's
   pixels, whole on the screen at any size of the interface — `_kept` — and stay open as a phone's keyboard comes up), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
   page). A marker has a colour, a picture of `Markers.ICONS` or none, and a name of up to `NAME_MOST` letters (saved as
-  `[x, z, colour, picture, name, shown to the team]`, older saves have the first three or five; «Видна команде»
+  `[x, z, colour, picture, name, shown to the team]`, older saves have the first three or five; who sees it, «Кому видно»: the player, the team, everyone,
   and the team's calls «Сюда»: [teams-land.md](../territory/teams-land.md)): the map's window of a marker (`_show_popup`) sets
-  them, a new marker is made at the first pick; on the full map a marker with a picture is a round pin of its colour
+  them. What is changed there is a draft (`_draft` beside `_was`) until «Применить» (`apply`); a tap aside leaves all as it was.
+  The pin alone acts at once (`_toggle_pin`; a new spot is set by it). «Применить» is off while nothing is changed (a new spot may be set at once) or it may not be done, the reason said over it
+  (`_why_not`). The bin puts the spot back as it was before anything was set (`_remove_marker`): a marker goes at once, a place
+  discovered gets its own name and look back. «Всем» makes the marker the name of a mountain, a lake or an island
+  ([place-names.md](../territory/place-names.md)). On the full map a marker with a picture is a round pin of its colour
   (`Markers.pin_image`, a flag without one), its name under it from `NAME_ZOOM`; on the minimap the picture in its
   colour (`dot_image`, a diamond without one). Every window of the map (a marker, a place, a sign, a new spot) has
   «Идти сюда»: the body walks there by itself (`MarkerWalk`, [build-mode.md](../interaction/build-mode.md)), a dotted
-  line to it on both maps (`Minimap.draw_walk`). It ends the window's one row of acts: the bin (dim for a
-  marker not set yet), «close», in the developer mode «Переместиться сюда», then it, the main one
-  (`MapView._move_there`: `Character.travel_to_column`). The distance and the scale bar are in the player's measures
+  line to it on both maps (`Minimap.draw_walk`). The window's one row of acts: the bin, in the developer mode «Переместиться
+  сюда» (`MapView._move_there`: `Character.travel_to_column`), the walk, then «Применить», the main one; a sign and a sack have the walk alone. The distance and the scale bar are in the player's measures
   ([lang.md](../lang.md) «Measures»). Signs written (`Placed.is_sign`) are collected by `set_marks` into
   `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
   it. The special places the player discovered (`Knowledge.places`, noted by the server's `Places.look` once a
@@ -60,9 +63,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   place's picture (`PlaceMarks.PICTURES`) and its name under it from `NAME_ZOOM`, on the minimap the picture alone;
   `Hud._on_places` tells each new one in a toast with the quiet sound `discovery`; a tap on one's pin opens the
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
-  bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. One's own sack
+  bin, which gives it its own back and, when it has them already, «Hide the place», takes it off the maps for good (`Markers.hidden`), all saved with the markers. One's own sack
   has «Ваш мешок · 103 м» under it (`draw_sack_words`), and a tap on it opens its window (`_show_sack`): how far, for how
-  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `WayMarks`); a marker's and a place's window has the same pin (`_light_pin`), which says «Закреплено уже 5 из 5» once as many are kept. Names and lines that would cover one already
+  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `WayMarks`); a marker's and a place's window has the same pin (`_toggle_pin`), which says «Закреплено уже 5 из 5» once as many are kept. Names and lines that would cover one already
   drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
   once ([phenomena.md](../phenomena.md)). What fell from the sky has a dashed ring instead, for everyone (`PlaceMarks.circles`,
@@ -82,7 +85,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
   `map_layers`, down the right) opens `src/client/ui/map/map_layers.gd`, a small window with a switch for each kind (in two columns
   where the screen is too low for one, `fit_in`) of `MapLayers.KINDS`, what matters most first (teammates with their calls «Сюда», sacks of the player and the team, markers
-  with the team's, own things with the compass's edge dots, places discovered, treasure crosses, land claimed with its banners,
+  with the team's, own things with the compass's edge dots, places discovered, names of the land, treasure crosses, land claimed with its banners,
   rafts and boats, signs, the trail, bells, graves — the crosses where players died, `map_grave` (2о item 6)). A kind switched off is drawn on neither map and its pins are not tapped
   (`Minimap.shows`, `hidden_kinds`, `set_hidden`, `kind_of_mark`); the player and the north always show. Kept in the
   setting `map_hidden` (comma-separated, the same in every world, read by `Hud._build_map`); a new marker placed while

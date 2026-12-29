@@ -2,6 +2,7 @@ extends "res://tools/shot/shot_bag.gd"
 ## The build and farming modes, gestures and the death screen in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+const BoardWindow := preload("res://src/client/ui/things/board_window.gd")
 const PlansCopy := preload("res://src/shared/game/plans/plans.gd")
 const Body := preload("res://src/shared/game/player/body.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -805,6 +806,25 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			main.hud.sign_window.read(int(shot.note_board_read))
 			for i in 4:
 				await process_frame
+	if shot.has("board_window"):
+		# The board for draughts and chess nearest in the list opened (BoardWindow): the squares touched on it one after
+		# another, or {back: n}, the board as it stood after move n.
+		for i in 3:
+			await process_frame
+		for e: Dictionary in main.placed.things:
+			if Placed.party_room(e) > 0:
+				main.hud.open_board(e, range(Placed.party_room(e)).filter(func(k: int) -> bool: return Placed.is_board(e, k))[0])
+				break
+		for i in 6:
+			await process_frame
+		var bw = main.hud.sign_window
+		if shot.board_window is Dictionary:
+			bw._look_back(int(shot.board_window.back))
+		else:
+			for name: String in shot.board_window:
+				bw.board.touch(BoardWindow.Chess.square_of(name))
+		for i in 4:
+			await process_frame
 	if shot.has("note_window"):
 		# A player's note opened (OwnNoteWindow, backlog 2о item 4): `note_window` {mode: "write" a blank one in
 		# the bag with `body` typed, "mine" one the player wrote, "read" another's in the bag, "ground" another's

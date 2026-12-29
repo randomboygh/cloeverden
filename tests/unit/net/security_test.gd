@@ -9,6 +9,8 @@ extends "res://tests/unit/test_case.gd"
 ## put on a server only by its owner or an author the owner named, in pieces in order and bounds, not too often, and only
 ## as an own mod of that name.
 
+const Landforms := preload("res://src/shared/world/landforms.gd")
+const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
@@ -597,8 +599,10 @@ func _test_requests() -> void:
 	_test_requests_name_animal()
 	_test_requests_trade()
 	_test_requests_duel()
+	_test_requests_names()
 	_test_requests_carry()
 	_test_requests_thank()
+	_test_requests_board()
 	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
@@ -1697,6 +1701,71 @@ func _test_requests_thank() -> void:
 	_check(req.SPARING.has(Protocol.THANK) and not req.WHILE_DEAD.has(Protocol.THANK), "thanking over and over is spared, and the dead thank nobody")
 	thanks.from_saved(null)
 	placed._remove(e)
+
+
+## The names of the land (PlaceNames): only the form the player is at and has reached is named, once, with a short clean name,
+## three times a game day; another's name is not mended, and taken off by the host alone.
+func _test_requests_names() -> void:
+	var names = host.session.place_names
+	var may: bool = req.may_host
+	var f := Landforms.Form.new()
+	f.kind = "mountain"
+	f.cell = Vector2i(8, 8)
+	f.across = 4
+	f.bits = PackedByteArray([255, 255])
+	names.here.erase(a)
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", Vector2i(8, 8)]) == null and req._rule(Protocol.NAME_PLACE, [1, Vector2i(8, 8), "x"]) == null
+		and req._rule(Protocol.NAME_PLACE, ["mountain", Vector3i(8, 8, 8), "x"]) == null and req._rule(Protocol.UNNAME_PLACE, ["mountain"]) == null,
+		"a name of the land of another shape is refused")
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "Far"]) == false, "nobody names what they are not at")
+	names.here[a] = [[f, false]]
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "Low"]) == false, "nor a mountain from its foot")
+	names.here[a] = [[f, true]]
+	_check(req._rule(Protocol.NAME_PLACE, ["lake", f.cell, "Other"]) == false and req._rule(Protocol.NAME_PLACE, ["mountain", Vector2i(12, 8), "Aside"]) == false
+		and req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, " \n "]) == false and names.given.is_empty(), "nor another form, nor with nothing")
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "A\nB" + "x".repeat(4000)]) == true, "on its top it is named")
+	var e: Dictionary = names.of_form(f)
+	_check(e.name.length() <= PlaceNames.NAME_MOST and not "\n" in e.name and e.by == a.id, "with a short name on one line: " + str(e.name))
+	e.by = a.id + 1
+	_check(req._rule(Protocol.NAME_PLACE, ["mountain", f.cell, "Mine"]) == false and e.name != "Mine", "another's name stays")
+	req.may_host = false
+	_check(req._rule(Protocol.UNNAME_PLACE, ["mountain", f.cell]) == false and names.given.size() == 1, "a player takes no name off")
+	req.may_host = true
+	_check(req._rule(Protocol.UNNAME_PLACE, ["mountain", f.cell]) == true and names.given.is_empty(), "the host does")
+	_check(req.SPARING.has(Protocol.NAME_PLACE) and req.SPARING.has(Protocol.UNNAME_PLACE) and not req.WHILE_DEAD.has(Protocol.NAME_PLACE),
+		"naming over and over is spared, and the dead name nothing")
+	req.may_host = may
+	names.here.erase(a)
+
+
+## A board for draughts and chess (BoardGames): every ask of its types, in reach, for the board's own place; a stranger moves nobody's
+## pieces, a move is one the rules allow, its words no longer than a move is.
+func _test_requests_board() -> void:
+	var placed = host.session.placed
+	var at := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(-1, 0, -1)
+	var e: Dictionary = placed.put("tools:game_table", at, {"by": a.id + 1})
+	var key: Vector3i = e.key
+	var kinds := [Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY]
+	for kind: String in kinds:
+		for bad: Array in [[], ["x"], [key], [key, "0"], [key, 0, 5], [key, 0, "chess", "0", 0], [key, 0, "0", "e2e4"], [key, 0, {}]]:
+			_check(req._rule(kind, bad) == null, "%s of another shape is refused: %s" % [kind, bad])
+		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared, and the dead do not play" % kind)
+	var far: Dictionary = placed.put("tools:game_table", at + Vector3i(20, 0, 0), {})
+	_check(req._rule(Protocol.BOARD_BEGIN, [far.key, 0, "chess", 0, 0]) == false, "a board out of the hand's reach is not played at")
+	placed._remove(far)
+	for slot: int in [-1, 1, 1 << 40]:
+		_check(req._rule(Protocol.BOARD_BEGIN, [key, slot, "chess", 0, 0]) == false, "no board at place %d" % slot)
+	_check(req._rule(Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == true, "another's table is played at by anybody")
+	var others: Dictionary = placed.by_key(key).parties[0].merged({"who": [a.id + 1, a.id + 2]}, true)
+	placed.set_party(placed.by_key(key), 0, others)
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false and req._rule(Protocol.BOARD_SAY, [key, 0, "resign"]) == false
+		and req._rule(Protocol.BOARD_SAY, [key, 0, "close"]) == false and req._rule(Protocol.BOARD_JOIN, [key, 0]) == false,
+		"a stranger does nothing to the game of two others")
+	placed.set_party(placed.by_key(key), 0, others.merged({"who": [a.id, a.id + 2]}, true))
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "x".repeat(41)]) == null and req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e5"]) == false
+		and req._rule(Protocol.BOARD_MOVE, [key, 0, -1, "e2e4"]) == false, "nor does the player what the rules do not allow")
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == true, "a move of theirs is made")
+	placed._remove(placed.by_key(key))
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

@@ -342,6 +342,11 @@ func _local_of(since: float) -> float:
 	return since if game.host != null else clock.local_of(since)
 
 
+## The server's clock now, by which a board game's time runs (BoardParty.left).
+func server_now() -> float:
+	return clock.now() + (0.0 if game.host != null else clock.offset())
+
+
 ## Sounds the notes due; every frame.
 func update(_delta: float) -> void:
 	_time = ServerTime.now()

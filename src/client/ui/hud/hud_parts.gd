@@ -44,6 +44,7 @@ const BookshelfWindow := preload("res://src/client/ui/things/bookshelf_window.gd
 const MirrorWindow := preload("res://src/client/ui/things/mirror_window.gd")
 const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const NoteWindow := preload("res://src/client/ui/things/note_window.gd")
+const BoardWindow := preload("res://src/client/ui/things/board_window.gd")
 const NoteBoardWindow := preload("res://src/client/ui/things/note_board_window.gd")
 const OwnMapWindow := preload("res://src/client/ui/things/own_map_window.gd")
 const OwnNoteWindow := preload("res://src/client/ui/things/own_note_window.gd")

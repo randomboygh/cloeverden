@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 373 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Crafting (`craft`) | 383 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -79,6 +79,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Great banner `tools:banner_large` | Great banner ×1 | Log ×2, Cloth ×4, Cord ×2 | Workbench | — | 8 s | Craftsmanship 7 | 7 | 2. Wood, bone and leather | — |
 | Big chest `tools:big_chest` | Big chest ×1 | Planks ×14, Cord ×2 | Workbench | — | 16 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Bloomery `tools:bloomery` | Bloomery ×1 | Clay ×8, Stone ×10, Brick ×6 | Workbench | — | 14 s | Smithing 6 | 5 | 3. Pottery and early metalworking | — |
+| Game board `tools:game_board` | Game board ×1 | Planks ×1, Branch ×4 | hands | knife | 8 s | Craftsmanship 3 | 5 | 1. Primitive tools | — |
+| Game table `tools:game_table` | Game table ×1 | Planks ×5, Branch ×4 | Workbench | — | 10 s | Craftsmanship 5 | 5 | 1. Primitive tools | — |
 | Wooden bow `tools:wooden_bow` | Wooden bow ×1 | Planks ×1, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Arrows `tools:arrow` | Arrow ×4 | Branch ×1, Flint ×1, Fiber ×1 | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Fletched arrows `tools:arrow_from_feather`, Bone-tipped arrows `tools:arrow_from_bone` |
 | Fletched arrows `tools:arrow_from_feather` | Arrow ×6 | Branch ×1, Flint ×1, Feather ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | Arrows `tools:arrow`, Bone-tipped arrows `tools:arrow_from_bone` |
@@ -358,6 +360,14 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flower wreath `plants:flower_wreath` | Flower wreath ×1 | Evening primrose flowers ×6, Fiber ×1 | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Framed flower `plants:flower_frame` | Framed flower ×1 | Evening primrose flowers ×1, Planks ×1 | Workbench | — | 3 s | Forage 3 | 5 | 1. Primitive tools | — |
 | Vase of flowers `plants:table_vase` | Vase of flowers ×1 | Clay pot ×1, Evening primrose flowers ×2 | hands | — | 2 s | Forage 3 | 8 | 3. Pottery and early metalworking | Vase with a bouquet `plants:table_vase_from_bouquet` |
+| Hanging basket of wild flowers `plants:hanging_basket` | Hanging basket of wild flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Wild flowers ×6 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of yellow flowers `plants:hanging_basket_yellow` | Hanging basket of yellow flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Yellow flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of white flowers `plants:hanging_basket_white` | Hanging basket of white flowers ×1 | Branch ×6, Moss ×3, Cord ×2, White flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of red flowers `plants:hanging_basket_red` | Hanging basket of red flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Red flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of pink flowers `plants:hanging_basket_pink` | Hanging basket of pink flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Pink flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of orange flowers `plants:hanging_basket_orange` | Hanging basket of orange flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Orange flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of violet flowers `plants:hanging_basket_violet` | Hanging basket of violet flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Violet flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
+| Hanging basket of blue flowers `plants:hanging_basket_blue` | Hanging basket of blue flowers ×1 | Branch ×6, Moss ×3, Cord ×2, Blue flower seeds ×4 | hands | — | 8 s | Forage 9 | 2 | 1. Primitive tools | — |
 | Hand quern `plants:quern` | Hand quern ×1 | Cut stone ×2, Planks ×1, Branch ×1 | Workbench | — | 8 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Tar torch `tools:tar_torch` | Tar torch ×1 | Branch ×1, Cloth ×1, Tar ×1 | hands | — | 3 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
 | Tarred cloak `tools:tarred_cloak` | Tarred cloak ×1 | Cloth ×3, Tar ×2, Cord ×1 | Workbench | bone needle (wear 2) | 12 s | Craftsmanship 4 | 9 | 3. Pottery and early metalworking | — |
@@ -436,6 +446,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Planks `tools:planks` | Planks ×2 | Log ×1 | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
 | Red planks `tools:mahogany_planks` | Red planks ×2 | Mahogany log ×1 | Workbench | axe | 3 s | — | 15 | 5. Iron | — |
+| Herringbone parquet `materials:parquet` | Herringbone parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
+| Stepped parquet `materials:parquet_steps` | Stepped parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
+| Slanting parquet `materials:parquet_rows` | Slanting parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
 | Rubber `tools:rubber` | Rubber ×1 | Rubber tree sap ×2 | Campfire (or Fireplace) | — | 4 s | — | 4 | 1. Primitive tools | — |
 | Wool yarn `animals:wool_yarn` | Wool yarn ×1 | Wool (any) ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` |
 | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` | Wool yarn ×1 | Wool (any) ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Wool yarn `animals:wool_yarn` |

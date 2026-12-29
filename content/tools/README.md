@@ -104,6 +104,7 @@ content/tools/
   mahogany/                     red planks of a mahogany's log, a rocking chair (`seat` 3), a canopy bed (`bedding` 3.5, over a feather bed),
                                 a grandfather clock that tells the time by night too and strikes the hours (`strikes`), a canoe, a
                                 third faster than the boat and with half its cargo; at the workbench (Crafting 6-8)
+  board_games/                  a game table and a board for any table, draughts and chess for two on them (`board_game`)
   wicker_furniture/             an armchair (`seat` 3) and a folding screen woven by hand of branches and fiber, the cloth on them dyed
                                 in a vat (Gathering 5 and 7)
   carved_pole/                  a whole log with the heads of one to three beasts carved on it, painted or bare, picked at a tap

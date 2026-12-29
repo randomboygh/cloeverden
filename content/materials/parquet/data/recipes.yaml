@@ -1,0 +1,35 @@
+# Parquet: a light board and a red one of mahogany ("Tools", the "Mahogany" bundle) cut into short ones at a workbench; a
+# block for each board, as a floor of planks is. Late and only for looks (decisions 407, 409): nothing needs it.
+- id: parquet
+  title: "[materials.recipes.parquet]"
+  makes: parquet
+  skill: chop
+  level: 5
+  count: 2
+  needs: {planks: 1, tools:mahogany_planks: 1}
+  at: tools:workbench
+  tools: [axe]
+  process: refine
+  time: 4
+- id: parquet_steps
+  title: "[materials.recipes.parquet_steps]"
+  makes: parquet_steps
+  skill: chop
+  level: 5
+  count: 2
+  needs: {planks: 1, tools:mahogany_planks: 1}
+  at: tools:workbench
+  tools: [axe]
+  process: refine
+  time: 4
+- id: parquet_rows
+  title: "[materials.recipes.parquet_rows]"
+  makes: parquet_rows
+  skill: chop
+  level: 5
+  count: 2
+  needs: {planks: 1, tools:mahogany_planks: 1}
+  at: tools:workbench
+  tools: [axe]
+  process: refine
+  time: 4
