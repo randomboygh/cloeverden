@@ -360,8 +360,15 @@ if (runs('phone')) {
   // second each here.
   const until = Date.now() + 120000;
   while (!(await page.evaluate(() => window.cloeverden_texts.written)) && Date.now() < until) await page.waitForTimeout(500);
+  // The page left while it is looked at: what was not saved yet goes on in the next one (tools/web_draft.js), the player
+  // where they stood.
+  const stood = (await debug(page, log)).player;
+  await page.goto('about:blank');
   await page.close();
-  await open('phone again', null, null, dpr, LIGHT, context);
+  const again = await open('phone again', null, null, dpr, LIGHT, context);
+  if (!again.log.some((t) => t.startsWith("Put back from the last page's draft"))) errors.push('phone again: no draft of the page left');
+  const stands = (await debug(again.page, again.log)).player;
+  if (!(stood.length === 3 && Math.hypot(stands[0] - stood[0], stands[2] - stood[2]) < 0.5)) errors.push(`phone again: the player stood at ${stood} as the page was left, now at ${stands}`);
   await context.close();
 }
 

@@ -109,7 +109,7 @@ func _add(home: Vector3) -> void:
 	mat.set_shader_parameter("sky_only", 1.0)
 	quad.material = mat
 	p.mesh = quad
-	p.extra_cull_margin = 32.0
+	p.extra_cull_margin = PixelView.CULL_ANYWHERE
 	p.position = home
 	p.color = Color(COLOR.r, COLOR.g, COLOR.b, 0.0)
 	p.emitting = true

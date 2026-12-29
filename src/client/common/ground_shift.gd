@@ -34,9 +34,10 @@ const STRENGTHS := [0.0, 0.55, 1.0]
 
 ## How much of the move is drawn (STRENGTHS), 0 for none.
 static var strength := 0.0
-## Each chunk's record as its mesh was built (OutlineShift.of_chunk) and as it is drawn (with what is `held`), by its key;
-## a chunk with nothing to move has none.
+## Each shown chunk's record as its mesh was built (OutlineShift.of_chunk; empty where nothing moves), the same with what is
+## `held`, and as it is drawn (its edges agreed with the chunks beside, _agree; none where nothing moves), by its key.
 static var _made := {}
+static var _own := {}
 static var _drawn := {}
 ## The squares of the map that hold a chunk's record: slot -> its key.
 static var _slots := {}
@@ -51,6 +52,7 @@ static var held := Callable()
 ## the grass's shader has no texture unit left for a map more (MAX_SAMPLERS in tools/lint.py).
 static func prepare(tints: Image) -> void:
 	_made.clear()
+	_own.clear()
 	_drawn.clear()
 	_slots.clear()
 	_stale.clear()
@@ -81,15 +83,13 @@ static func set_strength(i: int) -> bool:
 
 ## Chunk `key` is drawn from now on by the record `made` (empty: nothing moves in it).
 static func set_chunk(key: Vector2i, made: PackedByteArray) -> void:
-	if made.is_empty():
-		_made.erase(key)
-	else:
-		_made[key] = made
+	_made[key] = made
 	_put(key)
 
 
 static func forget(key: Vector2i) -> void:
 	_made.erase(key)
+	_own.erase(key)
 	_drawn.erase(key)
 
 
@@ -100,7 +100,7 @@ static func thing_changed(cols: Rect2i) -> void:
 	var round_it := cols.grow(int(HOLD) + 1)
 	for z in range(floori(float(round_it.position.y) / CHUNK), floori(float(round_it.end.y) / CHUNK) + 1):
 		for x in range(floori(float(round_it.position.x) / CHUNK), floori(float(round_it.end.x) / CHUNK) + 1):
-			if _made.has(Vector2i(x, z)):
+			if not _made.get(Vector2i(x, z), PackedByteArray()).is_empty():
 				_put(Vector2i(x, z))
 
 
@@ -109,33 +109,133 @@ static func _put(key: Vector2i) -> void:
 	var rec: PackedByteArray = _made.get(key, PackedByteArray())
 	if rec.is_empty():
 		_drawn.erase(key)
-		if not _slots.has(slot):
-			return
-		_slots.erase(slot)
 	else:
 		if held.is_valid():
 			var lo := key * CHUNK
 			var by := Vector2i.ONE * (int(HOLD) + 1)
 			rec = hold(rec, lo, held.call(lo - by, lo + Vector2i.ONE * CHUNK + by))
 		_drawn[key] = rec
+	_own[key] = rec
+	var lay := not rec.is_empty() or _slots.has(slot)
+	if lay:
+		for z in range(1, CHUNK):
+			for x in range(1, CHUNK):
+				_draw(key * CHUNK + Vector2i(x, z), rec, (z * N + x) * BYTES)
+	if rec.is_empty():
+		_slots.erase(slot)
+	else:
 		_slots[slot] = key
+	_agree(key, lay)
+
+
+## The corners along the edges of chunk `key` are those of the chunks beside it too, and each has one place in the map. Their
+## records may differ: one was built before the other's slopes were known, or before an edit there. The stillest one is drawn
+## in all of them: a chunk that has a corner standing may have laid a long quad past it, which cannot bend, and the ground
+## beside it bending showed as a black crack along the edge. `lay` false: nothing moves in it, nor did before.
+static func _agree(key: Vector2i, lay: bool) -> void:
+	var mine: PackedByteArray = _own[key]
+	for e: Array in EDGES:
+		var other: Variant = _own.get(key + e[0])
+		var theirs: PackedByteArray = other if other != null else mine
+		if not lay and theirs.is_empty():
+			continue
+		var i: int = e[1]
+		var j: int = e[2] if other != null else i
+		var step: int = e[3]
+		var from: Vector2i = key * CHUNK + e[4]
+		var along: Vector2i = e[5]
+		# (Most often the two are alike.)
+		for t in range(1, CHUNK):
+			i += step
+			j += step
+			var u := NONE if mine.is_empty() else mine.decode_u32(i)
+			var v := NONE if theirs.is_empty() else theirs.decode_u32(j)
+			if u == v:
+				_draw(from + along * t, mine, i)
+				if other != null and _drawn.has(key + e[0]) and _drawn[key + e[0]].decode_u32(j) != v:
+					_take(key + e[0], j, theirs, j)
+			elif _far(mine, i) <= _far(theirs, j):
+				_draw(from + along * t, mine, i)
+				_take(key + e[0], j, mine, i)
+			else:
+				_draw(from + along * t, theirs, j)
+				_take(key, i, theirs, j)
+	for at: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i.ONE]:
+		_agree_four(key + at, lay)
+
+
+## The same of the one corner before chunk `key`, which four chunks share.
+static func _agree_four(key: Vector2i, lay: bool) -> void:
+	var best := PackedByteArray()
+	var at := 0
+	var least := 1 << 30
+	for o: Vector2i in FOUR:
+		var rec: Variant = _own.get(key + o)
+		if rec == null:
+			continue
+		var i := (-o.y * CHUNK * N - o.x * CHUNK) * BYTES
+		var far := _far(rec, i)
+		lay = lay or far > 0
+		if far < least:
+			least = far
+			best = rec
+			at = i
+	if not lay:
+		return
+	_draw(key * CHUNK, best, at)
+	for o: Vector2i in FOUR:
+		_take(key + o, (-o.y * CHUNK * N - o.x * CHUNK) * BYTES, best, at)
+
+
+const FOUR: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i.ZERO]
+## A chunk's edges: the chunk beside, the first byte of the edge in its own record and in the other's, the step from one
+## corner to the next, the edge's first corner and the way along it.
+const EDGES := [
+	[Vector2i(-1, 0), 0, CHUNK * BYTES, N * BYTES, Vector2i.ZERO, Vector2i(0, 1)],
+	[Vector2i(1, 0), CHUNK * BYTES, 0, N * BYTES, Vector2i(CHUNK, 0), Vector2i(0, 1)],
+	[Vector2i(0, -1), 0, CHUNK * N * BYTES, BYTES, Vector2i.ZERO, Vector2i(1, 0)],
+	[Vector2i(0, 1), CHUNK * N * BYTES, 0, BYTES, Vector2i(0, CHUNK), Vector2i(1, 0)],
+]
+
+
+## Has chunk `key` drawn with the corner at its byte `i` as byte `at` of record `rec` has it (empty: it stands).
+static func _take(key: Vector2i, i: int, rec: PackedByteArray, at: int) -> void:
+	if not _drawn.has(key):
+		return
+	var out: PackedByteArray = _drawn[key]
+	var move := NONE if rec.is_empty() else rec.decode_u32(at)
+	var levels := 0 if rec.is_empty() else rec.decode_u16(at + 4)
+	if out.decode_u32(i) == move and (move == NONE or out.decode_u16(i + 4) == levels):
+		return
+	# (Written whole again: a packed array out of a dictionary may be a copy, and the record it began as stays.)
+	out = out.duplicate()
+	out.encode_u32(i, move)
+	out.encode_u16(i + 4, levels)
+	_drawn[key] = out
+
+
+## How far record `rec` moves the corner at its byte `i`, both outlines together: 0 for one that stands.
+static func _far(rec: PackedByteArray, i: int) -> int:
+	if rec.is_empty() or rec.decode_u32(i) == NONE:
+		return 0
+	return absi(rec[i] - 128) + absi(rec[i + 1] - 128) + absi(rec[i + 2] - 128) + absi(rec[i + 3] - 128)
+
+
+## Puts corner `c` of the land into the map as byte `i` of record `rec` has it (empty: it stands).
+static func _draw(c: Vector2i, rec: PackedByteArray, i: int) -> void:
 	if _images.is_empty():
 		return
-	# (The last row and column of corners are the next chunks' own: drawn there too, so an edge is whole before they are.)
-	for z in N:
-		for x in N:
-			var at := Vector2i((key.x * CHUNK + x) & (WRAP - 1), (key.y * CHUNK + z) & (WRAP - 1))
-			var layer := at.y / SIDE * ACROSS + at.x / SIDE
-			at = Vector2i(at.x % SIDE, at.y % SIDE)
-			if rec.is_empty():
-				if x < CHUNK and z < CHUNK:
-					_images[layer].set_pixelv(at, Color8(128, 128, 128, 128))
-					_stale[layer] = true
-				continue
-			var i := (z * N + x) * BYTES
-			_images[layer].set_pixelv(at, Color8(rec[i], rec[i + 1], rec[i + 2], rec[i + 3]))
-			_images[layer].set_pixel(at.x, at.y + SIDE, Color8(rec[i + 4], rec[i + 5], 0, 255))
-			_stale[layer] = true
+	var x := c.x & (WRAP - 1)
+	var z := c.y & (WRAP - 1)
+	var layer := z / SIDE * ACROSS + x / SIDE
+	x %= SIDE
+	z %= SIDE
+	if rec.is_empty():
+		_images[layer].set_pixel(x, z, Color8(128, 128, 128, 128))
+	else:
+		_images[layer].set_pixel(x, z, Color8(rec[i], rec[i + 1], rec[i + 2], rec[i + 3]))
+		_images[layer].set_pixel(x, z + SIDE, Color8(rec[i + 4], rec[i + 5], 0, 255))
+	_stale[layer] = true
 
 
 ## `rec` of the chunk from column `lo` on with the corners by the columns of `rects` left where they are.
@@ -176,7 +276,7 @@ static func flush() -> bool:
 ## Whether any corner of the column x, z is moved, whatever holds it now.
 static func moves(x: int, z: int) -> bool:
 	var rec: Variant = _made.get(Vector2i(floori(float(x) / CHUNK), floori(float(z) / CHUNK)))
-	return rec != null and cell_moves(rec, posmod(x, CHUNK), posmod(z, CHUNK))
+	return rec != null and not rec.is_empty() and cell_moves(rec, posmod(x, CHUNK), posmod(z, CHUNK))
 
 
 ## Whether any corner of column lx, lz of the chunk of record `rec` is moved.

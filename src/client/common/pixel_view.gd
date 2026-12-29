@@ -392,6 +392,21 @@ static func sheared_box(a: AABB, margin: float) -> AABB:
 	return out.grow(margin)
 
 
+## The steepest slope the view may tilt to (CameraRig.LOWER steps of TILT_STEP down): the farthest the shear moves a
+## point, for each unit of its height.
+const STEEPEST := 2.0
+## The extra_cull_margin of what goes about the world with no fixed place and is neither lit nor casts a shadow (the
+## kite, a cord, weather, a ghost of the plan): the shear of the highest ground, and room.
+const CULL_ANYWHERE := 64.0
+
+
+## The extra_cull_margin, in world units, of a node whose top is `y` high, at any turn and tilt of the camera: the shear
+## moves it as far as it is high times the slope, `room` more for how it moves by itself. A node scaled by s needs it
+## divided by s. A fixed margin lost what stood high up in a low view: the camera and the lights cull by the box.
+static func cull_margin(y: float, room := 8.0) -> float:
+	return room + absf(y) * STEEPEST
+
+
 ## Makes _box_shears for box_views: x' = a00 x + b.x y + a01 z, y' = y,
 ## z' = a01 x + b.y y + a11 z.
 static func _shear_views() -> void:

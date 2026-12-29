@@ -146,7 +146,7 @@ func _init() -> void:
 	_picture.mesh = quad
 	# The sun's own shadow of a kite high up falls far from it, and near it would double the drawn one: none.
 	_picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_picture.extra_cull_margin = 16.0
+	_picture.extra_cull_margin = PixelView.CULL_ANYWHERE
 	add_child(_picture)
 	_cords = MeshInstance3D.new()
 	_cords.mesh = _lines
@@ -154,7 +154,7 @@ func _init() -> void:
 	m.shader = LineShader
 	_cords.material_override = m
 	_cords.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_cords.extra_cull_margin = 16.0
+	_cords.extra_cull_margin = PixelView.CULL_ANYWHERE
 	add_child(_cords)
 	_shadow = MeshInstance3D.new()
 	var flat := PlaneMesh.new()
@@ -166,7 +166,7 @@ func _init() -> void:
 	flat.material = _shadow_mat
 	_shadow.mesh = flat
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_shadow.extra_cull_margin = 16.0
+	_shadow.extra_cull_margin = PixelView.CULL_ANYWHERE
 	_shadow.visible = false
 	add_child(_shadow)
 	_under.resize(PIECES + 1)
