@@ -4,7 +4,7 @@
   makes: poppy_bun
   count: 2
   skill: cook
-  level: 5
+  level: 6
   needs: {flour: 2, biomes:poppy_seeds: 3}
   at: tools:kiln
   process: cook

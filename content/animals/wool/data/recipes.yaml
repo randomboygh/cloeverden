@@ -34,7 +34,7 @@
 - id: wool_sweater
   title: "[animals.recipes.wool_sweater]"
   makes: wool_sweater
-  level: 1
+  level: 2
   needs: {wool_yarn: 10}
   at: tools:workbench
   tools: [needle]
@@ -59,7 +59,7 @@
 - id: down_shawl
   title: "[animals.recipes.down_shawl]"
   makes: down_shawl
-  level: 2
+  level: 3
   needs: {goat_down: 9}
   at: tools:workbench
   tools: [needle]
@@ -68,7 +68,7 @@
 - id: felt_boots
   title: "[animals.recipes.felt_boots]"
   makes: felt_boots
-  level: 1
+  level: 2
   needs: {sheep_wool: 10}
   at: tools:workbench
   time: 12

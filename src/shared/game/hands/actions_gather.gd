@@ -514,7 +514,7 @@ static func _is_held_back(held_back: Array[Vector3], at: Vector3) -> bool:
 
 
 ## Takes thing `i` of chunk `key` off the ground into the bag of `who` with the things
-## lying close to it; what does not fit stays where it lay.
+## lying close to it, the one tapped before them; what does not fit stays where it lay.
 func pick_up(who, key: Vector2i, i: int) -> bool:
 	var list: Array = world.drops.get(key, [])
 	if i < 0 or i >= list.size():
@@ -534,10 +534,17 @@ func pick_up(who, key: Vector2i, i: int) -> bool:
 		return false
 	# The last index first, so the others stay right while things go.
 	near.reverse()
-	var took := false
-	var left := []
+	var lay: Array[Array] = []
 	for j in near:
 		var d: Array = world.take_drop(key, j)
+		# The one tapped goes into the bag first: a heap round it would fill the last slots before it.
+		if j == i:
+			lay.push_front(d)
+		else:
+			lay.append(d)
+	var took := false
+	var left := []
+	for d in lay:
 		var rest := _take(who, d)
 		took = took or rest.is_empty() or str(rest[3]) != str(d[3] if d.size() > 3 else 1)
 		if not rest.is_empty():

@@ -18,7 +18,7 @@
   title: "[plants.recipes.cloudberry_jam]"
   makes: cloudberry_jam
   skill: cook
-  level: 5
+  level: 8
   needs: {resources:cloudberry: 3, honey: 1}
   tools: [pot]
   at: core:campfire

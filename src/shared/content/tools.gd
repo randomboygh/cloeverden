@@ -252,6 +252,12 @@ static func fights(t: Dictionary) -> bool:
 	return t.tool != "hand" and not t.tool in WEAPON_KINDS and int(t.get("power", 0)) > 0
 
 
+## Whether a hand holding item `id`, of tool record `t` (Tools.of), has something to strike a blow with: a weapon, a tool
+## that fights, or the hand itself.
+static func strikes(id: String, t: Dictionary) -> bool:
+	return not weapon(id).is_empty() or t.tool == "hand" or fights(t)
+
+
 ## Whether tool record `t` (Tools.of) strikes a strong blow at no one when it is held on (its `strong_area` or
 ## `strong_chop`, WorldActions.strong_blow): a sword.
 static func strong(t: Dictionary) -> bool:

@@ -2,7 +2,7 @@
 # chowder of them boiled with a carrot ("Plants") and a full waterskin ("Tools", given back empty) in a clay pot (it
 # stays in the bag), as the fish soup of the "Meat stew and fish soup" bundle (cooking level 2, decision 202); a mussel
 # cut up with a knife into bait for the fishing rod ("Tools"). Whatever takes mussels now and then finds a pearl in one
-# (`also`, about 4% a mussel). Six pearls strung on a cord with a knife make a necklace (crafting level 3), a pearl
+# (`also`, about 4% a mussel). Six pearls strung on a cord with a knife make a necklace (crafting level 5), a pearl
 # set in a silver bar at the anvil a ring (as the silver ring of the "Treasures" bundle, level 8).
 - id: baked_clams_from_clam
   title: "[animals.recipes.baked_clams_from_clam]"
@@ -52,7 +52,7 @@
 - id: pearl_necklace
   title: "[animals.recipes.pearl_necklace]"
   makes: pearl_necklace
-  level: 3
+  level: 5
   needs: {pearl: 6, materials:cord: 1}
   tools: [knife]
   time: 6

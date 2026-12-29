@@ -1418,6 +1418,27 @@ func _test_death() -> void:
 	_check(ch.inventory.count("core:stick") == 2 and ch.inventory.count("resources:branch") == 5,
 		"pickup «всё» takes the rest")
 	_test_pickup_full(w, ch)
+	_test_pickup_tapped(w, ch)
+
+
+## The thing tapped in a heap goes into the bag's last free slot, wherever in the heap it lies (main's run of #2036: a
+## moose fell on a heap thrown away, which filled the bag before its carcass at every try).
+func _test_pickup_tapped(w: WorldData, ch: Survivor) -> void:
+	const HEAP := ["resources:branch", "tools:arrow", "tools:stool", "core:stick"]
+	var at := Vector3(ch.at.x, 1.0 * WorldData.CELL, ch.at.z)
+	var key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
+	var acts := WorldActions.new(w, ch.clock, Rules.new())
+	for i in HEAP.size():
+		ch.inventory.take_all()
+		while ch.inventory.slots.count(null) > 1:
+			ch.inventory.add("resources:stone", Items.stack_size("resources:stone"))
+		w.drops.erase(key)
+		for id: String in HEAP:
+			w.add_drop(id, at, 0.0, 1)
+		_check(acts.pick_up(ch, key, i) and ch.inventory.count(HEAP[i]) == 1 and w.drops[key].size() == HEAP.size() - 1,
+			"thing %d of a heap, tapped, is the one that takes the last slot (%s)" % [i, ch.inventory.slots.back()])
+	ch.inventory.take_all()
+	w.drops.erase(key)
 
 
 ## What the bag has no room for is left lying without a try at every pickup, and a bag too heavy is told once while the

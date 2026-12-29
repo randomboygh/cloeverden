@@ -8,6 +8,7 @@
   needs: {resources:log: 1}
   tools: [knife]
   time: 4
+  level: 2
 - id: latex_cup_from_coconut
   title: "[tools.recipes.latex_cup_from_coconut]"
   makes: latex_cup
@@ -32,7 +33,7 @@
 - id: rubber_ball
   title: "[tools.recipes.rubber_ball]"
   makes: rubber_ball
-  level: 4
+  level: 6
   needs: {rubber: 3}
   at: workbench
   time: 5

@@ -11,7 +11,7 @@
 - id: iron_skates
   title: "[tools.recipes.iron_skates]"
   makes: iron_skates
-  level: 7
+  level: 8
   needs: {materials:iron_bar: 1, animals:hide: 1}
   at: anvil
   time: 6

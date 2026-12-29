@@ -13,9 +13,11 @@
   needs: {materials:planks: 5, resources:branch: 2}
   at: workbench
   time: 8
+  level: 2
 - id: wall_note_board
   title: "[tools.recipes.wall_note_board]"
   makes: wall_note_board
   needs: {materials:planks: 4}
   at: workbench
   time: 6
+  level: 3

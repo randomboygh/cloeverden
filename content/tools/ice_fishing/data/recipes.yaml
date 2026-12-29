@@ -5,6 +5,7 @@
   makes: ice_pick
   needs: {resources:branch: 2, resources:stone: 2, materials:cord: 1}
   time: 4
+  level: 1
 - id: ice_auger
   title: "[tools.recipes.ice_auger]"
   makes: ice_auger

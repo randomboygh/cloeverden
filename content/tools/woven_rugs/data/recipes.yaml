@@ -11,21 +11,21 @@
 - id: rug_wide
   title: "[tools.recipes.rug_wide]"
   makes: rug_wide
-  level: 2
+  level: 6
   needs: {materials:cloth: 3}
   at: loom
   time: 6
 - id: rug_large
   title: "[tools.recipes.rug_large]"
   makes: rug_large
-  level: 3
+  level: 8
   needs: {materials:cloth: 6}
   at: loom
   time: 9
 - id: rug_runner
   title: "[tools.recipes.rug_runner]"
   makes: rug_runner
-  level: 1
+  level: 4
   needs: {materials:cloth: 2}
   at: loom
   time: 5

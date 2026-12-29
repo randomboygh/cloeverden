@@ -10,6 +10,7 @@
   needs: {materials:planks: 3, materials:cord: 1}
   at: workbench
   time: 6
+  level: 1
 - id: copper_shield
   title: "[tools.recipes.copper_shield]"
   makes: copper_shield
@@ -36,7 +37,7 @@
 - id: steel_shield
   title: "[tools.recipes.steel_shield]"
   makes: steel_shield
-  level: 9
+  level: 10
   needs: {materials:steel_bar: 3, materials:planks: 1}
   at: anvil
   time: 7

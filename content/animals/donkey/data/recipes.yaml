@@ -2,7 +2,7 @@
 - id: packs
   title: "[animals.recipes.packs]"
   makes: packs
-  level: 1
+  level: 4
   needs: {materials:leather: 2, materials:cloth: 5, materials:cord: 4}
   tools: [needle]
   wear: 3
@@ -11,7 +11,7 @@
 - id: cart
   title: "[animals.recipes.cart]"
   makes: cart
-  level: 2
+  level: 5
   needs: {materials:planks: 16, materials:iron_bar: 4, materials:leather: 2, materials:cord: 4}
   tools: [axe]
   wear: 6

@@ -1,13 +1,13 @@
 # Recipes of the "Beekeeping" bundle: the log hive hollowed with an axe out of a log ("Resources"), a plank lid tied
-# with cord ("Materials"), crafting level 1; the frame hive of planks at the workbench ("Tools"), building level 2;
+# with cord ("Materials"), crafting level 3; the frame hive of planks at the workbench ("Tools"), building level 2;
 # the smoker, a clay pot ("Tools", the potter's wheel) stuffed with dry grass, by hand; a honeycomb pressed by hand
 # into two honeys and a beeswax, the wax candle of wax and a fiber wick; the jams, three berries (two apples or pears, four plums) and a
 # honey boiled in a clay pot on the core's campfire, the mead wort of honey and a full waterskin (given back empty),
-# the honey gingerbread of flour ("Ears") and honey in the oven: cooking level 6; jams and mead wort cooking level 5 (decision 202, the skills rebalance #1389).
+# the honey gingerbread of flour ("Ears") and honey in the oven: cooking level 6; jams from cooking level 5 to 8, mead wort 5 (decision 202, the skills rebalance #1389).
 - id: log_hive
   title: "[plants.recipes.log_hive]"
   makes: log_hive
-  level: 1
+  level: 3
   needs: {resources:log: 1, materials:planks: 1, materials:cord: 1}
   tools: [axe]
   wear: 2
@@ -23,7 +23,7 @@
 - id: smoker
   title: "[plants.recipes.smoker]"
   makes: smoker
-  level: 1
+  level: 3
   needs: {tools:pot: 1, resources:fiber: 3, resources:branch: 1}
   time: 4
 - id: honey_from_honeycomb
@@ -39,7 +39,7 @@
 - id: wax_candle
   title: "[plants.recipes.wax_candle]"
   makes: wax_candle
-  level: 1
+  level: 2
   needs: {beeswax: 1, resources:fiber: 1}
   time: 3
 - id: blueberry_jam
@@ -66,7 +66,7 @@
   title: "[plants.recipes.currant_jam]"
   makes: currant_jam
   skill: cook
-  level: 5
+  level: 6
   needs: {currant: 3, honey: 1}
   tools: [pot]
   at: core:campfire
@@ -76,7 +76,7 @@
   title: "[plants.recipes.cranberry_jam]"
   makes: cranberry_jam
   skill: cook
-  level: 5
+  level: 7
   needs: {honey: 1}
   any: {cranberries: 3}
   main: cranberries
@@ -88,7 +88,7 @@
   title: "[plants.recipes.rosehip_jam]"
   makes: rosehip_jam
   skill: cook
-  level: 5
+  level: 8
   needs: {honey: 1}
   any: {rosehips: 3}
   main: rosehips
@@ -100,7 +100,7 @@
   title: "[plants.recipes.rowan_jam]"
   makes: rowan_jam
   skill: cook
-  level: 5
+  level: 7
   needs: {honey: 1}
   any: {rowan_berries: 3}
   main: rowan_berries
@@ -112,7 +112,7 @@
   title: "[plants.recipes.cherry_jam]"
   makes: cherry_jam
   skill: cook
-  level: 5
+  level: 6
   needs: {cherry: 3, honey: 1}
   tools: [pot]
   at: core:campfire
@@ -132,7 +132,7 @@
   title: "[plants.recipes.pear_jam]"
   makes: pear_jam
   skill: cook
-  level: 5
+  level: 7
   needs: {pear: 2, honey: 1}
   tools: [pot]
   at: core:campfire
@@ -142,7 +142,7 @@
   title: "[plants.recipes.plum_jam]"
   makes: plum_jam
   skill: cook
-  level: 5
+  level: 6
   needs: {plum: 4, honey: 1}
   tools: [pot]
   at: core:campfire

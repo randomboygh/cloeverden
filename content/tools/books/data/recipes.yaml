@@ -3,7 +3,7 @@
 - id: blank_book
   title: "[tools.recipes.blank_book]"
   makes: blank_book
-  level: 1
+  level: 2
   needs: {materials:paper: 6, materials:leather: 1, materials:cloth: 1}
   at: workbench
   time: 6
