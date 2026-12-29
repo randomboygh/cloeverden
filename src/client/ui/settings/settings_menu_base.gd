@@ -7,6 +7,7 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const MainOptions := preload("res://src/client/ui/settings/main_options.gd")
 const DiagReport := preload("res://src/client/ui/debug/diag_report.gd")
 const KeysPage := preload("res://src/client/ui/settings/keys_page.gd")
+const BenchPage := preload("res://src/client/ui/settings/bench_page.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 ## Room for a name of 18 letters of the 8 px font; a longer one wraps onto a second line.
 const NAME_WIDTH := 150
@@ -160,6 +161,8 @@ const ABOUT := {
 var game
 ## «Клавиши» (the "keys" page).
 var _keys_page
+## «Бенчмарк» (BenchPage).
+var _bench_page
 ## What the journal's windows show (made when first opened).
 var diag: DiagReport = null
 var scroll: ScrollContainer
@@ -181,6 +184,7 @@ var _columns := 1
 
 func _init(g) -> void:
 	_keys_page = KeysPage.new(self)
+	_bench_page = BenchPage.new(self)
 	# A system window: the world behind blurs (Hud.SYSTEM_MENU), but not on «Графика».
 	add_to_group("system_menu")
 	game = g

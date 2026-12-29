@@ -113,8 +113,8 @@ saved world and to convert the saves of old versions.
   back: `WorldStore.write_map_at` —, the player, `world.json` joined, its file written, the summary, then
   everything moved in at once, the one step not split: optimization row 9, the save's slowest frame here ~10 → ~3
   ms). A save cut off before the moves leaves the one before; a failed one keeps its chunks unsaved. `current.json`
-  only when it does not name this world yet. Benchmark cases `autosave` and, where there are threads,
-  `autosave, without its worker thread` (`no_thread`) in the «World» run. `settle()` ends a save under way (so does
+  only when it does not name this world yet. The benchmark times `autosave` in the «World» run;
+  `no_thread` has the tests save as a browser does. `settle()` ends a save under way (so does
   `active = false`), and everything is written at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so

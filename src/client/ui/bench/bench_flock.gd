@@ -1,6 +1,6 @@
 extends RefCounted
-## The benchmark's yard (Benchmark, `flock`; the cases of the novelties): so many animals of the yard, of each breed in
-## turn, in rows round the player, theirs and hungry, so a mark stands over each (YardMarks). They live by the yard's
+## The benchmark's beasts (Benchmark, `flock`; the cases of the novelties and of the cave): so many animals, of each kind and
+## breed in turn, in rows round the player, theirs and hungry, so a mark stands over each of the yard's (YardMarks). They live by the yard's
 ## rules while the case is timed and are taken out of the world after it.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -20,19 +20,24 @@ var _put := []
 var _lay := {}
 
 
-## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
-## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`, a `patient` one with `wool` (a billy
-## goat), one that `rides`, under a saddle and bags, one that `packs` and `draws`, put to a
-## laden cart; a bird that `brings` things (a raven), a thing in its beak; one that
-## `guards` (a dog), prey in its mouth; one with `roots` (a sow); null where no bundle has one.
-static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
-	var kind := ""
-	for id: String in AiRules.SPECIES:
+## `count` animals round the player of `game`: each kind of `of` in turn ("yard": those the player keeps, "wild": those that
+## walk the land by themselves, "cave": those of the caves; the grown ones, none that swim), or all of the first kind of the yard with every field `gives` of
+## its data (one that `packs` and `draws`: a donkey). One that `rides` goes under a saddle and bags, one that `draws` is put
+## to a laden cart; null where no bundle has one.
+static func make(game, count: int, gives: Array, of := "") -> RefCounted:
+	var kinds: Array = AiRules.SPECIES.keys().filter(func(id: String) -> bool:
 		var spec: Dictionary = AiRules.SPECIES[id]
-		if (spec.eats > 0.0 or "brings" in gives) and gives.all(func(field: String) -> bool: return true if spec.get(field) else false):
-			kind = id
-			break
-	if kind == "" or game.session == null or game.session.wildlife == null:
+		if of != "" and (id == AiRules.HUMAN or spec.get("swims", false) or not spec.get("grows_to", []).is_empty()):
+			return false
+		if of == "cave":
+			return AiRules.CAVERS.has(id)
+		var kept: bool = true if spec.eats > 0.0 or spec.get("brings") else false
+		if of == "wild":
+			return not kept and not spec.get("flies", false) and not AiRules.CAVERS.has(id)
+		return kept and gives.all(func(field: String) -> bool: return true if spec.get(field) else false))
+	if of == "":
+		kinds = kinds.slice(0, 1)
+	if kinds.is_empty() or game.session == null or game.session.wildlife == null:
 		return null
 	var out := new()
 	out._life = game.session.wildlife
@@ -40,26 +45,23 @@ static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	for key: Vector2i in out._life.world.drops:
 		out._lay[key] = out._life.world.drops[key].duplicate()
 	var yard = game.session.yard
-	var looks: int = maxi(1, AiRules.SPECIES[kind].breeds.size())
 	var owner: int = WorldActions.owner_id(game.host.player)
 	for i in count:
+		var kind: String = kinds[i % kinds.size()]
+		var looks: int = maxi(1, AiRules.SPECIES[kind].breeds.size())
 		var at: Vector3 = game.player.position + Vector3((i % ROW - ROW / 2) * STEP + 1, 0.0, (i / ROW - count / ROW / 2) * STEP + 1) * WorldData.CELL
 		at.y = out._life.ground(at.x, at.z)
-		var a = out._life.release(kind, at, owner, i % looks)
+		var a = out._life.release(kind, at, owner, i / kinds.size() % looks)
 		a.stay = at
 		a.food = 0.0
 		if AiRules.SPECIES[kind].rides:
 			for wears: Array in _tack(["saddle", "bags"]):
 				Tack.put_on(a, wears)
-		elif "draws" in gives:
+		elif AiRules.SPECIES[kind].get("draws"):
 			for wears: Array in _tack(["cart"]):
 				Tack.put_on(a, wears)
 				for s in a.bags.slots.size():
 					a.bags.slots[s] = wears.duplicate()
-		elif "brings" in gives:
-			a.carries = AiRules.SPECIES[kind].brings[0].item
-		elif "guards" in gives:
-			a.carries = AiRules.CARCASSES.keys()[0]
 		out._put.append(a)
 		yard.tell(a)
 	return out

@@ -112,8 +112,6 @@ var graded_vp: SubViewport
 var graded: TextureRect
 ## The grade on the container (every screen pixel) now.
 var grade_whole := false
-## Kept on the container whatever is on (the benchmark's case, as before row 20).
-var force_whole := false
 ## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body
 ## is: "sway", "dream", "trip", "spores", "storm" (0..1, eased to as their own) and "menu_blur" (true).
 var held := {}
@@ -1245,7 +1243,7 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 func _place_grade() -> void:
 	if grade_mat == null:
 		return
-	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 or storm_blur > 0.0 \
+	var whole: bool = sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 or storm_blur > 0.0 \
 		or grade_mat.get_shader_parameter("crt_on") == true
 	if not whole:
 		var drops = grade_mat.get_shader_parameter("drop_state")

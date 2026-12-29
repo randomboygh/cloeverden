@@ -13,7 +13,7 @@ const CHANGE_KINDS := {
 ## next when it is scrolled near their end (the build holds 500, tools/build_info.py).
 const CHANGES_STEP := 40
 ## The pages opened from another, whose «Назад» goes back to it.
-const SUB_PAGES := ["changes", "analytics", "details", "privacy", "probe", "parts", "keys"]
+const SUB_PAGES := ["changes", "analytics", "details", "privacy", "probe", "parts", "keys", "bench"]
 
 ## The section shown on each page with tabs (see PAGES); kept between openings.
 ## The week «Итоги недели» shows: 0 the newest, more the older (_add_weeks); the newest again as
