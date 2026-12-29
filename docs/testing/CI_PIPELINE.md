@@ -127,8 +127,8 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
   the patch (it only grows). The tag is `v<stage>.<PR>` on the merged commit, the title `Cloeverden <version>`.
 - **Notes.** `tools/release_notes.py` reads the PRs merged since the last release's tag (`git log`, so the
   checkout has the whole history and the tags) and groups their «What's new» lines by kind: New, Improved,
-  Fixed, Optimized, Core; in English, then in Russian; a PR with no such line is listed by its title. Then the
-  downloads and the link comparing the two tags. With no release before, the notes start where the stage
+  Fixed, Optimized, Core; in English only (the game shows them in its own language, from `build_info.json`);
+  a PR with no such line, or with none in English, is listed by its title. Then the downloads and the link comparing the two tags. With no release before, the notes start where the stage
   began. A main run that failed makes no release: its changes go into the next one.
 - **Files.** `cloeverden-android.apk`, `cloeverden-windows.zip`, `cloeverden-linux.tar.gz` (the names do not
   change, so `https://github.com/randomboygh/cloeverden/releases/latest/download/<file>` always gives the
