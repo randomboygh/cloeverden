@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sunken_boats/bundle.yaml
+"[tools.sunken_boats.bundle]": "Затонувшие лодки"
+
+# content/tools/sunken_boats/data/items.yaml
+"[tools.items.sunken_rowboat]": "Затонувшая лодка"
+"[tools.items.sunken_rowboat.about]": "Утонула давно, борт пробит. Рядом может лежать сундук."
+"[tools.items.sunken_longboat]": "Затонувший баркас"
+"[tools.items.sunken_longboat.about]": "Утонул давно и наполовину ушёл в песок. Рядом может лежать сундук."
+"[tools.items.sunken_ribs]": "Остов старой лодки"
+"[tools.items.sunken_ribs.about]": "Остались рёбра да обшивка на носу. Среди них может лежать сундук."
+"[tools.items.sunken_chest]": "Сундук с затонувшей лодки"
+"[tools.items.sunken_chest.about]": "Разбухшие доски, ракушки и водоросли на крышке. Вещи хранит по-прежнему."

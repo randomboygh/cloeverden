@@ -19,5 +19,4 @@ Updated on December 27, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 ## Later
 
 - 🤝 Alliances between teams.
-- 🤿 Sunken boats with chests on the bed of lakes and seas.
 - 🔎 A layout of its own for the larger sizes of the interface, with everything in the windows larger too.

@@ -94,6 +94,9 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			var off := o + sx * step.x + sy * step.y + sz * step.z
 			if absf(off.x) > THING_ROUND or absf(off.y) > THING_ROUND:
 				continue
+		if e.get("items") == null and Placed.is_wreck(e):
+			# A sunken boat only lies there: the finger means its chest or the bed.
+			continue
 		var at: Vector3 = game.placed.center(e)
 		var far := at.distance_to(player_pos)
 		if far <= reach or far <= STORES_REACH and far <= reach_of(e):

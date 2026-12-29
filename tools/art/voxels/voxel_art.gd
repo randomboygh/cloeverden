@@ -8,6 +8,7 @@ const FurnitureArt := preload("res://tools/art/voxels/voxel_furniture_art.gd")
 const ShieldArt := preload("res://tools/art/things/shield_art.gd")
 const DenArt := preload("res://tools/art/voxels/voxel_den_art.gd")
 const DryArt := preload("res://tools/art/voxels/voxel_dry_art.gd")
+const WreckArt := preload("res://tools/art/voxels/voxel_wreck_art.gd")
 const BogArt := preload("res://tools/art/voxels/voxel_bog_art.gd")
 const HuntArt := preload("res://tools/art/voxels/voxel_hunt_art.gd")
 const YardArt := preload("res://tools/art/voxels/voxel_yard_art.gd")
@@ -235,6 +236,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 	var dry = DryArt.prop(model)
 	if dry != null:
 		return dry
+	var wreck = WreckArt.prop(model)
+	if wreck != null:
+		return wreck
 	var bog = BogArt.prop(model)
 	if bog != null:
 		return bog

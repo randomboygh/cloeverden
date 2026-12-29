@@ -20,6 +20,15 @@ static func refresh() -> void:
 	ALL = Content.records("camps").duplicate()
 
 
+## The camps on dry land, and the sunken boats (`water`, Wrecks).
+static func on_land() -> Array:
+	return ALL.filter(func(r: Dictionary) -> bool: return r.water.is_empty())
+
+
+static func sunken() -> Array:
+	return ALL.filter(func(r: Dictionary) -> bool: return not r.water.is_empty())
+
+
 ## The camps of land `biome` (its number).
 static func of_land(biome: int) -> Array:
 	if biome < 0 or biome >= Biomes.IDS.size():
@@ -38,6 +47,13 @@ static func check() -> PackedStringArray:
 				out.append("camps: `%s` sets down `%s`, which is not a thing of the world (an item with a prop)" % [r.id, t.item])
 			if t.at[0] < 0 or t.at[1] < 0 or t.at[0] + 2 > r.size[0] or t.at[1] + 2 > r.size[1]:
 				out.append("camps: `%s` sets `%s` down outside its `size`" % [r.id, t.item])
+		if not r.water.is_empty():
+			if r.size[0] != r.size[1]:
+				out.append("camps: `%s` lies in the water, so its `size` is a square" % r.id)
+			if r.deep[0] > r.deep[1]:
+				out.append("camps: `%s` lies `deep` from %d to %d cells" % [r.id, r.deep[0], r.deep[1]])
+			if not r.cells.is_empty() or not r.lies.is_empty() or r.note != "":
+				out.append("camps: `%s` lies in the water: no `cells`, `lies` or `note`" % r.id)
 		for c: Dictionary in r.cells:
 			if Mat.index(c.block) < 0:
 				out.append("camps: `%s` is built of `%s`, which is no material" % [r.id, c.block])
