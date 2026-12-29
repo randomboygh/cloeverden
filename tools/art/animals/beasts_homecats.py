@@ -3,9 +3,9 @@ washing its paw, curls up asleep in a ring, is stroked with its back up and its 
 for one and springs. In the letters, the views and with the movements of the other beasts (beasts.py, beast_moves.py).
 """
 from beast_kit import drawn, far, halved, mirrored, moved, part
-from beast_moves import FRAMES, cat_facing, cat_side, four_legged, shut
+import cat_joints
+from beast_moves import FRAMES, four_legged, shut
 from beasts import PALETTES, PARTS
-import gaits
 
 # The coats, in the order of their rows in the sheet (the `breeds` of the species). D is the stripes, w the breast and the
 # paws, c the tips of the ears and of the tail; P, Q the patches of the tortoiseshell; p, q the dark face, legs and tail of the
@@ -112,12 +112,6 @@ def on(ground, *layers):
     return {(x, y + down): c for (x, y), c in cells.items()}
 
 
-def held(cells, prey, ground):
-    """The frame `cells` with `prey` over it, no lower than the row `ground`; its outline goes over the fur, not over the outline."""
-    laid = {at: c for at, c in drawn([], [prey], [], []).items() if at[1] <= ground}
-    return {**laid, **cells, **{at: c for at, c in laid.items() if c != "k"}}
-
-
 def coated(coat, p, patches, darks=None):
     """A part drawn for one pose alone in its `coat`: the patches of the tortoiseshell where `patches` says, the siamese dark in
     `darks`."""
@@ -184,32 +178,65 @@ def poses(name, coat, young):
     end = [part(wide - 1, 9 if not young else 7, t) for t in ("l.\nDc", "lc\nD.")]
     end = [dark(c) if coat == "siamese" else coated(coat, c, area("Q", 0, 0, 5, 2)) for c in end]
     moves[2]["sit"] = [on(ground[2], [end[i]], [nape, hind], [], []) for i in (0, 1, 0, 1)]
-    # Stroked: up on its toes, its back and its tail up, its head pushed against the hand.
-    trunk = side[1][0]
-    arch = (trunk[0], trunk[1] - 1, ["." + trunk[2][0][2:-1] + ".."] + trunk[2])
-    arch = coated(coat, arch, area("P", 1, 0, 3, 2))
-    tail = side[0][2]
-    out = []
-    for rise, push in ((0, 0), (1, 1), (1, 2), (1, 1)):
-        spine = [arch] if rise else [trunk]
-        out.append(on(ground[0], [side[0][0], side[0][1], moved(tail, 0, -rise)], spine, side[2], [moved(blind, push // 2, -push)]))
-    moves[0]["pet"] = out
-    for v in (1, 2):
-        q = PARTS[name][v]
-        heads = [shut(p) for p in q[3]] if v == 1 else q[3]
-        moves[v]["pet"] = [on(ground[v], lowered(q[0], 0, -i if v == 1 else 0), q[1], q[2], lowered(heads, i * (1 if v == 1 else 0), -abs(i))) for i in (0, 1, 0, -1)]
-    # The mouse in its mouth.
-    mouth = (head[0] + len(head[2][0]) - 3, head[1] + len(head[2]) - 1)
-    prey = part(mouth[0], mouth[1], "Bt.\nBB.\nBBb\n.b.")
-    plain = FRAMES[name][0]["walk"]
-    carried = []
-    for i, cells in enumerate(plain):
-        dy = gaits.bob(i / gaits.WALK) + gaits.nod(i / gaits.WALK)
-        carried.append(held(cells, moved(prey, 0, dy), ground[0]))
-    moves[0]["carry"] = carried
-    prey = part(wide // 2 - 1, face[1] + len(face[2]) - 1, "BB\nBb\nb.")
-    moves[1]["carry"] = [held(f, prey, ground[1]) for f in moves[1]["walk"]]
-    moves[2]["carry"] = moves[2]["walk"]
+
+
+def furs(coat):
+    """How the skeleton of cat_joints.py is painted in a `coat`: the body from the side along its back and across it, from the front
+    and from behind; the limbs piece by piece; the paws; the tail piece by piece."""
+    striped = coat in ("tabby", "ginger")
+
+    def fur(along, across):
+        if coat == "calico":
+            if across < 0.45 and 0.12 < along < 0.42:
+                return "P"
+            if across < 0.6 and 0.5 < along < 0.74:
+                return "Q"
+        if across > 0.55 and 0.2 < along < 0.95 and coat != "siamese":
+            return "w"
+        if striped and across < 0.05 and (along * 4.5 + 0.3) % 1 < 0.38:
+            return "D"
+        return "l" if across < 0.35 else "m"
+
+    def breast(x, y):
+        if abs(x) < 0.45 and coat != "siamese":
+            return "w"
+        if coat == "calico" and x > 0:
+            return "P"
+        return "D" if striped and -0.1 < y < 0.3 else "l"
+
+    def nape(x, y):
+        if coat == "calico":
+            return "P" if x < 0 and y < 0.3 else "Q" if x > 0.1 and y > -0.2 else "l"
+        return "D" if striped and (abs(x) < 0.2 or abs(x) > 0.45 and (y * 2.2 + 3) % 1 < 0.45) else "l"
+
+    limb, paw, tail = ("l", "l", "l"), "w", ("l", "l", "l", "l", "l")
+    if striped:
+        tail = ("l", "D", "l", "D", "c")
+    elif coat == "calico":
+        tail = ("l", "Q", "Q", "P", "P")
+    elif coat == "siamese":
+        limb, paw, tail = ("l", "p", "p"), "q", ("p", "p", "p", "q", "q")
+    return dict(fur=fur, breast=breast, nape=nape, hind=limb, fore=limb, tail=tail, paw=paw)
+
+
+# A mouse in its mouth, over its head from the side and from the front (from the mouth on).
+PREY = part(0, 0, "Bt.\nBB.\nBBb\n.b."), part(0, 0, "BB\nBb\nb.")
+
+
+def jointed(name, coat, young):
+    """The movements of its skeleton in the place of those the other beasts have."""
+    build, fur = cat_joints.YOUNG if young else cat_joints.GROWN, furs(coat)
+    head, face, nape = PARTS[name][0][3][0], PARTS[name][1][3][0], PARTS[name][2][1][0]
+    beside = moved(PREY[0], head[0] + len(head[2][0]) - 3, head[1] + len(head[2]) - 1)
+    before = moved(PREY[1], face[0] + len(face[2][0]) // 2 - 1, face[1] + len(face[2]) - 1)
+    moves = cat_joints.movements(build)
+    moves["carry"] = moves["walk"]
+    for state, poses_ in moves.items():
+        eyes = shut if state in cat_joints.SHUT else lambda p: p
+        prey = state == "carry"
+        FRAMES[name][0][state] = [cat_joints.side(build, fur, eyes(head), **q, over=[beside] if prey else ()) for q in poses_]
+        FRAMES[name][1][state] = [cat_joints.facing(build, fur, eyes(face), False, **q, over=[before] if prey else ()) for q in poses_]
+        FRAMES[name][2][state] = [cat_joints.facing(build, fur, nape, True, **q) for q in poses_]
 
 
 for coat in COATS:
@@ -217,7 +244,8 @@ for coat in COATS:
         name = kind + " " + coat
         PARTS[name] = list(build(coat))
         PALETTES[name] = dict(SHARED, **INKS[coat])
-        four_legged(name, 1.2 if young else 1.8, (1, 3) if young else (1, 4), 2 if young else 3, attack=(cat_side, cat_facing), falls=2)
+        four_legged(name, 1.2 if young else 1.8, (1, 3) if young else (1, 4), 2 if young else 3, falls=2)
+        jointed(name, coat, young)
         poses(name, coat, young)
 
 # The house mouse.
