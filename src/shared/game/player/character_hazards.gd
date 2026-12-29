@@ -170,12 +170,18 @@ func steed_pace() -> float:
 
 ## The share of the walking pace the body goes at with all it bears (Body.load_scale).
 func load_pace() -> float:
-	return steed_pace() if steed != 0 else inventory.speed_factor() * vitals.speed_factor() * carry_pace() * guard_pace()
+	return steed_pace() if steed != 0 else inventory.speed_factor() * vitals.speed_factor() * carry_pace() * guard_pace() * web_pace()
 
 
 ## The share of the walking pace left with a shield held up (Guards).
 func guard_pace() -> float:
 	return Guards.PACE if guard != "" else 1.0
+
+
+## The share of the walking pace left in a spider's web (its item's `web`).
+func web_pace() -> float:
+	var e: Dictionary = placed.web_at(position) if placed != null else {}
+	return 1.0 if e.is_empty() else float(Items.get_item(e.item).web)
 
 
 ## Carried on another's back to `at` (Carries): no walk of their own, nor a fall.

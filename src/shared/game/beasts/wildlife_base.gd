@@ -405,6 +405,12 @@ class Animal:
 	var rival: Animal = null
 	var spar := 0.0
 	var carries_q := 0
+	## Those of the caves (WildlifeCaves), a bat: its place under the vault, its flock's way out from there to the open sky (its
+	## lead's), how far along it the bat is, and over whose head it circles (null: nobody's).
+	var roost := Vector3.INF
+	var trail := PackedVector3Array()
+	var trail_at := 0
+	var mob = null
 	## Where it is, by the name a person has it: whom a beast fights (`foe`) is a person or a dog.
 	var position: Vector3:
 		get:

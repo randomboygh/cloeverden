@@ -1,0 +1,5 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: bat
+  title: "[animals.sounds.bat]"
+  variants: 3
+  volume: 0.3

@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/bat/bundle.yaml
+"[animals.bat.bundle]": "Летучие мыши"
+
+# content/animals/bat/data/creatures.yaml
+"[animals.creatures.bat]": "Летучая мышь"
+
+# content/animals/bat/data/items.yaml
+"[animals.items.bat_guano]": "Куча под летучими мышами"
+"[animals.items.bat_guano.about]": "Прямо над ней под сводом спит стая летучих мышей. Здесь копится помёт, его можно брать: грядки его любят."
+"[animals.items.guano]": "Помёт летучих мышей"
+"[animals.items.guano.about]": "Сильное удобрение: на грядке с ним урожай растёт в полтора раза быстрее."
+
+# content/animals/bat/data/sounds.yaml
+"[animals.sounds.bat]": "Летучая мышь: писк"

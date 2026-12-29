@@ -266,6 +266,8 @@ static func doing(m: Array) -> String:
 			return Lang.t("in its yard: asleep or on its eggs") if cause == "yard" else Lang.t("sleeps: not its time")
 		"den":
 			return Lang.t("asleep in its home")
+		"peek":
+			return Lang.t("looks out of the earth")
 		"whistle":
 			return Lang.t("whistles: somebody is near")
 		"carry":
@@ -299,6 +301,12 @@ static func doing(m: Array) -> String:
 			return Lang.t("comes for one asleep in a yard")
 		"aside":
 			return Lang.t("keeps aside from a person")
+		"swirl":
+			return Lang.t("circles over whoever woke it")
+		"midges":
+			return Lang.t("hunts midges")
+		"web":
+			return Lang.t("sits at its web")
 		"soar":
 			return Lang.t("circles over its land")
 		"gather":

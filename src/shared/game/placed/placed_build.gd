@@ -398,6 +398,8 @@ func take_up(who, e: Dictionary) -> bool:
 
 ## `who` digs away the home of a beast (is_lair) that nobody lives in, with a shovel in the hand.
 func _dig_away(who, e: Dictionary) -> bool:
+	if float(Items.get_item(e.item).get("web", 0.0)) > 0.0:
+		return _clear_web(who, e)
 	if float(e.get("empty", 0.0)) <= 0.0:
 		who.nag("take", "[somebody_lives_here]")
 		return false
@@ -406,6 +408,24 @@ func _dig_away(who, e: Dictionary) -> bool:
 		return false
 	_remove(e)
 	who.say("[home_dug_away]")
+	return true
+
+
+## `who` cuts web `e` with a knife into threads for the bag, or burns it with a fire in the hands.
+func _clear_web(who, e: Dictionary) -> bool:
+	var it := Items.get_item(e.item)
+	var lit: bool = who.has_method("lights_held") and who.lights_held().any(func(id: String) -> bool: return Items.get_item(id).get("scares", 0.0) > 0.0)
+	var cuts: bool = Tools.of(str(who.held())).tool == "knife"
+	if not lit and not cuts:
+		who.nag("take", "[web_needs_a_knife_or_fire]")
+		return false
+	_remove(e)
+	if not cuts:
+		who.say("[web_burnt]")
+		return true
+	if Items.has(it.web_gives):
+		Inventory.give_or_lay(who, it.web_gives, int(it.web_count))
+	who.say("[web_cut]")
 	return true
 
 

@@ -1182,10 +1182,12 @@ func _sprite_texture(item: Dictionary) -> Texture2D:
 func _sprite_look(item: Dictionary, tex: Texture2D, view: int, stage: int) -> ShaderMaterial:
 	var key := "%s/%d/%d" % [item.id, view, stage]
 	if not _sprite_materials.has(key):
-		var m := Creatures.PlayerScript.sprite_material(Creatures.SpriteShader, tex)
+		# A web's threads are see-through, as on the dewy bushes (Dew).
+		var web: bool = float(item.get("web", 0.0)) > 0.0
+		var m := Creatures.PlayerScript.sprite_material(Creatures.SoftShader if web else Creatures.SpriteShader, tex)
 		m.set_shader_parameter("frame_uv", Vector4(float(stage) / Placed.MELT_STAGES, float(view) / SPRITE_VIEWS,
 			1.0 / Placed.MELT_STAGES, 1.0 / SPRITE_VIEWS))
-		m.set_shader_parameter("sun_shadow_free", 1.0)
+		m.set_shader_parameter("by_foot" if web else "sun_shadow_free", 1.0)
 		_sprite_materials[key] = m
 	return _sprite_materials[key]
 

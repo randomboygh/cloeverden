@@ -1,4 +1,4 @@
-extends "res://src/shared/game/beasts/wildlife_heights.gd"
+extends "res://src/shared/game/beasts/wildlife_caves.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -36,7 +36,7 @@ extends "res://src/shared/game/beasts/wildlife_heights.gd"
 ## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
 ## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← wildlife_traps (caught in a pit or a snare) ←
 ## wildlife_shore (the beasts of the water's edge: who freezes, who fishes) ← wildlife_heights (those of the mountains: who
-## keeps aside, soars, whistles, hoards, spars) ←
+## keeps aside, soars, whistles, hoards, spars) ← wildlife_caves (those that live under the ground) ←
 ## this one, which runs them (update) and decides what each does (_decide).
 
 
@@ -88,6 +88,8 @@ func update(delta: float) -> void:
 		_find_fires()
 		_find_hulls()
 	_step_hulls(delta)
+	_find_deep()
+	_step_cave_ways()
 	moved.clear()
 	# The list as it was at the start of the frame (a step may add or take animals), in an
 	# array kept from frame to frame: no new one each frame (CPU-9).
@@ -130,6 +132,7 @@ func update(delta: float) -> void:
 		a.away = 0.0
 		moved.append(a)
 		var spec: Dictionary = AiRules.SPECIES[a.kind]
+		_go_under(a)
 		_live(a, spec, dt)
 		a.idle = maxf(0.0, a.idle - dt)
 		a.hurt = maxf(0.0, a.hurt - dt)
@@ -154,6 +157,7 @@ func update(delta: float) -> void:
 		else:
 			_move(a, spec, dt)
 			_treads_on(a)
+	_come_up()
 	_jostle()
 
 
@@ -170,7 +174,11 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	if a.state in STRIKES:
 		# A blow of its own under way (_fight_step): nothing else for that moment.
 		return
+	if _flutters(a, spec):
+		return
 	if a.inside() and _stays_in(a, spec):
+		return
+	if _digs_in(a, spec):
 		return
 	if a.still and a.hurt <= 0.0:
 		# A tame one asleep or on its eggs (Yard): it sits on, whatever comes by.

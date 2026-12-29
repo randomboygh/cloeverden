@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/mole/bundle.yaml
+"[animals.mole.bundle]": "Moles"
+
+# content/animals/mole/data/creatures.yaml
+"[animals.creatures.mole]": "Mole"
+
+# content/animals/mole/data/items.yaml
+"[animals.items.molehill]": "Molehill"
+"[animals.items.molehill.about]": "A mole lives under it and looks out nearby when all is quiet. It is worth looking into the heap: worms turn up there, and now and then something better."
+
+# content/animals/mole/data/sounds.yaml
+"[animals.sounds.mole]": "Mole: a squeak"

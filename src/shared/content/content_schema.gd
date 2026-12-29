@@ -482,6 +482,11 @@ const SCHEMAS := {
 		# sight (a burrow), else on it (a deer's bed). While snow lies it is drawn as `<model>_snow` where there is such a model.
 		"lair": {"type": "bool", "default": false},
 		"lair_inside": {"type": "bool", "default": false},
+		# A home that is a web: the share of the pace left to who walks through it (0: it holds nobody), and what it is cut into with
+		# a knife, lived in or not, how many; a fire in the hands burns it.
+		"web": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"web_gives": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
+		"web_count": {"type": "int", "min": 1, "max": 20, "default": 1},
 		# Food that spoils: it keeps this many game days (slower in the cold, see
 		# Inventory.spoil), then turns into `rots_to` (nothing if none); 0 keeps for ever.
 		"spoils": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1050,7 +1055,7 @@ const SCHEMAS := {
 		"basks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# How deep under the surface its feet are as one that swims lies in the water, in cells (0: Wildlife.DIP, as a duck): a
 		# crocodile shows its eyes and its back alone. In shallower water it is on the bed.
-		"sinks": {"type": "float", "min": 0.0, "max": 3.0, "default": 0.0},
+		"sinks": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# How deep the water is that one that does not swim walks through on the bed, in cells (a moose, a heron); 0: none.
 		"wades": {"type": "int", "min": 0, "max": 3, "default": 0},
 		# A bird that eats only what swims, going up to it on foot in the shallows it `wades`, where it likes to stand (WildlifeShore).
@@ -1181,6 +1186,22 @@ const SCHEMAS := {
 		"hoards": {"type": "bool", "default": false},
 		"spars": {"type": "string", "default": ""},
 		"clash": {"type": "sound", "default": ""},
+		# The ways of the beasts of the caves (WildlifeCaves), kinds whose `biomes` are kinds of cave. `hangs`: a flyer that sleeps
+		# under the vault by day (its first frame and those of `sit` hang) and hunts under the open sky by night. `digs_up`: it
+		# lives in the earth under its `den`, comes up by it for a look (its `call` frames) and leaves a find there every
+		# `lays_days`. `webs`: it keeps to its `den`, goes for whoever is in it and follows nobody far. `lurks`: it goes only for
+		# one with no light in the hands and keeps off a light.
+		"hangs": {"type": "bool", "default": false},
+		"digs_up": {"type": "entries", "default": [], "fields": {
+			"item": {"type": "ref:items", "soft": true, "rel": "drops", "via": "lay"},
+			"share": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
+		}},
+		"webs": {"type": "bool", "default": false},
+		"lurks": {"type": "bool", "default": false},
+		# What one who strikes it with a bare hand falls ill with (a salamander), and the chance it nips that hand for its `bite`
+		# (a crayfish).
+		"touch_ill": {"type": "ref:illnesses", "soft": true, "default": "", "rel": "produces"},
+		"pinches": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# How it strikes (WildlifeStrikes): a straight `rush` past the one aimed at, a `sweep` at all before it, a `leap` from
 		# the ring it goes round them at, a `lunge` straight at them, "" a bite where it stands; the seconds it makes ready in plain sight, and the frames
 		# of its `attack` that show it (the rest are the blow).

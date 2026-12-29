@@ -37,6 +37,8 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
 const PlayerScript := preload("res://src/client/view/figures/player.gd")
+## How far over or under the player one that hangs under the vault is drawn (world units).
+const HALL_SEEN := 5.5
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const FlockShades := preload("res://src/client/view/light/flock_shades.gd")
@@ -346,6 +348,8 @@ class Kind:
 		var m := PlayerScript.sprite_material(SpriteShader, tex)
 		if lift > 0.0:
 			m.set_shader_parameter("depth_lift", lift)
+		if spec.hangs:
+			m.set_shader_parameter("over_cut", 1.0)
 		if fish and not in_air(shown):
 			# Its own picture only casts the shadow on the bed; the fish is drawn over it
 			# after the water, which is drawn at priority 0 (as Player.underwater).
@@ -498,6 +502,8 @@ class Look:
 	## lasts this many seconds.
 	var hurt_at := -1.0
 	var cry_at := -1.0
+	## When it came up out of the earth to look round (the state "peek"), -1: it did not.
+	var peek_at := -1.0
 	var cry_time := CRY_TIME
 	## Whether it is drawn on its eggs (_put).
 	var on_eggs := false
@@ -567,6 +573,8 @@ var effects
 var boats
 ## The sky (Sky): the light the shadows of the birds high in the air fall by.
 var sky
+## The player (Player): a bat under the vault is seen from its own hall alone.
+var player
 ## The kinds with a picture of their flight (Wings), and whether their shadows were begun this frame.
 var _winged: Array[Wings] = []
 var _shading := false
@@ -890,6 +898,9 @@ func _process(delta: float) -> void:
 		if look.sprite.visible == (a.state == "den"):
 			# In its home nothing is seen of it.
 			look.sprite.visible = a.state != "den"
+		if player != null and looks[a.kind].spec.hangs:
+			# Seen over the cut, so only from the hall it is in, or in the open.
+			look.sprite.visible = absf(a.pos.y - player.position.y) < HALL_SEEN
 		if a.fresh:
 			a.fresh = false
 			var sprite := look.sprite
@@ -1216,6 +1227,15 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return frames - tail + k.limp + mini(int(gone / one), k.cry - 1)
 		look.cry_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
+	if a.state == "peek" and k.cry > 0:
+		# Up out of the earth for a look and back again (WildlifeCaves): the frames of its cry, once.
+		if look.peek_at < 0.0:
+			look.peek_at = now
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now
+		return frames - tail + k.limp + mini(int((now - look.peek_at) / (Wildlife.PEEK_TIME / k.cry)), k.cry - 1)
+	look.peek_at = -1.0
 	if a.flying and walk > 0:
 		look.idle = 0
 		# posmod: an instance id may be negative, and % of a negative number is negative,
@@ -1233,7 +1253,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return 1 + mini(int(a.hop * walk), walk - 1)
 		return 1 if a.hop > 0.2 and a.hop < 0.8 else 2
 	var hop: int = k.hop
-	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0:
+	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0 and not spec.hangs:
 		# A flyer that does not hop (a butterfly) sits still with its wings still, and now
 		# and then opens and shuts them a few times (at rest, then the first beat).
 		look.idle = 0

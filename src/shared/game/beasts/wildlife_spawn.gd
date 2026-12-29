@@ -83,7 +83,7 @@ func _populate_chunk(key: Vector2i) -> void:
 		if swims and waters.is_empty():
 			waters = _chunk_biomes(key, true)
 		var share := _biome_share(kind, waters if swims else biomes) / ROAM_CHUNKS
-		if under_ice_swimmer(AiRules.SPECIES[kind]):
+		if under_ice_swimmer(AiRules.SPECIES[kind]) and not AiRules.CAVERS.has(kind):
 			# A fish's count lives on the water (FISH_WATER_CHUNKS), not on the land.
 			if water < 0.0:
 				water = _water_share(key)

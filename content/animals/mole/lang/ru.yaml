@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/mole/bundle.yaml
+"[animals.mole.bundle]": "Кроты"
+
+# content/animals/mole/data/creatures.yaml
+"[animals.creatures.mole]": "Крот"
+
+# content/animals/mole/data/items.yaml
+"[animals.items.molehill]": "Кротовая кучка"
+"[animals.items.molehill.about]": "Под ней живёт крот. Когда тихо, он выглядывает неподалёку. В кучку стоит заглянуть: там попадаются черви, а изредка и что получше."
+
+# content/animals/mole/data/sounds.yaml
+"[animals.sounds.mole]": "Крот: писк"

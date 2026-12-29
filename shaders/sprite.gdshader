@@ -53,6 +53,8 @@ uniform float dissolve = 0.0;
 // How much of the figure is left out, 0..1, by the 4x4 ordered dither of its own texels: a
 // player gone from the game or left alone, fading the longer they are (Player.away_fade).
 uniform float fade = 0.0;
+// 1: drawn over the cut of the levels too: a bat under the vault the cut takes away.
+uniform float over_cut = 0.0;
 // How much nearer the camera the figure is drawn than it stands, world units of depth only (the view looks straight
 // down on the sheared world, so its place on the screen is kept): a figure standing on a stump's top is drawn in front
 // of the stump's picture, which stands upright at its axis (Player.place_sprite).
@@ -243,7 +245,7 @@ void fragment() {
 	bool me = length(world_pos.xz - player_pos.xz) < 0.7 && abs(world_pos.y - player_pos.y) < 1.5;
 	// The whole body casts its shadow, under the water too, so the shadow on the bed
 	// has the body's full shape; only the drawn sprite stops at the surface.
-	if (((world_pos.y < water_line || shadow_only > 0.5) && !IN_SHADOW_PASS) || (!me && above_cut(world_pos))) {
+	if (((world_pos.y < water_line || shadow_only > 0.5) && !IN_SHADOW_PASS) || (!me && over_cut < 0.5 && above_cut(world_pos))) {
 		discard;
 	}
 	// The player standing over the build mode's cut of the floors (on a floor above the one

@@ -1,6 +1,6 @@
 // A bird high in the air (Creatures, Wings): out of focus, as what is close before the lens while the eye rests on the ground
 // (the user's ask, 2026-12-23). Lit as its sharp picture (sprite.gdshader), see-through at its edges; its shadow is drawn
-// apart (flock_shade.gdshader).
+// apart (flock_shade.gdshader). And the web of a cave spider (Props), in focus.
 shader_type spatial;
 render_mode world_vertex_coords, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
@@ -13,6 +13,8 @@ uniform vec4 frame_uv = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float depth_lift = 0.0;
 // How far out of focus it is, pixels.
 uniform float blur = 0.0;
+// 1: it goes with its foot's level under the layer cut, whole or not at all (a web in a cave, Props).
+uniform float by_foot = 0.0;
 
 varying vec3 world_pos;
 varying float clouds;
@@ -40,7 +42,7 @@ void fragment() {
 	// On the always-on screen only a little: its outline would lose the wings.
 	vec4 c = soft_frame(sprite_texture, frame_uv, abs(frame_uv.zw) * vec2(textureSize(sprite_texture, 0)), UV,
 		aod_flat > 0.0 ? min(blur, 1.5) : blur);
-	if (c.a < 0.02 || above_cut(world_pos)) {
+	if (c.a < 0.02 || above_cut(vec3(world_pos.x, by_foot > 0.5 ? MODEL_MATRIX[3].y : world_pos.y, world_pos.z))) {
 		discard;
 	}
 	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));

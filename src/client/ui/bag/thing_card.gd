@@ -204,7 +204,7 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 	if Placed.is_lair(e):
 		# Nobody carries it: an empty one is dug away with a shovel (Placed.take_up says why not).
 		if builds:
-			out.append(["take", "[dig_it_away]", true])
+			out.append(["take", "[clear_the_web]" if float(Items.get_item(e.item).get("web", 0.0)) > 0.0 else "[dig_it_away]", true])
 		return
 	if e.get("sprung", false) and Placed.is_pit(e):
 		if builds:
