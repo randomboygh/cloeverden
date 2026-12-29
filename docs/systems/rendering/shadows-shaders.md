@@ -9,25 +9,23 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   an animal's is thrown by `ANIMAL_TALL` of its picture's height and widens `ANIMAL_SPREAD` times at most, as its
   picture turned to the light throws its real one), and the lights nearest to the
   player for the shaders (`light_spots`: where they stand, their maps while the shadows are drawn, their glow in
-  the fog, the first `fog_glows`; see the ground fog in [camera-effects.md](camera-effects.md)); `sun_rays.gd` — rays among
-  trees, glints, dust. A shaft starts on the tree's middle plane (upright, through the trunk, across the sun's
-  way) inside the crown's outline on it (a spruce's triangle; a tree drawn in 3D by its crown's rings,
-  `TreeVolumes.crown_rings`, and from `BACK_IN` before where its way comes out of them, `_out_of_crown`, so it comes out of the leaves drawn and does not hang beside them; moved aside to the nearest spot of sun its crown's
-  shadow lets through, `TreeVolumes.spot_near`, as wide as it), runs along the sun's light
-  down to the ground
-  (`_length`; drawn only where the ground it ends on or its middle shows in the picture, `_seen`, and `HIDDEN_KEPT` of the others, so a thick wood shows a few; which depends on the view, so a camera turn works the light out again), paler over its lower part, and a fleck of sun lies where it meets the ground (every shaft that meets it has one, user 2026-12-26; in its crown's shadow, 0.7 of the shaft and 5 pixels at least, crisp and ragged, stretched along the light, breathing with it; crowns in front hide it by depth; no other flecks; specks of dust glint along the shaft, `DUST_SPECKS`; new light never jumps in: it goes into the second of two sets of shafts and flecks and dissolves in texel by texel over `FADE` seconds while the old dissolves out, so a shaft in both stays as it was; the steps of light are dithered by the world's texels, `light_texel`, as `window_glow.gdshader` is, so the dither does not crawl as the camera moves), in bunches of 2–4 through one gap (one wide among narrow ones, bright beside pale), 3 to 13 pixels wide, slowly growing wider and paler and back in the shader; it is drawn at its own depth (lifted only `depth_lift`), so
-  the leaves of its crown in front of it and the trees in front hide it: it shows coming out of the crown. `Sky._update_rays` shows them only under a clear sky (`RAYS_CLEAR`) and with the sun at a slant (`RAYS_SUN`, 20–48°, full 26–42°): a higher sun drops them under their own crowns, a lower one lays them along the ground. The light of each tree is counted once per position of the sun (anew when the sun has
-  turned by `TURN`), a shaft at a time (`_plan`, `_shaft_step`, `_job_light`: a whole
-  tree was 5–11 ms on a phone), within `WORK_US` a frame on average: one shaft can take longer on a phone,
-  so a frame that runs over gives the frames after it that much less (`_owed`). A phone's browser never
-  finishes a wood's light before the sun turns again, so the trees whose light showed in the picture are
-  worked out first, then the rest, each time the nearest first. `_length` looks along a shaft every `COARSE` units until it comes near the
-  height of the tree's foot, then a unit at a time. The trees near are counted again (a new or felled tree
-  lays the light out anew) only when the world's trees (`WorldData.trees_changed`) or the chunks round the
-  player change, and the materials get the light's amount, colour and way only when they change. A tree's light keeps its shafts and flecks as MultiMesh
-  buffer data, so laying out copies whole trees whose box shows in the picture; at a player's step by `MOVE`
-  the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
-  of 100–200 ms on a phone. The time goes into the log as the part «rays».
+  the fog, the first `fog_glows`; see the ground fog in [camera-effects.md](camera-effects.md)); `sun_rays.gd` — god rays
+  among the trees (the user's picks of 2026-12-29: «группами, 1–2 на экран», dust in them, big pale patches with no hard edge on the
+  ground). A wood has one group of 4–6 wide soft beams in each square of `SQUARE` × `SQUARE` chunks with `WOOD` trees or more, a
+  bright one among pale ones; its foot is a spot of ground that shows in the picture (`_seen`) under a tree near the square's
+  middle, else its beams go into the leaves (`_group`, `_fill_group`). Where it stands does not hang on the sun: a beam is
+  held by its foot, and the sun moves only its way in the picture, `_beam_way`: always down the picture from the sun's side,
+  three quarters (`LEAN`) of the way from a handsome slant to the light's own. (That own way lies level across the picture in
+  the morning, when the sun's height equals its southing: the thin shafts there were before, drawn along it, read as bright lines
+  ruled over the snow.) The beams are drawn over the crowns (`OVER_CROWNS`, depth only), half over the picture and half added
+  to it (premultiplied), so they never burn it out; the patches are uneven soft shapes in bunches, added. Dust is thrown only where
+  the beams show in the picture (`_dust_in`). `Sky._update_rays` shows them under a clear sky (`RAYS_CLEAR`) and
+  with the sun at 9–56° (`RAYS_SUN`, full 15–46°); an eclipse puts beams and patches out (`EclipseSuns` draws its crescents). The squares near are worked out a few a frame within `WORK_US`, a
+  frame that runs over gives the next ones that much less (`_owed`), and again only when their trees (`WorldData.trees_changed`),
+  the view or, by `TURN_FEET`, the beams' way change; land not laid out yet is looked at again after `AGAIN_MS`. New light never
+  jumps in: it goes into the second of two sets and dissolves in texel by texel over `FADE` seconds while the old dissolves
+  out; the steps of light are dithered by the world's texels, `light_texel`, as `window_glow.gdshader` is, so the dither does
+  not crawl as the camera moves. The time goes into the log as the part «sun rays».
 - `src/client/view/light/shadow_refresh.gd` (held by `Effects`) — when the kept real shadows of the lights are drawn again: every
   0.1 s for the swaying plants, in every frame a player's figure moves in them (`follow`); it runs the shaders' clock too.
   `src/client/view/light/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only

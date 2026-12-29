@@ -1,7 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The trees' view: tree, bush and sapling volumes, their seasons and regrowth, the fitted looks.
 
-const SunRays := preload("res://src/client/view/light/sun_rays.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
@@ -1058,17 +1057,6 @@ func _test_sun_spots() -> void:
 				inside = inside and minf(s.x, s.y) >= s.z and maxf(s.x, s.y) + s.z <= 1.0
 			inside = inside and s == TreeVolumes.spot(Vector2i(x + TreeVolumes.SPOT_SIDE, z - TreeVolumes.SPOT_SIDE))
 	_check(inside and some > 300, "the spots of sun lie each in its cell, over and over (%d)" % some)
-	var near := true
-	var found := 0
-	for k in 200:
-		var at := Vector2(k * 1.37 - 90.0, k * -0.83 + 20.0)
-		var s := TreeVolumes.spot_near(at)
-		if s.z > 0.0:
-			found += 1
-			var c := Vector2i((Vector2(s.x, s.y) / TreeVolumes.SPOT_CELL).floor())
-			near = near and Vector2(s.x, s.y).distance_to(at) <= TreeVolumes.SPOT_CELL \
-				and is_equal_approx(TreeVolumes.spot(c).z * TreeVolumes.SPOT_CELL, s.z)
-	_check(near and found > 150, "a shaft finds the spot of sun beside it (%d of 200)" % found)
 	var codes: Texture2D = TreeVolumes._uniforms.codes
 	var row: int = TreeVolumes._uniforms.spots_y
 	var c := Vector2i(5, 9)
@@ -1283,9 +1271,6 @@ func _test_volume_regrow() -> void:
 	var bad := []
 	var inside := []
 	var unscaled := []
-	var rays = SunRays.new()
-	rays._down = Vector3(0.5, -1.0, 0.3).normalized()
-	rays._across = Vector2(-0.3, 0.5).normalized()
 	for sp: int in TreeVolumes.looks:
 		var s: Dictionary = Trees.SPECIES[sp]
 		var w := WorldData.new(48, Vector2i(32, 32))
@@ -1311,7 +1296,6 @@ func _test_volume_regrow() -> void:
 		if i < 0 or Growth.outgrown([[col, sp]], since - 1).size() != 1 or quads != laid:
 			bad.append("%s (look %d, %d quads)" % [s.id, i, quads])
 			continue
-		# Its sun's shafts start where they come out of its crown drawn in 3D (its rings), not inside it.
 		var rings := TreeVolumes.crown_rings(w, col)
 		# The rings grow with the tree's own height (Growth.own_scale), as its corners do.
 		var own: PackedFloat32Array = TreeVolumes.looks[sp][i].get("rings", PackedFloat32Array())
@@ -1326,31 +1310,10 @@ func _test_volume_regrow() -> void:
 		if TreeVolumes.looks[sp][i].parts[0].quads > 0 and rings.is_empty():
 			inside.append("%s: no rings" % s.id)
 			continue
-		if rings.is_empty():
-			continue
-		# From all over the crown's outline on its middle plane (where _plan starts them).
-		var job = SunRays.TreeJob.new()
-		job.col = col
-		rays._crowns.clear()
-		job.foot = rays._crown(w, col).x
-		job.rings = rings
-		var mid := Vector2(col.x + 0.5, col.y + 0.5) * WorldData.CELL
-		var across: Vector2 = rays._across
-		var down: Vector3 = rays._down
-		for o in SunRays._ring_outline(rings):
-			for side in [-0.9, 0.0, 0.9]:
-				var x: float = o.z * side
-				var top: Vector3 = rays._out_of_crown(w, job, Vector3(mid.x + across.x * x, job.foot + o.x,
-					mid.y + across.y * x))
-				var below := top + down * SunRays.OUT_STEP
-				if Vector2(below.x, below.z).distance_to(mid) < SunRays._ring_reach(rings, below.y - job.foot) \
-						and not rays._under(w, below):
-					inside.append("%s: from %.2f, %.2f" % [s.id, o.x, x])
 	_check(not TreeVolumes.looks.is_empty() and bad.is_empty(),
 		"an old world's trees of the species drawn in 3D grow again as their looks and are drawn in 3D: %s" % [bad])
-	_check(inside.is_empty(), "the sun's shafts of a tree drawn in 3D start where they come out of its crown: %s" % [inside])
+	_check(inside.is_empty(), "a tree drawn in 3D with leaves has crown rings: %s" % [inside])
 	_check(unscaled.is_empty(), "a tree's crown rings grow with its own height: %s" % [unscaled])
-	rays.free()
 	TreeVolumes.use_materials([])
 
 

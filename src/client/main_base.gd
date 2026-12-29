@@ -163,7 +163,7 @@ var effects
 ## How a fight feels: the camera, the streaks, the sparks (FightFx).
 var fight_fx: FightFx
 var fire_shadows
-## Shafts of sunlight among the trees, flecks of sun and dust in them (SunRays).
+## God rays among the trees, patches of sun and dust in them (SunRays).
 var sun_rays
 var tracks
 ## What the player's feet leave there (Footfalls).

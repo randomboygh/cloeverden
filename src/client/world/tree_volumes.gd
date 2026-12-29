@@ -1208,23 +1208,7 @@ static func spot(c: Vector2i) -> Vector3:
 	return (at * 255.0).round() / 255.0
 
 
-## The middle (world x, z) and the radius (world units) of the spot of sun nearest to `at` on the ground, no further
-## than a cell away: Vector3(x, z, radius), radius 0 for none.
-static func spot_near(at: Vector2) -> Vector3:
-	var c := Vector2i((at / SPOT_CELL).floor())
-	var best := Vector3.ZERO
-	var least := SPOT_CELL
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var s := spot(c + Vector2i(dx, dz))
-			var p := (Vector2(c + Vector2i(dx, dz)) + Vector2(s.x, s.y)) * SPOT_CELL
-			if s.z > 0.0 and p.distance_to(at) < least:
-				least = p.distance_to(at)
-				best = Vector3(p.x, p.y, s.z * SPOT_CELL)
-	return best
-
-
-## A look's crown as rings round its trunk, the sun's shafts' (SunRays: where they start and come out of it): the
+## A look's crown as rings round its trunk, for what comes down from it (drops, leaves, an eclipse's suns): the
 ## lowest ring's height over the foot, the rings' height step (RING_STEP), then how far the crown reaches from the axis
 ## in each step of height from there up, all in world units (so a tree drawn bigger or smaller has them all times its
 ## scale), the most of all its sides (a tree turns): its clumps' middles CLUMP_REACH round, its fronds

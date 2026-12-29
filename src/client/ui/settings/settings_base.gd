@@ -138,7 +138,7 @@ const DEFAULTS := {
 	"body_fx": true,
 	"heat_fx": true,
 	"drops_fx": true,
-	# Sunlight among the trees in clear weather and after rain: shafts, flecks, dust (SunRays).
+	# Sunlight among the trees in clear weather and after rain: god rays, patches of sun, dust (SunRays).
 	"sun_rays": true,
 	# «Деревья: лёгкие»: a tree in leaf draws its wood lighter and without its outline (TreeVolumes.set_light), on in
 	# every preset (user 2026-12-11: «высокое» too); «подробные» only by hand.
