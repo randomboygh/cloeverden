@@ -938,18 +938,16 @@ func by_ditch(cell: Vector3i) -> bool:
 	return false
 
 
-## Whether water cell `c` is fresh: not the sea's, nor water at the sea's level that is no
-## river's (a ditch dug from the sea is salty; one dug from a lake or a river is not).
+## Whether water cell `c` is fresh: not the sea's, nor dug from the sea. Water a player dug before it kept the kind of
+## the water it came from (an old save's) lies at the sea's level in a ditch from the sea, and is asked by what it joins.
 func _fresh_cell(c: Vector3i) -> bool:
 	if world.sea(c.x, c.y, c.z):
 		return false
 	var top := c.y
 	while world.get_cell(c.x, top + 1, c.z) == Mat.WATER:
 		top += 1
-	if top != world.sea_level:
-		return true
-	var ch = world.chunk_at(c.x, c.z)
-	return ch != null and ch.natural[top * WorldData.LAYER + WorldData.col_of(c.x, c.z)] & WorldData.RIVER_WATER != 0
+	var at := Vector3i(c.x, top, c.z)
+	return top != world.sea_level or world.water_kind(c.x, top, c.z) != 0 or not _made(at) or _made_fresh(at)
 
 
 ## A drip barrel that reaches bed `cell` (its item's `drips`, at its ground's level or one up
