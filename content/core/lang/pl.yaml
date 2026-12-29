@@ -2954,6 +2954,11 @@
 "[come_here]": "Chodź tu"
 "[bow_down]": "Ukłon"
 "[clap]": "Klaskaj"
+"[dance]": "Taniec"
+"[dance_step]": "Przytup"
+"[dance_squat]": "Przysiady"
+"[dance_spin]": "Wirowanie"
+"[dance_sway]": "Kołysanie"
 "[sit]": "Usiądź"
 
 # src/shared/game/nature/ice.gd

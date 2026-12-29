@@ -2954,6 +2954,11 @@
 "[come_here]": "Vieni qui"
 "[bow_down]": "Inchino"
 "[clap]": "Applaudi"
+"[dance]": "Balla"
+"[dance_step]": "Battipiede"
+"[dance_squat]": "Accosciato"
+"[dance_spin]": "Giravolta"
+"[dance_sway]": "Ondeggio"
 "[sit]": "Siediti"
 
 # src/shared/game/nature/ice.gd

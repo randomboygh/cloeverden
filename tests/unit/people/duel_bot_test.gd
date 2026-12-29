@@ -24,6 +24,7 @@ func run() -> void:
 	_test_fight()
 	_test_shots()
 	_test_fall()
+	_test_only_blows()
 	_test_client()
 
 
@@ -97,6 +98,39 @@ func _test_called() -> void:
 				s.world.set_cell(x, 3, z, Mat.STONE)
 	_check(_call(0) == false and s.players.size() == 1, "nor where there is no room")
 	_end()
+
+
+## In a duel the action button only strikes, however far the rival is: no grass cut, no hole dug; after it the hands work
+## as before.
+func _test_only_blows() -> void:
+	_begin()
+	a.who.give(SWORD, 1)
+	var bot := _rival()
+	bot.teleport(Vector3(26.0, 1.0, 26.0))
+	_check(s.actions.front_kind(a.who) == "dig", "bare hands have ground to dig here")
+	var before := _ground()
+	for held in ["", SWORD]:
+		a.who.hands = [held, ""]
+		a.who.vitals.stamina = a.who.vitals.MAX
+		var done: Dictionary = s.actions.act_in_front(a.who, 40)
+		_check(done.get("work", "none") == "" and done.time > 0.0 and _ground() == before,
+			"a duellist's press with «%s» swings at the air: %s" % [held, done])
+	s.duels.give_up(a.who, s.players)
+	a.who.hands = ["", ""]
+	a.who.vitals.stamina = a.who.vitals.MAX
+	s.actions.act_in_front(a.who, 40)
+	_check(_ground() != before, "after the duel the hands dig again")
+	_end()
+
+
+## The cells round Аня's feet.
+func _ground() -> Array:
+	var out := []
+	for z in range(29, 36):
+		for x in range(29, 36):
+			for y in range(0, 4):
+				out.append(s.world.get_cell(x, y, z))
+	return out
 
 
 func _test_weapon() -> void:

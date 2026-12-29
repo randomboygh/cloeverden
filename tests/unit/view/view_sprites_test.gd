@@ -50,6 +50,7 @@ func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_standing_only()
 	_test_sprite_sheet_columns_wanted()
 	_test_sprite_sheet_deaths()
+	_test_sprite_sheet_dances()
 	_test_sprite_sheet_outline()
 	_test_sprite_sheet_clothes()
 	_test_sprite_sheet_hands()
@@ -84,7 +85,7 @@ func _test_sprite_sheet_layers() -> void:
 	cols = s.columns
 	fw = s.frame_size.x
 	fh = s.frame_size.y
-	_check(cols == 107 and fw == 32 and fh == 32, "player sheet: 95 columns drawn, twelve of the deaths' falls made of them; 32 by 32 frames")
+	_check(cols == 119 and fw == 32 and fh == 32, "player sheet: 107 columns drawn, twelve of the deaths' falls made of them; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
 
@@ -144,20 +145,21 @@ func _test_sprite_sheet_standing_only() -> void:
 	_check(not f.target.falls_made and steps <= 10, "the standing frames alone: no falls, a step a direction (%d steps)" % steps)
 
 
-## A living figure's sheet leaves out the falls, and the instruments' frames unless one is in its hand (Figure._columns_wanted):
+## A living figure's sheet leaves out the falls, the dances' frames, and the instruments' unless one is in its hand (Figure._columns_wanted):
 ## the rest is as in the whole sheet, and one asked for a frame that is not there stands.
 func _test_sprite_sheet_columns_wanted() -> void:
 	var data := Figure.data()
 	var played: int = data.animations.play_pipe.frames[0]
+	var danced: int = data.animations.dance_step.frames[0]
 	var plain := Figure.sheet(look)
-	_check(plain.columns == played and plain.texture.get_width() == played * fw, "no instrument in the hand: %d columns" % plain.columns)
-	_check(plain.texture.get_image().get_data() == img.get_region(Rect2i(0, 0, played * fw, 8 * fh)).get_data(), "and those are the whole sheet's")
+	_check(danced < played and plain.columns == danced and plain.texture.get_width() == danced * fw, "no instrument in the hand, no dance: %d columns" % plain.columns)
+	_check(plain.texture.get_image().get_data() == img.get_region(Rect2i(0, 0, danced * fw, 8 * fh)).get_data(), "and those are the whole sheet's")
 	_check(plain.frame_at("s", "play_bells", 0.0).x == 0 and plain.frame_at("s", "die_back", 0.0).x == 0, "frames it has not are the standing one")
 	for anim: String in data.animations:
 		if not anim.begins_with("play_") and not anim.begins_with("die_"):
-			_check(data.animations[anim].frames.max() < played, "%s is before the instruments' columns" % anim)
+			_check(data.animations[anim].frames.max() < (played if anim.begins_with("dance_") else danced), "%s is before the instruments' columns" % anim)
 	for work: String in data.works:
-		_check(data.works[work].columns.max() < played, "the work %s is before the instruments' columns" % work)
+		_check(data.works[work].columns.max() < danced, "the work %s is before the instruments' columns" % work)
 	var id: String = Items.BY_ID.keys().filter(func(i: String) -> bool: return Items.get_item(i).get("play_anim", "") == "play_bells")[0]
 	var player := Figure.sheet(look, {"right": {"icon": id, "picture": null, "anim": "reach", "plays": true}, "active": "right"})
 	_check(player.columns == int(data.falls.keys().map(func(k: Variant) -> int: return int(k)).min()), "with one the instruments' too: %d columns" % player.columns)
@@ -206,6 +208,32 @@ func _test_preview_ring() -> void:
 	preview.free()
 
 
+## The dances: their columns are made only for one who dances or holds an instrument; every frame of each is another picture
+## than the standing one but for those it borrows; a dance of a whole count of frames comes round to its beginning.
+func _test_sprite_sheet_dances() -> void:
+	var plain := Figure.sheet(look, {}, false)
+	_check(not plain.dances_made and Vector2i(plain.frame_at("s", "dance_squat", 0.0).x, 0) == Vector2i(int(plain.animations.idle.frames[0]), 0),
+		"a sheet of one who does not dance has no dances, the standing frame in their place")
+	var f = Figure.new(look, {})
+	f.falls = false
+	f.dances = true
+	while not f.step():
+		pass
+	var dancing: SpriteSheet = f.target
+	var first: int = plain.columns
+	_check(dancing.dances_made and dancing.columns == first + 12 and dancing.columns * fw <= 4096, "one who dances has them: %d columns" % dancing.columns)
+	var pic := dancing.texture.get_image()
+	var same := []
+	for d: Dictionary in Gestures.DANCES:
+		_check(dancing.animations.has(d.anim) and dancing.animations[d.anim].frames.size() == 8, "%s goes round in four beats" % d.name)
+		for col: int in dancing.animations[d.anim].frames:
+			for r in 8:
+				var stands := pic.get_region(Rect2i(0, r * fh, fw, fh)).get_data()
+				if col > 0 and pic.get_region(Rect2i(col * fw, r * fh, fw, fh)).get_data() == stands:
+					same.append([d.name, col, r])
+	_check(same.is_empty(), "every frame of a dance moves: %s" % [same])
+
+
 func _test_sprite_sheet_deaths() -> void:
 	# The deaths: each falls over and ends lying across the frame, on its bottom, outlined
 	# (Figure._fall_down); the figures of others have no falls.
@@ -223,7 +251,7 @@ func _test_sprite_sheet_deaths() -> void:
 	_check(Figure.fall_left("e", false) and not Figure.fall_left("e", true) and not Figure.fall_left("w", false),
 		"from the side the body falls backwards, or forwards face down")
 	var no_falls := Figure.sheet(look, {}, false).texture.get_image()
-	_check(not no_falls.get_region(Rect2i(97 * fw, 2 * fh, fw, fh)).get_used_rect().has_area(), "others' sheets leave the falls out")
+	_check(not no_falls.get_region(Rect2i(109 * fw, 2 * fh, fw, fh)).get_used_rect().has_area(), "others' sheets leave the falls out")
 	var drawn := 0
 	for y in fh:
 		for x in fw:

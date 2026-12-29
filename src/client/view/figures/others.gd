@@ -693,6 +693,8 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	var glides: bool = dir.length() >= 0.1 and not bool(e[6]) and f.skating()
 	if glides:
 		f.facing = SpriteSheet.direction_of(dir)
+	if game.instruments != null and f.gesture != "":
+		f.dance_beat = game.instruments.dance_beat(f.position)
 	f.animate(Vector2.ZERO if glides else dir.limit_length(1.0), dir.length(), delta)
 	var head := PixelView.height_drawn(Body.HEIGHT * CELL + NAME_OVER)
 	# The name, a line higher over the time away.

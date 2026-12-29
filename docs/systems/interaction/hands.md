@@ -82,7 +82,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   off, knocked off or fallen once the mornings there are frosty is its item's `frosted` one, `frosted(id, cell)` by
   `Warmth.frosty`: winter or the second half of autumn with the biome's clear dawn under `FROST`, the same for
   cranberries picked from under the snow in `mow`, backlog 2д.4 —, picking up from the
-  ground (a beast's body before the feet by the action button: `body_ahead`, `take_body`), the signals `looks_changed`, `grass_changed` (one grass cell cut short: the client redraws only it, first), `spores` (a puffball's puff), `drops_changed`, `taken`) ← `actions_fight.gd` (`swing_air`, `strike`,
+  ground (`pick_up`: the thing tapped first, then those lying close to it; a beast's body before the feet by the action button: `body_ahead`, `take_body`), the signals `looks_changed`, `grass_changed` (one grass cell cut short: the client redraws only it, first), `spores` (a puffball's puff), `drops_changed`, `taken`) ← `actions_fight.gd` (`swing_air`, `strike`,
   `shoot`) ← `actions_water.gd` (`drink`, `fish`, `water_ahead`; water behind rock is not met, neither by the button nor by a
   tap (the user's report 2026-12-23: in a tunnel under a lake a tap over the head drank): `WorldCells.open_water` passes over a
   lake whose bed is over the head, `roof_under_water` shuts the water off from a body with a roof no higher than its surface, and
@@ -341,7 +341,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   may be hit, else one who draws a weapon, within `FOE_NEAR`; it stays `STAYS` seconds after) and holds the shield up while
   held; with a mouse, the button of the hand that has the shield. Up, the body turns to the enemy by itself, the hands do
   nothing else, and one the server let down (`BLOCKED`) is raised by a new press only.
-- **The dash** (backlog 2ав.2, `src/client/input/work/dash.gd`, `Dash`): the stick pushed twice, or the button «Dash» over «Jump» with an
+- **The dash** (backlog 2ав.2, `src/client/input/work/dash.gd`, `Dash`): the stick pushed twice, or the button of the dash over the jump's with an
   enemy near; the rules and the setting: [strikes.md](../wildlife/strikes.md).
 - **Drawing a weapon and a blow held on** (the user's asks 2026-12-21): `src/client/input/work/weapon_aim.gd` (`WeaponAim`,
   owned by `Controls`). A weapon that shoots (`Tools.shoots`: a bow, a sling, a spear, a snowball) is drawn while the action
