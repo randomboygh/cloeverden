@@ -13,17 +13,16 @@ same.
   at the bank the share `AT_BANK`; on a lake, in the sea, outside rivers and in a world with no layout of
   rivers (the test one) — zero; a column is laid out once (`lay_out` of three columns across) and stored.
   Where its water steps down a fall or a rapid it runs to the lower water (its level `LEVEL_LOOK` cells up and
-  down the river), else down the mountain it climbs (the layout's `climb`, the levels a river would have
-  climbed there, `RISE_LOOK` cells each way, at least `RISE_MIN` apart): so it never runs up a fall, even on a
-  river that climbs over a ridge and down again. Only where its water lies flat (at the sea's level, on a
-  mountain's top) is the way found once for the whole river (`_follow`): its middle line (`side` = 0, `_probe`,
-  layouts of 2×2 columns) is followed both ways `STEP` cells a step, at most `TRACE` steps, through lakes and
-  dry gaps under `DRY_GAP` steps, to its ends (`_trace_step`): the sea, where it dries up, or unknown; it runs
-  towards the sea, then towards the unknown end, between ends of one kind down from the higher water, else by
-  where the ends are (`_way`); with both ends unknown, the old rule (where the distance to the sea or a lake
-  `LOOK` cells up and down the river falls). The way is kept by squares of `BLOCK` cells along the line, and a
-  trace that comes to a kept square takes its way, so a river never turns back. The search runs `BUDGET_US`
-  a frame, one river at a time; till it ends the river stands still (`budget_us` — more in tests and tools).
+  down the river). Elsewhere its way belongs to the river's middle line, never to where it was asked first (the server
+  and each client ask in an order of their own and must be told the same): the line (the river's noise is zero) is taken
+  through a net of squares `NET` cells wide laid over the whole world, as links from one crossed side of a square to the
+  next (`_next`), their nodes (`_node`: a layout of one column) the same from anywhere. Between nodes of two levels it
+  runs down; at one level the whole flat stretch is followed both ways (`_follow`, `_trace_step`), through lakes and
+  dry gaps under `DRY_GAP` nodes, to where the water steps up or down, meets the sea or dries up, and it runs to the sea,
+  else to lower water, else to where it dries up, never up; between ends of one kind by where they are (`_way`). So a
+  river turns only on a ridge and at the bottom between two slopes. The way is kept for every link of the stretch. The
+  search runs `BUDGET_US` a frame, one stretch at a time; till it ends the river stands still (`budget_us` — more in
+  tests and tools).
   Where the river's noise is nearly flat (`delta_slope`: wide bends, where rivers meet) `side` is not told, so no current is and the
   water stands; the middle line there is still told by `middle` (from the noise's own value and slope,
   `LandLayout.river_slope`) and the way up by `rises` (from where the sea is nearer), for the fish that go up a river

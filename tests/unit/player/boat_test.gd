@@ -529,6 +529,40 @@ func _went(body: Body, from: Vector3, stick: Vector2, seconds: float) -> Vector3
 	return p
 
 
+## Which way a river runs does not depend on where it was asked first (the server and the clients ask in an order of their
+## own), and on flat water it is one way all along. (World 99: this river turned back and forth every few steps before.)
+func _test_currents_agree() -> void:
+	var gen := WorldGen.new(99)
+	var down := Currents.new(gen)
+	var up := Currents.new(gen)
+	down.budget_us = 1 << 30
+	up.budget_us = 1 << 30
+	var line: Array[Dictionary] = []
+	var p := Vector2(-5913, 7955)
+	for i in 24:
+		var here := down.middle(p)
+		if here.is_empty() or here.water < 0:
+			break
+		line.append(here)
+		p = here.at + here.tangent * 24.0
+	var told := {}
+	for here: Dictionary in line:
+		var c := Vector2i((here.at as Vector2).floor())
+		told[c] = down.at(c.x, c.y)
+	var apart := 0
+	var ways := {}
+	for i in range(line.size() - 1, -1, -1):
+		var c := Vector2i((line[i].at as Vector2).floor())
+		var alone := Currents.new(gen)
+		alone.budget_us = 1 << 30
+		if up.at(c.x, c.y) != told[c] or alone.at(c.x, c.y) != told[c]:
+			apart += 1
+		if told[c] != Vector2.ZERO:
+			ways[(told[c] as Vector2).dot(line[i].tangent) > 0.0] = true
+	_check(line.size() > 15 and apart == 0, "a river runs one way wherever it was asked first: %d of %d places differ" % [apart, line.size()])
+	_check(ways.size() == 1, "flat water runs one way all along")
+
+
 func _test_currents() -> void:
 	# A world laid out has rivers that run, and the sea and dry land stand still.
 	var gen := WorldGen.new(12345)
@@ -560,6 +594,7 @@ func _test_currents() -> void:
 			back += 1
 		last = here
 	_check(back == 0 and went > 10, "a river runs one way along it: %d turns back in %d steps" % [back, went])
+	_test_currents_agree()
 	# By a waterfall the river runs down it, not up (it used to take one way for the
 	# whole river from its ends, though a river climbs a mountain and comes down again).
 	# (World 99: its first fall ran up before.)
