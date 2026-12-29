@@ -593,6 +593,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/view/effects/water_leaves.gd`: Fallen leaves floating on the water in autumn (the user's pick, 2026-12-05) and the petals of the blossoming trees in spring (the user's pick, 2026-12-22): on a river they are carried along by its…
 - `src/client/view/effects/whirl_air.gd`: The whirls of wind round the view (Whirls: dust devils on a hot day, whirls of fallen leaves in autumn), each drawn by a DustDevil out of a few made beforehand.
 - `src/client/view/effects/wisps.gd`: Will-o'-the-wisps: on nights out of winter a few pale flames hang and wander over the murky water of swamps and bogs (WorldCells.murk) near the view.
+- `src/client/view/effects/wreck_bubbles.gd`: The sign of a sunken boat (Wrecks; the user's pick 6А, 2026-12-29): now and then a few bubbles come up and burst on the water over the nearest one near the player, with a small ring.
 - `src/client/view/figures/figure.gd`: Puts together the sheet the player is drawn with from the pictures of the core mod (content/core/sprites/player.yaml says how they are laid out): the bare figure, in layers, with the hands moving…
 - `src/client/view/figures/hands.gd`: What the player holds, shown in the hands of the sprite (Figure): every frame it reads the two hands and the one in use from Controls and gives their looks to the player when they change.
 - `src/client/view/figures/others.gd`: The other players on the screen (plan/architecture/server.md, С3.3): a figure for each (the player's own sprite, player.gd, holding what its hands hold and swinging the works it does), drawn between…
@@ -885,6 +886,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/placed/taps.gd`: Cups for the sap of trees (backlog 2х item 3, content/tools/rubber): an item with `taps` hung on the trunk of a grown tree whose species has `sap` (the hevea of the jungle), a cup a tree, its back to…
 - `src/shared/game/placed/treasure.gd`: The message bottle (decision 213, backlog 2г item 29): a storm now and then washes up on the sea's sand a bottle with a message from a traveller who walked here long ago (`washes_up`, Storms).
 - `src/shared/game/placed/vessels.gd`: The rafts and boats on the water (decision 178, answer 4Б): each launched from the bag (ActionsBoat) floats where it was left, moored, until it is boarded again or taken back up into the bag.
+- `src/shared/game/placed/wrecks.gd`: The sunken boats with a chest (backlog section 10; the user, 2026-12-29: very seldom and far from the start, as a traveller's camp): the records of Camps with `water`.
 - `src/shared/game/plans/plan_history.gd`: One player's undo and redo of the blueprint (the build mode's ↶ ↷, Ctrl+Z / Ctrl+Y; the user's picks of 2026-11-26, 1А 2А): each request of theirs that changed the blueprint (Requests.RECORDED: a…
 - `src/shared/game/plans/plans.gd`: The blueprint (decision 163, build mode): cells marked to be built, each with the block (an item that places a material) that goes there.
 - `src/shared/game/plans/plans_blueprint.gd`: The blueprint, part 4 (see plans.gd): drawing and taking off shapes (draw), replacing blocks, the earthwork under a floor, levelling the ground, the order cells are built in (sort, near) and building…
@@ -1115,6 +1117,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/people/sight_test.gd`: Who sees whom in the dark (Sight, decision 244) and what the server tells of the others by it (PlayerLink): one not seen is not told of at all, a shape has no name and a number made up, one in the…
 - `tests/unit/people/signs_test.gd`: Signs (decision 183): set down, written, turned and saved; the text cut to the sign's lines and letters and made safe; a board hangs only on a wall, its back to it; taken up, a sign keeps its words…
 - `tests/unit/people/territory_test.gd`: Teams and territory (plan/design/territory-pvp.md): who is in a team, how one joins, leaves and is put out, what the save keeps, and the requests of two players on one server.
+- `tests/unit/people/wrecks_test.gd`: The sunken boats (Wrecks): the records, where one fits, the boat and its chest whichever way they are turned, that it comes ahead of one going far out over the water and by itself of the camps, that…
 
 ## tests/unit/player
 
@@ -1246,6 +1249,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icons/icon_trophy_art.gd`: The pictures of the trophies of the beasts (content/animals/trophies).
 - `tools/art/icons/icon_wear_art.gd`: The pictures of clothes, jewellery and bags, and of the bare hands and the empty slots of the character (interface pictures, ItemIcons.UI), drawn by tools/art/icons/icon_art.gd (its RAMPS, GROUPS and…
 - `tools/art/icons/icon_wool_art.gd`: The pictures of the sheep's things (backlog 2x item 11): the shears, the wool sheared off, the spinning wheel, what is knitted and felted of the wool, the haystack.
+- `tools/art/icons/icon_wreck_art.gd`: The pictures of the sunken boats and their chest (content/tools/sunken_boats).
 - `tools/art/icons/icon_yard_art.gd`: The pictures of the farm animals' yard (backlog 2x item 10): the birds carried alive, eggs and what is cooked of them, the feeder, the waterer, the nest and the coops, the droppings.
 
 ## tools/art
@@ -1326,6 +1330,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/voxels/voxel_training_art.gd`: Voxel models of the training things (backlog 2г item 13): the straw target for a bow, a sling or a thrown spear (prop `target`) and the straw dummy for blows (prop `dummy`).
 - `tools/art/voxels/voxel_trophy_art.gd`: Voxel models of the trophies of the beasts (content/animals/trophies), flat, the top of the picture to the north, as the insects' (VoxelInsectArt): lying and in a frame (InsectCase) a small one…
 - `tools/art/voxels/voxel_wool_art.gd`: Voxel models of the sheep's things (backlog 2x item 11): the haystack, the spinning wheel.
+- `tools/art/voxels/voxel_wreck_art.gd`: Voxel models of the sunken boats (content/tools/sunken_boats, the user's pick of 2026-12-29: all three) and of the chest in them.
 - `tools/art/voxels/voxel_yard_art.gd`: Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops, and of what lies on the ground (drop): eggs, what is cooked of them, a bird…
 
 ## tools

@@ -105,7 +105,7 @@ func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick:
 	var hi := Vector2i(maxi(a.x, b.x) + Plans.MAX_THICK, maxi(a.z, b.z) + Plans.MAX_THICK)
 	var found := []
 	for e: Dictionary in placed.near(lo, hi) + placed.lights:
-		if Placed.is_grave(e) or Placed.is_lair(e) or Placed.is_fire(e) and not Placed.is_hearth(e) or not Plans.in_tab(e.item, tab):
+		if Placed.is_grave(e) or Placed.is_lair(e) or Placed.is_wreck(e) or Placed.is_fire(e) and not Placed.is_hearth(e) or not Plans.in_tab(e.item, tab):
 			continue
 		var cells: Array[Vector3i] = [e.cell]
 		if not Placed.is_light(e):

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sunken_boats/bundle.yaml
+"[tools.sunken_boats.bundle]": "Sunken boats"
+
+# content/tools/sunken_boats/data/items.yaml
+"[tools.items.sunken_rowboat]": "Sunken rowing boat"
+"[tools.items.sunken_rowboat.about]": "It went down long ago, its side stove in. A chest may lie by it."
+"[tools.items.sunken_longboat]": "Sunken fishing boat"
+"[tools.items.sunken_longboat.about]": "It went down long ago, half in the sand by now. A chest may lie by it."
+"[tools.items.sunken_ribs]": "Ribs of an old boat"
+"[tools.items.sunken_ribs.about]": "The planks of the bow and the ribs are all that is left of it. A chest may lie among them."
+"[tools.items.sunken_chest]": "Sunken chest"
+"[tools.items.sunken_chest.about]": "Swollen planks, shells and seaweed on the lid. It still keeps things well."

@@ -211,10 +211,7 @@ static func dug(who, c: Vector3i, world, at: Vector3, now := -1.0) -> String:
 	box = Items.get_item(box).id
 	var held = Inventory.new(int(Items.get_item(box).get("storage", 4)))
 	if own == null:
-		var things := fill(box)
-		for t: Array in things:
-			held.add(t[0], t[1])
-		_measure(held, things)
+		fill_into(held, box)
 	else:
 		held.from_dict(own.held)
 		if now > own.day:
@@ -228,6 +225,14 @@ static func dug(who, c: Vector3i, world, at: Vector3, now := -1.0) -> String:
 	if who.has_method("say"):
 		who.say(Lang.line("[found_s]", [Items.title(box)]))
 	return box
+
+
+## Puts what chest `box` is found holding (fill) into `held`.
+static func fill_into(held, box: String) -> void:
+	var things := fill(box)
+	for t: Array in things:
+		held.add(t[0], t[1])
+	_measure(held, things)
 
 
 ## Of the things `things` ([id, how many] each) lying in chest `held` the fine ones (Specimens) come apart, as far as it has

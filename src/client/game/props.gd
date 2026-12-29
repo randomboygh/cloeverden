@@ -641,7 +641,7 @@ func _add_rope(e: Dictionary, still: bool) -> void:
 ## set down in water (Placed.IN_WATER, a fish trap) the copy marked low (Main.low_mat), as the
 ## boats: the player's reflection, drawn with no depth test, keeps off it by that mark only.
 func _material_of(id: String) -> Material:
-	return game.low_mat if Placed.rest_of(id) == Placed.IN_WATER else game.world_mat
+	return game.low_mat if Placed.rest_of(id) == Placed.IN_WATER or Items.get_item(id).get("wreck", false) else game.world_mat
 
 
 ## The columns thing `e` stands on.

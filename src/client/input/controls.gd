@@ -256,7 +256,15 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			game.hud.show_person(person[0], person[1], pos)
 			return
 	if game.player.dived() and fish_aim.cell_at(pos) == null and not mode().on:
-		# Under the water a tap is the action button's work, turned to the place tapped (ActionsDive).
+		# Under the water a tap opens the chest under it (Wrecks), else it is the action button's work, turned to the place
+		# tapped (ActionsDive).
+		var chest: Dictionary = game.gathering.target_at(pos)
+		if chest.has("prop") and not game.gathering.idle(chest):
+			if Input.is_mouse_button_pressed(button):
+				press.begin(chest, button, pos, _gather)
+			else:
+				_gather(chest)
+			return
 		var bed := pick(pos)
 		if not bed.is_empty():
 			game.player.facing = SpriteSheet.direction_of(Vector2(bed.cell.x + 0.5, bed.cell.z + 0.5)

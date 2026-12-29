@@ -1,0 +1,46 @@
+# The sunken boats (backlog section 10; src/shared/game/placed/wrecks.gd): what is left of three boats on the bed of the sea
+# or a lake, and the chest that went down with them. `wreck` - the world lays it there, nobody carries or moves it. The chest
+# is found holding `loot_count` things picked by their `loot` shares (Treasure), once; empty or not, it goes into the bag as
+# any chest. Drawn by tools/art/voxels/voxel_wreck_art.gd.
+- id: sunken_rowboat
+  title: "[tools.items.sunken_rowboat]"
+  description: "[tools.items.sunken_rowboat.about]"
+  weight: 100.0
+  stack: 1
+  icon: sunken_boat
+  model: sunken_rowboat
+  prop: sunken_rowboat
+  wreck: true
+  source: special
+- id: sunken_longboat
+  title: "[tools.items.sunken_longboat]"
+  description: "[tools.items.sunken_longboat.about]"
+  weight: 100.0
+  stack: 1
+  icon: sunken_boat
+  model: sunken_longboat
+  prop: sunken_longboat
+  wreck: true
+  source: special
+- id: sunken_ribs
+  title: "[tools.items.sunken_ribs]"
+  description: "[tools.items.sunken_ribs.about]"
+  weight: 100.0
+  stack: 1
+  icon: sunken_boat
+  model: sunken_ribs
+  prop: sunken_ribs
+  wreck: true
+  source: special
+- id: sunken_chest
+  title: "[tools.items.sunken_chest]"
+  description: "[tools.items.sunken_chest.about]"
+  weight: 5.0
+  stack: 1
+  icon: sunken_chest
+  model: sunken_chest
+  prop: sunken_chest
+  storage: 8
+  source: special
+  loot_count: [3, 5]
+  loot: {materials:cord: 0.2, materials:cloth: 0.12, resources:glass_bottle: 0.14, waterskin: 0.07, copper_knife: 0.07, fishing_rod: 0.07, grapple: 0.07, animals:pearl: 0.08, materials:amber: 0.08, silver_ring: 0.05, resources:message_bottle: 0.05}

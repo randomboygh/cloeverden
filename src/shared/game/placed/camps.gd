@@ -93,8 +93,18 @@ func due(at: Vector2) -> Array:
 	if not home.is_finite():
 		return []
 	var gone: float = clock.now() - last
-	return Records.ALL.filter(func(r: Dictionary) -> bool:
+	return _records().filter(func(r: Dictionary) -> bool:
 		return at.distance_to(home) >= r.far and (last < 0.0 or gone >= r.rest * clock.season_length()))
+
+
+## The records laid by this rule: the camps on dry land (Wrecks has the others).
+func _records() -> Array:
+	return Records.on_land()
+
+
+## Whether record `r` belongs where column `at` is: its land.
+func _suits(r: Dictionary, at: Vector2i) -> bool:
+	return r in Records.of_land(world.biome_at(at.x, at.y))
 
 
 func _look() -> void:
@@ -121,15 +131,20 @@ func _seek() -> void:
 		return
 	var way: Vector2 = _search.way.rotated(rng.randf_range(-ASIDE, ASIDE))
 	var middle := Vector2i((_search.from + way * (_search.edge + 2 * UNSEEN + rng.randf() * AHEAD)).floor())
-	var those := due(Vector2(middle)).filter(func(r: Dictionary) -> bool: return r in Records.of_land(world.biome_at(middle.x, middle.y)))
+	var those := due(Vector2(middle)).filter(func(r: Dictionary) -> bool: return _suits(r, middle))
 	if those.is_empty():
 		return
 	var r: Dictionary = those[rng.randi() % those.size()]
-	var corner := middle - Vector2i(r.size[0], r.size[1]) / 2
+	if _try(r, middle - Vector2i(r.size[0], r.size[1]) / 2):
+		_search = {}
+
+
+## Lays `r` with its north-west column at `corner` where it fits; whether it did.
+func _try(r: Dictionary, corner: Vector2i) -> bool:
 	var y := fits(r, corner)
 	if y >= 0:
 		lay(r, Vector3i(corner.x, y, corner.y))
-		_search = {}
+	return y >= 0
 
 
 ## The level camp `r` would stand on with its north-west column at `corner`; -1 where it does not fit: the ground is not
@@ -148,6 +163,12 @@ func fits(r: Dictionary, corner: Vector2i) -> int:
 		for x in range(corner.x, end.x):
 			if world.leaf_col(x, z) != 0:
 				return -1
+	return y if _untouched(corner, end) else -1
+
+
+## Whether the ground from `corner` to `end` is made, nobody has built, dug, claimed or set anything down near it, and
+## nobody sees it.
+func _untouched(corner: Vector2i, end: Vector2i) -> bool:
 	var lo := corner - Vector2i(UNTOUCHED, UNTOUCHED)
 	var hi := end + Vector2i(UNTOUCHED, UNTOUCHED)
 	for cz in range(lo.y >> WorldData.SHIFT, (hi.y >> WorldData.SHIFT) + 1):
@@ -157,12 +178,12 @@ func fits(r: Dictionary, corner: Vector2i) -> int:
 				and cz >= corner.y >> WorldData.SHIFT and cz <= end.y >> WorldData.SHIFT
 			if c == null or not c.final:
 				if under:
-					return -1
+					return false
 			elif c.edited:
-				return -1
+				return false
 	if not placed.near(lo, hi).is_empty() or territory.any_claimed(Vector3i(lo.x, 0, lo.y), Vector3i(hi.x, world.size_y - 1, hi.y)):
-		return -1
-	return -1 if _seen(corner, end) else y
+		return false
+	return not _seen(corner, end)
 
 
 ## Whether the ground from `corner` to `end` is on somebody's screen, however it is turned, or nearly.

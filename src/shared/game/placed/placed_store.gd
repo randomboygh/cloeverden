@@ -108,6 +108,8 @@ var traps: Array = []
 var hives: Array = []
 ## The homes of wild beasts (an item's `lair`, WildlifeHomes).
 var lairs: Array = []
+## The sunken boats (an item's `wreck`, Wrecks).
+var wrecks: Array = []
 ## The traps for large beasts (an item's `big_trap`, WildlifeTraps), and those of them that are set by the columns of cells
 ## they lie over: each step of a large beast looks there.
 var big_traps: Array = []
@@ -127,7 +129,7 @@ var balls := {}
 ## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses, tables and openings (is_opening) alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}, "wrecks": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -1251,7 +1253,7 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
-## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables", "openings", "lairs") whose north-west cell lies
+## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables", "openings", "lairs", "wrecks") whose north-west cell lies
 ## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
 func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 	var chunks: Dictionary = _role_chunks[role]
@@ -1346,6 +1348,9 @@ func _index(e: Dictionary) -> void:
 	if rec.get("lair", false):
 		lairs.append(e)
 		_add_to(_role_chunks.lairs, chunk, e)
+	if rec.get("wreck", false):
+		wrecks.append(e)
+		_add_to(_role_chunks.wrecks, chunk, e)
 	if is_big_trap(e):
 		big_traps.append(e)
 		if not e.sprung:
@@ -1376,7 +1381,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_keys, e.key, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs, big_traps]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs, wrecks, big_traps]:
 		_drop(list, e)
 	if is_big_trap(e):
 		for c: Vector3i in cells_of(e):
@@ -1411,10 +1416,11 @@ func _reindex() -> void:
 	ropes = []
 	cups = []
 	lairs = []
+	wrecks = []
 	big_traps = []
 	set_traps = {}
 	balls = {}
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}, "wrecks": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 
