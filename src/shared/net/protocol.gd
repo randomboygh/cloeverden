@@ -250,6 +250,9 @@ const SIGN_TURN := "sign_turn"
 ## kind in the hand (Placed.tap_trophy). With a place of the case (0 on a board) after the cell what is there goes back into
 ## the bag instead: [cell, place] (Placed.take_off).
 const PIN_TAP := "pin_tap"
+## Cuts ivy off a cell of its wall with the blade in the hand: [the ivy's cell, the cells along the wall and up from its root]
+## (Ivy.cut).
+const IVY_CUT := "ivy_cut"
 ## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
 ## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
 const MIRROR_LOOKS := "mirror_looks"

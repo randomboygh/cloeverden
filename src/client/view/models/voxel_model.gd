@@ -41,8 +41,6 @@ var boards := {}
 ## Whether its faces are darker toward its creases (VoxelShade: NONE, HUNG, STANDS), a thing set down or hung up. Set, as
 ## `marks`, on a model of one's own.
 var creases := VoxelShade.NONE
-## Sides of ChunkMesher.DIRS (a bit each) nobody ever sees, left out of the merged mesh: an ivy's, toward its wall and down.
-var unseen := 0
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -326,8 +324,6 @@ func merged_faces(shape_only := false, contour := VoxelContour.LONG) -> MeshBuff
 	var no_tiles := float(ChunkMesher.NO_TILES)
 	var shade := VoxelShade.new(self) if creases != VoxelShade.NONE and not shape_only else null
 	for d in 6:
-		if unseen & (1 << d):
-			continue
 		var dir: Vector3i = ChunkMesher.DIRS[d]
 		var a := d / 2
 		var u := 1 if a == 0 else 0

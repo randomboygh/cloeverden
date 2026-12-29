@@ -1,0 +1,17 @@
+# Items of the "Ivy" bundle. Fields as for the core's items (content/core/data/items.yaml).
+# A cutting of ivy, off the wild one in the woods or off a wall with a knife or a sickle: set down in soil at the foot of a
+# wall (`wall`) it takes root and climbs it in full in `climbs` days of the game (src/shared/game/placed/ivy.gd); by walls
+# older than `sprouts_after` days one comes up by itself now and then.
+- id: ivy
+  title: "[plants.items.ivy]"
+  description: "[plants.items.ivy.about]"
+  weight: 0.1
+  stack: 20
+  model: ivy
+  icon: ivy
+  prop: ivy
+  weathers: []
+  wall: true
+  category: decor
+  climbs: 10.0
+  sprouts_after: 30

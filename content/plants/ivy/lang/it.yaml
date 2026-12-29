@@ -1,0 +1,9 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/ivy/bundle.yaml
+"[plants.ivy.bundle]": "Edera"
+
+# content/plants/ivy/data/items.yaml
+"[plants.items.ivy]": "Edera"
+"[plants.items.ivy.about]": "Piantala nella terra ai piedi di un muro: si arrampica da sola, arrossisce in autunno e resta spoglia in inverno. Un coltello o un falcetto taglia quella di troppo."

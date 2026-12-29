@@ -2966,6 +2966,8 @@
 # src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Koymak için bir alet gerekli: %s"
 "[there_is_no_wall_in]": "Önünde duvar yok"
+"[cut_the_ivy_n2]": "sarmaşığı kes"
+"[ivy_needs_soil_by_a]": "Sarmaşık, duvar dibindeki toprağa dikilir"
 "[needs_a_level_space_in]": "Önünde %d×%d düz bir yer gerekli"
 "[no_room_for_stairs_in]": "Önünde basamak için yer yok"
 "[no_room_here]": "Burada yer yok: %s"
