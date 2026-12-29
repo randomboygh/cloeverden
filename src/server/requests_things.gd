@@ -87,6 +87,13 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.ring(who, e, _now())
+		Protocol.THANK:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.thanks.say(who, e, session.world, _now())
+		Protocol.THANKS_READ:
+			if _fit(args, [TYPE_INT]):
+				return session.thanks.read(who.id, args[0])
 		Protocol.TOP_TAP:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

@@ -2,7 +2,7 @@ extends "res://src/client/ui/kit/tap_card.gd"
 ## The card of a thing a finger was held on (ThingPress; decision 293, the user's pick of 2026-12-25), over the finger (TapCard):
 ## one set down, a raft or a boat, or what lies on the ground. In its head its picture and name (with its maker's), under it how
 ## full it is, then a button across the card for everything that can be done with it (`rows`): first what a tap does
-## (Gathering.act_of); then of a chest the bag spread over the chests near, of a fire its fuel and putting it out, of a boat
+## (Gathering.act_of); then a thanks to another player who set it down (Thanks); of a chest the bag spread over the chests near, of a fire its fuel and putting it out, of a boat
 ## its cargo, of one's own post the page of its land, of a case or a trophy board taking off the insect or the fish under the
 ## finger; then, for a thing set down, moving it in the build mode; and last, for all that goes there (Placed.goes_into_bag;
 ## the user's ask of 2026-12-25), taking it into the bag. One's own post there frees its land, so its button asks for a second
@@ -18,6 +18,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
 ## Seconds the card shows, and how often the thing is looked at again, ms.
@@ -77,6 +78,8 @@ func _write() -> void:
 		_buttons.clear()
 		for r: Array in now:
 			_buttons.append(card.action(r[1], _press.bind(r[0])))
+			if r[0] == "thank":
+				_buttons[-1].icon = UiStyle.icon("heart")
 		if visible:
 			card.minimum_size_changed.connect(_fit)
 			_fit()
@@ -161,6 +164,10 @@ func rows() -> Array:
 			word = Lang.t("[take_what_stuck]" if Placed.is_target(target.prop) else "[take_into_the_bag]")
 		# On a table it is done to what stands there: a candle, a jug.
 		out.append(["tap", Lang.f("%s: %s", [word, act[0]]) if act[0] != title() else word, act[2]])
+	if target.has("prop") and game.thanks.may(target.prop):
+		var done: bool = game.thanks.done(target.prop)
+		out.append(["thank", "[thanks_said]" if done else "[say_thanks_for_the_bridge]" if Thanks.on_bridge(game.world, target.prop) \
+			else "[say_thanks]", not done])
 	if target.has("vessel"):
 		if not game.boats.store_of(target.vessel).is_empty():
 			out.append(["cargo", "[open_the_cargo]", true])
@@ -243,6 +250,8 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 	match what:
 		"tap":
 			game.controls.use_thing(thing)
+		"thank":
+			game.thanks.say(thing.prop)
 		"spread":
 			game.hud.spread_bag()
 		"cargo":

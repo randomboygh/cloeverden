@@ -3792,6 +3792,13 @@ const SHOTS := {
 	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Cloeverden", "pvp": "all", "newcomer": 0}},
 	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land",
 		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
+	# The thanks for another's bench on their land (ThingCard, Thanks), and the builder's sheet as they come in.
+	"thanks-bench": {"time": 0.4, "season": 1, "weather": "clear", "touch": true, "lang": "ru", "settle": true, "find": "meadow",
+		"hide": ["chunks: grass"], "others_land": [4, -3], "hold_thing": ["tools:wooden_bench", 1, -2, {"by": 7}]},
+	"thanks-card": {"time": 0.4, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "thanks_card": [
+		[1, "tools:fence", true, 5, "Маша"], [2, "tools:fence", true, 6, "Аня"], [3, "tools:travel_box", false, 7, "Мира"],
+		[4, "tools:wooden_bench", false, 8, "Тимур"], [5, "tools:wooden_bench", false, 9, "Оля"], [6, "tools:wooden_bench", false, 10, "Боря"],
+		[7, "tools:wooden_bench", false, 11, "Петя"], [8, "tools:wooden_bench", false, 5, "Маша"]]},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
 	# The chosen world has a character of the host's, or two of them; «Кем продолжать?» about the two.

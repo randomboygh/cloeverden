@@ -21,6 +21,7 @@ const GlWatch := preload("res://src/client/ui/debug/gl_watch.gd")
 const TradeWindow := preload("res://src/client/ui/people/trade_window.gd")
 const EntryCards := preload("res://src/client/ui/hud/entry_cards.gd")
 const ControlsCard := preload("res://src/client/ui/hud/controls_card.gd")
+const ThanksCard := preload("res://src/client/ui/people/thanks_card.gd")
 const ServerCard := preload("res://src/client/ui/server/server_card.gd")
 const ServerWords := preload("res://src/client/ui/server/server_words.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
@@ -294,6 +295,15 @@ func open_server_card() -> void:
 	cards.ask("server_rules", EntryCards.SERVER, _server_card, _server_card_read, true)
 	# Seen with this very press (NewsMarks.watch): nothing leads to its button any more.
 	paint_news.call_deferred()
+
+
+## The sheet of the thanks said while the player was away (Thanks.waiting), as its turn comes.
+func ask_thanks() -> void:
+	cards.ask("thanks", EntryCards.THANKS, func() -> Control:
+		var card := ThanksCard.new()
+		card.rows = game.thanks.rows()
+		card.total = game.thanks.total
+		return card, game.thanks.close)
 
 
 ## What the card of the server says as things stand (ServerCard.stamp).
