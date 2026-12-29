@@ -194,7 +194,7 @@ func _ready() -> void:
 	m.set_shader_parameter("brightness", 1.6)
 	quad.material = m
 	motes.mesh = quad
-	motes.extra_cull_margin = 32.0
+	motes.extra_cull_margin = PixelView.CULL_ANYWHERE
 	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	motes.emitting = false
 	add_child(motes)
