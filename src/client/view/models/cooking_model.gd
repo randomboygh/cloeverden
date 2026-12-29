@@ -10,6 +10,9 @@ extends RefCounted
 ## browner costs the one piece, on the phone a frame has no room for all of them (9 ms on a PC, 2026-12-23).
 
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
+const DishIcons := preload("res://src/client/common/dish_icons.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
@@ -48,14 +51,16 @@ static func foods(e: Dictionary) -> Array:
 			continue
 		var r := Crafting.get_recipe(str(e.items.works[i].get("recipe", ""))) if e.items.works.has(i) else {}
 		if r.is_empty():
-			out.append([i, s[0], s[0], STEPS, _boiled(e.item, s[0])])
+			out.append([i, s[0], Dishes.id_of(s[0], Inventory.text_of(s)), STEPS, _boiled(e.item, s[0])])
 		else:
-			out.append([i, s[0], r.makes, mini(STEPS - 1, floori(e.items.brewing(i) * STEPS)), POT in r.tools])
+			out.append([i, s[0], r.id if r.has("dish") else r.makes, mini(STEPS - 1, floori(e.items.brewing(i) * STEPS)), POT in r.tools])
 	return out
 
 
 ## Whether what station `at` makes as item `id` is boiled in a pot.
 static func _boiled(at: String, id: String) -> bool:
+	if Dishes.is_dish(id):
+		return true
 	var made := Crafting.made_at(at).filter(func(r: Dictionary) -> bool: return r.makes == id)
 	return not made.is_empty() and made.all(func(r: Dictionary) -> bool: return POT in r.tools)
 
@@ -339,6 +344,9 @@ static func _shade(m: VoxelModel, k: float) -> Color:
 
 ## The colour of what boils for food `f`: water at first, the dish's own done.
 static func _dish(f: Array) -> Color:
+	# A dish of whatever there was, by its full id: the broth of what is in it.
+	if Dishes.OF in f[2]:
+		return DishIcons.broth(Dishes.ids_in(f[2].get_slice(Dishes.OF, 1)))
 	var made := VoxelProps.drop(Items.get_item(f[2]))
 	var c := WATER
 	if made != null:

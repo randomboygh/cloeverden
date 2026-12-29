@@ -37,7 +37,7 @@ const KINDS := {"items": "Items", "recipes": "Recipes", "materials": "Cell mater
 	"bushes": "Bushes", "plants": "Plants", "creatures": "Creatures", "biomes": "Biomes", "starts": "Start", "eras": "Eras",
 	"sounds": "Sounds", "guide": "Knowledge book articles", "music": "Music themes", "melodies": "Melodies",
 	"cards": "Collectible cards", "camps": "A traveller's camps",
-	"natures": "Natures of the tame animals"}
+	"natures": "Natures of the tame animals", "pot_kinds": "Kinds of products for a pot"}
 ## How the ways of the graph are said (ContentGraph.ways: the `via` of each).
 const VIA := {"world": "world", "start": "start", "special": "special source", "recipe": "recipe", "also": "by-product", "craft": "make",
 	"spawns": "grows in biome", "lives": "lives in biome", "is": "is", "place": "place", "plant": "plant",

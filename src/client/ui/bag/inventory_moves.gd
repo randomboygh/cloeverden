@@ -106,6 +106,8 @@ func _ask_book() -> void:
 		return
 	var chest := chests.find_custom(func(e: Dictionary) -> bool: return is_same(e.items, taken_from))
 	if chest < 0 and taken_from != game.character.inventory:
+		if taken_from == pot.bag:
+			_book(_at, StationPot.PLACE)
 		return
 	var id := _named()
 	if id != "" and not CardThings.is_card(id):
@@ -119,6 +121,10 @@ func _ask_book() -> void:
 ## collectible card itself and that of a thing of a collection on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
+		return
+	if chest == StationPot.PLACE:
+		if pot.bag.slots[i] != null:
+			game.hud.open_book_at("item", pot.bag.slots[i][0])
 		return
 	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
@@ -142,7 +148,7 @@ func tap_slot(i: int, chest := -1) -> void:
 		return
 	if chest >= 0:
 		_show_chest(chests[chest])
-	var to = game.character.inventory if chest < 0 else chest_entry.get("items")
+	var to = pot.bag if chest == StationPot.PLACE else game.character.inventory if chest < 0 else chest_entry.get("items")
 	if to == null:
 		return
 	var now := Time.get_ticks_msec()
@@ -150,7 +156,8 @@ func tap_slot(i: int, chest := -1) -> void:
 		_picked_ms = -100000
 		_book(i, chest)
 		return
-	if switches.manual() and taken_from != null and not (taken_from == to and _at == i):
+	var bowls: bool = to == pot.bag and i == StationPot.RESULT or taken_from == pot.bag and _at == StationPot.RESULT
+	if switches.manual() and taken_from != null and not (taken_from == to and _at == i) and not bowls:
 		_put(taken_from, _at, to, i)
 		return
 	var again: bool = taken_from == to and _at == i
@@ -167,7 +174,7 @@ func _all_cells() -> Array:
 	var all := slots.duplicate()
 	for g: Dictionary in chest_grids:
 		all.append_array(g.cells)
-	return all
+	return all + pot.cells
 
 
 ## Where cell `cell` of the list is: [its bag or chest's items, the slot, the chest's place
@@ -180,7 +187,9 @@ func _cell_place(cell: Control) -> Array:
 		i = chest_grids[k].cells.find(cell)
 		if i >= 0 and k < chests.size():
 			return [chests[k].get("items"), i, k]
-	return []
+	i = pot.cells.find(cell)
+	# (The bowls come out of the pot only cooked.)
+	return [pot.bag, i, StationPot.PLACE] if i >= 0 and i < StationPot.RESULT else []
 
 
 ## A stack taken up by the finger (SlotDrag): it is the chosen one while carried.
@@ -234,6 +243,11 @@ func _drag_dropped(from: Control, to: Control) -> void:
 ## The stack at slot `at` of `from` let go on cell `cell` of the hotbar: a hand takes it
 ## (Controls.put_in_hand), a slot of the bag's first row gets it.
 func _drop_on_bar(from, at: int, cell: Control) -> void:
+	if from == pot.bag:
+		pot.take(at)
+		let_go()
+		refresh()
+		return
 	var inv = game.character.inventory
 	var hand: int = game.hud.hand_of(cell)
 	if hand < 0:

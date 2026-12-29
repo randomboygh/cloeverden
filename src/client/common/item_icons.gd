@@ -8,6 +8,8 @@ extends RefCounted
 ## pictures are `assets/ui/<name>.png`.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
+const DishIcons := preload("res://src/client/common/dish_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -140,6 +142,8 @@ static func image_of(id: String) -> Image:
 
 ## The picture of item `id`: its icon, or the block of the material it places.
 static func of_item(id: String) -> Texture2D:
+	if Dishes.OF in id:
+		return _bowl(id)
 	var item := Items.get_item(id)
 	if item.is_empty():
 		return null
@@ -147,6 +151,21 @@ static func of_item(id: String) -> Texture2D:
 		return _read(icon_path(item))
 	var m := Mat.index(item.place)
 	return block(m) if m >= 0 else null
+
+
+## The picture of a dish of a pot by its full id (Dishes.id_of): a bowl of what is in it (DishIcons).
+static func _bowl(id: String) -> Texture2D:
+	var ids := Dishes.ids_in(id.get_slice(Dishes.OF, 1))
+	if ids.is_empty():
+		return of_item(id.get_slice(Dishes.OF, 0))
+	# The dish itself does not show in it: one picture for bowls of the same.
+	var key := "bowl:" + Dishes.AND.join(ids)
+	if not _cache.has(key):
+		var img := DishIcons.bowl(ids)
+		var tex := UiStyle.UiAtlas.add(img, key)
+		UiStyle.remember(tex, img)
+		_cache[key] = tex
+	return _cache[key]
 
 
 ## The picture of stack `s` (a bag slot's array, Inventory.slots; null: none): its item's,
@@ -157,6 +176,8 @@ static func of_stack(s) -> Texture2D:
 		return null
 	if CardThings.is_card(s[0]):
 		return of_card(s[0], Inventory.text_of(s))
+	if Dishes.is_dish(s[0]):
+		return of_item(Dishes.id_of(s[0], Inventory.text_of(s)))
 	var breed := Inventory.breed_of(s)
 	if breed != "":
 		return of_breed(s[0], breed)

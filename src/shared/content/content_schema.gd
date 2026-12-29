@@ -176,6 +176,29 @@ const SCHEMAS := {
 		# A dish (cooked, dried, salted, a jam, a bread; not a raw find nor a drink): different
 		# ones eaten within a game day make a hearty table (Vitals.eat_dish, backlog 2n item 5).
 		"dish": {"type": "bool", "default": false},
+		# Cooking out of anything (Dishes): an item with a `pot` kind goes into a pot over the fire, `pot_amount` of them
+		# at once, as filling as `pot_food` each (0: as its `food`). An item with `pot_dish` is what a pot makes of them: the
+		# first by `pot_rank` whose kinds `pot_has` and tastes `pot_tastes` are all in it, `pot_bowls` of it in `pot_time`
+		# seconds at `pot_at` with a tool `pot` and `pot_water`, from level `pot_level` of cooking on; it is `pot_share`
+		# times as filling as what went in says, and its `warms` and `drink` are what the kinds add to. Its own `food` is
+		# that of a bowl nobody knows the products of.
+		"pot": {"type": "ref:pot_kinds", "soft": true, "default": "", "rel": "becomes"},
+		"pot_amount": {"type": "int", "min": 1, "max": 10, "default": 1},
+		"pot_food": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
+		# How it is drawn over the rim of the bowl (the client's DishIcons): its shape ("": its kind's) and its colour (none: its
+		# kind's), which goes into the broth.
+		"pot_look": {"type": "enum", "values": ["", "meat", "fish", "root", "round", "head", "cap", "berries", "honey", "ears", "milk"], "default": ""},
+		"pot_color": {"type": "color", "default": null},
+		"pot_dish": {"type": "bool", "default": false, "way": {"via": "cook", "tool": "pot"}},
+		"pot_has": {"type": "list", "of": "ref:pot_kinds", "soft": true, "default": [], "rel": "consumes"},
+		"pot_tastes": {"type": "list", "of": "enum", "values": ["sweet", "savory"], "default": []},
+		"pot_rank": {"type": "int", "min": 0, "max": 1000, "default": 100},
+		"pot_share": {"type": "float", "min": 0.1, "max": 2.0, "default": 1.0},
+		"pot_bowls": {"type": "int", "min": 1, "max": 5, "default": 2},
+		"pot_time": {"type": "float", "min": 1.0, "max": 60.0, "default": 5.0},
+		"pot_level": {"type": "int", "min": 0, "max": 10, "default": 2},
+		"pot_at": {"type": "ref:items", "soft": true, "default": "", "rel": "requires_station"},
+		"pot_water": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
 		# A drink that makes one a little drunk: each one drunk adds this much (Vitals.drink_strong;
 		# past a few the walk sways for a while). Fermenting (the "Fermenting" bundle): set in a
 		# store with `brews` (a fermenting barrel), it turns into `ferments_to` after `ferments`
@@ -1728,6 +1751,21 @@ const SCHEMAS := {
 		"chill": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
 		"sneeze": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 600.0, "default": [0.0, 0.0]},
 		"icon": {"type": "string", "default": ""},
+	},
+	# The kinds of products a pot takes (Dishes, decision 401): what one handful of the kind makes of its own satiety
+	# (`food` times it) and what it adds to a bowl: health, golden health, energy, warmth, thirst quenched. Its `taste`
+	# decides with the others' which dish it is; `order`: the dish is named and shown by the kind that comes first.
+	"pot_kinds": {
+		"order": {"type": "int", "min": 0, "default": 0},
+		"food": {"type": "float", "min": 0.0, "max": 10.0, "default": 1.0},
+		"heal": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
+		"fortify": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
+		"wakes": {"type": "float", "min": 0.0, "max": 50.0, "default": 0.0},
+		"warms": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
+		"drink": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
+		"taste": {"type": "enum", "values": ["plain", "sweet", "savory"], "default": "plain"},
+		"look": {"type": "enum", "values": ["meat", "fish", "root", "round", "head", "cap", "berries", "honey", "ears", "milk"], "default": "round"},
+		"color": {"type": "color", "default": "#c08040"},
 	},
 	# The natures of the tame animals (Natures, Bonds; decision 375): one is given to each as it is tamed, a young one
 	# takes a parent's half of the time. Shares of what is usual: how fast it comes to trust (`trust`), what it eats,
