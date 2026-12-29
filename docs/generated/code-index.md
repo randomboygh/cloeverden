@@ -1288,6 +1288,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/icons/icon_tool_art.gd`: The pictures of tools and weapons, lights, fishing and hunting gear, drawn by tools/art/icons/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 - `tools/art/icons/icon_trophy_art.gd`: The pictures of the trophies of the beasts (content/animals/trophies).
 - `tools/art/icons/icon_wear_art.gd`: The pictures of clothes, jewellery and bags, and of the bare hands and the empty slots of the character (interface pictures, ItemIcons.UI), drawn by tools/art/icons/icon_art.gd (its RAMPS, GROUPS and…
+- `tools/art/icons/icon_wicker_art.gd`: The pictures of the furniture woven of twigs ("Tools", the "Wicker furniture" bundle), drawn by tools/art/icons/icon_art.gd (its GROUPS and RAMPS explain the letters).
 - `tools/art/icons/icon_wool_art.gd`: The pictures of the sheep's things (backlog 2x item 11): the shears, the wool sheared off, the spinning wheel, what is knitted and felted of the wool, the haystack.
 - `tools/art/icons/icon_wreck_art.gd`: The pictures of the sunken boats and their chest (content/tools/sunken_boats).
 - `tools/art/icons/icon_yard_art.gd`: The pictures of the farm animals' yard (backlog 2x item 10): the birds carried alive, eggs and what is cooked of them, the feeder, the waterer, the nest and the coops, the droppings.
@@ -1370,6 +1371,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/art/voxels/voxel_steppe_art.gd`: The voxel models of what the steppe in bloom gives (biomes/steppe, decision 239): a handful of feather grass, the dry bouquet of it that stands on a table, the bulbs of its tulips, a poppy head with…
 - `tools/art/voxels/voxel_training_art.gd`: Voxel models of the training things (backlog 2г item 13): the straw target for a bow, a sling or a thrown spear (prop `target`) and the straw dummy for blows (prop `dummy`).
 - `tools/art/voxels/voxel_trophy_art.gd`: Voxel models of the trophies of the beasts (content/animals/trophies), flat, the top of the picture to the north, as the insects' (VoxelInsectArt): lying and in a frame (InsectCase) a small one…
+- `tools/art/voxels/voxel_wicker_art.gd`: Voxel models of the furniture woven of twigs ("Tools", the "Wicker furniture" bundle): an armchair and a folding screen.
 - `tools/art/voxels/voxel_wool_art.gd`: Voxel models of the sheep's things (backlog 2x item 11): the haystack, the spinning wheel.
 - `tools/art/voxels/voxel_wreck_art.gd`: Voxel models of the sunken boats (content/tools/sunken_boats, the user's pick of 2026-12-29: all three) and of the chest in them.
 - `tools/art/voxels/voxel_yard_art.gd`: Voxel models of the yard for farm animals (backlog 2х item 10): the feeder, the waterer, the nest and the hens' coops, and of what lies on the ground (drop): eggs, what is cooked of them, a bird…
