@@ -5,6 +5,7 @@ extends RefCounted
 ## dug (the material's `item`) and an item with `place` puts that material back.
 
 const Content := preload("res://src/shared/content/content.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
@@ -108,7 +109,9 @@ static func _tree_crops() -> void:
 ## The record of item `id`; a bare name is taken as a core item (the campfire). Empty if
 ## there is no such item.
 static func get_item(id: String) -> Dictionary:
-	return BY_ID.get(Content.qualify(id, "core"), {})
+	# (A dish of a pot by its full id, which says what it is of: Dishes.)
+	var r: Variant = BY_ID.get(Content.qualify(id, "core"))
+	return r if r != null else Dishes.item(id)
 
 
 ## Item id `id` as it is called now: an id from an old save by the `was` of the items

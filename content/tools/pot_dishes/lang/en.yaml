@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/pot_dishes/bundle.yaml
+"[tools.pot_dishes.bundle]": "Own dishes"
+
+# content/tools/pot_dishes/data/items.yaml
+"[tools.items.pot_odd]": "Strange brew"
+"[tools.items.pot_odd.about]": "Sweet and savoury in one pot. It can be eaten, but feeds poorly."
+"[tools.items.pot_mixed]": "Solyanka"
+"[tools.items.pot_mixed.about]": "A thick soup of meat and fish together."
+"[tools.items.pot_roast]": "Pot roast"
+"[tools.items.pot_roast.about]": "Meat stewed in a pot with whatever there was."
+"[tools.items.pot_fish]": "Fisherman's soup"
+"[tools.items.pot_fish.about]": "A soup of the day's catch."
+"[tools.items.pot_porridge]": "Porridge"
+"[tools.items.pot_porridge.about]": "Grain boiled soft with whatever was put in."
+"[tools.items.pot_compote]": "Compote"
+"[tools.items.pot_compote.about]": "Fruit and berries boiled in water. It quenches thirst well."
+"[tools.items.pot_mushroom]": "Mushroom soup"
+"[tools.items.pot_mushroom.about]": "A soup with the smell of the forest."
+"[tools.items.pot_milk]": "Milk soup"
+"[tools.items.pot_milk.about]": "A light soup on milk."
+"[tools.items.pot_vegetable]": "Garden soup"
+"[tools.items.pot_vegetable.about]": "A soup of roots and greens."
+"[tools.items.pot_egg]": "Egg soup"
+"[tools.items.pot_egg.about]": "Eggs beaten into boiling water."
