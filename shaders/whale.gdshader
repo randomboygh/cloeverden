@@ -19,7 +19,7 @@ uniform vec4 spine[17];
 uniform float length_px = 100.0;
 uniform float size = 1.0;
 // The way it goes over the sea (x, z), a unit long.
-uniform vec2 way = vec2(1.0, 0.0);
+uniform vec2 heading = vec2(1.0, 0.0);
 // Its flippers, right and left: how far each is raised (radians, down below 0) and swept back.
 uniform vec4 flippers = vec4(-0.5, 0.6, -0.5, 0.6);
 // Where the shoulders are (pixels: aside, up, from the snout).
@@ -90,7 +90,7 @@ void vertex() {
 	}
 	vec4 at = node(v.z);
 	vec3 ahead = normalize(node(v.z - 2.5).xyz - node(v.z + 2.5).xyz);
-	vec3 right = vec3(-way.y, 0.0, way.x);
+	vec3 right = vec3(-heading.y, 0.0, heading.x);
 	right = normalize(right - ahead * dot(right, ahead));
 	vec3 up = cross(right, ahead);
 	vec2 r = vec2(cos(at.w), sin(at.w));
