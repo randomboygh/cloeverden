@@ -46,6 +46,7 @@ BREEDS = {
     "rooster": HENS,
     "chick": HENS,
     "duckling": [""],
+    "ostrich_chick": [""],
     "goose": [""],
     "crane": [""],
     "swan": [""],
@@ -911,9 +912,9 @@ lwwwwkwoO
     ),
 }
 
-FOWL = ("hen", "rooster", "chick", "duckling")
+FOWL = ("hen", "rooster", "chick", "duckling", "ostrich_chick")
 # The small ones: feet in a row of dots, no waddle.
-CHICKS = ("chick", "duckling")
+CHICKS = ("chick", "duckling", "ostrich_chick")
 for kind in FOWL:
     COLUMNS[kind] = ["stand", "walk", "idle", "crow", "kneel", "sit", "run", "dead"]
 for kind in NECKS:
@@ -953,6 +954,24 @@ Bey.
 BBYy
 """)
         ]
+    elif name == "ostrich_chick":
+        body = [
+            part(0, 4, """
+..dsds.
+sdssdss
+dssdsss
+.wsswww
+""")
+        ]
+        head = [
+            part(5, 0, """
+dd..
+peoo
+pp..
+pp..
+pp..
+""")
+        ]
     elif chick:
         body = [
             part(0, 1, """
@@ -970,6 +989,9 @@ BeY
 
     def feet(one, other):
         """The feet at two columns under the bird."""
+        if name == "ostrich_chick":
+            # Its legs swing whole, from the body down.
+            return [swung(part(leg_x + i, leg_y, "q.\nq.\nqq"), at - 1) for i, at in ((2, other), (0, one))]
         dots = lambda wide, at: "".join(("o" if name == "duckling" else "y") if i in at else "." for i in range(wide))
         if chick:
             return [part(leg_x, leg_y, dots(4, (one, other)))]
@@ -978,14 +1000,14 @@ BeY
     def posed(legs=legs, by=0, nod=(0, 0), heads=None):
         return settled(ground, legs, shifted(body, 0, by), [], shifted(heads or head, nod[0], by + nod[1]), bare)
 
-    shut = [recoloured(p, {"e": {"hen": "b", "rooster": "o", "chick": "b", "duckling": "d"}[name]}) for p in head]
+    shut = [recoloured(p, {"e": {"hen": "b", "rooster": "o", "chick": "b", "duckling": "d", "ostrich_chick": "d"}[name]}) for p in head]
     # A foot goes back under the bird at an even pace and is quickly put ahead; the head is held where it is for a while,
     # then thrown ahead (`thrust`), as birds do.
     places = [2, 2, 1, 1, 0, 0, 0, 1] if chick else [4, 3, 3, 2, 1, 0, 1, 3]
     steps = [feet(places[i], places[(i + 4) % 8]) for i in range(8)]
     bob = [0, 0, -1, -1] * 2
     thrust = [1, 1, 0, 0] * 2
-    ahead, down = {"hen": (1, 4), "rooster": (1, 5), "chick": (1, 2), "duckling": (1, 2)}[name]
+    ahead, down = {"hen": (1, 4), "rooster": (1, 5), "chick": (1, 2), "duckling": (1, 2), "ostrich_chick": (1, 5)}[name]
     sunk = ground - bottom(body)
     sitting = lambda heads, by: settled(ground, [], shifted(body, 0, sunk), [], shifted(heads, 0, sunk + by), bare)
     fallen_by = ground - bottom(head)
@@ -1034,19 +1056,20 @@ def fowl_end(name, view, v):
     legs, body = view[:2]
     ground = bottom(legs)
     chick = name in CHICKS
-    head, trunk = cut(body[0], {"hen": 5, "rooster": 6, "chick": 2, "duckling": 3}[name])
-    x, y, (feet,) = legs[0]
+    head, trunk = cut(body[0], {"hen": 5, "rooster": 6, "chick": 2, "duckling": 3, "ostrich_chick": 4}[name])
+    x, y, shanks = legs[0]
+    feet = shanks[-1]
 
     def posed(left=True, right=True, by=0, nod=0, aside=0, turn=0):
         stands = (feet[0] if left else ".") + feet[1:-1] + (feet[-1] if right else ".")
         parts = [moved(trunk, aside, by), moved(head, aside + turn, by + nod)]
-        return settled(ground, [(x, y, [stands])], parts if v == 1 or nod <= 0 else parts[::-1], [], [], BARE[name])
+        return settled(ground, [(x, y, [*shanks[:-1], stands])], parts if v == 1 or nod <= 0 else parts[::-1], [], [], BARE[name])
 
-    shut = recoloured(head, {"e": {"hen": "h", "rooster": "O", "chick": "b", "duckling": "d"}[name]})
+    shut = recoloured(head, {"e": {"hen": "h", "rooster": "O", "chick": "b", "duckling": "d", "ostrich_chick": "d"}[name]})
     sunk = ground - bottom([trunk])
     sitting = lambda head, by: settled(ground, [], [moved(trunk, 0, sunk), moved(head, 0, sunk + by)], [], [], BARE[name])
     waddle, bob = (0, 0) if chick else (1, -1)
-    down = {"hen": 3, "rooster": 4, "chick": 1, "duckling": 1}[name]
+    down = {"hen": 3, "rooster": 4, "chick": 1, "duckling": 1, "ostrich_chick": 3}[name]
     return {
         "stand": [posed()],
         "walk": [

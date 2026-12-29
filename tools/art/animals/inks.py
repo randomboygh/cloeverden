@@ -289,6 +289,8 @@ ROOSTERS = {
 }
 
 CHICK = read("k=7a4a1c B=f6c644 b=d99a30 e=20140c h=ffe27a Y=f0a030 y=d08a28")
+# The ostrich's chick: s, d, w its down and the specks in it, p the neck, o the beak, q the legs.
+OSTRICH_CHICK = read("k=2a1f17 s=c2a06c d=5c4430 w=dcc79c p=b98a5c e=0c0a0e o=caa062 q=9a7354")
 # The duckling: d the crown and the back, Y, y the bill, o the feet.
 DUCKLING = read("k=33291c B=eccb58 d=6b5330 e=17110d Y=c4934a y=9a7440 o=c97a2c")
 
@@ -398,6 +400,8 @@ def of(name, breed):
         return day(GOATS[breed])
     if kind in ("sow", "hog", "pigling"):
         return day(PIGS[breed])
+    if kind == "ostrich_chick":
+        return OSTRICH_CHICK
     if kind == "duckling":
         return DUCKLING
     if kind == "chick":
