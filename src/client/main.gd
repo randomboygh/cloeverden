@@ -39,6 +39,9 @@ static var _compiled_ms := Time.get_ticks_msec()
 
 
 func _ready() -> void:
+	# Before the menu's own scene has its say: at the usual start this one is made behind it and goes no further here.
+	if not skip_setup:
+		KeepServer.watch(get_tree().root)
 	if behind != null:
 		# The menu's own scene has the frame and the input until take_over; its rest.gd builds this one (build_step).
 		menu = behind.menu
@@ -55,7 +58,6 @@ func _ready() -> void:
 	_begin_logs()
 	if not skip_setup:
 		ServerLink.ApartServer.watch(get_tree().root)
-		KeepServer.watch(get_tree().root)
 	if moved > 0:
 		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
 	while build_step():
