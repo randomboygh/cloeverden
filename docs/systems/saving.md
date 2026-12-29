@@ -188,6 +188,24 @@ in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a
 - A mod comes whole and only where there is none of its name; the game's own are never written over. `mod.yaml` is written
   last, so one that came in part is none and comes again. Bundles that are neither here nor in the file are named in the window.
 
+**An old world updated to the land of now** (the button «Update the world…» of «Load game», for a world whose settings of
+the land lack what new worlds have; `src/client/ui/menu/update_world.gd`, `UpdateWorld`, its table `LAND` says what each
+setting brings: a new setting of the generator gets a line there). A save keeps only the changed chunks, so the world is
+updated where it stands, by the same seed: `src/shared/game/world_update.gd` (`WorldUpdate`) gives it the settings of new
+worlds (`newer`: but those the player picks, `PICKED`) and the bundles with land and life it lacks of those switched on
+(`new_bundles`). The window leaves what is asked in `WorldUpdate.asked` and starts the scene in the old world, whose bundles and
+generator are needed: `Main._update_world` does the update behind the loading screen before anything of the world is laid
+out, then starts the scene in the new one.
+- First what must not change is written down as the old settings make it: the chunks with things, blueprints, plots, vessels,
+  tamed animals, buried chests, ice holes, fallen stones, the start and the players (`_marked`), and `RING` chunks round
+  those and round the changed ones. All else is made anew when walked to; the light layer `nature` of it is dropped. About 20 ms
+  a chunk on a PC. Where the two lands meet they are nearly level: with the settings made since «landscape» 92–99.9 % of the
+  land keeps its height within a level; a world from before it, 76 % (the window warns of it).
+- The new world is laid out in `saves_updating` (`STAGE`), `world.json` last, and takes its folder in one move; the old folder is not
+  touched till then and stays unless the player said otherwise. A world whose updated one is there already is not updated again.
+  When it fails the list of worlds says so (`WorldUpdate.failed`) and nothing has changed.
+- Test: `world_update_test.gd`.
+
 **Moving house to another world** (a playtest action, «Testing» → «World» → «Moving house», single player, where
 the cheats work). `src/client/game/moving.gd` (`Moving`): where to (a new world with the generator settings of this
 one, or another saved world: `Moving.others`), the columns there (typed, may be left empty: then where the player was

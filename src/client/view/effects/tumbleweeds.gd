@@ -181,7 +181,6 @@ func _put(world, spot: Vector2, wind: Vector2) -> bool:
 		m.mesh = _mesh
 		m.material_override = PlayerScript.sprite_material(SpriteShader, _sheet)
 		m.layers = PixelView.LAYER_MOVING
-		m.extra_cull_margin = 16.0
 		add_child(m)
 		b = {"node": m}
 		_balls.append(b)
@@ -250,8 +249,12 @@ static func _ground(world, p: Vector2) -> float:
 
 
 ## Puts ball `b`'s picture where it is, the frame of its turn.
-func _place(b: Dictionary) -> void:
+static func _place(b: Dictionary) -> void:
 	var m: MeshInstance3D = b.node
 	m.position = PixelView.snap(b.at)
+	# (By whole steps of its height, so it is set seldom.)
+	var margin := PixelView.cull_margin(ceilf(b.at.y))
+	if m.extra_cull_margin != margin:
+		m.extra_cull_margin = margin
 	var f := posmod(int(floorf(b.roll / TAU * FRAMES)), FRAMES)
 	(m.material_override as ShaderMaterial).set_shader_parameter("frame_uv", Vector4(float(f) / FRAMES, 0.0, 1.0 / FRAMES, 1.0))

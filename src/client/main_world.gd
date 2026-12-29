@@ -9,6 +9,9 @@ const Music := preload("res://src/shared/game/people/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Knock := preload("res://src/shared/world/knock.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const WorldUpdate := preload("res://src/shared/game/world_update.gd")
+## Time a frame of the loading the update of an old world may take, in microseconds.
+const UPDATE_BUDGET_US := 25000
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
@@ -117,6 +120,12 @@ func start_world() -> void:
 	gen.number_by(Numbering.of_world(save.meta))
 	StartTimes.spawn_ms = Time.get_ticks_msec() - t0
 	Journal.info("world", "world %d %s: spawn found in %d ms" % [world_seed, world_options, StartTimes.spawn_ms], true)
+	if not WorldUpdate.asked.is_empty():
+		var asked: Dictionary = WorldUpdate.asked
+		WorldUpdate.asked = {}
+		if save.has_save and save.store != null and asked.dir == save.store.dir:
+			await _update_world(asked)
+			return
 	await _loading_stage("[map_and_materials]")
 	if not is_inside_tree():
 		return
@@ -173,6 +182,42 @@ func start_world() -> void:
 	shader_queue = ShaderQueue.of(self)
 	loading_stage = ""
 	_stages_done = _stages_count
+
+
+## «Обновить мир» (`asked`: WorldUpdate.asked): the world this scene opened goes over to the land of now behind the loading
+## screen, a little a frame, and the scene starts again in it; when it cannot be done, on the list of worlds, which says why.
+func _update_world(asked: Dictionary) -> void:
+	await _loading_stage("[updating_the_world]")
+	if not is_inside_tree():
+		return
+	var was := Clock.new()
+	save.restore_clock(was)
+	gen.world.spring = was.springs
+	# Nothing of this scene is written into the world any more.
+	save.active = false
+	var job := WorldUpdate.new(gen, asked.dir, save.meta, asked.settings, asked.mods, asked.keep)
+	while not job.step(UPDATE_BUDGET_US):
+		loading_stage = Lang.line("[updating_the_world_d]", [job.percent()])
+		hud.set_loading(loading_stage)
+		await get_tree().process_frame
+		if not is_inside_tree():
+			job.drop()
+			return
+	WorldUpdate.failed = job.error
+	if job.error != "":
+		Journal.error("world", "the world %s was not updated: %s" % [asked.dir, job.error], true)
+		if menu != null:
+			menu.back_to = "worlds"
+		restart(false)
+		return
+	save.let_go()
+	job.leave_old()
+	if asked.dir.get_file() in settings.favorite_worlds():
+		settings.set_favorite(job.dir, true)
+		if not asked.keep:
+			settings.set_favorite(asked.dir, false)
+	WorldStore.write_current(world_seed, job.settings)
+	restart()
 
 
 ## Has the world chosen for this scene alone (SaveGame.take), before anything of it is laid out. False when it is not to

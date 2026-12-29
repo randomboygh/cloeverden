@@ -589,6 +589,14 @@ func open_worlds() -> void:
 	setup_screen.chosen.connect(func(seed_value: int, options: Dictionary) -> void:
 		close_setup()
 		_go_to(seed_value, options, "worlds"))
+	setup_screen.updated.connect(func(seed_value: int, options: Dictionary) -> void:
+		# Its scene updates it before anything of it is laid out (Main._update_world), so it starts anew even when it is
+		# the one behind the menu.
+		close_setup()
+		back_to = "worlds"
+		game.save.switch_world(seed_value, options)
+		game.link.leave_server()
+		game.restart.call_deferred())
 
 
 ## «Присоединиться» over the menu, the address `url` in its field (the last server's
