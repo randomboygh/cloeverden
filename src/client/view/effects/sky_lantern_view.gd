@@ -1,8 +1,10 @@
 extends Node3D
 ## The sky lanterns let go near (SkyLanterns, Protocol.LANTERN_FLEW), each on the way every client works out alike: a square
-## of one MultiMesh each (sky_lantern.gdshader), and on the ground under those that are low a pool of their light
-## (lantern_pool.gdshader): the faces of the columns there drawn once more, no lamp, so that it is steady and as cheap for
-## many as for few (the user's ask, 2026-12-30). Owned by Effects (`lanterns`).
+## of one MultiMesh each (sky_lantern.gdshader). The first LAMPS that are low have a lamp of their own each, the very first
+## of them with real shadows, and glitter on the water (WaterEffects); the others a pool of light on the ground under them
+## (lantern_pool.gdshader): the faces of the columns there drawn once more, no lamp, as cheap for many as for few. A lamp
+## and a glitter stay with their lantern till it is high or out, and all the light is steady: it leapt between the lanterns
+## at first and the user would not have it (2026-12-30). Owned by Effects (`lanterns`).
 
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -29,8 +31,23 @@ const POOLS := 16
 const REACH := Vector2(2.2, 3.4)
 const POOL_HIGH := 6.5
 const STRONG := 0.42
+## The lamps, their colour, how far they light on the ground by a lantern low and high (world units), and their energy.
+const LAMPS := 4
+const LAMP_COLOR := Color(1.0, 0.66, 0.34)
+const LAMP_REACH := Vector2(3.2, 5.0)
+const LAMP_ENERGY := 1.5
+## How high over the ground a lamp is at least and at most, whatever the height of its lantern (world units): from higher
+## up its light would be a flat stain.
+const LAMP_HIGH := Vector2(0.6, 2.4)
+## How much nearer the viewer than its lantern a lamp is while that is no higher than a head (world units).
+const LAMP_BEFORE := 0.6
+## The most lanterns that glitter on the water at once, and how high over it one glitters no more (world units).
+const GLITTER := 4
+const GLITTER_HIGH := 11.0
 ## How fast a pool comes and goes (a second), so none blinks as more of them are low than there are pools.
 const EASE := 1.5
+## How fast the ground its light goes by follows the land under a lantern (world units a second).
+const SINKS := 2.0
 ## What is left of the glow and of the pools by day.
 const BY_DAY := Vector2(0.35, 0.0)
 ## The deepest step of the land lit down its side (world units).
@@ -44,8 +61,13 @@ const KEPT := 6000
 const READ_MOST := 20
 
 ## The lanterns in the air: {item, from, wind, number, colour, row, age, wet (the second it got wet, -1 dry), at, lit (its
-## pool's strength now, 0..1), pool (one of _pools, null for none)}.
+## pool's strength now, 0..1), pool (one of _pools, null for none), lamp (one of _lamps, null for none), bright (the lamp's
+## share of its light now, the pool has the rest), glitter (0..1, its strength on the water)}.
 var list: Array[Dictionary] = []
+## Effects, which knows whether shadows are drawn; null in a test.
+var fx = null
+var _lamps: Array[OmniLight3D] = []
+var _lamps_free: Array[OmniLight3D] = []
 var _shown: MultiMeshInstance3D
 var _pools: Array[MeshInstance3D] = []
 var _free: Array[MeshInstance3D] = []
@@ -67,6 +89,14 @@ func _ready() -> void:
 	_shown.layers = PixelView.LAYER_UNLIT
 	_shown.visible = false
 	add_child(_shown)
+	for i in LAMPS:
+		var lamp := OmniLight3D.new()
+		lamp.light_energy = 0.0
+		lamp.shadow_enabled = false
+		lamp.visible = false
+		add_child(lamp)
+		_lamps.append(lamp)
+	_lamps_free = _lamps.duplicate()
 
 
 ## A lantern was let go: `flight` as SkyLanterns.let_go gives it.
@@ -80,7 +110,7 @@ func add(flight: Array) -> void:
 		_drop(0)
 	list.append({"item": item, "from": flight[1], "wind": flight[2], "number": flight[3], "colour": Color(paper[1]) if paper.size() == 3 else Color("#f0933c"),
 		"row": SkyLanterns.FORMS.find(item.sky_lantern), "age": 0.0, "wet": SkyLanterns.WET_AFTER if flight[5] else -1.0,
-		"at": flight[1], "lit": 0.0, "pool": null, "under": 0.0, "low": false, "shines": 0.0, "column": Vector2i(1 << 30, 0)})
+		"at": flight[1], "lit": 0.0, "pool": null, "lamp": null, "bright": 0.0, "glitter": 0.0, "wets": false, "high": 0.0, "under": NAN, "land": 0.0, "low": false, "shines": 0.0, "column": Vector2i(1 << 30, 0)})
 
 
 ## Takes them all away.
@@ -92,6 +122,7 @@ func clear() -> void:
 
 func _drop(i: int) -> void:
 	_give_back(list[i])
+	_free_lamp(list[i])
 	list.remove_at(i)
 
 
@@ -137,6 +168,7 @@ func update(delta: float, world, clock, daylight: float) -> void:
 	_shown.custom_aabb = PixelView.sheared_box(box, SIDE / PixelView.PIXELS_PER_UNIT)
 	if world != null:
 		_light(delta, world)
+		_shine(delta)
 
 
 ## The column of the picture of a lantern that went `moved` in `delta` seconds: how it leans, 0..LEANS - 1.
@@ -151,10 +183,13 @@ func _light(delta: float, world) -> void:
 	for l: Dictionary in list:
 		var c := Vector2i(floori(l.at.x / CELL), floori(l.at.z / CELL))
 		var col: Variant = _column(world, c)
-		l.under = (col[0][0] + col[0][2]) * 0.5 if col != null else l.at.y - POOL_HIGH
-		var high: float = l.at.y - l.under
-		if high < POOL_HIGH and l.shines > 0.0:
-			low.append([high, l])
+		l.land = (col[0][0] + col[0][2]) * 0.5 if col != null else l.at.y - POOL_HIGH
+		# Over the edge of a cliff the light goes down softly, not at once.
+		l.under = l.land if is_nan(l.under) else move_toward(l.under, l.land, delta * SINKS)
+		l.high = l.at.y - l.under
+		l.wets = col != null and col[1]
+		if l.high < POOL_HIGH and l.shines > 0.0:
+			low.append([l.high, l])
 	low.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for l: Dictionary in list:
 		l.low = false
@@ -185,7 +220,7 @@ func _light(delta: float, world) -> void:
 		var high := clampf((l.at.y - l.under) / POOL_HIGH, 0.0, 1.0)
 		# Warmer than the paper: the night's and the rain's blue takes the warmth out of a paler light.
 		var tone: Color = l.colour.lerp(l.colour.srgb_to_linear(), 0.55)
-		var strong: float = STRONG * l.lit * l.shines * (1.0 - smoothstep(0.1, 1.0, high))
+		var strong: float = STRONG * l.lit * l.shines * (1.0 - l.bright) * (1.0 - smoothstep(0.1, 1.0, high))
 		l.pool.visible = strong > 0.004 and l.pool.mesh != null
 		if l.pool.visible:
 			var m: ShaderMaterial = l.pool.material_override
@@ -193,6 +228,76 @@ func _light(delta: float, world) -> void:
 			m.set_shader_parameter("reach", lerpf(REACH.x, REACH.y, high))
 			m.set_shader_parameter("light", Vector3(tone.r, tone.g, tone.b) * strong)
 			m.set_shader_parameter("viewer_way", -PixelView.up)
+
+
+## The lamps: one free goes to the lowest lantern without one, whose pool gives way to it, and stays with it till it is
+## high or out. The first of them (_lamps[0]) casts a real shadow.
+func _shine(delta: float) -> void:
+	if not _lamps_free.is_empty():
+		var next: Variant = null
+		for l: Dictionary in list:
+			if l.low and l.lamp == null and (next == null or l.high < next.high):
+				next = l
+		if next != null:
+			# The one with the shadow before the others.
+			var i := _lamps_free.find(_lamps[0])
+			next.lamp = _lamps_free.pop_at(maxi(i, 0))
+			next.bright = 0.0
+	var glitter := 0
+	for l: Dictionary in list:
+		if l.glitter > 0.0:
+			glitter += 1
+	for l: Dictionary in list:
+		var over: bool = l.wets and l.high < GLITTER_HIGH and l.shines > 0.0
+		if over and l.glitter == 0.0 and glitter < GLITTER:
+			glitter += 1
+			l.glitter = 0.001
+		elif l.glitter > 0.0:
+			l.glitter = move_toward(l.glitter, 1.0 if over else 0.0, delta * EASE)
+		if l.lamp == null:
+			continue
+		if l.high >= POOL_HIGH or l.shines <= 0.0:
+			_free_lamp(l)
+			continue
+		l.bright = move_toward(l.bright, 1.0, delta * EASE)
+		var lamp: OmniLight3D = l.lamp
+		# Before the one who lets it go, not inside them: from there the body's shadow would cover the ground all round.
+		var before: Vector2 = -PixelView.up * LAMP_BEFORE * (1.0 - smoothstep(1.4, LAMP_HIGH.y, l.high))
+		lamp.position = PixelView.shear(Vector3(l.at.x + before.x, l.under + clampf(l.high, LAMP_HIGH.x, LAMP_HIGH.y), l.at.z + before.y))
+		PixelView.set_light_range(lamp, PixelView.light_range(lerpf(LAMP_REACH.x, LAMP_REACH.y, clampf(l.high / 5.0, 0.0, 1.0))))
+		lamp.light_color = LAMP_COLOR.lerp(l.colour, 0.35)
+		lamp.light_energy = LAMP_ENERGY * l.bright * l.shines * (1.0 - smoothstep(1.0, POOL_HIGH, l.high))
+		lamp.visible = lamp.light_energy > 0.005
+		if lamp == _lamps[0]:
+			_cast(lamp)
+
+
+## Gives `lamp` a real shadow where the settings draw them and no fire and no torch has one: then theirs is the one seen.
+func _cast(lamp: OmniLight3D) -> void:
+	var on: bool = fx != null and fx.shadows and fx.dark and not fx.real_any and not fx.torch_lit
+	if lamp.shadow_enabled != on:
+		lamp.shadow_caster_mask = fx.FIRE_CASTERS if fx != null else 0
+		PixelView.real_shadow(lamp, on)
+	if on:
+		PixelView.twin_follow(lamp, lamp.light_energy)
+
+
+func _free_lamp(l: Dictionary) -> void:
+	if l.lamp != null:
+		l.lamp.visible = false
+		l.lamp.light_energy = 0.0
+		_lamps_free.append(l.lamp)
+		l.lamp = null
+		l.bright = 0.0
+
+
+## The lanterns that glitter on the water: [the place on it (world units), how strong 0..1, the colour].
+func glints() -> Array:
+	var out := []
+	for l: Dictionary in list:
+		if l.glitter > 0.0:
+			out.append([Vector3(l.at.x, l.land, l.at.z), 0.75 * l.glitter * l.shines * (1.0 - smoothstep(3.0, GLITTER_HIGH, l.high)), l.colour])
+	return out
 
 
 func _new_pool() -> MeshInstance3D:

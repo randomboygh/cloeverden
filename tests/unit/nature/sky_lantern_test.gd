@@ -1,7 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## Sky lanterns (SkyLanterns, SkyLanternView; queue 2аг line 15): what may be let go and where, the way one flies by its
 ## shape and the wind, that rain brings it down, that one with a note comes down far off to be found and read, that those on
-## their way are kept in the save, and that the light under them is steady and as many as there are pools for it.
+## their way are kept in the save, and that the light under them is steady, never leaps between them and
+## is as much as there are lamps and pools for.
 
 const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 const SkyLanternView := preload("res://src/client/view/effects/sky_lantern_view.gd")
@@ -170,18 +171,34 @@ func _test_view() -> void:
 		view.update(0.05, w, clock, 0.0)
 	var pools: Array = view.list.filter(func(l: Dictionary) -> bool: return l.pool != null)
 	_check(pools.size() == SkyLanternView.POOLS and view._pools.size() == SkyLanternView.POOLS, "a pool for %d of them" % pools.size())
-	_check(view.get_children().all(func(c: Node) -> bool: return not c is Light3D), "with no lamp")
+	# So many have a lamp, each its own, which never leaps to another while its lantern is low.
+	var had := {}
+	for l: Dictionary in view.list:
+		if l.lamp != null:
+			had[l.lamp] = l.number
+	_check(had.size() == SkyLanternView.LAMPS and view._lamps.size() == SkyLanternView.LAMPS, "%d of them have a lamp" % had.size())
+	for i in 200:
+		view.update(0.05, w, clock, 0.0)
+		for l: Dictionary in view.list:
+			if l.lamp != null and had[l.lamp] != l.number:
+				_check(false, "a lamp stays with its lantern: %d, then %d" % [had[l.lamp], l.number])
+	_check(view._lamps.all(func(lamp: OmniLight3D) -> bool: return not lamp.shadow_enabled), "with no settings no shadow")
+	_check(view.glints().is_empty(), "nothing glitters over dry land")
 	view.clear()
 	view.add([BOX, Vector3(16.5, 3.0, 16.5) * WorldData.CELL, Vector2.ZERO, 3, "plants:dye_yellow", false])
 	var last := -1.0
 	for i in 400:
 		view.update(1.0 / 30.0, w, clock, 0.0)
 		var l: Dictionary = view.list[0]
-		var strong: float = l.pool.material_override.get_shader_parameter("light").x if l.pool != null and l.pool.visible else 0.0
+		var strong: float = l.lamp.light_energy if l.lamp != null else 0.0
 		if i > 30:
-			_check(absf(strong - last) < 0.01, "its light does not flicker: %.3f after %.3f" % [strong, last])
+			_check(absf(strong - last) < 0.02, "its light does not flicker: %.3f after %.3f" % [strong, last])
 		last = strong
 	_check(last > 0.02, "and is there: %.3f" % last)
+	view.add([BOX, Vector3(41.5, 3.0, 16.5) * WorldData.CELL, Vector2.ZERO, 3, "", false])
+	for i in 60:
+		view.update(1.0 / 30.0, w, clock, 0.0)
+	_check(view.glints().size() == 1 and view.glints()[0][1] > 0.3, "one over the pond glitters on it: %s" % [view.glints()])
 	view.update(SkyLanterns.BURNS, w, clock, 0.0)
 	view.update(0.1, w, clock, 0.0)
 	_check(view.list.is_empty() and not view._shown.visible, "burnt out, it is gone")

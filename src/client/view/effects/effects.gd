@@ -225,6 +225,7 @@ func _ready() -> void:
 	add_child(burning_shots)
 	burning_shots.setup(self)
 	lanterns = SkyLanternView.new()
+	lanterns.fx = self
 	add_child(lanterns)
 	windows.fire_full = FIRE_ENERGY
 

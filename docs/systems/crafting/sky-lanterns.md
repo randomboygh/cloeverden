@@ -21,11 +21,16 @@ by hand of 2 paper, a branch and a tallow candle at Crafting 5, all year round; 
   back as it does a bottle.
 - **The picture**: `src/client/view/effects/sky_lantern_view.gd` (`Effects.lanterns`): all in one MultiMesh, at most `MOST`,
   the pictures drawn by code (a shape a row, a lean a column) with the glow in them (`sky_lantern.gdshader`).
-- **The light under them** is no lamp: a pool, the faces of the ground's columns round it drawn once more with light added
-  (`lantern_pool.gdshader`), steps and cliffs and water too (there a streak towards the viewer). The user asked for a light that
-  does not flicker and is simple when there are many (2026-12-30): it is steady, costs only the points it lights, and only the
-  `POOLS` lowest have one, coming and going softly (`EASE`). By day there is none. A pool's mesh is laid anew as its lantern
-  comes over another column, one a frame.
+- **The light under them** is steady and never leaps from one lantern to another (the user's words on the first two films,
+  2026-12-30). The first `LAMPS` (4) that are low have a lamp of their own each, kept till the lantern is higher than `POOL_HIGH`
+  or out; the first lamp casts real shadows while the settings draw them and no fire or torch has one (`_cast`), and stands a
+  little nearer the viewer while the lantern is by the head, else the body would shade the ground all round. Up to `GLITTER`
+  lanterns over water glitter on it as a fire does (`glints`, taken by `WaterEffects._glints` into the places the fires leave),
+  each with a place it keeps.
+- **When there are more** the others have a pool of light instead of a lamp: the faces of the ground's columns round it drawn
+  once more with light added (`lantern_pool.gdshader`), cliffs and water too, at most `POOLS`, the lowest. A lamp that comes free
+  goes to one of them, the pool giving way to it softly (`bright`). A pool's mesh is laid anew as its lantern comes over
+  another column, one a frame, its columns read some a frame. By day there is no light on the ground.
 
 Tests: `tests/unit/nature/sky_lantern_test.gd`, the request in `security_test.gd`. Benchmark: «24 sky lanterns» of the night's
 novelties.
