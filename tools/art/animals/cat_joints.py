@@ -130,8 +130,8 @@ def side(build, coat, head, hinds, fores, sway=0.0, wave=0.0, hip=(0, 0), chest=
         ahead, up, turn = paw
         shift = b["far"] if far else 0
         # The shoulder blade goes ahead with the paw, and up over the back as the weight comes on it.
-        blade = 0.4 * (1 - min(1.0, abs(ahead) / b["stride"])) if up <= 0 else -0.2
-        top = chest[0] + shift * 0.6 + 0.22 * ahead * (0.7 if up <= 0 else 1), chest[1] - 0.2 - blade - (0.4 if far else 0)
+        blade = 0.15 * (1 - min(1.0, abs(ahead) / b["stride"])) if up <= 0 else -0.2
+        top = chest[0] + shift * 0.6 + 0.22 * ahead * (0.7 if up <= 0 else 1), chest[1] + 0.35 - blade - (0.4 if far else 0)
         toe = b["chest"][0] + 0.3 + shift + ahead, SOLE - 0.1 - up - (1 if far else 0)
         wrist = toe[0] - b["wrist"] * cos(radians(turn)), toe[1] - b["wrist"] * sin(radians(turn))
         elbow, wrist = bent(top, wrist, b["arm"], b["forearm"], -1)
@@ -158,7 +158,14 @@ def side(build, coat, head, hinds, fores, sway=0.0, wave=0.0, hip=(0, 0), chest=
     neck = limb([(chest[0] + 0.3, chest[1] - 0.6), (skull[0] + head[0] + 2.4, skull[1] + head[1] + 4.2)], (1.7, 1.6), ("l",))
     neck = {at: c for at, c in neck.items() if at not in body}
     # The near limbs are one with the body where they grow from it: only what is past it has an edge.
+    # A knee drawn up under the belly never comes out over the back.
+    back = {}
+    for x, y in body:
+        back[x] = min(y, back.get(x, y))
+    under = lambda cells: {(x, y): c for (x, y), c in cells.items() if y >= back.get(x, y)}
+    near_hind, near_fore = under(near_hind), under(near_fore)
     far = {**darker(hind(hinds[1], True)), **darker(fore(fores[1], True))}
+    far = under(far)
     past = lambda cells: {at: c for at, c in cells.items() if at not in body}
     return laid([(brush, False), (far, False), (past(near_hind), True), (past(near_fore), True), (neck, False), (body, False)]
         + [(over_belly({**near_hind, **near_fore}, body), False), (haunch(near_hind, body, hip), False), (face, False)] + [(put(p, *skull), False) for p in over])
@@ -258,9 +265,9 @@ def walk(b, t):
     turn = 2 * pi * t
     hinds = hind_step(b, t + 0.25), hind_step(b, t + 0.75)
     fores = fore_step(b, t), fore_step(b, t + 0.5)
-    rise = 0.45 * cos(2 * turn)
-    return dict(hinds=hinds, fores=fores, hip=(0.25 * sin(2 * turn), -rise), chest=(0.2 * cos(2 * turn), rise + 0.15),
-                sway=0.45 * cos(turn - 0.6), wave=0.35 * sin(turn), arch=0.15 + 0.3 * sin(2 * turn), look=(0.4 * sin(2 * turn), 0.6 - rise * 0.9),
+    rise = 0.16 * cos(2 * turn)
+    return dict(hinds=hinds, fores=fores, hip=(0.15 * sin(2 * turn), -rise), chest=(0.15 * cos(2 * turn), 0.4 * rise - 0.1),
+                sway=0.45 * cos(turn - 0.6), wave=0.35 * sin(turn), arch=0.06 + 0.04 * sin(2 * turn), look=(0.4 * sin(2 * turn), 0.6 - rise * 0.9),
                 tail=[a + g * sin(turn - i * 0.8) for i, (a, g) in enumerate(((140, 8), (122, 12), (105, 16), (95, 22), (115, 30)))])
 
 
