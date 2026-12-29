@@ -6,3 +6,5 @@ knobs of the humpback's head come from `WhaleModel.KNOBS`. What whales do in the
 
 Drawn as the game's other beasts are: a few flat tones in clusters, no dither and no soft shade. The light in steps, the outline and the glints are
 `shaders/whale.gdshader`.
+
+`python3 -I tools/art/whales/make_foam.py` makes `assets/whale_foam.png`, the tile of their froth (`shaders/whale_foam.gdshader`).

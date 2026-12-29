@@ -48,6 +48,8 @@ uniform float foot_cut = 0.0;
 // as far up the picture as theirs, which is as tall at any tilt of the camera, while the cut, the roofs and the fog take
 // it where it is.
 uniform float over_feet = 0.0;
+// The level of the water it falls into (world units): under it nothing of it is drawn.
+uniform float ends_at = -10000.0;
 
 // 1 for the drops that fall off roofs and crowns and the splashes of the rain (RainSplashes, a MultiMesh): each instance
 // runs through one drop again and again by game_time alone, so nothing of it is worked out a frame on the CPU. Its custom data:
@@ -186,7 +188,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (gone_above(foot_cut > 0.5 ? foot : world_pos) || COLOR.a < 0.02) {
+	if (gone_above(foot_cut > 0.5 ? foot : world_pos) || COLOR.a < 0.02 || world_pos.y < ends_at) {
 		discard;
 	}
 	if (behind < 0.0 && world_pos.y < column(floor(world_pos.xz / CELL)).b * 255.0 * CELL - 0.01) {

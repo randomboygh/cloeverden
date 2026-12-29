@@ -33,6 +33,9 @@ A course: where from, which way, how bent, the size, the pace, `acts` (`BREATH`,
   `tools/art/whales/`.
 - `src/client/view/effects/whale_view.gd` (`Effects.whales`) moves it, starts the foam, the blow and the spray (`whale_fx.gd`), the sounds and the wave that
   rocks the boats (`Boats.rock`; it only tilts them).
+- **The froth** is one flat sheet over the water about a whale (`shaders/whale_foam.gdshader`), told each frame where the body cuts the surface and
+  up to 48 spots of froth (`WhaleFx.lay`: the ring and the middle of a splash, the wake). Thick froth stands in lumps with a lit top and a blue foot, thin
+  froth opens into a lace; the tile it is laid by is made by `tools/art/whales/make_foam.py`. Water runs off the flukes' hind edge (`WhaleModel.fluke_at`).
 - **The camera** draws back by itself while one is near (`CameraRig.draw_back`: half as near at the most, `BACK_FAR`) and leans towards it (`lean`), and comes home a while
   after. What the player set stays as it is.
 

@@ -151,7 +151,8 @@ func _swim(one: Dictionary, delta: float) -> float:
 	var pts: PackedVector4Array = s.spine
 	var kind: Dictionary = WhaleModel.KINDS[c.kind]
 	var side := Vector3(-s.way.y, 0, s.way.x)
-	var cut := PackedVector3Array()
+	# Where its body cuts the surface (whale_foam.gdshader `body`).
+	var cut := PackedVector4Array()
 	var wet := PackedVector3Array()
 	var me: Vector3 = game.player.position
 	var near := INF
@@ -168,16 +169,17 @@ func _swim(one: Dictionary, delta: float) -> float:
 		low = low.min(p)
 		high = high.max(p)
 		var r: Vector4 = WhaleModel.ring_at(kind.rings, kind.length * i / (pts.size() - 1.0)) * PXU * c.size
-		if p.y + r.y > level and p.y - r.z < level and i > 0:
-			var half := sqrt(maxf(1.0 - pow(clampf((level - p.y) / maxf(r.y, r.z), -1.0, 1.0), 2.0), 0.0)) * r.x
-			# Between two nodes too, so the line of foam is closed.
-			for k in 4:
-				var at := Vector3(p.x, level, p.z).lerp(Vector3(pts[i - 1].x, level, pts[i - 1].z), k / 4.0)
-				for e: float in [-1.0, 1.0]:
-					cut.append(at + side * e * (half + 0.12))
-		elif p.y - r.z > level + 0.15 * c.size:
-			for k in 2:
-				wet.append(Vector3(p.x, p.y - r.z, p.z) + side * randf_range(-1.0, 1.0) * (r.x if i < 15 else 1.0 * c.size))
+		var half := 0.0
+		if p.y + r.y > level and p.y - r.z < level:
+			half = sqrt(maxf(1.0 - pow((level - p.y) / (r.y if level > p.y else r.z), 2.0), 0.0)) * r.x
+		cut.append(Vector4(p.x, p.z, half, lerpf(0.5, 0.75, float(i) / pts.size())))
+		if p.y - r.z > level + 0.15 * c.size and i < 11:
+			wet.append(Vector3(p.x, p.y - r.z, p.z) + side * randf_range(-0.6, 0.6) * r.x)
+	# Off the hind edge of its flukes, as they are held now.
+	for i in 14:
+		var tip := WhaleModel.fluke_at(c.kind, pts, s.way, s.fluke, c.size, randf_range(-1.0, 1.0))
+		if tip.y > level + 0.03 * c.size:
+			wet.append(tip)
 	var mat: ShaderMaterial = one.m.material_override
 	mat.set_shader_parameter("spine", pts)
 	mat.set_shader_parameter("heading", s.way)
@@ -187,7 +189,7 @@ func _swim(one: Dictionary, delta: float) -> float:
 	var wide: Vector3 = Vector3(2.5, 0.0, 2.5) * c.size + Vector3(1.0, 0.0, 1.0) * maxf(high.y - level, 0.0) * 1.5
 	one.m.custom_aabb = AABB(low - wide - Vector3(0, 20, 0), high - low + wide * 2.0 + Vector3(0, 60, 0))
 	one.m.visible = near < INF
-	one.fx.follow(cut, wet)
+	one.fx.follow(cut, wet, level, delta)
 	var leaps := _acts(one, pts, s, level)
 	_blows(one, pts, s, level, leaps, delta)
 	return near

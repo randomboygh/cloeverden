@@ -162,6 +162,32 @@ static func hole_at(kind: String, spine: PackedVector4Array, way: Vector2, size:
 	return a.lerp(b, k - i) + (right * p.x + right.cross(ahead) * p.y) * size / 16.0
 
 
+## Where the hind edge of its flukes is now, `f` of the way from the tail's middle to a tip (below 0 its left one); `fluke` as WhaleMoves.state
+## tells it. The same way as whale.gdshader bends it.
+static func fluke_at(kind: String, spine: PackedVector4Array, way: Vector2, fluke: Vector2, size: float, f: float) -> Vector3:
+	var k: Dictionary = KINDS[kind]
+	var d: Array = k.fluke
+	var root: float = d[0] + 3.0
+	var at := Vector2(fluke.y * f * f, _trail(d, absf(f)) - root).rotated(fluke.x)
+	var z := at.y + root
+	var n := spine.size() - 1
+	var g := clampf(z / k.length, 0.0, 1.0) * n
+	var i := mini(int(g), n - 1)
+	var from := spine[i]
+	var to := spine[i + 1]
+	var ahead := Vector3(from.x - to.x, from.y - to.y, from.z - to.z).normalized()
+	var right := Vector3(-way.y, 0.0, way.x)
+	right = (right - ahead * right.dot(ahead)).normalized()
+	var p := from.lerp(to, g - i)
+	var turned := Vector2(f * d[1], at.x).rotated(p.w)
+	return Vector3(p.x, p.y, p.z) + (right * turned.x + right.cross(ahead) * turned.y - ahead * maxf(z - k.length, 0.0)) * size / 16.0
+
+
+## How far from the snout the flukes' hind edge is, `f` of the way to a tip.
+static func _trail(d: Array, f: float) -> float:
+	return d[0] + 9.0 + d[2] * sin(minf(f * 2.4, 1.0) * PI * 0.5) - 1.2 * sin(f * PI) + 1.6 * f * f
+
+
 ## `part` as whale.gdshader's UV2.
 func _put(p: Vector3, n: Vector3, uv: Vector2, part := Vector2.ZERO) -> int:
 	_v.append(p)
@@ -377,7 +403,7 @@ func _fluke(k: Dictionary, side: float) -> void:
 		var f := a / (rows - 1.0)
 		var x: float = side * f * d[1]
 		var lead: float = d[0] + 11.0 * pow(f, 1.25)
-		var trail: float = d[0] + 9.0 + d[2] * sin(minf(f * 2.4, 1.0) * PI * 0.5) - 1.2 * sin(f * PI) + 1.6 * f * f
+		var trail := _trail(d, f)
 		# The aft edge is ragged, as an old whale's is.
 		trail += 0.5 * sin(a * 1.9) * sin(a * 0.7 + 1.0) * sin(f * PI)
 		fore.append(Vector3(x, 0.0, lead))

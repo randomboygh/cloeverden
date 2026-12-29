@@ -82,6 +82,7 @@ func run() -> void:
 	_test_record()
 	_test_saved()
 	_test_moves()
+	_test_flukes()
 	_test_scent()
 	_test_incense()
 
@@ -312,6 +313,20 @@ func _test_moves() -> void:
 
 
 ## The perfume: rubbed on it hides one from a beast that hunts, till it wears off.
+## Where the water runs off its flukes: their hind edge, wherever the tail is held.
+func _test_flukes() -> void:
+	var spine := PackedVector4Array()
+	for i in 17:
+		spine.append(Vector4(-i, 5.0, 0.0, 0.0))
+	var long: float = WhaleModel.KINDS.humpback.length / 16.0
+	var middle := WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2.ZERO, 1.0, 0.0)
+	_check(absf(middle.x + 16.0) < 0.5 and absf(middle.y - 5.0) < 0.001 and absf(middle.z) < 0.001, "the middle of a level tail is at its end (%s)" % middle)
+	var right := WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2.ZERO, 1.0, 1.0)
+	var left := WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2.ZERO, 1.0, -1.0)
+	_check(right.z > 1.0 and absf(right.z + left.z) < 0.001 and right.z < long, "its tips lie as far out on both sides (%s, %s)" % [left, right])
+	_check(WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2(-0.9, 0.0), 1.0, 0.5).y > 5.1, "flukes turned up have their edge over the tail")
+
+
 func _test_scent() -> void:
 	var id := ""
 	for i: String in Items.IDS:
