@@ -70,7 +70,7 @@ var _kept_stale := true
 func _init(g) -> void:
 	game = g
 	_kept.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_kept.extra_cull_margin = 16.0
+	_kept.extra_cull_margin = PixelView.CULL_ANYWHERE
 	_kept.visible = false
 	add_child(_kept)
 

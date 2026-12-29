@@ -103,7 +103,7 @@ func _emitter(amount: int, lifetime: float, size: Vector2, brightness: float) ->
 	mat.set_shader_parameter("sky_only", 1.0)
 	quad.material = mat
 	p.mesh = quad
-	p.extra_cull_margin = 32.0
+	p.extra_cull_margin = PixelView.CULL_ANYWHERE
 	# Pixel specks throw no shadow worth a pass of the sun's or a fire's.
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)

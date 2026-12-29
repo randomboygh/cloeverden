@@ -67,7 +67,7 @@ var _mat := ShaderMaterial.new()
 func _init() -> void:
 	top_level = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	extra_cull_margin = 16.0
+	extra_cull_margin = PixelView.CULL_ANYWHERE
 	_mat.shader = ParticleShader
 	# Over the fish that bites and the splashes.
 	_mat.render_priority = 3
