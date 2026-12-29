@@ -77,8 +77,6 @@ var _legend_grid: GridContainer
 var _plain_choices := choices
 ## The column of the pages made anew each time they show.
 var _plain: VBoxContainer
-## The benchmark's: false builds every section anew each time it shows, as before optimization row 18.
-var keep := true
 ## The rows, as the tests read them.
 var shown_rows: Array[Dictionary]:
 	get:
@@ -275,10 +273,6 @@ func _fill() -> void:
 	var key := "%s/%s" % [which, sections.get(which, "")]
 	var rows: Array = section_rows(sections[which]) if PAGES.has(which) and not which in SHARED_TABS else []
 	var shape := _shape(rows) if PAGES.has(which) and not which in SHARED_TABS else []
-	if not keep:
-		for e: Dictionary in _kept.values():
-			e.list.queue_free()
-		_kept.clear()
 	var kept: Dictionary = _kept.get(key, {})
 	var reuse: bool = not kept.is_empty() and kept.shape == shape and kept.lang == Lang.code
 	if not kept.is_empty() and not reuse:

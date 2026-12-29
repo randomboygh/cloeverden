@@ -107,8 +107,7 @@ var _took_ms := 0
 var _begun_at := 0
 ## current.json names this world (written by this save once, or by switch_world and replace_world for another).
 var _current_kept := false
-## Saves a step a frame where a worker thread could write them, for the benchmark to set against (Benchmark «autosave,
-## without its worker thread»): the way of optimization row 9, the browser's way still.
+## Saves a step a frame where a worker thread could write them, as a browser does (optimization row 9): the tests' switch.
 var no_thread := false
 ## The benchmark's autosave case (bench_start): {"saves", "worst" (µs, the slowest frame of a save's work)}, null
 ## when not timed.
@@ -463,15 +462,13 @@ func own_parts() -> Dictionary:
 
 ## Saves the world played (the benchmark's, never saved otherwise) into folder `dir`, made anew, as saves go while
 ## playing, the next begun as soon as one ends, each with the chunks round the player and the map's region under them
-## changed (as a walk changes them); with `inline` a step a frame, not by a worker thread (no_thread). bench_stop puts
-## it back.
-func bench_start(dir: String, inline: bool) -> void:
+## changed (as a walk changes them). bench_stop puts it back.
+func bench_start(dir: String) -> void:
 	settle()
 	WorldStore.erase_dir(dir)
 	store = WorldStore.new(dir)
 	has_save = false
 	_current_kept = true
-	no_thread = inline
 	_saves = 0
 	_clock = INTERVAL
 	_bench = {"saves": 0, "worst": 0}
@@ -487,7 +484,6 @@ func bench_stop() -> Dictionary:
 	out = {"saves": _bench.saves, "worst": _bench.worst / 1000.0}
 	_bench = null
 	active = false
-	no_thread = false
 	WorldStore.erase_dir(store.dir)
 	store = null
 	has_save = false

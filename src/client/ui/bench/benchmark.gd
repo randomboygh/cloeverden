@@ -362,26 +362,26 @@ func _run() -> void:
 		elif c.get("windows", false):
 			_window_at = 0
 			_window_last = 0
-			r = await _measure("", false, c.get("ms", WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS), _window_step)
+			r = await _measure("", c.get("ms", WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS), _window_step)
 			if not r.get("switches", {}).is_empty():
 				r.switches.what = "window steps"
 		elif c.get("turning", false):
 			_turn_at = 0
 			_turn_last = 0
-			r = await _measure("", false, -1, _turn_step)
+			r = await _measure("", -1, _turn_step)
 			game.view.reset_turn()
 			if not r.get("switches", {}).is_empty():
 				r.switches.what = "camera steps"
 		elif c.get("dig", false):
 			_to_dig = _tops_to_dig()
 			_dug_at = 0
-			r = await _measure("", false, -1, _dig)
+			r = await _measure("", -1, _dig)
 			_fill_dug()
 		elif by_turns:
 			r = await _by_turns(c)
 		else:
 			if c.get("autosave", false):
-				game.save.bench_start(SAVE_DIR, false)
+				game.save.bench_start(SAVE_DIR)
 			r = await _measure(c.get("switch", ""))
 		var budget := " · budget %.1f ms" % (_budgets[0] / 1000.0 / maxi(1, _budgets[1]))
 		r.name = c.name

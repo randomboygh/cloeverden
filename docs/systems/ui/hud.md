@@ -746,8 +746,7 @@ its slots (`most_in`: in as many slots, what there are more of) and a tip on the
   whether one is in sight (the dear part) is asked as the view turns or after `SIGHT_MSEC`, and nothing is drawn anew while
   nothing moved.
 
-Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`; the
-benchmark's case «novelties, day: pins over the chests» (`Hud.hold_pins`: a pin over every thing of the place).
+Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`.
 
 **What is searched for in the bag, in the world** (decision 236, backlog 2у item 6; the user's picks of 2026-12-25): while
 something is typed into the bag's «Search», every storage on the screen that holds it glows and has a pin of its own, the
@@ -769,7 +768,7 @@ other pins gone (`StoreSeek`, `store_seek.gd`: what is looked for and for how lo
   finger as things are taken out.
 
 Tested in `chest_marks_test.gd`, `store_types_test.gd` and `save_test.gd` (`_search_lights`); review shots `chest-search`,
-`chest-search-list`, `chest-search-walls`; the benchmark's case «novelties, day: storages found glow» (`Hud.hold_pins` with
+`chest-search-list`, `chest-search-walls`; the benchmark's novelty «storages found glow» (`Hud.hold_pins` with
 `glow`: round every thing of the place).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
