@@ -147,15 +147,17 @@ func _marks(common: String, land: String) -> void:
 	_check(ContentSchema.SCHEMAS.materials.marks.values == Mat.MARKS and Mat.MARKS.size() <= roundi(_number(land, "MARKS_SNOWFALL")),
 		"the kinds of marks a material may name")
 	_check(ContentSchema.SCHEMAS.biomes.marks.values == Biomes.MARKS, "the kinds of marks a land may strew")
-	# The picture: the walls' layers, the kinds of ground, the ores, the snowfall and the beds, the boards, the lands.
+	# The picture: the walls' layers, the kinds of ground, the ores, the snowfall and the beds, the boards, the lands, the slabs' tops.
 	var tall := roundi(_number(land, "MARKS_TALL"))
 	var ores := Mat.MARKS.find("copper")
 	var drawn := Vector2i(PixelTextures.TILE * PixelTextures.TILES, 16 + tall * (ores - 1)
-		+ roundi(_number(land, "ORES") * _number(land, "ORE_TALL")) + tall * 2 + 16 + tall * (Biomes.MARKS.size() - 1))
+		+ roundi(_number(land, "ORES") * _number(land, "ORE_TALL")) + tall * 2 + 16 + tall * (Biomes.MARKS.size() - 1) + 32)
 	var picture := Content.picture(PixelTextures.MARKS_PICTURE)
 	_check(picture != null and picture.get_size() == drawn and drawn.y == PixelTextures.TILE * PixelTextures.MARKS_ROWS,
 		"the picture of the marks has rows for every kind: %s" % drawn)
 	_check(ContentSchema.SCHEMAS.materials.wear.values == Mat.WEARS, "the kinds of wear a material may name")
+	for kind: String in ["wood", "tile", "stone", "lime", "metal", "block"]:
+		_pair(land, "WEAR_" + kind.to_upper(), Mat.WEARS.find(kind), "the wear of %s" % kind)
 	_pair(land, "WEAR_SHIFT", Mat.WEAR_SHIFT, "the bits of a material's kind of wear")
 	_pair(land, "WEAR_HIGH", Mat.WEAR_HIGH, "the third bit of its kind of wear")
 	for kind in range(1, Mat.WEARS.size()):
