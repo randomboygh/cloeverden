@@ -15,7 +15,7 @@ extends "res://src/shared/world/land_base.gd"
 ## the floor of a descent into the caves plus one (0 for none) and the top of the
 ## rubble round it in the halls it passes plus one, by _grottos the floor of a grotto
 ## plus one (0 for none) and the top of its vault; `climb` is how many levels a river
-## there would have climbed up a mountain (see _river_level), for Currents.
+## there would have climbed up a mountain (see _river_level).
 func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 	var count := w * h
 	var lay := {"x0": x0, "z0": z0, "w": w, "h": h, "step": step, "grids": []}
