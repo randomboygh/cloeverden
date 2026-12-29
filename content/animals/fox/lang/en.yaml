@@ -6,6 +6,7 @@
 
 # content/animals/fox/data/creatures.yaml
 "[animals.creatures.fox]": "Fox"
+"[animals.creatures.fox_cub]": "Fox cub"
 
 # content/animals/fox/data/sounds.yaml
 "[animals.sounds.fox]": "Fox bark"

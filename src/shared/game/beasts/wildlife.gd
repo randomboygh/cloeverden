@@ -322,7 +322,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				return
 			# One that swims swims away, and takes off only from a threat close by or
 			# when it is out of the water.
-			if not spec.swims or threat_d < sight * SWIM_SCARE or water_top(a.pos.x, a.pos.z) == -INF:
+			# Unhurt, one with young by it swims or runs with them.
+			if (not spec.swims or threat_d < sight * SWIM_SCARE or water_top(a.pos.x, a.pos.z) == -INF) and (a.hurt > 0.0 or not _guards(a)):
 				var reach := minf(FLIGHT_AWAY, spec.flight * CELL)
 				_take_off(a, spec, a.pos + away.normalized() * reach, reach * 0.3)
 			if a.flying or not spec.swims:
@@ -419,7 +420,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.dip_to = lead.dip_to
 		return
 	if spec.flies:
-		if a.flock == 0 and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims or spec.fishes else 1.0):
+		if a.flock == 0 and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims or spec.fishes else 1.0) and not _guards(a):
 			_take_off(a, spec, a.pos, spec.flight * CELL)
 			return
 		if not spec.ashore:

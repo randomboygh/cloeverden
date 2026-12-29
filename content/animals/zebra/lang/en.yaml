@@ -6,6 +6,7 @@
 
 # content/animals/zebra/data/creatures.yaml
 "[animals.creatures.zebra]": "Zebra"
+"[animals.creatures.zebra_foal]": "Zebra foal"
 
 # content/animals/zebra/data/sounds.yaml
 "[animals.sounds.zebra]": "Zebra: a bark"

@@ -46,3 +46,40 @@
   trap_days: 2
   den: marmot_burrow
   winters: true
+  young: marmot_pup
+  litter: [2, 4]
+# Its pup: born in spring (the marmot's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. At the whistle it runs home with the rest (`sentry`).
+- id: marmot_pup
+  title: "[animals.creatures.marmot_pup]"
+  mass: 1.5
+  diet: [plants]
+  speed: 4.6
+  sight: 9
+  human_wariness: 0.9
+  active: day
+  count: 0
+  sprite: marmot_pup
+  frames: 57
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.35
+  breathes: true
+  kneel: 2
+  bow: 2
+  sentry: true
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:alpine_meadow, biomes:plateau]
+  alarm: marmot_whistle
+  health: 3
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  grows_to: [marmot]

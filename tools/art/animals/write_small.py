@@ -33,7 +33,7 @@ OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
     "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
-    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven", "dog_pup": "dog", "sow": "pig", "hog": "pig", "pigling": "pig",
+    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven", "dog_pup": "dog", "duckling": "duck", "ostrich_chick": "ostrich", "sow": "pig", "hog": "pig", "pigling": "pig",
 }
 FLOCKS = list(flight_birds.FLOCKS)
 RUN = ["%s_%s" % (look, kind) for kind in small_fish.RUN for look in ("spawning", "roe")]
@@ -246,7 +246,8 @@ def drawn(name):
         both = sheet(land_bird(name) + catch())
         return both.crop((0, 0, both.width, both.height // 2))
     if name in small_birds.BIRDS:
-        return sheet(land_bird(name))
+        # The drake, then the duck.
+        return sheet(land_bird(name) + (land_bird("duck_hen") if name == "duck" else []))
     if name == "butterfly":
         return sheet([standing(small_fish.build(name)[0], inks.of(name, ""))])
     return sheet(fish(name) if name in FISH else beast(name))
@@ -285,7 +286,7 @@ def sheet_columns(name):
 
 def main():
     names = ["horse_tack", "donkey_tack", "raven_catch"] + list(small_moves.COLUMNS) + [name + "_flight" for name in FLOCKS] + list(small_birds.BIRDS) + FISH
-    names = [name for name in names + ["butterfly"] if name != "milked"]
+    names = [name for name in names + ["butterfly"] if name not in ("milked", "duck_hen")]
     for name in sys.argv[1:] or names:
         kind = name.replace("_flight", "")
         bundle = "flocks" if kind in FLOCKS else "fish" if name in FISH and name not in ("perch", "cave_fish") else BUNDLES.get(name, name)

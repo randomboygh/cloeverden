@@ -46,3 +46,40 @@
   trap_bait: [plants:apple, plants:carrot, plants:grain]
   trap_days: 3
   tears_days: 0.5
+  young: gazelle_fawn
+  litter: [1, 2]
+# Its fawn: born in spring (the gazelle's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. She runs with it, no faster than it can.
+- id: gazelle_fawn
+  title: "[animals.creatures.gazelle_fawn]"
+  mass: 8
+  diet: [plants]
+  speed: 6.0
+  sight: 10
+  human_wariness: 0.9
+  active: day
+  count: 0
+  sprite: gazelle_fawn
+  frames: 60
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [18, 3]
+  views: 3
+  stride: 0.7
+  breathes: true
+  kneel: 2
+  bow: 5
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna]
+  calls: gazelle
+  alarm: gazelle
+  health: 6
+  coat: fur
+  track: hoof
+  carcass: small_carcass
+  grows_to: [gazelle]

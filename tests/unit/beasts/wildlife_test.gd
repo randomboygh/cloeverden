@@ -423,7 +423,8 @@ func _test_escorts(w: WorldData) -> void:
 	for i in 30:
 		life.animals.clear()
 		life._spawn_group(kinds[0], 1 << 20, Rect2i(16, 16, 40, 40), 0.0)
-		var hens := life.count(kinds[0])
+		# A chick may take the place of a hen (`wild_young`).
+		var hens := life.count(kinds[0]) + life.count("animals:chick")
 		var roosters: Array = life.animals.filter(func(a) -> bool: return a.kind == kinds[1])
 		if life.animals.is_empty():
 			continue

@@ -34,9 +34,46 @@
   flock: [1, 2]
   biomes: [biomes:desert, biomes:rocky_desert]
   den: fennec_den
+  young: fennec_cub
+  litter: [2, 3]
   calls: fennec
   alarm: fennec
   health: 4
   coat: fur
   track: small_paw
   carcass: small_carcass
+# Its cub: born in spring (the fennec's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. She takes them away from people rather than fight for them.
+- id: fennec_cub
+  title: "[animals.creatures.fennec_cub]"
+  mass: 0.6
+  diet: [plants, meat]
+  speed: 4.8
+  sight: 9
+  human_wariness: 0.8
+  active: night
+  count: 0
+  sprite: fennec_cub
+  frames: 57
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.42
+  breathes: true
+  kneel: 2
+  bow: 2
+  waters: false
+  biomes: [biomes:desert, biomes:rocky_desert]
+  calls: fennec
+  alarm: fennec
+  health: 2
+  coat: fur
+  track: small_paw
+  carcass: small_carcass
+  grows_to: [fennec]

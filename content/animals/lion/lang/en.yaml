@@ -6,7 +6,9 @@
 
 # content/animals/lion/data/creatures.yaml
 "[animals.creatures.lion]": "Lion"
+"[animals.creatures.lion_cub]": "Lion cub"
 
 # content/animals/lion/data/sounds.yaml
 "[animals.sounds.lion]": "Lion: a roar"
 "[animals.sounds.lion_growl]": "Lion: a growl"
+"[animals.sounds.lion_cub]": "Lion cub: a mew"

@@ -3,7 +3,7 @@
 # Both flies and swims (flies, swims), comes ashore (ashore): swims and wanders by the water, swims away from
 # a threat, and takes off only if it is close, and flies low and not far (flight).
 # The picture, sprites/creatures/<sprite>.png of this bundle, is drawn by tools/art/animals/write_small.py
-# from parts as letters: rows for the side, the front and the back, in each sitting, the wing beat (walk:
+# from parts as letters: rows for the side, the front and the back, once for the drake and once for the duck (`breeds`), in each sitting, the wing beat (walk:
 # the frames a flyer plays in the air), standing about (`bow`, `graze`), the walk (and the swim) on the ground (hop
 # with walks: steps, not hops), and one frame of death (no hurt frames: a struck one flashes red); killed,
 # it lies on its death frame till its carcass is taken.
@@ -22,6 +22,9 @@
   brood: 3
   sprite: duck
   frames: 33
+  breeds: [drake, duck_hen]
+  wild_breeds:
+    - {breed: duck_hen, share: 0.5}
   walk: 12
   hop: 8
   walks: true
@@ -44,3 +47,37 @@
   trap_in: tools:snare
   trap_bait: [plants:grain, plants:flatbread]
   trap_days: 3
+  young: duckling
+  litter: [3, 5]
+  mother: duck_hen
+# Its duckling: born in spring (the duck's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. It swims and walks but does not fly yet, and its mother does not fly off from it.
+- id: duckling
+  title: "[animals.creatures.duckling]"
+  mass: 0.15
+  diet: [plants]
+  speed: 3.6
+  sight: 8
+  human_wariness: 0.7
+  active: day
+  count: 0
+  sprite: duckling
+  frames: 32
+  walk: 8
+  sit: 1
+  run: 8
+  kneel: 2
+  death: 6
+  idle_anim: true
+  views: 3
+  stride: 0.35
+  graze: [11, 2]
+  bow: 2
+  swims: true
+  ashore: true
+  calls: duckling
+  alarm: duckling
+  health: 1
+  coat: feathers
+  carcass: small_carcass
+  grows_to: [duck]

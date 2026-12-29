@@ -54,3 +54,42 @@
   trap_bait: [plants:apple, plants:carrot, plants:grain]
   trap_days: 4
   tears_days: 0.3
+  young: ibex_kid
+  litter: [1, 2]
+  mother: ibex_nanny
+# Its kid: born in spring (the ibex's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. It goes up the ledges after its mother (`step_cells`).
+- id: ibex_kid
+  title: "[animals.creatures.ibex_kid]"
+  mass: 10
+  diet: [plants]
+  speed: 5.2
+  sight: 10
+  human_wariness: 0.8
+  active: day
+  count: 0
+  sprite: ibex_kid
+  frames: 60
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [18, 3]
+  views: 3
+  stride: 0.6
+  breathes: true
+  kneel: 2
+  bow: 5
+  step_cells: 3
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:rock]
+  calls: ibex
+  alarm: ibex_snort
+  health: 7
+  coat: fur
+  track: hoof
+  carcass: small_carcass
+  grows_to: [ibex]

@@ -40,6 +40,7 @@
   bow: 2
   breeds: [wild, red, white, black, speckled]
   flock: [3, 5]
+  wild_young: 0.25
   roost: coop
   biomes: [biomes:jungle]
   strays_to: [biomes:meadow]
@@ -121,7 +122,7 @@
   dung_days: 2
   trapped: live_rooster
   trap_days: 6
-# Yellow whatever breed it grows up into (`breeds` keeps which): none lives in the wild, they hatch in a yard.
+# Yellow whatever breed it grows up into (`breeds` keeps which): they hatch in a yard, and now and then one goes with a wild flock (the hen's `wild_young`).
 - id: chick
   title: "[animals.creatures.chick]"
   mass: 0.2
@@ -144,6 +145,9 @@
   graze: [11, 2]
   bow: 2
   breeds: [wild, red, white, black, speckled]
+  biomes: [biomes:jungle]
+  strays_to: [biomes:meadow]
+  strays: 0.1
   roost: coop
   calls: chick
   alarm: chick

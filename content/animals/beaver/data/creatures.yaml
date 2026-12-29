@@ -47,3 +47,40 @@
   carcass: small_carcass
   den: beaver_lodge
   winters: true
+  young: beaver_kit
+  litter: [1, 3]
+# Its kit: born in spring (the beaver's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. It swims after its mother.
+- id: beaver_kit
+  title: "[animals.creatures.beaver_kit]"
+  mass: 5
+  diet: [plants]
+  speed: 3.0
+  sight: 7
+  human_wariness: 0.7
+  active: any
+  count: 0
+  sprite: beaver_kit
+  frames: 57
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  views: 3
+  stride: 0.42
+  breathes: true
+  kneel: 2
+  bow: 2
+  swims: true
+  ashore: true
+  basks: 0.45
+  biomes: [biomes:swamp, biomes:floodplain]
+  alarm: beaver_slap
+  health: 6
+  coat: fur
+  carcass: small_carcass
+  grows_to: [beaver]

@@ -152,6 +152,11 @@ func _follow(a: Animal, spec: Dictionary, lead: Animal) -> void:
 		a.target = at + Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)) * near
 
 
+## The speed `speed` of `a` as it runs with its young (WildlifeFight).
+func _with_young(_a: Animal, speed: float) -> float:
+	return speed
+
+
 ## Sends flyer `a` into the air to a place within `reach` of `around` (see _place),
 ## or nearer itself when there is none there; it stays when there is none at all.
 func _take_off(a: Animal, spec: Dictionary, around: Vector3, reach: float) -> void:
@@ -359,6 +364,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		a.wind = maxf(0.0, a.wind - delta)
 	else:
 		a.wind = minf(stamina(spec), a.wind + delta * BREATHE)
+	if a.state == "flee" and not a.litter.is_empty():
+		speed = _with_young(a, speed)
 	if a.wind <= 0.0:
 		speed *= TIRED
 	if a.limps:

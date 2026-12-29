@@ -6,6 +6,8 @@
 
 # content/animals/duck/data/creatures.yaml
 "[animals.creatures.duck]": "Утка"
+"[animals.creatures.duckling]": "Утёнок"
 
 # content/animals/duck/data/sounds.yaml
 "[animals.sounds.duck]": "Кряканье"
+"[animals.sounds.duckling]": "Утёнок: писк"

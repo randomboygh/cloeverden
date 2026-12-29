@@ -6,6 +6,7 @@
 
 # content/animals/ostrich/data/creatures.yaml
 "[animals.creatures.ostrich]": "Страус"
+"[animals.creatures.ostrich_chick]": "Страусёнок"
 
 # content/animals/ostrich/data/items.yaml
 "[animals.items.ostrich_nest]": "Гнездо страуса"
@@ -23,3 +24,4 @@
 # content/animals/ostrich/data/sounds.yaml
 "[animals.sounds.ostrich]": "Страус: уханье"
 "[animals.sounds.ostrich_hiss]": "Страус: шипение"
+"[animals.sounds.ostrich_chick]": "Страусёнок: писк"

@@ -1437,6 +1437,117 @@ BEASTS["chick"] = chick
 BARE["chick"] = "yY"
 
 
+def duckling(_breed):
+    """A yellow ball with a dark crown and back and a flat bill."""
+    side = (
+        [part(1, 5, "o.o")],
+        [
+            part(0, 0, """
+...dd..
+...Bey.
+...BBYy
+BdddBB.
+.BBBB..
+""")
+        ],
+        [],
+        [],
+    )
+    front = (
+        [part(1, 5, "o.o")],
+        [
+            part(0, 0, """
+.ddd.
+.eBe.
+.yYy.
+BBBBB
+.BBB.
+""")
+        ],
+        [],
+        [],
+    )
+    back = (
+        [part(1, 5, "o.o")],
+        [
+            part(0, 0, """
+.ddd.
+.ddd.
+.BdB.
+BdddB
+.BBB.
+""")
+        ],
+        [],
+        [],
+    )
+    return side, front, back
+
+
+BEASTS["duckling"] = duckling
+BARE["duckling"] = "o"
+
+
+def ostrich_chick(_breed):
+    """A ball of dry grass with dark specks on long legs, its neck not yet bare."""
+    side = (
+        [part(2, 8, "q.q\nq.q\nqqqq")],
+        [
+            part(0, 0, """
+.....dd..
+.....peoo
+.....pp..
+.....pp..
+..dsdpp..
+sdssdsp..
+dssdsss..
+.wsswww..
+""")
+        ],
+        [],
+        [],
+    )
+    front = (
+        [part(1, 8, "q...q\nq...q\nq...q")],
+        [
+            part(0, 0, """
+..ddd..
+..epe..
+..poo..
+..ppp..
+.sdpds.
+sdsssds
+ssdsdss
+.wwwww.
+""")
+        ],
+        [],
+        [],
+    )
+    back = (
+        [part(1, 8, "q...q\nq...q\nq...q")],
+        [
+            part(0, 0, """
+..ddd..
+..ddd..
+..pdp..
+..ppp..
+.dspsd.
+sdsdsds
+dssdssd
+.sdsds.
+""")
+        ],
+        [],
+        [],
+    )
+    return side, front, back
+
+
+BEASTS["ostrich_chick"] = ostrich_chick
+BARE["ostrich_chick"] = "q"
+
+
 def goose(breed):
     body = part(0, 4, """
 ....dddddd..

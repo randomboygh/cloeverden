@@ -400,7 +400,8 @@ func _creature_card(id: String) -> void:
 		_note(Lang.f("[book_flies_over_s]", [lands]) if lands != "" else "[book_flies_over_every_land]")
 		_note(Lang.f("[book_season_s]", [", ".join(flights.map(func(r: Dictionary) -> String: return Lang.t(SEASON_WORDS[r.season])))]))
 	if AiRules.BORN.has(id):
-		_note("[book_born_in_spring]")
+		# Its mother keeps people off it, or runs from them with it.
+		_note("[book_born_in_spring]" if AiRules.SPECIES[AiRules.BORN[id]].bite > 0.0 else "[book_born_in_spring_shy]")
 	if Items.has(spec.get("den", "")):
 		_note(Lang.f("[book_sleeps_in_s]", [Items.title(spec.den)]))
 		if spec.get("winters", false):
