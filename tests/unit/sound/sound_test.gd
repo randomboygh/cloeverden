@@ -5,12 +5,14 @@ const SoundScript := preload("res://src/client/audio/sound.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const Score := preload("res://src/client/audio/music_score.gd")
+const CaveEcho := preload("res://src/client/audio/cave_echo.gd")
 const Voices := preload("res://src/client/audio/voices.gd")
 
 
 func run() -> void:
 	_test_sound()
 	_test_cry()
+	_test_echo()
 
 
 ## What the voices ask of the game's sound and its drawing of the animals (_test_cry): what was heard, who
@@ -291,4 +293,64 @@ func _test_sound() -> void:
 	# Moments by the setting: «rarely» plays the big ones only, «often» all.
 	_check(int(themes.aurora.tier) == 0 and int(themes.sunset.tier) == 1 and int(themes.skate.tier) == 2,
 		"each moment plays from its setting on")
+	s.free()
+
+
+## Rock all through but for a round cave `half` cells to each wall, on levels 5 to 9; `natural` as nature made it.
+class Rock:
+	var half := 4
+	var natural := true
+	var size_y := 20
+
+	func is_solid(x: int, y: int, z: int) -> bool:
+		return y < 5 or y > 9 or Vector2(x, z).length() >= half
+
+	func get_cell(x: int, y: int, z: int) -> int:
+		return Mat.STONE if is_solid(x, y, z) else Mat.AIR
+
+	func is_natural(_x: int, _y: int, _z: int) -> bool:
+		return natural
+
+
+class Walker:
+	var position := Vector3(0.1, 2.5, 0.1)
+
+	func level() -> int:
+		return 5
+
+
+## A sound of the world echoes in a cave, shortly in a grotto and long in a hall, not in a house nor under the sky; the
+## buses of both have the engine's effects that tools/web_echo.js makes again in a browser.
+func _test_echo() -> void:
+	for name: String in [CaveEcho.GROTTO, CaveEcho.HALL]:
+		var i := AudioServer.get_bus_index(name)
+		var repeats: AudioEffectDelay = AudioServer.get_bus_effect(i, 0)
+		var rumble: AudioEffectReverb = AudioServer.get_bus_effect(i, 1)
+		_check(repeats.feedback_active and not repeats.tap1_active and not repeats.tap2_active and repeats.dry == 1.0
+			and rumble.dry == 1.0 and rumble.wet > 0.0 and rumble.wet < 0.3, "the bus %s echoes, the sound itself as loud as ever" % name)
+	var rock := Rock.new()
+	var chunks := {"indoor": true}
+	var echo := CaveEcho.new({"chunks": chunks, "world": rock, "player": Walker.new()})
+	var s := SoundScript.new(null)
+	_check(s.echo_bus("Sounds") == "Sounds", "with no world nothing echoes")
+	s.echo = echo
+	echo.update()
+	_check(echo.bus == CaveEcho.GROTTO and s.echo_bus("Sounds") == CaveEcho.GROTTO and s.echo_bus("Nature") == CaveEcho.GROTTO,
+		"a grotto echoes shortly, a beast's voice too")
+	rock.half = 10
+	echo.update()
+	_check(echo.bus == CaveEcho.GROTTO, "the walls are not looked for anew on the same spot")
+	echo.game.player.position.x += 1.0
+	echo.update()
+	_check(echo.bus == CaveEcho.HALL, "a hall echoes long")
+	_check(CaveEcho.bus_for(6.0, CaveEcho.HALL) == CaveEcho.HALL and CaveEcho.bus_for(6.0, CaveEcho.GROTTO) == CaveEcho.GROTTO,
+		"between the two the echo stays as it was")
+	rock.natural = false
+	echo.update()
+	_check(echo.bus == "" and s.echo_bus("Sounds") == "Sounds", "a house does not echo")
+	rock.natural = true
+	echo.update()
+	chunks.indoor = false
+	echo.update()
+	_check(echo.bus == "", "nor does the open air")
 	s.free()
