@@ -1445,10 +1445,11 @@ func has_thing(t: Dictionary) -> bool:
 	return things.has(t)
 
 
-## Whether thing `e` itself still stands (the index at its cell holds it; has_thing goes
+## Whether thing or light `e` itself still stands (the index at its cell holds it; has_thing goes
 ## over every thing and takes an equal one).
 func stands(e: Dictionary) -> bool:
-	for t: Dictionary in _at.get(e.cell, []):
-		if is_same(t, e):
-			return true
+	for index: Dictionary in [_at, _light_cells]:
+		for t: Dictionary in index.get(e.cell, []):
+			if is_same(t, e):
+				return true
 	return false

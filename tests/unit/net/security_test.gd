@@ -3713,17 +3713,17 @@ func _test_land_where_things_stand() -> void:
 			"%s stands inside the border, its corner outside" % on[0])
 		seq += 10
 		if Placed.is_door(e):
-			_check(req.handle(Protocol.request(Protocol.PROP_OPEN, seq, [e.cell]))[1] == false and not e.open,
+			_check(req.handle(Protocol.request(Protocol.PROP_OPEN, seq, [e.key]))[1] == false and not e.open,
 				"a stranger does not open %s" % on[0])
 		if Placed.is_canvas(e):
-			_check(req.handle(Protocol.request(Protocol.PAINT, seq + 1, [e.cell, "0" + "1".repeat(64)]))[1] == false, "nor paint %s" % on[0])
-		_check(req.handle(Protocol.request(Protocol.PROP_MOVE, seq + 2, [e.cell, Vector3i(10, 2, 20), 0]))[1] == false
-			and req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 3, [e.cell]))[1] == false
-			and req.handle(Protocol.request(Protocol.PROP_DESTROY, seq + 4, [e.cell]))[1] == false
+			_check(req.handle(Protocol.request(Protocol.PAINT, seq + 1, [e.key, "0" + "1".repeat(64)]))[1] == false, "nor paint %s" % on[0])
+		_check(req.handle(Protocol.request(Protocol.PROP_MOVE, seq + 2, [e.key, Vector3i(10, 2, 20), 0]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 3, [e.key]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_DESTROY, seq + 4, [e.key]))[1] == false
 			and is_same(s.placed.at(e.cell), e) and p[2].inventory.count(on[0]) == 0,
 			"a stranger neither moves nor takes %s" % on[0])
 		s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
-		_check(req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 5, [e.cell]))[1] == true and s.placed.at(e.cell).is_empty(),
+		_check(req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 5, [e.key]))[1] == true and s.placed.at(e.cell).is_empty(),
 			"the land's own player takes %s" % on[0])
 		s.territory.claims[s.territory.claims.keys()[0]].by = p[3]
 

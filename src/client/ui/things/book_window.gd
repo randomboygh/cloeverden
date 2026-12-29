@@ -525,7 +525,7 @@ func _bag_changed() -> void:
 ## A bookcase came anew: this one without the book shown (taken by someone), or with the book made a guest book
 ## or no more one, closes the window (opened anew, it is the book as it is now); a guest book saved is told.
 func _shelf_changed(e: Dictionary) -> void:
-	if e.get("key") != cell:
+	if Placed.key_of(e) != cell:
 		return
 	if stack() == null:
 		close()

@@ -43,7 +43,10 @@ func run() -> void:
 	for i in range(placed.things.size() - 1, -1, -3):
 		placed._remove(placed.things[i])
 	placed.fall_apart(placed.things[0])
-	placed._remove(placed.lights[0])
+	var out: Dictionary = placed.lights[0]
+	var stood: bool = placed.stands(out)
+	placed._remove(out)
+	_check(stood and not placed.stands(out), "a light stands till it is taken, as a thing does")
 	_compare(placed, rng, "some taken out")
 
 	# Read back from the save, into a new copy.
@@ -182,11 +185,19 @@ func _compare(placed: Placed, rng: RandomNumberGenerator, when: String) -> void:
 
 # The rules as they were before the index: over every thing of the world.
 
+## The thing that has `cell` for the first cell it fills when shut, a light there, else the first with its north-west cell there.
 func _at(placed: Placed, cell: Vector3i) -> Dictionary:
+	for e in placed.things:
+		var filled := placed.cells_of({"item": e.item, "cell": e.cell, "turn": e.get("turn", 0)})
+		if (filled[0] if not filled.is_empty() else e.cell) == cell:
+			return e
+	var light := _light_at(placed, cell)
+	if not light.is_empty():
+		return light
 	for e in placed.things:
 		if e.cell == cell:
 			return e
-	return _light_at(placed, cell)
+	return {}
 
 
 func _light_at(placed: Placed, cell: Vector3i) -> Dictionary:

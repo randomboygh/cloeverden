@@ -250,7 +250,7 @@ func pin(i: int) -> void:
 
 
 func _on_added(e: Dictionary) -> void:
-	if e.get("key") == cell and Placed.is_note_board(e) and _over == null:
+	if Placed.key_of(e) == cell and Placed.is_note_board(e) and _over == null:
 		refresh()
 
 

@@ -469,7 +469,7 @@ func save() -> void:
 
 ## A placed thing came anew: when it is this canvas holding the picture sent, it is saved.
 func _on_added(e: Dictionary) -> void:
-	if _sent == "" or e.get("key") != cell or e.get("item") != item:
+	if _sent == "" or Placed.key_of(e) != cell or e.get("item") != item:
 		return
 	if Picture.clean(item, e.get("text", "")) != _sent:
 		return

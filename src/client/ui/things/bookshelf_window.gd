@@ -153,7 +153,7 @@ func shelve(i: int) -> void:
 
 
 func _on_added(e: Dictionary) -> void:
-	if e.get("key") == cell and Placed.is_bookcase(e) and _reading == null:
+	if Placed.key_of(e) == cell and Placed.is_bookcase(e) and _reading == null:
 		refresh()
 
 
