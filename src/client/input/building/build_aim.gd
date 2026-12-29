@@ -1,7 +1,7 @@
 extends "res://src/client/input/building/build_blueprint.gd"
 ## Where the build mode aims a thing (see build_mode.gd): the cell under the finger and
 ## the face pressed, a thing set down beside one of its kind, where a thing is grabbed,
-## the double tap that turns a thing and the single tap that takes it.
+## the tap that turns a thing, the eraser's that takes it, the hold that opens its menu.
 
 ## How many cells over the cell tapped a light under the ceiling looks for its ceiling (light_aim).
 const CEILING_REACH := 8
@@ -95,7 +95,7 @@ func _aim(hit: Dictionary, item: Dictionary) -> Vector3i:
 	var into_floor: bool = item.get("hatch", false) and hit.normal.y != 0 and built
 	return cell if into_wall or into_floor else cell + hit.normal
 
-## Ghost thing `t` of the blueprint turned where it stands (a double tap on it): a quarter,
+## Ghost thing `t` of the blueprint turned where it stands (a tap on it): a quarter,
 ## a door, a window or a hatch the other way round (Plans.move_thing).
 func turn_ghost(t: Dictionary) -> void:
 	var turned := (int(t.turn) + (2 if Placed.is_opening(t.item) else 1)) % 4
@@ -103,7 +103,7 @@ func turn_ghost(t: Dictionary) -> void:
 		kept_turns[t.item] = turned
 	game.net.request(Protocol.PLAN_THING_MOVE, [t.key, t.cell, turned, -1])
 
-## Thing `e` turned a quarter where it stands (a double tap on it), and the next of its
+## Thing `e` turned a quarter where it stands (a tap on it), and the next of its
 ## kind set down turned so while the bag holds one (kept_turns); a door, a window or a
 ## hatch turned the other way round in its wall, its front to the other side.
 func turn_thing(e: Dictionary) -> void:
@@ -114,19 +114,48 @@ func turn_thing(e: Dictionary) -> void:
 	kept_turns[e.item] = turned
 	game.net.request(Protocol.PROP_MOVE, [e.key, e.cell, turned])
 
-## The tap on a thing waiting for a second one takes the thing now (see DOUBLE_TAP_MS); on
-## a ghost thing, takes it off the blueprint.
-func _take_waiting() -> void:
-	if _tap_wait.is_empty():
-		return
-	var cell: Vector3i = _tap_wait.cell
-	var ghost: bool = _tap_wait.get("ghost", false)
-	_tap_wait = {}
-	if ghost:
-		if not game.plans.thing_at(cell).is_empty():
-			game.net.request(Protocol.PLAN_THING_TAKE, [cell])
-	elif not game.placed.by_key(cell).is_empty():
-		take(cell)
+## Ghost thing `t` taken off the blueprint.
+func take_ghost(t: Dictionary) -> void:
+	game.net.request(Protocol.PLAN_THING_TAKE, [t.key])
+
+## «Переставить» of the menu of `what` ({"prop"} or {"ghost_thing"}): the next press on the world takes it up there and then.
+func move_next(what: Dictionary) -> void:
+	_to_move = what
+	game.hud.toast("[press_where_to_put_it]")
+
+## The stroke of a press at `pos` that carries the thing of `move_next`, already in the air; {} when it is gone.
+func _carry_next(button: int, pos: Vector2) -> Dictionary:
+	var what := _to_move
+	_to_move = {}
+	var ghost: bool = what.has("ghost_thing")
+	var t: Dictionary = what.ghost_thing if ghost else what.prop
+	if not (is_same(game.plans.thing_at(t.key), t) if ghost else game.placed.stands(t)):
+		return {}
+	var s := _held_stroke(button, pos, what, Vector3i.ZERO)
+	s.ms = 0
+	s.led = true
+	return s
+
+## The stroke of a press at `pos` on `what`, {"prop": a thing or a light set down} or {"ghost_thing": one of the blueprint},
+## taken `grab` off its corner: held or led away it is carried (drag), let go before that it is turned, let go where it
+## was pressed after a hold its menu opens (_rested).
+func _held_stroke(button: int, pos: Vector2, what: Dictionary, grab: Vector3i) -> Dictionary:
+	var t: Dictionary = what.get("prop", what.get("ghost_thing"))
+	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "from": pos, "ms": Time.get_ticks_msec(),
+		"moved": false, "led": false, "to": null, "corner": null, "turn": int(t.get("turn", 0)), "shown": null, "grab": grab,
+		"aim": t.cell, "face": -1}
+	s.merge(what)
+	Press.begin(self, pos)
+	return s
+
+## Whether stroke `s` was let go where it was pressed after a hold, the thing not turned by a second finger: its menu opens
+## (BuildMenu) in place of a move.
+func _rested(s: Dictionary) -> bool:
+	var t: Dictionary = s.get("prop", s.get("ghost_thing"))
+	if s.led or int(s.turn) != int(t.get("turn", 0)) and not Placed.is_opening(t.item):
+		return false
+	game.hud.show_build_menu({"prop": t} if s.has("prop") else {"ghost_thing": t}, s.pos)
+	return true
 
 ## The thing named `cell` (Placed.key_at) back into the bag (Protocol.PROP_TAKE); taken, its slot is chosen
 ## on the palette (WorkMode._on_bag_changed).
@@ -171,4 +200,9 @@ static func face_in(corner: Vector3, from: Vector3, dir: Vector3) -> Vector3i:
 ## Whether stroke `s` takes its thing up into the air now: held HOLD_MS, or gone DRAG_SHARE
 ## of the screen.
 func _lift_due(s: Dictionary) -> bool:
-	return Time.get_ticks_msec() - int(s.ms) >= HOLD_MS or s.pos.distance_to(s.from) >= _slop()
+	if s.pos.distance_to(s.from) >= _slop():
+		s.led = true
+	var due: bool = s.get("led", false) or Time.get_ticks_msec() - int(s.ms) >= HOLD_MS
+	if due:
+		Press.end(self)
+	return due

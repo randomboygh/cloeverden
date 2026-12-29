@@ -349,7 +349,7 @@ func _place_chat() -> void:
 
 
 ## The top of the controls at the bottom of the screen (the hotbar with its tab and the line on it, and on a touch screen
-## the stick and the buttons), in the HUD's pixels: a card (PersonCard) stays over it.
+## the stick and the buttons), in the HUD's pixels: a card (PersonMenu) stays over it.
 func asks_bottom() -> float:
 	var y: float = _bag_meter.position.y if _bag_meter.visible else _shown_bar().position.y
 	if book_hint.visible:

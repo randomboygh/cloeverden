@@ -89,7 +89,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
   of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
   font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
-  asks, the person's card, the messages, the clock, a mode's bar and the main
+  asks, the messages, the clock, a mode's bar and the main
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
   that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
   opened on the map). The phone's keyboard makes no window smaller.
@@ -194,8 +194,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
 - `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
   the hands' tools and weapons (`hand_tools.gd`), what a slot of the character may wear (`wear_list.gd`) and the food
   and drinks of the state's tiles (`quick_needs.gd`).
-  A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon
-  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
+  A panel's frame round rows `ROW_HEIGHT` 24 tall, each a picture in a square of its own (`ICON` 18, a 12-pixel icon about one and a
+  half times as large in whole pixels of the screen, `_size_icons`, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
   use now (`off`: a bow without arrows) is faint. At the row's right end stand its `facts`, small pictures with a number
   each (the warmth of clothes, a bow's arrows, red when there are none), the last ones one under another. Things of
   several kinds stand in sections, each under a strip with its picture and name (`add_section`; the owner's pick
@@ -209,6 +209,16 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
   button, it stays for a tap. The owner only places it (over the hotbar, under the need's tile). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `hold_menu.gd` — `HoldMenu`, the one menu a hold opens on anything (decision 415, the user's pick of 2026-12-29 in place of the cards):
+  a `HoldList` by the finger with a head (`add_head`: the picture, the name, a line of facts) and everything that can be done.
+  The amber row is what a tap does at once, so nothing needs the menu that is done often; what cannot be done now is pale
+  (`bar_row`). It is written anew twice a second, closes after 10 s, by a press elsewhere or when the thing is gone. One that
+  extends it says `head`, `rows`, `act` and `stands`: `ThingMenu` (a thing, a boat), `AnimalMenu`, `PersonMenu`, `BuildMenu` (the
+  build mode), `CellMenu` (a cell of the bag, a chest, the hotbar, a recipe; its rows are `stack_rows.gd`'s and the window's).
+  Their icons are the cream ones `m_*` of `ui_icons_later.gd`. **Presses are alike everywhere** (`src/client/common/press.gd`, `Press`):
+  a tap does the main thing at once, a hold of `HOLD_MS` 350 opens the menu, held and led away it carries; the ring of pixels that fills
+  round the finger from `RING_MS` (`hold_ring.gd`, over the HUD) and the buzz at its end are the one sign of a hold. There is no
+  double tap. The ground, trees, ore and wild beasts have no menu: a hold goes on working. A new hold takes its time and ring from `Press`.
 - `hold_button.gd` — `HoldButton`, a button that does its one thing by a tap and lists its other ways by a hold (the
   owner's ask 2026-12-22): the finger or the mouse still on it for `HOLD_MS` opens a `HoldList` over it and hands it that
   finger, so it slides to a row and lets go there, or lets go on the button and taps a row; a press anywhere else shuts
@@ -275,7 +285,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
   game's own offers among them (`AskList.offer`: the report of a long freeze, the character's code), the card
-  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of a thing a finger is held on (`ThingCard`), of one's own sack (`SackCard`, which writes its paler line
+  of a tame animal's details (`AnimalCard`), of a spot marked on the screen (`WayCard`, which writes its paler line
   anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
@@ -423,14 +433,14 @@ How it is made; nothing else draws a dot:
   as the meta `news_id`, each picked one from `_pick`, each switch from `_check`), `host/server/<row's key>` for a row of
   its tab «Server», there only before the server runs, `running/<tab>` for what that window has only while the server
   runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
-  of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
+  of the main menu, `MenuPages._paint_news`), `person/<what>` for a row of another player's menu (`PersonMenu`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
   «Bag»), `figure/<what>` for what the bag's tab «Character» can do (`PersonPanel`: the lists of its slots, the hints of the
   skills and the states; its way is the bag's button and that tab, and all of it is seen as the tab is left), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
-  times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
+  times (a row of another player's menu, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
   for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`, the strips over the storages near and over the bag's own slots
   by them, `stores/types`, `stores/fold`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world

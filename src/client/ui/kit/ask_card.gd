@@ -68,7 +68,7 @@ func _init(icon: Variant, text: String, sub := "") -> void:
 	set_process(false)
 
 
-## The line of the head (a player's name in the team's colour: PersonCard).
+## The line of the head (a player's name in the team's colour).
 func head() -> Label:
 	return _head
 

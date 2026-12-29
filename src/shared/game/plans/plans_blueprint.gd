@@ -821,7 +821,7 @@ func column_of(c: Vector3i) -> Array[Vector3i]:
 	return out
 
 
-## Whether the ghost column at `c` (column_of) holds a slope or stairs: a double tap on it
+## Whether the ghost column at `c` (column_of) holds a slope or stairs: a tap on it
 ## in the build mode turns them (turn_form).
 func formed_at(c: Vector3i) -> bool:
 	for at in column_of(c):
@@ -832,8 +832,8 @@ func formed_at(c: Vector3i) -> bool:
 
 ## Turns the slopes and stairs of the ghost column at `c` (column_of) a quarter clockwise
 ## seen from above, each formed cell of it alike, so a band's underside turns with its top
-## (the build mode's double tap on a ghost; the user's pick, 2026-11-26: the turn button is
-## gone, a lone column rises away from the player and a double tap turns it), within reach
+## (the build mode's tap on a ghost; the user's pick, 2026-11-26: the turn button is
+## gone, a lone column rises away from the player and a tap turns it), within reach
 ## of `who` (PLAN_REACH) and where they may build. How many cells turned.
 func turn_form(actions, who, c: Vector3i) -> int:
 	if not within_reach(who, c):

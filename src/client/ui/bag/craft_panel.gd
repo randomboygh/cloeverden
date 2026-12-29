@@ -23,6 +23,7 @@ extends VBoxContainer
 ## holds them (search_names); when none does, the recipes that use such a thing (search_uses).
 
 const ColorPick := preload("res://src/client/ui/kit/color_pick.gd")
+const Press := preload("res://src/client/common/press.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
@@ -995,6 +996,27 @@ func _show_again() -> void:
 		or Workshop.works_alone(r) and game.workshop.why_not(r) != ""
 
 
+## The cell of recipe `id` held: it is chosen, and its menu opens (CellMenu): its page in the book, the pin.
+func _hold_recipe(cell: Control, id: String) -> void:
+	Press.done(cell, game)
+	_choose(id)
+	game.hud.show_cell_menu(cell, func() -> Array:
+		if _chosen != id:
+			return []
+		var r := Crafting.get_recipe(id)
+		var on: bool = game.hud.pinned_recipe() == id
+		var rows := [{"id": "page", "icon": "book", "text": "[page_in_the_book]"}]
+		if not closed_here.has(id):
+			rows.append({"id": "pin", "icon": "pin", "text": "[unpin]" if on else "[pin_it]"})
+		return [[ItemIcons.of_item(Crafting.shows(r)), Lang.t(r.title), ""], rows],
+		func(what: String) -> void:
+			if what == "pin":
+				_toggle_pin()
+			else:
+				game.hud.open_book_at("item", Crafting.shows(Crafting.get_recipe(id))),
+		cell.held_by)
+
+
 ## The pin: the recipe chosen pinned in the corner, or unpinned when it was.
 func _toggle_pin() -> void:
 	if game.hud == null:
@@ -1589,6 +1611,8 @@ func _make_cell(r: Dictionary) -> void:
 	cell.pressed.connect(func() -> void:
 		if _drag.take_tap():
 			_choose(r.id))
+	cell.holds = true
+	cell.held.connect(_hold_recipe.bind(cell, r.id))
 	_grid.add_child(cell)
 	_cells[r.id] = cell
 

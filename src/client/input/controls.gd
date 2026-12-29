@@ -227,8 +227,9 @@ func call_at(pos: Vector2) -> bool:
 
 
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
-## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else
-## something to take or open there first (a thing on the ground or set on it with any hand, as the press lifts, or held its card, ThingPress;
+## stay held): another player there opens their menu (PersonMenu; in a fight a weapon strikes them), a tame animal is
+## tended as the action button does (tame_main) or, held, opens its own (AnimalMenu), else
+## something to take or open there first (a thing on the ground or set on it with any hand, as the press lifts, or held its menu, ThingPress;
 ## a bush with a tool that fells or digs it out), else what the hand's item is for (see Tools.use_of): a tool or bare hands
 ## work the cell (or the bush) as the action button works in front, in its order (WorldActions.dig_at).
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
@@ -249,12 +250,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if touch and game.settings.debug_tips:
 		game.hud.show_tip(pos, _tip_text(pos), true)
 		_touch_tip_clock = TOUCH_TIP_TIME
-	if game.others != null and game.others.anyone():
-		var ray := _ray(pos)
-		var person: Array = game.others.person_at(ray[0] * CELL, ray[1])
-		if not person.is_empty():
-			game.hud.show_person(person[0], person[1], pos)
-			return
+	var person := _person_at(pos)
+	if not person.is_empty():
+		_tap_person(person, button, pos)
+		return
 	if game.player.dived() and fish_aim.cell_at(pos) == null and not mode().on:
 		# Under the water a tap opens the chest under it (Wrecks), else it is the action button's work, turned to the place
 		# tapped (ActionsDive).
@@ -290,10 +289,13 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		if touch and stroke.has("plan"):
 			mode().show_stroke(stroke)
 		return
-	var tame: Variant = tame_at(pos)
-	if tame != null:
+	var tame := _tame_under(pos)
+	if not tame.is_empty():
 		# Before the post: a hen in its square is the smaller thing under the finger.
-		game.hud.show_animal(tame, pos)
+		if Input.is_mouse_button_pressed(button):
+			press.begin_on(tame, button, pos, _tame_under, _tap_tame.bind(pos))
+		else:
+			_tap_tame(tame, pos)
 		return
 	var tended: Variant = tended_at(pos)
 	if tended != null:
@@ -305,6 +307,11 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		# finger lifts (WeaponAim; up a tree too), before anything to take lying round it.
 		if not aim.begin(button, Vector3.INF, beast):
 			_start_stroke(button, pos, true)
+		return
+	var own := own_vessel_at(pos)
+	if not own.is_empty() and Input.is_mouse_button_pressed(button):
+		# The boat sat in: a tap is the action button's, held it opens the boat's menu.
+		press.begin_on(own, button, pos, own_vessel_at, func(_boat: Dictionary) -> void: act_in_front())
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
 	if marks_land(pos, target):
@@ -355,7 +362,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_stroke(button, pos, true)
 		return
 	if idle and not target.is_empty():
-		# The land beside it is worked by the action button, or by a tap farther from it; held, its card opens.
+		# The land beside it is worked by the action button, or by a tap farther from it; held, its menu opens.
 		press.begin(target, button, pos)
 		return
 	match use:
@@ -386,6 +393,76 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_start_stroke(button, pos, true)
 
 
+## The player whose figure is under screen point `pos`: [id, name], [] for none.
+func _person_at(pos: Vector2) -> Array:
+	if game.others == null or not game.others.anyone():
+		return []
+	var ray := _ray(pos)
+	return game.others.person_at(ray[0] * CELL, ray[1])
+
+
+func _person_under(pos: Vector2) -> Dictionary:
+	var person := _person_at(pos)
+	return {"person": person} if not person.is_empty() else {}
+
+
+## A tap on `person` (_person_at): in a duel or a fight a weapon strikes or is drawn at them; else their menu opens, as the
+## press lifts or as it is held.
+func _tap_person(person: Array, button: int, pos: Vector2) -> void:
+	if aim.at_war(person[0]):
+		var at: Vector3 = game.others.position_of(person[0])
+		if aim.shoots():
+			if aim.begin(button, at + Vector3(0.0, 0.5, 0.0)):
+				return
+		elif at.is_finite():
+			game.player.face_point(at)
+			game.mirror.send_input()
+			act_in_front()
+			return
+	if Input.is_mouse_button_pressed(button):
+		press.begin_on({"person": person}, button, pos, _person_under,
+			func(who: Dictionary) -> void: game.hud.show_person(who.person[0], who.person[1], pos))
+	else:
+		game.hud.show_person(person[0], person[1], pos)
+
+
+## The tame animal under screen point `pos` that has a menu (tame_at): {"animal": it}, {} for none.
+func _tame_under(pos: Vector2) -> Dictionary:
+	var a: Variant = tame_at(pos)
+	return {"animal": a} if a != null else {}
+
+
+## A tap on tame animal `tame` (_tame_under): what the action button does by it, or, with nothing to do, its menu.
+func _tap_tame(tame: Dictionary, pos: Vector2) -> void:
+	var main := tame_main(tame.animal)
+	if main.is_empty():
+		game.hud.show_beast(tame.animal, pos)
+	elif main[0] == "off":
+		game.horseback.off()
+	else:
+		tend(tame.animal, main[0])
+
+
+## What a tap on tame animal `a` does, as the action button by it (ActionsTame.tend_kind): [what (WorldActions.ASKS, or "off":
+## got off it), the word for it]; [] for nothing: with a weapon in the hand, another player's not to be stroked now.
+func tame_main(a) -> Array:
+	if a.id == game.character.steed:
+		return ["off", "[get_off]" if a.tack >= Tack.CARTED else "[dismount]"]
+	var kind := by_hand(a)
+	if kind != "":
+		return ["hand", TENDED[kind]]
+	if not Tools.weapon(held()).is_empty():
+		return []
+	var mine: bool = game.land.mine(a.owner)
+	if mine and Tack.carries(AiRules.SPECIES[a.kind], a.tack):
+		return ["mount", "[get_on_the_cart]" if a.tack >= Tack.CARTED else "[get_on]"]
+	if a.food >= 0 and not a.stroked and (mine or game.hud.lets_tend(a)):
+		return ["stroke", "[stroke]"]
+	if not mine:
+		return []
+	return ["follow", "[call]"] if a.waits else ["stay", "[stay]"]
+
+
 ## Whether the press of mouse `button` on the world is held on: a finger still down, no second one, no jump and no mode
 ## meanwhile (the ground under it is followed, FarTap.update).
 func held_on_world(button: int) -> bool:
@@ -413,7 +490,7 @@ func work_again(hand: int, cell: Vector3i, normal := Vector3i.UP) -> void:
 
 
 ## Does `work` at `thing` (Gathering.target_at): now with the hands at it, else walked up to it first (FarTap.do_at). For the
-## buttons of its card (ThingCard).
+## buttons of its card (ThingMenu).
 func do_at(thing: Dictionary, work: Callable) -> void:
 	far_tap.do_at(thing, work)
 

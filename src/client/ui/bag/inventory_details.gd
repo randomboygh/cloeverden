@@ -82,6 +82,9 @@ var _lays_in := false
 ## Whether it puts a handful of the chosen thing into the pot (StationPot).
 var _pots := false
 var _destroy: Button
+## The names of the icons on the main button and on «поставить» now, for the menu of the chosen stack.
+var _use_icon := "act_take"
+var _set_icon := "act_place"
 ## Throws the chosen stack away; held, one of it or half.
 var _drop: HoldButton
 ## The chosen stack's picture by its name (_info): both are a button that opens its card in «Книга знаний», with «?» till
@@ -282,23 +285,17 @@ func _turned(what: String) -> void:
 	refresh()
 
 
-## A tap on a skill or a state of the character (PersonPanel.asked): the panel tells about it, the next tap lets it go,
-## and one within DOUBLE_TAP_MS opens its page in «Книга знаний», as with a stack of the bag.
+## A tap on a skill or a state of the character (PersonPanel.asked): the panel tells about it, its name there opening its
+## page in «Книга знаний», and the next tap lets it go.
 func _tell_of(what: String) -> void:
 	if not _person_drag.take_tap():
 		return
 	if wear.is_open():
 		wear.close()
-	var now := Time.get_ticks_msec()
-	if _told == what and now - _picked_ms <= DOUBLE_TAP_MS:
-		_picked_ms = -100000
-		_ask_book()
-		return
 	var again := _told == what
 	let_go()
 	if not again:
 		_told = what
-		_picked_ms = now
 	refresh()
 
 
@@ -395,7 +392,8 @@ func _show_info(inv) -> void:
 	var card: bool = s != null and CardThings.is_card(s[0])
 	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
 	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "set"
-	_set_down.icon = UiStyle.centred(UiStyle.icon(USES[down][0]))
+	_set_icon = USES[down][0]
+	_set_down.icon = UiStyle.centred(UiStyle.icon(_set_icon))
 	_set_down.tooltip_text = USES[down][1]
 	var drinks: bool = s != null and Items.is_drink(s[0])
 	var heals: bool = s != null and not drinks and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
@@ -614,7 +612,8 @@ func _show_mend(inv) -> void:
 
 ## The wide button doing `what` (see USES): its picture and tooltip; laying into a station it is lit while that is new.
 func _show_use(what: String) -> void:
-	_use.icon = UiStyle.centred(UiStyle.icon(USES[what][0]))
+	_use_icon = USES[what][0]
+	_use.icon = UiStyle.centred(UiStyle.icon(_use_icon))
 	_use.tooltip_text = USES[what][1]
 	Dot.light(_use, NewsMarks.kind("station/lay") if what == "lay" else "")
 

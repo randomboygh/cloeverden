@@ -17,6 +17,7 @@ func drag(s: Dictionary) -> void:
 		_drag_ghost(s)
 		return
 	var e: Dictionary = s.prop
+	s.led = s.led or s.pos.distance_to(s.from) >= _slop()
 	if not game.placed.stands(e):
 		# Gone or changed under the finger: what was held up drops back (update).
 		return
@@ -150,6 +151,7 @@ func _drag_new(s: Dictionary) -> void:
 ## along the wall under the finger, ghost walls too. Let go, it moves there (release).
 func _drag_ghost(s: Dictionary) -> void:
 	var t: Dictionary = s.ghost_thing
+	s.led = s.led or s.pos.distance_to(s.from) >= _slop()
 	if not is_same(game.plans.thing_at(t.key), t):
 		return
 	if not s.moved:
@@ -293,9 +295,10 @@ func _frame(id: String, at: Vector3i, turn: int, fits: bool) -> void:
 ## The finger or the mouse let go (stroke `s`). A thing new from the bag is set down where
 ## it hung, or where tapped (Protocol.PROP_PUT_AT). A thing set down and held up is moved
 ## where it hung (Protocol.PROP_MOVE; it drops back when it cannot go there); only tapped,
-## it waits for a second tap (DOUBLE_TAP_MS) and then goes back into the bag.
+## it is turned, or with the eraser taken into the bag; held and let go where it was, its menu opens (_rested).
 func release(s: Dictionary) -> void:
 	s.held = false
+	Press.end(self)
 	second_tap = {}
 	if s.has("put"):
 		var was_up: bool = s.up
@@ -329,13 +332,21 @@ func release(s: Dictionary) -> void:
 	var e: Dictionary = s.prop
 	dragged = {}
 	if not s.moved:
-		_tap_wait = {"cell": e.key, "ms": Time.get_ticks_msec()}
+		if game.placed.stands(e):
+			if erasing:
+				take(e.key)
+			else:
+				turn_thing(e)
 		return
 	changed.emit()
 	game.cursor.show_boxes([], [])
 	if not game.placed.stands(e):
 		# Changed while it was held (written, filled): its model drops back.
 		game.props.settle(e)
+		return
+	if _rested(s):
+		game.props.settle(e)
+		game.plan_view.hold_hole([])
 		return
 	var turn: int = s.turn
 	if s.to == null or s.to == e.cell and turn == int(e.get("turn", 0)):
@@ -349,17 +360,18 @@ func release(s: Dictionary) -> void:
 
 ## A ghost thing of the blueprint let go (stroke `s`, see _drag_ghost): carried, it is moved
 ## where it hung (Protocol.PLAN_THING_MOVE; it drops back when it cannot go there); only
-## tapped, it waits for a second tap (DOUBLE_TAP_MS) and then is taken off the blueprint.
+## tapped, it is turned; held and let go where it was, its menu opens (_rested).
 func _release_ghost(s: Dictionary) -> void:
 	var t: Dictionary = s.ghost_thing
 	_dragged_ghost = {}
 	if not s.moved:
-		_tap_wait = {"cell": t.key, "ms": Time.get_ticks_msec(), "ghost": true}
+		if is_same(game.plans.thing_at(t.key), t):
+			turn_ghost(t)
 		return
 	changed.emit()
 	game.cursor.show_boxes([], [])
 	game.plan_view.settle_ghost(t)
-	if s.to == null or not is_same(game.plans.thing_at(t.key), t):
+	if not is_same(game.plans.thing_at(t.key), t) or _rested(s) or s.to == null:
 		return
 	var turn: int = s.get("found_turn", s.turn)
 	if s.to == t.cell and turn == int(t.turn):

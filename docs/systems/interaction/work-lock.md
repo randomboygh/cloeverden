@@ -22,7 +22,7 @@ them: `works_on`, `set_works`). What uses nothing up is on by default, what does
 | `auto_sharpen` | off | a worn tool is sharpened with a whetstone of the bag |
 | `auto_torch` | off | a light goes into the free hand in the dark |
 | `auto_bandage` | off | a wound is bound up out of a fight |
-| `follow_player` | on | «Follow» on another player's card |
+| `follow_player` | on | «Follow» in another player's menu |
 
 The four of the lock's works are faded while the lock is off. One turned off while the lock is at that work opens it.
 
@@ -92,7 +92,7 @@ thing at a time, asked as the bag's own buttons ask:
 ## Following a player
 
 `src/client/input/pilot/follow_walk.gd` (`FollowWalk`, extends `marker_walk.gd`, the instance `Controls.tap_walk`): «Follow» on the
-card of a player tapped (`PersonCard`) → `follow(id, name)`. The body goes in their steps (`_note`: their trail), stands within `KEEP` cells of
+menu of a player tapped (`PersonMenu`) → `follow(id, name)`. The body goes in their steps (`_note`: their trail), stands within `KEEP` cells of
 them and sets out at `AWAY`, slower as it comes up. The HUD's `walk_panel.gd` says after whom, its cross stops it, and so do the stick, a
 jump, a tap, a wound and a beast that means to bite; not nightfall, nor a herd they pass: they lead. It ends when they are out of
 sight for `LOST` seconds, or there is no way to them: `FAILS` tries in a row, or `VAIN` seconds with no headway.

@@ -28,6 +28,7 @@ const ButtonLines := preload("res://src/client/ui/hud/button_lines.gd")
 const InventoryWindow := preload("res://src/client/ui/bag/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hud/hand_tools.gd")
 const WearList := preload("res://src/client/ui/bag/wear_list.gd")
+const Press := preload("res://src/client/common/press.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
@@ -125,6 +126,7 @@ func run() -> void:
 	_test_hand_tools()
 	_test_wear_choices()
 	_test_hold_list()
+	_test_hold_menu()
 	_test_hold_button()
 	_test_state_button()
 	_test_fold_strip()
@@ -200,7 +202,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 26 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 26600
+const START_LINES := 26700
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -2149,6 +2151,28 @@ func _test_hold_list() -> void:
 	rows[0][0].pressed.emit()
 	_check(got == ["a"], "a tap on a row sends its value")
 	list.free()
+
+
+## The menu of a hold (HoldMenu's list): its head is no row, a row that cannot be done now is off; and the one ring of a press.
+func _test_hold_menu() -> void:
+	var list := HoldList.new()
+	list.add_head("chest", "Chest", "2 of 16")
+	list.add_row(null, "Open", "tap", true)
+	list.add_row(null, "Spread", "spread")
+	list.bar_row(1)
+	_check(list.rows.size() == 2 and list.head_line.text == "2 of 16", "the head is no row, its line of facts is kept to be written anew")
+	_check(not list.rows[0][0].disabled and list.rows[1][0].disabled, "only what can be done now is pressed")
+	list.free()
+	_check(Press.share_of(Press.RING_MS - 1) < 0.0 and Press.share_of(Press.RING_MS) == 0.0 and Press.share_of(Press.HOLD_MS) == 1.0,
+		"the ring shows after a moment and is full as the menu opens")
+	var who := RefCounted.new()
+	var other := RefCounted.new()
+	Press.begin(who, Vector2(5, 5))
+	Press.move(other, Vector2(9, 9))
+	Press.end(other)
+	_check(Press.waiting() and Press.at() == Vector2(5, 5), "another's press ends no ring")
+	Press.end(who)
+	_check(not Press.waiting() and Press.share() < 0.0, "the lift ends it")
 
 
 ## A button with a list under a hold (HoldButton): a tap is `tapped`, a finger that rests opens the list and hands it on,
