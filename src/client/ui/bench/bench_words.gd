@@ -3,10 +3,6 @@ extends "res://src/client/ui/bench/bench_plans.gd"
 ## the difference from the base, the marks, the freezes.
 
 const Pace := preload("res://src/client/ui/bench/bench_pace.gd")
-## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
-## and how long it is timed (ms of the clock).
-const SETTLE_MS := 1500
-const MEASURE_MS := 3000
 ## After each switch (or tap), the slowest of this many frames from it on is what it cost (_after).
 const SWITCH_FRAMES := 4
 ## A frame longer than this is a freeze (PerfPanel.FREEZE_MS), or than FREEZE_TIMES the case's usual (median) frame
@@ -48,27 +44,22 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day, the town's (96 things in rows) and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
-	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8)."],
-	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
+	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole."],
+	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; with what each step cost. Then the map open over the whole screen."],
 	["camera", "Camera", "{at}, by day, a step every quarter of a second, as the buttons are tapped: the world turned a step one way (pressed, let go), back, the other way, back, and the camera put back as it was. With what each step cost (a phone's browser stood 50-90 ms after the turn buttons let go, 2026-12-15)."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
-	["code", "Game code", "{at}, by day: the server inside the game (single player) stepped every frame and its animals put where each snapshot says, as before optimization row 22 (now 20 steps a second, the animals gliding between): compare the parts server players, server animals, server clock, server storms and animals with the base's. In the weather's run the sky's slow part (its light, grade, the season's tints, the weather's wants) worked out every frame, as before optimization row 21 (now 10 times a second): compare the part sky."],
-	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
-	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with a figure walking round it, on its own layer and lit by the real shadow as before optimization row 24, with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
-	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
-		+ "on a Mali GPU their writes cost all the same), in the graphics' run the trees' marks alone off and the same "
-		+ "shaders built again unchanged (the control: a gain there is the rebuilding's, not the marks'); the trees' crowns "
-		+ "working out their light before throwing their empty texels away, as before SHADERS-3A; every crown laid out as "
-		+ "before SHADERS-3B; in the graphics' run the colour grade run on every screen pixel, as before optimization "
-		+ "row 20; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
-		+ "casting themselves, as before optimization row 16, set against the town's day."],
+	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: the chunks beyond the nearest let go of and built again (their meshes; the land is made already), tops dug, a walk through new land."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the step the game comes with there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at). By the campfire at night also the nearest light's real shadow alone, those the player stands in drawn every frame, a figure walking round, and the thing in hand switched every half a second, with what each switch cost."],
+	["drawing", "Drawing", "The frame not held to the screen's rate, {at}, by day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
 	["camp", "Camp by the lake", "The quick check's camp: a lake's beach by a wood with a campfire, a lantern and the latest things of the game (content/core/bench_world.yaml `camp`), so the trees, the water, the things and the lights are all in one picture. Its day against the forest's day, its weathers and its night (a torch in hand) against its day; at night a storm against that night, and each part of it hidden, or the pixel larger, by turns against the same case's own frames without that."],
-	["water", "Water effects", "At the lake, by day."],
-	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."],
-	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`): all of them left out, then each kind of thing left out in turn (what it gains is what it costs), by day in a storm's wind, against their day; at night each light left out in turn and the northern lights held on, against their night. Their day is set against the forest's day, their night against their day."]]
+	["water", "Water effects", "At the lake, by day: the water hidden, the other steps of its effects."],
+	["water_night", "Water at night", "At the lake at night: the water hidden, the small lights hidden, set against the night there."],
+	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`) and what may be held on there, in lots: a lot that costs is timed again part by part right after it, one that does not is left at that. By day against their day, itself set against the forest's; at night against their night."]]
 
 var steps := 0
+## The cases of the run under way, in their order.
+var _plan_list: Array = []
 ## The last report: [text, look, the shorter text its tab shows ("" the same)] lines (look
 ## "strip", "ink", "muted", "danger", "accent"), empty before the first run; kept over the
 ## restarts of the scene (to the benchmark's world and back), so static.
@@ -168,7 +159,7 @@ func _make_report() -> void:
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		_add("GL: the opaque shaders mark the stencil, so the engine draws every opaque thing once more, depth only, "
 			+ "before the picture; no count has those draws (measured 2026-12-12: +32-39 % primitives, about a third more "
-			+ "real draws than the calls shown). The case «stencil marks off» times them.", "muted")
+			+ "real draws than the calls shown).", "muted")
 	var least := _even_out()
 	if least > 0.0:
 		_add(("The processor's speed: a fixed piece of work (the yardstick, in the frame's rest) is timed in one of every %d "
@@ -178,9 +169,9 @@ func _make_report() -> void:
 			Pace.EVERY, least / 1000.0], "muted")
 	for n: String in _notes:
 		_add(n, "accent")
-	if _quick():
-		_add("A short check: a case settles %.1f s (a weather and the night longer) and is timed for %.1f s, in the other runs %.1f and %.1f." % [
-			Quick.SETTLE_MS / 1000.0, Quick.MEASURE_MS / 1000.0, SETTLE_MS / 1000.0, MEASURE_MS / 1000.0], "muted")
+	_add("A case settles %.1f s (a weather and the night longer) and is timed for %.1f s." % ([Quick.SETTLE_MS / 1000.0,
+		Quick.MEASURE_MS / 1000.0] if _quick() else [SETTLE_MS / 1000.0, MEASURE_MS / 1000.0]), "muted")
+	if _results.any(func(r: Dictionary) -> bool: return r.has("change")):
 		_add(("A part hidden goes by turns, %.1f s without it and %.1f s with it, %d in all, %d at night: it is set against its own "
 			+ "frames with it, and ± is how far their difference is off (twice the standard error over the turns). A turn the "
 			+ "device was slow in as a whole, or quick, is left out (in brackets).") % [Quick.TURN_MS / 1000.0, Quick.TURN_MS / 1000.0,

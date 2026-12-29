@@ -47,13 +47,8 @@ const STALL_CARD_TIME := 20.0
 const MENU_LOOK_EVERY := 0.1
 var _menu_look_left := 0.0
 var _menu_seen := false
-## The benchmark's: the world goes on being drawn behind a menu that covers it (its case «pause menu, world drawn»,
-## the frame as it was before world_covered).
-var draw_behind_menu := false
 ## «Книга знаний», kept hidden once closed (_show_book); null before it was first opened.
 var book_window: Control = null
-## The benchmark's: false makes the book anew at every open, as before optimization row 18.
-var keep_book := true
 ## The game stands still for the book (_show_book) till it closes.
 var _book_holds := false
 ## A collectible card on the whole screen (show_card), and whether it holds a world of this device alone still.
@@ -607,7 +602,7 @@ func system_menu_open() -> bool:
 ## while the blur grows or fades.
 func world_covered() -> bool:
 	var view = game.get("view")
-	return _menu_seen and view != null and view.menu_blur >= 1.0 and not draw_behind_menu
+	return _menu_seen and view != null and view.menu_blur >= 1.0
 
 
 ## Whether that is so behind a collectible card on the whole screen: there the 3D view is not drawn over a world that goes
@@ -1075,7 +1070,7 @@ func _show_book(start: Array) -> Control:
 	close_cards()
 	book_button.modulate = UiStyle.ACCENT
 	var made := book_window != null and is_instance_valid(book_window)
-	if not (made and keep_book and book_window.reopen(start)):
+	if not (made and book_window.reopen(start)):
 		if made:
 			book_window.queue_free()
 		book_window = load(KNOWLEDGE_BOOK).new(game)

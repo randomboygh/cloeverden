@@ -32,8 +32,6 @@ const FIGURE := 1.0
 
 ## The shaders' clock, in seconds (the global shader parameter `game_time`).
 var time := 0.0
-## The shadows are kept as they are, not drawn again (the benchmark's case of their share, Benchmark._fire_cases).
-var held := false
 ## The figures are followed as if each walked all the time (the benchmark's case of what that costs, Benchmark._fire_cases).
 var always := false
 ## The seconds till each light's shadow is drawn again, by light.
@@ -50,8 +48,6 @@ func tick(delta: float) -> void:
 ## Draws the shadow of each light of `lights` that casts one again every REFRESH seconds, each at its
 ## own moment so that they share the frames; forgets the lights not given.
 func step(delta: float, lights: Array) -> void:
-	if held:
-		return
 	var due := {}
 	for light in lights:
 		if not is_instance_valid(light) or not (light as OmniLight3D).shadow_enabled:
@@ -83,7 +79,7 @@ func follow(lights: Array, figures: Array) -> void:
 		if always or _seen.get(f, []) != now:
 			moved.append(f)
 	_seen = seen
-	if held or moved.is_empty():
+	if moved.is_empty():
 		return
 	# [how far from the light the nearest of them stands, the light]
 	var near := []

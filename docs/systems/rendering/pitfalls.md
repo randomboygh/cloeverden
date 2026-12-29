@@ -182,8 +182,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   Godot 4.5.1), so the warm-up builds only the combinations with the torch's light, half as many
   (`ShaderWarmup.wanted`; the three without it took 7.8 s of a phone browser's 22.8 s, 23 programs of 180,
   2026-12-16). Each `light()` skips a light without colour at once (a `light()` may not `return`: its body stands
-  under an `if`), so that light costs each lit pixel a turn of the engine's omni loop and nothing of ours (the
-  benchmark's case «forest, day: light of no energy off», `Sky.show_ever_light`). From «Shadow quality» «High» every
+  under an `if`), so that light costs each lit pixel a turn of the engine's omni loop and nothing of ours (a
+  benchmark's case timed it till 2026-12-29). From «Shadow quality» «High» every
   light by a fire casts its own shadow, each in a pass of its own, so before this light the things there had no omni
   light left for their first pass (`DISABLE_LIGHT_OMNI`); with it that pass holds the omni loop beside the shadowed
   light's code, a bigger program: a PC's GTX 1650 drew the campfire's night ~6 ms slower on the GPU at «High» from
@@ -305,8 +305,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   but that changed nothing: the engine forces the prepass back on whenever an opaque shader writes the stencil
   (`rasterizer_scene_gles3.cpp:2513` in Godot 4.5.1, `used_opaque_stencil`), and `world`, `grass`, `leaves`,
   `sprite`, `edge_fog` and `tree_volume` mark it for the player's silhouette and the fires' drawn shadows. A
-  transparent shader writing the stencil does not force it. The benchmark's case «stencil marks off» (`BenchShaders`)
-  times what it costs on a device: nothing on a PC's GTX 1650 nor a phone browser's Adreno (2026-12-13). Mobile
+  transparent shader writing the stencil does not force it. A benchmark's case («stencil marks off», taken out
+  2026-12-29) timed what it costs on a device: nothing on a PC's GTX 1650 nor a phone browser's Adreno (2026-12-13). Mobile
   (the APK) has no such pass, only sorts the opaque stencil users apart (`render_forward_mobile.cpp:892`), yet a
   Huawei's Mali-G76 gained 10.6 ms from the marks off (2026-12-13; why is not known). «Graphics» split them: the
   3D trees' crowns' mark (3) alone −8.8 ms, their wood's (4) −1.0 (noise 1.3), the control −3.8 (v0.5.1310), so

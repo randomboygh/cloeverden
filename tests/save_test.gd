@@ -1803,9 +1803,10 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 	_check(stood.call() == open, "open again, all stands as it did %s: %s, was %s" % [at, stood.call(), open])
 	# Tapped before its rows are all built (one a frame), the part builds the rest, and they come into their places too.
 	menu._turn_part(false)
-	menu.keep = false
+	for e: Dictionary in menu._kept.values():
+		e.list.queue_free()
+	menu._kept.clear()
 	menu._fill()
-	menu.keep = true
 	await _frames(2)
 	var left: int = menu._more.left.size()
 	menu._turn_part(true)
@@ -7265,7 +7266,7 @@ func _yard_by_tap(main: Node) -> void:
 	_check(not looks.has(nest.cell) and not looks.has(feeder.cell), "things taken up are looked at no more")
 	# The benchmark's yard (BenchFlock): so many birds round the player, of every breed, gone after the case.
 	var before: int = life.animals.size()
-	var flock = BenchFlock.make(main, 24)
+	var flock = BenchFlock.make(main, 24, ["lays"])
 	var breeds := {}
 	for a in life.animals:
 		if a.owner >= 0:
@@ -7276,6 +7277,15 @@ func _yard_by_tap(main: Node) -> void:
 	for of: Array in [[["wool", "bears_days"], "animals:sheep"], [["milk"], "animals:cow"]]:
 		flock = BenchFlock.make(main, 24, of[0])
 		_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == of[1], "24 of %s for it too" % of[1])
+		if flock != null:
+			flock.drop()
+	# Of every kind in turn: the yard's, the wild ones, the caves'.
+	for of: String in ["yard", "wild", "cave"]:
+		flock = BenchFlock.make(main, 24, [], of)
+		var kinds := {}
+		for a in life.animals.slice(before):
+			kinds[a.kind] = true
+		_check(flock != null and kinds.size() >= (4 if of == "cave" else 12) and not kinds.has("core:human"), "24 beasts of the %s: %s" % [of, kinds.keys()])
 		if flock != null:
 			flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")

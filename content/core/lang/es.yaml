@@ -1501,8 +1501,7 @@
 "[report_a_problem]": "Informar de un problema"
 "[show_all]": "Mostrar todo"
 "[what_is_drawn_note]": "Oculta una parte, cierra el menú y mira si el fallo desaparece. Lo oculto sigue oculto hasta mostrarlo o salir del mundo."
-"[benchmark_note]": "Durante unos diez minutos el juego pasa a un mundo propio, el mismo en todos los dispositivos, y recorre por sí solo su bosque, su pradera, su lago, su mar y su hoguera, horas del día, climas, ajustes gráficos y partes de la imagen, midiendo los fotogramas de cada uno; luego vuelve aquí y muestra dónde bajan. Antes se guarda tu mundo; allí nada daña al personaje. No toques la pantalla; un toque en la línea de arriba lo detiene. No en un servidor."
-"[run_benchmark]": "Ejecutar la prueba de rendimiento"
+"[benchmark_note]": "El juego guarda tu mundo y pasa a uno propio, el mismo en todos los dispositivos, donde nada daña al personaje. Mide los fotogramas por sí solo, vuelve aquí y muestra dónde bajan. Durante la prueba los ajustes son los predeterminados; al final vuelven los tuyos. No toques la pantalla: un toque en la línea de arriba la detiene."
 "[copied]": "Copiado"
 "[teleport_to_a_marker]": "Teletransporte a un marcador"
 "[go]": "Ir"
@@ -2965,6 +2964,8 @@
 # src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Para colocarlo hace falta una herramienta: %s"
 "[there_is_no_wall_in]": "No hay pared delante"
+"[cut_the_ivy_n2]": "cortar la hiedra"
+"[ivy_needs_soil_by_a]": "La hiedra se planta en tierra al pie de un muro"
 "[needs_a_level_space_in]": "Hace falta un sitio llano de %d×%d delante"
 "[no_room_for_stairs_in]": "No hay sitio para la escalera delante"
 "[no_room_here]": "Aquí no hay sitio: %s"

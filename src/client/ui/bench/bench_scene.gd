@@ -1,15 +1,12 @@
 extends "res://src/client/ui/bench/bench_put.gd"
 ## The benchmark's part (Benchmark) that brings the player to a case's place and waits until the world there is built.
 
-const Phenomena := preload("res://src/shared/content/phenomena.gd")
 ## Frames in a row with nothing left to build before a case is timed (_built): what is within
 ## reach is listed again a frame or more after a setting changed the picture's size, and the
 ## user saw cases timed with the world not whole (2026-12-13).
 const BUILT_STEADY_FRAMES := 3
-## The longest a case waits for the creatures of the phenomenon it holds to come (_come), and how near the player those in
-## the air are timed (world units): most of a screen's height, so they stay on it as long as a case lasts.
-const COME_MOST_MS := 30000
-const COME_NEAR := 8.0
+## The places where the player stands on the very cell (_stand): the camp's sand, the hall of the cave.
+const EXACT := [Quick.CAMP, "cave"]
 ## The longest wait for the shaders a case's settings need, built before it is timed (_warm).
 const WARM_MOST_MS := 120000
 
@@ -19,7 +16,6 @@ static var _back_in := false
 ## What was still left to build when the case's wait for it ran out (_built): chunks, paints
 ## (ChunkStreamer.paint_queue: the maps, the trees in 3D); said in the case's line.
 var _unbuilt := Vector2i.ZERO
-var _plan_list: Array = []
 var _let_be := 0
 var _building_till := 0
 
@@ -75,16 +71,17 @@ func _go(place: String) -> bool:
 	await get_tree().process_frame
 	while (game.trip.going() or c.arriving != null) and Time.get_ticks_msec() - from < TRIP_MOST_MS and not _stop:
 		await get_tree().process_frame
-	if place == Quick.CAMP and _in_world():
+	if place in EXACT and _in_world():
 		_stand(place)
 	return true
 
 
 ## Puts the player on the very column of place `place`: a trip comes down on the nearest grass (WorldGen.find_spawn), eight
-## cells from the camp's sand.
+## cells from the camp's sand, and above a cave.
 func _stand(place: String) -> void:
 	var cell: Vector2i = game.gen.place(place)
-	var at := Vector3(cell.x + 0.5, game.gen.ground_at(cell.x, cell.y) + 1, cell.y + 0.5) * WorldData.CELL
+	var level: int = BenchLand.depth(place)
+	var at := Vector3(cell.x + 0.5, level if level > 0 else game.gen.ground_at(cell.x, cell.y) + 1, cell.y + 0.5) * WorldData.CELL
 	game.character.teleport(at)
 	game.settings.send_cheats({"at": at})
 
@@ -154,24 +151,6 @@ func _left_to_build() -> int:
 func _away() -> bool:
 	var a = game.get("away")
 	return a != null and a.away
-
-
-## Waits till `n` of the creatures phenomenon `id` brings (its `runs`, its `flocks`) are about, COME_MOST_MS at the longest.
-func _come(id: String, n: int) -> void:
-	var kinds := Phenomena.kinds_of(Phenomena.get_record(id))
-	var from := Time.get_ticks_msec()
-	while _in_world() and Time.get_ticks_msec() - from < COME_MOST_MS and _about(kinds) < n:
-		await _wait(250)
-
-
-## How many creatures of `kinds` are about; of those in the air only the ones overhead (COME_NEAR), as they are soon gone by.
-func _about(kinds: Array) -> int:
-	var n := 0
-	var at := Vector2(game.player.position.x, game.player.position.z)
-	for a in game.wildlife.animals:
-		if a.kind in kinds and (not a.flying or Vector2(a.pos.x, a.pos.z).distance_to(at) < COME_NEAR):
-			n += 1
-	return n
 
 
 ## The time the game has spent in the background so far, ms (Away.time_away): left out of the cases' and the waits'

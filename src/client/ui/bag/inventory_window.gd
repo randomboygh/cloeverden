@@ -57,9 +57,6 @@ var _warm_told := false
 var _packed_of = null
 ## How many entries _packed had so far: each has its own number, by which it stays folded and under its strip.
 var _packs := 0
-## The benchmark's: every cell and the figure shown anew on each refresh, as before optimization row 18 (its case
-## «windows opened, built whole as before»; the cells' setters still draw only what changed).
-var whole := false
 var _chests_seen := ""
 ## The storages near are others than those chest_grids shows: their strips are made as the bag's tab shows (refresh_state).
 var _strips_due := false
@@ -368,7 +365,7 @@ func _refresh_now() -> void:
 	_picked = inv.slots[_at] if taken_from == inv else null
 	# Sets the chosen slot of the figure and shows it (PersonPanel.refresh): only on its tab (show_tab shows the
 	# window anew), not under the bag's (~3 ms a change on a PC, the figure dressed and painted).
-	if _person_scroll.visible or whole:
+	if _person_scroll.visible:
 		var perf = _perf()
 		if perf != null:
 			perf.step_in("figure")
@@ -481,9 +478,6 @@ func _show_part(part: FoldPart, bag, key: String) -> bool:
 ## thing (~350 cells) took ~6 ms a change on a PC, ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
 func _show_slots(bag, cells: Array, idle := {}) -> void:
 	var filtered := _seek.on() or _seek.kind != ""
-	if whole:
-		for cell in cells:
-			cell.seen = null
 	var inv = game.character.inventory
 	for i in cells.size():
 		var cell = cells[i]

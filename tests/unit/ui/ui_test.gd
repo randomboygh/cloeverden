@@ -85,7 +85,6 @@ const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Benchmark := preload("res://src/client/ui/bench/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/shaders/render_toggles.gd")
-const BenchShaders := preload("res://src/client/ui/bench/bench_shaders.gd")
 const PerfPanel := preload("res://src/client/ui/debug/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch/touch_stick.gd")
 const StickZone := preload("res://src/client/input/touch/stick_zone.gd")
@@ -186,10 +185,10 @@ func run() -> void:
 	_test_bench_work_change()
 	_test_bench_torch()
 	_test_bench_kinds()
+	_test_bench_lots()
+	_test_bench_history()
 	_test_bench_quick()
 	_test_bench_pace()
-	_test_bench_ever_light()
-	_test_bench_shaders()
 	_test_bench_fire()
 	_test_bench_wildfire()
 	_test_bench_switches()
@@ -548,7 +547,7 @@ func _test_bench_rate_fell() -> void:
 	bench.free()
 
 
-## The benchmark's torch in hand at night, away from fires (BenchPlans._all): after the forest's night in the general
+## The benchmark's torch in hand at night, away from fires (BenchPlans._all): after the forest's night in the weather's
 ## run; each other step of «Качество теней» with it in the shadows' run, with the night and the torch it is set
 ## against; the torch given for nothing only when the bag has none («Бесплатные предметы» on for that one ask), put in
 ## the left hand alone, and the hands put back after.
@@ -558,13 +557,13 @@ func _test_bench_torch() -> void:
 	bench._cheats = true
 	var held := func(c: Dictionary) -> bool: return c.get("hold", "") == Benchmark.HELD_LIGHT
 	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	bench._kinds = ["general"]
+	bench._kinds = ["weather"]
 	var plan: Array = bench._plan()
 	var at: int = names.call(plan).find("forest, night")
 	var torch := plan.filter(held)
 	_check(at > 0 and plan[at].anchor and torch.size() == 1 and plan[at + 1] == torch[0]
 		and torch[0].name == "forest, night, torch in hand" and torch[0].hour == 0.0,
-		"the general run times a torch in hand after the forest's night: %s" % [names.call(plan)])
+		"the weather's run times a torch in hand after the forest's night: %s" % [names.call(plan)])
 	bench._kinds = ["shadows"]
 	plan = bench._plan()
 	torch = plan.filter(held)
@@ -575,10 +574,9 @@ func _test_bench_torch() -> void:
 		"the shadows' run times each other step with it, after the night and the torch it is set against: %s"
 			% [names.call(plan)])
 	bench.stay = true
-	for kinds: Array in [["general"], ["shadows"], Benchmark.KINDS]:
+	for kinds: Array in [["weather"], ["shadows"], Benchmark.KINDS]:
 		bench._kinds = kinds
 		_check(bench._plan().filter(held).is_empty(), "but not where the player stands (the bag would keep the torch)")
-	bench._kinds = ["general"]
 	g.controls.hands[0] = "tools:stone_axe"
 	g.controls.hands[1] = "tools:lantern"
 	g.controls.active = 1
@@ -600,10 +598,9 @@ func _test_bench_torch() -> void:
 	bench.free()
 
 
-## The benchmark's runs (BenchPlans, the user's asks 2026-12-13): the general one short and all in the forest; each
-## case in one run alone, none timed twice when they go together; every run with the world built on arriving and one
-## base, the anchors its cases are set against timed with them, the base timed again every few cases; what «Другое»
-## counts.
+## The benchmark's runs (BenchPlans, the user's asks 2026-12-13): each case in one run alone, none timed twice when they go
+## together; every run with one base, the first, in the forest where it comes into its world, the anchors its cases are set
+## against timed with them, the base timed again every few cases; what «Бенчмарк» counts.
 func _test_bench_kinds() -> void:
 	var g := _BenchGame.new()
 	var bench = Benchmark.new(g)
@@ -612,21 +609,11 @@ func _test_bench_kinds() -> void:
 	var plan_of := func(kinds: Array) -> Array:
 		bench._kinds = kinds
 		return bench._plan()
-	var general: Array = plan_of.call(["general"])
-	var n: Array = names.call(general)
-	_check(general.size() <= 18 and general.all(func(c: Dictionary) -> bool: return c.place == "forest")
-		and n.has("stencil marks off") and n.has("trees' alpha late") and n.has("crowns laid out as before")
-		and n.has("vsync off") and n.has("rain") and n.has("fog") and n.has("trees") and n.has("tree shadows")
-		and n.has("shadows off") and n.has("preset low") and n.has("pixel ×3") and n.has("forest, night")
-		and not n.has("snow") and not n.has("grass and bushes") and not n.has("water, day") and not n.has("fire, night")
-		and not n.has("shaders rebuilt unchanged"),
-		"the general run is short, in the forest alone, and tells the most: %s" % [n])
 	var own := {}
 	for k: String in Benchmark.KINDS:
 		var plan: Array = plan_of.call([k])
-		_check(plan[0].name == "chunks being built" and plan[0].stream
-			and plan.filter(func(c: Dictionary) -> bool: return c.get("base", false)).size() == 1,
-			"the run %s builds the world on arriving and has one base: %s" % [k, names.call(plan)])
+		_check(plan[0].name == "forest, day" and plan.filter(func(c: Dictionary) -> bool: return c.get("base", false)) == [plan[0]],
+			"the run %s begins with its one base: %s" % [k, names.call(plan)])
 		own[k] = names.call(plan.filter(func(c: Dictionary) -> bool: return c.of == k))
 	var all: Array = plan_of.call(Benchmark.KINDS)
 	var seen := {}
@@ -647,44 +634,30 @@ func _test_bench_kinds() -> void:
 	var shadows: Array = names.call(plan_of.call(["shadows"]))
 	_check(shadows.has("forest, night") and shadows.has("forest, night, torch in hand") and shadows.has("fire, night")
 		and shadows.has("fire in ears, night: shadows very high") and not shadows.has("fire in ears, night: shadows low")
-		and not shadows.has("trees") and not shadows.has("forest, day: shadows off"),
+		and shadows.has("forest, day: shadows off") and not shadows.has("trees") and not shadows.has("rain"),
 		"a run times the anchors its cases are set against, nothing else of the others': %s" % [shadows])
 	var world: Array = names.call(plan_of.call(["world"]))
-	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
-	_check(world == ["chunks being built", "forest, day", "far chunks built again", "far chunks built again, every plant and the zone as before"] + saves
-		+ ["windows opened", "windows opened, built whole as before", "world turned and the camera put back", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
-		"the world's run: %s" % [world])
+	_check(world == ["forest, day", "far chunks built again", "autosave", "windows opened", "map open",
+		"world turned and the camera put back", "dig 10 tops", "walk 30 s through new land", "cave, torch in hand",
+		"cave, 12 of its beasts"], "the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)
-	_check(gn.has("grass and bushes") and graphics[gn.find("grass and bushes")].hide == ["chunks: grass", "chunks: bushes"]
-		and gn.has("pixel ×1.5") and gn.has("preset medium") and gn.has("shadow map 2048") and not gn.has("90°")
-		and not gn.has("stencil marks off") and gn.has("stencil marks off: the trees' only")
-		and gn.has("shaders rebuilt unchanged"), "the graphics' run: %s" % [gn])
+	_check(gn.has("trees") and gn.has("tree shadows") and gn.has("pause menu") and gn.has("vsync off") and gn.has("town, day")
+		and gn.has("grass and bushes") and graphics[gn.find("grass and bushes")].hide == ["chunks: grass", "chunks: bushes"]
+		and gn.has("pixel ×3") and gn.has("pixel ×1.5") and gn.has("preset low") and gn.has("preset medium")
+		and not gn.has("preset high"), "the graphics' run: %s" % [gn])
+	# What only hides a part goes by turns; a smaller pixel, with land of its own to build, does not.
+	var turned: Array = graphics.filter(Benchmark.Quick.by_turns)
+	_check(names.call(turned) == ["trees", "tree shadows", "ground", "grass and bushes", "animals, player and effects", "pixel ×3"],
+		"parts of the picture go by turns in the long runs too: %s" % [names.call(turned)])
+	var weather: Array = names.call(plan_of.call(["weather"]))
+	_check(["rain", "storm", "blizzard", "dense fog", "forest fire", "forest, morning", "forest, night, torch in hand"].all(
+		func(n: String) -> bool: return weather.has(n)), "the weather's run: %s" % [weather])
 	var water: Array = plan_of.call(["water"])
 	var night: Array = water.filter(func(c: Dictionary) -> bool: return c.get("night_water", false))
 	_check(night.size() == 1 and night[0].name == "water, night" and night[0].anchor
-		and names.call(water).has("moon's path on water hidden") and names.call(water).has("water effects off"),
-		"the water's run times the lake by day, then at night with each of what may cost there off: %s" % [names.call(water)])
-	# The novelties (the run «Новинки», the user's ask 2026-12-17): their day and night, all of them left out, then each
-	# kind of thing in turn, so the one that costs is found however many came at once; a far island's coral reef.
-	var new: Array = plan_of.call(["new"])
-	var nn: Array = names.call(new)
-	var kinds_of := {}
-	for t: Array in Benchmark.BenchLand.things_of("novelties"):
-		kinds_of[t[0]] = true
-	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
-	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
-		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe", "river"])
-		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
-		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
-		and nn.has("river, day") and nn.has("river, day: salmon run")
-		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
-		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
-	_check(["hens", "sheep", "cows", "billy goats"].all(func(kept: String) -> bool: return nn.has("novelties, day: a yard of 24 " + kept)) and nn.has("novelties, day: 12 tame ravens") and nn.has("novelties, day: 12 dogs with their prey") and nn.has("novelties, day: 24 pigs"),
-		"and a yard of hens, one of sheep, one of cows and one of billy goats among them")
-	var listed: Array = Benchmark.BenchLand.plan().novelties.things
-	_check(kinds_of.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds_of.size(), listed.size()])
+		and names.call(water).has("water hidden at night") and names.call(water).has("water effects off"),
+		"the water's run times the lake by day, then at night: %s" % [names.call(water)])
 	# The base timed again every few cases set against it, at its place by day.
 	var agains := all.filter(func(c: Dictionary) -> bool: return c.group == "base")
 	var longest := 0
@@ -700,22 +673,102 @@ func _test_bench_kinds() -> void:
 	_check(not agains.is_empty() and agains[0].name.begins_with("forest, day, again before ") and longest <= Benchmark.AGAIN_AFTER
 		and agains.all(func(c: Dictionary) -> bool: return c.place == "forest" and c.anchor and not c.has("hour")),
 		"the base is timed again every few cases: %s" % [names.call(agains)])
-	g.settings.values.shadow_quality = 0
-	var off: Array = names.call(plan_of.call(["general", "graphics"]))
-	_check(off.has("shadows low") and not off.has("tree shadows") and not off.has("shadow map 2048"),
-		"the shadows turned on where the player has none, their parts left out: %s" % [off])
-	g.settings.values.shadow_quality = 3
 	var was: Array = bench._kinds
-	var est: Array = bench.estimate(["general"])
+	var est: Array = Benchmark.KINDS.map(func(k: String) -> Array: return bench.estimate([k]))
 	var est_all: Array = bench.estimate(Benchmark.KINDS)
-	_check(est[0] == general.size() and est[1] >= 2 and est[1] <= 5 and est_all[0] == all.size() and est_all[1] > est[1]
-		and bench._kinds == was, "«Другое» counts the cases and the minutes: %s %s" % [est, est_all])
+	_check(est.all(func(e: Array) -> bool: return e[0] <= 24 and e[1] >= 2 and e[1] <= 4) and est_all[0] == all.size()
+		and est_all[0] <= 80 and est_all[1] <= 10 and bench._kinds == was,
+		"no run is longer than 4 minutes, all of them 10: %s %s" % [est, est_all])
 	var r := {"work": {"world": 3.0, "chunks": 1.3, "sky": 0.5}, "parts": [8.0, 1.0, 16.3, 1.0, 0.0, 0.0],
 		"draw_cpu": 4.1, "draw_gpu": 0.0}
 	_check(Benchmark._budgeted(r) == " (budgeted 4.3)" and Benchmark._drawn_line(r) == " (CPU 4.1, GPU ?, waiting 12.2)"
 		and Benchmark._budgeted({"work": {}}) == "" and Benchmark._drawn_line({"parts": [0, 0, 5.0]}) == "",
 		"a case's code says what of it is budgeted, its drawing what the CPU and the GPU took and what waited")
-	bench._kinds = ["general"]
+	bench.free()
+
+
+## The novelties' run (the user's asks 2026-12-17 and 2026-12-29): all the things left out at once and what may be held on
+## there in lots; a lot that costs is parted, the things by halves down to one, the held by each, so the one that costs is found
+## however many came at once; a lot that does not is left at that.
+func _test_bench_lots() -> void:
+	var bench = Benchmark.new(_BenchGame.new())
+	var Plans := Benchmark
+	bench._cheats = true
+	bench._kinds = ["new"]
+	var plan: Array = bench._plan()
+	var kinds := {}
+	for t: Array in Benchmark.BenchLand.things_of("novelties"):
+		kinds[t[0]] = true
+	var listed: Array = Benchmark.BenchLand.plan().novelties.things
+	_check(kinds.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds.size(), listed.size()])
+	var out: Array = plan.filter(func(c: Dictionary) -> bool: return c.has("leave_out"))
+	_check(out.size() == 2 and out[0].leave_out.size() == kinds.size() and out[1].hour == 0.0 and "plants:pumpkin_lantern" in out[1].leave_out
+		and not "tools:sundial" in out[1].leave_out, "all of them are left out by day, their lights at night")
+	_check(plan.size() == 5 + Plans.NOVELTIES.size() + Plans.NOVELTIES_NIGHT.size(), "a case a lot: %d" % plan.size())
+	# Down to each single thing.
+	var single := {}
+	var left := [out[0]]
+	while not left.is_empty():
+		var c: Dictionary = left.pop_back()
+		if c.leave_out.size() == 1:
+			single[c.leave_out[0]] = true
+		var halves: Array = Plans.split_of(c)
+		_check(halves.is_empty() == (c.leave_out.size() == 1) and halves.all(func(h: Dictionary) -> bool:
+			return h.of == "new" and h.place == "novelties" and h.at == "novelties, day"), "halves till one is left")
+		left.append_array(halves)
+	_check(single.size() == kinds.size(), "each thing is reached: %d of %d" % [single.size(), kinds.size()])
+	for lots: Array in [Plans.NOVELTIES, Plans.NOVELTIES_NIGHT]:
+		for lot: Array in lots:
+			var c: Dictionary = plan.filter(func(x: Dictionary) -> bool: return x.name.ends_with(": " + lot[0]))[0]
+			var parts: Array = Plans.split_of(c)
+			_check(parts.size() == (lot[1].size() if lot[1].size() > 1 else 0) and parts.all(func(p: Dictionary) -> bool:
+				return Plans.split_of(p).is_empty() and p.get("hour", 12.0) == c.get("hour", 12.0)), "the lot «%s» is parted once" % lot[0])
+			for part: Array in lot[1]:
+				for k: String in part[1]:
+					var has: bool = c.has(k) and (not part[1][k] is Dictionary or part[1][k].keys().all(func(x: String) -> bool: return c[k].has(x)))
+					_check(has, "«%s» holds %s" % [lot[0], part[0]])
+	var ref := {"ms": 20.0, "yard": 0.0, "parts": [6.0, 1.0, 5.0, 2.0, 0.0, 0.0], "draw_cpu": 2.0, "draw_gpu": 8.0}
+	var lot := {"parts": [1, 2]}
+	var alike: Dictionary = ref.merged({"ref": ref, "ms": 21.0}, true)
+	_check(not bench._tells(lot, alike) and bench._tells(lot, alike.merged({"ms": 24.0}, true))
+		and bench._tells(lot, alike.merged({"draw_gpu": 12.0}, true)) and not bench._tells({}, alike.merged({"ms": 40.0}, true)),
+		"a lot is looked into where the frame or the GPU takes longer with it")
+	var turned: Dictionary = alike.merged({"yard": 400.0, "change": {"frame": [-3.0, 0.5], "work": [0.0, 0.1]}}, true)
+	_check(bench._tells({"leave_out": ["a", "b"]}, turned) and not bench._tells({"leave_out": ["a", "b"]},
+		turned.merged({"change": {"frame": [-3.0, 3.5], "work": [0.0, 0.1]}}, true)), "by turns, only where it is more than it is off")
+	bench.free()
+
+
+## What the benchmark keeps on the device (BenchHistory): the last quick checks and the last report; a file spoiled is none.
+func _test_bench_history() -> void:
+	var History := Benchmark.History
+	var path := "user://test_bench_history.json"
+	DirAccess.remove_absolute(path)
+	_check(History.kept(path).checks.is_empty() and History.kept(path).lines.is_empty(), "nothing is kept before a run")
+	var scene: String = History.SCENES[0][0]
+	var check: Dictionary = History.check_of([{"scene": scene, "all_fps": 59.6}, {"scene": "", "all_fps": 9.0}], "0.6.1", 60.2)
+	_check(check.fps == {scene: 60} and check.hz == 60 and check.version == "0.6.1", "a check is its scenes' frames a second: %s" % [check])
+	for i in History.MOST + 2:
+		History.keep([["Run %d" % i, "ink", ""]], check.merged({"version": str(i)}, true), path)
+	History.keep([["Another run", "ink", ""]], {}, path)
+	var kept: Dictionary = History.kept(path)
+	_check(kept.checks.size() == History.MOST and kept.checks[-1].version == str(History.MOST + 1) and kept.lines[0][0] == "Another run",
+		"the last checks are kept, and the last report of any run")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{\"checks\": 3, \"lines\": [1], \"at\": \"x\"}")
+	f.close()
+	_check(History.kept(path).checks.is_empty() and History.kept(path).lines.is_empty(), "a spoiled file is no history")
+	DirAccess.remove_absolute(path)
+	var at := func(fps: int, hz: int) -> Dictionary: return {"hz": hz, "fps": {scene: fps}}
+	_check(History.change(at.call(80, 90), at.call(70, 90), scene) == 1 and History.change(at.call(60, 90), at.call(70, 90), scene) == -1
+		and History.change(at.call(71, 90), at.call(70, 90), scene) == 0 and History.change(at.call(59, 60), at.call(85, 90), scene) == 0
+		and History.change(at.call(59, 60), {}, scene) == 0, "faster and slower are told, not of screens at other rates")
+	var game := _BenchGame.new()
+	var bench = Benchmark.new(game)
+	bench._cheats = true
+	bench._kinds = [Benchmark.Quick.KIND]
+	var told: Array = bench._plan().filter(func(c: Dictionary) -> bool: return c.has("scene")).map(func(c: Dictionary) -> String: return c.scene)
+	_check([scene] + told == History.SCENES.map(func(x: Array) -> String: return x[0]), "the page has every scene of the quick check: %s" % [told])
 	bench.free()
 
 
@@ -729,7 +782,7 @@ func _test_bench_quick() -> void:
 	bench._cheats = true
 	bench._kinds = [Quick.KIND]
 	var plan: Array = bench._plan()
-	_check(bench._quick() and Benchmark.short_of(["general"]) == "", "it goes as a short check, a detailed run does not")
+	_check(bench._quick() and Benchmark.short_of(["graphics"]) == "", "it goes as a short check, a detailed run does not")
 	var forest := ["forest, day", "trees", "tree shadows", "pause menu", "autosave", "windows opened, the bag as it is",
 		"forest, day, again before world turned and the camera put back", "world turned and the camera put back", "dig 10 tops",
 		"walk 10 s through new land to the camp"]
@@ -759,8 +812,6 @@ func _test_bench_quick() -> void:
 	var shared := plan.filter(func(c: Dictionary) -> bool: return not c.of in ["", Quick.KIND])
 	_check(shared.size() == 6 and shared.all(func(c: Dictionary) -> bool: return c.name in names.call(long))
 		and long.all(func(c: Dictionary) -> bool: return c.of != Quick.KIND), "its cases of the long runs are theirs, none of its own is in them")
-	var parts: Array = Benchmark.WATER_NIGHT_HIDDEN.map(func(p: Array) -> String: return p[0])
-	_check(Quick.WATER.all(func(p: String) -> bool: return p in parts), "the parts of the water it hides are the water's run's")
 	# A device's run: [the cases left out, ms from the tap to the report], its world in play `come` ms after the tap, each
 	# case taking `slow` times what a phone is counted at.
 	var played := func(come: int, back: int, slow: float) -> Array:
@@ -800,7 +851,7 @@ func _test_bench_quick() -> void:
 		"The forest by day: 12.5 ms a frame (game 4.0, engine 1.0, draw 5.0, rest 2.5); by turns without trees -3.5 ±0.4 ms (the processor's -2.4 ±0.3), without small lights -3.4 ms, without tree shadows ≈ -0.3 ±0.4 ms (the processor's ≈ -0.1 ±0.2).",
 		"Stops of 150 ms or more, in a case and as one was set: 2, 1.1 s in all; the longest: 900 ms «camp: day, blizzard» (chunks), 210 ms «forest, day» (drawing after shaders 3 in 180 ms).",
 		"Its world was in play 17.2 s after the tap; round the forest 60 chunks built in 5.1 s."], "its report begins with the whole in a few lines: %s" % [told])
-	bench._kinds = ["general"]
+	bench._kinds = ["graphics"]
 	bench.free()
 
 
@@ -903,148 +954,32 @@ func _bench_frames(speed: Callable, turns: Array, hidden = null) -> Array:
 	return rows
 
 
-## The benchmark's case with the light of no energy put out (Sky.ever_light, Compatibility): in the graphics' run, set
-## against the forest's day; none where the sky keeps no such light (the other renderers).
-func _test_bench_ever_light() -> void:
-	var name := "forest, day: light of no energy off"
-	var names_of := func(bench) -> Array: return bench._plan().map(func(c: Dictionary) -> String: return c.name)
-	var lit = Benchmark.new(_BenchLitGame.new())
-	lit._cheats = true
-	lit._kinds = ["graphics"]
-	var graphics: Array = names_of.call(lit)
-	lit._kinds = ["general"]
-	var general: Array = names_of.call(lit)
-	lit.free()
-	var plain = Benchmark.new(_BenchGame.new())
-	plain._cheats = true
-	plain._kinds = ["graphics"]
-	var other: Array = names_of.call(plain)
-	plain._kinds = ["general"]
-	plain.free()
-	_check(graphics.has(name) and graphics.find("forest, day") < graphics.find(name) and not general.has(name)
-		and not other.has(name), "the light of no energy put out in the graphics' run alone: %s / %s" % [graphics, other])
-	# And by the campfire at night in the shadows' run, where from «высокое» every light casts its own shadow (a PC's
-	# GPU +6 ms there from v0.5.1379 to v0.5.1434).
-	var fire := "fire, night: light of no energy off"
-	lit = Benchmark.new(_BenchLitGame.new())
-	lit._cheats = true
-	lit._kinds = ["shadows"]
-	var shadows: Array = names_of.call(lit)
-	lit.free()
-	plain = Benchmark.new(_BenchGame.new())
-	plain._cheats = true
-	plain._kinds = ["shadows"]
-	var plain_shadows: Array = names_of.call(plain)
-	plain.free()
-	_check(shadows.has(fire) and shadows.find("fire, night") < shadows.find(fire) and not shadows.has(name)
-		and not plain_shadows.has(fire), "the campfire's night without it in the shadows' run: %s" % [shadows])
-
-
-## The benchmark's cases with the shaders changed (BenchShaders): the stencil marks taken out of every shader, the
-## trees' shader defined for its case, all put back after.
-func _test_bench_shaders() -> void:
-	var marked := Shader.new()
-	marked.code = "shader_type spatial;\nstencil_mode write, compare_always, 1;\nvoid fragment() { ALBEDO = vec3(1.0); }\n"
-	var tree := Shader.new()
-	tree.code = "shader_type spatial;\nconst int KIND_CLUMP = 0;\nvoid fragment() { ALBEDO = vec3(1.0); }\n"
-	var was := [marked.code, tree.code]
-	var saved := BenchShaders.recode([marked, tree], "stencil")
-	_check(saved.size() == 1 and not marked.code.contains("stencil_mode") and tree.code == was[1],
-		"the stencil marks are taken out: %s" % marked.code)
-	BenchShaders.restore(saved)
-	saved = BenchShaders.recode([marked, tree], "alpha_late")
-	_check(saved.size() == 1 and tree.code.begins_with("shader_type spatial;\n#define ALPHA_LATE\n") and marked.code == was[0],
-		"the trees' shader defined for its case: %s" % tree.code)
-	BenchShaders.restore(saved)
-	_check(marked.code == was[0] and tree.code == was[1], "and put back after")
-	var marked_tree := Shader.new()
-	marked_tree.code = tree.code.replace("shader_type spatial;\n", "shader_type spatial;\nstencil_mode write, compare_always, 3;\n")
-	var was_tree := marked_tree.code
-	saved = BenchShaders.recode([marked, tree, marked_tree], "stencil_trees")
-	_check(saved.size() == 1 and not marked_tree.code.contains("stencil_mode") and marked.code == was[0] and tree.code == was[1],
-		"the trees' marks alone taken out: %s" % marked_tree.code)
-	BenchShaders.restore(saved)
-	var both_tree := Shader.new()
-	both_tree.code = tree.code.replace("shader_type spatial;\n",
-		"shader_type spatial;\n#ifdef TUBES\nstencil_mode write, compare_always, 4;\n#else\nstencil_mode write, compare_always, 3;\n#endif\n")
-	var was_both := both_tree.code
-	saved = BenchShaders.recode([marked, both_tree], "stencil_crowns")
-	_check(saved.size() == 1 and not both_tree.code.contains("always, 3;") and both_tree.code.contains("always, 4;")
-		and marked.code == was[0], "the crowns' mark alone taken out: %s" % both_tree.code)
-	BenchShaders.restore(saved)
-	saved = BenchShaders.recode([marked, both_tree], "stencil_wood")
-	_check(saved.size() == 1 and not both_tree.code.contains("always, 4;") and both_tree.code.contains("always, 3;")
-		and marked.code == was[0], "the wood's mark alone taken out: %s" % both_tree.code)
-	BenchShaders.restore(saved)
-	_check(both_tree.code == was_both, "and the trees' marks put back")
-	saved = BenchShaders.recode([marked, tree, marked_tree], "same")
-	_check(saved.size() == 2 and marked.code == was[0] + BenchShaders.SAME_MARK and marked_tree.code == was_tree + BenchShaders.SAME_MARK
-		and tree.code == was[1], "the control builds again unchanged the shaders the stencil case changes")
-	BenchShaders.restore(saved)
-	_check(marked.code == was[0] and marked_tree.code == was_tree, "and puts them back")
-	var root := Node3D.new()
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = BoxMesh.new()
-	var m := ShaderMaterial.new()
-	m.shader = marked
-	m.next_pass = ShaderMaterial.new()
-	m.next_pass.shader = tree
-	mesh.material_override = m
-	root.add_child(mesh)
-	var found := BenchShaders.shaders_in(root)
-	_check(found.size() == 2 and found.has(marked) and found.has(tree), "the shaders are found on what is drawn, next passes too")
-	root.free()
-
-
-## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, the player's
-## drawn every frame, a torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps
-## of «Качество теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
+## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the nearest light's real shadow alone, the player's
+## drawn every frame, a figure walking round, a torch switched in the hand, after the other steps of «Качество теней» there in
+## the whole run and in the shadows' run, never where the player stands; each put back after.
 func _test_bench_fire() -> void:
 	var g := _BenchGame.new()
 	var bench = Benchmark.new(g)
 	bench._cheats = true
 	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	var fire := ["fire, night: kept shadows not redrawn", "fire, night: shadows drawn every frame, as for one walking",
-		"fire, night: torch in hand switched", "fire, night: hand tapped in the bag"]
-	bench._kinds = ["shadows"]
-	for plan: Array in [bench._plan(), (func() -> Array:
-			bench._kinds = Benchmark.KINDS
-			return bench._plan()).call()]:
+	var fire := ["fire, night: the nearest light's real shadow alone", "fire, night: shadows drawn every frame, as for one walking",
+		"fire, night: a figure walking round", "fire, night: torch in hand switched"]
+	for kinds: Array in [["shadows"], Benchmark.KINDS]:
+		bench._kinds = kinds
+		var plan: Array = bench._plan()
 		var at: int = names.call(plan).find(fire[0])
 		var alike := func(c: Dictionary) -> bool:
 			return c.place == "fire" and c.hour == 0.0 and c.group == "shadows" and not c.has("anchor")
 		_check(at > 0 and names.call(plan).slice(at, at + 4) == fire and plan[at - 1].name == "fire, night: shadows very high"
-			and plan.slice(at, at + 4).all(alike) and plan[at].still and plan[at + 1].follow
-			and plan[at + 2].switch == Benchmark.HELD_LIGHT and plan[at + 3].tap,
-			"the campfire's night has its kept shadows, the player's drawn every frame, a torch switched and a hand tapped: %s" % [
-				names.call(plan)])
+			and plan.slice(at, at + 4).all(alike) and plan[at].one_shadow and plan[at + 1].follow and plan[at + 2].walker
+			and plan[at + 3].switch == Benchmark.HELD_LIGHT, "the campfire's night has its cases: %s" % [names.call(plan)])
 	bench.stay = true
 	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
 		"but not where the player stands")
 	bench.stay = false
-	bench._kinds = ["general"]
-	# At a step that keeps no real shadow (a phone's «выкл», 2026-12-12) the kept shadows are timed at «высокое»,
-	# set against that step's case there.
-	var off: Dictionary = Benchmark._fire_cases("fire", 0)[0]
-	_check(off.name == "fire, night: shadows high, kept ones not redrawn" and off.values.shadow_quality == Benchmark.KEPT_AT
-		and off.ref_name == "fire, night: shadows high" and off.still
-		and not Benchmark._fire_cases("fire", Benchmark.KEPT_FROM)[0].has("values"),
-		"below «среднее» the kept shadows are timed at «высокое», against it: %s" % [off])
-	var walked: Dictionary = Benchmark._fire_cases("fire", 0)[1]
-	_check(walked.name == "fire, night: shadows high, drawn every frame, as for one walking" and walked.follow
-		and walked.values == off.values and walked.ref_name == off.ref_name, "and so are those of one walking: %s" % [walked])
-	var high := {"name": "fire, night: shadows high", "ms": 80.0}
-	var night := {"name": "fire, night", "ms": 60.0}
-	bench._results = [high, {"name": "fire, night: shadows very high", "ms": 90.0}]
-	_check(bench._named(off.ref_name, night) == high and bench._named("fire, day", night) == night,
-		"and found by its name among the cases timed")
-	g.effects.hold_shadows(true)
 	g.effects.follow_always(true)
-	g.hud.open = true
-	bench._undo({"still": true, "tap": true})
 	bench._undo({"follow": true})
-	_check(not g.effects.held and not g.effects.always and not g.hud.open,
-		"the shadows are drawn as before and the bag shut after")
+	_check(not g.effects.always, "the shadows are drawn as before after")
 	bench.free()
 
 
@@ -1066,7 +1001,7 @@ func _test_bench_wildfire() -> void:
 		and fires[0].place == "forest" and not fires[0].has("hour") and not fires[0].has("weather")
 		and n.find("forest fire") > n.find("dense fog") and n.find("dense fog") > 0,
 		"the weather's run times a forest fire after its weathers, by day in the forest: %s" % [n])
-	var others: Array = names.call(plan_of.call(["general", "shadows", "graphics", "water", "world"]))
+	var others: Array = names.call(plan_of.call(["shadows", "graphics", "water", "world", "new"]))
 	_check(not others.has("forest fire"), "and no other run does: %s" % [others])
 	var was: Array = bench.estimate(["weather"])
 	bench._cheats = false
@@ -1090,7 +1025,7 @@ func _test_bench_wildfire() -> void:
 	bench._undo({"walk": true})
 	_check(not g.settings.noclip and g.said == [["apply", false]] and Benchmark.SAFE.get("noclip") == false,
 		"the walk through everything is off after a walk, and in the other cases: %s" % [g.said])
-	bench._kinds = ["general"]
+	bench._kinds = ["graphics"]
 	bench.free()
 
 
@@ -4759,22 +4694,9 @@ class _BenchGame:
 	var host := RefCounted.new()
 
 
-## The game on Compatibility: its sky keeps a light of no energy (Sky.ever_light).
-class _BenchLitGame extends _BenchGame:
-	var sky := _BenchSky.new()
-
-
-class _BenchSky:
-	var ever_light := RefCounted.new()
-
-
 class _BenchEffects:
-	var held := false
 	var always := false
 	var alone := false
-
-	func hold_shadows(on: bool) -> void:
-		held = on
 
 	func follow_always(on: bool) -> void:
 		always = on

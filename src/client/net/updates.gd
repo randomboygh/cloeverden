@@ -27,11 +27,9 @@ const PATH := "user://versions.cfg"
 ## Seconds after the menu shows before asking, and how long the asking may take.
 const WAIT := 3.0
 const TIMEOUT := 15.0
-## The web build's update: the game's pack and the page asked again past the browser's cache
-## (Pages lets it keep them ten minutes), then the page reloaded with them.
-const RELOAD_JS := "(function(){'use strict';var o={cache:'reload'};" \
-		+ "Promise.all([fetch('index.pck',o),fetch(location.href,o)])" \
-		+ ".catch(function(){}).then(function(){location.reload();});})();"
+## The web build's update: the page and what changed in the game's pack brought into the browser
+## past its cache (Pages lets it keep them ten minutes; tools/web_cache.js), then the page loaded anew.
+const RELOAD_JS := "window.cloeverden_update().catch(function(){}).then(function(){location.reload();});"
 
 ## The answer is here (`latest` holds the newer build, if there is one), or there is none.
 signal answered

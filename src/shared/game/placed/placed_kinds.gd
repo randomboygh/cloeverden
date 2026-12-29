@@ -21,6 +21,7 @@ const Books := preload("res://src/shared/game/people/books.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Marks := preload("res://src/shared/game/craft/marks.gd")
+const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -37,7 +38,8 @@ const SIGN_KEY_MOST := 40
 ## (a sign hung on a wall, turned its back to it, see wall_turn); on the bottom of water a
 ## cell deep, air over it (a fish trap, an item's `in_water`); on the trunk of a grown tree that
 ## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps); over a pit as wide
-## as itself and PIT_DEEP cells deep, solid ground round it (the cover of a pit, an item's `big_trap`; PlacedSpots._over_pit).
+## as itself and PIT_DEEP cells deep, solid ground round it (the cover of a pit, an item's `big_trap`; PlacedSpots._over_pit); in soil at
+## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth).
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
@@ -46,6 +48,7 @@ const ON_WALL := 4
 const IN_WATER := 5
 const ON_TRUNK := 6
 const OVER_PIT := 7
+const AT_FOOT := 8
 ## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
 ## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
 ## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
@@ -169,7 +172,7 @@ static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -178,6 +181,8 @@ static func rest_of(id: String) -> int:
 		return ON_LADDER
 	if item.get("hatch", false):
 		return IN_FLOOR
+	if float(item.get("climbs", 0.0)) > 0.0:
+		return AT_FOOT
 	if item.get("wall", false):
 		return ON_WALL
 	if item.get("in_water", false):
@@ -189,15 +194,15 @@ static func rest_of(id: String) -> int:
 	return ON_GROUND
 
 
-## Whether thing `id` hangs with its back to what holds it: a wall (ON_WALL) or a trunk (ON_TRUNK).
+## Whether thing `id` hangs with its back to what holds it: a wall (ON_WALL, AT_FOOT) or a trunk (ON_TRUNK).
 static func hangs_back(id: String) -> bool:
-	return rest_of(id) in [ON_WALL, ON_TRUNK]
+	return rest_of(id) in [ON_WALL, ON_TRUNK, AT_FOOT]
 
 
 ## Whether thing `item` (an item's record) takes its cell but stops no body: a cup on a trunk, a ball on the ground
-## (its cell holds no boxes, WorldData.blockers: nothing else is set down or built there).
+## (its cell holds no boxes, WorldData.blockers: nothing else is set down or built there), an ivy's root.
 static func is_soft(item: Dictionary) -> bool:
-	return int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0
+	return float(item.get("climbs", 0.0)) > 0.0 or int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0
 
 
 ## Whether thing `e` is a trap for large beasts (an item's `big_trap`: the cover of a pit, a noose), and whether it is a pit's.
@@ -696,6 +701,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Ivy.climbs(item) > 0.0:
+		# An ivy's text is the cells of its wall it was cut from.
+		return Ivy.clean(text)
 	if Notes.is_note(item):
 		# A note's text is its writer and words (Notes.clean_text).
 		return Notes.clean_text(item, text)
@@ -880,9 +888,9 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## True for a thing moved and turned where it stands in the build mode (move): a station,
 ## a chest, furniture, a sign, a fireplace, a light set down, and a door, a window or a
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
-## campfire, a cross, a ball, a boundary post or a trap that went off.
+## campfire, a cross, a ball, an ivy, a boundary post or a trap that went off.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_wreck(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_wreck(e) or is_ball(e) or Ivy.is_ivy(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true

@@ -1,0 +1,9 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/ivy/bundle.yaml
+"[plants.ivy.bundle]": "Плющ"
+
+# content/plants/ivy/data/items.yaml
+"[plants.items.ivy]": "Плющ"
+"[plants.items.ivy.about]": "Посадіть його в землю біля підніжжя стіни: він сам вибереться нею вгору, восени почервоніє, а взимку залишиться без листя. Зайве зрізають ножем або серпом."

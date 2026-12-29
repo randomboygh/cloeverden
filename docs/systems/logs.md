@@ -101,7 +101,7 @@ the settings' «Other», and only the report after a crash or a long freeze show
 
 With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu.diag_rows`, the
 owner's pick 2026-11-30: no tab of its own): «Analytics» and, with «Help improve the game», «Detailed data», and a
-note that the data stay on the device; then the section «Benchmark» (`_bench_rows`, below; under «More settings»,
+note that the data stay on the device; then the section «Benchmark», the button to its page (`_bench_rows`, below; under «More settings»,
 `MainOptions`). Both windows are pages of
 the settings window (`analytics`, `details`) with the tabs of `DiagReport.tabs`, as tall as the settings, a long tab
 scrolling; the tabs are pictures (`DiagReport.TABS`, `UiStyle.ICONS`), the one shown with its name, a count beside
@@ -187,19 +187,21 @@ goes back to «Testing»), the interface's gallery, «Try the report» (`PerfPan
 really stands still for 6 s, so the card, the report and GitHub's page can be tried on a device; the report's title ends
 with «a test of the report»), and under «Danger» the probe from its start and «Clear all data».
 
-«Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
-`src/client/ui/bench/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
-2026-12-13), in two parts (the user's ask 2026-12-29): «Short checks» (`BenchPlans.SHORT`), a button each, one at a time, two or
-three minutes: «Quick check» (`bench_quick.gd`, below), what matters most, left as it is so that versions can be compared,
-and the checks made for a question of the day, taken out once it is settled (none now; the last was #2009's «Scale», what the smallest
-pixel costs: a pattern for the next, whose cases may be timed whole with settings of their own, `kept`, and go by turns on a
-walk); and «Detailed runs», a switch for each (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
-on time and about how long on a phone, `BenchPlans.estimate`) and «Run the benchmark». Either button, on a
+«Benchmark» («Other» → «Benchmark» → «Open the benchmark», with the consent of «Analytics»: its report is a tab of that window;
+`src/client/ui/bench/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01 to 2026-12-13, lightened by the ask of
+2026-12-29) has a page of its own (`src/client/ui/settings/bench_page.gd`, `BenchPage`): the short checks (`BenchPlans.SHORT`), one
+at a time: «Quick check» (`bench_quick.gd`, below), what matters most in two or three minutes, left as it is so that versions can be
+compared, and the checks made for a question of the day, taken out once it is settled (none now; the last was #2009's «Scale»: a
+pattern for the next); what the last quick checks on the device came to, side by side (`BenchHistory`,
+`user://bench_history.json`: ten kept, three shown, frames a second by scene, the newest's green or red where it is 7 % off
+the one before and the screens ran at one rate); «Detailed runs», a switch for each (`BenchPlans.KINDS`, any of them together) with
+how many cases it times and about how long on a phone (`BenchPlans.estimate`), the button saying it of those turned on; the last
+report, kept in the same file from one start of the game to the next; how it goes, folded. Either button, on a
 second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
 `WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run
 and never saved, `SaveGame.bench_next`; not on a server, whose world it would leave). Once that world is in play the
-game goes through the run's cases by itself, a line over the screen telling which (a tap on it
-stops the run; while it runs, «Other» tells the case in place of the button); then it starts again where it was
+game goes through the run's cases by itself, a line over the screen telling which and about how long is left (a tap on it
+stops the run); then it starts again where it was
 started (the same world, the player where they stood, or the main menu) and opens the report there. Nothing harms
 the player meanwhile (the playtest switches `Benchmark.SAFE`: no hunger, thirst, tiredness nor drowning, cold, falls,
 blows or beast attacks, the walk through everything off but in the walks; put back after). Each case is one change from the base (the
@@ -214,62 +216,32 @@ keeps the player's own (`saved_over`), so a run cut short loses nothing; playtes
 two restarts (`leave`, `give_back`). The report's head names the player's own settings that differ.
 
 Each case belongs to one run (`of`). The whole run is one list in the order it is timed (`BenchPlans._all`): the
-forest by day, its morning, evening and night, a walk away from it, the lake, the campfire, the ears. A run keeps its
-own cases and the anchors they are set against, whoever's they are (`BenchPlans._needed`: the forest's night and the
-torch for the shadows' torch steps), so a place is gone to once, an hour set once, and no case is timed twice when
-runs go together. Every run times the world built on arriving in the forest and the base there. What tells was judged
-by the devices' reports (Huawei, Xiaomi, a PC, 2026-12-11/12): left out since are the camera turned, the meadow, the
-sea, the other places' times of day, cloudy and hail, the switches that do nothing in a clear forest by day, the
-sound's case (the sound stall closed without a fix) and the smaller parts of the picture hidden one by one (hidden
-together now). The runs:
+forest by day, its morning, evening and night, a walk away from it, the cave, the town, the novelties, the lake, the campfire, the
+ears. A run keeps its own cases and the anchors they are set against, whoever's they are (`BenchPlans._needed`: the forest's night
+and the torch for the shadows' torch steps), so a place is gone to once, an hour set once, and no case is timed twice when
+runs go together. Every run comes into its world in the forest (`BenchLand.come_to`) and times the base there first. A case settles
+for 1 s and is timed for 2; one that only hides a part of the picture, leaves things out or makes the pixel larger goes by turns
+(below), which tells smaller costs in the same time. Every run but that of all takes 2 to 3 minutes on a phone, all of them about 9.
 
-- **General** (about 18 cases, some 3 minutes on a phone, all in the forest): the trees and their shadows hidden, the
-  pause menu open (group «Menu open»: the world behind not drawn once its blur is whole, as played, and drawn all the
-  same, as before optimization row 8), the
-  sun's shadows the other way (off, or «Low» where the player has none), the group «Drawing», rain and fog, the light
-  preset and a pixel a step larger, the forest at night and a torch in hand there (away from fires; the torch given
-  into the bag for nothing by `Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after).
-- **Drawing** (in the general run; `BenchShaders`, plan/optimization_audit.md queue row 2): the stencil marks taken
-  out of the opaque shaders (on GL the engine draws every opaque thing once more, depth only, while one marks the
-  stencil: this times that prepass; Android's Mobile renderer draws none, yet the Huawei's Mali-G76 gained 10.6 ms
-  from it, 2026-12-13, so «Graphics» splits it), the trees' crowns throwing their empty
-  texels away late, as before SHADERS-3A (`tree_volume.gdshader` `ALPHA_LATE`: what the early test saves; the same
-  picture), the crowns laid out as before SHADERS-3B (`TreeVolumes.set_crowns_before`: their cards in no order and
-  each leaf clump's card its whole module, as before `tools/art/trees/src/order_crowns.py`; the same picture; the
-  chunks' trees drawn again for it and after it), vsync off (`DisplayServer.window_set_vsync_mode`; not in a browser, which shows its frames at the screen's
-  rate), the frames held steady («Graphics»: `fps_limit` steady, the cap taken at once from the base's frames; the line
-  tells the cap and the share of frames off the median by over a quarter, against the base's). A changed shader is changed in place on what the world draws, settled longer while it is built again, put
-  back after with a settling for the next case (unless that one changes the shaders too and settles longer itself).
-- **Shadows**: the other steps of «Shadow quality» in the forest by day and at night with the torch in hand, by the
+A comparison with the way before an optimization is a case only till it is settled: 2026-12-29 took out all of them (the shaders
+rebuilt, the crowns, the grade, the sky and the server every frame, the far chunks, the saves, the windows, the merged things as
+before), the sun's map sizes, the parts of the lake's night one by one, the places a trip away that had told nothing (the reef, the
+steppe, the river) and the general run, whose place the quick check has. The runs:
+
+- **Graphics**: in the forest by day, parts of the picture hidden (`RenderToggles`: the trees; their shadows; the ground; the grass
+  and the bushes; the animals, the player and the effects together; the search for their new nodes, `RenderToggles.still`, left off
+  while timed), the interface, the pause menu open (the world behind not drawn once its blur is whole; it tells the screen's rate),
+  the other quality presets, a pixel a step larger and smaller, vsync off (not in a browser, which shows its frames at the screen's
+  rate); the town of the benchmark's world by day (96 things in rows, set against the forest's base).
+- **Shadows**: the other steps of «Shadow quality» in the forest by day and at night with the torch in hand (given
+  into the bag for nothing by `Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after), by the
   campfire at night and in the ears at night from «High» (the plants cast from a fire from that step; the lower ones
-  are the campfire's), each set against the player's own step there; by the campfire at night also with a figure
-  walking round the player (`BenchWalker`, on `PixelView.LAYER_MOVING`), then the same lit by the real shadow as the
-  animals were before optimization row 24 (`PixelView.moving_lit`: the campfire's cube drawn again every frame one
-  moves), with the kept real
-  shadows not drawn again (`ShadowRefresh.held`: what redrawing them for the swaying plants costs; at «High», set
-  against «High» there, when the player's own step keeps none: a phone's run at «Off» timed nothing kept, 2026-12-12),
-  with those the player stands in drawn again every frame, as for one walking (case key `follow`, `ShadowRefresh.always`),
-  with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with the figure's right hand in the
-  bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
-  40–55 ms of «engine», 2026-12-11, ~15 ms after #1272 with «draw» waiting less, as a frame that waits for the GPU
-  does; the marks then named the bag's figure, which made a texture anew on each change, ~40 ms of `engine scripts`
-  in those frames, then drawn into its one texture and kept by what is held, 2026-12-13; left then one frame of ~75 ms
-  a run between the frames, «browser»: not the journal's file, which a task writes since 2026-12-14 (its slowest write
-  1.8 ms on that PC), but `rest: input`, the tap's handler drawing a sheet kept into the texture shown, which the
-  driver held till the frames queued that draw it were done, ~3 frames, 2026-12-16: now a texture of a ring the screen
-  has left; the one frame stood all the same, ~90 ms, with no picture sent in it, v0.5.1434, 2026-12-17: so the
-  tap's handler is timed, `PerfPanel.begin_handler` … `end_handler`, with its steps, `step_in` … `step_out`, each
-  without the steps inside it: `window` the bag's window shown anew, `figure` the figure in it, `hotbar` the hands
-  and the hotbar, `action name` what the action button says, the rest `other`; from 4 ms it is marked `bag tap`
-  with its time and its three longest steps, and it is a piece of its own in the split of the time between the
-  frames), and by the campfire at night with the light of no energy put out (`Sky.show_ever_light`, Compatibility:
-  from «High» every light there casts its own shadow, so before that light the things by the fire had no omni light
-  left for their first pass, and now that pass holds the engine's omni loop beside the shadowed light's code; a PC's
-  GTX 1650 drew the campfire's night 21.9 → 28.3 ms on the GPU from v0.5.1379 to v0.5.1434, «Medium» and below
-  ~0.7 ms more: the case tells whether it is this light), each set against the night there and followed by a line of
-  what each switch cost: the slowest of
-  the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
-  marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
+  are the campfire's), each set against the step the game comes with there; by the campfire at night also with the real shadow of the
+  nearest light alone (case key `one_shadow`, `Effects.nearest_alone`), with the shadows the player stands in drawn again every
+  frame, as for one walking (case key `follow`, `ShadowRefresh.always`), with a figure walking round the player (`BenchWalker`, on
+  `PixelView.LAYER_MOVING`) and with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), followed by a line of
+  what each switch cost: the slowest of the 4 frames from it on, on average, its parts, the game's code in it and in how many of
+  them each of `PerfPanel`'s marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
   `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;
   `figure preview`: the bag's figure built anew, `FigurePreview.built_us`; `figure picture`: its pictures sent to the
   textures of its ring and their time, `FigurePreview.sends`, `send_us`; `engine scripts` / `engine redraws`: where
@@ -278,74 +250,52 @@ together now). The runs:
   the last of the frame's, ran; `rest: frame end` / `rest: input` / `rest: physics`: off the web, where a time
   between the frames over 4 ms and twice the usual one went, the engine's end of the frame before with the
   system's messages, the input events handled or the physics steps with the calls deferred to them, split at
-  `PerfPanel`'s first `_input` and first `physics_frame` after the drawing, a handler timed there a piece of its own
-  and its own mark when it is the longest; `objects`: many more or fewer things drawn). A case's line names its
+  `PerfPanel`'s first `_input` and first `physics_frame` after the drawing; a tap's handler timed there
+  (`PerfPanel.begin_handler` … `end_handler`, its steps `step_in` … `step_out`) is a piece of its own and, from 4 ms, its own mark,
+  `bag tap`; `objects`: many more or fewer things drawn). A case's line names its
   longest freezes with their biggest part and their marks, each with what it says, cut to `Benchmark.SAID_MOST`
   characters (the tap's mark without the control under it, which the case names).
-- **Graphics**: the other sizes of the sun's shadow map, the sun rays and the haze at the edge the other way (the other
-  switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
-  hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the
-  player and the effects together; the search for their new nodes, `RenderToggles.still`, left off while timed), the
-  interface, the other quality presets and a pixel a step smaller; the stencil marks taken out of the trees' shaders
-  alone, their crowns' alone, their wood's alone and, the control, every shader built again unchanged
-  (`BenchShaders` `stencil_trees`, `stencil_crowns`, `stencil_wood` and `same`: what
-  changing a shader in place costs by itself, as one GPU may gain from it alone; optimization row 13); then the town of the benchmark's world by day (96
-  things in rows, set against the forest's base) and there its things drawn unmerged, a mesh each and casting
-  themselves, as before optimization row 16 (`Props.unmerged`, waited for `Props.redressing`).
-- **Weather**: downpour, storm, snow, blizzard and dense fog (settled at once by the cheat `weather_now`, what each
+- **Weather**: rain, a storm, a blizzard and dense fog (settled at once by the cheat `weather_now`, what each
   left on the ground put back after), a forest fire at its most round the player (the cheat `wildfire`:
   `Wildfire.light_round` sets the 10 trees nearest the player alight and the grass round them, as many columns as
   burn at once, the player's column and the eight round it clear, and `Wildfire.hold` keeps them as they burn:
   nothing spreads or burns out while timed, so it times the flames, sparks, smoke and light of all a client draws;
   settled as long as a new hour, for its smoke to rise in full, then put out with nothing burnt and
-  `BenchPlans.FIRE_FADES_MS` waited for its smoke to die out), the forest in the morning and in the evening.
-- **Water**: the lake by day (set against the forest's base) and its other «Water» steps by day, then at night (group
+  `BenchPlans.FIRE_FADES_MS` waited for its smoke to die out), the forest in the morning, in the evening, at night and with a
+  torch in hand.
+- **Water**: the lake by day (set against the forest's base), the water hidden and its other «Water» steps, then at night (group
   «Water at night», set against the night there, whose line names the moon's path, the mushroom and light cells' lights
-  burning, the sea's glow, the ground fog and the wisps) each part the water at night may cost switched off in turn:
-  the water itself, the moon's path, the mushroom lights, the light cells' lights, all small lights, the moonlight,
-  the wisps, reflections, glints, waves, steam, rings, the sky's fog and glow, the ground fog, the haze at the edge
-  and the lower «Water» steps (`BenchPlans.WATER_NIGHT_HIDDEN`; the Huawei's 208 ms there, 2026-12-11; optimization
-  queue row 1).
-- **New** («Новинки», the user's asks 2026-12-17: a run kept up to date with the latest things that may cost a frame,
-  that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
-  the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
-  bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a churn, a cheese press with young cheese in it, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, a lamp of a meteorite's stone, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
-  «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
-  all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
-  costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
-  its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
-  and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`), a morning's dew (`dew`, `Sky.dew_pin`) and the diamond dust of a hard frost held
-  (case key `dust`, `Sky.dust_pin`), with a ground blizzard's trickles of snow held (case key `blown`, `BlownSnow.held`), with a fight's effects one after another and the camera backed off (case key `fight`, `FightFx.hold`), with a snowfall in depth held (case key `snow_deep`, `Snowfall.held`), with the rain, hail, sand and ash before the viewer held (case key `fall_deep`, `NearFall.held`), with a waterfall's rainbow held (case key `fall_bow`), with the steam after a summer rain held (case key `land_steam`, `Steam.held`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with eight kites flown round the player in a storm (case key `kites`, `BenchKites`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), with whirls of dust and of leaves held round the player (case key `whirls`, `Effects.hold_whirls`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
-  their taps in the grade), in a thick fog that one running round the player keeps parted (case key `fog_ways`, `FogWays.held`) and with the things drawn without their contour («Object outlines» off: what the case gains
-  is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
-  `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
-  every pixel; `made`: put together just now, `find`: a thing of a collection got, turning in the light before its card; `paused`: as in a world of one's own, the game paused and the world behind not drawn, `server`: the world going on, its picture standing still, as on a server, while the others stand over the running world, drawn and not blurred) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
-  `Hud.hold_pins`), with the lock drawn shut on the action button and a quarry's edge on the ground (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
-  `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
-  the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
-  the most plants, 3.4 a cell instead of 2.1); the place `river`, by its rapids: its day, then the salmon run held at its
-  height against it, timed once twenty of its fish have come (case key `comes`, `_come`), and by the lake's shore a wedge overhead with its
-  soft shadows, timed once three of its birds are near; then the novelties'
-  night, against their day, each light
-  left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`), the crescents of an eclipse by day (case key `eclipse`: the share of the sun covered, the cheat of that name), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
-  and the player's shadows from the fires near drawn every frame, as for one walking (case key `follow`), against their
-  night. A
-  feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
-  lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.
-- **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on
-  a PC) at the phones', and a walk of 30 s up the screen (north) from the forest through new land as with the keys
-  held (`Controls.bench_move`) walking through everything (the playtest switch «Noclip», `Body.noclip`, where cheats
-  are taken: a PC's walk without it stuck on the trees after 11 cells, 2026-12-13; else a step aside where something
-  stops the player, `Benchmark._steer`) with the world built as in play: the cells walked, the share of frames with a chunk on the screen not built yet
-  (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
-  Then the windows (group «Windows», optimization row 18): a step every `SWITCH_MS` (`Benchmark._window_step`, two
+  burning, the sea's glow, the ground fog and the wisps) the water hidden and all small lights hidden.
+- **World**: the far chunks let go of and built again at the budget the frame allows here; saves as while playing (`SaveGame.bench_start`);
+  the windows (group «Windows»): a step every `SWITCH_MS` (`Benchmark._window_step`, two
   rounds of 14): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
-  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into it, closed, the settings opened (with every option, `all_settings`), their six sections, closed, the
-  knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
-  same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
-  `Hud.keep_book`; the cells' setters still draw only what changed).
+  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into
+  it, closed, the settings opened (with every option, `all_settings`), their six sections, closed, the
+  knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`); the map open over
+  the screen; the world turned and the camera put back; ten tops dug; a walk of 30 s up the screen (north) from the forest through
+  new land as with the keys held (`Controls.bench_move`), through everything (the playtest switch «Noclip», `Body.noclip`, where
+  cheats are taken; else a step aside where something stops the player, `Benchmark._steer`) with the world built as in play: the
+  cells walked, the share of frames with a chunk on the screen not built yet (`ChunkStreamer.lagging`), the time till the screen is
+  whole after it (at most 20 s), the far chunks' budget; and a cave by the light of a torch, then with twelve of its beasts (the
+  plan's `depths`: the level the player stands at there).
+- **New** (the user's asks 2026-12-17: a run kept up to date with the latest things that may cost a frame,
+  that finds the one that costs however many came at once; and 2026-12-29: a short one): the place `novelties` of the benchmark's
+  world, rows of the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`), their lights lit.
+  Their day is set against the forest's base, their night against their day. Against the day (group «Novelties») all of them are left
+  out at once (`Props.leave_out`: drawn as if gone with all the client does for them, their lights, bees, chimes; the world keeps
+  them), against the night all their lights; and what the rows do not show is held on there in lots (`BenchPlans.NOVELTIES`,
+  `NOVELTIES_NIGHT`: the screen's effects, the falls and the air, what lies on the ground, the marks and a fight, 24 beasts of
+  the yard, 24 wild ones, 12 donkeys with laden carts, a gem card on the whole screen; at night the lights of the sky, of a crater, of
+  arrows and of a death), all parts of a lot at once. Only a lot that costs (`Benchmark._tells`: the frame, the processor's part at
+  one speed or the GPU's time longer by 15 % of its anchor's; by turns 6 % and more than it is off) is parted right after it
+  (`BenchPlans.split_of`): the things left out by halves, down to one; the parts of a held lot each by itself. A quick lot is
+  left at that: 58 of the run's 106 cases had told nothing in four runs on a phone. The parts' case keys: `values` (settings),
+  `held` (`Effects.hold_air`), `view_held` (`CameraRig.hold`), `heat`, `dive`, `snow_deep`, `fall_deep`, `near`, `blown`, `whirls`, `wall`, `fall_bow`,
+  `land_steam`, `ash` (the effects' own `hold_…`), `hoar`, `dew`, `dust` (`Sky`'s pins), `kites` (`BenchKites`), `trails`
+  (`BenchTrails`), `peace` (`Land.take_start`), `eclipse`, `glow` (the storages a search finds), `lock` (`Hud.hold_lock`), `fight`
+  (`FightFx.hold`), `flock` with `flock_of` or `flock_gives` (`BenchFlock`), `card`, `server` (the world going on behind it), and at
+  night `crater`, `burning_shots`, `meteor`, `way_back`, `follow`. A feature thread adds its thing to the rows and, where neither the
+  day nor the night shows its cost, a part to the lot it goes with (CLAUDE.md «Performance of a feature»).
 
 **The quick check** (`BenchQuick`, the user's ask 2026-12-26: «only the most critical, in two or three minutes, with the
 most covered») goes by itself, not with the runs above. Over half of a long run goes on the trips between its places, the
@@ -366,14 +316,14 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
   storm, with a pixel a step larger.
 
 What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,
-nine turns of half a second, thirteen at night, the first 0.15 s of each left out while the picture settles, and every turn
+in the long runs too, nine turns of half a second, thirteen at night, the first 0.15 s of each left out while the picture settles, and every turn
 between two of the other side is set against those two (`BenchPace.change`): the frame's time, and what it asked of the
 processor by the turn's own yardstick (below). A turn the device was slow in as a whole, or quick (off the middle one of its
 side by over 15 % and over 4.5 times what the turns there mostly are, `BenchPace._slowed`), is left out: on a phone (0.6.1896,
 2026-12-27) the small lights came out at 6.9 ±6.0 ms, the parts timed after them within ±0.8 to 1.6, while the picture drawn
 was the same in every turn. The report says how far each is off (± twice the standard error over the turns; ≈ no more than
 that) and the ms of every turn, those left out in brackets.
-Timed one case after another, as in the long runs, the parts came out as the opposite of what they cost: on the first phone
+Timed one case after another, as in the long runs of then, the parts came out as the opposite of what they cost: on the first phone
 (its browser, 0.6.1885, 2026-12-26) the night was 1.6 ms a frame dearer without its small lights than with them, as the
 processor changed its speed within seconds (the same code of the game 6.1 to 10.3 ms).
 
@@ -406,8 +356,7 @@ again; `SETTLE_AGAIN_MS` settled then), the maps and the trees in 3D painted mea
 lasts (`ChunkStreamer.steady`; a paint a frame left the cloud's base 474 of them after 150 s), a case timed with
 chunks or paints still left saying how many in its line, with the world then held
 as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let go of, a chunk being built past the
-reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
-play, unless fewer than 4 chunks are left, and is not set against the base, which draws more), the shaders its settings
+reach let go of, `drop_beyond_reach`, so every case draws the same chunks), the shaders its settings
 need built a kind a frame (`Benchmark._warm`, `ShaderWarmup.rush`, at most 120 s; the line over the screen says how
 many kinds are left, `ShaderWarmup.left`, and that after an update it takes longer: a PC's first start after one
 built them 93 s, a kind up to 15 s, the picture standing, and the run was taken for hung, 2026-12-16; the report says
@@ -415,7 +364,7 @@ how long in all: left to the game, a kind every 400 ms, a phone's first case wit
 500 ms a frame and the cases after a setting tried had stops «after warm-up», 2026-12-12), the figure's sheet with what the case put in
 hand built (`Benchmark._dressed`, `Player.dressing`, at most 20 s: a step a frame, so at a phone's 16 fps the torch's
 sheet outlasted the settling and came out as the case's «camera», 2026-12-11) and the picture settled,
-for 3 s of the game's own time: sent to the background meanwhile (another window, the app put away; no pause menu
+for 2 s of the game's own time: sent to the background meanwhile (another window, the app put away; no pause menu
 opens over a run, `Away._pause`) the case stands, neither its frames nor the time away counted (`Away.time_away`), and
 goes on once the game is back, the report saying how many cases were cut so; the waits for the shaders and the
 chunks leave the time away out too: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part), the renderer's
@@ -444,7 +393,7 @@ base timed at 90), the biggest drops and gains against their bases
 (where the base runs at the screen's rate and the GPU is timed, as a PC's at its vsync, also «By the GPU»: the cases by
 the GPU's ms against their bases', the most changed first, `Benchmark._by_gpu`, one 4 ms or more slower marked), the bases over the run, then each group of
 cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it
-that grew, the most first (`Benchmark._work_change`); the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
+that grew, the most first (`Benchmark._work_change`); the run ends on its tab of «Analytics» («Back» to «Benchmark»), «Copy tab» takes it, «Copy all» and
 «Share» the whole window with it last; it goes to the journal as well.
 
 ## Tests and shots

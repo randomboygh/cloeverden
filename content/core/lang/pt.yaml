@@ -1501,8 +1501,7 @@
 "[report_a_problem]": "Relatar um problema"
 "[show_all]": "Mostrar tudo"
 "[what_is_drawn_note]": "Esconda uma parte, feche o menu e veja se a falha some. O que foi escondido fica assim até ser mostrado ou sair do mundo."
-"[benchmark_note]": "Por cerca de dez minutos, o jogo vai para um mundo próprio, o mesmo em todos os aparelhos, e percorre sozinho sua floresta, seu prado, seu lago, seu mar e sua fogueira, horários, climas, configurações gráficas e partes da imagem, medindo os quadros de cada um; depois volta para cá e mostra onde eles caem. Seu mundo é salvo antes; lá nada fere o personagem. Não toque na tela; um toque na linha no alto interrompe. Não em um servidor."
-"[run_benchmark]": "Executar o benchmark"
+"[benchmark_note]": "O jogo salva o seu mundo e vai para um próprio, igual em todos os aparelhos, onde nada fere o personagem. Mede os quadros sozinho, volta para cá e mostra onde eles caem. Durante o teste, as configurações são as padrão; no fim voltam as suas. Não toque na tela: um toque na linha de cima interrompe o teste."
 "[copied]": "Copiado"
 "[teleport_to_a_marker]": "Teleportar a um marcador"
 "[go]": "Ir"
@@ -2965,6 +2964,8 @@
 # src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Para colocar é preciso uma ferramenta: %s"
 "[there_is_no_wall_in]": "Não há parede à sua frente"
+"[cut_the_ivy_n2]": "cortar a hera"
+"[ivy_needs_soil_by_a]": "A hera é plantada na terra ao pé de uma parede"
 "[needs_a_level_space_in]": "Precisa de um espaço plano de %d×%d à sua frente"
 "[no_room_for_stairs_in]": "Não há espaço para degraus à sua frente"
 "[no_room_here]": "Não há espaço aqui: %s"

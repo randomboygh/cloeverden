@@ -371,7 +371,8 @@ func _test_parts() -> void:
 				and back.who.said == ["Made while you were away: Cord ×2, Stone axe"], "its cord made, the axe takes it: %s" % [back.who.said])
 
 
-## The bag full, what is made goes into a chest near, and with none lies at the feet, alike things in one heap.
+## The bag full, what is made goes into a chest near, and with none lies at the feet, alike things of a step in one heap
+## (a slow machine catches up in more steps than one, AwayWork.STEP_US).
 func _test_full_bag() -> void:
 	for chest: bool in [true, false]:
 		var shop := _at_work()
@@ -379,17 +380,22 @@ func _test_full_bag() -> void:
 		_queue(shop, CORD, 5)
 		while shop.who.inventory.add("resources:stone", 1) == 1:
 			pass
-		var back := _away(shop, 60.0)
+		var rec := _record(shop)
+		_run_on(shop, 60.0)
+		var back := _come_back(shop, rec)
+		var steps := _catch_up(back)
 		var who: Crafter = back.who
 		_check(back.queue.jobs.is_empty() and who.inventory.count(CORD) == 0, "all is made with the bag full")
 		if chest:
 			_check(e.items.count(CORD) == 5 and who.laid.is_empty()
 				and who.said.slice(-2) == ["Laid in: Cord ×5 → Chest", "Made while you were away: Cord ×5"], "it goes into the chest near, told in one line: %s" % [who.said])
 		else:
-			var heap: Variant = who.laid[0][1] if who.laid.size() == 1 else 0
-			_check(who.laid.size() == 1 and who.laid[0][0] == CORD and (heap.n if heap is Dictionary else heap) == 5
+			var n := 0
+			for l: Array in who.laid:
+				n += (l[1].n if l[1] is Dictionary else l[1]) if l[0] == CORD else 100
+			_check(n == 5 and who.laid.size() <= steps
 				and who.said.has("The bag is full") and who.said[-1] == "Made while you were away: Cord ×5",
-				"with no chest it lies at the feet in one heap: %s %s" % [who.laid, who.said])
+				"with no chest it lies at the feet, a heap a step (%d): %s %s" % [steps, who.laid, who.said])
 
 
 ## The skill grows and the tools wear as beside the queue, and none is worked on with no tool for it left.
