@@ -220,6 +220,19 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
   canvas with its fringe and no frame (user's pick 6Б); taken down the twin goes into the bag as its `lies_as`
   (`taken_down_as`) with its pattern. Shot flags `rugs`, `rugs-west`, `rugs-window` (`places.rug_room`).
+- Mosaic floors (backlog 2ад item 6, the bundle `tools/mosaic`): tiles of 1×1, 2×2 and 4×4 cells (`mosaic`, `Placed.is_tile`)
+  that rest `ON_FLOOR`: their cells are the solid cells of the floor itself, so they lie flush with it in any floor of any world,
+  take no room (no `blockers`; `tile_cells` holds them, one tile a cell) and things, blocks and bodies stand on them. No slabs,
+  slopes, trunks or water; ground under one is levelled, grass there becomes bare earth. `_floor_spot` lays the next edge to edge with the tiles and walls round
+  the aim, `_floor_turn` turns a 1×1 with its back to the wall beside it and to both in a corner, another as its neighbour of the
+  same kind; a turn given by the player is kept. They are laid at once, never by the blueprint, and a copied building leaves them
+  out. Each step looks at a few of them (`_fall_tiles`): one whose floor is gone lies there to be picked up, its picture kept.
+  A tile is a canvas whose picture is laid of pebbles (`Picture.is_mosaic`, items with `pebbles`), not of dyes: a handful a
+  colour, the shade of each pebble goes by its place (`Picture.pebble_shade`), the text names the middle one. Its ready patterns
+  are `canvas_patterns` (`tools/art/things/mosaic_patterns.py`). In the build mode a tile held opens the menu, its first row the
+  pattern (`PaintWindow`); with anything but a tile in the hand it is plain floor, and out of the build mode a tap walks over it.
+  The next tiles of the kind a player lays bare get the pattern they gave the last one, its pebbles taken from the bag
+  (`Placed.floor_patterns`, not saved).
 - Team banners (backlog 2г item 26, the bundle `tools/banner`: a banner 16×12 on a pole, a great one 24×16 on a taller
   one, a wall flag 12×8 on a rod out of a wall; user's picks 2026-12-17) — canvases with `banner`: neither hung as a
   painting nor lying as a rug (`Picture.lies` is false), they come bare from the workbench and are painted at a tap as

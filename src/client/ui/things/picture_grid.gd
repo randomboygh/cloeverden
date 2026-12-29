@@ -37,6 +37,8 @@ var brush := 1
 var solid := false
 ## The frame's colour round the grid.
 var frame := Color("#5c3820")
+## The canvas painted: a mosaic's pebbles each have a shade of their own by their place (Picture.point_colour).
+var item := ""
 ## Whether lines are drawn between the points (off: the picture only, a book's cover read).
 var lines := true
 ## The pictures before each stroke, the last last (`undo`); those undone (`redo`).
@@ -83,7 +85,7 @@ func _draw() -> void:
 	draw_rect(Rect2(o - Vector2.ONE * 2, Vector2(size_points) * c + Vector2.ONE * 4), frame)
 	for y in size_points.y:
 		for x in size_points.x:
-			draw_rect(Rect2(o + Vector2(x, y) * c, Vector2(c, c)), colour_of(points[y * size_points.x + x]))
+			draw_rect(Rect2(o + Vector2(x, y) * c, Vector2(c, c)), Picture.point_colour(item, points[y * size_points.x + x], palette, Vector2i(x, y), PaintingModel.BARE))
 	if c < 4 or not lines:
 		return
 	for i in size_points.x + 1:

@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 395 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Refining (`refine`) | 77 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -455,6 +455,17 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Compost from weeds `plants:compost_from_weeds` | Compost ×1 | Weeds ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from manure `animals:compost_from_manure` |
 | Berry ice `tools:berry_ice` | Berry ice ×1 | Ice ×1, Berries (any) ×3 | hands | — | 3 s | Cook 2 | 3 | 1. Primitive tools | — |
 | Coarse cloth `tools:cloth_from_cord` | Cloth ×1 | Cord ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Cloth from yarn `animals:cloth_from_wool_yarn`, Linen cloth `plants:cloth` |
+| Small mosaic tile `tools:mosaic_small` | Small mosaic tile ×4 | Cut stone ×1 | Workbench | pickaxe | 4 s | Digging 6 | 4 | 1. Primitive tools | — |
+| Mosaic tile `tools:mosaic` | Mosaic tile ×1 | Cut stone ×1 | Workbench | pickaxe | 4 s | Digging 6 | 4 | 1. Primitive tools | — |
+| Large mosaic tile `tools:mosaic_large` | Large mosaic tile ×1 | Cut stone ×4 | Workbench | pickaxe | 10 s | Digging 6 | 4 | 1. Primitive tools | — |
+| White pebbles `tools:white_pebbles` | White pebbles ×8 | Chalk ×1 | Workbench | pickaxe | 3 s | Digging 6 | 3 | 1. Primitive tools | — |
+| Grey pebbles `tools:grey_pebbles` | Grey pebbles ×8 | Stone ×1 | Workbench | pickaxe | 3 s | Digging 6 | 3 | 1. Primitive tools | — |
+| Black pebbles `tools:black_pebbles` | Black pebbles ×8 | Basalt ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | Black pebbles `materials:black_pebbles_from_roof_slate` |
+| Red pebbles `tools:red_pebbles` | Red pebbles ×8 | Brick ×1 | Workbench | pickaxe | 3 s | Digging 6 | 5 | 3. Pottery and early metalworking | — |
+| Yellow pebbles `tools:yellow_pebbles` | Yellow pebbles ×8 | Ochre ×1 | Workbench | pickaxe | 3 s | Digging 6 | 3 | 1. Primitive tools | — |
+| Teal pebbles `tools:teal_pebbles` | Teal pebbles ×8 | Turquoise ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | — |
+| Green pebbles `tools:green_pebbles` | Green pebbles ×8 | Soapstone ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | — |
+| Violet pebbles `tools:violet_pebbles` | Violet pebbles ×8 | Amethyst ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | — |
 | Planks `tools:planks` | Planks ×2 | Log ×1 | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
 | Red planks `tools:mahogany_planks` | Red planks ×2 | Mahogany log ×1 | Workbench | axe | 3 s | — | 15 | 5. Iron | — |
@@ -479,6 +490,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Butter `animals:butter` | Butter ×1 | Milk ×2 | Churn | — | 6 s | Cook 2 | 6 | 1. Primitive tools | Butter from sour milk `animals:butter_from_sour_milk` |
 | Butter from sour milk `animals:butter_from_sour_milk` | Butter ×1 | Sour milk ×2 | Churn | — | 6 s | Cook 2 | 6 | 1. Primitive tools | Butter `animals:butter` |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
+| Black pebbles `materials:black_pebbles_from_roof_slate` | Black pebbles ×8 | Slate ×1 | Workbench | pickaxe | 3 s | Digging 6 | 4 | 1. Primitive tools | Black pebbles `tools:black_pebbles` |
 | Kvass wort `plants:kvass_wort` | Kvass wort ×2; by-product: Waterskin ×1 | Flatbread ×2, Waterskin with water ×1 | hands | — | 4 s | Cook 3 | 6 | 3. Pottery and early metalworking | — |
 | Turnip in brine `plants:brined_turnip` | Turnip in brine ×3 | Turnip ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Carrot in brine `plants:brined_carrot` | Carrot in brine ×3 | Carrot ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |

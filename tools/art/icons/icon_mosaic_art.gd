@@ -1,0 +1,72 @@
+extends RefCounted
+## The pictures of the mosaic tiles of the floor and of the pebbles they are laid of ("Tools", the "Mosaic floors"
+## bundle), drawn by tools/art/icons/icon_art.gd (its GROUPS and RAMPS explain the letters).
+
+const ART := {
+	"white_pebbles": [["mosaic_white"], [
+		"............",
+		"............",
+		".....AAA....",
+		"...AAcdcA...",
+		"..AdcAbbA...",
+		"..AcbAAAAA..",
+		".AAAAcdAdcA.",
+		".AdcAcbAcbA.",
+		"AcdcbAAAAAAA",
+		"AbcbAcdcAdcA",
+		".AAAAbbbAbbA",
+		".....AAAAAA.",
+	]],
+	"mosaic_small": [["stone", "mosaic_red", "mosaic_white"], [
+		"............",
+		"............",
+		"............",
+		"..AAAAAAAA..",
+		"..AfgffgfA..",
+		"..AjkjjkjA..",
+		"..AfkggjfA..",
+		"..AgjggkfA..",
+		"..AfjkjjgA..",
+		"..AfgffgfA..",
+		"..AbabbabA..",
+		"..AAAAAAAA..",
+	]],
+	"mosaic": [["stone", "mosaic_red", "mosaic_white", "mosaic_teal"], [
+		"............",
+		".AAAAAAAAAA.",
+		".AnnkjjknnA.",
+		".AnkjffjknA.",
+		".AkjfggfjkA.",
+		".AjfgkkgfjA.",
+		".AjfgkkgfjA.",
+		".AkjfggfjkA.",
+		".AnkjffjknA.",
+		".AnnkjjknnA.",
+		".AbabbabbaA.",
+		".AAAAAAAAAA.",
+	]],
+	"mosaic_large": [["stone", "mosaic_red", "mosaic_white", "mosaic_teal"], [
+		"AAAAAAAAAAAA",
+		"AfkjnnnnjkfA",
+		"AkjnkjjknjkA",
+		"AjnkjffjknjA",
+		"AnkjfggfjknA",
+		"AnjfgkkgfjnA",
+		"AnkjfggfjknA",
+		"AjnkjffjknjA",
+		"AkjnkjjknjkA",
+		"AfkjnnnnjkfA",
+		"AbabbabbabbA",
+		"AAAAAAAAAAAA",
+	]],
+}
+
+const VARIANTS := {
+	"grey_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_grey"}],
+	"black_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_black"}],
+	"red_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_red"}],
+	"yellow_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_yellow"}],
+	"teal_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_teal"}],
+	"green_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_green"}],
+	"violet_pebbles": ["white_pebbles", {"mosaic_white": "mosaic_violet"}],
+}

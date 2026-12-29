@@ -401,6 +401,11 @@ const SCHEMAS := {
 		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
 		# frame a fringe of this colour at its short ends (Picture.fringe_of); none by default.
 		"canvas_fringe": {"type": "color", "default": null},
+		# A mosaic tile (backlog 2ад item 6): a canvas laid into the floor, flush with it (Placed.ON_FLOOR): its cells are the
+		# solid cells of the floor, things stand on it. Its picture is laid of pebbles (`pebbles`), not of dyes;
+		# `canvas_patterns` are the pictures its window offers ready (tools/art/make_mosaics.gd writes them).
+		"mosaic": {"type": "bool", "default": false},
+		"canvas_patterns": {"type": "list", "of": "string", "default": []},
 		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
 		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
 		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
@@ -862,6 +867,8 @@ const SCHEMAS := {
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
 		# than its cloth's (user 2026-12-16); none: its `dye` shades.
 		"paint": {"type": "list", "of": "color", "len": 3, "default": []},
+		# Pebbles a mosaic is laid of (`mosaic`): the three shades of their stone, light, middle and dark.
+		"pebbles": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A find (a material's `finds`) that comes out only where the column's biome is one
 		# of these (chalk on the plateau and the shore), or, a kind of cave, in the rock round its halls (obsidian in
 		# a lava cave); none: wherever the material is.
