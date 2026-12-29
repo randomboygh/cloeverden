@@ -171,6 +171,8 @@ const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
 const int WEAR_LIME = 4;
 const int WEAR_METAL = 5;
+// Stone in blocks a cell large each way (bond); worn as WEAR_STONE.
+const int WEAR_BLOCK = 6;
 // Bits 25..29: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
 // They lie in the terrain atlas under the tiles, in texels: from row MARKS_LAYERS a row of 256 heights a kind, the
 // layers of its walls; from row MARKS_PICTURES MARKS_TALL rows a kind, four pictures of 32 texels for tops and four for
@@ -811,11 +813,22 @@ vec2 face_texel(vec3 p, vec3 n) {
 
 // Lays the courses of a wall (bricks, blocks, boards) round the edges of its cells: moves the texel `tm` of the tile `drawn`
 // (the material's three, its top's, its sides' and its underside's). Walls to the east and the west (`aside`) go half a
-// brick on, so that round a corner a whole brick of one shows its end on the other. Along an open edge of a top (`edges`, as
+// brick on (but not `blocks`, WEAR_BLOCK, whose tops are the blocks seen from above), so that round a corner a whole brick of one shows its end on the other. Along an open edge of a top (`edges`, as
 // in UV2.x) lies the first course of the wall under it, folded over; `level`: how high the top is, in texels. The course to
 // the north or the south goes through at a corner. The joint at the end of a course is left out where the wall ends.
-void bond(inout ivec2 tm, inout int drawn, int edges, bool aside, int level) {
+void bond(inout ivec2 tm, inout int drawn, int edges, bool blocks, bool aside, int level) {
 	ivec2 at = tm & ivec2(7);
+	if (blocks) {
+		// Every other level of blocks lies half a block on, both ways. No joint where the block ends at an open edge.
+		bvec2 last = bvec2(at.x == 7 && ((edges >> 6) & 3) % 3 != 0, at.y == 7 && ((edges >> 2) & 3) % 3 != 0);
+		tm.x -= last.x ? 1 : 0;
+		if (drawn % 3 == 0) {
+			int row = -level & 15;
+			tm.y = row + ((tm.y - (last.y ? 1 : 0) + (row >> 1)) & 7);
+			drawn++;
+		}
+		return;
+	}
 	if (drawn % 3 == 1) {
 		tm.x = (tm.x + (aside ? 4 : 0) - (at.x == 7 && ((edges >> 6) & 3) % 3 != 0 ? 1 : 0)) & 15;
 	} else if (drawn % 3 == 0) {
@@ -1804,7 +1817,8 @@ void fragment() {
 		// Which of its textures the texel is of.
 		int drawn = mat * 3 + side;
 		if (wear != 0 && wear != WEAR_METAL && !slanted && !cap && (look & (TRUNK | PRIORITY_MASK)) == 0) {
-			bond(tm, drawn, edges, abs(world_normal.x) > 0.5, int(floor(world_pos.y * TEXELS + 0.5)));
+			bond(tm, drawn, edges, wear == WEAR_BLOCK, abs(world_normal.x) > 0.5, int(floor(world_pos.y * TEXELS + 0.5)));
+			wear = wear == WEAR_BLOCK ? WEAR_STONE : wear;
 		}
 		col = tile_texel(drawn, tm);
 		tex_lum = dot(col, vec3(1.0 / 3.0));
