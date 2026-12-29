@@ -11,6 +11,7 @@ extends Control
 ## the picture faint when the thing cannot be used now (`inactive`); in the top right corner the small picture of what the
 ## thing is becoming in a station (`into`).
 
+const Press := preload("res://src/client/common/press.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -237,11 +238,13 @@ var seen: Variant = null
 var on_release := false
 ## When set (with on_release), a press held HOLD_MS still is `held`, not a tap.
 var holds := false
-const HOLD_MS := 500
+const HOLD_MS := Press.HOLD_MS
 ## How long this slot's hold lasts, ms (HOLD_MS unless its owner asks another).
 var hold_ms := HOLD_MS
+## The finger that held it (a touch's index, Press.MOUSE), as `held` is told.
+var held_by := -1
 ## How far a held finger may move and still be held, in UI pixels.
-const HOLD_SLIP := 8.0
+const HOLD_SLIP := Press.SLIP
 var _hold_from := Vector2.ZERO
 var _hold_turn := 0
 
@@ -389,6 +392,7 @@ func _gui_input(event: InputEvent) -> void:
 		elif event.index == _down:
 			_down = -1
 			_hold_turn += 1
+			Press.end(self)
 			if Rect2(Vector2.ZERO, size).has_point(event.position):
 				pressed.emit()
 		accept_event()
@@ -402,12 +406,14 @@ func _gui_input(event: InputEvent) -> void:
 			elif _down == -2:
 				_down = -1
 				_hold_turn += 1
+				Press.end(self)
 				if Rect2(Vector2.ZERO, size).has_point(event.position):
 					pressed.emit()
 		accept_event()
 	elif (event is InputEventScreenDrag or event is InputEventMouseMotion) and _down != -1 \
 			and event.position.distance_to(_hold_from) > HOLD_SLIP:
 		# Moved off: a drag (the list scrolls), not a hold.
+		Press.end(self)
 		_hold_turn += 1
 
 
@@ -416,12 +422,16 @@ func _start_hold(at: Vector2) -> void:
 	if not holds:
 		return
 	_hold_from = at
+	Press.begin(self, get_global_transform_with_canvas() * at)
 	get_tree().create_timer(hold_ms / 1000.0, true).timeout.connect(_hold_done.bind(_hold_turn))
 
 
 func _hold_done(turn: int) -> void:
 	if turn == _hold_turn and _down != -1:
+		var finger := _down
 		_down = -1
+		Press.end(self)
+		held_by = finger
 		held.emit()
 
 
@@ -445,6 +455,7 @@ static func _tint(g: int) -> Texture2D:
 
 
 func cancel_tap() -> void:
+	Press.end(self)
 	_down = -1
 	_hold_turn += 1
 

@@ -3,6 +3,9 @@ extends "res://tests/unit/test_case.gd"
 ## near (YardMarks), the eggs in a nest and the feed in a feeder, the droppings in a heap and on a bed (Props).
 
 const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
+const AnimalMenu := preload("res://src/client/ui/things/animal_menu.gd")
+const UiIcons := preload("res://src/client/common/ui_style.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const Props := preload("res://src/client/game/props.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
@@ -40,8 +43,22 @@ class _Body:
 	var position := Vector3.ZERO
 
 
+class _Character:
+	var steed := 0
+
+
+## What a tap does by the animal (Controls.tame_main).
+class _Controls:
+	var main := []
+
+	func tame_main(_a) -> Array:
+		return main
+
+
 class _Game:
 	var land := _Land.new()
+	var character := _Character.new()
+	var controls := _Controls.new()
 	var player := _Body.new()
 	var wildlife = null
 	var creatures = null
@@ -54,6 +71,7 @@ func run() -> void:
 	_test_wool_looks()
 	_test_card_asks()
 	_test_card_whistle()
+	_test_menu_has_all()
 	_test_marks()
 	_test_marks_told()
 	_test_held_looks()
@@ -220,6 +238,40 @@ func _test_card_asks() -> void:
 	_check(card.asks(a) == [["stroke", "[stroke]", true]], "but stroked where they let their animals be looked after")
 	game.land.by = 4
 	_check(card.asks(a).is_empty(), "not on somebody else's land")
+	game.land.copy = null
+
+
+## The menu a hold opens on an animal has all its card asks, each once, with what a tap does first and amber, and the way to
+## the card itself.
+func _test_menu_has_all() -> void:
+	var game := _Game.new()
+	game.land.copy = game.land
+	game.wildlife = RemoteWildlife.new()
+	var card := AnimalCard.new(game)
+	var menu := AnimalMenu.new(game, card)
+	var a := _hen(1)
+	menu.animal = a
+	game.controls.main = ["hand", "[feed_it]"]
+	var ids := func() -> Array: return menu.rows().map(func(r: Dictionary) -> String: return r.id)
+	_check(ids.call() == ["hand", "stroke", "follow", "take", "more"], "food in the hand is the first row, all the asks stand under it: %s" % [ids.call()])
+	game.controls.main = ["stroke", "[stroke]"]
+	_check(ids.call() == ["stroke", "follow", "take", "more"] and menu.rows()[0].main, "what a tap does stands once: %s" % [ids.call()])
+	game.controls.main = []
+	a.stroked = true
+	_check(ids.call() == ["stroke", "follow", "take", "more"] and menu.rows()[0].off, "nothing for a tap, all of it is still there")
+	for kind: String in [HEN, EWE, "animals:horse", "animals:donkey", "animals:dog"]:
+		a.kind = kind
+		for tack: int in [Tack.BARE, Tack.SADDLED, Tack.PACKED, Tack.CARTED]:
+			for steed: int in [0, a.id]:
+				for waits: bool in [true, false]:
+					a.tack = tack
+					a.waits = waits
+					game.character.steed = steed
+					var lacks := card.asks(a).filter(func(q: Array) -> bool: return not ids.call().has(q[0]))
+					var bare := menu.rows().filter(func(r: Dictionary) -> bool: return UiIcons.icon(r.icon) == null)
+					_check(lacks.is_empty() and bare.is_empty(), "%s, tack %d: the menu lacks %s, no icon for %s" % [kind, tack, lacks, bare])
+	menu.free()
+	card.free()
 	game.land.copy = null
 
 

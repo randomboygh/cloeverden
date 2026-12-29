@@ -25,6 +25,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
+const ButtonTips := preload("res://src/client/ui/kit/button_tips.gd")
 const StationWork := preload("res://src/client/ui/bag/station_work.gd")
 
 ## What the bag's window calls the pot where it numbers its storages (tap_slot), and its part among those folded.
@@ -88,6 +89,9 @@ func make(fire: Dictionary, list: Control, at: int) -> void:
 			row.add_child(arrow)
 		var cell := HotbarSlot.new(win.slot)
 		cell.on_release = true
+		if i < RESULT:
+			# Held, it is taken up or opens its menu, as the cells of any storage.
+			cell.set_meta(ButtonTips.OWN_HOLD, true)
 		cell.pressed.connect(func() -> void: win.tap_slot(i, PLACE))
 		row.add_child(cell)
 		cells.append(cell)

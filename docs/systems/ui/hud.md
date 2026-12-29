@@ -106,7 +106,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   the hint over the ground, above all windows and the main menu; a click, or the key the hint names, hides it till the
   cursor goes to another control, `_its_key`: what the key opened may stand over the button; Godot's own hints are switched off by
   `gui/timers/tooltip_delay_sec` in `project.godot`; for a button whose label says the same, nothing; on a touch
-  screen (queue 2м item 6) a finger held still 0.5 s on a control with a hint shows it centred over the control
+  screen (queue 2м item 6) a finger held still 0.35 s (`Press.HOLD_MS`) on a control with a hint shows it centred over the control
   (below it at the top edge, wrapped by words when wider than the screen, a key's name dropped) while the finger
   stays and for 0.75 s and 0.025 s a letter after it lifts, 3 s at most (`_stay_ms`), till the next touch or till the
   control goes or moves away, and the control forgets that press, so the lift presses nothing (a BaseButton by `disabled` on and off,
@@ -243,7 +243,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     thing made, picked up or taken out of a chest, the order or a mark turned; what came under another tab or with the
     window shut goes to its place as the tab shows (`_keep_order`, looked at by each `refresh_state`). The favourites go
     first, the locked first row is left alone; a turn of the lock alone sorts nothing. It waits while something names
-    slots by where they are (`_held`): a finger on a cell, a second tap about to come, the list of what to eat or drink, a
+    slots by where they are (`_held`): a finger on a cell, the list of what to eat or drink, a
     trade's offers. The chosen stack stays chosen, and a bag lying in the bag keeps its strip, folded or not.
   - The window sorts its own copy at once by the server's rule (`_tidy`, `Inventory.sort`) and asks the server for the same
     only when that moved something (`_ask_order`, `Protocol.SORT`): what is asked of a slot next names it as the server has
@@ -355,7 +355,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   scrolling and width: up to 10 cells, in portrait up to 6; no filters yet; the same for farm mode), above it a
   panel in one row, buttons the size of ordinary ones: the figure in a circle (line → plane → square → cube) |
   «level the ground»; the kind of block in a circle (block → slope from below → slope from above → steps; no
-  «turn» button since 2026-11-26: a double tap turns a lone slope's ghost, Y on PC); the figure's height (1–6, its own for each: floor 1, walls 3, cube 5) | the walls' thickness (1–4,
+  «turn» button since 2026-11-26: a tap turns a lone slope's ghost, Y on PC); the figure's height (1–6, its own for each: floor 1, walls 3, cube 5) | the walls' thickness (1–4,
   a floor has none); undo ↶ | redo ↷ of the blueprint (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z on PC; dimmed when
   there is nothing to undo or redo, 2026-11-26); draw/erase (erasing is red) | «clear blueprints» (a second touch within 3 s: the button
   turns red, a notification); exit (B) separately. On a narrow screen the kind of block goes in a separate row
@@ -397,25 +397,28 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   game's own offers stand among them (`AskList.offer`: the report of the first long freeze, 20 s, [../logs.md](../logs.md);
   «Save your character's code», once, after an hour in the worlds of others, a minute, `code_reminder.gd`): no sound, gone for
   good when run out or in a duel. The asks of a player hidden (`Hidden`,
-  [teams-land.md](../territory/teams-land.md)) have no card, no sound and no dot. The card of a player tapped (`person_card.gd`) and of a tame animal
-  (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
+  [teams-land.md](../territory/teams-land.md)) have no card, no sound and no dot. The menu of another player (`person_menu.gd`,
+  by a tap or a hold), of a tame animal (`animal_menu.gd`, [the yard](../wildlife/yard.md)), of a thing (`thing_menu.gd`), of what
+  the build mode holds (`build_menu.gd`) and of a cell (`cell_menu.gd`) is the kit's `HoldMenu` ([kit.md](kit.md)), over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
-  (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
-  their base is `tap_card.gd`, `TapCard`. The card of a thing (`thing_card.gd`, `ThingCard`, `Hud.show_thing`; decision 293,
-  the owner's pick of 2026-12-25) is one more: a finger held for half a second on a thing set down, a boat or what lies on the
-  ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
-  build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
-  fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); a thanks to another player who set it down ([../territory/thanks.md](../territory/thanks.md)); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`). The
+  card of an animal's details (`animal_card.gd`), of one's own sack and of the connection are kit cards, their base `tap_card.gd`, `TapCard`.
+  The menu of a thing (`ThingMenu`, `Hud.show_thing`; decision 293, a card till 2026-12-29): a finger held for `Press.HOLD_MS` on a
+  thing set down, a boat or what lies on the ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md)).
+  In its head the thing's picture and name, under it how full it is, how long a
+  fire burns on or whose a post is (`facts`), then a row for each thing that can be done with it (`offers`): first what a tap
+  does (`Gathering.act_of`); a thanks to another player who set it down ([../territory/thanks.md](../territory/thanks.md)); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo
+  (of the one sat in getting out too, `Controls.own_vessel_at`), of
   one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
   tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
   a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
-  melts. A note on the ground, which a tap reads, has it too; a rope and a ball go there by their first button. One's own post
-  taken frees its land, so its button says that and asks for a second press (`unclaim`); a teammate's is not offered.
+  melts. A note on the ground, which a tap reads, has it too; a rope and a ball go there by their first row. One's own post
+  taken frees its land, so its row says that and asks for a second press (`unclaim`); a teammate's is not offered.
   What the land keeps from the player is not there. A far thing is walked up to first (`Controls.do_at`). It is looked at anew
-  twice a second (`Gathering.still`) and closes when the thing is gone, by its buttons (but for a fire's fuel), the next tap
+  twice a second (`Gathering.still`) and closes when the thing is gone, by its rows (but for a fire's fuel), the next tap
   on the world, a mode or a window. The tip `[core.tips.hold_thing]` tells of it; shots `hold-thing-chest`,
-  `hold-thing-boat`, `hold-thing-fire`; test `save_test.gd` `_thing_cards`. Shots `asks-top`, `asks-left`, `asks-bottom`,
+  `hold-thing-boat`, `hold-thing-fire`; test `save_test.gd` `_thing_cards`. A held cell of the bag or a chest let go where it was
+  (`InventoryWindow._open_menu`), of the hotbar (`Hud._hold_slot`) and a recipe (`CraftPanel._hold_recipe`) open theirs. Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. The way back to one's own sack after a death (backlog 2р item 5) is the client's alone:
   `sack_way.gd` (`SackWay`) knows each sack lying (`Character.sacks`, `sack_ends`) in words («103 м · 20 м ниже ·
   пролежит ещё 4 дн 20 ч»). `sack_marks.gd` (`SackMarks`, under the rest of the HUD) draws the marks of the newest
@@ -509,9 +512,8 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by the name of what is
-chosen on the crafting tab, in the bag, a chest or on the figure (below), and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
-bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up;
-all through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
+chosen on the crafting tab, in the bag, a chest or on the figure (below), and by the row «Page in the book» of the menu of a held cell of the
+bag, a chest, the hotbar or of a recipe (all through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
 while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
@@ -570,7 +572,7 @@ new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen
 the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
 world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
 holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
-(`_every_window`, `_book_by_double_tap`, `_book_by_name`, `_search_in_book`, `_craft_names_book`, `_thing_links`, `_book_marks`, `_dots_lead`) and
+(`_every_window`, `_book_by_menu`, `_book_by_name`, `_search_in_book`, `_craft_names_book`, `_thing_links`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.

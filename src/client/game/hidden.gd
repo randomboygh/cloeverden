@@ -1,5 +1,5 @@
 extends RefCounted
-## The players this one hid (PersonCard, the tab «Команда»; plan/design/territory-pvp.md, decision 243): their lines of the
+## The players this one hid (PersonMenu, the tab «Команда»; plan/design/territory-pvp.md, decision 243): their lines of the
 ## chat, to those near and to the team, the gestures they make at others, their invitations into a team, askings to trade
 ## and challenges to a duel and their calls «Сюда» are not shown. The player's own game leaves them out: the server knows
 ## nothing of it and neither does the one hidden, whose asks wait unanswered till their time is up. Their figure, their

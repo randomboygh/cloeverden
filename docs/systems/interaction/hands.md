@@ -241,7 +241,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a vessel is near (`Vessels.near`: boarding, a launch beside another) by the distance to its hull's edge; a tap on a vessel with a
   free seat sits in it (decision 293; `board_vessel`, the request `vessel_board`: its hull within `TAKE_REACH` and no more than
   2 units over or under the feet, `in_step`; a far one is walked up to first, `far_tap.gd`), its cargo is among the storages near
-  in the bag and on the vessel's card; that card (a finger held, [../ui/hud.md](../ui/hud.md)) and the bag's window take an empty
+  in the bag and in the vessel's menu; that menu (a finger held, [../ui/hud.md](../ui/hud.md)) and the bag's window take an empty
   vessel from there back into the bag (`take_vessel`, the request `vessel_take`); death leaves the vessel
   on the water; the vessels of the save are told one by one as they are put back (`Vessels.from_list` emits
   `changed`: in single player the client's link took the whole list before the save was read, and the moored

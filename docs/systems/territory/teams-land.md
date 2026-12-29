@@ -30,8 +30,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   The server gives a line to the team to all its members in the world, wherever they are
   (`Server._on_team_chat`).
 - The client: `src/client/game/team.gd` (`game.team`: the team and invitations from the server, requests), a
-  press on another player (`Others.person_at` by the gaze's ray, `Controls.tap`) opens the card
-  `src/client/ui/people/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»; «Follow»: the body walks after them, [../interaction/work-lock.md](../interaction/work-lock.md)); an arrived
+  press on another player (`Others.person_at` by the gaze's ray, `Controls.tap`) opens the menu
+  `src/client/ui/people/person_menu.gd` («Invite to the team», for the senior — «Exclude from the team»; «Follow»: the body walks after them, [../interaction/work-lock.md](../interaction/work-lock.md)); an arrived
   invitation comes as a card of the asks over the game (`src/client/ui/people/ask_list.gd`, [hud.md](../ui/hud.md)) with
   «Decline» / «Accept» in the team's green. On a server — the fourth tab «Team»
   of the inventory window: `src/client/ui/people/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the
@@ -39,13 +39,13 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the server» with everyone else in the world and «Invite» / «waiting for an answer» / «in a team» / «only near»;
   a member's row says where they are — «online · 38 m, NE» from `mates`, «waiting to come back» when dead,
   «offline · 2 h ago» (`TeamPage.where`, `Team.away_of`) — and under every row a muted line «12 days · skills 34 ·
-  land 8» (`TeamPage.stats_text`, `Team.stats_of`), also on the person card and the card of an invitation;
+  land 8» (`TeamPage.stats_text`, `Team.stats_of`), also in the person's menu and the card of an invitation;
   those invited who left still waiting; whom one takes invitations from is the setting «Invitations» of the tab
   «Game», `invites_near_only`, which `Team.sync_near_only` tells the server on joining and when it changes), in single
   player it is absent. The names of one's own above their heads and their lines in the chat — in the colour
   `UiStyle.TEAM`; in the chat the button «Nearby» / «Team».
-- A player hidden (queue 2щ item 5, decision 243; the user's pick 2026-12-23): the button «Hide» on their card
-  (`PersonCard`) or the small one at the end of their row on the tab «Team» (`TeamPage._with_hide`, `toggle_hidden`) →
+- A player hidden (queue 2щ item 5, decision 243; the user's pick 2026-12-23): the row «Hide» of their menu
+  (`PersonMenu`) or the small one at the end of their row on the tab «Team» (`TeamPage._with_hide`, `toggle_hidden`) →
   `src/client/game/hidden.gd` (`game.hidden`, `Hidden`). Not shown any more: their lines of the chat, to the team too
   (`Mirror`, the event `heard`; those already in the box go), and the balloon over their head, the gestures they make at
   others with the whistle's sound (`Hidden.gesture`; what the body does for itself shows: sitting, sneezing, thinking, playing), their
@@ -56,8 +56,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (`ServerLink.map_name`: whatever the server's address) and the player's number, the last `ServerList.HIDDEN` 100 of a
   world. The hidden ones who are not in the world stand after the others on the tab, to be shown again. Tests
   `hidden_test`, `server_test` `_run_hidden`; shot `team-person-hidden`.
-- One player on another's back (the user's ask of 2026-12-23, picks 2026-12-26; protocol 36): the button «Take on your back» of
-  the player's card (`PersonCard`). `src/shared/game/people/carries.gd` (`Session.carries`) decides: from within `REACH` 3 units one of
+- One player on another's back (the user's ask of 2026-12-23, picks 2026-12-26; protocol 36): the row «Take on your back» of
+  the player's menu (`PersonMenu`). `src/shared/game/people/carries.gd` (`Session.carries`) decides: from within `REACH` 3 units one of
   the player's own team is taken up at once, anybody else is asked (`carry_ask`, a card of `AskList` for `ASK_TIME` 30 s;
   after a «no» not again for `DECLINE_WAIT` 20 s, after getting off `OFF_WAIT` 3 s).
   - The carrier walks at `Character.carry_pace`: 0.55 of the pace, with the skill «Load» up to 0.85 (it grows by it), on top
@@ -136,7 +136,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   trade or the player's asking; dying, leaving or parting past `SLACK` 16 units end it too. The event `trade`
   [askings waiting [[id, name]…], the trade ([] none: [other's id, name, own offer [[slot, count]…], the other's
   offer as stacks, own agreement, the other's]), whom the player asked] (`Trades.view`, `PlayerLink._on_trade`).
-  The client: `src/client/game/trade.gd` (`game.trade`); the person card's «Обменяться» and the asking's card among
+  The client: `src/client/game/trade.gd` (`game.trade`); the person menu's «Обменяться» and the asking's card among
   the asks over the game with «Отказаться» / «Принять» (`AskList`); `src/client/ui/people/trade_window.gd` (opened and
   closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
   the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4

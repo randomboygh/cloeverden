@@ -6,6 +6,7 @@ extends "res://tests/scene_case.gd"
 ## their own. Run:
 ## godot --headless --path . --script res://tests/save_test.gd [-- --part story|windows]
 
+const Press := preload("res://src/client/common/press.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -223,7 +224,7 @@ func _held_props(main: Node) -> void:
 		main.props.hold_at(e, e.cell + Vector3i(1, 0, 0))
 		main.build.dragged = e
 		main.controls.stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(1, 1), "held": true,
-			"pending": false, "prop": e, "from": Vector2(1, 1), "ms": 0, "moved": true, "to": null, "corner": null,
+			"pending": false, "prop": e, "from": Vector2(1, 1), "ms": 0, "moved": true, "led": true, "to": null, "corner": null,
 			"turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
 		_check(not main.props.standing(e), "a thing dragged is held up (%s)" % how)
 	# Its stroke dropped with no release.
@@ -824,8 +825,8 @@ func _cut_cells(main: Node) -> void:
 ## The build mode's hands with a thing (the user's picks of 2026-11-15): by blueprint (the
 ## setting's default, 2026-11-26) a tap sets a ghost of it and a tap on the ghost takes it off;
 ## at once, a tap on the ground sets one from the bag down, a hold hangs it in the air until it is let go there;
-## a tap on a thing set down takes it back into the bag after the double tap's time, a hold hangs it in the air,
-## the turn button turns it there, and letting go sets it down turned.
+## a tap on a thing set down turns it, with the eraser takes it back into the bag; a hold hangs it in the air: let go
+## where it was, its menu opens (BuildMenu), led away, it is set down there.
 func _hold_to_put(main: Node) -> void:
 	main.controls.stroke = {}
 	var inv = main.host.player.inventory
@@ -873,12 +874,15 @@ func _hold_to_put(main: Node) -> void:
 		"by blueprint, a tap sets a ghost of the thing and the bag keeps it")
 	if main.plans.things.size() == ghosts + 1:
 		var g: Dictionary = main.plans.things[ghosts]
-		var tap := {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
-			"ghost_thing": g, "from": off, "ms": Time.get_ticks_msec(), "moved": false, "to": null,
-			"turn": int(g.turn), "shown": null, "grab": Vector3.ZERO, "aim": g.cell, "face": -1}
-		main.build.release(tap)
-		await _wait_ms(main.build.DOUBLE_TAP_MS + 300)
-		_check(main.plans.things.size() == ghosts and count.call() == before, "a tap on a ghost thing takes it off the blueprint")
+		var was := int(g.turn)
+		main.build.release(main.build._held_stroke(MOUSE_BUTTON_MIDDLE, off, {"ghost_thing": g}, Vector3i.ZERO))
+		await _wait_ms(300)
+		_check(main.plans.things.size() == ghosts + 1 and int(main.plans.things[ghosts].turn) == (was + 1) % 4, "a tap on a ghost thing turns it")
+		main.hud.show_build_menu({"ghost_thing": main.plans.things[ghosts]}, Vector2(root.size) * 0.5)
+		_check(_rows_of(main.hud.build_menu) == ["turn", "move", "take"], "its menu turns, moves and takes it: %s" % [_rows_of(main.hud.build_menu)])
+		await _pick_row(main.hud.build_menu, "take")
+		await _wait_ms(300)
+		_check(main.plans.things.size() == ghosts and count.call() == before, "and takes it off the blueprint")
 	# At once (the setting's other step): the thing itself is set down.
 	var by_plan: int = int(main.settings.values.get("build_things", 0))
 	main.settings.values.build_things = 1
@@ -889,14 +893,19 @@ func _hold_to_put(main: Node) -> void:
 	await _wait_ms(300)
 	_check(count.call() == before - 1 and not main.props.holding_new(), "a tap on the ground sets a thing down at once")
 	var e: Dictionary = main.placed.things[main.placed.things.size() - 1]
-	# A tap on it takes it back at once.
-	main.controls.stroke = {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
-		"prop": e, "from": off, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "corner": null,
-		"turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
-	main.build.release(main.controls.stroke)
-	main.controls.stroke = {}
-	await _wait_ms(main.build.DOUBLE_TAP_MS + 200)
-	_check(count.call() == before and not main.placed.things.has(e), "a tap on a thing set down takes it back into the bag")
+	# A tap on it turns it at once, with the eraser takes it back.
+	var tap_on := func(t: Dictionary) -> void:
+		main.build.release(main.build._held_stroke(MOUSE_BUTTON_MIDDLE, off, {"prop": t}, Vector3i.ZERO))
+	var stood := int(e.get("turn", 0))
+	tap_on.call(e)
+	await _wait_ms(300)
+	e = main.placed.at(e.cell)
+	_check(count.call() == before - 1 and int(e.get("turn", 0)) == (stood + 1) % 4, "a tap on a thing set down turns it")
+	main.build.erasing = true
+	tap_on.call(e)
+	main.build.erasing = false
+	await _wait_ms(300)
+	_check(count.call() == before and not main.placed.things.has(e), "a tap on it with the eraser takes it back into the bag")
 	# A hold: it hangs in the air while held, and is set down as it is let go.
 	s = put.call(1000)
 	await _wait_ms(200)
@@ -910,7 +919,7 @@ func _hold_to_put(main: Node) -> void:
 	# Held on a thing set down: it hangs, and let go it stands again.
 	main.controls.stroke = {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": main.view.screen_of(Placed.center(e)),
 		"held": true, "pending": false, "prop": e, "from": Vector2(-1, -1), "ms": Time.get_ticks_msec() - 1000,
-		"moved": false, "to": null, "corner": null, "turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
+		"moved": false, "led": true, "to": null, "corner": null, "turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
 	var held: Dictionary = main.controls.stroke
 	await _wait_ms(200)
 	_check(held.moved and not main.props.standing(e), "a thing set down and held hangs in the air")
@@ -918,11 +927,22 @@ func _hold_to_put(main: Node) -> void:
 	await _wait_ms(400)
 	e = main.placed.things[main.placed.things.size() - 1]
 	_check(main.controls.stroke.is_empty() and main.props.standing(e), "let go, a thing held up stands again")
-	# A double tap turns it, and the next of its kind is set down turned so.
+	# Held and let go where it was: it stands, and its menu opens.
+	var still: Dictionary = main.build._held_stroke(MOUSE_BUTTON_MIDDLE, main.view.screen_of(Placed.center(e)), {"prop": e}, Vector3i.ZERO)
+	still.ms = Time.get_ticks_msec() - 1000
+	main.controls.stroke = still
+	await _wait_ms(200)
+	still.held = false
+	await _wait_ms(300)
+	_check(main.hud.build_menu.is_open() and _rows_of(main.hud.build_menu) == ["turn", "move", "take"] and main.props.standing(main.placed.at(e.cell)),
+		"a thing held and let go in place opens its menu: %s" % [_rows_of(main.hud.build_menu)])
+	main.hud.close_cards()
+	e = main.placed.at(e.cell)
+	# A tap turns it, and the next of its kind is set down turned so.
 	var turned: int = (int(e.get("turn", 0)) + 1) % 4
 	main.build.turn_thing(e)
 	await _wait_ms(300)
-	_check(main.build.kept_turns.get("tools:chest") == turned, "the turn of a thing double tapped is kept for its kind")
+	_check(main.build.kept_turns.get("tools:chest") == turned, "the turn of a thing tapped is kept for its kind")
 	aiming[0] = main.placed.at(e.cell).cell if not main.placed.at(e.cell).is_empty() else aim
 	# The first free spot of a ring round the player (the ground round the spawn changes with the world's settings) that is
 	# seen, no tree before it: the eyedropper taps the chest there on the screen further down.
@@ -1453,13 +1473,14 @@ func _tap(b: Control) -> bool:
 	if b is BaseButton:
 		(b as BaseButton).pressed.connect(on, CONNECT_ONE_SHOT)
 	var at: Vector2 = b.get_global_transform_with_canvas() * (b.size * 0.5)
+	var port := b.get_viewport()
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.pressed = down
 		e.position = at
 		e.global_position = at
-		b.get_viewport().push_input(e)
+		port.push_input(e)
 		await process_frame
 	if is_instance_valid(b) and b is BaseButton and (b as BaseButton).pressed.is_connected(on):
 		(b as BaseButton).pressed.disconnect(on)
@@ -3976,8 +3997,8 @@ func _scrolled_down(list: ScrollContainer) -> int:
 	return list.scroll_vertical
 
 
-## A thing's card in «Книга знаний» from the bag: a second tap on the stack the first one picked.
-func _book_by_double_tap(main: Node) -> void:
+## A thing's card in «Книга знаний» from the bag: the row of the menu a hold on its cell opens (CellMenu).
+func _book_by_menu(main: Node) -> void:
 	var hud = main.hud
 	main.host.player.inventory.add("resources:fiber", 1)
 	if not hud.bag.visible:
@@ -3986,22 +4007,32 @@ func _book_by_double_tap(main: Node) -> void:
 	await _frames(3)
 	var i: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null)
 	hud.bag.let_go()
-	hud.bag.tap_slot(i)
-	hud.bag.tap_slot(i)
+	# The list may lie scrolled as the scene before left it.
+	hud.bag.slot_drag._list.scroll_vertical = 0
 	await _frames(2)
+	var cell: Control = hud.bag.slots[i]
+	var on := cell.get_global_transform_with_canvas() * (cell.size * 0.5)
+	_touch(on, true)
+	await _wait_ms(Press.HOLD_MS + 250)
+	_touch(on, false)
+	await _frames(3)
+	_check(hud.cell_menu.is_open() and _rows_of(hud.cell_menu).has("page") and _rows_of(hud.cell_menu).has("like") and _rows_of(hud.cell_menu).has("drop:1")
+		and _rows_of(hud.cell_menu).has("destroy"), "a held cell of the bag opens its menu: %s" % [_rows_of(hud.cell_menu)])
+	await _pick_row(hud.cell_menu, "page")
 	var books: Array = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
 	_check(books.size() == 1 and books[0].card.size() == 2 and books[0].card[0] == "item",
-		"a double tap on a thing in the bag opens its card in the knowledge book")
+		"its row opens its card in the knowledge book")
 	_check(hud.bag.taken_from != null, "and it stays chosen")
 	for b: Node in books:
 		b.close()
 	hud.bag.let_go()
+	# (The lift of the held finger was no tap: a new press forgets that, tap_slot called by hand does not.)
+	hud.bag.drag.take_tap()
 	hud.bag.tap_slot(i)
-	await _wait_ms(hud.bag.DOUBLE_TAP_MS + 100)
 	hud.bag.tap_slot(i)
 	await _frames(2)
 	books = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
-	_check(books.is_empty() and hud.bag.taken_from == null, "two slow taps choose and let go, no card")
+	_check(books.is_empty() and hud.bag.taken_from == null, "two taps, however quick, choose and let go, no card")
 	await _book_by_name(main, i)
 	await _search_in_book(main, i)
 	await _craft_names_book(main)
@@ -4424,7 +4455,7 @@ func _album_by_hand(main: Node) -> void:
 	await _frames(2)
 
 
-## A thing of a collection by hand (FindShows, Gathering, ThingCard, InventoryWindow): got for the first time it comes as its
+## A thing of a collection by hand (FindShows, Gathering, ThingMenu, InventoryWindow): got for the first time it comes as its
 ## card over the whole screen, whatever the fingers held, and flies into the bag; one more is only told of. In a case a tap on
 ## it opens its card, and the card of what can be done with the case takes it off.
 func _finds_by_hand(main: Node) -> void:
@@ -4469,7 +4500,7 @@ func _finds_by_hand(main: Node) -> void:
 	await _wait_ms(900)
 	_check(hud.card_window == null and who.inventory.count(BEETLE) == 2, "a poorer one is only told of")
 	hud.finds.on = false
-	# In the bag its name leads to its page in the book, a double tap opens its card.
+	# In the bag its name leads to its page in the book, its menu opens its card.
 	hud.toggle_bag()
 	await _frames(2)
 	var i := Specimens.finest(main.character.inventory.slots, BEETLE)
@@ -4481,7 +4512,7 @@ func _finds_by_hand(main: Node) -> void:
 	if hud.book_open():
 		hud.book_window.close()
 	hud.bag._book(i, -1)
-	_check(hud.card_window != null and hud.card_window._grade == 3, "a double tap opens its card")
+	_check(hud.card_window != null and hud.card_window._grade == 3, "the row of its menu opens its card")
 	if hud.card_window != null:
 		show = hud.card_window
 		show.close(true)
@@ -4511,8 +4542,8 @@ func _finds_by_hand(main: Node) -> void:
 	hud.show_thing({"prop": case_there, "pin": 0, "at": main.placed.center(case_there)}, Vector2(root.size) * 0.5)
 	await _frames(2)
 	var card: Control = hud.thing
-	_check(card.visible and card._made_for.has("off"), "the case's card can take it off: %s" % [card._made_for])
-	card._press("off")
+	_check(card.visible and _rows_of(card).has("off"), "the case's menu can take it off: %s" % [_rows_of(card)])
+	await _pick_row(card, "off")
 	await _wait_ms(400)
 	_check(main.placed.at(at).top[0] == "" and who.inventory.count(BEETLE) == 2, "and does: %s" % [main.placed.at(at).top])
 	placed.take_away(placed.at(at))
@@ -4896,15 +4927,13 @@ func _person_told(main: Node) -> void:
 	_check(bag._facts.is_visible_in_tree() and bag._state_words.is_visible_in_tree() and not bag._actions.visible and sizes.call() == before,
 		"its numbers and words in the room of the buttons, the window as it was: %s, %s" % [sizes.call(), before])
 	_check(bag._link._mark.is_visible_in_tree(), "«?» by the name of a page never opened")
-	await _wait_ms(bag.DOUBLE_TAP_MS + 100)
 	await _finger_tap(bar)
 	_check(bag._told == "" and person.told == "" and not bag._aside.visible and bag._actions.is_visible_in_tree() and card.call().is_empty() \
 			and bag._info.text == "[pick_thing_skill_state]" and sizes.call() == before, "the next tap lets it go: %s, %s" % [bag._told, bag._info.text])
-	await _wait_ms(bag.DOUBLE_TAP_MS + 100)
 	await _finger_tap(bar)
-	await _finger_tap(bar)
+	await _tap(bag._link.picture)
 	_check(card.call() == ["guide", PersonHints.SKILL_PAGE + chop.id] and marks.visited(BookMarks.page("guide", PersonHints.SKILL_PAGE + chop.id)),
-		"two taps open its page in the book: %s" % [card.call()])
+		"its name opens its page in the book: %s" % [card.call()])
 	hud.book_window.close()
 	await _frames(2)
 	_check(bag._told == person.SKILL + chop.id and not bag._link._mark.visible, "back from it the skill is still told of, with no «?»")
@@ -4942,7 +4971,6 @@ func _person_told(main: Node) -> void:
 	await _frames(2)
 	_check(bag._told == "" and bag._worn == "body" and bag._actions.visible, "a slot of the figure chosen takes its place")
 	bag.let_go()
-	await _wait_ms(bag.DOUBLE_TAP_MS + 100)
 	await _finger_tap(person.effects.chip("food"))
 	_check(bag._told == person.STATE + "food" and bag._worn == "", "and it the slot's: %s, %s" % [bag._told, bag._worn])
 	bag.show_tab("bag")
@@ -4961,6 +4989,35 @@ func _person_told(main: Node) -> void:
 
 
 ## A short tap of a finger on the middle of `c`.
+## The rows of an open menu of a hold (HoldMenu), by id.
+func _rows_of(menu) -> Array:
+	return menu.list.rows.map(func(r: Array) -> String: return r[1]) if menu.is_open() else []
+
+
+## Its head: [picture, name, line of facts], and the words of its rows ([""] when it is shut), and whether row `i` cannot be picked.
+func _head_of(menu) -> Array:
+	return menu.head() if menu.is_open() else ["", "", ""]
+
+
+func _words_in(menu) -> Array:
+	return menu.list.rows.map(func(r: Array) -> String: return r[0].text) if menu.is_open() else [""]
+
+
+func _off_in(menu, i: int) -> bool:
+	return menu.is_open() and i < menu.list.rows.size() and menu.list.rows[i][0].disabled
+
+
+## Row `id` of `menu` tapped.
+func _pick_row(menu, id: String) -> void:
+	# Laid out first.
+	await _frames(2)
+	var i := _rows_of(menu).find(id)
+	_check(i >= 0, "the menu has the row %s: %s" % [id, _rows_of(menu)])
+	if i >= 0:
+		_check(await _tap(menu.list.rows[i][0]), "and a tap reaches it")
+	await _frames(2)
+
+
 func _finger_tap(c: Control) -> void:
 	var at := c.get_global_transform_with_canvas() * (c.size * 0.5)
 	_touch(at, true)
@@ -6175,9 +6232,12 @@ func _own_dish(main: Node) -> void:
 		await _frames(2)
 		_check(pot.ids() == [meat] and inv.count(meat) == 2 and bag.slots[at.call(meat)].number == "" and bag._use.tooltip_text == "[out_of_the_pot]",
 			"a piece lies in it, counted out of the bag, though it is the bag's yet: «%s»" % bag.slots[at.call(meat)].number)
-		bag._use.pressed.emit()
+		bag._open_menu(pot.cells[0])
 		await _frames(2)
-		_check(pot.ids().is_empty() and bag.slots[at.call(meat)].number == "×2", "the same button takes it out")
+		_check(_rows_of(hud.cell_menu).has("use") and _rows_of(hud.cell_menu).has("page") and not _rows_of(hud.cell_menu).has("destroy"),
+			"held, it has the menu of a cell: %s" % [_rows_of(hud.cell_menu)])
+		await _pick_row(hud.cell_menu, "use")
+		_check(pot.ids().is_empty() and bag.slots[at.call(meat)].number == "×2", "whose first row takes it out, as the button does")
 		bag._drag_dropped(bag.slots[at.call(meat)], pot.cells[1])
 		bag._drag_dropped(bag.slots[at.call(root_)], pot.cells[3])
 		await _frames(2)
@@ -6866,7 +6926,6 @@ func _store_order(main: Node, e: Dictionary, strip: Callable) -> void:
 		return order.slots == e.items.slots and same.call()
 	_check(neat.call(), "the server's chest and the window's copy lie alike: %s" % [e.items.slots])
 	bag.tap_slot(mirror.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == stone), bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell))
-	bag._picked_ms = -100000
 	e.items.slots[last] = ["tools:stone_pickaxe", 1]
 	e.items.changed.emit()
 	await _until(func() -> bool: return mirror.count("tools:stone_pickaxe") == 1 and neat.call())
@@ -6961,12 +7020,10 @@ func _bag_order(main: Node) -> void:
 	bag.tap_slot(row + 1)
 	_put_last(main, ["tools:stone_pickaxe", 1])
 	await _until(func() -> bool: return main.character.inventory.count("tools:stone_pickaxe") == 1)
-	var waits: bool = not _neat(main)
 	await _until(_neat.bind(main))
 	await _frames(2)
 	_check(_neat(main) and chosen.call() == [stone, 7] and bag._at == row + 2 and bag.slots[row + 2].selected and not bag.slots[row + 1].selected,
 		"what comes while it is open takes its place at once, and the stack chosen stays chosen: %s of %s" % [bag._at, inv.slots])
-	_check(waits, "but not while a second tap on the stack just chosen may come")
 	_put_last(main, [stone, 5])
 	await _until(func() -> bool: return main.character.inventory.count(stone) == 13 and _neat(main))
 	await _frames(2)
@@ -6976,7 +7033,7 @@ func _bag_order(main: Node) -> void:
 	_put_last(main, ["materials:cord", 2])
 	await _until(func() -> bool: return main.character.inventory.count("materials:cord") == 2)
 	await _wait_ms(250)
-	waits = not _neat(main)
+	var waits: bool = not _neat(main)
 	bag.show_tab("bag")
 	_check(waits and _neat(main), "what was made on the craft tab lies in its place as the bag's shows")
 	bag.let_go()
@@ -7302,21 +7359,23 @@ func _yard_by_tap(main: Node) -> void:
 	var seen = main.wildlife.by_id(hen.id)
 	_check(seen != null and seen.owner == hen.owner and seen.food >= 0, "one's own hen is told to the game")
 	var card = main.hud.animal
+	var menu = main.hud.beast
 	var pos: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0))
+	_mouse(pos, true)
+	await _until(func() -> bool: return menu.is_open(), 2000)
+	_mouse(pos, false)
+	await _frames(3)
+	_check(menu.is_open() and menu.animal == seen, "held, it opens its menu")
+	_check(_rows_of(menu) == ["stroke", "follow", "take", "more"] and menu.rows()[0].main, "which strokes it, calls it, takes it and tells more: %s" % [_rows_of(menu)])
+	menu.close()
 	c.tap(0, pos)
-	await _frames(2)
-	_check(card.visible and card.animal == seen, "a tap on it opens its card")
-	var stroke := _button_in(card, "[stroke]")
-	_check(stroke != null and not stroke.disabled and _button_in(card, "[call]") != null, "the card strokes it and calls it")
-	if stroke != null:
-		stroke.pressed.emit()
 	var until := Time.get_ticks_msec() + 6000
 	while not seen.stroked and Time.get_ticks_msec() < until:
 		await process_frame
-	_check(not card.visible and seen.stroked and main.props.yard_marks.says(seen) == "heart", "stroked, it shows a heart")
-	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
-	await _frames(2)
-	_check(card.visible and _button_in(card, "[stroke]").disabled, "stroked today, its card waits for tomorrow")
+	_check(not card.visible and not menu.is_open() and seen.stroked and main.props.yard_marks.says(seen) == "heart", "a tap strokes it, it shows a heart")
+	main.hud.show_beast(seen, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _pick_row(menu, "more")
+	_check(card.visible and _button_in(card, "[stroke]").disabled, "«More» opens its card: stroked today, it waits for tomorrow")
 	hen.food = 0.2
 	main.session.yard.tell(hen)
 	await _until(func() -> bool: return seen.food < 5)
@@ -7350,12 +7409,9 @@ func _yard_by_tap(main: Node) -> void:
 	hud.toggle_bag()
 	root.size = shape
 	await _frames(2)
-	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
-	await _frames(2)
-	var take := _button_in(card, "[take_into_the_bag]")
-	_check(take != null, "its card takes it into the bag")
-	if take != null:
-		take.pressed.emit()
+	main.hud.show_beast(seen, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	_check(_rows_of(menu).has("take"), "its menu takes it into the bag: %s" % [_rows_of(menu)])
+	await _pick_row(menu, "take")
 	until = Time.get_ticks_msec() + 6000
 	while bag.count("animals:live_hen") == 0 and Time.get_ticks_msec() < until:
 		await process_frame
@@ -7451,11 +7507,13 @@ func _shear_by_button(main: Node) -> void:
 	# Its back, well over the point a small one is tapped at.
 	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0))
 	_check(c.tame_at(back) == seen, "a tap on its back is a tap on it")
+	await _until(func() -> bool: return c.cooldown <= 0.0)
 	c.tap(0, back)
-	await _frames(2)
-	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
-		"a tap opens its card, which takes no sheep into the bag")
-	card.close()
+	await _until(func() -> bool: return seen.stroked, 6000)
+	main.hud.show_beast(seen, back)
+	_check(seen.stroked and _rows_of(main.hud.beast).has("more") and not _rows_of(main.hud.beast).has("take"),
+		"a tap strokes it, and its menu takes no sheep into the bag: %s" % [_rows_of(main.hud.beast)])
+	main.hud.beast.close()
 	# Hay in the hand: the same tap feeds it, once however long the finger is held.
 	bag.add("resources:fiber", 3)
 	c.put_in_hand("resources:fiber", 0, false)
@@ -7526,11 +7584,13 @@ func _milk_by_button(main: Node) -> void:
 	_check(c.action_name() == "[stroke]", "milked, she is stroked: %s" % c.action_name())
 	var card = main.hud.animal
 	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[cow.kind].body.y, 0.0))
+	await _until(func() -> bool: return c.cooldown <= 0.0)
 	c.tap(0, back)
-	await _frames(2)
-	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
-		"a tap with the bucket on one just milked opens her card, which takes no cow into the bag")
-	card.close()
+	await _until(func() -> bool: return seen.stroked, 6000)
+	main.hud.show_beast(seen, back)
+	_check(seen.stroked and _rows_of(main.hud.beast).has("more") and not _rows_of(main.hud.beast).has("take"),
+		"a tap with the bucket on one just milked strokes her, and her menu takes no cow into the bag: %s" % [_rows_of(main.hud.beast)])
+	main.hud.beast.close()
 	# Her udder full again; the hands are done with the four jugs first.
 	cow.shorn_at = main.session.clock.now() - 10.0
 	main.session.yard.tell(cow)
@@ -8584,7 +8644,7 @@ func _far_works(main: Node) -> void:
 	await _land_back(main, land)
 
 
-## A press held on a thing opens its card with all that can be done with it (ThingPress, ThingCard; decision 293, the user's
+## A press held on a thing opens its card with all that can be done with it (ThingPress, ThingMenu; decision 293, the user's
 ## pick of 2026-12-25), and the lift does nothing then. A far thing is walked up to by a button of its card, as by a tap, once
 ## the finger lifts; a press slid off it goes where the ground under it is. In the build mode a press takes the thing to drag
 ## it and opens no card (the user's ask).
@@ -8603,7 +8663,7 @@ func _thing_cards(main: Node) -> void:
 	var card = hud.thing
 	var rested := func() -> bool: return c.cooldown <= 0.0
 	var on := func(e: Dictionary) -> Vector2: return main.view.screen_of(main.placed.center(e))
-	# A press at `where` held till a card opens, a second at the most, and lifted: how long it took, ms, -1 with none.
+	# A press at `where` held till a menu opens, some seconds at the most, and lifted: how long it took, ms, -1 with none.
 	var hold := func(where: Callable) -> int:
 		# The last card may lie over the place.
 		hud.close_cards()
@@ -8612,15 +8672,14 @@ func _thing_cards(main: Node) -> void:
 		_mouse(pos, true)
 		await _frames(2)
 		var since := Time.get_ticks_msec()
-		await _until(func() -> bool: return card.visible, 1000)
+		await _until(func() -> bool: return card.visible, 2500)
 		var took := Time.get_ticks_msec() - since if card.visible else -1
 		_mouse(pos, false)
 		await _frames(3)
 		return took
-	var does := func() -> Array: return card.rows().map(func(r: Array) -> String: return r[0])
+	var does := func() -> Array: return _rows_of(card)
 	var choose := func(what: String) -> void:
-		await _tap(card._buttons[does.call().find(what)])
-		await _frames(2)
+		await _pick_row(card, what)
 	var opened := func(e: Dictionary) -> bool: return hud.bag.visible and is_same(hud.bag.chest_entry, main.placed.at(e.cell))
 
 	# A chest near.
@@ -8633,15 +8692,15 @@ func _thing_cards(main: Node) -> void:
 	bag[0] = null
 	who.inventory.changed.emit()
 	var took: int = await hold.call(on.bind(chest))
-	_check(took >= 400 and card.visible and not hud.bag.visible, "a chest held half a second opens its card, the lift no chest (%d ms)" % took)
-	_check(card.card.head().text == Lang.t(Items.title("tools:chest")) and card.card.sub().text == Lang.f("[taken_n_of_n]", [1, chest.items.slots.size()])
-		and does.call() == ["tap", "spread", "move", "take"], "its name, how full it is and what can be done: %s, %s" % [card.card.sub().text, does.call()])
+	_check(took >= 250 and card.visible and not hud.bag.visible, "a chest held a third of a second opens its menu, the lift no chest (%d ms)" % took)
+	_check(_head_of(card)[1] == Lang.t(Items.title("tools:chest")) and _head_of(card)[2] == Lang.f("[taken_n_of_n]", [1, chest.items.slots.size()])
+		and does.call() == ["tap", "spread", "move", "take"], "its name, how full it is and what can be done: %s, %s" % [_head_of(card)[2], does.call()])
 	await choose.call("spread")
 	await _until(func() -> bool: return chest.items.count("resources:flint") == 2)
 	_check(chest.items.count("resources:flint") == 2 and who.inventory.count("resources:flint") == 0 and not card.visible,
 		"the bag is put away by it, the card closes")
 	await hold.call(on.bind(chest))
-	_check(card.visible and card._buttons[1].disabled, "with nothing in the bag that button is off")
+	_check(card.visible and _off_in(card, 1), "with nothing in the bag that button is off")
 	await choose.call("tap")
 	_check(opened.call(chest) and not card.visible, "the first button does what a tap does")
 	hud.toggle_bag()
@@ -8711,7 +8770,7 @@ func _thing_cards(main: Node) -> void:
 	await ready.call("", [])
 	var afloat := func() -> Vector2: return main.view.screen_of(main.boats.vessels[boat].at)
 	await hold.call(afloat)
-	_check(card.visible and does.call() == ["tap", "cargo", "take"] and card.card.sub().text == Lang.f("[cargo_n_of_n]", [1, 6]),
+	_check(card.visible and does.call() == ["tap", "cargo", "take"] and _head_of(card)[2] == Lang.f("[cargo_n_of_n]", [1, 6]),
 		"a boat held opens its card: %s" % [does.call()])
 	await choose.call("cargo")
 	await there.call()
@@ -8727,10 +8786,10 @@ func _thing_cards(main: Node) -> void:
 	var fire: Dictionary = placed.put(placed.CAMPFIRE, f + Vector3i(3, 0, -2), {"by": who.id, "fuel": 60.0})
 	await ready.call("", [])
 	await hold.call(on.bind(fire))
-	_check(does.call() == ["tap", "feed", "put_out"] and card._buttons[1].disabled and card.card.sub().text.ends_with(Lang.t("[no_fuel_in_the_bag]")),
-		"a fire's card, with nothing to feed it: %s, %s" % [does.call(), card.card.sub().text])
+	_check(does.call() == ["tap", "feed", "put_out"] and _off_in(card, 1) and _head_of(card)[2].ends_with(Lang.t("[no_fuel_in_the_bag]")),
+		"a fire's card, with nothing to feed it: %s, %s" % [does.call(), _head_of(card)[2]])
 	who.inventory.add("resources:branch", 1)
-	await _until(func() -> bool: return not card._buttons[1].disabled)
+	await _until(func() -> bool: return not _off_in(card, 1))
 	await choose.call("feed")
 	await _until(func() -> bool: return fire.fuel > 200.0)
 	_check(fire.fuel > 200.0 and card.visible, "a branch in the bag feeds it and the card stays (%.0f s)" % fire.fuel)
@@ -8747,7 +8806,7 @@ func _thing_cards(main: Node) -> void:
 	var hearth: Dictionary = placed.put("tools:fireplace", f + Vector3i(3, 0, -3), {"by": who.id, "fuel": 60.0})
 	await ready.call("", [])
 	await hold.call(on.bind(hearth))
-	_check(does.call() == ["tap", "feed", "put_out", "move", "take"] and card._buttons[4].disabled and not card._buttons[3].disabled,
+	_check(does.call() == ["tap", "feed", "put_out", "move", "take"] and _off_in(card, 4) and not _off_in(card, 3),
 		"a fireplace burning is not taken: %s" % [does.call()])
 	await choose.call("put_out")
 	await _until(func() -> bool: return not hearth.lit)
@@ -8767,9 +8826,9 @@ func _thing_cards(main: Node) -> void:
 	await _until(func() -> bool: return who.inventory.count("tools:lantern") == 1)
 	_check(who.inventory.count("tools:lantern") == 1 and placed.at(lamp.cell).is_empty(), "and goes into the bag by it")
 	await hold.call(func() -> Vector2: return main.view.screen_of(Placed.top_point(table, 0)))
-	_check(card.visible and card.card.head().text == Lang.t(Items.title("tools:table"))
-		and card._buttons[0].text == "%s: %s" % [Lang.capital("[put_out_n2]"), Lang.t(Items.title("tools:table_candle"))],
-		"a table's card names what stands on it: %s, %s" % [card.target, card._buttons.map(func(b: Button) -> String: return b.text)])
+	_check(card.visible and _head_of(card)[1] == Lang.t(Items.title("tools:table"))
+		and _words_in(card)[0] == "%s: %s" % [Lang.capital("[put_out_n2]"), Lang.t(Items.title("tools:table_candle"))],
+		"a table's card names what stands on it: %s, %s" % [card.target, _words_in(card)])
 	await hold.call(on.bind(fence))
 	_check(does.call() == ["take"], "a fence is taken: %s" % [does.call()])
 	await choose.call("take")
@@ -8781,8 +8840,8 @@ func _thing_cards(main: Node) -> void:
 	var target: Dictionary = placed.put("tools:straw_target", f + Vector3i(-3, 0, -1), {"by": who.id, "stuck": ["tools:arrow", "tools:arrow"]})
 	await ready.call("", [])
 	await hold.call(on.bind(target))
-	_check(does.call() == ["tap", "move", "take"] and card._buttons[0].text == Lang.t("[take_what_stuck]"),
-		"a target's arrows and itself are taken apart: %s, %s" % [does.call(), card._buttons.map(func(b: Button) -> String: return b.text)])
+	_check(does.call() == ["tap", "move", "take"] and _words_in(card)[0] == Lang.t("[take_what_stuck]"),
+		"a target's arrows and itself are taken apart: %s, %s" % [does.call(), _words_in(card)])
 	await choose.call("tap")
 	await _until(func() -> bool: return who.inventory.count("tools:arrow") == 2)
 	_check(who.inventory.count("tools:arrow") == 2 and placed.at(target.cell).get("stuck") == [], "its arrows alone: %s" % [placed.at(target.cell)])
@@ -10884,7 +10943,7 @@ func _run_clear_data() -> void:
 	await _sack_way(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
-	await _book_by_double_tap(main)
+	await _book_by_menu(main)
 	await _album_by_hand(main)
 	await _finds_by_hand(main)
 	await _told_in_book(main)
