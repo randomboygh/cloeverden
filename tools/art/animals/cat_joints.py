@@ -352,6 +352,15 @@ def scaled(b, pose):
                 look=(pose["look"][0] * k, pose["look"][1] * (k if abs(pose["look"][1]) > 0.8 else 1)))
 
 
+def grounded(pose):
+    """A pose of the spring over the place the cat springs from: the game takes the beast forward itself."""
+    dx = -max(0.0, pose["hip"][0])
+
+    def back(p):
+        return (p[0] + dx, *p[1:])
+    return {**pose, "hip": back(pose["hip"]), "chest": back(pose["chest"]), "hinds": tuple(back(p) for p in pose["hinds"]), "fores": tuple(back(p) for p in pose["fores"])}
+
+
 def movements(b):
     """Every movement of a cat of build `b` as its poses; `SHUT` tells in which its eyes are shut."""
     return {
@@ -360,7 +369,7 @@ def movements(b):
         "limp": [limp(b, t) for t in gaits.rounds(gaits.WALK)],
         "run": [run(b, t) for t in gaits.rounds(gaits.RUN)],
         "idle": [scaled(b, q) for q in IDLE],
-        "attack": [scaled(b, q) for q in SPRING],
+        "attack": [scaled(b, grounded(q)) for q in SPRING],
         "kneel": [scaled(b, low(0.4)), scaled(b, low(0.8))],
         "pet": [scaled(b, q) for q in STROKED],
         "hurt": [scaled(b, q) for q in HURT],

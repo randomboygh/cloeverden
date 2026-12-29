@@ -397,6 +397,13 @@ class Animal:
 	var seeks: Animal = null
 	var seek_left := 0.0
 	var sat_for := 0.0
+	## A house cat (WildlifeCats): the point over the floor it lies at, on a bed or by a fire (INF: it is on its feet), and the height
+	## of the floor there; its way (CatWay, null: straight on), and the place it found no way to, till when it does not look again.
+	var lies_on := Vector3.INF
+	var foot_at := 0.0
+	var way = null
+	var lost_way := Vector3.INF
+	var lost_till := -1.0
 	## Those of the mountains (WildlifeHeights): the seconds it soars yet and the middle of its ring; the seconds it runs home from
 	## a threat or hides there yet; the male it stands up to and the seconds of that left, or of the rest after it.
 	var soar := 0.0

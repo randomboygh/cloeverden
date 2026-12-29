@@ -248,7 +248,7 @@ for coat in COATS:
         jointed(name, coat, young)
         poses(name, coat, young)
 
-# The house mouse.
+# The house mouse. It is too small for joints: it trots with its paws under it, stretches at a run, and sits up to nibble.
 PALETTES["mouse"] = dict(k="#1a1412", e="#0c0a0e", E="#0c0a0e", n="#c47a70", s="#9a8f84", l="#837a70", m="#6a625a", d="#4e4842", w="#c8bfb2", o="#c99a90", t="#b88a80", D="#4e4842")
 body = part(0, 1, ".sl\nllm\nmmw")
 head = part(3, 1, "o..\nlE.\nlln")
@@ -256,3 +256,33 @@ side = ([part(-3, 3, "t..\n.tt")], [body], [], [head])
 front = ([], [halved(0, 0, "o.\nll\nEl\nwn\nww")], [], [])
 back = ([], [halved(0, 0, "o.\nll\nll\nlm\nmm")], [], [part(1, 4, "t\nt")])
 PARTS["mouse"] = [side, front, back]
+
+
+def scurries():
+    """The movements of the mouse."""
+    paws = [[(1, 4), (4, 4)], [(0, 4), (5, 4)], [(1, 4), (3, 4)], [(2, 4), (4, 4)]]
+    tails = ["t..\n.tt", ".t.\nt.t", "...\nttt", "t..\n.tt"]
+    foot = [part(0, 0, "o")]
+    side_of = {"stand": [on(4, side[0], [body, moved(foot[0], 1, 4), moved(foot[0], 4, 4)], [], [head])]}
+    side_of["walk"] = [on(4, [part(-3, 3, tails[i])], [body, *[moved(foot[0], *at) for at in paws[i]]], [], [moved(head, 0, i % 2)]) for i in range(4)]
+    long = part(-1, 1, ".sll.\nllllm\n.mmww")
+    side_of["run"] = [on(4, [part(-5 + (i in (0, 3)), 2, "tttt")], [long if i % 2 == 0 else body, *[moved(foot[0], x, 4) for x in ((-1, 5), (1, 3), (0, 4), (2, 3))[i]]], [], [moved(head, i % 2 == 0, 0)])
+                      for i in range(4)]
+    upright = part(0, 0, ".ll\nllw\nllw\nlmw\nmmw")
+    side_of["idle"] = [on(4, [part(-3, 3, "t..\n.tt")], [upright], [part(3, 1 + i, "o")], [moved(head, -1, -2 + i)]) for i in (0, 1)]
+    side_of["hurt"] = [on(4, [part(-3, 2, "tt.\n..t")], [moved(body, 0, 0)], [], [moved(head, -1, -1)])]
+    side_of["death"] = [side_of["hurt"][0], on(4, [part(-3, 4, "ttt")], [part(0, 2, ".lwl\nllwww\n.ommo")], [], [moved(head, 1, 1)])]
+    out = [side_of]
+    for view in (front, back):
+        steps = [[part(0, 4, "o"), part(2, 4, "o")][i % 2] for i in range(4)]
+        flat = {"stand": [on(4, *view)]}
+        flat["walk"] = [on(4, *view[:3], [*view[3], steps[i]]) for i in range(4)]
+        flat["run"] = [on(4, view[0], [moved(p, 0, -(i % 2)) for p in view[1]], view[2], [*[moved(p, 0, -(i % 2)) for p in view[3]], steps[i]]) for i in range(4)]
+        flat["idle"] = [on(4, view[0], [moved(p, 0, -1 + i) for p in view[1]] + [part(-1, 3, "llwll\nmwwwm" if view is front else "lllll\nmmmmm")], [], view[3]) for i in (0, 1)]
+        flat["hurt"] = [flat["run"][1]]
+        flat["death"] = [flat["hurt"][0], side_of["death"][1]]
+        out.append(flat)
+    return out
+
+
+FRAMES["mouse"] = scurries()

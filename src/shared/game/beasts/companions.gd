@@ -144,7 +144,7 @@ func step(seconds: float) -> void:
 	for a in here:
 		_step_one(a, seconds, looks)
 	for a in wildlife.housed.duplicate():
-		if a.leaves != "" and a.coop == null:
+		if a.leaves != "" and a.coop == null and keeps_company(AiRules.SPECIES[a.kind]):
 			_step_away(a)
 
 

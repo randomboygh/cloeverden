@@ -54,6 +54,8 @@ const SLEEP_BELOW := 90.0
 ## and swimming cost RESTED_SHARE less stamina (with a tea of strength too, never past VIGOR_MOST).
 const RESTED_SLEEP := 0.25
 const RESTED_DAYS := 0.5
+## How many times longer that lasts for one who slept with a cat on the bed (`purred`, Cats).
+const PURRED := 1.5
 const RESTED_SHARE := 0.25
 ## A varied table (backlog 2n item 5): TABLE_DISHES different dishes (an item's `dish`)
 ## eaten within TABLE_DAYS of game time give a «hearty table» while it holds: stamina comes
@@ -188,6 +190,8 @@ var vigor_time := 0.0
 ## A rested morning (see RESTED_DAYS): seconds left; and the game days slept well this sleep.
 var rested := 0.0
 var slept_well := 0.0
+## Whether a cat lay on the bed this sleep (Cats, PURRED).
+var purred := false
 ## The dishes eaten lately (id -> seconds until it drops out of the table, TABLE_DAYS), the
 ## seconds the hearty table still lasts (while TABLE_DISHES of them are remembered: the
 ## time of the one that drops out first among them) and how many different ones there are
@@ -465,7 +469,8 @@ func wake_rested(seconds: float) -> bool:
 	slept_well = 0.0
 	if not good or seconds <= 0.0:
 		return false
-	rested = minf(RESTED_MOST, seconds)
+	rested = minf(RESTED_MOST, seconds * (PURRED if purred else 1.0))
+	purred = false
 	return true
 
 
@@ -724,6 +729,7 @@ func sleep(on: bool) -> String:
 		return "rested"
 	if on != asleep:
 		slept_well = 0.0
+		purred = false
 	asleep = on
 	return ""
 

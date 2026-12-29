@@ -1267,6 +1267,19 @@ const SCHEMAS := {
 		# One of a wild family's young taken up by its home or its mother becomes a tame one of this species, of the breeds
 		# that end in its own one's (the first one, where the wild have no breeds); the family goes for who took it.
 		"raised": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into", "via": "grow"},
+		# The house cat (WildlifeCats, Cats). `tames_to`: a wild one won over by hand is one of this species from then on, of a look by
+		# chance. `homely`: a tame one told to stay lives at home by itself, by a fire at dusk and on a bed at night; no fence or door
+		# stops it, and struck it runs off and is back in `heals_days`. `mouses`: how far (world units) from its home or its owner it
+		# catches the kinds that `nibble`: those come by night to ripe beds and feeders, and eat that many pieces out of one.
+		# `purrs`: its voice stroked. `washes`: how many of its `sits_up` frames, the last ones, are its washing; `petted`: the last
+		# frames of its picture, being stroked.
+		"tames_to": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into", "via": "grow"},
+		"homely": {"type": "bool", "default": false},
+		"mouses": {"type": "float", "min": 0.0, "max": 40.0, "default": 0.0},
+		"nibbles": {"type": "int", "min": 0, "default": 0},
+		"purrs": {"type": "sound", "default": ""},
+		"washes": {"type": "int", "min": 0, "default": 0},
+		"petted": {"type": "int", "min": 0, "default": 0},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},
