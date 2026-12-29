@@ -85,6 +85,7 @@ func run() -> void:
 	_test_play_and_join()
 	_test_server_time()
 	_test_heard_in_time()
+	_test_dance_beat()
 	_test_no_place()
 	_test_fire_rest()
 	_test_saved()
@@ -215,6 +216,30 @@ func _test_heard_in_time() -> void:
 	paused.update(10.0)
 	paused.update(0.0)
 	_check(paused.shows[7].start == start, "frames' times do not move it: real time does")
+	parent.free()
+
+
+## Dancers keep time with the melody played nearest, on the same half beat on every client whatever its delay; with none
+## near they have none.
+func _test_dance_beat() -> void:
+	var parent := Node.new()
+	var m: Dictionary = Music.presets()[0]
+	var now := ServerTime.now()
+	var beats := []
+	for delay in [0.03, 0.4]:
+		var ins := Instruments.new(Game.new(), parent)
+		_check(ins.dance_beat(Vector3.ZERO) < 0.0, "no melody, no beat")
+		ins.clock.take(now - 1.0, now - 1.0 + 2.0 * delay, 1000.0 + now - 1.0 + delay)
+		ins._places[7] = Vector3(4.0, 0.0, 0.0)
+		ins.heard(7, "tools:pipe", m, "main", 3.0 - delay, 0, 1000.0 + now - 3.0)
+		beats.append(ins.dance_beat(Vector3.ZERO))
+		_check(ins.dance_beat(Vector3(4.0 + Instruments.FARTHEST + 1.0, 0.0, 0.0)) < 0.0, "nor one too far off to be heard")
+	_check(absf(beats[0] - beats[1]) < 0.1 and absf(beats[0] - 3.0 / (2.0 * Instruments.half_beat(m.beat))) < 0.2,
+		"both clients are on the same beat: %s" % [beats])
+	var paces := []
+	for i in 51:
+		paces.append(Instruments.half_beat(lerpf(Melody.FASTEST, Melody.SLOWEST, i / 50.0)))
+	_check(paces.min() >= Instruments.DANCE_LEAST and paces.max() <= Instruments.DANCE_MOST, "a dance is neither a blur nor still: %s" % [paces])
 	parent.free()
 
 

@@ -2955,6 +2955,11 @@
 "[come_here]": "Buraya gel"
 "[bow_down]": "Selam ver"
 "[clap]": "Alkışla"
+"[dance]": "Dans"
+"[dance_step]": "Ayak vur"
+"[dance_squat]": "Çömelme"
+"[dance_spin]": "Dönüş"
+"[dance_sway]": "Salınma"
 "[sit]": "Otur"
 
 # src/shared/game/nature/ice.gd

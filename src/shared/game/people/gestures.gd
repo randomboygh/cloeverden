@@ -26,13 +26,15 @@ const LIST: Array[Dictionary] = [
 ]
 ## The dances (queue 2аг item 7): danced where one stands until one moves, in time with the melody played near (each client
 ## times them by the melody's start on the server's clock, Instruments.dance_beat, so everyone sees the same step). Asked
-## for by name as the wheel's gestures are, but not in LIST.
+## for by name as the wheel's gestures are, but not in LIST. One dancing in the cold feels it less (`dancing`, Character._warm).
 const DANCES: Array[Dictionary] = [
 	{"name": "dance_step", "title": "[dance_step]", "anim": "dance_step", "time": 0.0, "icon": false, "dance": true},
 	{"name": "dance_squat", "title": "[dance_squat]", "anim": "dance_squat", "time": 0.0, "icon": false, "dance": true},
 	{"name": "dance_spin", "title": "[dance_spin]", "anim": "dance_spin", "time": 0.0, "icon": false, "dance": true},
 	{"name": "dance_sway", "title": "[dance_sway]", "anim": "dance_sway", "time": 0.0, "icon": false, "dance": true},
 ]
+## The wheel's button that opens the dances (GestureWheel); no gesture itself: make refuses it.
+const DANCE := {"name": "dance", "title": "[dance]", "opens": true}
 ## A sneeze (a cold's `sneeze`, Character._sneezes): made by the server, never asked for (not
 ## in LIST, so make refuses it); it goes on while the body walks (`moves`: the figure walks on,
 ## the icon shows), with its icon over the head.
@@ -64,6 +66,11 @@ static func of(name: String) -> Dictionary:
 	if name.begins_with("play_"):
 		return {"name": name, "title": "", "anim": name, "time": 0.0, "icon": false}
 	return {}
+
+
+## Whether `who` dances at `now`.
+static func dancing(who, now: float) -> bool:
+	return of(now_of(who, now)).get("dance", false)
 
 
 ## `who` (a Character) makes gesture `name` at `now` (seconds): "" stops the one going.

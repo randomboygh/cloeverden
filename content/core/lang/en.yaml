@@ -6405,6 +6405,11 @@
 "[bow_down]": "Bow down"
 "[clap]": "Clap"
 "[whistle]": "Whistle"
+"[dance]": "Dance"
+"[dance_step]": "Stomp"
+"[dance_squat]": "Squat dance"
+"[dance_spin]": "Spin"
+"[dance_sway]": "Sway"
 "[sit]": "Sit"
 
 # src/shared/game/nature/ice.gd
@@ -6995,6 +7000,7 @@
 "[fx_bath]": "In a hot spring"
 "[fx_bath_does]": "It warms you in any frost, staying afloat costs no stamina. Keep still: you warm up twice as fast, wounds heal while you are not starving, golden health grows up to %d"
 "[the_hot_spring_warms_you]": "The hot spring warms you"
+"[a_dance_warms_you]": "A dance warms you"
 "[fx_room]": "In a closed room"
 "[fx_room_does]": "%d° warmer while the doors are shut. A fireplace or a stove warms the room, and it cools slowly"
 "[fx_roof]": "Under a roof"

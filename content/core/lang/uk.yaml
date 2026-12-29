@@ -2962,6 +2962,11 @@
 "[come_here]": "Сюди"
 "[bow_down]": "Уклін"
 "[clap]": "Плескати"
+"[dance]": "Танець"
+"[dance_step]": "Притуп"
+"[dance_squat]": "Присядка"
+"[dance_spin]": "Кружляння"
+"[dance_sway]": "Плавний"
 "[sit]": "Сісти"
 
 # src/shared/game/nature/ice.gd
