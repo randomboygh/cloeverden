@@ -827,6 +827,8 @@
 "[green]": "зелёный"
 "[light_blue]": "голубой"
 "[purple]": "фиолетовый"
+"[marker_pink]": "розовый"
+"[marker_white]": "белый"
 
 # src/client/input/building/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Здесь нечего заменить: коснитесь построенного блока другого материала"
@@ -4697,6 +4699,9 @@
 "[marker_boat]": "Лодка, причал"
 "[marker_mountain]": "Гора"
 "[marker_star]": "Звезда"
+"[marker_beasts]": "Звери"
+"[marker_camp]": "Лагерь"
+"[marker_mushroom]": "Грибы, травы"
 "[marker_question]": "Вопрос"
 "[place_grotto]": "Грот"
 "[place_spring]": "Родник"

@@ -827,6 +827,8 @@
 "[green]": "green"
 "[light_blue]": "light blue"
 "[purple]": "purple"
+"[marker_pink]": "pink"
+"[marker_white]": "white"
 
 # src/client/input/building/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Nothing to replace here: tap a built block of another material"
@@ -4697,6 +4699,9 @@
 "[marker_boat]": "Boat, landing"
 "[marker_mountain]": "Mountain"
 "[marker_star]": "Star"
+"[marker_beasts]": "Animals"
+"[marker_camp]": "Camp"
+"[marker_mushroom]": "Mushrooms, herbs"
 "[marker_question]": "Question"
 "[place_grotto]": "Grotto"
 "[place_spring]": "Spring"

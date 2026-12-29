@@ -15,6 +15,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const COLORS := [
 	["[red]", Color("#e0483a")], ["[orange]", Color("#ee8a2e")], ["[yellow]", Color("#f2d24a")],
 	["[green]", Color("#6cc24a")], ["[light_blue]", Color("#55b4ec")], ["[purple]", Color("#b07ae0")],
+	["[marker_pink]", Color("#f08cb8")], ["[marker_white]", Color("#ece6da")],
 ]
 ## How many markers a player keeps at most.
 const MAX := 64
@@ -41,6 +42,9 @@ const ICONS := [
 	["boat", "[marker_boat]", ["...#...", "...##..", "...###.", "...####", "...#...", "#######", ".#####."]],
 	["mountain", "[marker_mountain]", ["...#...", "..###..", "..####.", ".######", ".######", "#######"]],
 	["star", "[marker_star]", ["...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", ".#...#."]],
+	["beasts", "[marker_beasts]", ["..#.#..", "#.#.#.#", "#.....#", "..###..", ".#####.", ".#####.", ".##.##."]],
+	["camp", "[marker_camp]", ["...#...", "..##.#.", ".####..", ".#####.", ".##.##.", "..#.#..", "#######"]],
+	["mushroom", "[marker_mushroom]", ["..###..", ".##.##.", "####.##", "#######", "..###..", "..###..", "..###.."]],
 	["question", "[marker_question]", [".####.", "##..##", "....##", "...##.", "..##..", "......", "..##.."]],
 ]
 ## The pin's plate (pin_image): its side, and the stem under it to the spot.

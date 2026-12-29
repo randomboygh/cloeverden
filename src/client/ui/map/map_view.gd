@@ -57,8 +57,8 @@ const SCALE_WORDS := 48
 ## The least zoom the markers' names show at (the open one's always), and the signs' lines.
 const NAME_ZOOM := 2.0
 const SIGN_ZOOM := 3.0
-## Icon buttons in a row of the marker's window.
-const ICON_ROW := 7
+## Buttons in a row of the marker's window: the pictures (ICONS and none) and the colours fill their rows.
+const ICON_ROW := 8
 
 var minimap: Minimap
 ## The player's markers, set by Hud; null in a map without them.
@@ -297,17 +297,20 @@ func _build_popup() -> void:
 		var b := Kit.button("", _pick_color.bind(i), BUTTON - 4, BUTTON - 4)
 		row.add_child(b)
 		_swatches.append(b)
-	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker, BUTTON - 4)
-	row.add_child(_remove)
-	row.add_child(Kit.icon_button("check", "[close]", _hide_popup, BUTTON - 4))
+	# What is done with the marker (taken off, done with), then the ways to it: put there at once in the developer mode, and
+	# last, on the right, what the window is mostly opened for.
+	var acts := Kit.row(2)
+	box.add_child(acts)
+	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker)
+	acts.add_child(_remove)
+	acts.add_child(Kit.icon_button("check", "[close]", _hide_popup))
+	_move = Kit.icon_button("move_to", "[move_here]", _move_there)
+	acts.add_child(_move)
 	# The body walks there by itself (MarkerWalk, backlog 2к item 8), the map closed.
 	_walk = Kit.button("[walk_here]", _walk_there)
 	_walk.icon = UiStyle.icon("walk_to")
-	box.add_child(_walk)
-	# In the developer mode the player is put there at once.
-	_move = Kit.button("[move_here]", _move_there)
-	_move.icon = UiStyle.icon("go")
-	box.add_child(_move)
+	_walk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(_walk)
 
 
 ## A picture button's frame, lit amber for the marker's own picture; little room inside.
@@ -784,12 +787,13 @@ func _light_buttons() -> void:
 		var lit: bool = not m.is_empty() and m.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
-	_remove.visible = editing >= 0 or editing == -4
+	_remove.disabled = editing < 0 and editing != -4
 	_remove.tooltip_text = "[hide_the_place]" if editing == -4 else "[remove_the_marker]"
 
 
 ## Shows the window by column `cell`, saying where it is and how far.
 func _place_popup(cell: Vector2i) -> void:
+	_remove.visible = editing != -3 and editing != -5
 	_light_pin()
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_s_from_you]", [cell.x, cell.y, Measure.distance(away * WorldData.CELL)])

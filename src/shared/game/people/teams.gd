@@ -29,7 +29,7 @@ const CALL_GAP := 2.0
 const SHARED_MAX := 64
 const MARK_NAME_MAX := 20
 const MARK_ICON_MAX := 16
-const MARK_COLORS := 6
+const MARK_COLORS := 8
 ## The explored map passed to a teammate standing near (pass_map, backlog 2к item 7): how near the
 ## two must stand, in world units (12 cells), the most bytes of one piece (a square of the map,
 ## packed: MapShare on the client), and the bytes a player may pass a second, a budget that fills

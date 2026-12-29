@@ -1224,6 +1224,21 @@ const ICONS := {
 		"..wwm.......",
 		"............",
 	],
+	# Put down there at once («Переместиться сюда» on the map, the developer mode): an arrow down onto the spot.
+	"move_to": [
+		"............",
+		".....wm.....",
+		".....wm.....",
+		".....wm.....",
+		"..wwwwwwwm..",
+		"...wwwwwm...",
+		"....wwwm....",
+		".....wm.....",
+		"............",
+		".aa......aa.",
+		"..aaaaaaaa..",
+		"............",
+	],
 	"halt": [
 		"............",
 		"..wwm..wwm..",
