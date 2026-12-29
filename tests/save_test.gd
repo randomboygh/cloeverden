@@ -1803,9 +1803,10 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 	_check(stood.call() == open, "open again, all stands as it did %s: %s, was %s" % [at, stood.call(), open])
 	# Tapped before its rows are all built (one a frame), the part builds the rest, and they come into their places too.
 	menu._turn_part(false)
-	menu.keep = false
+	for e: Dictionary in menu._kept.values():
+		e.list.queue_free()
+	menu._kept.clear()
 	menu._fill()
-	menu.keep = true
 	await _frames(2)
 	var left: int = menu._more.left.size()
 	menu._turn_part(true)
