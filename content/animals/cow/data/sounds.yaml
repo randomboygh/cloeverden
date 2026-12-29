@@ -7,11 +7,11 @@
 - id: bull
   title: "[animals.sounds.bull]"
   variants: 3
-  volume: 0.5
+  volume: 0.75
 - id: bull_snort
   title: "[animals.sounds.bull_snort]"
   variants: 3
-  volume: 0.5
+  volume: 0.75
 - id: calf
   title: "[animals.sounds.calf]"
   variants: 3

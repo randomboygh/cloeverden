@@ -93,8 +93,8 @@ wherever the switches are taken (audit NET-11). The link is the status `playtest
 the server itself: `Server.add_bot` makes an account with no connection (`Account.bot`: it never lingers and goes, it
 is not saved, its events are dropped), `src/server/server_bot.gd` (`ServerBot`, stepped by `TestCommands._process`)
 walks its body by `Body.step` and makes its requests through its `Requests` (paced) with the tasks and lines of the
-game's bot (both extend `src/shared/game/bot_brain.gd`: the pace, `TASKS`, `LINES`, the task's state, `best_weapon`), given what it works with; «/test bot-» takes it out (`Server.remove_bot`). Elsewhere the bots are games with `--join … --bot`
-(`src/client/input/bot.gd`, `Main.bot`): instead of keys `Bot.move` gives the walking direction and once in a
+game's bot (both extend `src/shared/game/player/bot_brain.gd`: the pace, `TASKS`, `LINES`, the task's state, `best_weapon`), given what it works with; «/test bot-» takes it out (`Server.remove_bot`). Elsewhere the bots are games with `--join … --bot`
+(`src/client/input/pilot/bot.gd`, `Main.bot`): instead of keys `Bot.move` gives the walking direction and once in a
 few seconds takes a task (`TASKS`): walks near the spawn point, writes in the chat, a gesture, drops a thing,
 puts a sign with an inscription and a campfire, chops a tree nearby, hunts an animal with `health` nearby (the
 animals answer by their own rules); takes things `CRAFT_FREE` by recipe, a dead one revives itself; enters with
@@ -105,7 +105,7 @@ server keeps up meanwhile is in its log every 5 minutes, and at once by the comm
 through GitHub's open API (`src/client/net/playtest.gd`: a running launch → the status of its commit) and
 enters under the name from `ServerList`.
 
-**Tests.** `tests/unit/mod_files_test.gd` (the mods' files: the list of a set and its hash, the server's side
+**Tests.** `tests/unit/content/mod_files_test.gd` (the mods' files: the list of a set and its hash, the server's side
 and the game's over a wire inside the test, the game playing with the files taken, the cache). `tests/server_test.gd`
 (`_mods`: the refusal `mods`, the list and files over a socket, `enter` again on the same link, a reload told to
 the players; `_reload_reaches`: a game in the world takes a reload; `_run_load_page`: the load counted while a game is in and
@@ -124,8 +124,8 @@ was dug lies on the ground as a list; `bye` and a short wait; `who`, `say`, `kic
 port is closed, nobody enters; one's own server from the menu `LocalHost.host` and the host's commands give /
 tp / ban / unban / whitelist with refusals by key and name; the С7 tunnel with a fake cloudflared — a script
 that prints an address: the address, the link in the log, the process killed on `stop`; `url_in`,
-`--tunnel`). `tests/unit/seal_test.gd`, `own_player_test.gd`, `security_test.gd` `_test_identity` and `_test_own_character` —
-[identity.md](identity.md). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
+`--tunnel`). `tests/unit/net/seal_test.gd`, `own_player_test.gd`, `security_test.gd` `_test_identity` and `_test_own_character` —
+[identity.md](identity.md). `tests/unit/net/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
 `props`, `input`, digging, crafting and a tick with the events `you`/`shop`/`made` before the reply, `vitals`
 only on a change, a chest by a cell and its `chest`, a thing by a cell into the copy and out of it, a campfire
 put out, an animal born / running / pushed / left in the copy (`snap` only when it moved), a drop and `drops`,

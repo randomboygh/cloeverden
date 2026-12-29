@@ -10,7 +10,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const CursorShader := preload("res://shaders/cursor.gdshader")
-const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
+const PlanGhost := preload("res://src/client/view/marks/plan_ghost.gd")
 
 const CELL := WorldData.CELL
 ## Lines run half a pixel inside the cell's edges, through the middle of its border

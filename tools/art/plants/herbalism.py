@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the voxel models (a row of 16x16 slices) of herbalism's teas: rosehip tea (content/plants/rosehip) and the
 herbal blend (content/plants/herbal_tea), a clay cup like the other teas' (herbal_tea.cup). The salves, the balm and
-the puffball powder are drawn by tools/art/voxel_art.gd, the icons by tools/make_icons.gd (icon_nature_art.gd).
+the puffball powder are drawn by tools/art/voxels/voxel_art.gd, the icons by tools/art/make_icons.gd (icon_nature_art.gd).
 Run from the repo:
     python3 tools/art/plants/herbalism.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.

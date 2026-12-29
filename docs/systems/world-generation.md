@@ -70,7 +70,7 @@ gems, in the crystal cave's bundle, which old worlds have) has no share of its t
 roll of its own (`Biomes.CAVES_INSTEAD`, `cave_instead`; the region's kind is remembered in the generator). So the kinds of
 all other regions stay as they were, and a world begun before gets such caves where no chunk is made yet: turquoise under
 deserts and savanna, emerald under jungle and hot shores, amethyst under taiga and tundra, topaz under steppe, ruby in the
-lower tier under any land (`tests/unit/gem_caves_test.gd`). Lava (`burns`) burns a body that stands
+lower tier under any land (`tests/unit/world/gem_caves_test.gd`). Lava (`burns`) burns a body that stands
 on it or walks into it and throws it back (`Character._touch_hot`), and a thing dropped on it burns up
 (`WorldCells.add_drop`, a death's sack stays); lava and crystals (`light`) light the cave round them
 (`GlowSkin`, and `GlowLights` for people and things). Water is still, so nothing yet turns lava under water to stone; with the
@@ -255,7 +255,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   generator plants a shrub only where there is no drop down around (`bush_level`), otherwise on a lone mound
   or at the edge of a cliff it hangs over air. The client puts a shrub on the ground under its middle
   (`Foliage.bush_foot`): if beside it was dug and under it became a slope, the shrub goes down onto the slope.
-  Felling is a rule of the game: `src/shared/game/felling.gd` (`fell`), see [interaction.md](interaction.md).
+  Felling is a rule of the game: `src/shared/game/hands/felling.gd` (`fell`), see [interaction.md](interaction.md).
   A species with looks grows by its look (`_pictured`): `look_index` (size by the scale and the column,
   `variant_of`; `turn_of` — the tree stands turned in the world, one of `TreeLooks.TURNS` 64 ways, 5.6° apart, since
   2026-11-30, eighths before), a trunk of logs exactly the look's height and
@@ -458,7 +458,7 @@ as any other tree's ([chunks/foliage-trees.md](chunks/foliage-trees.md)). A
 chunk is made only by stages and in pieces: no generation of a whole chunk in a frame
 (`tests/frame_test.gd`).
 
-**Tests.** `tests/unit/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
+**Tests.** `tests/unit/world/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
 `cave_shape`, `grottos` (grottos and sinkholes: a roof, open to the sky, a body walks out, the same in any order), `relief`, `trees`, `bushes`, `custom_plants`), `tools/bench_gen.gd`, `tools/map.gd` (the map from
 above), `tools/cave_map.gd` (the caves of a patch: from above and in slices from the side),
 `tools/escape_map.gd` (the places of a patch a body falls into and cannot walk out of: a list of pits and a

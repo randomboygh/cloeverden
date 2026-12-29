@@ -29,6 +29,8 @@ only the page the change reaches.
 | Riding: the saddle, the bags, the pace and the strength of a horse and a camel; the donkey's packs and the cart. | [wildlife/riding.md](wildlife/riding.md) |
 | The dry lands: the lion, the gazelle, the zebra, the ostrich, the fennec, the monitor, the scorpion, the camel. | [wildlife/dry-lands.md](wildlife/dry-lands.md) |
 | The swamps: the moose, the beaver, the turtle, the grass snake, the viper, the heron, the crocodile. | [wildlife/bog.md](wildlife/bog.md) |
+| The mountains: the snow leopard, the ibex, the yak, the marmot, the pika, the golden eagle, the ptarmigan. | [wildlife/mountains.md](wildlife/mountains.md) |
+| The caves: the bat, the fire salamander, the mole, the crayfish, the blind fish, the spider and its web, the centipede. | [wildlife/caves.md](wildlife/caves.md) |
 | Trails: the way a wild beast came by, as far back as the hunter's skill shows it. | [wildlife/trails.md](wildlife/trails.md) |
 
 **Who uses it.** The world session (`session.gd`: creates, `start_wildlife` after the world is ready, the step
@@ -41,9 +43,9 @@ biome is taken from `gen.lay_out`. Only fish dive (see Depth); the beast's side 
 movement, the server does not know it. The voices are brought by a bundle as ready `.wav` (the synthesis — a
 table in `tools/make_sounds.gd`).
 
-**Tests.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
-`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_day_test.gd` (the day), `tests/unit/wildlife_forage_test.gd` (coming to food), `tests/unit/wildlife_traps_test.gd` (the pit and the big snare), `tests/unit/wildlife_homes_test.gd` (homes and young), `tests/unit/wildlife_strikes_test.gd` (the blows, the spear, the pack), `tests/unit/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot, crows at the beds and the scarecrow; a pack waits for the ticks of
-thinking, not for the order of random numbers), `tests/unit/yard_test.gd` and `tests/unit/yard_flock_test.gd` (the yard), `tests/unit/raven_test.gd` (the raven), `tests/unit/dog_test.gd` (the dog), `tests/unit/pig_test.gd` (the pigs); the drawn ones: `tests/unit/view_creatures_test.gd` (`animal_flinch`,
+**Tests.** `tests/unit/beasts/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
+`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/beasts/wildlife_day_test.gd` (the day), `tests/unit/beasts/wildlife_forage_test.gd` (coming to food), `tests/unit/beasts/wildlife_traps_test.gd` (the pit and the big snare), `tests/unit/beasts/wildlife_homes_test.gd` (homes and young), `tests/unit/beasts/wildlife_strikes_test.gd` (the blows, the spear, the pack), `tests/unit/beasts/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/beasts/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot, crows at the beds and the scarecrow; a pack waits for the ticks of
+thinking, not for the order of random numbers), `tests/unit/beasts/yard_test.gd` and `tests/unit/beasts/yard_flock_test.gd` (the yard), `tests/unit/beasts/raven_test.gd` (the raven), `tests/unit/beasts/dog_test.gd` (the dog), `tests/unit/beasts/pig_test.gd` (the pigs); the drawn ones: `tests/unit/view/view_creatures_test.gd` (`animal_flinch`,
 `boar_states`: the boar's frames and its body, `drawn_states`: the others', the fox's first, `grouse_states`: the grouse's wing beats and steps).
 
 **In more detail.** `plan/design/creatures-ai.md`; `plan/architecture/ai.md` — the idea of the behaviour

@@ -144,6 +144,9 @@ static var _shears_of: Array = []
 ## grows with it and an animal's (Creatures._fit, even about z) holds the picture;
 ## one squeezed to a hundredth along z, or stretched off its foot, hid the animal.
 const FLASH_STEPS := 4
+## Steps a world unit of incline_sprite, and the most of them it tells.
+const INCLINE_STEPS := 16.0
+const INCLINE_MOST := 63
 
 
 ## Sets shader parameter `name` of `mat` to `value` unless it already has it: each set packs
@@ -167,22 +170,41 @@ static func paint3(c: Color) -> Vector3:
 
 ## Draws `sprite` `shade` dark (1: as it is), its flash kept.
 static func shade_sprite(sprite: Node3D, shade: float) -> void:
-	sprite.scale.z = 1.0 + 2.0 * sprite_flash(sprite) + (1.0 - clampf(shade, 0.01, 1.0))
+	sprite.basis.z.z = 1.0 + 2.0 * sprite_flash(sprite) + (1.0 - clampf(shade, 0.01, 1.0))
 
 
 ## Flashes `sprite` red `step` FLASH_STEPS-ths (0: not at all), its shade kept.
 static func flash_sprite(sprite: Node3D, step: int) -> void:
-	sprite.scale.z = 2.0 - sprite_shade(sprite) + 2.0 * clampi(step, 0, FLASH_STEPS)
+	sprite.basis.z.z = 2.0 - sprite_shade(sprite) + 2.0 * clampi(step, 0, FLASH_STEPS)
 
 
 ## How many FLASH_STEPS-ths `sprite` is flashed red (see flash_sprite).
 static func sprite_flash(sprite: Node3D) -> int:
-	return maxi(0, floori((sprite.scale.z - 1.0) * 0.5 + 0.001))
+	return maxi(0, floori((sprite.basis.z.z - 1.0) * 0.5 + 0.001))
 
 
 ## How dark a drawn shadow leaves `sprite` (see shade_sprite).
 static func sprite_shade(sprite: Node3D) -> float:
-	return clampf(2.0 - (sprite.scale.z - 2.0 * sprite_flash(sprite)), 0.0, 1.0)
+	return clampf(2.0 - (sprite.basis.z.z - 2.0 * sprite_flash(sprite)), 0.0, 1.0)
+
+
+## Draws `sprite` nearer the camera than it stands, its depth alone: by `lift.y` world units at its middle, `lift.x` at the
+## left end of its picture on the screen and `lift.z` at the right one (sprite_incline.gdshaderinc). Told by the first two
+## numbers of its z axis, so its scale is set by the axes (`basis.x.x`), never by `scale`, which makes them anew.
+static func incline_sprite(sprite: Node3D, lift: Vector3) -> void:
+	var steps := Vector3i((lift * INCLINE_STEPS).ceil()).clamp(Vector3i.ZERO, Vector3i.ONE * INCLINE_MOST)
+	var x := (steps.x * 64.0 + steps.y) / 65536.0
+	var y := steps.z / 1024.0
+	var axis := sprite.basis.z
+	if axis.x != x or axis.y != y:
+		sprite.basis.z = Vector3(x, y, axis.z)
+
+
+## The lifts incline_sprite gave `sprite`.
+static func sprite_incline(sprite: Node3D) -> Vector3:
+	var axis := sprite.basis.z
+	var first := roundi(axis.x * 65536.0)
+	return Vector3(first / 64, first % 64, roundi(axis.y * 1024.0)) / INCLINE_STEPS
 
 
 ## Draws none of emitter `p`'s particles till it first emits. A CPUParticles3D made with
@@ -494,7 +516,8 @@ static func light_dir(to_sun: Vector3) -> Vector3:
 ## Upright quad for a pixel-art sprite: one texel per pixel, bottom edge at the origin,
 ## left and right edges on whole pixels so the sprite stays sharp when the origin is
 ## snapped.
-static func sprite_mesh(width: int, height: int) -> ArrayMesh:
+## With `middle` a column of corners stands over the foot too (incline_sprite).
+static func sprite_mesh(width: int, height: int, middle := false) -> ArrayMesh:
 	var px := 1.0 / PIXELS_PER_UNIT
 	var x0 := -floorf(width / 2.0) * px
 	var x1 := x0 + width * px
@@ -505,6 +528,13 @@ static func sprite_mesh(width: int, height: int) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)])
 	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	if middle:
+		var u := -x0 / (x1 - x0)
+		arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(x0, 0, 0), Vector3(x0, y1, 0), Vector3(0, y1, 0), Vector3(0, 0, 0),
+			Vector3(x1, y1, 0), Vector3(x1, 0, 0)])
+		arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+		arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 1), Vector2(0, 0), Vector2(u, 0), Vector2(u, 1), Vector2(1, 0), Vector2(1, 1)])
+		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5])
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh

@@ -3,13 +3,13 @@ extends Node
 ## server knows of a cart only what is in it, so it stands in nobody's way and nothing stands in its. It goes after its animal
 ## on the shafts, turned as Creatures steers it (`heading`): the axle REACH behind the animal's middle, on the ground there, the shafts
 ## tipped to the ground under the animal; its wheels turn by the way they roll, and what lies in it shows how full it is. Its parts
-## are models of the item that is a `cart`: `<model>_body`, `_wheel`, `_load_1` to `_load_3` (tools/art/voxel_cart_art.gd).
+## are models of the item that is a `cart`: `<model>_body`, `_wheel`, `_load_1` to `_load_3` (tools/art/voxels/voxel_cart_art.gd).
 
 const Items := preload("res://src/shared/content/items.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
-const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 
 const CELL := WorldData.CELL
 ## A voxel of its models in world units: 8 a cell.

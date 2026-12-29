@@ -1,0 +1,16 @@
+{
+  "about": "Themed video «Wild animals» of 2026-12-28: novelties of #1815-#1995 (tools/promo/README.md, The weekly video). Shots in 2026-12-28-beasts.gd: the beasts live by the game's own rules, the player goes by the stick.",
+  "fps": 24,
+  "week": ["2026-12-26", "2026-12-28"],
+  "caption_y": 0.2,
+  "scenes": [
+    {"shot": "be-savanna", "seconds": 5.5, "kind": "new", "title": "Lions hunt in a pride", "caption_y": 0.82, "prs": [1984]},
+    {"shot": "be-den", "seconds": 7.0, "kind": "new", "title": "Wolf pups by their den", "prs": [1963]},
+    {"shot": "be-desert", "seconds": 6.5, "kind": "new", "title": "Camels cross the desert", "prs": [1984]},
+    {"shot": "be-croc", "seconds": 6.0, "kind": "new", "title": "Mind the water's edge", "prs": [1990]},
+    {"shot": "be-water", "seconds": 7.0, "kind": "new", "title": "Herds come to drink", "prs": [1951]},
+    {"shot": "be-geese", "seconds": 8.0, "kind": "new", "title": "Geese stop to rest", "caption_y": 0.82, "prs": [1815]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-28-beasts.score.yaml"},
+  "end": {"seconds": 3.5, "subtitle": "Wild animals", "line": "What's new: December 2026"}
+}

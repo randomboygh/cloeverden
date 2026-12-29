@@ -1,0 +1,36 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. Its `biomes` are kinds of cave, so it lives under the ground
+# (docs/systems/wildlife/caves.md). The species' picture, sprites/creatures/salamander.png of this bundle, is drawn by
+# tools/art/animals/write_beasts.py from parts as letters (beasts_cave.py, cave_moves.py); voices (calls, alarm): its sounds.yaml. `count`: on a square all of halls.
+# Slow and peaceful, its bright spots a warning: whoever strikes it with a bare hand gets its poison on the skin (`touch_ill`).
+- id: salamander
+  title: "[animals.creatures.salamander]"
+  mass: 0.04
+  diet: [meat]
+  speed: 0.9
+  sight: 4
+  human_wariness: 0.3
+  patient: true
+  active: any
+  waters: false
+  hunger_days: 4
+  count: 220
+  brood: 3
+  sprite: salamander
+  frames: 45
+  walk: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.42
+  breathes: true
+  kneel: 2
+  biomes: [biomes:cave, biomes:mushroom_cave, biomes:flooded_cave, biomes:crystal_cave, biomes:turquoise_cave, biomes:emerald_cave, biomes:amethyst_cave, biomes:topaz_cave]
+  health: 2
+  coat: none
+  touch_ill: salamander_skin

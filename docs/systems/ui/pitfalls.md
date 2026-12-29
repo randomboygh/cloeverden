@@ -156,7 +156,7 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   lambda: Android's display server keeps the last callback till it is freed after the scripts, and a lambda there
   crashed the game on quitting (`pthread_mutex_lock` under `GodotLib_step`, v0.5.1005).
 
-**Tests.** `tests/unit/ui_test.gd` builds the kit, the gallery and the touch guard headless; `tests/browser_smoke.mjs` opens the build in Chrome as a PC,
+**Tests.** `tests/unit/ui/ui_test.gd` builds the kit, the gallery and the touch guard headless; `tests/browser_smoke.mjs` opens the build in Chrome as a PC,
 as a phone (DPR 3, touches) and as a phone held upright by the link `?server=` (the «Join» screen is on
 screen, the name typed, a login to a nonexistent server returns the screen with the reason) and fails on SCRIPT
 ERROR, SHADER ERROR, Parse Error and the errors `Invalid call/access/get/set`; the screenshots of

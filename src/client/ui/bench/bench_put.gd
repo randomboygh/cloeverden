@@ -4,7 +4,7 @@ extends "res://src/client/ui/bench/bench_words.gd"
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const Clock := preload("res://src/shared/game/nature/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -164,7 +164,7 @@ func _apply(c: Dictionary) -> bool:
 		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
 		s.noclip = true
 		s.apply()
-	var values: Dictionary = c.get("values", {})
+	var values: Dictionary = c.get("kept", {}).merged(c.get("values", {}), true)
 	var map: int = c.get("map", _base_map)
 	if not values.is_empty() or map != s.shadow_map:
 		s.values.merge(values, true)
@@ -429,7 +429,7 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if s.noclip:
 		s.noclip = false
 		s.apply()
-	if c.has("values") or c.has("map"):
+	if c.has("values") or c.has("kept") or c.has("map"):
 		s.values.merge(_base_values, true)
 		s.shadow_map = _base_map
 		s.apply()

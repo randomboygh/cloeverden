@@ -1,7 +1,7 @@
 extends RefCounted
 ## The camps a traveller left (decision 226, backlog 2о item 10), read from `content/*/data/camps.yaml` (see Content): what
 ## stands in one, in which lands, how far from the world's start and how seldom. Where and when one comes is the server's
-## (src/shared/game/camps.gd).
+## (src/shared/game/placed/camps.gd).
 
 const Content := preload("res://src/shared/content/content.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")

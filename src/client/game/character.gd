@@ -1,4 +1,4 @@
-extends "res://src/shared/game/character.gd"
+extends "res://src/shared/game/player/character.gd"
 ## The player's character on this device: the client's copy of the one on the server
 ## (Player in src/server, fed by the server's events through Mirror: the bag, the body's
 ## state, death), and the one who acts for what the client reads of the rules itself

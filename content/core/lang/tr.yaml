@@ -228,15 +228,15 @@
 "[light_blue]": "açık mavi"
 "[purple]": "mor"
 
-# src/client/input/build_blueprint.gd
+# src/client/input/building/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Burada değiştirilecek bir şey yok: başka malzemeden yapılmış bir bloğa dokun"
 "[a_blueprint_cant_be_drawn]": "Blokların içine plan çizilmez"
 "[uneven_ground_nothing_under_the]": "Engebeli zemin: kırmızı hücrelerin altı boş"
 
-# src/client/input/build_mode.gd
+# src/client/input/building/build_mode.gd
 "[blueprint_built]": "Plan inşa edildi"
 
-# src/client/input/build_need.gd
+# src/client/input/building/build_need.gd
 "[no_blueprint_draw_one_on]": "Plan yok: onu yere çiz"
 
 # src/client/input/controls.gd
@@ -295,7 +295,7 @@
 "[dig_n2]": "kaz%s"
 "[slowly_by_hand]": " (elle yavaşça)"
 
-# src/client/input/farm_mode.gd
+# src/client/input/building/farm_mode.gd
 "[sow]": "Ek"
 "[work]": "Çalış"
 "[no_marking_draw_it_on]": "İşaret yok: onu yere çiz"
@@ -1658,7 +1658,7 @@
 "[graphics_lowered_fps]": "Oyun akıcı kalsın diye grafik düşürüldü (%d FPS)"
 "[graphics_raised_fps]": "Grafik yükseltildi: pay var (%d FPS)"
 
-# src/client/view/sky.gd
+# src/client/view/light/sky.gd
 "[spring_has_come]": "İlkbahar geldi"
 "[summer_has_come]": "Yaz geldi"
 "[autumn_has_come]": "Sonbahar geldi"
@@ -2781,23 +2781,23 @@
 "[needs_an_axe]": "%s: balta gerekli"
 "[dug_by_hand_with_a]": "%s: elle, kürekle ya da kazmayla kazılır"
 
-# src/shared/game/actions_boat.gd
+# src/shared/game/hands/actions_boat.gd
 "[now_you_are_rowing]": "Şimdi sen kürek çekiyorsun"
 
-# src/shared/game/actions_build.gd
+# src/shared/game/hands/actions_build.gd
 "[not_in_the_bag]": "Çantada yok: %s"
 "[too_far]": "Çok uzak"
 "[you_can_plant_on_level]": "Yakındaki düz çimene dikilebilir"
 "[you_can_sow_on_bare]": "Yakındaki çıplak toprağa ekilebilir"
 "[cant_plant_here]": "Buraya dikilmez"
 
-# src/shared/game/actions_dig.gd
+# src/shared/game/hands/actions_dig.gd
 "[trees_are_chopped_with_an]": "Ağaçlar baltayla kesilir"
 "[water_would_flood_too_far]": "Su burada çok fazla yayılır: arkadaki boşluk çok büyük"
 "[broke]": "Kırıldı: %s"
 "[spores_in_the_eyes]": "Gözüne puf mantarı sporları kaçtı: her şey yüzüyor"
 
-# src/shared/game/actions_farm.gd
+# src/shared/game/hands/actions_farm.gd
 "[cant_be_cut_with_a]": "%s tırpanla kesilmez: elle ya da orakla topla"
 "[not_ripe_yet]": "Henüz olgun değil: %s, %%%d"
 "[not_ripe_yet_fertilised]": "Henüz olgun değil: %s, %%%d (gübreli)"
@@ -2813,10 +2813,10 @@
 "[this_bed_is_fertilised]": "Bu tarha zaten gübreli"
 "[the_watering_can_is_empty]": "Kova boşaldı: su doldur"
 
-# src/shared/game/actions_fight.gd
+# src/shared/game/hands/actions_fight.gd
 "[nothing_to_shoot_needs]": "Atacak bir şey yok: “%s” gerekli"
 
-# src/shared/game/actions_gather.gd
+# src/shared/game/hands/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Çalı: eller toplar, balta keser, kürek söker"
 "[the_bag_is_heavy_things]": "Çanta ağır: eşyalar artık kendiliğinden toplanmıyor"
 "[things_taken_from_the_sack]": "Çuvaldaki eşyalar alındı"
@@ -2827,11 +2827,11 @@
 "[without_berries]": "%s, meyvesiz"
 "[nothing_more_until_spring]": "%s: bahara kadar başka bir şey yok"
 
-# src/shared/game/actions_tame.gd
+# src/shared/game/hands/actions_tame.gd
 "[stays_here]": "%s burada kalıyor"
 "[follows_you]": "%s seni izliyor"
 
-# src/shared/game/actions_water.gd
+# src/shared/game/hands/actions_water.gd
 "[this_cannot_hold_sea_water]": "Bu deniz suyu tutamaz"
 "[the_vessel_is_full]": "Kap dolu"
 "[sea_water_is_salty_you]": "Deniz suyu tuzlu: içilmez"
@@ -2846,7 +2846,7 @@
 "[no_bite]": "Vurmadı"
 "[it_got_away]": "Kaçtı"
 
-# src/shared/game/bot_brain.gd
+# src/shared/game/player/bot_brain.gd
 "[hi]": "Selam!"
 "[anyone_here]": "Burada kimse var mı?"
 "[look_what_i_found]": "Bak ne buldum"
@@ -2863,7 +2863,7 @@
 "[to_the_river]": "Nehre →"
 "[do_not_cut]": "Kesmeyin!"
 
-# src/shared/game/character.gd
+# src/shared/game/player/character.gd
 "[you_woke_up]": "Uyandın"
 "[you_slept_well]": "İyi uyudun"
 "[at_the_starting_campfire]": "Başlangıç kamp ateşinde"
@@ -2888,10 +2888,10 @@
 "[fell_from_a_great_height]": "çok yüksekten düştün"
 "[you_perished]": "Can verdin"
 
-# src/shared/game/character_hazards.gd
+# src/shared/game/player/character_hazards.gd
 "[fall_from_a_height_health]": "Yüksekten düşme: −%d sağlık"
 
-# src/shared/game/character_lights.gd
+# src/shared/game/player/character_lights.gd
 "[is_burning_out]": "%s sönüyor"
 "[burned_out]": "Söndü: %s"
 "[refuel_n2]": "doldur"
@@ -2899,7 +2899,7 @@
 "[no_lamp_oil]": "Dolduracak bir şey yok: katran ya da yağ gerek"
 "[refilled_with]": "%s dolduruldu: −1 %s"
 
-# src/shared/game/character_needs.gd
+# src/shared/game/player/character_needs.gd
 "[no_strength_you_need_to]": "Güç yok, soluklanmalısın"
 "[overload_of_kg]": "Aşırı yük: %.1f / %d kg"
 "[the_bag_is_full]": "Çanta dolu"
@@ -2919,7 +2919,7 @@
 "[no_free_slot_in_the]": "Çantada boş yuva yok"
 "[a_chest_with_things_cant]": "Dolu bir sandık atılamaz: onu yere koy"
 
-# src/shared/game/clock.gd
+# src/shared/game/nature/clock.gd
 "[spring]": "İlkbahar"
 "[summer]": "Yaz"
 "[autumn]": "Sonbahar"
@@ -2938,7 +2938,7 @@
 "[partly_cloudy]": "Parçalı bulutlu"
 "[drizzle]": "Çisenti"
 
-# src/shared/game/fights.gd
+# src/shared/game/people/fights.gd
 "[pvp_is_off_on_this]": "Bu sunucuda PvP kapalı"
 "[the_player_has_newcomer_protection]": "Oyuncunun %d dk daha acemi koruması var"
 "[territory_not_allowed_here_hitting]": "Bölge “%s”: burada yasak — oyunculara vurmak"
@@ -2948,7 +2948,7 @@
 "[fight_for_s_you_cant]": "Dövüş: %d sn boyunca dövüşülmeyen topraklara geçemezsin"
 "[fight_for_s_more_you]": "Dövüş %d sn daha: şimdi “%s” toprağına geçemezsin"
 
-# src/shared/game/gestures.gd
+# src/shared/game/people/gestures.gd
 "[wave]": "El salla"
 "[yes]": "Evet"
 "[no]": "Hayır"
@@ -2958,12 +2958,12 @@
 "[clap]": "Alkışla"
 "[sit]": "Otur"
 
-# src/shared/game/ice.gd
+# src/shared/game/nature/ice.gd
 "[the_water_is_not_frozen]": "Su donmamış"
 "[no_ice_here]": "Burada buz yok"
 "[the_ice_lies_on_the_bottom]": "Burada buz dibe kadar: altında balık yok"
 
-# src/shared/game/placed_build.gd
+# src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Koymak için bir alet gerekli: %s"
 "[there_is_no_wall_in]": "Önünde duvar yok"
 "[needs_a_level_space_in]": "Önünde %d×%d düz bir yer gerekli"
@@ -2976,7 +2976,7 @@
 "[1_with_things]": "+1 %s, eşyalı"
 "[nowhere_to_place_it_needs]": "Koyacak yer yok: önünde zeminde boş bir hücre gerekli"
 
-# src/shared/game/placed_fires.gd
+# src/shared/game/placed/placed_fires.gd
 "[to_light_it_you_need_coal]": "Yakmak için odun kömürü gerekli"
 "[to_light_it_you_need]": "Yakmak için bir dal ya da başka yakıt gerekli"
 "[the_campfire_is_already_burning]": "Kamp ateşi zaten tam güçle yanıyor"
@@ -2987,10 +2987,10 @@
 "[a_bucket_in_the_bag_is_needed_to_draw_water]": "Su çekmek için çantada bir kova gerekli"
 "[not_thirsty_and_every_vessel_is_full]": "Susamadın ve her kap dolu"
 
-# src/shared/game/plan_history.gd
+# src/shared/game/plans/plan_history.gd
 "[come_closer_to_undo_that]": "Bunu geri almak için yaklaş"
 
-# src/shared/game/plans_blueprint.gd
+# src/shared/game/plans/plans_blueprint.gd
 "[the_blueprint_is_too_big]": "Plan çok büyük"
 "[too_many_blueprints]": "Çok fazla plan"
 "[a_fence_is_drawn_as]": "Çit çizgi ya da kare olarak çizilir"
@@ -2998,7 +2998,7 @@
 "[its_already_level_here]": "Burası zaten düz"
 "[blueprint_first_what_to_stand]": "Plan: önce üstünde durulacak yer"
 
-# src/shared/game/plans_farm.gd
+# src/shared/game/plans/plans_farm.gd
 "[the_marking_is_too_big]": "İşaretleme çok büyük"
 "[choose_what_to_plant]": "Ne dikileceğini seç"
 "[too_much_marking]": "Çok fazla işaret"
@@ -3008,14 +3008,14 @@
 "[not_ripe_yet_n2]": "Henüz olgun değil"
 "[no_hoe_to_till_a]": "Çapa yok: tarh bellemek için"
 
-# src/shared/game/quality.gd
+# src/shared/game/craft/quality.gd
 "[poor]": "kötü"
 "[plain]": "basit"
 "[ordinary]": "sıradan"
 "[good]": "iyi"
 "[excellent]": "mükemmel"
 
-# src/shared/game/territory.gd
+# src/shared/game/people/territory.gd
 "[walk]": "Yürümek"
 "[build_and_break]": "İnşa etmek ve kırmak"
 "[open_doors]": "Kapı açmak"
@@ -3030,11 +3030,11 @@
 "[no_plots_left_of]": "Parsel kalmadı: %d / %d"
 "[the_territory_is_protected_again]": "Bölge yeniden korunuyor"
 
-# src/shared/game/wildlife_fight.gd
+# src/shared/game/beasts/wildlife_fight.gd
 "[is_threatening_step_back]": "%s tehdit ediyor: geri çekil"
 "[attacks]": "%s saldırıyor!"
 
-# src/shared/game/workshop.gd
+# src/shared/game/craft/workshop.gd
 "[new_recipe]": "Yeni tarif: %s"
 "[new_recipes]": "Yeni tarifler: %s, %s"
 "[new_recipes_and_more]": "Yeni tarifler: %s, %s ve %d tane daha"
@@ -3053,7 +3053,7 @@
 "[washed_s]": "Yıkandı: %s"
 "[repaired]": "Onarıldı: %s"
 
-# src/shared/game/world_actions.gd
+# src/shared/game/hands/world_actions.gd
 "[nowhere_nearby_to_place_it]": "Yakında koyacak yer yok"
 
 # src/shared/world/test_ground.gd

@@ -24,11 +24,8 @@ uniform float depth_lift = 0.4;
 // or, for the old light going (`fade_out`), where it is not.
 uniform float fade = 1.0;
 uniform bool fade_out = false;
-// How much of the sun the moon covers, 0..1. Mode 2 is the sun's own picture in the shade of a crown then (EclipseSuns;
-// COLOR: how wide it is, -, phase, strength): each gap in the leaves draws it, a disc with the moon's edge over it.
+// How much of the sun the moon covers, 0..1: the flecks go out, the sun's own pictures are drawn there then (EclipseSuns).
 uniform float eclipse = 0.0;
-// The side the moon stands on: 1 as it comes, -1 as it goes.
-uniform float moon_side = 1.0;
 
 varying vec2 band;
 // A fleck's size to its shaft's width.
@@ -86,7 +83,7 @@ void vertex() {
 		float t = game_time + phase * 37.0;
 		float widen = 0.8 + 0.2 * sin(t * 0.37) + 0.08 * sin(t * 0.61 + 1.7);
 		float shift = 0.5 * (0.06 * sin(t * 0.29 + 0.6) + 0.03 * sin(t * 0.53));
-		float size = mode == 2 ? COLOR.r : max(COLOR.r * FLECK_SIZE, FLECK_LEAST) * widen;
+		float size = max(COLOR.r * FLECK_SIZE, FLECK_LEAST) * widen;
 		vec2 at = side_way * (q.x * size + shift) + run * ((q.y - 0.5) * size * stretch);
 		world_pos = o + vec3(at.x, FLECK_OVER, at.y);
 		VERTEX = shear(world_pos);
@@ -130,16 +127,10 @@ void fragment() {
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
 		k = (step(d, 0.8) * 0.65 + step(d, 0.45) * 0.35) * (0.5 + 0.5 * breathe) * max(strength, FLECK_PALE) * amount * 0.6;
 		float bitten = smoothstep(0.02, 0.2, eclipse);
-		if (mode == 2) {
-			float moon = length(v - vec2(0.94, 0.34) * moon_side * 1.9 * (1.0 - eclipse));
-			k = step(length(v), 0.95) * step(0.95, moon) * (0.8 + 0.2 * sin(t * 0.6)) * strength * amount * bitten * 0.55;
-		} else {
-			// Over a spot the sun lights through the crown's shadow (tree_volume.gdshader's spot_hole) only a little brighter;
-			// alone where the sun casts none.
-			k *= (1.0 - bitten) * mix(1.0, FLECK_OVER_SPOT, sun_shadowed);
-		}
-		float steps = mode == 2 ? 8.0 : 12.0;
-		k = floor(k * steps + 0.5) / steps;
+		// Over a spot the sun lights through the crown's shadow (tree_volume.gdshader's spot_hole) only a little brighter;
+		// alone where the sun casts none.
+		k *= (1.0 - bitten) * mix(1.0, FLECK_OVER_SPOT, sun_shadowed);
+		k = floor(k * 12.0 + 0.5) / 12.0;
 	}
 	if (k <= 0.0) {
 		discard;

@@ -13,7 +13,7 @@ line numbers are those of the day.
 | Previous audit | [2026-11-28](WEEKLY_AUDIT_2026-11-28.md), `e78f09f` (#958) |
 | Period | 2026-11-28 → 2026-12-04. **The audit clone is shallow: its history starts at #1077 (`4db745a`, 2026-12-02)**, so `e78f09f..c8933da` could not be listed; the 50 commits #1077–#1125 were available and read. #959–#1076 were not read in the diff; the full audit and the green runs of main stand for them. |
 | Method | Godot 4.5.1 installed in the container. Run: `tools/lint.py`, `tools/doc_index.py --check`, `tools/lang_check.py --strict en,ru`, `--import`, `parse_check`, and `run_all.sh validate run_tests save_test server_test` (section F). `frame_test` and the progress tests were left to CI. |
-| Full audit | The [full audit of 2026-12-03](../../audit/full-audit-2026-12-03/AUDIT.md) (#1114) fell in the period and its fix queue was done in #1115–#1125. It is not repeated: for the code it covered, only the fixes were checked to hold. |
+| Full audit | The [full audit of 2026-12-03](../../history/audit/full-audit-2026-12-03/AUDIT.md) (#1114) fell in the period and its fix queue was done in #1115–#1125. It is not repeated: for the code it covered, only the fixes were checked to hold. |
 
 ## B. Overall state
 

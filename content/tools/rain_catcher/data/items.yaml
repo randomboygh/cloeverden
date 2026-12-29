@@ -1,6 +1,6 @@
 # Rain catcher (prop: rain_catcher): a hide stretched on four posts into a basin. Set down under the open sky, it
 # fills with rain - faster in a downpour, not under a roof - up to `rain_water` of water (a gulp is 25, a full
-# waterskin 60: src/shared/game/placed.gd, draw_water). A tap with an empty hand drinks from it, with an
+# waterskin 60: src/shared/game/placed/placed.gd, draw_water). A tap with an empty hand drinks from it, with an
 # empty vessel (a waterskin, a watering can) fills it. Fields are as for the core items (content/core/data/items.yaml).
 - id: rain_catcher
   title: "[tools.items.rain_catcher]"

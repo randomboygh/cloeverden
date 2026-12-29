@@ -38,7 +38,7 @@
 # the sides straight, as built blocks do); layers — how many cells of the same
 # material the generator lays under it when it is the top of a column, instead of earth (sand). texture — the picture of the material,
 # textures/<texture>.png of this mod (no field — by id): three 16×16 tiles in a row — top,
-# sides, bottom; tools/make_textures.gd draws it, it can be redrawn by hand.
+# sides, bottom; tools/art/make_textures.gd draws it, it can be redrawn by hand.
 # step — the sound of a step on the cell, hit — the sound of a tool hitting it, by sound name (without
 # the mod): records in the bundle "Player" of the mod "Sounds", without it the core is silent.
 # Any record may also have common fields: description — text for the player; tags — labels for

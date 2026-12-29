@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 370 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 61 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -437,9 +437,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wool yarn `animals:wool_yarn` | Wool yarn ×1 | Wool (any) ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` |
 | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` | Wool yarn ×1 | Wool (any) ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Wool yarn `animals:wool_yarn` |
 | Cloth from yarn `animals:cloth_from_wool_yarn` | Cloth ×2 | Wool yarn ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Linen cloth `plants:cloth` |
-| Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks` |
-| Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks` | Linen thread ×1 | Flax stems ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Linen thread `plants:linen_thread` |
+| Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks`, Thread (of silk) `animals:linen_thread_from_spider_silk` |
+| Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks` | Linen thread ×1 | Flax stems ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Linen thread `plants:linen_thread`, Thread (of silk) `animals:linen_thread_from_spider_silk` |
 | Linen cloth `plants:cloth` | Cloth ×2 | Linen thread ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Cloth from yarn `animals:cloth_from_wool_yarn` |
+| Thread (of silk) `animals:linen_thread_from_spider_silk` | Linen thread ×1 | Spider's silk ×2 | hands | — | 2 s | — | 1 | 0. Survival without tools | Linen thread `plants:linen_thread`, Linen thread on the spinning wheel `plants:linen_thread_from_flax_stalks` |
 | Flour `plants:flour` | Flour ×1 | Seed ×4 | hands | — | 4 s | — | 1 | 0. Survival without tools | Flour on the quern `plants:flour_from_grain`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Salted roe `animals:salted_roe` | Salted roe ×2 | Red roe ×2, Salt ×1 | hands | — | 3 s | Cook 1 | 4 | 1. Primitive tools | — |
 | Flour on the quern `plants:flour_from_grain` | Flour ×2 | Seed ×4 | Hand quern | — | 2 s | — | 6 | 1. Primitive tools | Flour `plants:flour`, Acorn flour `plants:flour_from_roasted_acorns` |

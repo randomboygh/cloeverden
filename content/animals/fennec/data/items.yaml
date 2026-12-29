@@ -1,5 +1,5 @@
 # The fennecs' burrow (their `den`): the world lays it on the land of a family, out of everybody's sight (the fields as in
-# content/animals/dens). Drawn by tools/art/voxel_dry_art.gd. Found, it is on the player's map (Places).
+# content/animals/dens). Drawn by tools/art/voxels/voxel_dry_art.gd. Found, it is on the player's map (Places).
 - id: fennec_den
   title: "[animals.items.fennec_den]"
   description: "[animals.items.fennec_den.about]"

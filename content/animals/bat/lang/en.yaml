@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/bat/bundle.yaml
+"[animals.bat.bundle]": "Bats"
+
+# content/animals/bat/data/creatures.yaml
+"[animals.creatures.bat]": "Bat"
+
+# content/animals/bat/data/items.yaml
+"[animals.items.bat_guano]": "Heap under the bats"
+"[animals.items.bat_guano.about]": "A flock of bats sleeps under the vault right above it. Droppings gather here, and some may be taken: beds love them."
+"[animals.items.guano]": "Bat droppings"
+"[animals.items.guano.about]": "A strong fertiliser: put on a bed, it makes the crop grow half as fast again."
+
+# content/animals/bat/data/sounds.yaml
+"[animals.sounds.bat]": "Bat: squeaks"

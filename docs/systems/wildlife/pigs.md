@@ -1,9 +1,9 @@
 # Pigs raised from a boar's young one
 
-- `src/shared/game/rooting.gd` (`Rooting`, a step of the session): when a tame pig roots, where, and what it finds.
-- `src/shared/game/yard_flock.gd` (`_bear`, `_come_young`): several piglets at once (`bears`), of any coat (`mixes`);
+- `src/shared/game/beasts/rooting.gd` (`Rooting`, a step of the session): when a tame pig roots, where, and what it finds.
+- `src/shared/game/beasts/yard_flock.gd` (`_bear`, `_come_young`): several piglets at once (`bears`), of any coat (`mixes`);
   `wildlife_spawn.gd` (`_keep_by_owner`): the walk to the spot; `actions_tame.gd` (`_take_pup`): the piglet taken up.
-- `content/animals/pig/` (the bundle joins begun worlds): the sow, the hog, the piglet, the lard, the truffle; tests `tests/unit/pig_test.gd`.
+- `content/animals/pig/` (the bundle joins begun worlds): the sow, the hog, the piglet, the lard, the truffle; tests `tests/unit/beasts/pig_test.gd`.
 
 Decision 375, line 10 of queue 2ав; the user's picks of 2026-12-28 are marked «pick». Feeding, water, droppings, the wolf by night and
 the roof are the yard's ([yard.md](yard.md)), trust, the name and the card those of every tame animal ([bonds.md](bonds.md)).

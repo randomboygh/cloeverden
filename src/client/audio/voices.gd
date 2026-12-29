@@ -11,6 +11,7 @@ extends RefCounted
 
 const CELL := preload("res://src/shared/world/world_data.gd").CELL
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Creatures := preload("res://src/client/game/creatures.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 
 ## Seconds between two calls of one animal, about (a flock shares one voice, see
@@ -19,6 +20,11 @@ const CALL_EVERY := 25.0
 ## A bird in a flock calls more, but the flock not louder: the chance of each is
 ## divided among about this many (so it is for each that is seen calling: a bleat is loud).
 const FLOCK_SHARE := 4.0
+## Bats on the wing squeak so much more often than one alone calls.
+const WING_SHARE := 0.25
+## One of the caves is not heard by who is so much higher or lower (world units), nor a frightened mole from farther than this.
+const ROCK_BETWEEN := 4.0
+const PEEK_HEARD := 3.0
 ## No two bleats of a kept kind (its cry seen, `eats`) within this many seconds, by the voice: the sheep's, the lambs'.
 const BLEAT_GAP := 30.0
 ## Seconds before an animal cries out again.
@@ -60,6 +66,8 @@ var _time := 0.0
 var _cursor := 0
 ## When one last cried, in seconds of _time, by the voice (`calls`).
 var _cried := {}
+## The round of its bout each male last clashed its horns in.
+var _clashed := {}
 
 
 func _init(g) -> void:
@@ -91,6 +99,7 @@ func update(delta: float) -> void:
 			if a.gone:
 				_state.erase(a)
 				_quiet.erase(a)
+				_clashed.erase(a)
 
 
 ## Animal `a`, `delta` seconds since it was last listened to: an alarm when it starts
@@ -102,6 +111,9 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 		return
 	var was: String = _state.get(a, "")
 	_state[a] = a.state
+	if AiRules.CAVERS.has(a.kind) and absf(a.pos.y - ear.y) > ROCK_BETWEEN:
+		# The rock is between it and the ear.
+		return
 	var off: float = a.pos.distance_squared_to(ear)
 	if a.flying and spec.get("aloft", "") != "":
 		if spec.calls != "" and _gap <= 0.0 and off < FLOCK_REACH * FLOCK_REACH and rng.randf() < delta / FLOCK_CALLS:
@@ -111,12 +123,24 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 	var crows: bool = spec.get("crows", false)
 	if crows and off <= FAR_REACH * FAR_REACH:
 		_cry(a, spec, delta, daylight, dawn)
-	var reach: float = FAR_REACH if _danger(spec) else game.sound.HEAR_RANGE
+	if a.state == "spar" and not a.moving:
+		_clash(a, spec)
+	var reach: float = FAR_REACH if _danger(spec) or spec.sentry else game.sound.HEAR_RANGE
 	if off > reach * reach:
 		return
 	# A beast warning one off close by is felt (Vibration "warn").
 	if a.state == "warn" and was != "warn" and off < WARN_FELT * WARN_FELT:
 		Vibration.play(game, "warn")
+	if spec.sentry and a.state != "warn":
+		if a.state == "whistle" and was != "whistle":
+			# A sentry's whistle, seen and heard from far: somebody is near.
+			_gap = 0.0
+			game.creatures.cry(a, maxf(0.0, _say(spec.alarm, a.pos, spec)))
+		return
+	if was == "peek" and a.state == "den" and off < PEEK_HEARD * PEEK_HEARD:
+		# A mole frightened back into the earth.
+		_say(spec.alarm, a.pos, spec)
+		return
 	if a.state != was and a.state in ["flee", "hunt", "warn", "charge"] and spec.alarm != "" and _time >= float(_quiet.get(a, 0.0)):
 		_quiet[a] = _time + ALARM_AGAIN
 		if a.state in ["warn", "charge"]:
@@ -124,7 +148,7 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 			_gap = 0.0
 		_say(spec.alarm, a.pos, spec)
 		return
-	if crows or spec.calls == "" or a.state in ["rest", "den", "freeze"] or not _awake(spec, daylight):
+	if crows or spec.calls == "" or a.state in ["rest", "den", "freeze"] or not (_awake(spec, daylight) or spec.hangs) or spec.hangs and not a.flying:
 		return
 	var seen: bool = int(spec.get("call", 0)) > 0
 	if seen and a.near and (a.moving or a.state in BUSY):
@@ -135,10 +159,22 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 	# However many of them a yard holds, their bleats keep apart; a pack's howls answer one another.
 	if seen and spec.eats > 0.0 and _since(spec.calls) < BLEAT_GAP:
 		return
-	var share: float = FLOCK_SHARE if spec.flock[1] > 1 or seen else 1.0
+	var share: float = WING_SHARE if spec.hangs else FLOCK_SHARE if spec.flock[1] > 1 or seen else 1.0
 	var hush: float = HUSH if game.clock.storm_coming() else 1.0
 	if rng.randf() < delta * hush / (CALL_EVERY * share):
 		_call(a, spec)
+
+
+## The horns of two males at each other meet (Creatures.SPAR_ROUND): heard once a round, from the one of the two that looks east.
+func _clash(a, spec: Dictionary) -> void:
+	var round := int(Time.get_ticks_msec() * 0.001 / Creatures.SPAR_ROUND - Creatures.SPAR_MEETS)
+	if spec.clash == "" or _clashed.get(a, -1) == round:
+		return
+	var first := not _clashed.has(a)
+	_clashed[a] = round
+	if first or a.facing < 0.0:
+		return
+	game.sound.play(spec.clash, a.pos, 1.0, 1.0, "Nature")
 
 
 ## Animal `a` that `crows`, awake and standing in peace, may cry now.

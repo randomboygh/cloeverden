@@ -4,7 +4,7 @@ mushrooms of the "Mushrooms" bundle (content/plants/mushrooms), which come up in
 (Plants `autumn`): honey fungus (a crowd of small honey caps on thin stems, against stumps and trunks),
 porcini (a brown bun cap on a fat pale stem), chanterelles (yellow funnels with wavy rims) and fly
 agaric (a red cap with white flecks, a skirt on its white stem). Their icons are drawn in the items'
-style by tools/make_icons.gd (tools/art/icon_nature_art.gd). Run from the repo:
+style by tools/art/make_icons.gd (tools/art/icons/icon_nature_art.gd). Run from the repo:
     python3 tools/art/plants/autumn_mushrooms.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -13,6 +13,7 @@ import sys
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 
 art.PAL.update({

@@ -1,0 +1,16 @@
+# The pika's stack of hay between stones on its land: a store that is seen to fill up (`storage`, `fill_models`), from which hay may be taken by hand
+# (`lair`, the fields as in content/animals/dens). Drawn by tools/art/voxels/voxel_high_art.gd.
+- id: pika_hay
+  title: "[animals.items.pika_hay]"
+  description: "[animals.items.pika_hay.about]"
+  weight: 100.0
+  stack: 1
+  icon: pika_hay
+  model: pika_hay
+  prop: pika_hay
+  furniture: true
+  lair: true
+  storage: 1
+  open_to_all: true
+  fill_models: 3
+  source: special

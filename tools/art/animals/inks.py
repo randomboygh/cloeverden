@@ -321,6 +321,7 @@ BIRDS = {
 
 # The fish: f, R the fins, l, s, m, r the scales, w the belly, g the head, E, e the eye; the butterfly.
 FISH = {
+    "cave_fish": read("k=3a2429 f=c98f8c l=cfada6 s=bb928e w=dcc6bd o=b8736f"),
     "perch": read("k=17131a D=3f5230 E=ffffff e=0c0a0e f=c9602f l=6f8545 m=93a05c s=8fa355 w=d9d3b4"),
     "roach": read("k=17131a E=ffffff e=0c0a0e f=bf4a35 l=66758a m=b4bcc2 s=8a98a8 w=dfe0dc"),
     "pike": read("k=17131a E=ffffff e=0c0a0e f=8a6a35 l=657a3c m=7d9049 s=a3ad62 w=d6d2a4"),

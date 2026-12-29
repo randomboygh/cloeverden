@@ -2,7 +2,7 @@
 """Draws what lies open on volcanic land (resources/volcanic, its data/plants.yaml): the sprites, 8x24 a frame,
 in content/resources/volcanic/sprites/plants/: shards of obsidian sticking out of the basalt, the yellow crust
 of sulphur by the vents and the hot springs, and lumps of pumice on the ash. Their icons are drawn in the items'
-style by tools/make_icons.gd. Run from the repo:
+style by tools/art/make_icons.gd. Run from the repo:
     python3 tools/art/plants/volcanic.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -11,6 +11,7 @@ import sys
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 
 BUNDLE = os.path.join("..", "resources", "volcanic")

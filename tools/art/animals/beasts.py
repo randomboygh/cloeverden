@@ -10,6 +10,8 @@ wildcat's eye).
 
 import beasts_bog
 import beasts_dry
+import beasts_cave
+import beasts_high
 import beasts_young
 from beast_kit import far, halved, mirrored, moved, part
 
@@ -278,3 +280,9 @@ PALETTES.update(beasts_dry.PALETTES)
 # Those of the swamps (beasts_bog.py; bog_moves.py moves them).
 PARTS.update(beasts_bog.PARTS)
 PALETTES.update(beasts_bog.PALETTES)
+# Those of the mountains (beasts_high.py; high_moves.py moves them).
+PARTS.update(beasts_high.PARTS)
+PALETTES.update(beasts_high.PALETTES)
+# Those of the caves (beasts_cave.py; cave_moves.py moves them).
+PARTS.update(beasts_cave.PARTS)
+PALETTES.update(beasts_cave.PALETTES)

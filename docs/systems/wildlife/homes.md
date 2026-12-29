@@ -1,7 +1,7 @@
 # The homes of the beasts and their young
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_homes.gd`, a part of the chain between the day and the company of birds (`wildlife_company.gd`);
-the things are the bundle `animals/dens`, those of the dry lands and the swamps in their beasts' own.
+Part of [Beasts](../wildlife.md). `src/shared/game/beasts/wildlife_homes.gd`, a part of the chain between the day and the company of birds (`wildlife_company.gd`);
+the things are the bundle `animals/dens`, those of the dry lands, the swamps, the mountains and the caves in their beasts' own.
 
 **Purpose.** A beast lives somewhere: a player learns where the wolves sleep, goes round a mother with young in spring and by a
 bear's den on tiptoe in winter. The rules are one for all; a kind differs by its data (`den`, `winters`, `litter`, `young`,
@@ -37,10 +37,10 @@ bear's den on tiptoe in winter. The rules are one for all; a kind differs by its
 - **On the map**: a home come within `Places.LAIR_SEE` cells of is a place found (`Places`, `Knowledge.places`), with a picture of
   its own (`PlaceMarks`); seen gone, it is forgotten. At most `Knowledge.LAIRS_MOST` are kept.
 
-**On the screen.** While snow lies (`Props.LAIR_SNOW`) a home is drawn by its `<model>_snow`. Models: `tools/art/voxel_den_art.gd`.
+**On the screen.** While snow lies (`Props.LAIR_SNOW`) a home is drawn by its `<model>_snow`. Models: `tools/art/voxels/voxel_den_art.gd`.
 The young are species of their own in their parents' bundles, drawn by the same writers.
 
 **A pup taken away** (`raised`: the wolf's) grows into a dog: [dogs.md](dogs.md); a boar's into a pig: [pigs.md](pigs.md). It is one of `Animal.litter` of a mother, in her den
 (`home_of`) or by her; `_remove` keeps both lists right, and the rest of the family goes for who took it.
 
-**Test.** `tests/unit/wildlife_homes_test.gd`.
+**Test.** `tests/unit/beasts/wildlife_homes_test.gd`.

@@ -25,7 +25,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   button «Disconnect» in the multiplayer menu is captioned «leaves at once» or «will stand 30 s».
 
 **How it is built (Т5: PvP)**
-- `src/shared/game/fights.gd` (`Session.fights`): a player hits a player. A blow — by the action button
+- `src/shared/game/people/fights.gd` (`Session.fights`): a player hits a player. A blow — by the action button
   (`WorldActions.strike`): as far as the item's `blow_reach` past the body (`Tools.blow_reach`):
   a sword 1.4 units (`STRIKE_REACH`), a knife and a fist 0.9 (`hand_blow_reach` of the start; decision of 2026-12-28); a working tool (`Tools.fights`: an axe, a pickaxe, a shovel, a scythe, a sickle, a hoe, an ice pick)
   hits a player only in a fight with them (`Fights.in_fight`: both tagged, or their duel; the user's ask 2026-12-27), so
@@ -58,7 +58,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   changes them ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (the peaceful circle and the protection after a death, queue 2щ item 3, decision 243)**
-- `src/shared/game/peace.gd` (`Session.peace`): the columns within `Rules.peace_radius` 32 cells (16 m, 0 none) of the
+- `src/shared/game/people/peace.gd` (`Session.peace`): the columns within `Rules.peace_radius` 32 cells (16 m, 0 none) of the
   point newcomers come in at, at every level. Only a server's world has it: `Peace.spots` (the start, then the things of
   its camp) is filled by `Session.from_saved` and empty in single player. The start is kept in `world.json` (`start`,
   one of `Session.SERVER_PARTS`): the free spot by it is looked for anew at each start of the server
@@ -79,7 +79,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   team's, nobody's or `open_to_all`, nor putting something in), and so does another death. None in single player and
   with PvP off.
 - The client: the welcome's `start` (`Land.take_start`) and the server's rules make the same circle of `game.land.peace`.
-  Its border on the ground is pale stones (`src/client/view/peace_view.gd`, the user's pick of three; a blue line round
+  Its border on the ground is pale stones (`src/client/view/marks/peace_view.gd`, the user's pick of three; a blue line round
   each was tried and taken off), one some 3.4 cells from the next, on the ground or half in the water, a step aside from a
   tree or a thing. The stones of a chunk are one mesh, with no contour, laid once the chunk is drawn, a chunk a
   frame at least, and again where a cell or a thing by them changes; the tall grass is drawn low round them and not at
@@ -97,7 +97,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (duels by consent, queue 2ж item 8, decision 218)**
-- `src/shared/game/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player
+- `src/shared/game/people/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player
   (`PersonCard`, within `Duels.REACH` 12 units; shown while the server's `Rules.duels` is on) → `duel_ask`; the
   other gets the card «Боря вызывает вас на дуэль» with the rules in a line under it, one more kind of the asks
   over the game (`AskList`, `KINDS`; 30 s) → `duel_answer`; one turned down waits 20 s to challenge
@@ -153,7 +153,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   frame each 1/20 s of the duel's clock). Test: `save_test` `_run_duel_hud`.
 
 **How it is built (the host's journal of fights, queues 2щ item 5 and 2э item 4, decisions 243 and 244)**
-- `src/shared/game/fight_log.gd` (`Session.fight_log`, `FightLog`) listens to `Fights`: `hit` (a blow or a shot met a player,
+- `src/shared/game/people/fight_log.gd` (`Session.fight_log`, `FightLog`) listens to `Fights`: `hit` (a blow or a shot met a player,
   with the weapon's id, "" a bare hand; never in a duel) and `missed`. A miss is one at a player whom the one striking may
   hit (`ActionsFight._note_missed`): a shot that met nobody, going past them (`Fights.on_line` with `SHOT_GRACE`), or a
   press with a weapon in hand (`miss`) while the one pressing is in a fight (the tag) and can swing, and the other stands
@@ -207,7 +207,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
 
 **How it is built (buildings outside the land decay, stage 2 item 5, decision 186; the user's picks of
 2026-11-19: 1А 2Б 3В 4Б 5А 6А 7Б 8А 9А)**
-- `src/shared/game/decay.gd` — `Session.decay`, a step of `Session.step_things` (game days and seconds). The
+- `src/shared/game/placed/decay.gd` — `Session.decay`, a step of `Session.step_things` (game days and seconds). The
   world is tended by chunks: an edited chunk within `TEND_REACH` (16) cells of a live player, or holding a
   square of any claim (weakened too), is tended now (`tended`, the day of `Decay.time`, the game days the world
   ran with decay on); a claim gone to no-man's land leaves its chunks to decay from then. In a chunk left
@@ -274,7 +274,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
 
 ## Shields
 
-`src/shared/game/guards.gd` (`Guards`, backlog 2ав.3; the user's picks of 2026-12-27). `Protocol.GUARD` [on] raises the shield in
+`src/shared/game/people/guards.gd` (`Guards`, backlog 2ав.3; the user's picks of 2026-12-27). `Protocol.GUARD` [on] raises the shield in
 either hand (`Character.guard`, not saved). Up for `RAISE` seconds, it takes its item's `guard` share of what comes from before
 the body (`COVERS`, about 66° to each side of the way faced): a player's blow or shot (`Fights.strike`, in a duel before
 `Duels.blow` counts it) and a beast's bite (`_land_bite` of `wildlife_strikes.gd`), and as much of the knock. Wicker takes 30 %, wooden 40,

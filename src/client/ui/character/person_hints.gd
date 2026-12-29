@@ -8,7 +8,7 @@ extends RefCounted
 
 const Items := preload("res://src/shared/content/items.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
-const Mastery := preload("res://src/shared/game/mastery.gd")
+const Mastery := preload("res://src/shared/game/craft/mastery.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Content := preload("res://src/shared/content/content.gd")

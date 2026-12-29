@@ -1,0 +1,48 @@
+# The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
+# is derived from mass and diet by general rules, not written down. The species' picture, sprites/creatures/ptarmigan.png of
+# this bundle, is drawn by tools/art/animals/write_beasts.py from parts as letters (beasts_high.py, high_moves.py): rows for
+# the side, the front and the back, once for its summer feathers and once for its white ones (`breeds`); in each the bird standing, a beat of its wings, standing about, its steps on the ground (`hop`), lying
+# down (`kneel`), asleep (`sit`, breathing), the blow, the death. Biomes: where it lives; voices (calls, alarm): its sounds.yaml.
+# Mottled in summer as the stones round it, white all the winter (`winter_breed`).
+- id: ptarmigan
+  title: "[animals.creatures.ptarmigan]"
+  mass: 0.6
+  diet: [plants]
+  speed: 6.2
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 6
+  brood: 3
+  sprite: ptarmigan
+  frames: 46
+  walk: 12
+  hop: 12
+  walks: true
+  sit: 2
+  hurt: 3
+  death: 6
+  idle_anim: true
+  graze: [15, 3]
+  bow: 2
+  views: 3
+  stride: 0.4
+  breathes: true
+  kneel: 2
+  flies: true
+  flight: 12
+  breeds: [ptarmigan, ptarmigan_white]
+  winter_breed: ptarmigan_white
+  flock: [2, 4]
+  likes: [plants:cranberry, plants:clover]
+  biomes: [biomes:rock, biomes:alpine_meadow, biomes:glacier, biomes:stony_tundra]
+  strays_to: [biomes:tundra]
+  strays: 0.3
+  calls: ptarmigan
+  alarm: ptarmigan
+  health: 2
+  coat: feathers
+  carcass: small_carcass
+  trap_in: tools:snare
+  trap_bait: [plants:cranberry, plants:blueberry, plants:raspberry]
+  trap_days: 2

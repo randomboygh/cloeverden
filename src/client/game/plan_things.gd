@@ -12,11 +12,11 @@ extends Node3D
 
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
+const PlanBlocks := preload("res://src/client/view/marks/plan_blocks.gd")
 const Props := preload("res://src/client/game/props.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const BarkHang := preload("res://src/client/view/bark_hang.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const BarkHang := preload("res://src/client/view/models/bark_hang.gd")
 
 const CELL := WorldData.CELL
 ## Ghost things are drawn denser and lit more than the ghost blocks (PlanBlocks.ALPHA, GLOW),

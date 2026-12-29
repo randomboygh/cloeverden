@@ -12,6 +12,7 @@ stencil_mode write, compare_always, 1;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/lamp_shadows.gdshaderinc"
 #include "res://shaders/looks.gdshaderinc"
+#include "res://shaders/sprite_incline.gdshaderinc"
 
 uniform sampler2D sprite_texture : filter_nearest SRGB_HINT;
 // The frame of a sprite sheet to show, as a UV offset and size; a negative width
@@ -52,6 +53,8 @@ uniform float dissolve = 0.0;
 // How much of the figure is left out, 0..1, by the 4x4 ordered dither of its own texels: a
 // player gone from the game or left alone, fading the longer they are (Player.away_fade).
 uniform float fade = 0.0;
+// 1: drawn over the cut of the levels too: a bat under the vault the cut takes away.
+uniform float over_cut = 0.0;
 // How much nearer the camera the figure is drawn than it stands, world units of depth only (the view looks straight
 // down on the sheared world, so its place on the screen is kept): a figure standing on a stump's top is drawn in front
 // of the stump's picture, which stands upright at its axis (Player.place_sprite).
@@ -128,19 +131,23 @@ vec2 side_spread(vec3 to_light) {
 // all of the picture drawn but its lowest pixel (at two pixels its feet were in its own
 // shadow).
 const float CARD_LIFT = 0.0625;
+// How much of its height each point keeps: the card rises a little away from the feet, over ground that is higher there (the
+// smooth bank behind one standing by the water, 2026-12-28: a level card lay under it and the shadow went out).
+const float CARD_RISE = 0.2;
 
 // The turned card stands off the drawn one, and points of it a little nearer the light
 // than the drawn picture shaded its far half in a dither. Each point slides along the
-// light down (or up) to CARD_LIFT over the foot: the card lies flat under the picture,
+// light down (or up) to CARD_LIFT over the foot (and CARD_RISE): the card lies nearly flat under the picture,
 // its shadow on the ground just where the light laid it, and the picture above its feet
 // takes none of it. Only while the card is turned; then the body's shadow no longer
 // climbs a wall or a step beside it.
 vec3 lay_flat(vec3 p, float foot_y, vec3 to_light) {
-	return p - to_light * ((p.y - foot_y - CARD_LIFT) / to_light.y);
+	return p - to_light * (((p.y - foot_y) * (1.0 - CARD_RISE) - CARD_LIFT) / to_light.y);
 }
 
 void vertex() {
 	float card_x = 0.0;
+	float across = VERTEX.x - MODEL_MATRIX[3].x;
 	if (shadow_only > 0.5) {
 		VERTEX.y = MODEL_MATRIX[3].y + (VERTEX.y - MODEL_MATRIX[3].y) / length(MODEL_MATRIX[1].xyz);
 	}
@@ -152,7 +159,6 @@ void vertex() {
 			// away from the camera, or for the side, along the way it flies (the side
 			// is mirrored for left, scale.x < 0) with the wings across it.
 			float mid = float(textureSize(sprite_texture, 0).y) * shadow_uv.w / TEXELS * 0.5;
-			float across = VERTEX.x - foot.x;
 			float along = VERTEX.y - foot.y - mid;
 			vec2 right = vec2(-view_up.y, view_up.x);
 			vec2 off = flat_shadow > 1.5 ? view_up * across + right * sign(MODEL_MATRIX[0].x) * along
@@ -180,14 +186,14 @@ void vertex() {
 		// Upright: turned to the camera about its origin.
 		VERTEX = face_view(VERTEX, MODEL_MATRIX[3].xyz);
 	}
-	float marks = length(MODEL_MATRIX[2].xyz);
+	float marks = MODEL_MATRIX[2].z;
 	float steps = max(floor((marks - 1.0) * 0.5 + 0.001), 0.0);
 	shade = clamp(2.0 - (marks - 2.0 * steps), 0.0, 1.0);
 	flash = min(steps / FLASH_STEPS, 1.0);
 	world_pos = VERTEX;
 	VERTEX = shear(IN_SHADOW_PASS ? VERTEX : stand_tall(VERTEX, MODEL_MATRIX[3].xyz));
 	if (!IN_SHADOW_PASS && view_slope > 0.01) {
-		VERTEX.y += depth_lift;
+		VERTEX.y += depth_lift + incline_lift(MODEL_MATRIX, across);
 	}
 	if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) {
 		// A perspective camera looking down (CameraRig.perspective, no shear): the card
@@ -239,7 +245,7 @@ void fragment() {
 	bool me = length(world_pos.xz - player_pos.xz) < 0.7 && abs(world_pos.y - player_pos.y) < 1.5;
 	// The whole body casts its shadow, under the water too, so the shadow on the bed
 	// has the body's full shape; only the drawn sprite stops at the surface.
-	if (((world_pos.y < water_line || shadow_only > 0.5) && !IN_SHADOW_PASS) || (!me && above_cut(world_pos))) {
+	if (((world_pos.y < water_line || shadow_only > 0.5) && !IN_SHADOW_PASS) || (!me && over_cut < 0.5 && above_cut(world_pos))) {
 		discard;
 	}
 	// The player standing over the build mode's cut of the floors (on a floor above the one

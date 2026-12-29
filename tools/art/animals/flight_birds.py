@@ -422,8 +422,43 @@ class Heron(Land):
             self.scene.rod((-5.5, side * 0.5, -0.4), (-15.0, side * 0.4, -0.2), 0.75, 0.7, "r", 12)
 
 
+class Eagle(Land):
+    """Long broad wings, their tips spread and raised as it hangs in the air, a golden nape."""
+
+    size = 0.8
+    flap, rest, bend = 34, 8, 26
+    glide = (9, 7)
+    root, arm, hand, sweep = (1.8, 1.2), 9.4, 10.6, 2.4
+    chord = [(3.6, -4.6), (4.8, -4.8), (3.8, -4.2), (1.4, -3.0)]
+    length, width = 7.0, 3.2
+    head, beak, tail = (8.4, 1.0, 2.5), (2.4, 1.0, "o"), (-5.4, -11.0, 3.2)
+    inks = "lmDhHhe"
+    edge = "D"
+    top_bands, under_bands = ((-1.8, "m"), (1.6, "s")), ((-1.0, "m"),)
+
+
+class Ptarmigan(Grouse):
+    """White wings all the year over a mottled back."""
+
+    size = 0.66
+    beak = (1.2, 0.8, "n")
+    inks = "lwDlb.e"
+    edge = "v"
+
+    def arm_letters(self, f, k, top):
+        return banded(f, "v", (-1.8, "w")) if top else filled(f.shape, "w")
+
+    def hand_letters(self, f, k, top):
+        return banded(f, "v", (-0.8 - 1.5 * k, "w"))
+
+
+class PtarmiganWhite(Ptarmigan):
+    inks = "swDss.e"
+
+
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
-LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron}
+LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron,
+        "eagle": Eagle, "ptarmigan": Ptarmigan, "ptarmigan_white": PtarmiganWhite}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
 BEATS, BRAKES = 12, 4
 

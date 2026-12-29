@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/marmot/bundle.yaml
+"[animals.marmot.bundle]": "Сурки"
+
+# content/animals/marmot/data/creatures.yaml
+"[animals.creatures.marmot]": "Сурок"
+
+# content/animals/marmot/data/items.yaml
+"[animals.items.marmot_burrow]": "Нора сурков"
+"[animals.items.marmot_burrow.about]": "Здесь живёт семья сурков и спит здесь всю зиму. Кто-то из них всегда смотрит по сторонам: если он свистнул, рядом кто-то есть, и не обязательно вы."
+
+# content/animals/marmot/data/sounds.yaml
+"[animals.sounds.marmot_whistle]": "Сурок: свист"

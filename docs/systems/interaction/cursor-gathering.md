@@ -42,7 +42,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   hollow, its whole model only casting the shadow (`WholeShadow`); a window's glow is left out above it too.
 
 - The hint of the hands by the mouse pointer (PC, 2026-12-17, the user's picks «1А 2Б 3А 4А»):
-  `src/client/input/pointer_words.gd` (`Controls.words`) says what each mouse button does with its hand at the point
+  `src/client/input/touch/pointer_words.gd` (`Controls.words`) says what each mouse button does with its hand at the point
   under the pointer, in the order `Controls.tap` goes (a shot, a training thing, what is far: `FarTap.plan`, a thing to
   gather or open: `Gathering.act_of`, pond work: `Controls.pond_at`, the water: `water_word`, the hand's own use:
   `Controls.use_word`, else the cell's work: `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that

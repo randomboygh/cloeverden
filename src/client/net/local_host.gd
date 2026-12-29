@@ -27,7 +27,7 @@ const Runner := preload("res://src/server/runner.gd")
 const ServerLoad := preload("res://src/server/server_load.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
-const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.

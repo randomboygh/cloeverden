@@ -11,9 +11,9 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Books := preload("res://src/shared/game/books.gd")
-const Placed := preload("res://src/shared/game/placed.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
+const Books := preload("res://src/shared/game/people/books.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const BookWindow := preload("res://src/client/ui/things/book_window.gd")
 

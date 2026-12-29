@@ -24,6 +24,8 @@ static var ESCORTS := {}
 ## The kinds born to the wild families of another (its `young`, where it has a `litter`; WildlifeHomes) -> that kind: none
 ## comes into the world by itself, and no blow nor beast takes one.
 static var BORN := {}
+## The kinds that live under the ground: those whose `biomes` are kinds of cave (WildlifeCaves; id -> true).
+static var CAVERS := {}
 
 
 ## The species the main menu shows on the game's name (the first marked `menu`), empty when
@@ -45,12 +47,19 @@ static func refresh() -> void:
 	CATCHES = {}
 	ESCORTS = {}
 	BORN = {}
+	CAVERS = {}
+	var caves := {}
+	for r: Dictionary in Content.records("biomes"):
+		if r.get("where", "") == "cave":
+			caves[r.id] = true
 	for r in Content.records("creatures"):
 		SPECIES[r.id] = r
 		if r.get("carcass", "") != "":
 			CARCASSES[r.carcass] = true
 		if r.get("catch", "") != "" and r.get("swims", false):
 			CATCHES[r.catch] = true
+		if not r.get("biomes", []).is_empty() and r.biomes.all(func(b: String) -> bool: return caves.has(b)):
+			CAVERS[r.id] = true
 	for id: String in SPECIES:
 		var spec: Dictionary = SPECIES[id]
 		if int(spec.litter[1]) > 0 and SPECIES.has(spec.young):
@@ -116,6 +125,9 @@ static func check() -> PackedStringArray:
 			out.append("creatures: `%s`: litter [from, to] has from above to" % id)
 		if SPECIES[id].mother != "" and not SPECIES[id].mother in SPECIES[id].breeds:
 			out.append("creatures: `%s`: its mother is `%s`, none of its breeds" % [id, SPECIES[id].mother])
+		for breed: String in [SPECIES[id].spars, SPECIES[id].winter_breed]:
+			if breed != "" and not breed in SPECIES[id].breeds:
+				out.append("creatures: `%s` names `%s`, none of its breeds" % [id, breed])
 		if SPECIES[id].wool != "" and SPECIES[id].milk != "":
 			out.append("creatures: `%s` gives both wool and milk: one thing grows on a tame animal" % id)
 		if SPECIES[id].warns > maxi(1, SPECIES[id].attack):
@@ -180,6 +192,14 @@ static func is_threat(self_kind: String, other: String) -> bool:
 ## Whether a species lays item `id` (its `lays`): an egg.
 static func is_laid(id: String) -> bool:
 	return SPECIES.values().any(func(s: Dictionary) -> bool: return s.lays == id)
+
+
+## The most of what they lay (`clutch`) a family has in its home, item `den`; 0 for a home of none that lays.
+static func most_laid(den: String) -> int:
+	for s: Dictionary in SPECIES.values():
+		if s.den == den and s.lays != "":
+			return s.clutch
+	return 0
 
 
 ## Whether an animal kept in a yard (its species `eats`) eats item `id` (its `tame_food`).

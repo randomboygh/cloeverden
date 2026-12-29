@@ -228,15 +228,15 @@
 "[light_blue]": "azzurro"
 "[purple]": "viola"
 
-# src/client/input/build_blueprint.gd
+# src/client/input/building/build_blueprint.gd
 "[nothing_to_replace_here_tap_a]": "Niente da sostituire qui: tocca un blocco costruito di un altro materiale"
 "[a_blueprint_cant_be_drawn]": "Un progetto non si disegna dentro i blocchi"
 "[uneven_ground_nothing_under_the]": "Terreno irregolare: nulla sotto le celle rosse"
 
-# src/client/input/build_mode.gd
+# src/client/input/building/build_mode.gd
 "[blueprint_built]": "Progetto costruito"
 
-# src/client/input/build_need.gd
+# src/client/input/building/build_need.gd
 "[no_blueprint_draw_one_on]": "Nessun progetto: disegnalo a terra"
 
 # src/client/input/controls.gd
@@ -295,7 +295,7 @@
 "[dig_n2]": "scava%s"
 "[slowly_by_hand]": " (piano a mano)"
 
-# src/client/input/farm_mode.gd
+# src/client/input/building/farm_mode.gd
 "[sow]": "Semina"
 "[work]": "Lavora"
 "[no_marking_draw_it_on]": "Nessuna marcatura: disegnala a terra"
@@ -1657,7 +1657,7 @@
 "[graphics_lowered_fps]": "Grafica ridotta per tenere il gioco fluido (%d FPS)"
 "[graphics_raised_fps]": "Grafica aumentata: c'è margine (%d FPS)"
 
-# src/client/view/sky.gd
+# src/client/view/light/sky.gd
 "[spring_has_come]": "È arrivata la primavera"
 "[summer_has_come]": "È arrivata l'estate"
 "[autumn_has_come]": "È arrivato l'autunno"
@@ -2780,23 +2780,23 @@
 "[needs_an_axe]": "%s: serve un'ascia"
 "[dug_by_hand_with_a]": "%s: si scava a mano, con la pala o col piccone"
 
-# src/shared/game/actions_boat.gd
+# src/shared/game/hands/actions_boat.gd
 "[now_you_are_rowing]": "Ora remi tu"
 
-# src/shared/game/actions_build.gd
+# src/shared/game/hands/actions_build.gd
 "[not_in_the_bag]": "Non è nella borsa: %s"
 "[too_far]": "Troppo lontano"
 "[you_can_plant_on_level]": "Si può piantare su erba piana vicina"
 "[you_can_sow_on_bare]": "Si può seminare su terra nuda vicina"
 "[cant_plant_here]": "Qui non si può piantare"
 
-# src/shared/game/actions_dig.gd
+# src/shared/game/hands/actions_dig.gd
 "[trees_are_chopped_with_an]": "Gli alberi si abbattono con l'ascia"
 "[water_would_flood_too_far]": "Qui l'acqua allagherebbe troppo: la cavità dietro è troppo grande"
 "[broke]": "Rotto: %s"
 "[spores_in_the_eyes]": "Spore di vescia negli occhi: tutto ondeggia"
 
-# src/shared/game/actions_farm.gd
+# src/shared/game/hands/actions_farm.gd
 "[cant_be_cut_with_a]": "%s non si taglia con la falce: raccoglilo a mano o col falcetto"
 "[not_ripe_yet]": "Non ancora maturo: %s, %d%%"
 "[not_ripe_yet_fertilised]": "Non ancora maturo: %s, %d%% (concimato)"
@@ -2812,10 +2812,10 @@
 "[this_bed_is_fertilised]": "Questa aiuola è già concimata"
 "[the_watering_can_is_empty]": "L'annaffiatoio è vuoto: riempilo d'acqua"
 
-# src/shared/game/actions_fight.gd
+# src/shared/game/hands/actions_fight.gd
 "[nothing_to_shoot_needs]": "Niente da sparare: serve «%s»"
 
-# src/shared/game/actions_gather.gd
+# src/shared/game/hands/actions_gather.gd
 "[bush_hands_gather_an_axe]": "Cespuglio: le mani raccolgono, l'ascia abbatte, la pala lo dissotterra"
 "[the_bag_is_heavy_things]": "La borsa è pesante: gli oggetti non si raccolgono più da soli"
 "[things_taken_from_the_sack]": "Oggetti presi dal sacco"
@@ -2826,11 +2826,11 @@
 "[without_berries]": "%s senza bacche"
 "[nothing_more_until_spring]": "%s: niente più fino alla primavera"
 
-# src/shared/game/actions_tame.gd
+# src/shared/game/hands/actions_tame.gd
 "[stays_here]": "%s resta qui"
 "[follows_you]": "%s ti segue"
 
-# src/shared/game/actions_water.gd
+# src/shared/game/hands/actions_water.gd
 "[this_cannot_hold_sea_water]": "Questo non può contenere acqua di mare"
 "[the_vessel_is_full]": "Il recipiente è pieno"
 "[sea_water_is_salty_you]": "L'acqua di mare è salata: non si può bere"
@@ -2845,7 +2845,7 @@
 "[no_bite]": "Niente abboccata"
 "[it_got_away]": "È scappato"
 
-# src/shared/game/bot_brain.gd
+# src/shared/game/player/bot_brain.gd
 "[hi]": "Ciao!"
 "[anyone_here]": "C'è qualcuno?"
 "[look_what_i_found]": "Guarda cosa ho trovato"
@@ -2862,7 +2862,7 @@
 "[to_the_river]": "Al fiume →"
 "[do_not_cut]": "Non tagliare!"
 
-# src/shared/game/character.gd
+# src/shared/game/player/character.gd
 "[you_woke_up]": "Ti sei svegliato"
 "[you_slept_well]": "Hai dormito bene"
 "[at_the_starting_campfire]": "Al falò iniziale"
@@ -2887,10 +2887,10 @@
 "[fell_from_a_great_height]": "sei caduto da grande altezza"
 "[you_perished]": "Sei perito"
 
-# src/shared/game/character_hazards.gd
+# src/shared/game/player/character_hazards.gd
 "[fall_from_a_height_health]": "Caduta dall'alto: −%d salute"
 
-# src/shared/game/character_lights.gd
+# src/shared/game/player/character_lights.gd
 "[is_burning_out]": "%s si sta spegnendo"
 "[burned_out]": "Spento: %s"
 "[refuel_n2]": "riempire"
@@ -2898,7 +2898,7 @@
 "[no_lamp_oil]": "Niente per riempirlo: serve catrame o grasso"
 "[refilled_with]": "%s riempito: −1 %s"
 
-# src/shared/game/character_needs.gd
+# src/shared/game/player/character_needs.gd
 "[no_strength_you_need_to]": "Niente forze, devi riprendere fiato"
 "[overload_of_kg]": "Sovraccarico: %.1f di %d kg"
 "[the_bag_is_full]": "La borsa è piena"
@@ -2918,7 +2918,7 @@
 "[no_free_slot_in_the]": "Nessuna casella libera nella borsa"
 "[a_chest_with_things_cant]": "Un baule pieno non si può gettare: posalo"
 
-# src/shared/game/clock.gd
+# src/shared/game/nature/clock.gd
 "[spring]": "Primavera"
 "[summer]": "Estate"
 "[autumn]": "Autunno"
@@ -2937,7 +2937,7 @@
 "[partly_cloudy]": "Parzialmente nuvoloso"
 "[drizzle]": "Pioviggine"
 
-# src/shared/game/fights.gd
+# src/shared/game/people/fights.gd
 "[pvp_is_off_on_this]": "Su questo server il PvP è disattivato"
 "[the_player_has_newcomer_protection]": "Il giocatore ha la protezione del nuovo arrivato per altri %d min"
 "[territory_not_allowed_here_hitting]": "Territorio «%s»: qui non è consentito colpire i giocatori"
@@ -2947,7 +2947,7 @@
 "[fight_for_s_you_cant]": "Combattimento: per %d s non puoi andare su terre senza combattimenti"
 "[fight_for_s_more_you]": "Combattimento ancora %d s: ora non puoi andare sulla terra «%s»"
 
-# src/shared/game/gestures.gd
+# src/shared/game/people/gestures.gd
 "[wave]": "Saluta"
 "[yes]": "Sì"
 "[no]": "No"
@@ -2957,12 +2957,12 @@
 "[clap]": "Applaudi"
 "[sit]": "Siediti"
 
-# src/shared/game/ice.gd
+# src/shared/game/nature/ice.gd
 "[the_water_is_not_frozen]": "L'acqua non è ghiacciata"
 "[no_ice_here]": "Qui non c'è ghiaccio"
 "[the_ice_lies_on_the_bottom]": "Qui il ghiaccio tocca il fondo: niente pesci sotto"
 
-# src/shared/game/placed_build.gd
+# src/shared/game/placed/placed_build.gd
 "[to_place_it_you_need]": "Per posarlo serve un attrezzo: %s"
 "[there_is_no_wall_in]": "Davanti a te non c'è un muro"
 "[needs_a_level_space_in]": "Serve un posto piano %d×%d davanti a te"
@@ -2975,7 +2975,7 @@
 "[1_with_things]": "+1 %s con oggetti"
 "[nowhere_to_place_it_needs]": "Nessun posto dove posarlo: serve una cella libera a terra davanti a te"
 
-# src/shared/game/placed_fires.gd
+# src/shared/game/placed/placed_fires.gd
 "[to_light_it_you_need_coal]": "Per accenderlo serve il carbone"
 "[to_light_it_you_need]": "Per accenderlo serve un ramo o altro combustibile"
 "[the_campfire_is_already_burning]": "Il falò brucia già al massimo"
@@ -2986,10 +2986,10 @@
 "[a_bucket_in_the_bag_is_needed_to_draw_water]": "Per attingere acqua serve un secchio nello zaino"
 "[not_thirsty_and_every_vessel_is_full]": "Non hai sete e ogni recipiente è pieno"
 
-# src/shared/game/plan_history.gd
+# src/shared/game/plans/plan_history.gd
 "[come_closer_to_undo_that]": "Avvicinati per annullarlo"
 
-# src/shared/game/plans_blueprint.gd
+# src/shared/game/plans/plans_blueprint.gd
 "[the_blueprint_is_too_big]": "Il progetto è troppo grande"
 "[too_many_blueprints]": "Troppi progetti"
 "[a_fence_is_drawn_as]": "Una recinzione si disegna come linea o quadrato"
@@ -2997,7 +2997,7 @@
 "[its_already_level_here]": "Qui è già piano"
 "[blueprint_first_what_to_stand]": "Progetto: prima ciò su cui stare"
 
-# src/shared/game/plans_farm.gd
+# src/shared/game/plans/plans_farm.gd
 "[the_marking_is_too_big]": "La marcatura è troppo grande"
 "[choose_what_to_plant]": "Scegli cosa piantare"
 "[too_much_marking]": "Troppa marcatura"
@@ -3007,14 +3007,14 @@
 "[not_ripe_yet_n2]": "Non ancora maturo"
 "[no_hoe_to_till_a]": "Nessuna zappa: per zappare un'aiuola"
 
-# src/shared/game/quality.gd
+# src/shared/game/craft/quality.gd
 "[poor]": "scarsa"
 "[plain]": "semplice"
 "[ordinary]": "comune"
 "[good]": "buona"
 "[excellent]": "eccellente"
 
-# src/shared/game/territory.gd
+# src/shared/game/people/territory.gd
 "[walk]": "Camminare"
 "[build_and_break]": "Costruire e rompere"
 "[open_doors]": "Aprire porte"
@@ -3029,11 +3029,11 @@
 "[no_plots_left_of]": "Non restano lotti: %d di %d"
 "[the_territory_is_protected_again]": "Il territorio è di nuovo protetto"
 
-# src/shared/game/wildlife_fight.gd
+# src/shared/game/beasts/wildlife_fight.gd
 "[is_threatening_step_back]": "%s minaccia: allontanati"
 "[attacks]": "%s attacca!"
 
-# src/shared/game/workshop.gd
+# src/shared/game/craft/workshop.gd
 "[new_recipe]": "Nuova ricetta: %s"
 "[new_recipes]": "Nuove ricette: %s, %s"
 "[new_recipes_and_more]": "Nuove ricette: %s, %s e altre %d"
@@ -3052,7 +3052,7 @@
 "[washed_s]": "Lavato: %s"
 "[repaired]": "Riparato: %s"
 
-# src/shared/game/world_actions.gd
+# src/shared/game/hands/world_actions.gd
 "[nowhere_nearby_to_place_it]": "Nessun posto vicino dove posarlo"
 
 # src/shared/world/test_ground.gd

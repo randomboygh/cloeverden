@@ -1,0 +1,16 @@
+# The eagle's nest on its land: a store whose feathers are seen in it (`storage`, `fill_models`) and taken by hand while the bird is away or driven off
+# (`lair`, the fields as in content/animals/dens). Drawn by tools/art/voxels/voxel_high_art.gd.
+- id: eagle_nest
+  title: "[animals.items.eagle_nest]"
+  description: "[animals.items.eagle_nest.about]"
+  weight: 100.0
+  stack: 1
+  icon: eagle_nest
+  model: eagle_nest
+  prop: eagle_nest
+  furniture: true
+  lair: true
+  storage: 1
+  open_to_all: true
+  fill_models: 3
+  source: special

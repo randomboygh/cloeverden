@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/cave_fish/bundle.yaml
+"[animals.cave_fish.bundle]": "Слепые рыбы"
+
+# content/animals/cave_fish/data/creatures.yaml
+"[animals.creatures.cave_fish]": "Слепая рыба"
+
+# content/animals/cave_fish/data/items.yaml
+"[animals.items.cave_fish]": "Слепая рыба"
+"[animals.items.cave_fish.about]": "Бледная и без глаз: в пещерной воде они ей ни к чему. Жареная на костре сытнее."

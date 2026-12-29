@@ -36,15 +36,18 @@ const CreaturePictures := preload("res://src/client/common/creature_pictures.gd"
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const GroundShift := preload("res://src/client/common/ground_shift.gd")
-const PlayerScript := preload("res://src/client/view/player.gd")
+const PlayerScript := preload("res://src/client/view/figures/player.gd")
+## How far over or under the player one that hangs under the vault is drawn (world units).
+const HALL_SEEN := 5.5
 const SpriteShader := preload("res://shaders/sprite.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
-const FlockShades := preload("res://src/client/view/flock_shades.gd")
+const FlockShades := preload("res://src/client/view/light/flock_shades.gd")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
-const Wildlife := preload("res://src/shared/game/wildlife.gd")
-const Tack := preload("res://src/shared/game/tack.gd")
+const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
+const Tack := preload("res://src/shared/game/beasts/tack.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const Boats := preload("res://src/client/view/boats.gd")
+const Incline := preload("res://src/client/game/incline.gd")
+const Boats := preload("res://src/client/view/models/boats.gd")
 const CELL := WorldData.CELL
 ## Past this scale along y a fish's picture is drawn behind the vessel over it (sprite_water.gdshader BY_HULL; no fish swims as
 ## deep, Wildlife.DEEPEST): one that comes this near a hull (its oars and half a fish), standing so far up the screen from where
@@ -58,6 +61,8 @@ const FLAP_RATE := 3.0
 const GLIDER_MASS := 0.4
 const GLIDE_BEATS := 7.0
 const GLIDES := 2.0
+## The same of one that `soars`, circling over its land.
+const SOARS := 6.0
 ## Frames a second of the wing beat of a flyer sitting still (see Wildlife.sits_still),
 ## seconds it sits with its wings still between two flutters, and how long a flutter lasts:
 ## each on its own clock, so they do not all flap at once.
@@ -133,8 +138,17 @@ const RUNS := ["flee", "hunt", "charge", "rush", "gallop"]
 const TACK_LIFT := 0.004
 const HEAD_LIFT := 0.016
 const RIDE_RESTS := 0.12
+## How far a rider reaches to each side of the middle of the animal (world units).
+const RIDER_HALF := 0.5
+## The camera turned past this cosine lays every picture over the ground anew (some ten degrees).
+const SPUN := 0.985
 ## The states in which it stands up to someone, its attack frames shown.
 const FIGHTS := ["warn", "windup", "bite", "spent"]
+## Two males at each other (`spar`): the seconds from one clash of their horns to the next, of a frame of it, and the share of a
+## round at which the horns meet (Voices).
+const SPAR_ROUND := 1.8
+const SPAR_FRAME := 0.15
+const SPAR_MEETS := 0.33
 ## Seconds of a frame of a dog sitting up, its tail going.
 const WAG := 0.16
 ## Seconds a frame of rooting the ground is held.
@@ -230,8 +244,13 @@ class Kind:
 	var tex: Texture2D
 	var mesh: Mesh
 	var tints: Array
+	## The breed all of them look like now (its species' `winter_breed` in winter), -1: each its own.
+	var worn := -1
 	## The size of the body its first frame shows (world units, see body_size).
 	var body := Vector2.ZERO
+	## How far that body reaches to a side of its feet's middle in each view, and the picture (world units, see Incline).
+	var reach := PackedFloat32Array()
+	var wide := 1.0
 	## Frames a row (a view each), of them its walk (or wing beat), views (1 or 3); the views' rows are there
 	## once for each of its `breeds` (1 without any), and all those once for each look of its wool (`wool_looks`).
 	var frames := 1
@@ -312,9 +331,10 @@ class Kind:
 
 	## The material of frame `shown` (see shown) in tint `tint` (any number), of breed `tint` for a species with breeds.
 	func material(tint: int, shown: int) -> ShaderMaterial:
-		var list: Array = mats[tint % mats.size()]
+		var look := worn if worn >= 0 else tint % mats.size()
+		var list: Array = mats[look]
 		if list[shown] == null:
-			list[shown] = _make(tint % mats.size(), shown)
+			list[shown] = _make(look, shown)
 		return list[shown]
 
 	## The material frame `shown` is drawn with over the water, null but for a fish.
@@ -332,6 +352,8 @@ class Kind:
 		var m := PlayerScript.sprite_material(SpriteShader, tex)
 		if lift > 0.0:
 			m.set_shader_parameter("depth_lift", lift)
+		if spec.hangs:
+			m.set_shader_parameter("over_cut", 1.0)
 		if fish and not in_air(shown):
 			# Its own picture only casts the shadow on the bed; the fish is drawn over it
 			# after the water, which is drawn at priority 0 (as Player.underwater).
@@ -484,6 +506,8 @@ class Look:
 	## lasts this many seconds.
 	var hurt_at := -1.0
 	var cry_at := -1.0
+	## When it came up out of the earth to look round (the state "peek"), -1: it did not.
+	var peek_at := -1.0
 	var cry_time := CRY_TIME
 	## Whether it is drawn on its eggs (_put).
 	var on_eggs := false
@@ -494,6 +518,11 @@ class Look:
 	var ridden := false
 	## The way the cart behind it goes (world xz), which it faces itself; zero till first asked for (heading).
 	var heading := Vector2.ZERO
+	## How its picture lies over the ground (_lay_over): till when, in which view and camera, where it was then.
+	var lies_till := 0.0
+	var lies_view := -1
+	var lies_right := Vector2.ZERO
+	var lies_at := Vector3.INF
 	## Seconds since it last went anywhere under its rider.
 	var rests := 0.0
 	## The body lying where it fell (show_bodies), waiting for it to go; null.
@@ -535,6 +564,9 @@ signal touched(at: Vector3, down: bool)
 var wildlife
 ## The world (WorldData) the fish swim in: the water over them (see _sink).
 var world
+## The world's clock, for those with a look of their own in winter, and whether they wear it (_wear_season).
+var clock = null
+var _frosty := false
 ## Footprints (see tracks.gd); animals leave paw prints sized by their mass.
 var tracks
 ## The performance statistics (PerfPanel), told how long the animals take a frame.
@@ -545,6 +577,8 @@ var effects
 var boats
 ## The sky (Sky): the light the shadows of the birds high in the air fall by.
 var sky
+## The player (Player): a bat under the vault is seen from its own hall alone.
+var player
 ## The kinds with a picture of their flight (Wings), and whether their shadows were begun this frame.
 var _winged: Array[Wings] = []
 var _shading := false
@@ -559,6 +593,8 @@ var _shown: Array[Look] = []
 ## sprite -> the height its culling box was fitted at, and the views it was fitted for.
 var _fitted := {}
 var _views: Array = []
+## The camera's right as the pictures were last laid over the ground for it (_lay_over).
+var _lain_right := Vector2.ZERO
 var _rng := RandomNumberGenerator.new()
 ## [seconds left, Look, the striker's position] of blows not yet landed, and the Looks
 ## flinching now (walked every frame while there are any).
@@ -625,6 +661,7 @@ func relook() -> void:
 
 func _build_looks() -> void:
 	looks = {}
+	_frosty = false
 	for w in _winged:
 		w.shades.queue_free()
 	_winged.clear()
@@ -644,9 +681,11 @@ func _build_looks() -> void:
 		k.tints = spec.tints if not spec.tints.is_empty() else [Color.WHITE]
 		k.fish = Wildlife.dives(spec)
 		var rows := CreaturePictures.rows_of(spec)
-		k.mesh = PixelView.sprite_mesh(k.tex.get_width() / k.frames, k.tex.get_height() / rows)
+		k.mesh = PixelView.sprite_mesh(k.tex.get_width() / k.frames, k.tex.get_height() / rows, true)
 		var img := image_of(k.tex)
 		k.body = body_size(k.tex, k.frames, rows, img)
+		k.wide = k.tex.get_width() / k.frames * 0.5 / PixelView.PIXELS_PER_UNIT
+		k.reach = reaches(img, k.frames, rows, k.views)
 		k.coat = spec.get("coat", "none")
 		if k.coat != "none" and img != null:
 			for breed in k.breeds:
@@ -751,6 +790,7 @@ func _show_aloft(a, look: Look, w: Wings, now: float, delta: float) -> void:
 		look.aloft = true
 		look.sprite.mesh = w.mesh
 		look.sprite.material_overlay = null
+		PixelView.incline_sprite(look.sprite, Vector3.ZERO)
 		a.frame = -1
 		_put(a, look)
 		_fit(look.sprite)
@@ -792,7 +832,7 @@ func _show_aloft(a, look: Look, w: Wings, now: float, delta: float) -> void:
 	var sx := -1.0 if turned else 1.0
 	if sx != look.flip:
 		look.flip = sx
-		look.sprite.scale.x = sx
+		look.sprite.basis.x.x = sx
 
 
 ## Bird `a` high over the ground is drawn out of focus, the more the higher, and casts no sharp shadow (FlockShades).
@@ -816,6 +856,7 @@ func _focus(a, look: Look, w: Wings, delta: float) -> void:
 
 ## `a` came down: drawn by its own picture again.
 func _landed(a, look: Look) -> void:
+	look.lies_till = 0.0
 	look.aloft = false
 	look.over = -1.0
 	if look.blurred:
@@ -839,6 +880,7 @@ func _process(delta: float) -> void:
 	if _glides:
 		# The server's animals move between their snapshots (RemoteWildlife).
 		wildlife.glide(delta)
+	_wear_season()
 	var now := Time.get_ticks_msec() * 0.001
 	var beat := now * FLAP_RATE
 	var flip := 1.0 if PixelView.right.x >= 0.0 else -1.0
@@ -851,6 +893,9 @@ func _process(delta: float) -> void:
 				_put(look.animal, look)
 			_fit(look.sprite)
 		_turn_bodies(now)
+	var spun := PixelView.right.dot(_lain_right) < SPUN
+	if spun:
+		_lain_right = PixelView.right
 	for look in _shown:
 		if look.ridden:
 			continue
@@ -858,6 +903,9 @@ func _process(delta: float) -> void:
 		if look.sprite.visible == (a.state == "den"):
 			# In its home nothing is seen of it.
 			look.sprite.visible = a.state != "den"
+		if player != null and looks[a.kind].spec.hangs:
+			# Seen over the cut, so only from the hall it is in, or in the open.
+			look.sprite.visible = absf(a.pos.y - player.position.y) < HALL_SEEN
 		if a.fresh:
 			a.fresh = false
 			var sprite := look.sprite
@@ -874,6 +922,8 @@ func _process(delta: float) -> void:
 		elif not a.near:
 			# Off every screen (Wildlife.look_from): its picture waits for its next step.
 			continue
+		elif spun:
+			pass
 		elif not (a.flying or a.hop > 0.0) and now < look.change_at and (look.pass_till == 0.0 or now < look.pass_till):
 			# Its walk goes by the way it covered, which changes only when it is fresh.
 			continue
@@ -897,7 +947,8 @@ func _process(delta: float) -> void:
 		var sx := look.side if view == SIDE else 1.0
 		if sx != look.flip:
 			look.flip = sx
-			look.sprite.scale.x = sx
+			look.sprite.basis.x.x = sx
+		_lay_over(a, look, view, now)
 	for w in _winged:
 		if _shading or w.shades.visible:
 			w.shades.finish()
@@ -909,6 +960,38 @@ func _process(delta: float) -> void:
 		_bodies_step(now)
 	if perf != null:
 		perf.note("animals", t)
+
+
+## Lays the picture of animal `a`, shown in view `view`, over the ground it stands on (Incline): anew as it went on, turned, or
+## some seconds passed.
+func _lay_over(a, look: Look, view: int, now: float) -> void:
+	if world == null or now < look.lies_till and view == look.lies_view and PixelView.right.dot(look.lies_right) >= SPUN \
+			and a.pos.distance_squared_to(look.lies_at) < Incline.AGAIN_AFTER * Incline.AGAIN_AFTER:
+		return
+	look.lies_till = now + Incline.AGAIN_IN
+	look.lies_view = view
+	look.lies_right = PixelView.right
+	look.lies_at = a.pos
+	var k: Kind = looks[a.kind]
+	var lift := Vector3.ZERO
+	if not (a.flying or k.fish or look.in_pit or look.on_eggs):
+		lift = Incline.lifts(world, a.pos, k.reach[view], k.wide)
+	PixelView.incline_sprite(look.sprite, lift)
+
+
+## Those with a look of their own for the winter (`winter_breed`) put it on as it comes, and off after it.
+func _wear_season() -> void:
+	var frosty: bool = clock != null and clock.season == clock.WINTER
+	if frosty == _frosty:
+		return
+	_frosty = frosty
+	for kind: String in looks:
+		var k: Kind = looks[kind]
+		if k.spec.winter_breed != "":
+			k.worn = k.spec.breeds.find(k.spec.winter_breed) if frosty else -1
+	for look in _shown:
+		if looks[look.animal.kind].spec.winter_breed != "":
+			_show(look.animal, look.sprite, look.animal.frame)
 
 
 ## Puts the picture of animal `a` where it is, on whole pixels; false when it is there already.
@@ -1149,13 +1232,23 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return frames - tail + k.limp + mini(int(gone / one), k.cry - 1)
 		look.cry_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
+	if a.state == "peek" and k.cry > 0:
+		# Up out of the earth for a look and back again (WildlifeCaves): the frames of its cry, once.
+		if look.peek_at < 0.0:
+			look.peek_at = now
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now
+		return frames - tail + k.limp + mini(int((now - look.peek_at) / (Wildlife.PEEK_TIME / k.cry)), k.cry - 1)
+	look.peek_at = -1.0
 	if a.flying and walk > 0:
 		look.idle = 0
 		# posmod: an instance id may be negative, and % of a negative number is negative,
 		# which picked frames off the end of the sheet (another view's), so a flyer seemed
 		# to spin in the air.
 		var own: float = beat + fposmod(a.id * 0.37, 1.0)
-		if spec.mass >= GLIDER_MASS and a.state != "flee" and fposmod(own + a.id, GLIDE_BEATS) >= GLIDE_BEATS - GLIDES:
+		var glides := SOARS if spec.soars and a.state == "wander" else GLIDES
+		if spec.mass >= GLIDER_MASS and a.state != "flee" and fposmod(own + a.id, GLIDE_BEATS) >= GLIDE_BEATS - glides:
 			return 1 + walk / 4
 		return 1 + int(own * walk) % walk
 	if a.hop > 0.0 and walk > 1:
@@ -1165,7 +1258,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 			return 1 + mini(int(a.hop * walk), walk - 1)
 		return 1 if a.hop > 0.2 and a.hop < 0.8 else 2
 	var hop: int = k.hop
-	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0:
+	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0 and not spec.hangs:
 		# A flyer that does not hop (a butterfly) sits still with its wings still, and now
 		# and then opens and shuts them a few times (at rest, then the first beat).
 		look.idle = 0
@@ -1217,7 +1310,15 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		_look_up(a, look, k.views)
 		look.idle = 0
 		look.change_at = now + ALERT_LOOK
-		return 0
+		# A sentry stands up to look, as it does before it whistles.
+		return frames - tail + k.limp if spec.sentry and k.cry > 0 else 0
+	if attack > 0 and a.state == "spar" and not a.moving:
+		# At another male, turned to it, its blows one after another, theirs at the same moment.
+		_turn(look, Vector2(a.facing, 0.0), k.views)
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now
+		return frames - tail - attack + mini(int(fposmod(now, SPAR_ROUND) / SPAR_FRAME), attack - 1)
 	if a.state in ["drink", "eat"] and not a.moving:
 		# Its head down at the water or its meal, turned to it: the frames its species names (`graze`), else its idle ones over and over.
 		var down: Array = spec.get("graze", [])
@@ -1247,7 +1348,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.change_at = now + 1.0 / HOLD_RATE
 		return 1 + posmod(int(now * HOLD_RATE) + a.get_instance_id(), walk)
-	if a.moving and k.fetching > 0 and a.tack == Tack.HOLDS:
+	if a.moving and k.fetching > 0 and (a.tack == Tack.HOLDS or a.state == "carry"):
 		look.idle = 0
 		look.stepping = false
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
@@ -1407,7 +1508,7 @@ func _show(a, sprite: MeshInstance3D, shown: int) -> void:
 		sprite.material_overlay = over
 	if k.fish and over == null:
 		# Out of the water: at its own height, nothing of the water over it.
-		sprite.scale.y = 1.0
+		sprite.basis.y.y = 1.0
 
 
 ## What animal `a` wears laid over its frame `shown`: a picture of its own, so any coat may wear it.
@@ -1502,12 +1603,23 @@ func astride(a, at: Vector3, way: String, gallops: bool, delta: float) -> Array:
 	var sx := look.side if side else 1.0
 	if sx != look.flip:
 		look.flip = sx
-		look.sprite.scale.x = sx
+		look.sprite.basis.x.x = sx
+	_lay_over(a, look, look.view, Time.get_ticks_msec() * 0.001)
 	return [up, -int(spec.seat_back) * int(look.side) if side else 0, fposmod(round, 1.0)]
 
 
 static func _seat(ups: Array, i: int) -> int:
 	return int(ups[i]) if i < ups.size() else 0
+
+
+## How much nearer the camera the rider of animal `a` is drawn for the ground it goes over (_lay_over): as its back, as far to
+## the sides as they reach.
+func rider_lift(a) -> float:
+	var look: Look = _looks.get(a)
+	if look == null:
+		return 0.0
+	var lift := PixelView.sprite_incline(look.sprite)
+	return lerpf(lift.y, maxf(lift.y, maxf(lift.x, lift.z)), minf(1.0, RIDER_HALF / looks[a.kind].wide))
 
 
 ## A hoof of animal `a` under its rider comes down as it goes along `dir` (world xz): its print.
@@ -1555,6 +1667,22 @@ static func body_size(tex: Texture2D, frames: int, rows := 1, img: Image = null)
 	if hi.x < 0:
 		return Vector2.ZERO
 	return Vector2(hi - lo + Vector2i.ONE) / PixelView.PIXELS_PER_UNIT
+
+
+## How far the bodies drawn in the first frames of the first `views` rows of picture `img` reach to the farther side of the
+## frame's middle, in world units.
+static func reaches(img: Image, frames: int, rows: int, views: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(views)
+	if img == null:
+		return out
+	var w := img.get_width() / frames
+	var h := img.get_height() / rows
+	for v in views:
+		var used := img.get_region(Rect2i(0, v * h, w, h)).get_used_rect()
+		if used.size.x > 0:
+			out[v] = maxi(w / 2 - used.position.x, used.end.x - w / 2) / PixelView.PIXELS_PER_UNIT
+	return out
 
 
 ## Texture `tex` as an image to read pixels of, decompressed; null if it has none.
@@ -1714,7 +1842,7 @@ func _coat_off(kind, tint: int, feet: Vector3, from: Vector3, delay: float) -> v
 	if k.coat == "none" or k.coat_colors.is_empty():
 		return
 	var up := minf(BLOW_HEIGHT, k.body.y * COAT_MIDDLE)
-	effects.tufts(feet + Vector3(0.0, up, 0.0), k.coat == "feathers", k.coat_colors[posmod(tint, k.coat_colors.size())], from, delay)
+	effects.tufts(feet + Vector3(0.0, up, 0.0), k.coat == "feathers", k.coat_colors[k.worn if k.worn >= 0 else posmod(tint, k.coat_colors.size())], from, delay)
 
 
 ## Animal `a` cries out now for `lasts` seconds (Voices; 0: unheard, CRY_TIME): one with frames of its cry shows them
@@ -1849,7 +1977,7 @@ func _on_born(a) -> void:
 	_looks[a] = look
 	_shown.append(look)
 	look.flip = look.side
-	sprite.scale.x = look.side
+	sprite.basis.x.x = look.side
 	if Wildlife.dives(AiRules.SPECIES[a.kind]):
 		look.depth = 0.0
 		_sink(a, look)
@@ -1886,7 +2014,7 @@ func _sink(a, look: Look) -> void:
 
 ## The sprite's scale along y of the fish drawn by `look`: how deep it swims past 1, BY_HULL more under a vessel.
 func _tell_depth(look: Look) -> void:
-	look.sprite.scale.y = 1.0 + look.depth + (BY_HULL if look.under else 0.0)
+	look.sprite.basis.y.y = 1.0 + look.depth + (BY_HULL if look.under else 0.0)
 
 
 ## The fish whose pictures come under a vessel are drawn behind all of it: a picture stands up from where the fish swims, so
@@ -2142,7 +2270,9 @@ func _draw_body(b: Body, now: float) -> bool:
 			if card is MeshInstance3D:
 				card.visible = false
 		b.sprite.material_overlay = null
-		b.sprite.scale.x = b.side if b.view == SIDE else 1.0
+		b.sprite.basis.x.x = b.side if b.view == SIDE else 1.0
+		if world != null:
+			PixelView.incline_sprite(b.sprite, Incline.lifts(world, b.at, k.reach[b.view], k.wide))
 	return f == death - 1 and red == 0
 
 

@@ -2,8 +2,8 @@
 """Draws the voxel models (a row of 16x16 slices, the lowest first) of the fossils of the "Finds" bundle
 (content/materials/finds) that are set down as curios: a fossil bone (a thighbone gone brown with the stone, lying
 on its side, a knob at each end) and a leaf's imprint (a flat slab split open, a fern frond pressed dark into its
-top). The ammonite's model is drawn by tools/make_curio_art.py; the icons in the items' style by
-tools/make_icons.gd (tools/art/icon_material_art.gd). Run from the repo:
+top). The ammonite's model is drawn by tools/art/make_curio_art.py; the icons in the items' style by
+tools/art/make_icons.gd (tools/art/icons/icon_material_art.gd). Run from the repo:
     python3 tools/art/finds/fossils.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """

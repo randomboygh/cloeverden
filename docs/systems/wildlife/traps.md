@@ -1,6 +1,6 @@
 # Traps for large beasts
 
-Part of [Beasts](../wildlife.md). `src/shared/game/wildlife_traps.gd`, a part of the chain between the dogs and `wildlife.gd`;
+Part of [Beasts](../wildlife.md). `src/shared/game/beasts/wildlife_traps.gd`, a part of the chain between the dogs and `wildlife.gd`;
 the baiting is `ActionsTame.step_traps`, the things themselves `Placed` (`is_big_trap`, `spring`, `set_again`).
 
 **Purpose.** A hunter without a good weapon takes a deer, a boar, a wolf or a bear by digging and patience. The user's picks: the
@@ -26,4 +26,4 @@ plan's decision 375 (2ав line 8).
 (`Creatures._in_pit`): the rim hides its long side. The rope from the stem (`Placed.rope_from`) to the leg is `src/client/game/trap_ropes.gd`, looked for
 among the caught ones within its reach; the caught one keeps to the east or the west of the stem, where the rope is in sight.
 
-**Test.** `tests/unit/wildlife_traps_test.gd`.
+**Test.** `tests/unit/beasts/wildlife_traps_test.gd`.

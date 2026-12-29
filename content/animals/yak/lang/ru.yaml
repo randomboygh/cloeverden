@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/yak/bundle.yaml
+"[animals.yak.bundle]": "Яки"
+
+# content/animals/yak/data/creatures.yaml
+"[animals.creatures.yak]": "Як"
+"[animals.creatures.yak_calf]": "Телёнок яка"
+
+# content/animals/yak/data/guide.yaml
+"[animals.guide.yaks]": "Яки"
+"[animals.guide.yaks.about]": "Дикие яки пасутся небольшими стадами на плато и альпийских лугах. Людей они не трогают, но того, кто ударит, больно бодают. Восемь раз накормите яка с руки скошенной травой, зерном или яблоками, и он ваш. Держат его как корову: ему нужны трава или сено и всегда вода, а холод ему нипочём. Верхом на яке не ездят, зато он носит вьюки прямо на спине, без седла: 24 ячейки вещей. Раз в три сытых дня его можно стричь: ножницами до пяти клочков шерсти, ножом вдвое меньше. У двух сытых яков в одном дворе бывает телёнок, он вырастает за восемь сытых дней."
+
+# content/animals/yak/data/sounds.yaml
+"[animals.sounds.yak]": "Як: хрюканье"
+"[animals.sounds.yak_snort]": "Як: фырканье"
+"[animals.sounds.yak_calf]": "Телёнок яка: хрюканье"

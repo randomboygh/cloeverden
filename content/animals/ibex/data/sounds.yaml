@@ -1,0 +1,13 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: ibex
+  title: "[animals.sounds.ibex]"
+  variants: 3
+  volume: 0.67
+- id: ibex_snort
+  title: "[animals.sounds.ibex_snort]"
+  variants: 2
+  volume: 0.62
+- id: ibex_clash
+  title: "[animals.sounds.ibex_clash]"
+  variants: 3
+  volume: 1.00

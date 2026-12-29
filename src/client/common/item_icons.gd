@@ -2,22 +2,22 @@ extends RefCounted
 ## Pictures of items for the bag and the hotbar, and the small pictures of the interface
 ## (the hand, the sack, the vitals' heart, food and bolt, the weight). An item's `icon`
 ## names `content/<mod>/icons/<icon>.png` of its mod (12×12, drawn once by
-## `tools/art/icon_art.gd` and written by `tools/make_icons.gd`, so a mod paints its own);
+## `tools/art/icons/icon_art.gd` and written by `tools/art/make_icons.gd`, so a mod paints its own);
 ## an item without one shows the material it places as a small block, drawn from its
 ## tiles in the atlas the HUD is given (see use_atlas, block_image). The interface's
 ## pictures are `assets/ui/<name>.png`.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Books := preload("res://src/shared/game/books.gd")
-const CardThings := preload("res://src/shared/game/card_things.gd")
-const Specimens := preload("res://src/shared/game/specimens.gd")
+const Inventory := preload("res://src/shared/game/player/inventory.gd")
+const Books := preload("res://src/shared/game/people/books.gd")
+const CardThings := preload("res://src/shared/game/player/card_things.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/common/pixel_textures.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
+const Quality := preload("res://src/shared/game/craft/quality.gd")
 
 ## The interface's own pictures (see picture), among them the bare hands (`hand` the right one,
 ## `hand_left`) and the empty slots of the character (`slot_<place>`, Inventory's places).
@@ -268,7 +268,7 @@ static func block(m: int) -> Texture2D:
 	return tex
 
 
-## Material `m` as a small cube in the items' style (tools/art/icon_art.gd), the way the
+## Material `m` as a small cube in the items' style (tools/art/icons/icon_art.gd), the way the
 ## items' metal bars lie: 12x12, its front a square of its side tile, shaded towards the
 ## bottom, under a lid of two rows of its top tile going back up to the right, lit, with
 ## a pixel of shine, and its right side two columns of the side tile in shade; an outline

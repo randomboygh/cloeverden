@@ -5,7 +5,7 @@ extends "res://src/client/ui/settings/settings_menu_files.gd"
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Share := preload("res://src/client/common/share.gd")
 const PlayWindow := preload("res://src/client/ui/debug/play_window.gd")
-const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
+const ShaderProbe := preload("res://src/client/view/shaders/shader_probe.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/debug/ui_gallery.gd"
 const SCREEN_EFFECTS := "res://src/client/ui/settings/screen_effects.gd"
@@ -193,8 +193,8 @@ func _add_parts() -> void:
 
 
 ## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a
-## tab of «Аналитика», DiagReport.tabs): what it does, the quick check on a second tap (BenchQuick), which runs
-## (BenchPlans.KINDS: a switch each, any together) and «Запустить» on a second tap, or the case being timed while it
+## tab of «Аналитика», DiagReport.tabs): what it does; the short checks, a button each on a second tap
+## (BenchPlans.SHORT); the detailed runs (BenchPlans.KINDS: a switch each, any together) and «Запустить» on a second tap, or the case being timed while it
 ## runs (Benchmark).
 func _bench_rows() -> Array:
 	var bench = game.get("benchmark")
@@ -206,9 +206,12 @@ func _bench_rows() -> Array:
 	if bench.running:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
-		# The quick check by itself, one tap from here whatever is turned on below (the user's ask 2026-12-26).
-		rows.append({"action": "[benchmark_quick]", "about": "[benchmark_quick_note]", "confirm": true,
-			"do": func() -> void: bench.run([bench.Quick.KIND]), "works": bench.can_start(), "id": "bench_quick"})
+		# The short checks apart from the detailed runs (the user's ask 2026-12-29), each by itself whatever is turned on below.
+		rows.append(_section("clock", "[benchmark_short]"))
+		for c: Array in bench.SHORT:
+			rows.append({"action": c[1], "about": c[2], "confirm": true,
+				"do": func() -> void: bench.run([c[0]]), "works": bench.can_start(), "id": "bench_" + c[0]})
+		rows.append(_section("chart", "[benchmark_long]"))
 		# Which runs, any of them together (the user's asks 2026-12-13): a switch each, what it times under it, then how
 		# many cases those turned on time and about how long.
 		for i in bench.KINDS.size():

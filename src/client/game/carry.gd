@@ -1,5 +1,5 @@
 extends RefCounted
-## One player on another's back as the server tells it (Protocol.CARRY; the rules are src/shared/game/carries.gd): the
+## One player on another's back as the server tells it (Protocol.CARRY; the rules are src/shared/game/people/carries.gd): the
 ## askings waiting for an answer (`asks`: [[id, name]…]), and in the player's character who carries them (`carried_by`)
 ## and whom they carry (`carries`). Asks the server to take up, answer and put down through `game.net`.
 

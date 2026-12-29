@@ -3,8 +3,8 @@
 content/plants/sunflower): the crops' sprites (16x24 a frame, two cards wide, four stages each, in
 sprites/plants/) and the voxel models (a row of 16x16 slices) of what they give: the pumpkin (a ribbed orange
 ball with a stem), a baked pumpkin slice, the pumpkin's pale seeds, the sunflower's striped seeds, roasted seeds
-and a bottle of sunflower oil. Their icons are drawn in the items' style by tools/make_icons.gd
-(tools/art/icon_nature_art.gd). Run from the repo:
+and a bottle of sunflower oil. Their icons are drawn in the items' style by tools/art/make_icons.gd
+(tools/art/icons/icon_nature_art.gd). Run from the repo:
     python3 tools/art/plants/pumpkin_sunflower.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -16,6 +16,7 @@ from PIL import Image
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "art"))
 import make_plant_art as art  # noqa: E402
 import hand_art  # noqa: E402
 

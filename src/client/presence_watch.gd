@@ -9,7 +9,7 @@ extends RefCounted
 ## `game` is the Main node.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Presence := preload("res://src/shared/game/presence.gd")
+const Presence := preload("res://src/shared/game/player/presence.gd")
 
 ## The least seconds between two tellings, and between two looks for a system window.
 const SPARE := 0.5
