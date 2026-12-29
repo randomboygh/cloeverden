@@ -74,7 +74,7 @@ town:
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 # The last of them stand by the camp too, so the quick check has whatever came to the game last.
 novelties:
-  rows: [-17, -19, 8, 5, 5]
+  rows: [-19, -19, 9, 5, 5]
   margin: 10
   # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
   # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
