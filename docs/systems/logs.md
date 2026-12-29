@@ -291,7 +291,7 @@ steppe, the river) and the general run, whose place the quick check has. The run
   (`BenchPlans.split_of`): the things left out by halves, down to one; the parts of a held lot each by itself. A quick lot is
   left at that: 58 of the run's 106 cases had told nothing in four runs on a phone. The parts' case keys: `values` (settings),
   `held` (`Effects.hold_air`), `view_held` (`CameraRig.hold`), `heat`, `dive`, `snow_deep`, `fall_deep`, `near`, `blown`, `whirls`, `wall`, `fall_bow`,
-  `land_steam`, `ash` (the effects' own `hold_…`), `hoar`, `dew`, `dust` (`Sky`'s pins), `kites` (`BenchKites`), `trails`
+  `land_steam`, `spring_steam`, `ash` (the effects' own `hold_…`), `hoar`, `dew`, `dust` (`Sky`'s pins), `kites` (`BenchKites`), `trails`
   (`BenchTrails`), `peace` (`Land.take_start`), `eclipse`, `glow` (the storages a search finds), `lock` (`Hud.hold_lock`), `fight`
   (`FightFx.hold`), `flock` with `flock_of` or `flock_gives` (`BenchFlock`), `card`, `server` (the world going on behind it), and at
   night `crater`, `burning_shots`, `meteor`, `way_back`, `follow`. A feature thread adds its thing to the rows and, where neither the

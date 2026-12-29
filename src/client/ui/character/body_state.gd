@@ -25,7 +25,7 @@ const BAD := -1
 const PLAIN := 0
 ## The keys a state may have; an article of «Книга знаний» names those it explains (`states` of a `guide` record).
 const KEYS := ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "visions", "spores", "drunk", "ill", "cold", "chilled",
-	"sleep", "food", "water", "breath", "load", "feel", "swimming", "clothes", "fire", "fireside", "roof", "wet", "toil"]
+	"sleep", "food", "water", "breath", "load", "feel", "swimming", "clothes", "fire", "fireside", "bath", "roof", "wet", "toil"]
 ## Degrees a part of the weather must give to be shown on its own.
 const SHOWN_DEGREES := 1
 ## Wetter than this is shown (as VitalsPanel.WET_SHOWN).
@@ -180,6 +180,10 @@ static func _weather(who, v, out: Array) -> void:
 		var clothes := int(felt[2])
 		if clothes >= SHOWN_DEGREES and not bool(felt[5]):
 			out.append(state("clothes", GOOD, _warmest(who), Measure.warmer(clothes), "[fx_clothes]", [Lang.f("[fx_clothes_does]", [clothes])]))
+		if who.sources.has("bath"):
+			var still: bool = who.sources.bath == "rest"
+			out.append(state("bath", GOOD, ItemIcons.picture("heart_gold" if still else "thermo"), "x%d" % roundi(Vitals.FIRESIDE_PACE) if still else "",
+				"[fx_bath]", [Lang.f("[fx_bath_does]", [roundi(CharacterBase.FIRE_SLEEP_GOLD)])]))
 		var fire := int(felt[1])
 		if fire >= SHOWN_DEGREES:
 			out.append(state("fire", GOOD, ItemIcons.of_item(Items.with_prop("campfire")), Measure.warmer(fire), "[fx_fire]",

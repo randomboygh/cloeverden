@@ -52,6 +52,8 @@ var meteor
 var splashes
 ## The steam off the wet land and the roofs in the sun after a summer rain (Steam).
 var land_steam
+## The steam over the hot springs, and the bare ground round them in the snow (HotSprings).
+var hot_springs
 ## The hail lying on the land and the stones hopping off it (HailGround).
 var hail_ground
 var hail_hops: CPUParticles3D
@@ -321,6 +323,11 @@ func hold_wall(on: bool) -> void:
 ## The benchmark holds the thickest steam off the wet land and the roofs (Steam.held).
 func hold_land_steam(on: bool) -> void:
 	land_steam.held = on
+
+
+## The benchmark's steam of a hot spring round the player (HotSprings.held).
+func hold_spring_steam(on: bool) -> void:
+	hot_springs.held = on
 
 
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see

@@ -150,6 +150,7 @@ varying flat vec4 water_face;
 #define falls water_face.z
 #define swash water_face.w
 varying flat int kind;
+const int HOT_FACE = 8;
 // From fragment() to light(): the clouds' shade, and 1 under the open sky, where nothing
 // casts a shadow on the surface (see light()).
 varying vec2 water_sky;
@@ -557,6 +558,11 @@ void vertex() {
 	// 3 over a bank a level up going on down under the water (DEEP_ALPHA, see the top).
 	kind = COLOR.b > 0.48 ? (COLOR.a > 0.97 && COLOR.a < 0.99 ? 3 : 2) : 0;
 	murk_here = (COLOR.b - (kind >= 2 ? 0.5 : 0.0)) / 0.45;
+	// A hot spring's water (WaterMesher.HOT_KIND): clear, and no ice on it. The flag goes with `kind`, HOT_FACE more.
+	if (murk_here > 1.02) {
+		murk_here = 0.0;
+		kind += HOT_FACE;
+	}
 	world_pos = VERTEX;
 	vec3 place = VERTEX;
 	world_normal = NORMAL;
@@ -771,11 +777,11 @@ void fragment() {
 	vec3 col = mix(shallow, deep, depth) * tint;
 	float alpha = mix(0.45, 1.0, depth);
 	// The ice here (none in an open hole), what of a hole is here, and whether it is clear.
-	float ice = ice_amount;
+	float ice = kind >= HOT_FACE ? 0.0 : ice_amount;
 	float hole = 0.0;
 	float clear_ice = 0.0;
 	float thin_ice = 0.0;
-	if (ice_amount > 0.0) {
+	if (ice > 0.0) {
 		hole = ice_hole(world_pos.xz);
 		float into = ice_here(tex, world_pos.xz, depth_here);
 		ice = hole >= 1.0 ? 0.0 : step(0.0, into);
@@ -814,7 +820,7 @@ void fragment() {
 	if (swash > 0.5 && swash < 1.5 && shore_under < 0.75 && depth_here < 0.5) {
 		sw = 2.0;
 	}
-	if (kind == 3 && data.y < 0.0) {
+	if (kind % HOT_FACE == 3 && data.y < 0.0) {
 		// A strip of foam along a bank (WaterMesher.bank_faces, see the vertex shader): the
 		// foam of every shore, washing in and out by a texel or two from the land's edge as
 		// drawn, a couple more in a strong wind; the water under it is drawn already.
@@ -1230,7 +1236,7 @@ void fragment() {
 	clouds = cloud_light(world_pos);
 	// The bank a level up over the water going on down under it is no roof: under it the
 	// water lay in its shadow (grey triangles along a bank, the user 2026-12-02).
-	open_sky = roofed(world_pos.xz, world_pos.y + (kind == 3 ? CELL : 0.0)) ? 0.0 : 1.0;
+	open_sky = roofed(world_pos.xz, world_pos.y + (kind % HOT_FACE == 3 ? CELL : 0.0)) ? 0.0 : 1.0;
 	// The always-on screen: water in one flat colour, whole (aod_flat_look).
 	if (aod_flat > 0.0) {
 		vec3 shone = EMISSION;

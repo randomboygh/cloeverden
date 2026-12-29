@@ -94,9 +94,9 @@ const BLINK := 0.6
 ## Sitting by a fire (Vitals.fireside, the person tab tells what it gives), a rested
 ## morning (Vitals.rested) and a hearty table (Vitals.table) stand among them, first. An
 ## illness with an icon of its own (a cold's) stands as that icon's name, not "sick".
-const DEBUFFS := {"fireside": "fireside", "rested": "rested", "hearty": "hearty", "sick": "sick", "chilled": "chilled", "wet": "drop", "tired": "bolt", "heavy": "weight"}
+const DEBUFFS := {"fireside": "fireside", "bath": "heart_gold", "rested": "rested", "hearty": "hearty", "sick": "sick", "chilled": "chilled", "wet": "drop", "tired": "bolt", "heavy": "weight"}
 ## What of them helps the body.
-const HELPS := ["fireside", "rested", "hearty"]
+const HELPS := ["fireside", "bath", "rested", "hearty"]
 ## A tile of what acts on the body, the next one EFFECT_STEP away (two clear pixels between), EFFECT_ROWS in a column.
 const EFFECT := 13
 const EFFECT_STEP := EFFECT + 2
@@ -282,6 +282,8 @@ static func debuffs_of(vitals, overloaded: bool) -> Array:
 	var out := []
 	if vitals.fireside:
 		out.append("fireside")
+	if vitals.bath_rest:
+		out.append("bath")
 	if vitals.rested > 0.0:
 		out.append("rested")
 	if vitals.table > 0.0:

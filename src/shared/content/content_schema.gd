@@ -1599,6 +1599,9 @@ const SCHEMAS := {
 		"crater_share": {"type": "float", "min": 0.0, "max": 0.6, "default": 0.22},
 		"crater": {"type": "ref:materials", "soft": true, "default": "", "rel": "spawns"},
 		"springs_below": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
+		# How warm (degrees) the water in this land feels to a body in it (hot springs: WorldCells.water_heat): it
+		# steams and never freezes; 0 for plain water.
+		"water_heat": {"type": "float", "min": 0.0, "max": 45.0, "default": 0.0},
 		# With the setting springs 1: the chance a spring of clean water rises in a square of
 		# LandLayout.SPRING_GRID cells of the biome (at the square's one spot, see _springs).
 		"spring_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -2118,7 +2121,7 @@ const SCHEMAS := {
 		# The states of the character it explains (the client's BodyState.KEYS): the hint of one leads to it (PersonHints).
 		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm",
 			"visions", "spores", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
-			"clothes", "fire", "fireside", "roof", "wet", "toil"], "default": []},
+			"clothes", "fire", "fireside", "bath", "roof", "wet", "toil"], "default": []},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
 		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},

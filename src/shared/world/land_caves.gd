@@ -219,7 +219,8 @@ func _entrances(lay: Dictionary) -> void:
 ## body climbs out onto, never lower ground the water would stand over. A column refused, or
 ## on the window's edge, is dry muddy ground at that level. Each column is judged by the rows'
 ## layout alone, so the chunk's columns hold the same pools in every window. It runs before
-## the other window passes, which see only the pools kept.
+## the other window passes, which see only the pools kept. With pools 1 the hot springs of volcanic land are judged the
+## same way, so the water of each is level and where its ground goes up a level the pool ends at a bank.
 func _swamp_pools(lay: Dictionary) -> void:
 	var flags: PackedByteArray = lay.flags
 	var heights: PackedInt32Array = lay.heights
