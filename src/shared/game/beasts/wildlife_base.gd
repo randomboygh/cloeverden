@@ -25,10 +25,10 @@ const Natures := preload("res://src/shared/content/natures.gd")
 const SETTLE_EVERY := 1.0
 ## The most chunks given their animals in a frame, and kinds made up for (_settle_new,
 ## _refill_some): a teleport or a respawn lets the animals of some hundred chunks come.
-## A chunk's animals cost 0.15-0.3 ms on a desktop: six a frame for a second or two after
-## a jump into new land were some 15 ms a frame on a phone (WA-034); the nearest come first.
+## Six chunks a frame for a second or two after a jump into new land were some 15 ms a frame on a phone (WA-034), and
+## with a hundred kinds two took 2 to 4 ms of a desktop's (2026-12-29); the nearest come first.
 ## A count, not a time: the draws of the seeded numbers stay the same on any machine.
-const SETTLE_MOST := 2
+const SETTLE_MOST := 1
 const REFILL_MOST := 2
 const RESPAWN_EVERY := 15.0
 const CELL := WorldData.CELL
@@ -578,6 +578,8 @@ var _settled := {}
 var _daylight := 1.0
 ## What each kind is to each (see _sees), worked out from AiRules once.
 var _seen := {}
+## The kinds that may come into a chunk, by the biomes it has (WildlifeSpawn._kinds_in).
+var _kinds_by_land := {}
 ## The kinds each kind looks for (see _cares), and the animals by kind (see _kin) with
 ## the count of `animals` they were made for (-1: made anew at the next _kin).
 var _caring := {}
@@ -718,6 +720,7 @@ func _canopy(x: float, z: float) -> float:
 func reread() -> void:
 	_caring = {}
 	_seen = {}
+	_kinds_by_land = {}
 	for a in animals.duplicate():
 		if not AiRules.SPECIES.has(a.kind):
 			_remove(a)
