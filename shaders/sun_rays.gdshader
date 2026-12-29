@@ -1,7 +1,7 @@
 // Sunlight among the trees (sun_rays.gd): mode 0 a god ray, a wide soft beam that comes down the picture (`beam_way`)
 // through the crowns to its foot on the ground, the instance's origin (COLOR: width, length in the picture, phase,
 // strength), many rays side by side in it, drifting as the leaves move; mode 1 a patch of sun at its foot on the ground
-// (COLOR: width, -, phase, strength), pale, of an uneven shape of its own, with a lighter rim. A beam is laid half over the picture
+// (COLOR: width, -, phase, strength), pale, of an uneven shape of its own, melting away to its edge. A beam is laid half over the picture
 // and half added to it, so a few of them one over another stay light and never burn out; a patch is added. Both in
 // dithered steps like the rest of the light, the dither held to the world's texels (light_texel) so it does not crawl as
 // the camera moves. New light dissolves in texel by texel while the old dissolves out (`fade`, `fade_out`).
@@ -35,11 +35,10 @@ const float GLOW = 0.95;
 const float COVER = 0.55;
 const vec3 GOLD = vec3(1.0, 0.93, 0.72);
 // How high over the ground a patch lies and how much higher as far as what hides it goes, in world units, how bright
-// it is and its rim, and its colour.
+// its middle is, and its colour.
 const float PATCH_OVER = 0.09;
 const float OVER_GRASS = 0.7;
-const float PATCH_GLOW = 0.42;
-const float PATCH_RIM = 0.16;
+const float PATCH_GLOW = 0.6;
 const vec3 PATCH_GOLD = vec3(1.0, 0.92, 0.7);
 
 varying vec2 band;
@@ -119,14 +118,16 @@ void fragment() {
 		vec2 v = band * 2.0 - vec2(1.0);
 		float turn = phase * 6.283;
 		v = vec2(v.x * cos(turn) - v.y * sin(turn), v.x * sin(turn) + v.y * cos(turn));
-		v.y *= 1.15 + 0.75 * fract(phase * 13.7);
+		v.y *= 1.1 + 0.5 * fract(phase * 13.7);
 		float a = atan(v.y, v.x);
-		float edge = 0.68 + 0.14 * sin(2.0 * a + phase * 51.0) + 0.11 * sin(3.0 * a + phase * 87.0) + 0.07 * sin(5.0 * a + phase * 133.0);
-		float d = length(v) / edge;
-		k = (PATCH_GLOW + PATCH_RIM * smoothstep(0.7, 0.86, d)) * (1.0 - smoothstep(0.9, 1.0, d))
+		float edge = 0.7 + 0.14 * sin(2.0 * a + phase * 51.0) + 0.11 * sin(3.0 * a + phase * 87.0) + 0.07 * sin(5.0 * a + phase * 133.0);
+		// (Round in the middle: bays running up to it would draw thin bright worms.)
+		float d = length(v);
+		d /= mix(0.7, edge, smoothstep(0.1, 0.6, d));
+		k = PATCH_GLOW * (1.0 - smoothstep(0.0, 1.0, d))
 			* (0.4 + 0.6 * breathe) * strength * amount;
 		k *= 1.0 - smoothstep(0.02, 0.2, eclipse);
-		k = floor(k * 32.0 + dither) / 32.0;
+		k = floor(k * 48.0 + dither) / 48.0;
 		ALPHA = 0.0;
 		ALBEDO = light_color * PATCH_GOLD * k;
 	}
