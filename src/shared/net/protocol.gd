@@ -66,8 +66,8 @@ extends RefCounted
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
 ## 46: a pot of anything cooked over a fire (POT_COOK).
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
-## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
-const VERSION := 48
+## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`). 49: a whale (WHALE).
+const VERSION := 49
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
