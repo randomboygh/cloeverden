@@ -1,5 +1,5 @@
 """Draws the sheets of the animals into content/animals/*/sprites/creatures/ from their drawings as letters: the wolf, the horse
-with the foal and its gear, the cattle, the sheep, the goats, the dogs, the hens, the birds of the flocks and of the land, the fish, the butterfly.
+with the foal and its gear, the cattle, the sheep, the goats, the pigs, the dogs, the hens, the birds of the flocks and of the land, the fish, the butterfly.
 
     python3 -I -B write_small.py [sheet ...]
 
@@ -33,7 +33,7 @@ OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The bundle of each sheet, where it is not called as the sheet.
 BUNDLES = {
     "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
-    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven", "dog_pup": "dog",
+    "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven", "dog_pup": "dog", "sow": "pig", "hog": "pig", "pigling": "pig",
 }
 FLOCKS = list(flight_birds.FLOCKS)
 RUN = ["%s_%s" % (look, kind) for kind in small_fish.RUN for look in ("spawning", "roe")]
@@ -252,20 +252,29 @@ def drawn(name):
     return sheet(fish(name) if name in FISH else beast(name))
 
 
-def pup_icons():
-    """The pup in the arms (the icon of its live item), from the front, one for each of its breeds and one for them all."""
-    im = drawn("dog_pup")
-    rows = len(small_dogs.LOOKS) * len(small_moves.BREEDS["dog_pup"])
-    high = im.height // (rows * 3)
-    wide = im.width // len(sheet_columns("dog_pup"))
-    names = ["%s_%s" % (look, coat) for look in small_dogs.LOOKS for coat in small_moves.BREEDS["dog_pup"]]
+def young_icons(sheet_name, bundle, item, names):
+    """The young one in the arms (the icon of its live item), from the front: one for each of its breeds `names`, in the order
+    of the sheet's, and one for them all."""
+    im = drawn(sheet_name)
+    high = im.height // (len(names) * 3)
+    wide = im.width // len(sheet_columns(sheet_name))
     for i, name in enumerate(names):
         cell = im.crop((0, (i * 3 + 1) * high, wide, (i * 3 + 2) * high))
         x0, y0, x1, _ = cell.getbbox()
         icon = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
-        icon.paste(cell.crop((x0, y0, x1, y0 + 12)), ((12 - x1 + x0) // 2, 0))
-        for file in ["live_pup_" + name] + (["live_pup"] if i == 0 else []):
-            hand_art.save(icon, os.path.join(OUT, "dog", "icons", file + ".png"))
+        icon.paste(cell.crop((x0, y0, x1, y0 + 12)), ((12 - x1 + x0) // 2, max(0, 12 - high + y0) // 2))
+        for file in [item + "_" + name] + ([item] if i == 0 else []):
+            hand_art.save(icon, os.path.join(OUT, bundle, "icons", file + ".png"))
+
+
+def pup_icons():
+    young_icons("dog_pup", "dog", "live_pup", ["%s_%s" % (look, coat) for look in small_dogs.LOOKS for coat in small_moves.BREEDS["dog_pup"]])
+
+
+def pigling_icons():
+    """The breeds are called as in creatures.yaml: a boar's brown one first."""
+    names = ["jack_brown" if breed == "wild" else "jack_" + breed for breed in small_moves.PIGS]
+    young_icons("pigling", "pig", "live_pigling", names)
 
 
 def sheet_columns(name):
@@ -285,6 +294,8 @@ def main():
         print(name, im.size)
         if name == "dog_pup":
             pup_icons()
+        if name == "pigling":
+            pigling_icons()
 
 
 if __name__ == "__main__":

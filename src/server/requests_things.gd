@@ -42,7 +42,7 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.PROP_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]) or _fit(args, [TYPE_VECTOR3I, TYPE_STRING]):
 				var e: Dictionary = _near(args[0], args[1] if args.size() > 1 else "")
-				if e.is_empty() and not placed.at(args[0]).is_empty():
+				if e.is_empty() and not placed.by_key(args[0]).is_empty():
 					# Said, not left silent: the thing tapped stays where it stands.
 					who.nag("take", "[too_far]")
 				if e.is_empty() or not placed.take_up(who, e):

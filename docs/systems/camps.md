@@ -29,6 +29,23 @@ column. Both are needed: without the second the blocks are there but not seen.
 
 `world.json` keeps `camps`: the day of the last one and its record. Old worlds get the bundle (`Mods.ADDITIVE`).
 
+## Sunken boats
+
+A record with `water` (`sea`, `lake`) is a boat on the bed instead of a camp: `src/shared/game/placed/wrecks.gd`
+(`Session.wrecks`, a child of `camps.gd` with its own search), the bundle `content/tools/sunken_boats/`. The user's picks of
+2026-12-29: three boats (a rowing boat, a longboat, bare ribs; a lake has only the rowing boat), as rare and as far out as a
+camp, found by the shape through the water and a few bubbles, nothing else tells of it.
+
+- **When** is the camps' rule, with a day of its own (`wrecks` in `world.json`): a camp does not put off a boat.
+- **Where** (`fits`): the bed under every cell of the boat and the chest is level, natural and not dug, the water over it
+  `deep` cells ([least, most]), open, not frozen, a sea's or a lake's, never a river's. `lay` clears what grows on that bed.
+- **The boat** is an item with `wreck` (`Placed.is_wreck`): nobody takes, moves, breaks or copies it, and it does not rot.
+- **The chest** is an ordinary one that is filled once by its own `loot` (`Treasure.fill_into`); what the first diver took is
+  gone, and the empty chest may be taken home. Under water a tap on it opens it (`Controls`).
+- **The bubbles**: `WreckBubbles` (`src/client/view/effects/wreck_bubbles.gd`), part «effects: bubbles over sunken boats».
+
+Test: `tests/unit/people/wrecks_test.gd`.
+
 ## A new camp
 
 A record in a bundle's `data/camps.yaml`: `biomes`, `size`, `things`, `cells`, `lies`, `loot`, `notes`. A roof that

@@ -18,6 +18,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
 ## Seconds the card shows, and how often the thing is looked at again, ms.
 const SHOW_TIME := 10.0
@@ -177,7 +178,7 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 	var land = game.land
 	var item := Items.get_item(e.item)
 	# Not of the start's camp either, which is everyone's.
-	var builds: bool = land.may_build_on(e.cell)
+	var builds: bool = land.may_build_on(Placed.key_of(e))
 	if item.get("claims", false):
 		var claim: Dictionary = land.claim_of_post(e)
 		if land.own(claim):
@@ -198,7 +199,7 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		if e.lit and builds:
 			out.append(["put_out", "[put_out_the_fire]", true])
 	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
-		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) else "[unpin_insect_n2]"), true])
+		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) or Specimens.of_beast(Placed.find_in(e, target.pin)[0]) else "[unpin_insect_n2]"), true])
 	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
 	if Placed.is_lair(e):
@@ -256,10 +257,10 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 			elif thing.has("drop"):
 				game.net.request(Protocol.GATHER, [{"drop": thing.drop}])
 			else:
-				game.net.request(Protocol.PROP_TAKE, [thing.prop.cell, id])
+				game.net.request(Protocol.PROP_TAKE, [thing.prop.key, id])
 		"off":
-			game.net.request(Protocol.PIN_TAP, [thing.prop.cell, thing.pin])
+			game.net.request(Protocol.PIN_TAP, [thing.prop.key, thing.pin])
 		"feed", "light", "put_out":
-			game.net.request(Protocol.PROP_FIRE, [thing.prop.cell, what != "put_out"])
+			game.net.request(Protocol.PROP_FIRE, [thing.prop.key, what != "put_out"])
 		"apart":
-			game.net.request(Protocol.PROP_DESTROY, [thing.prop.cell])
+			game.net.request(Protocol.PROP_DESTROY, [thing.prop.key])

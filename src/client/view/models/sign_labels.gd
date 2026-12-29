@@ -22,6 +22,7 @@ const DeathWords := preload("res://src/client/common/death_words.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const BarkHang := preload("res://src/client/view/models/bark_hang.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
 const CELL := WorldData.CELL
 ## How far over the sign's top the panel's bottom stands (world units up the picture, as many at any tilt of the camera).
@@ -35,7 +36,7 @@ const SACK_READ := 8.0
 const LOOK_EVERY := 0.15
 
 var game
-## The panels of the signs written by their north-west cell: {"e": the record, "panel":
+## The panels of the signs written by what names them (Placed.key_at): {"e": the record, "panel":
 ## PanelContainer, "at": the middle of the sign's top, "mid": its middle (world)}.
 var signs := {}
 ## The layer the panels are on: the whole interface, under its other parts.
@@ -100,7 +101,7 @@ func _on_added(e: Dictionary) -> void:
 	_layer_made().add_child(panel)
 	var mid := Placed.center(e) + BarkHang.off_of(game.placed, e)
 	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL, mid.z)
-	signs[e.cell] = {"e": e, "panel": panel, "at": at, "mid": mid}
+	signs[e.key] = {"e": e, "panel": panel, "at": at, "mid": mid}
 
 
 ## Thing `e` known from afar was told in full (who died under a cross, what hangs on a trophy board; a sign's words were
@@ -116,24 +117,27 @@ func renew(e: Dictionary) -> void:
 	_on_added(e)
 
 
-## What trophy board `e` tells over it in the language in use: «Pike · 3.40 kg · angler»; "" for an empty
-## board or another thing.
+## What trophy board `e` tells over it in the language in use: «Pike · 3.40 kg · angler», of a beast's trophy its size;
+## "" for an empty board or another thing.
 static func trophy_text(e: Dictionary) -> String:
 	var on := Placed.trophy_of(e)
 	if on.is_empty():
 		return ""
 	var title := Lang.t(Items.title(on.fish))
+	if Specimens.of_beast(on.fish):
+		var line := Specimens.line(on.fish, Placed.trophy_line(on))
+		return title if line == "" else title + " · " + line
 	if on.angler == "":
 		return Lang.f("[trophy_weight]", [title, on.grams / 1000.0])
 	return Lang.f("[trophy_weight_by]", [title, on.grams / 1000.0, on.angler])
 
 
 func _on_removed(e: Dictionary) -> void:
-	var one: Dictionary = signs.get(e.cell, {})
+	var one: Dictionary = signs.get(e.key, {})
 	if one.is_empty():
 		return
 	one.panel.queue_free()
-	signs.erase(e.cell)
+	signs.erase(e.key)
 
 
 ## How many cells high sign `e` stands: the top of its solid boxes.

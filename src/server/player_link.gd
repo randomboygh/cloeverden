@@ -937,9 +937,10 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 	var cells := []
 	for cell: Vector3i in _cells:
 		if _sent.has(WorldData.chunk_key(cell.x, cell.z)):
-			# The material, and the form of a built block over it (WorldData.forms).
+			# The material, the form of a built block over it (WorldData.forms) and whose water it is (water_kind).
 			var w = session.world
-			cells.append([cell, w.get_cell(cell.x, cell.y, cell.z) | w.form_at(cell.x, cell.y, cell.z) << 8])
+			cells.append([cell, w.get_cell(cell.x, cell.y, cell.z) | w.form_at(cell.x, cell.y, cell.z) << 8 \
+				| w.water_kind(cell.x, cell.y, cell.z) << Protocol.KIND_SHIFT])
 	_cells.clear()
 	if not cells.is_empty():
 		out.append(_event(Protocol.CELLS, cells))
@@ -1044,13 +1045,13 @@ func _chunk(out: Array[PackedByteArray], key: Vector2i) -> void:
 ## afar since the last flush (_far_was).
 func _far_events(out: Array[PackedByteArray]) -> void:
 	for name: Array in _far_was:
-		var e: Dictionary = session.placed.named(name[1], name[0])
+		var e: Dictionary = session.placed.by_key(name[2], name[1])
 		var now: Variant = _far_record(e) if not e.is_empty() and _ours(e) else null
 		if now == _far_was[name]:
 			continue
 		if _far_was[name] != null:
 			_unknown(name)
-			out.append(_event(Protocol.PROP_GONE, name))
+			out.append(_event(Protocol.PROP_GONE, [name[2], name[1]]))
 		if now != null:
 			out.append(_event(Protocol.PROP, [_told_far(e)]))
 	_far_was.clear()
@@ -1067,9 +1068,9 @@ func _near_events(out: Array[PackedByteArray]) -> void:
 	for key: Vector2i in _came:
 		# What stood there when the client last held the chunk and is gone since.
 		for name: Array in _known.get(key, {}).keys():
-			if session.placed.named(name[1], name[0]).is_empty():
+			if session.placed.by_key(name[2], name[1]).is_empty():
 				_unknown(name)
-				out.append(_event(Protocol.PROP_GONE, name))
+				out.append(_event(Protocol.PROP_GONE, [name[2], name[1]]))
 		for e: Dictionary in session.placed.in_chunk(key):
 			if not _in_full(e):
 				_full_left.append(e)
@@ -1150,10 +1151,9 @@ func _plan_piece(out: Array[PackedByteArray], piece: Array) -> int:
 	return ceili(cells.size() / float(FULL_GHOSTS))
 
 
-## How thing or light `e` is known in `_known` and named by PROP_GONE: two things may share a north-west cell (a mat by
-## a door).
+## How thing or light `e` is known in `_known`: its north-west cell (its chunk), its item and what names it (Placed.key_at).
 static func _name_of(e: Dictionary) -> Array:
-	return [e.cell, e.item]
+	return [e.cell, e.item, e.key]
 
 
 static func _chunk_of(e: Dictionary) -> Vector2i:
@@ -1928,7 +1928,7 @@ func _on_removed(e: Dictionary) -> void:
 	# A light is known only in the chunks the client holds; that a stranger's thing is gone is told with its chunk.
 	if _near_thing(e):
 		_unknown(_name_of(e))
-		_push(Protocol.PROP_GONE, _name_of(e))
+		_push(Protocol.PROP_GONE, [e.key, e.item])
 	elif _ours(e) and not Placed.is_light(e) and not _far_was.has(_name_of(e)):
 		_far_was[_name_of(e)] = _far_record(e) if _known.get(_chunk_of(e), {}).has(_name_of(e)) else null
 	_fire_moved(e)
@@ -1936,12 +1936,12 @@ func _on_removed(e: Dictionary) -> void:
 
 func _on_lit(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_LIT, [e.cell, e.lit])
+		_push(Protocol.PROP_LIT, [e.key, e.lit])
 
 
 func _on_opened(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_OPENED, [e.cell, e.open])
+		_push(Protocol.PROP_OPENED, [e.key, e.open])
 
 
 ## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its
@@ -2151,25 +2151,25 @@ func _on_plan_thing(t: Dictionary, came: bool) -> void:
 	if came:
 		_push(Protocol.GHOST_THING, [Plans.thing_record(t)])
 	else:
-		_push(Protocol.GHOST_THING_GONE, [t.cell])
+		_push(Protocol.GHOST_THING_GONE, [t.key])
 
 
 func _on_fuel(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_FUEL, [e.cell, e.fuel, e.warm] if e.has("warm") else [e.cell, e.fuel])
+		_push(Protocol.PROP_FUEL, [e.key, e.fuel, e.warm] if e.has("warm") else [e.key, e.fuel])
 
 
 func _on_water(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_WATER, [e.cell, e.sap if Placed.is_cup(e) else e.water])
+		_push(Protocol.PROP_WATER, [e.key, e.sap if Placed.is_cup(e) else e.water])
 
 
 func _on_melt(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_MELT, [e.cell, e.melt])
+		_push(Protocol.PROP_MELT, [e.key, e.melt])
 
 
-## Listens to what thing `e` holds, if it stores; the cell names it (not the record:
+## Listens to what thing `e` holds, if it stores; its key names it (not the record:
 ## an inventory holding a callable to a record that holds it would never be freed).
 func _watch_chest(e: Dictionary) -> void:
 	if e.items != null and not e.items.changed.is_connected(_chest_call(e)):
@@ -2177,13 +2177,13 @@ func _watch_chest(e: Dictionary) -> void:
 
 
 func _chest_call(e: Dictionary) -> Callable:
-	return _on_chest.bind(e.cell)
+	return _on_chest.bind(e.key)
 
 
-func _on_chest(cell: Vector3i) -> void:
-	var e: Dictionary = session.placed.at(cell)
+func _on_chest(key: Vector3i) -> void:
+	var e: Dictionary = session.placed.by_key(key)
 	if not e.is_empty() and e.items != null and _near_thing(e):
-		_push(Protocol.CHEST, [cell, Placed.told_items(e)])
+		_push(Protocol.CHEST, [key, Placed.told_items(e)])
 
 
 func _on_born(a) -> void:

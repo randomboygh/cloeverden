@@ -62,7 +62,8 @@ extends RefCounted
 ## 41: a dash (DASH), a pack's howl (HOWL), a beast run upon a spear (SPITTED).
 ## 42: a cart drawn by a tame animal, and how full it is, in TAME; whether one drives in RIDE.
 ## 43: a tame bird warns of a beast (WARNED), and what it has in its beak in TAME.
-const VERSION := 43
+## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
+const VERSION := 44
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -651,7 +652,7 @@ const PLAN_CELLS := "plan_cells"
 const PLAN_HISTORY := "plan_history"
 ## A ghost thing of the blueprint was set or moved there: [Plans.thing_record].
 const GHOST_THING := "ghost_thing"
-## The ghost thing at a north-west cell went (built, moved, taken off): [cell].
+## A ghost thing went (built, moved, taken off): [its key, the first cell it fills].
 const GHOST_THING_GONE := "ghost_thing_gone"
 ## What a thing that stores holds changed: [cell, Inventory.to_dict()].
 const CHEST := "chest"
@@ -808,9 +809,10 @@ const FORGET := "forget"
 ## All that stands, floats and is claimed in these chunks is told by now: [key…], over a socket, once
 ## for each chunk that came. What the player's map remembered there of earlier visits gives way (Seen).
 const SEEN := "seen"
-## Cells of the world changed (dug, built, cut): [[cell, material | form << 8], …] (the
-## form of a built slope or stairs, WorldData.forms).
+## Cells of the world changed (dug, built, cut): [[cell, material | form << 8 | kind << KIND_SHIFT], …] (the
+## form of a built slope or stairs, WorldData.forms; the kind of water, WorldData.water_kind: an older client passes it over).
 const CELLS := "cells"
+const KIND_SHIFT := 13
 ## Grass cells cut short, a plant on them picked or crushed (WorldData.turf ""): [cell, …].
 const GRASS := "grass"
 ## A puffball breathed out its spores (ActionsGather.spores): [at].

@@ -242,6 +242,24 @@ GOATS = {
     ),
 }
 
+# The sow, the hog and the piglet: s, 1-3 the coat from light to dark, a, b, c its dark patches, w, W, V the white belt (w the tusks too), d the
+# bristles along the hog's back, C, c the head, x, y the ears, E, e the eye, o, O, n the snout, q the mouth, L, l, m the legs, H, G the
+# hooves, t the tail, u, U the teats, D, B the earth it throws up as it roots.
+PIGS = {
+    "pink": read(
+        "k=3b1f22 s=ffd3c4 1=f6b8a8 2=e09a8c 3=bd7770 a=f6b8a8 b=e09a8c c=bd7770 w=fff6e4 d=c98578 C=f8bfb0 c=dc9488 x=d5827a y=b9655f "
+        "E=ffffff e=160e10 o=f09a90 O=dd7f78 n=7a3438 q=b0605c L=e8a596 l=cb8278 m=a9665f H=6a4a48 G=513838 t=cf7c74 u=f0a096 U=cf8078 Z=8a3a40 D=5a3a28 B=8a5f3e"
+    ),
+}
+PIGS["spotted"] = dict(PIGS["pink"], **read("s=fbe3d6 1=f3cfc0 2=dcb0a2 3=b78a80 a=524a50 b=3f383f c=302a31 C=f5d2c4 c=d9aa9c x=4a4248 y=6b5257 L=ecc3b4 l=cc9d90 t=b06f68 d=5a4a4c"))
+PIGS["black"] = dict(PIGS["pink"], **read("k=100e12 s=5a525a 1=474149 2=39343c 3=2a262d a=474149 b=39343c c=2a262d d=242026 C=4d464f c=37323a x=332e36 y=6b4a50 "
+    "o=b08086 O=8f666e n=1a1216 q=6b464c L=3d3840 l=2f2a32 m=242027 H=1c191f G=151317 t=7d7480 u=7a5a60 U=644a50"))
+PIGS["ginger"] = dict(PIGS["pink"], **read("k=2a130d s=dc8a50 1=c4703a 2=a6582c 3=7f4022 a=c4703a b=a6582c c=7f4022 d=6b331c C=ca763e c=a1552a x=9a4e27 y=c07a62 "
+    "o=d99078 O=bd725e n=54241d q=7e3c2c L=b2622f l=8c4925 m=6d381d H=3b2420 G=2e1c1a t=7f4022 u=d08a70 U=b06c56"))
+PIGS["belted"] = dict(PIGS["black"], **read("w=f8efe4 W=ddd0c6 V=b3a59f"))
+PIGS["wild"] = dict(PIGS["pink"], **read("k=1b1311 s=96785f 1=7d6250 2=664e41 3=4b3932 a=7d6250 b=664e41 c=4b3932 d=33272a C=82664f c=5f493c x=57423a y=8a5f54 "
+    "o=b07c70 O=946258 n=3a2020 q=5a3634 L=54423a l=42332e m=332826 H=2a2224 G=211b1d t=3a2b28 u=a87c70 U=8a645a"))
+
 # The hen: B, b, h the breast and the neck, t, d the wing and the tail, R the comb, Y, y the beak and the legs, e the eye.
 HENS = {
     "wild": read("k=1e1610 B=7d5a38 b=5c3f28 d=43301f e=120c0a h=c9a04a R=d6402f t=2e2118 Y=eeb640 y=c08428"),
@@ -323,7 +341,7 @@ FISH = {
 }
 
 # The far legs are darker: what each letter turns into there.
-FAR = {"goat": {"L": "l", "l": "m", "2": "3", "b": "c", "H": "G"}, "wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
+FAR = {"pig": {"1": "2", "2": "3", "w": "W", "W": "V", "L": "l", "l": "m", "H": "G"}, "goat": {"L": "l", "l": "m", "2": "3", "b": "c", "H": "G"}, "wolf": {"m": "d", "l": "d", "d": "D", "w": "m", "W": "m", "o": "d"}, "cattle": {"1": "3", "2": "3", "3": "4", "L": "l", "l": "m", "H": "G", "s": "3"}, "sheep": {"L": "l", "l": "m", "F": "f"}, "bird": {"r": "R"}}
 # The same fur in the other colour of a spotted coat.
 PATCH = {"1": "a", "s": "a", "2": "b", "3": "c", "4": "d"}
 # How much of its colour a letter of the FLOCKS keeps: the outline and the eye all of it, the beak and the legs the most.
@@ -371,6 +389,8 @@ def of(name, breed):
         return day(LAMBS[breed])
     if kind in ("goat", "buck", "kid"):
         return day(GOATS[breed])
+    if kind in ("sow", "hog", "pigling"):
+        return day(PIGS[breed])
     if kind == "chick":
         return CHICK
     if kind in ("hen", "rooster"):

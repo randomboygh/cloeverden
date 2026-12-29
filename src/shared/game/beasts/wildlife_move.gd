@@ -349,8 +349,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		"hunt":
 			# One that fishes goes up to its prey step by step (WildlifeShore).
 			speed *= FISHING_PACE if spec.fishes and not a.flying else 1.0
-		"warn", "spent", "alert", "drink", "den", "sit", "freeze", "whistle", "peek":
-			# Stands its ground growling, or its jaws close; looks at who comes, or drinks.
+		"warn", "spent", "alert", "drink", "den", "sit", "freeze", "whistle", "peek", "root":
+			# Stands its ground growling, or its jaws close; looks at who comes, drinks, or roots.
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
 		speed = 0.0

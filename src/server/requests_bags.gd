@@ -55,7 +55,7 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 		Protocol.REDYE_THING:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and (args[1] == "" or Items.has(args[1])):
 				# Within a vat's reach (Workshop.placed_to_redye), not the hand's.
-				return workshop.redye_placed(session.placed.at(args[0]), Items.get_item(args[1]).id if args[1] != "" else "")
+				return workshop.redye_placed(session.placed.by_key(args[0]), Items.get_item(args[1]).id if args[1] != "" else "")
 		Protocol.BAG_PUT:
 			if args.size() == 4 and args[1] is int and args[3] is int:
 				var from = _bag(args[0])
@@ -165,7 +165,7 @@ func _out_of(where: Variant, n: int) -> int:
 ## Something went out of the bag named `where` (_bag): out of a stranger's chest it is a theft (_took).
 func _took_out(where: Variant) -> void:
 	if where is Vector3i:
-		_took(session.placed.at(where))
+		_took(session.placed.by_key(where))
 
 
 ## The bags what the player puts into bag `to`, named `where`, goes into, in turns (each the
@@ -175,7 +175,7 @@ func _took_out(where: Variant) -> void:
 ## room for, and only the rest goes on into the chests.
 func _turns(where: Variant, to, from) -> Array:
 	var beyond := _chests_beyond(where, from)
-	if beyond.is_empty() or Items.is_chest(session.placed.at(where).get("item", "")):
+	if beyond.is_empty() or Items.is_chest(session.placed.by_key(where).get("item", "")):
 		return [[to] + beyond]
 	return [[to], beyond]
 
@@ -186,7 +186,7 @@ func _turns(where: Variant, to, from) -> Array:
 func _chests_beyond(where: Variant, from) -> Array:
 	if not where is Vector3i:
 		return []
-	var at: Dictionary = session.placed.at(where)
+	var at: Dictionary = session.placed.by_key(where)
 	var skip = at.get("items") if not at.is_empty() else null
 	return _plain_chests().filter(func(c) -> bool: return c != from and c != skip)
 

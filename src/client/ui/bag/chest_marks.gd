@@ -25,6 +25,7 @@ const PixelView := preload("res://src/client/common/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const FoundGlow := preload("res://src/client/view/effects/found_glow.gd")
 const StoreSeek := preload("res://src/client/ui/bag/store_seek.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 ## How near the middle of a chest the player stands by it (world units), for how long before the pins come, how far they
 ## may shift meanwhile (world units), and how long the pins stay after they stood by it last.
@@ -148,7 +149,7 @@ func _process(delta: float) -> void:
 
 ## The search as typed while storage `e` is lit by it, for the bag opened at `e` to go on with it; "" for any other.
 func sought_in(e: Dictionary) -> String:
-	var p: Dictionary = _pins.get(e.get("cell"), {})
+	var p: Dictionary = _pins.get(Placed.key_of(e), {})
 	return seek.typed if seek.on() and not p.is_empty() and p.wanted and p.seen and is_same(p.e, e) else ""
 
 
@@ -202,11 +203,11 @@ func _ease(delta: float) -> void:
 	if gone:
 		for p: Dictionary in _order:
 			if not p.wanted and p.alpha <= 0.0:
-				_put_out(p.e.cell)
+				_put_out(Placed.key_of(p.e))
 		_order = _order.filter(func(p: Dictionary) -> bool: return p.wanted or p.alpha > 0.0)
 		_pins = {}
 		for p: Dictionary in _order:
-			_pins[p.e.cell] = p
+			_pins[Placed.key_of(p.e)] = p
 
 
 ## The chests that show what they hold at `now`: those on the screen with the bag open or while something is searched for,
@@ -274,12 +275,12 @@ func _take(chests: Array) -> void:
 			_pins[cell].wanted = false
 	var same := true
 	for e: Dictionary in chests:
-		var p: Dictionary = _pins.get(e.cell, {})
+		var p: Dictionary = _pins.get(Placed.key_of(e), {})
 		if p.is_empty():
 			p = {"e": {}, "turn": 0, "at": Vector3.ZERO, "wanted": true, "picture": null, "many": 0, "clear": false, "asked": 0,
 				"view": Vector4.INF, "seen": false, "floor": 0, "alpha": 0.0, "spot": Vector2.ZERO, "off": Vector2.ZERO,
 				"to": Vector2.ZERO}
-			_pins[e.cell] = p
+			_pins[Placed.key_of(e)] = p
 			_order.append(p)
 		p.wanted = true
 		if not is_same(p.e, e) or p.turn != e.get("turn", 0):
@@ -287,7 +288,7 @@ func _take(chests: Array) -> void:
 			p.turn = e.get("turn", 0)
 			p.at = _lid_of(e)
 			p.view = Vector4.INF
-		same = was.erase(e.cell) and same
+		same = was.erase(Placed.key_of(e)) and same
 	if seek.on():
 		for cell: Variant in was:
 			_put_out(cell)
@@ -371,7 +372,7 @@ func _look(p: Dictionary, now: int) -> void:
 	if seen and (seek.on() or held_glow):
 		_light(p)
 	elif seek.on():
-		_put_out(p.e.cell)
+		_put_out(Placed.key_of(p.e))
 
 
 ## The cell storage `e` stands on (a boat: the one its middle is in).
@@ -398,7 +399,7 @@ func _light(p: Dictionary) -> void:
 	if glow == null:
 		glow = FoundGlow.new()
 		game.world_root.add_child(glow)
-	glow.put(p.e.cell, drawn[0], drawn[1], not p.clear, drawn[2] if boat else 0, boat)
+	glow.put(Placed.key_of(p.e), drawn[0], drawn[1], not p.clear, drawn[2] if boat else 0, boat)
 
 
 func _put_out(cell: Variant) -> void:

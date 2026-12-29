@@ -14,7 +14,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   into walls) ← `placed_fires.gd` (fires and fuel, rain, rain catchers, melting, spoiling, `step`) ←
   `placed.gd` (doors, bells — `ring`: a touch where the land lets one open doors, not again within `BELL_GAP`, told by
   `rang` to the server, which tells the players within the item's `bell_reach` which `bell_sound` it is — signs, crosses, beds, seats).
-- The index (`placed_store.gd`, GAME-2): the north-west cell → its things (`at`, `light_at`), the chunk of
+- The index (`placed_store.gd`, GAME-2): what names a thing → it (`by_key`), the
+  north-west cell → its things (`cornered`, `at`, `light_at`), the chunk of
   `INDEX_CHUNK` cells → its things (`near(lo, hi)`: those whose square may cover the columns, by `widest`), and
   the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), of the lights those
   that keep beasts off and that warm (`scarers`, `heaters`), and
@@ -24,6 +25,11 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `stations_near`, `_shut_door_on`, `_in_open_door`, `Warmth.fire_heat`, the traps' step, `Decay._wear_things`,
   `Character.find_respawns`) look only at those, not over every thing of the world; `things` keeps its order. The character asks `seat_near`, `burning` (and the hot ground and pricking plants) only when its body enters another cell, after a bump (`Body.bumped`) or every `SPOT_EVERY` (0.1 s), not each frame. A thing is never moved in place (a move is a remove and a
   `put`), so the index needs no other hook; `tests/unit/hands/placed_index_test.gd` compares it with a look over all.
+- What names a thing is its `key` (`key_at`): the first cell it fills, shut. Not its `cell`: a thing wider than deep stands
+  on the far side of its square in two of its turns, so a mat by a double door, or two benches back to back, share a
+  north-west `cell`, while no two things fill one cell. Requests, events, windows and the client's nodes go by `key`
+  (`by_key`; `key_of` for a store that may be a boat's or a bag's); `cell` says where the thing is drawn and begins. `at` takes a
+  `key` first, then a north-west cell: for the rules that only ask what is there. A ghost thing has a `key` too.
 - `src/shared/game/placed/placed.gd` — things on cells by the item's class `prop` and its flags (below):
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
   stations whose claim gives it «chests»), `stores_near` (the things that store within a reach, nearest first, with
@@ -223,7 +229,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`trophy_action`: "hang", "lighter", "look", ""); an empty hand opens its card; the board's own card takes it off (`PIN_TAP`
   [cell, 0]); taken down, the board gives its fish back apart. `src/client/view/models/trophy_board.gd` mounts the fish seen from the side on the shield
   (`tools/art/voxels/voxel_art.gd` `trophy_board`), its rim and plate of the metal of the trophy's grade, in the colours of its own model; `SignLabels` tells its fish, weight and
-  angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
+  angler over it like a sign's words. A trophy of a beast (`Specimens.of_beast`) hangs there too, "<item id>|<size>|<who found it>" or "<item id>|0|" an
+  ordinary one: a larger one of its kind takes its place, another kind's always does; its own model for the board, `<model>_mounted`
+  (`tools/art/voxels/voxel_trophy_art.gd`), is stood up over the plate. A case or a frame for insects takes them as well (`Specimens.pinned`). Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
 - Mirrors (the bundle `tools/mirrors`: bronze, an oval, and silver from two bars by a smith, glass from glass and planks,
   all at the workbench; user's picks 1А 2Б 3Г 4Б 5А, 2026-12-20) — an item with `mirror` [left, bottom, width, height] of
   its glass in the model's voxels on its front face (`mirror_round` an oval, `mirror_tint` what the glass tints), hung

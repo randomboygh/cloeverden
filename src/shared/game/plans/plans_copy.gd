@@ -64,7 +64,7 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 		return not cs.is_empty()
 	if placed != null:
 		for e: Dictionary in placed.near(Vector2i(lo.x, lo.z), Vector2i(hi.x, hi.z)):
-			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_lair(e) or Placed.is_card(e) or Placed.is_pit(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
+			if Placed.is_light(e) or Placed.is_grave(e) or Placed.is_lair(e) or Placed.is_wreck(e) or Placed.is_card(e) or Placed.is_pit(e) or Placed.is_fire(e) and not Placed.is_hearth(e) \
 					or Items.get_item(e.item).get("prop", "none") == "none":
 				continue
 			# A door standing open is solid nowhere: it is taken by the cells it fills shut.
@@ -73,8 +73,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				if inside.call([e.cell]) and not blocks.has(e.cell):
 					blocks[e.cell] = [e.item, 0]
 				continue
-			if inside.call(mine) and not cells_of.has(e.cell):
-				cells_of[e.cell] = true
+			if inside.call(mine) and not cells_of.has(e.key):
+				cells_of[e.key] = true
 				things.append([e.item, e.cell, int(e.get("turn", 0)), mine])
 		# The lights, as ghost lights hung as they hang.
 		for e: Dictionary in placed.lights:
@@ -83,8 +83,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				things.append([e.item, e.cell, int(e.get("turn", 0)), [e.cell], Placed.hang_of(e)])
 	if ghosts != null:
 		for t: Dictionary in ghosts.things:
-			if inside.call(t.cells) and not cells_of.has(t.cell):
-				cells_of[t.cell] = true
+			if inside.call(t.cells) and not cells_of.has(t.key):
+				cells_of[t.key] = true
 				things.append([t.item, t.cell, int(t.turn), t.cells, int(t.get("hang", 0))])
 	if blocks.size() > COPY_BLOCKS or things.size() > MAX_THINGS:
 		return {"big": true}

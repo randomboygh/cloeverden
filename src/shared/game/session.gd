@@ -20,6 +20,7 @@ const Wildfire := preload("res://src/shared/game/nature/wildfire.gd")
 const Meteorites := preload("res://src/shared/game/nature/meteorites.gd")
 const Eclipses := preload("res://src/shared/game/nature/eclipses.gd")
 const Camps := preload("res://src/shared/game/placed/camps.gd")
+const Wrecks := preload("res://src/shared/game/placed/wrecks.gd")
 const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
 const Teams := preload("res://src/shared/game/people/teams.gd")
 const Territory := preload("res://src/shared/game/people/territory.gd")
@@ -44,6 +45,7 @@ const Taps := preload("res://src/shared/game/placed/taps.gd")
 const Balls := preload("res://src/shared/game/placed/balls.gd")
 const Yard := preload("res://src/shared/game/beasts/yard.gd")
 const Companions := preload("res://src/shared/game/beasts/companions.gd")
+const Rooting := preload("res://src/shared/game/beasts/rooting.gd")
 const BeastWays := preload("res://src/shared/game/beasts/beast_ways.gd")
 const Wasps := preload("res://src/shared/game/beasts/wasps.gd")
 const Sacks := preload("res://src/shared/game/placed/sacks.gd")
@@ -131,6 +133,8 @@ var meteorites := Meteorites.new()
 var eclipses := Eclipses.new()
 ## The camps a traveller left, far out and once in a long while.
 var camps := Camps.new()
+## The sunken boats with a chest, as far out and as seldom.
+var wrecks := Wrecks.new()
 var wildlife: Wildlife
 ## The fishing lines cast (Fishing).
 var fishing := Fishing.new()
@@ -180,6 +184,8 @@ var balls := Balls.new()
 var yard := Yard.new()
 ## The tame birds that keep their owners company: what they bring, warn of, how they heal.
 var companions := Companions.new()
+## The pigs that root the ground.
+var rooting := Rooting.new()
 ## The ways the wild beasts came by, for the trails hunters read (BeastWays).
 var ways := BeastWays.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
@@ -359,6 +365,11 @@ func _init(w, g, c: Clock, r, p) -> void:
 	companions.wildlife = wildlife
 	companions.yard = yard
 	companions.dropped.connect(actions.drops_changed.emit)
+	rooting.world = world
+	rooting.clock = clock
+	rooting.wildlife = wildlife
+	rooting.actions = actions
+	rooting.dropped.connect(actions.drops_changed.emit)
 	wildlife.wounded.connect(companions.wounded)
 	wildlife.barked.connect(companions.warned.emit)
 	wildlife.laid.connect(actions.drops_changed.emit)
@@ -390,6 +401,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	meteorites.setup(self)
 	eclipses.setup(self)
 	camps.setup(self)
+	wrecks.setup(self)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
@@ -442,6 +454,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"meteorites": meteorites.to_saved(),
 		"eclipses": eclipses.to_saved(),
 		"camps": camps.to_saved(),
+		"wrecks": wrecks.to_saved(),
 	}
 	var start: Array = gen.start_to_saved()
 	if not start.is_empty():
@@ -501,6 +514,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 	meteorites.from_saved(meta.get("meteorites"))
 	eclipses.from_saved(meta.get("eclipses"))
 	camps.from_saved(meta.get("camps"))
+	wrecks.from_saved(meta.get("wrecks"))
 	world.lights_from_list(meta.get("nature"))
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)
@@ -766,7 +780,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the pigs root the ground (Rooting.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
@@ -787,6 +801,7 @@ func step_things(delta: float) -> void:
 	taps.step(d)
 	yard.step(d)
 	companions.step(d)
+	rooting.step(d)
 	wasps.step(d, players)
 	actions.step_boats(d, players)
 	fishing.step(d)
@@ -859,11 +874,13 @@ func step_wildlife(delta: float) -> void:
 
 ## The wind around the players, one of them a tick (Storms.step_around), the bottles players sent by sea
 ## washed up in a storm now and then (SeaPost.step), and what falls from the sky (Meteorites.step)
-## and the eclipses (Eclipses.step), and the camp a traveller left, laid once in a long while far out (Camps.step).
+## and the eclipses (Eclipses.step), and the camp a traveller left, laid once in a long while far out (Camps.step), and the
+## sunken boat (Wrecks.step).
 func step_storms(delta: float) -> void:
 	meteorites.step(delta)
 	eclipses.step(delta)
 	camps.step(delta)
+	wrecks.step(delta)
 	var around: Array = []
 	for who in players:
 		around.append(who.position)

@@ -48,8 +48,8 @@ func add(e: Dictionary, node: MeshInstance3D) -> bool:
 	if met:
 		b.merge({"at": _gone.ball.at, "basis": _gone.ball.basis, "roll": _gone.ball.roll}, true)
 		_gone = {}
-		_moving[e.cell] = true
-	_balls[e.cell] = b
+		_moving[e.key] = true
+	_balls[e.key] = b
 	_place(b)
 	return met
 

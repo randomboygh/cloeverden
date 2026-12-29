@@ -482,6 +482,9 @@ const SCHEMAS := {
 		# sight (a burrow), else on it (a deer's bed). While snow lies it is drawn as `<model>_snow` where there is such a model.
 		"lair": {"type": "bool", "default": false},
 		"lair_inside": {"type": "bool", "default": false},
+		# A boat that sank long ago (Wrecks): it lies on the bed under the water where the world laid it, nobody carries,
+		# moves or uses it; bubbles come up over it now and then (WreckBubbles).
+		"wreck": {"type": "bool", "default": false},
 		# A home that is a web: the share of the pace left to who walks through it (0: it holds nobody), and what it is cut into with
 		# a knife, lived in or not, how many; a fire in the hands burns it.
 		"web": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -1164,6 +1167,15 @@ const SCHEMAS := {
 		# body leaves (a carcass to butcher).
 		"health": {"type": "int", "min": 0, "default": 0},
 		"carcass": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "hunt"},
+		# The trophy of the grown wild beast (content/animals/trophies), beside its body in about one killing of three
+		# (ActionsFight._leave_trophy), and what a wild one loses by itself on its land, by its home where it `guards_den`, where
+		# nobody sees: one in `casts_days`, in spring alone if it `casts_in_spring` (WildlifeHomes._cast). `trophy_breed`: which of
+		# its `breeds` has them, "" any.
+		"trophy": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "hunt"},
+		"trophy_breed": {"type": "string", "default": ""},
+		"casts": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},
+		"casts_days": {"type": "float", "min": 0.5, "default": 10.0},
+		"casts_in_spring": {"type": "bool", "default": false},
 		# Attacks (Wildlife._fights): the health a bite takes from a person (0: it never goes
 		# for the people). One that does not fear people keeps its ground and fights back
 		# when hit; a meat eater hunts a person when hungry and its flock is strong enough. A `patient` one lets those
@@ -1241,8 +1253,19 @@ const SCHEMAS := {
 		"fetches": {"type": "float", "min": 0.0, "default": 0.0},
 		"sits_up": {"type": "int", "min": 0, "default": 0},
 		"fetching": {"type": "int", "min": 0, "default": 0},
+		# A tame one that roots the ground (Rooting): what it digs up, one of `roots` by their `share`, those marked `wood` only under
+		# trees and those with `seasons` only in them, about every `roots_days` days where it stays and five times as often when it
+		# is led through a wood; never in winter. `root`: the last frames of its picture, its snout in the ground.
+		"roots": {"type": "entries", "default": [], "fields": {
+			"item": {"type": "ref:items", "soft": true, "rel": "drops", "via": "root"},
+			"share": {"type": "float", "min": 0.0, "default": 1.0},
+			"wood": {"type": "bool", "default": false},
+			"seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
+		}},
+		"roots_days": {"type": "float", "min": 0.05, "default": 1.0},
+		"root": {"type": "int", "min": 0, "default": 0},
 		# One of a wild family's young taken up by its home or its mother becomes a tame one of this species, of the breeds
-		# that end in its own one's; the family goes for who took it.
+		# that end in its own one's (the first one, where the wild have no breeds); the family goes for who took it.
 		"raised": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into", "via": "grow"},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
@@ -1296,7 +1319,11 @@ const SCHEMAS := {
 		"clutch": {"type": "int", "min": 0, "max": 12, "default": 0},
 		# Its young born alive (0: none so): with its `mate` in the yard it bears one of its `young` every `bears_days` well
 		# kept days, in spring, or in any season when it slept the last night under a roof (Yard, `roost: fold`).
+		# `bears`: how many at once, from and to. `mixes`: how often a young one, born or hatched, is of any of the `breeds`, not of a
+		# parent's.
 		"bears_days": {"type": "float", "min": 0.0, "default": 0.0},
+		"bears": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 8, "default": [1, 1]},
+		"mixes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		"broods_days": {"type": "float", "min": 0.1, "default": 2.0},
 		"mate": {"type": "ref:creatures", "soft": true, "default": "", "rel": "mates_with"},
 		"young": {"type": "ref:creatures", "soft": true, "default": "", "rel": "bears", "via": "hatch"},
@@ -1782,7 +1809,12 @@ const SCHEMAS := {
 	# dropped there. Its chest holds `loot_count` [least, most] of the kinds of `loot`, each up to so many. The `note` (an item
 	# that is written on) says one of `notes`, signed `author` (keys): it hangs before cell `note_at` [east, up, south], else on
 	# a trunk near by, else lies in the chest.
+	# One with `water` (the kinds of water it lies in) is a sunken boat (Wrecks): it takes a level bed under `deep`
+	# [least, most] cells of water, whatever the land, turned any way; its `size` is a square, its `things` lie in it in
+	# their order (the boat, then the chest in or by it), and what the chest holds is its item's own `loot`.
 	"camps": {
+		"water": {"type": "list", "of": "enum", "values": ["sea", "lake"], "default": []},
+		"deep": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 12, "default": [3, 6]},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"far": {"type": "int", "min": 0, "max": 100000, "default": 5000},
 		"rest": {"type": "float", "min": 0.0, "max": 100.0, "default": 4.0},
@@ -1818,10 +1850,12 @@ const SCHEMAS := {
 	# any). The first deed of a day gives all its parts, the next ones one each, no more than `most` a day. A card none of
 	# whose ways is left (the bundle of its beast is off) is not in the album. A card with `of` in place of `ways` is what
 	# that thing of a collection looks like (Cards.COLLECTIONS): nothing is put together, the thing itself is the card;
+	# `sign` is a sign other than its shelf's (the antlers of a beast's trophy beside the fish);
 	# `gloss` and `sheen` are how it shines and how its colours change as the card turns.
 	"cards": {
 		"category": {"type": "enum", "values": ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew",
 			"trophy", "insect", "curio"]},
+		"sign": {"type": "enum", "values": ["", "hunt"], "default": ""},
 		"order": {"type": "int", "min": 0, "default": 100},
 		"of": {"type": "ref:items", "soft": true, "default": "", "rel": "earned_by"},
 		"size": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
@@ -2363,7 +2397,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

@@ -6,10 +6,10 @@ Status: ACTIVE (decision 253, 2026-12-22).
 a road, a building, a dish, a find, company. Its parts are got for meeting or doing the thing itself, four parts make the
 card's sketch, three equal cards of a grade make one of the next, up to the fifth: sketch, copper, silver, gold, gem
 (4, 12, 36, 108, 324 parts). The cards give nothing but their looks: no number of the game depends on them. The things one
-collects, the trophy fish, the insects, the curios and gems, are cards themselves («Collections»).
+collects, the trophy fish and those of the beasts, the insects, the curios and gems, are cards themselves («Collections»).
 
 **Files**
-- `content/*/data/cards.yaml` (the game's 134 in `content/core/data/`) — the records, kind `cards`, additive; the fields
+- `content/*/data/cards.yaml` (the game's 176 in `content/core/data/`) — the records, kind `cards`, additive; the fields
   are told in `src/shared/content/content_schema.gd`. `content/core/cards/<id>.png` — their pictures.
 - `src/shared/content/cards.gd` — the registry: `ALL`, `BY_ID`, `SHELVES`, `WAYS` (deed → what with → cards), the ten shelves
   `CATEGORIES`, the five `GRADES`, `PARTS` 4 and `SAME` 3. A card none of whose ways is left (its beast's bundle is off) is
@@ -29,7 +29,7 @@ collects, the trophy fish, the insects, the curios and gems, are cards themselve
   points: wall, bag, message), `src/client/view/models/card_model.gd` (a card on a wall).
 - `tools/art/cards/` — the sources of the frames and the pictures ([its README](../../tools/art/cards/README.md)).
 
-**Collections.** 42 things are cards by themselves: 15 trophy fish, 10 insects, 17 curios (finds and gems), on the shelves
+**Collections.** 55 things are cards by themselves: 28 trophies (15 fish, 13 of beasts), 10 insects, 17 curios (finds and gems), on the shelves
 `Cards.COLLECTIONS` after the album's ten. The record of such a card has `of`, the item it is of, stands in `data/cards.yaml` of that
 item's bundle and has no ways: nothing is put together, the thing itself is the card. It is in `Cards.OF` and `Cards.KEPT`, not
 in `ALL`, so the album, the card as a thing and `album_kit` know nothing of it.
@@ -38,6 +38,10 @@ in `ALL`, so the album, the card as a thing and `album_kit` know nothing of it.
   copper, silver, gold or gem by how far past it is (`FROM`; a gem is some one in a hundred). It comes apart from the others with the text
   `<size>|<who found it>`, as a trophy fish does; any other is a sketch and lies in its stack. Measured is what a net catches, what is dug up, lies on
   the shore, is moulted, the pearl of a mussel, the things of a found chest (`come`, `fine_of`, `lay`), of a heap no more than `MEASURED`.
+- **The trophies of beasts** (`content/animals/trophies/`, `Specimens.of_beast`; the user's picks 1А, 2А, 3А, 2026-12-28): horns, tusks, a claw, a
+  fang, a skull, a lock of a mane, plumes, a slough. A grown wild beast leaves its kind's `trophy` by its body in about one killing of three; some are
+  found in peace, cast on its land ([wildlife/data.md](wildlife/data.md) «Trophies»). They stand on the shelf of the trophies after the fish and carry a sign
+  of their own, antlers (`sign: hunt`, `Cards.sign_of`). Any of them, an ordinary one too, hangs on a trophy board and in a case for insects.
 - **Whose it is.** On the ground, in a found chest, in a mussel a fine one has no name yet (`<size>|`). Whoever has it in the bag first gives it theirs, and the
   book keeps the size if it is the largest of its kind they got (`Workshop._name_finds`, `Knowledge.records`). Given or traded it stays that finder's.
 - **Spent** are the ordinary ones first, then the least fine (`Inventory.remove`); a fine gem is not laid as a block, the wall would forget its size.

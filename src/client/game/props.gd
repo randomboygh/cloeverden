@@ -375,7 +375,7 @@ func recontour() -> void:
 		return here.distance_squared_to(a.cell) < here.distance_squared_to(b.cell))
 	_renewed.append_array(things)
 	for e: Dictionary in game.placed.lights:
-		var node: Node = _nodes.get(e.cell)
+		var node: Node = _nodes.get(e.key)
 		if node is MeshInstance3D and not node.has_meta("thing"):
 			node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
 	for rec: Dictionary in _fires.values():
@@ -512,7 +512,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 func _on_added(e: Dictionary, still := false) -> void:
 	# What comes with its land and a home a beast laid out of sight wait their turn (_follow_renewed).
 	if not still and game.ready_to_play and (game.placed.still or Placed.is_lair(e)) and not Placed.is_light(e):
-		_undrawn[[e.cell, e.item]] = true
+		_undrawn[[e.key, e.item]] = true
 		_renewed.append(e)
 		return
 	_note_hung(e)
@@ -523,7 +523,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	if Placed.is_fire(e):
 		_add_fire(e)
 		if not e.lit:
-			game.effects.put_out(_fires[e.cell])
+			game.effects.put_out(_fires[e.key])
 		_heat_later()
 		cooking.add(e)
 		if not Placed.is_hearth(e):
@@ -550,7 +550,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_dress(node, model)
 	fit(node)
 	game.world_root.add_child(node)
-	_nodes[e.cell] = node
+	_nodes[e.key] = node
 	_add_top_lamps(e)
 	_watch_held(e)
 	if Placed.is_vane(e):
@@ -560,7 +560,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e) or Placed.is_clock(e):
 		decor.add(e, node)
 	if Placed.lets_light(e):
-		game.effects.add_window(e.cell, node, model)
+		game.effects.add_window(e.key, node, model)
 	if Placed.is_greenhouse(e):
 		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
@@ -576,8 +576,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 ## The contact shadow thing `e` throws on the floor by the model it is drawn with now (VoxelShade.floor_of); {} for one not
 ## drawn, drawn otherwise or that stands on no floor.
 func shade_of(e: Dictionary) -> Dictionary:
-	var node: Node = _nodes.get(e.cell)
-	# Two things may share a north-west cell (a mat by a door): only its own node.
+	var node: Node = _nodes.get(e.key)
 	if node == null or node.get_meta("thing", "") != e.item or not node.has_meta("cut_model"):
 		return {}
 	var model = node.get_meta("cut_model")
@@ -605,7 +604,7 @@ func _follow_days() -> void:
 		_wear_queue.assign(game.placed.things)
 	for i in mini(WEAR_LOOKS, _wear_queue.size()):
 		var e: Dictionary = _wear_queue.pop_back()
-		var node: Node = _nodes.get(e.cell)
+		var node: Node = _nodes.get(e.key)
 		if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
 			_show_age(e, node)
 
@@ -630,7 +629,7 @@ func _add_rope(e: Dictionary, still: bool) -> void:
 	_dress(node, model)
 	fit(node)
 	game.world_root.add_child(node)
-	_nodes[e.cell] = node
+	_nodes[e.key] = node
 	_cut_model(node, e, model)
 	if not still and game.ready_to_play and not game.placed.still:
 		game.sound.play("hit_stone", (Vector3(e.cell) + Vector3(0.5, int(e.rope), 0.5)) * CELL)
@@ -642,7 +641,7 @@ func _add_rope(e: Dictionary, still: bool) -> void:
 ## set down in water (Placed.IN_WATER, a fish trap) the copy marked low (Main.low_mat), as the
 ## boats: the player's reflection, drawn with no depth test, keeps off it by that mark only.
 func _material_of(id: String) -> Material:
-	return game.low_mat if Placed.rest_of(id) == Placed.IN_WATER else game.world_mat
+	return game.low_mat if Placed.rest_of(id) == Placed.IN_WATER or Items.get_item(id).get("wreck", false) else game.world_mat
 
 
 ## The columns thing `e` stands on.
@@ -655,7 +654,7 @@ func _stands_on(e: Dictionary) -> Rect2i:
 func _things_on(lo: Vector2i, hi: Vector2i) -> Array:
 	var out := []
 	for e: Dictionary in game.placed.near(lo, hi):
-		if _nodes.has(e.cell):
+		if _nodes.has(e.key):
 			out.append(_stands_on(e))
 	return out
 
@@ -737,7 +736,7 @@ func _follow_heat() -> void:
 			show_drops(key, true)
 	while not _redress_queue.is_empty() and Time.get_ticks_usec() - t0 < REDRESS_US:
 		var e: Dictionary = _redress_queue.pop_back()
-		var node: Node = _nodes.get(e.cell)
+		var node: Node = _nodes.get(e.key)
 		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("casts") or not node.has_meta("cut_model"):
 			continue
 		var model = node.get_meta("cut_model")
@@ -772,15 +771,14 @@ func _follow_renewed() -> void:
 func _renew(e: Dictionary, till: int) -> bool:
 	if not game.placed.stands(e):
 		return true
-	var first := _undrawn.has([e.cell, e.item])
+	var first := _undrawn.has([e.key, e.item])
 	var node: Node = null
 	if not first:
-		if _fires.has(e.cell):
-			if (_fires[e.cell].fire != null) != e.lit:
+		if _fires.has(e.key):
+			if (_fires[e.key].fire != null) != e.lit:
 				_on_lit_changed(e)
 			_on_fuel_changed(e)
-		node = _nodes.get(e.cell)
-		# Two things may share a north-west cell (a mat by a door): only its own node.
+		node = _nodes.get(e.key)
 		if node == null or node.get_meta("thing", e.item) != e.item:
 			return true
 	if _has_model(e) if first else node.has_meta("cut_model"):
@@ -801,7 +799,7 @@ func _renew(e: Dictionary, till: int) -> bool:
 	if till >= 0 and Time.get_ticks_usec() > till:
 		return false
 	if first:
-		_undrawn.erase([e.cell, e.item])
+		_undrawn.erase([e.key, e.item])
 	else:
 		_on_removed(e)
 		_gone.erase(e.cell)
@@ -817,10 +815,10 @@ static func _has_model(e: Dictionary) -> bool:
 ## What draws thing `e` as a model of voxels: [its MeshInstance3D, the VoxelModel]; [] for one drawn another way (a light,
 ## a picture) or not drawn yet.
 func model_drawn(e: Dictionary) -> Array:
-	var node: Node = _nodes.get(e.cell)
+	var node: Node = _nodes.get(e.key)
 	if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
 		return [node, node.get_meta("cut_model")]
-	var fire: Dictionary = _fires.get(e.cell, {})
+	var fire: Dictionary = _fires.get(e.key, {})
 	return [fire.model, _model_of(e, 0)] if fire.get("model") != null else []
 
 
@@ -852,7 +850,7 @@ func _recut(cut: int) -> void:
 	var was := _cut_at
 	_cut_at = cut
 	for e: Dictionary in game.placed.things:
-		var node: Node = _nodes.get(e.cell)
+		var node: Node = _nodes.get(e.key)
 		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("cut_rows"):
 			continue
 		if e.cell.y >= maxi(was, cut):
@@ -983,15 +981,15 @@ static func _held_look(e: Dictionary) -> Array:
 func _watch_held(e: Dictionary) -> void:
 	if e.get("items") == null or not (Yard.is_feeder(e) or int(Items.get_item(e.item).get("fill_models", 0)) > 0):
 		return
-	_held_looks[e.cell] = _held_look(e)
-	var tell := _on_held.bind(e.cell)
+	_held_looks[e.key] = _held_look(e)
+	var tell := _on_held.bind(e.key)
 	if not e.items.changed.is_connected(tell):
 		e.items.changed.connect(tell)
 
 
 func _on_held(cell: Vector3i) -> void:
-	var e: Dictionary = game.placed.at(cell)
-	if not e.is_empty() and _nodes.has(e.cell) and _held_looks.has(e.cell) and _held_looks[e.cell] != _held_look(e):
+	var e: Dictionary = game.placed.by_key(cell)
+	if not e.is_empty() and _nodes.has(e.key) and _held_looks.has(e.key) and _held_looks[e.key] != _held_look(e):
 		_on_opened(e)
 
 
@@ -1080,9 +1078,9 @@ static func _with_top(m, kind: String, top: Array):
 
 ## The candles lit on table `e`'s top: a flame and a light over each (Effects.add_lamp), as a candle set down.
 func _add_top_lamps(e: Dictionary) -> void:
-	for rec: Dictionary in _top_lamps.get(e.cell, []):
+	for rec: Dictionary in _top_lamps.get(e.key, []):
 		game.effects.remove_lamp(rec)
-	_top_lamps.erase(e.cell)
+	_top_lamps.erase(e.key)
 	var recs: Array = []
 	for slot in Placed.top_slots(e):
 		if not Placed.top_lit(e, slot):
@@ -1096,12 +1094,12 @@ func _add_top_lamps(e: Dictionary) -> void:
 		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
 		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0)), {}, Placed.top_thing(e, slot)))
 	if not recs.is_empty():
-		_top_lamps[e.cell] = recs
+		_top_lamps[e.key] = recs
 
 
 ## Carries the candles lit on table `e` by `by` from where they stand (it is dragged), back with a zero `by`.
 func _shift_top_lamps(e: Dictionary, by: Vector3) -> void:
-	for rec: Dictionary in _top_lamps.get(e.cell, []):
+	for rec: Dictionary in _top_lamps.get(e.key, []):
 		game.effects.shift_lamp(rec, by)
 
 
@@ -1163,8 +1161,8 @@ func _add_sprite(e: Dictionary, still: bool) -> void:
 	node.material_override = _sprite_look(item, tex, sprite_view(e.get("turn", 0)), Placed.melt_stage(e))
 	fit(node)
 	game.world_root.add_child(node)
-	_nodes[e.cell] = node
-	_sprite_things[e.cell] = e
+	_nodes[e.key] = node
+	_sprite_things[e.key] = e
 	if not still:
 		_arrive(e, node)
 
@@ -1257,7 +1255,7 @@ func _add_vane(e: Dictionary, node: MeshInstance3D) -> void:
 	arrow.set_meta("own_box", true)
 	arrow.custom_aabb = VANE_BOX
 	node.add_child(arrow)
-	_vanes[e.cell] = arrow
+	_vanes[e.key] = arrow
 	_turn_vanes()
 
 
@@ -1280,7 +1278,7 @@ func _water_step(e: Dictionary) -> int:
 	if not Placed.is_catcher(e):
 		return 0
 	var step := ceili(Placed.water_share(e) * WATER_STEPS)
-	_water_steps[e.cell] = step
+	_water_steps[e.key] = step
 	return step
 
 
@@ -1288,10 +1286,10 @@ func _water_step(e: Dictionary) -> int:
 ## portion of sap run in or taken.
 func _on_water_changed(e: Dictionary) -> void:
 	if Placed.is_cup(e):
-		if _nodes.has(e.cell):
+		if _nodes.has(e.key):
 			_on_opened(e)
 		return
-	if _nodes.has(e.cell) and _water_steps.get(e.cell, 0) != ceili(Placed.water_share(e) * WATER_STEPS):
+	if _nodes.has(e.key) and _water_steps.get(e.key, 0) != ceili(Placed.water_share(e) * WATER_STEPS):
 		_on_opened(e)
 
 
@@ -1383,24 +1381,24 @@ static func _basin(m) -> Array:
 
 ## Door `e` swung, or fence `e` joins its neighbours anew: drawn anew.
 func _on_opened(e: Dictionary) -> void:
-	if _undrawn.has([e.cell, e.item]):
+	if _undrawn.has([e.key, e.item]):
 		return
-	if _nodes.has(e.cell):
-		_nodes[e.cell].queue_free()
-		_nodes.erase(e.cell)
+	if _nodes.has(e.key):
+		_nodes[e.key].queue_free()
+		_nodes.erase(e.key)
 	_on_added(e, true)
 
 
 func _on_removed(e: Dictionary) -> void:
-	if _undrawn.erase([e.cell, e.item]):
+	if _undrawn.erase([e.key, e.item]):
 		return
-	_held_looks.erase(e.cell)
-	_sprite_things.erase(e.cell)
-	_vanes.erase(e.cell)
-	bees.remove(e.cell)
-	decor.remove(e.cell)
-	balls.remove(e.cell, e.item)
-	cooking.remove(e.cell)
+	_held_looks.erase(e.key)
+	_sprite_things.erase(e.key)
+	_vanes.erase(e.key)
+	bees.remove(e.key)
+	decor.remove(e.key)
+	balls.remove(e.key, e.item)
+	cooking.remove(e.key)
 	if not game.placed.still:
 		var now := Time.get_ticks_msec()
 		if _gone.size() > 32:
@@ -1409,23 +1407,23 @@ func _on_removed(e: Dictionary) -> void:
 					_gone.erase(c)
 		_gone[e.cell] = [e.item, e.get("turn", 0), now]
 	_forget_hung(e)
-	if _lamps.has(e.cell):
-		game.effects.remove_lamp(_lamps[e.cell])
-		_lamps.erase(e.cell)
-	for rec: Dictionary in _top_lamps.get(e.cell, []):
+	if _lamps.has(e.key):
+		game.effects.remove_lamp(_lamps[e.key])
+		_lamps.erase(e.key)
+	for rec: Dictionary in _top_lamps.get(e.key, []):
 		game.effects.remove_lamp(rec)
-	_top_lamps.erase(e.cell)
-	if _nodes.has(e.cell):
-		_nodes[e.cell].queue_free()
-		_nodes.erase(e.cell)
+	_top_lamps.erase(e.key)
+	if _nodes.has(e.key):
+		_nodes[e.key].queue_free()
+		_nodes.erase(e.key)
 		floor_shade.changed(e)
 		GroundShift.thing_changed(_stands_on(e))
-	game.effects.remove_window(e.cell)
+	game.effects.remove_window(e.key)
 	if Placed.is_greenhouse(e):
 		_roof_over(e, -1.0)
-	if _fires.has(e.cell):
-		game.effects.remove_campfire(_fires[e.cell])
-		_fires.erase(e.cell)
+	if _fires.has(e.key):
+		game.effects.remove_campfire(_fires[e.key])
+		_fires.erase(e.key)
 		_heat_later()
 
 
@@ -1636,7 +1634,7 @@ func _lamp_rest(e: Dictionary) -> Vector3:
 ## How far from its cells the thing or the light `e` is drawn: out of the bark of the trunk it hangs on (BarkHang.off),
 ## Vector3.ZERO for any other. What looks for it on the screen goes by it too (Gathering, Controls).
 func off_of(e: Dictionary) -> Vector3:
-	var hung: Dictionary = _hung_things.get(e.cell, {})
+	var hung: Dictionary = _hung_things.get(e.key, {})
 	return hung.off if not hung.is_empty() else Vector3.ZERO
 
 
@@ -1658,21 +1656,21 @@ func _note_hung(e: Dictionary) -> void:
 	var behind := BarkHang.behind(game.placed, e.item, e.cell, turn, Placed.hang_of(e))
 	if behind.is_empty():
 		return
-	_hung_things[e.cell] = {"e": e, "off": BarkHang.off_of(game.placed, e), "behind": behind}
+	_hung_things[e.key] = {"e": e, "off": BarkHang.off_of(game.placed, e), "behind": behind}
 	for b in behind:
 		var key := WorldData.chunk_key(b.x, b.z)
 		if not _hung_in.has(key):
 			_hung_in[key] = {}
-		_hung_in[key][e.cell] = true
+		_hung_in[key][e.key] = true
 
 
 func _forget_hung(e: Dictionary) -> void:
-	var hung: Dictionary = _hung_things.get(e.cell, {})
-	_hung_things.erase(e.cell)
+	var hung: Dictionary = _hung_things.get(e.key, {})
+	_hung_things.erase(e.key)
 	for b: Vector3i in hung.get("behind", []):
 		var key := WorldData.chunk_key(b.x, b.z)
 		if _hung_in.has(key):
-			_hung_in[key].erase(e.cell)
+			_hung_in[key].erase(e.key)
 			if _hung_in[key].is_empty():
 				_hung_in.erase(key)
 
@@ -1696,7 +1694,7 @@ func seat_hung(key: Vector2i) -> void:
 ## when -1), while the build mode drags it (BuildMode; a door into a wall stands in the
 ## opening it would cut, PlanThings.hold_hole); false when it has no model of its own.
 func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
-	var node: Node3D = _nodes.get(e.cell)
+	var node: Node3D = _nodes.get(e.key)
 	if node == null or not is_instance_valid(node) or not node is MeshInstance3D:
 		return false
 	_stop_fall(node)
@@ -1719,11 +1717,11 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	for child in node.get_children():
 		PixelView.unlit(child)
 	# Its flames go with it, as far as it is carried from where it stands.
-	if _fires.has(e.cell):
-		game.effects.shift_fire(_fires[e.cell], node.position - _rest(e))
-		cooking.shift(e.cell, node.position - _rest(e), turn)
-	if _lamps.has(e.cell):
-		game.effects.shift_lamp(_lamps[e.cell], node.position - _rest(e))
+	if _fires.has(e.key):
+		game.effects.shift_fire(_fires[e.key], node.position - _rest(e))
+		cooking.shift(e.key, node.position - _rest(e), turn)
+	if _lamps.has(e.key):
+		game.effects.shift_lamp(_lamps[e.key], node.position - _rest(e))
 	_shift_top_lamps(e, node.position - _rest(e))
 	return true
 
@@ -1829,13 +1827,13 @@ func holding_new() -> bool:
 
 ## The model of thing `e` dragged and not moved (BuildMode): it drops back where it stands.
 func settle(e: Dictionary) -> void:
-	if _fires.has(e.cell):
-		game.effects.shift_fire(_fires[e.cell], Vector3.ZERO)
-		cooking.shift(e.cell, Vector3.ZERO, int(e.get("turn", 0)))
-	if _lamps.has(e.cell):
-		game.effects.shift_lamp(_lamps[e.cell], Vector3.ZERO)
+	if _fires.has(e.key):
+		game.effects.shift_fire(_fires[e.key], Vector3.ZERO)
+		cooking.shift(e.key, Vector3.ZERO, int(e.get("turn", 0)))
+	if _lamps.has(e.key):
+		game.effects.shift_lamp(_lamps[e.key], Vector3.ZERO)
 	_shift_top_lamps(e, Vector3.ZERO)
-	var node: Node3D = _nodes.get(e.cell)
+	var node: Node3D = _nodes.get(e.key)
 	if node == null or not is_instance_valid(node):
 		return
 	if node is MeshInstance3D:
@@ -1858,12 +1856,12 @@ func settle(e: Dictionary) -> void:
 ## Whether the model of thing `e` stands on its cells (not held up by the build mode nor
 ## dropping); true when it has no model of its own.
 func standing(e: Dictionary) -> bool:
-	var node: Node3D = _nodes.get(e.cell)
+	var node: Node3D = _nodes.get(e.key)
 	if node == null or not is_instance_valid(node):
 		return true
 	if Placed.floats_light(e):
 		# One floating bobs about its place and glides aside before a boat (GardenDecor._bob).
-		return node.position.is_equal_approx(_rest(e) + decor.float_off(e.cell))
+		return node.position.is_equal_approx(_rest(e) + decor.float_off(e.key))
 	return node.position.is_equal_approx(_rest(e))
 
 
@@ -1891,7 +1889,7 @@ func _add_lamp(e: Dictionary) -> void:
 	node.layers = PixelView.LAYER_LAMP
 	fit(node)
 	game.world_root.add_child(node)
-	_nodes[e.cell] = node
+	_nodes[e.key] = node
 	if Placed.floats_light(e):
 		decor.add_float(e, node)
 	if float(item.get("light", 0.0)) <= 0.0:
@@ -1905,7 +1903,7 @@ func _add_lamp(e: Dictionary) -> void:
 	if not hung.is_empty():
 		# One hung burns where its light hangs, not over the top of its chain or bracket.
 		lift = (hung.mid if cold is Color else (hung.low if item.get("glow_inside", false) else hung.top)) / 16.0 + Vector3(0.0, 0.03, 0.0)
-	_lamps[e.cell] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e)
+	_lamps[e.key] = game.effects.add_lamp(node.position + lift, float(item.get("light", 0.0)), e)
 
 
 ## Light `id` hung as `hang` says (Placed.hang_of: on the wall of side SIDES[hang - 1], or from the ceiling turned
@@ -1946,16 +1944,16 @@ func _low(cell: Vector3i) -> bool:
 
 
 func _on_lit_changed(e: Dictionary) -> void:
-	if _undrawn.has([e.cell, e.item]):
+	if _undrawn.has([e.key, e.item]):
 		return
 	if e.lit:
-		game.effects.remove_campfire(_fires[e.cell])
+		game.effects.remove_campfire(_fires[e.key])
 		_add_fire(e)
-		cooking.relit(e.cell)
+		cooking.relit(e.key)
 	else:
-		game.effects.put_out(_fires[e.cell])
+		game.effects.put_out(_fires[e.key])
 	_heat_later()
-	var node: MeshInstance3D = _nodes.get(e.cell)
+	var node: MeshInstance3D = _nodes.get(e.key)
 	if node != null and Placed.is_hearth(e):
 		# Its coals and mouth glow while it burns (VoxelModel.glowing), cold once out.
 		var model = _model_of(e, int(node.get_meta("turn", e.get("turn", 0))))
@@ -1982,8 +1980,8 @@ func _add_fire(e: Dictionary) -> void:
 		var out: Vector3 = item.get("smoke", Vector3.ZERO)
 		if out != Vector3.ZERO:
 			smoke = _in_model(e, out)
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, light_off, smoke)
-	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
+	_fires[e.key] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, light_off, smoke)
+	game.effects.fire_strength(_fires[e.key], Placed.fuel_share(e))
 
 
 ## The fire drawn at cell `cell` (Effects.add_campfire), empty where there is none.
@@ -2002,8 +2000,8 @@ func _in_model(e: Dictionary, p: Vector3) -> Vector3:
 ## A campfire was fed or burned down a little: its flames and light follow what it has
 ## left (Effects.fire_strength).
 func _on_fuel_changed(e: Dictionary) -> void:
-	if _fires.has(e.cell):
-		game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
+	if _fires.has(e.key):
+		game.effects.fire_strength(_fires[e.key], Placed.fuel_share(e))
 
 
 ## The fires' warmth on the ground is drawn again at the end of the frame, once for all
@@ -2516,7 +2514,7 @@ func standing_in(lo: Vector2, hi: Vector2) -> Array:
 	var nodes := []
 	for e: Dictionary in game.placed.near(Vector2i((lo / CELL).floor()), Vector2i((hi / CELL).floor())):
 		if not Placed.is_ball(e):
-			nodes.append(_nodes.get(e.cell))
+			nodes.append(_nodes.get(e.key))
 	var from := Vector2i((lo / (WorldData.CHUNK * CELL)).floor())
 	var to := Vector2i((hi / (WorldData.CHUNK * CELL)).floor())
 	for z in range(from.y, to.y + 1):

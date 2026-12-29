@@ -17,7 +17,7 @@ src/shared/              the world and the rules of play; the server runs them; 
                          a folder per topic; at its root only the session, the common rules (rules.gd), sweep.gd and dice.gd:
     hands/               what the hands do to the world (world_actions.gd and its parts actions_*), felling, fishing, crews, kites
     beasts/              wildlife and its parts, the farm yard, dogs, riding, hives and wasps, the beasts' ways
-    placed/              things on cells (placed.gd and its parts), their loads and stock, rooms, vessels, sacks, camps, treasure, decay
+    placed/              things on cells (placed.gd and its parts), their loads and stock, rooms, vessels, sacks, camps, sunken boats, treasure, decay
     plans/               the blueprint
     craft/               the workshop, the queue of crafting, quality, mastery, marks, whetting
     player/              the character, the body, strength, warmth, skills, knowledge, the bag, sight, cards
@@ -127,6 +127,7 @@ New top-level folders are not created without need.
 - `tools/art/animals/`, `tools/art/trees/`, `tools/art/ground_marks/`, `tools/art/cards/`: the drawings as data and their generators (their READMEs say what each makes).
 - `tools/art/make_sown_art.gd`: the crops sown from the wild plants' seeds (`sown_<plant>`, four stages from the wild plant's picture) and their seeds' models.
 - `tools/art/icons/icon_art.gd` with its parts `tools/art/icons/icon_*_art.gd` (nature, materials, tools, wear, build; `icon_layer_art.gd`: pictures laid of several drawings, a heap of seeds under its plant, a cup with its herb): the items' icons, drawn by `tools/art/make_icons.gd`.
+- `tools/art/voxels/voxel_trophy_art.gd`: the beasts' trophies, small as they lie and hang in a frame, and as large as their icons (`icon_trophy_art.gd`) on a trophy board.
 - `tools/art/voxels/voxel_insect_art.gd`: the insects caught with the net (letter grids), the net and the cork back of a case for them (backlog 2г item 12).
 - `tools/art/things/painting_art.gd`: the pictures canvases come painted with, written into their `canvas_picture` by `tools/art/make_paintings.gd`.
 - `tools/art/make_*`, `tools/art/{icons,voxels,player,things}/`: asset drawing tools, big tables of pixels (the animals are drawn in `tools/art/animals/`).

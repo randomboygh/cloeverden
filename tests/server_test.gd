@@ -1173,6 +1173,19 @@ func _told_in_full() -> void:
 	_check(node.call(door) != was[0] and node.call(table) != was[1] and node.call(post) == was[2]
 		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
 		"each at once in its place, the sign, which looked so before, is not drawn again")
+	# A mat by a double door has its north-west cell (Placed.key_at): each has its own picture, and one taken leaves the other's.
+	var wide: Dictionary = store.put("tools:door_2x2", feet + Vector3i(5, 6, 8), {"turn": 1})
+	var mat: Dictionary = store.put("tools:stool", wide.cell)
+	main.placed.take_props([wide, mat].map(Placed.record), false)
+	var drawn := func(e: Dictionary) -> String:
+		var n: Node = main.props._nodes.get(e.key)
+		return n.get_meta("thing", "") if n != null else ""
+	_check(await _until(func() -> bool: return main.props._renewed.is_empty(), 10.0) and drawn.call(wide) == wide.item and drawn.call(mat) == mat.item,
+		"a stool by a double door is drawn beside it")
+	main.placed.take_open(wide.key, true)
+	main.placed.take_gone(mat.key, mat.item)
+	_check(main.placed.by_key(wide.key).open and drawn.call(wide) == wide.item and drawn.call(mat) == "", "taken, it leaves the door, open, on the screen")
+	main.placed.take_gone(wide.key, wide.item)
 	# The contour switched off and on in the settings: things, lights, a fire's logs and what lies on the ground take meshes
 	# without it and with it.
 	var near: Vector3 = main.player.position + Vector3(1.0, 0.0, 1.0)

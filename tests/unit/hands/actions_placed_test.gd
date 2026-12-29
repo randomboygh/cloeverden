@@ -1110,8 +1110,8 @@ func _test_goes_into_bag() -> void:
 		if not placed.at(at).is_empty():
 			placed.take_away(placed.at(at))
 	_check(goes > 100 and wrong.is_empty(), "what goes into the bag is taken into it (%d things), the rest is not: %s" % [goes, wrong])
-	stays = stays.filter(func(id: String) -> bool: return not Items.get_item(id).get("lair", false))
-	_check("core:campfire" in stays and stays.size() < 6 and not Placed.goes_into_bag({}), "only a fire on the ground, a cross and a beast's home stay: %s" % [stays])
+	stays = stays.filter(func(id: String) -> bool: return not Items.get_item(id).get("lair", false) and not Items.get_item(id).get("wreck", false))
+	_check("core:campfire" in stays and stays.size() < 6 and not Placed.goes_into_bag({}), "only a fire on the ground, a cross, a beast's home and a sunken boat stay: %s" % [stays])
 
 
 ## A vase of flowers wilts on a table by itself (Placed.wilt, its `wilts` and `wilts_to`): stamped when first seen,

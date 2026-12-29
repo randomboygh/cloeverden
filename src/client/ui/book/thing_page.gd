@@ -146,7 +146,7 @@ func _fill() -> void:
 	var r := Cards.get_record(id)
 	var record := int(_knows.records.get(id, 0))
 	if record > 0:
-		_text.add_child(Kit.section("card_" + r.category, "[thing_grades_by]", Lang.f("[thing_record]", [Specimens.told(id, record)])))
+		_text.add_child(Kit.section("card_" + Cards.sign_of(r), "[thing_grades_by]", Lang.f("[thing_record]", [Specimens.told(id, record)])))
 	_note(r.get("description", "") if best >= 0 else "[album_not_found]", UiStyle.INK if best >= 0 else UiStyle.MUTED)
 	_note("[thing_grades_note]", UiStyle.MUTED)
 	_ladder.queue_redraw()
@@ -230,7 +230,7 @@ func _draw_dark(on: Control, room: Rect2, big: float) -> void:
 	card = Rect2(card.position.floor(), card.size.floor())
 	on.draw_rect(card, UiStyle.EDGE)
 	on.draw_rect(card.grow(-1), UiStyle.WELL_SHADE)
-	var sign := UiStyle.icon("card_" + r.category)
+	var sign := UiStyle.icon("card_" + Cards.sign_of(r))
 	var at := (card.get_center() - sign.get_size() * big * 0.5 - Vector2(0, 8 * big)).floor()
 	on.draw_texture_rect(sign, Rect2(at, sign.get_size() * big), false, Color(1, 1, 1, 0.22))
 	on.draw_string(UiStyle.font(), Vector2(roundf(card.get_center().x - 4 * big), roundf(card.get_center().y + 12 * big)), "?",

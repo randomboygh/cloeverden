@@ -11,6 +11,7 @@ extends "res://src/shared/game/beasts/wildlife_day.gd"
 ## people off it while there are any (_lay_in, _kept_home). The young taken home (backlog 2ав line 7) will be taken out of a home: a family's are the `litter` of its mother.
 
 const LandWorld := preload("res://src/shared/world/world_data.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
 ## Seconds between two steps of the homes: a beast is looked at in each, one place tried for its home at most.
 const HOMES_EVERY := 0.1
@@ -79,6 +80,8 @@ func _see_to(a: Animal) -> bool:
 	if AiRules.BORN.has(a.kind):
 		return _grow(a)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	if spec.casts != "":
+		_cast(a, spec)
 	if spec.den == "" or a.run != "" or a.flock > 0 or a.lead != null and a.lead != a or not Items.has(spec.den):
 		return false
 	if a.den != null and placed.named(spec.den, a.den).is_empty():
@@ -120,6 +123,34 @@ func _lay_in(a: Animal, spec: Dictionary) -> void:
 	due = mini(due, int(spec.clutch) - e.items.count(spec.lays))
 	if due > 0:
 		e.items.add(spec.lays, due)
+
+
+## Wild `a` loses what its kind `casts` now and then (a stag its antlers in spring, a viper its skin, an eagle a feather) where
+## nobody sees, on dry ground: by its home if it `guards_den`, else where it stands. One new to the world is somewhere between two.
+func _cast(a: Animal, spec: Dictionary) -> void:
+	if spec.casts_in_spring and clock.season != clock.SPRING:
+		a.cast_at = -1.0
+		return
+	var now: float = clock.now()
+	if a.cast_at < 0.0:
+		a.cast_at = now + _home_dice.randf() * float(spec.casts_days)
+	if now < a.cast_at or not Items.has(spec.casts) or not AiRules.has_trophy(spec, a.tint):
+		return
+	var at := a.pos
+	if spec.guards_den:
+		var e := home_of(a)
+		if e.is_empty():
+			return
+		at = Placed.center(e) + Vector3(0.0, 0.0, (Placed.size_of(e.item) * 0.5 + 0.7) * CELL)
+	elif a.aloft():
+		return
+	at.y = ground(at.x, at.z)
+	if at.y <= world.sea_level * CELL or world.chunk_at(floori(at.x / CELL), floori(at.z / CELL)) == null \
+			or world.get_cell(floori(at.x / CELL), floori(at.y / CELL + 0.01), floori(at.z / CELL)) == Mat.WATER or _seen_from(at):
+		return
+	a.cast_at = now + float(spec.casts_days)
+	Specimens.lay(world, spec.casts, at, 1, Items.NORMAL_QUALITY, now + Items.get_item(spec.casts).lies_days)
+	strewn.emit(LandWorld.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 
 
 ## The home that is not empty of a family that `guards_den`, near `a` (YOUNG_NEAR): where it is, INF for none.

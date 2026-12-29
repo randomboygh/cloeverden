@@ -125,6 +125,9 @@ const SEA_WATER := 16
 ## On a water cell: the water of a river (or a canyon's floor), a shade apart from a
 ## lake's and the sea's (RoofMap.water_tint).
 const RIVER_WATER := 32
+## The flags above that say whose water a cell is (water_kind). A dug cell water runs into takes those of the
+## water it came from (ActionsDig._flood); a lake's and a poured pond's water has none.
+const WATER_KINDS := BOG | SWAMP | SEA_WATER | RIVER_WATER
 
 ## The forms of built blocks that are not whole cubes (the build mode's slopes and
 ## stairs, thread «Сделать отдельный режим строительства»), by cell: FORM_* in bits 0..1
@@ -686,6 +689,22 @@ func sea(x: int, y: int, z: int) -> bool:
 	if c == null:
 		return false
 	return c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] & SEA_WATER != 0
+
+
+## Whose water cell x, y, z is: its flags of WATER_KINDS, 0 for a lake's, a poured pond's and no water.
+func water_kind(x: int, y: int, z: int) -> int:
+	var c := chunk_at(x, z)
+	if c == null or y < 0 or y >= size_y:
+		return 0
+	return c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] & WATER_KINDS
+
+
+## Makes water cell x, y, z, just set (set_cell), water of `kind` (flags of WATER_KINDS); nothing on any other cell.
+func set_water_kind(x: int, y: int, z: int, kind: int) -> void:
+	var c := chunk_at(x, z)
+	if kind == 0 or c == null or get_cell(x, y, z) != Mat.WATER:
+		return
+	c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] |= kind & WATER_KINDS
 
 
 ## The masks of column (x, z): air (all levels where no chunk is kept), water, leaves

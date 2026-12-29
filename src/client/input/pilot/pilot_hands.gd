@@ -389,7 +389,7 @@ func _run_cook(delta: float) -> void:
 	for i in slots.size():
 		if slots[i] is Array:
 			if _canon(slots[i][0]) == _job.item:
-				game.net.request(Protocol.BAG_MOVE, [_job.cell, i, null])
+				game.net.request(Protocol.BAG_MOVE, [e.key, i, null])
 				_wait = 0.4
 				return
 			busy = true
@@ -403,7 +403,7 @@ func _run_cook(delta: float) -> void:
 		_face(_job.at)
 		_gesture("sit")
 		if Placed.is_fire(e) and not e.lit:
-			game.net.request(Protocol.PROP_FIRE, [_job.cell, true])
+			game.net.request(Protocol.PROP_FIRE, [e.key, true])
 
 
 func _run_fire(delta: float) -> void:
@@ -412,7 +412,7 @@ func _run_fire(delta: float) -> void:
 	_face(_job.at)
 	if not _asked:
 		_asked = true
-		game.net.request(Protocol.PROP_FIRE, [_job.cell, true]).then(func(v: Variant) -> void: _reply = v)
+		game.net.request(Protocol.PROP_FIRE, [game.placed.at(_job.cell).get("key", _job.cell), true]).then(func(v: Variant) -> void: _reply = v)
 		_wait = 0.6
 	elif _reply is bool and _reply:
 		_done(0.5)

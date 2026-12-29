@@ -44,6 +44,9 @@
   health: 14
   coat: feathers
   carcass: small_carcass
+  trophy: eagle_feather
+  casts: eagle_feather
+  casts_days: 5
   bite: 7
   strike: lunge
   windup: 0.6

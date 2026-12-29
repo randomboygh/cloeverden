@@ -703,9 +703,13 @@ static func sign_text(item: String, text: String) -> String:
 		# A collectible card's text is the card and its grade.
 		return CardThings.clean_text(text)
 	if Items.get_item(item).get("trophy_board", false):
-		# A trophy board's text is its fish: "<fish id>|<grams>|<angler>" (trophy_of), "" empty.
+		# A trophy board's text is its fish: "<fish id>|<grams>|<angler>" (trophy_of), "" empty; or a beast's trophy, its size
+		# and who got it, "<item id>|0|" an ordinary one.
 		var cut := text.find("|")
 		var fish := Items.canon(text.left(cut)) if cut > 0 else ""
+		if Items.has(fish) and Specimens.of_beast(fish):
+			var fine := Specimens.clean(fish, text.substr(cut + 1))
+			return Items.get_item(fish).id + "|" + (fine if fine != "" else "0|")
 		var kept := Fishing.clean_trophy(fish, text.substr(cut + 1)) if Items.has(fish) else ""
 		return Items.get_item(fish).id + "|" + kept if kept != "" else ""
 	if not Specimens.sizes(item).is_empty():
@@ -728,8 +732,8 @@ static func sign_text(item: String, text: String) -> String:
 	return "\n".join(lines)
 
 
-## True for a trophy board (an item with `trophy_board`, backlog 2г item 16): it holds one trophy fish, kept as its
-## text (sign_text, Placed.tap_trophy).
+## True for a trophy board (an item with `trophy_board`, backlog 2г item 16): it holds one trophy fish or a beast's trophy
+## (Specimens.of_beast), kept as its text (sign_text, Placed.tap_trophy).
 static func is_trophy_board(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.get("item", "")).get("trophy_board", false)
 
@@ -740,7 +744,8 @@ static func is_mirror(e: Dictionary) -> bool:
 	return not is_light(e) and (Items.get_item(e.get("item", "")).get("mirror", []) as Array).size() == 4
 
 
-## The fish on trophy board `e`: {"fish": its item id, "grams", "angler"}, {} for none.
+## The fish on trophy board `e`: {"fish": its item id, "grams", "angler"}, {} for none. Of a beast's trophy `grams` is its
+## size (Specimens), 0 for an ordinary one.
 static func trophy_of(e: Dictionary) -> Dictionary:
 	var text: String = e.get("text", "")
 	var cut := text.find("|")
@@ -750,10 +755,17 @@ static func trophy_of(e: Dictionary) -> Dictionary:
 	return {"fish": text.left(cut), "grams": Fishing.trophy_grams(trophy), "angler": Fishing.trophy_angler(trophy)}
 
 
-## The slot of bag `inv` with the heaviest trophy of fish `fish` (Fishing.trophy_text), -1 for none.
+## The text the trophy `on` (trophy_of) has in the bag; "" for an ordinary one of a beast.
+static func trophy_line(on: Dictionary) -> String:
+	return Fishing.trophy_text(on.grams, on.angler) if int(on.grams) > 0 else ""
+
+
+## The slot of bag `inv` with the largest beast's trophy `fish` or the heaviest trophy of fish `fish` (Fishing.trophy_text), -1 for none.
 static func best_trophy(inv, fish: String) -> int:
 	var best := -1
 	var most := 0
+	if fish != "" and Items.has(fish) and Specimens.of_beast(fish):
+		return Specimens.finest(inv.slots, Items.get_item(fish).id)
 	if fish == "" or not Items.has(fish) or Items.get_item(fish).get("trophy", 0.0) <= 0.0:
 		return -1
 	for i in inv.slots.size():
@@ -773,20 +785,27 @@ static func _slot_text(s) -> String:
 
 
 ## What a tap holding `held` with bag `inv` does on trophy board `e`: "hang" (the heaviest trophy of the fish in
-## the hand onto it, the one there back into the bag), "lighter" (that trophy is no heavier than the one there),
+## the hand onto it, the one there back into the bag), "lighter" (that trophy is no heavier than the one there; a beast's is weighed only
+## against another of its kind),
 ## "look" (at the card of the one there: no trophy in the hand) or "" (nothing: an empty board).
 static func trophy_action(e: Dictionary, held: String, inv) -> String:
 	var on := trophy_of(e)
 	var i := best_trophy(inv, held) if held != "" and inv != null else -1
 	if i >= 0:
 		var g := Fishing.trophy_grams(_slot_text(inv.slots[i]))
-		return "hang" if on.is_empty() or g > int(on.grams) else "lighter"
+		var other: bool = not on.is_empty() and on.fish != inv.slots[i][0] and (Specimens.of_beast(on.fish) or Specimens.of_beast(held))
+		return "hang" if on.is_empty() or other or g > int(on.grams) else "lighter"
 	return "" if on.is_empty() else "look"
 
 
 ## True for a cross (an item with `grave`): it tells who died there (see put_grave).
 static func is_grave(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("grave", false)
+
+
+## True for a boat that sank long ago (its item's `wreck`, Wrecks).
+static func is_wreck(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("wreck", false)
 
 
 ## True for the home of a wild beast (its item's `lair`, WildlifeHomes).
@@ -863,7 +882,7 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
 ## campfire, a cross, a ball, a boundary post or a trap that went off.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_wreck(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true
@@ -875,9 +894,9 @@ static func movable(e: Dictionary) -> bool:
 
 
 ## True for a thing set down that goes into the bag as it is (take_up): not a campfire, only taken apart where it burned, nor
-## a cross, which nobody keeps, nor the home of a beast.
+## a cross, which nobody keeps, nor the home of a beast, nor a sunken boat.
 static func goes_into_bag(e: Dictionary) -> bool:
-	return not e.is_empty() and not is_grave(e) and not is_lair(e) and (not is_fire(e) or is_hearth(e))
+	return not e.is_empty() and not is_grave(e) and not is_lair(e) and not is_wreck(e) and (not is_fire(e) or is_hearth(e))
 
 
 ## True for thing `id` set down facing the camera when the client names the view's turn

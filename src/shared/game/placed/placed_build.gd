@@ -328,6 +328,8 @@ func take_up(who, e: Dictionary) -> bool:
 		return true
 	if is_lair(e):
 		return _dig_away(who, e)
+	if is_wreck(e):
+		return false
 	if is_big_trap(e) and e.sprung:
 		if not e.held.is_empty():
 			who.nag("take", "[a_beast_is_in_it]")
@@ -367,7 +369,7 @@ func take_up(who, e: Dictionary) -> bool:
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
 	if not trophy.is_empty():
-		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(trophy.grams, trophy.angler))
+		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, trophy_line(trophy))
 	var on: Array = e.get("top", []) + e.get("stuck", [])
 	for i in on.size():
 		if on[i] != "":

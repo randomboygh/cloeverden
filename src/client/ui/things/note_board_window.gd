@@ -38,7 +38,7 @@ const PINS := [Color("#c0392f"), Color("#3d68ae"), Color("#c0392f"), Color("#4c8
 signal closed
 
 var game
-## The board's north-west cell and item.
+## What names the board (Placed.key_at) and its item.
 var cell: Vector3i
 var item: String
 var _rows: VBoxContainer
@@ -52,7 +52,7 @@ var _across := ACROSS
 
 func _init(g, e: Dictionary) -> void:
 	game = g
-	cell = e.cell
+	cell = Placed.key_of(e)
 	item = e.item
 
 
@@ -76,7 +76,7 @@ func layout(screen: Vector2) -> void:
 
 ## The board and the bag's notes anew.
 func refresh() -> void:
-	var notes: Array = game.placed.at(cell).get("notes", [])
+	var notes: Array = game.placed.by_key(cell).get("notes", [])
 	var inv = game.character.inventory
 	var mine: Array[int] = []
 	var me: int = game.link.my_id(0)
@@ -99,7 +99,7 @@ func refresh() -> void:
 	_rows.add_child(Kit.caption(Lang.f("[note_board_holds]", [hung, notes.size()])))
 	_rows.add_child(_board(notes))
 	_rows.add_child(Kit.section("act_place", "", "[note_board_pin]"))
-	var room := notes.count("") if builds else Placed.notes_left(game.placed.at(cell), me) if not notes.is_empty() else 0
+	var room := notes.count("") if builds else Placed.notes_left(game.placed.by_key(cell), me) if not notes.is_empty() else 0
 	if hung >= notes.size():
 		_rows.add_child(Kit.note("[note_board_is_full]"))
 	elif room <= 0:
@@ -250,7 +250,7 @@ func pin(i: int) -> void:
 
 
 func _on_added(e: Dictionary) -> void:
-	if e.get("cell") == cell and Placed.is_note_board(e) and _over == null:
+	if Placed.key_of(e) == cell and Placed.is_note_board(e) and _over == null:
 		refresh()
 
 

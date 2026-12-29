@@ -21,7 +21,7 @@ const WORDS := {
 	"aurora": "[card_way_aurora]", "fireflies": "[card_way_fireflies]", "wildfire": "[card_way_wildfire]",
 	"walk": "[card_way_walk]", "night": "[card_way_night]", "rain": "[card_way_rain]", "snow": "[card_way_snow]",
 	"ice": "[card_way_ice]", "swim": "[card_way_swim]", "boat": "[card_way_boat]", "raft": "[card_way_raft]",
-	"climb": "[card_way_climb]", "under": "[card_way_under]", "heights": "[card_way_heights]",
+	"climb": "[card_way_climb]", "ride": "[card_way_ride]", "under": "[card_way_under]", "heights": "[card_way_heights]",
 	"bow": "[card_way_bow]", "spear": "[card_way_spear]", "sword": "[card_way_sword]", "trophy": "[card_way_trophy]"}
 ## Those done with nothing in particular.
 const PLAIN := {"duel": "[card_way_duel]", "blocks": "[card_way_blocks_s]", "harvest": "[card_way_harvest]",

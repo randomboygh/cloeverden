@@ -1,0 +1,42 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/pig/bundle.yaml
+"[animals.pig.bundle]": "Pigs"
+
+# content/animals/pig/data/creatures.yaml
+"[animals.creatures.sow]": "Sow"
+"[animals.creatures.hog]": "Hog"
+"[animals.creatures.pigling]": "Piglet"
+
+# content/animals/pig/data/guide.yaml
+"[animals.guide.pigs]": "Pigs"
+"[animals.guide.pigs.about]": "A pig is raised from a boar's young one. In spring and in summer wild boars have piglets by their beds in the woods and the swamps. Come up to the bed or to a piglet and take it in your arms: the boars wake and go for you, so think of the way home first. At home let the piglet out with the action button, and it is yours. It stays brown as a boar, and is grown in about four well-fed days: a sow, or now and then a hog. Put a feeder by the pigs and give them almost anything: rot, what is left of dinner, vegetables, mushrooms, acorns. They need water too, and with nothing to eat a pig dies after eight days. A fed sow with a hog in the yard has two to four piglets at once: every six days in spring, and in the other seasons only if she sleeps under a roof. Those born at home are of any coat: pink, spotted, black, ginger, belted or brown. Once there are ten pigs, they have no more young. At night a wolf may come for a pig if the fence has a gap or the gate is open."
+"[animals.guide.truffles]": "What pigs find and give"
+"[animals.guide.truffles.about]": "Pigs smell what grows under the ground. About once a day a fed pig digs up something near its home: a carrot, a turnip, a madder root. Lead it behind you through a wood, and it roots five times as often: under the trees it finds mushrooms, acorns in autumn, and now and then a truffle, a black mushroom that nobody finds without a pig. A truffle with meat makes the most filling dish there is. What a pig has dug up lies on the ground, so look where it rooted. Pigs do not root in winter, when the ground is frozen, and never spoil beds. A grown pig gives more meat and fat than any other beast, and lard besides. Salt it, and it keeps for three months; smoke it in a smokehouse, and it never spoils."
+
+# content/animals/pig/data/items.yaml
+"[animals.items.live_pigling]": "Piglet in your arms"
+"[animals.items.live_pigling.about]": "A boar's young one, a pig to be. Let it out where it is going to live."
+"[animals.items.pig_carcass]": "Pig carcass"
+"[animals.items.pig_carcass.about]": "Much meat and lard. It is butchered with a knife."
+"[animals.items.lard]": "Lard"
+"[animals.items.lard.about]": "Fresh lard of a pig. Fry in it, or salt or smoke it to keep."
+"[animals.items.salted_lard]": "Salted lard"
+"[animals.items.salted_lard.about]": "Lard in salt. Keeps for three months."
+"[animals.items.smoked_lard]": "Smoked lard"
+"[animals.items.smoked_lard.about]": "Golden and smelling of smoke. Never spoils."
+"[animals.items.truffle]": "Truffle"
+"[animals.items.truffle.about]": "A black mushroom from under the ground. Only a pig can find it."
+"[animals.items.truffle_roast]": "Roast with truffle"
+"[animals.items.truffle_roast.about]": "Meat stewed in its own juice with slices of truffle. Very filling."
+
+# content/animals/pig/data/recipes.yaml
+"[animals.recipes.raw_meat_from_pig_carcass]": "Raw meat (butcher a pig)"
+"[animals.recipes.salted_lard]": "Salted lard"
+"[animals.recipes.smoked_lard]": "Smoked lard"
+"[animals.recipes.truffle_roast]": "Roast with truffle"
+
+# content/animals/pig/data/sounds.yaml
+"[animals.sounds.pig]": "Pig: a grunt"
+"[animals.sounds.pigling]": "Piglet: a squeal"

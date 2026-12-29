@@ -18,9 +18,11 @@ func block_at(c: Vector3i) -> bool:
 
 
 ## Adds ghost thing `item` at north-west cell `cell` turned `turn`, filling cells `filled`,
-## in the place of ghost blocks `wall` (an opening's, see things), a light hung as `hang` says, and tells of it.
+## in the place of ghost blocks `wall` (an opening's, see things), a light hung as `hang` says, and tells of it. Its `key`,
+## the first cell it fills, names it as a thing set down is named (Placed.key_at).
 func add_thing(item: String, cell: Vector3i, turn: int, filled: Array, wall := {}, hang := 0) -> Dictionary:
-	var t := {"item": item, "cell": cell, "turn": posmod(turn, 4), "cells": filled.duplicate(), "wall": wall.duplicate()}
+	var t := {"item": item, "cell": cell, "turn": posmod(turn, 4), "cells": filled.duplicate(), "wall": wall.duplicate(),
+		"key": filled[0]}
 	if hang != 0:
 		t.hang = hang
 	things.append(t)
@@ -282,17 +284,18 @@ static func _near_cell(o: Vector3i) -> bool:
 	return maxi(maxi(absi(o.x), absi(o.y)), absi(o.z)) <= THING_REACH
 
 
-## The client's copy: ghost thing `d` (thing_record) was set (Protocol.GHOST_THING); one at
-## its north-west cell before goes.
+## The client's copy: ghost thing `d` (thing_record) was set (Protocol.GHOST_THING); one named as
+## it before goes.
 func take_thing(d: Dictionary) -> void:
-	var cell: Variant = cell_of(d.get("cell"))
-	if cell is Vector3i:
-		take_thing_gone(cell)
+	var filled: Variant = d.get("cells")
+	var key: Variant = cell_of(filled[0] if filled is Array and not filled.is_empty() else d.get("cell"))
+	if key is Vector3i:
+		take_thing_gone(key)
 	_read_thing(d)
 
 
-## The client's copy: the ghost thing at north-west cell `cell` went (Protocol.GHOST_THING_GONE).
-func take_thing_gone(cell: Vector3i) -> void:
+## The client's copy: the ghost thing named `key` went (Protocol.GHOST_THING_GONE).
+func take_thing_gone(key: Vector3i) -> void:
 	for t: Dictionary in things.duplicate():
-		if t.cell == cell:
+		if t.key == key:
 			drop_thing(t)

@@ -937,8 +937,8 @@ func placed_to_redye() -> Array:
 		for e: Dictionary in placed.near(Vector2i(floori(vc.x - reach) - 1, floori(vc.z - reach) - 1),
 				Vector2i(floori(vc.x + reach), floori(vc.z + reach))):
 			var d: float = placed.center(e).distance_to(at)
-			if not found.has(e.cell) and Items.dyeable(e.item) and not placed.is_light(e) and d <= reach * cell:
-				found[e.cell] = true
+			if not found.has(e.key) and Items.dyeable(e.item) and not placed.is_light(e) and d <= reach * cell:
+				found[e.key] = true
 				things.append([d, e])
 		things.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		out.append_array(things.map(func(t: Array) -> Dictionary: return t[1]))
