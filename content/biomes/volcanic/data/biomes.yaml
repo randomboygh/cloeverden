@@ -34,6 +34,7 @@
   crater_share: 0.22
   crater: resources:lava
   springs_below: -0.6
+  water_heat: 32
   bushes: {plants:shrub: 1.0}
   bush_sparsity: 260
   grass_back: 0.0

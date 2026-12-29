@@ -202,7 +202,7 @@ func _states() -> Array:
 	v.warmth = 0.0
 	v.wet = 0.7
 	ill.walk_toil = 0.3
-	ill.sources = {"warm": "plants:thyme_tea", "gold": "animals:roasted_meat", "fireside": ""}
+	ill.sources = {"warm": "plants:thyme_tea", "gold": "animals:roasted_meat", "fireside": "", "bath": "rest"}
 	ill.felt = [-20.0, 12.0, 8.0, true, -12.0, false, 9.0]
 	ill.give("resources:stone", 400)
 	var fine := Survivor.new()

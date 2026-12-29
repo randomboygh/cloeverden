@@ -25,6 +25,14 @@ const PELTED_WARMTH := 36.0
 ## drying by the fire saves one from a cold).
 const DAMP_EASE := 1.0
 const DAMP_EASE_FIRE := 4.0
+## A body warmed through over this (Vitals.warmth, over its COMFORT) takes no chill, however wet: out of a hot spring into
+## the frost it has the time to get dry.
+const WARMED := 54.0
+## The least depth of a hot spring's water (cells) that warms the body in it, and how slowly (world units a second) one
+## moves who rests there.
+const BATH_DEEP := 0.3
+const BATH_STILL := 0.15
+var _bath_at := Vector3.INF
 
 
 func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
@@ -45,7 +53,14 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var room = rooms.ask(p) if rooms != null and roofed and not body.swimming else null
 	var gain := Warmth.room_gain(room, fire, feel)
 	feel += gain
-	if body.swimming and world != null and world.icy():
+	# In a hot spring it is as warm as its water, whatever the air.
+	var bath := _bath_heat(p)
+	vitals.bathing = bath > 0.0
+	vitals.bath_rest = bath > 0.0 and _bath_at.is_finite() and p.distance_to(_bath_at) < BATH_STILL * seconds
+	_bath_at = p if bath > 0.0 else Vector3.INF
+	if bath > 0.0:
+		feel = bath
+	elif body.swimming and world != null and world.icy():
 		feel = minf(feel, Warmth.ICE_WATER)
 	var rain := 0.0
 	var snow := 0.0
@@ -62,17 +77,32 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	_chill_through(feel - (vitals.sick_chill if vitals.cold_sick > 0.0 else 0.0), fire, seconds)
 	_sneezes(seconds)
 	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
-		roofed, feel, body.swimming, gain]
+		roofed, feel, body.swimming and bath <= 0.0, gain]
 	if vitals.asleep and hearth > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
 		sources.gold = ""
+	if bath > 0.0:
+		if not sources.has("bath"):
+			nag("bath", "[the_hot_spring_warms_you]")
+		sources.bath = "rest" if vitals.bath_rest else "in"
+	else:
+		sources.erase("bath")
 	if vitals.fireside:
 		sources.fireside = ""
+	else:
+		sources.erase("fireside")
+	if vitals.fireside or vitals.bath_rest:
 		# Up to FIRE_SLEEP_GOLD, a FIRESIDE_GOLD a second; a bigger golden health (a hearty
 		# meal) is left as it is, its time too.
 		if vitals.extra < FIRE_SLEEP_GOLD + 0.01 and vitals.fortify(minf(FIRE_SLEEP_GOLD, vitals.extra + FIRESIDE_GOLD * seconds), FIRE_SLEEP_TIME):
 			sources.gold = ""
-	else:
-		sources.erase("fireside")
+
+
+## How warm the hot spring is that the body at `p` is in (WorldCells.water_heat), at least BATH_DEEP cells deep; 0 in no
+## spring, aboard a boat or on a steed.
+func _bath_heat(p: Vector3) -> float:
+	if world == null or body.water_depth < BATH_DEEP or riding != "" or steed != 0:
+		return 0.0
+	return world.water_heat(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
 
 
 ## Walking barefoot over dewy grass wets the feet, up to Dew.WETS (the user's pick 2А, 2026-12-26); anything worn on the
@@ -410,7 +440,7 @@ func _chill_through(feel: float, fire: float, seconds: float) -> void:
 		vitals.damp = 0.0
 		return
 	var need := float(r.damp_time)
-	if Illnesses.chilling(r, vitals.wet, feel) and not vitals.fireside and vitals.cold_sick <= 0.0:
+	if Illnesses.chilling(r, vitals.wet, feel) and not vitals.fireside and vitals.warmth <= WARMED and vitals.cold_sick <= 0.0:
 		vitals.damp += seconds * (1.0 - clampf(skills.guard(), 0.0, 0.9))
 		if vitals.damp >= need:
 			fall_ill(r.id)
