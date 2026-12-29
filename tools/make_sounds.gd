@@ -154,6 +154,8 @@ const SOUNDS := {
 	"fox": ["animals/fox", 3, false],
 	"dog_bark": ["animals/dog", 4, false],
 	"pup_yap": ["animals/dog", 3, false],
+	"pig": ["animals/pig", 4, false],
+	"pigling": ["animals/pig", 3, false],
 	"boar": ["animals/boar", 4, false],
 	"bear": ["animals/bear", 3, false],
 	"hedgehog": ["animals/hedgehog", 3, false],
@@ -1522,6 +1524,26 @@ func _pup_yap(v: int) -> PackedFloat32Array:
 func _boar(v: int) -> PackedFloat32Array:
 	var says: Array = [[[0, 0.8, 1.15, 1.0, 0.12], [1, 0.8, 1.15, 0.9, 0.0]], [[5, 0.8, 1.15, 1.0, 0.0]], [[7, 0.78, 1.2, 0.8, 0.1], [2, 0.8, 1.2, 1.0, 0.0]], [[4, 0.78, 1.2, 1.0, 0.1], [8, 0.8, 1.2, 0.7, 0.1], [6, 0.8, 1.2, 0.9, 0.0]]][v % 4]
 	return Synth.normalize(_row("boar", says), 0.6)
+
+
+## A pig's grunts, higher and shorter than a boar's, now and then with a squeal after them.
+func _pig(v: int) -> PackedFloat32Array:
+	var says: Array = [[[0, 1.15, 0.8, 1.0, 0.1], [2, 1.2, 0.8, 0.9, 0.0]], [[7, 1.1, 0.8, 0.9, 0.08], [1, 1.2, 0.75, 1.0, 0.08], [4, 1.15, 0.8, 0.8, 0.0]], [[5, 1.1, 0.9, 1.0, 0.0]], [[6, 1.2, 0.75, 1.0, 0.0]]][v % 4]
+	var b := _row("boar", says)
+	if v % 4 == 3:
+		b = _add(b, _row("squeal", [[0, 1.1, 0.7, 0.6, 0.0]]), 0.5, float(b.size()) / Synth.RATE * 0.8)
+	return Synth.normalize(b, 0.55)
+
+
+## A piglet's: quick thin grunts and a squeal.
+func _pigling(v: int) -> PackedFloat32Array:
+	var says := []
+	for i in 2 + v % 2:
+		says.append([[3, 1, 0, 2][(i + v) % 4], [1.9, 2.1, 2.0][(i + v) % 3], 0.5, rng.randf_range(0.75, 1.0), 0.07])
+	var b := _row("boar", says)
+	if v % 3 == 1:
+		b = _add(b, _row("squeal", [[1, 1.7, 0.5, 0.6, 0.0]]), 0.5, float(b.size()) / Synth.RATE * 0.7)
+	return Synth.normalize(b, 0.8)
 
 
 ## A bear's roar: one breath of it swelling into the next.

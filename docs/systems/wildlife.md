@@ -24,6 +24,7 @@ only the page the change reaches.
 | The yard: how the kept tame animals eat, drink, give, breed and sleep. | [wildlife/yard.md](wildlife/yard.md) |
 | How an animal comes to trust people, its name, its nature and its parents. | [wildlife/bonds.md](wildlife/bonds.md) |
 | Dogs raised from a wolf's pup: taking the pup, guarding, fighting, the search, the kill, lying wounded. | [wildlife/dogs.md](wildlife/dogs.md) |
+| Pigs raised from a boar's piglet: litters, rooting for mushrooms and truffles, lard. | [wildlife/pigs.md](wildlife/pigs.md) |
 | Birds that keep their owner company (the raven): what they bring, warn of, how they heal. | [wildlife/companions.md](wildlife/companions.md) |
 | Riding: the saddle, the bags, the pace and the strength of a horse and a camel; the donkey's packs and the cart. | [wildlife/riding.md](wildlife/riding.md) |
 | The dry lands: the lion, the gazelle, the zebra, the ostrich, the fennec, the monitor, the scorpion, the camel. | [wildlife/dry-lands.md](wildlife/dry-lands.md) |
@@ -44,7 +45,7 @@ table in `tools/make_sounds.gd`).
 
 **Tests.** `tests/unit/beasts/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
 `fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/beasts/wildlife_day_test.gd` (the day), `tests/unit/beasts/wildlife_forage_test.gd` (coming to food), `tests/unit/beasts/wildlife_traps_test.gd` (the pit and the big snare), `tests/unit/beasts/wildlife_homes_test.gd` (homes and young), `tests/unit/beasts/wildlife_strikes_test.gd` (the blows, the spear, the pack), `tests/unit/beasts/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/beasts/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot, crows at the beds and the scarecrow; a pack waits for the ticks of
-thinking, not for the order of random numbers), `tests/unit/beasts/yard_test.gd` and `tests/unit/beasts/yard_flock_test.gd` (the yard), `tests/unit/beasts/raven_test.gd` (the raven), `tests/unit/beasts/dog_test.gd` (the dog); the drawn ones: `tests/unit/view/view_creatures_test.gd` (`animal_flinch`,
+thinking, not for the order of random numbers), `tests/unit/beasts/yard_test.gd` and `tests/unit/beasts/yard_flock_test.gd` (the yard), `tests/unit/beasts/raven_test.gd` (the raven), `tests/unit/beasts/dog_test.gd` (the dog), `tests/unit/beasts/pig_test.gd` (the pigs); the drawn ones: `tests/unit/view/view_creatures_test.gd` (`animal_flinch`,
 `boar_states`: the boar's frames and its body, `drawn_states`: the others', the fox's first, `grouse_states`: the grouse's wing beats and steps).
 
 **In more detail.** `plan/design/creatures-ai.md`; `plan/architecture/ai.md` — the idea of the behaviour
