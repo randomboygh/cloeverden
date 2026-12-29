@@ -6,7 +6,8 @@ extends RefCounted
 ## kept in the player's save (see SaveGame.track) and listed on the playtest page,
 ## which can take the player to any of them. It also keeps what the player did to the
 ## discovered places (Knowledge.places, PlaceMarks): the names and colours given, the ones
-## taken off the map; and which sacks have no mark on the screen (put_sack_off).
+## taken off the map; which sacks have no mark on the screen (put_sack_off); and which markers and
+## places are kept on the screen (pinned, PointWay).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
@@ -21,6 +22,8 @@ const MAX := 64
 const HIDDEN_MOST := 512
 ## What the keys of the sacks put away begin with in `hidden` (put_sack_off).
 const SACK_KEY := "sack "
+## How many markers and places together are kept on the screen at most (pinned): more would hide the game on a phone.
+const PINNED_MOST := 5
 ## The most letters of a marker's name.
 const NAME_MOST := 20
 ## The pictures a marker can have: id, name (a key) and the drawing, "#" a pixel of the picture
@@ -46,13 +49,15 @@ const STEM := 3
 
 ## {"cell": Vector2i column, "color": index into COLORS, "icon": an id of ICONS or "",
 ## "name": what the player called it, "" for none, "shared": shown to the player's team (the
-## map's «Видна команде», Team.sync_marks)} each, the first set first.
+## map's «Видна команде», Team.sync_marks), "pinned": kept on the screen} each, the first set first.
 var list: Array = []
 ## The discovered places hidden from the map: "kind x z" -> true (see hide_place).
 var hidden := {}
 ## The discovered places renamed or recoloured: "kind x z" -> [name ("" its own), colour
 ## (an index into COLORS, -1 its own light plate)].
 var place_edits := {}
+## The discovered places kept on the screen: "kind x z" -> [kind, x, z].
+var place_pins := {}
 ## A marker was set, recoloured or taken off, or a place hidden.
 signal changed
 
@@ -67,7 +72,7 @@ func add(cell: Vector2i, color: int, icon := "", name := "") -> int:
 	if list.size() >= MAX:
 		return -1
 	list.append({"cell": cell, "color": clampi(color, 0, COLORS.size() - 1), "icon": clean_icon(icon),
-		"name": clean_name(name), "shared": false})
+		"name": clean_name(name), "shared": false, "pinned": false})
 	changed.emit()
 	return list.size() - 1
 
@@ -83,6 +88,55 @@ func set_shared(i: int, on: bool) -> void:
 	if i >= 0 and i < list.size() and list[i].get("shared", false) != on:
 		list[i].shared = on
 		changed.emit()
+
+
+## Keeps marker `i` on the screen (`on`) or no more. False when PINNED_MOST are kept already.
+func pin(i: int, on: bool) -> bool:
+	if i < 0 or i >= list.size() or list[i].get("pinned", false) == on:
+		return true
+	if on and pins_full():
+		return false
+	list[i].pinned = on
+	changed.emit()
+	return true
+
+
+## The same for the discovered place `p`.
+func pin_place(p: Array, on: bool) -> bool:
+	var key := place_key(p)
+	if place_pins.has(key) == on:
+		return true
+	if on and pins_full():
+		return false
+	if on:
+		place_pins[key] = [p[0], int(p[1]), int(p[2])]
+	else:
+		place_pins.erase(key)
+	changed.emit()
+	return true
+
+
+func is_pinned_place(p: Array) -> bool:
+	return place_pins.has(place_key(p))
+
+
+func pins_full() -> bool:
+	return pinned().size() >= PINNED_MOST
+
+
+## What is kept on the screen: [key, the marker's Dictionary or the place's [kind, x, z]] each, the markers first. The key
+## holds as long as the point is there.
+func pinned() -> Array:
+	var out := []
+	var had := {}
+	for m: Dictionary in list:
+		var key := "marker %d %d" % [m.cell.x, m.cell.y]
+		if m.get("pinned", false) and not had.has(key):
+			had[key] = true
+			out.append([key, m])
+	for key: String in place_pins:
+		out.append([key, place_pins[key]])
+	return out
 
 
 ## The markers shown to the team, as the server takes them (Protocol.MARKS_SHARE): [[x, z,
@@ -185,6 +239,19 @@ static func outlined_image(rows: Array, color: Color) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
+## Drawing `rows` alone in `color`, as large as it is (a mark on the screen, PointWay).
+static func face_image(rows: Array, color: Color) -> Texture2D:
+	var key := "face %s %s" % ["/".join(rows), color.to_html()]
+	if not _images.has(key):
+		var img := Image.create_empty(maxi(_width(rows), 1), maxi(rows.size(), 1), false, Image.FORMAT_RGBA8)
+		for y in rows.size():
+			for x in (rows[y] as String).length():
+				if rows[y][x] == "#":
+					img.set_pixel(x, y, color)
+		_images[key] = ImageTexture.create_from_image(img)
+	return _images[key]
+
+
 ## Picture `icon` alone in `color`, for a button that picks it.
 static func button_image(icon: String, color: Color) -> Texture2D:
 	var key := "button %s %s" % [icon, color.to_html()]
@@ -227,6 +294,7 @@ func hide_place(p: Array) -> void:
 	if not hidden.has(key):
 		hidden[key] = true
 		place_edits.erase(key)
+		place_pins.erase(key)
 		changed.emit()
 
 
@@ -299,19 +367,27 @@ static func color_of(m: Dictionary) -> Color:
 
 
 ## Each marker as [x, z, colour, picture, name, shown to the team]; a save from before pictures
-## and names has the first three only, one from before the team's markers the first five.
+## and names has the first three only, one from before the team's markers the first five, one from before those kept on
+## the screen (its last) the first six.
 func to_dict() -> Dictionary:
-	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name, m.get("shared", false)]),
-		"hidden": hidden.keys(), "places": place_edits.duplicate(true)}
+	return {"list": list.map(func(m: Dictionary) -> Array: return [m.cell.x, m.cell.y, m.color, m.icon, m.name, m.get("shared", false), m.get("pinned", false)]),
+		"pins": place_pins.values(), "hidden": hidden.keys(), "places": place_edits.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
 	list.clear()
+	place_pins.clear()
 	for m in d.get("list", []):
 		if m is Array and m.size() >= 3 and list.size() < MAX:
 			list.append({"cell": Vector2i(int(m[0]), int(m[1])), "color": clampi(int(m[2]), 0, COLORS.size() - 1),
 				"icon": clean_icon(str(m[3])) if m.size() > 3 else "", "name": clean_name(str(m[4])) if m.size() > 4 else "",
-				"shared": m.size() > 5 and m[5] == true})
+				"shared": m.size() > 5 and m[5] == true,
+				"pinned": m.size() > 6 and m[6] == true and not pins_full()})
+	var pins: Variant = d.get("pins", [])
+	for p: Variant in pins if pins is Array else []:
+		if p is Array and p.size() == 3 and p[0] is String and (p[1] is float or p[1] is int) and (p[2] is float or p[2] is int) \
+				and not pins_full():
+			place_pins[place_key(p)] = [p[0], int(p[1]), int(p[2])]
 	hidden.clear()
 	for key in d.get("hidden", []):
 		if key is String and hidden.size() < HIDDEN_MOST:

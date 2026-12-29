@@ -6,15 +6,16 @@ extends "res://tests/unit/test_case.gd"
 ## of the owner follow the sack.
 ## Then the way back to one's own (item 5): what is said of a sack (SackWay: metres and kilometres, lower or higher, how
 ## long it lies), which sacks have a mark and which the player put away (Markers.put_sack_off, kept in the save), where a
-## mark stands at the screen's edge and which way its tip looks (SackMarks), the light and the sparks of the first
+## mark stands at the screen's edge and which way its tip looks (WayMarks), the light and the sparks of the first
 ## minutes after a death (WayBack, Effects.lead). In the game itself: save_test, _sack_way.
 
 const Sacks := preload("res://src/shared/game/placed/sacks.gd")
 const Runner := preload("res://src/server/runner.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const PointWay := preload("res://src/client/ui/map/point_way.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
-const SackMarks := preload("res://src/client/ui/map/sack_marks.gd")
+const WayMarks := preload("res://src/client/ui/map/way_marks.gd")
 const WayBack := preload("res://src/client/view/marks/way_back.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Effects := preload("res://src/client/view/effects/effects.gd")
@@ -603,16 +604,16 @@ func _test_way_put_off() -> void:
 ## Where the way out of the screen ends for a mark LO..HI round its middle.
 func _out(dir: Vector2, parts: Array[Rect2] = [], from := SCREEN * 0.5) -> Vector2:
 	dir = dir.normalized()
-	return from + dir * SackMarks.free_way(from, dir, LO, HI, SCREEN, parts)
+	return from + dir * WayMarks.free_way(from, dir, LO, HI, SCREEN, parts)
 
 
 func _test_way_edge() -> void:
-	var whole := Rect2(Vector2.ZERO, SCREEN).grow(-SackMarks.INSET + 0.01)
+	var whole := Rect2(Vector2.ZERO, SCREEN).grow(-WayMarks.INSET + 0.01)
 	for i in 32:
 		var p := _out(Vector2.from_angle(TAU * i / 32.0))
 		var box := Rect2(p + LO, HI - LO)
 		_check(whole.encloses(box) and not whole.grow(-0.1).encloses(box), "a mark stands at the edge, whole on the screen: %s" % box)
-	_check(_out(Vector2.RIGHT).is_equal_approx(Vector2(SCREEN.x - SackMarks.INSET - HI.x, 400.0)), "straight to the right")
+	_check(_out(Vector2.RIGHT).is_equal_approx(Vector2(SCREEN.x - WayMarks.INSET - HI.x, 400.0)), "straight to the right")
 	_check(_out(Vector2.RIGHT, [], Vector2(395, 400)).is_equal_approx(Vector2(395, 400)), "from the edge itself it goes nowhere")
 
 
@@ -623,7 +624,7 @@ func _test_way_parts() -> void:
 	_check(map[0].grow(-1.0).intersects(Rect2(free + LO, HI - LO)) or free.y < kept.y, "the way there runs over the map: %s" % free)
 	for i in 64:
 		var p := _out(Vector2.from_angle(TAU * i / 64.0), map)
-		_check(not map[0].grow(SackMarks.KEEP - 0.1).intersects(Rect2(p + LO, HI - LO)), "a mark keeps off a part of the HUD: %s" % p)
+		_check(not map[0].grow(WayMarks.KEEP - 0.1).intersects(Rect2(p + LO, HI - LO)), "a mark keeps off a part of the HUD: %s" % p)
 	_check(_out(Vector2.DOWN, map) == _out(Vector2.DOWN), "a part out of the way changes nothing")
 	var under: Array[Rect2] = [Rect2(100, 300, 200, 200)]
 	_check(_out(Vector2.DOWN, under) == _out(Vector2.DOWN), "a part over the player themselves holds nothing")
@@ -632,11 +633,11 @@ func _test_way_parts() -> void:
 func _test_way_tip() -> void:
 	for t: Array in [[Vector2.UP, 0], [Vector2.RIGHT, 16], [Vector2.DOWN, 32], [Vector2.LEFT, 48], [Vector2(1, -1), 8],
 			[Vector2(-0.001, -1), 0]]:
-		_check(SackMarks.turn_of(t[0]) == t[1], "the tip along %s is turn %d" % [t[0], SackMarks.turn_of(t[0])])
-	_check(SackMarks.direction(Vector3(0, 50, 0)) == Vector2.DOWN, "a sack right under the feet is shown below")
-	_check(SackMarks.direction(Vector3(9, -40, 3)) == SackMarks.direction(Vector3(9, 0, 3)), "how deep it lies does not turn the mark")
-	var sheet: Texture2D = SackMarks.PICTURE
-	_check(sheet.get_size() == Vector2(SackMarks.ROW, SackMarks.TURNS / SackMarks.ROW) * SackMarks.SIDE, "the picture holds every turn")
+		_check(WayMarks.turn_of(t[0]) == t[1], "the tip along %s is turn %d" % [t[0], WayMarks.turn_of(t[0])])
+	_check(WayMarks.direction(Vector3(0, 50, 0)) == Vector2.DOWN, "a sack right under the feet is shown below")
+	_check(WayMarks.direction(Vector3(9, -40, 3)) == WayMarks.direction(Vector3(9, 0, 3)), "how deep it lies does not turn the mark")
+	for way in [SackWay.new(null), PointWay.new(null)]:
+		_check(way.sheet.get_size() == Vector2(WayMarks.ROW, WayMarks.TURNS / WayMarks.ROW) * way.side, "the picture holds every turn")
 
 
 func _test_way_light() -> void:

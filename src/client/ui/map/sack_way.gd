@@ -1,12 +1,10 @@
-extends RefCounted
+extends "res://src/client/ui/map/way_to.gd"
 ## The way back to the sacks of the player's own deaths (backlog 2р item 5; plan/design/character.md «Смерть»): which
 ## of them lie, how far and for how long, in words, and which have their mark on the screen put away by the player.
-## Read by the marks (SackMarks), by the card a tap on one opens (SackCard) and by the big map (MapView). The client
+## Read by the marks (WayMarks), by the card a tap on one opens (WayCard) and by the big map (MapView). The client
 ## knows it all already (Character.sacks, sack_ends), so a server of any version shows the way. `game` is the Main node.
 
-const Lang := preload("res://src/shared/content/lang.gd")
-const Measure := preload("res://src/client/common/measure.gd")
-const WorldData := preload("res://src/shared/world/world_data.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const DeathWords := preload("res://src/client/common/death_words.gd")
 
 ## Marks shown on the screen at the most, the newest sacks'.
@@ -17,12 +15,39 @@ const FOUND := 4.0
 ## A sack this much higher or lower (world units), and more than STEEP of the way across, is told so.
 const LEVEL := 3.0
 const STEEP := 0.5
-
-var game
+## The amber plate with the sack on it (WayTo.sheet).
+const PLATE := preload("res://assets/ui/sack_mark.png")
 
 
 func _init(g) -> void:
-	game = g
+	super(g)
+	sheet = PLATE
+	side = 45
+	rim = 11.0
+	tip = 18.5
+	hide_word = "[hide_the_mark]"
+	walk_word = "[walk_to_the_sack]"
+	hidden_word = "[mark_back_on_the_map]"
+
+
+func key(i: int) -> Variant:
+	return ends(i)
+
+
+func of_key(day: Variant) -> int:
+	return of_day(day)
+
+
+func title(_i: int) -> String:
+	return Lang.t("[your_sack]")
+
+
+func named(_i: int, far_words: String) -> String:
+	return Lang.f("[your_sack_far]", [far_words])
+
+
+func picture(_i: int) -> Texture2D:
+	return ItemIcons.picture("sack")
 
 
 ## The sacks lying, as indexes of Character.sacks, the newest first.
@@ -47,26 +72,9 @@ func at(i: int) -> Vector3:
 	return game.character.sacks[i]
 
 
-## The column sack `i` lies in.
-func cell(i: int) -> Vector2i:
-	var p := at(i)
-	return Vector2i(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
-
-
-## World units to sack `i` across the ground.
-func across(i: int) -> float:
-	var d: Vector3 = at(i) - game.player.position
-	return Vector2(d.x, d.z).length()
-
-
 ## Whether the player stands by sack `i`, on its level (FOUND).
 func found(i: int) -> bool:
 	return at(i).distance_to(game.player.position) < FOUND
-
-
-## «103 м», «1,24 км».
-func far(i: int) -> String:
-	return Measure.distance(across(i))
 
 
 ## «20 м ниже» for a sack in a cave under the player or up a mountain, "" for one about on their level.

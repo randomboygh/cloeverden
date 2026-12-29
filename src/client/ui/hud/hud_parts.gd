@@ -55,7 +55,7 @@ const GestureWheel := preload("res://src/client/ui/people/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/people/person_card.gd")
 const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
 const ThingCard := preload("res://src/client/ui/bag/thing_card.gd")
-const SackCard := preload("res://src/client/ui/things/sack_card.gd")
+const WayCard := preload("res://src/client/ui/things/way_card.gd")
 const LinkMark := preload("res://src/client/ui/hud/link_mark.gd")
 const LinkCard := preload("res://src/client/ui/hud/link_card.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
@@ -171,8 +171,8 @@ var _own_animal := false
 var person: PersonCard
 var animal: AnimalCard
 var thing: ThingCard
-## The card of one's own sack, opened by a tap on its mark, and what it and the marks know of the sacks.
-var sack: SackCard
+## The card of a spot marked on the screen, opened by a tap on its mark, and what is known of one's own sacks.
+var way_card: WayCard
 var sack_way: SackWay
 ## The asks of other players waiting for an answer (AskList: an invitation, an asking to
 ## trade, a challenge to a duel).

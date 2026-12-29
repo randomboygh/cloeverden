@@ -11,7 +11,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## it or take it off. A sign written (Minimap.signs) shows its first line over its mark
 ## from SIGN_ZOOM on, and a tap on its mark shows all it says. A place discovered
 ## (Knowledge.places, PlaceMarks) is a light pin with its name under it; a tap on it opens
-## a marker's window without the pictures: rename it, recolour it or take it off the maps.
+## a marker's window without the pictures: rename it, recolour it or take it off the maps. A
+## marker and a place can be kept on the screen: a mark leads there (PointWay, WayMarks).
 
 const Keys := preload("res://src/client/input/keys.gd")
 const Minimap := preload("res://src/client/ui/map/minimap.gd")
@@ -263,7 +264,7 @@ func _build_popup() -> void:
 	_shared = Kit.check("[seen_by_the_team]")
 	_shared.toggled.connect(_on_shared)
 	box.add_child(_shared)
-	# One's own sack's mark on the screen (_show_sack).
+	# The mark on the screen of the marker, the place or one's own sack whose window it is (WayMarks).
 	_marked = Kit.check("[mark_on_the_screen]")
 	_marked.visible = false
 	_marked.toggled.connect(_on_marked)
@@ -724,15 +725,42 @@ func _show_sack(i: int) -> void:
 	_shared.visible = false
 	_sign_text.visible = true
 	_sign_text.text = Lang.t("[your_sack]") + "\n" + sack_way.facts(i)
-	_marked.visible = true
-	_marked.show_value(not sack_way.is_off(i))
 	_place_popup(sack_way.cell(i))
 
 
+## The switch of the mark on the screen: as the spot has it, and off for good where Markers.PINNED_MOST are kept there
+## already (it says so).
+func _light_marked() -> void:
+	_marked.visible = editing != -3 and markers != null
+	var on := false
+	match editing:
+		-5:
+			var i := sack_way.of_day(_sack_day)
+			on = i >= 0 and not sack_way.is_off(i)
+		-4:
+			on = markers.is_pinned_place(_place)
+		_:
+			on = editing >= 0 and markers.list[editing].get("pinned", false)
+	_marked.show_value(on)
+	var full := editing != -5 and not on and markers != null and markers.pins_full()
+	_marked.disabled = full
+	_marked.text = Lang.f("[mark_on_the_screen_full]", [Markers.PINNED_MOST, Markers.PINNED_MOST]) if full else "[mark_on_the_screen]"
+
+
 func _on_marked(on: bool) -> void:
-	var i := sack_way.of_day(_sack_day) if editing == -5 else -1
+	if editing == -5:
+		var i := sack_way.of_day(_sack_day)
+		if i >= 0:
+			sack_way.put_off(i, not on)
+		return
+	if editing == -4:
+		markers.pin_place(_place, on)
+		return
+	var i := _edited()
 	if i >= 0:
-		sack_way.put_off(i, not on)
+		markers.pin(i, on)
+		_light_buttons()
+		_top.queue_redraw()
 
 
 ## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
@@ -770,7 +798,7 @@ func _light_buttons() -> void:
 
 ## Shows the window by column `cell`, saying where it is and how far.
 func _place_popup(cell: Vector2i) -> void:
-	_marked.visible = editing == -5
+	_light_marked()
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_s_from_you]", [cell.x, cell.y, Measure.distance(away * WorldData.CELL)])
 	_move.visible = game != null and game.get("settings") != null and game.settings.testing_unlocked and game.settings.may_cheat()
