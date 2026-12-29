@@ -278,6 +278,8 @@ func act_of(target: Dictionary) -> Array:
 			return [Lang.t(named) if named != "" else title, "[look_at_the_card]", named != ""]
 		if Placed.is_canvas(e):
 			return [title, "[paint_n2]", true]
+		if Placed.is_carved(e):
+			return [title, "[pick_the_beasts_n2]", true]
 		if Placed.is_bookcase(e):
 			return [title, "[books_n2]", true]
 		if Placed.is_mirror(e):
@@ -482,7 +484,7 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_bell(target.prop):
 		var rung = game.net.request(Protocol.PROP_RING, [target.prop.key])
 		return rung.done and rung.value is bool and rung.value
-	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop)):
+	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop) or Placed.is_carved(target.prop)):
 		game.hud.open_sign(target.prop)
 		return true
 	if target.has("prop") and Placed.is_note(target.prop):

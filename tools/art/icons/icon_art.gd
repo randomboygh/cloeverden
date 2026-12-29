@@ -30,6 +30,7 @@ const JungleArt := preload("res://tools/art/icons/icon_jungle_art.gd")
 const BoardArt := preload("res://tools/art/icons/icon_board_art.gd")
 const WickerArt := preload("res://tools/art/icons/icon_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/icons/icon_carved_art.gd")
+const PoleArt := preload("res://tools/art/icons/icon_pole_art.gd")
 const GemArt := preload("res://tools/art/icons/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icons/icon_meteor_art.gd")
 const ShieldArt := preload("res://tools/art/icons/icon_shield_art.gd")
@@ -46,7 +47,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, CarvedArt, BoardArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, PoleArt, CarvedArt, BoardArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's

@@ -32,7 +32,7 @@ const HALLMARKS := 5
 ## The kinds of things (Items.category) that carry their maker's name.
 const KINDS := ["tools", "gear", "music", "furniture"]
 ## Fields of a thing whose text says something else (a sign's words, a picture, a book, a note, a fish): no mark.
-const OWN_TEXT := ["sign_lines", "canvas_width", "note", "note_to", "writes_to", "book", "trophy", "trophy_board", "card", "own_map"]
+const OWN_TEXT := ["sign_lines", "canvas_width", "carvings", "note", "note_to", "writes_to", "book", "trophy", "trophy_board", "card", "own_map"]
 ## Fields of a thing that becomes another or leaves the bag in use (a vessel filled and emptied, a boat launched, a
 ## rope hung) and comes back new: no mark either, it would be gone at the first use.
 const PASSING := ["fills_to", "empties_to", "vessel", "rope"]

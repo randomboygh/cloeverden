@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 394 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 395 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -44,6 +44,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Spruce garland `plants:spruce_garland` | Spruce garland ×1 | Branch ×6, Cone ×3, Cord ×2, Rowan (any) ×4 | hands | — | 8 s | Forage 2 | 2 | 1. Primitive tools | — |
 | Big snare `tools:big_snare` | Big snare ×1 | Branch ×4, Cord ×5 | hands | — | 5 s | Hunt 3 | 2 | 1. Primitive tools | — |
 | Boundary post `tools:boundary_post` | Boundary post ×1 | Log ×1, Branch ×2, Cord ×2 | hands | — | 6 s | — | 4 | 1. Primitive tools | — |
+| Carved pole `tools:carved_pole` | Carved pole ×1 | Log ×6 | hands | axe, knife | 20 s | Chopping 9 | 4 | 1. Primitive tools | — |
 | Fence `tools:fence` | Fence ×2 | Branch ×3, Cord ×1 | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Wicket `tools:wicket` | Wicket ×1 | Branch ×4, Cord ×1 | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Gate `tools:gate` | Gate ×1 | Branch ×8, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |

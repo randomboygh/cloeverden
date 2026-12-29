@@ -273,6 +273,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `hair_colour` `dye`, any dye when that one is not in the game). The character tells of it (`state_changed`): the own
   client gets it in `YOU`, the others in `PERSON`. Shot flags `mirror-room`, `mirror-room-far`, `mirror-room-turn`
   (`places.mirror_room`), `mirror-window`, `mirror-window-nodye` (`mirror_window`).
+- The carved pole (the bundle `tools/carved_pole`, by hand of six logs, Chopping 9; user's picks 1Б 2А 3Б 4А, 2026-12-29) —
+  an item with `carvings` (the beasts to pick from), `carving_titles` (their names) and `carved_most`. What is cut on it is its
+  text, as a sign's words are, so it goes with it into the bag, the chest and a save: the beasts from the lowest up and
+  `|plain` for bare wood ("bear,owl|plain", "" the first beasts painted; `src/shared/game/people/carvings.gd`). The model is
+  put together of parts, `<model>_foot`, `_<beast>` or `_<beast>_painted` and `_cap` (`src/client/view/models/pole_model.gd`,
+  drawn by `tools/art/voxels/voxel_pole_art.gd`); the wings and antlers stand out of the cell, the body in the way is the
+  cell alone, as high as the beasts (`PlacedStore.boxes_of`). A tap opens `src/client/ui/things/pole_window.gd`: how many beasts, the
+  beast of each tier, the paint; «Carve» sends request `carve` [cell, text] (paced, within reach, where one may build;
+  `Placed.carve` keeps only the beasts the item has and refuses a taller pole under a roof). It costs nothing. Shot flags
+  `carved-poles`, `pole-window`.
 - Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
   `src/shared/game/people/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
   [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`

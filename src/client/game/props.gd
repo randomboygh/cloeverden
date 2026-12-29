@@ -39,6 +39,8 @@ const CardModel := preload("res://src/client/view/models/card_model.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
+const Carvings := preload("res://src/shared/game/people/carvings.gd")
+const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -450,6 +452,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if Items.get_item(item).get("trophy_board", false):
 			# A trophy board: its fish (its picture: the fish's id) mounted on it (one model a kind of fish).
 			m = TrophyBoard.mounted(m, picture.get_slice("|", 0), int(picture.get_slice("|", 1)))
+		if Carvings.is_carved(item):
+			# A carved pole: its beasts one over another (one model a set of them).
+			m = PoleModel.carved(item, picture)
 		if CardThings.is_card(item):
 			# A collectible card: its front in its grade (one model a card and a grade).
 			m = CardModel.hung(m, picture)
@@ -523,7 +528,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not open and Items.in_wall(Items.get_item(item)):
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m.goes_on = 1 << 4
-		m.boards = VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
+		m.boards = VoxelBoards.colours(m if Carvings.is_carved(item) else VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
 		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
 			# A picture keeps its own colours.
 			m.creases = VoxelShade.NONE
@@ -918,7 +923,7 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
+		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Carvings.is_carved(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e),
 		ShuttersLook.look_of(e, game.placed, game.world) if e.has("shutters") else "")
 

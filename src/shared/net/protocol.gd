@@ -70,7 +70,8 @@ extends RefCounted
 ## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED).
 ## 50: a picture of the photo mode put on a canvas (PHOTO_PRINT).
 ## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
-const VERSION := 51
+## 52: a carved pole's beasts picked (CARVE).
+const VERSION := 52
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -285,6 +286,8 @@ const MIRROR_LOOKS := "mirror_looks"
 const PAINT := "paint"
 ## Puts a picture of the photo mode on a canvas in the bag: [slot, picture text] (PhotoPrint.put).
 const PHOTO_PRINT := "photo_print"
+## Carves a pole anew: [cell, its beasts] (Carvings, Placed.carve).
+const CARVE := "carve"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
 ## picture] (Books.write); sets the written book of a slot on a bookcase: [the bookcase's cell, slot]
 ## (Placed.shelve); takes a book off a bookcase into the bag: [cell, its place there] (Placed.unshelve).

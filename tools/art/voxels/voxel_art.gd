@@ -27,6 +27,7 @@ const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
+const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -94,6 +95,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return canvas(Items.with_prop(kind))
 	if kind.begins_with("carved_door_"):
 		return CarvedArt.prop(kind)
+	if kind == PoleArt.POLE:
+		return PoleArt.prop()
 	if kind.begins_with("game_"):
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
@@ -288,6 +291,9 @@ static func drop(model: String) -> VoxelModel:
 		return _stew(dish[0], dish[1], dish[2])
 	if model.trim_prefix("carved_shutters_") in CarvedArt.SHUTTER:
 		return CarvedArt.drop(model)
+	var pole = PoleArt.drop(model)
+	if pole != null:
+		return pole
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket

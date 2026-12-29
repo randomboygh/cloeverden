@@ -15,6 +15,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
+const Carvings := preload("res://src/shared/game/people/carvings.gd")
 const Fishing := preload("res://src/shared/game/hands/fishing.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -591,7 +592,7 @@ static func far_record(e: Dictionary, own: bool) -> Dictionary:
 		d.out = true
 	if own and e.has("by"):
 		d.by = e.by
-	if e.get("text", "") != "" and (is_sign(e) or Items.dyeable(e.item) and not Picture.is_canvas(e.item)):
+	if e.get("text", "") != "" and (is_sign(e) or is_carved(e) or Items.dyeable(e.item) and not Picture.is_canvas(e.item)):
 		d.text = e.text
 	return d
 
@@ -680,6 +681,11 @@ static func is_canvas(e: Dictionary) -> bool:
 	return not is_light(e) and Picture.is_canvas(e.item)
 
 
+## True for a carved pole (an item with `carvings`, Carvings): its beasts are picked at a tap (carve), kept as its text.
+static func is_carved(e: Dictionary) -> bool:
+	return not is_light(e) and Carvings.is_carved(e.get("item", ""))
+
+
 ## True for a bookcase (an item with `book_spots`): written books stand on it (Placed.shelve), read by anyone near.
 static func is_bookcase(e: Dictionary) -> bool:
 	return not is_light(e) and book_room(e.get("item", "")) > 0
@@ -745,6 +751,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Carvings.is_carved(item):
+		# A carved pole's text is its beasts (Carvings.clean).
+		return Carvings.clean(item, text)
 	if Ivy.climbs(item) > 0.0:
 		# An ivy's text is the cells of its wall it was cut from.
 		return Ivy.clean(text)

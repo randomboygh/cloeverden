@@ -377,6 +377,10 @@ func boxes_of(e: Dictionary) -> Array:
 	if e.get("sprung", false) and is_pit(e):
 		# What is left of the cover takes its cells and stops nobody: one falls in.
 		return BROKEN_COVER
+	if is_carved(e) and turned.has(kind):
+		# As high as its beasts are many.
+		var at: AABB = turned[kind][e.get("turn", 0)][0]
+		return [AABB(at.position, Vector3(at.size.x, Carvings.height(e.item, e.get("text", "")), at.size.z))]
 	if turned.has(kind):
 		return turned[kind][e.get("turn", 0)]
 	var whole := AABB(Vector3.ZERO, Vector3.ONE)
@@ -531,7 +535,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.notes = _note_list(more.get("notes", []), note_room(item))
 	if party_room(e) > 0:
 		e.parties = _party_list(more.get("parties", []), e)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
+	if rec.get("sign_lines", 0) > 0 or Carvings.is_carved(item) or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
 			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
