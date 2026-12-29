@@ -1,5 +1,5 @@
 extends RefCounted
-## The mountains, the lakes and the islands of a generated land as whole things (decision 413, queue 2аг item 9;
+## The mountains, the lakes and the islands of a generated land as whole things (decision 418, queue 2аг item 9;
 ## docs/systems/territory/place-names.md): which one a column lies in, how far it goes and where its middle is. The generator
 ## knows only columns, so a form is flooded over points STEP cells apart: a mountain is the ground from HIGH levels over the
 ## sea on, a lake what the generator calls one, an island land with the sea or the mouths of rivers all round it. The land's columns are laid out a

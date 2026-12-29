@@ -1,5 +1,5 @@
 extends RefCounted
-## The names players give to the land (decision 413, queue 2аг item 9; docs/systems/territory/place-names.md): the first to
+## The names players give to the land (decision 418, queue 2аг item 9; docs/systems/territory/place-names.md): the first to
 ## stand on a mountain's top, by a lake or on an island may name it, for everyone. Who named it may mend the name for a game
 ## day; the server's host may take it off, and the form has none again. One player names no more than A_DAY of them a game day.
 ## Which form a player is at (`here`) is looked at now and then (`step`) by Landforms, the server's own finding: a request

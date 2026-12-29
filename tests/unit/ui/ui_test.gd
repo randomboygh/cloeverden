@@ -158,6 +158,7 @@ func run() -> void:
 	_test_menu_moves()
 	_test_map_fit()
 	_test_map_layers()
+	_test_map_draft()
 	_test_map_crowns()
 	_test_minimap_release()
 	_test_compass_homes()
@@ -3837,6 +3838,86 @@ func _test_map_layers() -> void:
 	map.layers.set_shown("markers", false)
 	map.tap(map.well.size * 0.5)
 	_check(mm.shows("markers"), "a new marker brings the markers back")
+	map.minimap.free()
+	map.get_parent().free()
+
+
+## What the names of the land (PlaceNames) and the map read of Main.
+class NamesGame:
+	extends RefCounted
+	var place_names = null
+	var markers = null
+	var player = null
+	var settings = null
+	var bot = null
+	var hud = null
+	var link = self
+	var clock = self
+	var net = self
+	var asked: Array = []
+
+	func my_id(_none: int) -> int:
+		return 1
+
+	func now() -> float:
+		return 5.0
+
+	func request(kind: String, args: Array) -> void:
+		asked.append([kind, args])
+
+
+## The window of a spot of the map: what is changed in it is a draft until «Apply», which is off while there is nothing to
+## apply or it may not be; the bin puts all back; shown to everyone a marker becomes a name of the land.
+func _test_map_draft() -> void:
+	var map := _whole_map(Vector2(400, 820))
+	var game := NamesGame.new()
+	var marks := Markers.new()
+	game.markers = marks
+	game.place_names = MapView.PlaceNames.new(game)
+	map.game = game
+	map.markers = marks
+	var mid := map.well.size * 0.5
+	map.tap(mid)
+	_check(map.editing == -1 and not map._apply.disabled and map._remove.disabled, "a new spot may be set at once")
+	map._pick_icon("home")
+	map._on_name("Home")
+	map._pick_color(2)
+	_check(marks.count() == 0 and not map._remove.disabled, "what is changed is a draft")
+	map.tap(mid)
+	_check(map.editing == -2 and marks.count() == 0, "a tap aside leaves it")
+	map.tap(mid)
+	_check(map._name.text == "" and map._draft.icon == "", "and forgets it")
+	map._pick_icon("home")
+	map._on_name("Home")
+	map._toggle_pin()
+	map.apply()
+	_check(marks.count() == 1 and marks.list[0].name == "Home" and marks.list[0].icon == "home" and marks.list[0].pinned and map.editing == -2,
+		"«Apply» sets it all: %s" % [marks.list])
+	map._show_popup(0)
+	_check(map._apply.disabled, "a marker as it is has nothing to apply")
+	map._on_name("House")
+	_check(not map._apply.disabled and marks.list[0].name == "Home", "a changed one has")
+	map._on_name("Home")
+	_check(map._apply.disabled, "put back, nothing again")
+	map._pick_who(MapView.ALL)
+	_check(map._apply.disabled and map._note.text == Lang.t("[name_only_where_you_are]") and not map._icon_grid.visible, "a name only where one is")
+	var cell: Vector2i = marks.list[0].cell
+	var p := Vector2i(floori(cell.x / 4.0), floori(cell.y / 4.0))
+	game.place_names.take_here([["lake", cell, true, p, 1, PackedByteArray([1])]], false)
+	map.names_changed()
+	_check(not map._apply.disabled and map._note.text == Lang.t("[becomes_the_lakes_name]"), "by a lake with none it may be: " + map._note.text)
+	map.apply()
+	_check(game.asked.size() == 1 and game.asked[0][1] == ["lake", cell, "Home"] and marks.count() == 1, "the server is asked")
+	game.place_names.take([["lake", cell, 4, "Home", 2, "Bo", 5.0]], false)
+	map._show_land(game.place_names.given.keys()[0])
+	_check(map._sign_text.text == "Lake Home" and not map._name.visible and not map._remove.visible and map._apply.disabled,
+		"another's name is told, and nothing may be done but pinning: " + map._sign_text.text)
+	map._toggle_pin()
+	_check(not map._apply.disabled, "which may be applied")
+	map._hide_popup()
+	map._show_popup(0)
+	map._remove_marker()
+	_check(marks.count() == 0 and map.editing == -1 and map._name.text == "" and not map._draft.pin, "the bin takes the marker off, the window is a new spot's")
 	map.minimap.free()
 	map.get_parent().free()
 
