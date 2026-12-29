@@ -286,23 +286,54 @@ func tap_pin(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` lets the live fish of the hand in use into aquarium `e` (is_tank), where the land lets them build: a fish caught a
+## little while ago (Fishing.live_slot, as into a pond), no trophy, one the aquarium is large enough for; sea and river fish
+## live there together, need no care and never die. The aquarium is set down anew with it, so every copy hears of it. True
+## if it went in.
+func tap_tank(who, e: Dictionary) -> bool:
+	if not is_tank(e) or not lets(who, e, "build"):
+		return false
+	var held: String = who.held()
+	if not is_tank_fish(held):
+		return false
+	held = Items.get_item(held).id
+	var at: int = e.top.find("")
+	if at < 0:
+		who.nag("tank", "[the_aquarium_is_full]")
+		return false
+	if not goes_in_tank(e.item, held):
+		who.nag("tank", "[the_fish_is_too_big_for_it]")
+		return false
+	var slot := Fishing.live_slot(who.inventory, held)
+	if slot < 0:
+		var trophy: bool = who.inventory.slots.any(func(s: Variant) -> bool: return s != null and s[0] == held and Inventory.is_trophy(s))
+		who.nag("tank", "[a_trophy_is_not_let_in]" if trophy else "[the_fish_is_no_longer_alive]")
+		return false
+	who.inventory.use_slot(slot, 1)
+	var top: Array = e.top.duplicate()
+	top[at] = held
+	_renew(e, {"top": top})
+	return true
+
+
 ## What a thing on a wall or on the ground shows of the collections at its place `slot`: [its item, its text (Specimens)] of
-## the insect pinned there in case `e`, of the trophy on board `e` (place 0), of `e` itself set down (a fossil, place 0); []
-## for nothing.
+## the insect pinned there in case `e`, of the fish in aquarium `e`, of the trophy on board `e` (place 0), of `e` itself
+## set down (a fossil, place 0); [] for nothing.
 static func find_in(e: Dictionary, slot: int) -> Array:
 	if is_trophy_board(e):
 		var on := trophy_of(e)
 		return [on.fish, trophy_line(on)] if slot == 0 and not on.is_empty() else []
-	if is_case(e):
+	if is_case(e) or is_tank(e):
 		var top: Array = e.get("top", [])
 		return Specimens.parted(top[slot]) if slot >= 0 and slot < top.size() and top[slot] != "" else []
 	return [e.item, e.get("text", "")] if slot == 0 and not is_light(e) and not Specimens.sizes(e.item).is_empty() else []
 
 
 ## `who` takes what is in place `slot` of case `e`, or on trophy board `e` (place 0), back into the bag with its size and its
-## finder, where the land lets them build. The thing is set down anew without it. True if it went.
+## finder, or the fish in place `slot` of aquarium `e`, alive as if just caught, where the land lets them build. The thing is
+## set down anew without it. True if it went.
 func take_off(who, e: Dictionary, slot: int) -> bool:
-	var one := find_in(e, slot) if is_case(e) or is_trophy_board(e) else []
+	var one := find_in(e, slot) if is_case(e) or is_trophy_board(e) or is_tank(e) else []
 	if one.is_empty() or not lets(who, e, "build"):
 		return false
 	if who.give(one[0], 1, 0, Inventory.NORMAL, one[1]) < 1:

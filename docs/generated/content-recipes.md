@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 382 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 385 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -245,6 +245,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Potter's wheel `tools:potters_wheel` | Potter's wheel ×1 | Planks ×4, Stone ×4, Branch ×2 | Workbench | — | 8 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Raw pot `tools:raw_pot` | Raw pot ×1 | Clay ×3 | Potter's wheel | — | 5 s | Craftsmanship 2 | 6 | 1. Primitive tools | — |
 | Raw crucible `materials:raw_crucible` | Raw crucible ×1 | Clay ×3, Sand ×1 | Potter's wheel | — | 5 s | Smithing 5 | 6 | 1. Primitive tools | — |
+| Fish bowl `tools:fish_bowl` | Fish bowl ×1 | Glass ×4, Planks ×1, Sand ×1 | Workbench | — | 10 s | Fishing 8 | 7 | 3. Pottery and early metalworking | — |
+| Aquarium `tools:aquarium` | Aquarium ×1 | Glass ×6, Planks ×4, Sand ×2 | Workbench | — | 12 s | Fishing 8 | 7 | 3. Pottery and early metalworking | — |
+| Large aquarium `tools:large_aquarium` | Large aquarium ×1 | Glass ×10, Planks ×4, Bronze ingot ×2, Sand ×4 | Workbench | — | 16 s | Fishing 10 | 10 | 4. Bronze | — |
 | Stone axe `tools:stone_axe` | Stone axe ×1 | Flint ×1, Branch ×2, Cord ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | — |
 | Copper axe `tools:copper_axe` | Copper axe ×1 | Copper ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze axe `tools:bronze_axe` | Bronze axe ×1 | Bronze ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 5 | 10 | 4. Bronze | — |

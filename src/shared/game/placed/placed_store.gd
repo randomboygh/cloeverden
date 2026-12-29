@@ -520,7 +520,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
-	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0:
+	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0 or int(rec.get("tank", 0)) > 0:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
 	if rec.get("target", 0) > 0:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
@@ -646,15 +646,18 @@ static func _note_list(list: Variant, most: int) -> Array:
 
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
 ## the lit ones `top_lit` (a bit a slot, only those with `top_light`), and `top_since` the game day each was set
-## there (-1 not known yet; Placed.wilt); a case for insects its insects.
+## there (-1 not known yet; Placed.wilt); a case for insects its insects, an aquarium its fish.
 func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) -> void:
 	var n := size_of(e.item)
 	# A case for insects (`pins`) holds insects in its places instead (Placed.tap_pin).
 	var pins := int(Items.get_item(e.item).get("pins", 0))
+	# An aquarium (`tank`) holds fish (Placed.tap_tank).
+	var tank := int(Items.get_item(e.item).get("tank", 0))
+	var places := pins if pins > 0 else (tank if tank > 0 else n * n * top_levels(e.item).size())
 	var things: Array = []
 	var stamps: Array = []
 	var lit := 0
-	for slot in (pins if pins > 0 else n * n * top_levels(e.item).size()):
+	for slot in places:
 		var id := ""
 		# (A fine insect is pinned with its size and its finder: Specimens.joined.)
 		var asked := Specimens.parted(top[slot] if top is Array and slot < top.size() and top[slot] is String else "")
@@ -662,6 +665,8 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 			var rec := Items.get_item(Items.canon(asked[0]))
 			if pins > 0:
 				id = Specimens.joined(rec.id, Specimens.clean(rec.id, asked[1])) if Specimens.pinned(rec.id) else ""
+			elif tank > 0:
+				id = rec.id if goes_in_tank(e.item, rec.id) else ""
 			elif rec.get("on_table", false):
 				id = rec.id
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:

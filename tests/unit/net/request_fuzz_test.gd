@@ -81,7 +81,7 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
-	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
+	+ "door door window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
 	+ "seat board_game brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
@@ -134,7 +134,7 @@ const MEANT := {
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
 	Protocol.PROP_PLUCK: ["", "thing:target taps"],
-	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board", "0..2?"],
+	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board tank", "0..2?"],
 	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror", "looks"],
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],

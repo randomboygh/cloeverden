@@ -107,7 +107,7 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			# One hung on a trunk is drawn out of its bark, off its cells.
 			at += game.props.off_of(e)
 			var d := _screen_distance(at, vp_pos)
-			if Placed.is_case(e):
+			if Placed.is_case(e) or Placed.is_tank(e):
 				# A wide one: the pointer may be on any of its places.
 				for slot in e.top.size():
 					d = minf(d, _screen_distance(game.props.pin_point(e, slot), vp_pos))
@@ -117,7 +117,7 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 				best = {"prop": e, "at": at}
 				if Placed.is_tabletop(e):
 					best.top = _top_cell(e, vp_pos)
-				elif Placed.is_case(e) or Placed.is_trophy_board(e):
+				elif Placed.is_case(e) or Placed.is_trophy_board(e) or Placed.is_tank(e):
 					best.pin = _pin_near(e, vp_pos)
 	if Ivy.cuts(Items.get_item(game.character.held())):
 		var leaf: Dictionary = game.props.ivy_at(_screen_distance.bind(vp_pos), prop_d, player_pos, reach)
@@ -201,7 +201,7 @@ func _top_cell(e: Dictionary, vp_pos: Vector2) -> Vector3i:
 	return best
 
 
-## The place of case `e` whose insect is nearest the screen point, 0 for a trophy board; -1 with none pinned.
+## The place of case (or aquarium) `e` whose insect (or fish) is nearest the screen point, 0 for a trophy board; -1 with none pinned.
 func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
 	if Placed.is_trophy_board(e):
 		return 0
@@ -289,6 +289,11 @@ func act_of(target: Dictionary) -> Array:
 				"look":
 					return _look_act(e, target.get("pin", -1), title)
 			return [title, "", true]
+		if Placed.is_tank(e):
+			if Placed.is_tank_fish(game.character.held()):
+				return [title, "[let_the_fish_in_n2]", true]
+			var fish := Placed.find_in(e, target.get("pin", -1))
+			return [title, "", true] if fish.is_empty() else [Lang.t(Items.title(fish[0])), "[take_the_fish_out_n2]", true]
 		if Placed.is_case(e):
 			match Placed.pin_action(e, game.character.held()):
 				"pin":
@@ -511,6 +516,14 @@ func gather(target: Dictionary) -> bool:
 			game.player.facing = SpriteSheet.direction_of(Vector2(Placed.front_of(target.prop)))
 			return true
 		return false
+	if target.has("prop") and Placed.is_tank(target.prop):
+		# A fish in the hand is let in (the server says why not), else the one tapped is taken out.
+		var letting := Placed.is_tank_fish(game.character.held())
+		var slot: int = target.get("pin", -1)
+		if not letting and slot < 0:
+			return false
+		var went = game.net.request(Protocol.PIN_TAP, [target.prop.key] if letting else [target.prop.key, slot])
+		return went.done and went.value is bool and went.value
 	if target.has("prop") and (Placed.is_trophy_board(target.prop) or Placed.is_case(target.prop)):
 		var held: String = game.character.held()
 		var does := Placed.pin_action(target.prop, held) if Placed.is_case(target.prop) \

@@ -196,7 +196,7 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		if e.lit and builds:
 			out.append(["put_out", "[put_out_the_fire]", true])
 	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
-		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) or Specimens.of_beast(Placed.find_in(e, target.pin)[0]) else "[unpin_insect_n2]"), true])
+		out.append(["off", Lang.capital("[take_the_fish_out_n2]" if Placed.is_tank(e) else "[take_trophy_n2]" if Placed.is_trophy_board(e) or Specimens.of_beast(Placed.find_in(e, target.pin)[0]) else "[unpin_insect_n2]"), true])
 	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
 	if Placed.is_lair(e):

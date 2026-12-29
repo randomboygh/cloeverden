@@ -26,6 +26,7 @@ const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
+const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -95,6 +96,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
+	if kind in ["aquarium", "fish_bowl", "large_aquarium"]:
+		return TankArt.prop(kind)
 	match kind:
 		"obsidian":
 			return _obsidian()

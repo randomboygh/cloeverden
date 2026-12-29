@@ -267,7 +267,8 @@ const SIGN_WRITE := "sign_write"
 const SIGN_TURN := "sign_turn"
 ## Pins the insect in the hand into a case on a wall: [cell] (Placed.tap_pin); on a trophy board hangs the trophy fish of the
 ## kind in the hand (Placed.tap_trophy). With a place of the case (0 on a board) after the cell what is there goes back into
-## the bag instead: [cell, place] (Placed.take_off).
+## the bag instead: [cell, place] (Placed.take_off). Of an aquarium the same: the live fish in the hand let in (Placed.tap_tank),
+## the one in that place taken out.
 const PIN_TAP := "pin_tap"
 ## Cuts ivy off a cell of its wall with the blade in the hand: [the ivy's cell, the cells along the wall and up from its root]
 ## (Ivy.cut).

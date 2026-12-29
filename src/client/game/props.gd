@@ -46,6 +46,7 @@ const Hives := preload("res://src/shared/game/beasts/hives.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
+const Aquariums := preload("res://src/client/game/aquariums.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
@@ -224,6 +225,8 @@ var _own_sack := Vector3.INF
 
 ## The bees of the hives set down (Bees).
 var bees
+## The fish in the aquariums (Aquariums).
+var aquariums
 ## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
 var bubbles
 ## The glints on the glass lying near the player (DropGlints).
@@ -256,6 +259,7 @@ func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
+	aquariums = Aquariums.new(g)
 	glints = DropGlints.new(g)
 	bottles = SeaBottles.new(g)
 	ore_sense = OreSense.new(g)
@@ -515,8 +519,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m.goes_on = 1 << 4
 		m.boards = VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
-		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
-			# A picture keeps its own colours.
+		if Picture.is_canvas(item) or pinned or CardThings.is_card(item) or int(Items.get_item(item).get("tank", 0)) > 0:
+			# A picture keeps its own colours, an aquarium its water.
 			m.creases = VoxelShade.NONE
 		else:
 			# (Stairs, that may be laid on air too, have a floor to shade where there is one: FloorShade._keep_floors.)
@@ -592,6 +596,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 		bees.add(e)
 	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e) or Placed.is_clock(e):
 		decor.add(e, node)
+	if Placed.is_tank(e):
+		aquariums.add(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.key, node, model)
 	if Placed.is_greenhouse(e):
@@ -827,7 +833,9 @@ func _renew(e: Dictionary, till: int) -> bool:
 		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
 				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
 			_show_age(e, node)
-			if e.has("top"):
+			if Placed.is_tank(e):
+				aquariums.add(e, node)
+			elif e.has("top"):
 				_add_top_lamps(e)
 			return true
 		if not meshes.ready(model, _casts(e), till):
@@ -902,7 +910,7 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
+		_pinned_in(e) if Placed.is_case(e) else ([] if Placed.is_tank(e) else e.get("top", [])), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e))
 
 
@@ -1263,6 +1271,7 @@ func update() -> void:
 		_turn_vanes()
 	bees.update()
 	bubbles.update()
+	aquariums.update()
 	glints.update()
 	bottles.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1445,6 +1454,7 @@ func _on_removed(e: Dictionary) -> void:
 	_vanes.erase(e.key)
 	bees.remove(e.key)
 	decor.remove(e.key)
+	aquariums.remove(e.key)
 	baskets.remove(e.key)
 	balls.remove(e.key, e.item)
 	cooking.remove(e.key)
@@ -1701,8 +1711,10 @@ func off_of(e: Dictionary) -> Vector3:
 	return hung.off if not hung.is_empty() else Vector3.ZERO
 
 
-## Where the insect in place `slot` of case `e` is drawn, in world units.
+## Where the insect in place `slot` of case `e`, or the fish there of an aquarium, is drawn, in world units.
 func pin_point(e: Dictionary, slot: int) -> Vector3:
+	if Placed.is_tank(e):
+		return aquariums.point(e, slot)
 	var p := InsectCase.middle_of(e.item, slot)
 	var side: int = Placed.size_of(e.item) * CELL_VOXELS
 	# Turned about the middle of its square, as its model is (_model).

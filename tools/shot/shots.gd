@@ -1002,6 +1002,10 @@ const SHOTS := {
 	# Insects (backlog 2г item 12): a case and frames of pinned insects on a room's wall; the net in the hand
 	# among butterflies on a summer meadow; the bag with the insects caught.
 	"insects-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "insect_room": true, "hold": ["", "animals:cord_net"], "settings": {"pixel_scale": 4}},
+	# Aquariums (tools/aquarium): the three of them with fish by a room's north wall, and seen with the camera turned.
+	"aquariums": {"time": 0.42, "season": 1, "weather": "clear", "settle": true, "tank_room": true, "face": "n", "settings": {"pixel_scale": 4}},
+	"aquariums-turn": {"time": 0.42, "season": 1, "weather": "clear", "settle": true, "tank_room": true, "face": "n", "turn": 1, "settings": {"pixel_scale": 4}},
+	"aquariums-night": {"time": 0.95, "season": 1, "weather": "clear", "settle": true, "tank_room": true, "face": "n", "hold": ["tools:torch", ""], "settings": {"pixel_scale": 4}},
 	# Gold panning (tools/gold_pan): the player by a river washes its sand in the pan; grass hidden.
 	"gold-pan": {"time": 0.42, "season": 1, "weather": "clear", "place": "river", "hide": ["chunks: grass", "chunks: trees"], "warm": true, "xray": false,
 		"pan_wash": true, "frames_every": 12, "frames_ms": 0, "settings": {"pixel_scale": 4}},

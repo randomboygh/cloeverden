@@ -3,7 +3,7 @@ extends "res://src/shared/game/hands/actions_leister.gd"
 ## with water a full bucket at a time (an item with `fills_ponds`): the action button pours it into the pit in front,
 ## and a level of the pit turns to water at once when as many buckets are poured into it as it has cells (water has
 ## no physics, so a level fills whole and never stands as a wall beside air). A fish caught a little while ago (a
-## creature's `catch` item, alive for ALIVE_DAYS of its spoiling, not a trophy) held in the hand is let out into the
+## creature's `catch` item, alive for Fishing.ALIVE_DAYS of its spoiling, not a trophy) held in the hand is let out into the
 ## water in front by the action button: it swims
 ## there as the player's own (`Animal.owner`, staying where it was let out, saved with the tame ones) and bites at
 ## any hour (Fishing.hours_chance); a net scoops it out again (net_swing). A fish of the sea goes only into the sea,
@@ -23,9 +23,6 @@ const POND_COUNT := 256
 ## Game days between two young of one fish, and the seasons (Clock.season) they come in.
 const POND_BREED_DAYS := 3.0
 const POND_SEASONS := [0, 1]
-## How long a caught fish stays alive in the bag, in game days of its spoiling (Inventory.spoil: slower in the cold
-## and under a roof): a quarter of a day (a minute of play) to carry it to a pond (the user's pick 2Б).
-const ALIVE_DAYS := 0.25
 ## Seconds of play between two looks at the ponds' fish.
 const POND_EVERY := 5.0
 ## Water under the ice shallower than this many cells: the fish of a pond die there.
@@ -48,7 +45,7 @@ func pond_kind(who) -> String:
 		return ""
 	if Items.get_item(held).get("fills_ponds", false):
 		return "pour" if not hot_ahead(who).is_empty() or not pit_cells(who).is_empty() else ""
-	if fish_kind(held) != "" and live_slot(who.inventory, held) >= 0 and release_water(who).is_finite():
+	if FishingScript.fish_kind(held) != "" and FishingScript.live_slot(who.inventory, held) >= 0 and release_water(who).is_finite():
 		return "release"
 	return ""
 
@@ -201,17 +198,6 @@ func made_water(x: int, y: int, z: int) -> bool:
 # --- Fish in a pond ---------------------------------------------------------------------
 
 
-## The kind of fish item `id` is caught off (a swimming creature's `catch`), "" for none.
-static func fish_kind(id: String) -> String:
-	if id == "":
-		return ""
-	for kind: String in AiRules.SPECIES:
-		var spec: Dictionary = AiRules.SPECIES[kind]
-		if spec.get("swims", false) and spec.get("catch", "") == id:
-			return kind
-	return ""
-
-
 ## Whether fish `kind` lives in the sea: one of its biomes lies on the sea.
 static func sea_fish(kind: String) -> bool:
 	for b in AiRules.SPECIES[kind].get("biomes", []):
@@ -233,7 +219,7 @@ func release_water(who) -> Vector3:
 ## out, nor a sea fish into fresh water or the other way round. The swing done, {} for nothing done.
 func release_fish(who) -> Dictionary:
 	var held: String = who.held()
-	var kind := fish_kind(held)
+	var kind := FishingScript.fish_kind(held)
 	var water := release_water(who)
 	if kind == "" or not water.is_finite() or wildlife == null or who.is_dead():
 		return {}
@@ -254,22 +240,9 @@ func release_fish(who) -> Dictionary:
 	return _work(DRINK_SWING, "", water, Mat.WATER)
 
 
-## The slot of a live fish `id` in bag `inv` (see ALIVE_DAYS), not a trophy, the last first; -1 for none.
-static func live_slot(inv, id: String) -> int:
-	var lasts := Items.spoils(id)
-	for i in range(inv.slots.size() - 1, -1, -1):
-		var s = inv.slots[i]
-		if s == null or s[0] != id or Inventory.held(s) != null or Inventory.is_trophy(s):
-			continue
-		var age: int = s[2] if s.size() > 2 else 0
-		if lasts <= 0.0 or age < Inventory.ROTTEN * ALIVE_DAYS / lasts:
-			return i
-	return -1
-
-
-## Takes one live fish `id` (live_slot) out of the bag of `who`; false if there is none.
+## Takes one live fish `id` (Fishing.live_slot) out of the bag of `who`; false if there is none.
 static func _take_plain(who, id: String) -> bool:
-	var i := live_slot(who.inventory, id)
+	var i := FishingScript.live_slot(who.inventory, id)
 	if i < 0:
 		return false
 	who.inventory.use_slot(i, 1)
