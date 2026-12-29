@@ -15,6 +15,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const BagSwitches := preload("res://src/client/ui/bag/bag_switches.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Phrases := preload("res://src/client/common/phrases.gd")
+const StationPot := preload("res://src/client/ui/bag/station_pot.gd")
 const StoreSeek := preload("res://src/client/ui/bag/store_seek.gd")
 const StoreOrder := preload("res://src/client/ui/bag/store_order.gd")
 ## The room between the bag's slots and a chest's, and between chests.
@@ -64,6 +65,8 @@ var switches: BagSwitches
 ## The station opened by a tap on it, {} for none: its slots stand first in the list, right over the bag's, till the
 ## window is closed.
 var _ahead := {}
+## The pot over the fire opened (_ahead), where things are laid to be cooked together.
+var pot: StationPot
 ## Puts into the storages what the switch says, and takes all out of them.
 var _put_in: Button
 var _all_out: Button
@@ -197,6 +200,11 @@ func _show_chest(e: Dictionary, by_hand := true) -> void:
 ## nothing chosen. Moved about among the slots the bag is sorted in, or inside a storage kept in order, it is laid out by
 ## hand: the sorting goes off (the user, 2026-12-25), so that it stays there.
 func _put(from, at: int, to, i: int) -> void:
+	if from == pot.bag or to == pot.bag:
+		pot.move(from, at, to, i)
+		let_go()
+		refresh()
+		return
 	# Of a station the server says itself why nothing went in or out (StationLoads).
 	var says := chests.any(func(c: Dictionary) -> bool:
 		return (is_same(c.items, to) or is_same(c.items, from)) and (StationSlots.is_station(c) or StationSlots.is_packed(c)))
@@ -215,6 +223,11 @@ func _put(from, at: int, to, i: int) -> void:
 ## The chosen stack out of its storage into the bag, and nothing chosen: a tap that goes on must not eat it there.
 func _take_out() -> void:
 	if taken_from == null or taken_from.slots[_at] == null:
+		return
+	if taken_from == pot.bag:
+		pot.take(_at)
+		let_go()
+		refresh()
 		return
 	var work: bool = taken_from.works.has(_at)
 	game.net.request(Protocol.BAG_MOVE, [_where(taken_from), _at, null]).then(func(v: Variant) -> void:
@@ -242,7 +255,7 @@ func put_in(e: Dictionary) -> void:
 ## stays chosen where it went, so the main button takes it back.
 func _put_chosen(e: Dictionary) -> void:
 	var chest = e.get("items")
-	if chest == null or taken_from == null or taken_from.slots[_at] == null:
+	if chest == null or taken_from == null or taken_from == pot.bag or taken_from.slots[_at] == null:
 		return
 	if taken_from == chest:
 		_take_out()
@@ -271,6 +284,17 @@ func _put_chosen(e: Dictionary) -> void:
 				# A tap on it there is no second one of the tap that chose it in the bag.
 				_picked_ms = -100000
 		refresh())
+
+
+## A handful of the chosen stack into the pot (StationPot). It stays chosen where it went, as with any storage (_put_chosen).
+func _put_in_pot() -> void:
+	var at := pot.put(taken_from.slots[_at])
+	if at >= 0:
+		let_go()
+		taken_from = pot.bag
+		_at = at
+		_picked_ms = -100000
+	refresh()
 
 
 ## Whether bag `inv` has anything the lock lets go.
@@ -473,6 +497,11 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 	var lock := switches.state("lock")
 	var to = e.get("items")
 	var picture: String = BagSwitches.STATES.put[what][0]
+	if what == BagSwitches.PUT_ONE and taken_from == pot.bag:
+		b.disabled = true
+		b.tooltip_text = "[move_to_the_chest]"
+		b.icon = UiStyle.centred(UiStyle.icon(picture))
+		return
 	match what:
 		BagSwitches.PUT_ONE:
 			# The main button takes a chest's thing out, but where it has another use (to read a note there).
@@ -549,6 +578,7 @@ func _make_chest_grids() -> void:
 			list.move_child(g.box, _own_box.get_index())
 		else:
 			heads.holder(chests[i], list).add_child(g.box)
+	pot.make(_ahead if chests.any(func(e: Dictionary) -> bool: return is_same(e, _ahead)) else {}, list, _own_box.get_index())
 
 
 ## What strip `line` of the list folds: slots, asleep while folded.
@@ -619,7 +649,7 @@ func _chest_cells() -> Array:
 	var out := []
 	for g: Dictionary in chest_grids:
 		out.append_array(g.cells)
-	return out
+	return out + pot.cells
 
 
 ## Lets the picked stack go (InventoryWindow).

@@ -9,6 +9,7 @@ extends RefCounted
 ## whatever their age, at the age of the two together. Shared, so the server can keep
 ## the same bag.
 
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Quality := preload("res://src/shared/game/craft/quality.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
@@ -44,6 +45,8 @@ const MOST_GROWN := 2048
 ## The longest sign text a slot of a save keeps (Placed.sign_text cuts it to the sign's): a
 ## written book's (Books.MOST_TEXT: its words and a page's picture) the longest.
 const TEXT_MOST := 2900
+## The longest id of a recipe a work keeps: a dish of a pot names all it is of (Dishes).
+const RECIPE_MOST := 400
 ## Which stacks of a thing are counted or taken (count, remove): all, all but the fine finds (Specimens), those alone.
 const ANY := 0
 const PLAIN := 1
@@ -1628,6 +1631,9 @@ static func read_text(id: String, text: String, q := NORMAL) -> String:
 	if text != "" and not Specimens.sizes(id).is_empty():
 		# A fine find keeps its size, one there is, and who found it (Specimens).
 		return Specimens.clean(id, text)
+	if Dishes.is_dish(id):
+		# A dish of a pot keeps the products it is of, those there still are.
+		return Dishes.text_of(Array(text.split(Dishes.AND, false)))
 	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark. A tool keeps what is ground
 	# off it, never more than it has (ground_of).
 	var by := Marks.maker(text)
@@ -1715,7 +1721,7 @@ static func _work_in(w: Array) -> Dictionary:
 		if t is Array and t.size() == 4 and t[0] is String and Items.has(Items.canon(t[0])) and t.slice(1).all(_number):
 			with.append([Items.get_item(Items.canon(t[0])).id, clampi(int(t[1]), 1, 10000), clampi(int(t[2]), 0, ROTTEN),
 				clampi(int(t[3]), MIN_QUALITY, MAX_QUALITY)])
-	out.merge({"recipe": w[2].left(80), "times": clampi(int(w[3]), 1, 1000), "gives": gives, "with": with,
+	out.merge({"recipe": w[2].left(RECIPE_MOST), "times": clampi(int(w[3]), 1, 1000), "gives": gives, "with": with,
 		"was": clampi(int(w[6]), 0, ROTTEN), "q": clampi(int(w[7]), MIN_QUALITY, MAX_QUALITY), "text": w[8].left(TEXT_MOST), "by": int(w[9])})
 	return out
 

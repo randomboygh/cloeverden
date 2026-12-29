@@ -85,6 +85,7 @@ the fire, a slot of twenty 80 (user's picks 2026-12-23: 1А, 2А).
   (`StationWork.wait`), not in game hours.
 - *A dish* (pick 4А): its main thing is laid on (meat, fish, a beet), the rest and the water come of themselves, the picture
   beside the main button makes another dish of the same. What is ready lies there and does not burn.
+- *A dish of anything*: the strip «Pot» under the slots, [own-dish.md](own-dish.md).
 - *Put out, taken away.* The drop on the strip puts the fire out; in its place then stands the campfire's «take apart»
   (`PROP_DESTROY`) or the fireplace's «take into the bag», each at a second tap (`StationSlots.fit_strip`,
   `InventoryWindow._fire_away`). What lay in the slots lies on the ground beside it (`Placed.lay_beside`), also from a

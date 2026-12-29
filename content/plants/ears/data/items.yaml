@@ -10,6 +10,9 @@
   model: grain
   icon: grain
   crop: wheat
+  pot: core:grain
+  pot_amount: 4
+  pot_food: 1.5
 - id: flour
   title: "[plants.items.flour]"
   weight: 0.1

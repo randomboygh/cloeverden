@@ -25,7 +25,7 @@ const TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s
 	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]", "bed": "[way_bed_s]", "out_of": "[way_out_of_s]"}
 ## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
 ## not in TEXTS), or the way names nothing (an insect swept out of the grass).
-const ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": "[way_net]"}
+const ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": "[way_net]", "cook": "[way_cook]"}
 ## The most places the hint names (then «…»), and the most lands it names them in: a thing of more is found widely.
 const NAMES := 3
 const LANDS := 3

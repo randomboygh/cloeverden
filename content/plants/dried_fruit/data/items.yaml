@@ -11,6 +11,10 @@
   model: dried_berries
   icon: dried_berries
   anim: eat
+  pot: core:berry
+  pot_amount: 2
+  pot_food: 4
+  pot_color: "#a83858"
 - id: dried_mushrooms
   title: "[plants.items.dried_mushrooms]"
   description: "[plants.items.dried_mushrooms.about]"
@@ -21,6 +25,9 @@
   model: dried_mushrooms
   icon: dried_mushrooms
   anim: eat
+  pot: core:mushroom
+  pot_food: 6
+  pot_color: "#c79360"
 - id: pastila
   title: "[plants.items.pastila]"
   description: "[plants.items.pastila.about]"
