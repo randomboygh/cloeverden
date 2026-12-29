@@ -229,7 +229,8 @@ static func refused(text: String) -> bool:
 ## executable, else the one downloaded (TunnelFetch), else the name for the PATH (when `which`/`where` finds it); "" for none.
 static func find(path := "") -> String:
 	if path != "":
-		return path if FileAccess.file_exists(path) else ""
+		# On Android the path is that of a library of the APK, which FileAccess does not see (KeepServer.cloudflared).
+		return path if OS.has_feature("android") or FileAccess.file_exists(path) else ""
 	var exe := "cloudflared.exe" if OS.has_feature("windows") else "cloudflared"
 	var beside := OS.get_executable_path().get_base_dir().path_join(exe)
 	for here: String in [beside, TunnelFetch.path()]:

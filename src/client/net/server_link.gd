@@ -15,6 +15,7 @@ const Socket := preload("res://src/client/net/socket.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
+const KeepServer := preload("res://src/client/net/keep_server.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const ApartServer := preload("res://src/client/net/apart_server.gd")
@@ -206,6 +207,8 @@ func start_hosting() -> void:
 	host_ask = {}
 	show_host = true
 	var player := _ready_to_host(values)
+	if KeepServer.cloudflared() != "":
+		values["cloudflared"] = KeepServer.cloudflared()
 	var node := LocalHost.host(values, game.get_tree().root, own_keys())
 	if node.failed != "":
 		host_error = node.failed

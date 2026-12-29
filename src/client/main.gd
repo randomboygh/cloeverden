@@ -55,6 +55,7 @@ func _ready() -> void:
 	_begin_logs()
 	if not skip_setup:
 		ServerLink.ApartServer.watch(get_tree().root)
+		KeepServer.watch(get_tree().root)
 	if moved > 0:
 		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
 	while build_step():
@@ -132,6 +133,8 @@ func _make_input_and_settings() -> void:
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()
+	if KeepServer.one != null:
+		KeepServer.one.keep(ServerLink.hosted)
 	get_tree().auto_accept_quit = ServerLink.hosted == null or ServerLink.apart() == null
 	link.read_join()
 	controls = Controls.new(self)
@@ -261,6 +264,8 @@ func _exit_tree() -> void:
 		link.give_own_parts()
 		link.socket.leave()
 		link.socket.poll()
+	if KeepServer.one != null and KeepServer.one.away():
+		return
 	if save != null:
 		save.let_go()
 
