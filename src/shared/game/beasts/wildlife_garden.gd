@@ -96,7 +96,12 @@ func _spot_for(g: Dictionary, kind: String, tint: int) -> Variant:
 	return spot
 
 
-var _garden_dice := Dice.fresh()
+## Its own dice, taken with the first guest: a world with no garden rolls as it did.
+var _garden_dice: RandomNumberGenerator:
+	get:
+		if _garden_dice == null:
+			_garden_dice = Dice.fresh()
+		return _garden_dice
 
 
 ## Guest `a` lives in no garden any more: it goes, and is out of the world once nobody sees it (Gardens.step).
