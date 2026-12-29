@@ -6,6 +6,7 @@
 
 # content/animals/rabbit/data/creatures.yaml
 "[animals.creatures.rabbit]": "Заяц"
+"[animals.creatures.leveret]": "Зайчонок"
 
 # content/animals/rabbit/data/sounds.yaml
 "[animals.sounds.rabbit]": "Писк кролика"

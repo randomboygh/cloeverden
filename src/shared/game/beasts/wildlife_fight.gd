@@ -223,6 +223,14 @@ func _guards(a: Animal) -> bool:
 	return false
 
 
+## The speed `speed` of `a` as it runs, no more than its young by it can keep up with.
+func _with_young(a: Animal, speed: float) -> float:
+	for o: Animal in a.litter:
+		if not o.gone and o.pos.distance_to(a.pos) < YOUNG_NEAR:
+			speed = minf(speed, float(AiRules.SPECIES[o.kind].speed))
+	return speed
+
+
 ## How far `at` is from mother `a` or the nearest of her young by her, or from the home it keeps, INF for one with none.
 func _from_young(a: Animal, at: Vector3) -> float:
 	var home := _kept_home(a)

@@ -51,3 +51,40 @@
   trap_bait: [plants:apple, plants:carrot, plants:grain]
   trap_days: 4
   tears_days: 0.1
+  young: zebra_foal
+  litter: [1, 1]
+# Its foal: born in spring (the zebra's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. Its mother lets nobody up to it, patient as she is.
+- id: zebra_foal
+  title: "[animals.creatures.zebra_foal]"
+  mass: 60
+  diet: [plants]
+  speed: 5.6
+  sight: 10
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: zebra_foal
+  frames: 60
+  walk: 12
+  limp: 12
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  idle_anim: true
+  graze: [18, 3]
+  views: 3
+  stride: 0.75
+  breathes: true
+  kneel: 2
+  bow: 5
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna]
+  calls: zebra
+  alarm: zebra
+  health: 14
+  coat: fur
+  track: hoof
+  carcass: carcass
+  grows_to: [zebra]

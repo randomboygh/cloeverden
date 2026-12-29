@@ -6,6 +6,7 @@
 
 # content/animals/marmot/data/creatures.yaml
 "[animals.creatures.marmot]": "Marmot"
+"[animals.creatures.marmot_pup]": "Marmot pup"
 
 # content/animals/marmot/data/items.yaml
 "[animals.items.marmot_burrow]": "Marmots' burrow"

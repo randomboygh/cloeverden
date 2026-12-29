@@ -1,4 +1,4 @@
-"""Draws the sheets of the wild beasts of beasts.py, beasts_dry.py, beasts_bog.py, beasts_high.py and beasts_cave.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
+"""Draws the sheets of the wild beasts of beasts.py, beasts_dry.py, beasts_bog.py, beasts_high.py, beasts_cave.py and beasts_litters.py (content/animals/<beast>/sprites/creatures/<beast>.png) from their
 parts as letters, moved by beast_moves.py, dry_moves.py, bog_moves.py, high_moves.py and cave_moves.py.
 
     python3 -I -B write_beasts.py [bear fox ...]
@@ -19,10 +19,10 @@ import dry_camel  # noqa: E402
 import dry_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import hand_art  # noqa: E402
 import high_moves  # noqa: E402
-import beasts_litters  # noqa: E402, F401 (it puts its beasts among FRAMES)
 from beast_kit import bounds, picture  # noqa: E402
 from beast_moves import FRAMES  # noqa: E402
 from beasts import PALETTES  # noqa: E402
+from beasts_litters import LITTERS  # noqa: E402 (it puts its beasts among FRAMES)
 
 CONTENT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 # The squirrel and the hedgehog have too little health to limp (Wildlife.LIMP_LEAST).
@@ -87,9 +87,11 @@ STATES = {
     "centipede": NO_LIMP,
     # Standing, idle and asleep it hangs from the vault; its walk is in the air.
     "bat": ["stand", "fly", "idle", "sleep", "hurt", "death"],
+    # The young of beasts_litters.py.
+    **dict.fromkeys(LITTERS, QUIET),
 }
 # The bundle of a young one is its mother's.
-BUNDLES = {"bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel", "moose_calf": "moose",
+BUNDLES = {**LITTERS, "bear_cub": "bear", "fawn": "deer", "piglet": "boar", "camel_calf": "camel", "camel_tack": "camel", "moose_calf": "moose",
            "yak_calf": "yak", "yak_tack": "yak"}
 # The drawings one under another in a sheet, a coat each (`breeds`).
 LOOKS = {"deer": ["deer", "doe"], "lion": ["lion", "lioness"], "ostrich": ["ostrich", "ostrich_hen"],

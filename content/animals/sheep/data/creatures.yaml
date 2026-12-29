@@ -44,6 +44,7 @@
   bow: 2
   breeds: [wild, white, faced, grey, black]
   flock: [4, 6]
+  wild_young: 0.2
   roost: fold
   likes: [plants:tuft, plants:tall_grass, plants:clover]
   biomes: [biomes:alpine_meadow, biomes:plateau]
@@ -152,6 +153,9 @@
   graze: [11, 3]
   bow: 2
   breeds: [wild, white, faced, grey, black]
+  biomes: [biomes:alpine_meadow, biomes:plateau]
+  strays_to: [biomes:meadow]
+  strays: 0.1
   roost: fold
   calls: lamb
   alarm: lamb

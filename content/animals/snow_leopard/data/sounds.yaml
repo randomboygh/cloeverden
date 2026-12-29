@@ -7,3 +7,7 @@
   title: "[animals.sounds.snow_leopard_growl]"
   variants: 2
   volume: 0.80
+- id: leopard_cub
+  title: "[animals.sounds.leopard_cub]"
+  variants: 3
+  volume: 0.4

@@ -6,6 +6,7 @@
 
 # content/animals/snow_leopard/data/creatures.yaml
 "[animals.creatures.snow_leopard]": "Snow leopard"
+"[animals.creatures.leopard_cub]": "Snow leopard cub"
 
 # content/animals/snow_leopard/data/items.yaml
 "[animals.items.leopard_lay]": "Snow leopard's lay"
@@ -14,3 +15,4 @@
 # content/animals/snow_leopard/data/sounds.yaml
 "[animals.sounds.snow_leopard]": "Snow leopard: a chuff"
 "[animals.sounds.snow_leopard_growl]": "Snow leopard: a growl"
+"[animals.sounds.leopard_cub]": "Snow leopard cub: a mew"

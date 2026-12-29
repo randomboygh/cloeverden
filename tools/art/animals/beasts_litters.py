@@ -6,6 +6,13 @@ muzzle, short legs and softer inks make them young; the size alone would not.
 from beast_kit import far, halved, mirrored, moved, part
 from beast_moves import four_legged, hopper
 from beasts import PALETTES, PARTS
+import bog_moves  # noqa: F401 (it and the two below put the parents' inks among PALETTES)
+import dry_moves  # noqa: F401
+import high_moves  # noqa: F401
+
+# Each young one -> the bundle of its parents.
+LITTERS = {"leveret": "rabbit", "fox_cub": "fox", "fennec_cub": "fennec", "beaver_kit": "beaver", "marmot_pup": "marmot", "lion_cub": "lion",
+           "leopard_cub": "snow_leopard", "gazelle_fawn": "gazelle", "zebra_foal": "zebra", "ibex_kid": "ibex"}
 
 
 def soft(kind, **inks):

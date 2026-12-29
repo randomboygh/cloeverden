@@ -83,7 +83,7 @@ const NAMES := {
 
 ## Whether wild animal `a` is one that may be tamed by hand.
 static func tameable(a) -> bool:
-	return a.owner < 0 and not AiRules.SPECIES[a.kind].tame_food.is_empty()
+	return a.owner < 0 and not AiRules.BORN.has(a.kind) and not AiRules.SPECIES[a.kind].tame_food.is_empty()
 
 
 ## Wild animal `a` ate from a hand: true when it is tame by that.

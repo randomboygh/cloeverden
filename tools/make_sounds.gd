@@ -163,6 +163,10 @@ const SOUNDS := {
 	"raven": ["animals/raven", 4, false],
 	"owl": ["animals/owl", 4, false],
 	"duck": ["animals/duck", 3, false],
+	"duckling": ["animals/duck", 3, false],
+	"ostrich_chick": ["animals/ostrich", 3, false],
+	"lion_cub": ["animals/lion", 3, false],
+	"leopard_cub": ["animals/snow_leopard", 3, false],
 	"goose": ["animals/flocks", 6, false],
 	"bird_call": ["animals/flocks", 3, false],
 	"crane": ["animals/flocks", 5, false],
@@ -1845,6 +1849,32 @@ func _chick(v: int) -> PackedFloat32Array:
 	for i in 2 + (v + 1) % 3:
 		says.append([(i + v) % 3, 1.0, 1.0, rng.randf_range(0.7, 1.0), 0.13])
 	return Synth.normalize(_row("chick", says, 0.05), 0.35)
+
+
+## A duckling's: a chick's peeps, shorter and quicker, three to five in a row.
+func _duckling(v: int) -> PackedFloat32Array:
+	var says := []
+	for i in 3 + v % 3:
+		says.append([(i + v) % 3, 1.12, 0.7, rng.randf_range(0.7, 1.0), 0.07])
+	return Synth.normalize(_row("chick", says, 0.05), 0.3)
+
+
+## An ostrich chick's: the same peeps, lower and longer, of a bird ten times as big.
+func _ostrich_chick(v: int) -> PackedFloat32Array:
+	var says := []
+	for i in 1 + v % 3:
+		says.append([(i + v) % 3, 0.62, 1.25, rng.randf_range(0.75, 1.0), 0.12])
+	return Synth.normalize(_row("chick", says, 0.05), 0.35)
+
+
+## A lion cub's mew: a cat's, lower and rough.
+func _lion_cub(v: int) -> PackedFloat32Array:
+	return Synth.normalize(Synth.lowpass(_row("cat", [[[0, 2, 3][v % 3], 0.8, 0.6, 1.0, 0.0]]), 2600.0), 0.42)
+
+
+## A snow leopard cub's: thinner and shorter than a cat's.
+func _leopard_cub(v: int) -> PackedFloat32Array:
+	return Synth.normalize(_row("cat", [[[4, 0, 2][v % 3], 1.3, 0.5, 1.0, 0.0]]), 0.38)
 
 
 ## A sheep's bleat, each time another one's.
