@@ -4,7 +4,9 @@
 # its time and fails if any of them failed. frame_test measures frame times, so it runs by
 # itself after the others, and then once more without worker threads, as in the browser
 # (frame_browser). Where only times were over, a frame test is played once more, and fails on what was over both times: a
-# shared machine's slow spell falls on another scenario each time, a frame grown dearer stays so. server_test listens on a port of its own (7791). The unit tests write mods
+# shared machine's slow spell falls on another scenario each time, a frame grown dearer stays so. A spell of minutes covers
+# both, so CI has another machine judge what was over twice: SLOW_LATER=file has such times written there and the check
+# passed, SLOW_BEFORE=<those lines> fails only on what is over here too. server_test listens on a port of its own (7791). The unit tests write mods
 # of their own into content/, so they play in copies of the tree. Run from the
 # repo root after --import:
 #     tests/run_all.sh                       all of them
@@ -134,9 +136,19 @@ batch() {
 				rm -rf "$out/$n.data" && mkdir "$out/$n.data"
 				play >"$out/$n.again" 2>&1
 				code=$?
-				if [ "$code" != 0 ] && only_times "$out/$n.again" \
-						&& [ -z "$(comm -12 <(slow_keys "$out/$n.log") <(slow_keys "$out/$n.again"))" ]; then
-					code=0
+				if [ "$code" != 0 ] && only_times "$out/$n.again"; then
+					# What was over both times here, and on the machine before this one where there was one.
+					comm -12 <(slow_keys "$out/$n.log") <(slow_keys "$out/$n.again") >"$out/$n.slow"
+					if [ -n "${SLOW_BEFORE:-}" ]; then
+						comm -12 "$out/$n.slow" <(sed -n "s/^$n: //p" <<<"$SLOW_BEFORE" | sort -u) >"$out/$n.still"
+						mv "$out/$n.still" "$out/$n.slow"
+					fi
+					if [ ! -s "$out/$n.slow" ]; then
+						code=0
+					elif [ -n "${SLOW_LATER:-}" ]; then
+						sed "s/^/$n: /" "$out/$n.slow" >>"$SLOW_LATER"
+						code=0
+					fi
 				fi
 				{
 					echo "=== $n once more: only times were over the first time"
@@ -156,8 +168,13 @@ batch() {
 		local result=passed note=
 		if [ "$code" = 0 ] && [ -f "$out/$n.again" ]; then
 			# Said aloud: one seen here often has grown dearer, whatever the machine.
-			note=", over once: $(slow_keys "$out/$n.log" | paste -sd ';')"
-			[ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning title=$n was over its times in one pass of two::${note#, }"
+			if [ -n "${SLOW_LATER:-}" ] && [ -s "$out/$n.slow" ]; then
+				note=", over in both passes, another machine judges: $(paste -sd ';' "$out/$n.slow")"
+				[ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning title=$n was over its times twice, another machine judges::${note#, }"
+			else
+				note=", over once: $(slow_keys "$out/$n.log" | paste -sd ';')"
+				[ -n "${GITHUB_ACTIONS:-}" ] && echo "::warning title=$n was over its times and then was not::${note#, }"
+			fi
 		fi
 		if [ "$code" = 124 ]; then
 			echo "$n: timed out after ${limit[$n]} s"

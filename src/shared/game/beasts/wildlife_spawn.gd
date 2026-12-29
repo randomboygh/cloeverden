@@ -73,17 +73,13 @@ func _settle_new(most := 1 << 30) -> bool:
 ## on the chunk where it lives, not at the people's feet (START_AWAY).
 func _populate_chunk(key: Vector2i) -> void:
 	var biomes := _chunk_biomes(key)
-	var waters := []
+	var waters := _chunk_biomes(key, true)
 	var water := -1.0
 	var shares := {}
 	_settled[key] = shares
 	var cells := Rect2i(key * WorldData.CHUNK, Vector2i(WorldData.CHUNK, WorldData.CHUNK))
-	for kind in AiRules.SPECIES:
-		if kind == AiRules.HUMAN or AiRules.BORN.has(kind):
-			continue
+	for kind: String in _kinds_in(biomes, waters, _halls_here()):
 		var swims: bool = AiRules.SPECIES[kind].swims
-		if swims and waters.is_empty():
-			waters = _chunk_biomes(key, true)
 		var share := _biome_share(kind, waters if swims else biomes) / ROAM_CHUNKS
 		if under_ice_swimmer(AiRules.SPECIES[kind]) and not AiRules.CAVERS.has(kind):
 			# A fish's count lives on the water (FISH_WATER_CHUNKS), not on the land.
@@ -101,6 +97,42 @@ func _populate_chunk(key: Vector2i) -> void:
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
 		for i in _families(kind, key, n):
 			_spawn_group(kind, 1 << 20, cells, START_AWAY)
+
+
+## The kinds that may come into a chunk of the land `biomes` and the waters `waters`, in the order they are read in: those
+## that live or stray there, and with `halls` every kind of the caves. Worked out once for each set of biomes: a
+## hundred kinds asked one by one took most of a chunk's settling (2026-12-29).
+func _kinds_in(biomes: Array, waters: Array, halls: bool) -> Array:
+	var land := _set_of(biomes)
+	var wet := _set_of(waters)
+	var at := [land, wet, halls]
+	if _kinds_by_land.has(at):
+		return _kinds_by_land[at]
+	var out := []
+	for kind: String in AiRules.SPECIES:
+		if kind == AiRules.HUMAN or AiRules.BORN.has(kind):
+			continue
+		var spec: Dictionary = AiRules.SPECIES[kind]
+		var there := wet if spec.swims else land
+		if halls if AiRules.CAVERS.has(kind) else there.is_empty() or there.any(func(b: int) -> bool: return lives_in(spec, b) > 0.0):
+			out.append(kind)
+	_kinds_by_land[at] = out
+	return out
+
+
+## The biomes of list `biomes`, each once, in order.
+static func _set_of(biomes: Array) -> Array:
+	var out := []
+	for b: int in biomes:
+		if b not in out:
+			out.append(b)
+	out.sort()
+	return out
+
+
+## Whether there is a hall of a cave in the chunk being settled (WildlifeCaves).
+func _halls_here() -> bool:
+	return false
 
 
 ## How many groups of `kind` come into chunk `key`, where the dice say `n`: those whose homes are there (WildlifeHomes).
@@ -185,6 +217,9 @@ func _biome_share(kind: String, biomes: Array) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	if spec.biomes.is_empty() or biomes.is_empty():
 		return 1.0
+	if biomes.count(biomes[0]) == biomes.size():
+		# One biome all over, as most chunks are: asked once.
+		return lives_in(spec, biomes[0])
 	var sum := 0.0
 	for b: int in biomes:
 		sum += lives_in(spec, b)

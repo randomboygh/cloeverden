@@ -36,6 +36,8 @@ content/materials/
                            slopes: red tiles (clay in the kiln), slate (a stone with a pickaxe at the workbench), green glazed
                            tiles (red tiles with green dye in the kiln); all three recipes are here, so the kiln and the
                            dyes never need this bundle (it never joins an old world, having cells)
+  parquet/                 "Parquet": floors of two woods in three patterns (herringbone, steps, slanting rows), items and cells
+                           with textures: a plank and a red one of mahogany make two with an axe at the workbench (Chopping 5)
   cloth/                   "Cloth": an item; recipes at the loom: coarse from cord is in "Tools", at the loom,
                            linen from thread is in "Plants", at the flax; the tar torch is made from it
   tar/                     "Tar": an item (fuel) and a recipe: logs in the burning kiln, in a clay pot, charcoal as a by-product

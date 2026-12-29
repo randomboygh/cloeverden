@@ -379,6 +379,8 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.get("place_names") != null:
+		game.place_names.changed.connect(map_view.names_changed)
 	if game.get("seen") != null:
 		minimap.seen = game.seen
 		game.seen.changed.connect(_on_seen)

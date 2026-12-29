@@ -6,7 +6,7 @@
 
 # content/tools/mahogany/data/items.yaml
 "[tools.items.mahogany_planks]": "Красные доски"
-"[tools.items.mahogany_planks.about]": "Гладкие доски красного дерева на лучшую мебель и каноэ. Стены из них не строят."
+"[tools.items.mahogany_planks.about]": "Гладкие доски красного дерева на лучшую мебель, паркет и каноэ. Стены из них не строят."
 "[tools.items.rocking_chair]": "Кресло-качалка"
 "[tools.items.rocking_chair.about]": "Кресло на полозьях из красного дерева. Сядьте в него, и силы вернутся втрое быстрее."
 "[tools.items.canopy_bed]": "Кровать с балдахином"
