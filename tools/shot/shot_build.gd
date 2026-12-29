@@ -744,6 +744,8 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			await process_frame
 	if shot.get("gesture_wheel", false):
 		main.hud.toggle_gestures()
+		if shot.get("gesture_dances", false):
+			main.hud.gesture_wheel.choose("dance")
 		for i in 3:
 			await process_frame
 	if shot.get("sign_window", false):

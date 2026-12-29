@@ -986,6 +986,7 @@ const SHOTS := {
 	"gesture-wave": {"time": 0.4, "season": 1, "signs": "none", "gesture": "wave"},
 	"gesture-clap": {"time": 0.4, "season": 1, "signs": "none", "gesture": "clap"},
 	"gesture-wheel": {"time": 0.4, "season": 1, "signs": "none", "gesture_wheel": true, "settings": {"solo_social": true}},
+	"gesture-dances": {"time": 0.4, "season": 1, "signs": "none", "gesture_wheel": true, "gesture_dances": true, "settings": {"solo_social": true}},
 	"signs-window": {"time": 0.4, "season": 1, "signs": "posts", "sign_window": true},
 	# Paintings (backlog 2в item 10): the four canvases painted on a room's wall, and a canvas's window.
 	"paintings": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "hud": false, "gallery": true, "settings": {"pixel_scale": 4}},

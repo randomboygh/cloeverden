@@ -2954,6 +2954,11 @@
 "[come_here]": "Viens"
 "[bow_down]": "S'incliner"
 "[clap]": "Applaudir"
+"[dance]": "Danser"
+"[dance_step]": "Pas frappé"
+"[dance_squat]": "Accroupi"
+"[dance_spin]": "Tourner"
+"[dance_sway]": "Onduler"
 "[sit]": "S'asseoir"
 
 # src/shared/game/nature/ice.gd

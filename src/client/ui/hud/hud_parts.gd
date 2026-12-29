@@ -271,15 +271,14 @@ var action_button: Button
 ## The lock on it: its work goes on by itself (WorkLock).
 var lock_mark: LockMark
 var _jump: Button
-## Holds the shield up (Shield), over the jump button, with an enemy near only.
+## Whether the jump button dives now (a swimmer's).
+var _jump_dives := false
+## Holds the shield up (Shield), over the action button, with an enemy near only.
 var shield_button: Button
-## Whether a shield is in a hand, so that the button's place is kept, and whether that place is beside the jump's.
+## Whether a shield is in a hand, so that the button's place is kept.
 var _shield_held := false
-var _shield_beside := true
-## The button of the dash (Dash), over the shield's place, beside it where both show.
+## The button of the dash (Dash), over the jump's.
 var dash_button: Button
-## Whether the dash is asked for by its button, so that its place is kept clear.
-var _dash_by_button := false
 var _keys: PanelContainer
 var _tip: PanelContainer
 ## The hint by the pointer of what the mouse's buttons and the action key do (show_action_tip).

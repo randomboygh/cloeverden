@@ -134,7 +134,10 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   hands, even on a phone held upright, and in place of the bag's first row only the bag's weapons (`Tools.weapon`)
   (with none, the tools that may fight) and medicine (it heals and is neither food nor drink: bandages, poultices), each once with how many there are
   (`Hud.duel_items`; a tap or a number key takes it into the hand in use, `Controls.select_slot`; nothing from the
-  bag is let go on them); the hotbar's bottom edge, the bar between its hands and things and the action button are
+  bag is let go on them), on a screen held upright as many as fit across it with no arrows, the shield and the medicine
+  before the last weapons (`HudLayout._duel_most`); the clock and the bag's weight hide (the user's ask 2026-12-29); the action
+  button only strikes, at the air where nobody is in reach, and works nothing (`WorldActions.duel_blow`; a bow, a sling and a
+  spear shoot as ever, medicine binds); the hotbar's bottom edge, the bar between its hands and things and the action button are
   burgundy (`UiStyle.DUEL_LOOK`, gold letters); the build and farming modes are left. A duel's lesser parts share
   its burgundy and gold (`UiStyle.DUEL`, `DUEL_GOLD`; the user's pick 2026-12-22): the time's plate, the names,
   «Сдаться», «Вызвать на дуэль» and the challenge's «Принять» (`UiStyle.duel`, `Kit.duel_button`). The band: two long health

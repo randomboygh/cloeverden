@@ -10,7 +10,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   as the game's code part «figure»). A layer's picture is read in a step of its own, by the first sheet that takes it,
   and kept as cells of ten frames, squeezed (`Figure._cell`: 15 KB, where the picture whole takes 3 MB and a figure has
   nine), only the part drawn in, and the outline goes round that part alone. The sheet's last columns are made only when wanted
-  (`_columns_wanted`): an instrument's frames (`play_*`) with one in the hand, the falls for one dead; a frame a sheet has not
+  (`_columns_wanted`): the dances' for one dancing, an instrument's frames (`play_*`) with one in the hand, the falls for one dead; a frame a sheet has not
   shows the standing one (`SpriteSheet.frame_at`), so new rare frames go to the end; `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the sheet of frames by data.
 - **The body** (the user's reference and picks of 2026-12-27; it took the place of the chibi of stage 3): 13×16 px with its
   outline in the 32×32 frame. A head nine wide with ears and the old eyes, no neck, a trunk of four rows, feet a row high,
@@ -53,6 +53,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   is paddled on the right side, then on the left (`paddle`, `Boats.paddle_stroke`); it is drawn in layers of its own, `oar`
   over the body under the fists and `oar_back` behind it, and so are the instruments played (`play_*`, the hands `bare`;
   shown as a gesture while the music goes on, `Gestures.of`, `Music`).
+- The dances (`dance_*`, `PlayerMoves._dance`, columns 81-92): eight half beats each of a few poses (a squat folds the trunk's rows,
+  `fold`; a jump lifts the whole body, `hop`; `feet` set anywhere); `turns` in `player.yaml` turns the body an eighth more with each
+  frame (`Player.facing_on_screen`). Their columns are built only while the figure dances (`Figure.dances`, a few frames, it stands
+  meanwhile). The sheet is 119 columns, 3808 px; past 128 it would be wider than the 4096 px some phones hold.
 - A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
   `Props.cast`), is swung by the slash's frames (the work names the same columns), in the hand in use in place of
   what that hand holds, which is put away meanwhile: a sheet of just those columns (`Figure.first`, `only`) is built in
@@ -71,7 +75,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   -- --all` (half a minute), then `--import`, and look at the pictures that changed. `tools/art/player/player_looks_art.gd` has the
   hair, the faces and the eyes set close, `player_wear_art.gd` what is worn on the head; clothes on the body follow the rows
   of the trunk (`PlayerArt._clothes`). The way there is in the library, `cloeverden-builds/character/simple-redraw/`.
-- The deaths (`die_sit`, `die_back`, `die_face`, columns 95-106) are not drawn in the layers: `Figure._fall_down`
+- The deaths (`die_sit`, `die_back`, `die_face`, columns 107-118) are not drawn in the layers: `Figure._fall_down`
   (a row a build step, after `_lay_down`) makes each column of player.yaml `falls` from another column of the
   dressed figure (standing with the eyes shut, sitting, the sleeper), taken facing the row's way or from the
   front (`view: s`, lying on the back) or the back (`view: n`, face down), turned `turn` degrees round its

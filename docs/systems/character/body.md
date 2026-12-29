@@ -191,7 +191,13 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   beside the body, only the round hand, never an arm; the bow the head down with the eyes shut; the clap the hands together
   and apart. The hand that waves, points or beckons holds nothing meanwhile. The wheel of gestures —
   `src/client/ui/people/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
-  wheel; the ninth, the whistle, has its own key J, which needs no wheel).
+  wheel, then 9 and 0; the ninth, the whistle, has its own key J, which needs no wheel).
+- Dances (decision 414): the wheel's last button «Dance» (`Gestures.DANCE`, no gesture itself) opens a smaller wheel of the four of
+  `Gestures.DANCES`: a stomp, a squat dance, a spin, a sway. A dance is a gesture that lasts until the body moves, shows no icon over
+  the head and is danced to the melody played nearest within `Music.HEARD` (`Instruments.dance_beat`, counted from the melody's
+  start on the server's clock, so every device shows every dancer on the same step; a frame is a half beat, a quick or a slow
+  melody's taken between `DANCE_LEAST` and `DANCE_MOST` seconds), at the dance's own pace with none. One dancing feels the cold
+  `Character.DANCE_WARMTH` (6) degrees less, never past comfort (`_warm`).
 
 ## Diving
 
