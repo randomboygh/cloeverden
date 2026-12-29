@@ -1,0 +1,96 @@
+extends RefCounted
+## The pictures of what pigs give (backlog 2ав line 10): the carcass, the lard fresh, salted and smoked, the truffle they dig up
+## and the roast made with it. A part of IconArt (PARTS), its format there.
+
+const ART := {
+	# A pig on its side, its snout to the right.
+	"pig_carcass": [["pigskin"], [
+		"............",
+		"............",
+		"........cb..",
+		"..ccddccccb.",
+		".cddddccccba",
+		"acdddccccbba",
+		".ccccccccaab",
+		".bccccbbbaaa",
+		".bbbbbbbaaa.",
+		"..cb.cb.ba..",
+		"..a..a..a...",
+		"............",
+	]],
+	# A slab of white fat with two lean streaks, its skin below.
+	"lard": [["bone", "meat", "pigskin"], [		"............",
+		"............",
+		"............",
+		"...dccccccb.",
+		"..dcccccbcb.",
+		".dccbccccbk.",
+		".cccccccbak.",
+		".bbbbbbbagj.",
+		".gfggfgfekj.",
+		".bbabbbaaj..",
+		".kkjkkjkj...",
+		"............",
+	]],
+	# The slab cut in slices, grains of salt on it.
+	"salted_lard": [["bone", "meat", "white"], [		"............",
+		"............",
+		"...lclcclcb.",
+		"..lcclclcbb.",
+		".clcclcclbk.",
+		".lclcclcbak.",
+		".bbbabbbfbk.",
+		".gfgagfgekj.",
+		".bbbabbbaj..",
+		".kjkikjki...",
+		"............",
+		"............",
+	]],
+	# Smoked golden brown, hung on a cord, its cut face white and pink.
+	"smoked_lard": [["roast", "bone", "meat"], [
+		".....cd.....",
+		".....c......",
+		"....cd......",
+		"...ccddcb...",
+		"..ccccccbb..",
+		"..bbbbbbba..",
+		"..ghhhggfa..",
+		"..kklkkkia..",
+		"..ghhgggfa..",
+		"..bbbbbbaa..",
+		"...aaaaaa...",
+		"............",
+	]],
+	# A black lump of the ground and one cut in two, marbled inside.
+	"truffle": [["truffle", "bone"], [
+		"............",
+		"............",
+		"...cdcb.....",
+		"..cdcdcb....",
+		".cdcbccba...",
+		".bccdcbbabb.",
+		".bcbcbbbggfb",
+		".abbbbagfgga",
+		"..aababfggfa",
+		".....aagfgga",
+		"......aaaaa.",
+		"............",
+	]],
+	# Meat in its gravy in a bowl, slices of truffle on it.
+	"truffle_roast": [["stone", "roast", "truffle"], [
+		"............",
+		"............",
+		"...hhg.ii...",
+		"..hggffiki..",
+		".giigffeiie.",
+		".fikiffhgfe.",
+		".dciicccccb.",
+		"..cbbbbbba..",
+		"...bbbaaa...",
+		"............",
+		"............",
+		"............",
+	]],
+}
+
+const VARIANTS := {}
