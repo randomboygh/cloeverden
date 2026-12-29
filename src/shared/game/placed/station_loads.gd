@@ -35,7 +35,7 @@ static func takes(e: Dictionary) -> bool:
 ## The recipes made of item `id` above all in station `e` that the character's skills open and the season allows, in the
 ## order of the data files.
 static func made_of(shop, e: Dictionary, id: String) -> Array:
-	return Crafting.using_at(e.item, id).filter(func(r: Dictionary) -> bool: return Crafting.is_main(r, id) and _open(shop, r))
+	return Crafting.using_at(e.item, id).filter(func(r: Dictionary) -> bool: return Crafting.is_main(r, id) and is_open(shop, r))
 
 
 ## The same (made_of), the likeliest first: one whose other things and tools are at hand, then the one that boils least
@@ -58,7 +58,7 @@ static func picks(shop, e: Dictionary, id: String) -> Array:
 static func beside(shop, e: Dictionary, id: String) -> Dictionary:
 	var from = shop.stock()
 	for r: Dictionary in Crafting.using_at(e.item, id):
-		if not Crafting.is_main(r, id) and _open(shop, r) \
+		if not Crafting.is_main(r, id) and is_open(shop, r) \
 				and Crafting.lacks_tool(r, shop.who.inventory) == "" and Crafting.missing(r, from).is_empty():
 			return r
 	return {}
@@ -69,7 +69,7 @@ static func beside(shop, e: Dictionary, id: String) -> Dictionary:
 static func fits(shop, e: Dictionary, id: String) -> bool:
 	if shop.placed.is_fire(e) and Items.feeds(id, e.item):
 		return true
-	return Crafting.using_at(e.item, id).any(func(r: Dictionary) -> bool: return _open(shop, r))
+	return Crafting.using_at(e.item, id).any(func(r: Dictionary) -> bool: return is_open(shop, r))
 
 
 ## Why nothing comes of item `id` in station `e`, for the player: the skill the first recipe of it asks for, or that
@@ -99,10 +99,11 @@ static func why_short(shop, r: Dictionary, from = null) -> String:
 
 ## Whether any recipe of station `e` is open to the character: whether there is anything to lay into it for.
 static func any_open(shop, e: Dictionary) -> bool:
-	return Crafting.made_at(e.item).any(func(r: Dictionary) -> bool: return _open(shop, r))
+	return Crafting.made_at(e.item).any(func(r: Dictionary) -> bool: return is_open(shop, r))
 
 
-static func _open(shop, r: Dictionary) -> bool:
+## Whether recipe `r` is open to the character: with the bundles there are, at their skills, in this season.
+static func is_open(shop, r: Dictionary) -> bool:
 	return Crafting.possible(r) and Crafting.level_reached(r, shop.knowledge.skills) and Crafting.in_season(r, shop.season())
 
 
@@ -213,7 +214,8 @@ static func _say_no(shop, why: String) -> void:
 ## are then the caller's to give back (hand_empties).
 static func fill(shop, e: Dictionary, r: Dictionary, times: int, source, main: String, dye := "", to := -1) -> int:
 	var by := number_of(shop.who)
-	var text := Marks.join(r.makes, dye, Mastery.signature(shop.who, r.makes))
+	# (A dish of a pot says what it is of: Dishes.)
+	var text := Marks.join(r.makes, r.get("text", dye), Mastery.signature(shop.who, r.makes))
 	var most: int = shop.times_a_slot(r)
 	var dyes := 1 + int(r.needs.get(dye, 0))
 	var left := times
@@ -345,7 +347,7 @@ static func _gives(shop, r: Dictionary, took: Array, n: int) -> Array:
 
 ## Station `e` made recipe `r` of item `main` last, when it can make another thing of it too (Inventory.last_made).
 static func _remember(e: Dictionary, r: Dictionary, main: String) -> void:
-	if Crafting.using_at(e.item, main).filter(func(k: Dictionary) -> bool: return Crafting.is_main(k, main)).size() > 1:
+	if not r.has("dish") and Crafting.using_at(e.item, main).filter(func(k: Dictionary) -> bool: return Crafting.is_main(k, main)).size() > 1:
 		e.items.last_made[main] = r.id
 
 
@@ -405,7 +407,7 @@ static func turn(shop, e: Dictionary, i: int, r: Dictionary) -> bool:
 	if w.get("gives", []).is_empty() or r.is_empty() or w.recipe == r.id:
 		return false
 	var main: String = inv.slots[i][0]
-	if not Crafting.is_made_at(r, e.item) or not Crafting.is_main(r, main) or not _open(shop, r):
+	if not Crafting.is_made_at(r, e.item) or not Crafting.is_main(r, main) or not is_open(shop, r):
 		return false
 	var had := {"slot": inv.slots[i], "done": inv.brewing(i)}
 	# What went in is spent first, laid out in a bag of its own; the water in the pot serves the new dish too.

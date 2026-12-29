@@ -8,6 +8,7 @@ extends SceneTree
 
 const Items := preload("res://src/shared/content/items.gd")
 const IconArt := preload("res://tools/art/icons/icon_art.gd")
+const DishArt := preload("res://tools/art/things/dish_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -47,7 +48,7 @@ func _init() -> void:
 			continue
 		if HandArt.kept(path):
 			continue
-		var img := IconArt.dye_picture(dyes[name]) if dyes.has(name) else IconArt.picture(name)
+		var img := IconArt.dye_picture(dyes[name]) if dyes.has(name) else DishArt.picture(name) if DishArt.TYPICAL.has(name) else IconArt.picture(name)
 		if img == null:
 			print("no drawing for %s" % path)
 			continue

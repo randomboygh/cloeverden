@@ -13,6 +13,8 @@
   model: raspberry
   icon: raspberry
   anim: eat
+  pot: core:berry
+  pot_amount: 3
 - id: raspberry_bush
   title: "[plants.items.raspberry_bush]"
   weight: 2.0
