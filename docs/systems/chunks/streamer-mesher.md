@@ -270,6 +270,9 @@ shaders ([rendering/rules.md](../rendering/rules.md)); cells, shapes, bodies and
   smooth line over `HOLD` cells. An edit (`again`) only ever holds more corners, never moves new ones: `patch` need not
   break other rows than it does. What is dug is told by the natural ground beside standing at the level of the hole, so a
   block taken off right beside a higher wall counts as dug.
+- A corner on a chunk's edge belongs to the chunks on both sides, and their records may differ (one built while the other
+  was not SHAPED yet, or before an edit there). `GroundShift._agree` draws the stillest of them for all: a corner that
+  stands in one record may lie along a long row there, and moved by the other's it opened a black crack.
 - A cell with a moved corner is a quad of its own; `_plain_rows` and the caps merge only cells that do not move, else a
   long row would not bend with the ground beside it and a crack would open. Hence 7–19 % more vertices and, on natural
   land with many shores, 11–18 % more of a chunk's build.
