@@ -3,3 +3,7 @@
   title: "[animals.sounds.duck]"
   variants: 3
   volume: 0.6
+- id: duckling
+  title: "[animals.sounds.duckling]"
+  variants: 3
+  volume: 0.4

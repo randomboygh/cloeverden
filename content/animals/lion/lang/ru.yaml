@@ -6,7 +6,9 @@
 
 # content/animals/lion/data/creatures.yaml
 "[animals.creatures.lion]": "Лев"
+"[animals.creatures.lion_cub]": "Львёнок"
 
 # content/animals/lion/data/sounds.yaml
 "[animals.sounds.lion]": "Лев: рёв"
 "[animals.sounds.lion_growl]": "Лев: рык"
+"[animals.sounds.lion_cub]": "Львёнок: мяуканье"

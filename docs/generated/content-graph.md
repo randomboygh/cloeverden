@@ -130,7 +130,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Cabbage seeds `plants:cabbage_seeds` | 0 | mow: Cabbage, Giant cabbage, Wild cabbage, Tall grass | grows: Cabbage |
 | Cabbage `plants:cabbage` | 0 | mow: Cabbage, Giant cabbage | feeds_on: Sow, Hog, Piglet; into recipes: Cabbage in brine, Shchi, Borscht; food |
 | Carrot seeds `plants:carrot_seeds` | 0 | mow: Carrot, Giant carrot, Herbs | grows: Carrot |
-| Carrot `plants:carrot` | 0 | root: Sow, Hog, Piglet; melt: Snowman; mow: Carrot, Giant carrot | feeds_on: Hare, Sow, Hog, Piglet, Deer, Gazelle, Ibex, Yak, Zebra, Moose; into recipes: Snowman, Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup; food |
+| Carrot `plants:carrot` | 0 | root: Sow, Hog, Piglet; melt: Snowman; mow: Carrot, Giant carrot | feeds_on: Hare, Leveret, Sow, Hog, Piglet, Deer, Gazelle, Ibex, Yak, Zebra, Moose; into recipes: Snowman, Shellfish chowder (clams), Shellfish chowder (mussels), Meat stew, Meat stew, Fish soup, Carrot in brine, Vegetable stew, Crayfish soup; food |
 | Juniper bush `plants:juniper_bush` | 5 | dig out: Juniper | plants: Juniper |
 | Madder root `plants:madder_root` | 0 | root: Sow, Hog; dig out: Madder | into recipes: Red dye |
 | Madder seeds `plants:madder_seeds` | 0 | mow: Madder | grows: Madder |
@@ -162,7 +162,7 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Reed seeds `plants:reeds_seeds` | 0 | mow: Reed | grows: Reed |
 | Bush `plants:shrub_bush` | 5 | dig out: Bush | plants: Bush |
 | Turnip seeds `plants:turnip_seeds` | 0 | mow: Turnip, Giant turnip, Tall grass | grows: Turnip |
-| Turnip `plants:turnip` | 0 | root: Sow, Hog; mow: Turnip, Giant turnip | feeds_on: Hare, Sow, Hog, Piglet; into recipes: Meat stew, Turnip in brine, Vegetable stew, Mushroom stew; food |
+| Turnip `plants:turnip` | 0 | root: Sow, Hog; mow: Turnip, Giant turnip | feeds_on: Hare, Leveret, Sow, Hog, Piglet; into recipes: Meat stew, Turnip in brine, Vegetable stew, Mushroom stew; food |
 | Guelder rose berries `plants:viburnum` | 0 | gather: Guelder rose | into recipes: Dried berries, Berry pastila, Berry ice; food |
 | Frosted guelder rose `plants:viburnum_frosted` | 0 | spoil: Guelder rose berries | into recipes: Dried berries, Berry pastila, Berry ice; food |
 | Guelder rose bush `plants:viburnum_bush` | 5 | dig out: Guelder rose | plants: Guelder rose |
@@ -349,8 +349,8 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Door 2×3 `tools:door_2x3` | 5 | recipe: Door 2×3 | station |
 | Gate 3×3 `tools:door_3x3` | 5 | recipe: Gate 3×3 | station |
 | Drying rack `tools:drying_rack` | 3 | recipe: Drying rack | station of recipes: Jerky, Leather, Paper, Dried berries, Dried mushrooms, Apple pastila, Berry pastila, Dried pears, Prunes, Puffball powder, Dried seaweed, Dried thyme, Dried mint, Dried fireweed; stores things: 6 slots |
-| Small carcass `animals:small_carcass` | 0 | hunt: Bear cub, Beaver, Piglet, Camel calf, Wild cat, Calf, Crow, Fawn, Duck, Golden eagle, Fennec, Fox, Kid, Black grouse, Hedgehog, Heron, Marmot, Monitor lizard, Owl, Pika, Ptarmigan, Hare, Raven, Lamb, Squirrel, Pond turtle, Wolf pup, Yak calf, Crane, Swan, Piglet, Donkey foal, Foal, Hen, Rooster; spoil: Carcass, Moose's body, Pig carcass, Ostrich's body | into recipes: Raw meat (butcher a small carcass) |
-| Carcass `animals:carcass` | 0 | hunt: Bear, Boar, Camel, Cow, Bull, Crocodile, Deer, Gazelle, Goat, Billy goat, Ibex, Lion, Sheep, Ram, Snow leopard, Wolf, Yak, Zebra, Moose calf, Donkey, Horse | into recipes: Raw meat (butcher a carcass) |
+| Small carcass `animals:small_carcass` | 0 | hunt: Bear cub, Beaver, Beaver kit, Piglet, Camel calf, Wild cat, Calf, Crow, Fawn, Duck, Duckling, Golden eagle, Fennec, Fennec cub, Fox, Fox cub, Gazelle fawn, Kid, Black grouse, Hedgehog, Heron, Ibex kid, Lion cub, Marmot, Marmot pup, Monitor lizard, Owl, Pika, Ptarmigan, Hare, Leveret, Raven, Lamb, Snow leopard cub, Squirrel, Pond turtle, Wolf pup, Yak calf, Crane, Swan, Piglet, Donkey foal, Foal, Hen, Rooster, Ostrich chick; spoil: Carcass, Moose's body, Pig carcass, Ostrich's body | into recipes: Raw meat (butcher a small carcass) |
+| Carcass `animals:carcass` | 0 | hunt: Bear, Boar, Camel, Cow, Bull, Crocodile, Deer, Gazelle, Goat, Billy goat, Ibex, Lion, Sheep, Ram, Snow leopard, Wolf, Yak, Zebra, Zebra foal, Moose calf, Donkey, Horse | into recipes: Raw meat (butcher a carcass) |
 | Raw meat `animals:raw_meat` | 1 | recipe: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a goose), Raw meat (butcher a moose), Raw meat (butcher a pig), Raw meat (butcher an ostrich) | into recipes: Crayfish trap, Roast meat, Jerky, Salted meat, Smoked meat, Roast with truffle, Meat stew, Meat stew, Meat in vinegar; feeds_on: Dog, Puppy, Raven, Bear, Lion, Snow leopard, Wolf; food |
 | Roast meat `animals:roasted_meat` | 2 | recipe: Roast meat | feeds_on: Dog, Puppy; food; cures |
 | Hide `animals:hide` | 1 | by-product: Raw meat (butcher a small carcass), Raw meat (butcher a carcass), Raw meat (butcher a moose), Raw meat (butcher a pig), Raw meat (butcher an ostrich) | into recipes: Leather, Fur sleeping bag, Fur hat, Fur coat, Fur boots, Hide rug, Hide on the wall, Drum, Bone skates, Iron skates, Snowshoes, Hide tent |

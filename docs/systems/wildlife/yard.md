@@ -67,6 +67,8 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   carries its next `young` (`Animal.bears`, days of good keeping): in spring anywhere, in the other seasons only after a
   night under a roof (not `rough`). After `bears_days` of them one is born beside it, of a breed as those hatched, or
   as many as the species `bears` ([pigs.md](pigs.md)); the owner is told.
+- **The tame hares** breed fed from the hand (`breed_days`, `step_herds` in `actions_tame.gd`): what is born is the kind's `young`, a
+  leveret, which eats less and grows up after `grows_days` well fed; both count in the `herd`. A wild leveret is not tamed.
 - **The night of the birds** (a species whose `roost` is `coop`). Out of its waking hours one told to stay goes into the nearest coop
   with room (`Wildlife.house`: out of `animals`, into `housed`; to the players it is gone, and comes back with the same
   number in the morning, one a look: `let_out`); the young take no room. Else it sleeps by a nest under a roof, else

@@ -61,3 +61,38 @@
   trap_bait: [plants:grain, plants:apple]
   trap_days: 4
   tears_days: 0.3
+  young: ostrich_chick
+  litter: [2, 4]
+  mother: ostrich_hen
+# Its chick: born in spring (the ostrich's `litter`), goes with its mother and is grown by autumn (`grows_to`); none comes
+# by itself (no `count`) and no blow hurts it. The hen keeps everybody off it, as off the nest.
+- id: ostrich_chick
+  title: "[animals.creatures.ostrich_chick]"
+  mass: 4
+  diet: [plants]
+  speed: 5.0
+  sight: 9
+  human_wariness: 0.7
+  active: day
+  count: 0
+  sprite: ostrich_chick
+  frames: 32
+  walk: 8
+  sit: 1
+  run: 8
+  kneel: 2
+  death: 6
+  idle_anim: true
+  views: 3
+  stride: 0.45
+  graze: [11, 2]
+  bow: 2
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:savanna]
+  calls: ostrich_chick
+  alarm: ostrich_chick
+  health: 4
+  coat: feathers
+  track: bird
+  carcass: small_carcass
+  grows_to: [ostrich]

@@ -6,6 +6,7 @@
 
 # content/animals/rabbit/data/creatures.yaml
 "[animals.creatures.rabbit]": "Hare"
+"[animals.creatures.leveret]": "Leveret"
 
 # content/animals/rabbit/data/sounds.yaml
 "[animals.sounds.rabbit]": "Rabbit squeak"

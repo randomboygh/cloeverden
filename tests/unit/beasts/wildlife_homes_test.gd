@@ -10,6 +10,8 @@ const WOLF := "animals:wolf"
 const BEAR := "animals:bear"
 const CUB := "animals:bear_cub"
 const FAWN := "animals:fawn"
+const HARE := "animals:rabbit"
+const LEVERET := "animals:leveret"
 
 
 ## One who goes quietly, or not (`steps` loud).
@@ -29,6 +31,11 @@ func run() -> void:
 	_test_young()
 	_test_guard()
 	_test_doe()
+	_test_homeless()
+	_test_foal()
+	_test_shy()
+	_test_duck()
+	_test_leveret()
 	_test_casts()
 	_test_empty()
 	_test_families()
@@ -208,6 +215,83 @@ func _test_doe() -> void:
 	who.position = doe.pos + Vector3(2.0, 0.0, 0.0)
 	_check(_run(life, 3.0, func() -> bool: return doe.state == "warn"), "one with a fawn warns (%s)" % doe.state)
 	_check(_run(life, 10.0, func() -> bool: return doe.foe == who), "and drives off who stays")
+
+
+## Kinds with no home of their own have young where they are; each kind's young are drawn and grow into it.
+func _test_homeless() -> void:
+	var life := _life(Clock.SPRING, 0.5)
+	for i in 6:
+		_put(life, "animals:zebra", 16 + 26 * (i % 3), 20 + 40 * (i / 3))
+	var lion := _put(life, "animals:lion", 90, 90)
+	lion.tint = 0
+	_run(life, 8.0)
+	var foals := life.animals.filter(func(a) -> bool: return a.kind == "animals:zebra_foal")
+	_check(foals.size() >= 2 and foals.size() <= 6 and foals.all(func(a) -> bool: return a.dam != null and a.dam.den == null),
+		"zebras have foals with no home (%d)" % foals.size())
+	_check(life.animals.all(func(a) -> bool: return a.kind != "animals:lion_cub"), "a lion alone has no cubs")
+	for kind: String in AiRules.BORN:
+		var of: Dictionary = AiRules.SPECIES[AiRules.BORN[kind]]
+		_check(AiRules.SPECIES[kind].grows_to == [of.id] and AiRules.SPECIES[kind].mass < of.mass, "%s grows into %s" % [kind, of.id])
+		_check(of.mother == "" or of.mother in of.breeds, "%s has a mother among its breeds" % of.id)
+
+
+## A zebra, patient with people, goes for one who comes near her foal; with no foal she does not.
+func _test_foal() -> void:
+	for young in [false, true]:
+		var life := _life(1, 0.5)
+		var zebra := _put(life, "animals:zebra", 60, 60)
+		if young:
+			life.bear(zebra, "animals:zebra_foal")
+		var who := _walker(zebra.pos + Vector3(1.5, 0.0, 0.0))
+		life.people = [who]
+		_check(_run(life, 4.0, func() -> bool: return zebra.foe == who) == young, "a zebra %s a foal" % ["with" if young else "without"])
+
+
+## One that does not bite runs with its young, no faster than they can.
+func _test_shy() -> void:
+	var life := _life(1, 0.5)
+	var hare := _put(life, HARE, 60, 60)
+	var leveret := life.bear(hare, LEVERET)
+	var who := _walker(hare.pos + Vector3(2.0, 0.0, 0.5))
+	who.loud = true
+	life.people = [who]
+	var from := hare.pos
+	_check(_run(life, 3.0, func() -> bool: return hare.state == "flee"), "a hare with a leveret runs (%s)" % hare.state)
+	_run(life, 2.5)
+	_check(hare.foe == null and hare.pos.distance_to(from) > 3.0, "away (%.1f)" % hare.pos.distance_to(from))
+	_check(leveret.pos.distance_to(hare.pos) < 4.0, "the leveret keeps up with her (%.1f)" % leveret.pos.distance_to(hare.pos))
+
+
+## A duck with ducklings by her does not fly off from them.
+func _test_duck() -> void:
+	for young in [false, true]:
+		var life := _life(1, 0.5)
+		# A lake to the west of her to come down on.
+		for z in 144:
+			for x in 54:
+				life.world.set_cell(x, 5, z, Mat.WATER)
+		var duck := _put(life, "animals:duck", 60, 60)
+		duck.tint = 1
+		if young:
+			life.bear(duck, "animals:duckling")
+		var who := _walker(duck.pos + Vector3(1.5, 0.0, 0.0))
+		who.loud = true
+		life.people = [who]
+		var flew := _run(life, 3.0, func() -> bool: return duck.flying)
+		_check(flew != young, "a duck %s ducklings %s" % ["with" if young else "without", "flew" if flew else "stayed down"])
+
+
+## A tame hare's young one is a leveret, its owner's; a wild one is not tamed.
+func _test_leveret() -> void:
+	var life := _life(1, 0.5)
+	var hare := _put(life, HARE, 40, 40)
+	hare.owner = 1
+	hare.stay = hare.pos
+	var young := life.breed(hare)
+	_check(young.kind == LEVERET and young.owner == 1 and young.stay == hare.stay, "a tame hare has a leveret (%s)" % young.kind)
+	_check(life.grow_up(young, HARE).kind == HARE, "it grows up a hare")
+	var wild := life.bear(_put(life, HARE, 70, 70), LEVERET)
+	_check(not preload("res://src/shared/game/beasts/bonds.gd").tameable(wild), "a wild leveret is not tamed")
 
 
 ## A stag casts its antlers in spring where nobody sees, a doe never; an eagle leaves a feather by its nest.

@@ -6,6 +6,7 @@
 
 # content/animals/beaver/data/creatures.yaml
 "[animals.creatures.beaver]": "Beaver"
+"[animals.creatures.beaver_kit]": "Beaver kit"
 
 # content/animals/beaver/data/items.yaml
 "[animals.items.beaver_lodge]": "Beaver lodge"

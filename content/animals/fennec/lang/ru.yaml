@@ -6,6 +6,7 @@
 
 # content/animals/fennec/data/creatures.yaml
 "[animals.creatures.fennec]": "Фенек"
+"[animals.creatures.fennec_cub]": "Детёныш фенека"
 
 # content/animals/fennec/data/items.yaml
 "[animals.items.fennec_den]": "Нора фенека"

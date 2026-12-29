@@ -6,6 +6,8 @@
 
 # content/animals/duck/data/creatures.yaml
 "[animals.creatures.duck]": "Duck"
+"[animals.creatures.duckling]": "Duckling"
 
 # content/animals/duck/data/sounds.yaml
 "[animals.sounds.duck]": "Quack"
+"[animals.sounds.duckling]": "Duckling: a peep"

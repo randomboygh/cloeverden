@@ -6,6 +6,7 @@
 
 # content/animals/ibex/data/creatures.yaml
 "[animals.creatures.ibex]": "Горный козёл"
+"[animals.creatures.ibex_kid]": "Козлёнок козерога"
 
 # content/animals/ibex/data/sounds.yaml
 "[animals.sounds.ibex]": "Горный козёл: блеяние"

@@ -6,6 +6,7 @@
 
 # content/animals/marmot/data/creatures.yaml
 "[animals.creatures.marmot]": "Сурок"
+"[animals.creatures.marmot_pup]": "Сурчонок"
 
 # content/animals/marmot/data/items.yaml
 "[animals.items.marmot_burrow]": "Нора сурков"
