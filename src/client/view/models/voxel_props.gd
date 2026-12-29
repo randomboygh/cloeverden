@@ -92,6 +92,12 @@ static func of_item(item: Dictionary, centred: bool, suffix := "", model := "") 
 	return _read[key]
 
 
+## Model `m` of item `rec` dyed with dye `dye`, its trim (`model_trim`) in the colours it has on dyed wood.
+static func dyed(m, rec: Dictionary, dye: String):
+	return m.recoloured(rec.get("model_trim", []), rec.get("dyed_trim", [])) \
+		.dyed(rec.get("model_cloth", []), Items.dye_shades(dye), rec.get("dye_strength", 0.75))
+
+
 ## The model of light `item` set down standing on a cell (Placed.lights), centred on the
 ## origin, the ground at 0: its model as it lies on the ground when it stands already (a
 ## candle, a lantern, a pumpkin lantern: not more than twice as wide as high), else stood up on its long side, the end with more voxels (a

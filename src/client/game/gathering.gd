@@ -322,6 +322,11 @@ func act_of(target: Dictionary) -> Array:
 				"take":
 					var plate := Placed.plate_text(e, slot)
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))) + (Lang.f("[fell_on_day]", [plate.to_int()]) if plate != "" else ""), "[take_n2]", true]
+		if Placed.is_window(e):
+			if e.has("shutters"):
+				return [title, "[open_shutters_n2]" if e.shutters.shut else "[close_shutters_n2]", true]
+			if Items.get_item(game.character.held()).get("shutters", false):
+				return [title, "[hang_shutters_n2]", true]
 		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
@@ -472,7 +477,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("ivy"):
 		var off = game.net.request(Protocol.IVY_CUT, [target.prop.key, target.ivy])
 		return off.done and off.value is bool and off.value
-	if target.has("prop") and Placed.is_door(target.prop):
+	if target.has("prop") and (Placed.is_door(target.prop) or Placed.is_window(target.prop) \
+			and (target.prop.has("shutters") or Items.get_item(game.character.held()).get("shutters", false))):
 		var swung = game.net.request(Protocol.PROP_OPEN, [target.prop.key])
 		return swung.done and swung.value is bool and swung.value
 	if target.has("prop") and Placed.is_bell(target.prop):

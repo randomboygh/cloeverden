@@ -255,6 +255,10 @@ func _marked() -> Dictionary:
 	for e: Variant in _list(_meta.get("buried")) + _list(_meta.get("ice_holes")):
 		if e is Array and e.size() >= 2:
 			_mark(out, [e[0], 0, e[1]], 1.0)
+	if _meta.get("drawings") is Dictionary:
+		for c: Variant in _list(_meta.drawings.get("chunks")):
+			if c is Array and c.size() >= 2:
+				_mark(out, [c[0], 0, c[1]], WorldData.CHUNK)
 	_mark(out, _gen.start_to_saved(), 1.0)
 	var players := _from + "/" + WorldStore.PLAYERS
 	for f in DirAccess.get_files_at(players) if DirAccess.dir_exists_absolute(players) else PackedStringArray():

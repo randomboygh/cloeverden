@@ -90,6 +90,13 @@ const SHOTS := {
 		"photo": {"list": "screen", "quiet": true, "screen": [3, 3, 1]}},
 	"photo-glass": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"photo": {"buttons": false, "quiet": true, "glass": 1}},
+	"photo-print": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true,
+		"photo": {"quiet": true, "print": {"give": [["tools:canvas_huge", 1], ["tools:canvas_broad", 2], ["tools:canvas_large", 1], ["plants:dye_red", 3], ["plants:dye_yellow", 2], ["plants:dye_blue", 4]], "canvas": "tools:canvas_broad", "frame": 5}}},
+	"photo-print-near": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true,
+		"photo": {"quiet": true, "print": {"give": [["tools:canvas_huge", 1], ["tools:canvas_broad", 2], ["tools:canvas_large", 1], ["plants:dye_red", 3], ["plants:dye_yellow", 2], ["plants:dye_blue", 4]], "canvas": "tools:canvas_broad", "frame": 1, "nearer": 2, "make": true}}},
+	"photo-print-none": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true,
+		"photo": {"quiet": true, "print": {"canvas": "tools:canvas_upright", "nearer": 1}}},
+	"photo-print-bar": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true, "photo": {"quiet": true}},
 	"photo-shoot": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"photo": {"frame": 1, "filter": 1, "aspect": 2, "shoot": true, "move": [3.0, -2.0]}},
 	# Small effects of the air (AirEffects): the air trembling over a fire and over hot

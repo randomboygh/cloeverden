@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 383 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 395 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -84,6 +84,15 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wooden bow `tools:wooden_bow` | Wooden bow ×1 | Planks ×1, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Arrows `tools:arrow` | Arrow ×4 | Branch ×1, Flint ×1, Fiber ×1 | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Fletched arrows `tools:arrow_from_feather`, Bone-tipped arrows `tools:arrow_from_bone` |
 | Fletched arrows `tools:arrow_from_feather` | Arrow ×6 | Branch ×1, Flint ×1, Feather ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | Arrows `tools:arrow`, Bone-tipped arrows `tools:arrow_from_bone` |
+| Carved door “Sun” `tools:carved_door_sun` | Carved door “Sun” ×1 | Planks ×6 | Workbench | knife | 12 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door 2×2 “Sun” `tools:carved_door_sun_2x2` | Carved door 2×2 “Sun” ×1 | Planks ×12 | Workbench | knife | 18 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door “Branch” `tools:carved_door_vine` | Carved door “Branch” ×1 | Planks ×6 | Workbench | knife | 12 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door 2×2 “Branch” `tools:carved_door_vine_2x2` | Carved door 2×2 “Branch” ×1 | Planks ×12 | Workbench | knife | 18 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door “Lozenges” `tools:carved_door_rhomb` | Carved door “Lozenges” ×1 | Planks ×6 | Workbench | knife | 12 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door 2×2 “Lozenges” `tools:carved_door_rhomb_2x2` | Carved door 2×2 “Lozenges” ×1 | Planks ×12 | Workbench | knife | 18 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved shutters “Sun” `tools:carved_shutters_sun` | Carved shutters “Sun” ×1 | Planks ×4 | Workbench | knife | 10 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved shutters “Branch” `tools:carved_shutters_vine` | Carved shutters “Branch” ×1 | Planks ×4 | Workbench | knife | 10 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved shutters “Lozenges” `tools:carved_shutters_rhomb` | Carved shutters “Lozenges” ×1 | Planks ×4 | Workbench | knife | 10 s | Chopping 7 | 5 | 1. Primitive tools | — |
 | Cellar bin `tools:cellar_bin` | Cellar bin ×1 | Planks ×8, Clay ×6 | Workbench | — | 14 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Chest `tools:chest` | Chest ×1 | Planks ×6 | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
 | Box for travellers `tools:travel_box` | Box for travellers ×1 | Planks ×5 | Workbench | — | 8 s | Craftsmanship 3 | 5 | 1. Primitive tools | — |
@@ -243,6 +252,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Tiny canvas `tools:canvas_mini` | Tiny canvas ×4 | Cloth ×1, Planks ×1 | Workbench | — | 3 s | Craftsmanship 3 | 7 | 2. Wood, bone and leather | — |
 | Strip canvas `tools:canvas_mini_wide` | Strip canvas ×2 | Cloth ×1, Planks ×1 | Workbench | — | 3 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
 | Narrow canvas `tools:canvas_mini_tall` | Narrow canvas ×2 | Cloth ×1, Planks ×1 | Workbench | — | 3 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
+| Broad canvas `tools:canvas_broad` | Broad canvas ×1 | Cloth ×4, Planks ×4 | Workbench | — | 7 s | Craftsmanship 9 | 7 | 2. Wood, bone and leather | — |
+| Full-length canvas `tools:canvas_upright` | Full-length canvas ×1 | Cloth ×4, Planks ×4 | Workbench | — | 7 s | Craftsmanship 9 | 7 | 2. Wood, bone and leather | — |
+| Huge canvas `tools:canvas_huge` | Huge canvas ×1 | Cloth ×6, Planks ×6 | Workbench | — | 9 s | Craftsmanship 10 | 7 | 2. Wood, bone and leather | — |
 | Potter's wheel `tools:potters_wheel` | Potter's wheel ×1 | Planks ×4, Stone ×4, Branch ×2 | Workbench | — | 8 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Raw pot `tools:raw_pot` | Raw pot ×1 | Clay ×3 | Potter's wheel | — | 5 s | Craftsmanship 2 | 6 | 1. Primitive tools | — |
 | Raw crucible `materials:raw_crucible` | Raw crucible ×1 | Clay ×3, Sand ×1 | Potter's wheel | — | 5 s | Smithing 5 | 6 | 1. Primitive tools | — |

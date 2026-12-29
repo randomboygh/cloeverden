@@ -25,7 +25,7 @@ const ICONS := {"thank": "m_heart", "ashore": "m_off", "cargo": "chest", "land":
 const TAPS := {"[take_n2]": "act_take", "[refuel_n2]": "m_fuel", "[read_n2]": "book", "[notes_n2]": "book", "[books_n2]": "book",
 	"[look_at_the_card]": "eye", "[mirror_n2]": "eye", "[pick_the_beasts_n2]": "eye", "[go_to_sleep_n2]": "m_sleep", "[not_sleepy_n2]": "m_sleep", "[sit_down_n2]": "m_sit",
 	"[put_out_n2]": "m_drop", "[light_n2]": "m_fire", "[set_on_the_table_n2]": "act_place", "[set_on_the_shelf_n2]": "act_place",
-	"[hang_trophy_n2]": "act_hang", "[pin_insect_n2]": "act_hang", "[hang_the_wreath_n2]": "act_hang", "[craft_n2]": "hammer", "[mark_the_land]": "m_flag",
+	"[hang_trophy_n2]": "act_hang", "[pin_insect_n2]": "act_hang", "[hang_the_wreath_n2]": "act_hang", "[hang_shutters_n2]": "act_hang", "[craft_n2]": "hammer", "[mark_the_land]": "m_flag",
 	"[see_whose_land]": "m_flag", "[draw_water_n2]": "m_drop", "[drink_n2]": "act_drink", "[fill_n2]": "m_drop", "[pour_in_n2]": "m_drop",
 	"[take_the_sap_n2]": "m_drop", "[the_sap_runs_n2]": "m_drop", "[read_the_weather_n2]": "eye", "[read_the_time_n2]": "clock"}
 const OTHERWISE := "act_take"

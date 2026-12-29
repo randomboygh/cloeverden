@@ -4,6 +4,7 @@
   # Its id in saves from before the mods were split (2026-10).
   was: [tools:brick]
   title: "[materials.materials.brick]"
+  draws: true
   hotbar: 4
   item: brick
   hardness: 2

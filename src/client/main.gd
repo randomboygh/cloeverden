@@ -209,6 +209,7 @@ func _make_game_modules() -> void:
 	placed = RemotePlaced.new()
 	placed.read_footprints()
 	props.watch(placed)
+	drawings.changed.connect(props.drawings.changed)
 	wildlife = RemoteWildlife.new()
 	# The animals glide between the server's snapshots: over a socket, and from the server
 	# inside the game, which steps 20 times a second (Runner.LOCAL_TICK).

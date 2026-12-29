@@ -1,0 +1,136 @@
+# Items of the "Carved wood" bundle of the "Tools and crafting" mod (backlog 2ad item 4): doors as those of the "Door"
+# bundle, one and two cells wide, and shutters (`shutters`) for a window of any size, each carved in three patterns: a
+# rising sun, a branch with leaves, lozenges. Dyed in a vat the wood takes the colour and the carving stays pale
+# (`dyed_trim`). `weathers` is empty: the marks of boards would lie over the carving.
+- id: carved_door_sun
+  title: "[tools.items.carved_door_sun]"
+  description: "[tools.items.carved_door_sun.about]"
+  weight: 5.0
+  stack: 4
+  icon: carved_door_sun
+  model: carved_door_sun
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  prop: carved_door_sun
+  door: true
+- id: carved_door_sun_2x2
+  title: "[tools.items.carved_door_sun_2x2]"
+  description: "[tools.items.carved_door_sun_2x2.about]"
+  weight: 10.0
+  stack: 2
+  icon: carved_door_sun_2x2
+  model: carved_door_sun_2x2
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  prop: carved_door_sun_2x2
+  door: true
+- id: carved_door_vine
+  title: "[tools.items.carved_door_vine]"
+  description: "[tools.items.carved_door_vine.about]"
+  weight: 5.0
+  stack: 4
+  icon: carved_door_vine
+  model: carved_door_vine
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  prop: carved_door_vine
+  door: true
+- id: carved_door_vine_2x2
+  title: "[tools.items.carved_door_vine_2x2]"
+  description: "[tools.items.carved_door_vine_2x2.about]"
+  weight: 10.0
+  stack: 2
+  icon: carved_door_vine_2x2
+  model: carved_door_vine_2x2
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  prop: carved_door_vine_2x2
+  door: true
+- id: carved_door_rhomb
+  title: "[tools.items.carved_door_rhomb]"
+  description: "[tools.items.carved_door_rhomb.about]"
+  weight: 5.0
+  stack: 4
+  icon: carved_door_rhomb
+  model: carved_door_rhomb
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  prop: carved_door_rhomb
+  door: true
+- id: carved_door_rhomb_2x2
+  title: "[tools.items.carved_door_rhomb_2x2]"
+  description: "[tools.items.carved_door_rhomb_2x2.about]"
+  weight: 10.0
+  stack: 2
+  icon: carved_door_rhomb_2x2
+  model: carved_door_rhomb_2x2
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  prop: carved_door_rhomb_2x2
+  door: true
+- id: carved_shutters_sun
+  title: "[tools.items.carved_shutters_sun]"
+  description: "[tools.items.carved_shutters_sun.about]"
+  weight: 2.0
+  stack: 5
+  icon: carved_shutters_sun
+  model: carved_shutters_sun
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  shutters: true
+- id: carved_shutters_vine
+  title: "[tools.items.carved_shutters_vine]"
+  description: "[tools.items.carved_shutters_vine.about]"
+  weight: 2.0
+  stack: 5
+  icon: carved_shutters_vine
+  model: carved_shutters_vine
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  shutters: true
+- id: carved_shutters_rhomb
+  title: "[tools.items.carved_shutters_rhomb]"
+  description: "[tools.items.carved_shutters_rhomb.about]"
+  weight: 2.0
+  stack: 5
+  icon: carved_shutters_rhomb
+  model: carved_shutters_rhomb
+  cloth: ["#9c6238", "#804f2e", "#59361f"]
+  model_cloth: ["#804f2e", "#59361f", "#452917"]
+  dye_strength: 0.8
+  model_trim: ["#cc995e", "#edc280"]
+  dyed_trim: ["#dbd9c7", "#f7f2e0"]
+  weathers: []
+  shutters: true

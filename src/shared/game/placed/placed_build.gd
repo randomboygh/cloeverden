@@ -368,6 +368,8 @@ func take_up(who, e: Dictionary) -> bool:
 		lay_beside(e, e.items.take_all())
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
+	if e.has("shutters"):
+		Inventory.give_or_lay(who, e.shutters.id, 1, 0, Inventory.NORMAL, e.shutters.dye)
 	if not trophy.is_empty():
 		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, trophy_line(trophy))
 	var on: Array = e.get("top", []) + e.get("stuck", [])
@@ -590,7 +592,7 @@ func _move_opening(who, e: Dictionary, aim: Vector3i, turn: int, face: int) -> b
 			_mend(c, m)
 		else:
 			ghosts[c] = id
-	put(e.item, spot, {"by": e.get("by"), "turn": turn, "wreath": e.get("wreath", ""), "cut": cut, "set_day": e.get("set_day", -1)})
+	put(e.item, spot, {"by": e.get("by"), "turn": turn, "wreath": e.get("wreath", ""), "shutters": e.get("shutters"), "cut": cut, "set_day": e.get("set_day", -1)})
 	if plans != null:
 		plans.drop_ghosts(cells)
 		plans.drop_things_in(cells)

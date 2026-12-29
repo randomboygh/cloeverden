@@ -9,6 +9,8 @@ extends RefCounted
 ## The text: the dyes used, by id, joined by commas, a ";", then a letter a point (DIGITS),
 ## row by row from the top left: BARE for bare canvas, else the digit of 1 + 3 × the dye's place
 ## in the list + its shade (0 light, 1 middle, 2 dark). So at most MOST_DYES dyes a picture.
+## A picture of the photo mode (PhotoPrint) has colours of its own in place of dyes: a "#" and three
+## colours of six hex digits each, light, middle and dark of nothing, up to PHOTO_INKS such threes.
 ## Then, for a frame other than the first of the canvas's `canvas_frames`, a ";" and its digit.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -19,7 +21,10 @@ const BARE := "."
 ## The most dyes a picture's text can name: (DIGITS - 1) / 3.
 const MOST_DYES := 21
 ## The longest text a canvas holds: the largest canvas, MOST_DYES ids, room to spare.
-const MOST_TEXT := 1400
+const MOST_TEXT := 2900
+## The most threes of colours a photo's picture has, and the letters of one: "#" and three colours.
+const PHOTO_INKS := 16
+const INK_LETTERS := 19
 
 
 ## The points across and down of canvas `item` (its `canvas_width`, `canvas_height`), ZERO for
@@ -82,9 +87,38 @@ static func _place(dye: String) -> float:
 ## The colour of shade `shade` (0..2) of dye `dye` on a canvas (its `paint`, else its `dye`),
 ## white for one that is no dye.
 static func shade_colour(dye: String, shade: int) -> Color:
+	if is_ink(dye):
+		return Color(dye.substr(1 + 6 * clampi(shade, 0, 2), 6))
 	var p = Items.get_item(dye).get("paint", [])
 	var s: Array = p if p is Array and p.size() == 3 else Items.dye_shades(dye)
 	return Color(s[clampi(shade, 0, 2)]) if s.size() == 3 else Color.WHITE
+
+
+## Whether `dye` is three colours of a photo, not a dye ("#" and 18 hex digits).
+static func is_ink(dye: String) -> bool:
+	if dye.length() != INK_LETTERS or dye[0] != "#":
+		return false
+	for i in range(1, INK_LETTERS):
+		if not dye[i] in "0123456789abcdef":
+			return false
+	return true
+
+
+## Whether picture text `text` is a photo's: colours of its own, no dyes.
+static func is_photo(text: String) -> bool:
+	return text.begins_with("#")
+
+
+## Whether a photo may be put on canvas `item` (one with `photo_needs`).
+static func takes_photo(item: String) -> bool:
+	return is_canvas(item) and not Items.get_item(item).get("photo_needs", {}).is_empty()
+
+
+## Whether canvas `item` with picture text `text` has nothing painted on it by a player: bare, or
+## as it came from the workbench.
+static func untouched(item: String, text: String) -> bool:
+	var points: PackedByteArray = read(item, text).points
+	return points.count(0) == points.size() or points == read(item, made(item)).points and not is_photo(text)
 
 
 ## Whether canvas `item` lies flat on the floor (a woven rug, backlog 2г item 25: not `wall`):
@@ -133,7 +167,7 @@ static func read(item: String, text: String) -> Dictionary:
 		frame = f if f > 0 and f < frames_of(item).size() else 0
 	if parts.size() >= 2:
 		for id in parts[0].split(",", false):
-			if dyes.size() < MOST_DYES:
+			if dyes.size() < (PHOTO_INKS if is_photo(text) else MOST_DYES):
 				dyes.append(id)
 		var body: String = parts[1]
 		for i in mini(body.length(), points.size()):
@@ -152,7 +186,7 @@ static func read(item: String, text: String) -> Dictionary:
 static func write(dyes: PackedStringArray, points: PackedByteArray, frame := 0) -> String:
 	var keep := {}
 	for p in points:
-		if p > 0 and (p - 1) / 3 < dyes.size() and Items.is_dye(dyes[(p - 1) / 3]):
+		if p > 0 and (p - 1) / 3 < dyes.size() and (Items.is_dye(dyes[(p - 1) / 3]) or is_ink(dyes[(p - 1) / 3])):
 			keep[(p - 1) / 3] = true
 	var tail := ";" + DIGITS[frame] if frame > 0 and frame < DIGITS.length() else ""
 	if keep.is_empty():
@@ -184,6 +218,11 @@ static func clean(item: String, text: String) -> String:
 	if text == "":
 		return ""
 	var r := read(item, text.left(MOST_TEXT))
+	var photo := is_photo(text) and takes_photo(item)
+	for i in r.dyes.size():
+		# A photo's colours only where one may be, and never beside dyes.
+		if is_ink(r.dyes[i]) != photo:
+			r.dyes[i] = ""
 	var out := write(r.dyes, r.points, r.frame)
 	# A rug woven bare keeps a ";", so that it is not taken for an old one.
 	return ";" if out == "" and is_rug(item) else out

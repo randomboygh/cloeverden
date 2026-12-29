@@ -3,6 +3,7 @@
 # (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod.
 - id: tin_ore
   title: "[materials.materials.tin_ore]"
+  draws: true
   edge: bevel
   edge_size: 0.25
   role: ore

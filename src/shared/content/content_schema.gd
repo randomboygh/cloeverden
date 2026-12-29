@@ -67,6 +67,8 @@ const SCHEMAS := {
 		# ground_marks); none for what is laid by hand.
 		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef",
 			"copper", "tin", "iron", "silver", "gold", "platinum", "bed"], "default": "none"},
+		# Chalk, charcoal and ochre draw on its walls and floors (Drawings).
+		"draws": {"type": "bool", "default": false},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
@@ -385,9 +387,11 @@ const SCHEMAS := {
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
-		"canvas_width": {"type": "int", "min": 0, "max": 32, "default": 0},
-		"canvas_height": {"type": "int", "min": 0, "max": 32, "default": 0},
+		"canvas_width": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"canvas_height": {"type": "int", "min": 0, "max": 64, "default": 0},
 		"canvas_at": {"type": "int", "min": 0, "max": 16, "default": 0},
+		# What putting a picture of the photo mode on it takes from the bag (PhotoPrint); none: it takes no photo.
+		"photo_needs": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "consumes"},
 		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
 		"canvas_frames": {"type": "list", "of": "color", "default": []},
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;
@@ -457,6 +461,10 @@ const SCHEMAS := {
 		"banner_hoist": {"type": "list", "of": "float", "default": [4.0, 30.0, 4.0]},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
+		# A pair of shutters: held in the hand at a tap on a window of any size it is hung on the wall outside it, a tap
+		# then shuts and opens them (Placed.tap_shutters). Its leaves are models of their own, `<model>_<width>x<height>`
+		# in voxels (ShuttersLook.LEAVES).
+		"shutters": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears
 		# things at (0: none), one on each of its cells; `on_table`, held in the hand, a tap on
 		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
@@ -566,6 +574,11 @@ const SCHEMAS := {
 		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
 		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"sprouts_after": {"type": "int", "min": 0, "max": 10000, "default": 0},
+		# Draws on walls and floors (Drawings): which of the inks it is (1..3, 0 none), how many points a piece lasts for and
+		# its tones, from the most common one on.
+		"ink": {"type": "int", "min": 0, "max": 3, "default": 0},
+		"ink_points": {"type": "int", "min": 1, "max": 10000, "default": 350},
+		"ink_tones": {"type": "list", "of": "string", "default": []},
 		# A ball (Balls): set down it blocks nothing, who walks into it kicks it, and it rolls and bounces off the walls;
 		# the fastest a kick sends it, world units a second.
 		"ball": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
@@ -840,6 +853,10 @@ const SCHEMAS := {
 		# the dye's colour they take (painted wood keeps its grain).
 		"model_cloth": {"type": "list", "of": "color", "default": []},
 		"dye_strength": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.75},
+		# The colours of its model that a dye leaves but for turning them, once it is dyed, into those of `dyed_trim` one
+		# for one (carving, pale on painted wood).
+		"model_trim": {"type": "list", "of": "color", "default": []},
+		"dyed_trim": {"type": "list", "of": "color", "default": []},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours

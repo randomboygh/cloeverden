@@ -67,8 +67,11 @@ extends RefCounted
 ## 46: a pot of anything cooked over a fire (POT_COOK).
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
-## 49: a carved pole's beasts picked (CARVE).
-const VERSION := 49
+## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED).
+## 50: a picture of the photo mode put on a canvas (PHOTO_PRINT).
+## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
+## 52: a carved pole's beasts picked (CARVE).
+const VERSION := 52
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -273,11 +276,16 @@ const PIN_TAP := "pin_tap"
 ## Cuts ivy off a cell of its wall with the blade in the hand: [the ivy's cell, the cells along the wall and up from its root]
 ## (Ivy.cut).
 const IVY_CUT := "ivy_cut"
+## Draws with chalk, charcoal or ochre on a wall or a floor, or rubs out: [the way its faces look (Drawings.WAYS), their
+## cells, the points of each as they shall be, Drawings.BYTES a face]; true when drawn (Drawings.draw).
+const SKETCH := "sketch"
 ## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
 ## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
 const MIRROR_LOOKS := "mirror_looks"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
+## Puts a picture of the photo mode on a canvas in the bag: [slot, picture text] (PhotoPrint.put).
+const PHOTO_PRINT := "photo_print"
 ## Carves a pole anew: [cell, its beasts] (Carvings, Placed.carve).
 const CARVE := "carve"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
@@ -659,7 +667,7 @@ const PROP := "prop"
 const PROP_GONE := "prop_gone"
 ## A campfire was put out or lit: [cell, lit].
 const PROP_LIT := "prop_lit"
-## A door was opened or shut: [cell, open] (Placed.opened).
+## A door or a window's shutters were opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
 ## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
 ## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
@@ -838,6 +846,8 @@ const FIGHT := "fight"
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length
 ## before); sent again when what the chunk shows changed (a bush picked, grass mown).
 const CHUNK := "chunk"
+## What is drawn on the walls and floors of a chunk, with the chunk and as it changes: [key, bytes] (Drawings.pack).
+const SKETCHED := "sketched"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"

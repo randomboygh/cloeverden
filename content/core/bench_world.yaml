@@ -129,6 +129,8 @@ novelties:
     - animals:wolf_den
     - tools:wicker_chair
     - tools:wicker_screen
+    - tools:carved_door_sun_2x2
+    - [tools:window_2x2, {shutters: {id: tools:carved_shutters_vine}}]
     - tools:carved_pole
     - tools:game_table
 # The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
