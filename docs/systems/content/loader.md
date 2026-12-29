@@ -78,7 +78,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   one put each `ModPut.EVERY` 5.5 s, saves in between put once after; closing the editor does not stop
   it); the server (`Server.put_mod`) takes it only from its owner or an author the owner named
   (`/author <who>`, `Server.may_author`; a host by `op` alone may not) and only as an own mod (`ModZip.unpack_mod`:
-  unpacked aside, then in place of what the mod had in its `OwnMods.root()`), joins its bundles to the
+  unpacked aside in a folder of `OwnMods.root()` itself (`ModZip.STAGE`; on Android `user://` is another file
+  system, which a rename does not cross), then in place of what the mod had there, the old copy erased last), joins its bundles to the
   world's (kept in the save) and sends the files to every player (`Protocol.MODS`), the author too. Any
   other player is told the save stayed on the device. A server made in the game takes the mod with the
   game's reload (`Server.mods_reread` joins the bundles the editor joined). State:

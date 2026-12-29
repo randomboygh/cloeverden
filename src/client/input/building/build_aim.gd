@@ -101,18 +101,18 @@ func turn_ghost(t: Dictionary) -> void:
 	var turned := (int(t.turn) + (2 if Placed.is_opening(t.item) else 1)) % 4
 	if not Placed.is_opening(t.item):
 		kept_turns[t.item] = turned
-	game.net.request(Protocol.PLAN_THING_MOVE, [t.cell, t.cell, turned, -1])
+	game.net.request(Protocol.PLAN_THING_MOVE, [t.key, t.cell, turned, -1])
 
 ## Thing `e` turned a quarter where it stands (a double tap on it), and the next of its
 ## kind set down turned so while the bag holds one (kept_turns); a door, a window or a
 ## hatch turned the other way round in its wall, its front to the other side.
 func turn_thing(e: Dictionary) -> void:
 	if Placed.is_opening(e.item):
-		game.net.request(Protocol.PROP_MOVE, [e.cell, e.cell, (int(e.get("turn", 0)) + 2) % 4])
+		game.net.request(Protocol.PROP_MOVE, [e.key, e.cell, (int(e.get("turn", 0)) + 2) % 4])
 		return
 	var turned := (int(e.get("turn", 0)) + 1) % 4
 	kept_turns[e.item] = turned
-	game.net.request(Protocol.PROP_MOVE, [e.cell, e.cell, turned])
+	game.net.request(Protocol.PROP_MOVE, [e.key, e.cell, turned])
 
 ## The tap on a thing waiting for a second one takes the thing now (see DOUBLE_TAP_MS); on
 ## a ghost thing, takes it off the blueprint.
@@ -125,10 +125,10 @@ func _take_waiting() -> void:
 	if ghost:
 		if not game.plans.thing_at(cell).is_empty():
 			game.net.request(Protocol.PLAN_THING_TAKE, [cell])
-	elif not game.placed.at(cell).is_empty():
+	elif not game.placed.by_key(cell).is_empty():
 		take(cell)
 
-## The thing at `cell` back into the bag (Protocol.PROP_TAKE); taken, its slot is chosen
+## The thing named `cell` (Placed.key_at) back into the bag (Protocol.PROP_TAKE); taken, its slot is chosen
 ## on the palette (WorkMode._on_bag_changed).
 func take(cell: Vector3i) -> void:
 	game.net.request(Protocol.PROP_TAKE, [cell])

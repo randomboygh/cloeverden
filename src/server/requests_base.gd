@@ -259,7 +259,7 @@ func _bag(where: Variant):
 
 ## The station that works by itself (StationLoads.takes) a bag named `where` (_bag) is of, {} for any other bag.
 func _station(where: Variant) -> Dictionary:
-	var e: Dictionary = session.placed.at(where) if where is Vector3i else {}
+	var e: Dictionary = session.placed.by_key(where) if where is Vector3i else {}
 	return e if StationLoads.takes(e) else {}
 
 
@@ -292,10 +292,10 @@ func _took(e: Dictionary) -> void:
 	session.fights.took_from(who, by if by != 0 else int(session.territory.claim_at(e.cell).get("by", 0)))
 
 
-## The thing placed at `cell` when it is within the hand's reach (one that stores things within WorldActions.STORE_REACH), else {}; with `item`, the one of that item: two may share
-## their north-west cell (a mat by a door, Placed.named).
-func _near(cell: Vector3i, item := "") -> Dictionary:
-	var e: Dictionary = session.placed.at(cell) if item == "" else session.placed.named(item, cell)
+## The thing named `key` (Placed.key_at) when it is within the hand's reach (one that stores things within WorldActions.STORE_REACH), else {}; with
+## `item`, only one of that item.
+func _near(key: Vector3i, item := "") -> Dictionary:
+	var e: Dictionary = session.placed.by_key(key, item)
 	if e.is_empty() or not WorldActions.within_hand(who, session.placed.center(e), e.get("items") != null):
 		return {}
 	return e

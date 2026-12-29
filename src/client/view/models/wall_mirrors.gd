@@ -84,12 +84,12 @@ static func glass_of(e: Dictionary, off := Vector3.ZERO) -> Dictionary:
 func _on_added(e: Dictionary) -> void:
 	if not Placed.is_mirror(e):
 		return
-	mirrors[e.cell] = glass_of(e, BarkHang.off_of(game.placed, e))
+	mirrors[e.key] = glass_of(e, BarkHang.off_of(game.placed, e))
 	set_process(true)
 
 
 func _on_removed(e: Dictionary) -> void:
-	mirrors.erase(e.cell)
+	mirrors.erase(e.key)
 	_clock = 0.0
 
 

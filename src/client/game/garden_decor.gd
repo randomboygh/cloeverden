@@ -118,25 +118,25 @@ func add(e: Dictionary, node: MeshInstance3D) -> void:
 	if Placed.is_chime(e):
 		var pivot := _part(node, item, "_swing", CHIME_HOOK, Vector3(-0.5, -CHIME_DROP, -0.5))
 		if pivot != null:
-			_chimes[e.cell] = {"e": e, "pivot": pivot, "wait": randf() * 4.0}
+			_chimes[e.key] = {"e": e, "pivot": pivot, "wait": randf() * 4.0}
 	elif Placed.is_banner(e):
 		_add_banner(e, node)
 	elif Placed.is_sundial(e):
 		var pivot := _part(node, item, "_shadow", DIAL_MIDDLE, Vector3.ZERO)
 		if pivot != null:
-			_dials[e.cell] = pivot
+			_dials[e.key] = pivot
 			_turn_dial(pivot)
 	elif Placed.is_clock(e):
 		# Its pendulum turns with its model about the middle of its square (Placed.turn_voxels).
 		var turn := posmod(int(e.get("turn", 0)), 4)
 		var side := float(Placed.sizes.get(item.get("prop", ""), 1) * 8)
-		_clocks[e.cell] = {"e": e, "turn": -turn * PI / 2.0,
+		_clocks[e.key] = {"e": e, "turn": -turn * PI / 2.0,
 			"pivot": _part(node, item, "_swing", _turned(PENDULUM_HOOK, side, turn), Vector3(-0.5, -PENDULUM_DROP, -0.5))}
 
 
 ## Light `e` that floats (Placed.floats_light), drawn as `node` standing still, was set down: it bobs on the water.
 func add_float(e: Dictionary, node: MeshInstance3D) -> void:
-	_floats[e.cell] = {"node": node, "rest": node.position, "off": Vector3.ZERO}
+	_floats[e.key] = {"node": node, "rest": node.position, "off": Vector3.ZERO}
 
 
 ## How far floating light at `cell` is off where it stands now (its bob and drift aside); zero for another thing.
@@ -243,7 +243,7 @@ func _add_banner(e: Dictionary, node: MeshInstance3D) -> void:
 	node.add_child(pivot)
 	var clock = game.clock
 	var way: float = clock.wind_angle if clock != null else 0.0
-	_banners[e.cell] = {"pivot": pivot, "item": e.item, "text": e.get("text", ""), "frames": {}, "shown": null, "way": way,
+	_banners[e.key] = {"pivot": pivot, "item": e.item, "text": e.get("text", ""), "frames": {}, "shown": null, "way": way,
 		"phase": randf() * BannerModel.FRAMES, "out": out.angle() if item.get("wall", false) else NAN}
 
 

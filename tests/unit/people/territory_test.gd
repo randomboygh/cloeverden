@@ -1092,7 +1092,7 @@ func _test_client_land() -> void:
 	land.game.placed = _placed(_flat(24))
 	land.take_squares([[Vector2i(5, 5), 1]], true)
 	var canvas: Dictionary = land.game.placed.put("tools:canvas_small", Vector3i(9, 5, 10), {"turn": 1, "by": 7})
-	_check(not land.may_build_on(canvas.cell), "a canvas in the wall on the border, its corner outside, is not another's to paint")
+	_check(not land.may_build_on(canvas.key), "a canvas in the wall on the border, its corner outside, is not another's to paint")
 	# The same of a chest: whose things the bag's window spreads into it and its pin tells (Placed.lets "chests").
 	var chest: Dictionary = land.game.placed.put("tools:chest", Vector3i(9, 6, 10), {"turn": 0, "by": 7})
 	_check(not land.may_open(chest), "nor is a chest there another's to open")
@@ -1113,7 +1113,7 @@ func _test_client_land() -> void:
 	_check(cargo == [false, true], "a boat's cargo there is its owner's, off it anyone's: %s" % [cargo])
 	land.game.link.welcome = {"id": 7}
 	_check(land.may_open(chest), "and its owner's")
-	_check(land.may_build_on(canvas.cell) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
+	_check(land.may_build_on(canvas.key) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
 	# What the server tells of the land held (Territory.view_for): whose home it is and how long it is guarded; the
 	# land becoming one's home by a bed just set down there is told of, once.
 	var settled := []

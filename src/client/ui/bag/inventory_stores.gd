@@ -8,7 +8,6 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Placed := preload("res://src/shared/game/placed/placed.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
@@ -253,7 +252,7 @@ func _put_chosen(e: Dictionary) -> void:
 	var id: String = from.slots[at][0]
 	var had: int = from.slots[at][1]
 	var before: Array = chest.slots.duplicate(true)
-	game.net.request(Protocol.BAG_MOVE, [_where(from), at, e.cell]).then(func(v: Variant) -> void:
+	game.net.request(Protocol.BAG_MOVE, [_where(from), at, Placed.key_of(e)]).then(func(v: Variant) -> void:
 		if v is int and v == 0:
 			if not StationSlots.is_station(e):
 				game.character.nag("chest", "[a_chest_with_things_cant_n3]" if from.contents(at) != null else "[the_chest_is_full]")
@@ -287,7 +286,7 @@ func _put_all(e: Dictionary) -> void:
 		return
 	let_go()
 	var had := _any_to_put(game.character.inventory)
-	game.net.request(Protocol.BAG_ALL, [null, e.cell, switches.first(), switches.kept()]).then(func(v: Variant) -> void:
+	game.net.request(Protocol.BAG_ALL, [null, Placed.key_of(e), switches.first(), switches.kept()]).then(func(v: Variant) -> void:
 		if v is int and v == 0 and had:
 			game.character.nag("chest", "[the_chest_is_full]")
 		refresh())
@@ -311,7 +310,7 @@ func spread_out(e := {}) -> void:
 	let_go()
 	var asked := [switches.first(), switches.kept(), switches.state("lock") == 0]
 	if not e.is_empty():
-		asked.append(e.cell)
+		asked.append(Placed.key_of(e))
 	game.net.request(Protocol.BAG_SPREAD, asked).then(func(v: Variant) -> void:
 		if v is Array and v.size() == 2:
 			_tell(["[put_away]", "[put_away_two]", "[put_away_and_more]"],
@@ -354,7 +353,7 @@ func take_all(from: Array) -> void:
 	let_go()
 	for e: Dictionary in from:
 		var last: bool = e == from[-1]
-		game.net.request(Protocol.BAG_ALL, [e.cell, null, 0]).then(func(v: Variant) -> void:
+		game.net.request(Protocol.BAG_ALL, [Placed.key_of(e), null, 0]).then(func(v: Variant) -> void:
 			if last and v is int and v == 0:
 				game.character.nag("chest", "[no_room_in_the_bag]")
 			refresh())
@@ -367,7 +366,7 @@ func take_ready(from: Array) -> void:
 	var asked := []
 	for e: Dictionary in from:
 		for i: int in heads.ready_in(e):
-			asked.append([e.cell, i, null])
+			asked.append([Placed.key_of(e), i, null])
 	# How many were answered and how many things went; an Array, as a lambda gets its own copy of a number.
 	var told := [0, 0]
 	for args: Array in asked:
@@ -384,7 +383,7 @@ func take_ready(from: Array) -> void:
 ## Storage `e` itself into the bag; a raft or boat only empty (ActionsBoat.take_vessel says why not).
 func _take_up(e: Dictionary) -> void:
 	let_go()
-	var asked = game.net.request(Protocol.VESSEL_TAKE, [e.vessel]) if e.has("vessel") else game.net.request(Protocol.PROP_TAKE, [e.cell])
+	var asked = game.net.request(Protocol.VESSEL_TAKE, [e.vessel]) if e.has("vessel") else game.net.request(Protocol.PROP_TAKE, [Placed.key_of(e)])
 	asked.then(func(_v: Variant) -> void: refresh())
 
 
@@ -397,7 +396,7 @@ func _fire_away(b: Button, e: Dictionary) -> void:
 		_take_up(e)
 	else:
 		let_go()
-		game.net.request(Protocol.PROP_DESTROY, [e.cell]).then(func(_v: Variant) -> void: refresh())
+		game.net.request(Protocol.PROP_DESTROY, [Placed.key_of(e)]).then(func(_v: Variant) -> void: refresh())
 
 
 ## The same for the storages near (StoreOrder), each seen anew under this tab.
@@ -464,7 +463,7 @@ func _fold(on: bool, key: String) -> void:
 
 ## How the folded parts name storage `e`: by where it stands, one lying in the bag by its number, as sorting moves it.
 static func _fold_key(e: Dictionary) -> String:
-	return "%s %s" % [e.get("packed", e.cell), e.item]
+	return "%s %s" % [e.get("packed", Placed.key_of(e)), e.item]
 
 
 ## Button `b` as «в хранилище» now works for storage `e` ({}: the chests near), by the panel's switch; off when it would

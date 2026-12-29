@@ -112,7 +112,7 @@ func stack():
 	if slot >= 0:
 		var inv = game.character.inventory
 		return inv.slots[slot] if slot < inv.slots.size() else null
-	var books: Array = game.placed.at(cell).get("books", [])
+	var books: Array = game.placed.by_key(cell).get("books", [])
 	return Inventory.stack(Books.written_item(), 1, 0, null, Inventory.NORMAL, books[k]) if k >= 0 and k < books.size() else null
 
 
@@ -130,7 +130,7 @@ func _ready() -> void:
 		book = Books.read(Inventory.text_of(s)) if Books.is_book(item) else Books.read("")
 	cover = book.cover if Books.is_book(item) else Inventory.dye_of(s)
 	me = game.link.my_id(0)
-	guest = slot < 0 and sample < 0 and Placed.is_guest_book(game.placed.at(cell), k)
+	guest = slot < 0 and sample < 0 and Placed.is_guest_book(game.placed.by_key(cell), k)
 	writes = slot >= 0 and Books.any_book(item) or guest
 	is_author = slot >= 0 and writes and (Books.is_blank(item) or book.by == me)
 	full = true
@@ -525,7 +525,7 @@ func _bag_changed() -> void:
 ## A bookcase came anew: this one without the book shown (taken by someone), or with the book made a guest book
 ## or no more one, closes the window (opened anew, it is the book as it is now); a guest book saved is told.
 func _shelf_changed(e: Dictionary) -> void:
-	if e.get("cell") != cell:
+	if Placed.key_of(e) != cell:
 		return
 	if stack() == null:
 		close()

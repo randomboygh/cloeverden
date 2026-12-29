@@ -113,6 +113,8 @@ const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4, CORD: 1.8, WORKBENCH: 1.6, 
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
 const IDLE := "idle"
+## No beast is left so near to the player (world units) for the digging with tools (_run_alone).
+const ALONE := 20.0
 
 var main: Node
 var chunk_ms := 0.0
@@ -209,6 +211,7 @@ func _run() -> void:
 	await _run_working()
 	await _run_build_mode()
 	_run_rested()
+	_run_alone()
 	_run_falls()
 	await _run_far_edit()
 	await _run_pickup()
@@ -538,6 +541,15 @@ func _run_rested() -> void:
 	# Rested, whatever the jumps and climbs before (which depend on the cave and the
 	# trees found) left of the stamina digging costs.
 	main.host.player.vitals.stamina = main.host.player.vitals.stamina_cap()
+
+
+func _run_alone() -> void:
+	# Nobody of the caves near: a tap on a cell with a beast on it is a blow at the beast, and the stone under it stays
+	# (a salamander by the player, main after #2008, 2026-12-29). They are sent off, as those that wander too far are.
+	var life = main.session.wildlife
+	for a in life.animals.duplicate():
+		if a.pos.distance_to(main.host.player.position) < ALONE:
+			life._remove(a)
 
 
 func _run_falls() -> void:

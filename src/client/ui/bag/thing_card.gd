@@ -178,7 +178,7 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 	var land = game.land
 	var item := Items.get_item(e.item)
 	# Not of the start's camp either, which is everyone's.
-	var builds: bool = land.may_build_on(e.cell)
+	var builds: bool = land.may_build_on(Placed.key_of(e))
 	if item.get("claims", false):
 		var claim: Dictionary = land.claim_of_post(e)
 		if land.own(claim):
@@ -257,10 +257,10 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 			elif thing.has("drop"):
 				game.net.request(Protocol.GATHER, [{"drop": thing.drop}])
 			else:
-				game.net.request(Protocol.PROP_TAKE, [thing.prop.cell, id])
+				game.net.request(Protocol.PROP_TAKE, [thing.prop.key, id])
 		"off":
-			game.net.request(Protocol.PIN_TAP, [thing.prop.cell, thing.pin])
+			game.net.request(Protocol.PIN_TAP, [thing.prop.key, thing.pin])
 		"feed", "light", "put_out":
-			game.net.request(Protocol.PROP_FIRE, [thing.prop.cell, what != "put_out"])
+			game.net.request(Protocol.PROP_FIRE, [thing.prop.key, what != "put_out"])
 		"apart":
-			game.net.request(Protocol.PROP_DESTROY, [thing.prop.cell])
+			game.net.request(Protocol.PROP_DESTROY, [thing.prop.key])

@@ -328,7 +328,7 @@ func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
 ## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
 func _test_leftovers() -> void:
 	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
-		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
+		"user://mod_stage", SavesFile.COPY, SavesFile.PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
 	var root := "user://test_leftovers"
 	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
 	var later := int(Time.get_unix_time_from_system()) + 60

@@ -73,8 +73,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				if inside.call([e.cell]) and not blocks.has(e.cell):
 					blocks[e.cell] = [e.item, 0]
 				continue
-			if inside.call(mine) and not cells_of.has(e.cell):
-				cells_of[e.cell] = true
+			if inside.call(mine) and not cells_of.has(e.key):
+				cells_of[e.key] = true
 				things.append([e.item, e.cell, int(e.get("turn", 0)), mine])
 		# The lights, as ghost lights hung as they hang.
 		for e: Dictionary in placed.lights:
@@ -83,8 +83,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				things.append([e.item, e.cell, int(e.get("turn", 0)), [e.cell], Placed.hang_of(e)])
 	if ghosts != null:
 		for t: Dictionary in ghosts.things:
-			if inside.call(t.cells) and not cells_of.has(t.cell):
-				cells_of[t.cell] = true
+			if inside.call(t.cells) and not cells_of.has(t.key):
+				cells_of[t.key] = true
 				things.append([t.item, t.cell, int(t.turn), t.cells, int(t.get("hang", 0))])
 	if blocks.size() > COPY_BLOCKS or things.size() > MAX_THINGS:
 		return {"big": true}

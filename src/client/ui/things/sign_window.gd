@@ -16,6 +16,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 const WIDTH := Kit.WIDTH
 const FIELD_H := 26
@@ -95,7 +96,7 @@ const KEYS_LINES := 10
 signal closed
 
 var game
-## The north-west cell of the sign shown (Placed.at finds it again once it is written or
+## What names the sign shown (Placed.by_key finds it again once it is written or
 ## turned: the record is set down anew).
 var cell: Vector3i
 var item: String
@@ -110,7 +111,7 @@ var _keys_in := 0.0
 
 func _init(g, e: Dictionary) -> void:
 	game = g
-	cell = e.cell
+	cell = Placed.key_of(e)
 	item = e.item
 
 
@@ -121,7 +122,7 @@ func may_write() -> bool:
 
 func _ready() -> void:
 	var rec := Items.get_item(item)
-	var text: String = game.placed.at(cell).get("text", "")
+	var text: String = game.placed.by_key(cell).get("text", "")
 	var lines := text.split("\n")
 	build(Lang.t(Items.title(item)), 6, WIDTH)
 	var writes := may_write()
