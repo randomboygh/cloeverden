@@ -24,6 +24,9 @@ decision 375 (2ав line 5).
 - **The way** is the state `wander` with the cause `food` (`Fare`, `Animal.fare`), so it still looks up at who comes near; at the food it is `eat`,
   on the screen with its head down (`Creatures._frame`, the frames of `graze`).
 
+**Mice.** A species with `nibbles` (the mouse) eats a piece out of a feeder or a trough (`Fare.crib`) or a little of a ripe bed, and is called
+by `Cats`, not met in the land ([cats.md](cats.md)).
+
 **Bait.** A trap that is to draw a large beast lays an item with `lures`, or gives the beast a `Fare` of its own.
 
 **Test.** `tests/unit/beasts/wildlife_forage_test.gd`.
