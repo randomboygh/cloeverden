@@ -54,6 +54,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/people/gesture_wheel.gd")
 const PersonMenu := preload("res://src/client/ui/people/person_menu.gd")
 const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
+const WayCard := preload("res://src/client/ui/things/way_card.gd")
 const AnimalMenu := preload("res://src/client/ui/things/animal_menu.gd")
 const BuildMenu := preload("res://src/client/ui/things/build_menu.gd")
 const CellMenu := preload("res://src/client/ui/kit/cell_menu.gd")
@@ -61,7 +62,6 @@ const StackRows := preload("res://src/client/ui/bag/stack_rows.gd")
 const Press := preload("res://src/client/common/press.gd")
 const HoldRing := preload("res://src/client/ui/kit/hold_ring.gd")
 const ThingMenu := preload("res://src/client/ui/bag/thing_menu.gd")
-const SackCard := preload("res://src/client/ui/things/sack_card.gd")
 const LinkMark := preload("res://src/client/ui/hud/link_mark.gd")
 const LinkCard := preload("res://src/client/ui/hud/link_card.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
@@ -183,8 +183,8 @@ var beast: AnimalMenu
 var build_menu: BuildMenu
 ## The menu of a cell held: a stack of the bag, a slot of the hotbar, a recipe.
 var cell_menu: CellMenu
-## The card of one's own sack, opened by a tap on its mark, and what it and the marks know of the sacks.
-var sack: SackCard
+## The card of a spot marked on the screen, opened by a tap on its mark, and what is known of one's own sacks.
+var way_card: WayCard
 var sack_way: SackWay
 ## The asks of other players waiting for an answer (AskList: an invitation, an asking to
 ## trade, a challenge to a duel).

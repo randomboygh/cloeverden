@@ -22,6 +22,7 @@ extends VBoxContainer
 ## keep only the recipes of every kind whose name, thing made or what that thing becomes
 ## holds them (search_names); when none does, the recipes that use such a thing (search_uses).
 
+const ColorPick := preload("res://src/client/ui/kit/color_pick.gd")
 const Press := preload("res://src/client/common/press.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
@@ -1064,7 +1065,6 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		var cell: Button = cells[i] if i < cells.size() else null
 		if cell == null:
 			cell = Kit.button("", Callable(), DYE_SIDE, DYE_SIDE)
-			cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cell.pressed.connect(_pick_dye.bind(cell))
 			_dye_cells.add_child(cell)
 		# Shown or hidden by the row (ScrollRow pages them).
@@ -1075,13 +1075,8 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		var dye: String = dyes[i]
 		var color: Color = Items.dye_shades(dye)[1] if dye != "" else Items.cloth(r.makes)[1]
 		cell.set_meta("dye", dye)
-		UiStyle.tint(cell, color)
 		cell.tooltip_text = Lang.t(Items.title(dye)) if dye != "" else Lang.t("[own_colours]")
-		cell.icon = UiStyle.icon("check") if dye == _dye else null
-		# The tick dark on a light colour, light on a dark one.
-		var ink := UiStyle.DARK_INK if color.get_luminance() > 0.45 else Color.WHITE
-		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-			cell.add_theme_color_override(c, ink)
+		ColorPick.paint(cell, color, dye == _dye)
 	_dye_strip.refresh()
 	# A new thing (or a pick made for it): the one picked brought into sight once; a refresh
 	# after the player moved the row leaves it be.

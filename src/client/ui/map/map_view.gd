@@ -11,11 +11,14 @@ extends "res://src/client/ui/kit/window.gd"
 ## it or take it off. A sign written (Minimap.signs) shows its first line over its mark
 ## from SIGN_ZOOM on, and a tap on its mark shows all it says. A place discovered
 ## (Knowledge.places, PlaceMarks) is a light pin with its name under it; a tap on it opens
-## a marker's window without the pictures: rename it, recolour it or take it off the maps.
+## a marker's window without the pictures: rename it, recolour it or take it off the maps. A
+## marker and a place can be kept on the screen: a mark leads there (PointWay, WayMarks).
 
+const ColorPick := preload("res://src/client/ui/kit/color_pick.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Minimap := preload("res://src/client/ui/map/minimap.gd")
 const MapFrame := preload("res://src/client/ui/map/map_frame.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Places := preload("res://src/shared/game/player/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -52,12 +55,11 @@ const HOLD_SHOW := Press.RING_MS / 1000.0
 const SCALE_WIDTH := 72
 ## Room for the scale bar's number, right of it.
 const SCALE_WORDS := 48
-const SWATCH := 12
 ## The least zoom the markers' names show at (the open one's always), and the signs' lines.
 const NAME_ZOOM := 2.0
 const SIGN_ZOOM := 3.0
-## Icon buttons in a row of the marker's window.
-const ICON_ROW := 7
+## Buttons in a row of the marker's window: the pictures (ICONS and none) and the colours fill their rows.
+const ICON_ROW := 8
 
 var minimap: Minimap
 ## The player's markers, set by Hud; null in a map without them.
@@ -130,9 +132,9 @@ var _shared: Button
 var _sign: Array = []
 ## The place discovered whose window is open ([kind, x, z] of Knowledge.places).
 var _place: Array = []
-## The sack whose window is open, by its last day (SackWay.ends), and the check of its mark on the screen.
+## The sack whose window is open, by its last day (SackWay.ends), and the pin that keeps a mark on the screen.
 var _sack_day := INF
-var _marked: Button
+var _pin: Button
 ## The grid of the markers' pictures (a place keeps its own).
 var _icon_grid: GridContainer
 ## «Идти сюда»: the body walks to the spot of the window open (MarkerWalk).
@@ -168,7 +170,10 @@ func _ready() -> void:
 	info.add_child(_clock)
 	_build_well(left)
 	_foot_room = MarginContainer.new()
+	_foot_room.add_theme_constant_override("margin_left", UiStyle.BAR_GAP)
+	_foot_room.add_theme_constant_override("margin_bottom", UiStyle.BAR_GAP)
 	left.add_child(_foot_room)
+	Kit.words_edge(left)
 	_foot = BoxContainer.new()
 	_foot.add_theme_constant_override("separation", GAP)
 	_foot_room.add_child(_foot)
@@ -248,27 +253,29 @@ func _build_popup() -> void:
 	_popup.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
 	_popup.visible = false
 	_over.add_child(_popup)
-	var box := Kit.column(4)
+	var box := Kit.words_edge(Kit.column(4))
 	_popup.add_child(box)
 	_popup_info = UiStyle.label("", UiStyle.MUTED)
 	box.add_child(_popup_info)
 	_sign_text = UiStyle.label("", UiStyle.INK)
 	_sign_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	box.add_child(_sign_text)
 	_name = Kit.field("[marker_name]", 0.0, Markers.NAME_MOST)
 	_name.text_changed.connect(_on_name)
 	_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
-	box.add_child(_name)
 	_edit_rows.append(_name)
+	# At the end of the name, or of what is said of one's own sack: the pin, as the craft tab's. Pinned, the marker, the
+	# place or the sack has its mark on the screen (WayMarks).
+	_pin = Kit.icon_button("pin", "", _toggle_pin, BUTTON - 4)
+	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_sign_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := Kit.row(2)
+	for c: Control in [_sign_text, _name, _pin]:
+		head.add_child(c)
+	box.add_child(head)
 	# The marker shown to the player's team (Team.sync_marks), only in a team (_show_popup).
 	_shared = Kit.check("[seen_by_the_team]")
 	_shared.toggled.connect(_on_shared)
 	box.add_child(_shared)
-	# One's own sack's mark on the screen (_show_sack).
-	_marked = Kit.check("[mark_on_the_screen]")
-	_marked.visible = false
-	_marked.toggled.connect(_on_marked)
-	box.add_child(_marked)
 	var grid := GridContainer.new()
 	grid.columns = ICON_ROW
 	grid.add_theme_constant_override("h_separation", 2)
@@ -288,38 +295,27 @@ func _build_popup() -> void:
 	box.add_child(row)
 	_edit_rows.append(row)
 	for i in Markers.COLORS.size():
-		var b := Kit.icon_button(_swatch(Markers.COLORS[i][1]), (Markers.COLORS[i][0] as String).capitalize(),
-			Callable(), BUTTON - 4)
-		b.add_theme_constant_override("h_separation", 0)
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			b.add_theme_stylebox_override(state, _swatch_box(state, false))
-		b.pressed.connect(_pick_color.bind(i))
+		var b := Kit.button("", _pick_color.bind(i), BUTTON - 4, BUTTON - 4)
 		row.add_child(b)
 		_swatches.append(b)
-	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker, BUTTON - 4)
-	row.add_child(_remove)
-	row.add_child(Kit.icon_button("check", "[close]", _hide_popup, BUTTON - 4))
+	# What is done with the marker (taken off, done with), then the ways to it: put there at once in the developer mode, and
+	# last, on the right, what the window is mostly opened for.
+	var acts := Kit.row(2)
+	box.add_child(acts)
+	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker)
+	acts.add_child(_remove)
+	acts.add_child(Kit.icon_button("check", "[close]", _hide_popup))
+	_move = Kit.icon_button("move_to", "[move_here]", _move_there)
+	acts.add_child(_move)
 	# The body walks there by itself (MarkerWalk, backlog 2к item 8), the map closed.
 	_walk = Kit.button("[walk_here]", _walk_there)
 	_walk.icon = UiStyle.icon("walk_to")
-	box.add_child(_walk)
-	# In the developer mode the player is put there at once.
-	_move = Kit.button("[move_here]", _move_there)
-	_move.icon = UiStyle.icon("go")
-	box.add_child(_move)
+	_walk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(_walk)
 
 
-## A square of `color` outlined dark, for a colour's button.
-static func _swatch(color: Color) -> ImageTexture:
-	var img := Image.create_empty(SWATCH, SWATCH, false, Image.FORMAT_RGBA8)
-	img.fill(UiStyle.DARK_INK)
-	img.fill_rect(Rect2i(1, 1, SWATCH - 2, SWATCH - 2), color)
-	img.fill_rect(Rect2i(1, SWATCH - 3, SWATCH - 2, 2), color.darkened(0.3))
-	return ImageTexture.create_from_image(img)
-
-
-## A colour button's frame, lit amber for the marker's own colour; little room inside.
-static func _swatch_box(state: String, lit: bool) -> StyleBox:
+## A picture button's frame, lit amber for the marker's own picture; little room inside.
+static func _icon_box(state: String, lit: bool) -> StyleBox:
 	var box := UiStyle.button(state, lit)
 	box.content_margin_left = 4
 	box.content_margin_right = 4
@@ -363,11 +359,11 @@ func layout(screen: Vector2) -> void:
 		_hint.text = "[a_tap_places_a_marker_a_hold_calls]" if touch else "[a_click_places_a_marker_a_hold_calls]"
 	else:
 		_hint.text = "[a_tap_places_a_marker]" if touch else "[a_click_places_a_marker]"
-	_foot.vertical = SCALE_WIDTH + SCALE_WORDS + UiStyle.text_width(_hint.text) > left
+	_foot.vertical = SCALE_WIDTH + SCALE_WORDS + UiStyle.text_width(_hint.text) > left - 2 * UiStyle.BAR_GAP
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _foot.vertical else TextServer.AUTOWRAP_OFF
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _foot.vertical else HORIZONTAL_ALIGNMENT_RIGHT
 	# Alone on its line it runs on under the buttons' column, which ends above it.
-	_foot_room.add_theme_constant_override("margin_right", -BUTTON - GAP if _foot.vertical else 0)
+	_foot_room.add_theme_constant_override("margin_right", -BUTTON - GAP if _foot.vertical else UiStyle.BAR_GAP)
 
 
 ## Opens the window of what the maps show beside its button, or closes it.
@@ -716,7 +712,7 @@ func _sack_at(p: Vector2) -> int:
 
 
 ## Opens the window of one's own sack `i`: how far it lies and for how long, whether its mark stands on the screen
-## (SackMarks) and the walk to it.
+## (WayMarks) and the walk to it.
 func _show_sack(i: int) -> void:
 	editing = -5
 	_sack_day = sack_way.ends(i)
@@ -725,15 +721,43 @@ func _show_sack(i: int) -> void:
 	_shared.visible = false
 	_sign_text.visible = true
 	_sign_text.text = Lang.t("[your_sack]") + "\n" + sack_way.facts(i)
-	_marked.visible = true
-	_marked.show_value(not sack_way.is_off(i))
 	_place_popup(sack_way.cell(i))
 
 
-func _on_marked(on: bool) -> void:
-	var i := sack_way.of_day(_sack_day) if editing == -5 else -1
-	if i >= 0:
-		sack_way.put_off(i, not on)
+## Whether the spot whose window is open has its mark on the screen.
+func _pinned() -> bool:
+	if editing == -5:
+		var i := sack_way.of_day(_sack_day)
+		return i >= 0 and not sack_way.is_off(i)
+	if editing == -4:
+		return markers.is_pinned_place(_place)
+	return editing >= 0 and markers.list[editing].get("pinned", false)
+
+
+func _light_pin() -> void:
+	_pin.visible = editing != -3 and markers != null
+	var on := _pinned()
+	TabRow.light(_pin, on)
+	_pin.tooltip_text = "[unpin]" if on else "[pin_on_the_screen]"
+
+
+## The pin: the spot kept on the screen, or no more when it was. Where Markers.PINNED_MOST are kept already it says so.
+func _toggle_pin() -> void:
+	var on := not _pinned()
+	if editing == -5:
+		var i := sack_way.of_day(_sack_day)
+		if i >= 0:
+			sack_way.put_off(i, not on)
+	elif on and markers.pins_full():
+		_popup_info.text = Lang.f("[pinned_already]", [Markers.PINNED_MOST, Markers.PINNED_MOST])
+		return
+	elif editing == -4:
+		markers.pin_place(_place, on)
+	elif _edited() >= 0:
+		markers.pin(editing, on)
+		_light_buttons()
+		_top.queue_redraw()
+	_light_pin()
 
 
 ## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
@@ -758,20 +782,20 @@ func _light_buttons() -> void:
 	if editing == -4:
 		m = {"color": markers.place_color(_place), "icon": ""}
 	for j in _swatches.size():
-		var lit: bool = not m.is_empty() and m.color == j
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			_swatches[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
+		_swatches[j].tooltip_text = Lang.capital(Markers.COLORS[j][0])
+		ColorPick.paint(_swatches[j], Markers.COLORS[j][1], not m.is_empty() and m.color == j)
 	for j in _icons.size():
 		var lit: bool = not m.is_empty() and m.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			_icons[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
-	_remove.visible = editing >= 0 or editing == -4
+			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
+	_remove.disabled = editing < 0 and editing != -4
 	_remove.tooltip_text = "[hide_the_place]" if editing == -4 else "[remove_the_marker]"
 
 
 ## Shows the window by column `cell`, saying where it is and how far.
 func _place_popup(cell: Vector2i) -> void:
-	_marked.visible = editing == -5
+	_remove.visible = editing != -3 and editing != -5
+	_light_pin()
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_s_from_you]", [cell.x, cell.y, Measure.distance(away * WorldData.CELL)])
 	_move.visible = game != null and game.get("settings") != null and game.settings.testing_unlocked and game.settings.may_cheat()

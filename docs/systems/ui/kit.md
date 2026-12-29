@@ -111,9 +111,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   kinds keeps its arrows within its height (`IconTabs.fit_height`, `within`).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
-  whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
-  gets the rows' room from the sides (`Kit.text_room`, `UiStyle.BAR_GAP`), so no words touch the frame; a text in
-  a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
+  whether the bar shows or not (with no bar the rows fill that room). Its words keep the kit's
+  one edge by themselves (below). When a part asks for other room after the window is
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again, and, standing in the
   middle of the screen, goes from under the finger with its buttons. So a text that changes while the player taps keeps
   the room of the longest it may say (`UiStyle.text_tall`, its `custom_minimum_size.y`), and a row of use only at times
@@ -286,7 +285,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
   game's own offers among them (`AskList.offer`: the report of a long freeze, the character's code), the card
-  of a tame animal's details (`AnimalCard`), of one's own sack (`SackCard`, which writes its paler line
+  of a tame animal's details (`AnimalCard`), of a spot marked on the screen (`WayCard`, which writes its paler line
   anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
@@ -311,6 +310,33 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   key does. `closed` tells it was read, `put_away` takes it off unread. In use: the controls card and a server's
   ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
+
+## The words' edge
+
+One rule for every panel (user 2026-12-29: the texts' insets went astray from line to line in a marker's window):
+
+- **In a raised panel** (a window, a card, a window opened on the map: `UiStyle.panel`) whatever has a frame of its own (a
+  button, a field, a well, a slot) reaches the panel's pad, and bare words that begin a line (a text, a switch's caption, a
+  picture before words) stand `UiStyle.BAR_GAP` (6) further in, all on one line down the panel, where a field's
+  letters begin too. Words that end a line keep as much on the right.
+- **Top and bottom alike** (user 2026-12-29, «И снизу тоже»): a panel that begins or ends with bare words keeps
+  `BAR_GAP` over the first line and under the last; one that ends with a button has the button on the pad. A picture on
+  top may reach the pad (the figure of an ask, `AskCard`).
+- **In a sunken well** (`UiStyle.well`) words and buttons stand on its one edge, `WELL_PAD` from the frame.
+- The HUD's thin lines (pads under `UiStyle.TIGHT`) and sheets of paper (`Kit.sheet`) hold words alone, on one edge.
+
+Nobody sets it by hand: `WordsEdge.keep` (`words_edge.gd`) holds a column to it, whatever is added to it later, through its
+rows, columns and halves side by side. `KitWindow` does it for its `box`; the column of a panel made by hand is
+`Kit.words_edge(Kit.column())`; it follows what is shown and hidden. Two cases are left to the caller: a line begun by a bare picture goes into
+`UiStyle.inset` whole, and a text alone in a list that is not inset (`Kit.scroll(…, false)`) gets `Kit.text_room`. A
+list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
+opens it in, and names the words off the edge.
+
+## Colours to pick
+
+A row of colours (a thing's dye in the craft tab, a marker's colour on the map, one's land's) is a row of buttons each filled whole with its
+colour, the one picked ticked: `ColorPick.paint`, `color_pick.gd` (user 2026-12-29: alike everywhere). No square in a brown button, no
+amber frame for the picked one.
 
 ## The icons' look
 

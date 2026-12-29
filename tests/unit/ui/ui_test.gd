@@ -109,6 +109,7 @@ func run() -> void:
 	_test_week_groups()
 	_test_choice_rows()
 	_test_window()
+	_test_words_edge()
 	_test_large_interface()
 	_test_button_lines()
 	_test_two_lines()
@@ -201,7 +202,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 26 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 26600
+const START_LINES := 26700
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -1758,6 +1759,45 @@ func _test_window() -> void:
 	_check(list.get_combined_minimum_size().x == before, "a list is as wide with its bar shown as without")
 	UiStyle.bar_room(room, false, list)
 	screen.free()
+
+
+## The words' edge (WordsEdge): in a column of a panel words that begin a line stand BAR_GAP in, however deep in rows and
+## columns and whenever they came; words in the middle of a line do not.
+func _test_words_edge() -> void:
+	var box := Kit.words_edge(Kit.column())
+	var said := func(l: Control) -> Array:
+		var b := l.get_theme_stylebox("normal")
+		return [b.get_margin(SIDE_LEFT), b.get_margin(SIDE_RIGHT)]
+	var gap := float(UiStyle.BAR_GAP)
+	var line := Kit.row()
+	var first := UiStyle.label("one")
+	var middle := UiStyle.label("two")
+	var last := UiStyle.label("three")
+	for l: Label in [first, middle, last]:
+		line.add_child(l)
+	box.add_child(line)
+	_check(said.call(first) == [gap, 0.0] and said.call(last) == [0.0, gap] and said.call(middle)[0] <= 0.0, "a line's ends keep the room")
+	var halves := BoxContainer.new()
+	box.add_child(halves)
+	for i in 2:
+		halves.add_child(Kit.column())
+	var late := UiStyle.label("late")
+	halves.get_child(1).add_child(late)
+	_check(said.call(late) == [gap, gap], "a half of a window keeps both its sides, whatever comes later")
+	var sw := Kit.check("switch")
+	box.add_child(sw)
+	_check(sw.get_theme_stylebox("normal").get_margin(SIDE_LEFT) == gap, "a switch's caption too")
+	var listed := UiStyle.label("listed")
+	box.add_child(UiStyle.inset(listed))
+	_check(not listed.has_theme_stylebox_override("normal"), "an inset part has its room already")
+	var rooms := func() -> Array: return [box.get_child(0, true).visible, box.get_child(-1, true).visible]
+	_check(rooms.call() == [true, true], "bare words keep the room at the top and the bottom")
+	var button := Kit.button("last", box.queue_redraw)
+	box.add_child(button)
+	_check(rooms.call() == [true, false], "a button at the bottom stands on the pad")
+	button.visible = false
+	_check(rooms.call() == [true, true], "and the words over it have the room once it is hidden")
+	box.free()
 
 
 ## A phone with a large interface has fewer UI pixels across than a window takes (300 and 240 of 383 on
@@ -5011,7 +5051,7 @@ class _FadeHud extends Control:
 	var chat
 	var here_marks
 	var beast_marks
-	var sack_marks
+	var way_marks
 	var book_hint
 	var toasts
 	var _server_notes

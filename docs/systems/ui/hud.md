@@ -421,14 +421,20 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   (`InventoryWindow._open_menu`), of the hotbar (`Hud._hold_slot`) and a recipe (`CraftPanel._hold_recipe`) open theirs. Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. The way back to one's own sack after a death (backlog 2р item 5) is the client's alone:
   `sack_way.gd` (`SackWay`) knows each sack lying (`Character.sacks`, `sack_ends`) in words («103 м · 20 м ниже ·
-  пролежит ещё 4 дн 20 ч»). `sack_marks.gd` (`SackMarks`, under the rest of the HUD) draws the marks of the newest
+  пролежит ещё 4 дн 20 ч»). `way_marks.gd` (`WayMarks`, under the rest of the HUD) draws the marks of the newest
   `MOST` (3): an amber plate with the sack (`assets/ui/sack_mark.png`, 64 turns of its tip, drawn by
   `tools/art/things/sack_mark.py`) with the metres under it. Off the screen it stands where the way to the sack leaves the
   screen's free part, off its edge and off every part of the HUD that stands there (`free_way`, `Hud.standing_parts`: a
   new part of the HUD goes into that list); on the screen it hangs over the sack; within `SackWay.FOUND` it is gone, the
   sack's own words stand there (`SignLabels.near_sack`). For 10 s after a death it says «Ваш мешок». A tap on it opens
-  `sack_card.gd` (`SackCard`): «Идти к мешку» (`MarkerWalk`) or «Скрыть метку» (`Markers.put_sack_off`, saved with the
-  markers), brought back in the sack's window on the map. `vitals_panel.gd` (the state in the
+  `way_card.gd` (`WayCard`): «Идти к мешку» (`MarkerWalk`) or «Скрыть метку» (`Markers.put_sack_off`, saved with the
+  markers), brought back in the sack's window on the map. The same marks lead to the points of the map the player keeps on the
+  screen (user 2026-12-29): `point_way.gd` (`PointWay`; both extend `way_to.gd`, what `WayMarks` and `WayCard` ask of a kind
+  of spots) has the player's markers and the discovered places with the pin of their window lit (`Markers.pin`, `pin_place`,
+  `pinned`), `Markers.PINNED_MOST` (5) at the most, saved with the markers. Their plate is smaller and in the point's colour
+  with its picture (`assets/ui/point_mark.png`, greys tinted, the same generator); each says its name for 10 s as it
+  appears, on its ground where that is built, and is gone within `PointWay.FOUND`. Marks one way stand one before another
+  (`_boxes`), but not up to the player (`CROWDED`). `vitals_panel.gd` (the state in the
   top left corner, exactly a button tall and joined to its frame; the user's pick of 2026-12-27): health as a row of
   raised cells, `Vitals.CELL` = 10 health each, as many as `Vitals.most` holds (more with Hardiness), then golden ones
   for `Vitals.extra`, health just lost pale for a moment, and stamina as a row under it, both with a picture and a
