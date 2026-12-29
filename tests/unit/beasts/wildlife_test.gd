@@ -7,6 +7,7 @@ const PlayerScript := preload("res://src/client/view/figures/player.gd")
 
 func run() -> void:
 	_test_ai_relations()
+	_test_kinds_in()
 	_test_wildlife()
 	_test_snow_pace()
 	_test_fish_hours()
@@ -374,6 +375,25 @@ func _test_biomes(w: WorldData) -> void:
 	life.start(2)
 	_check(wolves > 0 and life.count("animals:wolf") == 0 and life.count("animals:rabbit") > 0,
 		"wolves come to a forest and not a meadow, rabbits to a meadow (%d, %d)" % [wolves, life.count("animals:wolf")])
+
+
+## The kinds asked about a chunk (WildlifeSpawn._kinds_in) are all that have a share of it, in the order they are read in.
+func _test_kinds_in() -> void:
+	var life := Wildlife.new()
+	var at := func(ids: Array) -> Array: return ids.map(func(id: String) -> int: return Biomes.index("biomes:" + id))
+	for lands: Array in [[], ["meadow"], ["forest", "meadow", "forest", "forest"], ["tundra", "taiga"], ["beach", "sea"]]:
+		for halls: bool in [false, true]:
+			var land: Array = at.call(lands)
+			var waters: Array = at.call(["sea"] if "beach" in lands else lands)
+			life._cave_here = range(Biomes.IDS.size()) if halls else []
+			var all := []
+			for kind: String in AiRules.SPECIES:
+				if kind != AiRules.HUMAN and not AiRules.BORN.has(kind) and life._biome_share(kind, waters if AiRules.SPECIES[kind].swims else land) > 0.0:
+					all.append(kind)
+			var asked := life._kinds_in(land, waters, halls)
+			_check(asked == all and life._kinds_in(land, waters, halls) == all, "the kinds asked about %s, halls %s, are those that live there (%d of %d)" % [
+				lands, halls, asked.size(), all.size()])
+	_check(life._kinds_in(at.call(["meadow"]), at.call(["meadow"]), false).size() < AiRules.SPECIES.size() / 2, "most kinds are not asked about a meadow")
 
 
 ## A wild one is of the first of its species' `breeds`, but for the shares of others its `wild_breeds` give the land it
