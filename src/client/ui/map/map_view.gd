@@ -14,6 +14,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## a marker's window without the pictures: rename it, recolour it or take it off the maps. A
 ## marker and a place can be kept on the screen: a mark leads there (PointWay, WayMarks).
 
+const ColorPick := preload("res://src/client/ui/kit/color_pick.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Minimap := preload("res://src/client/ui/map/minimap.gd")
 const MapFrame := preload("res://src/client/ui/map/map_frame.gd")
@@ -53,7 +54,6 @@ const HOLD_SHOW := 0.12
 const SCALE_WIDTH := 72
 ## Room for the scale bar's number, right of it.
 const SCALE_WORDS := 48
-const SWATCH := 12
 ## The least zoom the markers' names show at (the open one's always), and the signs' lines.
 const NAME_ZOOM := 2.0
 const SIGN_ZOOM := 3.0
@@ -294,12 +294,7 @@ func _build_popup() -> void:
 	box.add_child(row)
 	_edit_rows.append(row)
 	for i in Markers.COLORS.size():
-		var b := Kit.icon_button(_swatch(Markers.COLORS[i][1]), (Markers.COLORS[i][0] as String).capitalize(),
-			Callable(), BUTTON - 4)
-		b.add_theme_constant_override("h_separation", 0)
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			b.add_theme_stylebox_override(state, _swatch_box(state, false))
-		b.pressed.connect(_pick_color.bind(i))
+		var b := Kit.button("", _pick_color.bind(i), BUTTON - 4, BUTTON - 4)
 		row.add_child(b)
 		_swatches.append(b)
 	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker, BUTTON - 4)
@@ -315,17 +310,8 @@ func _build_popup() -> void:
 	box.add_child(_move)
 
 
-## A square of `color` outlined dark, for a colour's button.
-static func _swatch(color: Color) -> ImageTexture:
-	var img := Image.create_empty(SWATCH, SWATCH, false, Image.FORMAT_RGBA8)
-	img.fill(UiStyle.DARK_INK)
-	img.fill_rect(Rect2i(1, 1, SWATCH - 2, SWATCH - 2), color)
-	img.fill_rect(Rect2i(1, SWATCH - 3, SWATCH - 2, 2), color.darkened(0.3))
-	return ImageTexture.create_from_image(img)
-
-
-## A colour button's frame, lit amber for the marker's own colour; little room inside.
-static func _swatch_box(state: String, lit: bool) -> StyleBox:
+## A picture button's frame, lit amber for the marker's own picture; little room inside.
+static func _icon_box(state: String, lit: bool) -> StyleBox:
 	var box := UiStyle.button(state, lit)
 	box.content_margin_left = 4
 	box.content_margin_right = 4
@@ -792,13 +778,12 @@ func _light_buttons() -> void:
 	if editing == -4:
 		m = {"color": markers.place_color(_place), "icon": ""}
 	for j in _swatches.size():
-		var lit: bool = not m.is_empty() and m.color == j
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			_swatches[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
+		_swatches[j].tooltip_text = Lang.capital(Markers.COLORS[j][0])
+		ColorPick.paint(_swatches[j], Markers.COLORS[j][1], not m.is_empty() and m.color == j)
 	for j in _icons.size():
 		var lit: bool = not m.is_empty() and m.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			_icons[j].add_theme_stylebox_override(state, _swatch_box(state, lit))
+			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
 	_remove.visible = editing >= 0 or editing == -4
 	_remove.tooltip_text = "[hide_the_place]" if editing == -4 else "[remove_the_marker]"
 

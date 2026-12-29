@@ -322,6 +322,12 @@ rows, columns and halves side by side. `KitWindow` does it for its `box`; the co
 list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
 opens it in, and names the words off the edge.
 
+## Colours to pick
+
+A row of colours (a thing's dye in the craft tab, a marker's colour on the map, one's land's) is a row of buttons each filled whole with its
+colour, the one picked ticked: `ColorPick.paint`, `color_pick.gd` (user 2026-12-29: alike everywhere). No square in a brown button, no
+amber frame for the picked one.
+
 ## The icons' look
 
 Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and facts' small pictures `STATES` of
