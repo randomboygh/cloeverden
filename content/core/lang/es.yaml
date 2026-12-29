@@ -2954,6 +2954,11 @@
 "[come_here]": "Ven aquí"
 "[bow_down]": "Reverencia"
 "[clap]": "Aplaudir"
+"[dance]": "Bailar"
+"[dance_step]": "Zapateo"
+"[dance_squat]": "En cuclillas"
+"[dance_spin]": "Girar"
+"[dance_sway]": "Balanceo"
 "[sit]": "Sentarse"
 
 # src/shared/game/nature/ice.gd

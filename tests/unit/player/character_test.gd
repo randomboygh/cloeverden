@@ -38,6 +38,7 @@ func run() -> void:
 	_test_warmth()
 	_test_crown_rain()
 	_test_fireside()
+	_test_dance_warms()
 	_test_warm_room()
 	_test_thirst()
 	_test_good_food()
@@ -437,6 +438,29 @@ func _test_warm_room() -> void:
 ## Sitting by a burning fire (backlog 2н item 3, Vitals.fireside): warmth and drying go
 ## FIRESIDE_PACE times as fast, the body heals hungry (not starving), golden health grows
 ## FIRESIDE_GOLD a second up to FIRE_SLEEP_GOLD; standing by it, or sitting far off, none of it.
+## Dancing in the cold is felt Survivor.DANCE_WARMTH degrees warmer, never past comfort; over it a dance changes nothing.
+func _test_dance_warms() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for cold: bool in [true, false]:
+		var feel := []
+		for dance: String in ["", "dance_spin"]:
+			var ch := Survivor.new()
+			ch.world = w
+			ch.clock = Clock.new()
+			ch.body = Body.new()
+			ch.at = Vector3(6.5, 1.0, 5.5) * WorldData.CELL
+			ch.build_warmth = -30.0 if cold else 0.0
+			if dance != "":
+				_check(Gestures.make(ch, dance, Time.get_ticks_msec() / 1000.0), "a dance begins")
+			ch._warm(ch.at, 0.01, 6.0)
+			feel.append(ch.felt[4])
+		if cold:
+			_check(feel[0] < Vitals.COMFY_LOW - Survivor.DANCE_WARMTH and is_equal_approx(feel[1], feel[0] + Survivor.DANCE_WARMTH),
+				"a dance warms in the cold: %s" % [feel])
+		else:
+			_check(is_equal_approx(feel[1], maxf(feel[0], minf(Vitals.COMFY_LOW, feel[0] + Survivor.DANCE_WARMTH))), "never past comfort: %s" % [feel])
+
+
 func _test_fireside() -> void:
 	var w := WorldData.new(8, Vector2i(16, 16))
 	var camp := Placed.new()

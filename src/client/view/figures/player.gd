@@ -265,6 +265,8 @@ const TUNE_SHAPES := [
 ## The inks the notes come in, one after another: warm yellow, pink, pale green.
 const TUNE_INKS := [Color(1.0, 0.86, 0.42), Color(1.0, 0.66, 0.78), Color(0.66, 0.94, 0.62)]
 static var _tune_textures: Array[Texture2D] = []
+## The beats gone of the music heard where the figure dances (Instruments.dance_beat), -1 for none: set every frame.
+var dance_beat := -1.0
 ## The gesture the figure makes (Gestures.LIST name, "" none; set_gesture): it plays its
 ## animation standing still, its icon over the head for Gestures.ICON_TIME seconds.
 var gesture := ""
@@ -546,13 +548,15 @@ func paint(l: Dictionary, gear := {}, dyes := {}) -> void:
 ## them with every sheet cost the frames after each change of what is held (frame_test).
 func _redraw() -> void:
 	var falls := _falls_wanted()
-	var key := str(look) + str(held) + ("|falls" if falls else "")
+	var dances: bool = Gestures.of(gesture).get("dance", false)
+	var key := str(look) + str(held) + ("|falls" if falls else "") + ("|dances" if dances else "")
 	_build = null
 	if _sheets.has(key):
 		_use(_sheets[key])
 		return
 	_build = Figure.new(look, held)
 	_build.falls = falls
+	_build.dances = dances
 	_build_key = key
 
 
@@ -766,6 +770,9 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 			gesture = ""
 		elif not walks:
 			if not g.is_empty() and sheet.animations.has(g.anim):
+				if g.get("dance", false):
+					_dance(g.anim, delta)
+					return
 				if anim != g.anim:
 					anim = g.anim
 					anim_time = 0.0
@@ -827,6 +834,24 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		anim_time += delta
 	else:
 		anim_time += delta * gait / Body.SPEED
+
+
+## Dances `name`: a frame a half beat of the music heard (dance_beat), at the dance's own pace with none. Its columns are
+## built first (Figure.dances), a few frames, the body standing meanwhile.
+func _dance(name: String, delta: float) -> void:
+	if not sheet.dances_made:
+		if _build == null or not _build.dances:
+			_redraw()
+		anim = "idle"
+		anim_time = 0.0
+		return
+	if anim != name:
+		anim = name
+		anim_time = 0.0
+	if dance_beat >= 0.0:
+		anim_time = (dance_beat * 2.0 + 0.001) / sheet.animations[name].fps
+	else:
+		anim_time += delta
 
 
 ## The time into death animation `name` at which its last frame shows, held from then on.
@@ -1433,6 +1458,10 @@ func drawn_facing() -> String:
 
 func facing_on_screen() -> String:
 	var way := facing
+	var turns := int(sheet.animations.get(anim, {}).get("turns", 0)) if sheet != null else 0
+	if turns != 0:
+		# A dance round and round: an eighth more with each frame.
+		way = SpriteSheet.COMPASS[posmod(SpriteSheet.COMPASS.find(facing) + turns * int(anim_time * sheet.animations[anim].fps), 8)]
 	if anim == "sleep":
 		if bed_head == Vector2i.ZERO:
 			return "w"

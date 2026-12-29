@@ -105,7 +105,8 @@ func _start(kind: String) -> void:
 			game.net.request(Protocol.CHAT, [LINES[_rng.randi() % LINES.size()]])
 			_stop()
 		"gesture":
-			var g: Dictionary = Gestures.LIST[_rng.randi() % Gestures.LIST.size()]
+			var all := Gestures.LIST + Gestures.DANCES
+			var g: Dictionary = all[_rng.randi() % all.size()]
 			game.player.set_gesture(g.name)
 			game.net.request(Protocol.GESTURE, [g.name])
 			_stop()
