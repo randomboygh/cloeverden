@@ -9,25 +9,17 @@ const TWIG := Color(0.8, 0.62, 0.36)
 const TWIG_DARK := Color(0.66, 0.48, 0.26)
 const RIM := Color(0.9, 0.74, 0.47)
 const POST := Color(0.5, 0.34, 0.19)
-const CLOTH := Color(0.36, 0.52, 0.42)
-const CLOTH_LIGHT := Color(0.46, 0.62, 0.5)
+const CLOTH := Color("5c856b")
+const CLOTH_LIGHT := Color("759e80")
 const LINEN := Color(0.88, 0.84, 0.72)
 
 
 static func prop(kind: String) -> VoxelModel:
 	match kind:
-		"wicker_chair_a":
-			return chair_fan()
-		"wicker_chair_b":
-			return chair_tub()
-		"wicker_chair_c":
-			return chair_hood()
-		"wicker_screen_a":
-			return screen(0)
-		"wicker_screen_b":
-			return screen(1)
-		"wicker_screen_c":
-			return screen(2)
+		"wicker_chair":
+			return chair()
+		"wicker_screen":
+			return screen()
 	return null
 
 
@@ -54,31 +46,8 @@ static func _seat(m: VoxelModel, high: int) -> void:
 				m.set_voxel(Vector3i(x, high, z), CLOTH_LIGHT if z >= 5 else CLOTH)
 
 
-## A tall back like a peacock's tail over a round seat, its ribs fanning out, open work near its rim.
-static func chair_fan() -> VoxelModel:
-	var m := VoxelModel.new()
-	_seat(m, 3)
-	for y in range(3, 15):
-		for x in 8:
-			var off := Vector2((x - 3.5) / 4.0, (y - 8.5) / 6.4)
-			if off.length() > 1.02 and y > 8 or (y < 6 and absf(x - 3.5) > 1.0 + (y - 2)):
-				continue
-			var rim := Vector2((absf(x - 3.5) + 1.0) / 4.0, (y + 1 - 8.5) / 6.4).length() > 1.02 and y > 7
-			var c := RIM if rim or x == 0 or x == 7 else _weave(x, y)
-			# Hollow as a shell: its sides come forward; open work between the ribs under the rim.
-			if not rim and y >= 10 and x > 0 and x < 7 and (x + y) % 2 == 0 and y < 13:
-				continue
-			m.set_voxel(Vector3i(x, y, 2 if x == 0 or x == 7 else (1 if x == 1 or x == 6 or y < 7 else 0)), c)
-	for x: int in [0, 7]:
-		for z in range(2, 6):
-			m.set_voxel(Vector3i(x, 6, z), RIM)
-		for y in range(3, 6):
-			m.set_voxel(Vector3i(x, y, 5), POST)
-	return m
-
-
 ## A deep round armchair: its woven side goes round the seat, high behind and lower to the front as arms.
-static func chair_tub() -> VoxelModel:
+static func chair() -> VoxelModel:
 	var m := VoxelModel.new()
 	_seat(m, 3)
 	for z in 7:
@@ -91,51 +60,24 @@ static func chair_tub() -> VoxelModel:
 	return m
 
 
-## The tub armchair with a woven hood over its back half.
-static func chair_hood() -> VoxelModel:
-	var m := chair_tub()
-	for z in 5:
-		for x in 8:
-			if not _in_round(x, z):
-				continue
-			if not _in_round(x, z, 1.0):
-				for y in range(7, 13):
-					m.set_voxel(Vector3i(x, y, z), _weave(x + z, y))
-			m.set_voxel(Vector3i(x, 13 if _in_round(x, z, 1.0) else 12, z), RIM if z == 4 else _weave(x + z, 14))
-	return m
-
-
-## A folding screen two cells long: three leaves set at angles to stand, posts between them. `look`: 0 leaves woven close,
-## 1 arched leaves with open work above, 2 leaves of upright twigs with bands of coloured cloth.
-static func screen(look: int) -> VoxelModel:
+## A folding screen two cells long: three leaves set at angles so that they stand, posts between them; each of upright twigs
+## with two bands of cloth woven through.
+static func screen() -> VoxelModel:
 	var m := VoxelModel.new()
 	const HIGH := 14
 	# How deep each column of the plan stands: three leaves, a zigzag.
 	const DEEP := [2, 2, 3, 4, 5, 5, 5, 4, 3, 2, 2, 2, 3, 4, 5, 5]
-	const POSTS := [0, 5, 10, 15]
 	for x in 16:
-		var z: int = DEEP[x]
-		if x in POSTS:
-			for y in HIGH + (1 if look == 1 else 0) - (2 if look == 1 else 0):
-				m.set_voxel(Vector3i(x, y, z), POST)
-			m.set_voxel(Vector3i(x, HIGH - (1 if look == 1 else 0), z), RIM if look != 1 else POST)
-			continue
-		var k := x % 5
-		var top := HIGH - 1
-		if look == 1:
-			top = HIGH if k == 2 or k == 3 else HIGH - 1
-		for y in range(1, top + 1):
-			var c := _weave(x, y)
-			if y == top or y == 1:
+		var post := x % 5 == 0
+		for y in range(0 if post else 1, HIGH):
+			var c := TWIG if x % 2 else TWIG_DARK
+			if post:
+				c = POST
+			elif y == HIGH - 1 or y == 1:
 				c = RIM
-			elif look == 1 and y >= 9:
-				if y == 9:
-					c = RIM
-				elif (x + y) % 2:
-					continue
-			elif look == 2:
-				c = TWIG if x % 2 else TWIG_DARK
-				if y in [3, 4, 10, 11]:
-					c = CLOTH if y % 2 else LINEN
-			m.set_voxel(Vector3i(x, y, z), c)
+			elif y in [3, 4, 10, 11]:
+				c = CLOTH if y % 2 else LINEN
+			m.set_voxel(Vector3i(x, y, DEEP[x]), c)
+		if post:
+			m.set_voxel(Vector3i(x, HIGH, DEEP[x]), RIM)
 	return m

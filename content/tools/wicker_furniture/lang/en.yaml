@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/wicker_furniture/bundle.yaml
+"[tools.wicker_furniture.bundle]": "Wicker furniture"
+
+# content/tools/wicker_furniture/data/items.yaml
+"[tools.items.wicker_chair]": "Wicker armchair"
+"[tools.items.wicker_chair.about]": "A deep round armchair woven of twigs, with a soft cushion. Sit down, and your strength comes back three times as fast. The dye vat can recolour the cushion."
+"[tools.items.wicker_screen]": "Folding screen"
+"[tools.items.wicker_screen.about]": "Three woven leaves with bands of cloth. It parts a room or hides a corner. The dye vat can recolour the bands."
+
+# content/tools/wicker_furniture/data/recipes.yaml
+"[tools.recipes.wicker_chair]": "Wicker armchair"
+"[tools.recipes.wicker_screen]": "Folding screen"

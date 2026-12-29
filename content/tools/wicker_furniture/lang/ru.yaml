@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/wicker_furniture/bundle.yaml
+"[tools.wicker_furniture.bundle]": "Плетёная мебель"
+
+# content/tools/wicker_furniture/data/items.yaml
+"[tools.items.wicker_chair]": "Плетёное кресло"
+"[tools.items.wicker_chair.about]": "Глубокое круглое кресло из прутьев с мягкой подушкой. Сядьте в него, и силы вернутся втрое быстрее. Подушку можно перекрасить в чане."
+"[tools.items.wicker_screen]": "Плетёная ширма"
+"[tools.items.wicker_screen.about]": "Три плетёные створки с полосами ткани. Делит комнату или прячет угол. Полосы можно перекрасить в чане."
+
+# content/tools/wicker_furniture/data/recipes.yaml
+"[tools.recipes.wicker_chair]": "Плетёное кресло"
+"[tools.recipes.wicker_screen]": "Плетёная ширма"

@@ -27,6 +27,7 @@ const PigArt := preload("res://tools/art/icons/icon_pig_art.gd")
 const HorseArt := preload("res://tools/art/icons/icon_horse_art.gd")
 const CartArt := preload("res://tools/art/icons/icon_cart_art.gd")
 const JungleArt := preload("res://tools/art/icons/icon_jungle_art.gd")
+const WickerArt := preload("res://tools/art/icons/icon_wicker_art.gd")
 const GemArt := preload("res://tools/art/icons/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icons/icon_meteor_art.gd")
 const ShieldArt := preload("res://tools/art/icons/icon_shield_art.gd")
@@ -43,7 +44,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -76,6 +77,7 @@ const RAMPS := {
 	"cord": ["#4e3412", "#7e5a26", "#a8843c", "#ceaa5a", "#ecd690"],
 	"leather": ["#4a2414", "#6e3c20", "#965a30", "#bc7e48", "#e0ac76"],
 	"red": ["#5a1424", "#9a2232", "#d0383e", "#f06c54", "#ffc8a8"],
+	"sage": ["#1c3a30", "#3c6650", "#5c856b", "#7fae8f", "#b4d8bc"],
 	"leaf": ["#1c3a14", "#305a22", "#4e8a30", "#7cb440", "#bce070"],
 	"meat": ["#5a222c", "#8e3440", "#c04d56", "#e07a82", "#ffc0c0"],
 	"bone": ["#5a4a34", "#a8926e", "#d2bc96", "#f0e2c2", "#fffcf2"],
