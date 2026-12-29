@@ -289,6 +289,8 @@ ROOSTERS = {
 }
 
 CHICK = read("k=7a4a1c B=f6c644 b=d99a30 e=20140c h=ffe27a Y=f0a030 y=d08a28")
+# The duckling: d the crown and the back, Y, y the bill, o the feet.
+DUCKLING = read("k=33291c B=eccb58 d=6b5330 e=17110d Y=c4934a y=9a7440 o=c97a2c")
 
 # The birds of the flocks: D, d, m, l the feathers from dark to light, W, w the white, H, h the neck, o, O the beak, r, R the legs, e, y the eye,
 # c the crane's cap.
@@ -309,6 +311,11 @@ BIRDS = {
     "duck": read(
         "k=17131a B=2c2c38 b=3f5a94 C=5c3223 c=7d4730 E=ffffff e=0c0a0e f=cf7428 G=1f5733 g=2f7a45 V=837b72 v=a9a296 "
         "w=e6e0d2 Y=b57f22 y=e0a92c"
+    ),
+    # The duck herself: brown, the blue of her wing the drake's.
+    "duck_hen": read(
+        "k=1c1511 B=4a3526 b=3f5a94 C=6d4c33 c=8a6543 E=ffffff e=0c0a0e f=cf7428 G=5e432e g=80603f V=69492f v=94704a "
+        "w=c4a479 Y=8a5a28 y=b57a35"
     ),
     "grouse": read("k=17131a B=23242f b=34374a E=ffffff e=0c0a0e l=a9abb4 n=4a4248 r=c33a35 u=3d5f9e v=6d5f58 w=dcdcd8"),
     "owl": read("k=17131a D=543a28 d=543a28 E=ffffff e=0c0a0e l=97704a m=775437 o=cf9a3c s=c9a070 w=e3cda4"),
@@ -391,6 +398,8 @@ def of(name, breed):
         return day(GOATS[breed])
     if kind in ("sow", "hog", "pigling"):
         return day(PIGS[breed])
+    if kind == "duckling":
+        return DUCKLING
     if kind == "chick":
         return CHICK
     if kind in ("hen", "rooster"):

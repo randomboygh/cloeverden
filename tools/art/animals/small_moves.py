@@ -45,6 +45,7 @@ BREEDS = {
     "hen": HENS,
     "rooster": HENS,
     "chick": HENS,
+    "duckling": [""],
     "goose": [""],
     "crane": [""],
     "swan": [""],
@@ -910,7 +911,9 @@ lwwwwkwoO
     ),
 }
 
-FOWL = ("hen", "rooster", "chick")
+FOWL = ("hen", "rooster", "chick", "duckling")
+# The small ones: feet in a row of dots, no waddle.
+CHICKS = ("chick", "duckling")
 for kind in FOWL:
     COLUMNS[kind] = ["stand", "walk", "idle", "crow", "kneel", "sit", "run", "dead"]
 for kind in NECKS:
@@ -933,9 +936,24 @@ def fowl_side(name, view):
     legs, body, _, head = view
     bare = BARE[name]
     ground = bottom(legs)
-    chick = name == "chick"
+    chick = name in CHICKS
     leg_x, leg_y = legs[0][:2]
-    if chick:
+    if name == "duckling":
+        body = [
+            part(0, 2, """
+...B.
+BdddB
+.BBBB
+""")
+        ]
+        head = [
+            part(3, 0, """
+dd..
+Bey.
+BBYy
+""")
+        ]
+    elif chick:
         body = [
             part(0, 1, """
 ..B.
@@ -952,7 +970,7 @@ BeY
 
     def feet(one, other):
         """The feet at two columns under the bird."""
-        dots = lambda wide, at: "".join("y" if i in at else "." for i in range(wide))
+        dots = lambda wide, at: "".join(("o" if name == "duckling" else "y") if i in at else "." for i in range(wide))
         if chick:
             return [part(leg_x, leg_y, dots(4, (one, other)))]
         return [part(leg_x - 1, leg_y, dots(6, (one, other)) + "\n" + dots(6, (one, other, one + 1, other + 1)))]
@@ -960,14 +978,14 @@ BeY
     def posed(legs=legs, by=0, nod=(0, 0), heads=None):
         return settled(ground, legs, shifted(body, 0, by), [], shifted(heads or head, nod[0], by + nod[1]), bare)
 
-    shut = [recoloured(p, {"e": {"hen": "b", "rooster": "o", "chick": "b"}[name]}) for p in head]
+    shut = [recoloured(p, {"e": {"hen": "b", "rooster": "o", "chick": "b", "duckling": "d"}[name]}) for p in head]
     # A foot goes back under the bird at an even pace and is quickly put ahead; the head is held where it is for a while,
     # then thrown ahead (`thrust`), as birds do.
     places = [2, 2, 1, 1, 0, 0, 0, 1] if chick else [4, 3, 3, 2, 1, 0, 1, 3]
     steps = [feet(places[i], places[(i + 4) % 8]) for i in range(8)]
     bob = [0, 0, -1, -1] * 2
     thrust = [1, 1, 0, 0] * 2
-    ahead, down = {"hen": (1, 4), "rooster": (1, 5), "chick": (1, 2)}[name]
+    ahead, down = {"hen": (1, 4), "rooster": (1, 5), "chick": (1, 2), "duckling": (1, 2)}[name]
     sunk = ground - bottom(body)
     sitting = lambda heads, by: settled(ground, [], shifted(body, 0, sunk), [], shifted(heads, 0, sunk + by), bare)
     fallen_by = ground - bottom(head)
@@ -1015,8 +1033,8 @@ def fowl_end(name, view, v):
     """The same birds from the front (`v` 1) or from behind (2); dead they lie on their side."""
     legs, body = view[:2]
     ground = bottom(legs)
-    chick = name == "chick"
-    head, trunk = cut(body[0], {"hen": 5, "rooster": 6, "chick": 2}[name])
+    chick = name in CHICKS
+    head, trunk = cut(body[0], {"hen": 5, "rooster": 6, "chick": 2, "duckling": 3}[name])
     x, y, (feet,) = legs[0]
 
     def posed(left=True, right=True, by=0, nod=0, aside=0, turn=0):
@@ -1024,11 +1042,11 @@ def fowl_end(name, view, v):
         parts = [moved(trunk, aside, by), moved(head, aside + turn, by + nod)]
         return settled(ground, [(x, y, [stands])], parts if v == 1 or nod <= 0 else parts[::-1], [], [], BARE[name])
 
-    shut = recoloured(head, {"e": {"hen": "h", "rooster": "O", "chick": "b"}[name]})
+    shut = recoloured(head, {"e": {"hen": "h", "rooster": "O", "chick": "b", "duckling": "d"}[name]})
     sunk = ground - bottom([trunk])
     sitting = lambda head, by: settled(ground, [], [moved(trunk, 0, sunk), moved(head, 0, sunk + by)], [], [], BARE[name])
     waddle, bob = (0, 0) if chick else (1, -1)
-    down = {"hen": 3, "rooster": 4, "chick": 1}[name]
+    down = {"hen": 3, "rooster": 4, "chick": 1, "duckling": 1}[name]
     return {
         "stand": [posed()],
         "walk": [
@@ -1193,6 +1211,6 @@ def build(name, breed=None, gear=()):
     if kind in NECKS:
         return bird(name, breed, flock_side, flock_end)
     views = bird(name, breed, fowl_side, fowl_end)
-    if breed == "speckled" and kind != "chick":
+    if breed == "speckled" and kind not in CHICKS:
         views = [{state: [speckled(f, kind) for f in frames] for state, frames in view.items()} for view in views]
     return views

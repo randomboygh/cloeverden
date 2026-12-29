@@ -1437,6 +1437,57 @@ BEASTS["chick"] = chick
 BARE["chick"] = "yY"
 
 
+def duckling(_breed):
+    """A yellow ball with a dark crown and back and a flat bill."""
+    side = (
+        [part(1, 5, "o.o")],
+        [
+            part(0, 0, """
+...dd..
+...Bey.
+...BBYy
+BdddBB.
+.BBBB..
+""")
+        ],
+        [],
+        [],
+    )
+    front = (
+        [part(1, 5, "o.o")],
+        [
+            part(0, 0, """
+.ddd.
+.eBe.
+.yYy.
+BBBBB
+.BBB.
+""")
+        ],
+        [],
+        [],
+    )
+    back = (
+        [part(1, 5, "o.o")],
+        [
+            part(0, 0, """
+.ddd.
+.ddd.
+.BdB.
+BdddB
+.BBB.
+""")
+        ],
+        [],
+        [],
+    )
+    return side, front, back
+
+
+BEASTS["duckling"] = duckling
+BARE["duckling"] = "o"
+
+
 def goose(breed):
     body = part(0, 4, """
 ....dddddd..

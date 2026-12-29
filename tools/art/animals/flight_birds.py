@@ -457,7 +457,7 @@ class PtarmiganWhite(Ptarmigan):
 
 
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
-LAND = {"duck": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron,
+LAND = {"duck": Duck, "duck_hen": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron,
         "eagle": Eagle, "ptarmigan": Ptarmigan, "ptarmigan_white": PtarmiganWhite}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
 BEATS, BRAKES = 12, 4

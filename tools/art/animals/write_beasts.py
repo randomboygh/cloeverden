@@ -19,6 +19,7 @@ import dry_camel  # noqa: E402
 import dry_moves  # noqa: E402, F401 (it puts its beasts among FRAMES)
 import hand_art  # noqa: E402
 import high_moves  # noqa: E402
+import beasts_litters  # noqa: E402, F401 (it puts its beasts among FRAMES)
 from beast_kit import bounds, picture  # noqa: E402
 from beast_moves import FRAMES  # noqa: E402
 from beasts import PALETTES  # noqa: E402
