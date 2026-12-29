@@ -267,7 +267,7 @@ def walk(b, t):
     fores = fore_step(b, t), fore_step(b, t + 0.5)
     rise = 0.16 * cos(2 * turn)
     return dict(hinds=hinds, fores=fores, hip=(0.15 * sin(2 * turn), -rise), chest=(0.15 * cos(2 * turn), 0.4 * rise - 0.1),
-                sway=0.45 * cos(turn - 0.6), wave=0.35 * sin(turn), arch=0.06 + 0.04 * sin(2 * turn), look=(0.4 * sin(2 * turn), 0.6 - rise * 0.9),
+                sway=0.45 * cos(turn - 0.6), wave=0.35 * sin(turn), arch=0.13 + 0.03 * sin(2 * turn), look=(0.4 * sin(2 * turn), 0.6 - rise * 0.9),
                 tail=[a + g * sin(turn - i * 0.8) for i, (a, g) in enumerate(((140, 8), (122, 12), (105, 16), (95, 22), (115, 30)))])
 
 
