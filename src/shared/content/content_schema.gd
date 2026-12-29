@@ -387,9 +387,11 @@ const SCHEMAS := {
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
-		"canvas_width": {"type": "int", "min": 0, "max": 32, "default": 0},
-		"canvas_height": {"type": "int", "min": 0, "max": 32, "default": 0},
+		"canvas_width": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"canvas_height": {"type": "int", "min": 0, "max": 64, "default": 0},
 		"canvas_at": {"type": "int", "min": 0, "max": 16, "default": 0},
+		# What putting a picture of the photo mode on it takes from the bag (PhotoPrint); none: it takes no photo.
+		"photo_needs": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "consumes"},
 		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
 		"canvas_frames": {"type": "list", "of": "color", "default": []},
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;

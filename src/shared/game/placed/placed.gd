@@ -770,6 +770,9 @@ func paint(who, e: Dictionary, text: String) -> bool:
 			due.append(dye)
 	var inv = who.get("inventory")
 	for dye in due:
+		if Picture.is_ink(dye):
+			# The colours of a photo are put on a canvas in the bag alone (PhotoPrint).
+			return false
 		if inv == null or inv.count(dye) < 1:
 			who.nag("paint", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
 			return false

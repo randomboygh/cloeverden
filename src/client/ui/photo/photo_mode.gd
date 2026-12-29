@@ -30,6 +30,8 @@ const ScreenTiles := preload("res://src/client/ui/photo/photo_screen_tiles.gd")
 const Crt := preload("res://src/client/view/camera/crt.gd")
 const Clock := preload("res://src/shared/game/nature/clock.gd")
 const FrameShader := preload("res://shaders/photo_frame.gdshader")
+const PhotoPoints := preload("res://src/client/ui/photo/photo_points.gd")
+const PhotoWindow := preload("res://src/client/ui/photo/photo_window.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 
 ## World units the free camera may go from the player: about two chunks, so the screen stays
@@ -212,6 +214,8 @@ var _last_png := PackedByteArray()
 var _last_name := ""
 var _last_uri: Variant = null
 var _can_share := false
+## The window that puts the picture on a canvas (open_print), null while shut.
+var print_window: PhotoWindow = null
 ## The fingers down on the world, by index: their screen positions.
 var _fingers := {}
 var _pinch_from := 0.0
@@ -292,6 +296,7 @@ func _build_bar() -> void:
 	_button(view, "minus", "[photo_zoom_out]", zoom_by.bind(-1))
 	_button(view, "plus", "[photo_zoom_in]", zoom_by.bind(1))
 	_freeze_button = _button(view, "pause", "[photo_freeze]", toggle_freeze)
+	_button(view, "photo_canvas", "[photo_print]", open_print)
 	var take := _row()
 	_button(take, "close", "[photo_leave]", leave)
 	for l: Array in [["frame", "photo_frame", "[photo_frames]"], ["filter", "photo_filter", "[photo_filters]"],
@@ -406,6 +411,8 @@ func enter() -> void:
 func leave() -> void:
 	if not on:
 		return
+	if print_window != null:
+		print_window.back()
 	on = false
 	visible = false
 	if frozen:
@@ -770,15 +777,12 @@ func shoot() -> void:
 	# One frame drawn without the buttons, then it is read.
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img := _cropped()
 	_frame_mat.set_shader_parameter("mask", true)
 	_ui.visible = _shown and on
 	_flash_left = FLASH_TIME
 	var said: Array = ["[photo_failed]", null]
-	if img != null and not img.is_empty():
-		var r := Rect2i(crop).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
-		if r.size != img.get_size():
-			img = img.get_region(r)
+	if img != null:
 		_last_png = img.save_png_to_buffer()
 		_last_name = PhotoFile.file_name()
 		said = PhotoFile.save(_last_png, _last_name)
@@ -790,6 +794,45 @@ func shoot() -> void:
 		# The buttons are hidden: the line shows anyway.
 		_ui.visible = true
 		_bar.visible = false
+
+
+## The screen as just drawn, the crop of it; null when it could not be read.
+func _cropped() -> Image:
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return null
+	var r := Rect2i(crop).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	return img.get_region(r) if r.size != img.get_size() else img
+
+
+## «On a canvas»: what the screen shows now (the crop, the filter and the sky, without the frame: the canvas has its
+## own) in the window that puts it on a canvas of the bag (PhotoWindow).
+func open_print() -> void:
+	if _shooting or not on or print_window != null:
+		return
+	if _list_of != "":
+		_toggle_list(_list_of)
+	_shooting = true
+	_ui.visible = false
+	_frame_rect.visible = false
+	_caption.visible = false
+	_flash.color.a = 0.0
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := _cropped()
+	_frame_rect.visible = true
+	_caption.visible = frame == POLAROID
+	_ui.visible = _shown and on
+	_shooting = false
+	if img == null or not on:
+		_say("[photo_failed]")
+		return
+	print_window = PhotoWindow.new(game, PhotoPoints.native(img, game.view.view_scale))
+	print_window.closed.connect(func() -> void:
+		print_window = null
+		_bar.visible = true)
+	_bar.visible = false
+	_ui.add_child(print_window)
 
 
 ## Hands the last picture to the phone's own sharing (a messenger, the mail).
@@ -943,6 +986,12 @@ func _drag(by: Vector2) -> void:
 ## The keys: none reaches the game meanwhile (the bag, the hands, the pause menu).
 func _input(event: InputEvent) -> void:
 	if not on or not event is InputEventKey:
+		return
+	if print_window != null:
+		# The window over the mode: Escape shuts it, no other key does a thing.
+		if event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+			print_window.back()
+		get_viewport().set_input_as_handled()
 		return
 	if event.pressed and not event.echo:
 		match event.physical_keycode:

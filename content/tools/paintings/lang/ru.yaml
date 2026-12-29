@@ -19,6 +19,12 @@
 "[tools.items.canvas_mini_wide.about]": "Низкий холст в две клетки шириной. Повесьте на стену и нарисуйте красителями картину 16 на 8 точек."
 "[tools.items.canvas_mini_tall]": "Узкий холст"
 "[tools.items.canvas_mini_tall.about]": "Узкий холст в две клетки высотой. Повесьте на стену и нарисуйте красителями картину 8 на 16 точек."
+"[tools.items.canvas_broad]": "Просторный холст"
+"[tools.items.canvas_broad.about]": "Холст шире большого. На нём хорошо смотрится снимок из фоторежима. Повесьте на стену или нарисуйте красителями картину 48 на 32 точки."
+"[tools.items.canvas_upright]": "Холст в полный рост"
+"[tools.items.canvas_upright.about]": "Холст выше человека, для высокой стены. Хорош для снимка из фоторежима или картины красителями 32 на 48 точек."
+"[tools.items.canvas_huge]": "Огромный холст"
+"[tools.items.canvas_huge.about]": "Самый большой холст, для просторного зала. Хорош для снимка из фоторежима или картины красителями 64 на 40 точек."
 
 # content/tools/paintings/data/recipes.yaml
 "[tools.recipes.canvas_small]": "Маленький холст"
@@ -28,3 +34,6 @@
 "[tools.recipes.canvas_mini]": "Крошечный холст"
 "[tools.recipes.canvas_mini_wide]": "Холст-полоска"
 "[tools.recipes.canvas_mini_tall]": "Узкий холст"
+"[tools.recipes.canvas_broad]": "Просторный холст"
+"[tools.recipes.canvas_upright]": "Холст в полный рост"
+"[tools.recipes.canvas_huge]": "Огромный холст"

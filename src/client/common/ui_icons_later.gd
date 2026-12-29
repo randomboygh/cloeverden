@@ -7,6 +7,21 @@ extends RefCounted
 ## column or row instead (UiStyle._even).
 const KEPT := ["finger", "mouse_big_left", "mouse_big_right"]
 const ICONS := {
+	# A photo put on a canvas: a framed picture of a hill under the sun.
+	"photo_canvas": [
+		"............",
+		"wwwwwwwwwwwm",
+		"w..........m",
+		"w.......aa.m",
+		"w...w...ao.m",
+		"w..www.....m",
+		"w.wwwww.w..m",
+		"w.wwwwwwww.m",
+		"w.mmmmmmmm.m",
+		"w..........m",
+		"mmmmmmmmmmmm",
+		"............",
+	],
 	# The types of storages in the bag's window (StoreTypes): a chest and a sack in ink with an amber lock and string, the
 	# yard's fence; and the green tick on a button behind which something is ready.
 	"stores_keep": [

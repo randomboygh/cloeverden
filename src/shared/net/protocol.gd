@@ -67,8 +67,9 @@ extends RefCounted
 ## 46: a pot of anything cooked over a fire (POT_COOK).
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
-## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED). 50: a whale (WHALE).
-const VERSION := 50
+## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED).
+## 50: a picture of the photo mode put on a canvas (PHOTO_PRINT). 51: a whale (WHALE).
+const VERSION := 51
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -281,6 +282,8 @@ const SKETCH := "sketch"
 const MIRROR_LOOKS := "mirror_looks"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
+## Puts a picture of the photo mode on a canvas in the bag: [slot, picture text] (PhotoPrint.put).
+const PHOTO_PRINT := "photo_print"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
 ## picture] (Books.write); sets the written book of a slot on a bookcase: [the bookcase's cell, slot]
 ## (Placed.shelve); takes a book off a bookcase into the bag: [cell, its place there] (Placed.unshelve).
