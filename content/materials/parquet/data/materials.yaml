@@ -4,6 +4,7 @@
 - id: parquet
   wear: wood
   title: "[materials.materials.parquet]"
+  draws: true
   item: parquet
   dig: axe
   toughness: 3
@@ -14,6 +15,7 @@
 - id: parquet_steps
   wear: wood
   title: "[materials.materials.parquet_steps]"
+  draws: true
   item: parquet_steps
   dig: axe
   toughness: 3
@@ -24,6 +26,7 @@
 - id: parquet_rows
   wear: wood
   title: "[materials.materials.parquet_rows]"
+  draws: true
   item: parquet_rows
   dig: axe
   toughness: 3

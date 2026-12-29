@@ -114,6 +114,8 @@ static var paces: PackedFloat32Array = []
 ## 1 for each material laid into the top of natural ground in place of it, a road (its
 ## `laid`: paving, a boardwalk; ActionsBuild.lay_spot), 0 for the others.
 static var laid := PackedByteArray()
+## 1 for each material chalk draws on (its `draws`; Drawings).
+static var drawable := PackedByteArray()
 ## role -> the last material of that role (of_role), filled by refresh.
 static var BY_ROLE := {}
 ## Every material of role ore, and the running sum of their `veins` (see vein_at).
@@ -218,6 +220,7 @@ static func refresh() -> void:
 	regrow_to = PackedInt32Array()
 	paces = PackedFloat32Array()
 	laid = PackedByteArray()
+	drawable = PackedByteArray()
 	for r: Dictionary in RECORDS:
 		mow_to.append(index(r.mow) if r.mow != "" else -1)
 		tread_to.append(index(r.tread) if r.tread != "" else -1)
@@ -225,6 +228,7 @@ static func refresh() -> void:
 		regrow_to.append(index(r.regrow) if r.regrow != "" else -1)
 		paces.append(r.pace)
 		laid.append(1 if r.laid else 0)
+		drawable.append(1 if r.draws else 0)
 	burn_stage = PackedByteArray()
 	burn_stage.resize(RECORDS.size())
 	for first in scorch_to:
@@ -405,6 +409,11 @@ static func is_roof(m: int) -> bool:
 ## Whether `m` is a bed, dry or wet (see BED).
 static func is_bed(m: int) -> bool:
 	return m >= 0 and (m == BED or m == BED_WET)
+
+
+## Whether chalk draws on material `m` (see drawable).
+static func draws(m: int) -> bool:
+	return m >= 0 and m < drawable.size() and drawable[m] != 0
 
 
 ## Whether `m` is laid into the top of natural ground, a road (see laid).

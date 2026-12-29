@@ -1667,6 +1667,8 @@
 "[field.materials.wavy.about]": "Край с другой землёй вьётся длинными волнами (тропа)"
 "[field.materials.molten]": "Расплав"
 "[field.materials.molten.about]": "Рисуется текучим расплавом: по нему плывут корки, бегут яркие волны, лопаются пузыри (лава)"
+"[field.materials.draws]": "Для рисунков"
+"[field.materials.draws.about]": "На его стенах и верхе рисуют мелом, углём и охрой"
 "[field.materials.wear]": "Износ"
 "[field.materials.wear.about]": "Уложенный рисунок (доски, черепица, брусчатка, кирпич, побелка, листы металла): плитки не зеркалятся, поверх лежат следы износа своего вида"
 "[field.materials.marks]": "Следы"
@@ -2193,6 +2195,12 @@
 "[field.items.note_highest.about]": "Самая высокая клавиша вживую, в полутонах от До4 (пианино листается вверх до неё)"
 "[field.items.play_anim]": "Анимация игры"
 "[field.items.play_anim.about]": "Анимация фигуры, пока она играет на инструменте"
+"[field.items.ink]": "Рисует"
+"[field.items.ink.about]": "Рисует на стенах и полу: 1 белым, 2 чёрным, 3 рыжим; 0 не рисует"
+"[field.items.ink_points]": "Точек в куске"
+"[field.items.ink_points.about]": "На сколько точек рисунка хватает одного куска"
+"[field.items.ink_tones]": "Тона рисунка"
+"[field.items.ink_tones.about]": "Цвета его точек на стене, каждой точке свой наугад"
 "[field.items.light]": "Свет"
 "[field.items.light.about]": "Насколько далеко светит"
 "[field.items.cold_light]": "Холодный свет"
@@ -7985,3 +7993,18 @@
 
 # src/client/start.gd
 "[loading_the_game]": "Загружаю игру"
+
+# src/shared/game/placed/drawings.gd
+"[draw_not_here]": "Мел и уголь здесь не держатся"
+"[draw_too_little]": "Не хватает на этот рисунок: %s"
+"[draw_too_many]": "Здесь слишком много рисунков: сначала что-нибудь сотрите"
+
+# src/client/ui/things/sketch_desk.gd
+"[sketch_canvas]": "Холст"
+"[sketch_width]": "Блоков в ширину"
+"[sketch_height]": "Блоков в высоту"
+"[sketch_move]": "Сдвинуть по поверхности"
+"[sketch_draw]": "Нарисовать"
+"[sketch_wipe]": "Стереть"
+"[draw_failed]": "Не получилось нарисовать, попробуйте ещё раз"
+"[draw_not_your_land]": "Рисовать здесь может тот, кто строит на этой земле"

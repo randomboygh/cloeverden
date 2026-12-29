@@ -140,6 +140,9 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				var e: Dictionary = session.placed.by_key(args[0])
 				return Ivy.is_ivy(e) and WorldActions.within_hand(who, (Vector3(Ivy.front(e, args[1].x, args[1].y)) + Vector3(0.5, 0.5, 0.5)) * Ivy.CELL) \
 					and session.ivy.cut(who, e, args[1].x, args[1].y)
+		Protocol.SKETCH:
+			if _fit(args, [TYPE_INT, TYPE_ARRAY, TYPE_PACKED_BYTE_ARRAY]):
+				return session.drawings.draw(who, args[0], args[1], args[2])
 		Protocol.MIRROR_LOOKS:
 			# A look is a few short fields (Looks.clean keeps only the known ones, each among the options).
 			if _fit(args, [TYPE_VECTOR3I, TYPE_DICTIONARY]) and args[1].size() <= LOOKS_MOST:

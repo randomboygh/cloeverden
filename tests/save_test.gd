@@ -1499,6 +1499,55 @@ func _tap(b: Control) -> bool:
 	return heard[0]
 
 
+## Drawing on a floor (SketchDesk): the camera comes near and turns to it, the HUD and the player are hidden; a stroke across
+## two sizes of the frame is drawn through the server, costs chalk and is on the client's copy; cancelled, nothing changes.
+func _sketch_desk(main: Node) -> void:
+	var hud = main.hud
+	var view = main.view
+	var turn: int = view.turn_steps
+	var scale: float = view.view_scale
+	var drawings = main.session.drawings
+	var bag = main.host.player.inventory
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	var floor_cell := Vector3i.MAX
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var c := feet + Vector3i(d.x, -1, d.y)
+		if main.world.get_cell(c.x, c.y + 1, c.z) == main.Mat.AIR and main.placed.at(c + Vector3i.UP).is_empty():
+			floor_cell = c
+			break
+	var was: int = main.world.get_cell(floor_cell.x, floor_cell.y, floor_cell.z)
+	main.session.world.set_cell(floor_cell.x, floor_cell.y, floor_cell.z, main.Mat.index("materials:brick"))
+	bag.add("materials:chalk", 1)
+	hud.open_sketch(floor_cell, 4, 1)
+	await _frames(20)
+	var desk = hud.sketch
+	_check(hud.sketch_on() and not hud.visible and not main.player.visible and view.view_scale > scale, "drawing hides the HUD and the player and comes near")
+	var o: Vector2i = Vector2i.ONE * desk.HALF * 8
+	desk.grid.press(o + Vector2i(1, 1))
+	desk.grid.lift(o + Vector2i(1, 1))
+	desk._resize(0, -99)
+	desk._resize(1, -99)
+	_check(desk.blocks == Vector2i.ONE and desk.grid.points[(o.y + 1) * desk.SketchGrid.SIDE + o.x + 1] == 1, "a smaller frame loses nothing")
+	desk.leave()
+	await _frames(2)
+	_check(drawings.count == 0 and hud.visible and main.player.visible and view.turn_steps == turn and is_equal_approx(view.view_scale, scale)
+		and main.chunks.desk_base == null, "cancelled, nothing is drawn and all is as before")
+	hud.open_sketch(floor_cell, 4, 1)
+	desk.grid.press(o + Vector2i(1, 1))
+	desk.grid.lift(o + Vector2i(1, 1))
+	desk.draw_it()
+	await _frames(10)
+	_check(not hud.sketch_on() and drawings.count == 1 and main.drawings.count == 1 and main.host.player.inks.get("materials:chalk") == 1,
+		"drawn through the server: %d, %d" % [drawings.count, main.drawings.count])
+	hud.open_sketch(floor_cell, 4, 1)
+	desk.clear()
+	desk.draw_it()
+	await _frames(10)
+	_check(drawings.count == 0 and main.drawings.count == 0, "rubbed out")
+	bag.remove("materials:chalk", 1)
+	main.session.world.set_cell(floor_cell.x, floor_cell.y, floor_cell.z, was)
+
+
 ## The photo mode (PhotoMode): the HUD hides, the player stands still, the camera is let go of
 ## the player and moved within its reach, zooms, and everything comes back as it was on leaving.
 func _photo_mode(main: Node) -> void:
@@ -11034,6 +11083,7 @@ func _run_windows() -> void:
 	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
+	await _sketch_desk(main)
 	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
