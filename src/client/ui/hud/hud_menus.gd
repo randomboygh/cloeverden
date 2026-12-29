@@ -157,11 +157,11 @@ func open_naming(a) -> void:
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
-## (Placed.is_canvas): its picture to paint.
+## (Placed.is_canvas): its picture to paint; of a carved pole (Placed.is_carved): its beasts to pick.
 func open_sign(e: Dictionary) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else SignWindow.new(game, e)
+	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else PoleWindow.new(game, e) if Placed.is_carved(e) else SignWindow.new(game, e)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 

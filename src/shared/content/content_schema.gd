@@ -414,6 +414,12 @@ const SCHEMAS := {
 		"book": {"type": "bool", "default": false},
 		"cover": {"type": "list", "of": "color", "default": []},
 		"book_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		# A carved pole (backlog 2ad item 5, Carvings): the beasts to pick from, words that name their heads' models
+		# (`models/<model>_<beast>.png` and `_painted`), their names in the same order, and how many stand one over another at
+		# most. Set down, it is carved anew at a tap by whoever may build there (Placed.carve).
+		"carvings": {"type": "list", "of": "word", "default": []},
+		"carving_titles": {"type": "list", "of": "string", "default": []},
+		"carved_most": {"type": "int", "min": 1, "max": 6, "default": 3},
 		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
 		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.

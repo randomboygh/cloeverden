@@ -1027,6 +1027,20 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == false
 		and a.inventory.count("animals:dragonfly") == 1, "and once from one there is")
 	_check(req.PACED.has(Protocol.PIN_TAP), "pinning an insect takes the hands' time")
+	# A carved pole (Protocol.CARVE, the "Carved pole" bundle): a cell and a short text only, a pole in reach; only
+	# beasts it has are cut, no more than fit on it.
+	var pole: Dictionary = p[0].placed.put("tools:carved_pole", Vector3i(6, 2, 8))
+	var far_pole: Dictionary = p[0].placed.put("tools:carved_pole", Vector3i(28, 2, 22))
+	_check(req._rule(Protocol.CARVE, [pole.cell, 5]) == null and req._rule(Protocol.CARVE, ["x", "bear"]) == null
+		and req._rule(Protocol.CARVE, [pole.cell]) == null
+		and req._rule(Protocol.CARVE, [pole.cell, "x".repeat(Placed.Carvings.MOST_TEXT + 1)]) == null, "a pole's beasts are a short text at a cell")
+	_check(req._rule(Protocol.CARVE, [far_pole.cell, "owl"]) == false and p[0].placed.at(far_pole.cell).get("text", "") == ""
+		and req._rule(Protocol.CARVE, [sign.cell, "owl"]) == false, "a pole out of reach or a sign is not carved")
+	_check(req._rule(Protocol.CARVE, [pole.cell, "owl,res://x,\u202e,hare,fox,bear,wolf|plain"]) == true
+		and p[0].placed.at(pole.cell).text == "owl,hare,fox|plain", "only beasts it has, three at most: %s" % [p[0].placed.at(pole.cell).text])
+	_check(req.PACED.has(Protocol.CARVE), "carving takes the hands' time")
+	p[0].placed._remove(p[0].placed.at(pole.cell))
+	p[0].placed._remove(far_pole)
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
 	var mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(6, 2, 6))

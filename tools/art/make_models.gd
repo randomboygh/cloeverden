@@ -55,7 +55,13 @@ func _init() -> void:
 		if placed != "" and not HandArt.kept(placed_path) and VoxelArt.prop(prop, placed) != null:
 			_save(VoxelArt.prop(prop, placed), placed_path, false)
 		# Parts drawn apart and moved by the view (a vane's arrow, a chime's tubes, a sundial's shadow).
-		for suffix: String in PARTS:
+		var parts := PARTS.duplicate()
+		if not item.get("carvings", []).is_empty():
+			# A carved pole's foot, its cap and each of its beasts, bare and painted (PoleModel).
+			parts.append_array(["_foot", "_cap"])
+			for beast: String in item.carvings:
+				parts.append_array(["_" + beast, "_" + beast + "_painted"])
+		for suffix: String in parts:
 			var part := VoxelProps.model_path(item, name + suffix)
 			if not HandArt.kept(part) and VoxelArt.drop(name + suffix) != null:
 				_save(VoxelArt.drop(name + suffix), part, true)

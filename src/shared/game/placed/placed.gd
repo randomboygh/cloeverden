@@ -766,6 +766,24 @@ func paint(who, e: Dictionary, text: String) -> bool:
 	return true
 
 
+## `who` carves pole `e` anew with the beasts of `text` (Carvings), for nothing, where the land lets them build; a higher one
+## needs room over it. True if the pole has them.
+func carve(who, e: Dictionary, text: String) -> bool:
+	if not is_carved(e) or not lets(who, e, "build"):
+		return false
+	var clean := sign_text(e.item, text)
+	if clean == e.get("text", ""):
+		return true
+	var c: Vector3i = e.cell
+	for y in range(ceili(Carvings.height(e.item, e.get("text", ""))), ceili(Carvings.height(e.item, clean))):
+		var over := c + Vector3i(0, y, 0)
+		if world.is_solid(over.x, over.y, over.z) or world.blockers.has(over):
+			who.nag("carve", "[no_room_over_the_pole]")
+			return false
+	_renew(e, {"text": clean})
+	return true
+
+
 ## `who` dyes thing `e` set down (one that can be dyed, Items.dyeable) with dye `dye`, or washes it back
 ## to its own colours (`dye` ""), where the land lets them build; what it costs is the caller's
 ## (Workshop.redye_placed). True if it changed.

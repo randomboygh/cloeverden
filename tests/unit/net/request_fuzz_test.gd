@@ -83,7 +83,7 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat brews scares_birds light light light alone alone alone"
+	+ "seat carvings brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -133,6 +133,7 @@ const MEANT := {
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
 	Protocol.PAINT: ["dye", "thing:canvas_width", "picture"],
+	Protocol.CARVE: ["", "thing:carvings", "beasts"],
 	Protocol.PROP_DESTROY: ["", "thing:fire"],
 	Protocol.BOOK_WRITE: ["writes_to book", "slot", "title", "words", "nothing", "gestures", "dye"],
 	Protocol.BOOK_SHELVE: ["book", "thing:book_spots", "slot"],
@@ -220,8 +221,8 @@ const MAKES := {
 	Protocol.DIG: "", Protocol.FRONT: "", Protocol.GATHER: "", Protocol.FARM_WORK: "",
 	# The blocks a door or a window is cut out of.
 	Protocol.PROP_PUT: "place", Protocol.PROP_PUT_AT: "place", Protocol.PROP_MOVE: "place", Protocol.BUILD: "place",
-	# Left to be made at a station that works by itself.
-	Protocol.CRAFT: "", Protocol.POT_COOK: "dish",
+	# Left to be made at a station that works by itself; the empty flask of a stew's water is back at once.
+	Protocol.CRAFT: "", Protocol.POT_COOK: "dish fills_to",
 	# One thing made of another: a bottle opened or filled, a lamp refilled, a plum eaten to its stone, a book or a note
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
@@ -577,6 +578,9 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return Looks.random(rng)
 		"picture":
 			return _picture(str(s.placed.at(before[0]).get("item", "")))
+		"beasts":
+			var known: Array = Placed.Carvings.beasts(str(s.placed.at(before[0]).get("item", ""))) + ["", "x"]
+			return Placed.Carvings.write(range(rng.randi() % 5).map(func(_i: int) -> String: return known[rng.randi() % known.size()]), rng.randf() < 0.5)
 		"recipe":
 			return recipe
 		"made there":

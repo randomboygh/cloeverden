@@ -1025,6 +1025,14 @@ const SHOTS := {
 		"mirror_window": {"dyes": [["plants:dye_yellow", 2]], "looks": {"hair": "long", "hair_colour": 6, "face": "freckles", "on_face": "earrings"}}},
 	"mirror-window-nodye": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 1.5, "face": "n",
 		"mirror_window": {"looks": {"hair": "ponytail", "hair_colour": 9, "face": "", "on_face": "glasses"}}},
+	# Carved poles (the bundle tools/carved_pole): one to three beasts, painted and bare; the window that picks them.
+	"carved-poles": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "wind": 0.0, "clear_trees": [-26, -22, 26, 20], "clear_leaves": true,
+		"find": "lawn", "hud": false, "xray": false, "settle": true, "settings": {"pixel_scale": 4}, "put": [
+			["tools:carved_pole", [-9.0, -2.0]], ["tools:carved_pole", [-4.0, -3.0], {"text": "deer,eagle,owl"}],
+			["tools:carved_pole", [1.0, -3.0], {"text": "boar,fox,hare|plain"}], ["tools:carved_pole", [6.0, -2.0], {"text": "wolf,owl"}],
+			["tools:carved_pole", [10.0, -2.0], {"text": "bear|plain"}]]},
+	"pole-window": {"time": 0.42, "season": 1, "weather": "clear", "clear_trees": [-12, -12, 12, 12], "clear_leaves": true, "find": "lawn",
+		"touch": true, "settle": true, "put": [["tools:carved_pole", [2.0, -2.0], {"text": "bear,eagle"}]], "pole_window": true},
 	"trophy-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
 		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:catfish", 1, "47250|randomboy"], ["animals:roach", 4], ["animals:perch", 2],
 			["animals:trophy_board", 1]], "slot": 1},

@@ -65,7 +65,8 @@ extends RefCounted
 ## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
 ## 46: a pot of anything cooked over a fire (POT_COOK).
-const VERSION := 46
+## 47: a carved pole's beasts picked (CARVE).
+const VERSION := 47
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -264,6 +265,8 @@ const IVY_CUT := "ivy_cut"
 const MIRROR_LOOKS := "mirror_looks"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
+## Carves a pole anew: [cell, its beasts] (Carvings, Placed.carve).
+const CARVE := "carve"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
 ## picture] (Books.write); sets the written book of a slot on a bookcase: [the bookcase's cell, slot]
 ## (Placed.shelve); takes a book off a bookcase into the bag: [cell, its place there] (Placed.unshelve).
