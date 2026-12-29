@@ -111,9 +111,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   kinds keeps its arrows within its height (`IconTabs.fit_height`, `within`).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
-  whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
-  gets the rows' room from the sides (`Kit.text_room`, `UiStyle.BAR_GAP`), so no words touch the frame; a text in
-  a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
+  whether the bar shows or not (with no bar the rows fill that room). Its words keep the kit's
+  one edge by themselves (below). When a part asks for other room after the window is
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again, and, standing in the
   middle of the screen, goes from under the finger with its buttons. So a text that changes while the player taps keeps
   the room of the longest it may say (`UiStyle.text_tall`, its `custom_minimum_size.y`), and a row of use only at times
@@ -301,6 +300,24 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   key does. `closed` tells it was read, `put_away` takes it off unread. In use: the controls card and a server's
   ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
+
+## The words' edge
+
+One rule for every panel (user 2026-12-29: the texts' insets went astray from line to line in a marker's window):
+
+- **In a raised panel** (a window, a card, a window opened on the map: `UiStyle.panel`) whatever has a frame of its own (a
+  button, a field, a well, a slot) reaches the panel's pad, and bare words that begin a line (a text, a switch's caption, a
+  picture before words) stand `UiStyle.BAR_GAP` (6) further in, all on one line down the panel, where a field's
+  letters begin too. Words that end a line keep as much on the right.
+- **In a sunken well** (`UiStyle.well`) words and buttons stand on its one edge, `WELL_PAD` from the frame.
+- The HUD's thin lines (pads under `UiStyle.TIGHT`) and sheets of paper (`Kit.sheet`) hold words alone, on one edge.
+
+Nobody sets it by hand: `WordsEdge.keep` (`words_edge.gd`) holds a column to it, whatever is added to it later, through its
+rows, columns and halves side by side. `KitWindow` does it for its `box`; the column of a panel made by hand is
+`Kit.words_edge(Kit.column())`. Two cases are left to the caller: a line begun by a bare picture goes into
+`UiStyle.inset` whole, and a text alone in a list that is not inset (`Kit.scroll(…, false)`) gets `Kit.text_room`. A
+list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
+opens it in, and names the words off the edge.
 
 ## The icons' look
 

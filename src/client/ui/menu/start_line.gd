@@ -43,7 +43,9 @@ func show_look(look: StartLook, biome := []) -> void:
 		remove_child(c)
 		c.queue_free()
 	if look == null:
-		add_child(UiStyle.label("[start_is_looked_for]", UiStyle.MUTED))
+		var l := UiStyle.label("[start_is_looked_for]", UiStyle.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(l)
 		return
 	for e: Array in [[StartPage.picture("drop"), look.water, "[start_near_water]"],
 			[ItemIcons.block(Mat.of_role("bank", Mat.DIRT)), look.clay, "[start_near_clay]"],

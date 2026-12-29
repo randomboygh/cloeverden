@@ -18,6 +18,7 @@ const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TextField := preload("res://src/client/ui/kit/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
+const WordsEdge := preload("res://src/client/ui/kit/words_edge.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 
@@ -291,17 +292,16 @@ static func text_box(hint: String, width: float, height: float) -> TextEdit:
 
 ## Gives text `l` the room a list's rows keep from their sides (UiStyle.BAR_GAP), so
 ## words never stand closer to a window's frame than a row's name does. A window of the
-## kit (window.gd) gives it to every text put straight into its column; a text inside
+## kit (window.gd) gives it to every text of its column by itself (WordsEdge); a text inside
 ## an inset list (UiStyle.inset) has that room already.
 static func text_room(l: Label) -> void:
-	if _text_box == null:
-		_text_box = StyleBoxEmpty.new()
-		_text_box.content_margin_left = UiStyle.BAR_GAP
-		_text_box.content_margin_right = UiStyle.BAR_GAP
-	l.add_theme_stylebox_override("normal", _text_box)
+	WordsEdge.room(l)
 
 
-static var _text_box: StyleBoxEmpty
+## Holds the column `box` that fills a panel made by hand to the words' edge (WordsEdge), and gives it back.
+static func words_edge(box: Container) -> Container:
+	WordsEdge.keep(box)
+	return box
 
 
 ## Things one under another, `gap` apart.

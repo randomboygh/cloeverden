@@ -65,6 +65,7 @@ One line each; the full text is in `docs/CONTRIBUTOR_RULES.md` (read it before a
 - `ChunkMesher.step`, `Foliage.step` and the generator's terrain stage run in worker threads on a PC and in the APK:
   what they reach writes no static and fills no cache on the way, and reads only the job's copy of the world
   (`TableLock`, `docs/systems/chunks/streamer-mesher.md`; the terrain: a twin generator, `docs/systems/world-generation.md`).
+- A panel's words keep the kit's one edge (`Kit.words_edge`, `docs/systems/ui/kit.md` «The words' edge»); a window does it by itself.
 - 3D shaders, lights, picking: `docs/systems/rendering/rules.md` first.
 - Nothing sounds before the first tap or key; keep the loops few.
 - Logs: `Journal.info/warn/error/debug(cat, text, detail)`, never `print`; the player's data with `detail` (`docs/systems/logs.md`).

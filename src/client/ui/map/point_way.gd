@@ -127,4 +127,5 @@ func put_off(i: int, off := true) -> void:
 
 
 func walk(i: int) -> bool:
-	return game.controls.tap_walk.go_to(cell(i), title(i), picture(i))
+	var there = game.controls.tap_walk
+	return there.go_to(cell(i), title(i), picture(i))

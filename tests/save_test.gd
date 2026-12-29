@@ -6,6 +6,7 @@ extends "res://tests/scene_case.gd"
 ## their own. Run:
 ## godot --headless --path . --script res://tests/save_test.gd [-- --part story|windows]
 
+const TextEdges := preload("res://tests/text_edges.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -1070,14 +1071,14 @@ func _sack_label(main: Node) -> void:
 	labels._look()
 
 
-## The way back to one's own sack (backlog 2р item 5; SackWay, SackMarks, SackCard): while it lies off the screen its
+## The way back to one's own sack (backlog 2р item 5; SackWay, WayMarks, WayCard): while it lies off the screen its
 ## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
 ## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
 ## the map brings it back and walks there.
 func _sack_way(main: Node) -> void:
 	var own = main.host.player
 	var hud = main.hud
-	var marks = hud.sack_marks
+	var marks = hud.way_marks
 	var had := [own.sacks.duplicate(), own.sack_ends.duplicate(), root.size]
 	var here: Vector3 = main.player.position
 	root.size = Vector2i(1280, 720)
@@ -1098,12 +1099,12 @@ func _sack_way(main: Node) -> void:
 	own.sack_lies(0, here + Vector3(61.0, 0.0, -47.0))
 	await _wait_ms(500)
 	await _settled(marks)
-	_check(await _tap(marks._marks.values()[0]) and hud.sack.visible, "a tap on the mark opens the sack's card")
-	var answers: Array = hud.sack.card.find_children("*", "Button", true, false)
-	_check(hud.sack.card.sub().text == hud.sack_way.facts(0) and answers.size() == 2, "it says how far and for how long: " + hud.sack.card.sub().text)
+	_check(await _tap(marks._marks.values()[0]) and hud.way_card.visible, "a tap on the mark opens the sack's card")
+	var answers: Array = hud.way_card.card.find_children("*", "Button", true, false)
+	_check(hud.way_card.card.sub().text == hud.sack_way.facts(0) and answers.size() == 2, "it says how far and for how long: " + hud.way_card.card.sub().text)
 	await _tap(answers[0])
 	await _wait_ms(500)
-	_check(not hud.sack.visible and marks._marks.is_empty() and hud.sack_way.is_off(0), "«Hide the mark» puts it away")
+	_check(not hud.way_card.visible and marks._marks.is_empty() and hud.sack_way.is_off(0), "«Hide the mark» puts it away")
 	var map = hud.map_view
 	map.open()
 	await _frames(3)
@@ -1118,8 +1119,8 @@ func _sack_way(main: Node) -> void:
 	_check(main.controls.tap_walk.walking_far() and not map.visible and marks._marks.size() == 1, "«Walk here» walks to the sack")
 	main.controls.tap_walk.stop()
 	await _tap(marks._marks.values()[0])
-	await _tap(hud.sack.card.find_children("*", "Button", true, false)[1])
-	_check(main.controls.tap_walk.walking_far() and not hud.sack.visible, "the card's «Walk to the sack» too")
+	await _tap(hud.way_card.card.find_children("*", "Button", true, false)[1])
+	_check(main.controls.tap_walk.walking_far() and not hud.way_card.visible, "the card's «Walk to the sack» too")
 	main.controls.tap_walk.stop()
 	own.sacks.assign(had[0])
 	own.sack_ends.assign(had[1])
@@ -1132,7 +1133,7 @@ func _sack_way(main: Node) -> void:
 
 ## The mark of a sack off the screen, on the screen in hand.
 func _sack_mark_here(at: String, main: Node) -> void:
-	var marks = main.hud.sack_marks
+	var marks = main.hud.way_marks
 	for words_for: int in [0, 10000]:
 		# With its longer words of the first seconds after a death too.
 		marks._words_till = Time.get_ticks_msec() + words_for
@@ -1225,6 +1226,17 @@ func _sleep_under_buttons(main: Node) -> void:
 		while c != null and c.get_parent() != hud:
 			c = c.get_parent()
 		_check(c != null and c.get_index() > at, "the HUD's %s lies over the sleep screen" % name)
+
+
+## The words of every window opened keep the kit's one edge (TextEdges).
+var _edges := TextEdges.new()
+
+
+func _frames(n: int) -> void:
+	await super(n)
+	var wrong := _edges.wrong(root)
+	if not wrong.is_empty():
+		_check(false, "words off the kit's edge at %s: %s" % [root.size, wrong])
 
 
 func _sweep(what: String) -> void:

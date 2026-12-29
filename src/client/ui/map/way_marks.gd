@@ -190,7 +190,8 @@ func _look(m: Mark, i: int) -> void:
 	if level != "":
 		words.append(level)
 	# (A mark that appears under the big map says it once the map is closed.)
-	if way.names_new and (m.words_till == 0 or game.hud.map_view.visible):
+	var map: Control = game.hud.map_view
+	if way.names_new and (m.words_till == 0 or map.visible):
 		m.words_till = Time.get_ticks_msec() + int(WORDS_FOR * 1000.0)
 	if Time.get_ticks_msec() < maxi(_words_till, m.words_till):
 		var whose := words.duplicate()

@@ -136,7 +136,7 @@ func _ready() -> void:
 
 	_stats_panel = PanelContainer.new()
 	add_child(_stats_panel)
-	var stats_box := Kit.column(6)
+	var stats_box := Kit.words_edge(Kit.column(6))
 	_stats_panel.add_child(stats_box)
 	_heading(stats_box, "[this_life]")
 	_stats = GridContainer.new()

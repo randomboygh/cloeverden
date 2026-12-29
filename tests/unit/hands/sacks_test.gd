@@ -47,6 +47,7 @@ func run() -> void:
 	_test_way_words()
 	_test_way_marked()
 	_test_way_put_off()
+	_test_pins()
 	_test_way_edge()
 	_test_way_parts()
 	_test_way_tip()
@@ -497,6 +498,9 @@ class Game extends RefCounted:
 	var effects := Sparks.new()
 	var controls := {"tap_walk": Walk.new()}
 
+	func call_point(cell: Vector2i) -> Vector3:
+		return Vector3(cell.x + 0.5, 10.0, cell.y + 0.5) * Vector3(WorldData.CELL, 1.0, WorldData.CELL)
+
 
 class Owner extends RefCounted:
 	var sacks: Array[Vector3] = []
@@ -599,6 +603,40 @@ func _test_way_put_off() -> void:
 	_check(read.sack_off(9.5) and read.hidden.size() == 2, "of a sack that lies no more nothing is kept: %s" % [read.hidden.keys()])
 	read.put_sack_off(9.5, false, [9.5])
 	_check(read.hidden.keys() == ["tomb 4 5"], "one brought back leaves nothing either")
+
+
+## The points of the map kept on the screen (PointWay, Markers.pinned): markers and places, so many at the most, kept in
+## the save, gone with their marker or place.
+func _test_pins() -> void:
+	var m := Markers.new()
+	for i in Markers.PINNED_MOST:
+		m.add(Vector2i(100 + i * 50, 7), 0, "home", "Дом %d" % i)
+	m.add(Vector2i(20, 60), 4)
+	var cave := ["grotto", 40, 50]
+	_check(m.pinned().is_empty() and m.pin(5, true) and m.pin_place(cave, true) and m.is_pinned_place(cave), "a marker and a place are kept")
+	for i in Markers.PINNED_MOST - 2:
+		m.pin(i, true)
+	_check(m.pins_full() and not m.pin(4, true) and not m.list[4].pinned and not m.pin_place(["grotto", 1, 2], true), "no more than so many")
+	var read := Markers.new()
+	read.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
+	_check(read.pinned().map(func(p: Array) -> String: return p[0]) == m.pinned().map(func(p: Array) -> String: return p[0])
+		and read.is_pinned_place(cave), "they are kept in the save: %s" % [read.pinned()])
+	read.from_dict({"list": [[1, 2, 0, "home", "", true]], "pins": [1, ["grotto"], ["grotto", "a", 2], [3, 4, 5]]})
+	_check(read.pinned().is_empty() and read.list.size() == 1, "an old save has none, a broken one harms nothing")
+	var g := _game()
+	g.markers = m
+	var way := PointWay.new(g)
+	_check(way.marked().size() == Markers.PINNED_MOST, "each has a mark")
+	var i := way.of_key("marker 20 60")
+	_check(way.cell(i) == Vector2i(20, 60) and way.title(i) == Lang.t("[marker]") and way.tint(i) == Markers.COLORS[4][1], "a marker with no name nor picture")
+	_check(way.title(0) == "Дом 0" and way.face(0).get_size() == Vector2(7, 7), "one with both")
+	g.player.position = way.at(i) + Vector3(PointWay.FOUND - 0.5, 30.0, 0.0)
+	_check(way.found(i) and not way.found(0), "by the point, however high its ground, it is found")
+	way.put_off(i)
+	_check(way.of_key("marker 20 60") == -1 and not m.list[5].pinned, "put away, it is kept no more")
+	m.hide_place(cave)
+	m.remove(0)
+	_check(way.marked().size() == Markers.PINNED_MOST - 3, "a marker taken off the map and a place hidden have no mark")
 
 
 ## Where the way out of the screen ends for a mark LO..HI round its middle.

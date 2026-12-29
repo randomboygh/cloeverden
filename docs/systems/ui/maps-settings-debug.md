@@ -61,7 +61,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
   bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. One's own sack
   has «Ваш мешок · 103 м» under it (`draw_sack_words`), and a tap on it opens its window (`_show_sack`): how far, for how
-  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `SackMarks`). Names and lines that would cover one already
+  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `WayMarks`); a marker's and a place's window has the same switch (`_light_marked`), off and saying «На экране 5 из 5» once as many are kept. Names and lines that would cover one already
   drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
   once ([phenomena.md](../phenomena.md)). What fell from the sky has a dashed ring instead, for everyone (`PlaceMarks.circles`,

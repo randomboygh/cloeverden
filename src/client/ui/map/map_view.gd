@@ -168,6 +168,7 @@ func _ready() -> void:
 	info.add_child(_clock)
 	_build_well(left)
 	_foot_room = MarginContainer.new()
+	_foot_room.add_theme_constant_override("margin_left", UiStyle.BAR_GAP)
 	left.add_child(_foot_room)
 	_foot = BoxContainer.new()
 	_foot.add_theme_constant_override("separation", GAP)
@@ -248,7 +249,7 @@ func _build_popup() -> void:
 	_popup.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
 	_popup.visible = false
 	_over.add_child(_popup)
-	var box := Kit.column(4)
+	var box := Kit.words_edge(Kit.column(4))
 	_popup.add_child(box)
 	_popup_info = UiStyle.label("", UiStyle.MUTED)
 	box.add_child(_popup_info)
@@ -363,11 +364,11 @@ func layout(screen: Vector2) -> void:
 		_hint.text = "[a_tap_places_a_marker_a_hold_calls]" if touch else "[a_click_places_a_marker_a_hold_calls]"
 	else:
 		_hint.text = "[a_tap_places_a_marker]" if touch else "[a_click_places_a_marker]"
-	_foot.vertical = SCALE_WIDTH + SCALE_WORDS + UiStyle.text_width(_hint.text) > left
+	_foot.vertical = SCALE_WIDTH + SCALE_WORDS + UiStyle.text_width(_hint.text) > left - 2 * UiStyle.BAR_GAP
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _foot.vertical else TextServer.AUTOWRAP_OFF
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if _foot.vertical else HORIZONTAL_ALIGNMENT_RIGHT
 	# Alone on its line it runs on under the buttons' column, which ends above it.
-	_foot_room.add_theme_constant_override("margin_right", -BUTTON - GAP if _foot.vertical else 0)
+	_foot_room.add_theme_constant_override("margin_right", -BUTTON - GAP if _foot.vertical else UiStyle.BAR_GAP)
 
 
 ## Opens the window of what the maps show beside its button, or closes it.

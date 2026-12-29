@@ -33,6 +33,7 @@ func _ready() -> void:
 	closes = false
 	build("[privacy_changed]" if again else _name(), 6, WIDTH)
 	_text = Kit.note("", WIDTH - 2 * UiStyle.BAR_GAP - UiStyle.SCROLL_BAR, UiStyle.INK)
+	Kit.text_room(_text)
 	_scroll = Kit.scroll(_text, false)
 	box.add_child(_scroll)
 	_more = Kit.button("[privacy_policy]", _toggle_full, WIDTH, ROW_H)
