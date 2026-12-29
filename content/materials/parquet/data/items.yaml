@@ -1,0 +1,15 @@
+- id: parquet
+  title: "[materials.items.parquet]"
+  weight: 1.0
+  stack: 20
+  place: parquet
+- id: parquet_b
+  title: "[materials.items.parquet]"
+  weight: 1.0
+  stack: 20
+  place: parquet_b
+- id: parquet_c
+  title: "[materials.items.parquet]"
+  weight: 1.0
+  stack: 20
+  place: parquet_c
