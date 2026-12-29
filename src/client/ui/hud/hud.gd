@@ -541,7 +541,6 @@ func _build_touch() -> void:
 	add_child(stick_zone)
 	move_child(stick_zone, sleep.get_index() + 1)
 	action_button = TouchButton.new()
-	action_button.custom_minimum_size = Vector2(88, 88)
 	# Always the same size: words wrap onto more lines inside it (clipped past its edge,
 	# never widening or heightening it); its words come close to its sides, so the
 	# longest one (80 px: «Перевязать») fits whole on a line.
@@ -563,17 +562,13 @@ func _build_touch() -> void:
 	action_button.add_child(lock_mark)
 	add_child(action_button)
 	_jump = TouchButton.new()
-	_jump.text = "[jump]"
 	_jump.icon = UiStyle.icon("up")
 	_jump.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_jump.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	_octagon_look(_jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	_jump.held.connect(func(on: bool) -> void: game.controls.jump_held = on)
 	add_child(_jump)
 	shield_button = TouchButton.new()
-	shield_button.text = "[shield_button]"
 	shield_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shield_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	shield_button.expand_icon = true
 	shield_button.add_theme_constant_override("icon_max_width", 24)
 	_octagon_look(shield_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
@@ -581,10 +576,8 @@ func _build_touch() -> void:
 	shield_button.held.connect(_hold_shield)
 	add_child(shield_button)
 	dash_button = TouchButton.new()
-	dash_button.text = "[dash_button]"
 	dash_button.icon = UiStyle.icon("dash")
 	dash_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dash_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	_octagon_look(dash_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
 	dash_button.visible = false
 	dash_button.held.connect(func(on: bool) -> void:
@@ -595,8 +588,9 @@ func _build_touch() -> void:
 	for b: Button in [_jump, shield_button, dash_button]:
 		for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
 			var box: StyleBox = b.get_theme_stylebox(state)
-			box.content_margin_left = 2
-			box.content_margin_right = 2
+			# (A picture of 24 pixels fits a button a cell low, HudLayout._place_buttons.)
+			box.content_margin_top = 6 if state.contains("pressed") else 4
+			box.content_margin_bottom = 4 if state.contains("pressed") else 6
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
@@ -959,10 +953,10 @@ func _show_shield() -> void:
 ## The dash's button comes and goes so too, where the setting asks for it (Dash.offered).
 func _show_dash() -> void:
 	var dash = game.controls.dash if game.controls != null else null
-	var on: bool = touch and dash != null and dash.offered() and not game.build.on and not game.farm.on
+	# (In a duel its place in the block of buttons is always filled, whatever the setting.)
+	var on: bool = touch and dash != null and (dash.offered() or dueling) and not game.build.on and not game.farm.on
 	if on != dash_button.visible:
 		dash_button.visible = on
-		_place()
 
 
 ## Shows the game's state on the HUD, every frame (Main); the slow part every
@@ -986,12 +980,10 @@ func update_state(all := false) -> void:
 		_update_hands()
 	sleep.update(get_process_delta_time())
 	# The jump button of a swimmer dives and comes up (Controls.dive).
-	var word := "[jump]"
-	if game.player != null and game.player.swimming():
-		word = "[come_up]" if game.player.diving() else "[dive]"
-	if _jump.text != word:
-		_jump.text = word
-		_jump.icon = UiStyle.icon("down" if word == "[dive]" else "up")
+	var dives: bool = game.player != null and game.player.swimming() and not game.player.diving()
+	if _jump_dives != dives:
+		_jump_dives = dives
+		_jump.icon = UiStyle.icon("down" if dives else "up")
 	_show_shield()
 	_show_dash()
 	# The map turns with the camera smoothly, every frame.

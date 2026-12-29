@@ -104,6 +104,20 @@ func _fought(who, way: Vector2, past := 0.0):
 	return fights.in_front(who, foes, way, fights.STRIKE_REACH + past)
 
 
+## Whether `who` is in a duel (Duels), its countdown counted.
+func in_duel(who) -> bool:
+	return fights != null and fights.duels != null and fights.duels.in_duel(owner_id(who))
+
+
+## The action button of a duellist (the user's pick 2026-12-29): a blow at the one before them, else at the air, and no other
+## work of the hand (no grass cut, no hole dug, nothing taken), however far the other stands.
+func duel_blow(who) -> Dictionary:
+	var done := swing_air(who, Vector3.INF)
+	# A blow held on that met nobody is over too.
+	blow_share(who, who.tool())
+	return done
+
+
 ## A press with a working tool in a fight whose foe stands only a little out of reach (MISS_BY): a swing at the air that
 ## missed them, not a hole dug before the feet. {} for none there.
 func miss_with_tool(who) -> Dictionary:
