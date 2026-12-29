@@ -1,5 +1,5 @@
 extends "res://src/shared/game/hands/actions_leister.gd"
-## Fishing with a cast net (backlog 2ад line 8, decision 409; the user's picks 2026-12-30): the action button with one (a tool
+## Fishing with a cast net (backlog 2ад line 8, decision 409; the user's picks 2026-12-29): the action button with one (a tool
 ## of class `cast_net`) in the hand, or a tap on the water with it, throws it onto the water within its `range`: where it was
 ## tapped, else over the shoal ahead that has the most fish under it (_shoal). It is a circle `net_wide` cells across. As it
 ## falls (NetCast.FALLS) each fish under it stays in it by net_chance, which the skill of Fishing raises, the rest and those
@@ -20,8 +20,9 @@ const NET_WANDER := 1.5
 ## Seconds of the swing that throws it, and of the hands from the throw till the next.
 const NET_SWING := 0.9
 const NET_TAKES := NetCast.LIFTED + 0.3
-## How far behind its middle the fish lie as it is drawn (world units), and how near to it they are pressed.
-const NET_BEHIND := 0.35
+## How far behind its middle the fish lie as it is drawn (world units), and how much nearer than its rim comes in they are pressed to it.
+const NET_BEHIND := 0.45
+const NET_PRESSES := 0.5
 
 
 class Cast:
@@ -200,7 +201,7 @@ static func _draw_fish(who, c: Cast) -> void:
 	var way := Vector2(c.at.x - who.position.x, c.at.z - who.position.z).normalized() * NET_BEHIND * back
 	for f: Array in c.fish:
 		var a = f[0]
-		var to: Vector2 = Vector2(mid.x, mid.z) + (f[1] as Vector2) * NetCast.open(minf(c.time, NetCast.DRAWN)) + way
+		var to: Vector2 = Vector2(mid.x, mid.z) + (f[1] as Vector2) * NetCast.open(minf(c.time, NetCast.DRAWN)) * lerpf(1.0, NET_PRESSES, back) + way
 		a.bait = Vector3(to.x, a.pos.y, to.y)
 		if back > 0.0:
 			a.pos.x = to.x

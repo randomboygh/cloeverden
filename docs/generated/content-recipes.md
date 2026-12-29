@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 372 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 375 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -190,6 +190,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Rowing boat `tools:boat` | Rowing boat ×1 | Planks ×15, Tar ×2 | Workbench | — | 20 s | Craftsmanship 7 | 9 | 3. Pottery and early metalworking | — |
 | Drip barrel `tools:drip_barrel` | Drip barrel ×1 | Planks ×6, Cord ×2, Tar ×1 | Workbench | — | 10 s | Farm 3 | 9 | 3. Pottery and early metalworking | — |
 | Fire arrows `tools:fire_arrow` | Fire arrow ×6 | Arrow ×6, Cloth ×1, Tar ×1 | Workbench | — | 4 s | — | 9 | 3. Pottery and early metalworking | — |
+| Small fishing net `tools:small_fishing_net` | Small fishing net ×1 | Cord ×8, Stone ×2 | hands | — | 10 s | Fishing 5 | 2 | 1. Primitive tools | — |
+| Fishing net `tools:fishing_net` | Fishing net ×1 | Cord ×10, Cloth ×2, Stone ×3 | hands | — | 14 s | Fishing 7 | 7 | 2. Wood, bone and leather | — |
+| Big fishing net `tools:big_fishing_net` | Big fishing net ×1 | Cord ×16, Tar ×3, Stone ×5 | hands | — | 20 s | Fishing 9 | 9 | 3. Pottery and early metalworking | — |
 | Kite `tools:kite` | Kite ×1 | Branch ×2, Cloth ×2, Cord ×3 | Workbench | — | 8 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Lantern `tools:lantern` | Lantern ×1 | Glass ×2, Copper ingot ×1, Tar ×1 | Workbench | — | 8 s | Craftsmanship 4 | 9 | 3. Pottery and early metalworking | — |
 | Leather bag `tools:leather_bag` | Leather bag ×1 | Leather ×3, Cord ×2 | hands | bone needle (wear 2) | 10 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |

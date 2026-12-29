@@ -152,7 +152,7 @@ Building: 1 the feeder, the waterer and the haystack, boardwalk, big doors, the 
 Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the spruce wreath (winter), the vase with a bouquet, 2 the grass cape,
 bast shoes and the spruce garland (winter), 3 the vase and flower frame, 5 the wicker armchair, 7 the folding screen.
 Chopping: 1 the log wall, the raft and charcoal, 3 tar, 5 the three parquets. Digging: 1 cut stone, cut basalt and slate, 2 the well, 3 stone furniture, 4 the sundial.
-Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse.
+Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap, 5 the small cast net, 7 the middle one, 9 the big one; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse.
 A station opens together with its first recipe, so that whoever builds it can use it at once (decision 247): a new
 station gets the skill and the level of that recipe (as the loom, the kiln, the potter's wheel, the smokehouse, the
 bloomery and the anvil have), and a recipe never a lower level of the same skill than its station. The content graph

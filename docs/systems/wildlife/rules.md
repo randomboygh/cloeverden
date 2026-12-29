@@ -377,3 +377,20 @@ in after it): the one nearest the spot tapped, else the nearest ahead (`Fishing.
   the reach before it looks at the water there (`_thrust_water`, `security_test.gd`).
 - The request is the action button's own (`DIG` at a spot, `FRONT` ahead), its reply says `at` (where the points come down), `fish` and
   `caught`, and the client splashes by them ([client.md](client.md)). Test `tests/unit/hands/leister_test.gd`.
+
+## A cast net
+
+`actions_net.gd` (a part of the actions between the leister's and the pond's), a tool of class `cast_net` (`content/tools/fishing_net`: three, 3, 4
+and 5 cells wide, opened by Fishing 5, 7 and 9): the action button, or a tap on the water, throws it from a bank or a boat onto open water within the
+tool's `range` (`throw_net`): where it was tapped, a farther tap at the range's end, else over the fish ahead with the most others round it (`_shoal`),
+with none in sight as far out as the water goes. Not on ice.
+- **Its times** are `NetCast`'s (`net_cast.gd`), shared by the server and the picture: it falls at `FALLS`, sinks till `SUNK`, is drawn in by `PULLS`
+  pulls till `DRAWN`, back in the hand at `LIFTED`; the hands are busy till then (`NET_TAKES`), one net at a time. `step_casts` runs each tick.
+- **What it takes**: only the fish that swim there, no bait. As it falls each under it stays by `net_chance`, 0.3 with no skill to 0.9
+  with all of it (0.6 at Fishing 5); the rest and those within `NET_SCARES` of its rim flee. One on a hook or in another's net is left.
+  Those in it go where it goes (`_draw_fish`), and into the bag at `DRAWN` (`Fishing.land`), each a fish caught.
+- **No trophies**: these are a rod's and a leister's (the user's pick 2026-12-29); a net's heaviest fish is weighed just under one.
+- **Let go** (`let_net_go`): one who goes `NET_WANDER` from where they threw it, puts it away, sleeps, dies or leaves loses what is in it;
+  the fish swim off, and so do those the bag has no room for.
+- A throw costs a swing's stamina, wears the net by one when it is back and gives Fishing the points of its time and of each fish.
+- `who.line` is its place while it is out, so the others see it with no field of its own in the protocol. Test `tests/unit/hands/cast_net_test.gd`.
