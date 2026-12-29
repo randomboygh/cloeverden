@@ -424,6 +424,7 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 	if v.is_inside_tree():
 		if not flat:
 			v.global_position = at
+			v.bus = sound.echo_bus("Sounds")
 		v.play()
 	return [v, volume]
 
