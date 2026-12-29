@@ -5,7 +5,9 @@ extends MultiMeshInstance3D
 ## where a point inside a crown comes down to along the light, laid out a few trees a frame. Drawn by eclipse_suns.gdshader,
 ## which leaves out what of them lies outside the drawn shadow.
 
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const EclipseSunsShader := preload("res://shaders/eclipse_suns.gdshader")
 
@@ -24,6 +26,20 @@ const WORK_US := 500
 ## Laid out anew as the player has moved so far (world units), or the light has turned so much (1 - the dot of its ways).
 const MOVED := 4.0
 const TURNED := 0.0008
+## How far past the picture's edges a tree is looked for (its crown's light reaches into it from there), and the farthest
+## from the player, in world units.
+const REACH := 12.0
+const FARTHEST := 40.0
+## The farthest the light goes from a crown, in world units, when it meets no ground (out over a cliff).
+const LONGEST := 48.0
+## The step it is looked along at high over the ground (_length), in world units.
+const COARSE := 3.0
+## Levels a crown is looked for above the foot of its trunk.
+const CROWN_LEVELS := 24
+## Columns from the trunk a crown is looked for at the middle of its height.
+const CROWN_REACH := 8
+## Crowns remembered before the memory is cleared.
+const MAX_CROWNS := 4096
 
 var rays
 var _mat: ShaderMaterial
@@ -33,6 +49,8 @@ var _trees := []
 var _data := PackedFloat32Array()
 ## The squares of APART units with a sun in them: where it lies.
 var _taken := {}
+## The crowns found: {column: Vector3(foot, top, radius) in world units}.
+var _crowns := {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -72,7 +90,7 @@ func update(eclipse: float, passing := false) -> void:
 	if p.distance_to(_at) > MOVED or down.dot(_way) < 1.0 - TURNED:
 		_at = p
 		_way = down
-		_trees = rays._trees_near(p, rays._near(p))
+		_trees = _trees_near(p)
 		_trees.reverse()
 		_data = PackedFloat32Array()
 		_taken = {}
@@ -98,7 +116,7 @@ static func shadow_way(to_sun: Vector3) -> Vector3:
 ## Lays the suns under the tree with its trunk in column `col`: the same every time.
 func _lay_under(col: Vector2i) -> void:
 	var w = rays.game.world
-	var crown: Vector3 = rays._crown(w, col)
+	var crown := _crown(w, col)
 	if crown.x <= -INF:
 		return
 	var rings: PackedFloat32Array = TreeVolumes.crown_rings(w, col)
@@ -114,16 +132,16 @@ func _lay_under(col: Vector2i) -> void:
 		var reach := crown.z
 		if not rings.is_empty():
 			height = rings[0] + (rings.size() - 2) * rings[1] * up
-			reach = rays._ring_reach(rings, height)
+			reach = _ring_reach(rings, height)
 		if reach <= 0.0:
 			continue
 		var top := Vector3(mid.x + cos(a) * share * reach, crown.x + height, mid.y + sin(a) * share * reach)
-		var length: float = rays._length(w, top, crown.x, _way)
+		var length := _length(w, top, crown.x, _way)
 		var foot: Vector3 = top + _way * length
 		var square := Vector2i(floori(foot.x / APART), floori(foot.z / APART))
 		if _near_one(square, foot):
 			continue
-		if length < rays.LONGEST and rays._seen(w, foot, 2.0):
+		if length < LONGEST and rays._seen(w, foot, 2.0):
 			_taken[square] = foot
 			rays._put(_data, foot, look)
 
@@ -136,3 +154,97 @@ func _near_one(square: Vector2i, foot: Vector3) -> bool:
 			if other.distance_squared_to(foot) < APART * APART:
 				return true
 	return false
+
+
+## The trunk columns whose suns can show in the picture round a player at `p`, nearest to the player first.
+func _trees_near(p: Vector3) -> Array:
+	var reach := minf(FARTHEST, rays._picture(p).size.length() * 0.5 / minf(PixelView.squash, 1.0) + REACH)
+	var cols := []
+	# Sorted as whole numbers: the distance squared (64ths of a unit) over the index.
+	var keys := PackedInt64Array()
+	var here := Vector2(p.x, p.z)
+	var from := Vector2i(((here - Vector2(reach, reach)) / CELL).floor())
+	var to := Vector2i(((here + Vector2(reach, reach)) / CELL).floor())
+	for kz in range(from.y >> WorldData.SHIFT, (to.y >> WorldData.SHIFT) + 1):
+		for kx in range(from.x >> WorldData.SHIFT, (to.x >> WorldData.SHIFT) + 1):
+			for col: Vector2i in rays.game.world.trees_in(Vector2i(kx, kz)):
+				var d := ((Vector2(col) + Vector2(0.5, 0.5)) * CELL - here).length_squared()
+				if d < reach * reach:
+					keys.append((int(d * 64.0) << 24) | cols.size())
+					cols.append(col)
+	keys.sort()
+	var out := []
+	out.resize(keys.size())
+	for i in keys.size():
+		out[i] = cols[keys[i] & 0xFFFFFF]
+	return out
+
+
+## How far the light from `top` runs along the light (`way`) before it meets the ground (or
+## water), LONGEST at most. Until it comes down near the height of the tree's foot
+## `foot` only a hill can stop it, so it is looked at every COARSE units there and a
+## unit at a time below; then halved down to a 16th of a unit, so the sun lies on
+## the ground. (A unit at a time all the way was 20-40 looks at the ground each, up
+## to a millisecond a tree on a PC: a phone's frame of 5-11 ms, 2026-11-15.)
+func _length(w, top: Vector3, foot: float, way: Vector3) -> float:
+	var drop := -way.y
+	var level := (top.y - foot) / drop if drop > 0.01 else LONGEST
+	var above := 0.0
+	var length := 1.0
+	while not _under(w, top + way * length):
+		above = length
+		length += COARSE if length + COARSE < level - 1.0 else 1.0
+		if length >= LONGEST:
+			return LONGEST
+	while length - above > 1.0 / 16.0:
+		var half := (above + length) * 0.5
+		if _under(w, top + way * half):
+			length = half
+		else:
+			above = half
+	return length
+
+
+## World point `p` is under the ground (or the water's top).
+func _under(w, p: Vector3) -> bool:
+	var ground: float = rays._ground(w, Vector2(p.x, p.z))
+	return ground <= -INF or p.y <= ground
+
+
+## The crown of the tree with its trunk in column `col`: Vector3(the foot of the trunk,
+## the top of the crown, how far it reaches from the trunk) in world units, x -INF
+## when no trunk is there; looked for once.
+func _crown(w, col: Vector2i) -> Vector3:
+	if _crowns.has(col):
+		return _crowns[col]
+	if _crowns.size() > MAX_CROWNS:
+		_crowns.clear()
+	var found := Vector3(-INF, 0.0, 0.0)
+	# The column's top is the trunk's (crowns are left out): down it to the foot.
+	var base := floori(w.ground_height(col.x + 0.5, col.y + 0.5))
+	if w.get_cell(col.x, base - 1, col.y) != Mat.LOG:
+		base = -1
+	while base > 0 and w.get_cell(col.x, base - 1, col.y) == Mat.LOG:
+		base -= 1
+	if base >= 0:
+		var top := base
+		while top < base + CROWN_LEVELS and w.get_cell(col.x, top, col.y) != Mat.AIR:
+			top += 1
+		var middle := (base + top) / 2
+		var reach := 1
+		for d in range(1, CROWN_REACH):
+			if w.get_cell(col.x + d, middle, col.y) == Mat.AIR and w.get_cell(col.x - d, middle, col.y) == Mat.AIR \
+					and w.get_cell(col.x, middle, col.y + d) == Mat.AIR and w.get_cell(col.x, middle, col.y - d) == Mat.AIR:
+				break
+			reach = d + 1
+		found = Vector3(base * CELL, top * CELL, reach * CELL)
+	_crowns[col] = found
+	return found
+
+
+
+## How far crown rings `rings` (TreeVolumes.crown_rings) reach from the trunk `height` over the foot: 0 above and
+## under the crown.
+static func _ring_reach(rings: PackedFloat32Array, height: float) -> float:
+	var i := floori((height - rings[0]) / rings[1])
+	return rings[i + 2] if i >= 0 and i < rings.size() - 2 else 0.0

@@ -89,10 +89,10 @@ const HEADS_BACK := 0.8
 const RAYS_BRIGHTNESS := 1.0
 ## Clouds (0..1) under which the sun's rays show at full, and over which none.
 const RAYS_CLEAR := Vector2(0.25, 0.45)
-## The sun's heights in degrees (it climbs from 14 at sunrise to 55 at noon) over
-## which its rays fade in, are at full, and fade out: a higher sun drops them straight
-## down under their own crowns, which hide them, a lower one lays them along the ground.
-const RAYS_SUN := Vector4(20.0, 26.0, 42.0, 48.0)
+## The sun's heights in degrees (it climbs from 14 at sunrise to 55 at a summer's noon, from 11 to 28 in winter) over
+## which its rays fade in, are at full, and fade out: the light slants through a wood in the morning and before the
+## evening, and all a winter's day.
+const RAYS_SUN := Vector4(9.0, 15.0, 46.0, 56.0)
 ## The light round the player with a torch in hand, and without one: a faint glow
 ## that reaches GLOW_RANGE world units, enough to see the cells beside them.
 const TORCH_ENERGY := 1.3
