@@ -671,6 +671,16 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
 | Sour carrot | 10 | 1 | 0 | 0.20 | 120.0 | 6.0 | 50 |
 | Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
+| Compote | 10 | 0 | 15 | 0.40 | 2.0 | 6.0 | 25 |
+| Egg soup | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Fisherman's soup | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Milk soup | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Solyanka | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Mushroom soup | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Strange brew | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Porridge | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Pot roast | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
+| Garden soup | 10 | 0 | 8 | 0.40 | 2.0 | 6.0 | 25 |
 | Pastila | 9 | 1 | 0 | 0.05 | never | 6.7 | 180 |
 | Porcini | 9 | 0 | 0 | 0.08 | 3.0 | 6.7 | 113 |
 | Sauerkraut | 9 | 1 | 3 | 0.20 | 120.0 | 6.7 | 45 |

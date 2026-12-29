@@ -38,6 +38,10 @@ const LATE := 0.25
 ## The id of the melody listened to in the editor; a sheet of notes' tune heard by a band
 ## (`listen_band`) takes the ids from it down, a track each.
 const LISTEN := -1
+## A dance's frame takes a half beat: as many of the melody's steps, or such a part of one, as come between these (seconds),
+## so that neither a quick melody's dance is a blur nor a slow one's stands still.
+const DANCE_LEAST := 0.2
+const DANCE_MOST := 0.45
 
 ## The melodies heard or the one listened to started or stopped.
 signal changed
@@ -294,6 +298,32 @@ func step_of(id: int) -> int:
 	return clampi(floori((_time - float(s.start)) / float(s.melody.beat)), 0, int(s.melody.steps) - 1)
 
 
+## The beats gone of the melody played nearest to `at` (within Music.HEARD), for those dancing there; -1 with none played.
+## Counted from the melody's start on the server's clock: every device shows every dancer on the same step.
+func dance_beat(at: Vector3) -> float:
+	var best := {}
+	var best_d := FARTHEST
+	for id: int in shows:
+		if id <= LISTEN:
+			continue
+		var d := _where(id).distance_to(at)
+		if d <= best_d:
+			best_d = d
+			best = shows[id]
+	if best.is_empty():
+		return -1.0
+	return maxf(0.0, ServerTime.now() - float(best.start)) / half_beat(float(best.melody.beat)) * 0.5
+
+
+## The seconds a dance's frame takes to a melody whose step is `step` seconds.
+static func half_beat(step: float) -> float:
+	while step < DANCE_LEAST:
+		step *= 2.0
+	while step > DANCE_MOST:
+		step *= 0.5
+	return step
+
+
 ## Asks the server's clock when due (ServerTime); every frame, the sound locked or not.
 func time_server() -> void:
 	clock.update(game.net if game.host == null else null)
@@ -364,6 +394,8 @@ func _pose_own() -> void:
 	var p = game.player
 	if p == null or flat:
 		return
+	if p.gesture != "":
+		p.dance_beat = dance_beat(p.position)
 	var item := ""
 	var me: int = game.link.my_id(0)
 	if shows.has(me):

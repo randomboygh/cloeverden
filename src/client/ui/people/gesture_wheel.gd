@@ -1,7 +1,8 @@
 extends Control
 ## The wheel of gestures (decision 183, Gestures.LIST): a round button for each gesture
 ## on a circle in the middle of the screen, its icon and its words under it, its number
-## for the keys 1–8 (the ninth, the whistle, has a key of its own that needs no wheel). A tap
+## for the keys 1–8 (then 9 and 0; the ninth, the whistle, has a key of its own that needs no wheel). The last, «Танец»
+## (Gestures.DANCE), opens a smaller wheel of the dances (Gestures.DANCES) in its place. A tap
 ## or a key says `chosen` with its name and closes the wheel; a
 ## tap beside the buttons, Escape or the wheel's own key (C) close it. It covers the whole
 ## screen, so a tap on it does not reach the world, but shades only a disc under the
@@ -15,7 +16,9 @@ const Gestures := preload("res://src/shared/game/people/gestures.gd")
 ## The buttons' size and how far from the middle they stand, in interface pixels; the
 ## circle shrinks on a narrow screen.
 const BUTTON := 44
-const RADIUS := 84
+const RADIUS := 92
+const RADIUS_FEW := 56
+const FEW := 5
 const BACKDROP := Color(0.03, 0.03, 0.04, 0.5)
 ## How far the shaded disc reaches past the buttons' centres: half a button and a line of words.
 const SHADE_PAST := BUTTON / 2 + 14
@@ -29,6 +32,8 @@ signal chosen(name: String)
 signal closed
 
 var game
+## The gestures shown now.
+var list: Array = Gestures.LIST + [Gestures.DANCE]
 var _buttons: Array[Button] = []
 var _labels: Array[Label] = []
 ## The buttons' icons, each pixel of them a whole number of the screen's (_size_pics).
@@ -53,8 +58,30 @@ func _init(g) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for i in Gestures.LIST.size():
-		var g: Dictionary = Gestures.LIST[i]
+	_fill()
+	get_parent().resized.connect(_fit)
+	_fit()
+
+
+## Shows gestures `of` in place of those shown.
+func open_list(of: Array) -> void:
+	list = of
+	for c: Control in _buttons + _labels:
+		remove_child(c)
+		c.queue_free()
+	_buttons.clear()
+	_labels.clear()
+	_pics.clear()
+	_drawn.clear()
+	_pic_px = 0
+	_fill()
+	_fit()
+
+
+## The buttons of `list` and their words.
+func _fill() -> void:
+	for i in list.size():
+		var g: Dictionary = list[i]
 		var b := Button.new()
 		var pic := TextureRect.new()
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,8 +111,6 @@ func _ready() -> void:
 		_labels.append(l)
 		b.mouse_entered.connect(l.add_theme_color_override.bind("font_color", UiStyle.ACCENT))
 		b.mouse_exited.connect(l.add_theme_color_override.bind("font_color", UiStyle.INK))
-	get_parent().resized.connect(_fit)
-	_fit()
 
 
 ## The icons about twice as large as the interface's pixels, but each of their pixels
@@ -101,7 +126,7 @@ func _size_pics() -> void:
 	for i in _pics.size():
 		var pic := _pics[i]
 		if px != _pic_px:
-			var img := UiStyle.image_of(UiStyle.icon("g_" + Gestures.LIST[i].name))
+			var img := UiStyle.image_of(UiStyle.icon("g_" + str(list[i].name)))
 			img.resize(img.get_width() * px, img.get_height() * px, Image.INTERPOLATE_NEAREST)
 			pic.texture = ImageTexture.create_from_image(img)
 			# As a Rect2: a list of them takes no Rect2i, and the icon would stand off the middle.
@@ -114,8 +139,11 @@ func _size_pics() -> void:
 	_pic_px = px
 
 
-## Makes gesture `name` and closes the wheel.
+## Makes gesture `name` and closes the wheel; «Танец» shows the dances instead.
 func choose(name: String) -> void:
+	if name == Gestures.DANCE.name:
+		open_list(Gestures.DANCES)
+		return
 	chosen.emit(name)
 	close()
 
@@ -137,9 +165,11 @@ func _input(event: InputEvent) -> void:
 		return
 	# The hotbar's keys pick a gesture (Keys), Esc or the gestures' key closes the wheel.
 	var k := Keys.slot_of(event)
-	if k >= 0 and k < Gestures.LIST.size():
+	if k < 0 and event.physical_keycode in [KEY_9, KEY_0]:
+		k = 8 if event.physical_keycode == KEY_9 else 9
+	if k >= 0 and k < list.size():
 		get_viewport().set_input_as_handled()
-		choose(Gestures.LIST[k].name)
+		choose(list[k].name)
 	elif event.physical_keycode == KEY_ESCAPE or Keys.hit(event, "gestures"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -152,7 +182,7 @@ func _fit() -> void:
 	position = Vector2.ZERO
 	size = screen
 	var mid := (screen * 0.5).floor()
-	var r := minf(RADIUS, minf(screen.x, screen.y) * 0.5 - BUTTON)
+	var r := minf(RADIUS if list.size() > FEW else RADIUS_FEW, minf(screen.x, screen.y) * 0.5 - BUTTON)
 	_mid = mid
 	_shade = r + SHADE_PAST
 	_fit_disc()

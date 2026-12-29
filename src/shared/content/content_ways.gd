@@ -59,6 +59,8 @@ const LINKS := {
 	"cards.ways.biome": "picture", "cards.ways.creature": "picture", "cards.ways.item": "picture",
 	"cards.ways.tree": "picture", "cards.ways.plant": "picture", "cards.ways.phenomenon": "picture", "cards.ways.blueprint": "picture",
 	"skills.item": "picture",
+	# What a pot takes and makes is told by `pot_dish` (its `way`).
+	"items.pot": "use", "items.pot_has": "use", "items.pot_at": "use", "items.pot_water": "use",
 }
 ## The links by which a record uses an item (see uses).
 const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
@@ -70,7 +72,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "milk": "milked from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "bring": "brought by", "root": "rooted up by", "tap": "tapped from", "leave": "left by", "hatch": "the young of", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "ripen": "ripened from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "bury": "got by burying", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
-	"pan": "washed out of a river with"}
+	"pan": "washed out of a river with", "cook": "cooked out of anything with"}
 
 ## How many records of a kind one part of the making goes over (_ref_ways).
 const PART := 250

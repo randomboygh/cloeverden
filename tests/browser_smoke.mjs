@@ -580,8 +580,14 @@ if (runs('upright')) {
     await page.setViewportSize({ width: 390, height: 480 });
     await page.waitForTimeout(800);
     await page.touchscreen.tap(4, 4);
+    // The game lets the field go with a frame of its own, and a slow runner's frames take most of a second each.
     await page.waitForTimeout(500);
     k = await keys();
+    for (let i = 0; k.act === 'INPUT' && i < 40; i++) {
+      await page.waitForTimeout(250);
+      const next = await keys();
+      k = { ...next, foci: `${k.foci} ${next.foci}` };
+    }
     if (!k.up) errors.push(`upright: the page made lower is not taken for the keyboard up: ${JSON.stringify(k)}`);
     if (k.foci.includes('canvas')) errors.push(`upright: a touch with the keyboard up took the focus from its input: ${JSON.stringify(k)}`);
     if (k.act === 'INPUT') errors.push(`upright: a finger lifted off the field did not let it go: ${JSON.stringify(k)}`);

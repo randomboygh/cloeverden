@@ -571,6 +571,7 @@ func _test_requests() -> void:
 	_test_requests_far_plan()
 	_test_requests_spread()
 	_test_requests_station()
+	_test_requests_pot()
 	_test_requests_free_items()
 	_test_requests_far_raft()
 	_test_requests_signs()
@@ -762,6 +763,36 @@ func _test_requests_station() -> void:
 	a.inventory.from_dict(kept)
 	a.skills.from_dict(skills)
 	for e: Dictionary in [kiln, far]:
+		placed._remove(e)
+
+
+## A pot of whatever there is (Protocol.POT_COOK): a cell and ids anyone may send.
+func _test_requests_pot() -> void:
+	var meat := "animals:raw_meat"
+	var cell := Vector3i(10, 2, 10)
+	var placed = p[0].placed
+	var fire: Dictionary = placed.put("core:campfire", cell, {"fuel": 500.0})
+	var far: Dictionary = placed.put("core:campfire", Vector3i(60, 2, 60), {"fuel": 500.0})
+	var kept: Dictionary = a.inventory.to_dict()
+	var skills: Dictionary = a.skills.to_dict()
+	a.inventory.slots.fill(null)
+	for of: Array in [["tools:pot", 1], ["tools:waterskin_full", 2], [meat, 5], ["resources:stone", 5]]:
+		a.inventory.add(of[0], of[1])
+	var was := str(a.inventory.to_dict())
+	var refused := true
+	for args: Array in [[], [cell], [cell, meat], [cell, []], [cell, [meat, meat, meat, meat, meat]], [cell, [1]], [cell, [null]], [cell, [[meat]]],
+			[cell, ["resources:stone"]], [cell, [meat, "x"]], [cell, ["tools:pot_roast#" + meat]], [cell, [meat], 1], [Vector3(cell), [meat]],
+			[null, [meat]], [0, [meat]], [Vector3i(60, 2, 60), [meat]], [Vector3i(1 << 30, 0, 0), [meat]]]:
+		refused = refused and req._rule(Protocol.POT_COOK, args) == null
+	_check(refused, "a pot of no products, of too many or over no fire within reach is refused")
+	_check(req._rule(Protocol.POT_COOK, [cell, [meat]]) == false, "so is one the player's skill does not open")
+	a.skills.points["core:cooking"] = 1.0e6
+	_check(req._rule(Protocol.POT_COOK, [cell, [meat, "plants:potato"]]) == false and str(a.inventory.to_dict()) == was
+		and fire.items.is_empty() and far.items.is_empty(), "and one of things the player has not; nothing is taken")
+	_check(req._rule(Protocol.POT_COOK, [cell, [meat]]) == true and a.inventory.count(meat) == 4 and fire.items.works.size() == 1, "a fair one is cooked")
+	a.inventory.from_dict(kept)
+	a.skills.from_dict(skills)
+	for e: Dictionary in [fire, far]:
 		placed._remove(e)
 
 
@@ -1177,6 +1208,13 @@ func _test_requests_gesture() -> void:
 	_check(Gestures.now_of(a, now + 1000.0) == "sit", "one sits until they move")
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
+	for d: Dictionary in Gestures.DANCES:
+		a.is_moving = false
+		_check(req._rule(Protocol.GESTURE, [d.name]) == true and Gestures.now_of(a, now + 1000.0) == d.name and Gestures.dancing(a, now),
+			"%s is danced until they move" % d.name)
+	a.is_moving = true
+	_check(not Gestures.dancing(a, now) and a.gesture == "", "moving ends a dance")
+	_check(req._rule(Protocol.GESTURE, ["dance"]) == false and a.gesture == "", "the wheel's button of the dances is no gesture itself")
 	# A thought (Gestures.THINK): the walk by itself looks for its way, seen by those near as any gesture.
 	_check(req._rule(Protocol.GESTURE, ["think"]) == true and Gestures.now_of(a, now) == "think", "a thought goes on while the body walks")
 	var over: float = a.gesture_until

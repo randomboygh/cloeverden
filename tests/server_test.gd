@@ -694,6 +694,7 @@ func _run_game_joins() -> void:
 		_check(await _until(flies), "and flies into the sea from there")
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
+		await _run_dance()
 		await _run_thought()
 		await _run_name_at_tilts()
 		await _run_dark(aside)
@@ -742,6 +743,29 @@ func _run_game_joins() -> void:
 		await _run_bag_order()
 		await _told_in_full()
 		await _reload_reaches(main)
+
+
+## Боря and the game's own player dance to one melody: on the game's screen both are on the same frame of it; stopped,
+## he stands again.
+func _run_dance() -> void:
+	var his = main.others.people[2].figure
+	var asked = borya.socket.net.request(Protocol.GESTURE, ["dance_squat"])
+	main.hud.make_gesture("dance_squat")
+	_check(await _until(func() -> bool: return his.anim == "dance_squat" and main.player.anim == "dance_squat" and his.sheet.dances_made)
+		and asked.value == true, "another player's dance is seen, and one's own (%s, %s)" % [his.anim, main.player.anim])
+	_check(his.dance_beat < 0.0, "with no melody at their own pace")
+	main.instruments.heard(2, "tools:lyre", {"title": "", "beat": 0.25, "steps": 400, "tracks": {"main": [[0, 0, 1]]}}, "main", 0.0)
+	_check(await _until(func() -> bool: return his.dance_beat > 0.0 and main.player.dance_beat > 0.0), "a melody gives them its beat")
+	var apart := 0
+	for i in 20:
+		await process_frame
+		if absf(his.anim_time - main.player.anim_time) > 0.2:
+			apart += 1
+	_check(apart == 0, "both dance in step: %d frames of 20 apart" % apart)
+	main.instruments.stopped(2)
+	borya.socket.net.request(Protocol.GESTURE, [""])
+	main.hud.make_gesture("")
+	_check(await _until(func() -> bool: return his.gesture == "" and his.anim == "idle"), "the dance over, he stands")
 
 
 ## The walk by itself of Боря's game looks for its way (Gestures.THINK): on the game's screen a cloud comes over him and goes,

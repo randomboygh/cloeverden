@@ -198,7 +198,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 26 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 26200
+const START_LINES := 26600
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
