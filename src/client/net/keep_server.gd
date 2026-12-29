@@ -109,4 +109,4 @@ func _tell(when: String) -> void:
 	var s := (Time.get_ticks_msec() - _gone_at) / 1000.0
 	var tunnel: Dictionary = _kept.tunnel.told() if is_instance_valid(_kept) and _kept.tunnel != null else {}
 	Journal.info("server", "%s: %d s, %d steps (%.1f a second), longest wait %d ms, battery %s, tunnel %s, addresses %d, %s" % [when, s, _steps, _steps / maxf(s, 0.1),
-		_gap, str(_service.battery(_activity)), tunnel.get("state", "none"), int(tunnel.get("links", 0)), _service.failed() if str(_service.failed()) != "" else "service up"], true)
+		_gap, str(_service.battery(_activity)), tunnel.get("state", "none"), int(tunnel.get("links", 0)), _service.failed() if str(_service.failed()) != "" else "service up"])
