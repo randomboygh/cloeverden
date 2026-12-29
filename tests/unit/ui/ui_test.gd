@@ -100,6 +100,7 @@ func run() -> void:
 	_test_cave_share()
 	_test_dots()
 	_test_throbber()
+	_test_first_frames()
 	_test_news_marks()
 	_test_main_options()
 	_test_tips()
@@ -1405,6 +1406,18 @@ func _test_dots() -> void:
 			"the dot of %s is round and in its colour" % reason)
 	NewsMarks.all_shown = false
 	NewsMarks.marks = marks_were
+
+
+## The loading screen lets the world be seen once its frames are even, on a slow phone too, and not over a stop.
+func _test_first_frames() -> void:
+	var menu: GDScript = load("res://src/client/ui/menu/menu_loading.gd")
+	var slow := PackedFloat32Array([0.062, 0.058, 0.066, 0.098, 0.052, 0.06, 0.064, 0.058, 0.07, 0.061, 0.059, 0.066])
+	_check(menu.even(slow), "a slow phone's even frames are calm")
+	_check(not menu.even(slow.slice(1)), "so many of them are waited for")
+	slow[5] = 0.14
+	_check(not menu.even(slow), "a stop among them is waited out")
+	slow.fill(0.2)
+	_check(not menu.even(slow), "and frames so long are still the shaders' or the world's building")
 
 
 ## The throbber (kit.md «Dots»): in the red dot's place on a door while what is behind it is still asked for, over the

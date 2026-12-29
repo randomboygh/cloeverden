@@ -30,8 +30,11 @@ const PHASE_HOLD := 1.2
 const STRIP_PAD := 5
 ## After the world is ready the menu waits for the frames to settle before the world
 ## shows: no shaders being built ahead (see ShaderWarmup) and CALM_FRAMES frames in a
-## row under CALM_FRAME seconds, SETTLE_MAX seconds at most.
+## row under CALM_FRAME seconds, or on a slow device as even as its frames are (even), SETTLE_MAX seconds at most.
 const CALM_FRAME := 0.05
+## A slow device's frames are even with none over so many times the middle one, nor over so many seconds.
+const EVEN_NEAR := 2.0
+const EVEN_MOST := 0.15
 const CALM_FRAMES := 12
 const SETTLE_MAX := 5.0
 ## The parts of the loading in order (the rest of the game's scripts, asked for in the menu's own scene, start.gd;
@@ -67,6 +70,8 @@ var _phase_clock := 0.0
 ## fades, the menu goes in.
 var settled := false
 var _calm := 0
+## The last CALM_FRAMES of the first frames, seconds.
+var _last_frames := PackedFloat32Array()
 ## When the world was ready and its shaders built (msec of the clock, -1 before): SETTLE_MAX goes by real
 ## time, not by the frames' delta, which the engine caps at 8 physics steps a frame
 ## (a slow device's second-long frames would stretch it to minutes).
@@ -385,6 +390,16 @@ func cancel_loading() -> void:
 	game.cancel_loading()
 
 
+## Whether the frames `last` (seconds) are as many as asked for and none stands out: a phone that plays at 15 frames a
+## second has none under CALM_FRAME, and waited SETTLE_MAX at every world (Mali-G76, 2026-12-29).
+static func even(last: PackedFloat32Array) -> bool:
+	if last.size() < CALM_FRAMES:
+		return false
+	var by_length := last.duplicate()
+	by_length.sort()
+	return by_length[-1] < minf(by_length[by_length.size() / 2] * EVEN_NEAR, EVEN_MOST)
+
+
 ## Counts the calm frames once the world is ready (see CALM_FRAMES).
 func _settle() -> void:
 	if settled or not game.ready_to_play or shown_progress >= 0.0:
@@ -398,7 +413,10 @@ func _settle() -> void:
 		_part_at["settle"] = _ready_at
 	var delta := get_process_delta_time()
 	_calm = _calm + 1 if delta < CALM_FRAME else 0
-	settled = _calm >= CALM_FRAMES or Time.get_ticks_msec() - _ready_at >= SETTLE_MAX * 1000.0
+	_last_frames.append(delta)
+	if _last_frames.size() > CALM_FRAMES:
+		_last_frames.remove_at(0)
+	settled = _calm >= CALM_FRAMES or even(_last_frames) or Time.get_ticks_msec() - _ready_at >= SETTLE_MAX * 1000.0
 	if settled:
 		StartTimes.mark("ready")
 
