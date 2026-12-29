@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/board_games/bundle.yaml
+"[tools.board_games.bundle]": "Board games"
+
+# content/tools/board_games/data/items.yaml
+"[tools.items.game_table]": "Game table"
+"[tools.items.game_table.about]": "A table with a board of light and dark squares and its pieces. Two players play chess or draughts at it, others may watch."
+"[tools.items.game_board]": "Game board"
+"[tools.items.game_board.about]": "A board with pieces for chess and draughts, played by two. Hold it and touch a table to lay it there."
+
+# content/tools/board_games/data/recipes.yaml
+"[tools.recipes.game_board]": "Game board"
+"[tools.recipes.game_table]": "Game table"

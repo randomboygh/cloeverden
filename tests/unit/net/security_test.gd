@@ -602,6 +602,7 @@ func _test_requests() -> void:
 	_test_requests_names()
 	_test_requests_carry()
 	_test_requests_thank()
+	_test_requests_board()
 	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
@@ -1721,6 +1722,36 @@ func _test_requests_names() -> void:
 		"naming over and over is spared, and the dead name nothing")
 	req.may_host = may
 	names.here.erase(a)
+
+
+## A board for draughts and chess (BoardGames): every ask of its types, in reach, for the board's own place; a stranger moves nobody's
+## pieces, a move is one the rules allow, its words no longer than a move is.
+func _test_requests_board() -> void:
+	var placed = host.session.placed
+	var at := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(-1, 0, -1)
+	var e: Dictionary = placed.put("tools:game_table", at, {"by": a.id + 1})
+	var key: Vector3i = e.key
+	var kinds := [Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY]
+	for kind: String in kinds:
+		for bad: Array in [[], ["x"], [key], [key, "0"], [key, 0, 5], [key, 0, "chess", "0", 0], [key, 0, "0", "e2e4"], [key, 0, {}]]:
+			_check(req._rule(kind, bad) == null, "%s of another shape is refused: %s" % [kind, bad])
+		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared, and the dead do not play" % kind)
+	var far: Dictionary = placed.put("tools:game_table", at + Vector3i(20, 0, 0), {})
+	_check(req._rule(Protocol.BOARD_BEGIN, [far.key, 0, "chess", 0, 0]) == false, "a board out of the hand's reach is not played at")
+	placed._remove(far)
+	for slot: int in [-1, 1, 1 << 40]:
+		_check(req._rule(Protocol.BOARD_BEGIN, [key, slot, "chess", 0, 0]) == false, "no board at place %d" % slot)
+	_check(req._rule(Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == true, "another's table is played at by anybody")
+	var others: Dictionary = placed.by_key(key).parties[0].merged({"who": [a.id + 1, a.id + 2]}, true)
+	placed.set_party(placed.by_key(key), 0, others)
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == false and req._rule(Protocol.BOARD_SAY, [key, 0, "resign"]) == false
+		and req._rule(Protocol.BOARD_SAY, [key, 0, "close"]) == false and req._rule(Protocol.BOARD_JOIN, [key, 0]) == false,
+		"a stranger does nothing to the game of two others")
+	placed.set_party(placed.by_key(key), 0, others.merged({"who": [a.id, a.id + 2]}, true))
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "x".repeat(41)]) == null and req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e5"]) == false
+		and req._rule(Protocol.BOARD_MOVE, [key, 0, -1, "e2e4"]) == false, "nor does the player what the rules do not allow")
+	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == true, "a move of theirs is made")
+	placed._remove(placed.by_key(key))
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number
