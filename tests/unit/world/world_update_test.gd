@@ -1,7 +1,7 @@
 extends "res://tests/unit/test_case.gd"
 ## An old world updated to the land of now (WorldUpdate): what the player has made and set down stays with the land round it,
 ## the rest is made by the new settings; the old world stays, or goes when asked; one that cannot be done leaves nothing.
-const WorldUpdate := preload("res://src/shared/world/world_update.gd")
+const WorldUpdate := preload("res://src/shared/game/world_update.gd")
 const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const UpdateWorld := preload("res://src/client/ui/menu/update_world.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")

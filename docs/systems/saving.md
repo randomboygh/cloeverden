@@ -188,7 +188,7 @@ in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a
 **An old world updated to the land of now** (the button «Update the world…» of «Load game», for a world whose settings of
 the land lack what new worlds have; `src/client/ui/menu/update_world.gd`, `UpdateWorld`, its table `LAND` says what each
 setting brings: a new setting of the generator gets a line there). A save keeps only the changed chunks, so the world is
-updated where it stands, by the same seed: `src/shared/world/world_update.gd` (`WorldUpdate`) gives it the settings of new
+updated where it stands, by the same seed: `src/shared/game/world_update.gd` (`WorldUpdate`) gives it the settings of new
 worlds (`newer`: but those the player picks, `PICKED`) and the bundles with land and life it lacks of those switched on
 (`new_bundles`). The window leaves what is asked in `WorldUpdate.asked` and starts the scene in the old world, whose bundles and
 generator are needed: `Main._update_world` does the update behind the loading screen before anything of the world is laid

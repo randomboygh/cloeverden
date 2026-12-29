@@ -36,7 +36,7 @@ const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 ## The windows of a world's file, compiled when first opened.
-const WorldUpdate := preload("res://src/shared/world/world_update.gd")
+const WorldUpdate := preload("res://src/shared/game/world_update.gd")
 const HAND_WORLD := "res://src/client/ui/menu/hand_world.gd"
 const WORLD_FROM_FILE := "res://src/client/ui/menu/world_from_file.gd"
 const UPDATE_WORLD := "res://src/client/ui/menu/update_world.gd"

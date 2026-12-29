@@ -930,6 +930,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/rules.gd`: The rules of play the server decides for everyone in the world (plan/architecture/server.md): the switches the rules read.
 - `src/shared/game/session.gd`: A world being played (plan/architecture/server.md): the world, the rules of play over it and the characters in it, run by a tick.
 - `src/shared/game/sweep.gd`: A walk over a list a share at a time (GAME-10): the session's slow steps (the beds' growth, what the chests hold spoiling) look at what stands near the players every step and at the rest only now and…
+- `src/shared/game/world_update.gd`: «Обновить мир» (UpdateWorld): a world made before the land the game makes now goes over to it where it stands, by the same seed.
 
 ## src/shared/log
 
@@ -985,7 +986,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/world_options.gd`: A world's settings, asked on «Новый мир» and kept in its save: what each does and the values a world without it has are told at LandBase.DEFAULT_SETTINGS.
 - `src/shared/world/world_store.gd`: A world saved on disk (plan/architecture/simulation.md).
 - `src/shared/world/world_text.gd`: world.json as text for a save that comes again and again (the server's ServerStore and single player's SaveGame, audit NET-4, DATA-103): joined from the JSON text of its parts, each part made again…
-- `src/shared/world/world_update.gd`: «Обновить мир» (UpdateWorld): a world made before the land the game makes now goes over to it where it stands, by the same seed.
 
 ## tests
 
@@ -1483,4 +1483,4 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 | `src/shared/game` | `src/shared/content`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/shared/log` | `src/shared/content` |
 | `src/shared/net` | `src/shared/content` |
-| `src/shared/world` | `src/shared/content`, `src/shared/game`, `src/shared/log` |
+| `src/shared/world` | `src/shared/content`, `src/shared/log` |

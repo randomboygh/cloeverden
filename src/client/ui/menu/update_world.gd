@@ -6,7 +6,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Lang := preload("res://src/shared/content/lang.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const WorldUpdate := preload("res://src/shared/world/world_update.gd")
+const WorldUpdate := preload("res://src/shared/game/world_update.gd")
 const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 
 const ROW_H := 36

@@ -9,7 +9,7 @@ const Music := preload("res://src/shared/game/people/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Knock := preload("res://src/shared/world/knock.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
-const WorldUpdate := preload("res://src/shared/world/world_update.gd")
+const WorldUpdate := preload("res://src/shared/game/world_update.gd")
 ## Time a frame of the loading the update of an old world may take, in microseconds.
 const UPDATE_BUDGET_US := 25000
 
