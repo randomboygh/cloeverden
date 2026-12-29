@@ -5,9 +5,9 @@ extends "res://src/client/ui/kit/window.gd"
 const IconTabs := preload("res://src/client/ui/kit/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const FactChips := preload("res://src/client/ui/bag/fact_chips.gd")
+const ButtonTips := preload("res://src/client/ui/kit/button_tips.gd")
+const StackRows := preload("res://src/client/ui/bag/stack_rows.gd")
 const SlotDrag := preload("res://src/client/ui/bag/slot_drag.gd")
-## How soon a second tap on the stack just picked opens its card, ms.
-const DOUBLE_TAP_MS := 400
 const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
@@ -48,8 +48,6 @@ var heads: StoreHeads
 var _facts: FactChips
 ## A finger (or the mouse) carries a stack to another cell of the bag or a chest (see _build_bag).
 var slot_drag: SlotDrag
-## When a tap last picked a stack (Time.get_ticks_msec): a second one soon after opens its card.
-var _picked_ms := -100000
 ## The chosen stack: the bag it is in (the character's or a chest's) and its slot.
 var taken_from = null
 var _at := -1
@@ -118,13 +116,14 @@ func _at_bottom(screen: Vector2) -> bool:
 	return low != MIDDLE and screen.y > screen.x
 
 
-## Whether something names slots of the bag by where they are now: a finger on one, or about to tap it a second time
-## (tap_slot), the list of what to eat or drink (QuickNeeds), a trade's offers (Trades).
+## Whether something names slots of the bag by where they are now: a finger on one, the menu of a held
+## one (CellMenu), the list of what to eat or drink (QuickNeeds), a trade's offers (Trades).
 func _held() -> bool:
 	var trade = game.get("trade")
 	var hud = game.get("hud")
 	var quick = hud.get("quick") if hud != null else null
-	return slot_drag.pressed() or taken_from != null and Time.get_ticks_msec() - _picked_ms <= DOUBLE_TAP_MS \
+	var menu = hud.get("cell_menu") if hud != null else null
+	return slot_drag.pressed() or menu != null and menu.is_open() \
 		or quick != null and quick.list != null or trade != null and trade.trading()
 
 
@@ -196,6 +195,8 @@ func _parts() -> Array:
 	for g: Dictionary in chest_grids:
 		if g.box.visible:
 			out.append(g.part)
+	if get("pot") != null and get("pot").box != null and get("pot").box.visible:
+		out.append(get("pot").part)
 	return out
 
 

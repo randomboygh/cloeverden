@@ -89,7 +89,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
   of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
   font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
-  asks, the person's card, the messages, the clock, a mode's bar and the main
+  asks, the messages, the clock, a mode's bar and the main
   menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
   that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
   opened on the map). The phone's keyboard makes no window smaller.
@@ -111,9 +111,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   kinds keeps its arrows within its height (`IconTabs.fit_height`, `within`).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
-  whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
-  gets the rows' room from the sides (`Kit.text_room`, `UiStyle.BAR_GAP`), so no words touch the frame; a text in
-  a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
+  whether the bar shows or not (with no bar the rows fill that room). Its words keep the kit's
+  one edge by themselves (below). When a part asks for other room after the window is
   laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again, and, standing in the
   middle of the screen, goes from under the finger with its buttons. So a text that changes while the player taps keeps
   the room of the longest it may say (`UiStyle.text_tall`, its `custom_minimum_size.y`), and a row of use only at times
@@ -195,8 +194,8 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
 - `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
   the hands' tools and weapons (`hand_tools.gd`), what a slot of the character may wear (`wear_list.gd`) and the food
   and drinks of the state's tiles (`quick_needs.gd`).
-  A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon
-  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
+  A panel's frame round rows `ROW_HEIGHT` 24 tall, each a picture in a square of its own (`ICON` 18, a 12-pixel icon about one and a
+  half times as large in whole pixels of the screen, `_size_icons`, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
   use now (`off`: a bow without arrows) is faint. At the row's right end stand its `facts`, small pictures with a number
   each (the warmth of clothes, a bow's arrows, red when there are none), the last ones one under another. Things of
   several kinds stand in sections, each under a strip with its picture and name (`add_section`; the owner's pick
@@ -210,6 +209,16 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
   button, it stays for a tap. The owner only places it (over the hotbar, under the need's tile). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `hold_menu.gd` — `HoldMenu`, the one menu a hold opens on anything (decision 415, the user's pick of 2026-12-29 in place of the cards):
+  a `HoldList` by the finger with a head (`add_head`: the picture, the name, a line of facts) and everything that can be done.
+  The amber row is what a tap does at once, so nothing needs the menu that is done often; what cannot be done now is pale
+  (`bar_row`). It is written anew twice a second, closes after 10 s, by a press elsewhere or when the thing is gone. One that
+  extends it says `head`, `rows`, `act` and `stands`: `ThingMenu` (a thing, a boat), `AnimalMenu`, `PersonMenu`, `BuildMenu` (the
+  build mode), `CellMenu` (a cell of the bag, a chest, the hotbar, a recipe; its rows are `stack_rows.gd`'s and the window's).
+  Their icons are the cream ones `m_*` of `ui_icons_later.gd`. **Presses are alike everywhere** (`src/client/common/press.gd`, `Press`):
+  a tap does the main thing at once, a hold of `HOLD_MS` 350 opens the menu, held and led away it carries; the ring of pixels that fills
+  round the finger from `RING_MS` (`hold_ring.gd`, over the HUD) and the buzz at its end are the one sign of a hold. There is no
+  double tap. The ground, trees, ore and wild beasts have no menu: a hold goes on working. A new hold takes its time and ring from `Press`.
 - `hold_button.gd` — `HoldButton`, a button that does its one thing by a tap and lists its other ways by a hold (the
   owner's ask 2026-12-22): the finger or the mouse still on it for `HOLD_MS` opens a `HoldList` over it and hands it that
   finger, so it slides to a row and lets go there, or lets go on the button and taps a row; a press anywhere else shuts
@@ -276,7 +285,7 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
   game's own offers among them (`AskList.offer`: the report of a long freeze, the character's code), the card
-  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of a thing a finger is held on (`ThingCard`), of one's own sack (`SackCard`, which writes its paler line
+  of a tame animal's details (`AnimalCard`), of a spot marked on the screen (`WayCard`, which writes its paler line
   anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
@@ -302,6 +311,33 @@ in it: the settings, the host screen, the map, the content editor and `KitWindow
   ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
+## The words' edge
+
+One rule for every panel (user 2026-12-29: the texts' insets went astray from line to line in a marker's window):
+
+- **In a raised panel** (a window, a card, a window opened on the map: `UiStyle.panel`) whatever has a frame of its own (a
+  button, a field, a well, a slot) reaches the panel's pad, and bare words that begin a line (a text, a switch's caption, a
+  picture before words) stand `UiStyle.BAR_GAP` (6) further in, all on one line down the panel, where a field's
+  letters begin too. Words that end a line keep as much on the right.
+- **Top and bottom alike** (user 2026-12-29, «И снизу тоже»): a panel that begins or ends with bare words keeps
+  `BAR_GAP` over the first line and under the last; one that ends with a button has the button on the pad. A picture on
+  top may reach the pad (the figure of an ask, `AskCard`).
+- **In a sunken well** (`UiStyle.well`) words and buttons stand on its one edge, `WELL_PAD` from the frame.
+- The HUD's thin lines (pads under `UiStyle.TIGHT`) and sheets of paper (`Kit.sheet`) hold words alone, on one edge.
+
+Nobody sets it by hand: `WordsEdge.keep` (`words_edge.gd`) holds a column to it, whatever is added to it later, through its
+rows, columns and halves side by side. `KitWindow` does it for its `box`; the column of a panel made by hand is
+`Kit.words_edge(Kit.column())`; it follows what is shown and hidden. Two cases are left to the caller: a line begun by a bare picture goes into
+`UiStyle.inset` whole, and a text alone in a list that is not inset (`Kit.scroll(…, false)`) gets `Kit.text_room`. A
+list that is inset has the room already. `tests/text_edges.gd` looks at every panel `save_test` opens, at every size it
+opens it in, and names the words off the edge.
+
+## Colours to pick
+
+A row of colours (a thing's dye in the craft tab, a marker's colour on the map, one's land's) is a row of buttons each filled whole with its
+colour, the one picked ticked: `ColorPick.paint`, `color_pick.gd` (user 2026-12-29: alike everywhere). No square in a brown button, no
+amber frame for the picked one.
+
 ## The icons' look
 
 Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and facts' small pictures `STATES` of
@@ -316,6 +352,9 @@ Every icon of the interface (`ui_icons.gd`, `ui_icons_later.gd`; the states' and
   `h`, `s`, `d`), one pixel wide. An arrow or a cross is shaded only below, so both its halves are the same.
 - An icon that stands on a lit button is darkened whole there (`TabRow.dark_icon`): what must be seen in it is a hole
   (`.`), not a darker line.
+- One act has one icon wherever it is offered, and different acts have different ones: what the bag's main button does is in
+  `USES` of `inventory_details.gd` (`ui_test` `_test_use_icons`); a drink is told from food by `Items.is_drink`. In the craft
+  tab what is laid into a station has the bag's «lay» (`to_chest`), what is made by hand the hammer.
 
 ## Dots and novelty marks
 
@@ -394,14 +433,14 @@ How it is made; nothing else draws a dot:
   as the meta `news_id`, each picked one from `_pick`, each switch from `_check`), `host/server/<row's key>` for a row of
   its tab «Server», there only before the server runs, `running/<tab>` for what that window has only while the server
   runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
-  of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
+  of the main menu, `MenuPages._paint_news`), `person/<what>` for a row of another player's menu (`PersonMenu`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
   «Bag»), `figure/<what>` for what the bag's tab «Character» can do (`PersonPanel`: the lists of its slots, the hints of the
   skills and the states; its way is the bag's button and that tab, and all of it is seen as the tab is left), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
-  times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
+  times (a row of another player's menu, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
   for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`, the strips over the storages near and over the bag's own slots
   by them, `stores/types`, `stores/fold`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world

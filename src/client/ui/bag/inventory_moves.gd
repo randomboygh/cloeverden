@@ -106,19 +106,25 @@ func _ask_book() -> void:
 		return
 	var chest := chests.find_custom(func(e: Dictionary) -> bool: return is_same(e.items, taken_from))
 	if chest < 0 and taken_from != game.character.inventory:
+		if taken_from == pot.bag:
+			_book(_at, StationPot.PLACE)
 		return
 	var id := _named()
 	if id != "" and not CardThings.is_card(id):
-		# (One of a collection too, with «?» till that page was read: its own card on the whole screen is a double tap's.)
+		# (One of a collection too, with «?» till that page was read: its own card on the whole screen is in the menu of a hold.)
 		game.hud.open_book_at("item", id)
 	else:
 		_book(_at, chest)
 
 
-## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing there in «Книга знаний», a
+## «Страница в книге» of the menu of slot `i` of the bag (`chest` -1) or of a chest: the card of the thing there in «Книга знаний», a
 ## collectible card itself and that of a thing of a collection on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
+		return
+	if chest == StationPot.PLACE:
+		if pot.bag.slots[i] != null:
+			game.hud.open_book_at("item", pot.bag.slots[i][0])
 		return
 	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
@@ -132,9 +138,8 @@ func _book(i: int, chest: int) -> void:
 
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it, or
-## lets the chosen one go. A chest tapped is the one the chest buttons work on. A second tap
-## within DOUBLE_TAP_MS on the stack the first one picked opens its card (_book), and it
-## stays picked.
+## lets the chosen one go. A chest tapped is the one the chest buttons work on. What else can
+## be done with a stack is in the menu of a hold (_open_menu).
 func tap_slot(i: int, chest := -1) -> void:
 	if not drag.take_tap():
 		return
@@ -142,15 +147,11 @@ func tap_slot(i: int, chest := -1) -> void:
 		return
 	if chest >= 0:
 		_show_chest(chests[chest])
-	var to = game.character.inventory if chest < 0 else chest_entry.get("items")
+	var to = pot.bag if chest == StationPot.PLACE else game.character.inventory if chest < 0 else chest_entry.get("items")
 	if to == null:
 		return
-	var now := Time.get_ticks_msec()
-	if taken_from == to and _at == i and now - _picked_ms <= DOUBLE_TAP_MS:
-		_picked_ms = -100000
-		_book(i, chest)
-		return
-	if switches.manual() and taken_from != null and not (taken_from == to and _at == i):
+	var bowls: bool = to == pot.bag and i == StationPot.RESULT or taken_from == pot.bag and _at == StationPot.RESULT
+	if switches.manual() and taken_from != null and not (taken_from == to and _at == i) and not bowls:
 		_put(taken_from, _at, to, i)
 		return
 	var again: bool = taken_from == to and _at == i
@@ -158,7 +159,6 @@ func tap_slot(i: int, chest := -1) -> void:
 	if not again and to.slots[i] != null:
 		taken_from = to
 		_at = i
-		_picked_ms = now
 	refresh()
 
 
@@ -167,7 +167,7 @@ func _all_cells() -> Array:
 	var all := slots.duplicate()
 	for g: Dictionary in chest_grids:
 		all.append_array(g.cells)
-	return all
+	return all + pot.cells
 
 
 ## Where cell `cell` of the list is: [its bag or chest's items, the slot, the chest's place
@@ -180,7 +180,9 @@ func _cell_place(cell: Control) -> Array:
 		i = chest_grids[k].cells.find(cell)
 		if i >= 0 and k < chests.size():
 			return [chests[k].get("items"), i, k]
-	return []
+	i = pot.cells.find(cell)
+	# (The bowls come out of the pot only cooked.)
+	return [pot.bag, i, StationPot.PLACE] if i >= 0 and i < StationPot.RESULT else []
 
 
 ## A stack taken up by the finger (SlotDrag): it is the chosen one while carried.
@@ -234,6 +236,11 @@ func _drag_dropped(from: Control, to: Control) -> void:
 ## The stack at slot `at` of `from` let go on cell `cell` of the hotbar: a hand takes it
 ## (Controls.put_in_hand), a slot of the bag's first row gets it.
 func _drop_on_bar(from, at: int, cell: Control) -> void:
+	if from == pot.bag:
+		pot.take(at)
+		let_go()
+		refresh()
+		return
 	var inv = game.character.inventory
 	var hand: int = game.hud.hand_of(cell)
 	if hand < 0:

@@ -28,6 +28,7 @@ const ButtonLines := preload("res://src/client/ui/hud/button_lines.gd")
 const InventoryWindow := preload("res://src/client/ui/bag/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hud/hand_tools.gd")
 const WearList := preload("res://src/client/ui/bag/wear_list.gd")
+const Press := preload("res://src/client/common/press.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
@@ -108,6 +109,7 @@ func run() -> void:
 	_test_week_groups()
 	_test_choice_rows()
 	_test_window()
+	_test_words_edge()
 	_test_large_interface()
 	_test_button_lines()
 	_test_two_lines()
@@ -124,6 +126,7 @@ func run() -> void:
 	_test_hand_tools()
 	_test_wear_choices()
 	_test_hold_list()
+	_test_hold_menu()
 	_test_hold_button()
 	_test_state_button()
 	_test_fold_strip()
@@ -174,6 +177,7 @@ func run() -> void:
 	_test_start_kept()
 	_test_start_alone()
 	_test_icons_alike()
+	_test_use_icons()
 	_test_script_order()
 	_test_leftovers()
 	_test_touch_guard()
@@ -198,7 +202,7 @@ func run() -> void:
 
 ## The most lines the menu's own scene may compile (some 26 000 of the game's 240 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 26200
+const START_LINES := 26700
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -221,6 +225,27 @@ func _test_icons_alike() -> void:
 				if row.length() != rows[0].length() or Array(row.split("")).any(func(c: String) -> bool: return c != "." and not UiStyle.PALETTE.has(c)):
 					other.append("%s: %s" % [name, row])
 	_check(other.is_empty(), "the interface's icons are 12 by 12, in the palette's letters: %s" % [other])
+
+
+## The bag's main button shows what it does with the thing: each act has a drawn picture, and one act never wears another's.
+func _test_use_icons() -> void:
+	var uses: Dictionary = InventoryWindow.USES
+	var later: Dictionary = load(UiStyle.LATER).ICONS
+	var missing := uses.keys().filter(func(k: String) -> bool: return not UiStyle.ICONS.has(uses[k][0]) and not later.has(uses[k][0]))
+	_check(missing.is_empty(), "every act of the bag's main button has a picture: %s" % [missing])
+	var apart := ["take", "eat", "drink", "heal", "refuel", "wear", "off", "free", "build", "set", "launch", "hang_note", "read", "write_note", "till", "water", "reap", "farm", "lay", "out"]
+	var seen := {}
+	for k: String in apart:
+		seen[uses[k][0]] = true
+	_check(seen.size() == apart.size(), "different acts have different pictures: %d of %d" % [seen.size(), apart.size()])
+	var drunk := ["tools:waterskin_full", "plants:rosehip_tea", "plants:kvass", "animals:milk", "animals:milk_cocoa"]
+	var eaten := ["plants:apple", "animals:meat_stew", "resources:snow", "tools:berry_ice", "plants:bandage"]
+	_check(drunk.all(Items.is_drink) and not eaten.any(Items.is_drink), "what is drunk is told from what is eaten: %s, %s" % [
+		drunk.map(Items.is_drink), eaten.map(Items.is_drink)])
+	_check(InventoryWindow._build_use_of("resources:stone") == "build" and InventoryWindow._build_use_of("tools:chest") == "set",
+		"blocks are built with, a chest is set down")
+	_check(InventoryWindow._farm_use("tools:stone_hoe") == "till" and InventoryWindow._farm_use("tools:iron_sickle") == "reap" \
+		and InventoryWindow._farm_use("plants:carrot_seeds") == "farm", "a farming tool shows its own work, seeds are planted")
 
 
 func _test_start_alone() -> void:
@@ -1736,6 +1761,45 @@ func _test_window() -> void:
 	screen.free()
 
 
+## The words' edge (WordsEdge): in a column of a panel words that begin a line stand BAR_GAP in, however deep in rows and
+## columns and whenever they came; words in the middle of a line do not.
+func _test_words_edge() -> void:
+	var box := Kit.words_edge(Kit.column())
+	var said := func(l: Control) -> Array:
+		var b := l.get_theme_stylebox("normal")
+		return [b.get_margin(SIDE_LEFT), b.get_margin(SIDE_RIGHT)]
+	var gap := float(UiStyle.BAR_GAP)
+	var line := Kit.row()
+	var first := UiStyle.label("one")
+	var middle := UiStyle.label("two")
+	var last := UiStyle.label("three")
+	for l: Label in [first, middle, last]:
+		line.add_child(l)
+	box.add_child(line)
+	_check(said.call(first) == [gap, 0.0] and said.call(last) == [0.0, gap] and said.call(middle)[0] <= 0.0, "a line's ends keep the room")
+	var halves := BoxContainer.new()
+	box.add_child(halves)
+	for i in 2:
+		halves.add_child(Kit.column())
+	var late := UiStyle.label("late")
+	halves.get_child(1).add_child(late)
+	_check(said.call(late) == [gap, gap], "a half of a window keeps both its sides, whatever comes later")
+	var sw := Kit.check("switch")
+	box.add_child(sw)
+	_check(sw.get_theme_stylebox("normal").get_margin(SIDE_LEFT) == gap, "a switch's caption too")
+	var listed := UiStyle.label("listed")
+	box.add_child(UiStyle.inset(listed))
+	_check(not listed.has_theme_stylebox_override("normal"), "an inset part has its room already")
+	var rooms := func() -> Array: return [box.get_child(0, true).visible, box.get_child(-1, true).visible]
+	_check(rooms.call() == [true, true], "bare words keep the room at the top and the bottom")
+	var button := Kit.button("last", box.queue_redraw)
+	box.add_child(button)
+	_check(rooms.call() == [true, false], "a button at the bottom stands on the pad")
+	button.visible = false
+	_check(rooms.call() == [true, true], "and the words over it have the room once it is hidden")
+	box.free()
+
+
 ## A phone with a large interface has fewer UI pixels across than a window takes (300 and 240 of 383 on
 ## 1200 px): what does not fit is drawn smaller, by whole screen pixels where that costs little.
 func _test_large_interface() -> void:
@@ -2087,6 +2151,28 @@ func _test_hold_list() -> void:
 	rows[0][0].pressed.emit()
 	_check(got == ["a"], "a tap on a row sends its value")
 	list.free()
+
+
+## The menu of a hold (HoldMenu's list): its head is no row, a row that cannot be done now is off; and the one ring of a press.
+func _test_hold_menu() -> void:
+	var list := HoldList.new()
+	list.add_head("chest", "Chest", "2 of 16")
+	list.add_row(null, "Open", "tap", true)
+	list.add_row(null, "Spread", "spread")
+	list.bar_row(1)
+	_check(list.rows.size() == 2 and list.head_line.text == "2 of 16", "the head is no row, its line of facts is kept to be written anew")
+	_check(not list.rows[0][0].disabled and list.rows[1][0].disabled, "only what can be done now is pressed")
+	list.free()
+	_check(Press.share_of(Press.RING_MS - 1) < 0.0 and Press.share_of(Press.RING_MS) == 0.0 and Press.share_of(Press.HOLD_MS) == 1.0,
+		"the ring shows after a moment and is full as the menu opens")
+	var who := RefCounted.new()
+	var other := RefCounted.new()
+	Press.begin(who, Vector2(5, 5))
+	Press.move(other, Vector2(9, 9))
+	Press.end(other)
+	_check(Press.waiting() and Press.at() == Vector2(5, 5), "another's press ends no ring")
+	Press.end(who)
+	_check(not Press.waiting() and Press.share() < 0.0, "the lift ends it")
 
 
 ## A button with a list under a hold (HoldButton): a tap is `tapped`, a finger that rests opens the list and hands it on,
@@ -4965,7 +5051,7 @@ class _FadeHud extends Control:
 	var chat
 	var here_marks
 	var beast_marks
-	var sack_marks
+	var way_marks
 	var book_hint
 	var toasts
 	var _server_notes

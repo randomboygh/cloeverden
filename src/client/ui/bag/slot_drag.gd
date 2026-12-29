@@ -15,6 +15,7 @@ extends Node
 const HotbarSlot := preload("res://src/client/ui/bag/hotbar_slot.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
+const Press := preload("res://src/client/common/press.gd")
 const Covered := preload("res://src/client/common/covered.gd")
 
 ## How far a finger goes before the press carries the stack, in UI pixels (as DragScroll's).
@@ -25,13 +26,15 @@ const EDGE := 36.0
 const EDGE_SPEED := 720.0
 ## How far above a finger the copy of the cell rides, as a part of the cell's height.
 const LIFT := 0.6
-## How long a press stays still on a cell before it takes the stack up (before the cell's hold).
-const LIFT_MS := 300
+## How long a press stays still on a cell before it takes the stack up.
+const LIFT_MS := Press.HOLD_MS
 
 ## A stack was carried from cell `from` and dropped on cell `to` (never the same).
 signal dropped(from: Control, to: Control)
 ## A stack was taken up from cell `from`.
 signal lifted(from: Control)
+## A stack taken up from cell `from` was let go where it was, the finger never having gone anywhere: its menu opens.
+signal rested(from: Control)
 ## A stack carried was let go (on a cell or not, after `dropped`'s cell is known).
 signal put_down
 
@@ -54,6 +57,8 @@ var _since := 0
 ## Whether the stack is carried (else the press may still be a tap); the finger's place in
 ## the list's pixels; the cell under the copy.
 var _carrying := false
+## Whether the finger went off the place it pressed since the stack was taken up.
+var _went := false
 var _finger_at := Vector2.ZERO
 var _touch := false
 var _target: Control = null
@@ -120,6 +125,8 @@ func press(index: int, pos: Vector2, touch: bool) -> void:
 	_at = _local(pos)
 	_finger_at = _at
 	_since = _now()
+	_went = false
+	Press.begin(self, pos)
 	set_process(true)
 
 
@@ -132,6 +139,7 @@ func move(index: int, pos: Vector2) -> void:
 			# Moved before the lift: the list's drag, not the stack's.
 			_end()
 		return
+	_went = _went or _finger_at.distance_to(_at) > Press.SLIP
 	_follow()
 
 
@@ -146,6 +154,8 @@ func release(index: int, pos: Vector2) -> void:
 		_end()
 		if to != null and is_instance_valid(to) and to != from and is_instance_valid(from):
 			dropped.emit(from, to)
+		elif not _went and is_instance_valid(from):
+			rested.emit(from)
 	else:
 		_end()
 
@@ -213,6 +223,7 @@ static func edge_speed(y: float, height: float, up: bool, down: bool) -> float:
 
 func _take_up() -> void:
 	_carrying = true
+	Press.end(self)
 	if _from is HotbarSlot:
 		# Its lift and its hold are not a tap or a hold any more.
 		_from.cancel_tap()
@@ -289,6 +300,7 @@ func _make_ghost() -> void:
 
 func _end() -> void:
 	var was := _carrying
+	Press.end(self)
 	_finger = -1
 	_carrying = false
 	_from = null

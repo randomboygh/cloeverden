@@ -14,6 +14,7 @@ extends ScrollContainer
 ## the screen is lower than it (InventoryWindow sets its height), its rows inset as the
 ## settings' (UiStyle.inset). `game` is the Main node.
 
+const ColorPick := preload("res://src/client/ui/kit/color_pick.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
@@ -244,7 +245,7 @@ func _rights(box: Control, claim: Dictionary, mine: bool, color: Color) -> void:
 		box.add_child(Kit.note("[rights_are_set_by_whoever]"))
 
 
-## The row of colours to pick from, the one picked framed.
+## The row of colours to pick from, the one picked ticked.
 func _colors(box: Control, picked: int) -> void:
 	box.add_child(Kit.section("brush", "", "[land_colour]"))
 	var row := HBoxContainer.new()
@@ -253,10 +254,7 @@ func _colors(box: Control, picked: int) -> void:
 	for i in UiStyle.LAND_COLORS.size():
 		var b := Kit.button("", Callable(), 30, 30)
 		b.tooltip_text = "[your_lands_colour]"
-		UiStyle.tint(b, UiStyle.LAND_COLORS[i])
-		if i == picked:
-			b.icon = UiStyle.icon("check")
-			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ColorPick.paint(b, UiStyle.LAND_COLORS[i], i == picked)
 		b.pressed.connect(game.land.set_color.bind(i))
 		row.add_child(b)
 

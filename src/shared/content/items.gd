@@ -5,6 +5,7 @@ extends RefCounted
 ## dug (the material's `item`) and an item with `place` puts that material back.
 
 const Content := preload("res://src/shared/content/content.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
@@ -108,7 +109,9 @@ static func _tree_crops() -> void:
 ## The record of item `id`; a bare name is taken as a core item (the campfire). Empty if
 ## there is no such item.
 static func get_item(id: String) -> Dictionary:
-	return BY_ID.get(Content.qualify(id, "core"), {})
+	# (A dish of a pot by its full id, which says what it is of: Dishes.)
+	var r: Variant = BY_ID.get(Content.qualify(id, "core"))
+	return r if r != null else Dishes.item(id)
 
 
 ## Item id `id` as it is called now: an id from an old save by the `was` of the items
@@ -442,6 +445,12 @@ static func holds(id: String) -> int:
 ## Water item `id` gives when drunk (Vitals.drink), 0 for what is no drink.
 static func drink(id: String) -> float:
 	return get_item(id).get("drink", 0.0)
+
+
+## Whether item `id` is drunk, not eaten: it quenches as much as it feeds or more (a tea, kvass, cocoa), and is not frozen
+## (`chills`: snow, berries in ice).
+static func is_drink(id: String) -> bool:
+	return drink(id) > 0.0 and drink(id) >= food(id) and chills(id) <= 0.0
 
 
 ## Game days item `id` keeps before it spoils (Inventory.spoil), 0 for what keeps.

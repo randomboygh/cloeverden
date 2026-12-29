@@ -9,19 +9,19 @@ extends "res://src/client/input/building/build_carry.gd"
 ## levels high and `thick` cells thick) with the block chosen, or takes the ghost off
 ## the box of the shape (`erasing`); the action button pressed once (`auto`) builds the
 ## whole blueprint near the player cell by cell and lets go after the last one (or when
-## the bag has no block left for it). A tap on a part of a house set down takes it back
-## into the bag: they are taken only here. A thing that moves (Placed.movable: a station,
+## the bag has no block left for it). With the eraser on a tap on a part of a house set
+## down takes it back into the bag: they are taken only here. A thing that moves (Placed.movable: a station,
 ## a chest, furniture, a sign) is taken up into the air by a finger or the mouse held on
-## it, carried to another place and set down there as it is let go; a double tap turns
-## it a quarter, and the next of its kind is set down turned so (`kept_turns`) while the
-## bag holds one; a single tap takes it once the double tap's time is over. A thing new from the bag
+## it, carried to another place and set down there as it is let go; let go where it
+## was, its menu opens (BuildMenu: turn, move, take). A tap turns it a quarter, and the next of its
+## kind is set down turned so (`kept_turns`) while the bag holds one. A thing new from the bag
 ## shows at once where the finger or the mouse presses, follows it while held, and is set
 ## down where it is let go (the user's picks, 2026-11-26), turned as Placed.put_spot finds
 ## best (a door in the plane of its wall, furniture with its back to one). It is aimed
 ## right under the finger, raised only a little over the surface (Props.LIFT; the lift over
 ## the finger was taken off, user 2026-11-26); a short buzz tells it is taken up
 ## (Vibration "lift").
-## A slope or stairs drawn in one column rise away from the player; a double tap on the
+## A slope or stairs drawn in one column rise away from the player; a tap on the
 ## ghost of one turns it (Plans.turn_form; the panel has no turn button since 2026-11-26,
 ## the key Y still turns the next ones). Leaving gives the hands back what they held before.
 ## `game` is the Main node.
@@ -52,8 +52,8 @@ func _left() -> void:
 	copy_on = false
 	game.plan_view.show_copy({}, null)
 	replacing = false
-	_take_waiting()
-	_ghost_wait = {}
+	_to_move = {}
+	Press.end(self)
 	game.props.drop_new()
 	if not dragged.is_empty():
 		game.props.settle(dragged)
@@ -68,8 +68,6 @@ func update(delta: float) -> void:
 	if copying():
 		# Meshed from the moment it is chosen or turned, so that it shows as the finger comes down.
 		game.plan_view.prepare_copy(copy_turned())
-	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
-		_take_waiting()
 	for id: String in kept_turns.keys():
 		if game.character.count(id) <= 0:
 			kept_turns.erase(id)
@@ -122,6 +120,10 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	if picking:
 		pick_at(pos)
 		return {}
+	if not _to_move.is_empty():
+		var carried := _carry_next(button, pos)
+		if not carried.is_empty():
+			return carried
 	if replacing:
 		return _replace_stroke(button, pos)
 	if copying() and not erasing:
@@ -157,46 +159,23 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 			"from": pos, "ms": Time.get_ticks_msec(), "up": false, "aim": _beside(near, pos), "face": -1,
 			"turn": kept_turns.get(chosen(), game.props.view_turn()), "kept": kept_turns.has(chosen()),
 			"spot": null, "shown": null}
-	if target.has("prop") and Placed.is_light(target.prop) and not erasing:
-		# A light (a torch, a candle) set down is handled as furniture: held, it is carried to
-		# another cell with its flame; a double tap turns it; a single tap takes it.
-		var lit: Dictionary = target.prop
-		if not _tap_wait.is_empty() and _tap_wait.cell == lit.key:
-			_tap_wait = {}
-			turn_thing(lit)
-			return {}
-		_take_waiting()
-		return {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "prop": lit,
-			"from": pos, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "corner": null,
-			"turn": int(lit.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
+	if target.has("prop") and Placed.is_light(target.prop):
+		# A light (a torch, a candle) set down is handled as furniture: held or led, it is carried to
+		# another cell with its flame; a tap turns it (with the eraser takes it); held and let go in place, its menu opens.
+		return _held_stroke(button, pos, {"prop": target.prop}, Vector3i.ZERO)
 	if target.has("prop") and not Placed.is_light(target.prop) and Items.is_interior(target.prop.item):
 		var e: Dictionary = target.prop
 		if not Placed.movable(e):
 			take(e.key)
 			return {}
-		if not _tap_wait.is_empty() and _tap_wait.cell == e.key:
-			# The second tap of a double tap.
-			_tap_wait = {}
-			turn_thing(e)
-			return {}
-		_take_waiting()
-		return {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "prop": e,
-			"from": pos, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "corner": null,
-			"turn": int(e.get("turn", 0)), "shown": null, "grab": _grab(e, pos), "aim": e.cell, "face": -1}
+		return _held_stroke(button, pos, {"prop": e}, _grab(e, pos))
 	var ghost_thing: Dictionary = {} if erasing or only == Plans.ONLY_BLOCKS else game.controls.ghost_thing_at(pos)
 	if not ghost_thing.is_empty() and not in_tab(ghost_thing.item):
 		ghost_thing = {}
 	if not ghost_thing.is_empty():
-		# A ghost thing of the blueprint is handled as a thing set down: held, it is carried
-		# (PLAN_THING_MOVE); a double tap turns it; a single tap takes it off the blueprint.
-		if not _tap_wait.is_empty() and _tap_wait.cell == ghost_thing.key and _tap_wait.get("ghost", false):
-			_tap_wait = {}
-			turn_ghost(ghost_thing)
-			return {}
-		_take_waiting()
-		return {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "ghost_thing": ghost_thing,
-			"from": pos, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "turn": int(ghost_thing.turn),
-			"shown": null, "grab": _grab(ghost_thing, pos), "aim": ghost_thing.cell, "face": -1}
+		# A ghost thing of the blueprint is handled as a thing set down: held or led, it is carried
+		# (PLAN_THING_MOVE); a tap turns it; held and let go in place, its menu opens.
+		return _held_stroke(button, pos, {"ghost_thing": ghost_thing}, _grab(ghost_thing, pos))
 	var hit: Dictionary = game.controls.pick(pos)
 	if not erasing and only != Plans.ONLY_THINGS and not hit.is_empty() and game.world.is_cracked(hit.cell.x, hit.cell.y, hit.cell.z):
 		# A cracked block (building decay) tapped is mended, free, with a swing of the tool
@@ -221,12 +200,9 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 			"turn": kept_turns.get(chosen(), game.props.view_turn()), "kept": kept_turns.has(chosen()),
 			"spot": null, "shown": null}
 	# The ghost under the finger, when it is nearer than the cell tapped: where a stroke that
-	# erases begins; the ghost of a slope or stairs tapped twice is turned.
+	# erases begins; the ghost of a slope or stairs tapped is turned.
 	var ghost: Variant = game.controls.ghost_at(pos)
 	var on_slope: bool = not erasing and ghost != null and game.plans.formed_at(ghost)
-	if on_slope and _second_ghost_tap(ghost):
-		game.net.request(Protocol.PLAN_TURN, [ghost])
-		return {}
 	if hit.is_empty() and not on_slope:
 		return {}
 	var at := start_hit(pos, hit)
@@ -234,7 +210,9 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "plan": stroke_kind(),
 		"first": first, "last": first, "normal": Vector3i.UP, "from": pos}
 	if on_slope:
-		# Let go where it was pressed, it was a tap on the ghost: nothing is drawn, and a
-		# second tap soon turns it (end_stroke).
+		# Let go where it was pressed, it was a tap on the ghost: nothing is drawn, it is turned, or
+		# after a hold its menu opens (end_stroke).
 		s.ghost = ghost
+		s.ms = Time.get_ticks_msec()
+		Press.begin(self, pos)
 	return s

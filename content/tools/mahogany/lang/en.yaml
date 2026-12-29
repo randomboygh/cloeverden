@@ -6,7 +6,7 @@
 
 # content/tools/mahogany/data/items.yaml
 "[tools.items.mahogany_planks]": "Red planks"
-"[tools.items.mahogany_planks.about]": "Smooth mahogany planks for the finest furniture and a canoe. Walls are not built of them."
+"[tools.items.mahogany_planks.about]": "Smooth mahogany planks for the finest furniture, parquet and a canoe. Walls are not built of them."
 "[tools.items.rocking_chair]": "Rocking chair"
 "[tools.items.rocking_chair.about]": "A mahogany chair on rockers. Sit down, and your strength comes back three times as fast."
 "[tools.items.canopy_bed]": "Canopy bed"

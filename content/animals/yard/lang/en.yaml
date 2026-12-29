@@ -6,7 +6,7 @@
 
 # content/animals/yard/data/guide.yaml
 "[animals.guide.whistle]": "The whistle"
-"[animals.guide.whistle.about]": "Whistle, and your animals within forty cells get up and come to you, wherever you told them to wait. With all of them at hand, a second whistle tells them to wait here: so a flock is led from place to place. The whistle is on the wheel of gestures and on an animal's card, and on a computer it has a key of its own too. A hen on her eggs and those asleep in a coop do not get up, and other people's animals do not heed you."
+"[animals.guide.whistle.about]": "Whistle, and your animals within forty cells get up and come to you, wherever you told them to wait. With all of them at hand, a second whistle tells them to wait here: so a flock is led from place to place. The whistle is on the wheel of gestures and in an animal's menu (hold your finger on it), and on a computer it has a key of its own too. A hen on her eggs and those asleep in a coop do not get up, and other people's animals do not heed you."
 
 # content/animals/yard/data/items.yaml
 "[animals.items.feeder]": "Feeder"

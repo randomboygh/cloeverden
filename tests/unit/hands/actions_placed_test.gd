@@ -1083,7 +1083,7 @@ func _test_set_down_anew() -> void:
 		"the table keeps its maker and its dye: %s" % [table])
 
 
-## Everything set down that goes into the bag (Placed.goes_into_bag, what the card of a thing held offers by that word: ThingCard)
+## Everything set down that goes into the bag (Placed.goes_into_bag, what the card of a thing held offers by that word: ThingMenu)
 ## is taken up into it (take_up), the rest is not.
 func _test_goes_into_bag() -> void:
 	var placed := _placed(_flat(48))

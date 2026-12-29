@@ -34,6 +34,11 @@
   rots_to: core:rot
   model: crayfish
   icon: crayfish
+  pot: core:fish
+  pot_amount: 2
+  pot_food: 2
+  pot_look: fish
+  pot_color: "#d85838"
 - id: boiled_crayfish
   title: "[tools.items.boiled_crayfish]"
   description: "[tools.items.boiled_crayfish.about]"

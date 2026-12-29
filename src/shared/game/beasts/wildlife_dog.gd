@@ -16,6 +16,7 @@ extends "res://src/shared/game/beasts/wildlife_company.gd"
 ## How far (world units) from its owner a dog is still by them, from how far it runs after them, and past how far, nobody
 ## seeing it, it comes to them by a way of its own.
 const BESIDE_OWNER := 1.8
+const SIDE_TURN := 1.1
 const RUNS_AFTER := 3.6
 const LEFT_BEHIND := 24.0
 const COMES_AT := Vector2(12.0, 16.0)
@@ -117,7 +118,8 @@ func _heel(a: Animal, spec: Dictionary, owner) -> void:
 			a.state = "sit" if a.sat_for > SITS_AFTER else "wander"
 		a.target = a.pos
 		return
-	var off := Vector2(a.pos.x - at.x, a.pos.z - at.z).normalized() * BESIDE_OWNER * 0.6
+	# Several of one owner's come each to its own side of them, not in one heap.
+	var off := Vector2(a.pos.x - at.x, a.pos.z - at.z).normalized().rotated((a.id % 3 - 1) * SIDE_TURN) * BESIDE_OWNER * 0.6
 	_trot_to(a, at + Vector3(off.x, 0.0, off.y), d > RUNS_AFTER)
 
 

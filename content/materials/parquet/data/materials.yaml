@@ -1,0 +1,33 @@
+# Parquet: a floor of two woods, light boards and red ones of mahogany, in three patterns (decision 416). Cells as those of
+# planks: chopped with an axe, each returns itself. Their pictures: tools/art/things/texture_art.gd. Along an open edge of the
+# floor the shader folds the course of dark boards of the sides (docs/systems/rendering/marks.md), so it is framed by itself.
+- id: parquet
+  wear: wood
+  title: "[materials.materials.parquet]"
+  item: parquet
+  dig: axe
+  toughness: 3
+  step: step_wood
+  hit: knock
+  # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
+  decay: 1.0
+- id: parquet_steps
+  wear: wood
+  title: "[materials.materials.parquet_steps]"
+  item: parquet_steps
+  dig: axe
+  toughness: 3
+  step: step_wood
+  hit: knock
+  # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
+  decay: 1.0
+- id: parquet_rows
+  wear: wood
+  title: "[materials.materials.parquet_rows]"
+  item: parquet_rows
+  dig: axe
+  toughness: 3
+  step: step_wood
+  hit: knock
+  # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
+  decay: 1.0

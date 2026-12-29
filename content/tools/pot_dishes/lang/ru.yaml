@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/pot_dishes/bundle.yaml
+"[tools.pot_dishes.bundle]": "Свои блюда"
+
+# content/tools/pot_dishes/data/items.yaml
+"[tools.items.pot_odd]": "Странное варево"
+"[tools.items.pot_odd.about]": "Сладкое и солёное в одном горшке. Есть можно, но сытости мало."
+"[tools.items.pot_mixed]": "Солянка"
+"[tools.items.pot_mixed.about]": "Густой суп из мяса и рыбы вместе."
+"[tools.items.pot_roast]": "Жаркое в горшочке"
+"[tools.items.pot_roast.about]": "Мясо, тушённое в горшке с тем, что нашлось."
+"[tools.items.pot_fish]": "Рыбный суп"
+"[tools.items.pot_fish.about]": "Суп из сегодняшнего улова."
+"[tools.items.pot_porridge]": "Каша"
+"[tools.items.pot_porridge.about]": "Разваренное зерно с тем, что к нему положили."
+"[tools.items.pot_compote]": "Компот"
+"[tools.items.pot_compote.about]": "Сваренные в воде ягоды и фрукты. Хорошо утоляет жажду."
+"[tools.items.pot_mushroom]": "Грибной суп"
+"[tools.items.pot_mushroom.about]": "Суп с лесным запахом."
+"[tools.items.pot_milk]": "Молочный суп"
+"[tools.items.pot_milk.about]": "Лёгкий суп на молоке."
+"[tools.items.pot_vegetable]": "Овощной суп"
+"[tools.items.pot_vegetable.about]": "Суп из корнеплодов и зелени."
+"[tools.items.pot_egg]": "Яичный суп"
+"[tools.items.pot_egg.about]": "Яйца, взбитые в кипящей воде."

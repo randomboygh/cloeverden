@@ -146,6 +146,11 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if bag != null and not e.is_empty() and _slot(bag, args[1]):
 					# What the old work took and the new does not goes to the one who turns it.
 					return _out_of(args[0], int(StationLoads.turn(workshop, e, args[1], Crafting.get_recipe(args[2])))) > 0
+		Protocol.POT_COOK:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_ARRAY]) and _products(args[1]):
+				var e := _station(args[0])
+				if _bag(args[0]) != null and not e.is_empty():
+					return PotCook.cook(workshop, e, args[1])
 		Protocol.BAG_DESTROY:
 			if args.size() == 2 and args[1] is int:
 				var where = _bag(args[0])
@@ -160,6 +165,11 @@ func _out_of(where: Variant, n: int) -> int:
 	if n > 0:
 		_took_out(where)
 	return n
+
+
+## Whether `ids` names what a pot takes, one handful to four.
+static func _products(ids: Array) -> bool:
+	return ids.size() in range(1, Dishes.MOST + 1) and ids.all(func(id: Variant) -> bool: return id is String and Dishes.is_product(id))
 
 
 ## Something went out of the bag named `where` (_bag): out of a stranger's chest it is a theft (_took).

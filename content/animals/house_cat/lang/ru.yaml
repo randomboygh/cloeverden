@@ -1,0 +1,26 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/house_cat/bundle.yaml
+"[animals.house_cat.bundle]": "Домашняя кошка"
+
+# content/animals/house_cat/data/creatures.yaml
+"[animals.creatures.house_cat]": "Кошка"
+"[animals.creatures.kitten]": "Котёнок"
+"[animals.creatures.mouse]": "Мышь"
+
+# content/animals/house_cat/data/guide.yaml
+"[animals.guide.cats]": "Кошки и мыши"
+"[animals.guide.cats.about]": "Домашней становится прирученная дикая кошка. Спокойно постойте рядом с дикой кошкой, держа в руке сырое или жареное мясо, окуня или плотву, и покормите её, когда она подойдёт. После нескольких кормлений она начнёт доверять вам и пойдёт с вами домой. Окрас зависит от удачи: полосатый, рыжий, чёрный, белый, трёхцветный или сиамский. Велите ей остаться, и она заживёт там сама: днём гуляет и умывается, вечером ложится у горящего огня, ночью спит на кровати. Заборы и двери ей не мешают. Если позвать кошку, она пойдёт с вами. По ночам к спелым грядкам и кормушкам выходят мыши и понемногу едят. Кошка ловит их около дома, а если она ходит с вами, то около вас, и приносит вам. Погладьте её: она замурлычет и станет доверять вам больше. Если кошка спит на вашей кровати, бодрое утро длится в полтора раза дольше. Кошка не погибает: от удара она убегает, прячется и через сутки возвращается. Положите в кормушку около её дома мясо, рыбу или мышь. У двух кошек, которые живут в одном месте, бывают котята."
+
+# content/animals/house_cat/data/items.yaml
+"[animals.items.live_kitten]": "Котёнок на руках"
+"[animals.items.live_kitten.about]": "Маленький и тёплый. Выпустите его там, где он будет жить."
+"[animals.items.caught_mouse]": "Пойманная мышь"
+"[animals.items.caught_mouse.about]": "Подарок от кошки. Мышей она и сама ест, а на оставленную на земле приходят хищники."
+
+# content/animals/house_cat/data/sounds.yaml
+"[animals.sounds.house_cat_meow]": "Кошка: мяуканье"
+"[animals.sounds.kitten_mew]": "Котёнок: писк"
+"[animals.sounds.cat_purr]": "Кошка: мурлыканье"
+"[animals.sounds.mouse_squeak]": "Мышь: писк"

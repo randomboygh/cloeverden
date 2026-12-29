@@ -358,7 +358,7 @@ static func _sparks(f: Film, i: int) -> void:
 		main.host.player.sacks.append(at)
 		main.host.player.deaths = 1
 		main.host.player.state_changed.emit()
-		_only(f, func() -> Array: return [main.hud.sack_marks])
+		_only(f, func() -> Array: return [main.hud.way_marks])
 		main.player.position.x += START * CELL
 		main.view.look_at_player()
 	if i == -68:

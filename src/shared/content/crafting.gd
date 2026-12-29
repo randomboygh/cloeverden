@@ -17,6 +17,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 ## The names of the seasons by index, as Clock.SEASON_IDS.
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 const Items := preload("res://src/shared/content/items.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
@@ -151,7 +152,7 @@ static func put_store(id: String) -> bool:
 
 
 static func get_recipe(id: String) -> Dictionary:
-	return BY_ID.get(id, {})
+	return BY_ID[id] if BY_ID.has(id) else Dishes.recipe(id)
 
 
 ## Whether recipe `r` is made at station item `id`: its own or that of a station it serves.

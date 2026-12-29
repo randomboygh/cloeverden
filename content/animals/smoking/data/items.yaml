@@ -32,6 +32,9 @@
   model: smoked_meat
   icon: smoked_meat
   anim: eat
+  pot: core:meat
+  pot_food: 6
+  pot_color: "#9f6738"
 - id: smoked_fish
   title: "[animals.items.smoked_fish]"
   description: "[animals.items.smoked_fish.about]"
@@ -43,3 +46,6 @@
   model: smoked_fish
   icon: smoked_fish
   anim: eat
+  pot: core:fish
+  pot_food: 4
+  pot_color: "#e5ba7c"

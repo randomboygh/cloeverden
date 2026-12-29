@@ -235,6 +235,7 @@ func close() -> void:
 	visible = false
 	_glide_to = null
 	heads.forget()
+	pot.clear()
 	if _own_line.visible:
 		NewsMarks.see("stores/fold")
 	let_go()
@@ -359,7 +360,11 @@ func _refresh_now() -> void:
 	var inv = game.character.inventory
 	if slots.size() != inv.slots.size():
 		_grow_grid(_grid, inv.slots.size(), slots, tap_slot.bind(-1))
-	if taken_from != null and (taken_from.slots[_at] == null or (taken_from != inv and not chests.any(
+	# Before what is chosen is looked at: a product gone from the bag is gone from the pot.
+	var potted: bool = _bag_page.visible and pot.refresh()
+	if taken_from == pot.bag and not potted:
+		let_go()
+	if taken_from != null and (taken_from.slots[_at] == null or (taken_from != inv and taken_from != pot.bag and not chests.any(
 			func(e: Dictionary) -> bool: return e.items == taken_from))):
 		let_go()
 	_picked = inv.slots[_at] if taken_from == inv else null
@@ -423,7 +428,10 @@ func _show_bag(inv) -> void:
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
 	_follow_search(inv)
 	var station := _station()
-	_show_slots(inv, slots, StationSlots.idle(game, station, inv) if not station.is_empty() else {})
+	if pot.box != null and pot.box.visible:
+		if _show_part(pot.part, pot.bag, StationPot.KEY, StationPot.RESULT):
+			_show_slots(pot.bag, pot.cells)
+	_show_slots(inv, slots, pot.idle(inv) if pot.open() else StationSlots.idle(game, station, inv) if not station.is_empty() else {})
 	# The first row is the hotbar: its slots carry their numbers (the others never have one).
 	for i in mini(inv.HOTBAR, slots.size()):
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
@@ -454,16 +462,18 @@ func _show_bag(inv) -> void:
 	heads.refresh(searching, _picture_of, lit)
 
 
-## Part `part` of the list, the slots of bag `bag` folded as `key`: how many of them are taken; whether they show. A search
+## Part `part` of the list, the slots of bag `bag` folded as `key`: how many of them are taken; whether they show (`most`: only so many
+## of its slots are counted). A search
 ## opens the folded ones too, but folds the bag's own while only storages hold what it looks for.
-func _show_part(part: FoldPart, bag, key: String) -> bool:
+func _show_part(part: FoldPart, bag, key: String, most := 1 << 20) -> bool:
 	var line := part.strip
 	var on := not line.visible or not _folded.has(key)
 	if line.visible and _seek.on():
 		if not _open_now.has(key):
 			_open_now[key] = key != OWN or _found.is_empty() or not _seek.found_in(bag.slots).is_empty()
 		on = _open_now[key]
-	line.tell("%d/%d" % [bag.slots.size() - bag.slots.count(null), bag.slots.size()])
+	var of: Array = bag.slots.slice(0, most)
+	line.tell("%d/%d" % [of.size() - of.count(null), of.size()])
 	if key == _moved:
 		part.turn(on, null, scroll)
 	elif part.open != on:
@@ -496,23 +506,30 @@ func _show_slots(bag, cells: Array, idle := {}) -> void:
 		var skipped: bool = s != null and game.settings.skips(s[0])
 		var liked: bool = s != null and game.settings.favourite(s[0])
 		var made: Array = bag.made_of(i)
+		# A pot of whatever there was shows as the bowls it will be.
+		var dish := StationPot.dish_in(bag, i)
+		if dish != "":
+			made = [dish, made[1]]
+		# What of it is laid into the pot.
+		var gone: int = pot.out_of(bag, i) if bag == inv and s != null else 0
 		shown = shown and (s == null or not idle.has(s[0]))
-		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out, made]
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made, skipped, liked, out, made, gone]
 		if cell.seen == seen:
 			continue
 		seen[0] = s.duplicate(true) if s != null else null
 		cell.seen = seen
-		cell.texture = ItemIcons.of_stack(s)
+		cell.texture = ItemIcons.of_stack(s) if dish == "" else ItemIcons.of_item(dish)
 		cell.grade = ItemIcons.glow_of(s)
 		cell.tag = ""
-		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
+		var n: int = 0 if s == null else made[1] if dish != "" else s[1] - gone
+		cell.number = "×%d" % n if n > 1 else ""
 		cell.strip_of(bag, i)
 		# Work of an older save holds what it makes already, faint till it is ready.
 		var old: bool = not made.is_empty() and made[0] == s[0]
-		cell.into = ItemIcons.of_item(made[0]) if not made.is_empty() and not old else null
+		cell.into = ItemIcons.of_item(made[0]) if not made.is_empty() and not old and dish == "" else null
 		cell.inactive = unarmed or old
 		cell.selected = chosen
-		cell.fade = 0.3 if out or not shown else 1.0
+		cell.fade = 0.3 if out or not shown or gone > 0 and n == 0 else 1.0
 		cell.star = Inventory.is_trophy(s)
 		cell.skipped = skipped
 		cell.liked = liked
@@ -601,3 +618,66 @@ func refresh_state() -> void:
 		_make_chest_grids()
 	_keep_stores()
 	craft.refresh_progress()
+
+
+# --- The menu of a held stack ---------------------------------------------------------------
+
+
+## The stack of cell `_cell`, taken up and let go where it was, is the chosen one (_drag_lifted): its menu opens by the cell it
+## lies in now (CellMenu).
+func _open_menu(_cell: Control) -> void:
+	if taken_from == null or taken_from.slots[_at] == null:
+		return
+	var id: String = taken_from.slots[_at][0]
+	for c: Control in _all_cells():
+		var at := _cell_place(c)
+		if not at.is_empty() and is_same(at[0], taken_from) and at[1] == _at:
+			game.hud.show_cell_menu(c, _menu_says.bind(id), _menu_does.bind(at[2]))
+			return
+
+
+## What the menu of the chosen stack of item `id` holds: what the panel's buttons do with it now, then its page, the
+## favourites, the storage near, throwing it away and destroying it.
+func _menu_says(id: String) -> Array:
+	if taken_from == null or _at >= taken_from.slots.size() or taken_from.slots[_at] == null or taken_from.slots[_at][0] != id:
+		return []
+	var s: Array = taken_from.slots[_at]
+	var mine: bool = taken_from == game.character.inventory
+	var works: bool = taken_from.works.has(_at)
+	var out := []
+	for b: Array in [["use", _use, _use_icon], ["set_down", _set_down, _set_icon], ["mend", _repair, "act_repair"]]:
+		if b[1].visible:
+			out.append({"id": b[0], "icon": b[2], "text": b[1].tooltip_text, "off": b[1].disabled, "main": b[0] == "use"})
+	out.append_array(StackRows.rows(game, s))
+	if mine and chest_entry.get("items") != null and _station().is_empty():
+		out.append({"id": "put", "icon": "to_chest", "text": "[to_the_storage_near]"})
+	if mine:
+		out.append_array(StackRows.drops(s))
+	# (In the pot it is still the bag's: StationPot.)
+	if taken_from != pot.bag:
+		out.append({"id": "destroy", "icon": "trash", "text": "[destroy]", "asks": true, "off": works})
+	return [StackRows.head(s), out]
+
+
+## Row `what` of the menu of the chosen stack, in storage `chest` of chests (-1 the bag).
+func _menu_does(what: String, chest: int) -> void:
+	if taken_from == null or taken_from.slots[_at] == null:
+		return
+	match what:
+		"use":
+			_use.pressed.emit()
+		"set_down":
+			_set_down.pressed.emit()
+		"mend":
+			_repair.pressed.emit()
+		"page":
+			_book(_at, chest)
+		"like":
+			StackRows.toggle_like(game, taken_from.slots[_at][0])
+			refresh()
+		"put":
+			_put_chosen(chest_entry)
+		"destroy":
+			destroy_chosen()
+		_:
+			_throw(StackRows.dropped(what))

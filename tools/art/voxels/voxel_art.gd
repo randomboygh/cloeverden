@@ -23,6 +23,7 @@ const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
+const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -33,6 +34,7 @@ const MeteorArt := preload("res://tools/art/voxels/voxel_meteor_art.gd")
 const SteppeArt := preload("res://tools/art/voxels/voxel_steppe_art.gd")
 const RunArt := preload("res://tools/art/voxels/voxel_run_art.gd")
 const HighArt := preload("res://tools/art/voxels/voxel_high_art.gd")
+const DishArt := preload("res://tools/art/things/dish_art.gd")
 const TrophyArt := preload("res://tools/art/voxels/voxel_trophy_art.gd")
 const CaveArt := preload("res://tools/art/voxels/voxel_cave_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -87,6 +89,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
+	if kind.begins_with("wicker_"):
+		return WickerArt.prop(kind)
 	match kind:
 		"obsidian":
 			return _obsidian()
@@ -272,6 +276,9 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var dish := DishArt.colours(model)
+	if not dish.is_empty():
+		return _stew(dish[0], dish[1], dish[2])
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy
