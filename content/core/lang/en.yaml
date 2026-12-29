@@ -7437,7 +7437,7 @@
 "[mountain_unnamed]": "This mountain has no name. You can give it one on the map."
 "[lake_unnamed]": "This lake has no name. You can give it one on the map."
 "[island_unnamed]": "This island has no name. You can give it one on the map."
-"[place_named]": "Named for everyone: %s"
+"[named_by_you]": "You named it on day %d"
 "[place_has_a_name]": "This place has a name already"
 "[climb_to_the_top_first]": "Climb to the top first"
 "[named_enough_today]": "You have given three names today. More tomorrow."

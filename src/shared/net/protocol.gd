@@ -238,8 +238,7 @@ const PROP_RING := "prop_ring"
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
 const THANKS_READ := "thanks_read"
-## Names the mountain, lake or island the player is at, or mends the name they gave: [kind (Landforms.KINDS), its middle
-## (Vector2i), name] (PlaceNames.name_it).
+## Names the mountain, lake or island the player is at (PlaceNames.name_it): [kind, its middle (Vector2i), name].
 const NAME_PLACE := "name_place"
 ## Takes a name of the land off, the server's host's right (Requests.may_host): [kind, its middle] (PlaceNames.take_off).
 const UNNAME_PLACE := "unname_place"
@@ -798,11 +797,9 @@ const CARRY := "carry"
 ## The thanks for what the player built (Thanks.view): [those not shown yet [[number, item, on a bridge, who thanked, their
 ## name]…], what the player thanked for [[whose, cell]…], how many they had in all]; on joining and when it changes.
 const THANKS := "thanks"
-## The names given to the land (PlaceNames.told): [[kind, middle, cells wide, name ("" taken off), who gave it, their name,
-## game day]…, whether these are all of them]; all on joining, then those that change.
+## The names given to the land, all on joining, then those that change: [[PlaceNames.told]…, whether these are all].
 const PLACE_NAMES := "place_names"
-## The mountain, the lake and the island the player is at (PlaceNames.here_of): [[kind, middle, whether they reached it (a
-## mountain's top), first point, points a row, bits (Landforms.Form)]…, whether they may take names off]; when it changes.
+## The forms the player is at, when it changes: [[PlaceNames.here_of]…, whether they may take names off].
 const PLACE_HERE := "place_here"
 ## The animal the player rides (Riding.view): [its id (0 none), its kind, its strength in twentieths, whether it is spent and
 ## only walks, the share of its gallop it keeps with its load, whether the player drives it from a cart]; when it changes.

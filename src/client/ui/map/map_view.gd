@@ -794,6 +794,7 @@ func _show_draft() -> void:
 		var lit: bool = _draft.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
+		TabRow.dark_icon(_icons[j], lit)
 	_pin.visible = editing != -3 and markers != null
 	TabRow.light(_pin, _draft.pin)
 	_pin.tooltip_text = "[unpin]" if _draft.pin else "[pin_on_the_screen]"
@@ -845,6 +846,8 @@ func _about(land: Dictionary) -> String:
 	if _draft.who == ALL:
 		return Lang.t(PlaceNames.BECOMES[_names().form_at(_cell_edited()).form.kind])
 	if not land.is_empty():
+		if land.by == game.link.my_id(0):
+			return Lang.f("[named_by_you]", [int(land.at)])
 		return Lang.f("[named_by]", [land.author, int(land.at)])
 	return ""
 

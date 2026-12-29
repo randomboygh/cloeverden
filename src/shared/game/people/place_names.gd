@@ -24,14 +24,14 @@ const STEP_US := 300
 const BY_LAKE := 2
 const CELL := 0.5
 
-## Names given, mended or taken off ([kind, cell] each); what player `id` is at changed.
+## Names given, mended or taken off ([kind, cell] each); what player `who` is at changed.
 signal changed(entries: Array)
-signal moved(id: int)
+signal moved(who)
 
 ## [kind, cell] key -> {"kind", "cell" (the form's middle), "wide", "name", "by" (the author's number), "author" (their name),
 ## "at" (the game day it was given, Clock.now)}.
 var given := {}
-## Player's number -> the forms they are at: [Landforms.Form, whether they reached it] each.
+## Player (Character) -> the forms they are at: [Landforms.Form, whether they reached it] each.
 var here := {}
 var forms: Landforms = null
 var _wait := 0.0
@@ -68,6 +68,9 @@ func step(delta: float, players: Array, world) -> void:
 		return
 	if _busy:
 		_busy = forms.step(STEP_US)
+		if not _busy:
+			# What was asked is known: the next thing to ask, or the answer, at once.
+			_wait = 0.0
 	_wait -= delta
 	if _wait > 0.0:
 		return
@@ -77,28 +80,29 @@ func step(delta: float, players: Array, world) -> void:
 			_look(who, world)
 
 
-func left(id: int) -> void:
-	here.erase(id)
+func left(who) -> void:
+	here.erase(who)
 
 
 func _look(who, world) -> void:
 	var at := Vector3i((who.position / CELL).floor())
 	var c := Vector2i(at.x, at.z)
+	var was: Array = here.get(who, [])
 	var now := []
 	if not Places.roofed(world, at):
 		var found := [forms.find(0, c), forms.find_lake(c, BY_LAKE), forms.find(2, c)]
-		if found.has(false):
-			# Not known yet: what the player was at stays till it is.
-			_busy = true
-			return
-		for f: Variant in found:
-			if f != null:
-				now.append([f, f.kind != "mountain" or at.y >= f.top])
-	var was: Array = here.get(who.id, [])
+		for k in found.size():
+			var f: Variant = found[k]
+			if f is Landforms.Form:
+				now.append([f, k != 0 or at.y >= f.top])
+			elif f != null:
+				# Not known yet: what the player was at stays till it is.
+				_busy = true
+				now.append_array(was.filter(func(h: Array) -> bool: return h[0].kind == Landforms.KINDS[k]))
 	if was.size() != now.size() or range(now.size()).any(func(i: int) -> bool:
 			return was[i][0].kind != now[i][0].kind or was[i][0].cell != now[i][0].cell or was[i][1] != now[i][1]):
-		here[who.id] = now
-		moved.emit(who.id)
+		here[who] = now
+		moved.emit(who)
 
 
 ## `who` names the form of `kind` with its middle in `cell`, or mends the name they gave it, on game day `now`; why not is
@@ -117,7 +121,7 @@ func name_it(who, kind: String, cell: Vector2i, name: String, now: float) -> boo
 		e.name = name
 		changed.emit([[kind, cell]])
 		return true
-	for h: Array in here.get(who.id, []):
+	for h: Array in here.get(who, []):
 		if h[0].kind != kind or h[0].cell != cell:
 			continue
 		if not of_form(h[0]).is_empty():
@@ -177,9 +181,9 @@ func all_told() -> Array:
 	return given.values().map(func(e: Dictionary) -> Array: return told(e.kind, e.cell))
 
 
-## What player `id` is at, as it is told (Protocol.PLACE_HERE): [kind, middle, reached, first point, points a row, bits] each.
-func here_of(id: int) -> Array:
-	return here.get(id, []).map(func(h: Array) -> Array:
+## What player `who` is at, as it is told (Protocol.PLACE_HERE): [kind, middle, reached, first point, points a row, bits] each.
+func here_of(who) -> Array:
+	return here.get(who, []).map(func(h: Array) -> Array:
 		return [h[0].kind, h[0].cell, h[1], h[0].from, h[0].across, h[0].bits])
 
 

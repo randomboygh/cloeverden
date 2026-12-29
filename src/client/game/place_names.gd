@@ -145,7 +145,6 @@ func _named(e: Dictionary) -> void:
 		if _asked[2]:
 			markers.pin_place(pin_of(e), true)
 	_said[Rules.key(e.kind, e.cell)] = true
-	game.hud.toast(Lang.line("[place_named]", [title(e)]))
 	_asked = []
 
 
