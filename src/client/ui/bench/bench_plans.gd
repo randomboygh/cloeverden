@@ -34,13 +34,12 @@ extends Node
 ## Benchmark._apply).
 ## The short checks (SHORT, the user's ask 2026-12-29: the long detailed runs apart from the small ones for a task or to follow
 ## the versions) go one at a time, not with the kinds: the quick check (BenchQuick), the cases marked `quick` here and its own,
-## which stays as it is so that versions are set side by side; and those made for a question of the day (BenchScale).
+## which stays as it is so that versions are set side by side; and those made for a question of the day, taken out once it is settled (none now).
 
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const BenchLand := preload("res://src/shared/world/bench_land.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Quick := preload("res://src/client/ui/bench/bench_quick.gd")
-const Scale := preload("res://src/client/ui/bench/bench_scale.gd")
 const BenchSettings := preload("res://src/client/ui/bench/bench_settings.gd")
 
 ## The kinds of runs, in the order «Другое» offers them, and their names there.
@@ -51,8 +50,7 @@ const KIND_NAMES := ["[benchmark_general]", "[benchmark_shadows]", "[benchmark_g
 const KIND_NOTES := ["[benchmark_general_note]", "[benchmark_shadows_note]", "[benchmark_graphics_note]",
 	"[benchmark_weather_note]", "[benchmark_water_note]", "[benchmark_world_note]", "[benchmark_new_note]"]
 ## The short checks, in the order «Другое» offers them: kind, name, what it times. A question settled takes its check out.
-const SHORT := [[Quick.KIND, "[benchmark_quick]", "[benchmark_quick_note]"],
-	[Scale.KIND, "[benchmark_scale]", "[benchmark_scale_note]"]]
+const SHORT := [[Quick.KIND, "[benchmark_quick]", "[benchmark_quick_note]"]]
 ## The base is noon; the other hours tried in the forest: name, hour.
 const BASE_HOUR := 12.0
 const OTHER_HOURS := [["morning", 7.0], ["evening", 19.0]]
@@ -436,7 +434,6 @@ func _all() -> Array:
 	if stay:
 		return out
 	out.append_array(Quick.cases(here, s, _cheats, HELD_LIGHT))
-	out.append_array(Scale.cases(here, s, _cheats, HELD_LIGHT))
 	# The town of the benchmark's world (BenchLand: 96 things in rows in a clearing), set against the forest's day;
 	# then its things drawn unmerged, a mesh each, casting themselves, as before optimization row 16 (DRAW-6).
 	out.append(_case("graphics", "places", "town, day", "town", {"ref": "first", "anchor": true}))
