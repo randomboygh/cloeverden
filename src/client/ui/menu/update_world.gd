@@ -5,7 +5,8 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
-const WorldOptions := preload("res://src/shared/world/world_options.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldUpdate := preload("res://src/shared/world/world_update.gd")
 const WorldList := preload("res://src/client/ui/menu/world_list.gd")
 
 const ROW_H := 36
@@ -13,10 +14,14 @@ const ROW_H := 36
 const LAND := [["landscape", "[land_new_landscape]"], ["cave_shape", "[land_new_caves]"], ["islands", "[land_new_islands]"],
 	["springs", "[land_new_springs]"], ["banks", "[land_new_banks]"], ["swamps", "[land_new_swamps]"],
 	["drylands", "[land_new_drylands]"], ["smooth", "[land_new_smooth]"]]
+## The new animals, plants and lands named, at most.
+const NAMED := 5
 const STAYS := ["[update_world_keeps_built]", "[update_world_keeps_you]", "[update_world_keeps_time]"]
 
-## It was left; `done`: with the world updated.
-signal closed(done: bool)
+## It was left.
+signal closed
+## The world is to be updated as WorldUpdate.asked says.
+signal asked
 
 var game
 ## The world to update: a row of WorldStore.list_worlds.
@@ -24,6 +29,9 @@ var world := {}
 var keep: Control
 var _body: BoxContainer
 var _halves: Array[VBoxContainer] = []
+## The settings and the bundles it is to get.
+var _now := {}
+var _adds: Array = []
 
 
 func _init(g, w: Dictionary) -> void:
@@ -42,6 +50,8 @@ static func old(w: Dictionary) -> bool:
 
 
 func _ready() -> void:
+	_now = WorldUpdate.newer(world.settings, game.settings.world_options())
+	_adds = WorldUpdate.new_bundles(world.mods, game.settings.world_mods())
 	build("[update_world]", 8, Kit.WIDTH)
 	var name_of := UiStyle.label(Lang.f("[seed_kind_day]", [world.seed, WorldList.start_or_kind(world.settings), world.day]), UiStyle.INK)
 	name_of.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -58,6 +68,11 @@ func _ready() -> void:
 	_halves[0].add_child(_note("[update_world_where]"))
 	for text: String in lacks(world.settings):
 		_halves[0].add_child(_line("plus", text))
+	if not _adds.is_empty():
+		var names := _adds.slice(0, NAMED).map(func(b: String) -> String: return Lang.t(Mods.title(b)))
+		var told := ", ".join(names)
+		_halves[0].add_child(_line("plus", Lang.line("[land_new_life]", [told]) if _adds.size() <= NAMED
+			else Lang.line("[land_new_life_more]", [told, _adds.size() - NAMED])))
 	_halves[1].add_child(Kit.section("sack", "", "[update_world_stays]"))
 	for text: String in STAYS:
 		_halves[1].add_child(_line("tick", text))
@@ -66,13 +81,23 @@ func _ready() -> void:
 	_halves[1].add_child(_note("[update_world_very_old]" if far else "[update_world_edges]", UiStyle.DANGER if far else UiStyle.MUTED))
 	keep = Kit.check("[update_world_keep_old]", true)
 	box.add_child(keep)
-	var go := Kit.accent_button("[update_world_go]", func() -> void: pass, 0, ROW_H)
+	var go := Kit.accent_button("[update_world_go]", _go, 0, ROW_H)
 	box.add_child(go)
+	if WorldStore.new(WorldStore.world_dir(int(world.seed), _now)).exists():
+		# Updated before, the old one kept.
+		go.disabled = true
+		keep.visible = false
+		box.add_child(_note("[update_world_there_already]"))
 	show_fitted()
 
 
+func _go() -> void:
+	WorldUpdate.asked = {"dir": world.dir, "settings": _now, "mods": _adds, "keep": keep.button_pressed}
+	asked.emit()
+
+
 func back() -> void:
-	closed.emit(false)
+	closed.emit()
 
 
 func _line(icon: String, text: String) -> Control:

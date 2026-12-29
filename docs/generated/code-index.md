@@ -469,6 +469,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/menu/start_line.gd`: What lies near the start of the world being set up, a line under its map on «New world» (WorldSetup): how far on foot fresh water, clay, woods and food are (StartLook), each as its picture and the…
 - `src/client/ui/menu/start_page.gd`: «Старт» of «New world» (WorldSetup): the biomes a world may start in (the biomes' `start`), as pictures of their land three in a row, under a strip for each kind of start (Biomes.STARTS: how hard it…
 - `src/client/ui/menu/take_world.gd`: «Мир из файла» (decision 245, backlog 2ю item 6): the world a file given by another player holds (WorldFile), shown before anything of it is written: which one, its characters side by side with the…
+- `src/client/ui/menu/update_world.gd`: «Обновить мир»: the world picked on «Загрузить игру», made before the land the game makes now, goes over to it.
 - `src/client/ui/menu/world_file.gd`: One world as a file to give to another player («Загрузить игру» → «Передать мир…», decision 245, backlog 2ю item 6), and such a file taken in («Из файла…»).
 - `src/client/ui/menu/world_from_file.gd`: «Из файла…» of the windows that list worlds («Загрузить игру», WorldList; «Мир» of «Создать сервер», HostScreen): the system's picker for a zip (SavesFile.pick), the world in it looked at (TakeWorld…
 - `src/client/ui/menu/world_kinds.gd`: The kinds of world «Новая игра» offers (WorldSetup), and which of them a world is, for the rows of saved worlds and the main menu's «Продолжить».
@@ -984,6 +985,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/world_options.gd`: A world's settings, asked on «Новый мир» and kept in its save: what each does and the values a world without it has are told at LandBase.DEFAULT_SETTINGS.
 - `src/shared/world/world_store.gd`: A world saved on disk (plan/architecture/simulation.md).
 - `src/shared/world/world_text.gd`: world.json as text for a save that comes again and again (the server's ServerStore and single player's SaveGame, audit NET-4, DATA-103): joined from the JSON text of its parts, each part made again…
+- `src/shared/world/world_update.gd`: «Обновить мир» (UpdateWorld): a world made before the land the game makes now goes over to it where it stands, by the same seed.
 
 ## tests
 
@@ -1202,6 +1204,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/world/trails_test.gd`: The trails of the wild beasts (BeastWay, BeastWays; SkillSet.trail_reach): the way one came by is kept without the loops, its past made up a few points at a time over ground it could walk, a flock's…
 - `tests/unit/world/volcanic_test.gd`: What a volcano gives (decision 239): the tool each thing of it takes (Tools.can_dig, can_break, lacking); the deposits lying on its ground (a plant with `breaks_to`, ActionsDig.deposit_at): broken…
 - `tests/unit/world/wood_shade_test.gd`: The contact shadow round the wood that draws a body of its own (WoodShade): the marks the ground's tops carry, read as world.gdshader reads them (wood_gap), against the bark as it stands or lies…
+- `tests/unit/world/world_update_test.gd`: An old world updated to the land of now (WorldUpdate): what the player has made and set down stays with the land round it, the rest is made by the new settings; the old world stays, or goes when…
 
 ## tests
 
@@ -1480,4 +1483,4 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 | `src/shared/game` | `src/shared/content`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/shared/log` | `src/shared/content` |
 | `src/shared/net` | `src/shared/content` |
-| `src/shared/world` | `src/shared/content`, `src/shared/log` |
+| `src/shared/world` | `src/shared/content`, `src/shared/game`, `src/shared/log` |

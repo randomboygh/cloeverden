@@ -36,6 +36,7 @@ const SavesFile := preload("res://src/client/ui/settings/saves_file.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 ## The windows of a world's file, compiled when first opened.
+const WorldUpdate := preload("res://src/shared/world/world_update.gd")
 const HAND_WORLD := "res://src/client/ui/menu/hand_world.gd"
 const WORLD_FROM_FILE := "res://src/client/ui/menu/world_from_file.gd"
 const UPDATE_WORLD := "res://src/client/ui/menu/update_world.gd"
@@ -56,6 +57,8 @@ const MAP_STEP := 8
 
 signal chosen(seed_value: int, options: Dictionary)
 signal cancelled
+## The world of `seed_value` and `options` is to be updated (WorldUpdate.asked).
+signal updated(seed_value: int, options: Dictionary)
 
 var game
 var _body: BoxContainer
@@ -117,6 +120,9 @@ func _ready() -> void:
 	_play = Kit.accent_button("[play]", play, 0, ROW_H)
 	box.add_child(_play)
 	_fill()
+	if WorldUpdate.failed != "":
+		tell(WorldUpdate.failed, false)
+		WorldUpdate.failed = ""
 	show_fitted()
 
 
@@ -171,8 +177,14 @@ func hand() -> void:
 
 ## «Обновить мир» (UpdateWorld) of the world picked.
 func update() -> void:
-	var window: Control = load(UPDATE_WORLD).new(game, worlds[picked])
-	window.closed.connect(func(_done: bool) -> void: _uncover(window))
+	var w: Dictionary = worlds[picked]
+	if _played(w.dir):
+		return
+	var window: Control = load(UPDATE_WORLD).new(game, w)
+	window.closed.connect(func() -> void: _uncover(window))
+	window.asked.connect(func() -> void:
+		window.queue_free()
+		updated.emit(int(w.seed), w.settings))
 	_cover(window)
 
 
@@ -403,7 +415,7 @@ func _pick(i: int) -> void:
 	if _hand != null:
 		# The testing worlds are the game's own.
 		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
-	_update.visible = i >= 0 and load(UPDATE_WORLD).old(worlds[i])
+	_update.visible = i >= 0 and load(UPDATE_WORLD).old(worlds[i]) and not _on_server(worlds[i])
 	_looks.visible = i >= 0
 	if i < 0:
 		land.clear()
