@@ -1,7 +1,7 @@
 extends "res://src/client/input/building/build_need.gd"
 ## The build mode's strokes of the blueprint (see build_mode.gd): the cells a stroke of a
 ## line, a plane, a square or a cube takes and shows, a stroke replacing the material, and
-## the double tap that turns the ghost of a slope or stairs.
+## the tap that turns the ghost of a slope or stairs.
 
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 
@@ -39,15 +39,15 @@ func replaced_cells(s: Dictionary) -> Array[Vector3i]:
 			out.append(c)
 	return out
 
-## Whether a tap on the ghost column at `cell` is the second of a double tap on it (the
-## first waits in `_ghost_wait`, GHOST_TAP_MS); the wait is over either way.
-func _second_ghost_tap(cell: Vector3i) -> bool:
-	if _ghost_wait.is_empty():
-		return false
-	var second: bool = Time.get_ticks_msec() - int(_ghost_wait.ms) <= GHOST_TAP_MS \
-		and game.plans.column_of(cell).has(_ghost_wait.cell)
-	_ghost_wait = {}
-	return second
+## The ghost of a slope or stairs in the column at `cell` turned a quarter (Plans.turn_form), or its cell taken off.
+func turn_slope(cell: Vector3i) -> void:
+	game.net.request(Protocol.PLAN_TURN, [cell])
+
+func take_slope(cell: Vector3i) -> void:
+	game.net.request(Protocol.PLAN, ["line", cell, cell, 1, 1, true, 0, false, false, Plans.ONLY_BLOCKS, false, filter]).then(_erased)
+
+func _erased(_n: Variant) -> void:
+	Vibration.play(game, "lay")
 
 ## Whether stroke `s` is still a tap on the ghost of a slope or stairs (start_stroke): it
 ## began on one and the finger has not gone a little way (its first and last cells may
@@ -217,13 +217,17 @@ func _tell_size(s: Dictionary, cells: Array, count := -1, too_big := false, cut:
 ## The stroke ended: the server draws its ghost or takes it off; uneven ground is told.
 func end_stroke(s: Dictionary) -> void:
 	game.cursor.show_cells([], true)
+	Press.end(self)
 	if s.plan == "copy":
 		_end_copy(s)
 		return
 	if _ghost_tap(s):
-		# A tap on the ghost of a slope or stairs: nothing drawn; a second tap soon turns it.
+		# A tap on the ghost of a slope or stairs: nothing drawn, it is turned; after a hold its menu opens.
 		game.cursor.show_boxes([], [])
-		_ghost_wait = {"cell": s.ghost, "ms": Time.get_ticks_msec()}
+		if Time.get_ticks_msec() - int(s.ms) >= HOLD_MS:
+			game.hud.show_build_menu({"slope": s.ghost}, s.pos)
+		else:
+			turn_slope(s.ghost)
 		return
 	if replacing:
 		if replaced_cells(s).is_empty():

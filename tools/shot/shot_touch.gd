@@ -121,15 +121,16 @@ func _move_opening(o: Array, feet: Vector3i) -> void:
 		for i in 3:
 			await process_frame
 		_finger(false, by)
-		await _wait_ms(main.build.DOUBLE_TAP_MS + 400)
+		await _wait_ms(400)
 		print("opening: tapped beside, %d px from it; door still there: %s" % [roundi(by.distance_to(on)), not main.session.placed.at(e.cell).is_empty()])
 		return
 	if o[3] == "taken":
+		main.build.erasing = true
 		_finger(true, on)
 		for i in 3:
 			await process_frame
 		_finger(false, on)
-		await _wait_ms(main.build.DOUBLE_TAP_MS + 400)
+		await _wait_ms(400)
 		print("opening: taken, ghost cells %s" % [main.session.plans.cells])
 		return
 	_finger(true, on)
@@ -259,7 +260,7 @@ func _ghost_things(mode: String, feet: Vector3i) -> void:
 		await process_frame
 	print("ghosts: wall %d cells, things set %s, %s" % [drawn, set, plans.things.map(func(t: Dictionary) -> Array: return [t.item, t.cell, t.turn])])
 	if mode in ["tapped", "turned", "dragged", "moved"]:
-		# The ghost chair tapped once (taken off) or twice (turned); the ghost table held and
+		# The ghost chair tapped with the eraser (taken off) or without it (turned); the ghost table held and
 		# carried two cells east (held up, or let go: moved), as a player does.
 		var t: Dictionary = main.plans.thing_at(feet + (Vector3i(-3, 0, -2) if mode in ["tapped", "turned"] else Vector3i(-6, 0, -2)))
 		if t.is_empty():
@@ -267,12 +268,12 @@ func _ghost_things(mode: String, feet: Vector3i) -> void:
 			return
 		var on: Vector2 = main.view.screen_of(Placed.center({"item": t.item, "cell": t.cell, "turn": t.turn}))
 		if mode != "dragged" and mode != "moved":
-			for k in (2 if mode == "turned" else 1):
-				_finger(true, on)
-				await process_frame
-				_finger(false, on)
-				await process_frame
-			await _wait_ms(main.build.DOUBLE_TAP_MS + 400)
+			main.build.erasing = mode == "tapped"
+			_finger(true, on)
+			await process_frame
+			_finger(false, on)
+			await process_frame
+			await _wait_ms(400)
 		else:
 			_finger(true, on)
 			await _wait_ms(main.build.HOLD_MS + 200)

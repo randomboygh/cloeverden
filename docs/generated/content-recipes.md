@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 378 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Crafting (`craft`) | 380 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -66,6 +66,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Weather vane `tools:weather_vane` | Weather vane ×1 | Log ×1, Planks ×1, Cord ×1 | hands | — | 6 s | Craftsmanship 4 | 5 | 1. Primitive tools | — |
 | Whetstone `tools:whetstone` | Whetstone ×1 | Stone ×1, Sand ×1 | hands | — | 5 s | — | 1 | 0. Survival without tools | — |
 | Woven pouch `tools:wicker_bag` | Woven pouch ×1 | Fiber ×6, Cord ×4 | hands | — | 8 s | Forage 1 | 2 | 1. Primitive tools | — |
+| Wicker armchair `tools:wicker_chair` | Wicker armchair ×1 | Branch ×10, Fiber ×12, Cord ×2, Cloth ×1 | hands | — | 10 s | Forage 5 | 7 | 2. Wood, bone and leather | — |
+| Folding screen `tools:wicker_screen` | Folding screen ×1 | Branch ×12, Fiber ×16, Cord ×4, Cloth ×1 | hands | — | 12 s | Forage 7 | 7 | 2. Wood, bone and leather | — |
 | Workbench `tools:workbench` | Workbench ×1 | Branch ×8, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
 | Trophy board `animals:trophy_board` | Trophy board ×1 | Planks ×2, Cord ×1 | Workbench | — | 5 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Insect net `animals:cord_net` | Insect net ×1 | Branch ×2, Cord ×3 | hands | — | 5 s | Craftsmanship 2 | 2 | 1. Primitive tools | — |
@@ -441,6 +443,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Planks `tools:planks` | Planks ×2 | Log ×1 | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
 | Red planks `tools:mahogany_planks` | Red planks ×2 | Mahogany log ×1 | Workbench | axe | 3 s | — | 15 | 5. Iron | — |
+| Herringbone parquet `materials:parquet` | Herringbone parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
+| Stepped parquet `materials:parquet_steps` | Stepped parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
+| Slanting parquet `materials:parquet_rows` | Slanting parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
 | Rubber `tools:rubber` | Rubber ×1 | Rubber tree sap ×2 | Campfire (or Fireplace) | — | 4 s | — | 4 | 1. Primitive tools | — |
 | Wool yarn `animals:wool_yarn` | Wool yarn ×1 | Wool (any) ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` |
 | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` | Wool yarn ×1 | Wool (any) ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Wool yarn `animals:wool_yarn` |

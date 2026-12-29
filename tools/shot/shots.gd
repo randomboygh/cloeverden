@@ -877,7 +877,7 @@ const SHOTS := {
 	"build-lone-stairs": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "draw", "stroke": false,
 		"touch": true, "hide": ["chunks: grass"], "form": 3, "lone": [3, Vector3i(-3, 0, -3), 2]},
 	"build-lone-stairs-turned": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "draw", "stroke": false,
-		"touch": true, "hide": ["chunks: grass"], "form": 3, "lone": [3, Vector3i(-3, 0, -3), 2], "double_tap": true},
+		"touch": true, "hide": ["chunks: grass"], "form": 3, "lone": [3, Vector3i(-3, 0, -3), 2], "tapped": true},
 	# A door tapped on a wall by a finger (2026-11-26): on the brick wall north, on a ghost wall.
 	# The build cut of the floors (2026-11-27): in a house of two floors (places.two_floors) the
 	# level buttons step by the room's height; only what is built is cut, the trees stay.
@@ -2172,7 +2172,7 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
-	# The card of a thing a finger is held on (ThingCard, decision 293): a chest's, a boat's, a campfire's.
+	# The card of a thing a finger is held on (ThingMenu, decision 293): a chest's, a boat's, a campfire's.
 	"hold-thing-chest": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "touch": true, "settle": true,
 		"hold_thing": ["tools:chest", 2, 0, {"items": [["resources:flint", 3], ["resources:branch", 8], ["resources:clay", 5]]}]},
 	"hold-thing-boat": {"time": 0.36, "season": 1, "weather": "clear", "place": "lake", "touch": true, "settle": true,
@@ -3799,7 +3799,7 @@ const SHOTS := {
 	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Cloeverden", "pvp": "all", "newcomer": 0}},
 	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land",
 		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
-	# The thanks for another's bench on their land (ThingCard, Thanks), and the builder's sheet as they come in.
+	# The thanks for another's bench on their land (ThingMenu, Thanks), and the builder's sheet as they come in.
 	"thanks-bench": {"time": 0.4, "season": 1, "weather": "clear", "touch": true, "lang": "ru", "settle": true, "find": "meadow",
 		"hide": ["chunks: grass"], "others_land": [4, -3], "hold_thing": ["tools:wooden_bench", 1, -2, {"by": 7}]},
 	"thanks-card": {"time": 0.4, "season": 1, "touch": true, "lang": "ru", "find": "meadow", "thanks_card": [

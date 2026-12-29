@@ -46,6 +46,13 @@ func _init(caption := "", on := false) -> void:
 	toggled.connect(_toggled)
 
 
+## Begins the caption `left` pixels in (WordsEdge).
+func indent(left: float) -> void:
+	get_theme_stylebox("normal").content_margin_left = left
+	update_minimum_size()
+	queue_redraw()
+
+
 ## Shows `on` at once, with the knob already there, telling no one.
 func show_value(on: bool) -> void:
 	set_pressed_no_signal(on)

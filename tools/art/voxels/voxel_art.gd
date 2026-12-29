@@ -24,6 +24,7 @@ const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
+const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -89,6 +90,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
+	if kind.begins_with("wicker_"):
+		return WickerArt.prop(kind)
 	match kind:
 		"obsidian":
 			return _obsidian()

@@ -302,13 +302,25 @@ func _beast_at(pos: Vector2, may: Callable):
 	return best
 
 
-## The tame animal under screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not with a
-## weapon in the hand or what acts on the animal (tended_at).
+## The tame animal under screen point `pos` that has a menu (AnimalMenu), null for none. With a weapon in the hand only the
+## player's own and their team's: another's is struck by the tap.
 func tame_at(pos: Vector2):
-	if not Tools.weapon(held()).is_empty():
-		return null
-	var a: Variant = _beast_at(pos, func(b) -> bool: return b.owner >= 0)
-	return a if a != null and by_hand(a) == "" else null
+	var armed: bool = not Tools.weapon(held()).is_empty()
+	return _beast_at(pos, func(b) -> bool: return b.owner >= 0 and (not armed or game.land.mine(b.owner)))
+
+
+## The boat or raft sat in, under screen point `pos`: {"vessel": id, "at"} (Gathering.target_at knows the others), {} when the
+## finger is not on it, or the hand holds what works on the water round it.
+func own_vessel_at(pos: Vector2) -> Dictionary:
+	var id: int = game.character.vessel
+	var vessels: Dictionary = game.boats.vessels
+	if id == 0 or not vessels.has(id) or not (use_of() in ["hand", ""]):
+		return {}
+	var v: Dictionary = vessels[id]
+	return {"vessel": id, "at": v.at} if game.gathering.off_vessel(v, pos) <= OWN_VESSEL else {}
+
+## How near the middle line of the boat sat in (pixels of the world image) a finger is on it.
+const OWN_VESSEL := 10.0
 
 
 ## The animal under screen point `pos` a tap there tends with what the hand in use holds (by_hand), null for none. A wild

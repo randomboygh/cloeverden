@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Champignons (n'importe lesquels)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nClic G prendre, glisser pour déplacer, double-clic pour tourner"
+"[lmb_turn_drag_hold_menu]": "%s\nClic G tourner, glisser pour déplacer, maintenir pour le menu"
 "[lmb_take]": "%s\nClic G prendre"
 "[lmb]": "%s\nClic G %s"
 "[go_to_sleep_n2]": "dormir"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Appuyez encore pour retirer tous les plans proches"
 "[press_for_the_next_shape]": "%s (appuyer pour la figure suivante)"
 "[press_for_the_next_form]": "%s (appuyer pour la forme suivante)"
-"[double_tap_a_slopes_blueprint_to]": "Touchez deux fois le plan d'une pente ou d'un escalier isolé pour le tourner (%s)"
+"[tap_a_slopes_blueprint_to]": "Touchez le plan d'une pente ou d'un escalier isolé pour le tourner (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Pentes et marches se tracent en ligne, en plan ou en carré"
 "[height_floor_walls_cube_with]": "Hauteur : sol %s, murs %s, cube %s (avec sol et plafond)"
 "[replacing_the_material_press_to]": "Remplacement du matériau : un trait marque les blocs construits à refaire avec le bloc en main (appuyez pour dessiner)"

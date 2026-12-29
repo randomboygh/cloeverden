@@ -858,7 +858,7 @@ func _on_shield_changed(on: bool) -> void:
 
 
 ## Opens the inventory window on the tab «Земля» with the land of boundary post `e`, wherever the player stands (its card,
-## ThingCard).
+## ThingMenu).
 func open_land(e: Dictionary) -> void:
 	var land = game.land
 	if not bag.visible:
@@ -884,7 +884,7 @@ func open_team() -> void:
 	bag.show_tab("team")
 
 
-## Closes the cards a tap in the world opened (a person's, an animal's, a thing's, a sack's): a window opens over them, or
+## Closes the cards a tap in the world opened (a person's, an animal's, a thing's, a mark's): a window opens over them, or
 ## something else was tapped. A thing still pressed opens none either (ThingPress).
 func close_cards() -> void:
 	var c = game.controls
@@ -893,7 +893,10 @@ func close_cards() -> void:
 		person.close()
 		animal.close()
 		thing.close()
-		sack.close()
+		way_card.close()
+		beast.close()
+		build_menu.close()
+		cell_menu.close()
 		link_card.close()
 
 

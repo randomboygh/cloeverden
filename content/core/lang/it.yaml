@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Funghi (qualsiasi)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nClic sx prendi, trascina per spostare, doppio clic per ruotare"
+"[lmb_turn_drag_hold_menu]": "%s\nClic sx ruota, trascina per spostare, tieni premuto per il menu"
 "[lmb_take]": "%s\nClic sx prendi"
 "[lmb]": "%s\nClic sx %s"
 "[go_to_sleep_n2]": "vai a dormire"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Premi di nuovo per rimuovere tutti i progetti vicini"
 "[press_for_the_next_shape]": "%s (premi per la figura successiva)"
 "[press_for_the_next_form]": "%s (premi per la forma successiva)"
-"[double_tap_a_slopes_blueprint_to]": "Tocca due volte il progetto di un pendio o di una scala isolati per girarli (%s)"
+"[tap_a_slopes_blueprint_to]": "Tocca il progetto di un pendio o di una scala isolati per girarli (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Rampe e gradini si disegnano con linea, piano o quadrato"
 "[height_floor_walls_cube_with]": "Altezza: pavimento %s, muri %s, cubo %s (con pavimento e soffitto)"
 "[replacing_the_material_press_to]": "Sostituzione del materiale: un tratto segna i blocchi costruiti da rifare con il blocco in mano (premi per disegnare)"

@@ -1,5 +1,5 @@
 extends "res://src/client/input/pilot/marker_walk.gd"
-## Following another player (the user's pick 2026-12-25): «Идти следом» on their card (PersonCard, the setting
+## Following another player (the user's pick 2026-12-25): «Идти следом» on their card (PersonMenu, the setting
 ## `follow_player`) makes the body go after them by itself, in their own steps: where they went is noted (`_trail`) and
 ## walked after them, so round a house and over a bridge as they did, and the way to that trail is found as TapWalk's. The
 ## body stands while they are within KEEP cells, sets out once they are AWAY and slows down as it comes up. It stops as a

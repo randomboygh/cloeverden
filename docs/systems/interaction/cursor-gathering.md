@@ -62,8 +62,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   where the craft tab has nothing to show, `Crafting.works_at`: a scarecrow, bellows, a greenhouse, a wind chime) has no
   word, and a tap looks past it (`idle`) at what else is there: far ground, the water, a cell to work; near it does
   nothing. `target_at` finds the thing under the finger within the hands' reach, or as far as it is asked (a far tap, a
-  finger held for the thing's card); a vessel is hit along its hull, and not at all with its seats taken. `is_on` says
-  whether the finger is on the thing itself or on the ground beside it, `still` finds the thing of an open card again.
+  finger held for the thing's menu); a vessel is hit along its hull, and not at all with its seats taken. `is_on` says
+  whether the finger is on the thing itself or on the ground beside it, `still` finds the thing of an open menu again.
 - Auto pickup: every half second `gathering.gd` asks `Protocol.PICKUP` with the setting's mode (all / what the bag
   has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
   world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and

@@ -19,7 +19,7 @@ static func picture(name: String) -> Image:
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "deepstone", "lava",
 			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn",
-			"paving", "boardwalk", "reef", "whitewash", "cut_basalt"]:
+			"paving", "boardwalk", "reef", "whitewash", "cut_basalt", "parquet", "parquet_steps", "parquet_rows"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -83,6 +83,8 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 		"planks":
 			var line := py % 4 == 3 or (px == (py / 4 * 5) % 16 and py % 4 != 3)
 			return _vary(Color(0.64, 0.49, 0.33) * (0.72 if line else 1.0), rng, 0.03)
+		"parquet", "parquet_steps", "parquet_rows":
+			return _parquet(name, kind, px, py, rng)
 		"clay":
 			return _clay(kind, px, py, rng)
 		"copper_ore":
@@ -609,3 +611,40 @@ static func _slate(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> C
 	var tile := (px + (row % 2) * 2) / 4 * 5 + row * 11
 	k *= [1.0, 0.9, 1.05, 0.96, 1.1][tile % 5]
 	return _vary(base * k, rng, 0.025)
+
+
+## Parquet of two woods, light boards and mahogany, four texels wide with a dark joint: `parquet` in columns a cell wide whose
+## boards slant one way and the other, a light row and a red one by turns; `parquet_steps` and `parquet_rows` of boards twice
+## as long as wide, those across and those along meeting at right angles, red by the zigzag they are in or by the way they lie.
+## Its sides are plain courses, red and light by turns: the red one is folded over the floor's open edges (bond in world.gdshader).
+static func _parquet(name: String, kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	var red := false
+	var joint := false
+	var board := 0
+	if kind != 0:
+		var course := py / 4
+		red = course % 2 == 0
+		joint = py % 4 == 3 or px == course * 5 % 16
+	elif name == "parquet":
+		var along := px % 8
+		var down := (py + (along if px < 8 else 7 - along)) % 16
+		red = down / 4 % 2 == 1
+		joint = down % 4 == 3 or along == 7
+		board = px / 8 * 4 + down / 4
+	else:
+		# In squares as wide as a board: `way` 0 and 1 are the halves of a board lying across, 3 and 2 of one along.
+		var across := px / 4
+		var down := py / 4
+		var way := posmod(across - down, 4)
+		var lies := way < 2
+		var row := down if lies else across
+		red = row % 2 == 1 if name == "parquet_steps" else not lies
+		joint = (py if lies else px) % 4 == 3 or (way == 1 and px % 4 == 3) or (way == 2 and py % 4 == 3)
+		board = row + (0 if lies else 4)
+	var wood := Color(0.45, 0.26, 0.185) if red else Color(0.64, 0.49, 0.33)
+	var k: float = 1.0 if kind != 0 else [1.0, 0.95, 1.05, 0.98, 1.03, 0.94, 1.06, 1.0][board]
+	if joint:
+		k *= 0.7 if red else 0.76
+	elif rng.randf() < 0.12:
+		k *= 0.94
+	return _vary(wood * k, rng, 0.02)

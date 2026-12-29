@@ -78,10 +78,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the ground, a boat; `Gathering.target_at`), out of the modes only: what the tap does is done as the press lifts over it,
   as a button does (`Gathering.same`: lifted away from it, or over the interface, it does nothing), a far one is walked to
   then. Opened as the finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the
-  chest, and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27). Held still for `HOLD`
-  (0.5 s) the press opens the thing's card instead (`Hud.show_thing`, `ThingCard`, [hud.md](../ui/hud.md)); slid off a far
-  thing, it goes on after the ground under the finger. A tree, a bush and an animal have none: a press on them is work that
-  goes on while it is held. A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.
+  chest, and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27). Held still for `Press.HOLD_MS`
+  (0.35 s, a ring fills round the finger) the press opens the thing's menu instead (`Hud.show_thing`, `ThingMenu`, [hud.md](../ui/hud.md)); slid off a far
+  thing, it goes on after the ground under the finger. A tame animal, another player and the boat sat in are pressed the same way
+  (`begin_on`: `find` tells what is under the finger). The ground, a tree, a bush, ore and a wild beast have none: a press on them
+  is work that goes on while it is held. A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.
   Tests: `save_test.gd` (`_tap_answers`, `_thing_cards`, `_chest_by_touch`).
 - `src/client/input/pilot/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
   instance `Controls.tap_walk`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
@@ -114,7 +115,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   rules not directly but by `game.net` requests (`Protocol.DIG`, `PLACE`, `PLAN`, `FRONT`, `PLANT_AT`, `EAT`),
   and by the answer plays the body's work (`_did`); so do `gathering.gd` (`GATHER`, `PICKUP`) and `props.gd`
   (`PROP_PUT`) — [network.md](../network.md). `tap` is the order in which a tap looks for what it is for: the
-  gesture «Point», another player, the painting of one's land, a mode's stroke, an animal (one's own: its card), one's
+  gesture «Point», another player (their menu; in a duel or a fight a weapon strikes them, `WeaponAim.at_war`), the painting of one's land, a mode's stroke, an animal (one's own: what the action button does by it, `tame_main`), one's
   post, a training thing, a weapon's or a leister's aim, what is far (`far_tap.gd`), a bush by hand, a thing
   (`thing_press.gd`), a pond's work, water, and at last what the hand in use is for.
 - The copy tool (backlog 2з item 7, decision 219; the user's picks of 2026-12-21: «1А» beside the drawing tools,
@@ -160,7 +161,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - The build mode is a chain of parts (each calls only itself and the parts before it; callers preload
   `build_mode.gd`): `build_palette.gd` (constants, the shared state, the palette and what is chosen, the
   eyedropper, the shape, form, height and thickness, undo and redo) ← `build_need.gd` (what the blueprint near
-  needs, `short_of`, `auto`) ← `build_blueprint.gd` (the cells of a blueprint stroke, replacing, the double tap
+  needs, `short_of`, `auto`) ← `build_blueprint.gd` (the cells of a blueprint stroke, replacing, the tap
   on the ghost of a slope) ← `build_aim.gd` (where a thing is aimed, beside one of its kind, the taps that turn
   and take things) ← `build_carry.gd` (`drag`, `second_finger`, `release`: things carried, shown only where they
   fit) ← `build_mode.gd` (`_left`, `update`, `start_stroke`). The text below names the mode as a whole.
@@ -179,8 +180,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the roofs instead, shed, gable, hipped, `roof_kind` (kept with the player; `form_of` sends it with `roof_side`: the
   slopes rise across the rectangle's shorter side, away from the player, Y turns them a quarter too; the height and
   thickness are off for a roof, which rises a level a cell; backlog 2з item 6) — the button is off for a room and for a road, `road`, whose shape button skips the room and whose height is off; a flight rises along the stroke, a stroke of one column away from the player,
-  the key Y turns the next ones a quarter (`turn`, `turns`: not kept, back to 0 on entering), a double tap on
-  the ghost of one drawn turns it (`_second_ghost_tap` within `GHOST_TAP_MS`, `PLAN_TURN`, `Plans.turn_form`;
+  the key Y turns the next ones a quarter (`turn`, `turns`: not kept, back to 0 on entering), a tap on
+  the ghost of one drawn turns it, a hold opens its menu (`turn_slope`, `take_slope`, `PLAN_TURN`, `Plans.turn_form`;
   no «turn» button since 2026-11-26); `form_of` goes into `PLAN`), the height (its own for each figure, `heights`: floor 1, line and square 3,
   cube 5 — floor, 3 rows of walls, ceiling), the thickness, draw/erase, clear; on the action button «Build» or,
   when levelling, «Level»;
@@ -257,17 +258,18 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   place found as the server will find it (`Placed.ghost_spot`; the finger aims at ghost blocks as at built
   ones, `Controls.pick_planned`), «at once» sets it down as before; let go where no place was found (`spot`
   null, a tap looked for on release) a thing from the bag asks the server nothing, so nothing is said; a ghost thing under the finger
-  (`Controls.ghost_thing_at`) tapped is taken off the blueprint after `DOUBLE_TAP_MS` (`PLAN_THING_TAKE`),
-  tapped twice is turned (`turn_ghost`: a quarter, a door or a window the other way round), held is carried as
+  (`Controls.ghost_thing_at`) tapped is turned at once (`turn_ghost`: a quarter, a door or a window the other way round), held is carried as
   a placed thing is (`_drag_ghost`, `PlanThings.hold`, `Placed.ghost_move_spot`) and let go moves there
-  (`_release_ghost`, `PLAN_THING_MOVE`); a thing is aimed right under the finger, raised only `Props.LIFT` over the surface
+  (`_release_ghost`, `PLAN_THING_MOVE`); the eraser or its menu takes it off the blueprint (`take_ghost`, `PLAN_THING_TAKE`); a thing is aimed right under the finger, raised only `Props.LIFT` over the surface
   (2026-11-26: the lift over the finger, `FINGER_LIFT`, was taken off: a tap set things down over a wall's
   top or behind it), and once held `HOLD_MS` (or moved `_slop`, a
   `DRAG_SHARE` of the screen) a short buzz tells it is taken up (`Vibration` «lift»); a touch of a placed thing (found by
   the cells it fills under the finger, `Controls.placed_at`, not by a finger's radius on the screen as
   gathering finds it: a tap beside a door does not take the door, 2026-11-26; one hung on a tree's trunk by where it is
   drawn, `Props.off_of`, and through the crown's cells, which hang lower than its leaves are drawn)
-  takes it back after `DOUBLE_TAP_MS` (`_tap_wait`; a second tap within that time turns it a quarter where it stands; only in this mode); a thing that moves (`Placed.movable`: a station, a chest,
+  turns it a quarter where it stands (`turn_thing`), with the eraser on takes it back into the bag (`take`; only in this mode), and a hold let
+  go where it began opens its menu, turn, move, take (`_rested`, `BuildMenu`, `Hud.show_build_menu`; «move»: the next press takes it up at
+  once, `move_next`; the user's pick of 2026-12-29, there is no double tap in the game any more); a thing that moves (`Placed.movable`: a station, a chest,
   furniture, a sign, a fireplace) held the same way hangs in the air (a stroke with `prop`: `drag` each frame
   — the model is held up `Props.LIFT` over the free place nearest the place under the finger, with the «lift»
   buzz as for a new thing, `Placed.move_spot` as the
@@ -276,9 +278,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   2026-11-26) follows the wall under the finger as a new one does (`_drag_opening`: `_aimed`, `_aim`, `face_of`,
   `Placed.opening_spot`, held in the opening it would cut, `cut_cells`), and let go it moves
   there by `PROP_MOVE` [cell, the wall's cell, turn, face]: the server cuts the new cells and walls the old ones
-  up with the blocks it had cut (`Placed.move_opening`, [crafting.md](../crafting.md)); tapped it goes back into
-  the bag and leaves ghost blocks in its hole, and a double tap turns it the other way round in its wall
-  (`turn_thing`: turn + 2, its kind's turn not kept); a double tap turns a thing (`turn_thing`) and keeps that turn for its kind
+  up with the blocks it had cut (`Placed.move_opening`, [crafting.md](../crafting.md)); taken it goes back into
+  the bag and leaves ghost blocks in its hole, and a tap turns it the other way round in its wall
+  (`turn_thing`: turn + 2, its kind's turn not kept); a tap turns a thing (`turn_thing`) and keeps that turn for its kind
   (`kept_turns`): the next ones are set down turned so (`PROP_PUT_AT` with `true`, `Placed.put_spot` `kept`)
   until the bag holds none; a thing carried (new from the bag, set down and held, a ghost thing) is turned by a
   second finger (`second_finger` from `Controls.input`, `turn_carried`, its turn kept so too; the user's picks,
@@ -308,7 +310,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   only), exit.
 - `src/client/ui/hud/build_bar.gd` — the mode's panel in place of the hotbar, in one row: buttons switched in a
   circle (the figure — `next_kind`, next to it «level»; the kind of block — `next_form`, its hint telling that
-  a double tap turns a lone slope's ghost, no «turn» button since 2026-11-26; the
+  a tap turns a lone slope's ghost, no «turn» button since 2026-11-26; the
   figure's height and the walls' thickness — a plane has no thickness; under a things' tab only undo/redo,
   the eyedropper, draw/erase, «clear», a fence's shape and a light's floor/ceiling switch, first in the row; draw/erase paired with «clear» — a
   second touch within 3 s), on PC the mode's action button (`_go`: an icon with no label, «Build» / «Work» in

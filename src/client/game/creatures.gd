@@ -151,6 +151,13 @@ const SPAR_FRAME := 0.15
 const SPAR_MEETS := 0.33
 ## Seconds of a frame of a dog sitting up, its tail going.
 const WAG := 0.16
+## A house cat sitting: the seconds of a frame, the frames of a round of it and the one its washing begins at; the seconds of a
+## frame of one being stroked, and for how long it is.
+const WASH_FRAME := 0.24
+const WASH_ROUND := 40
+const WASH_FROM := 22
+const PET_FRAME := 0.3
+const PETTED := 2.6
 ## Seconds a frame of rooting the ground is held.
 const ROOT_FRAME := 0.15
 ## Seconds between two looks at where the one is whom a beast looks at.
@@ -303,6 +310,9 @@ class Kind:
 	var fetching := 0
 	## Its last frames, rooting the ground (Rooting).
 	var root := 0
+	## A house cat's: how many of its `sits_up` frames, the last ones, are its washing, and its frames being stroked, the last of its row.
+	var washes := 0
+	var petted := 0
 	var ends := 0
 	## What it wears (`tack`), as a kind whose looks of the wool are the saddle, the bags and the harness on it; null for none.
 	var tack: Kind = null
@@ -471,6 +481,8 @@ class Look:
 	## How far its head is on its way down (0 up, Kind.bow + 1 at the ground), till when it stays there; how far it lies
 	## (0 up, Kind.kneel lying); how many frames of a stirring are left and which.
 	var bowed := 0
+	## Till when it is seen being stroked (pet).
+	var petted_till := 0.0
 	var bowed_till := 0.0
 	var chews := 0
 	var knelt := -1
@@ -696,7 +708,9 @@ func _build_looks() -> void:
 		k.sits_up = spec.get("sits_up", 0)
 		k.fetching = spec.get("fetching", 0)
 		k.root = spec.get("root", 0)
-		k.ends = k.ridden + k.sits_up + k.fetching + k.root
+		k.washes = clampi(spec.get("washes", 0), 0, k.sits_up)
+		k.petted = spec.get("petted", 0)
+		k.ends = k.ridden + k.sits_up + k.fetching + k.root + k.petted
 		k.tack = _tack_of(k)
 		var after := k.frames - 1 - k.walk - k.leap - k.ends
 		k.hop = mini(spec.get("hop", 0), after)
@@ -1352,7 +1366,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.stepping = false
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
-		return k.frames - k.fetching + int(look.walked / k.stride * k.fetching) % k.fetching
+		return k.frames - k.petted - k.fetching + int(look.walked / k.stride * k.fetching) % k.fetching
 	if a.moving and walk > 0 and not spec.flies:
 		# Two steps a round of the walk, however many frames it has; a round of the run
 		# RUN_ROUND of those.
@@ -1371,10 +1385,21 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.idle = 0
 		look.stepping = false
 		look.change_at = now + ROOT_FRAME
-		return k.frames - k.root + int(now / ROOT_FRAME) % k.root
+		return k.frames - k.petted - k.root + int(now / ROOT_FRAME) % k.root
+	if k.petted > 0 and now < look.petted_till and not a.moving:
+		look.idle = 0
+		look.stepping = false
+		look.change_at = now + PET_FRAME
+		return k.frames - k.petted + int(now / PET_FRAME) % k.petted
 	if k.sits_up > 0 and a.state == "sit" and not a.moving:
 		look.idle = 0
 		look.stepping = false
+		if k.washes > 0:
+			# Its tail's tip goes slowly; then it washes a while.
+			look.change_at = now + WASH_FRAME
+			var turn := posmod(int(now / WASH_FRAME) + a.id * 7, WASH_ROUND)
+			var calm := k.sits_up - k.washes
+			return k.frames - k.ends + (calm + turn % k.washes if turn >= WASH_FROM else turn / 3 % maxi(1, calm))
 		look.change_at = now + WAG
 		return k.frames - k.ends + int(now / WAG) % k.sits_up
 	look.stepping = false
@@ -1855,6 +1880,17 @@ func cry(a, lasts := 0.0) -> void:
 	look.cry_time = lasts if lasts > 0.0 else CRY_TIME
 	look.change_at = 0.0
 	if looks[a.kind].cry_aside and not a.moving:
+		look.view = SIDE
+
+
+## Animal `a` was stroked just now: a cat arches its back with its eyes shut.
+func pet(a) -> void:
+	var look: Look = _looks.get(a)
+	if look == null or looks[a.kind].petted <= 0:
+		return
+	look.petted_till = Time.get_ticks_msec() * 0.001 + PETTED
+	look.change_at = 0.0
+	if not a.moving and not a.state in ["rest", "freeze"]:
 		look.view = SIDE
 
 

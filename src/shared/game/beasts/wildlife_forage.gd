@@ -37,6 +37,8 @@ class Fare:
 	## The thing on the ground ([chunk key, the drop], as Wildlife.bodies), [] for a bed; the bed's cell, null for a thing.
 	var thing := []
 	var bed: Variant = null
+	## The feeder it nibbles out of (its species' `nibbles`), {} for the others.
+	var crib := {}
 	## Where it is, the way there where something stands between (WayIn, null: straight on), and the seconds left to get there.
 	var at := Vector3.ZERO
 	var way = null
@@ -47,6 +49,9 @@ class Fare:
 	var eaten := 0
 	var chew := CROP_TIME
 
+
+## Animal `a`, one of a kind that `nibbles`, ate at a bed or out of a feeder.
+signal nibbled(a: Animal)
 
 ## The beasts whose way to food is looked for, one after another.
 var _faring: Array[Animal] = []
@@ -100,7 +105,30 @@ func _scent(a: Animal, spec: Dictionary) -> Fare:
 				best = Fare.new()
 				best.bed = bed
 				best.at = _on_bed(bed)
+	if float(spec.get("nibbles", 0)) > 0 and placed != null:
+		for e: Dictionary in placed.feeders:
+			var at := _by_crib(e)
+			var d := a.pos.distance_to(at)
+			if d < minf(reach, best_d) and in_crib(e) != "" and _fit(a, spec, at):
+				best = Fare.new()
+				best.crib = e
+				best.at = at
+				best_d = d
 	return best
+
+
+## What a mouse eats out of feeder `e`: the first thing in it that is not meat, "" for nothing.
+func in_crib(e: Dictionary) -> String:
+	for s: Variant in e.items.slots:
+		if s != null and Items.get_item(s[0]).get("lures", "") != "meat":
+			return s[0]
+	return ""
+
+
+## Where a mouse stands at feeder `e`: before it, seen from the south.
+func _by_crib(e: Dictionary) -> Vector3:
+	var c := Placed.center(e)
+	return Vector3(c.x, e.cell.y * CELL, c.z + Placed.size_of(e.item) * 0.5 * CELL + 0.1)
 
 
 ## The nearest thing on the ground within `reach` of beast `a` (world units) that is food of one of the sorts `sorts` ("meat",
@@ -170,9 +198,10 @@ func _on_bed(cell: Vector3i) -> Vector3:
 ## Animal `a` on its way to its food (Fare), or at a bed: false once it has given it up.
 func _fares(a: Animal, spec: Dictionary) -> bool:
 	var f: Fare = a.fare
-	if a.state == "eat" and f.bed != null and farm.peckable(f.bed):
+	if a.state == "eat" and (f.bed != null and farm.peckable(f.bed) or not f.crib.is_empty()):
 		return true
-	var there: bool = farm.peckable(f.bed) if f.bed != null else _lies(f.thing)
+	var there: bool = farm.peckable(f.bed) if f.bed != null else _lies(f.thing) if f.crib.is_empty() \
+			else is_same(placed.at(f.crib.cell), f.crib) and in_crib(f.crib) != ""
 	if not there or f.left <= 0.0 or _fire_near(a, spec, f.at) != null or f.way != null and f.way.state == WayIn.LOST:
 		_leave_fare(a, GAVE_UP_DAYS)
 		return false
@@ -205,12 +234,12 @@ func _fares(a: Animal, spec: Dictionary) -> bool:
 func _begin_fare(a: Animal) -> void:
 	var f: Fare = a.fare
 	a.hunger = maxf(a.hunger, APPETITE)
-	if f.bed == null:
+	if f.bed == null and f.crib.is_empty():
 		_leave_fare(a, FULL_DAYS)
 		_start_meal(a, f.thing)
 		return
 	a.state = "eat"
-	a.cause = world.field_at(f.bed)[0]
+	a.cause = world.field_at(f.bed)[0] if f.bed != null else "crib"
 	a.meal = []
 	a.idle = 0.0
 	a.target = a.pos
@@ -234,13 +263,22 @@ func _leave_fare(a: Animal, days: float) -> void:
 ## As WildlifeFeed's, and at a bed: its share of the harvest is eaten in CROP_TIME (ActionsFarm.peck), then the next one, as
 ## many as its species' `crop_beds`.
 func _eat_step(a: Animal, spec: Dictionary, dt: float) -> void:
-	if a.fare == null or a.fare.bed == null:
+	if a.fare == null or a.fare.bed == null and a.fare.crib.is_empty():
 		super._eat_step(a, spec, dt)
 		return
 	var f: Fare = a.fare
 	a.target = a.pos
 	f.chew -= dt
 	if f.chew > 0.0:
+		return
+	if spec.nibbles > 0:
+		nibbled.emit(a)
+	if f.bed == null:
+		var food := in_crib(f.crib)
+		if food != "":
+			f.crib.items.remove(food, spec.nibbles)
+		a.hunger = 0.0
+		_leave_fare(a, FULL_DAYS)
 		return
 	if farm.peckable(f.bed):
 		farm.peck(f.bed, spec.crop_takes)

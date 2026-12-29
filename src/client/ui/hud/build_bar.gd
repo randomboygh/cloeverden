@@ -2,7 +2,7 @@ extends VBoxContainer
 ## The build mode's bar (BuildMode), in the hotbar's place while the mode is on: on top
 ## the panel of the mode in one row, one button each going round its choices: the shape
 ## (line, plane, square, cube) with flattening beside it, the form (a block, the slopes, stairs; a
-## double tap on the ghost of a lone slope turns it, BuildMode), how high and how thick the walls are (1–4), drawing or taking off the
+## tap on the ghost of a lone slope turns it, BuildMode), how high and how thick the walls are (1–4), drawing or taking off the
 ## blueprint joined with taking all of it off near (a second tap to confirm), on a PC the
 ## action button's work (building the blueprint, F; on a touch screen the big action button
 ## does it), and leaving the mode; under it the palette: the bag's blocks and things in one row made as the
@@ -197,7 +197,7 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_shapes = shapes
 	panel.add_child(shapes)
 	# No turn button (the user's pick, 2026-11-26): a lone slope rises away from the
-	# player, a double tap on its ghost turns it, the key Y the next ones.
+	# player, a tap on its ghost turns it, the key Y the next ones.
 	_forms = TabRow.split([
 		[UiStyle.icon("form_cube"), "", func() -> void: game.build.next_form()],
 	])
@@ -595,7 +595,7 @@ func _show_panel() -> void:
 	var roofed: bool = b.kind == "roof" and not things
 	_form.icon = UiStyle.centred(UiStyle.icon(FORMS[b.form_index() if formed else 0][0]))
 	_form.tooltip_text = Lang.f("[press_for_the_next_form]", [FORMS[b.form_index()][1]]) \
-		+ ("\n" + Lang.f("[double_tap_a_slopes_blueprint_to]", [Keys.names("build_turn")]) if b.form != 0 else "") if formed \
+		+ ("\n" + Lang.f("[tap_a_slopes_blueprint_to]", [Keys.names("build_turn")]) if b.form != 0 else "") if formed \
 		else "[slopes_and_stairs_are_drawn_by]"
 	if roofed:
 		# The form button goes round the roofs; a roof rises as its width asks, of one thickness.

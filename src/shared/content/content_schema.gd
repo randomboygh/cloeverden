@@ -1298,6 +1298,15 @@ const SCHEMAS := {
 		# One of a wild family's young taken up by its home or its mother becomes a tame one of this species, of the breeds
 		# that end in its own one's (the first one, where the wild have no breeds); the family goes for who took it.
 		"raised": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into", "via": "grow"},
+		# The house cat and the mice (WildlifeCats, docs/systems/wildlife/cats.md): `mouses` in world units, `nibbles` in pieces,
+		# `washes` and `petted` in frames.
+		"tames_to": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into", "via": "grow"},
+		"homely": {"type": "bool", "default": false},
+		"mouses": {"type": "float", "min": 0.0, "max": 40.0, "default": 0.0},
+		"nibbles": {"type": "int", "min": 0, "default": 0},
+		"purrs": {"type": "sound", "default": ""},
+		"washes": {"type": "int", "min": 0, "default": 0},
+		"petted": {"type": "int", "min": 0, "default": 0},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
 		"tend_swing": {"type": "float", "min": 0.05, "default": 0.6},

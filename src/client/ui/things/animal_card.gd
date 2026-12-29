@@ -308,7 +308,7 @@ static func wanting(a) -> String:
 func asks(a) -> Array:
 	var mine: bool = game.land.mine(a.owner)
 	var out := []
-	if a.food >= 0 and (mine or _lets(a)):
+	if a.food >= 0 and (mine or lets(a)):
 		out.append(["stroke", "[stroke]", not a.stroked])
 	if mine:
 		out.append(["follow", "[call]", true] if a.waits else ["stay", "[stay]", true])
@@ -356,7 +356,7 @@ func _whistle() -> void:
 
 
 ## Whether the owner of animal `a` lets the player look after it: on their land, by its rights.
-func _lets(a) -> bool:
+func lets(a) -> bool:
 	var land = game.land
 	var claim: Dictionary = land.copy.claim_at(Vector3i((a.pos / WorldData.CELL).floor()))
 	return not claim.is_empty() and claim.by == a.owner and land.copy.allowed(claim, land.me(), "animals")

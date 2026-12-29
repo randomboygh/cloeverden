@@ -127,6 +127,8 @@ novelties:
     - [tools:note_board, {notes: 12}]
     - animals:bear_den
     - animals:wolf_den
+    - tools:wicker_chair
+    - tools:wicker_screen
 # The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
 # wood behind the west one, the water behind the east one, the campfire and the lantern (`fires`) between them. `things`
 # names the block whose things they are: its last ones, as many as the rows hold, so nothing is to be added here.
