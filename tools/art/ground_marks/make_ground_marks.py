@@ -10,7 +10,7 @@ The picture is 256 texels wide: LAYER_ROWS rows of the walls' layers, one a kind
 KIND_ROWS rows a kind of ground (not for `none`): four large tops and four large walls 32 texels square, under them eight
 small tops and eight small walls 16 square. Then the ores, ores.TALL rows each: a piece for tops, beside it one for walls.
 Then the kinds of tops only, KIND_ROWS rows each with eight large pictures and sixteen small: the season's snow, the beds;
-LAYER_ROWS rows of the boards' marks; and, as those of tops only, each land's. PixelTextures lays it all under the tiles of
+LAYER_ROWS rows of the boards' marks; as those of tops only, each land's; the tops of six-sided slabs (slabs.py). PixelTextures lays it all under the tiles of
 the terrain atlas, world.gdshader (`ground_marks`, `wall_layer`, `ore_texel`, `board_look`) takes it from there.
 """
 import os
@@ -27,6 +27,7 @@ import lands
 import ores
 import rock
 import sand
+import slabs
 import snowfall
 import soil
 import things
@@ -66,7 +67,7 @@ def picture():
     later = under + ores.TALL * len(ores.ORES)
     boards = later + KIND_ROWS * (1 + len(LATER))
     strewn = boards + LAYER_ROWS
-    out = np.zeros((strewn + KIND_ROWS * len(lands.LANDS), LEVELS, 4), np.uint8)
+    out = np.zeros((strewn + KIND_ROWS * len(lands.LANDS) + slabs.DOWN * slabs.CELL, LEVELS, 4), np.uint8)
     out[:LAYER_ROWS, :] = NEUTRAL
     for row, kind in enumerate(names):
         out[row, :, :3] = np.clip(np.round(LAYERS.get(kind, PLAIN) * NEUTRAL), 0, 255)
@@ -94,6 +95,7 @@ def picture():
     out[boards:strewn] = things.strip()
     for n, land in enumerate(lands.LANDS):
         out[strewn + n * KIND_ROWS:strewn + (n + 1) * KIND_ROWS] = lands.draw(land)
+    out[-slabs.DOWN * slabs.CELL:] = slabs.strip()
     return out
 
 

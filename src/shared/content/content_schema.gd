@@ -59,7 +59,7 @@ const SCHEMAS := {
 		# courses run on unbroken, and marks of wear lie over them instead, each kind its own
 		# (wood: knots, grain, stains, splits; tile: lichen, chips, cracks; stone: cracks,
 		# chips, damp, moss in the joints; lime: spots where it has come off, runs of rain; metal:
-		# plates of their own tone, dents, scratches, tarnish; world.gdshader wear_mark); none for natural ground.
+		# plates of their own tone, dents, scratches, tarnish; block: stone in blocks of a cell, six-sided on top; world.gdshader wear_mark, bond); none for natural ground.
 		"wear": {"type": "enum", "values": ["none", "wood", "tile", "stone", "lime", "metal", "block"], "default": "none"},
 		# Natural ground: the kind of marks strewn over its tiles so that they do not repeat (stones,
 		# cracks, roots, lichens, layers of a wall; Mat.MARKS, tools/art/ground_marks, world.gdshader

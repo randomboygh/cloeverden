@@ -171,7 +171,7 @@ const int WEAR_TILE = 2;
 const int WEAR_STONE = 3;
 const int WEAR_LIME = 4;
 const int WEAR_METAL = 5;
-// Stone in blocks a cell large each way (bond); worn as WEAR_STONE.
+// Stone in blocks a cell large each way, six-sided on top (bond, tools/art/ground_marks/slabs.py); worn as WEAR_STONE.
 const int WEAR_BLOCK = 6;
 // Bits 25..29: the kind of marks strewn over natural ground so that its tiles do not repeat (Mat.MARKS, ground_marks).
 // They lie in the terrain atlas under the tiles, in texels: from row MARKS_LAYERS a row of 256 heights a kind, the
@@ -813,34 +813,38 @@ vec2 face_texel(vec3 p, vec3 n) {
 
 // Lays the courses of a wall (bricks, blocks, boards) round the edges of its cells: moves the texel `tm` of the tile `drawn`
 // (the material's three, its top's, its sides' and its underside's). Walls to the east and the west (`aside`) go half a
-// brick on (but not `blocks`, WEAR_BLOCK, whose tops are the blocks seen from above), so that round a corner a whole brick of one shows its end on the other. Along an open edge of a top (`edges`, as
+// brick on (but not `blocks`, WEAR_BLOCK, whose tops have pictures of their own), so that round a corner a whole brick of one shows its end on the other. Along an open edge of a top (`edges`, as
 // in UV2.x) lies the first course of the wall under it, folded over; `level`: how high the top is, in texels. The course to
 // the north or the south goes through at a corner. The joint at the end of a course is left out where the wall ends.
 void bond(inout ivec2 tm, inout int drawn, int edges, bool blocks, bool aside, int level) {
 	ivec2 at = tm & ivec2(7);
+	// The open edges, a bit each: N, S, W, E.
+	int open = (edges ^ (edges >> 1)) & 0x55;
+	open = (open | (open >> 1)) & 0x33;
+	open = (open | (open >> 2)) & 15;
 	if (blocks) {
-		// Every other level of blocks lies half a block on, both ways. No joint where the block ends at an open edge.
-		bvec2 last = bvec2(at.x == 7 && ((edges >> 6) & 3) % 3 != 0, at.y == 7 && ((edges >> 2) & 3) % 3 != 0);
-		tm.x -= last.x ? 1 : 0;
-		if (drawn % 3 == 0) {
-			int row = -level & 15;
-			tm.y = row + ((tm.y - (last.y ? 1 : 0) + (row >> 1)) & 7);
-			drawn++;
+		if (drawn % 3 == 1) {
+			tm.x -= at.x == 7 && open > 7 ? 1 : 0;
+		} else if (drawn % 3 == 0) {
+			// One of the pictures of slabs whose joints meet those of the walls at these edges (as a tile of the atlas).
+			ivec2 slab = ivec2(open + ((tm.x & 8) << 1), ((tm.y >> 3) & 1) + ((-level >> 2) & 2)) * 8 + at;
+			drawn = (ATLAS_ROWS + ATLAS_MARKS - 2 + (slab.y >> 4)) * ATLAS_COLUMNS + (slab.x >> 4);
+			tm = slab & ivec2(15);
 		}
 		return;
 	}
 	if (drawn % 3 == 1) {
-		tm.x = (tm.x + (aside ? 4 : 0) - (at.x == 7 && ((edges >> 6) & 3) % 3 != 0 ? 1 : 0)) & 15;
+		tm.x = (tm.x + (aside ? 4 : 0) - (at.x == 7 && open > 7 ? 1 : 0)) & 15;
 	} else if (drawn % 3 == 0) {
 		// The open edge whose course the texel is in, north and south first.
-		int e = at.y < 4 && (edges & 3) % 3 != 0 ? 0 : (at.y > 2 && ((edges >> 2) & 3) % 3 != 0 ? 1
-				: (at.x < 4 && ((edges >> 4) & 3) % 3 != 0 ? 2 : (at.x > 2 && ((edges >> 6) & 3) % 3 != 0 ? 3 : 4)));
+		int e = at.y < 4 && (open & 1) != 0 ? 0 : (at.y > 2 && (open & 2) != 0 ? 1
+				: (at.x < 4 && (open & 4) != 0 ? 2 : (at.x > 2 && open > 7 ? 3 : 4)));
 		if (e < 4) {
 			int deep = e < 2 ? at.y : at.x;
 			// To the south and the east the joint inside is the last one of the course beside, a texel farther in.
 			deep = (e & 1) == 0 ? deep : (deep == 3 ? 3 : min(7 - deep, 2));
 			int along = e < 2 ? tm.x : tm.y + 4;
-			bool ends = e < 2 && at.x == 7 && ((edges >> 6) & 3) % 3 != 0;
+			bool ends = e < 2 && at.x == 7 && open > 7;
 			tm = ivec2(along - (ends ? 1 : 0), deep - level) & ivec2(15);
 			drawn++;
 		}

@@ -19,7 +19,7 @@ const ROWS := 12
 ## the season's snow and the beds, tops only; the boards of things; what the lands strew (MARKS_* and BOARD_* in
 ## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
 const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
-const MARKS_ROWS := 89
+const MARKS_ROWS := 91
 const TUFT := 8
 ## Ground plants: PLANTS variants, each PLANT_W x PLANT_H px (see build_plants); the
 ## halo (Grass.HALO) is drawn without the texture and stays blank, the moss carpets

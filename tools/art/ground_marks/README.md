@@ -26,6 +26,7 @@ own, so a changed one leaves the others as they were.
 - `snowfall.py` (the season's snow, whatever ground it lies on), `beds.py` (a tilled bed), `lands.py` (`needles`, `leaves`,
   `dry`, `lichen`: what a biome's `marks` strews over its turf and moss): tops only, eight large pictures and sixteen small.
 - `things.py`: the marks on the boards of things set down, lettered by hand, 8 by 4 texels each.
+- `slabs.py`: the six-sided tops of cut basalt, one for each set of open edges, their joints brought to those of the walls.
 - `make_ground_marks.py`: packs them; its head says how the picture is laid out.
 
 What the drawings keep to (the user's picks, 2026-12):

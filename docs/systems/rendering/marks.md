@@ -87,8 +87,10 @@ from both sides:
   joints meet and none runs along the edge itself. At a corner the course to the north or the south goes through. In a wall a cell
   thick both its courses lie so, joint to joint. Farther in the top keeps its own tile.
 - Walls to the east and the west go half a brick on, so a whole brick of one side shows its end round the corner.
-- `wear: block` (cut basalt) is stone in blocks a cell large each way: its tops are those blocks seen from above, every other
-  level half a block on.
+- `wear: block` (cut basalt) is stone in blocks a cell large each way, six-sided on top: its walls run on unmoved, and a top is
+  one of the 128 pictures of 8 by 8 texels in the last rows of the marks (`tools/art/ground_marks/slabs.py`), by its open
+  edges, its cell and its level. Near an open edge the six-sided slabs are bent or cut short so that their joints come out on
+  the wall's; inside they lie as they are.
 - Not for metal, a tree's logs, roads (they have a `priority`) and slopes, which are laid in their own plane (`plane_uv`).
 
 **Things set down** (chests, tables, fences: whatever has a `prop`)
