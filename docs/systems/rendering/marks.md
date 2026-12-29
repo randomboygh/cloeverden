@@ -91,6 +91,8 @@ from both sides:
   one of the 128 pictures of 8 by 8 texels in the last rows of the marks (`tools/art/ground_marks/slabs.py`), by its open
   edges, its cell and its level. Near an open edge the six-sided slabs are bent or cut short so that their joints come out on
   the wall's; inside they lie as they are.
+- Parquet (`materials:parquet`) is framed by it: its tops are the pattern, its sides courses of red and light boards by turns,
+  and the course folded over an open edge is always a red one.
 - Not for metal, a tree's logs, roads (they have a `priority`) and slopes, which are laid in their own plane (`plane_uv`).
 
 **Things set down** (chests, tables, fences: whatever has a `prop`)

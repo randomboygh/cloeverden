@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 372 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 62 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -435,6 +435,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Planks `tools:planks` | Planks ×2 | Log ×1 | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
 | Red planks `tools:mahogany_planks` | Red planks ×2 | Mahogany log ×1 | Workbench | axe | 3 s | — | 15 | 5. Iron | — |
+| Herringbone parquet `materials:parquet` | Herringbone parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
+| Stepped parquet `materials:parquet_steps` | Stepped parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
+| Slanting parquet `materials:parquet_rows` | Slanting parquet ×2 | Planks ×1, Red planks ×1 | Workbench | axe | 4 s | Chopping 5 | 16 | 5. Iron | — |
 | Rubber `tools:rubber` | Rubber ×1 | Rubber tree sap ×2 | Campfire (or Fireplace) | — | 4 s | — | 4 | 1. Primitive tools | — |
 | Wool yarn `animals:wool_yarn` | Wool yarn ×1 | Wool (any) ×3 | hands | — | 3 s | — | 1 | 0. Survival without tools | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` |
 | Wool yarn on the spinning wheel `animals:wool_yarn_from_wool` | Wool yarn ×1 | Wool (any) ×2 | Spinning wheel | — | 2 s | — | 6 | 2. Wood, bone and leather | Wool yarn `animals:wool_yarn` |
