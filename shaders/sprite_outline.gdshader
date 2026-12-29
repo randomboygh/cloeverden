@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode world_vertex_coords, unshaded, depth_draw_never, cull_disabled, shadows_disabled, blend_mix;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/sprite_incline.gdshaderinc"
 
 uniform sampler2D sprite_texture : filter_nearest SRGB_HINT;
 // As the sprite's: the frame shown (a negative width mirrors it) and how much nearer the camera it is drawn.
@@ -17,12 +18,13 @@ uniform vec4 outline SRGB = vec4(1.0, 0.94, 0.7, 1.0);
 varying vec3 world_pos;
 
 void vertex() {
+	float across = VERTEX.x - MODEL_MATRIX[3].x;
 	// Upright: turned to the camera about its origin, as the sprite (sprite_xray.gdshader).
 	VERTEX = face_view(VERTEX, MODEL_MATRIX[3].xyz);
 	world_pos = VERTEX;
 	VERTEX = shear(stand_tall(VERTEX, MODEL_MATRIX[3].xyz));
 	if (view_slope > 0.01) {
-		VERTEX.y += depth_lift + 0.02;
+		VERTEX.y += depth_lift + incline_lift(MODEL_MATRIX, across) + 0.02;
 	}
 	if (PROJECTION_MATRIX[3][3] < 0.5) {
 		vec3 ft = MODEL_MATRIX[3].xyz;

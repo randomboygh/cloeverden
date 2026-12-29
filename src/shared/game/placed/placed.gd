@@ -794,6 +794,19 @@ func bed_under(p: Vector3) -> Dictionary:
 	return {}
 
 
+## The web (an item's `web`) a body with its feet at `p` (world units) stands in, {} for none.
+func web_at(p: Vector3) -> Dictionary:
+	if lairs.is_empty():
+		return {}
+	var c := p / CELL
+	for e: Dictionary in role_round("lairs", c, 0.0):
+		var n := size_of(e.item)
+		if c.x >= e.cell.x and c.x < e.cell.x + n and c.z >= e.cell.z and c.z < e.cell.z + n and absf(c.y - e.cell.y) <= 1.0 \
+				and float(Items.get_item(e.item).get("web", 0.0)) > 0.0:
+			return e
+	return {}
+
+
 ## The bed nearest to a body with its feet at `p` (world units) whose middle is within
 ## `reach` cells of it across the ground and that stands on its level or one above or
 ## below, {} for none. With `who`, only a bed it may reach (see reaches).

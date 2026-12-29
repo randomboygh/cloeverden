@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/centipede/bundle.yaml
+"[animals.centipede.bundle]": "Сороконожки"
+
+# content/animals/centipede/data/creatures.yaml
+"[animals.creatures.centipede]": "Сороконожка"
+
+# content/animals/centipede/data/illnesses.yaml
+"[animals.illnesses.centipede_venom]": "Укус сороконожки"
+"[animals.illnesses.centipede_venom.about]": "Пару минут здоровье само не восстанавливается. Бинт помогает."
+
+# content/animals/centipede/data/sounds.yaml
+"[animals.sounds.centipede]": "Сороконожка: шорох"

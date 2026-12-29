@@ -218,6 +218,10 @@ const SOUNDS := {
 	"pika": ["animals/pika", 3, false],
 	"eagle": ["animals/eagle", 3, false],
 	"ptarmigan": ["animals/ptarmigan", 3, false],
+	"bat": ["animals/bat", 3, false],
+	"mole": ["animals/mole", 2, false],
+	"spider_hiss": ["animals/cave_spider", 2, false],
+	"centipede": ["animals/centipede", 2, false],
 	# A hoof of one ridden coming down (Horseback).
 	"hoof": ["animals/horse", 4, false],
 	# A jet of milk into the pail (Controls._did).
@@ -2286,6 +2290,43 @@ func _ptarmigan(v: int) -> PackedFloat32Array:
 	for i in 3 + v % 2:
 		says.append([[1, 3, 4][i % 3], 0.75, 0.9, 0.9 - 0.12 * i, 0.05 + 0.02 * i])
 	return Synth.normalize(_add(croak, _row("hen", says, 0.04), 0.7, float(croak.size()) / Synth.RATE + 0.04), 0.42)
+
+
+## A bat's, the part of it people hear: a few thin quick chirps, a chick's peep far up, each a hair apart.
+func _bat(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	for i: int in [5, 3, 7][v % 3]:
+		var peep := _said("chick", i + v, (2.1 - 0.05 * (i % 3)) * rng.randf_range(0.96, 1.04), 0.45)
+		b = _add(b, Synth.fade(peep, 0.004, 0.02), 1.0 - 0.09 * i, at)
+		at += peep.size() / float(Synth.RATE) + rng.randf_range(0.02, 0.07)
+	return Synth.normalize(_open_air(Synth.lowpass(b, 7000.0), 0.22), 0.3)
+
+
+## A mole's, taken by surprise: a small dull squeal and the earth falling after it.
+func _mole(v: int) -> PackedFloat32Array:
+	var squeal := _row("squeal", [[[1, 1.5, 0.24, 1.0, 0.0]], [[0, 1.6, 0.16, 0.9, 0.06], [1, 1.45, 0.2, 1.0, 0.0]]][v % 2], 0.03)
+	var earth := Synth.env(Synth.bandpass(Synth.white(0.4, rng), 900.0, 0.8), 0.03, 0.12)
+	return Synth.normalize(_add(Synth.lowpass(squeal, 3000.0), Synth.normalize(earth, 1.0), 0.22, 0.08), 0.35)
+
+
+## A cave spider's: it rubs its legs, a dry rasp in short strokes over a low hiss.
+func _spider_hiss(v: int) -> PackedFloat32Array:
+	var b := _row("hiss", [[[0, 0.72, 0.8, 1.0, 0.0]], [[1, 0.78, 0.9, 1.0, 0.0]]][v % 2])
+	return Synth.normalize(_open_air(_rolled(Synth.lowpass(b, 3800.0), [27.0, 31.0][v % 2], 0.75), 0.18), 0.36)
+
+
+## A centipede's: a crowd of hard little feet over stone, a rustle that comes in a wave.
+func _centipede(v: int) -> PackedFloat32Array:
+	var long := 0.75 + 0.2 * v
+	var b := Synth.silence(long + 0.1)
+	var at := 0.0
+	while at < long:
+		var swell := sin(PI * at / long)
+		var tap := Synth.env(Synth.bandpass(Synth.white(0.02, rng), rng.randf_range(2300.0, 3900.0), 4.0), 0.0005, 0.004)
+		b = _add(b, Synth.normalize(tap, 1.0), (0.25 + 0.75 * swell) * rng.randf_range(0.5, 1.0), at)
+		at += rng.randf_range(0.009, 0.026)
+	return Synth.normalize(_open_air(b, 0.2), 0.3)
 
 
 ## A hoof on the ground: a dull thud, the hollow knock of the horn over it, a little earth.

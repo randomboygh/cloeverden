@@ -24,6 +24,8 @@ static var ESCORTS := {}
 ## The kinds born to the wild families of another (its `young`, where it has a `litter`; WildlifeHomes) -> that kind: none
 ## comes into the world by itself, and no blow nor beast takes one.
 static var BORN := {}
+## The kinds that live under the ground: those whose `biomes` are kinds of cave (WildlifeCaves; id -> true).
+static var CAVERS := {}
 
 
 ## The species the main menu shows on the game's name (the first marked `menu`), empty when
@@ -45,12 +47,19 @@ static func refresh() -> void:
 	CATCHES = {}
 	ESCORTS = {}
 	BORN = {}
+	CAVERS = {}
+	var caves := {}
+	for r: Dictionary in Content.records("biomes"):
+		if r.get("where", "") == "cave":
+			caves[r.id] = true
 	for r in Content.records("creatures"):
 		SPECIES[r.id] = r
 		if r.get("carcass", "") != "":
 			CARCASSES[r.carcass] = true
 		if r.get("catch", "") != "" and r.get("swims", false):
 			CATCHES[r.catch] = true
+		if not r.get("biomes", []).is_empty() and r.biomes.all(func(b: String) -> bool: return caves.has(b)):
+			CAVERS[r.id] = true
 	for id: String in SPECIES:
 		var spec: Dictionary = SPECIES[id]
 		if int(spec.litter[1]) > 0 and SPECIES.has(spec.young):
