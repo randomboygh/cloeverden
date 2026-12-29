@@ -349,6 +349,9 @@ func take_up(who, e: Dictionary) -> bool:
 		return false
 	if is_light(e):
 		return take_light(who, e)
+	if e.has("zip"):
+		who.nag("take", "[take_the_rope_off_first]")
+		return false
 	if is_grave(e):
 		_remove(e)
 		who.say("[cross_removed]")
@@ -475,6 +478,9 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		turn = posmod(turn, 4)
 		return corner == e.cell and turn == (int(e.get("turn", 0)) + 2) % 4 and _move_opening(who, e, corner, turn, -1)
 	if not movable(e) or not lets(who, e, "build"):
+		return false
+	if e.has("zip"):
+		who.nag("put", "[take_the_rope_off_first]")
 		return false
 	turn = posmod(turn, 4)
 	var spot: Variant = move_spot(who, e, corner, turn)

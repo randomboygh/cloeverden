@@ -58,6 +58,7 @@ const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
 const HangingFlowers := preload("res://src/client/game/hanging_flowers.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
+const ZipRopes := preload("res://src/client/game/zip_ropes.gd")
 const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
@@ -246,6 +247,8 @@ var wasps
 var decor
 ## The ropes from the big snares to the beasts in them (TrapRopes).
 var ropes
+## The ropes of the zip lines and their rollers (ZipRopes).
+var lines
 ## The balls lying about and rolling (BallView).
 var balls
 ## The hanging baskets, whose flowers fall outside in winter (HangingFlowers).
@@ -272,6 +275,7 @@ func _init(g) -> void:
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 	ropes = TrapRopes.new(g)
+	lines = ZipRopes.new(g)
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
 	baskets = HangingFlowers.new(g, self)
@@ -926,7 +930,7 @@ func _recut(cut: int) -> void:
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
 	if Placed.is_rope(e):
-		return RopeModel.model(int(e.rope), turn)
+		return RopeModel.model(int(e.rope), turn, Items.get_item(e.item).get("rope_down", false))
 	if Placed.is_sundial(e):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
@@ -1274,11 +1278,21 @@ static func sprite_view(turn: int) -> int:
 	return SPRITE_RIGHT if to_right > 0.0 else SPRITE_LEFT
 
 
+## Somebody hangs on the zip line from `from` to `to` at share `k` of the way (ZipRopes.ridden).
+func rope_ridden(from: Vector3i, to: Vector3i, k: float) -> void:
+	lines.ridden(from, to, k)
+
+
+## Where the hands of another player riding a zip line are, their feet at `feet` (ZipRopes.hold).
+func rope_over(feet: Vector3) -> Vector3:
+	return lines.hold(feet)
+
+
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
 ## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), one thrown into the sea floats on (SeaBottles), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); the big snares'
-## ropes follow the beasts in them (TrapRopes); in the
+## ropes follow the beasts in them (TrapRopes), the zip lines' hang between their posts (ZipRopes); in the
 ## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks); marks over the player's
 ## animals near (YardMarks).
 func update() -> void:
@@ -1299,6 +1313,7 @@ func update() -> void:
 	wasps.update()
 	decor.update()
 	ropes.update()
+	lines.update()
 	ivies.update()
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	drawings.update()

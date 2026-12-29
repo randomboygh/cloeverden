@@ -20,6 +20,7 @@ const FlockArt := preload("res://tools/art/voxels/voxel_flock_art.gd")
 const GardenArt := preload("res://tools/art/voxels/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxels/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
+const ZipArt := preload("res://tools/art/voxels/voxel_zip_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
@@ -159,6 +160,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"zip_post", "zip_trestle", "zip_gate", "rope_arrow_stuck":
+			return ZipArt.prop(kind)
 		"target":
 			return TrainingArt.target()
 		"dummy":
@@ -300,6 +303,9 @@ static func drop(model: String) -> VoxelModel:
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket
+	var zip = ZipArt.drop(model)
+	if zip != null:
+		return zip
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy

@@ -356,13 +356,18 @@ func _step_player(delta: float, t: int) -> int:
 		carry.ride(player.body.move_input, controls.jump() and playing)
 		player.body.move_input = Vector2.ZERO
 		jump = false
+	var zips: bool = zip.riding()
 	player.mount = mount
-	if character.riding == "" and not player.body.climbing and character.carried_by == 0:
+	if character.riding == "" and not player.body.climbing and character.carried_by == 0 and not zips:
 		# Others are not walked through: the body makes way out of them (Body.parting).
 		player.body.nudge += others.parting(player.position, minf(delta, 0.05))
 	t = perf.note("player", t)
 	if mount != null:
 		player.ride(delta)
+	elif zips:
+		# Hanging on a zip line: a jump lets go.
+		player.body.move_input = Vector2.ZERO
+		zip.ride(minf(delta, 0.05), controls.jump() and playing)
 	elif character.carried_by == 0:
 		player.step(minf(delta, 0.05), jump)
 	t = perf.note("body", t)

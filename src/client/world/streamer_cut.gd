@@ -72,6 +72,11 @@ var _hide_steep := false
 var _hidden_view := Vector3.ZERO
 
 
+## Whether the player rides a zip line (ZipRide).
+func _on_a_rope() -> bool:
+	return game.get("zip") != null and game.zip.riding()
+
+
 func update_cut(_delta: float) -> void:
 	var player = game.player
 	if world == null or player == null:
@@ -128,7 +133,8 @@ func update_cut(_delta: float) -> void:
 	elif roofed:
 		# Over the head.
 		target = level + 1
-	elif hidden_by >= 0 and not hill and not game.view.perspective:
+	elif hidden_by >= 0 and not hill and not game.view.perspective and not _on_a_rope():
+		# (On a zip line nothing opens: the mountain would come and go under the one who flies by.)
 		# Earth between the camera and the player goes where the player stands in a
 		# dip (a ravine running across the view, the near wall of a diagonal one, a
 		# pit) or behind a sheer wall (a block, a hut, a ledge). A hill or a mountain

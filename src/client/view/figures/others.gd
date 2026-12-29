@@ -147,7 +147,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 32] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 32, 33] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -627,6 +627,8 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
 	# A shield held up (Protocol.GUARDING), the way they face.
 	f.guarding = e.size() > 31 and e[31] is bool and e[31]
+	# On a zip line (Protocol.ZIPPING): hanging by the hands on the rope nearest to them.
+	f.hang_at = game.props.rope_over(at) if e.size() > 32 and e[32] is bool and e[32] and game.props != null else Vector3.INF
 	_load(one, e)
 	# The vessel they sit in, afloat.
 	f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""

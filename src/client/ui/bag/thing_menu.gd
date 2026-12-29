@@ -12,6 +12,7 @@ extends "res://src/client/ui/kit/hold_menu.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
@@ -197,6 +198,11 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 			out.append(["put_out", "[put_out_the_fire]", true])
 	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
 		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) or Specimens.of_beast(Placed.find_in(e, target.pin)[0]) else "[unpin_insect_n2]"), true])
+	if ZipLine.is_post(e) and ZipLine.is_strung(e):
+		# The post stays put while a rope is on it (Placed.take_up).
+		if builds:
+			out.append(["unstring", "[take_the_rope_off]", true])
+		return
 	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
 	if Placed.is_lair(e):
@@ -252,6 +258,8 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 				game.net.request(Protocol.GATHER, [{"drop": thing.drop}])
 			else:
 				game.net.request(Protocol.PROP_TAKE, [thing.prop.key, id])
+		"unstring":
+			game.net.request(Protocol.ZIP_TAKE, [thing.prop.key])
 		"off":
 			game.net.request(Protocol.PIN_TAP, [thing.prop.key, thing.pin])
 		"feed", "light", "put_out":

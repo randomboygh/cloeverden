@@ -2481,6 +2481,14 @@
 "[field.items.rope.about]": "A rope with a grappling hook: the most cells it hangs from a cliff's edge (0: not a rope)"
 "[field.items.rope_reach]": "Rope throw reach"
 "[field.items.rope_reach.about]": "How far across from the thrower the rope may hang, cells"
+"[field.items.rope_down]": "Hung from the top only"
+"[field.items.rope_down.about]": "This rope is hung from the edge one stands on and never thrown up"
+"[field.items.zip]": "Zip line length"
+"[field.items.zip.about]": "A rope for zip lines: the most cells it spans between two posts (0: not such a rope)"
+"[field.items.zip_high]": "Zip line post height"
+"[field.items.zip_high.about]": "A post that holds the end of a zip line: how high over the ground the rope is tied, voxels, 8 a cell (0: not a post)"
+"[field.items.sticks_as]": "Stands in the ground as"
+"[field.items.sticks_as.about]": "An arrow that carries the rope of a zip line: the thing it becomes where it comes down and holds"
 "[field.items.kite_trim]": "Kite trim"
 "[field.items.kite_trim.about]": "The colour of a kite's two panels that no dye takes"
 "[field.items.bird_call]": "Bird call"
@@ -6639,6 +6647,45 @@
 # src/shared/game/placed/ropes.gd
 "[rope_no_edge]": "The hook has no edge to catch on there"
 "[rope_too_high]": "Too high: the rope is shorter"
+"[rope_only_down]": "This rope is hung from the top: stand at the edge"
+
+# src/shared/game/people/zips.gd
+"[rope_tied]": "The rope is tied. Now go to the other post"
+"[rope_untied]": "The rope is untied"
+"[post_wants_a_rope]": "Take a zip line rope in hand to tie it here"
+"[post_has_a_rope]": "There is a rope on that post already"
+"[rope_too_short]": "The rope is too short"
+"[rope_way_blocked]": "Something is in the way of the rope"
+"[rope_strung]": "The zip line is ready. Tap a post to ride"
+"[rope_arrow_missed]": "The arrow did not hold: it lies there with the rope"
+"[rope_arrow_holds]": "The arrow holds the rope. Tap the post to ride"
+"[somebody_on_the_rope]": "Somebody is on the rope"
+"[rope_too_steep]": "Too steep: this rope only goes down"
+"[rope_came_off]": "The rope came off the post: you went too far"
+
+# src/shared/game/placed/placed_build.gd
+"[take_the_rope_off_first]": "Take the rope off first"
+
+# src/shared/game/hands/actions_fight.gd
+"[tie_the_rope_first]": "Tie the rope to a post first"
+
+# src/server/requests.gd
+"[hands_hold_the_rope]": "Your hands hold the rope"
+
+# src/client/game/gathering.gd
+"[ride_the_rope_n2]": "ride the rope"
+"[tie_the_rope_n2]": "tie the rope"
+"[string_the_rope_n2]": "string the rope"
+"[untie_the_rope_n2]": "untie the rope"
+
+# src/client/input/controls.gd
+"[post_wants_a_rope_tap]": "Tap a zip line post to tie the rope"
+
+# src/client/input/controls_tip.gd
+"[let_go_of_the_rope]": "Let go"
+
+# src/client/ui/bag/thing_menu.gd
+"[take_the_rope_off]": "Take the rope off"
 
 # src/shared/game/people/territory.gd
 "[walk]": "Walk"

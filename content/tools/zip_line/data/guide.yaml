@@ -1,0 +1,7 @@
+# The knowledge book's article on zip lines: open from the start (fields as for the core's guide.yaml).
+- id: zip_lines
+  title: "[tools.guide.zip_lines]"
+  description: "[tools.guide.zip_lines.about]"
+  order: 54
+  opens: start
+  item: zip_rope

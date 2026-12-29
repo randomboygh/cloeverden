@@ -111,7 +111,7 @@ static func best_of(inv, kind: String, skip := "") -> String:
 ## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground, in the build mode), "set"
 ## (a thing set down with no build mode, straight from the hand: a cup on a trunk, a ball), "eat"
 ## (food), "heal" (a bandage), "play" (a musical instrument, Music), "sharpen" (a whetstone,
-## Whetstone), "bird_call" (blown to call a flock down), else "hand" (the hand works as bare hands).
+## Whetstone), "bird_call" (blown to call a flock down), "rope" (thrown at a cliff, Ropes), "zip" (tied to a post, Zips), else "hand" (the hand works as bare hands).
 static func use_of(id: String) -> String:
 	if id == "":
 		return "hand"
@@ -126,6 +126,8 @@ static func use_of(id: String) -> String:
 		return "bird_call"
 	if int(item.get("rope", 0)) > 0:
 		return "rope"
+	if int(item.get("zip", 0)) > 0:
+		return "zip"
 	if item.tool != "none":
 		return "tool"
 	if item.place != "":
