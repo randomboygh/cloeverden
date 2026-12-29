@@ -248,7 +248,7 @@ func _seats() -> Array:
 
 func _cells() -> void:
 	var list := _seats()
-	var for_what := str([list, _p.get("stage")])
+	var for_what := str([list, _p.get("stage"), _p.get("game")])
 	if for_what != _cells_for:
 		_cells_for = for_what
 		Kit.clear(_others)
@@ -259,7 +259,7 @@ func _cells() -> void:
 			if i % (2 if list.size() == 4 and not _wide else in_row) == 0:
 				row = Kit.row(4)
 				_others.add_child(row)
-			row.add_child(_part(STRIP if _p.stage != "play" else CELL_TALL, _draw_cell.bind(list[i])))
+			row.add_child(_part(STRIP if _p.stage != "play" else (PokerPage.NARROW_TALL if _wide and _p.game == "poker" else CELL_TALL), _draw_cell.bind(list[i])))
 		_others.visible = not list.is_empty()
 	for row in _others.get_children():
 		for c in row.get_children():

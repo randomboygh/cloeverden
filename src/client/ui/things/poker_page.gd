@@ -14,6 +14,9 @@ const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KINDS := ["[poker_high]", "[poker_pair]", "[poker_two_pairs]", "[poker_three]", "[poker_straight]", "[poker_flush]", "[poker_full_house]",
 	"[poker_four]", "[poker_straight_flush]"]
 
+## A cell on a landscape screen: narrow, so the cards laid open stand under the name.
+const NARROW_TALL := 62
+
 var w
 ## The bet to raise to, 0 for the least one.
 var _raise := 0
@@ -56,6 +59,11 @@ func draw_cell(c: Control, s: int) -> void:
 	var end := c.size.x - 8.0
 	var shown: Array = p.shown[s]
 	var narrow := c.size.x < 90.0
+	if shown.size() == 2 and narrow:
+		w._words_at(c, w._name(s), Vector2(8, 17), ink, end - 8)
+		for i in 2:
+			Face.card(c, shown[i], Vector2(8 + i * 25, 24), 1.0, w.hand.look, Color.WHITE, false)
+		return
 	if shown.size() == 2:
 		for i in 2:
 			Face.card(c, shown[i], Vector2(c.size.x - 46 + i * 15, 7), 1.0, w.hand.look, Color.WHITE, false)
