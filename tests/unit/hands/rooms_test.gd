@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## porch are no rooms; an inner door shares the warmth out; the feel is never taken past comfort.
 
 const Rooms := preload("res://src/shared/game/placed/rooms.gd")
+const HangingFlowers := preload("res://src/client/game/hanging_flowers.gd")
 const Warmth := preload("res://src/shared/game/player/warmth.gd")
 
 var _w
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_gain()
 	_test_felt()
 	_test_cost()
+	_test_hanging_flowers()
 
 
 ## A stone floor over 48 by 48 columns with a house on it: walls three high round x0..x1, z0..z1, a flat roof.
@@ -208,3 +210,55 @@ func _test_cost() -> void:
 		worst = maxi(worst, us)
 	_check(_rooms.ask(p) != null, "a hall of 17 by 17 is a room")
 	print("    rooms: a step of a look at a hall of 289 columns: %d us at most, %d us on average" % [worst, whole / 200])
+
+
+## What HangingFlowers asks of the game, and of Props.
+class Yard:
+	var world
+	var placed
+	var clock
+	var drawn := 0
+
+	func redraw_light(_e: Dictionary) -> void:
+		drawn += 1
+
+
+## The hanging baskets of flowers in winter: one in a shut room blooms, one under a porch and one on a wall outside stand
+## bare; in spring all bloom.
+func _test_hanging_flowers() -> void:
+	_house(10, 16, 10, 16)
+	for x in range(10, 17):
+		_w.set_cell(x, 4, 17, Mat.STONE)
+	var yard := Yard.new()
+	yard.world = _w
+	yard.placed = _things
+	yard.clock = Clock.new()
+	yard.clock.season = 1
+	var flowers := HangingFlowers.new(yard, yard)
+	var inside := Vector3i(13, 3, 13)
+	var porch := Vector3i(13, 3, 17)
+	var wall := Vector3i(9, 3, 13)
+	for c: Vector3i in [inside, porch, wall]:
+		flowers.add(_things.put_light("plants:hanging_basket", c, 0.0, 0, 2 if c == wall else Placed.HANG_CEILING))
+	flowers.add(_things.put_light("tools:lantern", Vector3i(12, 3, 13), 0.0, 0, Placed.HANG_CEILING))
+	var bare := func() -> Array: return [inside, porch, wall].map(flowers.is_bare)
+	_pass_time(flowers, 10.0)
+	_check(bare.call() == [false, false, false] and yard.drawn == 0, "in summer all bloom")
+	yard.clock.season = Clock.WINTER
+	_pass_time(flowers, 10.0)
+	_check(bare.call() == [false, true, true] and yard.drawn == 2, "in winter only the one in the room blooms: %s" % [bare.call()])
+	_w.set_cell(13, 2, 10, Mat.AIR)
+	_pass_time(flowers, 20.0)
+	_check(bare.call() == [false, true, true], "a while in the open air does no harm")
+	_pass_time(flowers, 30.0)
+	_check(bare.call() == [true, true, true], "a hole in the wall lets the winter in: %s" % [bare.call()])
+	yard.clock.season = Clock.SPRING
+	_pass_time(flowers, 2.0)
+	_check(bare.call() == [false, false, false], "in spring the flowers come back")
+
+
+func _pass_time(flowers, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		flowers.update(0.05)
+		t += 0.05

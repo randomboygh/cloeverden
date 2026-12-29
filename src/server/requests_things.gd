@@ -94,6 +94,12 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.THANKS_READ:
 			if _fit(args, [TYPE_INT]):
 				return session.thanks.read(who.id, args[0])
+		Protocol.NAME_PLACE:
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR2I, TYPE_STRING]):
+				return session.place_names.name_it(who, args[0], args[1], args[2], session.clock.now())
+		Protocol.UNNAME_PLACE:
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR2I]):
+				return may_host and session.place_names.take_off(args[0], args[1])
 		Protocol.TOP_TAP:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

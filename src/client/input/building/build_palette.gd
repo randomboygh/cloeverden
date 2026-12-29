@@ -161,7 +161,7 @@ func from_dict(d: Dictionary) -> void:
 ## Whether item `id` is built with in the build mode: a block (a road too, laid flat into
 ## the ground: Tools.lays), or a part of a house.
 static func builds_with(id: String) -> bool:
-	return id != "" and (Tools.use_of(id) == "place" or Items.is_interior(id))
+	return id != "" and (Tools.use_of(id) == "place" or Items.is_interior(id) or Placed.hangs_only(id))
 
 ## The palette tab (one of FILTERS) item `id` is shown under (Plans.tab_of).
 static func tab_of(id: String) -> String:

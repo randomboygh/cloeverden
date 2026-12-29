@@ -31,7 +31,7 @@ circling over the grass, and one big beast to bring home. All of them live by th
 
 **On the screen.** `creatures.gd`: the blows of a bout go by the clock (`SPAR_ROUND`), so both meet at one moment, and `voices.gd`
 plays the clash once a round; a sentry that is wary shows the first frame of its cry; one that carries shows its `fetching` frames;
-`winter_breed` is the look all winter (`_wear_season`). A home whose family lays things is drawn by how full it is (`Props._held_look`,
+`winter_breed` is the look all winter (`_wear_season`). A home whose family lays things is drawn by how full it is, anew when its turn comes (`Props._on_held`, `_follow_renewed`: the bats' heap took 7 to 15 ms of the frame it was told of in) (`Props._held_look`,
 `AiRules.most_laid`), under snow by the `_snow` models.
 
 **Pictures.** `tools/art/animals/write_beasts.py`: the parts in `beasts_high.py`, the movements in `high_moves.py`; the burrow, the lay,
