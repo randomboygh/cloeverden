@@ -43,7 +43,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
   `shadow_quality`, user 2026-12-11): «off» none (neither the sun's and the moon's nor the lights'); «low» the
   sun's and the moon's, and every fire, lamp and torch draws its shadows on the ground (`fire_shadows.gd`: the
-  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker; the wedges
+  player's, the animals', the campfires', the trunks' and the bushes' wedges, and the sprites standing in them darker; the wedges
   lie over the grass in depth too, `FireShadows.GRASS_OVER`, or the grass standing in them stayed lit);
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
@@ -91,7 +91,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A drawn trunk shadow is
   as wide as the trunk's bark drawn in 3D half the fire's height up (`FireShadows._girth`, `TRUNK_AT`; the tree's
   look, grown its own height), not as its cells: the species' grown girth made a young or middling tree's shadow
-  up to twice its width. A window casts no
+  up to twice its width. The bushes near throw drawn shadows too (`_bushes`: by the reach of their 3D look, ragged at the
+  sides, narrower once bare) and the wood lying in the woods from along its bark (`_lying`; it threw a standing trunk's).
+  Two wedges of one light over each other take its light back twice, a blot darker than the night, so the trunks, bushes and
+  logs are cast nearest first, each only past the sides of the shadows before it (`_cast_past`). The wedges bend over the
+  slopes: their mesh is cut in pieces (`WEDGE_PIECES`) whose corners take the ground's height from the light's map
+  (`ground_under` in fire_shadow.gdshader), for casters up to `SAME_GROUND` over or under the light. A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
   `toon_light` lights a face by the sun and the moon in bands (`SUN_EDGES`, `SUN_BANDS`), each coming in over `SUN_BLEND`
   of the cosine: with hard edges all the flat ground jumped a band in one frame, morning and evening (2026-12-26).

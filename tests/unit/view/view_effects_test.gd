@@ -330,6 +330,7 @@ func run() -> void:
 	_test_walls_mended()
 	_test_drawn_beside_real()
 	_test_trunk_shadow_width()
+	_test_standing_shadows()
 	_test_shadow_lights()
 	_test_two_real()
 	_test_shadow_refresh()
@@ -1258,6 +1259,43 @@ func _test_trunk_shadow_width() -> void:
 			if width > maxf(up, foot) + 0.001 or width < minf(up, foot) - 0.001:
 				bad.append([Trees.SPECIES[species].id, scale, width, up, foot])
 	_check(bad.is_empty(), "a trunk's drawn shadow is as wide as its bark low down: %s" % [bad])
+
+
+## The bushes and the wood lying by a fire draw their shadows, from a slope too; one behind another only what is past its
+## sides, as two wedges of a light over each other would take its light back twice; a log's falls from along it, not from
+## its column as a standing trunk's.
+func _test_standing_shadows() -> void:
+	var g := {"world": WorldData.new(48, Vector2i(64, 64)), "sky": {"leaf_amount": 1.0}, "actions": null}
+	var w: WorldData = g.world
+	for z in range(10, 40):
+		for x in range(10, 40):
+			w.set_cell(x, 0, z, Mat.GRASS)
+	var f = FireShadows.new(g)
+	f._ready()
+	var cell := WorldData.CELL
+	var l := {"id": Vector3i(0, 0, 0), "at": Vector3(25.5, 1.0, 25.5) * cell, "height": FireShadows.FIRE_HEIGHT, "range": 6.0,
+		"strength": 1.0, "torch": false, "held": false, "real": false, "player_real": false, "index": 0}
+	var tall := 0
+	for i in Bushes.TYPES.size():
+		if FireShadows._bush_size(i, Vector2i(29, 25)).y > FireShadows._bush_size(tall, Vector2i(29, 25)).y:
+			tall = i
+	w.add_bush(Vector3i(29, 1, 25), tall)
+	_check(f._cast_standing(l, 0) == 1 and absf(f._wedges[0][2].angle()) < 0.01,
+		"a bush by a fire draws its shadow away from it: %s" % [f._wedges])
+	f._wedges.clear()
+	w.add_bush(Vector3i(33, 1, 25), tall)
+	_check(f._cast_standing(l, 0) == 1, "one right behind it draws none of its own: %s" % [f._wedges])
+	w.add_bush(Vector3i(25, 3, 29), tall)
+	_check(f._cast_standing(l, 0) == 2, "one up a slope does")
+	f._wedges.clear()
+	var oak := Trees.index("plants:oak")
+	w.set_cell(18, 1, 25, Mat.LOG)
+	w.add_tree(18, 25, oak)
+	w.tree_pieces[Vector2i(18, 25)] = 0
+	var lying: Array = f._lying(Vector2i(18, 25), Vector3(18.5, 1.0, 25.5) * cell)
+	_check(not lying.is_empty() and lying.all(func(c: Array) -> bool: return c[1] < 1.5 and c[3] > 0.0),
+		"a log's shadow falls from along its bark, as high as it lies: %s" % [lying])
+	f.free()
 
 
 ## Every placed thing's merged mesh (VoxelModel.build_merged_mesh, optimization row 16) covers
