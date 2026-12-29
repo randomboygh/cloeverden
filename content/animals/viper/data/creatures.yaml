@@ -37,6 +37,8 @@
   strays_to: [biomes:pine_wood]
   alarm: viper_hiss
   health: 2
+  casts: viper_slough
+  casts_days: 6
   coat: none
   bite: 5
   windup: 0.5

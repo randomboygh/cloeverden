@@ -584,6 +584,8 @@
       item: tools:straw_target
     - description: "[core.tips.insects]"
       item: animals:cord_net
+    - description: "[core.tips.hunt_trophies]"
+      item: animals:stag_antlers
 - id: tips_building
   title: "[core.guide.tips_building]"
   order: 9

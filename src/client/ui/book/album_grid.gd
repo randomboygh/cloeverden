@@ -326,7 +326,7 @@ func _draw_cell(b: Button, r: Dictionary) -> void:
 	if not _got(r):
 		b.draw_rect(card, UiStyle.EDGE)
 		b.draw_rect(card.grow(-1), UiStyle.WELL_SHADE)
-		var sign := UiStyle.icon("card_" + r.category)
+		var sign := UiStyle.icon("card_" + Cards.sign_of(r))
 		b.draw_texture(sign, (card.get_center() - sign.get_size() * 0.5 - Vector2(0, 12)).floor(), Color(1, 1, 1, 0.22))
 		var at := Vector2(roundf(card.get_center().x - 8.0), roundf(card.get_center().y + 20.0))
 		b.draw_string(UiStyle.font(), at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE_BIG, UiStyle.HIGHLIGHT)

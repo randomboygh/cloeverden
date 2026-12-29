@@ -45,6 +45,7 @@
   health: 48
   coat: none
   carcass: carcass
+  trophy: crocodile_skull
   bite: 20
   strike: lunge
   ambush: 0.8

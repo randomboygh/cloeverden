@@ -2,7 +2,8 @@ extends RefCounted
 ## The model of a trophy board hung on a wall (an item with `trophy_board`, backlog 2г item 16): its varnished
 ## wooden shield and brass plate (the item's model, tools/art/voxels/voxel_art.gd `trophy_board`) with the trophy fish
 ## (Placed.trophy_of) mounted on it, seen from the side, its head to the east, in the colours of its own model
-## (the back, the belly and the fins of VoxelArt._fish). Props keeps one per kind of fish.
+## (the back, the belly and the fins of VoxelArt._fish). A beast's trophy has a model of its own for the board
+## (`<model>_mounted`, VoxelTrophyArt), flat, stood up over the plate. Props keeps one per kind of trophy.
 
 const Items := preload("res://src/shared/content/items.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
@@ -22,6 +23,10 @@ const SHAPE := [
 ## shield's face it stands (z).
 const AT := Vector2i(2, 10)
 const OUT := 2
+## The level of a beast's trophy's foot, over the plate, and the middle of the board across.
+const FOOT := 4
+const MIDDLE := 8
+const MOUNTED := "_mounted"
 const EYE := Color(0.06, 0.06, 0.06)
 ## The board's rim and plate are of the metal of the trophy's grade (Specimens, CardMini.FRAMES): which of the item's own
 ## voxels they are, and the letters of the metal for the rim's top, its sides, its foot and the plate.
@@ -36,6 +41,9 @@ const STONES := ["1", "2", "3"]
 static func mounted(m, fish: String, grade := 0):
 	if fish == "" or not Items.has(fish):
 		return m
+	var beast = VoxelProps.of_item(Items.get_item(fish), true, MOUNTED)
+	if beast != null:
+		return _beast(m, beast, grade)
 	var w = VoxelProps.drop(Items.get_item(fish))
 	if w == null:
 		return m
@@ -44,17 +52,38 @@ static func mounted(m, fish: String, grade := 0):
 	var belly: Color = w.voxels.get(Vector3i(0, 0, 1), back.lightened(0.3))
 	var fin: Color = w.voxels.get(Vector3i(-4, 0, 0), back.darkened(0.2))
 	var colours := {"B": back, "b": belly, "f": fin, "e": EYE, "g": back.darkened(0.35)}
-	var out = m.get_script().new()
-	for p: Vector3i in m.voxels:
-		out.set_voxel(p, m.voxels[p], m.foliage.has(p))
-	if grade > 0:
-		_trim(out, grade)
+	var out = _board(m, grade)
 	for row in SHAPE.size():
 		var line: String = SHAPE[row]
 		for x in line.length():
 			var c: String = line[x]
 			if colours.has(c):
 				out.set_voxel(Vector3i(AT.x + x, AT.y - row, OUT), colours[c])
+	return out
+
+
+## Board `m` with the flat model `w` of a beast's trophy stood up on it.
+static func _beast(m, w, grade: int):
+	var lo := 1 << 20
+	var hi := -(1 << 20)
+	var low := -(1 << 20)
+	for p: Vector3i in w.voxels:
+		lo = mini(lo, p.x)
+		hi = maxi(hi, p.x)
+		low = maxi(low, p.z)
+	var out = _board(m, grade)
+	for p: Vector3i in w.voxels:
+		out.set_voxel(Vector3i(MIDDLE - (hi - lo + 1) / 2 + p.x - lo, FOOT + low - p.z, OUT), w.voxels[p])
+	return out
+
+
+## A copy of board `m`, its rim and plate of the metal of grade `grade`.
+static func _board(m, grade: int):
+	var out = m.get_script().new()
+	for p: Vector3i in m.voxels:
+		out.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	if grade > 0:
+		_trim(out, grade)
 	return out
 
 

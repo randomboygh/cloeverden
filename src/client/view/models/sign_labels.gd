@@ -22,6 +22,7 @@ const DeathWords := preload("res://src/client/common/death_words.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const BarkHang := preload("res://src/client/view/models/bark_hang.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 
 const CELL := WorldData.CELL
 ## How far over the sign's top the panel's bottom stands (world units up the picture, as many at any tilt of the camera).
@@ -116,13 +117,16 @@ func renew(e: Dictionary) -> void:
 	_on_added(e)
 
 
-## What trophy board `e` tells over it in the language in use: «Pike · 3.40 kg · angler»; "" for an empty
-## board or another thing.
+## What trophy board `e` tells over it in the language in use: «Pike · 3.40 kg · angler», of a beast's trophy its size;
+## "" for an empty board or another thing.
 static func trophy_text(e: Dictionary) -> String:
 	var on := Placed.trophy_of(e)
 	if on.is_empty():
 		return ""
 	var title := Lang.t(Items.title(on.fish))
+	if Specimens.of_beast(on.fish):
+		var line := Specimens.line(on.fish, Placed.trophy_line(on))
+		return title if line == "" else title + " · " + line
 	if on.angler == "":
 		return Lang.f("[trophy_weight]", [title, on.grams / 1000.0])
 	return Lang.f("[trophy_weight_by]", [title, on.grams / 1000.0, on.angler])

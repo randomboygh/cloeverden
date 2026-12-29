@@ -35,13 +35,14 @@ const DryArt := preload("res://tools/art/icons/icon_dry_art.gd")
 const BogArt := preload("res://tools/art/icons/icon_bog_art.gd")
 const LayerArt := preload("res://tools/art/icons/icon_layer_art.gd")
 const HighArt := preload("res://tools/art/icons/icon_high_art.gd")
+const TrophyArt := preload("res://tools/art/icons/icon_trophy_art.gd")
 const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -204,6 +205,9 @@ const RAMPS := {
 	"topaz": ["#5e2a50", "#aa6a54", "#d5a753", "#eccb6a", "#ffffc2"],
 	"ruby": ["#4a1444", "#ac2787", "#e04faf", "#ff91b4", "#ffe8f8"],
 	"turquoise": ["#3c3468", "#4588b8", "#3eb8c0", "#7de8de", "#fffffc"],
+	# The beasts' trophies (animals/trophies): an antler, dry and brown, and a dark horn, lit enough for the dark cells of the bag.
+	"antler": ["#3a2418", "#7a5638", "#a87e54", "#d0a878", "#f2dcb4"],
+	"horn": ["#3a3036", "#5e5054", "#867472", "#b29e94", "#e2d4c2"],
 	"coral": ["#4a1622", "#a8384e", "#e06478", "#f49aa4", "#ffe0e4"],
 	"ochre": ["#4a3018", "#8a5f2f", "#c08d46", "#e0b360", "#f8db93"],
 	"tarcloth": ["#16100a", "#342a1a", "#4e4028", "#6e5c3c", "#9a8660"],

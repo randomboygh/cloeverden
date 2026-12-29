@@ -330,7 +330,7 @@ func _draw_dark() -> void:
 	card = Rect2(card.position.floor(), card.size.floor())
 	_dark.draw_rect(card, UiStyle.EDGE)
 	_dark.draw_rect(card.grow(-1), UiStyle.WELL_SHADE)
-	var sign := UiStyle.icon("card_" + r.category)
+	var sign := UiStyle.icon("card_" + Cards.sign_of(r))
 	var big := sign.get_size() * 2.0
 	_dark.draw_texture_rect(sign, Rect2((card.get_center() - big * 0.5 - Vector2(0, 16)).floor(), big), false, Color(1, 1, 1, 0.22))
 	_dark.draw_string(UiStyle.font(), Vector2(roundf(card.get_center().x - 12), roundf(card.get_center().y + 40)), "?",
