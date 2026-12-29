@@ -1059,7 +1059,7 @@ func place_sprite() -> void:
 	for layer in [sprite, underwater]:
 		PixelView.give(layer.material_override, &"roll", roll)
 	# Water shows the body under it tinted; a bog's is too murky to see through.
-	PixelView.give(sprite.material_override, &"ripple", MURKY_RIPPLE if body.murk > 0 else FOAM_RIPPLE)
+	PixelView.give(sprite.material_override, &"ripple", PixelView.paint3(MURKY_RIPPLE if body.murk > 0 else FOAM_RIPPLE))
 	PixelView.give(sprite.material_override, &"splash", 1.0 if body.swimming else 0.0)
 	var tint: Array = SWAMP_TINT if body.murk > 0 else CLEAR_TINT
 	PixelView.give(underwater.material_override, &"shallow", PixelView.paint3(tint[0]))

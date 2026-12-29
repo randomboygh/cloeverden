@@ -66,7 +66,7 @@ func _init(g) -> void:
 	game = g
 	mesh = _lines
 	_material.shader = CursorShader
-	_material.set_shader_parameter("color", Color(1, 1, 1, 0.75))
+	_material.set_shader_parameter("color", Vector4(1, 1, 1, 0.75))
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16.0
