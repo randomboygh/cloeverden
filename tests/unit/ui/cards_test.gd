@@ -245,6 +245,9 @@ class _Hud extends Control:
 	func photo_on() -> bool:
 		return photo
 
+	func sketch_on() -> bool:
+		return false
+
 
 class _Told extends Control:
 	signal closed

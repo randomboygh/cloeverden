@@ -140,6 +140,9 @@ var lift := 0.0
 ## The photo mode's free camera (PhotoMode): the world point the view looks at instead of the
 ## player; Vector3.INF follows the player.
 var free_at := Vector3.INF
+## Screen pixels a point of the world's picture takes while a wall is drawn on (SketchDesk, look_close), the camera flat
+## meanwhile whatever the settings say; 0 for the zoom set.
+var close_up := 0.0
 ## The world stands still (Engine.time_scale 0, the photo mode's «Замереть»): the camera glides
 ## and turns by the real time between frames instead.
 var real_time := false
@@ -515,6 +518,11 @@ func release_turn(dir: int) -> void:
 		_turn_speed = dir * SPIN_RATE
 		turn_steps = roundi(turn / TURN_STEP)
 		_aim()
+
+
+## Whether the view stands at the turn and the tilt asked for, no longer on its way there.
+func turned() -> bool:
+	return turn == turn_steps * TURN_STEP and tilt == tilt_steps * TILT_STEP and not _spinning
 
 
 func is_spinning() -> bool:
@@ -1021,6 +1029,9 @@ func on_screen_resized() -> void:
 	var screen: Vector2 = game.get_viewport().get_visible_rect().size
 	var view: Array = PixelView.layout(screen, target_height, turning)
 	var scale: float = view[0]
+	if close_up > 0.0:
+		scale = close_up
+		view[1] = Vector2i((screen / scale / 2.0).ceil()) * 2
 	# A margin of pixels around the screen leaves room for the sub-pixel camera shift.
 	image_size = view[1] + Vector2i(2, 2) * PixelView.MARGIN + _spare * 2
 	_whole_scale = scale
@@ -1037,6 +1048,16 @@ func on_screen_resized() -> void:
 	if camera != null:
 		camera.size = PixelView.camera_size(image_size.y)
 	layout_ui(KeysFit.safe_rect(game.get_viewport()))
+
+
+## A point of the world's picture takes `px` screen pixels from now on (0: as the zoom set has it), see close_up.
+func look_close(px: float) -> void:
+	if is_equal_approx(px, close_up):
+		return
+	close_up = px
+	if px > 0.0:
+		set_view_mode(false, 0.0)
+	on_screen_resized()
 
 
 ## Draws the picture `to` times as large about the screen's middle (see `zoom`); `least` is how far it may back off this
@@ -1151,7 +1172,9 @@ func update(delta: float) -> void:
 	_tire(delta)
 	_place_grade()
 	var fov: float = ORBIT_FOVS[clampi(game.settings.perspective, 0, ORBIT_FOVS.size() - 1)]
-	if game.settings.first_person != first_person or (fov != orbit_fov and not first_person):
+	if close_up > 0.0:
+		set_view_mode(false, 0.0)
+	elif game.settings.first_person != first_person or (fov != orbit_fov and not first_person):
 		set_view_mode(game.settings.first_person, fov)
 	if perspective:
 		_first_person_frame(player, delta)

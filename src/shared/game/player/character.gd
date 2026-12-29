@@ -418,7 +418,8 @@ func to_dict() -> Dictionary:
 		"sack_ends": Array(sack_ends).map(func(t: float) -> Variant: return t if is_finite(t) else null),
 		"fell_at": [fell_at.x, fell_at.y, fell_at.z] if fell_at.is_finite() else null,
 		"burning": burning.duplicate(true), "riding": riding, "vessel": vessel, "seat": seat,
-		"looks": looks.duplicate(), "looks_life": looks_life.duplicate()}
+		"looks": looks.duplicate(), "looks_life": looks_life.duplicate(),
+		"inks": inks.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -427,6 +428,13 @@ func from_dict(d: Dictionary) -> void:
 	if saved_life is Dictionary:
 		for k: Variant in saved_life:
 			life[str(k)] = float(saved_life[k])
+	inks = {}
+	var begun: Variant = d.get("inks")
+	if begun is Dictionary:
+		for k: Variant in begun:
+			var id := Items.canon(str(k))
+			if Items.has(id) and (begun[k] is int or begun[k] is float):
+				inks[id] = clampi(int(begun[k]), 0, int(Items.get_item(id).get("ink_points", 1)) - 1)
 	born = float(d.get("born", -1.0))
 	burning = {}
 	var lit: Variant = d.get("burning")

@@ -321,6 +321,8 @@ func _join_world() -> void:
 	# a bush gives); what they would change comes from the server as events.
 	actions = RemoteActions.new(world, clock, rules)
 	actions.plans = plans
+	drawings.world = world
+	drawings.placed = placed
 	actions.wildlife = wildlife
 	actions.land = land
 	_watch_actions()

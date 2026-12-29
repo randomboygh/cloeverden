@@ -44,7 +44,7 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` (and `duel_bot` [level], a bot called by one who may cheat) → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-`whale` (a whale's course: [whales.md](../whales.md), version 49), [phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
+`whale` (a whale's course: [whales.md](../whales.md), version 50), [phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
 that is the place itself] as it flies over: came right after version 32), the eclipse in the clock's snapshot (`Clock.eclipse_at`): version 33; the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
 [cards.md](../cards.md); the things of the collections got, `finds` [[item, its size, whether its card is new to them], …], and a thing taken off a case or
 a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md](../cards.md) «Collections»; a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
@@ -55,7 +55,8 @@ ride in `people`: version 38, whether they drive it from its cart: version 42, [
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); a pot of any products
 put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md](../crafting/own-dish.md); draughts and chess, `board_begin` [cell, place, game, minutes, side],
 `board_join` [cell, place], `board_move` [cell, place, number, move], `board_say` [cell, place, word], and `parties` of a thing in `prop`: version 48,
-[crafting/board-games.md](../crafting/board-games.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[crafting/board-games.md](../crafting/board-games.md); what is drawn in chalk, `sketch` [way, cells, points] →
+`sketched` [chunk, bytes], with the chunk too: version 49, [crafting/drawings.md](../crafting/drawings.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
