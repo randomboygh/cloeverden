@@ -33,8 +33,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   (meshes and nodes are made on the main thread only). The frame's budgets then go to the session's generation and
   the finishing parts. An edit in the chunk, the chunk freed or a jump drops the job as before (`_drop_job` →
   `ChunkWorkers.drop`: the task ends at its next columns, its result is never taken); the streamer waits for its
-  tasks when it goes with its scene. `ChunkStreamer.threads` off (the browser, `chunk_job_test`'s counted steps, the
-  benchmark's cases «without worker threads») is the stepped path below, unchanged; both give the same buffers
+  tasks when it goes with its scene. `ChunkStreamer.threads` off (the browser, `chunk_job_test`'s counted steps) is the stepped path below, unchanged; both give the same buffers
   (`chunk_job_test` `_test_threads`; 144 chunks of 3 worlds built both ways while the main thread kept changing the
   world, to the bit). **What a worker may touch** (`src/shared/content/table_lock.gd`): its job and its copy of the
   world are its own; the content tables (`Mat`, `Trees`, `Plants`, `Biomes`, the barks' numbers, `Grass`'s rules)
@@ -82,8 +81,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   than `PLANTS_MARGIN` (2) chunks from the screen (`_plants_near`, seen from the player and from `lead`, or the
   focus) keeps its ground only, its plants and trees waiting in `parked` (in `plants_wait`, not pending) until
   the screen, the camera's turn, the player or the focus moves near (`_unpark`, run_jobs; WORLD-7B); the
-  benchmark's «…as before» case builds every chunk's plants and a phone's zone of 5 (`as_before`,
-  `set_as_before`). Note `_screen_score` ≤ 0 holds only within half a chunk's diagonal of the point whatever the
+  tests' `set_as_before` builds every chunk's plants and a phone's zone of 5 (`as_before`). Note `_screen_score` ≤ 0 holds only within half a chunk's diagonal of the point whatever the
   screen; the new checks use `_in_view` (≤ 1: some of the chunk within the half size); **lag**: while
   there is a chunk without ground on screen (`lagging`, `_check_lag`), the building of such a chunk and the
   generation near the player take up to `lag_budget()` of the frame instead of 9 ms: `LAG_BUDGET_US` (16 ms),
@@ -138,7 +136,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   the trunks of trees whose crown can reach the plot, `Foliage.part_columns`; only where a block was put in
   place of what may have been water, `wet_rects`, `WET_REACH` (3) more round it, for the plants growing
   `near_water`: optimization row 10, a dig's plants 169 → 49 columns, ~9 → ~6.5 ms a dig on a PC; benchmark
-  cases `dig 10 tops` and `dig 10 tops, old way` in the «World» run, `plants_all_round`), the shadows of the chunk's
+  case `dig 10 tops` in the «World» run), the shadows of the chunk's
   trees are counted anew; `remesh_chunk` builds the chunk whole. The result equals a full rebuild buffer to
   buffer (`mesher_test` `_test_patch`); farther than `reach() + UNLOAD_EXTRA` (3) the meshes are freed (the
   cells farther than `Session.drop()` are forgotten by the session). The session's generation goes before the
@@ -180,7 +178,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   in a frame while the longest part of late fits (`_fits_part`), not one a frame. A PC whose frame waited
   ~15 ms for the GPU built its far ring ~100 s after the world was ready (2026-12-11); a headless run capped at
   40 fps built it in 10 s instead of 40, its frames unchanged. The benchmark times the far ring built again
-  both ways and walks through new land both ways (group «World building»); while loading or paused
+  and walks through new land (group «World building»); while loading or paused
   the jobs get `load_budget` with no job started yet too (else the map's painting, a chunk a frame first, left no
   chunk started behind the menu until the maps were painted); while `hold` is set
   (the benchmark times a case, `src/client/ui/bench/benchmark.gd`) both give nothing: no chunk is made (`gen_budgets` below

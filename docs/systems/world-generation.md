@@ -351,12 +351,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land
   as it is; the plan names its `spawn` and `places` (forest, meadow, the lake's shore, the sea, the fire by a birch
-  grove, the field of ears: dry columns a few hundred cells apart, `BenchLand.place`) and its campfires burning by
+  grove, the field of ears: dry columns a few hundred cells apart, `BenchLand.place`; a cave's hall, whose level `depths` gives, `BenchLand.depth`) and its campfires burning by
   the places `fire` and `field` (`fires`, set down by `plan_things`), a town at the place `town`: 96 things in
   rows (`town`; optimization row 16), and the latest things of the game in rows at the place `novelties` (the
   benchmark's run «Новинки»; a thing may hold what it holds, a hive its bees; its `veins`, laid `BenchLand.VEIN_DEPTH` cells under the grass by `_fill_row`, grow a patch of each plant over ore, its `druses` stand on the grass); and the quick
   check's camp on a lake's beach, `camp`, 90 cells from the forest: a campfire, a lantern and the last of the novelties (its
-  `things` name that block, so the list is one). The player comes in at the plan's `spawn`, for the quick check in the
+  `things` name that block, so the list is one). For a run the player comes in in the
   forest (`BenchLand.come_to`). Each block is in a clearing of the wood no
   wild tree takes (`BenchLand.ROWS`, `things_of`, `_tree_candidates` off each block's `_box`); no camp of the start (`starts_camp`, read by `Session.from_saved`). Nothing decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (the forest under
   crowns, the meadow open, water by the shores and none elsewhere, both by the camp, ears round the field, no trunk among the town's

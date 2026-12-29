@@ -2170,7 +2170,6 @@ func _test_bench_world() -> void:
 		var crowns := 0
 		var water := 0
 		var ears := 0
-		var corals := 0
 		var n := 0
 		for dz in range(-24, 25, 2):
 			for dx in range(-24, 25, 2):
@@ -2182,15 +2181,21 @@ func _test_bench_world() -> void:
 				crowns += int(w.leaf_col(x, z) != 0)
 				water += int(_bench_wet(w, x, z))
 				ears += int(Grass.ear_field_at(w, x, _bench_top(w, x, z), z))
-				corals += int(_bench_wet(w, x, z) and Grass.sea_floor_under(w, x, _bench_top(w, x, z), z) >= 0)
 		var dry := not _bench_wet(w, p.x, p.y)
 		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
-			and (not name in ["water", "sea", "reef", "river", "camp"] or water > n * 0.2) \
-			and (name in ["water", "sea", "reef", "river", "camp"] or water == 0) and (name != "camp" or crowns > n * 0.2) \
-			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1) \
-			and (name != "steppe" or (crowns == 0 and w.biome_at(p.x, p.y) == Biomes.index("biomes:steppe")))
+			and (not name in ["water", "sea", "camp"] or water > n * 0.2) \
+			and (name in ["water", "sea", "camp", "cave"] or water == 0) and (name != "camp" or crowns > n * 0.2) \
+			and (name != "field" or ears > n * 0.4)
 		if not ok:
-			wrong.append("%s %s: dry %s, crowns %d, water %d, ears %d, corals %d of %d" % [name, p, dry, crowns, water, ears, corals, n])
+			wrong.append("%s %s: dry %s, crowns %d, water %d, ears %d of %d" % [name, p, dry, crowns, water, ears, n])
+	# A place under the ground (`depths`): a floor with room over it, the ground closed above.
+	var cave: Vector2i = BenchLand.place("cave")
+	var deep: int = BenchLand.depth("cave")
+	for d: Vector2i in [Vector2i.ZERO, Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
+		if w.get_cell(cave.x + d.x, deep, cave.y + d.y) != Mat.AIR or w.get_cell(cave.x + d.x, deep + 1, cave.y + d.y) != Mat.AIR:
+			wrong.append("no room in the cave at %s" % d)
+	if deep <= 0 or w.get_cell(cave.x, deep - 1, cave.y) in [Mat.AIR, Mat.WATER] or _bench_top(w, cave.x, cave.y) < deep + 5:
+		wrong.append("no cave at %s, %d" % [cave, deep])
 	var things: Array = gen.plan_things()
 	for t: Array in things:
 		var c: Vector3i = t[1]

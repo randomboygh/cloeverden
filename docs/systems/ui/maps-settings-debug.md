@@ -182,12 +182,12 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   their tabs and texts from `diag_report.gd`; the tabs are pictures, the one shown with its name, its picture dark
   on the amber as the name, `TabRow.dark_icon`), the section «Debug» of the settings' «Other» that opens them, the
   section «Benchmark» under it (`benchmark.gd`, its report a tab of «Analytics» after a run; the world run's
-  camera case taps the turn buttons and the camera's reset, `Benchmark._turn_step`; a switch for
-  each run, the general one and those of a kind of situation, any of them together, `bench_plans.gd`,
-  `Benchmark.run(kinds)`; the count under them changed in place, `SettingsMenu._bench_picked`) and
+  camera case taps the turn buttons and the camera's reset, `Benchmark._turn_step`) with its page `bench` (`bench_page.gd`: the
+  quick check and the last ones side by side, a switch for each detailed run, `bench_plans.gd`, `Benchmark.run(kinds)`, their
+  button telling the count and the minutes, changed in place, `BenchPage._tell_start`, the last report) and
   the consent of «Other» → «Privacy» (`consent_window.gd`): [../logs.md](../logs.md). «Loading» (`start_times.gd`, in
-  «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network or
-  cache, the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
+  «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network,
+  the cache or the page's own store, for the pck how much of each (`tools/web_cache.js`), the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
   `cloeverden_start` in the `head_include` of `export_presets.cfg`, compiling the scripts up to the static var of
   `main.gd`, the mods' data inside it — read by the static init of `materials.gd`, `Content.read_ms`,
   `load_ms`, the scene, the modules' `_ready`, the menu, the world from the choice in the menu — place, chunks,

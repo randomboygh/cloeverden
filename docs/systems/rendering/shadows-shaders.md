@@ -108,7 +108,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `src/client/game/prop_meshes.gd` — the placed things' meshes, one of each per model (`Props.meshes`, DRAW-6B): the
   merged one drawn, a child `Caster` (shadows only) of the shape alone casting, the thing itself casting none. In the
   heat (`Effects.heat_haze` above 0: the world shader's `heat_sway` moves each corner by its own row of the picture, so
-  a merged face would lean as one) and for the benchmark's `Props.unmerged` they are drawn and cast unmerged, as
+  a merged face would lean as one) and for a test's `Props.unmerged` they are drawn and cast unmerged, as
   before, the things drawn anew `Props.REDRESS_US` a frame (`Props._follow_heat`). Things cut by the build mode's cut
   of the floors are cut merged too; the caster keeps casting the whole thing. What lies on the ground takes the same
   faces, merged or for the heat (`lying`, `lying_turned`): `Props.show_drops` lays those of all a chunk's things into

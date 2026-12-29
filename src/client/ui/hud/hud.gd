@@ -1209,11 +1209,6 @@ func _put_hints_off() -> void:
 	toast("[hints_put_off]")
 
 
-## The right hand of the figure in the bag's window (PersonPanel.hand_cell).
-func figure_hand() -> Control:
-	return bag.person.hand_cell()
-
-
 ## Shows the bag's window anew (InventoryWindow.refresh).
 func refresh_bag() -> void:
 	bag.refresh()

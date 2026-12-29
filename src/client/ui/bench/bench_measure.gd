@@ -69,7 +69,7 @@ func _walk(way: Vector2, ms: int, turned := {}) -> Array:
 	game.controls.bench_move = way
 	var r: Dictionary
 	if turned.is_empty():
-		r = await _measure("", false, ms, _steer)
+		r = await _measure("", ms, _steer)
 	else:
 		r = await _by_turns(turned, ms, func() -> void:
 			_steer()
@@ -212,10 +212,8 @@ func _fill_dug() -> void:
 
 
 ## Times MEASURE_MS of frames (_summed). With `switch` (an item's id) puts it in the left hand and takes it out
-## again every SWITCH_MS, with `tap` by a press and, half that later, a lift of the mouse on the figure's right hand
-## in the bag's window (InventoryWindow._tap_person: the first tap makes it the hand in use, the next gives it the
-## next tool); what each cost is `switches` (_after).
-func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dictionary:
+## again every SWITCH_MS; what each cost is `switches` (_after).
+func _measure(switch := "", ms := -1, each := Callable()) -> Dictionary:
 	var timed := measure_ms if ms < 0 else ms
 	_rows = []
 	_collect = true
@@ -225,7 +223,6 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	var gone := _time_away()
 	var cut := false
 	var switched := from
-	var pressed := false
 	var marks := []
 	while (Time.get_ticks_msec() - from - (_time_away() - gone) < timed or _turns_short()) and not _stop and _in_world():
 		# Sent to the background (another window, the app put away; Away opens no menu over a run), the case stands:
@@ -237,12 +234,7 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 		# A step that made something to time after (a window opened) says so.
 		if each.is_valid() and each.call() == true:
 			marks.append(_rows.size())
-		if tap and Time.get_ticks_msec() - switched >= SWITCH_MS / 2:
-			switched = Time.get_ticks_msec()
-			pressed = not pressed
-			_click(game.hud.figure_hand(), pressed)
-			marks.append(_rows.size())
-		elif switch != "" and not tap and Time.get_ticks_msec() - switched >= SWITCH_MS:
+		if switch != "" and Time.get_ticks_msec() - switched >= SWITCH_MS:
 			switched = Time.get_ticks_msec()
 			game.controls.put_in_hand("" if game.controls.hands[0] == switch else switch, 0, false)
 			marks.append(_rows.size())
@@ -266,7 +258,7 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 		r.quick = 1000.0 / hz
 	if not marks.is_empty():
 		r.switches = _after(_rows, marks)
-		r.switches.what = "taps" if tap else "switches"
+		r.switches.what = "switches"
 	return r
 
 
@@ -285,7 +277,7 @@ func _by_turns(c: Dictionary, ms := -1, each := _turn) -> Dictionary:
 	_turned = c
 	_turns = [[0, not c.has("values"), -1]]
 	_turned_at = Time.get_ticks_msec()
-	var r := await _measure("", false, ms if ms > 0 else Quick.turns_of(c) * _turn_ms(Quick.TURN_MS), each)
+	var r := await _measure("", ms if ms > 0 else Quick.turns_of(c) * _turn_ms(Quick.TURN_MS), each)
 	if not _turns.back()[1]:
 		# As _undo expects it.
 		_hide_part(c, true)
@@ -383,18 +375,6 @@ static func _after(rows: Array, at_frames: Array) -> Dictionary:
 	sorted.sort()
 	return {"count": n, "ms": total / n, "worst": worst, "parts": parts, "work": work, "marks": marks,
 		"usual": sorted[sorted.size() / 2]}
-
-
-## A press (`down`) or a lift of the left mouse button over the middle of `cell`, as the player's.
-static func _click(cell: Control, down: bool) -> void:
-	if cell == null or not cell.is_visible_in_tree():
-		return
-	var e := InputEventMouseButton.new()
-	e.button_index = MOUSE_BUTTON_LEFT
-	e.pressed = down
-	e.position = cell.get_global_rect().get_center()
-	e.global_position = e.position
-	Input.parse_input_event(e)
 
 
 ## The frames `rows` of a case (see _rows): {fps, all_fps (of every frame), low (the 1 % worst, as a rate), ms,

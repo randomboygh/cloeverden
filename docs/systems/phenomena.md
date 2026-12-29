@@ -159,8 +159,8 @@ once, before the one asking if they stand in the taiga (shot key `meteor`: secon
 `eclipse`: the share of the sun covered, held; shots `eclipse-*`; the cheat `eclipse` the same); the shot key
 `phenomenon` (with `comes`: so many of its animals are waited for by the player; `wedge` [kind, how many, how many cells past the
 player its leader is drawn]: a flock over the player); shots `steppe-*`, `salmon-run*`, `flight-*`. While the playtest page holds a flight a
-flock comes every `FLOCK_PINNED` 20 seconds. The benchmark's run «New» times the steppe plain and in bloom, a river plain and in the
-run, a lake shore with a wedge overhead, the crescents of an eclipse, a meteorite coming down again and again by night ([logs.md](logs.md)).
+flock comes every `FLOCK_PINNED` 20 seconds. The benchmark's run «New» times the crescents of an
+eclipse and a meteorite coming down again and again by night ([logs.md](logs.md)).
 
 **Tests**: `phenomena_test.gd` (the plan, the wave, the calendar, the plants, the lands, the notice, what is brought), `wildlife_run_test.gd`
 (the run), `wildlife_flight_test.gd` (the flight), `meteor_test.gd` (the hour, the place, the crater, the save, the view), `eclipse_test.gd` (the years, the hour, the share covered, what follows from it, the news,

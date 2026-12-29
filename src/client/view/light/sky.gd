@@ -247,10 +247,8 @@ var moon_override := -1.0
 ## Whether the sun is put out while it gives no light (a moonless night): on Compatibility (the desktop, the browser)
 ## a light with a shadow counts as one whatever its energy, and with a fire's real shadow beside it everything the
 ## fire lights was drawn once more for the dark sun's pass (the optimization audit of 2026-12-12, SHADERS-6). Set by
-## build for its renderer (hides_dark_sun); `keep_dark` keeps it on as before (the benchmark's case that shows what
-## that pass costs); `dark` while it is out.
+## build for its renderer (hides_dark_sun); `dark` while it is out.
 var hide_dark := false
-var keep_dark := false
 var dark := false
 ## Whether the moon gives up its shadow while a fire, a light set down or a torch casts a real one (the user's pick
 ## 2026-12-13, after the PC benchmark: on Compatibility the moon's shadow made the fire's the second light with a
@@ -523,12 +521,6 @@ static func make_ever_light() -> OmniLight3D:
 	return light
 
 
-## Puts the light of no energy (ever_light) out or back: the benchmark's case of what it costs. Out, things are drawn
-## without a light beside them again, and the warm-up builds those mixes too (ShaderWarmup.wanted).
-func show_ever_light(on: bool) -> void:
-	if ever_light != null:
-		ever_light.visible = on
-
 ## The sun's decoy (_decoy): a directional light whose shadow pass draws nothing (no layer casts
 ## into it) and that lights nothing (no layer takes its light, no energy, not in the sky).
 static func make_decoy() -> DirectionalLight3D:
@@ -790,7 +782,7 @@ func _update_light(delta: float, slow := true) -> void:
 	# Out while it gives no light (hide_dark), lit again as soon as it does; set only as that changes, so a part the
 	# test settings hide (RenderToggles) stays hidden. The warm-up builds the shaders of a world without it
 	# (ShaderWarmup.wanted), and its light was 0: the picture stays the same.
-	var out := hide_dark and not keep_dark and sun.light_energy <= 0.0
+	var out := hide_dark and sun.light_energy <= 0.0
 	if out != dark:
 		dark = out
 		sun.visible = not out

@@ -4,8 +4,7 @@ extends RefCounted
 ## its shadow, a step round a circle each frame. A light with a real shadow draws its shadow again whenever a
 ## shadow-casting thing it lights moves (Godot 4.5.1 renderer_scene_cull.cpp, pairing by the light's cull mask): on
 ## its own layer the figure is lit by the light's twin and the campfire's cube is drawn ShadowRefresh's 10 times a
-## second; with `PixelView.moving_lit` (the case «as before») the real shadow lights it and the cube is drawn every
-## frame, as when the animals stood on LAYER_THINGS.
+## second.
 
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 
