@@ -26,6 +26,9 @@ const Placed := preload("res://src/shared/game/placed/placed.gd")
 const FireShadowShader := preload("res://shaders/fire_shadow.gdshader")
 const Growth := preload("res://src/shared/world/growth.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const Bushes := preload("res://src/shared/content/bushes.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 const CELL := WorldData.CELL
 const MAX_SHADOWS := 512
@@ -62,10 +65,22 @@ const TRUNK_AT := 0.5
 ## How wide and how tall a campfire throws its shadow, in world units: its ring of
 ## stones and the logs on it (Effects.campfire_model, 11 and 3 of its 16 voxels a unit).
 const CAMPFIRE_SIZE := Vector2(0.7, 0.2)
-## Casters stand on the light's ground within this many world units up or down.
-const SAME_GROUND := 0.6
+## Casters stand on the light's ground within this many world units up or down (the wedges lie on the slopes between,
+## `ground_under` in fire_shadow.gdshader).
+const SAME_GROUND := 1.6
+## How much of a bush's reach (TreeVolumes.bush_looks) throws its drawn shadow, across and up: its outermost leaves are few.
+const BUSH_WIDE := 0.8
+const BUSH_TALL := 0.8
+## How wide a bush gone bare throws its shadow, as a share of a leafy one's (a dither in it read as a pattern of dots).
+const BUSH_BARE := 0.7
+## A wedge's mesh is cut into this many pieces across and along, so that it bends over the slopes.
+const WEDGE_PIECES := Vector2i(6, 12)
 ## The far end of a wedge is at most this many times as wide as its foot.
 const MAX_SPREAD := 5.0
+## What is left of a shadow beside another is drawn from this angle on, radians (_cast_past).
+const SLIVER := 0.03
+## A shadow ending at this share of another's length or farther hides it (the lengths of a log's parts differ a little).
+const NEAR_END := 0.75
 ## Frames between working out how dark the sprites in the shadows are.
 const SHADE_EVERY := 4
 ## The torch's id among the lights, a unit no fire stands on (fires go by their unit).
@@ -108,8 +123,10 @@ var enabled := true
 ## Base of each trunk by its column (see WorldData.trees), found once: Vector2(height
 ## or -INF where none was found, the level looked from).
 var _trunk_base := {}
+## The bushes of a chunk by its key: [what they were made for, casters] (see _bushes).
+var _chunk_bushes := {}
 ## The feet of the trunks of a chunk by Vector3i(chunk x, chunk z, the level they were
-## looked for from): [the chunk's number of trees then, [feet, girths]] (see _trunks).
+## looked for from): [the chunk's number of trees then, feet, casters] (see _trunks).
 var _chunk_feet := {}
 ## The trunk shadows of the fires, which stand still, are the first instances and are
 ## written again only when something they depend on changes: what they were made for
@@ -232,13 +249,25 @@ func _set_param(param: StringName, value: Variant) -> void:
 	PixelView.give(mat.next_pass as ShaderMaterial, param, value)
 
 
-## A unit quad on the ground: x across from -0.5 to 0.5, z along from 0 to 1.
+## A unit quad on the ground, in WEDGE_PIECES: x across from -0.5 to 0.5, z along from 0 to 1.
 static func _wedge_mesh() -> ArrayMesh:
+	var points := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var index := PackedInt32Array()
+	var wide := WEDGE_PIECES.x + 1
+	for k in WEDGE_PIECES.y + 1:
+		for i in wide:
+			var uv := Vector2(float(i) / WEDGE_PIECES.x, float(k) / WEDGE_PIECES.y)
+			uvs.append(uv)
+			points.append(Vector3(uv.x - 0.5, 0.0, uv.y))
+			if i > 0 and k > 0:
+				var at := k * wide + i
+				index.append_array([at - wide - 1, at, at - wide, at - wide - 1, at - 1, at])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 0, 1), Vector3(-0.5, 0, 1)])
-	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
-	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = index
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
@@ -320,14 +349,17 @@ func _fire_trunks(lights: Array) -> int:
 			continue
 		var trees := 0
 		var logs := 0
+		var bushes := 0
 		var k := _chunks_lit(l)
 		for kz in range(k.position.y, k.end.y + 1):
 			for kx in range(k.position.x, k.end.x + 1):
 				var cols: Dictionary = w.tree_chunks.get(Vector2i(kx, kz), {})
 				trees += cols.size()
+				bushes = (bushes * 31 + w.bush_chunks.get(Vector2i(kx, kz), {}).hash()) & 0x3fffffff
 				for col: Vector2i in cols:
 					logs = (logs * 31 + w.log_col(col.x, col.y)) & 0x3fffffff
-		key += "%s %.2f %d %d %d %s;" % [l.at, l.strength, l.index, trees, logs, l.real]
+		key += "%s %.2f %d %d %d %d %s;" % [l.at, l.strength, l.index, trees, logs, bushes, l.real]
+	key += str(_leafy())
 	if key == _trunks_for:
 		return _trunks_count
 	var n := 0
@@ -335,7 +367,7 @@ func _fire_trunks(lights: Array) -> int:
 	for l: Dictionary in lights:
 		# A fire with a real shadow throws the trees' itself (Effects.FIRE_CASTERS).
 		if not l.torch and not l.real:
-			n = _cast_trunks(l, n)
+			n = _cast_standing(l, n)
 	_trunks_for = key
 	_trunks_count = n
 	_trunk_wedges = _wedges
@@ -521,26 +553,115 @@ func _cast_all(l: Dictionary, n: int) -> int:
 		n = _cast(l, c.pos, size.y * ANIMAL_TALL, size.x, n, c, size.x * ANIMAL_DEPTH, ANIMAL_SPREAD)
 	n = _cast_campfires(l, n)
 	if l.torch:
-		n = _cast_trunks(l, n)
+		n = _cast_standing(l, n)
 	return n
 
 
-## Adds the shadows thrown by light `l` from the tree trunks around it from instance
-## `n` on; returns the next free one.
-func _cast_trunks(l: Dictionary, n: int) -> int:
-	var at: Vector3 = l.at
+## Adds the shadows thrown by light `l` from what grows and lies around it, the tree trunks, the bushes and the wood
+## lying in the woods, from instance `n` on; returns the next free one. The nearest to the light first: where one stands
+## in another's shadow only the part of its own past the other's sides is drawn (two wedges of one light over each
+## other would take its light back twice, a blot darker than the night).
+func _cast_standing(l: Dictionary, n: int) -> int:
+	var at := Vector2(l.at.x, l.at.z)
 	var r2: float = l.range * l.range
+	var near := []
 	var k := _chunks_lit(l)
 	for kz in range(k.position.y, k.end.y + 1):
 		for kx in range(k.position.x, k.end.x + 1):
-			var trunks := _trunks(Vector2i(kx, kz), at)
-			var feet: PackedVector3Array = trunks[0]
-			var girths: PackedFloat64Array = trunks[1]
-			for i in feet.size():
-				var foot := feet[i]
-				if Vector2(foot.x - at.x, foot.z - at.z).length_squared() < r2:
-					n = _cast(l, foot, 64.0, girths[i], n, null)
+			for c: Array in _trunks(Vector2i(kx, kz), l.at) + _bushes(Vector2i(kx, kz)):
+				var d := at.distance_squared_to(Vector2(c[0].x, c[0].z))
+				if d < r2:
+					near.append([d, c])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	# The shadows drawn so far: [the angle of their middle, half their width as an angle, how far from the light they end].
+	var dark: Array[Vector3] = []
+	for e: Array in near:
+		n = _cast_past(l, e[1], sqrt(e[0]), dark, n)
 	return n
+
+
+## Adds the shadow of caster `c` (see _trunks), `d` from light `l`, but for what lies in the shadows `dark` already.
+func _cast_past(l: Dictionary, c: Array, d: float, dark: Array[Vector3], n: int) -> int:
+	var foot: Vector3 = c[0]
+	var height: float = c[1]
+	var width: float = c[2]
+	if d < 0.25:
+		return n
+	var away := Vector2(foot.x - l.at.x, foot.z - l.at.z) / d
+	if c[4] != Vector2.ZERO:
+		width += c[3] * absf(away.cross(c[4]))
+	var lh: float = l.height + l.at.y - foot.y
+	var end: float = INF if height >= lh else d * lh / (lh - height)
+	var mid := away.angle()
+	var half := atan(width * 0.5 / d)
+	# What is left of it, as angles from its middle.
+	var left: Array[Vector2] = [Vector2(-half, half)]
+	for s in dark:
+		if s.z < minf(end, l.range) * NEAR_END:
+			continue
+		var from := angle_difference(mid, s.x) - s.y
+		var to := from + 2.0 * s.y
+		var rest: Array[Vector2] = []
+		for p in left:
+			if to <= p.x or from >= p.y:
+				rest.append(p)
+				continue
+			if from > p.x:
+				rest.append(Vector2(p.x, from))
+			if to < p.y:
+				rest.append(Vector2(to, p.y))
+		left = rest
+	for p in left:
+		if p.y - p.x < SLIVER:
+			continue
+		var way := Vector2.from_angle(mid + (p.x + p.y) * 0.5) * d
+		n = _cast(l, Vector3(l.at.x + way.x, foot.y, l.at.z + way.y), height, 2.0 * d * tan((p.y - p.x) * 0.5), n, null,
+			-1.0, MAX_SPREAD, c[5])
+	dark.append(Vector3(mid, half, end))
+	return n
+
+
+## The bushes of chunk `key` as casters (see _trunks), kept while they stay the same.
+func _bushes(key: Vector2i) -> Array:
+	var w = game.world
+	var found: Dictionary = w.bush_chunks.get(key, {})
+	if found.is_empty():
+		return []
+	var id := "%d %d" % [found.hash(), _leafy()]
+	var known: Array = _chunk_bushes.get(key, [])
+	if not known.is_empty() and known[0] == id:
+		return known[1]
+	var out := []
+	for cell: Vector3i in found:
+		var type: int = w.bushes.get(cell, -1)
+		if type < 0 or type >= Bushes.TYPES.size():
+			continue
+		var size := _bush_size(type, Vector2i(cell.x, cell.z))
+		var bare: bool = TreeVolumes.bush_years.get(type, 0) == TreeVolumes.YEAR_BARE
+		if bare:
+			size.x *= lerpf(BUSH_BARE, 1.0, _leafy() / 8.0)
+		out.append([Foliage.bush_foot(w, cell), size.y, size.x, 0.0, Vector2.ZERO, true])
+	if _chunk_bushes.size() > MAX_TRUNKS:
+		_chunk_bushes.clear()
+	_chunk_bushes[key] = [id, out]
+	return out
+
+
+## How wide and how tall the bush of `type` in column `col` throws its shadow, world units: by its look drawn in 3D,
+## else by its tufts.
+static func _bush_size(type: int, col: Vector2i) -> Vector2:
+	var looks: Array = TreeVolumes.bush_looks.get(type, [])
+	if looks.is_empty():
+		var b: Dictionary = Bushes.TYPES[type]
+		return Vector2(2.0 * b.spread.x, b.rise + b.spread.y)
+	# (y of the middle, half the height, radius.)
+	var reach: Vector3 = looks[Growth.variant_of(col, looks.size())].reach
+	return Vector2(2.0 * reach.z * BUSH_WIDE, (reach.x + reach.y) * BUSH_TALL)
+
+
+## How much of their leaves the bushes that go bare have now, in eighths.
+func _leafy() -> int:
+	return roundi(clampf(game.sky.leaf_amount, 0.0, 1.0) * 8.0)
 
 
 ## How wide the trunk standing at `foot` is low down (world units): its bark as drawn in 3D (WorldData.trunk_look, its
@@ -559,29 +680,52 @@ func _girth(foot: Vector3) -> float:
 	return TRUNK_WIDTH * Growth.trunk_box(species, col, 0, young).size.x / 6.0
 
 
-## The trunks of chunk `key` seen from a light at `at`: [their feet (see _base), how
-## wide each is (_girth)], kept while the chunk's trees stay the same and each trunk
+## What of the trees of chunk `key` throws a shadow, seen from a light at `at`: casters [foot, height, width, how much
+## wider across the way `along`, `along` (a lying log's, else ZERO), whether its sides are ragged]: the trunks (their
+## feet: _base, their widths: _girth) and the wood lying (_lying), kept while the chunk's trees stay the same and each trunk
 ## still stands (a felled tree stays noted: its stump, or nothing, is left).
 func _trunks(key: Vector2i, at: Vector3) -> Array:
 	var w = game.world
 	var trees: Dictionary = w.tree_chunks.get(key, {})
 	var id := Vector3i(key.x, key.y, floori(at.y / CELL))
 	var known: Array = _chunk_feet.get(id, [])
-	if not known.is_empty() and known[0] == trees.size() and _standing(w, known[1][0]):
-		return known[1]
+	if not known.is_empty() and known[0] == trees.size() and _standing(w, known[1]):
+		return known[2]
 	var feet := PackedVector3Array()
-	var girths := PackedFloat64Array()
+	var out := []
 	for col: Vector2i in trees:
 		var base := _base(w, col, at)
 		if base > -INF:
 			var foot := Vector3((col.x + 0.5) * CELL, base, (col.y + 0.5) * CELL)
 			feet.append(foot)
-			girths.append(_girth(foot))
+			var lying := _lying(col, foot)
+			if lying.is_empty():
+				out.append([foot, 64.0, _girth(foot), 0.0, Vector2.ZERO, false])
+			out.append_array(lying)
 	if _chunk_feet.size() > MAX_TRUNKS:
 		_chunk_feet.clear()
-	var trunks := [feet, girths]
-	_chunk_feet[id] = [trees.size(), trunks]
-	return trunks
+	_chunk_feet[id] = [trees.size(), feet, out]
+	return out
+
+
+## The casters (see _trunks) along the log or the fallen trunk lying in column `col` with its foot at `foot`: one
+## between each two points its bark lies along (TreeLooks `axis`); none where a trunk stands.
+func _lying(col: Vector2i, foot: Vector3) -> Array:
+	var w = game.world
+	var kind := Growth.piece_look(w, col)
+	if kind < 0:
+		return []
+	var axis: PackedFloat32Array = Trees.SPECIES[w.trees[col]].pictures.pieces[TreeLooks.PIECES[kind]].get("axis", PackedFloat32Array())
+	var out := []
+	var turn := Growth.turn_of(col)
+	for i in range(4, axis.size(), 4):
+		var a := TreeLooks.to_world(Vector2(axis[i - 4], axis[i - 2]), turn) * CELL
+		var b := TreeLooks.to_world(Vector2(axis[i], axis[i + 2]), turn) * CELL
+		var thick := (axis[i - 1] + axis[i + 3]) * CELL
+		var mid := (a + b) * 0.5
+		var high := maxf(axis[i - 3] + axis[i - 1], axis[i + 1] + axis[i + 3]) * CELL
+		out.append([foot + Vector3(mid.x, 0.0, mid.y), high, thick, a.distance_to(b), (b - a).normalized(), false])
+	return out
 
 
 ## Whether the trunks with feet `feet` still stand: a log at each foot.
@@ -617,16 +761,18 @@ func _base(w, col: Vector2i, at: Vector3) -> float:
 ## light `l`, as instance `n`; returns the next free instance. `who` is the caster (an
 ## animal, the player, null for a trunk), whom its own shadow does not darken. With a
 ## `depth`, `width` is a body's length along the picture and `depth` its thickness; `most` caps how many times as wide
-## as its foot the far end gets (an animal's fades out rather than reach the light's edge).
+## as its foot the far end gets (an animal's fades out rather than reach the light's edge); `ragged`: its
+## sides go in and out (a bush's leaves).
 func _cast(l: Dictionary, foot: Vector3, height: float, width: float, n: int, who, depth := -1.0,
-		most := MAX_SPREAD) -> int:
+		most := MAX_SPREAD, ragged := false) -> int:
 	if n >= MAX_SHADOWS or absf(foot.y - l.at.y) > SAME_GROUND:
 		return n
 	var away := Vector2(foot.x - l.at.x, foot.z - l.at.z)
 	var d := away.length()
 	var lh: float = l.height + l.at.y - foot.y
 	var reach := sqrt(maxf(l.range * l.range - lh * lh, 0.0))
-	if d < 0.25 or d >= reach or lh <= 0.05:
+	# From a caster over the light, up a slope, only one as tall as the light's way up throws a shadow the slope takes.
+	if d < 0.25 or d >= reach or lh <= 0.05 and height < lh + 0.05:
 		return n
 	# A caster taller than the light throws its shadow to the edge of the light (an animal's fades out before it).
 	var length := reach - d if height >= lh else minf(d * height / (lh - height), reach - d)
@@ -644,7 +790,7 @@ func _cast(l: Dictionary, foot: Vector3, height: float, width: float, n: int, wh
 	var r: float = l.range
 	multimesh.set_instance_custom_data(n, Color(d / r, length / r, lh / r, 1.0 / spread))
 	# A shadow that reaches the edge of the light ends with the light's own rings there.
-	multimesh.set_instance_color(n, Color(l.strength, _index_color(l), 1.0 if to_edge else 0.0, 1.0))
+	multimesh.set_instance_color(n, Color(l.strength, _index_color(l), 1.0 if to_edge else 0.0, 0.0 if ragged else 1.0))
 	_wedges.append([l.id, Vector2(foot.x, foot.z), dir, length, width, width * spread, who])
 	return n + 1
 
