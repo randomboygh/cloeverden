@@ -95,7 +95,7 @@ void vertex() {
 			span = COLOR.g;
 			across = vec2(-beam_way.y, beam_way.x) * (q.x * COLOR.r * (1.0 + spread * q.y));
 			VERTEX.xz = a.xz + beam_way * (span * (q.y - 0.42)) + across;
-			VERTEX.y = a.y + mix(9.0, mix(-2.0, 6.0, fract(phase * 7.3)), q.y);
+			VERTEX.y = a.y + mix(9.0, mix(0.0, 8.0, fract(phase * 7.3)), q.y);
 			world_pos = o;
 		}
 		lane = q.x * COLOR.r;

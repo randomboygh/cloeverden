@@ -102,7 +102,37 @@ const FADE := 1.5
 
 ## TRY (a prototype): 0 the shafts of now, 1.. the looks of wide beams.
 static var TRY := 0
-static var THIN := 0.4
+static var LEAN := 0.75
+var _beam := Vector2(0.0, 1.0)
+
+
+## A tree of a wood that throws beams: one in each square of the world of so many units.
+func _leads(col: Vector2i) -> bool:
+	var side := 7.0 if TRY == 1 else 11.0
+	var square := (Vector2(col) * CELL / side).floor()
+	var round_it := 0
+	var mine := hash(col)
+	for c: Vector2i in _trees:
+		if Vector2(c - col).length() * CELL < 7.0:
+			round_it += 1
+		if (Vector2(c) * CELL / side).floor() == square and hash(c) < mine:
+			return false
+	return round_it >= 4
+
+
+## Which way the beams run on the screen plane (world x, z): from the sun's side and always from above, LEAN of the way
+## from a handsome slant to the light's own as it is drawn.
+func _beam_way(down: Vector3) -> Vector2:
+	var toward := Vector2(to_sun.x, to_sun.z).dot(PixelView.right)
+	var own := 90.0 - 48.0 * clampf(absf(toward) * 1.1, 0.0, 1.0)
+	var run := PixelView.shear(down)
+	var flat := Vector2(run.x, run.z)
+	var sun := rad_to_deg(atan2(absf(flat.dot(PixelView.up)), absf(flat.dot(PixelView.right))))
+	# (Where the light runs at the eye its way in the picture is short and swings fast.)
+	var slant := deg_to_rad(lerpf(own, sun, LEAN * smoothstep(0.08, 0.3, flat.length())))
+	return PixelView.right * (-signf(toward) * cos(slant)) - PixelView.up * sin(slant)
+
+
 var game
 ## How strong the light is (0 none) and its colour, and the way to the sun.
 var amount := 0.0
@@ -272,6 +302,7 @@ func _process(delta: float) -> void:
 	var t := Time.get_ticks_usec()
 	var down := _shaft_way()
 	_drawn = drawn_way(down)
+	_beam = _beam_way(down)
 	var given := [roundi(amount * 512.0), color.to_rgba32(), down, roundi(eclipse * 256.0), _drawn]
 	if given != _given:
 		_given = given
@@ -281,8 +312,7 @@ func _process(delta: float) -> void:
 			m.set_shader_parameter("light_down", down)
 			m.set_shader_parameter("rise", _drawn.x)
 			m.set_shader_parameter("whole", _drawn.y)
-			var h := clampf(Vector2(to_sun.x, to_sun.z).dot(PixelView.right) * 1.1, -1.0, 1.0) * deg_to_rad(48.0)
-			m.set_shader_parameter("beam_way", PixelView.right * -sin(h) - PixelView.up * cos(h))
+			m.set_shader_parameter("beam_way", _beam)
 			m.set_shader_parameter("eclipse", eclipse)
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
@@ -565,19 +595,22 @@ func _plan(w, col: Vector2i) -> TreeJob:
 			bunch.append([offset, look, Vector2(rng.randf_range(0.2, 0.8), rng.randf_range(0.2, 0.8)),
 				float(hash(Vector3i(col.x, col.y, b * IN_BUNCH + i)) % 1000) / 1000.0])
 		if TRY > 0:
-			# One wide soft beam a tree of a wood, through its crown from above.
-			if b > 0:
-				break
-			var round_it := 0
-			for c: Vector2i in _trees:
-				if Vector2(c - col).length() * CELL < 7.0:
-					round_it += 1
-			var wood := smoothstep(2.0, 6.0, round_it)
-			if wood <= 0.0 or rng.randf() > lerpf(1.0, THIN, smoothstep(5.0, 18.0, round_it)):
+			if b > 0 or not _leads(col):
 				break
 			var high: float = job.rings[0] + (job.rings.size() - 2) * job.rings[1] * 0.5 if job.rings.size() > 2 else 3.0
-			job.shafts.append([Vector3(mid.x, foot + high, mid.y),
-				Color(rng.randf_range(1.6, 4.0), rng.randf_range(11.0, 19.0), phase, wood * rng.randf_range(0.55, 1.0)), Vector2.ZERO, 1.0])
+			var at := Vector3(mid.x, foot + high, mid.y)
+			var side_way := Vector3(_beam.y, 0.0, -_beam.x)
+			# TRY 1: beams one by one; 2: a bunch of them side by side, one of them bright.
+			var many := 1 if TRY == 1 else rng.randi_range(3, 5)
+			var bright := rng.randi() % many
+			var off := 0.0
+			for i in many:
+				var broad := rng.randf_range(1.3, 2.8) if TRY == 1 else rng.randf_range(0.8, 2.2)
+				# From soft to bright, the soft ones more often.
+				var force := lerpf(0.3, 1.0, pow(rng.randf(), 1.4)) if TRY == 1 else (rng.randf_range(0.85, 1.0) if i == bright else rng.randf_range(0.25, 0.65))
+				off += broad * 0.5
+				job.shafts.append([at + side_way * (off - many * 0.8), Color(broad, rng.randf_range(9.0, 16.0), rng.randf(), force), Vector2.ZERO, 1.0])
+				off += broad * 0.5 + rng.randf_range(0.0, 0.7)
 			break
 		if skip or place.y <= -INF:
 			continue
