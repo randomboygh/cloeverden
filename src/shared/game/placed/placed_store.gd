@@ -20,6 +20,8 @@ const CAMP_SKY := 24
 ## south, west, as Placed.turn_voxels turns the north rail of its model.
 const SIDES: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0)]
 var world
+## The rules of ivy (Ivy), told when one is taken up; null on a client's copy.
+var ivy
 ## The land claimed (Territory): what it lets a player do with a thing (lets); a thing that
 ## `claims` set down from a bag is a claim's centre; null where nobody claims (a client's copy).
 var territory
@@ -124,12 +126,14 @@ var tables: Array = []
 var ropes: Array = []
 ## The cups for sap hung on trunks (an item's `taps`), which their step goes over (Taps).
 var cups: Array = []
+## The ivies on walls (an item's `climbs`), which their step goes over (Ivy).
+var ivies: Array = []
 ## The balls (an item's `ball`) by their cells: those a walker comes upon are looked up there (Balls).
 var balls := {}
 ## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses, tables and openings (is_opening) alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}, "wrecks": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}, "wrecks": {}, "ivies": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -242,8 +246,8 @@ static func _read_shape(id: String, to: Dictionary) -> void:
 		to.sizes[kind] = PIT_WIDE
 		return
 	if is_soft(rec):
-		# It takes its cell and stops nothing (is_soft); a cup's middle is by the trunk at its back.
-		var by: float = 0.2 if rest_of(id) == ON_TRUNK else 0.0
+		# It takes its cell and stops nothing (is_soft); a cup's middle is by the trunk at its back, an ivy's by its wall.
+		var by: float = 0.2 if rest_of(id) == ON_TRUNK else 0.4 if rest_of(id) == AT_FOOT else 0.0
 		to.footprints[kind] = [[]]
 		to.turned[kind] = [[[]], [[]], [[]], [[]]]
 		to.sizes[kind] = 1
@@ -526,7 +530,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if note_room(item) > 0:
 		e.notes = _note_list(more.get("notes", []), note_room(item))
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
-			or rec.get("note", false) or rec.get("card", false) or not Specimens.sizes(item).is_empty():
+			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
@@ -1065,12 +1069,13 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 ## wall); of a cup on a trunk (ON_TRUNK) the first with a trunk that gives sap behind.
 func wall_turn(id: String, cell: Vector3i, turn: int) -> int:
 	var on_trunk := rest_of(id) == ON_TRUNK
+	var climbs := rest_of(id) == AT_FOOT
 	for k in 4:
 		var t := posmod(turn + k, 4)
 		if on_trunk:
 			if sap_beside(cell, t) != "":
 				return t
-		elif _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
+		elif _behind(id, cell, t).any(func(c: Vector3i) -> bool: return Ivy.wall(world, c) if climbs else world.is_solid(c.x, c.y, c.z)):
 			return t
 	return turn
 
@@ -1367,6 +1372,9 @@ func _index(e: Dictionary) -> void:
 		ropes.append(e)
 	if is_cup(e):
 		cups.append(e)
+	if Ivy.is_ivy(e):
+		ivies.append(e)
+		_add_to(_role_chunks.ivies, chunk, e)
 	if is_ball(e):
 		balls[e.cell] = e
 
@@ -1381,7 +1389,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_keys, e.key, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs, wrecks, big_traps]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, ivies, lairs, wrecks, big_traps]:
 		_drop(list, e)
 	if is_big_trap(e):
 		for c: Vector3i in cells_of(e):
@@ -1415,12 +1423,13 @@ func _reindex() -> void:
 	tables = []
 	ropes = []
 	cups = []
+	ivies = []
 	lairs = []
 	wrecks = []
 	big_traps = []
 	set_traps = {}
 	balls = {}
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}, "wrecks": {}}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}, "openings": {}, "lairs": {}, "wrecks": {}, "ivies": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

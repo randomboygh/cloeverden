@@ -1,0 +1,9 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/ivy/bundle.yaml
+"[plants.ivy.bundle]": "Ivy"
+
+# content/plants/ivy/data/items.yaml
+"[plants.items.ivy]": "Ivy"
+"[plants.items.ivy.about]": "Plant it in the soil at the foot of a wall: it climbs the wall by itself, turns red in autumn and stands bare in winter. A knife or a sickle cuts it off where it is not wanted."
