@@ -31,7 +31,7 @@ const USES := {
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
 	"farm": ["act_plant", "[garden_farming_mode]"], "till": ["farm_till", "[garden_farming_mode]"],
 	"water": ["farm_water", "[garden_farming_mode]"], "reap": ["farm_reap", "[garden_farming_mode]"], "set": ["act_place", "[build_build_mode]"],
-	 "launch": ["act_launch", "[launch_on_the_water]"], "off": ["act_off", "[take_off]"], "free": ["act_free", "[free_the_hand]"],
+	"launch": ["act_launch", "[launch_on_the_water]"], "off": ["act_off", "[take_off]"], "free": ["act_free", "[free_the_hand]"],
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["pencil", "[write_in_the_book]"], "write_note": ["pencil", "[write_the_note]"],
 	"hang_note": ["act_hang", "[hang_the_note]"],
