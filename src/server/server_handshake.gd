@@ -93,6 +93,7 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 	link.requests.own_rules = config.rules
 	link.requests.ai_debug = link.requests.ai_debug and link.requests.may_debug
 	link.requests.may_author = may_author(peer.account.key)
+	link.requests.may_host = is_host(peer.account.key)
 	var reply: Variant = link.handle_msg(msg)
 	if reply is PackedByteArray and open:
 		# What the request changed goes before its reply; the world's stream and the

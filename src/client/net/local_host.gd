@@ -165,6 +165,7 @@ func join(id := OwnPlayer.FIRST) -> Connection:
 	# the playtest switches (Settings.send_cheats), the developer mode's only (Settings.set_testing).
 	link.requests.may_debug = true
 	link.requests.may_cheat = true
+	link.requests.may_host = true
 	link.who.check_moves = true
 	link.requests.paced = true
 	player = link.who
