@@ -216,6 +216,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
 - The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, drawn by `tools/art/player/player_moves_art.gd`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
+- Those near may dance to it, each in time with the melody: [body.md](character/body.md) «Dances».
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
   note heard (`Instruments._rise`, not for the editor's own notes), at most one each `TUNE_GAP` (0.25 s), and one each
   `TUNE_EVERY` (0.6 s) while the figure holds a `play_` pose and none came (sound not yet unlocked). A ♪ or ♫ in turn,
