@@ -15,8 +15,12 @@ const Yaml := preload("res://src/shared/content/yaml.gd")
 ## Where a zip being read is copied first, and where one being packed is written.
 const COPY := "user://mod_import.zip"
 const PACKED := "user://mod_export.zip"
-## Where a zip of one mod is unpacked before it takes the mod's place (unpack_mod).
-const STAGE := "user://mod_stage"
+## The folder inside the mods' own where a zip of one mod is unpacked before it takes the
+## mod's place, and where the mod's old folder waits meanwhile (unpack_mod). It is there and
+## not in user://: on Android the mods' folder is in the shared storage, another file system,
+## and a rename from user:// fails there (tried; on a PC the engine copies instead). No scan of the mods takes
+## a name with a dot in front (ModFiles.valid_path).
+const STAGE := ".mod_stage"
 ## Bytes of a zip taken at most, and of all its files unpacked.
 const ZIP_MAX := 64 << 20
 const UNPACKED_MAX := 256 << 20
@@ -24,12 +28,12 @@ const UNPACKED_MAX := 256 << 20
 
 ## Unpacks zip `bytes` (a file named `path`, the mod's name when it holds one mod's files)
 ## into the mods' folder `into` (see the top): {"files": how many went in, "skipped": how
-## many were left out, "error": a key of what went wrong or "", "mods": the mods' folders
-## it wrote into}.
+## many were left out, "unwritten": how many of those the disk did not take, "error": a key
+## of what went wrong or "", "mods": the mods' folders it wrote into}.
 ## The files of mods named in `refuse` are left out (the game's own, which a zip must not
 ## write over where one's own mods lie beside them).
 static func unpack_bytes(bytes: PackedByteArray, path: String, into: String, refuse: Array = []) -> Dictionary:
-	var out := {"files": 0, "skipped": 0, "error": "", "mods": []}
+	var out := {"files": 0, "skipped": 0, "unwritten": 0, "error": "", "mods": []}
 	if bytes.is_empty() or bytes.size() > ZIP_MAX:
 		out.error = "[the_file_could_not_be_read]" if bytes.is_empty() else "[the_zip_is_too_large]"
 		return out
@@ -69,11 +73,13 @@ static func unpack_bytes(bytes: PackedByteArray, path: String, into: String, ref
 		var target := into.path_join(rel)
 		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 		var f := FileAccess.open(target, FileAccess.WRITE)
-		if f == null:
+		var written := f != null and f.store_buffer(data)
+		if f != null:
+			f.close()
+		if not written:
 			out.skipped += 1
+			out.unwritten += 1
 			continue
-		f.store_buffer(data)
-		f.close()
 		out.files += 1
 		if rel.contains("/") and not rel.get_slice("/", 0) in out.mods:
 			out.mods.append(rel.get_slice("/", 0))
@@ -211,40 +217,56 @@ static func _files(dir: String, rel: String, out: Array[String]) -> void:
 
 ## Takes zip `bytes` of own mod `mod` (as `pack` makes it: every file under `<mod>/`) in
 ## whole into the mods' folder `into`, in place of what the mod had there: unpacked into
-## STAGE first, and only when it holds the mod's mod.yaml with `own: true` the mod's old
-## folder is erased and the new one put there. What goes in is checked as by
-## `unpack_bytes` (only the mod's own files, the sizes from the zip's list). The answer as
-## `unpack_bytes`'s, "error" also "[the_zip_is_not_that_mod]".
+## STAGE first, and only when it holds the mod's mod.yaml with `own: true` and every file
+## was written the two folders change places; the old one is erased last, so whatever fails
+## leaves the mod as it was. What goes in is checked as by `unpack_bytes` (only the mod's own
+## files, the sizes from the zip's list). The answer as `unpack_bytes`'s, "error" also
+## "[the_zip_is_not_that_mod]", "[the_file_could_not_be_written]".
 static func unpack_mod(bytes: PackedByteArray, mod: String, into: String) -> Dictionary:
-	erase(STAGE)
-	DirAccess.make_dir_recursive_absolute(STAGE)
-	var out := unpack_bytes(bytes, mod + ".zip", STAGE)
+	var stage := into.path_join(STAGE)
+	var fresh := stage.path_join("new")
+	var old := stage.path_join("old").path_join(mod)
+	var target := into.path_join(mod)
+	# The game was closed between the two renames of the last time.
+	if DirAccess.dir_exists_absolute(old) and not DirAccess.dir_exists_absolute(target):
+		DirAccess.rename_absolute(old, target)
+	erase(fresh)
+	erase(old)
+	DirAccess.make_dir_recursive_absolute(fresh)
+	var out := unpack_bytes(bytes, mod + ".zip", fresh)
 	out.mods = (out.mods as Array).filter(func(m: String) -> bool: return m == mod)
-	var manifest: Variant = Yaml.new().parse(FileAccess.get_file_as_string(STAGE.path_join(mod).path_join("mod.yaml")))
-	if out.error == "" and not (manifest is Dictionary and manifest.get("own", false) == true and str(manifest.get("id", "")) == mod):
+	var manifest: Variant = Yaml.new().parse(FileAccess.get_file_as_string(fresh.path_join(mod).path_join("mod.yaml")))
+	if out.unwritten > 0:
+		out.error = "[the_file_could_not_be_written]"
+	elif out.error == "" and not (manifest is Dictionary and manifest.get("own", false) == true and str(manifest.get("id", "")) == mod):
 		out.error = "[the_zip_is_not_that_mod]"
-	if out.error == "":
-		var target := into.path_join(mod)
-		erase(target)
-		DirAccess.make_dir_recursive_absolute(target)
-		var moved := _move(STAGE.path_join(mod), target)
-		out.skipped += out.files - moved
-		out.files = moved
-	erase(STAGE)
+	if out.error == "" and not _swap(fresh.path_join(mod), target, old):
+		out.error = "[the_file_could_not_be_written]"
+	if out.error != "":
+		out.files = 0
+	# While the mod's only copy waits in `old` (it could not be put back), it stays there.
+	erase(fresh)
+	if DirAccess.dir_exists_absolute(target):
+		erase(old)
+	DirAccess.remove_absolute(old.get_base_dir())
+	DirAccess.remove_absolute(stage)
 	ModFiles.read_extra()
 	return out
 
 
-## Moves every file of folder `from` into folder `to` (made as needed); how many moved.
-static func _move(from: String, to: String) -> int:
-	var count := 0
-	for f in DirAccess.get_files_at(from):
-		if DirAccess.rename_absolute(from.path_join(f), to.path_join(f)) == OK:
-			count += 1
-	for d in DirAccess.get_directories_at(from):
-		DirAccess.make_dir_recursive_absolute(to.path_join(d))
-		count += _move(from.path_join(d), to.path_join(d))
-	return count
+## Puts folder `from` in the place of `target`, whose old folder goes to `old`; false when
+## it could not be done, `target` then put back.
+static func _swap(from: String, target: String, old: String) -> bool:
+	var had := DirAccess.dir_exists_absolute(target)
+	DirAccess.make_dir_recursive_absolute(old.get_base_dir())
+	var err := DirAccess.rename_absolute(target, old) if had else OK
+	if err == OK:
+		err = DirAccess.rename_absolute(from, target)
+		if err != OK and had:
+			DirAccess.rename_absolute(old, target)
+	if err != OK:
+		Journal.warn("mods", "mod folder %s not replaced: %s" % [target.get_file(), error_string(err)], true)
+	return err == OK
 
 
 ## Erases folder `path` with everything in it (the folder too, when it can be).
