@@ -298,7 +298,7 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 	for e: Dictionary in lights.duplicate():
 		var lasts := Items.burns(e.item)
 		# An empty one (a lantern burned down) stands cold, with nothing to burn.
-		if Items.refills_to(e.item) == "":
+		if Items.refills_to(e.item) == "" and not hangs_only(e.item):
 			e.burnt += delta
 		var c: Vector3i = e.cell
 		if lasts > 0.0 and e.burnt >= lasts:

@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## A room is looked for a few columns a step (COLUMNS_A_STEP), one at a time: as a body under a roof asks (ask), and again
 ## while somebody is in it or it is warm, at once when a door, a window or a hatch near changes (touched), every LOOK_HOME or
-## LOOK_AWAY seconds for the walls. Only the server's session has it, and it is not saved: in a session just begun
+## LOOK_AWAY seconds for the walls. The server's session has it, and a client one of its own for
+## its hanging flowers in winter (HangingFlowers); it is not saved: in a session just begun
 ## (YOUNG) a room is found as warm as its fires make it.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -30,7 +31,7 @@ const LOOK_AWAY := 8.0
 ## A room nobody asked about for this many seconds, with no fire and less than FAINT degrees held, is forgotten.
 const ASKED := 5.0
 const FAINT := 0.5
-## Seconds between the looks for a room where none is known, and how many may wait.
+## Seconds between the looks for a room where none is known (`lost_wait`), and how many may wait.
 const LOST_WAIT := 1.0
 const MOST_ASKS := 16
 const WARM_STEP := 0.5
@@ -65,6 +66,7 @@ class Look:
 var world
 var placed
 var rooms: Array[Room] = []
+var lost_wait := LOST_WAIT
 var _look: Look
 var _asks: Array[Vector3i] = []
 var _lost := 0.0
@@ -147,7 +149,7 @@ func _begin() -> void:
 	while _lost <= 0.0 and not _asks.is_empty():
 		var c: Vector3i = _asks.pop_front()
 		if world.roof_level(c.x, c.z) > c.y and not rooms.any(func(r: Room) -> bool: return r.has(c)):
-			_lost = LOST_WAIT
+			_lost = lost_wait
 			_start(c, null)
 			return
 	var due: Room
