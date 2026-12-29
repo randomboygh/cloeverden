@@ -18,7 +18,7 @@ only the page the change reaches.
 | Stations by flags, the size and turn of a thing. | [crafting/stations-size.md](crafting/stations-size.md) |
 | Moving and turning, furniture, the snowman, openings with the wall mended. | [crafting/furniture-openings.md](crafting/furniture-openings.md) |
 | Draughts and chess on a game table or a board laid on a table. | [crafting/board-games.md](crafting/board-games.md) |
-| Durak at a card table or round a pack laid on a table. | [crafting/card-games.md](crafting/card-games.md) |
+| Durak and poker at a card table or round a pack laid on a table. | [crafting/card-games.md](crafting/card-games.md) |
 
 **Data.** The recipes are the kind `recipes` in the bundles of tools, materials and plants: `makes`, `count`,
 `also` (by-products: `item`, `count`, `chance`), `needs` (spent when the work gets into the queue), `any` (spent as

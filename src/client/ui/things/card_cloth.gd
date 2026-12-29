@@ -1,10 +1,12 @@
 extends Control
 ## The green cloth of the cards' window (CardWindow): the deck with the trump under it, how many cards are left and the
 ## trump's suit, and the cards thrown, each with the one that beat it; those the player may beat are framed, and a tap on
-## one says so (`touched`). Without a party five cards lie on it for show.
+## one says so (`touched`). At poker the five cards of the middle, the bank and the blinds. Without a party five cards lie on it for show.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Party := preload("res://src/shared/game/people/card_party.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Poker := preload("res://src/shared/game/people/poker_rules.gd")
 const Face := preload("res://src/client/ui/things/card_face.gd")
 
 const CLOTH := Color("#2c4a36")
@@ -15,6 +17,10 @@ const PAPER := Color("#f4e8cc")
 const EDGE := 8
 const TALL := 212
 const SHOW_TALL := 118
+const POKER_TALL := 176
+## What a chip of each kind is worth, and how many lie on a pile at most.
+const WORTH := [1, 5, 25, 100]
+const PILE := 5
 const K := 2.0
 ## Where the pairs begin, right of the deck, and how the card that beats lies over the other.
 const PAIRS_FROM := 112.0
@@ -42,7 +48,7 @@ func _init(look_: int) -> void:
 func show_table(p: Dictionary, lit: Array) -> void:
 	_p = p
 	_lit = lit
-	custom_minimum_size.y = SHOW_TALL if p.is_empty() else TALL
+	custom_minimum_size.y = SHOW_TALL if p.is_empty() else (POKER_TALL if p.game == "poker" else TALL)
 	queue_redraw()
 
 
@@ -54,7 +60,7 @@ func _pair_at(i: int) -> Vector2:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed or _p.is_empty():
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed or _p.get("game") != "durak":
 		return
 	for i in _p.table.size():
 		if _p.table[i][1] == Party.NONE and Rect2(_pair_at(i), Face.SIZE * K).grow(6).has_point(event.position):
@@ -70,6 +76,9 @@ func _draw() -> void:
 		for i in SHOW.size():
 			Face.card(self, SHOW[i], Vector2(from + i * 40, floorf((size.y - Face.SIZE.y * K) / 2.0)), K, look)
 		return
+	if _p.game == "poker":
+		_draw_board()
+		return
 	_draw_deck()
 	for i in Party.SEATS:
 		var at := _pair_at(i)
@@ -83,6 +92,38 @@ func _draw() -> void:
 			Face.card(self, pair[1], at + OVER, K, look)
 		elif pair[0] in _lit:
 			draw_rect(Rect2(at - Vector2(3, 3), Face.SIZE * K + Vector2(6, 6)), UiStyle.ACCENT, false, 2)
+
+
+func _draw_board() -> void:
+	var wide := Face.SIZE.x * K
+	var from := floorf((size.x - Poker.BOARD * wide - (Poker.BOARD - 1) * 7) / 2.0)
+	for i in Poker.BOARD:
+		var at := Vector2(from + i * (wide + 7), 22)
+		if i < _p.board.size():
+			Face.card(self, _p.board[i], at, K, look)
+		else:
+			draw_rect(Rect2(at, Face.SIZE * K), CLOTH.lightened(0.12), false, 2)
+	var bank: int = Poker.bank(_p)
+	var y := size.y - EDGE - 32
+	_words(Lang.t("[poker_blinds]"), Vector2(from, y + 10), UiStyle.MUTED)
+	_words("%d / %d" % [_p.big / 2, _p.big], Vector2(from, y + 24), UiStyle.INK)
+	if bank == 0:
+		return
+	var mid := floorf(size.x / 2.0)
+	var x := mid + 8
+	for i in range(WORTH.size() - 1, -1, -1):
+		var n: int = mini(ceili(bank / float(WORTH[i])) if i == 0 else bank / WORTH[i], PILE)
+		bank -= n * int(WORTH[i])
+		if n > 0:
+			x -= 26
+			for k in n:
+				Face.chip(self, i, Vector2(x, y + 6 - k * 6), K)
+	_words(Lang.t("[poker_the_bank]"), Vector2(mid + 18, y + 10), UiStyle.MUTED)
+	_words(str(Poker.bank(_p)), Vector2(mid + 18, y + 24), UiStyle.ACCENT)
+
+
+func _words(t: String, at: Vector2, ink: Color) -> void:
+	draw_string(UiStyle.font(), at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, ink)
 
 
 func _draw_deck() -> void:

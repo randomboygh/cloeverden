@@ -68,7 +68,8 @@ extends RefCounted
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
 ## 49: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`).
-const VERSION := 49
+## 50: poker (what CARD_BEGIN and CARD_JOIN put into it, a party's chips).
+const VERSION := 50
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -245,8 +246,8 @@ const BOARD_JOIN := "board_join"
 const BOARD_MOVE := "board_move"
 const BOARD_SAY := "board_say"
 ## Card games at a table or round a pack (CardGames), each by [the thing's cell, the place on it, …]: sits down to a new party
-## [game, rule, seconds a move], takes a free seat [], does something [the party's change number, one of CardGames.ACTS, a
-## card or -1, the card on the table it goes on or -1], and asks for one's own cards [] (the reply: [the hand's number, the cards]).
+## [game, rule, seconds a move, chips], takes a free seat [chips], does something [the party's change number, one of CardGames.ACTS, a
+## card or -1 or what a bet is raised to, the card on the table it goes on or -1], and asks for one's own cards [] (the reply: [the hand's number, the cards]).
 const CARD_BEGIN := "card_begin"
 const CARD_JOIN := "card_join"
 const CARD_ACT := "card_act"

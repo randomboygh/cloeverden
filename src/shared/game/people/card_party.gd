@@ -10,23 +10,30 @@ extends RefCounted
 ## lies open under it, "table" the pairs [the card thrown, the one it is beaten with or -1], "att" and "def" the seats of who
 ## leads and who beats, "most" the cards that may be thrown now, "taking" whether the one beating takes, "first" whether
 ## nothing was beaten off yet.
+## Poker's own (PokerRules), by seat: "chips", "bet" what each has bet on this street, "put" in the whole hand, "won" what they got of the
+## last one, "dealt" who has a hand, "folded" who gave it up, "acted" who spoke since the last raise, "shown" the hands laid open, "count",
+## "drawn", "gone" and "idle" as in durak; "id" a number of the party's own, "stake" the cup's chips,
+## "spare" those of who left the cup, "hands" dealt so far, "dealer", "big" the big blind, "street" 0..4 (4 the hands lie open), "turn" who
+## speaks (-1 nobody: the cards come by themselves), "step" the least raise, "board" the cards in the middle. "fool" is the cup's winner.
 ## "hidden" is the server's alone: {"deck": the cards in it, the last on top, "hands": each one's}. The save has it, no player
 ## is ever told of it (`open`, Placed.told): each asks for their own cards (CARD_HAND).
 ## A card is a number: its suit times 13 and its rank from the two (0) to the ace (12). No node, no world.
 
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
 
-const GAMES := ["durak"]
-const RULES := {"durak": ["throw", "pass"]}
+const GAMES := ["durak", "poker"]
+const RULES := {"durak": ["throw", "pass"], "poker": ["free", "cup"]}
 const SECS := [30, 60, 0]
 const STAGES := ["seats", "play", "over"]
-const ENDS := ["", "fool", "draw", "left", "closed"]
+const ENDS := ["", "fool", "draw", "left", "closed", "cup"]
 const SEATS := 6
 const LEAST := 2
 const RANKS := 13
 const CARDS := 52
 ## No card.
 const NONE := -1
+## The most chips a party may have.
+const CHIPS := 1000000
 const NAME_LONG := BoardParty.NAME_LONG
 
 
@@ -56,6 +63,11 @@ static func going(p: Dictionary) -> bool:
 	return not p.is_empty() and p.stage == "play"
 
 
+## Whether the table may not be cleared of party `p`: it goes on, or chips are on it.
+static func busy(p: Dictionary) -> bool:
+	return going(p) or not p.is_empty() and p.stage != "over" and p.has("chips")
+
+
 ## The seat of player `id`, -1 for one who only looks on.
 static func seat_of(p: Dictionary, id: int) -> int:
 	return p.who.find(id) if not p.is_empty() and id > 0 else -1
@@ -83,6 +95,8 @@ static func clean(d: Variant) -> Dictionary:
 		"stage": d.stage, "who": who, "names": d.names.map(func(n: Variant) -> String: return str(n).left(NAME_LONG)), "n": _number(d.get("n"), 1),
 		"at": _real(d.get("at")), "run": _number(d.get("run"), 0), "day": _real(d.get("day")),
 		"end": d.end if d.get("end") in ENDS else "", "fool": _number(d.get("fool"), 0)}
+	if p.game == "poker":
+		return _clean_poker(p, d)
 	if p.stage == "seats":
 		return p
 	for k: String in ["count", "drawn"]:
@@ -112,6 +126,47 @@ static func clean(d: Variant) -> Dictionary:
 	return p
 
 
+## Poker's own fields of `d` into party `p`; what is hidden only where it is whole.
+static func _clean_poker(p: Dictionary, d: Dictionary) -> Dictionary:
+	var seats: int = p.who.size()
+	for k: String in ["chips", "bet", "put", "won", "count", "drawn"]:
+		p[k] = _numbers(d.get(k), 0, CHIPS)
+	for k: String in ["gone", "idle", "dealt", "folded", "acted"]:
+		p[k] = _flags(d.get(k))
+	for k: String in ["chips", "bet", "put", "won", "count", "drawn", "gone", "idle", "dealt", "folded", "acted"]:
+		if p[k].size() != seats:
+			return {}
+	for k: String in ["id", "stake", "spare", "hands", "big", "step"]:
+		p[k] = clampi(_number(d.get(k), 0), 0, 1 << 30)
+	p.dealer = clampi(_number(d.get("dealer"), -1), -1, seats - 1)
+	p.turn = clampi(_number(d.get("turn"), -1), -1, seats - 1)
+	p.street = clampi(_number(d.get("street"), 0), 0, 4)
+	p.board = _numbers(d.get("board"), 0, CARDS - 1).slice(0, 5)
+	p.shown = []
+	for s in seats:
+		var shown: Variant = d.shown[s] if d.get("shown") is Array and s < d.shown.size() else null
+		p.shown.append(_numbers(shown, 0, CARDS - 1).slice(0, 2))
+	var hidden: Variant = d.get("hidden")
+	if hidden is Dictionary and hidden.get("hands") is Array and hidden.hands.size() == seats:
+		p.hidden = {"deck": _numbers(hidden.get("deck"), 0, CARDS - 1), "hands": hidden.hands.map(func(h: Variant) -> Array: return _numbers(h, 0, CARDS - 1))}
+		var all: Array = p.hidden.deck + p.board
+		for s in seats:
+			all.append_array(p.hidden.hands[s])
+			if p.hidden.hands[s].size() != (2 if p.dealt[s] else 0):
+				all.append_array(all)
+		if not _once(all) or all.size() != CARDS:
+			p.erase("hidden")
+	return p
+
+
+## Whether no card of `all` is there twice.
+static func _once(all: Array) -> bool:
+	var seen := {}
+	for c: int in all:
+		seen[c] = true
+	return seen.size() == all.size()
+
+
 ## Whether what is hidden agrees with what is told, and no card is there twice.
 static func _whole(p: Dictionary) -> bool:
 	var all: Array = p.hidden.deck.duplicate()
@@ -121,10 +176,7 @@ static func _whole(p: Dictionary) -> bool:
 		all.append_array(p.hidden.hands[i])
 	for pair: Array in p.table:
 		all.append_array(pair.filter(func(c: int) -> bool: return c != NONE))
-	var seen := {}
-	for c: int in all:
-		seen[c] = true
-	return seen.size() == all.size() and p.hidden.deck.size() == p.deck
+	return _once(all) and p.hidden.deck.size() == p.deck
 
 
 static func _numbers(list: Variant, least: int, most: int) -> Array:

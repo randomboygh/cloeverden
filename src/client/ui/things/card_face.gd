@@ -51,6 +51,11 @@ static func small(suit: int, look: int) -> Rect2:
 	return Rect2((32 if look == FOREST else 0) + suit * 8, 34, 7, 7)
 
 
+## A chip of `kind` 0..3 (1, 5, 25, 100 chips), its corner at `at`.
+static func chip(c: CanvasItem, kind: int, at: Vector2, k := 1.0) -> void:
+	_part(c, Rect2(kind * 12, 90, 12, 10), at, k, Color.WHITE)
+
+
 static func ink(suit: int, look: int) -> Color:
 	return (FOREST_INKS if look == FOREST else INKS)[suit]
 

@@ -10,9 +10,9 @@
 "[tools.items.game_board]": "Game board"
 "[tools.items.game_board.about]": "A board with pieces for chess and draughts, played by two. Hold it and touch a table to lay it there."
 "[tools.items.card_table]": "Card table"
-"[tools.items.card_table.about]": "A large table covered with green cloth, with a pack of cards on it. Two to six play durak at it, anyone may look on."
+"[tools.items.card_table.about]": "A large table covered with green cloth, with a pack of cards on it. Two to six play durak or poker at it, anyone may look on."
 "[tools.items.card_deck]": "Pack of cards"
-"[tools.items.card_deck.about]": "Playing cards for two to six. Hold them and touch a table to lay them on it."
+"[tools.items.card_deck.about]": "Playing cards for two to six: durak and poker. Hold them and touch a table to lay them on it."
 
 # content/tools/board_games/data/recipes.yaml
 "[tools.recipes.game_board]": "Game board"

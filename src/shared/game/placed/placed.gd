@@ -405,7 +405,7 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 		if slot < 0:
 			return false
 		if slot < parties.size():
-			if CardParty.going(parties[slot]) if CardParty.is_cards(parties[slot]) else BoardParty.going(parties[slot]):
+			if CardParty.busy(parties[slot]) if CardParty.is_cards(parties[slot]) else BoardParty.going(parties[slot]):
 				who.nag("board", "[board_is_taken]")
 				return false
 			parties[slot] = {}

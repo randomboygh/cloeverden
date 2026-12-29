@@ -215,15 +215,15 @@ func _test_server() -> void:
 	var b := _who(2, "Боря")
 	var c := _who(3, "Вера")
 	var key := _table()
-	for bad: Array in [[key, 0, "whist", "throw", 60], [key, 0, "durak", "x", 60], [key, 0, "durak", "throw", 7], [key, 1, "durak", "throw", 60]]:
+	for bad: Array in [[key, 0, "whist", "throw", 60, 0], [key, 0, "durak", "x", 60, 0], [key, 0, "durak", "throw", 7, 0], [key, 1, "durak", "throw", 60, 0]]:
 		_check(_ask(a, Protocol.CARD_BEGIN, bad) == false, "no such party: %s" % [bad])
 	_check(_ask(a, Protocol.BOARD_BEGIN, [key, 0, "chess", 0, 0]) == false, "no chess at a card table")
-	_check(_ask(a, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60]) == true and _act(a, key, "start") == false, "one waits for others")
-	_check(_ask(b, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60]) == false and _ask(b, Protocol.CARD_JOIN, [key, 0]) == true
-		and _ask(b, Protocol.CARD_JOIN, [key, 0]) == false, "another sits down, once")
-	_check(_act(c, key, "start") == false and _ask(c, Protocol.CARD_JOIN, [key, 0]) == true and _act(c, key, "leave") == true and _party(key).who == [1, 2], "a third one sits down and stands up")
+	_check(_ask(a, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60, 0]) == true and _act(a, key, "start") == false, "one waits for others")
+	_check(_ask(b, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60, 0]) == false and _ask(b, Protocol.CARD_JOIN, [key, 0, 0]) == true
+		and _ask(b, Protocol.CARD_JOIN, [key, 0, 0]) == false, "another sits down, once")
+	_check(_act(c, key, "start") == false and _ask(c, Protocol.CARD_JOIN, [key, 0, 0]) == true and _act(c, key, "leave") == true and _party(key).who == [1, 2], "a third one sits down and stands up")
 	_check(_act(b, key, "start") == true and _party(key).stage == "play", "they begin")
-	_check(_ask(c, Protocol.CARD_JOIN, [key, 0]) == false and _ask(c, Protocol.CARD_HAND, [key, 0]) == [] and _act(c, key, "take") == false, "nobody else comes in, or sees a hand")
+	_check(_ask(c, Protocol.CARD_JOIN, [key, 0, 0]) == false and _ask(c, Protocol.CARD_HAND, [key, 0]) == [] and _act(c, key, "take") == false, "nobody else comes in, or sees a hand")
 	var links := [a, b]
 	var hand: Array = _ask(a, Protocol.CARD_HAND, [key, 0])
 	_check(hand.size() == 2 and hand[1] == _party(key).hidden.hands[0], "each is told their own cards")
@@ -249,7 +249,7 @@ func _test_server() -> void:
 	var fool: int = _party(key).fool
 	_check(_act(b, key, "again") == true and _party(key).who == [2] and _party(key).stage == "seats" and _party(key).fool == fool, "one more, the fool is remembered")
 	_s.players.erase(b.who)
-	_ask(a, Protocol.CARD_JOIN, [key, 0])
+	_ask(a, Protocol.CARD_JOIN, [key, 0, 0])
 	_check(_act(a, key, "start") == false and _party(key).who == [1], "who is in the world no more does not play")
 	_check(_act(a, key, "leave") == true and _party(key).is_empty(), "the last one stands up: the table is free")
 	_close([a, b, c])
@@ -261,8 +261,8 @@ func _test_told() -> void:
 	var a := _who(1, "Аня")
 	var b := _who(2, "Боря")
 	var key := _table()
-	_ask(a, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 0])
-	_ask(b, Protocol.CARD_JOIN, [key, 0])
+	_ask(a, Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 0, 0])
+	_ask(b, Protocol.CARD_JOIN, [key, 0, 0])
 	_act(a, key, "start")
 	var e: Dictionary = _s.placed.by_key(key)
 	var told: Dictionary = Placed.told(e)
@@ -288,8 +288,8 @@ func _test_clock() -> void:
 	var b := _who(2, "Боря")
 	var key := _table()
 	var games = _s.card_games
-	games.begin(a.who, _s.placed.by_key(key), 0, "durak", "throw", 30, 100.0)
-	games.join(b.who, _s.placed.by_key(key), 0, 100.0)
+	games.begin(a.who, _s.placed.by_key(key), 0, "durak", "throw", 30, 0, 100.0)
+	games.join(b.who, _s.placed.by_key(key), 0, 0, 100.0)
 	games.act(a.who, _s.placed.by_key(key), 0, 2, "start", -1, -1, 100.0)
 	var p := _party(key)
 	_check(is_equal_approx(CardGames.left(p, 110.0), 20.0), "twenty seconds left of thirty")
@@ -319,7 +319,7 @@ func _test_pack_on_table() -> void:
 	_check(_s.placed.tap_top(a.who, e, e.cell), "a pack is laid on the table")
 	e = _s.placed.by_key(key)
 	var slot: int = e.top.find("tools:card_deck")
-	_check(_ask(a, Protocol.CARD_BEGIN, [key, slot, "durak", "pass", 0]) == true and _ask(b, Protocol.CARD_JOIN, [key, slot]) == true, "and played with")
+	_check(_ask(a, Protocol.CARD_BEGIN, [key, slot, "durak", "pass", 0, 0]) == true and _ask(b, Protocol.CARD_JOIN, [key, slot, 0]) == true, "and played with")
 	_ask(a, Protocol.CARD_ACT, [key, slot, 0, "start", -1, -1])
 	_check(not _s.placed.tap_top(a.who, _s.placed.by_key(key), e.cell), "not taken from under a party")
 	_ask(a, Protocol.CARD_ACT, [key, slot, 0, "leave", -1, -1])
@@ -365,11 +365,16 @@ class Game:
 	var instruments = self
 	var net = self
 	var settings = null
+	var character = self
+	var branches := 86
 	var thing := {}
 	var asked: Array = []
 
 	func by_key(_key: Vector3i) -> Dictionary:
 		return thing
+
+	func count(_id: String) -> int:
+		return branches
 
 	func my_id(_none := 0) -> int:
 		return 1
@@ -411,7 +416,7 @@ func _test_window() -> void:
 		g.thing.parties = [Party.open(p)]
 		g.renewed.emit(g.thing, false)
 	var hold := func(p: Dictionary, s: int) -> void: w._got_hand([p.drawn[s], p.hidden.hands[s]])
-	_check(pressed.call("[card_sit_down]") and g.asked[-1] == [Protocol.CARD_BEGIN, [Vector3i(3, 1, 3), 0, "durak", "throw", 60]], "a party is begun: %s" % [g.asked])
+	_check(pressed.call("[card_sit_down]") and g.asked[-1] == [Protocol.CARD_BEGIN, [Vector3i(3, 1, 3), 0, "durak", "throw", 60, 0]], "a party is begun: %s" % [g.asked])
 	show.call(Party.begin("durak", "throw", 60, 1, "Аня", 0.0, 1.0))
 	_check(not pressed.call("[card_start]") and pressed.call("[card_stand_up]") and g.asked[-1][1][3] == "leave", "one waits, or stands up")
 	var p := _laid(["7s 8s 9c", "9s 6h 8d Kc", "7d Kd"], "6s 6c", "pass")

@@ -10,6 +10,7 @@ const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const Party := preload("res://src/shared/game/people/board_party.gd")
 const CardParty := preload("res://src/shared/game/people/card_party.gd")
 const Durak := preload("res://src/shared/game/people/durak_rules.gd")
+const Poker := preload("res://src/shared/game/people/poker_rules.gd")
 
 var game
 ## [thing's key, place] -> the party as it was last told.
@@ -45,6 +46,8 @@ func _came(e: Dictionary) -> void:
 		if CardParty.is_cards(p):
 			if lain(was, p):
 				game.sound.play("rustle", Placed.center(e), 0.4, 1.5)
+			elif p.game == "poker" and CardParty.going(p) and p.put != was.get("put") and p.street != Poker.SHOWN:
+				game.sound.play("place", Placed.center(e), 0.4, 2.1)
 			said = card_news(was, p, CardParty.seat_of(p, game.link.my_id(0)))
 		else:
 			if p.moves.length() > was.moves.length():
@@ -74,6 +77,8 @@ static func news(was: Dictionary, p: Dictionary, mine: int) -> String:
 
 ## Whether a card was laid down or the cards were dealt as party `was` became `p`.
 static func lain(was: Dictionary, p: Dictionary) -> bool:
+	if p.game == "poker" and CardParty.going(p) and CardParty.going(was):
+		return p.hands != was.hands or p.board.size() != was.board.size()
 	return CardParty.going(p) and (not CardParty.going(was) or str(p.table).length() > str(was.table).length())
 
 
@@ -86,8 +91,16 @@ static func card_news(was: Dictionary, p: Dictionary, mine: int) -> String:
 			return ""
 		if p.end == "draw":
 			return "[card_over_draw]"
+		if p.end == "cup":
+			return Lang.line("[card_over_cup]", [Protocol.clean_text(p.names[p.who.find(p.fool)], CardParty.NAME_LONG)])
 		var s := CardParty.seat_of(p, p.fool)
 		return Lang.line("[card_over_left]" if p.end == "left" else "[card_over_fool]", [Protocol.clean_text(p.names[s], CardParty.NAME_LONG)]) if s >= 0 else ""
+	if p.game == "poker":
+		if not CardParty.going(p):
+			return ""
+		if p.street == Poker.SHOWN and p.won[mine] > 0 and was.get("street") != Poker.SHOWN:
+			return Lang.line("[card_bank_yours]", [int(p.won[mine])])
+		return "[card_your_turn]" if p.turn == mine and (was.get("turn") != mine or was.street != p.street) else ""
 	if CardParty.going(p) and not CardParty.going(was):
 		return "[card_dealt]"
 	if mine in Durak.waits(p) and (not mine in Durak.waits(was) or was.att != p.att):

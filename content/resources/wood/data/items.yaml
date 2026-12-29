@@ -10,6 +10,7 @@
   stack: 20
   model: branch
   icon: branch
+  chip: 1
   fuel: true
   fuel_time: 300
 - id: log

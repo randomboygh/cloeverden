@@ -487,6 +487,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"buried": Treasure.to_saved(world),
 		"sea_post": SeaPost.to_saved(world),
 		"thanks": thanks.to_saved(),
+		"chips_owed": card_games.to_saved(),
 		"place_names": place_names.to_saved(),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
@@ -552,6 +553,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
 	thanks.from_saved(meta.get("thanks"))
+	card_games.from_saved(meta.get("chips_owed"))
 	place_names.from_saved(meta.get("place_names"))
 	meteorites.from_saved(meta.get("meteorites"))
 	eclipses.from_saved(meta.get("eclipses"))

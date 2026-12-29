@@ -52,7 +52,7 @@ static func with_pieces(m, item: String, boards: Array):
 		var top := 0
 		for p: Vector3i in m.voxels:
 			top = maxi(top, p.y + 1)
-		if boards[0].begins_with("k"):
+		if CardTableModel.tells(boards[0]):
 			CardTableModel.lay(set, boards[0], Vector3i(0, top, 0), true)
 		else:
 			_stand(set, boards[0], Vector3i(0, top, 0), 2)
@@ -61,7 +61,7 @@ static func with_pieces(m, item: String, boards: Array):
 		if boards[slot] != "":
 			var s := slot % (n * n)
 			var at := Vector3i((s % n) * 8, levels[slot / (n * n)] + 1, (s / n) * 8)
-			if boards[slot].begins_with("k"):
+			if CardTableModel.tells(boards[slot]):
 				CardTableModel.lay(set, boards[slot], at, false)
 			else:
 				_stand(set, boards[slot], at, 1)
@@ -72,7 +72,7 @@ static func with_pieces(m, item: String, boards: Array):
 static func _dealt(boards: Array, p: Vector3i, levels: Array, n: int) -> bool:
 	for i in levels.size():
 		var slot := i * n * n + p.z / 8 * n + p.x / 8
-		if p.y > levels[i] and p.y <= levels[i] + 2 and p.x < n * 8 and p.z < n * 8 and slot < boards.size() and boards[slot].length() > 1 and boards[slot][0] == "k":
+		if p.y > levels[i] and p.y <= levels[i] + 2 and p.x < n * 8 and p.z < n * 8 and slot < boards.size() and boards[slot].length() > 1 and CardTableModel.tells(boards[slot]):
 			return true
 	return false
 

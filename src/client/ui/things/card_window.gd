@@ -1,12 +1,12 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window a tap on a table for cards or on a pack laid on a common table opens (CardGames, decision 403). Its pages by
-## what goes on there: nobody plays and «Sit down» asks for the rule and the time a move has; the seats are being taken;
+## what goes on there: nobody plays and «Sit down» asks for the game, its rule, the chips of poker and the time a move has; the seats are being taken;
 ## the party goes on: the others with their cards' backs on top, the cloth with the deck, the trump and the pairs thrown and
 ## beaten (CardCloth), the player's own hand (CardHand) with the cards that may be played raised, and what is asked of them in words; it is
 ## over: who was left the fool, and the next one. Who does not play looks on. The rules are the shared ones (DurakRules) and
 ## the server asks them again (CARD_BEGIN, CARD_JOIN, CARD_ACT); a hand is known only to its own player, who asks the server
 ## for it (CARD_HAND) whenever the party says it changed (`drawn`). On a landscape screen the table stands left and the
-## hand beside it. `game` is the Main node; it stands in Hud.sign_window.
+## hand beside it. What of a party of poker looks its own way is PokerPage's. `game` is the Main node; it stands in Hud.sign_window.
 
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -16,14 +16,16 @@ const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const CardGames := preload("res://src/shared/game/placed/card_games.gd")
 const Party := preload("res://src/shared/game/people/card_party.gd")
 const Durak := preload("res://src/shared/game/people/durak_rules.gd")
+const Poker := preload("res://src/shared/game/people/poker_rules.gd")
+const PokerPage := preload("res://src/client/ui/things/poker_page.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Face := preload("res://src/client/ui/things/card_face.gd")
 const Cloth := preload("res://src/client/ui/things/card_cloth.gd")
 const Hand := preload("res://src/client/ui/things/card_hand.gd")
 
-const NAMES := {"durak": "[durak]"}
-const RULES := {"throw": "[durak_throw]", "pass": "[durak_pass]"}
+const NAMES := {"durak": "[durak]", "poker": "[poker]"}
+const RULES := {"throw": "[durak_throw]", "pass": "[durak_pass]", "free": "[poker_free]", "cup": "[poker_cup]"}
 const TIMES := {30: "[card_30_seconds]", 60: "[card_60_seconds]", 0: "[card_no_clock]"}
 ## The order they are offered in.
 const SECS := [60, 30, 0]
@@ -37,7 +39,10 @@ const HURRY_INK := Color("#ff8a6a")
 const LOOK := 0.25
 
 ## What was picked for the last new party, kept while the game runs.
-static var _rule := 0
+static var _game := 0
+static var _rule := {"durak": 0, "poker": 0}
+static var _sum := 50
+static var _stake := 0
 static var _secs := 0
 
 signal closed
@@ -60,6 +65,9 @@ var _mine: Control
 var _says: Label
 var _foot: VBoxContainer
 var _choices: ChoiceRows
+var _poker: PokerPage
+## Where the chips to sit down with are written.
+var _sum_field: LineEdit
 var _ask := TwoTap.new(4.0)
 var _p: Dictionary = {}
 var _made_for := ""
@@ -94,6 +102,7 @@ func _ready() -> void:
 	_says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_says.custom_minimum_size.y = 24
 	_foot = Kit.column(4)
+	_poker = PokerPage.new(self)
 	_foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _wide:
 		var row := Kit.row(12)
@@ -187,6 +196,8 @@ func _got_hand(told: Variant) -> void:
 
 ## The hand as it is shown: by suits, the trumps last, without what lies on the table already.
 func _held() -> Array:
+	if _p.get("game") == "poker":
+		return cards.duplicate()
 	var out := cards.filter(func(c: int) -> bool: return c != _sent and not _p.table.any(func(pair: Array) -> bool: return c in pair)) if Party.going(_p) else []
 	var trump: int = Party.suit(_p.trump) if Party.going(_p) else 0
 	out.sort_custom(func(a: int, b: int) -> bool:
@@ -198,7 +209,7 @@ func _held() -> Array:
 ## The cards of the hand that may be played now.
 func playable() -> Array:
 	var s := _seat()
-	if s < 0 or _sent != Party.NONE:
+	if s < 0 or _sent != Party.NONE or _p.game != "durak":
 		return []
 	var held := _held()
 	if s != _p.def:
@@ -209,12 +220,14 @@ func playable() -> Array:
 func _show() -> void:
 	var on := Party.going(_p) and not _setting_up()
 	if head_title != null:
-		head_title.text = Lang.t("[card_games]" if _p.is_empty() else NAMES[_p.game])
+		head_title.text = Lang.t("[card_games]" if _setting_up() else NAMES[_p.game])
 	_cells()
-	cloth.show_table(_p if on else {}, Durak.can_beat(_p, _seat(), _picked) if _picked != Party.NONE else ([] if not on else Durak.unbeaten(_p)))
+	var durak: bool = on and _p.game == "durak"
+	cloth.show_table(_p if on else {}, Durak.can_beat(_p, _seat(), _picked) if _picked != Party.NONE else (Durak.unbeaten(_p) if durak else []))
+	hand.large = on and not durak
 	_mine.visible = _seat() >= 0
 	hand.visible = _seat() >= 0
-	hand.show_cards(_held(), playable(), _picked, _seat() in Durak.waits(_p))
+	hand.show_cards(_held(), playable(), _picked, _seat() in Durak.waits(_p) if durak or not on else _seat() >= 0 and not _p.folded[_seat()])
 	_says.text = _words()
 	_buttons()
 	_mine.queue_redraw()
@@ -257,6 +270,9 @@ func _draw_cell(c: Control, s: int) -> void:
 	if _p.is_empty() or _setting_up() or not Party.going(_p) and s >= _p.who.size() and _p.stage != "seats":
 		return
 	var taken: bool = s < _p.who.size()
+	if _p.stage == "play" and _p.game == "poker":
+		_poker.draw_cell(c, s)
+		return
 	var waited: bool = s in Durak.waits(_p)
 	var out: bool = _p.stage == "play" and not Durak.plays(_p, s)
 	c.draw_style_box(UiStyle.slot(waited or _p.stage == "over" and _p.fool == _p.who[s] and _p.fool != 0), Rect2(Vector2.ZERO, c.size))
@@ -312,7 +328,7 @@ func _draw_mine(c: Control) -> void:
 	var s := _seat()
 	if s < 0:
 		return
-	var waited: bool = s in Durak.waits(_p)
+	var waited: bool = s in CardGames.rules(_p).waits(_p)
 	c.draw_style_box(UiStyle.slot(waited), Rect2(Vector2.ZERO, c.size))
 	var end := c.size.x - 9.0
 	var left := CardGames.left(_p, game.instruments.server_now(), _p.run)
@@ -321,6 +337,9 @@ func _draw_mine(c: Control) -> void:
 		end -= UiStyle.text_width(t)
 		_words_at(c, t, Vector2(end, 19), HURRY_INK if waited and left < HURRY else (UiStyle.ACCENT if waited else UiStyle.INK))
 		end -= 12.0
+	if _p.game == "poker":
+		_poker.draw_mine(c, s, end)
+		return
 	var does := state(_p, s)
 	end -= UiStyle.text_width(does)
 	_words_at(c, does, Vector2(end, 19), UiStyle.MUTED)
@@ -331,13 +350,19 @@ func _draw_mine(c: Control) -> void:
 
 func _words() -> String:
 	if _setting_up():
-		return Lang.t("[card_how_many]")
+		if Party.GAMES[_game] == "durak":
+			return Lang.t("[card_how_many]")
+		return _of_branches() if _rule.poker == 0 else Lang.f("[poker_cup_costs]", [CardGames.STAKES[_stake], _branches()])
+	if _p.stage == "seats" and _p.game == "poker" and Party.seat_of(_p, _me()) < 0 and _p.who.size() < Party.SEATS:
+		return Lang.f("[poker_cup_costs]", [_p.stake, _branches()]) if _p.rule == "cup" else _of_branches()
 	if _p.stage == "seats":
 		if Party.seat_of(_p, _me()) < 0:
 			return Lang.t("[card_seats_free]" if _p.who.size() < Party.SEATS else "[card_seats_taken]")
 		return Lang.t("[card_waiting]" if _p.who.size() < Party.LEAST else "[card_may_start]")
 	if _p.stage == "over":
 		return ended(_p)
+	if _p.game == "poker":
+		return _poker.words() if _seat() >= 0 or not _may_join() else _of_branches()
 	var s := _seat()
 	var waited := Durak.waits(_p)
 	if s in waited:
@@ -362,6 +387,8 @@ static func ended(p: Dictionary) -> String:
 	if p.end == "draw":
 		return Lang.t("[durak_nobody_lost]")
 	var s := Party.seat_of(p, p.fool)
+	if p.end == "cup" and s >= 0:
+		return Lang.f("[poker_cup_won]", [Protocol.clean_text(p.names[s], Party.NAME_LONG), int(p.won[s])])
 	if s < 0:
 		return Lang.t("[board_end_closed]")
 	return Lang.f("[card_left_the_party]" if p.end == "left" else "[durak_fool]", [Protocol.clean_text(p.names[s], Party.NAME_LONG)])
@@ -374,14 +401,18 @@ func _buttons() -> void:
 	var s := _seat()
 	var sits := Party.seat_of(_p, _me()) >= 0
 	var stale := not setting and CardGames.may_close(_p, game.clock.now())
-	var waited: bool = s >= 0 and s in Durak.waits(_p)
+	var poker: bool = not setting and _p.game == "poker"
+	var waited: bool = s >= 0 and not poker and s in Durak.waits(_p)
 	var may_pass: bool = _picked != Party.NONE and Durak.can_pass(_p, s, _picked)
-	var for_what := str([setting, _p.get("stage"), s >= 0, sits, stale, on, _p.who.size() if not setting else 0, waited, waited and s == _p.def, waited and _p.table.is_empty(), waited and _p.taking, may_pass])
+	var for_what := str([setting, _p.get("stage"), s >= 0, sits, stale, on, _p.who.size() if not setting else 0, waited, waited and s == _p.def, waited and _p.table.is_empty(), waited and _p.taking, may_pass,
+		[_game, _rule.values()] if setting else [], _may_join()])
 	if for_what == _made_for:
+		_poker.refresh()
 		return
 	_made_for = for_what
 	_ask.disarm()
 	Kit.clear(_foot)
+	_sum_field = null
 	var row := Kit.row(4)
 	if setting:
 		_rows_of_choices()
@@ -400,7 +431,17 @@ func _buttons() -> void:
 			var start := _button("[card_start]", _act.bind("start"), true)
 			start.disabled = _p.who.size() < Party.LEAST
 			row.add_child(start)
-		elif _p.who.size() < Party.SEATS:
+		elif _may_join():
+			if poker and _p.rule == "free":
+				_row_of_sum()
+			row.add_child(_button("[card_sit_down]", _join, true))
+	elif poker:
+		if stale:
+			row.add_child(_asking("[board_close]", "close"))
+		if s >= 0:
+			_poker.rows(_foot)
+		elif _may_join():
+			_row_of_sum()
 			row.add_child(_button("[card_sit_down]", _join, true))
 	else:
 		if stale:
@@ -417,6 +458,7 @@ func _buttons() -> void:
 		_foot.add_child(row)
 	else:
 		row.free()
+	_poker.refresh()
 	if is_inside_tree() and panel != null and panel.is_inside_tree():
 		fit.call_deferred()
 
@@ -438,11 +480,65 @@ func _rows_of_choices() -> void:
 	var room := (_foot.size.x if _wide and _foot.size.x > 0.0 else 332.0)
 	var value := 150.0
 	_choices = ChoiceRows.new(room - value - 2 * Kit.BUTTON_H - 6, value, Kit.BUTTON_H)
-	_choices.add(_foot, "[durak]", Party.RULES.durak.map(func(r: String) -> String: return RULES[r]), func() -> int: return _rule,
-		func(i: int) -> void: _rule = i)
+	var of: String = Party.GAMES[_game]
+	_choices.add(_foot, "[board_which_game]", Party.GAMES.map(func(g: String) -> String: return NAMES[g]), func() -> int: return _game,
+		func(i: int) -> void: _game = i)
+	_choices.add(_foot, "[card_rules]", Party.RULES[of].map(func(r: String) -> String: return RULES[r]), func() -> int: return _rule[of],
+		func(i: int) -> void: _rule[of] = i)
+	if of == "poker" and _rule.poker == 0:
+		_row_of_sum()
+	elif of == "poker":
+		_choices.add(_foot, "[poker_each_has]", CardGames.STAKES.map(func(n: int) -> String: return Lang.f("[poker_branches]", [n])),
+			func() -> int: return _stake, func(i: int) -> void: _stake = i)
 	_choices.add(_foot, "[card_time]", SECS.map(func(s: int) -> String: return TIMES[s]), func() -> int: return _secs,
 		func(i: int) -> void: _secs = i)
+	# After the step is done: other rows may come.
+	_choices.stepped.connect(func(_i: int) -> void: _show.call_deferred())
 	_choices.refresh()
+
+
+## How many chips to sit down with: any number, written or stepped by tens.
+func _row_of_sum() -> void:
+	var row := Kit.row(2)
+	_foot.add_child(row)
+	var l := UiStyle.label("[poker_chips]", UiStyle.INK)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	row.add_child(Kit.icon_button("prev", "[poker_less]", _step_sum.bind(-1), Kit.BUTTON_H))
+	_sum_field = Kit.field("", 150, 5, Kit.BUTTON_H)
+	_sum_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sum_field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	_sum_field.text = str(sum_now())
+	_sum_field.text_changed.connect(func(t: String) -> void: _sum = maxi(t.to_int(), 0))
+	_sum_field.focus_exited.connect(func() -> void: _sum_field.text = str(sum_now()))
+	row.add_child(_sum_field)
+	row.add_child(Kit.icon_button("next", "[poker_more]", _step_sum.bind(1), Kit.BUTTON_H))
+
+
+## The chips to sit down with, no more than the bag has branches.
+func sum_now() -> int:
+	return clampi(mini(_sum, _branches()), CardGames.LEAST_SUM, CardGames.MOST_SUM)
+
+
+func _step_sum(way: int) -> void:
+	var now := sum_now()
+	_sum = (now / 10 + 1) * 10 if way > 0 else ceili(now / 10.0 - 1.0) * 10
+	_sum = sum_now()
+	_sum_field.text = str(_sum)
+
+
+func _branches() -> int:
+	return game.character.count(CardGames.chip())
+
+
+func _of_branches() -> String:
+	return Lang.f("[poker_of_branches]", [_branches()])
+
+
+## Whether there is a seat for the player here now.
+func _may_join() -> bool:
+	return not _setting_up() and Party.seat_of(_p, _me()) < 0 and _p.who.size() < Party.SEATS \
+		and (_p.stage == "seats" or _p.stage == "play" and _p.game == "poker" and _p.rule == "free")
 
 
 ## Whether the pack lies on a common table (else it is the table).
@@ -453,11 +549,13 @@ func _on_table() -> bool:
 # --- What is asked --------------------------------------------------------------------------------
 
 func _begin() -> void:
-	game.net.request(Protocol.CARD_BEGIN, [cell, slot, "durak", Party.RULES.durak[_rule], SECS[_secs]])
+	var of: String = Party.GAMES[_game]
+	var rule: String = Party.RULES[of][_rule[of]]
+	game.net.request(Protocol.CARD_BEGIN, [cell, slot, of, rule, SECS[_secs], 0 if of == "durak" else (sum_now() if rule == "free" else CardGames.STAKES[_stake])])
 
 
 func _join() -> void:
-	game.net.request(Protocol.CARD_JOIN, [cell, slot])
+	game.net.request(Protocol.CARD_JOIN, [cell, slot, sum_now() if _p.game == "poker" else 0])
 
 
 func _new_game() -> void:
@@ -471,6 +569,11 @@ func _act(what: String, card := Party.NONE, on := Party.NONE) -> void:
 		_picked = Party.NONE
 		_show()
 	game.net.request(Protocol.CARD_ACT, [cell, slot, int(_p.get("n", 0)), what, card, on]).then(_done.bind(card))
+
+
+## Says `what` at poker, a raise to `amount`.
+func say(what: String, amount := -1) -> void:
+	game.net.request(Protocol.CARD_ACT, [cell, slot, int(_p.get("n", 0)), what, amount, -1])
 
 
 ## The server's answer: a card it refused goes back into the hand.
@@ -540,9 +643,9 @@ func _on_renewed(e: Dictionary, _whose: bool) -> void:
 	_on_thing(e)
 
 
-## No field of its own has the keys (Hud.typing).
+## Whether a field of the window has the keys (Hud.typing).
 func typing() -> bool:
-	return false
+	return _sum_field != null and is_instance_valid(_sum_field) and _sum_field.has_focus()
 
 
 func close() -> void:

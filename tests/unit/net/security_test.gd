@@ -10,6 +10,7 @@ extends "res://tests/unit/test_case.gd"
 ## as an own mod of that name.
 
 const Durak := preload("res://src/shared/game/people/durak_rules.gd")
+const Poker := preload("res://src/shared/game/people/poker_rules.gd")
 const Landforms := preload("res://src/shared/world/landforms.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -1764,21 +1765,21 @@ func _test_requests_cards() -> void:
 	var e: Dictionary = placed.put("tools:card_table", at, {"by": a.id + 1})
 	var key: Vector3i = e.key
 	for kind: String in [Protocol.CARD_BEGIN, Protocol.CARD_JOIN, Protocol.CARD_ACT, Protocol.CARD_HAND]:
-		for bad: Array in [[], ["x"], [key], [key, "0"], [key, 0, 5], [key, 0, "durak", "throw", "60"], [key, 0, 0, "throw", 1.5, 0], [key, 0, {}]]:
+		for bad: Array in [[], ["x"], [key], [key, "0"], [key, 0, "5"], [key, 0, "durak", "throw", "60", 0], [key, 0, 0, "throw", 1.5, 0], [key, 0, "poker", "free", 60, NAN], [key, 0, {}]]:
 			_check(req._rule(kind, bad) == null, "%s of another shape is refused: %s" % [kind, bad])
 		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared, and the dead do not play" % kind)
 	var far: Dictionary = placed.put("tools:card_table", at + Vector3i(20, 0, 0), {})
-	_check(req._rule(Protocol.CARD_BEGIN, [far.key, 0, "durak", "throw", 60]) == false, "a table out of the hand's reach is not played at")
+	_check(req._rule(Protocol.CARD_BEGIN, [far.key, 0, "durak", "throw", 60, 0]) == false, "a table out of the hand's reach is not played at")
 	placed._remove(far)
-	for bad: Array in [[key, 1, "durak", "throw", 60], [key, -1, "durak", "throw", 60], [key, 0, "chess", "throw", 60], [key, 0, "durak", "cheat", 60], [key, 0, "durak", "throw", 1]]:
+	for bad: Array in [[key, 1, "durak", "throw", 60, 0], [key, -1, "durak", "throw", 60, 0], [key, 0, "chess", "throw", 60, 0], [key, 0, "durak", "cheat", 60, 0], [key, 0, "durak", "throw", 1, 0]]:
 		_check(req._rule(Protocol.CARD_BEGIN, bad) == false, "no such party: %s" % [bad])
-	_check(req._rule(Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60]) == true, "another's table is played at by anybody")
+	_check(req._rule(Protocol.CARD_BEGIN, [key, 0, "durak", "throw", 60, 0]) == true, "another's table is played at by anybody")
 	var p: Dictionary = placed.by_key(key).parties[0].duplicate(true)
 	p.merge({"who": [a.id + 1, a.id + 2], "names": ["x", "y"]}, true)
 	Durak.deal(p)
 	placed.set_party(placed.by_key(key), 0, p)
 	var led: int = p.hidden.hands[p.att][0]
-	_check(req._rule(Protocol.CARD_HAND, [key, 0]) == [] and req._rule(Protocol.CARD_JOIN, [key, 0]) == false, "who looks on learns no card and takes no seat")
+	_check(req._rule(Protocol.CARD_HAND, [key, 0]) == [] and req._rule(Protocol.CARD_JOIN, [key, 0, 0]) == false, "who looks on learns no card and takes no seat")
 	for what: String in ["start", "leave", "again", "close", "throw", "beat", "pass", "take", "done", "hidden"]:
 		_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, what, led, led]) == false, "nor does anything there: %s" % what)
 	p = p.duplicate(true)
@@ -1790,6 +1791,36 @@ func _test_requests_cards() -> void:
 	for card: int in [p.hidden.hands[p.def][0], p.hidden.deck[0], -1, 52, 1 << 40]:
 		_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, "throw", card, -1]) == false, "a card they do not hold is not thrown: %d" % card)
 	_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, "throw", led, -1]) == true, "one of theirs is")
+	placed._remove(placed.by_key(key))
+	_poker_asked(placed.put("tools:card_table", at, {}))
+
+
+## Poker: no chips but for branches of the bag, no bet of more than one has, no word out of turn, no hand told.
+func _poker_asked(e: Dictionary) -> void:
+	var placed = host.session.placed
+	var key: Vector3i = e.key
+	var bag = a.inventory
+	bag.remove("resources:branch", bag.count("resources:branch"))
+	bag.add("resources:branch", 30)
+	for bad: Array in [["free", 31], ["free", 1], ["free", -5], ["free", 1 << 40], ["cup", 21], ["cup", 50], ["cup", 0], ["throw", 20]]:
+		_check(req._rule(Protocol.CARD_BEGIN, [key, 0, "poker", bad[0], 60, bad[1]]) == false and bag.count("resources:branch") == 30, "no such stake: %s" % [bad])
+	_check(req._rule(Protocol.CARD_BEGIN, [key, 0, "poker", "free", 60, 30]) == true and bag.count("resources:branch") == 0, "the branches are given for chips")
+	_check(req._rule(Protocol.CARD_JOIN, [key, 0, 30]) == false, "nobody sits down twice")
+	var p: Dictionary = placed.by_key(key).parties[0].duplicate(true)
+	Poker.sit(p, a.id + 1, "x", 30)
+	Poker.deal(p)
+	p.turn = 0
+	placed.set_party(placed.by_key(key), 0, p)
+	_check(req._rule(Protocol.CARD_HAND, [key, 0]) == [p.drawn[0], p.hidden.hands[0]], "a player learns their own hand")
+	_check(not "hidden" in str(placed.told(placed.by_key(key))) and placed.told(placed.by_key(key)).parties[0].shown == [[], []], "what is told to all holds no hand")
+	for bad: Array in [["raise", 31], ["raise", -1], ["raise", 2], ["raise", 1 << 40], ["throw", 5], ["shown", 0], ["deal", 0]]:
+		_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, bad[0], bad[1], -1]) == false, "no such bet: %s" % [bad])
+	p = p.duplicate(true)
+	p.turn = 1
+	placed.set_party(placed.by_key(key), 0, p)
+	for what: String in Poker.ACTS:
+		_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, what, 30, -1]) == false, "nobody speaks out of turn: %s" % what)
+	_check(Poker.total(placed.by_key(key).parties[0]) == 60, "and the chips are as many as before")
 	placed._remove(placed.by_key(key))
 
 

@@ -129,8 +129,8 @@ const MEANT := {
 	Protocol.BOARD_JOIN: ["", "thing:board_game", "0..1"],
 	Protocol.BOARD_MOVE: ["", "thing:board_game", "0..1", "0..3", "board move"],
 	Protocol.BOARD_SAY: ["", "thing:board_game", "0..1", "board word"],
-	Protocol.CARD_BEGIN: ["", "thing:card_game", "0..1", "cards", "card rule", "card time"],
-	Protocol.CARD_JOIN: ["", "thing:card_game", "0..1"],
+	Protocol.CARD_BEGIN: ["", "thing:card_game", "0..1", "cards", "card rule", "card time", "chips"],
+	Protocol.CARD_JOIN: ["", "thing:card_game", "0..1", "chips"],
 	Protocol.CARD_ACT: ["", "thing:card_game", "0..1", "0..9", "card act", "-1..51", "-1..51"],
 	Protocol.CARD_HAND: ["", "thing:card_game", "0..1"],
 	Protocol.THANKS_READ: ["", "0..5"],
@@ -230,6 +230,8 @@ const OPEN := {
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
+	# The chips of poker are branches again.
+	Protocol.CARD_ACT: "chip",
 	# Dug, cut, gathered, reaped.
 	Protocol.DIG: "", Protocol.FRONT: "", Protocol.GATHER: "", Protocol.FARM_WORK: "",
 	# The blocks a door or a window is cut out of.
@@ -249,6 +251,8 @@ const MAKES := {
 ## that only moves things (puts them on, trades them, throws them down) is not among them: a cloak put on out of a backpack
 ## vanished on the way (2026-12-24).
 const SPENDS := {
+	# Branches are given for the chips of poker.
+	Protocol.CARD_BEGIN: "chip", Protocol.CARD_JOIN: "chip",
 	# What the hands work with: a block, a seed, an insect let go, a tool that breaks; a spear or an arrow shot over the edge
 	# of this small world.
 	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map own_map", Protocol.SHOOT: "range ammo",
@@ -592,13 +596,15 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 		"board move":
 			return _one(["e2e4", "c3d4", "d6c5", "h8a1", "x".repeat(40), ""])
 		"cards":
-			return _one(["durak", "durak", "chess"])
+			return _one(["durak", "poker", "poker", "chess"])
 		"card rule":
-			return _one(["throw", "pass", "none"])
+			return _one(["throw", "pass", "free", "free", "cup", "none"])
 		"card time":
 			return _one([0, 30, 60, 7])
+		"chips":
+			return _one([2, 20, 20, 50, 7, 0, -5, 1 << 40])
 		"card act":
-			return _one(["start", "start", "leave", "again", "close", "throw", "throw", "beat", "pass", "take", "done", "Not mine"])
+			return _one(["start", "start", "leave", "again", "close", "throw", "throw", "beat", "pass", "take", "done", "fold", "check", "call", "raise", "Not mine"])
 		"board word":
 			return _one(["resign", "draw", "no_draw", "close", "Not mine"])
 		"words":

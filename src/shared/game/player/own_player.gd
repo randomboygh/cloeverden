@@ -240,6 +240,8 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 		_change(t, "from", from, to)
 		_change(t, "to", from, to)
 	_join(_dict(thanks.get("counts")), "played", from, to)
+	# The branches they are to get back from a table of cards (CardGames.owed).
+	_join(_dict(meta.get("chips_owed")), "played", from, to)
 
 
 ## The same of a player's record: what they wrote in their bag.

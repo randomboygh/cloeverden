@@ -8,6 +8,7 @@ const Face := preload("res://src/client/ui/things/card_face.gd")
 
 const K := 2.0
 const IN_ROW := 12
+const LARGE := 3.0
 ## How far a card reaches out over the others, a picked one twice as far.
 const UP := 8.0
 ## A row lies over the one before it, the corners of whose cards stay seen.
@@ -23,6 +24,8 @@ var _may: Array = []
 var _picked := Party.NONE
 ## Whether the party waits for the player: then what may not be played is dim.
 var _asked := false
+## The two cards of poker, large and in the middle; nothing to touch.
+var large := false
 
 
 func _init(look_: int) -> void:
@@ -46,6 +49,9 @@ func _rows() -> int:
 
 
 func _size_up() -> void:
+	if large:
+		custom_minimum_size = Vector2(0, Face.SIZE.y * LARGE + 8)
+		return
 	custom_minimum_size = Vector2(0, Face.SIZE.y * K + 2 * UP + 4 + (_rows() - 1) * NEXT_ROW)
 
 
@@ -68,7 +74,7 @@ func card_at(at: Vector2) -> int:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if not large and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var card := card_at(event.position)
 		if card != Party.NONE:
 			touched.emit(card)
@@ -76,5 +82,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	if large:
+		for i in _cards.size():
+			Face.card(self, _cards[i], Vector2(floorf(size.x / 2.0) - 81 + i * 84, 4), LARGE, look, Color.WHITE if _asked else DIM)
+		return
 	for i in _cards.size():
 		Face.card(self, _cards[i], place(i), K, look, Color.WHITE if not _asked or _cards[i] in _may else DIM)
