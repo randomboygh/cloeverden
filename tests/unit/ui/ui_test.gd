@@ -732,7 +732,7 @@ func _test_bench_scale() -> void:
 	var own := plan.filter(func(c: Dictionary) -> bool: return c.of == "scale")
 	_check(plan[0].base and own.size() + 1 == plan.size() and own.any(func(c: Dictionary) -> bool: return c.get("walk", false) and Quick.by_turns(c))
 		and own.filter(func(c: Dictionary) -> bool: return c.has("hide")).all(func(c: Dictionary) -> bool:
-			return c.kept == {"pixel_scale": 0} and Quick.by_turns(c)) and own.back().place == Quick.CAMP,
+			return c.kept == {"pixel_scale": 0} and c.has("hour") and Quick.by_turns(c)) and own.back().place == Quick.CAMP,
 		"the scale's check: the forest, the walk and the camp's night: %s" % [names.call(plan)])
 	_check(bench._quick() and bench.estimate(["scale"])[1] <= 3 and Benchmark.short_of(["general"]) == "",
 		"it goes as a short check, %s minutes" % [bench.estimate(["scale"])])
