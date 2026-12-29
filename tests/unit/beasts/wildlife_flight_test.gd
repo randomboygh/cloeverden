@@ -237,8 +237,9 @@ func _test_down(w: WorldData) -> void:
 	# A piece let fall by another makes a heap with it (WorldCells.heap_drop).
 	var left := _pieces(w, DOWN)
 	_check(left >= 1 and left <= 9 and strewn.size() == left, "it left down: %d in %d places, told of %d" % [left, lie.size(), strewn.size()])
+	# The lake is a square: its corner alone is 1.41 of its half away, and a piece lies up to some 2 m past the shore.
 	var by_shore := func(p: Vector3) -> bool:
-		return life._can_rest({"swims": false}, _xz(p)) and _xz(p).distance_to(Vector2(LAKE) * WorldData.CELL) < LAKE_HALF * WorldData.CELL * 1.6
+		return life._can_rest({"swims": false}, _xz(p)) and _xz(p).distance_to(Vector2(LAKE) * WorldData.CELL) < LAKE_HALF * WorldData.CELL * 1.8
 	_check(lie.all(by_shore), "on the dry shore of the lake: %s" % [lie])
 	_run_for(life, 60.0, func() -> bool: return life.flocks.is_empty())
 	_check(life.flocks.is_empty() and life.animals.is_empty(), "and is gone")
