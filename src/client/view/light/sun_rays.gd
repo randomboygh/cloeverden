@@ -80,6 +80,7 @@ const BACK_IN := 1.5
 ## falls less has its top drawn higher (drawn_way). One that climbs the picture pales over FALL_GONE and is drawn as it
 ## is past FALL_BACK, so it never lies level on the way.
 const FALL_LEAST := 23.0
+static var FALL_LEAST_TRY := 23.0
 const FALL_GONE := Vector2(-12.0, -20.0)
 const FALL_BACK := Vector2(-20.0, -30.0)
 ## Crowns (and the light of trees) remembered before the memory is cleared.
@@ -99,6 +100,9 @@ const SHOWN_GROW := 2.0
 ## Seconds new light takes to dissolve in, and the old out.
 const FADE := 1.5
 
+## TRY (a prototype): 0 the shafts of now, 1.. the looks of wide beams.
+static var TRY := 0
+static var THIN := 0.4
 var game
 ## How strong the light is (0 none) and its colour, and the way to the sun.
 var amount := 0.0
@@ -246,6 +250,9 @@ static func _quad() -> ArrayMesh:
 
 
 func _process(delta: float) -> void:
+	if TRY > 0:
+		var el := rad_to_deg(asin(clampf(to_sun.y, -1.0, 1.0)))
+		amount = 0.85 * smoothstep(9.0, 15.0, el) * (1.0 - smoothstep(46.0, 56.0, el))
 	var on := amount > 0.0 and game != null and game.player != null and to_sun.y > 0.05
 	if int(on) != _was_on:
 		_was_on = int(on)
@@ -274,6 +281,8 @@ func _process(delta: float) -> void:
 			m.set_shader_parameter("light_down", down)
 			m.set_shader_parameter("rise", _drawn.x)
 			m.set_shader_parameter("whole", _drawn.y)
+			var h := clampf(Vector2(to_sun.x, to_sun.z).dot(PixelView.right) * 1.1, -1.0, 1.0) * deg_to_rad(48.0)
+			m.set_shader_parameter("beam_way", PixelView.right * -sin(h) - PixelView.up * cos(h))
 			m.set_shader_parameter("eclipse", eclipse)
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
@@ -428,6 +437,7 @@ static func drawn_way(down: Vector3) -> Vector2:
 	var across := absf(flat.dot(PixelView.right))
 	var fall := -flat.dot(PixelView.up)
 	var slant := rad_to_deg(atan2(fall, across))
+	var FALL_LEAST := FALL_LEAST_TRY
 	if slant >= FALL_LEAST:
 		return Vector2(0.0, 1.0)
 	if slant <= FALL_BACK.x:
@@ -554,6 +564,21 @@ func _plan(w, col: Vector2i) -> TreeJob:
 			# (The roll to keep it hidden by a hash, not the rng: the shafts stay as they were.)
 			bunch.append([offset, look, Vector2(rng.randf_range(0.2, 0.8), rng.randf_range(0.2, 0.8)),
 				float(hash(Vector3i(col.x, col.y, b * IN_BUNCH + i)) % 1000) / 1000.0])
+		if TRY > 0:
+			# One wide soft beam a tree of a wood, through its crown from above.
+			if b > 0:
+				break
+			var round_it := 0
+			for c: Vector2i in _trees:
+				if Vector2(c - col).length() * CELL < 7.0:
+					round_it += 1
+			var wood := smoothstep(2.0, 6.0, round_it)
+			if wood <= 0.0 or rng.randf() > lerpf(1.0, THIN, smoothstep(5.0, 18.0, round_it)):
+				break
+			var high: float = job.rings[0] + (job.rings.size() - 2) * job.rings[1] * 0.5 if job.rings.size() > 2 else 3.0
+			job.shafts.append([Vector3(mid.x, foot + high, mid.y),
+				Color(rng.randf_range(1.6, 4.0), rng.randf_range(11.0, 19.0), phase, wood * rng.randf_range(0.55, 1.0)), Vector2.ZERO, 1.0])
+			break
 		if skip or place.y <= -INF:
 			continue
 		for i in count:
@@ -572,13 +597,17 @@ func _shaft_step(w, job: TreeJob) -> bool:
 	var shaft: Array = job.shafts[job.next]
 	job.next += 1
 	var top: Vector3 = shaft[0]
+	if TRY > 0:
+		_put(job.shaft_data, top, shaft[1])
+		job.box = job.box.expand(top).grow(shaft[1].g * 0.6)
+		return job.next >= job.shafts.size()
 	if not job.rings.is_empty():
 		var out := _out_of_crown(w, job, top)
 		top = out - _down * minf(BACK_IN, out.distance_to(top))
 	# Moved aside into the nearest spot of sun its crown's shadow lets through on the ground (TreeVolumes.spot_near), so
 	# the shaft ends in real sunlight, as wide as it.
 	var spot := Vector3.ZERO
-	if not job.rings.is_empty() and _down.y < -0.05:
+	if TRY == 0 and not job.rings.is_empty() and _down.y < -0.05:
 		var down_to := top + _down * ((top.y - job.foot) / -_down.y)
 		spot = TreeVolumes.spot_near(Vector2(down_to.x, down_to.z))
 		if spot.z > 0.0:
@@ -588,7 +617,7 @@ func _shaft_step(w, job: TreeJob) -> bool:
 	# middle, and a few (HIDDEN_KEPT) where crowns nearer the camera hide it (a thick wood).
 	var keep: float = shaft[3]
 	var end_seen := length < LONGEST and _seen(w, top + _down * length, 2.0)
-	if length >= 1.0 and keep >= HIDDEN_KEPT and not end_seen and not _seen(w, top + _down * (length * 0.45), 1.0) \
+	if TRY == 0 and length >= 1.0 and keep >= HIDDEN_KEPT and not end_seen and not _seen(w, top + _down * (length * 0.45), 1.0) \
 			and not _seen(w, top + _down * (length * 0.65), 1.0):
 		length = 0.0
 	if length >= 1.0:
@@ -608,7 +637,7 @@ func _shaft_step(w, job: TreeJob) -> bool:
 			job.dust.append(top + _down * (along * length) + raised * (1.0 - along) + Vector3(_across.x, 0.0, _across.y) * side)
 		# Its fleck where it meets the ground, in the crown's shadow (the shaft came
 		# through the crown); a crown in front of it hides it. None for a shaft that met no ground.
-		if length < LONGEST:
+		if length < LONGEST and TRY == 0:
 			_put(job.fleck_data, top + _down * length, Color(spot.z * 2.0 / FLECK_SIZE if spot.z > 0.0 else look.r,
 				0.0, look.b, look.a))
 	return job.next >= job.shafts.size()

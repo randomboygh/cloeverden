@@ -8,7 +8,7 @@
 // world's texels (light_texel) so it does not crawl as the camera moves. New light
 // dissolves in texel by texel while the old dissolves out (`fade`, `fade_out`).
 shader_type spatial;
-render_mode world_vertex_coords, unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+render_mode world_vertex_coords, unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 
@@ -21,6 +21,20 @@ uniform vec3 light_down = vec3(0.0, -1.0, 0.0);
 // (SunRays.drawn_way: none lies level across the picture).
 uniform float rise = 0.0;
 uniform float whole = 1.0;
+// A prototype of wide beams: how they look (0 the thin shafts), how much wider they are at the ground, how bright.
+uniform int beams = 0;
+uniform float spread = 0.0;
+uniform float glow = 0.4;
+uniform vec2 beam_way = vec2(0.0, 1.0);
+uniform vec3 warm = vec3(1.0);
+varying float lane;
+
+float lane_noise(float x) {
+	float c = floor(x);
+	float f = x - c;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(fract(sin(c * 12.9898) * 43758.5453), fract(sin((c + 1.0) * 12.9898) * 43758.5453), f);
+}
 // World units a shaft is drawn nearer the camera than it is: little, so the leaves of
 // its crown in front of it hide it and it shows coming out of the crown.
 uniform float depth_lift = 0.4;
@@ -76,6 +90,15 @@ void vertex() {
 		// Lifted a little towards the camera (only in depth: the camera looks straight
 		// down), so the ground it ends on does not cut it.
 		VERTEX = vec3(mix(a.x, b.x, q.y) + across.x, mix(a.y, b.y, q.y) + depth_lift, mix(a.z, b.z, q.y) + across.y);
+		if (beams > 0) {
+			// Down the picture from the sun's side through the crown, its top over all, its foot among the trees.
+			span = COLOR.g;
+			across = vec2(-beam_way.y, beam_way.x) * (q.x * COLOR.r * (1.0 + spread * q.y));
+			VERTEX.xz = a.xz + beam_way * (span * (q.y - 0.42)) + across;
+			VERTEX.y = a.y + mix(9.0, mix(-2.0, 6.0, fract(phase * 7.3)), q.y);
+			world_pos = o;
+		}
+		lane = q.x * COLOR.r;
 		sheared_xz = VERTEX.xz;
 	} else {
 		span = 1.0;
@@ -121,6 +144,16 @@ void fragment() {
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
 		// Low contrast: mostly the soft part, a little brighter in the middle.
 		k = (smoothstep(0.0, 0.4, side) * 0.75 + step(0.6, side) * 0.25) * along * breathe * strength * amount * 0.55;
+		if (beams > 0) {
+			// Many rays side by side through the gaps of the crown, broad ones with narrow ones in them, drifting slowly.
+			float broad = lane_noise(lane * 1.5 + phase * 91.0 + t * 0.12);
+			float fine = lane_noise(lane * 4.5 + phase * 57.0 - t * 0.2);
+			float rays = smoothstep(0.3, 0.85, broad * 0.65 + fine * 0.35);
+			float rim = smoothstep(0.0, 0.55, side);
+			float fall = smoothstep(0.0, 0.3, band.y) * (1.0 - smoothstep(0.45, 1.0, band.y));
+			k = (0.25 + 0.75 * rays) * rim * fall * (0.8 + 0.2 * breathe) * strength * amount * glow;
+			k = floor(k * 24.0 + dither) / 24.0;
+		} else
 		// Three steps of light, dithered between them.
 		k = floor(k * 12.0 + dither) / 12.0;
 	} else {
@@ -141,7 +174,8 @@ void fragment() {
 	if (k <= 0.0) {
 		discard;
 	}
-	ALBEDO = light_color * k * (mode >= 1 ? vec3(1.0, 0.92, 0.7) : vec3(1.0));
+	ALPHA = beams > 0 ? k * 0.55 : 0.0;
+	ALBEDO = light_color * k * (beams > 0 ? warm : vec3(1.0)) * (mode >= 1 ? vec3(1.0, 0.92, 0.7) : vec3(1.0));
 	// No COMPAT_ALBEDO: added to the picture in sRGB on Compatibility, in linear light on Mobile,
 	// where the colour as it is adds about as much over the ground's middle tones.
 }
