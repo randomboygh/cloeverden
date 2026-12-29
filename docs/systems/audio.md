@@ -76,7 +76,8 @@ voices, steps, quiet music from notes.
   scores of 2026-12-18 (`tools/promo/weekly/*.score.yaml`), whose tunes are motifs of the themes.
   `tools/music_preview.gd` writes pieces into WAV files to hear the themes without the game (voices taken as the
   game takes them).
-- `default_bus_layout.tres` — the buses; `tools/make_sounds.gd` + `tools/sound/synth.gd` — the synthesis of
+- `src/client/audio/cave_echo.gd` — in which bus the sounds of the world echo while the player is in a cave («Echo in caves» below).
+- `default_bus_layout.tres` — the buses and the echoes' effects; `tools/make_sounds.gd` + `tools/sound/synth.gd` — the synthesis of
   all `.wav`; `tools/web_patch.py` — the patch of the web build for sound.
 
 **Data.** The kind `sounds` (`variants`, `volume`, `loop`), the files in the bundle's `sounds/`: `<name>.wav`
@@ -105,6 +106,21 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 - The web export plays samples (no AudioStreamGenerator), so music is notes (8 voices and one held tone);
   every playing sample gives garbage to the page, keep the loops few.
 
+**Echo in caves** (the user's pick 2026-12-29: repeats and a rumble). While the first roof over the player is natural
+ground, the one-off sounds from places (steps, blows, voices of beasts) and the players' instruments go through the bus
+`Grotto` or, where the walls are `CaveEcho.HALL_FROM` cells off or more on the average of eight ways, `Hall` (both under
+Sounds; `Sound.echo_bus`). The loops (fire, water), the music and the interface do not echo: a steady sound only gets
+muddy. A voice under way keeps its bus, so an echo rings out after its cave is left. A beast's voice leaves the bus
+Nature so, and takes the music's hold on it along (`Volumes.nature_duck`).
+- Each bus has an `AudioEffectDelay` (its feedback only: repeats, each duller) and an `AudioEffectReverb` after it. A
+  browser plays samples past the engine's effects, so `tools/web_patch.py` hands the numbers of
+  `default_bus_layout.tres` to the page, where `tools/web_echo.js` makes the same echo of a delay, a filter and a
+  convolver when the first sound goes through the bus; within about 1 dB of the engine's in the first second. It knows these two
+  effects and, of the delay, the feedback only. A misspelt property in the `.tres` is ignored in silence (`feedback_active`,
+  not `feedback/active`): the test looks at the effects as loaded.
+- The price with four sounds at once, of one core of a desktop: 0.6 % in the browser (on the browser's sound thread, not
+  the game's), 0.5 % in the engine; a convolver of two channels and two seconds cost 2.5 %.
+
 **In the background.** `src/client/away.gd` mutes the Master bus while the game is in the background (a
 hidden browser tab: the page's `visibilitychange`; Android: `APPLICATION_PAUSED`/`RESUMED`; a PC window that
 lost focus) and opens the pause menu over a game on this device, which stops and saves it (unless «Pause when the
@@ -124,7 +140,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   (on Linux with no sound card the driver is Dummy, and `Sound.mute` silences everything — PulseAudio with
   `module-null-sink` is needed).
 - The buses are only in `default_bus_layout.tres`: the web build copies them at start, a bus from
-  `AudioServer.add_bus` later is mute in a browser.
+  `AudioServer.add_bus` later is mute in a browser. An effect on any other bus is not heard there either.
 - The engine's web player loops a sound by starting it again at its end, late; `tools/web_patch.py` makes the
   source node looped and stops the engine copying the whole sample at every start. On an engine upgrade
   re-check the patch.

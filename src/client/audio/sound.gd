@@ -20,6 +20,7 @@ const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Gestures := preload("res://src/shared/game/people/gestures.gd")
 const Nature := preload("res://src/client/audio/nature.gd")
 const Steps := preload("res://src/client/audio/steps.gd")
+const CaveEcho := preload("res://src/client/audio/cave_echo.gd")
 const Voices := preload("res://src/client/audio/voices.gd")
 const Music := preload("res://src/client/audio/music.gd")
 const SoundMarks := preload("res://src/client/common/sound_marks.gd")
@@ -78,6 +79,7 @@ func build(world_root: Node3D) -> void:
 	steps = Steps.new(game)
 	voices = Voices.new(game)
 	music = Music.new(game)
+	echo = CaveEcho.new(game)
 	marks = SoundMarks.new(game)
 	game.hud.add_child(marks)
 	# Under the rest of the interface, over the body's feedback.
@@ -315,6 +317,7 @@ func _process(delta: float) -> void:
 			t = _part("animal voices", t)
 		_tick += delta
 		if _tick >= TICK:
+			echo.update()
 			nature.update(_tick)
 			t = _part("nature sounds", t)
 			music.think(_tick)
