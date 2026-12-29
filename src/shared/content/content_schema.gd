@@ -460,6 +460,9 @@ const SCHEMAS := {
 		# each cell a level (Placed.top_levels, tap_top).
 		"shelves": {"type": "list", "of": "int", "min": 1, "max": 31, "default": []},
 		"on_table": {"type": "bool", "default": false},
+		# Draughts and chess are played on it (BoardGames): a table of its own (with a `prop`, its squares two voxels
+		# wide on top of its model) or a board for a table (`on_table`, its squares a voxel wide).
+		"board_game": {"type": "bool", "default": false},
 		# A plate on it says the day the last stone fell from the sky before it was made (Workshop, Placed.plate_day).
 		"day_plate": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
@@ -621,10 +624,7 @@ const SCHEMAS := {
 		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
 		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
 		"candle_flame": {"type": "bool", "default": false},
-		# A perfume (Vitals.masked), an incense (Vitals.scented), ambergris (docs/systems/whales.md).
-		"masks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
-		"scents": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
-		"left_by_whale": {"type": "bool", "default": false, "way": {"via": "world"}},
+		"masks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0}, "scents": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0}, "left_by_whale": {"type": "bool", "default": false, "way": {"via": "world"}},  # docs/systems/whales.md
 		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
 		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
 		"glow_inside": {"type": "bool", "default": false},

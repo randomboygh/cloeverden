@@ -70,11 +70,6 @@ func set_season(s: int) -> void:
 		Journal.info("game", "season: %s" % RuleChoices.SEASON_IDS[posmod(s, 4)])
 
 
-## Has a whale come to the player's boat (Whales.begin).
-func call_whale() -> void:
-	send_cheats({"whale": true})
-
-
 ## Holds rare phenomenon `id` (Phenomena: the steppe in bloom) at its height; "" lets the calendar go on by itself. On
 ## the server's clock (Calendar.pin), so every player sees it.
 func set_phenomenon(id: String) -> void:

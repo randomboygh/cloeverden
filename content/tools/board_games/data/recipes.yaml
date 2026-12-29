@@ -1,0 +1,16 @@
+# Recipes of the "Board games" bundle: the board and its pieces are cut by hand with a knife (class knife) of a plank and
+# branches, the table is made at the workbench. A pastime, so they open past the first days (decision 407).
+- id: game_board
+  title: "[tools.recipes.game_board]"
+  makes: game_board
+  level: 3
+  needs: {materials:planks: 1, resources:branch: 4}
+  tools: [knife]
+  time: 8
+- id: game_table
+  title: "[tools.recipes.game_table]"
+  makes: game_table
+  level: 5
+  needs: {materials:planks: 5, resources:branch: 4}
+  at: workbench
+  time: 10

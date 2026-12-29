@@ -66,7 +66,8 @@ extends RefCounted
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
 ## 46: a pot of anything cooked over a fire (POT_COOK).
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
-const VERSION := 47
+## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
+const VERSION := 48
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -235,6 +236,13 @@ const PROP_FIRE := "prop_fire"
 const PROP_OPEN := "prop_open"
 ## Rings a bell: [cell] (Placed.ring).
 const PROP_RING := "prop_ring"
+## Draughts and chess at a board set down (BoardGames), each by [the thing's cell, the board's place on it, …]: sits down
+## and waits for a rival [game, minutes, side], takes the empty seat [], moves [the move's number, the move] and says
+## [one of BoardGames.SAYS].
+const BOARD_BEGIN := "board_begin"
+const BOARD_JOIN := "board_join"
+const BOARD_MOVE := "board_move"
+const BOARD_SAY := "board_say"
 ## Thanks the player who set a thing down: [cell] (Thanks.say).
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
@@ -862,8 +870,7 @@ const WARNED := "warned"
 ## A beast ran upon a spear held out (WildlifeStrikes), or was bitten by a dog, or a dog by it (WildlifeDog.nipped): [the id of the
 ## one struck, where the one who strikes stands (world units)].
 const SPITTED := "spitted"
-## A whale swims near (Whales.swims), or the one told of goes another way now: its course (Whales.record).
-const WHALE := "whale"
+const WHALE := "whale"  # a whale swims near or goes another way: its course (Whales.record)
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.

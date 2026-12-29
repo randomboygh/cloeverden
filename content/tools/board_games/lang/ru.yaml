@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/board_games/bundle.yaml
+"[tools.board_games.bundle]": "Настольные игры"
+
+# content/tools/board_games/data/items.yaml
+"[tools.items.game_table]": "Игровой столик"
+"[tools.items.game_table.about]": "Столик с доской из светлых и тёмных клеток и с фигурами. За ним двое играют в шахматы или шашки, остальные могут смотреть."
+"[tools.items.game_board]": "Игровая доска"
+"[tools.items.game_board.about]": "Доска с фигурами для шахмат и шашек, играют вдвоём. Возьмите её в руку и коснитесь стола, чтобы положить на него."
+
+# content/tools/board_games/data/recipes.yaml
+"[tools.recipes.game_board]": "Игровая доска"
+"[tools.recipes.game_table]": "Игровой столик"

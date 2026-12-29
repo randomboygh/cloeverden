@@ -3,6 +3,7 @@ extends "res://tools/shot/shot_touch.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const BoardParty := preload("res://src/shared/game/people/board_party.gd")
 
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
@@ -896,6 +897,8 @@ func _settle(shot: Dictionary) -> void:
 					return Books.make("tools:book", b[0], _number(0), "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
 						b[0], _number(b[2][0][0]), b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": _number(q[0]), "author": q[1], "text": q[2]}), "")),
 				"notes": more.get("notes", []).map(_note_text),
+				# {parties}: the board games on it, one a place (_party).
+				"parties": more.get("parties", []).map(_party),
 				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", "")),
 				# {mine}: set down by the player.
 				"by": main.land.me() if more.get("mine", false) else 0})
@@ -1463,6 +1466,29 @@ func _clear_leaves(box: Array) -> void:
 			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
 	_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(n) + " cells of leaves")
+
+
+## A party of a board game (BoardParty): [the game, its moves apart by a space, what else its record says], [] for none.
+## The player is number `mine` of the seats (0 when not said, -1 neither), the rival is Маша.
+func _party(one: Array) -> Dictionary:
+	if one.is_empty():
+		return {}
+	var more: Dictionary = one[2] if one.size() > 2 else {}
+	var p := BoardParty.begin(one[0], int(more.get("mins", 0)), 0, 7, "Маша", Time.get_ticks_msec() / 1000.0, main.clock.now())
+	var mine := int(more.get("mine", 0))
+	p.who = [8, 7]
+	p.names = ["Тимур", "Маша"]
+	if mine >= 0:
+		p.who = [7, 7]
+		p.names = ["Маша", "Маша"]
+		p.who[mine] = main.link.my_id(0)
+		p.names[mine] = "Randomboy"
+	var said := PackedStringArray()
+	for m: String in one[1].split(" ", false):
+		said.append(BoardParty.rules(p.game).written(BoardParty.position(p), m))
+		p.moves += (" " if p.moves != "" else "") + m
+	p.said = " ".join(said)
+	return p.merged(more.get("say", {}), true)
 
 
 ## The text of a note [by, author, words] of a shot, "" for [] (an empty place of a board).

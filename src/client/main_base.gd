@@ -109,6 +109,7 @@ const Trade := preload("res://src/client/game/trade.gd")
 const Duel := preload("res://src/client/game/duel.gd")
 const Thanks := preload("res://src/client/game/thanks.gd")
 const PlaceNames := preload("res://src/client/game/place_names.gd")
+const BoardPlay := preload("res://src/client/game/board_play.gd")
 const Carry := preload("res://src/client/game/carry.gd")
 const Horseback := preload("res://src/client/game/horseback.gd")
 const Carts := preload("res://src/client/game/carts.gd")
@@ -223,6 +224,8 @@ var carry: Carry
 var thanks: Thanks
 ## The names given to mountains, lakes and islands (Protocol.PLACE_NAMES).
 var place_names: PlaceNames
+## The news of the player's draughts and chess (BoardGames).
+var board_play: BoardPlay
 ## The horses under their riders, and the gallop of the player's own (Protocol.RIDE).
 var horseback: Horseback
 var carts: Carts
