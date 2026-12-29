@@ -3,10 +3,6 @@ extends "res://src/client/ui/bench/bench_plans.gd"
 ## the difference from the base, the marks, the freezes.
 
 const Pace := preload("res://src/client/ui/bench/bench_pace.gd")
-## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
-## and how long it is timed (ms of the clock).
-const SETTLE_MS := 1500
-const MEASURE_MS := 3000
 ## After each switch (or tap), the slowest of this many frames from it on is what it cost (_after).
 const SWITCH_FRAMES := 4
 ## A frame longer than this is a freeze (PerfPanel.FREEZE_MS), or than FREEZE_TIMES the case's usual (median) frame
@@ -69,6 +65,8 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`): all of them left out, then each kind of thing left out in turn (what it gains is what it costs), by day in a storm's wind, against their day; at night each light left out in turn and the northern lights held on, against their night. Their day is set against the forest's day, their night against their day."]]
 
 var steps := 0
+## The cases of the run under way, in their order.
+var _plan_list: Array = []
 ## The last report: [text, look, the shorter text its tab shows ("" the same)] lines (look
 ## "strip", "ink", "muted", "danger", "accent"), empty before the first run; kept over the
 ## restarts of the scene (to the benchmark's world and back), so static.

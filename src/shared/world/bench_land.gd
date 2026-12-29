@@ -78,6 +78,11 @@ static func place(name: String) -> Vector2i:
 	return Vector2i(int(v[0]), int(v[1])) if v is Array and v.size() == 2 else Vector2i.ZERO
 
 
+## The level the player stands at in place `name` where that is under the ground (`depths`: a cave's hall), 0 on it.
+static func depth(name: String) -> int:
+	return int(plan().get("depths", {}).get(name, 0))
+
+
 ## The ground's level at column x, z (the top cell's level).
 func ground_at(x: int, z: int) -> int:
 	return lay_out(x, z, 1, 1).heights[0]

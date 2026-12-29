@@ -16,10 +16,8 @@ spawn: [776, 72]
 # the edge of a birch grove; the field, a campfire burning in the middle of a field of ears in a clearing of
 # the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`); the
 # town, rows of things placed in a clearing of a wood on a gentle hill (`town`); the novelties, the latest things of
-# the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»); the reef, the beach of a
-# warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»); the steppe,
-# an open patch of it (`lands`), timed plain and in bloom (the run «Новинки», 2026-12-22); the river, its rapids to the
-# north between a rocky shore and an alpine meadow, timed plain and with the salmon going up it (the same run and day);
+# the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»); the cave, a hall under
+# the ground 60 cells west of the forest (`depths`; the run «Мир», 2026-12-29);
 # the camp of the quick check (`camp`, the user's ask 2026-12-26), a walk of 10 s from the forest: a beach of the lake, a
 # wood on its one side and the water on its other, all of it in a phone's upright picture.
 places:
@@ -32,13 +30,10 @@ places:
   field: [768, 294]
   town: [1080, 262]
   novelties: [1080, 16]
-  reef: [148, 852]
-  steppe: [1380, 68]
-  river: [846, 178]
-# Patches of another land laid over this one ([biome, its place, cells round it]): an open meadow made a steppe, for
-# the steppe in bloom (the run «Новинки», 2026-12-22): this world's own dry lands have no steppe near.
-lands:
-  - [biomes:steppe, steppe, 64]
+  cave: [728, -110]
+# The level the player stands at in a place under the ground.
+depths:
+  cave: 10
 # The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
 # the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:
