@@ -58,7 +58,7 @@ newcomer has the list off (`show_help`), who played before the card came keeps i
 the card; any key of the game closes it and does its work.
 
 The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/hud/entry_cards.gd`,
-`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
+`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10, `THANKS` 20). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
 called and the next one comes. A server's card (`ServerCard`, `Hud.greet`; what it says and when:
@@ -399,7 +399,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
   build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
   fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  does (`Gathering.act_of`); a thanks to another player who set it down ([../territory/thanks.md](../territory/thanks.md)); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
   one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
   tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
   a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
