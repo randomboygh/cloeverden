@@ -100,7 +100,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
   its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling
   on a chain, with no plate over it, for the ceiling is seen cut away; `Props._hung`); the view in layers leaves it whole
-  in the player's room (`layer_keeps_light`, [rendering/rules.md](../rendering/rules.md)). A light that lost its ground, wall
+  in the player's room (`layer_keeps_light`, [rendering/rules.md](../rendering/rules.md)). A thing that has `light_hangs`
+  and gives no light (`Placed.hangs_only`: the hanging baskets of flowers, bundle `plants/hanging_basket`, eight items: pied and
+  of the seven colours of the sown flowers) is such a light that never stands and does not burn: the build mode always looks for
+  the ceiling over the cell tapped, and it needs a free cell under its own (`_hangs_free`). Its model hung is its own,
+  `<model>_hung`, by its top, on a wall only its front half. Its `bare_model` is how it looks outside in winter:
+  each client works that out (`src/client/game/hanging_flowers.gd`, by a `Rooms` of its own: in a shut room it blooms all
+  year, `rooms_test`), nothing of it is saved or sent. A light that lost its ground, wall
   or ceiling falls (`_fall_light`): it lies as a
   thing to pick up on the ground below, what it burned lost (a floating one is just gone). The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.

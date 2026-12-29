@@ -689,6 +689,9 @@ func _move_light(who, e: Dictionary, cell: Vector3i, turn: int) -> bool:
 func put_light_from_bag(who, id: String, top: int) -> bool:
 	if not is_light_item(id) or who.inventory.count(id) < 1:
 		return false
+	if hangs_only(id):
+		who.nag("put", "[hang_it_on_a_wall_or]")
+		return false
 	var spot: Variant = light_spot(who, top, Items.get_item(id).get("floats", false))
 	if spot == null:
 		who.nag("put", "[needs_open_water_in_front]" if Items.get_item(id).get("floats", false) else "[nowhere_to_place_it_needs]")
