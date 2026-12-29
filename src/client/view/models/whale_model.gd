@@ -6,6 +6,7 @@ extends RefCounted
 ## How a kind is built. `rings`: [from the snout, half its width, how high its back and how deep its belly lie from the spine, how
 ## square it is (2 round)]. `fin`: the fin on its back [from, to, height]. `flipper`: [shoulder aside, up, from the snout, length, width at
 ## the shoulder, at the tip]. `fluke`: [from the snout, half its spread, how deep it is cut].
+## `hole`: where it blows [from the snout, how far round from the back (turns)].
 const KINDS := {
 	"humpback": {
 		"length": 100.0,
@@ -15,6 +16,7 @@ const KINDS := {
 		"fin": [59.0, 70.0, 4.6],
 		"flipper": [9.0, -6.5, 27.0, 31.0, 8.0, 3.6],
 		"fluke": [91.0, 18.5, 4.0],
+		"hole": [20.3, 0.0],
 	},
 	"sperm": {
 		"length": 112.0,
@@ -24,16 +26,29 @@ const KINDS := {
 		"fin": [68.0, 82.0, 2.6],
 		"flipper": [8.6, -5.0, 38.0, 13.0, 8.0, 5.0],
 		"fluke": [102.0, 17.0, 2.5],
+		"hole": [3.4, -0.05],
 	},
 }
 const SKINS := {"humpback": preload("res://assets/whale_humpback.png"), "sperm": preload("res://assets/whale_sperm.png")}
+## The knobs on a humpback's head, each with a hair in it: [from the snout, how far round from the back (turns, its right above 0), radius].
+## The skin has them painted at the same places.
+const KNOBS := {
+	"humpback": [[2.6, 0.0, 0.75], [5.4, 0.0, 0.85], [8.4, 0.0, 0.9], [11.6, 0.0, 0.85], [14.8, 0.0, 0.7],
+		[3.0, 0.16, 0.7], [5.6, 0.19, 0.8], [8.6, 0.2, 0.85], [11.8, 0.195, 0.85], [15.0, 0.19, 0.75], [18.0, 0.19, 0.65],
+		[3.0, -0.16, 0.7], [5.6, -0.19, 0.8], [8.6, -0.2, 0.85], [11.8, -0.195, 0.85], [15.0, -0.19, 0.75], [18.0, -0.19, 0.65],
+		[7.0, 0.1, 0.6], [10.2, 0.11, 0.65], [7.0, -0.1, 0.6], [10.2, -0.11, 0.65],
+		[2.2, 0.32, 0.75], [4.8, 0.325, 0.85], [7.8, 0.32, 0.85], [11.0, 0.315, 0.8], [14.4, 0.31, 0.7],
+		[2.2, -0.32, 0.75], [4.8, -0.325, 0.85], [7.8, -0.32, 0.85], [11.0, -0.315, 0.8], [14.4, -0.31, 0.7]],
+}
 ## Points round the body, and pixels from one ring of it to the next.
-const AROUND := 40
-const RING := 2.0
-## The skin's rows: those of the body, then a strip each of STRIP rows: the flippers above and beneath, the flukes above and beneath.
-const ROWS := 640.0
-const BODY_ROWS := 384.0
-const STRIP := 64.0
+const AROUND := 52
+const RING := 1.25
+## The skin's rows: those of the body, then two rows of two pictures each: the flippers above and beneath, the flukes above and beneath.
+const ROWS := 1024.0
+const BODY_ROWS := 768.0
+const STRIP := 128.0
+## Added to `part`'s y: the outline, the same faces turned inside out (whale.gdshader moves them a pixel out).
+const OUTLINE := 10.0
 
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
@@ -46,13 +61,26 @@ static func build(kind: String) -> ArrayMesh:
 	return new()._built(kind)
 
 
+## Gives `mat` (whale.gdshader) what is a whale's of `kind`, `size` times the first one, for good.
+static func dress(mat: ShaderMaterial, kind: String, size: float) -> void:
+	var k: Dictionary = KINDS[kind]
+	mat.set_shader_parameter("skin", SKINS[kind])
+	mat.set_shader_parameter("length_px", k.length)
+	mat.set_shader_parameter("size", size)
+	mat.set_shader_parameter("seen", 4.4 * sqrt(size))
+	mat.set_shader_parameter("shoulder", Vector3(k.flipper[0], k.flipper[1], k.flipper[2]))
+	mat.set_shader_parameter("fluke_at", k.fluke[0] + 3.0)
+
+
 func _built(kind: String) -> ArrayMesh:
 	var k: Dictionary = KINDS[kind]
-	_body(k)
+	_body(kind, k)
 	_back_fin(k)
 	for side in [1.0, -1.0]:
 		_flipper(kind, k, side)
 		_fluke(k, side)
+	_knobs(kind, k)
+	_outline()
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _v
@@ -81,6 +109,19 @@ static func ring_at(rings: Array, z: float) -> Vector4:
 	return out
 
 
+## Where a whale of `kind`, `size` times the first one, blows, with its spine in `spine` (WhaleMoves.state) going `way`.
+static func hole_at(kind: String, spine: PackedVector4Array, way: Vector2, size: float) -> Vector3:
+	var h: Array = KINDS[kind].hole
+	var k: float = h[0] / KINDS[kind].length * (spine.size() - 1)
+	var i := mini(int(k), spine.size() - 2)
+	var a := Vector3(spine[i].x, spine[i].y, spine[i].z)
+	var b := Vector3(spine[i + 1].x, spine[i + 1].y, spine[i + 1].z)
+	var ahead := (a - b).normalized()
+	var right := Vector3(-way.y, 0.0, way.x)
+	var p := skin_at(kind, h[0], h[1] * TAU)
+	return a.lerp(b, k - i) + (right * p.x + right.cross(ahead) * p.y) * size / 16.0
+
+
 ## `part` as whale.gdshader's UV2.
 func _put(p: Vector3, n: Vector3, uv: Vector2, part := Vector2.ZERO) -> int:
 	_v.append(p)
@@ -94,28 +135,49 @@ func _quad(a: int, b: int, c: int, d: int) -> void:
 	_i.append_array([a, b, c, a, c, d])
 
 
-func _body(k: Dictionary) -> void:
+## How far the skin stands out from the smooth body at `z`, `w` round from the back (radians): the guard before the blowholes, the ridge
+## along a humpback's snout, the knuckles down the stock of the tail.
+static func relief(kind: String, z: float, w: float) -> float:
+	var a := absf(wrapf(w, -PI, PI))
+	if kind == "humpback":
+		var out := 0.4 * exp(-pow(a / 0.14, 2.0)) * smoothstep(1.0, 4.0, z) * smoothstep(19.0, 15.0, z)
+		out += 1.5 * exp(-pow(a / 0.34, 2.0)) * smoothstep(15.0, 18.0, z) * smoothstep(23.5, 20.0, z)
+		return out + 0.8 * exp(-pow(a / 0.3, 2.0)) * smoothstep(70.0, 72.5, z) * smoothstep(95.0, 92.0, z) * (0.5 + 0.5 * cos((z - 72.6) * TAU / 3.2))
+	return 1.0 * exp(-pow(a / 0.32, 2.0)) * smoothstep(81.0, 83.5, z) * smoothstep(106.0, 103.0, z) * (0.5 + 0.5 * cos((z - 83.5) * TAU / 2.5))
+
+
+static func skin_at(kind: String, z: float, w: float) -> Vector3:
+	var r := ring_at(KINDS[kind].rings, z)
+	var c := cos(w)
+	var s := sin(w)
+	var p := Vector2(signf(s) * pow(absf(s), 2.0 / r.w) * r.x, signf(c) * pow(absf(c), 2.0 / r.w) * (r.y if c > 0.0 else r.z))
+	p += p.normalized() * relief(kind, z, w)
+	return Vector3(p.x, p.y, z)
+
+
+func _body(kind: String, k: Dictionary) -> void:
 	var rows := int(k.length / RING) + 1
-	var at := func(z: float, j: int) -> Vector3:
-		var r := ring_at(k.rings, z)
-		var w := TAU * j / AROUND
-		var c := cos(w)
-		var s := sin(w)
-		return Vector3(signf(s) * pow(absf(s), 2.0 / r.w) * r.x, signf(c) * pow(absf(c), 2.0 / r.w) * (r.y if c > 0.0 else r.z), z)
-	for i in rows:
-		# The rings lie closer at the snout, which is round.
-		var z: float = i * RING if i > 2 else [0.0, 0.8, 2.2][i]
+	# The rings lie closer at the snout, which is round.
+	var zs := PackedFloat32Array([0.0, 0.35])
+	for i in range(1, rows):
+		zs.append(minf(i * RING, k.length))
+	rows = zs.size()
+	var wide := AROUND + 1
+	var at := PackedVector3Array()
+	for z in zs:
 		# (The first point round once more at the end: the skin's rows run on there.)
-		for j in AROUND + 1:
-			var p: Vector3 = at.call(z, j)
-			var along: Vector3 = at.call(z + 0.7, j) - at.call(z - 0.7, j)
-			var n := along.cross(at.call(z, j + 1) - at.call(z, j - 1))
+		for j in wide:
+			at.append(skin_at(kind, z, TAU * j / AROUND))
+	for i in rows:
+		for j in wide:
+			var p := at[i * wide + j]
+			var along := at[mini(i + 1, rows - 1) * wide + j] - at[maxi(i - 1, 0) * wide + j]
+			var n := along.cross(at[i * wide + (j + 1) % AROUND] - at[i * wide + (j + AROUND - 1) % AROUND])
 			if n.dot(Vector3(p.x, p.y, 0.0)) < 0.0:
 				n = -n
 			if i == 0:
 				n = Vector3(p.x * 0.3, p.y * 0.3, -2.0)
-			_put(p, n, Vector2(z / k.length, j / float(AROUND) * BODY_ROWS / ROWS))
-	var wide := AROUND + 1
+			_put(p, n, Vector2(p.z / k.length, j / float(AROUND) * BODY_ROWS / ROWS))
 	# From the back down, so that what lies over the rest is drawn first.
 	for h in AROUND / 2:
 		for i in rows - 1:
@@ -124,7 +186,54 @@ func _body(k: Dictionary) -> void:
 				_quad(i * wide + j, i * wide + j + 1, (i + 1) * wide + j + 1, (i + 1) * wide + j)
 	var tip := _put(Vector3(0, -0.1, -0.7), Vector3.FORWARD, Vector2.ZERO)
 	for j in AROUND:
-		_i.append_array([tip, j + 1, j])
+		_facing(tip, j, j + 1, Vector3.FORWARD)
+
+
+## The knobs of KNOBS, a low dome each; its skin is what is painted under it.
+func _knobs(kind: String, k: Dictionary) -> void:
+	for d: Array in KNOBS.get(kind, []):
+		var w: float = d[1] * TAU
+		var p := skin_at(kind, d[0], w)
+		var out := (skin_at(kind, d[0], w + 0.04) - skin_at(kind, d[0], w - 0.04)).cross(skin_at(kind, d[0] + 0.3, w) - skin_at(kind, d[0] - 0.3, w)).normalized()
+		if out.dot(Vector3(p.x, p.y, 0.0)) < 0.0:
+			out = -out
+		var one := out.cross(Vector3.BACK).normalized()
+		var two := one.cross(out)
+		var uv := Vector2(d[0] / k.length, fposmod(d[1], 1.0) * BODY_ROWS / ROWS)
+		var top := _put(p + out * d[2] * 0.5, out, uv)
+		var first := _v.size()
+		for ring in 2:
+			var a := 0.75 if ring == 0 else 1.45
+			for j in 8:
+				var to := one * cos(TAU * j / 8.0) + two * sin(TAU * j / 8.0)
+				# Along the body and round it, in the skin's own points.
+				_put(p + to * d[2] * sin(minf(a, PI * 0.5)) + out * d[2] * (0.5 * cos(a) - (0.1 if ring == 1 else 0.0)), out * cos(a) + to * sin(a),
+					uv + Vector2(to.z * d[2] / k.length, 0.0))
+		for j in 8:
+			var e := (j + 1) % 8
+			_facing(top, first + j, first + e, out)
+			_facing(first + j, first + 8 + j, first + 8 + e, out)
+			_facing(first + j, first + 8 + e, first + e, out)
+
+
+## A face seen from where `out` looks, whichever way round its points come.
+func _facing(a: int, b: int, c: int, out: Vector3) -> void:
+	var n := (_v[c] - _v[a]).cross(_v[b] - _v[a])
+	_i.append_array([a, b, c] if n.dot(out) >= 0.0 else [a, c, b])
+
+
+## All of it once more, inside out: the dark line round it.
+func _outline() -> void:
+	var n := _v.size()
+	_v.append_array(_v.duplicate())
+	_n.append_array(_n.duplicate())
+	_uv.append_array(_uv.duplicate())
+	for i in n:
+		_part.append(_part[i] + Vector2(0.0, OUTLINE))
+	var inside := PackedInt32Array()
+	for i in range(0, _i.size(), 3):
+		inside.append_array([_i[i] + n, _i[i + 2] + n, _i[i + 1] + n])
+	_i.append_array(inside)
 
 
 ## A thin blade between the outlines `fore` and `aft` (each its points from the root to the tip), `thick` at its root; `skin` gives the
@@ -137,8 +246,8 @@ func _blade(fore: Array, aft: Array, up: Vector3, thick: float, skin: Callable, 
 			for b in across + 1:
 				var f := float(b) / across
 				var p: Vector3 = (fore[a] as Vector3).lerp(aft[a], f)
-				var t := thick * (1.0 - 0.75 * a / (rows - 1.0)) * sqrt(maxf(sin(PI * clampf(f * 0.86 + 0.06, 0.0, 1.0)), 0.0))
-				if a == rows - 1:
+				var t := thick * (1.0 - 0.75 * a / (rows - 1.0)) * sqrt(maxf(sin(PI * f * (1.25 - 0.25 * f)), 0.0))
+				if a == rows - 1 or b == 0 or b == across:
 					t = 0.0
 				var edge: Vector3 = (aft[a] as Vector3 - fore[a]).normalized() * (f - 0.4) * 0.9
 				_put(p + up * side * t * 0.5, up * side + edge, skin.call(a / (rows - 1.0), f, side > 0.0), part.call(a / (rows - 1.0)))
@@ -153,9 +262,9 @@ func _blade(fore: Array, aft: Array, up: Vector3, thick: float, skin: Callable, 
 				_quad(q[0], q[1], q[2], q[3])
 
 
-## The skin's point on strip `n` (0 the flippers', 2 the flukes'; the next one their underside).
+## The skin's point on the pictures of row `n` (0 the flippers', 1 the flukes'); the right one is their underside.
 static func _on_strip(n: int, a: float, b: float, upper: bool) -> Vector2:
-	return Vector2(lerpf(0.002, 0.998, a), (BODY_ROWS + STRIP * (n + (0.0 if upper else 1.0)) + lerpf(1.5, STRIP - 1.5, b)) / ROWS)
+	return Vector2(lerpf(0.003, 0.497, a) + (0.0 if upper else 0.5), (BODY_ROWS + STRIP * n + lerpf(2.0, STRIP - 2.0, b)) / ROWS)
 
 
 func _back_fin(k: Dictionary) -> void:
@@ -195,7 +304,7 @@ func _flipper(kind: String, k: Dictionary, side: float) -> void:
 
 func _fluke(k: Dictionary, side: float) -> void:
 	var d: Array = k.fluke
-	var rows := int(d[1]) * 2 + 1
+	var rows := int(d[1]) * 3 + 1
 	var fore := []
 	var aft := []
 	for a in rows:
@@ -203,7 +312,9 @@ func _fluke(k: Dictionary, side: float) -> void:
 		var x: float = side * f * d[1]
 		var lead: float = d[0] + 11.0 * pow(f, 1.25)
 		var trail: float = d[0] + 9.0 + d[2] * sin(minf(f * 2.4, 1.0) * PI * 0.5) - 1.2 * sin(f * PI) + 1.6 * f * f
+		# The aft edge is ragged, as an old whale's is.
+		trail += 0.5 * sin(a * 1.9) * sin(a * 0.7 + 1.0) * sin(f * PI)
 		fore.append(Vector3(x, 0.0, lead))
 		aft.append(Vector3(x, 0.0, maxf(trail, lead)))
-	_blade(fore, aft, Vector3.UP, 2.2, func(a: float, b: float, u: bool) -> Vector2: return _on_strip(2, a, b, u),
+	_blade(fore, aft, Vector3.UP, 2.2, func(a: float, b: float, u: bool) -> Vector2: return _on_strip(1, a, b, u),
 		func(a: float) -> Vector2: return Vector2(a, 2.0))

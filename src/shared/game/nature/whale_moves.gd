@@ -80,8 +80,8 @@ static func state(c: Dictionary, t: float) -> Dictionary:
 		var s := float(i) / (NODES - 1)
 		var g := ground(c, q)
 		# The stroke: up and down, from the shoulders back; less as the back is out.
-		var calm := smoothstep(0.35, 0.95, -depth(c, u - long * 0.6) / (c.get("deep", DEEP) * c.size))
-		var swing: float = (0.03 + 0.06 * s + 0.5 * pow(maxf(s - 0.25, 0.0) / 0.75, 1.7)) * c.size * lerpf(0.3, 1.0, calm)
+		var calm := smoothstep(0.3, 1.0, -y / (c.get("deep", DEEP) * c.size))
+		var swing: float = (0.03 + 0.06 * s + 0.5 * pow(maxf(s - 0.25, 0.0) / 0.75, 1.7)) * c.size * lerpf(0.12, 1.0, calm)
 		var h: float = y + swing * sin(beat - s * 3.6)
 		if s < 0.25:
 			h -= 0.05 * c.size * sin(beat - 0.6)
@@ -163,7 +163,8 @@ static func _leap(c: Dictionary, out: Dictionary, t: float) -> void:
 		var to := g + way * pts[i].x
 		spine[i] = spine[i].lerp(Vector4(to.x, pts[i].y, to.y, roll * lerpf(1.1, 0.75, float(i) / NODES)), into)
 	out.spine = spine
-	var spread := smoothstep(0.9, 1.6, t) * into
+	# Its flippers are flung out, and laid by its sides again as the water closes over it.
+	var spread := smoothstep(0.9, 1.6, t) * into * (1.0 - smoothstep(LEAP_IN + 0.1, LEAP_IN + 1.2, t))
 	var fling := sin(t * 3.0) * 0.18
 	out.flippers = (out.flippers as Vector4).lerp(Vector4(0.25 + fling, 0.15, 0.1 - fling, 0.35), spread)
 	out.fluke = (out.fluke as Vector2).lerp(Vector2(0.45 * sin(t * 9.0 - 4.5), 2.5 * sin(t * 9.0 - 5.0)) * (1.0 - smoothstep(1.0, 1.8, t)), into)

@@ -4,7 +4,9 @@
 // drawn whole; what is under it takes the water's colour, step by step, and is lost in the deep. Drawn after the water, as
 // sprite_water.gdshader.
 // VERTEX: x to its right, y up, z from the snout to the tail, in pixels from the spine. UV: the skin's point. UV2: a flipper's x from the shoulder to the tip
-// (0..1) and whose side it is (y: 1 its right, -1 its left; 0 the body, 2 the flukes, with x from the tail's middle to a tip).
+// (0..1) and whose side it is (y: 1 its right, -1 its left; 0 the body, 2 the flukes, with x from the tail's middle to a tip); 10 more
+// in y: the outline, the body once more inside out and a pixel wider, dark over the water and none beneath it.
+// Its light goes by steps with ragged edges and its wet back glints in short dashes, as the other animals are drawn.
 shader_type spatial;
 render_mode world_vertex_coords, blend_mix, depth_draw_always, cull_back, shadows_disabled;
 
@@ -30,6 +32,7 @@ uniform sampler2D skin : filter_nearest_mipmap SRGB_HINT;
 uniform float water_line = 0.0;
 uniform vec3 shallow SRGB = vec3(0.36, 0.62, 0.6);
 uniform vec3 deep SRGB = vec3(0.13, 0.29, 0.42);
+uniform vec3 ink SRGB = vec3(0.045, 0.055, 0.09);
 uniform vec3 foam SRGB = vec3(0.85, 0.93, 0.92);
 // How deep it is still seen (world units).
 uniform float seen = 4.4;
@@ -38,6 +41,7 @@ varying vec3 world_pos;
 varying vec3 turned;
 varying vec2 light_xz;
 varying float clouds;
+varying float inked;
 
 vec4 node(float at) {
 	float k = clamp(at / length_px, 0.0, 1.0) * float(NODES - 1);
@@ -57,25 +61,32 @@ vec2 spin(vec2 v, float a) {
 void vertex() {
 	vec3 v = VERTEX;
 	vec3 n = NORMAL;
-	if (UV2.y == 2.0) {
+	inked = step(5.0, UV2.y);
+	float part = UV2.y - inked * 10.0;
+	if (part == 2.0) {
 		v.y += fluke.y * UV2.x * UV2.x;
 		v.yz = spin(v.yz - vec2(0.0, fluke_at), fluke.x) + vec2(0.0, fluke_at);
 		n.yz = spin(n.yz, fluke.x);
-	} else if (UV2.y != 0.0) {
-		vec2 f = UV2.y > 0.0 ? flippers.xy : flippers.zw;
-		vec3 root = vec3(shoulder.x * UV2.y, shoulder.yz);
+	} else if (part != 0.0) {
+		vec2 f = part > 0.0 ? flippers.xy : flippers.zw;
+		vec3 root = vec3(shoulder.x * part, shoulder.yz);
 		vec3 q = v - root;
-		q.x *= UV2.y;
-		n.x *= UV2.y;
+		q.x *= part;
+		n.x *= part;
 		// The wrist bends on as the arm does, a little behind it.
 		float bend = smoothstep(0.35, 1.0, UV2.x) * f.x * 0.5;
 		q.xy = spin(q.xy, f.x + bend);
 		n.xy = spin(n.xy, f.x + bend);
 		q.xz = spin(q.xz, f.y * (0.8 + 0.4 * UV2.x));
 		n.xz = spin(n.xz, f.y);
-		q.x *= UV2.y;
-		n.x *= UV2.y;
+		q.x *= part;
+		n.x *= part;
 		v = root + q;
+	}
+	if (part == 0.0 && v.z > fluke_at) {
+		// The end of its tail turns with the flukes that grow from it.
+		v.yz = spin(v.yz - vec2(0.0, fluke_at), fluke.x) + vec2(0.0, fluke_at);
+		n.yz = spin(n.yz, fluke.x);
 	}
 	vec4 at = node(v.z);
 	vec3 ahead = normalize(node(v.z - 2.5).xyz - node(v.z + 2.5).xyz);
@@ -93,6 +104,16 @@ void vertex() {
 	// What is under the water lies right under its surface, in depth only: the sea is shallower than a whale is high.
 	if (p.y < water_line) {
 		VERTEX.y = water_line - 0.03 - min((water_line - p.y) * 0.004, 0.4);
+	} else {
+		// And what is high over it lies lower in depth: a leap goes higher than the camera's near plane.
+		VERTEX.y = water_line + min(p.y - water_line, 6.0) + max(p.y - water_line - 6.0, 0.0) * 0.12;
+	}
+	if (inked > 0.5) {
+		// A pixel out, the way it is turned on the screen.
+		vec2 across = vec2(-view_up.y, view_up.x);
+		vec2 to = vec2(dot(turned.xz, across), dot(turned.xz, view_up) + turned.y * view_slope);
+		to /= max(length(to), 0.001);
+		VERTEX.xz += (across * to.x + view_up * to.y) * 1.15 / TEXELS;
 	}
 	light_xz = VERTEX.xz;
 	NORMAL = turned;
@@ -105,15 +126,43 @@ void fragment() {
 	float under = water_line - world_pos.y;
 	float alpha = 1.0;
 	vec3 n = normalize(turned);
-	// The wet back glints where it turns to the sky.
-	if (under <= 0.0) {
-		// Toward the eye: what turns away from it is the outline.
+	if (inked > 0.5) {
+		if (under > 0.0) {
+			discard;
+		}
+		col = ink;
+	} else if (under <= 0.0) {
 		vec3 eye = normalize(vec3(-view_up.x * view_slope, 1.0, -view_up.y * view_slope));
-		float face = dot(n, eye);
-		col *= face < 0.3 ? 0.62 : 1.0;
-		// Foam where the water breaks on it, none over a back that only just comes out.
-		if (under > -1.0 / TEXELS && n.y < 0.8) {
-			col = mix(col, foam, step(dither, 0.6));
+		// Clusters of the skin's points, a few pixels each: the steps' edges run by them.
+		vec2 cell = floor(UV * vec2(210.0, 170.0));
+		float rag = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+		float face = dot(n, eye) + rag * 0.07;
+		float up = n.y * 0.75 + n.x * -0.3 - dot(n.xz, view_up) * -0.25 + rag * 0.08;
+		float pale = smoothstep(0.25, 0.5, dot(col, vec3(0.333)));
+		vec3 cold = mix(vec3(0.5, 0.58, 0.74), vec3(0.52, 0.64, 0.78), pale);
+		if (face < 0.3) {
+			col *= cold * 0.8;
+		} else if (up < 0.12) {
+			col *= mix(cold, vec3(1.0), 0.3);
+		} else if (up < 0.42) {
+			col *= mix(cold, vec3(1.0), 0.65);
+		} else if (up > 0.86) {
+			col *= mix(vec3(1.32, 1.3, 1.24), vec3(1.0), pale);
+		}
+		// The sky on its wet back: short dashes along it, that come and go.
+		float along = UV.x * 40.0 + fract(sin(floor(UV.y * 420.0) * 91.7) * 437.5);
+		vec2 dash = vec2(floor(along), floor(UV.y * 420.0));
+		float own = fract(sin(dot(dash, vec2(39.346, 11.135))) * 24634.6345);
+		float when = fract(own * 7.0 + game_time * 0.22);
+		if (own > 0.955 && when < 0.55 && up > 0.72 && fract(along) < 0.75 * (1.0 - when)) {
+			col = mix(col, vec3(0.78, 0.9, 0.97), 0.5);
+		}
+		// Foam where the water breaks on it, in lobes that wash up and down.
+		vec2 lobe = floor(world_pos.xz * 4.0);
+		float wash = fract(sin(dot(lobe, vec2(17.13, 61.7))) * 9631.17);
+		float high = (1.0 + 2.6 * (0.5 + 0.5 * sin(game_time * 1.7 + wash * 6.283)) * wash) / TEXELS;
+		if (under > -high) {
+			col = under > -high * 0.5 ? foam : mix(col, foam, 0.55);
 		}
 	} else {
 		float k = clamp(floor(under / seen * 8.0 + dither) / 8.0, 0.0, 1.0);

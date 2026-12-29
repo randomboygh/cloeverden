@@ -2,22 +2,25 @@
 
 python3 -I tools/art/whales/make_skins.py      (needs numpy and pillow)
 
-A skin is 1024 by 640 points. Rows 0 to 383 are the body: x from the snout to the tail, y round it from the middle of the back over the right
-side, the belly (the middle row) and the left side. Then four strips of 64 rows, x from the root to the tip, y from the fore edge to
-the aft one: the flippers above and beneath, the flukes above and beneath.
+Drawn as the game's other animals are: a few flat tones in clusters with hard edges, no dither and no soft shade; whale.gdshader adds the light
+in steps, the outline and the wet glints. A skin is 1024 by 1024 points, about a point to a pixel of the grown whale in the game.
+Rows 0 to 767 are the body: x from the snout to the tail, y round it from the middle of the back over the right side, the belly (the
+middle row) and the left side. Beneath lie four pictures of 512 by 128, x from the root to the tip, y from the fore edge to the aft
+one: the flippers above and beneath, the flukes above and beneath. The knobs of the head stand where WhaleModel.KNOBS says.
 """
 import os
+import re
 
 import numpy as np
 from PIL import Image
 
-W, BODY, STRIP = 1024, 384, 64
+W, BODY, SW, SH = 1024, 768, 512, 128
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "..", "assets")
-BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32.0
+ROOT = os.path.join(HERE, "..", "..", "..")
+OUT = os.path.join(ROOT, "assets")
 KINDS = {
-    "humpback": (["#232e3d", "#303d50", "#405066", "#51657c", "#698094", "#8ea6b3"], ["#8fa6b0", "#b2c5cb", "#d2dfdf", "#eaf0ec"], 100.0),
-    "sperm": (["#36363f", "#42424c", "#54545e", "#676772", "#7f7e87", "#a3a1a3"], ["#9b9794", "#b9b4ad", "#d2cdc4", "#e6e2da"], 112.0),
+    "humpback": (["#121824", "#1f2a3c", "#2c3b52", "#3b4f69", "#567089", "#86a0b0"], ["#6f8996", "#a3b8be", "#c6d5d5", "#e2e9e4"], 100.0),
+    "sperm": (["#17161d", "#2b2a34", "#3d3c48", "#504f5c", "#6d6b77", "#9a969c"], ["#7f7a7c", "#aaa49f", "#cfc8bd", "#ece6da"], 112.0),
 }
 
 
@@ -51,34 +54,66 @@ class Noise:
         return out / s
 
 
-def toned(level, ramp):
-    """`level` 0..1 to the colours of `ramp`, dithered between two of them."""
-    h, w = level.shape
-    d = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    i = np.clip(np.floor(np.clip(level, 0, 0.999) * (len(ramp) - 1) + d), 0, len(ramp) - 1).astype(int)
-    return np.array([rgb(c) for c in ramp])[i]
+def discs(img, z, y, r, tones, stretch=1.0):
+    """Discs one in another, from the widest: [(share of r, colour, aside, up)...]."""
+    for share, col, dx, dy in tones:
+        q = max(r * share, 0.8)
+        yy, xx = np.mgrid[int(y + dy - q - 1):int(y + dy + q + 2), int(z + dx - q * stretch - 1):int(z + dx + q * stretch + 2)]
+        m = (np.hypot((xx - z - dx) / stretch, yy - y - dy) <= q) & (xx >= 0) & (xx < W)
+        img[yy[m] % BODY, xx[m]] = col
 
 
-def disc(img, z, y, r, col, rim=None, lit=None, stretch=1.0):
-    """A knob, a barnacle, an eye: at point z, y (points of the picture)."""
-    yy, xx = np.mgrid[int(y - r - 2):int(y + r + 3), int(z - r * stretch - 2):int(z + r * stretch + 3)]
-    d = np.hypot((xx - z) / stretch, yy - y)
-    ok = (xx >= 0) & (xx < W)
-    for m, c in ((d <= r, rim if rim is not None else col), (d <= r - (1.4 if rim is not None else 0), col),
-                 ((d <= r * 0.55) & (xx <= z) if lit is not None else d < -1, lit)):
-        if c is not None:
-            m = m & ok
-            img[yy[m] % BODY, xx[m]] = c
+def stroke(img, pts, col, wide, taper=False, off=0.0):
+    """A line through `pts`, thinning toward its ends if `taper`; `off` rows aside."""
+    long = sum(np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+    gone = 0.0
+    for a, b in zip(pts, pts[1:]):
+        d = np.hypot(b[0] - a[0], b[1] - a[1])
+        for t in np.arange(0, 1, 0.7 / max(d, 1)):
+            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + off
+            q = wide / 2 * (np.sin(np.pi * np.clip((gone + d * t) / long, 0.04, 0.96)) ** 0.5 if taper else 1.0)
+            for yy in range(int(round(y - q)), int(round(y + q)) + (0 if q >= 1 else 1)):
+                for xx in range(int(round(x - q)), int(round(x + q)) + (0 if q >= 1 else 1)):
+                    if 0 <= xx < W:
+                        img[yy % BODY, xx] = col
+        gone += d
 
 
-def line(img, pts, col, wide=1):
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
-        for t in np.linspace(0, 1, n * 2):
-            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-            for k in range(wide):
-                if 0 <= int(x) < W:
-                    img[(int(y) + k) % BODY, int(x)] = col
+def knobs(kind):
+    """WhaleModel.KNOBS: [from the snout (pixels), how far round from the back (turns, right above 0), radius (pixels)]."""
+    text = open(os.path.join(ROOT, "src/client/view/models/whale_model.gd")).read()
+    row = re.search(r'const KNOBS := \{(.*?)\n\}', text, re.S).group(1)
+    row = re.search(r'"%s": \[(.*?)\]\],' % kind, row, re.S)
+    return [[float(v) for v in k.split(",")] for k in re.findall(r"\[([-\d., ]+)\]?", row.group(1) + "]")] if row else []
+
+
+def shed(mask, n):
+    """`mask` shrunk by n points."""
+    for _ in range(n):
+        m = mask & np.roll(mask, 1, 0) & np.roll(mask, -1, 0)
+        m[:, 1:] &= mask[:, :-1]
+        m[:, :-1] &= mask[:, 1:]
+        mask = m
+    return mask
+
+
+def barnacles(img, r, cz, cy, n, spread, D, P):
+    for k in range(n):
+        q = r.uniform(3.4, 6.4)
+        z, y = cz + r.normal(0, spread), cy + r.normal(0, spread * 0.8)
+        discs(img, z, y, q, [(1.0, D[0], 0, 1.2), (0.86, P[1], 0, 0), (0.6, P[3], -0.6, -0.9), (0.3, D[1], 0, 0)])
+
+
+def mottled(n, h, w, sx, sy, dark, edge=0.0):
+    """The back's own tones: large patches a tone up and down, and small clusters of points in them."""
+    big, mid, dots = n.many(h, w, sx, sy, 3), n.many(h, w, sx * 5, sy * 4, 2), n.many(h, w, sx * 13, sy * 11, 1)
+    i = np.full((h, w), 2)
+    v = big + (mid - 0.5) * 0.35
+    i[v > 0.62] = 3
+    i[v < 0.36] = 1
+    i[(dots > 0.87) & (i < 4)] += 1
+    i[(dots < 0.1) & (i > 1)] -= 1
+    return np.array([rgb(c) for c in dark])[i]
 
 
 def paint(kind):
@@ -89,105 +124,169 @@ def paint(kind):
     z = np.arange(W)[None, :] / per
     turn = np.arange(BODY)[:, None] / BODY
     low = 1 - abs(turn - 0.5) * 2
-    big = n.many(BODY, W, 9, 6)
-    streak = n.many(BODY, W, 14, 48, 3)
-    fine = n.many(BODY, W, 128, 64, 2)
-    level = np.clip(0.36 + (big - 0.5) * 1.5 + (streak - 0.5) * 0.6 + (fine - 0.5) * 0.25, 0, 1) * 0.8
-    img = toned(level, dark)
-    D = [rgb(c) for c in dark]
-    P = [rgb(c) for c in pale]
-    black = rgb("#0d1118")
+    D, P = [rgb(c) for c in dark], [rgb(c) for c in pale]
+    img = mottled(n, BODY, W, 11, 7, dark)
     if kind == "humpback":
-        border = 0.69 + (n.many(BODY, W, 12, 6) - 0.5) * 0.2 + (n.many(BODY, W, 90, 40, 2) - 0.5) * 0.12
+        border = 0.68 + (n.many(BODY, W, 12, 6) - 0.5) * 0.26 + (n.many(BODY, W, 60, 36, 2) - 0.5) * 0.12
         border = border + 0.14 * np.clip((z - 50) / 8, 0, 1) + 0.5 * np.clip((z - 72) / 8, 0, 1)
         belly = low > border
-        white = toned(np.clip(0.75 + (n.many(BODY, W, 20, 16) - 0.5) * 1.3, 0, 1), pale)
-        img = np.where(belly[..., None], white, img)
-        # The folds of the throat: a dark line, its lit lip beside it, from the chin to the navel.
-        for g in range(31):
-            v = 0.5 + (g - 15) * 0.0176
-            end = 57 - abs(g - 15) * 0.9
-            start = 3 + abs(g - 15) * 0.28
-            wave = n.at(1, W, 40, 1)[0]
-            for x in range(int(start * per), int(end * per)):
-                y = int(v * BODY + (wave[x] - 0.5) * 2.4)
-                on = belly[y % BODY, x]
-                img[y % BODY, x] = P[0] * 0.72 if on else D[0]
-                img[(y + 1) % BODY, x] = P[0] if on else D[0]
-                img[(y - 1) % BODY, x] = P[3] if on else D[3]
-        # The mouth from the snout round to under the eye, and the eye in its folds.
+        spots = n.many(BODY, W, 34, 26, 2)
+        belly &= ~((spots > 0.72) & (low < border + 0.2))
+        img[belly] = P[0]
+        img[shed(belly, 3)] = P[1]
+        img[shed(belly, 8)] = P[2]
+        img[shed(belly, 8) & (n.many(BODY, W, 26, 18, 2) > 0.5)] = P[3]
+        # Pale clouds over its shoulders and down its flanks.
+        cloud = (n.many(BODY, W, 30, 22, 2) > 0.66) & (low > 0.3) & (low < 0.7) & (z > 24) & (z < 84) & ~belly
+        img[cloud] = D[3]
+        img[shed(cloud, 4)] = D[4]
+        # The folds of the throat: a dark groove, a lit lip beneath it, from the chin to the navel.
+        for g in range(23):
+            v = 0.5 + (g - 11) * 0.0245
+            end, start = 57 - abs(g - 11) * 1.3, 3 + abs(g - 11) * 0.4
+            wave = n.at(1, W, 26, 1)[0]
+            # (Beside the jaw they begin behind the eye.)
+            a, b = int((start if abs(g - 11) < 7 else 25 + abs(g - 11) * 0.5) * per), int(end * per)
+            for x in range(a, b):
+                y = int(v * BODY + (wave[x] - 0.5) * 7)
+                deep = 2 if min(x - a, b - x) > 26 else 1
+                for k in range(-deep, deep + 1):
+                    on = belly[(y + k) % BODY, x]
+                    img[(y + k) % BODY, x] = (P[0] if abs(k) == deep else D[4]) if on else (D[1] if abs(k) == deep else D[0])
+                for k in (deep + 1, deep + 2):
+                    if not belly[(y + k) % BODY, x]:
+                        img[(y + k) % BODY, x] = D[3]
         for s in (1, -1):
             f = lambda v: (v * s) % 1.0 * BODY
-            way = [(per * a, f(b)) for a, b in ((0.5, 0.27), (5, 0.275), (10, 0.27), (15, 0.262), (18, 0.268), (20.5, 0.3), (22, 0.33))]
-            line(img, way, black, 3)
-            line(img, [(x, y + 3 * s) for x, y in way], D[4], 1)
-            disc(img, 21.6 * per, f(0.262), 9, D[1], D[4], None, 1.5)
-            disc(img, 21.6 * per, f(0.262), 6, black, D[0], None, 1.4)
-            disc(img, 21.2 * per, f(0.257), 1.6, P[3])
-            # Knobs along both jaws, each with a hair's dot.
-            for a in range(9):
-                for v, off in ((0.215, 0), (0.315, 1.1)):
-                    disc(img, (2.6 + a * 2.0 + off) * per + r.uniform(-4, 4), f(v + r.uniform(-0.012, 0.012)), r.uniform(5, 7.5), D[3], D[0], D[5])
-            line(img, [(19.5 * per, f(0.012)), (22.5 * per, f(0.026))], black, 5)
-            line(img, [(19.5 * per, f(0.03)), (22.5 * per, f(0.044))], D[4], 2)
-        for a in range(8):
-            disc(img, (2.4 + a * 2.1) * per, r.uniform(-3, 3), r.uniform(5, 7), D[3], D[0], D[5])
-        for c in range(9):
-            cz, cv = (r.uniform(1, 9), r.uniform(0.36, 0.64)) if c < 5 else (r.uniform(12, 70), r.uniform(0.1, 0.4) * (1 if c % 2 else -1))
-            for k in range(14):
-                disc(img, cz * per + r.normal(0, 13), cv * BODY + r.normal(0, 9), r.uniform(2.2, 4), P[2], D[0], P[3])
+            # The mouth from the snout round to under the eye.
+            way = [(per * a, (0.5 - (0.5 - b)) * s * BODY) for a, b in ((0.5, 0.27), (5, 0.275), (10, 0.27), (15, 0.262), (18, 0.268), (20.5, 0.3), (22, 0.33))]
+            stroke(img, way, D[4], 4, off=6 * s)
+            stroke(img, way, D[0], 7)
+            stroke(img, way, D[3], 3, off=-5 * s)
+            # The eye in its folds.
+            ez, ey = 21.6 * per, f(0.258)
+            discs(img, ez, ey, 21, [(1.0, D[1], 0, 0), (0.86, D[4], 0, 0), (0.7, D[2], 0, 0), (0.52, rgb("#07090f"), 0, 0)], 1.35)
+            discs(img, ez - 5, ey - 4 * s, 3.4, [(1.0, P[3], 0, 0)])
+            stroke(img, [(ez - 30, ey - 15 * s), (ez, ey - 21 * s), (ez + 32, ey - 12 * s)], D[0], 4, True)
+            stroke(img, [(ez - 24, ey + 21 * s), (ez + 4, ey + 25 * s), (ez + 34, ey + 14 * s)], D[1], 3, True)
+            # The two blowholes behind their guard.
+            stroke(img, [(17.6 * per, f(0.008)), (20.0 * per, f(0.013)), (22.8 * per, f(0.030))], D[4], 17, True)
+            stroke(img, [(18.2 * per, f(0.012)), (20.3 * per, f(0.017)), (22.4 * per, f(0.029))], rgb("#07090f"), 8, True)
+        stroke(img, [(3 * per, 0), (16.5 * per, 0)], D[3], 5, True)
+        # Short creases down its flanks, a dark line with a lit lip, and freckles of old bites.
+        field = n.many(BODY, W, 7, 13, 2) * 8
+        here = (z > 26) & (z < 94) & ~belly & (n.many(BODY, W, 26, 22, 2) > 0.56)
+        edge = field - np.floor(field)
+        slope = np.abs(np.roll(field, -1, 0) - field) + np.abs(np.roll(field, -1, 1) - field) + 1e-6
+        # (Only what runs along the body: no rings.)
+        here &= np.abs(np.roll(field, -4, 0) - np.roll(field, 4, 0)) > 2.2 * np.abs(np.roll(field, -4, 1) - np.roll(field, 4, 1))
+        img[here & (edge / slope < 4.6)] = D[3]
+        img[here & (edge / slope < 2.6)] = D[1]
+        for k in range(130):
+            a, b, q = r.uniform(24, 96) * per, r.uniform(-0.34, 0.34) * BODY, r.uniform(1.6, 3.4)
+            discs(img, a, b, q, [(1.0, D[4 if k % 3 else 0], 0, 0)])
+        # The knuckles along the stock of its tail (WhaleModel.relief).
+        for k in range(7):
+            discs(img, (72.6 + k * 3.2) * per, 0, 13, [(1.0, D[1], 5, 0), (0.86, D[3], 0, 0), (0.5, D[4], -3, 0)], 1.1)
+        for cz, cv, c in ((2.6, 0.44, 13), (3.0, 0.57, 11), (6.0, 0.36, 9), (13.0, 0.33, 8), (11.0, 0.68, 9), (33, 0.2, 9), (41, 0.83, 10), (58, 0.27, 7), (64, 0.75, 8), (88, 0.12, 9)):
+            barnacles(img, r, cz * per, cv * BODY, c, 15, D, P)
     else:
-        # Wrinkled like a dried plum behind the head.
-        fold = np.sin((z * 2.4 + (n.many(BODY, W, 26, 14) - 0.5) * 16) * 2) * 0.5 + 0.5
-        on = np.clip((z - 34) / 5, 0, 1) * np.clip((104 - z) / 6, 0, 1) * (n.many(BODY, W, 30, 20, 2) > 0.36)
-        level = np.clip(level + (fold - 0.55) * 0.75 * on, 0, 1)
-        img = toned(level, dark)
-        lip = (abs(turn - 0.5) < 0.17) & (abs(turn - 0.5) > 0.135 - (n.at(BODY, W, 40, 20) - 0.5) * 0.04) & (z > 3) & (z < 33)
-        img[lip] = toned(np.clip(n.many(BODY, W, 40, 20) + 0.3, 0, 1), pale)[lip]
-        patch = (low > 0.8 + (n.many(BODY, W, 24, 12) - 0.5) * 0.6) & (z > 58) & (z < 84)
-        img[patch] = toned(np.clip(n.many(BODY, W, 60, 30), 0, 1), pale[:3])[patch]
+        # Wrinkled like a dried plum behind the head: short folds along it, each a dark crease with a lit lip.
+        field = n.many(BODY, W, 8, 15, 2) * 9
+        here = (z > 33 + (n.at(BODY, W, 30, 14) - 0.5) * 5) & (z < 104) & (n.many(BODY, W, 34, 26, 2) > 0.45)
+        edge = field - np.floor(field)
+        slope = np.abs(np.roll(field, -1, 0) - field) + np.abs(np.roll(field, -1, 1) - field) + 1e-6
+        # (Only what runs along the body: no rings.)
+        here &= np.abs(np.roll(field, -4, 0) - np.roll(field, 4, 0)) > 2.2 * np.abs(np.roll(field, -4, 1) - np.roll(field, 4, 1))
+        img[here & (edge / slope < 7.0)] = D[4]
+        img[here & (edge / slope < 3.6)] = D[1]
+        wave = n.at(BODY, W, 40, 20)
+        lip = (abs(turn - 0.5) < 0.17) & (abs(turn - 0.5) > 0.132 - (wave - 0.5) * 0.05) & (z > 3) & (z < 32 + (wave - 0.5) * 6)
+        img[lip] = P[1]
+        img[shed(lip, 4)] = P[2]
+        img[shed(lip, 9)] = P[3]
+        patch = (low > 0.78 + (n.many(BODY, W, 24, 12) - 0.5) * 0.7) & (z > 58 + (wave - 0.5) * 9) & (z < 84 + (wave - 0.5) * 12)
+        img[patch] = P[0]
+        img[shed(patch, 5)] = P[1]
         for s in (1, -1):
             f = lambda v: (v * s) % 1.0 * BODY
-            disc(img, 35.6 * per, f(0.31), 8, D[1], D[4], None, 1.5)
-            disc(img, 35.6 * per, f(0.31), 5, black, D[0], None, 1.3)
-            disc(img, 35.2 * per, f(0.305), 1.4, P[3])
-            line(img, [(3 * per, f(0.365)), (20 * per, f(0.372)), (32 * per, f(0.352))], black, 3)
+            ez, ey = 35.6 * per, f(0.305)
+            discs(img, ez, ey, 19, [(1.0, D[1], 0, 0), (0.85, D[4], 0, 0), (0.7, D[2], 0, 0), (0.5, rgb("#07080c"), 0, 0)], 1.35)
+            discs(img, ez - 4, ey - 4 * s, 3.2, [(1.0, P[3], 0, 0)])
+            stroke(img, [(ez - 28, ey - 14 * s), (ez, ey - 20 * s), (ez + 30, ey - 11 * s)], D[0], 4, True)
+            way = [(3 * per, 0.365 * s * BODY), (20 * per, 0.372 * s * BODY), (32 * per, 0.352 * s * BODY)]
+            stroke(img, way, D[0], 8)
+            # Its teeth show in the slit.
+            for k in range(20):
+                discs(img, (4.5 + k * 1.3) * per, f(0.368), 3, [(1.0, P[3], 0, 0)])
         # Its one blowhole is on the left of the brow.
-        line(img, [(2 * per, 0.955 * BODY), (5 * per, 0.94 * BODY)], black, 6)
+        blow = [(1.6 * per, 0.957 * BODY), (3.4 * per, 0.95 * BODY), (5.4 * per, 0.938 * BODY)]
+        stroke(img, blow, D[4], 24, True)
+        stroke(img, blow, rgb("#07080c"), 11, True)
         # Rings of the squids' suckers and long scratches on the head.
-        for k in range(26):
-            a, b, q = r.uniform(1, 30), r.uniform(-0.3, 0.3) * BODY, r.uniform(4, 8)
-            for t in np.linspace(0, 6.3, 60):
-                x, y = int(a * per + np.cos(t) * q), int(b + np.sin(t) * q)
-                if x >= 0 and r.random() < 0.8:
-                    img[y % BODY, x] = D[5]
-    # Old scars.
-    for k in range(34 if kind == "sperm" else 20):
-        a, b = r.uniform(4, 92) * per, r.uniform(-0.32, 0.32) * BODY
-        l, w = r.uniform(20, 110), r.uniform(-0.7, 0.7)
-        line(img, [(a, b), (a + l * 0.5, b + l * w * 0.4), (a + l, b + l * w)], D[5] if k % 3 else P[1], 1 + (k % 4 == 0))
+        for k in range(15):
+            a, b, q = r.uniform(2, 27) * per, r.uniform(-0.3, 0.3) * BODY, r.uniform(6, 13)
+            under = img.copy()
+            discs(img, a, b, q, [(1.0, D[4], 0, 0)])
+            yy, xx = np.mgrid[int(b - q - 1):int(b + q + 2), int(a - q - 1):int(a + q + 2)]
+            m = (np.hypot(xx - a, yy - b) <= q - 3) & (xx >= 0) & (xx < W)
+            img[yy[m] % BODY, xx[m]] = under[yy[m] % BODY, xx[m]]
+        for k in range(9):
+            discs(img, (83.5 + k * 2.5) * per, 0, 14, [(1.0, D[1], 5, 0), (0.86, D[3], 0, 0), (0.5, D[4], -3, 0)], 1.0)
+    for a, v, q in knobs(kind):
+        x, y, q = a * per, v * BODY, q * 11
+        discs(img, x, y, q * 1.45, [(1.0, D[1], 0, 0)])
+        discs(img, x, y, q * 1.1, [(1.0, D[3], 0, 0), (0.72, D[4], -1, -1), (0.32, D[5], -2, -2)])
+    # Old scars, and the rakes of teeth, four side by side.
+    for k in range(22 if kind == "sperm" else 11):
+        a, b = r.uniform(36 if kind == "sperm" else 26, 88) * per, r.uniform(-0.27, 0.27) * BODY
+        l, w = r.uniform(30, 130), r.uniform(-0.6, 0.6)
+        stroke(img, [(a, b), (a + l * 0.5, b + l * w * 0.35), (a + l, b + l * w)], D[5] if k % 4 == 0 else D[4], r.uniform(3, 6), True)
+    for k in range(4):
+        a, b, w = r.uniform(40, 84) * per, r.uniform(0.07, 0.24) * BODY * (1 if k % 2 else -1), r.uniform(-0.5, 0.5)
+        for j in range(4):
+            stroke(img, [(a + j * 4, b + j * 9), (a + 40 + j * 4, b + j * 9 + 40 * w)], D[4], 3.4, True)
 
-    def strip(kind_of):
-        a = np.arange(W)[None, :] / (W - 1)
-        b = np.arange(STRIP)[:, None] / (STRIP - 1)
-        cloud, spots = n.many(STRIP, W, 14, 3), n.many(STRIP, W, 70, 9, 2)
-        dusk = toned(np.clip(0.3 + (cloud - 0.5) * 1.2 + (spots - 0.5) * 0.5, 0, 0.9), dark)
-        light = toned(np.clip(0.8 + (cloud - 0.5) * 1.3, 0, 1), pale)
+    def strip(what):
+        a = np.arange(SW)[None, :] / (SW - 1)
+        b = np.arange(SH)[:, None] / (SH - 1)
+        cloud, spots = n.many(SH, SW, 9, 4, 3), n.many(SH, SW, 40, 14, 2)
+        dusk = mottled(n, SH, SW, 6, 3, dark)
         if kind == "sperm":
+            for g in range(5):
+                m = abs(b - 0.2 - g * 0.16 - (cloud - 0.5) * 0.1) < 0.012
+                dusk[m & (a > 0.1) & (a < 0.86)] = D[1]
             return dusk
-        ragged = (cloud - 0.5) * 0.5 + (spots - 0.5) * 0.3
-        if kind_of == "flipper_up":
-            m = (a + ragged < 0.3) | (spots > 0.76)
-        elif kind_of == "flipper_low":
-            m = (spots > 0.82) | (b > 0.95)
-        elif kind_of == "fluke_up":
-            m = np.ones((STRIP, W), bool)
+        ragged = (cloud - 0.5) * 0.7 + (spots - 0.5) * 0.3
+        if what == "flipper_up":
+            m = (a + ragged < 0.26) | (spots > 0.74) | ((b > 0.9 + ragged * 0.2) & (a < 0.7))
+        elif what == "flipper_low":
+            m = (spots > 0.8) | (b > 0.96)
+        elif what == "fluke_up":
+            return dusk
         else:
-            m = (b > 0.86 + ragged * 0.3) | (b < 0.08) | (a + ragged * 0.4 < 0.13) | (a > 0.94) | (spots > 0.78)
-        return np.where(m[..., None], dusk, light)
+            m = (b > 0.84 + ragged * 0.3) | (b < 0.07) | (a + ragged * 0.4 < 0.13) | (a > 0.94) | (spots > 0.76)
+        light = np.where((n.many(SH, SW, 14, 6, 2) > 0.56)[..., None], P[2], P[3])
+        out = np.where(m[..., None], dusk, light)
+        rim = ~m & ~shed(~m, 3)
+        out[rim] = P[1]
+        # The bones show through as faint long shadows.
+        if "flipper" in what:
+            for g in (0.3, 0.5, 0.7):
+                line = (abs(b - g - np.sin(a * 5) * 0.03) < 0.014) & (a > 0.3) & (a < 0.9) & ~m
+                out[line] = P[1]
+        return out
 
-    img = np.concatenate([img] + [strip(k) for k in ("flipper_up", "flipper_low", "fluke_up", "fluke_low")])
-    Image.fromarray(img.clip(0, 255).astype(np.uint8)).quantize(64, dither=Image.Dither.NONE).save(os.path.join(OUT, f"whale_{kind}.png"), optimize=True)
+    pics = [strip(k) for k in ("flipper_up", "flipper_low", "fluke_up", "fluke_low")]
+    if kind == "humpback":
+        for p, cz, cy, c in ((pics[0], 480, 24, 9), (pics[1], 470, 22, 8), (pics[3], 490, 40, 7), (pics[2], 485, 40, 6)):
+            for k in range(c):
+                x, y, q = int(cz + r.normal(0, 13)), int(cy + r.normal(0, 8)), int(r.integers(3, 6))
+                yy, xx = np.mgrid[max(y - q, 0):min(y + q, SH), max(x - q, 0):min(x + q, SW)]
+                h = np.hypot(yy - y, xx - x)
+                p[yy, xx] = np.where((h < q * 0.35)[..., None], D[1], np.where((h < q * 0.75)[..., None], P[2], np.where((h < q)[..., None], D[1], p[yy, xx])))
+    img = np.concatenate([img, np.concatenate(pics[:2], 1), np.concatenate(pics[2:], 1)])
+    Image.fromarray(img.clip(0, 255).astype(np.uint8)).quantize(16, dither=Image.Dither.NONE).save(os.path.join(OUT, f"whale_{kind}.png"), optimize=True)
 
 
 for kind in KINDS:
