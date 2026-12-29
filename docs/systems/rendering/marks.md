@@ -81,6 +81,16 @@ the wind cut (`snow_ridges`). In clear sun snow is nearly white, so its marks ar
 stone; `metal` (blocks of silver, gold and platinum) is plates each of its own tone, some dented or scratched, tarnished in patches.
 A wall of logs gives each log a tone of its own.
 
+**Courses over the edges** (`bond` in `world.gdshader`, the user's ask 2026-12-29). A brick at an edge of a block is one brick seen
+from both sides:
+- Along an open edge of a top lies the first course of the wall under it, folded over: the same texels of the sides' tile, so the
+  joints meet and none runs along the edge itself. At a corner the course to the north or the south goes through. In a wall a cell
+  thick both its courses lie so, joint to joint. Farther in the top keeps its own tile.
+- Walls to the east and the west go half a brick on, so a whole brick of one side shows its end round the corner.
+- `wear: block` (cut basalt) is stone in blocks a cell large each way: its tops are those blocks seen from above, every other
+  level half a block on.
+- Not for metal, a tree's logs, roads (they have a `priority`) and slopes, which are laid in their own plane (`plane_uv`).
+
 **Things set down** (chests, tables, fences: whatever has a `prop`)
 - Each has a tone of its own, by the place it stands at, and each of its boards another, with knots, cracks and scratches on some
   (`board_look`). They are laid on the voxels, whichever way the thing is turned.

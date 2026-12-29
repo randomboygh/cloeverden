@@ -1818,8 +1818,8 @@ void fragment() {
 		int drawn = mat * 3 + side;
 		if (wear != 0 && wear != WEAR_METAL && !slanted && !cap && (look & (TRUNK | PRIORITY_MASK)) == 0) {
 			bond(tm, drawn, edges, wear == WEAR_BLOCK, abs(world_normal.x) > 0.5, int(floor(world_pos.y * TEXELS + 0.5)));
-			wear = wear == WEAR_BLOCK ? WEAR_STONE : wear;
 		}
+		wear = wear == WEAR_BLOCK ? WEAR_STONE : wear;
 		col = tile_texel(drawn, tm);
 		tex_lum = dot(col, vec3(1.0 / 3.0));
 		// (Nothing over the turf hanging down a wall.)
