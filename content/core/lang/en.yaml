@@ -1667,6 +1667,8 @@
 "[field.materials.wavy.about]": "Its edge with other ground winds in long waves (a path)"
 "[field.materials.molten]": "Molten"
 "[field.materials.molten.about]": "Drawn as flowing molten rock: crust plates drift on it, bright waves run over it, bubbles burst (lava)"
+"[field.materials.draws]": "Drawn on"
+"[field.materials.draws.about]": "Chalk, charcoal and ochre draw on its walls and tops"
 "[field.materials.wear]": "Wear"
 "[field.materials.wear.about]": "A laid pattern (boards, tiles, setts, bricks, whitewash, metal plates): its tiles are not mirrored and marks of wear lie over them, by kind"
 "[field.materials.marks]": "Marks"
@@ -2191,6 +2193,12 @@
 "[field.items.note_highest.about]": "The highest key played live, in semitones over C4 (the piano scrolls up to it)"
 "[field.items.play_anim]": "Play animation"
 "[field.items.play_anim.about]": "The figure's animation while it plays the instrument"
+"[field.items.ink]": "Ink"
+"[field.items.ink.about]": "Draws on walls and floors: 1 white, 2 black, 3 red; 0 does not draw"
+"[field.items.ink_points]": "Points in a piece"
+"[field.items.ink_points.about]": "How many points of a drawing use one piece up"
+"[field.items.ink_tones]": "Ink tones"
+"[field.items.ink_tones.about]": "The colours of its points on a wall, a grain of each by chance"
 "[field.items.light]": "Light"
 "[field.items.light.about]": "How far its light reaches"
 "[field.items.cold_light]": "Cold light"
@@ -7965,3 +7973,18 @@
 
 # src/client/start.gd
 "[loading_the_game]": "Loading the game"
+
+# src/shared/game/placed/drawings.gd
+"[draw_not_here]": "Chalk and charcoal do not hold here"
+"[draw_too_little]": "Not enough for this drawing: %s"
+"[draw_too_many]": "There are too many drawings here: rub something out first"
+
+# src/client/ui/things/sketch_desk.gd
+"[sketch_canvas]": "Canvas"
+"[sketch_width]": "Blocks across"
+"[sketch_height]": "Blocks up"
+"[sketch_move]": "Move along the surface"
+"[sketch_draw]": "Draw"
+"[sketch_wipe]": "Rub out"
+"[draw_failed]": "It could not be drawn, try again"
+"[draw_not_your_land]": "Whoever builds on this land may draw here"

@@ -318,6 +318,7 @@ func _show_body() -> void:
 	_set_off()
 	player.asleep = character.vitals.asleep and not character.is_dead()
 	player.dead = character.is_dead()
+	player.visible = not hud.sketch_on()
 	player.bed_head = Placed.head_of(placed.bed_under(player.position)) if player.asleep else Vector2i.ZERO
 	player.sheltered = player.asleep and not placed.shelter_at(player.position).is_empty()
 	player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
@@ -341,7 +342,7 @@ func _step_player(delta: float, t: int) -> int:
 	# The player stands still behind the main menu, lies dead behind the death screen,
 	# asleep behind the sleep screen and in the photo mode.
 	var playing: bool = (menu == null or not menu.is_open) and not character.is_dead() and not character.vitals.asleep \
-		and not hud.photo_on()
+		and not hud.photo_on() and not hud.sketch_on()
 	var jump := _drive_body(delta, playing)
 	_show_body()
 	if character.vessel != 0 and character.seat == 1 and boats.vessels.has(character.vessel):

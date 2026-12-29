@@ -4,6 +4,7 @@
   # Its id in saves from before the mods were split (2026-10).
   was: [tools:planks]
   title: "[materials.materials.planks]"
+  draws: true
   hotbar: 3
   item: planks
   dig: axe
@@ -19,6 +20,7 @@
 - id: boardwalk
   wear: wood
   title: "[materials.materials.boardwalk]"
+  draws: true
   slope: true
   corners: soft
   priority: 8

@@ -1014,6 +1014,23 @@ func _test_requests_table() -> void:
 		and a.inventory.count("plants:ivy") == 1, "one near is cut, once")
 	a.take_input(_input(a.position, a.feet(), held_before))
 	_check(req.PACED.has(Protocol.IVY_CUT), "cutting ivy takes the hands' time")
+	# Drawing on a wall (Protocol.SKETCH): a way, cells and their points, in reach, with the ink in the bag.
+	w.set_cell(5, 3, 8, Mat.STONE)
+	var wall := Vector3i(5, 3, 8)
+	var dots := PackedByteArray()
+	dots.resize(16)
+	dots.fill(0x55)
+	_check(req._rule(Protocol.SKETCH, [2, [wall]]) == null and req._rule(Protocol.SKETCH, ["x", [wall], dots]) == null
+		and req._rule(Protocol.SKETCH, [2, wall, dots]) == null and req._rule(Protocol.SKETCH, [2, [wall], [1]]) == null, "no drawing at all is refused")
+	_check(req._rule(Protocol.SKETCH, [2, ["x"], dots]) == false and req._rule(Protocol.SKETCH, [-1, [wall], dots]) == false
+		and req._rule(Protocol.SKETCH, [2, [wall], dots.slice(1)]) == false and req._rule(Protocol.SKETCH, [2, [Vector3i(1 << 30, -5, 1 << 30)], dots]) == false
+		and req._rule(Protocol.SKETCH, [2, range(500).map(func(i: int) -> Vector3i: return Vector3i(i, 3, 8)), dots]) == false, "nor cells that are none, too many or too few points")
+	_check(req._rule(Protocol.SKETCH, [2, [wall], dots]) == false, "nothing is drawn without chalk")
+	a.inventory.add("materials:chalk", 1)
+	_check(req._rule(Protocol.SKETCH, [2, [Vector3i(28, 3, 8)], dots]) == false and req._rule(Protocol.SKETCH, [2, [wall], dots]) == true
+		and req.session.drawings.count == 1, "nor out of reach; near it is")
+	a.inventory.remove("materials:chalk", 1)
+	_check(req.PACED.has(Protocol.SKETCH), "drawing takes the hands' time")
 	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
 	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))
 	a.inventory.add("animals:ladybird", 1)
