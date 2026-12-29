@@ -141,6 +141,21 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
+    // The echo of each cave's bus can be made of what the build was given (tools/web_echo.js), and rings on after a click.
+    const echoes = await page.evaluate(async () => {
+      const heard = [];
+      for (const bus of Object.keys(window.cloeverden_echo.buses)) {
+        const ctx = new OfflineAudioContext(1, 22050, 44100), click = ctx.createBufferSource(), from = ctx.createGain(), to = ctx.createGain();
+        click.buffer = ctx.createBuffer(1, 1, 44100);
+        click.buffer.getChannelData(0)[0] = 1;
+        click.connect(from).connect(to).connect(ctx.destination);
+        window.cloeverden_echo.join(ctx, bus, from, to);
+        click.start();
+        heard.push((await ctx.startRendering()).getChannelData(0).slice(4410).some((v) => Math.abs(v) > 0.001));
+      }
+      return heard;
+    });
+    if (echoes.length !== 2 || echoes.includes(false)) errors.push(`${name}: the echo of caves: ${JSON.stringify(echoes)}`);
     // The others were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
     const ahead = await page.evaluate(() => {
       const all = window.cloeverden_ahead;
@@ -150,9 +165,12 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
     // The second start needs those of the first, the first one those that came with the build (tools/first_programs.mjs), and
     // the page began them by itself; what stands round the player may bring a few.
     if (!(ahead && ahead.shipped === !last && ahead.kept >= 20 && ahead.kept - ahead.used <= 3 && ahead.others <= 3 && ahead.used >= ahead.asked)) errors.push(`${name}: the ${last ? "last start's" : "build's"} shaders: ${JSON.stringify(ahead)}`);
-    // The first start has the engine's wasm over the network, the second one from the page's own store (tools/web_cache.py).
+    // The first start has the engine's wasm and the game's pack over the network, the second one both from the page's own
+    // store (tools/web_cache.py).
     const engine = await page.evaluate(() => (window.cloeverden_start.wasm ? 'memory' : 'the network'));
     if (engine !== (last ? 'memory' : 'the network')) errors.push(`${name}: the engine's wasm came from ${engine}`);
+    const pack = await page.evaluate(() => (window.cloeverden_start.pck ? 'memory' : 'the network'));
+    if (pack !== (last ? 'memory' : 'the network')) errors.push(`${name}: the game's pack came from ${pack}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a

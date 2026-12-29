@@ -136,7 +136,7 @@ by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.g
 ## Performance of a feature
 
 A feature that draws something or runs every frame (a thing set down, an effect, a creature, a sky, a sound loop)
-puts its thing into the benchmark's novelties (`content/core/bench_world.yaml` `novelties`; a case in
+puts its thing into the benchmark's novelties (`content/core/bench_world.yaml` `novelties`; a part of a lot in
 `BenchPlans.NOVELTIES`/`NOVELTIES_NIGHT` where neither their day nor their night shows it; `docs/systems/logs.md`
 «Benchmark»). Locally `godot --headless --path . --script res://tools/perf_probe.gd` gives the numbers the PR's `perf`
 job sets against main (`python3 tools/perf_compare.py <godot> . <main tree>`); the job `phone` plays the web build in a

@@ -105,6 +105,7 @@ const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
 const Duel := preload("res://src/client/game/duel.gd")
+const Thanks := preload("res://src/client/game/thanks.gd")
 const Carry := preload("res://src/client/game/carry.gd")
 const Horseback := preload("res://src/client/game/horseback.gd")
 const Carts := preload("res://src/client/game/carts.gd")
@@ -215,6 +216,8 @@ var trade: Trade
 var duel: Duel
 ## Who carries the player on their back and whom the player carries (Protocol.CARRY).
 var carry: Carry
+## The thanks for what players built (Protocol.THANKS).
+var thanks: Thanks
 ## The horses under their riders, and the gallop of the player's own (Protocol.RIDE).
 var horseback: Horseback
 var carts: Carts

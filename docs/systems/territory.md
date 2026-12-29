@@ -19,6 +19,7 @@ only the page the change reaches.
 |---|---|
 | Teams, hiding a player, carrying one on the back, the boundary post and plots. | [territory/teams-land.md](territory/teams-land.md) |
 | Rights, protection, the post, colour, the tab, the map. | [territory/rights.md](territory/rights.md) |
+| Thanks to another player for what they built. | [territory/thanks.md](territory/thanks.md) |
 | Respawn at the team's campfires, PvP, the peaceful circle round the start, duels, the host's journal of who killed whom, the decay of abandoned land, the home guarded longer. | [territory/respawn-pvp.md](territory/respawn-pvp.md) |
 
 **Tests**: `tests/unit/hands/decay_test.gd` (the paces of the materials, the ground and the generator's cells

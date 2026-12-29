@@ -108,10 +108,11 @@ static func _camp(name: String, more: Dictionary, also := {}) -> Dictionary:
 	return {"of": KIND, "group": "camp", "name": name, "place": CAMP}.merged(more).merged(also)
 
 
-## Whether case `c` goes without a part of the picture, or with the picture's settings changed, by turns: set against its own
-## frames with the part shown and the settings as they are.
+## Whether case `c` of any run goes without a part of the picture, or with a larger pixel, by turns: set against its own frames
+## with the part shown and the settings as they are. Not one whose settings want shaders or land of their own (`at_once`).
 static func by_turns(c: Dictionary) -> bool:
-	return c.has("hide") or c.has("leave_out") or c.has("values") or c.has("one_shadow")
+	return c.has("hide") or c.has("leave_out") or c.has("one_shadow") \
+		or c.has("values") and c.values.keys() == ["pixel_scale"] and not c.get("at_once", false)
 
 
 ## How many turns case `c` goes by.

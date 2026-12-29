@@ -13,7 +13,7 @@ extends RefCounted
 const Clock := preload("res://src/shared/game/nature/clock.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
-const Mat := preload("res://src/shared/content/materials.gd")
+const CaveEcho := preload("res://src/client/audio/cave_echo.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 
@@ -197,7 +197,7 @@ func _occasion(delta: float) -> String:
 	var bow := _rainbow_level() >= RAINBOW_LEVEL
 	var new_rainbow := bow and not _rainbow_seen
 	_rainbow_seen = bow
-	_rain_in = _rain_in + delta if indoor and clock.rain >= RAIN_LEVEL and not _in_cave() else 0.0
+	_rain_in = _rain_in + delta if indoor and clock.rain >= RAIN_LEVEL and not CaveEcho.in_cave(game) else 0.0
 	_friends = _friends + delta if _friend_near(FRIEND_NEAR) else 0.0
 	_fishing = _fishing + delta if game.character != null and game.character.line_cast() else 0.0
 	_skating = _skating + delta if _skates() else 0.0
@@ -211,7 +211,7 @@ func _occasion(delta: float) -> String:
 		return "fire"
 	if _aurora >= AURORA_TIME and _due("aurora"):
 		return "aurora"
-	if _in_cave() and _due("cave"):
+	if CaveEcho.in_cave(game) and _due("cave"):
 		return "cave"
 	if _afloat >= BOAT_TIME and _due("boat"):
 		return "boat"
@@ -267,7 +267,7 @@ func _lasts(id: String) -> bool:
 		"fire":
 			return _fire_near(FIRE_NEAR * 2.0)
 		"cave":
-			return _in_cave()
+			return CaveEcho.in_cave(game)
 		"boat":
 			return game.player.riding != ""
 		"sleep":
@@ -383,20 +383,6 @@ func _at_home() -> bool:
 		return false
 	var claim: Dictionary = land.here()
 	return not claim.is_empty() and land.own(claim)
-
-
-## The player is in a cave: the first roof over their head is natural ground.
-func _in_cave() -> bool:
-	if not game.chunks.indoor:
-		return false
-	var world = game.world
-	var p: Vector3 = game.player.position
-	var x := floori(p.x / WorldData.CELL)
-	var z := floori(p.z / WorldData.CELL)
-	for y in range(game.player.level() + 2, world.size_y):
-		if Mat.is_roof(world.get_cell(x, y, z)):
-			return world.is_natural(x, y, z)
-	return false
 
 
 ## The player stands on a summit: high over the sea, the land round them well below.

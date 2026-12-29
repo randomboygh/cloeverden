@@ -144,6 +144,8 @@ them beside the build (first_programs.mjs). `?nostub` in the address turns
 all of it off, `?noahead` all but the first.
 """
 
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -209,6 +211,39 @@ SHARED = "getAudioBuffer(){return this._audioBuffer}"
 SOURCE = "this._source.buffer=this.getSample().getAudioBuffer();"
 LOOPED = SOURCE + 'this._source.loop=this.getSample().loopMode==="forward";'
 
+
+# A bus is silent about its effects in a browser: the engine's own mix has none of the samples. The first sound that goes
+# through a bus with an echo (default_bus_layout.tres) has it made of the browser's nodes (web_echo.js).
+BUS_IN = "getInputNode(){return this._gainNode}"
+BUS_ECHO = ("getInputNode(){if(!this._echoed){this._echoed=true;window.cloeverden_echo.join(GodotAudio.ctx,this.getId(),"
+    "this._gainNode,this._soloNode)}return this._gainNode}")
+LAYOUT = Path(__file__).parent.parent / "default_bus_layout.tres"
+
+# The values of the effects in the engine, which leaves out of the file those that are the same whenever it writes it anew
+# (an import does, and so the export's own): audio_effect_delay.h, audio_effect_reverb.h.
+DEFAULTS = {
+    "AudioEffectDelay": {"feedback_active": False, "feedback_delay_ms": 340.0, "feedback_level_db": -6.0, "feedback_lowpass": 16000.0},
+    "AudioEffectReverb": {"predelay_msec": 150.0, "predelay_feedback": 0.4, "room_size": 0.8, "damping": 0.5, "hipass": 0.0, "wet": 0.5},
+}
+
+
+def echoes(layout: str) -> dict:
+    """The effects of each bus that has any, by its number: {5: {"delay": {...}, "reverb": {...}}}."""
+    effects = {}
+    for kind, name, body in re.findall(r'\[sub_resource type="(\w+)" id="(\w+)"\]\n(.*?)(?=\n\[)', layout, re.S):
+        if kind not in DEFAULTS:
+            sys.exit("%s: web_echo.js knows no %s" % (LAYOUT, kind))
+        values = {key: json.loads(value) for key, value in re.findall(r"^(\w+) = (.+)$", body, re.M)}
+        effects[name] = ("delay" if kind == "AudioEffectDelay" else "reverb", {**DEFAULTS[kind], **values})
+    buses = {}
+    for bus, name in re.findall(r'^bus/(\d+)/effect/\d+/effect = SubResource\("(\w+)"\)$', layout, re.M):
+        kind, values = effects[name]
+        buses.setdefault(int(bus), {})[kind] = values
+    return buses
+
+
+ECHO = "<script>%s\nwindow.cloeverden_echo.buses=%s;</script>\n" % (Path(__file__).with_name("web_echo.js").read_text(),
+    json.dumps(echoes(LAYOUT.read_text())))
 
 # The time written as a BigInt, and as two unsigned 32-bit halves (nanoseconds stay below
 # 2^53, so the division is exact enough).
@@ -516,6 +551,7 @@ def main() -> None:
     patch(out / "index.js", MIX_SENT, MIX_HANDED, "the engine's mix sent without the rest of its buffer")
     patch(out / "index.js", COPY, SHARED, "a sample's buffer shared by its source nodes, not copied at every play")
     patch(out / "index.js", SOURCE, LOOPED, "looping sounds loop in Web Audio", 2)
+    patch(out / "index.js", BUS_IN, BUS_ECHO, "the buses of caves echo")
     patch(out / "index.js", CLOCK, CLOCK_HALVES, "the time written without a BigInt")
     patch(out / "index.js", FEATURE, FEATURE_KEPT, "the names of the browser's features kept, not read into a string each call")
     patch(out / "index.js", VOLUMES, VOLUMES_KEPT, "the names of the voices whose volumes change kept")
@@ -529,7 +565,7 @@ def main() -> None:
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
-    patch(out / "index.html", HEAD, PROGRAMS + AWAKE + HEAD, "files not saved yet kept as the page goes, which shader programs the browser builds and when, the page keeps the screen on")
+    patch(out / "index.html", HEAD, PROGRAMS + ECHO + AWAKE + HEAD, "the echo of caves, files not saved yet kept as the page goes, which shader programs the browser builds and when, the page keeps the screen on")
     patch(out / "index.js", UNIFORM, UNIFORM_LATE, "the uniforms of a program put off numbered by the page")
     patch(out / "index.js", SET, SET_LATE, "a value set of a program put off kept")
     patch(out / "index.js", SETS, SETS_LATE, "values set of a program put off kept")

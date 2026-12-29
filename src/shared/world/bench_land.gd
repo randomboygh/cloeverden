@@ -19,7 +19,7 @@ const ROWS := ["town", "novelties", "camp"]
 ## How many cells under the top of its columns a vein of the novelties lies (`veins`).
 const VEIN_DEPTH := 6
 
-## Where the player comes into the next world made: the plan's `spawn`, or one of its places (the quick check starts in
+## Where the player comes into the next world made: the plan's `spawn`, or one of its places (a run starts in
 ## the forest, no trip there: Benchmark._to_bench_world).
 static var come_to := "spawn"
 static var _plan := {}
@@ -27,8 +27,6 @@ static var _plan := {}
 var _clearings: Array[Rect2i] = []
 ## What is laid in the novelties' ground (veins()): [material, columns, how far under their top].
 var _veins: Array = []
-## The patches of another land laid over this one (`lands`, _cover_row): [biome, its middle, how far it reaches].
-var _lands: Array = []
 
 
 func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
@@ -40,7 +38,6 @@ func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 		if box.has_area():
 			_clearings.append(box)
 	_veins = veins()
-	_lands = lands()
 	var at := place(come_to)
 	spawn_guess = Vector3i(at.x, ground_at(at.x, at.y) + 1, at.y)
 
@@ -76,6 +73,11 @@ static func place_names() -> Array:
 static func place(name: String) -> Vector2i:
 	var v: Variant = plan().get(name) if name == "spawn" else plan().get("places", {}).get(name)
 	return Vector2i(int(v[0]), int(v[1])) if v is Array and v.size() == 2 else Vector2i.ZERO
+
+
+## The level the player stands at in place `name` where that is under the ground (`depths`: a cave's hall), 0 on it.
+static func depth(name: String) -> int:
+	return int(plan().get("depths", {}).get(name, 0))
 
 
 ## The ground's level at column x, z (the top cell's level).
@@ -121,33 +123,6 @@ static func veins() -> Array:
 			out.append([Mat.index(str(v[0])), Rect2i(from, at + Vector2i(int(v[3]), int(v[4])) - from + Vector2i.ONE),
 				VEIN_DEPTH if key == "veins" else -1])
 	return out
-
-
-## The patches of another land (`lands`: [biome, its place, cells round it]): [the biome, its middle, those cells], a
-## biome no mod has left out.
-static func lands() -> Array:
-	var out := []
-	var list: Variant = plan().get("lands")
-	for v: Variant in list if list is Array else []:
-		if v is Array and v.size() == 3 and Biomes.index(str(v[0])) >= 0:
-			out.append([Biomes.index(str(v[0])), place(str(v[1])), int(v[2])])
-	return out
-
-
-## The ground and the biomes of row `lz` as the generator lays them out (LandCover), then the biome of the patches
-## (`lands`) on it: their trees, bushes and plants are that land's, the ground stays as it lay.
-func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to := -1) -> void:
-	super(lay, lz, temp, from, to)
-	var step: int = lay.step
-	var z: int = lay.z0 + lz * step
-	for l: Array in _lands:
-		var dz := z - int(l[1].y)
-		if absi(dz) > l[2]:
-			continue
-		for lx in range(from, to if to >= 0 else int(lay.w)):
-			var dx: int = lay.x0 + lx * step - int(l[1].x)
-			if dx * dx + dz * dz <= l[2] * l[2]:
-				lay.biome[lz * int(lay.w) + lx] = l[0]
 
 
 ## A row of the chunk as WorldGen fills it, then the novelties' veins laid VEIN_DEPTH cells under the top of their

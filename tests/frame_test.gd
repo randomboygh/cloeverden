@@ -1215,7 +1215,7 @@ func _run_benchmark() -> void:
 		if c.group == "base" and again == "":
 			again = c.name
 	bench._notes = []
-	bench.only = ["here, day", "rain", "trees", "stencil marks off", "pause menu", again, "preset low"]
+	bench.only = ["here, day", "rain", "trees", "vsync off", "pause menu", again, "preset low"]
 	bench.measure_ms = 400
 	bench.settle_ms = 100
 	bench.built_most_ms = 1000
@@ -1223,22 +1223,29 @@ func _run_benchmark() -> void:
 	# Started from «Другое» (with the consent of «Аналитика») where every option shows, on a second tap; no tab of it
 	# in «Аналитика» before a run.
 	var starts := func() -> Array:
-		return log_page.section_rows("other").filter(func(r: Variant) -> bool: return r is Dictionary and r.get("action", "") == "[run_benchmark]")
+		return log_page.section_rows("other").filter(func(r: Variant) -> bool: return r is Dictionary and r.get("action", "") == "[benchmark_open]")
 	_check(starts.call().is_empty(), "the benchmark is no main option")
 	s.set_value("all_settings", true)
 	var run: Array = starts.call()
 	s.set_value("all_settings", false)
 	var tab: bool = log_page.tabs_of("analytics").any(func(t: Array) -> bool: return t[0] == "bench")
-	_check(run.size() == 1 and run[0].get("confirm", false) and run[0].get("works", false) and not tab,
-		"«Другое» starts the benchmark on a second tap, «Аналитика» has its tab only after a run")
+	_check(run.size() == 1 and run[0].get("leads", false) and not tab,
+		"«Другое» leads to the benchmark's page, «Аналитика» has its tab only after a run")
+	run[0].do.call()
+	var page = log_page._bench_page
+	bench.pick("weather", true)
+	page.fill()
+	_check(log_page.page == "bench" and log_page.choices.rows.size() == bench.KINDS.size() * 2 and not page.start.disabled,
+		"the page has a switch for each run and the button that starts those turned on")
+	bench._kinds = ["graphics", "weather"]
 	await bench.start()
 	await process_frame
 	var report: String = bench.text()
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
-	_check(bench.steps == 7 and again != "" and report.begins_with("Run ") and report.contains(" (general), ")
+	_check(bench.steps == 7 and again != "" and report.begins_with("Run ") and report.contains(" (graphics, weather), ")
 		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and timed.call(report, "rain") and timed.call(report, "preset low")
 		and report.contains("### Hidden parts\n") and timed.call(report, "trees")
-		and report.contains("### Drawing\n") and timed.call(report, "stencil marks off")
+		and report.contains("### Drawing\n") and timed.call(report, "vsync off")
 		and report.contains("### Menu open\n") and timed.call(report, "pause menu")
 		and report.contains("Base timed last (%s): " % again) and cyrillic.search(report) == null,
 		"the benchmark times each case and reports it in English: %s" % report.left(2000))
@@ -1247,7 +1254,7 @@ func _run_benchmark() -> void:
 	_check(s.values.recursive_equal(values, 2) and s.no_hunger and Engine.max_fps == 60 and s.time_boost == boost and main.host.session.clock.weather_auto == auto
 		and main.player.position.distance_to(at) < 1.0 and hud.visible and main.render_toggles.hidden.is_empty()
 		and posmod(main.view.turn_steps, main.view.TURNS) == posmod(turn, main.view.TURNS) and not bench.running
-		and not main.chunks.hold and not main.chunks.steady and not hud.draw_behind_menu,
+		and not main.chunks.hold and not main.chunks.steady,
 		"and puts the settings, the clock, the picture, the world and the player back as they were")
 	s.values.pixel_scale = pixel
 	s.values.fps_limit = limit
@@ -1260,7 +1267,9 @@ func _run_benchmark() -> void:
 		and log_page.shown_text.contains("## System\n") and log_page.shown_text.ends_with("## Benchmark\n" + report),
 		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
 	log_page.go_back()
-	_check(log_page.page == "settings" and log_page.sections.settings == "other", "«Назад» goes to «Другое», where it ran")
+	_check(log_page.page == "bench", "«Назад» goes to the benchmark's page, where it ran")
+	log_page.go_back()
+	_check(log_page.page == "settings" and log_page.sections.settings == "other", "and from it to «Другое»")
 	await _bench_turns(bench)
 	bench.stay = false
 	bench.only = []
@@ -1292,7 +1301,7 @@ func _bench_light(bench) -> void:
 	var inv = main.host.player.inventory
 	var slots: Array = inv.slots.duplicate(true)
 	var hands: Array = main.controls.hands.duplicate()
-	await bench._windows_ready(false)
+	await bench._windows_ready()
 	var grown: int = main.character.inventory.slots.size()
 	bench._windows_undone()
 	var from := Time.get_ticks_msec()

@@ -192,75 +192,24 @@ func _add_parts() -> void:
 			func(i: int) -> void: toggles.set_hidden(name, i == 1))
 
 
-## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a
-## tab of «Аналитика», DiagReport.tabs): what it does; the short checks, a button each on a second tap
-## (BenchPlans.SHORT); the detailed runs (BenchPlans.KINDS: a switch each, any together) and «Запустить» on a second tap, or the case being timed while it
-## runs (Benchmark).
+## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a tab of «Аналитика»,
+## DiagReport.tabs): the button to its page (BenchPage).
 func _bench_rows() -> Array:
-	var bench = game.get("benchmark")
-	if bench == null or not game.settings.analytics:
+	if game.get("benchmark") == null or not game.settings.analytics:
 		return []
-	if not bench.changed.is_connected(_bench_changed):
-		bench.changed.connect(_bench_changed)
-	var rows := [_section("gauge", "[benchmark]"), {"note": "[benchmark_note]"}]
-	if bench.running:
-		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
-	else:
-		# The short checks apart from the detailed runs (the user's ask 2026-12-29), each by itself whatever is turned on below.
-		rows.append(_section("clock", "[benchmark_short]"))
-		for c: Array in bench.SHORT:
-			rows.append({"action": c[1], "about": c[2], "confirm": true,
-				"do": func() -> void: bench.run([c[0]]), "works": bench.can_start(), "id": "bench_" + c[0]})
-		rows.append(_section("chart", "[benchmark_long]"))
-		# Which runs, any of them together (the user's asks 2026-12-13): a switch each, what it times under it, then how
-		# many cases those turned on time and about how long.
-		for i in bench.KINDS.size():
-			var k: String = bench.KINDS[i]
-			rows.append([bench.KIND_NAMES[i], ["[off]", "[on]"],
-				func() -> int: return int(bench.is_picked(k)),
-				func(on: int) -> void:
-					bench.pick(k, on == 1)
-					_bench_picked(), "", Callable(), bench.KIND_NOTES[i]])
-		rows.append({"note": _bench_count(), "id": "bench_count"})
-		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(bench.picked), "confirm": true,
-			"works": bench.can_start() and not bench.picked.is_empty(), "id": "bench_run"})
-	return rows
+	return [_section("gauge", "[benchmark]"),
+		{"action": "[benchmark_open]", "about": "[benchmark_about]", "leads": true, "do": func() -> void: open("bench", "settings")}]
 
 
-## What the runs turned on in «Бенчмарк» time: how many cases and about how long (Benchmark.estimate).
-func _bench_count() -> String:
-	var bench = game.benchmark
-	if bench.picked.is_empty():
-		return "[benchmark_none_picked]"
-	var est: Array = bench.estimate(bench.picked)
-	return Lang.f("[benchmark_picked]", [est[0], est[1]])
-
-
-## A run turned on or off in «Бенчмарк»: the count under the switches and «Запустить» follow it, the page not made
-## anew (it would scroll back to its top).
-func _bench_picked() -> void:
-	var note: Label = _noted.get("bench_count")
-	if note != null and is_instance_valid(note):
-		note.text = _bench_count()
-	var b: Button = _actions.get("bench_run")
-	var bench = game.benchmark
-	if b != null and is_instance_valid(b):
-		b.disabled = not bench.can_start() or bench.picked.is_empty()
-		b.modulate.a = 0.4 if b.disabled else 1.0
-
-
-## The last benchmark's report: its tab of «Аналитика», «Назад» to «Другое», where it was
-## started (Benchmark, at the end of a run).
+## The last benchmark's report: its tab of «Аналитика», «Назад» to «Бенчмарк», where it was started (Benchmark, at the end
+## of a run).
 func show_benchmark() -> void:
 	sections["settings"] = "other"
 	sections["analytics"] = "bench"
-	open("analytics" if game.settings.analytics else "settings", "settings")
-
-
-## A case started or the run ended: «Другое» shows it, «Аналитика» its tab.
-func _bench_changed() -> void:
-	if visible and (page == "settings" and sections.settings == "other" or page == "analytics"):
-		_fill()
+	if game.settings.analytics:
+		open("analytics", "bench")
+	else:
+		open("settings")
 
 
 ## «Очистить» on a tab of the journal's windows (DiagReport.CLEARS).

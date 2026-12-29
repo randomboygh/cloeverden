@@ -45,6 +45,8 @@ var _loading := false
 var _ui_voices: Array[AudioStreamPlayer] = []
 var _voices: Array[AudioStreamPlayer3D] = []
 var _listener: AudioListener3D
+## The cave the player stands in, whose echo the voices of the world have (CaveEcho, sound.gd build).
+var echo = null
 ## When each sound was last started, by id, in seconds of the clock below.
 var _started := {}
 var _time := 0.0
@@ -177,13 +179,18 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 		return {}
 	var v: AudioStreamPlayer3D = free_voice(_voices)
 	v.stream = stream
-	v.volume_db = db
+	v.volume_db = db + (Volumes.nature_duck() if echo_bus(bus) != bus and bus == "Nature" else 0.0)
 	v.pitch_scale = p_scale
-	v.bus = bus
+	v.bus = echo_bus(bus)
 	v.global_position = pos
 	if not mute:
 		v.play(from)
 	return {"variant": variant, "pitch": p_scale, "from": from}
+
+
+## The bus a sound from a place meant for `bus` goes through: the cave's round the player, if they are in one.
+func echo_bus(bus: String) -> String:
+	return bus if echo == null or echo.bus == "" else echo.bus
 
 
 ## How many seconds sound `id` sounds as `play` just answered (`played`), 0 when it did not.

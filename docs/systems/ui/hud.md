@@ -58,7 +58,7 @@ newcomer has the list off (`show_help`), who played before the card came keeps i
 the card; any key of the game closes it and does its work.
 
 The cards over the game wait for their moment in a line, one at a time (`EntryCards`, `src/client/ui/hud/entry_cards.gd`,
-`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10). One opens once the player is
+`Hud.cards`): `ask(id, order, make, read)`, the lower order first (`CONTROLS` 0, `SERVER` 10, `THANKS` 20). One opens once the player is
 in the world, the main menu's picture gone, with no window, pause, sleep, death, duel, photo mode or benchmark over the
 game for 0.4 s; what comes over the one shown puts it away and it opens again later; closed by the player, `read` is
 called and the next one comes. A server's card (`ServerCard`, `Hud.greet`; what it says and when:
@@ -399,7 +399,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
   build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
   fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  does (`Gathering.act_of`); a thanks to another player who set it down ([../territory/thanks.md](../territory/thanks.md)); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
   one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
   tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
   a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
@@ -746,8 +746,7 @@ its slots (`most_in`: in as many slots, what there are more of) and a tip on the
   whether one is in sight (the dear part) is asked as the view turns or after `SIGHT_MSEC`, and nothing is drawn anew while
   nothing moved.
 
-Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`; the
-benchmark's case «novelties, day: pins over the chests» (`Hud.hold_pins`: a pin over every thing of the place).
+Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`.
 
 **What is searched for in the bag, in the world** (decision 236, backlog 2у item 6; the user's picks of 2026-12-25): while
 something is typed into the bag's «Search», every storage on the screen that holds it glows and has a pin of its own, the
@@ -769,7 +768,7 @@ other pins gone (`StoreSeek`, `store_seek.gd`: what is looked for and for how lo
   finger as things are taken out.
 
 Tested in `chest_marks_test.gd`, `store_types_test.gd` and `save_test.gd` (`_search_lights`); review shots `chest-search`,
-`chest-search-list`, `chest-search-walls`; the benchmark's case «novelties, day: storages found glow» (`Hud.hold_pins` with
+`chest-search-list`, `chest-search-walls`; the benchmark's novelty «storages found glow» (`Hud.hold_pins` with
 `glow`: round every thing of the place).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's

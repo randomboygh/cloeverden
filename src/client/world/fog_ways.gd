@@ -32,9 +32,6 @@ const BURST := 0.2
 ## The way is parted wholly this far back along it from the one going, in world units, and less and less from there to
 ## their feet: it begins softly behind them, and where they stop or jump nobody stands in a clear ring.
 const BEHIND := 3.3
-## How far off the player one `held` runs round them, in world units, and how far in a second.
-const ROUND := 5.0
-const PACE := 4.0
 ## A texel of the map where the fog is whole.
 const WHOLE := Color(0.0, 0.0, 0.0, 128.0 / 255.0)
 
@@ -47,8 +44,6 @@ var fog := 0.0
 var drift := Vector2.ZERO
 ## The side the light comes from (the shaders' `light_side`), kept up to date by the sky.
 var side := Vector2.ZERO
-## Someone runs round the player without end, for the benchmark.
-var held := false
 ## The map's texel (over the fog) at the north-west corner of what it covers now.
 var _window := Vector2i.ZERO
 ## The stamps not yet closed, oldest first: [when it has closed (Trample.elapsed), its texels (packed)].
@@ -71,9 +66,6 @@ func _texel(at: Vector2) -> Vector2i:
 
 ## Moves the map along with the player at `focus` and clears what has closed.
 func step(focus: Vector3) -> void:
-	if held:
-		var turn := Vector3(ROUND, 0.0, 0.0).rotated(Vector3.UP, _trample.elapsed * PACE / ROUND)
-		part(focus + turn, focus + turn.rotated(Vector3.UP, -BEHIND / ROUND), BEHIND, 1.0)
 	if not _living.is_empty():
 		var now := _texel(Vector2(focus.x, focus.z)) - Vector2i(MAP / 2, MAP / 2)
 		if now != _window:
