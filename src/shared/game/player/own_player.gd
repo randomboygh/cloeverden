@@ -214,6 +214,9 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 			e.books = e.books.map(func(t: Variant) -> Variant: return Books.signed_anew(t, from, to) if t is String else t)
 		if e.get("notes") is Array:
 			e.notes = e.notes.map(func(t: Variant) -> Variant: return Notes.signed_anew(t, from, to) if t is String else t)
+		for party: Dictionary in _dicts(e.get("parties")):
+			if party.get("who") is Array:
+				party.who = party.who.map(func(n: Variant) -> Variant: return to if (n is int or n is float) and int(n) in from else n)
 		_renumber_bag(e.get("items"), from, to)
 	for a: Dictionary in _dicts(meta.get("tame")):
 		_change(a, "owner", from, to, true)

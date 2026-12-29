@@ -87,6 +87,22 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.ring(who, e, _now())
+		Protocol.BOARD_BEGIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.board_games.begin(who, e, args[1], args[2], args[3], args[4], _now())
+		Protocol.BOARD_JOIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.board_games.join(who, e, args[1], _now())
+		Protocol.BOARD_MOVE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_STRING]) and args[3].length() <= BoardParty.MOVE_LONG:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.board_games.move(who, e, args[1], args[2], args[3], _now())
+		Protocol.BOARD_SAY:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_STRING]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.board_games.say(who, e, args[1], args[2])
 		Protocol.THANK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
