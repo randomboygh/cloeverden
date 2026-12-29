@@ -18,8 +18,9 @@ const PACKED := "user://mod_export.zip"
 ## The folder inside the mods' own where a zip of one mod is unpacked before it takes the
 ## mod's place, and where the mod's old folder waits meanwhile (unpack_mod). It is there and
 ## not in user://: on Android the mods' folder is in the shared storage, another file system,
-## and a rename from user:// fails there (tried; on a PC the engine copies instead). No scan of the mods takes
-## a name with a dot in front (ModFiles.valid_path).
+## and a rename from user:// fails there (tried; on a PC the engine copies instead). No scan
+## of the mods takes a name with a dot in front (ModFiles.valid_path). Leftovers does not
+## clear it: the mod's only copy may wait there.
 const STAGE := ".mod_stage"
 ## Bytes of a zip taken at most, and of all its files unpacked.
 const ZIP_MAX := 64 << 20
