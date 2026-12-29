@@ -18,18 +18,19 @@ extends RefCounted
 const Content := preload("res://src/shared/content/content.gd")
 const Units := preload("res://src/shared/content/units.gd")
 
-## The languages a player may choose: [code, the language's own name], by popularity.
+## The languages a player may choose: [code, the language's own name], in the order most games
+## list them: English, French, Italian, German, Spanish, then the others by their English names.
 ## A new player whose device speaks none of them gets SOURCE (English).
 const LANGS := [
 	["en", "English"],
+	["fr", "Français"],
+	["it", "Italiano"],
+	["de", "Deutsch"],
 	["es", "Español"],
+	["pl", "Polski"],
 	["pt", "Português"],
 	["ru", "[phrase]"],
-	["fr", "Français"],
-	["de", "Deutsch"],
 	["tr", "Türkçe"],
-	["it", "Italiano"],
-	["pl", "Polski"],
 	["uk", "[phrase_n2]"],
 ]
 ## The language every other one falls back to.

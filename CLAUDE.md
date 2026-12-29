@@ -9,7 +9,7 @@ The game speaks ten languages (English by default); every text a player reads is
 brackets, `"[bag_is_full]"`, in the code and in the mods' data (`docs/systems/lang.md`, `docs/TRANSLATION.md`).
 The README and the docs in `docs/` are in English, each with a Russian copy `<name>_RU.md` (a page with no
 `_RU` copy is still in Russian only). In an ordinary PR only the English doc is changed; the `_RU` copies are
-caught up by the weekly thread. Code, comments, commits and PRs are in English.
+caught up by the weekly thread, and so are the README's translations into the game's languages, `docs/readme/README.<lang>.md` (Russian too). Code, comments, commits and PRs are in English.
 
 ## Where things are
 

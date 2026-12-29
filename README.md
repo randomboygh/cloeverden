@@ -14,13 +14,24 @@
 </p>
 
 <p align="center">
+  <b>English</b> ·
+  <a href="docs/readme/README.fr.md">Français</a> ·
+  <a href="docs/readme/README.it.md">Italiano</a> ·
+  <a href="docs/readme/README.de.md">Deutsch</a> ·
+  <a href="docs/readme/README.es.md">Español</a> ·
+  <a href="docs/readme/README.pl.md">Polski</a> ·
+  <a href="docs/readme/README.pt.md">Português</a> ·
+  <a href="docs/readme/README.ru.md">Русский</a> ·
+  <a href="docs/readme/README.tr.md">Türkçe</a> ·
+  <a href="docs/readme/README.uk.md">Українська</a>
+</p>
+
+<p align="center">
   <img src="docs/media/surf.gif" width="49%" alt="The surf on a sandy beach">
   <img src="docs/media/blossom.gif" width="49%" alt="A spring meadow under blossoming cherries">
   <img src="docs/media/snow.gif" width="49%" alt="Snow falling in a winter forest">
   <img src="docs/media/camp.gif" width="49%" alt="A campfire at night">
 </p>
-
-A Russian copy of this file: [README_RU.md](README_RU.md).
 
 ## Features
 
@@ -268,7 +279,7 @@ that screen with the address filled in.
 - **Only people you know:** set a password or turn on `whitelist on`.
 - **Cheats:** nobody has them on your server until you allow them in its settings, «Cheats»: to yourself, to the
   players you choose or to everyone. They get the «Testing» window (the flask button): time, weather, free building.
-- **Real weather:** «Real weather outside» makes the world's weather the weather right now where the
+- **Real weather:** «Real weather» makes the world's weather the weather right now where the
   server's computer is.
 - **From a terminal:** `run-server.bat` on Windows, `./run-server.sh` on Linux (both come with the game):
   the server starts again by itself if it crashes, and its log is kept in `logs/`. Add `--tunnel-fetch` for the
