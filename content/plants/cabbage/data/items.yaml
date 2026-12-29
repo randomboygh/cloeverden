@@ -21,3 +21,4 @@
   model: cabbage
   icon: cabbage
   anim: eat
+  pot: core:vegetable

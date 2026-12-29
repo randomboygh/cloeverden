@@ -22,6 +22,7 @@
   model: pumpkin
   icon: pumpkin
   anim: eat
+  pot: core:vegetable
 - id: baked_pumpkin
   title: "[plants.items.baked_pumpkin]"
   description: "[plants.items.baked_pumpkin.about]"

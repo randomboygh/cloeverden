@@ -18,6 +18,7 @@
   anim: eat
   catch_weight: [0.05, 0.6]
   trophy: 0.45
+  pot: core:fish
 - id: pike
   title: "[animals.items.pike]"
   description: "[animals.items.pike.about]"
@@ -33,6 +34,7 @@
   anim: eat
   catch_weight: [0.8, 12.0]
   trophy: 9.0
+  pot: core:fish
 - id: salmon
   title: "[animals.items.salmon]"
   description: "[animals.items.salmon.about]"
@@ -48,6 +50,7 @@
   anim: eat
   catch_weight: [1.5, 15.0]
   trophy: 11.3
+  pot: core:fish
 # The salmon of the run (phenomena.yaml), of three kinds: the male in his spawning dress, the heaviest, for a trophy board;
 # the female full of roe, cut up with a knife (recipes.yaml). A recipe of any fish takes them last (kept_back).
 - id: spawning_sockeye
@@ -66,6 +69,7 @@
   anim: eat
   catch_weight: [1.5, 7.0]
   trophy: 5.5
+  pot: core:fish
 - id: roe_sockeye
   title: "[animals.items.roe_sockeye]"
   description: "[animals.items.roe_sockeye.about]"
@@ -82,6 +86,7 @@
   anim: eat
   catch_weight: [1.2, 5.5]
   trophy: 4.3
+  pot: core:fish
 - id: spawning_atlantic
   title: "[animals.items.spawning_atlantic]"
   description: "[animals.items.spawning_atlantic.about]"
@@ -98,6 +103,7 @@
   anim: eat
   catch_weight: [3.0, 25.0]
   trophy: 19.0
+  pot: core:fish
 - id: roe_atlantic
   title: "[animals.items.roe_atlantic]"
   description: "[animals.items.roe_atlantic.about]"
@@ -114,6 +120,7 @@
   anim: eat
   catch_weight: [2.0, 16.0]
   trophy: 12.2
+  pot: core:fish
 - id: spawning_pink
   title: "[animals.items.spawning_pink]"
   description: "[animals.items.spawning_pink.about]"
@@ -130,6 +137,7 @@
   anim: eat
   catch_weight: [1.0, 5.5]
   trophy: 4.3
+  pot: core:fish
 - id: roe_pink
   title: "[animals.items.roe_pink]"
   description: "[animals.items.roe_pink.about]"
@@ -146,6 +154,7 @@
   anim: eat
   catch_weight: [0.8, 4.0]
   trophy: 3.1
+  pot: core:fish
 # Red roe: raw it keeps no longer than the fish; salted it lies till spring (the "Red roe" bundle, animals/roe).
 - id: salmon_roe
   title: "[animals.items.salmon_roe]"
@@ -159,6 +168,7 @@
   model: salmon_roe
   icon: salmon_roe
   anim: eat
+  pot: core:fish
 - id: cod
   title: "[animals.items.cod]"
   description: "[animals.items.cod.about]"
@@ -174,6 +184,7 @@
   anim: eat
   catch_weight: [1.0, 20.0]
   trophy: 14.9
+  pot: core:fish
 - id: parrotfish
   title: "[animals.items.parrotfish]"
   description: "[animals.items.parrotfish.about]"
@@ -189,6 +200,7 @@
   anim: eat
   catch_weight: [0.5, 6.0]
   trophy: 4.5
+  pot: core:fish
 - id: catfish
   title: "[animals.items.catfish]"
   description: "[animals.items.catfish.about]"
@@ -204,6 +216,7 @@
   anim: eat
   catch_weight: [2.0, 60.0]
   trophy: 44.3
+  pot: core:fish
 - id: burbot
   title: "[animals.items.burbot]"
   description: "[animals.items.burbot.about]"
@@ -219,6 +232,7 @@
   anim: eat
   catch_weight: [0.4, 6.0]
   trophy: 4.5
+  pot: core:fish
 - id: tench
   title: "[animals.items.tench]"
   description: "[animals.items.tench.about]"
@@ -234,6 +248,7 @@
   anim: eat
   catch_weight: [0.3, 3.0]
   trophy: 2.3
+  pot: core:fish
 - id: perch
   title: "[animals.items.perch]"
   description: "[animals.items.perch.about]"
@@ -249,6 +264,7 @@
   anim: eat
   catch_weight: [0.1, 1.5]
   trophy: 1.1
+  pot: core:fish
 - id: roasted_fish
   title: "[animals.items.roasted_fish]"
   description: "[animals.items.roasted_fish.about]"

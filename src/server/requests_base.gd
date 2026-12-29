@@ -30,6 +30,8 @@ const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
 const Hives := preload("res://src/shared/game/beasts/hives.gd")
 const Whetstone := preload("res://src/shared/game/craft/whetstone.gd")
+const PotCook := preload("res://src/shared/game/placed/pot_cook.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).

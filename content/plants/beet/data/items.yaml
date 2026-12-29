@@ -21,3 +21,4 @@
   model: beet
   icon: beet
   anim: eat
+  pot: core:vegetable

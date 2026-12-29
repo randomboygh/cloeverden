@@ -17,6 +17,7 @@
   model: milk
   icon: milk
   anim: eat
+  pot: core:milk
 - id: sour_milk
   title: "[animals.items.sour_milk]"
   description: "[animals.items.sour_milk.about]"
@@ -29,6 +30,7 @@
   model: sour_milk
   icon: sour_milk
   anim: eat
+  pot: core:milk
 - id: butter
   groups: [frying]
   title: "[animals.items.butter]"

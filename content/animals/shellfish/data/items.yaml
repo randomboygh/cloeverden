@@ -19,6 +19,8 @@
   burrows: 0.01
   burrows_by: sea
   burrows_count: [2, 3]
+  pot: core:fish
+  pot_amount: 2
 - id: mussel
   title: "[animals.items.mussel]"
   description: "[animals.items.mussel.about]"
@@ -34,6 +36,8 @@
   burrows: 0.01
   burrows_by: fresh
   burrows_count: [2, 3]
+  pot: core:fish
+  pot_amount: 2
 # Clams or mussels baked in their shells on a campfire, and a creamy chowder boiled of them in a clay pot.
 - id: baked_clams
   title: "[animals.items.baked_clams]"

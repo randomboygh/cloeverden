@@ -9,6 +9,7 @@
   model: banana
   icon: banana
   anim: eat
+  pot: core:berry
 - id: banana_bush
   title: "[plants.items.banana_bush]"
   weight: 2.0

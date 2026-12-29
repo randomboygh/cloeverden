@@ -26,6 +26,7 @@
   icon: ostrich_egg
   model: ostrich_egg
   anim: eat
+  pot: core:egg
 - id: ostrich_carcass
   title: "[animals.items.ostrich_carcass]"
   description: "[animals.items.ostrich_carcass.about]"

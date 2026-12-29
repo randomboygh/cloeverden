@@ -11,3 +11,5 @@
   icon: peas
   crop: peas
   anim: eat
+  pot: core:vegetable
+  pot_amount: 3

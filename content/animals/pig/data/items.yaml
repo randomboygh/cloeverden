@@ -68,6 +68,7 @@
   model: truffle
   icon: truffle
   anim: eat
+  pot: core:mushroom
 - id: truffle_roast
   title: "[animals.items.truffle_roast]"
   description: "[animals.items.truffle_roast.about]"

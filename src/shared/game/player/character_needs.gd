@@ -8,6 +8,7 @@ extends "res://src/shared/game/player/character_hazards.gd"
 ## wet it is; rain and snow wet it under the open sky, less through a tarred cloak
 ## (rain_guard); under the open sky by day the shade of a straw hat takes off some heat
 ## (sun_guard). Water with ice on it is icy (Warmth.ICE_WATER).
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const Dew := preload("res://src/shared/game/nature/dew.gd")
 ## Walked at least this far (world units) between two looks, the feet are in the dew (_wade_dew); where they were then.
 const DEW_STEP := 0.1
@@ -246,52 +247,54 @@ func eat(i: int) -> bool:
 	var s = inventory.slots[i]
 	if s == null:
 		return false
+	# What it gives: a dish of a pot by what it is of (Dishes).
+	var id := Dishes.id_of(s[0], Inventory.text_of(s))
 	# Better food fills, heals and quenches more (Quality.lasts).
 	var k := Quality.lasts(Inventory.quality(s))
-	var heal := Items.heal(s[0]) * k
+	var heal := Items.heal(id) * k
 	# A medicine (a bandage, a poultice, a salve; a healing tea) heals more and cures sooner with
 	# the herbalism skill (SkillSet.mend_boost, cure_bonus).
-	var cures := Items.cures(s[0])
+	var cures := Items.cures(id)
 	if cures > 0.0:
 		cures = minf(1.0, cures + skills.cure_bonus())
-	if Items.heal(s[0]) > 0.0 and (cures > 0.0 or Items.food(s[0]) <= 0.0):
+	if Items.heal(id) > 0.0 and (cures > 0.0 or Items.food(id) <= 0.0):
 		heal *= skills.mend_boost()
-	if Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0 and Items.drink(s[0]) <= 0.0:
-		if Items.heal_time(s[0]) > 0.0 and vitals.mending > 0.0:
+	if Items.heal(id) > 0.0 and Items.food(id) <= 0.0 and Items.drink(id) <= 0.0:
+		if Items.heal_time(id) > 0.0 and vitals.mending > 0.0:
 			nag("mending", "[the_poultice_is_still_healing]")
 			return false
-		var given := _medicine(s[0], heal)
+		var given := _medicine(id, heal)
 		var cured := vitals.cure(cures)
 		if given <= 0.0 and not cured:
 			nag("not_hurt", "[health_is_already_full]")
 			return false
 		inventory.use_slot(i, 1)
 		note("healed")
-		if given > 0.0 and Items.heal_time(s[0]) > 0.0:
-			say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(s[0]))]))
+		if given > 0.0 and Items.heal_time(id) > 0.0:
+			say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(id))]))
 		elif given > 0.0:
 			say(Lang.line("[health]", [roundi(heal)]))
 		if cured:
 			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		return true
-	if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 and Items.calm(s[0]) <= 0.0 and Items.fortify(s[0]) <= 0.0:
+	if Items.holds(id) > 0 and Items.drink(id) > 0.0 and Items.calm(id) <= 0.0 and Items.fortify(id) <= 0.0:
 		return _drink_vessel(i)
 	# A drink is what quenches more than it feeds (a tea, kvass, beer): drunk, any food in it eaten too.
-	if Items.drink(s[0]) > 0.0 and Items.food(s[0]) < Items.drink(s[0]):
+	if Items.drink(id) > 0.0 and Items.food(id) < Items.drink(id):
 		# A tea that calms, warms or gives strength, and a strong drink, are drunk thirsty or not.
-		var calm := Items.calm(s[0])
-		var gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
-		var warmed := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
-		var strong := Items.vigor(s[0]) > 0.0 and vitals.invigorate(Items.vigor(s[0]), Items.vigor_time(s[0]) * k)
-		var woken := vitals.wake_up(Items.wakes(s[0]) * k)
+		var calm := Items.calm(id)
+		var gold := Items.fortify(id) > 0.0 and vitals.fortify(Items.fortify(id) * k, Items.fortify_time(id))
+		var warmed := Items.warms(id) > 0.0 and vitals.tea_warm(Items.warms(id) * k, Items.warms_time(id))
+		var strong := Items.vigor(id) > 0.0 and vitals.invigorate(Items.vigor(id), Items.vigor_time(id) * k)
+		var woken := vitals.wake_up(Items.wakes(id) * k)
 		var cured := vitals.cure(cures)
-		var healed := Items.heal(s[0]) > 0.0 and _medicine(s[0], heal) > 0.0
-		var tipsy := Items.strong(s[0]) > 0.0
-		var quenched := vitals.drink(Items.drink(s[0]) * k)
-		var fed := Items.food(s[0]) > 0.0 and vitals.eat(Items.food(s[0]) * k)
+		var healed := Items.heal(id) > 0.0 and _medicine(id, heal) > 0.0
+		var tipsy := Items.strong(id) > 0.0
+		var quenched := vitals.drink(Items.drink(id) * k)
+		var fed := Items.food(id) > 0.0 and vitals.eat(Items.food(id) * k)
 		# A handful of snow, berries in ice quench a little but cool the body (only when they quenched, or the body is hot).
 		var hot := vitals.warmth > Vitals.HOT
-		var cooled := (quenched or fed or hot) and vitals.chill(Items.chills(s[0]))
+		var cooled := (quenched or fed or hot) and vitals.chill(Items.chills(id))
 		if cooled:
 			say("[the_heat_lets_go]" if hot else "[the_cold_goes_through_you]")
 		if not quenched and not fed and not cooled and calm <= 0.0 and not gold and not warmed and not strong and not woken \
@@ -300,7 +303,7 @@ func eat(i: int) -> bool:
 			return false
 		if tipsy:
 			sources.drunk = s[0]
-			if vitals.drink_strong(Items.strong(s[0])):
+			if vitals.drink_strong(Items.strong(id)):
 				say("[the_head_spins]")
 		if calm > 0.0:
 			vitals.calm_down(calm)
@@ -313,20 +316,20 @@ func eat(i: int) -> bool:
 		if cured:
 			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
 		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
-		var empty := Items.get_item(s[0]).get("empties_to", "") as String
+		var empty := Items.get_item(id).get("empties_to", "") as String
 		_catch_from_food(i)
 		inventory.use_slot(i, 1)
 		if empty != "" and not inventory.endless:
 			Inventory.give_or_lay(self, empty, 1)
 		note("drunk")
 		return true
-	if Items.food(s[0]) <= 0.0:
+	if Items.food(id) <= 0.0:
 		return false
 	# What brings visions, or eases an illness one has (a jam with `cures`), is eaten full or not: it is not eaten for the
 	# satiety.
-	var visions := Items.visions(s[0])
+	var visions := Items.visions(id)
 	var eased := vitals.cure(cures)
-	if not vitals.eat(Items.food(s[0]) * k) and visions <= 0.0 and not eased:
+	if not vitals.eat(Items.food(id) * k) and visions <= 0.0 and not eased:
 		nag("full_belly", "[you_dont_want_any_more]")
 		return false
 	if eased:
@@ -334,18 +337,18 @@ func eat(i: int) -> bool:
 	if visions > 0.0:
 		vitals.see_visions(visions)
 	# Good food also heals a little and quenches thirst (its `heal` and `drink`).
-	if Items.heal(s[0]) > 0.0:
+	if Items.heal(id) > 0.0:
 		vitals.heal(heal)
-	if Items.drink(s[0]) > 0.0:
-		vitals.drink(Items.drink(s[0]) * k)
+	if Items.drink(id) > 0.0:
+		vitals.drink(Items.drink(id) * k)
 	# A hearty meal gives golden health over the most for a while (Vitals.fortify).
-	var fed_gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
+	var fed_gold := Items.fortify(id) > 0.0 and vitals.fortify(Items.fortify(id) * k, Items.fortify_time(id))
 	# A hot stew warms like a tea (Vitals.tea_warm).
-	var fed_warm := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
+	var fed_warm := Items.warms(id) > 0.0 and vitals.tea_warm(Items.warms(id) * k, Items.warms_time(id))
 	if fed_warm:
 		say("[warmth_spreads_through_the_body]")
 	# Chocolate drives a little sleep off (Vitals.wake_up).
-	if vitals.wake_up(Items.wakes(s[0]) * k):
+	if vitals.wake_up(Items.wakes(id) * k):
 		say("[a_little_less_sleepy]")
 	_gave(s[0], fed_gold, fed_warm, false, false, visions > 0.0)
 	# Different dishes within a game day make a hearty table (Vitals.eat_dish).

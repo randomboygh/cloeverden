@@ -27,6 +27,7 @@
   anim: eat
   washes_up: 0.4
   washed_days: 2
+  pot: core:vegetable
 - id: dried_seaweed
   title: "[resources.items.dried_seaweed]"
   description: "[resources.items.dried_seaweed.about]"
@@ -36,3 +37,5 @@
   dish: true
   icon: dried_seaweed
   anim: eat
+  pot: core:vegetable
+  pot_food: 3

@@ -76,6 +76,7 @@
   icon: honey
   model: honey
   anim: eat
+  pot: core:honey
 - id: beeswax
   title: "[plants.items.beeswax]"
   description: "[plants.items.beeswax.about]"

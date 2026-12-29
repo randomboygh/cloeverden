@@ -11,6 +11,8 @@
   icon: cherry
   anim: eat
   pips: {cherry_pit: 0.25}
+  pot: core:berry
+  pot_amount: 3
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: cherry_pit
   title: "[plants.items.cherry_pit]"

@@ -20,3 +20,4 @@
   model: turnip
   icon: turnip
   anim: eat
+  pot: core:vegetable

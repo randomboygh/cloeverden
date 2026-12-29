@@ -20,6 +20,7 @@
   model: potato
   icon: potato
   anim: eat
+  pot: core:vegetable
 # A potato baked in the embers of a campfire (recipes.yaml): fills far more than a raw one and warms a little.
 - id: baked_potato
   title: "[plants.items.baked_potato]"

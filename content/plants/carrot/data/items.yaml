@@ -21,3 +21,4 @@
   model: carrot
   icon: carrot
   anim: eat
+  pot: core:vegetable

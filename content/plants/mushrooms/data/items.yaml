@@ -13,6 +13,7 @@
   model: mushroom
   icon: mushroom
   anim: eat
+  pot: core:mushroom
 - id: glow_mushroom
   title: "[plants.items.glow_mushroom]"
   weight: 0.05
@@ -50,6 +51,7 @@
   rots_to: core:rot
   icon: morel
   anim: eat
+  pot: core:mushroom
 # Autumn's mushrooms (Plants `autumn`): honey fungus in crowds against stumps and trunks, porcini and
 # chanterelles in the damp woods, fly agaric that sickens whoever eats it and makes the picture swim.
 - id: honey_fungus
@@ -62,6 +64,7 @@
   rots_to: core:rot
   icon: honey_fungus
   anim: eat
+  pot: core:mushroom
 - id: porcini
   title: "[plants.items.porcini]"
   groups: [mushrooms]
@@ -72,6 +75,7 @@
   rots_to: core:rot
   icon: porcini
   anim: eat
+  pot: core:mushroom
 - id: chanterelle
   title: "[plants.items.chanterelle]"
   groups: [mushrooms]
@@ -82,6 +86,7 @@
   rots_to: core:rot
   icon: chanterelle
   anim: eat
+  pot: core:mushroom
 - id: fly_agaric
   title: "[plants.items.fly_agaric]"
   description: "[plants.items.fly_agaric.about]"

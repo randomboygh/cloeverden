@@ -666,7 +666,7 @@ func by_hand(r: Dictionary, id: String, q: int) -> int:
 func learn(r: Dictionary) -> void:
 	var sk = who.get("skills")
 	if sk != null:
-		Mastery.learn(sk, r, sk.gain_recipe(role_of(r), r.id, points_of(r)))
+		Mastery.learn(sk, r, sk.gain_recipe(role_of(r), r.get("dish", r.id), points_of(r)))
 
 
 ## The most what recipe `r` makes can be at the skill of its work (Quality.skill_cap)

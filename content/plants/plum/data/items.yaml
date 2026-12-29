@@ -13,6 +13,8 @@
   icon: plum
   anim: eat
   pips: {plum_pit: 0.25}
+  pot: core:berry
+  pot_amount: 2
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: plum_pit
   title: "[plants.items.plum_pit]"
@@ -32,3 +34,6 @@
   model: prunes
   icon: prunes
   anim: eat
+  pot: core:berry
+  pot_amount: 2
+  pot_food: 4
