@@ -70,10 +70,10 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 		return _by_hand(who, found[0], _set_down(who, item, slot, found[0], found[1], shape.offsets))
 	var spot: Variant = _spot_in_front(who, top, n, shape.offsets, rest, shape.high)
 	if spot == null:
-		who.nag("put", "[there_is_no_wall_in]" if rest == ON_WALL else "[needs_shallow_water_in]" if rest == IN_WATER \
+		who.nag("put", "[there_is_no_wall_in]" if rest == ON_WALL else "[ivy_needs_soil_by_a]" if rest == AT_FOOT else "[needs_shallow_water_in]" if rest == IN_WATER \
 			else "[needs_a_pit]" if rest == OVER_PIT else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
 		return false
-	if rest == ON_WALL:
+	if rest == ON_WALL or rest == AT_FOOT:
 		turn = wall_turn(item.id, spot, turn)
 	return _by_hand(who, spot, _set_down(who, item, slot, spot, turn, shape.offsets))
 
@@ -111,7 +111,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	var shape := _shape_of(item.id, turn)
 	var cuts: bool = Items.cuts_wall(item)
 	if spot == null:
-		who.nag("put", why_no_trunk(item.id, aim) if rest == ON_TRUNK else "[needs_a_pit]" if rest == OVER_PIT else Lang.line("[no_room_here]", [Items.title(id)]))
+		who.nag("put", why_no_trunk(item.id, aim) if rest == ON_TRUNK else "[needs_a_pit]" if rest == OVER_PIT else "[ivy_needs_soil_by_a]" if rest == AT_FOOT else Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
 	if hangs_back(item.id):
 		turn = wall_turn(item.id, spot, turn)
@@ -357,7 +357,7 @@ func take_up(who, e: Dictionary) -> bool:
 	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
 	var trophy := trophy_of(e)
 	var back := taken_down_as(e.item)
-	var text: String = "" if is_trophy_board(e) else Marks.join(back, e.get("text", ""), e.get("mark", ""))
+	var text: String = "" if is_trophy_board(e) or Ivy.is_ivy(e) else Marks.join(back, e.get("text", ""), e.get("mark", ""))
 	var quality: int = e.get("quality", Inventory.NORMAL)
 	if (inv.add(back, 1, 0, e.items.to_dict(), quality, text) if full else who.give(back, 1, 0, quality, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
@@ -395,6 +395,8 @@ func take_up(who, e: Dictionary) -> bool:
 	_remove(e)
 	_note_lifted(e.cell)
 	_leave_ghosts(hole)
+	if Ivy.is_ivy(e) and ivy != null:
+		ivy.note_cleared(e.cell)
 	return true
 
 

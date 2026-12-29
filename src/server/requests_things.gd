@@ -113,6 +113,11 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				if not e.is_empty() and Placed.is_trophy_board(e):
 					return placed.tap_trophy(who, e)
 				return not e.is_empty() and Placed.is_case(e) and placed.tap_pin(who, e)
+		Protocol.IVY_CUT:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR2I]) and Ivy.within(args[1].x, args[1].y):
+				var e: Dictionary = session.placed.by_key(args[0])
+				return Ivy.is_ivy(e) and WorldActions.within_hand(who, (Vector3(Ivy.front(e, args[1].x, args[1].y)) + Vector3(0.5, 0.5, 0.5)) * Ivy.CELL) \
+					and session.ivy.cut(who, e, args[1].x, args[1].y)
 		Protocol.MIRROR_LOOKS:
 			# A look is a few short fields (Looks.clean keeps only the known ones, each among the options).
 			if _fit(args, [TYPE_VECTOR3I, TYPE_DICTIONARY]) and args[1].size() <= LOOKS_MOST:

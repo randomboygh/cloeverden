@@ -549,6 +549,10 @@ const SCHEMAS := {
 		# portions and fills up in `tap_days` of the game; the tree stands on and gives it again and again.
 		"taps": {"type": "int", "min": 0, "max": 9, "default": 0},
 		"tap_days": {"type": "float", "min": 0.01, "default": 1.0},
+		# An ivy (Ivy), hung at the foot of a wall (`wall`): it climbs it in full in this many days of the game, 0 for what
+		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
+		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"sprouts_after": {"type": "int", "min": 0, "max": 10000, "default": 0},
 		# A ball (Balls): set down it blocks nothing, who walks into it kicks it, and it rolls and bounces off the walls;
 		# the fastest a kick sends it, world units a second.
 		"ball": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},

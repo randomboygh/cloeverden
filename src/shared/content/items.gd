@@ -256,7 +256,7 @@ static func group_title(g: String) -> String:
 static func is_station(id: String) -> bool:
 	var item := get_item(id)
 	return item.get("prop", "none") != "none" and (item.get("storage", 0) == 0 or alone(id) > 0.0) \
-		and not item.get("claims", false) and int(item.get("taps", 0)) == 0 and item.get("ball", 0.0) <= 0.0 \
+		and not item.get("claims", false) and int(item.get("taps", 0)) == 0 and float(item.get("climbs", 0.0)) <= 0.0 and item.get("ball", 0.0) <= 0.0 \
 		and item.get("bedding", 1.0) <= 1.0 and not item.get("steps", false) \
 		and not item.get("door", false) and not item.get("window", false) and not item.get("furniture", false) \
 		and not item.get("fence", false) and not item.get("ladder", false)
