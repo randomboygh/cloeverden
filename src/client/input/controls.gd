@@ -592,7 +592,7 @@ func update(delta: float) -> void:
 			# at once: the server hears first the way the body turned.
 			if (aim.melee() or aim.strong()) and cooldown <= 0.0 and not aim.begin_blow():
 				game.mirror.send_input()
-		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing \
+		var acted := cooldown <= 0.0 and not (_action_was and (Tools.can_fish(tool_record()) or Tools.casts_net(tool_record()))) and not aim.drawing \
 			and not aim.charging
 		var body := front_body() if acted else ""
 		acted = acted and body != "falls" and not (held_on and body == "lies")

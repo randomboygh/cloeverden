@@ -315,7 +315,11 @@ static func drop(model: String) -> VoxelModel:
 		return fallen
 	match model:
 		"fishing_net":
-			return fishing_net()
+			return fishing_net(7, Color(0.93, 0.91, 0.85), Color(0.66, 0.63, 0.57))
+		"small_fishing_net":
+			return fishing_net(5, Color(0.81, 0.68, 0.44), Color(0.52, 0.41, 0.24))
+		"big_fishing_net":
+			return fishing_net(8, Color(0.54, 0.4, 0.26), Color(0.32, 0.23, 0.16))
 		"net":
 			return InsectArt.net()
 		"vane_arrow":
@@ -2609,21 +2613,20 @@ static func _spear(tip: Color) -> VoxelModel:
 	return m
 
 
-## A cast net lying in a heap (tools/fishing_net): its folds in the middle, its rim with the pebbles round them.
-static func fishing_net() -> VoxelModel:
+## A cast net lying in a heap (tools/fishing_net): `wide` voxels from its middle, folds of `cord` and
+## `dark` in the middle, its rim with the pebbles round them.
+static func fishing_net(wide: int, cord: Color, dark: Color) -> VoxelModel:
 	var m := VoxelModel.new()
-	var cord := Color(0.81, 0.68, 0.44)
-	var dark := Color(0.52, 0.41, 0.24)
-	for x in range(-7, 8):
-		for z in range(-7, 8):
+	for x in range(-wide, wide + 1):
+		for z in range(-wide, wide + 1):
 			var r := Vector2(x, z).length()
-			if r > 7.2:
+			if r > wide + 0.2:
 				continue
-			if r > 6.3:
+			if r > wide - 0.7:
 				m.set_voxel(Vector3i(x, 0, z), Color(0.6, 0.6, 0.64) if (x * 5 + z * 3) % 4 == 0 else dark)
 			elif (x + z) % 3 == 0 or (x - z) % 3 == 0:
 				m.set_voxel(Vector3i(x, 0, z), cord)
-			var high := int(3.6 - r * 0.9 + 0.7 * sin(x * 2.1 + z * 1.3))
+			var high := int(0.5 * wide - r * 0.9 + 0.7 * sin(x * 2.1 + z * 1.3))
 			for y in range(1, high + 1):
 				m.set_voxel(Vector3i(x, y, z), cord if (x + z + y) % 2 == 0 else dark)
 	return m

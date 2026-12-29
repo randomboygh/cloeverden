@@ -2,11 +2,17 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/fishing_net/bundle.yaml
-"[tools.fishing_net.bundle]": "Fishing net"
+"[tools.fishing_net.bundle]": "Fishing nets"
 
 # content/tools/fishing_net/data/items.yaml
+"[tools.items.small_fishing_net]": "Small fishing net"
+"[tools.items.small_fishing_net.about]": "A round net of cord with pebbles along its rim. Throw it onto the water from the shore or a boat over a shoal: it falls open three cells across and brings in a fish or two at once."
 "[tools.items.fishing_net]": "Fishing net"
-"[tools.items.fishing_net.about]": "A round net with pebbles along its rim. Cast it from the shore or a boat over a shoal: it covers several fish at once."
+"[tools.items.fishing_net.about]": "A net of bleached linen, four cells across: it covers half a shoal."
+"[tools.items.big_fishing_net]": "Big fishing net"
+"[tools.items.big_fishing_net.about]": "A heavy net soaked in tar, five cells across: it covers a whole shoal and lasts long."
 
 # content/tools/fishing_net/data/recipes.yaml
+"[tools.recipes.small_fishing_net]": "Small fishing net"
 "[tools.recipes.fishing_net]": "Fishing net"
+"[tools.recipes.big_fishing_net]": "Big fishing net"

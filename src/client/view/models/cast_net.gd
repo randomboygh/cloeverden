@@ -1,29 +1,41 @@
 extends MeshInstance3D
-## A cast net thrown on the water (the "Fishing net" bundle), drawn in the world's pixels with the fishing line's shader: a
-## round net of cord with pebbles along its rim. It opens as it flies, lies on the water a moment, sinks, and is drawn back by
-## its rope in pulls, closing round what is in it, till it hangs from the hand. `show_at` lays it for one moment of that.
+## A cast net out of the hand of a figure (Player: its `net_look`), drawn in lines of the world's pixels with the fishing
+## line's shader: a round net knotted in diamonds, pebbles along its rim, its rope to the hand. It goes as NetCast says from the
+## moment it is told of (its `clock`): the server's net is that much ahead, a reply's way.
 
 const PixelView := preload("res://src/client/common/pixel_view.gd")
+const NetCast := preload("res://src/shared/game/hands/net_cast.gd")
+const FishingLine := preload("res://src/client/view/models/fishing_line.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 
-## Moments of a cast, in seconds from when it leaves the hand: it is on the water, has sunk, is at the bank, is up in the hand.
-const FLIES := 0.6
-const SUNK := 1.5
-const DRAWN := 3.2
-const LIFTED := 3.7
-## Pulls it is drawn in with.
-const PULLS := 3
+## What it made last, for the water round it (WaterEffects): it fell, a pull, it left the water.
+enum {NONE, FELL, PULLED, LIFTED}
+## Threads round it and rings of knots.
 const SPOKES := 14
 const RINGS := 4
+const ROPE_PIECES := 6
+const STONE := Color(0.604, 0.604, 0.643)
+## What the water leaves of its colours once it has sunk, and how much of it is seen then.
+const WATER := Color(0.36, 0.596, 0.659)
+const SUNK_TINT := 0.25
+const SUNK_SEEN := 0.85
+## Its middle over its rim as it flies, how far its rim trails as it is drawn, how far it hangs lifted (world units).
+const DOME := 0.32
+const TRAILS := 0.75
+const HANGS := 0.62
+const SPIN := 5.0
 
-## Colours: the cord in the light and in the shade, the rim, the pebbles and the light on them.
-var cord := Color("e4d2a0")
-var shade := Color("b89a62")
-var rim := Color("7a5f38")
-var stone := Color("9a9aa4")
-## Its radius open, in world units.
-var wide := 1.0
+## Seconds since it was thrown; INF with none out.
+var clock := INF
+var made := NONE
+## How lit the sky is over it (as FishingLine.light).
+var light := 1.0
+## Where its middle is.
+var middle := Vector3.ZERO
+## The pulls it was drawn by so far.
+var pulls := 0
 var _lines := ImmediateMesh.new()
+var _from := Vector3.INF
 
 
 func _init() -> void:
@@ -35,80 +47,103 @@ func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	top_level = true
 	extra_cull_margin = PixelView.CULL_ANYWHERE
+	visible = false
 
 
-## Share of the way back at `t`: PULLS pulls, each quick at first.
-static func drawn(t: float) -> float:
-	var k := clampf((t - SUNK) / (DRAWN - SUNK), 0.0, 1.0) * PULLS
-	var n := floorf(k)
-	return minf((n + smoothstep(0.0, 0.65, k - n)) / PULLS, 1.0)
+## Whether it has left the hand.
+func away() -> bool:
+	return clock >= NetCast.LEAVES and clock < NetCast.LIFTED
 
 
-## Where its middle is at `t`, thrown from `from` to `at` on the water, the hand now at `hand`.
-static func middle(t: float, from: Vector3, at: Vector3, hand: Vector3) -> Vector3:
-	if t < FLIES:
-		var k := t / FLIES
-		return from.lerp(at, k) + Vector3(0.0, 4.0 * 0.55 * k * (1.0 - k), 0.0)
-	var near := at.lerp(Vector3(hand.x, at.y, hand.z), 0.72)
-	if t < DRAWN:
-		return at.lerp(near, drawn(t))
-	return near.lerp(hand, smoothstep(DRAWN, LIFTED, t))
+func rest() -> void:
+	clock = INF
+	visible = false
 
 
-## How open it is at `t`, 0..1.
-static func open(t: float) -> float:
-	if t < FLIES:
-		return lerpf(0.16, 1.0, ease(t / FLIES, 0.55))
-	return lerpf(1.0, 0.3, drawn(t)) if t < DRAWN else lerpf(0.3, 0.2, smoothstep(DRAWN, LIFTED, t))
+## `delta` seconds more of a net of `look` ({"radius", "cord": [light, shade, rim]}) thrown at `at`, held by its rope at `hand`.
+func step(delta: float, look: Dictionary, at: Vector3, hand: Vector3) -> void:
+	if clock == INF:
+		clock = 0.0
+		pulls = 0
+		_from = Vector3.INF
+	var was := clock
+	clock += delta
+	visible = away()
+	if not visible:
+		return
+	if not _from.is_finite():
+		_from = hand
+	middle = NetCast.middle(clock, _from, at, hand)
+	if was < NetCast.FALLS and clock >= NetCast.FALLS:
+		made = FELL
+	elif NetCast.pulls(clock) > pulls:
+		pulls = NetCast.pulls(clock)
+		made = PULLED
+	elif was < NetCast.DRAWN and clock >= NetCast.DRAWN:
+		made = LIFTED
+	PixelView.give(material_override, &"sky", FishingLine.NIGHT.lerp(Vector3.ONE, light))
+	_lay(look, at, hand)
 
 
-## Lays it as it is at `t` (see middle).
-func show_at(t: float, from: Vector3, at: Vector3, hand: Vector3) -> void:
-	_lines.clear_surfaces()
-	var mid := middle(t, from, at, hand)
-	var r := wide * open(t)
-	var flies := clampf(t / FLIES, 0.0, 1.0)
-	var back := drawn(t)
-	var up := smoothstep(DRAWN, LIFTED, t)
+func _lay(look: Dictionary, at: Vector3, hand: Vector3) -> void:
+	var t := clock
+	var wide: float = look.radius
+	var r := wide * NetCast.open(t)
+	var flies := clampf((t - NetCast.LEAVES) / (NetCast.FALLS - NetCast.LEAVES), 0.0, 1.0)
+	var back := NetCast.drawn(t)
+	var up := smoothstep(NetCast.DRAWN, NetCast.LIFTED, t)
+	var under := smoothstep(NetCast.FALLS + 0.15, NetCast.SUNK, t) * (1.0 - up)
 	var way := Vector3(at.x - hand.x, 0.0, at.z - hand.z).normalized()
-	var spin := t * 5.0 if t < FLIES else FLIES * 5.0
-	var under := smoothstep(FLIES + 0.15, SUNK, t) * (1.0 - up)
-	var point := func(ring: float, spoke: float) -> Vector3:
-		var k := ring / RINGS
-		var a := spin + TAU * spoke / SPOKES
-		var out := k * r * (1.0 + 0.07 * sin(a * 3.0 + t * 9.0) * (1.0 - under))
-		var p := mid + Vector3(cos(a), 0.0, sin(a)) * out
-		# In flight its middle trails above its rim; drawn in, its rim follows behind its middle; lifted it hangs.
-		p.y += (1.0 - k * k) * 0.32 * (1.0 - flies) + (0.0 if t < FLIES else 0.03)
-		p += way * k * wide * 0.75 * back * (1.0 - up)
-		p.y -= k * 0.62 * up
-		return p
+	var spin := minf(t, NetCast.FALLS) * SPIN
+	# The points of its knots, ring by ring, one every half a thread.
+	var knots: Array[PackedVector3Array] = []
+	for ring in RINGS + 1:
+		var k := float(ring) / RINGS
+		var row := PackedVector3Array()
+		for s in SPOKES * 2:
+			var a := spin + PI * s / SPOKES
+			var p := middle + Vector3(cos(a), 0.0, sin(a)) * k * r * (1.0 + 0.07 * sin(a * 3.0 + t * 9.0) * (1.0 - under))
+			# In flight its middle trails over its rim; drawn in, its rim follows behind its middle; lifted it hangs.
+			p.y += (1.0 - k * k) * DOME * (1.0 - flies) + 0.03 * float(t >= NetCast.FALLS) - k * HANGS * up
+			row.append(p + way * k * wide * TRAILS * back * (1.0 - up))
+		knots.append(row)
+	var dyes: Array = look.cord
+	var tone := func(c: Color) -> Color: return Color(c.lerp(WATER, SUNK_TINT * under), lerpf(0.995, SUNK_SEEN, under))
+	_lines.clear_surfaces()
 	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
-	var dim := func(c: Color) -> Color:
-		return Color(c.lerp(Color("5c98a8"), 0.25 * under), lerpf(0.995, 0.85, under))
-	if t > 0.05:
-		_rope(hand, mid + Vector3(0.0, 0.03, 0.0), 0.02 + 0.2 * (1.0 - absf(flies * 2.0 - 1.0)))
+	_rope(hand, middle + Vector3(0.0, 0.03, 0.0), 0.02 + 0.2 * (1.0 - absf(flies * 2.0 - 1.0)), dyes[0])
 	for ring in RINGS:
-		var c: Color = dim.call(shade if ring % 2 == 0 else cord)
+		var c: Color = tone.call(dyes[1] if ring % 2 == 0 else dyes[0])
 		for s in SPOKES:
-			# Knots of a ring lie between those of the last: the threads cross in diamonds.
-			var on := s + 0.5 * (ring % 2)
-			if ring == 0:
-				# By the middle every other thread only, else it is a blot.
-				if s % 2 == 0:
-					_line(point.call(0.0, 0.0), point.call(1.0, on + 0.5), c)
+			# By the middle every other thread only, else it is a blot.
+			if ring == 0 and s % 2 == 1:
 				continue
-			for side: float in [-0.5, 0.5]:
-				_line(point.call(ring, on), point.call(ring + 1, on + side), c)
-	for s in SPOKES * 2:
-		_line(point.call(RINGS, s * 0.5), point.call(RINGS, s * 0.5 + 0.5), dim.call(rim))
+			var on := s * 2 + ring % 2
+			_line(knots[ring][on], knots[ring + 1][(on + 1) % (SPOKES * 2)], c)
+			if ring > 0:
+				_line(knots[ring][on], knots[ring + 1][posmod(on - 1, SPOKES * 2)], c)
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
 	var side := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px
+	var tall := Vector3(0.0, px, 0.0)
+	var rim: Color = tone.call(dyes[2])
+	var stone: Color = tone.call(STONE)
+	var shine: Color = tone.call(STONE.lightened(0.35))
+	for s in SPOKES * 2:
+		_line(knots[RINGS][s], knots[RINGS][(s + 1) % (SPOKES * 2)], rim)
 	for s in SPOKES:
-		var p: Vector3 = point.call(RINGS, s)
-		_line(p - side, p + side, dim.call(stone))
-		_line(p - side + Vector3(0.0, px, 0.0), p + side + Vector3(0.0, px, 0.0), dim.call(stone.lightened(0.35)))
+		var p := knots[RINGS][s * 2]
+		_line(p - side, p + side, stone)
+		_line(p - side + tall, p + side + tall, shine)
 	_lines.surface_end()
+
+
+func _rope(a: Vector3, b: Vector3, sag: float, c: Color) -> void:
+	var last := a
+	for i in range(1, ROPE_PIECES + 1):
+		var k := float(i) / ROPE_PIECES
+		var p := a.lerp(b, k) - Vector3(0.0, sag * 4.0 * k * (1.0 - k), 0.0)
+		_line(last, p, c)
+		last = p
 
 
 func _line(a: Vector3, b: Vector3, c: Color) -> void:
@@ -116,12 +151,3 @@ func _line(a: Vector3, b: Vector3, c: Color) -> void:
 	_lines.surface_add_vertex(a)
 	_lines.surface_set_color(c)
 	_lines.surface_add_vertex(b)
-
-
-func _rope(a: Vector3, b: Vector3, sag: float) -> void:
-	var last := a
-	for i in range(1, 7):
-		var k := i / 6.0
-		var p := a.lerp(b, k) - Vector3(0.0, sag * 4.0 * k * (1.0 - k), 0.0)
-		_line(last, p, cord)
-		last = p

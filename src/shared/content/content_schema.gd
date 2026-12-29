@@ -468,6 +468,10 @@ const SCHEMAS := {
 		# `insect_time` ("day", "night", "any"), at each sweep with the chance `insect_chance`.
 		"insect": {"type": "bool", "default": false, "way": {"via": "net", "from": "creatures.@insect_of", "tool": "net"}},
 		"insect_of": {"type": "string", "default": ""},
+		# A cast net (tool class cast_net): how many cells across it falls open on the water (ActionsNet), and the colours it is
+		# drawn in there: its cord in the light and in the shade, its rim (CastNet).
+		"net_wide": {"type": "int", "min": 1, "max": 9, "default": 3},
+		"net_cord": {"type": "list", "of": "color", "len": 3, "default": []},
 		"insect_tint": {"type": "int", "min": -1, "max": 15, "default": -1},
 		"insect_in": {"type": "enum", "values": ["none", "grass", "flowers", "water"], "default": "none"},
 		"insect_seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},

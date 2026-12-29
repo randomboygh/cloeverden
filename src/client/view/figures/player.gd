@@ -16,6 +16,7 @@ const XrayShader := preload("res://shaders/sprite_xray.gdshader")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FishingLine := preload("res://src/client/view/models/fishing_line.gd")
+const CastNet := preload("res://src/client/view/models/cast_net.gd")
 const KiteView := preload("res://src/client/view/models/kite_view.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
@@ -365,6 +366,10 @@ var shot_burns := false
 var line_bite := false
 var line_float := 1
 var fishing_line: MeshInstance3D
+## How the cast net thrown to `line_at` looks (Hands.net_look), {} while a rod's line or nothing is there; the net itself, made
+## at the first throw.
+var net_look := {}
+var cast_net: CastNet
 ## The wind the kite in the hand in use feels (Clock.storm_wind where the figure stands, 0
 ## under a roof), and where it blows to (Clock.wind_dir), set by Main and Others; the kite
 ## itself is the hand's look's `kite` (Hands.look), flown by KiteView.
@@ -381,6 +386,8 @@ const KITE_HAND := 0.6
 ## high, in world units.
 const ROD_AHEAD := 0.75
 const ROD_HIGH := 1.05
+## Seconds of a pull at the rope of a cast net.
+const NET_PULL := 0.5
 ## Where the head of an arrow drawn is when the frame shows none (shot_head): ahead of the body and over the feet (world
 ## units).
 const HEAD_AHEAD := 0.35
@@ -1325,10 +1332,31 @@ func torch_offset() -> Vector3:
 
 ## The fishing line from the tip of the rod held out to the float (see line_at).
 func _show_line() -> void:
-	if not line_at.is_finite():
+	_show_net()
+	if not line_at.is_finite() or not net_look.is_empty():
 		fishing_line.visible = false
 		return
 	fishing_line.show_line(_rod_tip(), line_at, line_bite, line_float)
+
+
+## The cast net from the hand to where it was thrown (see net_look): the body pulls at each of its pulls.
+func _show_net() -> void:
+	if net_look.is_empty() or not line_at.is_finite():
+		if cast_net != null:
+			cast_net.rest()
+		return
+	if cast_net == null:
+		cast_net = CastNet.new()
+		add_child(cast_net)
+	var had := cast_net.pulls
+	cast_net.step(get_process_delta_time(), net_look, line_at, _reel_at())
+	if cast_net.pulls > had:
+		work("reach", NET_PULL, line_at)
+
+
+## Whether the cast net in the hand in use is out of it.
+func net_away() -> bool:
+	return cast_net != null and cast_net.away()
 
 
 ## Feels the wind for the kite in the hand in use (kite_air, kite_to) on `clock` where the

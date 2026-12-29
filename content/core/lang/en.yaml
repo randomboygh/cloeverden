@@ -609,6 +609,7 @@
 
 # content/tools/leister/data/items.yaml
 "[tool.leister]": "fish spear"
+"[tool.cast_net]": "fishing net"
 
 # content/animals/insects/data/items.yaml
 "[tool.net]": "insect net"
@@ -6359,6 +6360,8 @@
 "[sea_water_is_salty_you]": "Sea water is salty: you can't drink it"
 "[not_thirsty]": "Not thirsty"
 "[a_rod_is_cast_into]": "A rod is cast into water: come closer to it"
+"[a_net_is_cast_onto]": "A net is thrown onto open water: come closer to it"
+"[fish_in_the_net_n]": "Fish in the net: %d"
 "[a_fish_spear_is_thrust]": "A fish spear strikes fish in shallow water: come right up to it or wade in"
 "[the_fish_dodged]": "The fish dodged"
 "[no_fish_to_be_seen]": "No fish to be seen near the float"
@@ -6805,6 +6808,7 @@
 "[book_tool_scythe]": "Mows grass, knocks berries off bushes, reaps grain and flax."
 "[book_tool_rod]": "Cast the line into water and wait for a bite."
 "[book_tool_leister]": "Strikes fish in shallow water and as they leap: stand by the water, and the one in reach is outlined."
+"[book_tool_cast_net]": "Falls open on the water and brings in several fish at once: throw it from the shore or a boat over a shoal. The higher Fishing is, the fewer slip out."
 "[book_tool_hoe]": "Tills the ground into a bed for seeds."
 "[book_tool_sickle]": "Reaps any ripe crop."
 "[book_tool_can]": "Waters beds; fill it at water."

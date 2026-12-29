@@ -11,6 +11,10 @@ const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Figure := preload("res://src/client/view/figures/figure.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 
+const WorldData := preload("res://src/shared/world/world_data.gd")
+## The colours of a net that names none (`net_cord`).
+const NET_CORD := [Color(0.894, 0.824, 0.627), Color(0.722, 0.604, 0.384), Color(0.478, 0.373, 0.22)]
+
 var game
 ## The hands last given to the player, "left|right|active".
 var _shown := ""
@@ -34,14 +38,16 @@ func update() -> void:
 	var gear: Dictionary = fell_in.get("gear", bag.gear)
 	var dyes: Dictionary = fell_in.get("dyes", bag.gear_dye)
 	var looks: Dictionary = who.looks
-	var key := "%s|%s|%s|%s|%s|%s" % [left, right, active, gear, looks, dyes]
+	# A cast net thrown is out of the hand till it is drawn back.
+	var thrown: bool = game.player.net_away()
+	var key := "%s|%s|%s|%s|%s|%s|%s" % [left, right, active, gear, looks, dyes, thrown]
 	if key == _shown:
 		return
 	_shown = key
 	# What is worn shows on the figure, over the character's looks.
 	game.player.dress(Figure.dressed(gear, looks))
 	game.player.paint(looks, gear, dyes)
-	game.player.hold(look(left), look(right), active)
+	game.player.hold({} if thrown and c.active == 0 else look(left), {} if thrown and c.active == 1 else look(right), active)
 
 
 ## The dye of the thing in the hand in use (Inventory.dye_of of the first such cell of the
@@ -55,6 +61,15 @@ func held_dye() -> String:
 		if s != null and s[0] == id:
 			return Inventory.dye_of(s)
 	return ""
+
+
+## How the cast net `id` looks on the water ({"radius", "cord"}: CastNet), {} for a thing that is none.
+static func net_look(id: String) -> Dictionary:
+	var item := Items.get_item(id)
+	if item.get("tool", "") != "cast_net":
+		return {}
+	var cord: Array = item.get("net_cord", [])
+	return {"radius": item.net_wide * WorldData.CELL * 0.5, "cord": cord if cord.size() == 3 else NET_CORD}
 
 
 ## The look of item `id` in a hand (see Figure), {} for an empty hand: the sheet of its

@@ -322,6 +322,7 @@ func _show_body() -> void:
 	player.sheltered = player.asleep and not placed.shelter_at(player.position).is_empty()
 	player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
 	player.line_at = character.line
+	player.net_look = hands.net_look(character.held()) if character.line_cast() else {}
 	player.line_bite = character.bite
 	player.line_float = character.line_float
 	player.kite_up = character.kite_up

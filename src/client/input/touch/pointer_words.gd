@@ -162,6 +162,8 @@ func _cell_word(cell: Vector3i, normal: Vector3i) -> Array:
 		return ["[shoot]", true]
 	if Tools.can_fish(t):
 		return ["[reel_in]" if game.character.line_cast() else "[cast]", true]
+	if Tools.casts_net(t):
+		return ["[cast]", true]
 	if Tools.cuts_ice(t):
 		return ["[cut_ice]", true]
 	if Tools.spears_fish(t):

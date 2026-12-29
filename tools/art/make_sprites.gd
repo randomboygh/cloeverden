@@ -135,6 +135,8 @@ const HELD := {
 	"bone_leister": "thrust",
 	"net": "slash",
 	"fishing_net": "slash",
+	"small_fishing_net": "slash",
+	"big_fishing_net": "slash",
 	"winter_rod": "slash",
 	"ice_pick": "dig",
 	"ice_auger": "dig",

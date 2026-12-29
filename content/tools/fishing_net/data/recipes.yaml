@@ -1,8 +1,24 @@
-# Recipe of the "Fishing net" bundle: knotted by hand of "Materials" rope, "Resources" stones on its rim; fishing level 5.
+# Recipes of the "Fishing nets" bundle, by hand: the bigger the net, the later and the dearer (the user's pick 2026-12-30).
+# Knotted of "Materials" cord with "Resources" stones for the rim, fishing level 5; of cord and linen cloth, level 7; of the most cord,
+# soaked in "Materials" tar, level 9.
+- id: small_fishing_net
+  title: "[tools.recipes.small_fishing_net]"
+  makes: small_fishing_net
+  skill: fish
+  level: 5
+  needs: {materials:cord: 8, resources:stone: 2}
+  time: 10
 - id: fishing_net
   title: "[tools.recipes.fishing_net]"
   makes: fishing_net
   skill: fish
-  level: 5
-  needs: {materials:cord: 12, resources:stone: 3}
-  time: 12
+  level: 7
+  needs: {materials:cord: 10, materials:cloth: 2, resources:stone: 3}
+  time: 14
+- id: big_fishing_net
+  title: "[tools.recipes.big_fishing_net]"
+  makes: big_fishing_net
+  skill: fish
+  level: 9
+  needs: {materials:cord: 16, materials:tar: 3, resources:stone: 5}
+  time: 20

@@ -387,7 +387,7 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
-	# A cast net gathered in the hand: folds of cord hanging from it, the pebbles of its rim at their ends.
+	# A cast net gathered in the hand: folds of linen hanging from it, the pebbles of its rim at their ends.
 	"fishing_net": {
 		"up": [
 			"q.a.q",
@@ -730,6 +730,8 @@ const SHAPES := {
 ## Sheets drawn as another tool with some colours swapped: name -> [a key of SHAPES,
 ## {letter: letter}] (a stone sword, wooden heads of a pickaxe and a scythe, copper tools).
 const RECOLOURED := {
+	"small_fishing_net": ["fishing_net", {"s": "r", "r": "m"}],
+	"big_fishing_net": ["fishing_net", {"s": "W", "r": "w", "R": "d"}],
 	"stone_sword": ["sword", {"P": "A", "p": "a"}],
 	"copper_knife": ["flint_knife", {"A": "N", "a": "n"}],
 	"obsidian_knife": ["flint_knife", {"A": "S", "a": "O"}],
