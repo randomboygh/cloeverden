@@ -1035,6 +1035,17 @@ func _run_owner_tab() -> void:
 	main.hud.add_child(window)
 	window.show_tab(2)
 	await _frames(3)
+	# With nobody to give the role to, and with a row for one: a row wider than the page would widen the window, and it
+	# would be drawn smaller on a phone.
+	var wide := []
+	for others: Array in [[], [["Боря", 1]]]:
+		window._fill_owner([], others)
+		await _frames(3)
+		wide.append(window._pages[2].get_combined_minimum_size().x)
+	_check(wide.all(func(w: float) -> bool: return w == HostScreen.WIDTH), "«Доступ» is as wide as the window's rows: %s" % [wide])
+	window._shown_owner = null
+	window._refresh()
+	await _frames(3)
 	# The names with a button beside them.
 	var heirs := func() -> Array: return window._heirs.get_children().map(func(r: Node) -> String: return r.get_child(0).text)
 	_check(window._owner.text == "Клиент (%s)" % Lang.t("[you]") and heirs.call().has("Боря") and not heirs.call().has("Клиент") and Lang.keys_shown(window).is_empty(),
