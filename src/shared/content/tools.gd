@@ -21,7 +21,7 @@ const Starts := preload("res://src/shared/content/starts.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The classes of tools whose work in the world the engine knows (see can_dig and the rest).
-const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "leister", "hoe", "sickle", "can", "ice", "net", "pan"]
+const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "leister", "hoe", "sickle", "can", "ice", "net", "pan", "cast_net"]
 ## The `hardness` of ground to dig with a shovel that bare hands and a pickaxe dig too; harder ground (volcanic ash)
 ## takes a shovel of that power.
 const SOFT := 1

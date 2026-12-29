@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fishing_net/bundle.yaml
+"[tools.fishing_net.bundle]": "Рыбацкая сеть"
+
+# content/tools/fishing_net/data/items.yaml
+"[tools.items.fishing_net]": "Рыбацкая сеть"
+"[tools.items.fishing_net.about]": "Круглая сеть с камешками по краю. Брось её с берега или с лодки туда, где стоит стая: накроет сразу несколько рыб."
+
+# content/tools/fishing_net/data/recipes.yaml
+"[tools.recipes.fishing_net]": "Рыбацкая сеть"

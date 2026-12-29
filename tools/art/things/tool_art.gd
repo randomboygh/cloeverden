@@ -387,6 +387,34 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
+	# A cast net gathered in the hand: folds of cord hanging from it, the pebbles of its rim at their ends.
+	"fishing_net": {
+		"up": [
+			"q.a.q",
+			"rsRsr",
+			"sRrsR",
+			"rsRrs",
+			".sRs.",
+			".rsr.",
+			"..g..",
+		],
+		"diagonal": [
+			"...q.a.",
+			"...sRrq",
+			"..srsR.",
+			".rsRrsa",
+			".Rrsr..",
+			".gR....",
+		],
+		"toward": [
+			".g.",
+			"rsr",
+			"sRs",
+			"rsR",
+			"qaq",
+		],
+		"carry": {"front": 4, "side": 4, "back": 4},
+	},
 	# An insect net: a pole with a willow hoop at its end, a pale bag of cord in it.
 	"net": {
 		"up": [

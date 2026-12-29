@@ -19,6 +19,21 @@ const ART := {
 		"............",
 	]],
 	# The insect net, a case for six insects and a frame for one (content/animals/insects).
+	# A cast net gathered at its middle, hung by its rope, pebbles along its rim (tools/fishing_net).
+	"fishing_net": [["cord", "stone"], [
+		"....cd......",
+		"...d..c.....",
+		"....cd......",
+		".....dc.....",
+		"....dcbd....",
+		"...db#bcd...",
+		"...c#d#db...",
+		"..d#cb#cb...",
+		"..cb#d#bdc..",
+		".d#d#b#d#bc.",
+		".gcfcgcfcgf.",
+		".f.g.f.g.f..",
+	]],
 	"net": [["wood", "black", "linen"], [
 		"........ii..",
 		".......ijji.",

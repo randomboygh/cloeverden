@@ -1,0 +1,8 @@
+# Recipe of the "Fishing net" bundle: knotted by hand of "Materials" rope, "Resources" stones on its rim; fishing level 5.
+- id: fishing_net
+  title: "[tools.recipes.fishing_net]"
+  makes: fishing_net
+  skill: fish
+  level: 5
+  needs: {materials:cord: 12, resources:stone: 3}
+  time: 12

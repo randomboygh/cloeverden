@@ -1,0 +1,18 @@
+# Items of the "Fishing net" bundle of the "Tools and crafting" mod: a cast net (class cast_net), a round net of cord with
+# pebbles along its rim.
+- id: fishing_net
+  title: "[tools.items.fishing_net]"
+  description: "[tools.items.fishing_net.about]"
+  era: core:primitive
+  weight: 2.0
+  stack: 1
+  icon: fishing_net
+  model: fishing_net
+  tool: cast_net
+  sprite: fishing_net
+  anim: slash
+  swing: 0.9
+  reach: 2
+  range: 5
+  durability: 160
+  repair: {materials:cord: 2}
