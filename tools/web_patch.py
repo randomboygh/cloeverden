@@ -67,7 +67,10 @@ closed) draws no more frames, so a save made as it was hidden stayed in memory a
 lost with the page: up to the 30 s between saves (WA-057). The patch gives the page
 `window.cloeverden_fs_sync`, which the game calls after the save it makes when the page is
 hidden (src/client/save_game.gd); a sync already under way is waited for, since it may have
-listed the files before the save.
+listed the files before the save. That is enough for a page hidden and closed later; a page closed or
+loaded anew while it is looked at takes the writes to IndexedDB with it, so the files that wait are
+kept in localStorage first, till a pass has written them or the next page has put them back
+(web_draft.js, 2026-12-29).
 
 The engine also writes to the browser's store once for every frame in which a file was
 written, one after another, and each of those passes looks at every file of the store: the
@@ -355,8 +358,8 @@ SYNC_LATER = ("GodotOS._fs_sync_promise=new Promise(function(done){\"use strict\
 # Where the engine's file system is handed to the page: the page gets a sync of its own.
 FS = 'Module["copyToFS"]=GodotFS.copy_to_fs;'
 FS_SYNC = FS + (
-    'window.cloeverden_fs_sync=function(){"use strict";if(!GodotFS._idbfs){return}'
-    'if(GodotFS._syncing){setTimeout(window.cloeverden_fs_sync,100);return}GodotFS.sync()};')
+    'window.cloeverden_fs_sync=function(){"use strict";if(!GodotFS._idbfs){return}IDBFS.cloeverden_keep();'
+    'function go(){if(GodotFS._syncing){setTimeout(go,100);return}GodotFS.sync()}go()};')
 
 
 
@@ -391,6 +394,20 @@ IDB_SYNC_DIRTY = (
     "[\"unlink\",\"rmdir\",\"mkdir\"].forEach(function(name){var f=FS[name];"
     "FS[name]=function(path,mode){note(path);return f.call(FS,path,mode)}});"
     "var symlink=FS.symlink;FS.symlink=function(from,to){note(to);return symlink.call(FS,from,to)}},"
+    # What the store does not have yet, the paths of a pass under way too, kept as a draft (web_draft.js).
+    "cloeverden_keep:()=>{\"use strict\";var paths=new Set();IDBFS.cloeverden_mounts.forEach(mount=>{"
+    "[mount.cloeverden_dirty,mount.cloeverden_going].forEach(some=>{if(some){some.forEach(path=>paths.add(path))}})});"
+    "if(window.cloeverden_draft){window.cloeverden_draft.keep(FS,Array.from(paths))}},"
+    # What the pages before left in drafts, put into the folder and the store before the game reads it.
+    "cloeverden_take:(mount,callback)=>{\"use strict\";if(!window.cloeverden_draft){return callback(null)}"
+    "var left=window.cloeverden_draft.take(FS,mount.mountpoint);mount.cloeverden_dirty=new Set();"
+    "IDBFS.cloeverden_push(mount,new Set(left.paths),err=>{if(err){left.paths.forEach(path=>mount.cloeverden_dirty.add(path))}"
+    "else{window.cloeverden_draft.done(left.names)}callback(null)})},"
+    # A pass: its paths are noted till it ends, and again when it failed; the draft it holds all of goes with it.
+    "cloeverden_pass:(mount,callback)=>{\"use strict\";var going=mount.cloeverden_going=mount.cloeverden_dirty;"
+    "mount.cloeverden_dirty=new Set();var draft=window.cloeverden_draft,kept=draft?draft.kept():0;"
+    "return err=>{mount.cloeverden_going=null;if(err){going.forEach(path=>mount.cloeverden_dirty.add(path));"
+    "mount.cloeverden_full=true}else if(kept){draft.drop(kept)}callback(err)}},"
     # Writes the noted paths: what is there is put, what is gone is deleted.
     "cloeverden_push:(mount,paths,callback)=>{\"use strict\";if(!paths.size){return callback(null)}"
     "IDBFS.getDB(mount.mountpoint,(err,db)=>{if(err)return callback(err);var errored=false,tr;"
@@ -400,23 +417,22 @@ IDB_SYNC_DIRTY = (
     "Array.from(paths).sort().forEach(path=>{var there=true;try{FS.stat(path)}catch(e){there=false}"
     "if(there){IDBFS.loadLocalEntry(path,(err,entry)=>{if(err)return done(err);IDBFS.storeRemoteEntry(store,path,entry,done)})}"
     "else{IDBFS.removeRemoteEntry(store,path,done)}})})},"
-    "syncfs:(mount,populate,callback)=>{var dirty=mount.cloeverden_dirty;"
-    "if(dirty&&!populate&&!mount.cloeverden_full){mount.cloeverden_dirty=new Set();"
-    "return IDBFS.cloeverden_push(mount,dirty,err=>{if(err){mount.cloeverden_full=true}callback(err)})}"
-    "if(dirty){mount.cloeverden_dirty=new Set();mount.cloeverden_full=false}"
-    "IDBFS.getLocalSet(mount,(err,local)=>{if(err){mount.cloeverden_full=true;return callback(err)}"
-    "IDBFS.getRemoteSet(mount,(err,remote)=>{if(err){mount.cloeverden_full=true;return callback(err)}"
+    "syncfs:(mount,populate,callback)=>{if(mount.cloeverden_dirty&&!populate){"
+    "callback=IDBFS.cloeverden_pass(mount,callback);if(!mount.cloeverden_full){"
+    "return IDBFS.cloeverden_push(mount,mount.cloeverden_going,callback)}}mount.cloeverden_full=false;"
+    "IDBFS.getLocalSet(mount,(err,local)=>{if(err){return callback(err)}"
+    "IDBFS.getRemoteSet(mount,(err,remote)=>{if(err){return callback(err)}"
     "var src=populate?remote:local;var dst=populate?local:remote;"
     "IDBFS.reconcile(src,dst,err=>{if(err){mount.cloeverden_full=true}"
     # What loading the store wrote into the folder is in the store already.
-    "else if(populate&&dirty){mount.cloeverden_dirty=new Set()}callback(err)})})})},")
+    "else if(populate&&mount.cloeverden_dirty){return IDBFS.cloeverden_take(mount,callback)}callback(err)})})})},")
 
 
 # The page's part in what shader programs the browser builds and when (see above, and the files), before the engine's script.
 HEAD = "\t</head>"
 # The name of the programs' file that comes with the build is put in once the build was played (first_programs.mjs).
 PROGRAMS = "<script>window.cloeverden_first='';</script>\n" + "".join(
-    "<script>%s</script>\n" % Path(__file__).with_name(name).read_text() for name in ("web_texts.js", "web_programs.js"))
+    "<script>%s</script>\n" % Path(__file__).with_name(name).read_text() for name in ("web_draft.js", "web_texts.js", "web_programs.js"))
 
 # The engine's own calls where the page puts a program off (web_programs.js, Late): where its uniforms are is not known
 # yet, so the engine is given numbers of the page's own, and what it sets of them is kept.
@@ -513,7 +529,7 @@ def main() -> None:
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
-    patch(out / "index.html", HEAD, PROGRAMS + AWAKE + HEAD, "which shader programs the browser builds and when, the page keeps the screen on")
+    patch(out / "index.html", HEAD, PROGRAMS + AWAKE + HEAD, "files not saved yet kept as the page goes, which shader programs the browser builds and when, the page keeps the screen on")
     patch(out / "index.js", UNIFORM, UNIFORM_LATE, "the uniforms of a program put off numbered by the page")
     patch(out / "index.js", SET, SET_LATE, "a value set of a program put off kept")
     patch(out / "index.js", SETS, SETS_LATE, "values set of a program put off kept")
