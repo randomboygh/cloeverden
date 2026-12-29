@@ -38,6 +38,7 @@ const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 ## The windows of a world's file, compiled when first opened.
 const HAND_WORLD := "res://src/client/ui/menu/hand_world.gd"
 const WORLD_FROM_FILE := "res://src/client/ui/menu/world_from_file.gd"
+const UPDATE_WORLD := "res://src/client/ui/menu/update_world.gd"
 const CONTINUE_AS := "res://src/client/ui/character/continue_as.gd"
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
@@ -67,6 +68,8 @@ var land: LandMap
 var _play: Button
 ## «Передать мир…», null where there are no files to give (SavesFile.can_use).
 var _hand: Button = null
+## «Обновить мир…», shown for a world of the land before the one made now (UpdateWorld.old).
+var _update: Button
 ## What came of a file taken in, or why a world is not given away or deleted.
 var _told: Label
 ## The worlds listed (as list_worlds gives them), the row of each, and the one picked.
@@ -105,6 +108,10 @@ func _ready() -> void:
 	_told = Kit.note("", 0.0, UiStyle.GOOD)
 	_told.visible = false
 	box.add_child(_told)
+	_update = Kit.button("[update_world_dots]", update)
+	_update.tooltip_text = "[update_world_tip]"
+	_update.visible = false
+	box.add_child(_update)
 	if SavesFile.can_use():
 		box.add_child(_file_buttons())
 	_play = Kit.accent_button("[play]", play, 0, ROW_H)
@@ -160,6 +167,13 @@ func hand() -> void:
 		OwnPlayer.choose(w.dir, game.link.own_keys(), which)
 		_hand_over(w, plays))
 	_cover(who)
+
+
+## «Обновить мир» (UpdateWorld) of the world picked.
+func update() -> void:
+	var window: Control = load(UPDATE_WORLD).new(game, worlds[picked])
+	window.closed.connect(func(_done: bool) -> void: _uncover(window))
+	_cover(window)
 
 
 ## The window of world `w`; `changed`: it is the one this scene began with, and it is another one in its folder already.
@@ -389,6 +403,7 @@ func _pick(i: int) -> void:
 	if _hand != null:
 		# The testing worlds are the game's own.
 		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
+	_update.visible = i >= 0 and load(UPDATE_WORLD).old(worlds[i])
 	_looks.visible = i >= 0
 	if i < 0:
 		land.clear()
