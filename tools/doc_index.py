@@ -1,7 +1,7 @@
 """Writes the index docs/ keeps of what the code holds and the README's news, and checks the docs
 against the repository:
 
-    python3 tools/doc_index.py            writes docs/generated/code-index.md, the news of README.md, README_RU.md
+    python3 tools/doc_index.py            writes docs/generated/code-index.md, the news of README.md and docs/readme/
     python3 tools/doc_index.py --check    fails when it is stale or a doc names a missing file
     python3 tools/doc_index.py uses PATH  prints what loads the script PATH and what it loads
     python3 tools/doc_index.py untested [N]  the scripts of src/ over N lines (300) no test names
@@ -28,7 +28,7 @@ import sys
 import readme_news
 
 CODE_INDEX = "docs/generated/code-index.md"
-ROOT_DOCS = ("CLAUDE.md", "README.md", "README_RU.md", "ROADMAP.md", "ROADMAP_RU.md")
+ROOT_DOCS = ("CLAUDE.md", "README.md", "ROADMAP.md", "ROADMAP_RU.md")
 CODE_DIRS = ("src/", "tests/", "tools/", "shaders/")
 CODE_EXT = (".gd", ".gdshader", ".gdshaderinc", ".py", ".mjs", ".sh")
 # Paths the docs name on purpose that do not exist (none now; folders a plan promises).
