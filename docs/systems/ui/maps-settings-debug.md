@@ -186,8 +186,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   each run, the general one and those of a kind of situation, any of them together, `bench_plans.gd`,
   `Benchmark.run(kinds)`; the count under them changed in place, `SettingsMenu._bench_picked`) and
   the consent of «Other» → «Privacy» (`consent_window.gd`): [../logs.md](../logs.md). «Loading» (`start_times.gd`, in
-  «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network or
-  cache, the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
+  «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network,
+  the cache or the page's own store, for the pck how much of each (`tools/web_cache.js`), the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
   `cloeverden_start` in the `head_include` of `export_presets.cfg`, compiling the scripts up to the static var of
   `main.gd`, the mods' data inside it — read by the static init of `materials.gd`, `Content.read_ms`,
   `load_ms`, the scene, the modules' `_ready`, the menu, the world from the choice in the menu — place, chunks,

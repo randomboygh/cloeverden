@@ -80,7 +80,7 @@ static func mark(step: String) -> void:
 
 
 ## The browser's timings of the page, msec since it was opened: `html`, `wasm` and `pck`
-## [end, bytes, bytes over the network], `engine` (the engine's clock began),
+## [end, bytes, bytes over the network, bytes the page itself had kept], `engine` (the engine's clock began),
 ## `gl` (the graphics were up), `cores`.
 static func page() -> Dictionary:
 	if _page_read or not OS.has_feature("web"):
@@ -95,11 +95,19 @@ static func page() -> Dictionary:
 		r.nav = n ? [n.workerStart || 0, n.requestStart || 0, n.responseStart || 0] : [];
 		performance.getEntriesByType('resource').forEach(function (e) {
 			var k = /\\.wasm(\\?|$)/.test(e.name) ? 'wasm' : (/\\.pck(\\?|$)/.test(e.name) ? 'pck' : '');
-			if (k) r[k] = [e.responseEnd, e.encodedBodySize || e.decodedBodySize, e.transferSize];
+			if (!k) return;
+			// The pack may have come in parts, each a file (tools/web_cache.js).
+			var d = r[k] || [0, 0, 0];
+			r[k] = [Math.max(d[0], e.responseEnd), d[1] + (e.encodedBodySize || e.decodedBodySize), d[2] + e.transferSize];
 		});
 		if (window.cloeverden_start && window.cloeverden_start.gl) r.gl = window.cloeverden_start.gl;
 		// The wasm from the page's own cache (tools/web_cache.py) leaves no resource timing.
 		if (!r.wasm && window.cloeverden_start && window.cloeverden_start.wasm) r.wasm = [window.cloeverden_start.wasm, 0, 0];
+		// The rest of the pack, or all of it, that the page had: when the engine had the last of it, and the bytes.
+		if (window.cloeverden_start && window.cloeverden_start.pck) {
+			var kept = window.cloeverden_start.pck;
+			r.pck = [kept[0], r.pck ? r.pck[1] : 0, r.pck ? r.pck[2] : 0, kept[1]];
+		}
 		return JSON.stringify(r);
 	})()""", true)
 	var parsed: Variant = JSON.parse_string(str(js)) if js != null else null
@@ -123,6 +131,9 @@ static func _download(what: String, d: Array) -> String:
 	var mb := float(d[1]) / 1048576.0
 	# A file from the cache moves no bytes, or a few hundred for asking it is still fresh.
 	var net := "over the net" if float(d[2]) > 4096.0 else "from cache"
+	if d.size() > 3:
+		# After an update: the changed parts, and the rest kept by the page.
+		return Lang.f("%s %.1f MB %s, %.1f MB from memory by %s", [what, mb, net, float(d[3]) / 1048576.0, _s(float(d[0]))])
 	return Lang.f("%s %.1f MB %s by %s", [what, mb, net, _s(float(d[0]))])
 
 
