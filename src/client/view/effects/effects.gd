@@ -52,6 +52,8 @@ var meteor
 var splashes
 ## The steam off the wet land and the roofs in the sun after a summer rain (Steam).
 var land_steam
+## The steam over the hot springs, and the bare ground round them in the snow (HotSprings).
+var hot_springs
 ## The hail lying on the land and the stones hopping off it (HailGround).
 var hail_ground
 var hail_hops: CPUParticles3D

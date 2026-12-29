@@ -2015,6 +2015,11 @@ func _heat_later() -> void:
 	_update_heat.call_deferred()
 
 
+## The warm units of the hot springs near changed (HotSprings).
+func warm_again() -> void:
+	_heat_later()
+
+
 func _update_heat() -> void:
 	_heat_queued = false
 	PixelTextures.set_global("heat_map", game.effects.heat_map(RoofMap.WRAP / 2))

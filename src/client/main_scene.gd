@@ -308,6 +308,8 @@ func _build_scene() -> void:
 	effects.add_child(effects.splashes)
 	effects.land_steam = Steam.new(self, effects)
 	effects.add_child(effects.land_steam)
+	effects.hot_springs = HotSprings.new(self, effects)
+	effects.add_child(effects.hot_springs)
 	tracks.strode.connect(effects.bushes.stride)
 	creatures.effects = effects
 	creatures.sky = sky

@@ -517,7 +517,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			for k in 4:
 				if fills & (1 << k):
 					foam |= _diag_shape(c, sh, cov, i, dz, k, _fill_shape(c, cov, i, dy, k)) << (16 + 2 * k)
-			var murk: int = w.murk(x, y, z) if nb[2] == AIR else 0
+			var murk := Water.murk_of(w, x, y, z) if nb[2] == AIR else 0
 			var sea: bool = nb[2] == AIR and w.sea(x, y, z)
 			# Open water has no land beside it, so no foam.
 			if cov[nb[0]] or cov[nb[1]] or cov[nb[4]] or cov[nb[5]]:
