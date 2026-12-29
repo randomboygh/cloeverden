@@ -1034,12 +1034,12 @@ func _hold_to_put(main: Node) -> void:
 func _nearest_label(main: Node) -> void:
 	var labels = main.sign_labels
 	var foot := Vector3i((main.player.position / WorldData.CELL).floor())
-	var near := {"item": "core:grave_stone_cross", "cell": foot + Vector3i(1, 0, 0), "turn": 0, "grave": Placed.grave_record({})}
-	var far := {"item": "core:grave_stone_cross", "cell": foot + Vector3i(-2, 0, 1), "turn": 0, "grave": Placed.grave_record({})}
+	var near := {"item": "core:grave_stone_cross", "cell": foot + Vector3i(1, 0, 0), "key": foot + Vector3i(1, 0, 0), "turn": 0, "grave": Placed.grave_record({})}
+	var far := {"item": "core:grave_stone_cross", "cell": foot + Vector3i(-2, 0, 1), "key": foot + Vector3i(-2, 0, 1), "turn": 0, "grave": Placed.grave_record({})}
 	labels._on_added(near)
 	labels._on_added(far)
 	labels._look()
-	_check(labels.signs[near.cell].panel.visible and not labels.signs[far.cell].panel.visible,
+	_check(labels.signs[near.key].panel.visible and not labels.signs[far.key].panel.visible,
 		"of two crosses within reach only the nearer one's words show")
 	labels._on_removed(near)
 	labels._on_removed(far)

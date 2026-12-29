@@ -94,7 +94,7 @@ func _process(_delta: float) -> void:
 		return
 	_short = now
 	for t: Dictionary in game.plans.things:
-		var node: MeshInstance3D = _nodes.get(t.cell)
+		var node: MeshInstance3D = _nodes.get(t.key)
 		if node != null:
 			node.material_override = _look(t.item)
 
@@ -111,7 +111,7 @@ func _on_thing(t: Dictionary, came: bool) -> void:
 			if is_same(_waiting[i], t):
 				_waiting.remove_at(i)
 				break
-		_drop(t.cell)
+		_drop(t.key)
 	elif _waiting.is_empty() and _room():
 		_draw_thing(t)
 	else:
@@ -143,7 +143,7 @@ func _reset() -> void:
 
 ## Draws ghost thing `t` where it stands (one at its cell before goes).
 func _add(t: Dictionary) -> void:
-	_drop(t.cell)
+	_drop(t.key)
 	var look := _look(t.item)
 	var mesh: Mesh = game.props.ghost_mesh(t.item, t.turn, int(t.get("hang", 0)), t.cell)
 	if mesh == null or look == null:
@@ -156,7 +156,7 @@ func _add(t: Dictionary) -> void:
 	node.position = _rest(t)
 	node.set_meta("turn", int(t.turn))
 	add_child(node)
-	_nodes[t.cell] = node
+	_nodes[t.key] = node
 	_fit(node)
 
 
@@ -166,7 +166,7 @@ func _seat_hung() -> void:
 	if not visible:
 		return
 	for t: Dictionary in game.plans.things:
-		var node: MeshInstance3D = _nodes.get(t.cell)
+		var node: MeshInstance3D = _nodes.get(t.key)
 		if node != null and BarkHang.side_of(t.item, int(t.turn), int(t.get("hang", Placed.HANG_NONE))) >= 0:
 			node.position = _rest(t)
 			_fit(node)
@@ -191,7 +191,7 @@ func _rest(t: Dictionary) -> Vector3:
 ## Holds the model of ghost thing `t` up over north-west cell `corner` turned `turn`, while
 ## the build mode drags it.
 func hold(t: Dictionary, corner: Vector3i, turn: int) -> void:
-	var node: MeshInstance3D = _nodes.get(t.cell)
+	var node: MeshInstance3D = _nodes.get(t.key)
 	if node == null or not is_instance_valid(node):
 		return
 	_turn(node, t, turn)
@@ -203,7 +203,7 @@ func hold(t: Dictionary, corner: Vector3i, turn: int) -> void:
 ## The model of ghost thing `t` dragged and let go drops back where it stands (the server
 ## moves it, if it can go where it was let go).
 func settle(t: Dictionary) -> void:
-	var node: MeshInstance3D = _nodes.get(t.cell)
+	var node: MeshInstance3D = _nodes.get(t.key)
 	if node == null or not is_instance_valid(node):
 		return
 	_turn(node, t, int(t.turn))

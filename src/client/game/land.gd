@@ -298,10 +298,10 @@ func may_open(e: Dictionary) -> bool:
 	return allowed(copy.claim_at(copy.cell_of(game.placed.stands_on(e), e.get("by", 0))), "chests")
 
 
-## Whether the land lets the player build where the thing set down at `cell` (its north-west cell) stands, so write
+## Whether the land lets the player build where the thing set down named `cell` (Placed.key_at) stands, so write
 ## on it, paint it, take its books: asked as the server asks it (Placed.lets).
 func may_build_on(cell: Vector3i) -> bool:
-	var e: Dictionary = game.placed.at(cell)
+	var e: Dictionary = game.placed.by_key(cell)
 	if everyones(e):
 		return false
 	var on: Vector3i = copy.cell_of(game.placed.stands_on(e), e.get("by", 0)) if not e.is_empty() else cell

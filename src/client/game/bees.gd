@@ -66,7 +66,7 @@ func _init(g) -> void:
 
 ## Hive `e` was set down (or came into the client's copy).
 func add(e: Dictionary) -> void:
-	_hives[e.cell] = {"e": e, "spots": []}
+	_hives[e.key] = {"e": e, "spots": []}
 	_look = 0.0
 
 

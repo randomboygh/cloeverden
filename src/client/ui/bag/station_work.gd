@@ -84,7 +84,7 @@ func _line() -> Dictionary:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
 	var take: Button = Kit.icon_button("from_chest_all", "[take_what_is_ready]", func() -> void:
-		game.net.request(Protocol.BAG_ALL, [line.e.cell, null, 0]).then(func(v: Variant) -> void:
+		game.net.request(Protocol.BAG_ALL, [Placed.key_of(line.e), null, 0]).then(func(v: Variant) -> void:
 			if v is int and v == 0:
 				game.character.nag("chest", "[no_room_in_the_bag]")))
 	row.add_child(take)

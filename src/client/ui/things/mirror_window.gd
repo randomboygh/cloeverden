@@ -14,13 +14,14 @@ const Figure := preload("res://src/client/view/figures/figure.gd")
 const FigureStage := preload("res://src/client/ui/character/figure_stage.gd")
 const LooksBoard := preload("res://src/client/ui/character/looks_board.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 const WIDTH := Kit.WIDTH
 
 signal closed
 
 var game
-## The mirror's north-west cell and item.
+## What names the mirror (Placed.key_at) and its item.
 var cell: Vector3i
 var item: String
 ## The look the character has and the one picked here.
@@ -34,7 +35,7 @@ var _done: Button
 
 func _init(g, e: Dictionary) -> void:
 	game = g
-	cell = e.cell
+	cell = Placed.key_of(e)
 	item = e.item
 
 

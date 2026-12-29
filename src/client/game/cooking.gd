@@ -33,12 +33,12 @@ static func shows(e: Dictionary) -> bool:
 func add(e: Dictionary) -> void:
 	if not shows(e):
 		return
-	remove(e.cell)
-	_fires[e.cell] = {"e": e, "node": null, "seen": [], "turn": int(e.get("turn", 0))}
-	var tell := _on_changed.bind(e.cell)
+	remove(e.key)
+	_fires[e.key] = {"e": e, "node": null, "seen": [], "turn": int(e.get("turn", 0))}
+	var tell := _on_changed.bind(e.key)
 	if not e.items.changed.is_connected(tell):
 		e.items.changed.connect(tell)
-	_on_changed(e.cell)
+	_on_changed(e.key)
 
 
 func remove(cell: Vector3i) -> void:
@@ -57,7 +57,7 @@ func shift(cell: Vector3i, by: Vector3, turn: int) -> void:
 	var turned: bool = f.turn != turn
 	f.turn = turn
 	if f.node != null:
-		f.node.position = Vector3(cell) * WorldData.CELL + by
+		f.node.position = Vector3(f.e.cell) * WorldData.CELL + by
 		if turned:
 			f.node.mesh = _mesh(f)
 
@@ -104,7 +104,7 @@ func _on_changed(cell: Vector3i) -> void:
 		f.node = MeshInstance3D.new()
 		f.node.material_override = game.world_mat
 		f.node.scale = Vector3.ONE / 16.0
-		f.node.position = Vector3(cell) * WorldData.CELL
+		f.node.position = Vector3(f.e.cell) * WorldData.CELL
 		f.node.layers = PixelView.LAYER_COOKING
 		# As a campfire's own model: against the shear of the view.
 		f.node.extra_cull_margin = 24.0 * 16.0
@@ -115,7 +115,7 @@ func _on_changed(cell: Vector3i) -> void:
 ## The light of campfire `f` falls on what hangs round its flames from the eye's side (Effects.light_before): right over
 ## them it left the near side of a pot black.
 func _light(f: Dictionary) -> void:
-	var rec: Dictionary = game.props.fire_at(f.e.cell)
+	var rec: Dictionary = game.props.fire_at(f.e.key)
 	if rec.get("fire") != null and not Placed.is_hearth(f.e):
 		game.effects.light_before(rec.fire.light, before(game.world, f.e.cell) if not f.seen.is_empty() else Vector2.ZERO)
 

@@ -12,6 +12,7 @@ const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const StoreHeads := preload("res://src/client/ui/bag/store_heads.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 ## Room kept free at the bottom of the screen for the hotbar (its frame and the tab
 ## with the bag's load on it).
 const HOTBAR := 68
@@ -127,15 +128,15 @@ func _held() -> bool:
 		or quick != null and quick.list != null or trade != null and trade.trading()
 
 
-## How a request names bag `inv` (Protocol): null for the player's own, the cell of the
-## chest that holds it.
+## How a request names bag `inv` (Protocol): null for the player's own, what names the
+## chest that holds it (Placed.key_at).
 func _where(inv) -> Variant:
 	if inv == game.character.inventory:
 		return null
 	for e: Dictionary in chests:
 		if e.get("items") == inv:
-			return e.cell
-	return chest_entry.get("cell")
+			return Placed.key_of(e)
+	return Placed.key_of(chest_entry)
 
 
 ## The station the player opened (a tap on it, or on its slots), {} for none: the bag shows what goes into it.

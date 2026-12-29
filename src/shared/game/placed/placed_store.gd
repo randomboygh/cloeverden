@@ -87,6 +87,8 @@ static var sit_spots := {}
 ## a thing's north-west cell is in -> its things (`_chunks`, see near), its lights (`_light_chunks`, in_chunk).
 const INDEX_CHUNK := 8
 var _at := {}
+## What names each thing (`key`, key_at) -> the things of that name: one, but for a ball rolled into an open doorway.
+var _keys := {}
 var _light_cells := {}
 var _chunks := {}
 var _light_chunks := {}
@@ -869,17 +871,47 @@ func cell_of(item: String) -> Variant:
 	return null
 
 
-## The thing placed with its north-west cell at `cell`, or {}: how a request names a
-## thing (Requests).
+## The first cell thing `item` with its north-west cell at `cell` turned `turn` fills, as when shut: what a request, an
+## event and a window name it by (its record's `key`, set by _index). No two things fill one cell, while two may share
+## a north-west cell (a mat by a double door: one wider than deep stands on the far side of its square in two turns).
+func key_at(item: String, cell: Vector3i, turn: int) -> Vector3i:
+	var n := size_of(item)
+	if n < 2:
+		return cell
+	var filled := cells_of({"item": item, "cell": cell, "turn": posmod(turn, 4)})
+	return filled[0] if not filled.is_empty() else cell
+
+
+## What names thing `e` (key_at): of a store that is not set down (a boat's cargo, a bag in the bag) its own `cell`.
+static func key_of(e: Dictionary) -> Variant:
+	return e.get("key", e.get("cell"))
+
+
+## The thing or the light named `key` (key_at), or {}: how a request names a thing (Requests). Never another that only
+## has its north-west cell there. With `item`, only one of that item.
+func by_key(key: Vector3i, item := "") -> Dictionary:
+	for index: Dictionary in [_keys, _light_cells]:
+		for e: Dictionary in index.get(key, []):
+			if item == "" or e.item == item:
+				return e
+	return {}
+
+
+## The thing or the light named `cell` (by_key), else the first with its north-west cell there, or {}.
 func at(cell: Vector3i) -> Dictionary:
+	var e := by_key(cell)
+	if not e.is_empty():
+		return e
 	var here: Array = _at.get(cell, [])
-	if not here.is_empty():
-		return here[0]
-	return light_at(cell)
+	return here[0] if not here.is_empty() else {}
 
 
-## The thing or the light of item `item` with its north-west cell at `cell`, or {}: two things may share one (a mat by a
-## door).
+## All the things with their north-west cell at `cell`.
+func cornered(cell: Vector3i) -> Array:
+	return _at.get(cell, [])
+
+
+## The first thing or light of item `item` with its north-west cell at `cell`, or {}.
 func named(item: String, cell: Vector3i) -> Dictionary:
 	for index: Dictionary in [_at, _light_cells]:
 		for e: Dictionary in index.get(cell, []):
@@ -1277,11 +1309,13 @@ static func _chunk_of(x: int, z: int) -> Vector2i:
 
 ## Puts thing or light `e` into the index (see _at).
 func _index(e: Dictionary) -> void:
+	e.key = e.cell if is_light(e) or is_rope(e) else key_at(e.item, e.cell, int(e.get("turn", 0)))
 	if is_light(e):
 		_add_to(_light_cells, e.cell, e)
 		_add_to(_light_chunks, _chunk_of(e.cell.x, e.cell.z), e)
 		return
 	_add_to(_at, e.cell, e)
+	_add_to(_keys, e.key, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_add_to(_chunks, chunk, e)
 	if is_fire(e):
@@ -1339,6 +1373,7 @@ func _unindex(e: Dictionary) -> void:
 		_take_from(_light_chunks, _chunk_of(e.cell.x, e.cell.z), e)
 		return
 	_take_from(_at, e.cell, e)
+	_take_from(_keys, e.key, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
 	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, lairs, big_traps]:
@@ -1358,6 +1393,7 @@ func _unindex(e: Dictionary) -> void:
 ## beds or seats otherwise, their squares wider).
 func _reindex() -> void:
 	_at = {}
+	_keys = {}
 	_light_cells = {}
 	_chunks = {}
 	_light_chunks = {}
@@ -1409,10 +1445,11 @@ func has_thing(t: Dictionary) -> bool:
 	return things.has(t)
 
 
-## Whether thing `e` itself still stands (the index at its cell holds it; has_thing goes
+## Whether thing or light `e` itself still stands (the index at its cell holds it; has_thing goes
 ## over every thing and takes an equal one).
 func stands(e: Dictionary) -> bool:
-	for t: Dictionary in _at.get(e.cell, []):
-		if is_same(t, e):
-			return true
+	for index: Dictionary in [_at, _light_cells]:
+		for t: Dictionary in index.get(e.cell, []):
+			if is_same(t, e):
+				return true
 	return false
