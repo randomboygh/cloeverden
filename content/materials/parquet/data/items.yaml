@@ -1,15 +1,19 @@
+# Parquet, a block of each pattern: laid as walls and floors are, whole cells.
 - id: parquet
   title: "[materials.items.parquet]"
+  description: "[materials.items.parquet.about]"
   weight: 1.0
   stack: 20
   place: parquet
-- id: parquet_b
-  title: "[materials.items.parquet]"
+- id: parquet_steps
+  title: "[materials.items.parquet_steps]"
+  description: "[materials.items.parquet_steps.about]"
   weight: 1.0
   stack: 20
-  place: parquet_b
-- id: parquet_c
-  title: "[materials.items.parquet]"
+  place: parquet_steps
+- id: parquet_rows
+  title: "[materials.items.parquet_rows]"
+  description: "[materials.items.parquet_rows.about]"
   weight: 1.0
   stack: 20
-  place: parquet_c
+  place: parquet_rows

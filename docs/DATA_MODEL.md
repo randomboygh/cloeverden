@@ -166,7 +166,7 @@ The interface's pictures are `assets/ui/`. The assets are drawn by `tools/make_*
   orders its chunks were written in (`numberings`, with the trees', bushes' and biomes' numbers) and each
   chunk names its own (`order`); they are translated as read (`numbering.gd`).
 - The atlas: materials and different barks together are no more than 63 (`PixelTextures.MOST_MATERIALS`, 6
-  bits of material in the mesh, `material_bits[63]` in the shader). 58 are used now (2026-12-23): 49 materials and 9
+  bits of material in the mesh, `material_bits[63]` in the shader). 61 are used now (2026-12-29): 52 materials and 9
   different barks. A material drawn as `models` of voxels (a druse) takes no place and has no texture: those are numbered
   last (`Mat.TILED`).
 - The registries are rebuilt by `Mods.activate(the world's set)` at the start of a world.
