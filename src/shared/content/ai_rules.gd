@@ -24,6 +24,10 @@ static var ESCORTS := {}
 ## The kinds born to the wild families of another (its `young`, where it has a `litter`; WildlifeHomes) -> that kind: none
 ## comes into the world by itself, and no blow nor beast takes one.
 static var BORN := {}
+## The kinds that nibble at beds and feeders by night (`nibbles`: the mice, Cats), and the tame ones that live at home by themselves
+## (`homely`: the house cats): kind -> true.
+static var NIBBLERS := {}
+static var HOMELY := {}
 ## The kinds that live under the ground: those whose `biomes` are kinds of cave (WildlifeCaves; id -> true).
 static var CAVERS := {}
 
@@ -47,6 +51,8 @@ static func refresh() -> void:
 	CATCHES = {}
 	ESCORTS = {}
 	BORN = {}
+	NIBBLERS = {}
+	HOMELY = {}
 	CAVERS = {}
 	var caves := {}
 	for r: Dictionary in Content.records("biomes"):
@@ -62,6 +68,10 @@ static func refresh() -> void:
 			CAVERS[r.id] = true
 	for id: String in SPECIES:
 		var spec: Dictionary = SPECIES[id]
+		if int(spec.get("nibbles", 0)) > 0:
+			NIBBLERS[id] = true
+		if spec.get("homely", false):
+			HOMELY[id] = true
 		if int(spec.litter[1]) > 0 and SPECIES.has(spec.young):
 			BORN[spec.young] = id
 		if spec.count <= 0 or spec.flock[1] <= 1:

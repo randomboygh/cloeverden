@@ -556,6 +556,8 @@ func _show_overlays(shot: Dictionary) -> void:
 	for m: Array in shot.get("markers", []):
 		main.markers.add(Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z) \
 				+ Vector2i(m[0], m[1]), m[2], m[3] if m.size() > 3 else "", m[4] if m.size() > 4 else "")
+	for i: int in shot.get("pin_markers", []):
+		main.markers.pin(i, true)
 	for i: int in shot.get("share_markers", []):
 		main.markers.set_shared(i, true)
 	if shot.has("markers"):
@@ -781,7 +783,7 @@ func _hold_tip(shot: Dictionary) -> void:
 
 ## `hold_thing` [item, east, south, {more}]: that thing set down so many cells off the player (Placed.put's `more`; a raft or a
 ## boat on the nearest water as wide as it, `items` [[item, count]…] in it), and a finger held on it till its card opens
-## (ThingPress, ThingCard); last too, for the card as it stands.
+## (ThingPress, ThingMenu); last too, for the card as it stands.
 func _hold_thing(shot: Dictionary) -> void:
 	if not shot.has("hold_thing"):
 		return

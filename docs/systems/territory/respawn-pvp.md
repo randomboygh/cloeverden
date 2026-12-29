@@ -97,8 +97,8 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   server's card tells of the circle before the first fight ([server-facts.md](../network/server-facts.md)).
 
 **How it is built (duels by consent, queue 2ж item 8, decision 218)**
-- `src/shared/game/people/duels.gd` (`Session.duels`): «Вызвать на дуэль» on the card of another player
-  (`PersonCard`, within `Duels.REACH` 12 units; shown while the server's `Rules.duels` is on) → `duel_ask`; the
+- `src/shared/game/people/duels.gd` (`Session.duels`): «Вызвать на дуэль» in the menu of another player
+  (`PersonMenu`, within `Duels.REACH` 12 units; shown while the server's `Rules.duels` is on) → `duel_ask`; the
   other gets the card «Боря вызывает вас на дуэль» with the rules in a line under it, one more kind of the asks
   over the game (`AskList`, `KINDS`; 30 s) → `duel_answer`; one turned down waits 20 s to challenge
   again. After the yes `COUNTDOWN` 3 s, then the two may hit each other whatever PvP, teams or a newcomer's

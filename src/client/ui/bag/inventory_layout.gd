@@ -138,6 +138,8 @@ func _build_bag() -> void:
 	slot_drag.lifted.connect(_drag_lifted)
 	slot_drag.dropped.connect(_drag_dropped)
 	slot_drag.put_down.connect(refresh)
+	# (By name: a later part of the window opens it.)
+	slot_drag.rested.connect(Callable(self, &"_open_menu"))
 	scroll.add_child(slot_drag)
 	_search.changed.connect(refresh)
 	column.add_child(scroll)

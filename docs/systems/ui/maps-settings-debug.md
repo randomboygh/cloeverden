@@ -48,7 +48,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   (`Markers.pin_image`, a flag without one), its name under it from `NAME_ZOOM`; on the minimap the picture in its
   colour (`dot_image`, a diamond without one). Every window of the map (a marker, a place, a sign, a new spot) has
   «Идти сюда»: the body walks there by itself (`MarkerWalk`, [build-mode.md](../interaction/build-mode.md)), a dotted
-  line to it on both maps (`Minimap.draw_walk`). In the developer mode «Переместиться сюда» stands under it
+  line to it on both maps (`Minimap.draw_walk`). It ends the window's one row of acts: the bin (dim for a
+  marker not set yet), «close», in the developer mode «Переместиться сюда», then it, the main one
   (`MapView._move_there`: `Character.travel_to_column`). The distance and the scale bar are in the player's measures
   ([lang.md](../lang.md) «Measures»). Signs written (`Placed.is_sign`) are collected by `set_marks` into
   `signs`; the full map shows their first line from `SIGN_ZOOM` (`draw_signs`) and a tap on one's mark shows all of
@@ -61,7 +62,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   marker's window without the pictures: a name and a colour of `Markers.COLORS` given (`Markers.place_edits`) and the
   bin, «Hide the place», which takes it off the maps for good (`Markers.hidden`), all saved with the markers. One's own sack
   has «Ваш мешок · 103 м» under it (`draw_sack_words`), and a tap on it opens its window (`_show_sack`): how far, for how
-  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `SackMarks`). Names and lines that would cover one already
+  long it lies, whether its mark stands on the screen ([hud.md](hud.md), `WayMarks`); a marker's and a place's window has the same pin (`_light_pin`), which says «Закреплено уже 5 из 5» once as many are kept. Names and lines that would cover one already
   drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
   once ([phenomena.md](../phenomena.md)). What fell from the sky has a dashed ring instead, for everyone (`PlaceMarks.circles`,

@@ -16,6 +16,7 @@ extends Control
 ## cell that opens the book, the camera's turn buttons, the quick needs) shows no hint
 ## (`_holds_itself`), nor does one whose press can't be taken back. A hint naming a key drops the key there («Чат (C)» → «Чат»).
 
+const Press := preload("res://src/client/common/press.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -25,9 +26,9 @@ const DELAY := 0.45
 ## The hint sits this far right of and below the pointer, in UI pixels (as Hud.show_tip).
 const OFFSET := Vector2(12, 8)
 ## Milliseconds a finger rests on a control before its hint shows (as HotbarSlot.HOLD_MS).
-const HOLD_MS := 500
+const HOLD_MS := Press.HOLD_MS
 ## How far a held finger may move and still be held, in UI pixels (as HotbarSlot.HOLD_SLIP).
-const HOLD_SLIP := 8.0
+const HOLD_SLIP := Press.SLIP
 ## How long a held control's hint stays after the finger lifts, in milliseconds: STAY_MS and
 ## LETTER_MS for each letter of it, no longer than STAY_MOST_MS.
 const STAY_MS := 750
@@ -87,16 +88,25 @@ func _input(event: InputEvent) -> void:
 	if touch != null and touch.pressed and (touch.index == 0 or _told_till > 0):
 		_hide_told()
 	if touch != null and touch.index == 0:
-		_held = null
+		_let_go()
 		if _told != null:
 			_told_till = Time.get_ticks_msec() + _stay_ms(Lang.t(_text))
 		if touch.pressed:
 			_held = get_viewport().gui_get_hovered_control()
 			_held_at = touch.position
 			_held_ms = Time.get_ticks_msec()
+			# The ring of a hold (Press) only where a hint will come of it.
+			if _held != null and _tip_of(_held, true) != "" and not _holds_itself(_held):
+				Press.begin(self, touch.position)
 	elif event is InputEventScreenDrag and event.index == 0 and _held != null \
 			and event.position.distance_to(_held_at) > HOLD_SLIP * _scale():
-		_held = null
+		_let_go()
+
+
+## The finger rests on no control any more.
+func _let_go() -> void:
+	_held = null
+	Press.end(self)
 
 
 ## The key the hint of the control under the pointer names is pressed: it does what a click there does, and what it
@@ -138,13 +148,13 @@ func _process_touch() -> void:
 	if _held == null:
 		return
 	if not is_instance_valid(_held) or not _held.is_visible_in_tree():
-		_held = null
+		_let_go()
 		return
 	if Time.get_ticks_msec() - _held_ms < HOLD_MS:
 		return
 	var c := _held
 	var text := _tip_of(c, true)
-	_held = null
+	_let_go()
 	if text == "" or _holds_itself(c) or not _forget(c):
 		return
 	_told = c
@@ -175,7 +185,7 @@ static func _stay_ms(text: String) -> int:
 
 ## Whether control `c` does something of its own when a finger is held on it.
 static func _holds_itself(c: Control) -> bool:
-	if c.has_meta(OWN_HOLD) or c.get("holds") == true or c.has_signal(&"held"):
+	if c.has_meta(OWN_HOLD) or c.get("holds") == true or c.has_signal(&"held") and c.get("holds") == null:
 		return true
 	var b := c as BaseButton
 	return b != null and (b.action_mode == BaseButton.ACTION_MODE_BUTTON_PRESS

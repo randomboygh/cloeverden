@@ -161,8 +161,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 				main.build._frame(shot.hold_new[0], at, 0, false)
 		if shot.has("lone"):
 			# The ghost of a lone column drawn by the server: [form, from the feet, height];
-			# `double_tap`: then tapped twice on the screen, as a player turns it
-			# (BuildMode._second_ghost_tap, Protocol.PLAN_TURN).
+			# `tapped`: then tapped on the screen, as a player turns it (BuildMode.turn_slope, Protocol.PLAN_TURN).
 			var hp = main.host.player
 			hp.hands = ["materials:planks", ""]
 			hp.active = 0
@@ -172,15 +171,12 @@ func _build_and_farm(shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 			print("lone forms before: ", _forms_over(c))
-			if shot.get("double_tap", false):
+			if shot.get("tapped", false):
 				var on: Vector2 = main.view.screen_of((Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL)
-				for i in 2:
-					_finger(true, on)
-					for f in 3:
-						await process_frame
-					_finger(false, on)
-					for f in 3:
-						await process_frame
+				_finger(true, on)
+				for f in 3:
+					await process_frame
+				_finger(false, on)
 				for i in 30:
 					await process_frame
 				print("lone forms after: ", _forms_over(c))

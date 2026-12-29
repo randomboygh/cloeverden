@@ -268,6 +268,12 @@ func _tend(who, a, kind: String) -> Dictionary:
 			a.idle = 1.5
 			if a.owner < 0:
 				if Bonds.fed(a):
+					if AiRules.SPECIES.has(spec.tames_to):
+						# A house cat from now on.
+						a = wildlife.won_over(a, spec.tames_to)
+						a.fed_at = clock.now()
+						a.idle = 1.5
+						spec = AiRules.SPECIES[a.kind]
 					a.owner = owner_id(who)
 					wildlife.leave_flock(a)
 					met.emit(who, "creatures", a.kind, "tamed")

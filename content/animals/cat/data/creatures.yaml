@@ -5,7 +5,8 @@
 # those of `graze`; its tail; its head up), the spring (`attack`), the limp, lying down (`kneel`), asleep (`sit`,
 # breathing), the run, the blow, the death; killed, it lies on the last till its carcass is taken. Biomes — where it
 # lives (soft references to
-# "Biomes"; without them — everywhere); voices (calls, alarm) — its sounds.yaml.
+# "Biomes"; without them — everywhere). Won over from the hand it is a house cat from then on (`tames_to`, the "House cat"
+# bundle); voices (calls, alarm) — its sounds.yaml.
 - id: cat
   title: "[animals.creatures.cat]"
   mass: 4
@@ -39,3 +40,6 @@
   coat: fur
   track: small_paw
   carcass: small_carcass
+  tame_food: [raw_meat, roasted_meat, perch, roach, caught_mouse]
+  tame_feeds: 4
+  tames_to: house_cat

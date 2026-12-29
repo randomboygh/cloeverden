@@ -1,7 +1,7 @@
 extends RefCounted
 ## «Спасибо» for what another player built (decision 401, queue 2аг item 2; docs/systems/territory/thanks.md): one who uses a
 ## thing somebody set down, a bench, a box for travellers, a bridge's railing, thanks its builder by a button of the thing's
-## card (ThingCard, Protocol.THANK). The builder is told at once, or as they next come into the world (`view`, Protocol.THANKS),
+## card (ThingMenu, Protocol.THANK). The builder is told at once, or as they next come into the world (`view`, Protocol.THANKS),
 ## till their game says it showed it (`read`). It gives nothing but the word, so there is nothing to gain by it: one player
 ## thanks another once for what stands within NEAR cells. A thing knows who set it down (`by`), a block does not, so a bridge
 ## is thanked for by what stands on it (`on_bridge`). Saved with the world in single player too, which may be let to guests.

@@ -147,6 +147,11 @@ func _on_tended(a) -> void:
 		return
 	if a.stroked and not was[1]:
 		_shown[a.id] = ["heart", _time + HEART_TIME]
+		if game.creatures != null:
+			game.creatures.pet(a)
+		var purrs: String = AiRules.SPECIES[a.kind].get("purrs", "")
+		if purrs != "" and game.sound != null:
+			game.sound.play(purrs, a.pos, 1.0, 1.0, "Nature")
 		_look_at = 0.0
 	elif was[2] and not a.waits:
 		_shown[a.id] = ["note", _time + NOTE_TIME]

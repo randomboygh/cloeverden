@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Pilze (beliebig)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nLMT nehmen, ziehen zum Verschieben, Doppelklick zum Drehen"
+"[lmb_turn_drag_hold_menu]": "%s\nLMT drehen, ziehen zum Verschieben, halten für das Menü"
 "[lmb_take]": "%s\nLMT nehmen"
 "[lmb]": "%s\nLMT %s"
 "[go_to_sleep_n2]": "schlafen gehen"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Drücke nochmal, um alle Baupläne in der Nähe zu entfernen"
 "[press_for_the_next_shape]": "%s (drücken: nächste Figur)"
 "[press_for_the_next_form]": "%s (drücken: nächste Form)"
-"[double_tap_a_slopes_blueprint_to]": "Doppeltippe auf den Bauplan eines einzelnen Hangs oder einer Treppe, um ihn zu drehen (%s)"
+"[tap_a_slopes_blueprint_to]": "Tippe auf den Bauplan eines einzelnen Hangs oder einer Treppe, um ihn zu drehen (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Schrägen und Stufen zeichnet man als Linie, Fläche oder Quadrat"
 "[height_floor_walls_cube_with]": "Höhe: Boden %s, Wände %s, Würfel %s (mit Boden und Decke)"
 "[replacing_the_material_press_to]": "Material ersetzen: Ein Strich markiert gebaute Blöcke, die mit dem Block in der Hand neu gebaut werden (zum Zeichnen drücken)"

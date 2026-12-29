@@ -1,0 +1,26 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/house_cat/bundle.yaml
+"[animals.house_cat.bundle]": "House cat"
+
+# content/animals/house_cat/data/creatures.yaml
+"[animals.creatures.house_cat]": "Cat"
+"[animals.creatures.kitten]": "Kitten"
+"[animals.creatures.mouse]": "Mouse"
+
+# content/animals/house_cat/data/guide.yaml
+"[animals.guide.cats]": "Cats and mice"
+"[animals.guide.cats.about]": "A house cat is won over from the wild. Stand quietly by a wild cat with raw or roasted meat, a perch or a roach in your hand and feed it when it comes up: after a few times it trusts you and goes home with you. Its coat is a matter of luck: tabby, ginger, black, white, tortoiseshell or Siamese. Tell it to stay, and it lives there by itself: it walks about and washes by day, lies down by a burning fire in the evening and sleeps on a bed at night. Fences and doors do not stop it. Told to follow, it goes along with you. At night mice come out to ripe beds and feeders and eat a little. A cat catches them near its home, or near you if it goes with you, and brings them to you. Stroke it and it purrs and comes to trust you more. Sleep with a cat on your bed, and the rested morning lasts half as long again. It never dies: struck, it runs off, hides, and is back in a day. Put meat, fish or a mouse in a feeder near its home. Two cats living in one place have kittens."
+
+# content/animals/house_cat/data/items.yaml
+"[animals.items.live_kitten]": "Kitten in your arms"
+"[animals.items.live_kitten.about]": "A small and warm one. Let it out where it is going to live."
+"[animals.items.caught_mouse]": "Caught mouse"
+"[animals.items.caught_mouse.about]": "A present from a cat. It eats mice too, and beasts of prey come to one left on the ground."
+
+# content/animals/house_cat/data/sounds.yaml
+"[animals.sounds.house_cat_meow]": "Cat: meow"
+"[animals.sounds.kitten_mew]": "Kitten: mew"
+"[animals.sounds.cat_purr]": "Cat: purring"
+"[animals.sounds.mouse_squeak]": "Mouse: squeak"

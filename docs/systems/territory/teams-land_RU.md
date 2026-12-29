@@ -30,7 +30,7 @@
   сохранении; `team` шлётся снова при каждом изменении `roster`); в записи `people` последнее поле — «в моей команде», в `heard` четвёртое — «сказано команде». Строку команде
   сервер отдаёт всем её членам в мире, где бы они ни были (`Server._on_team_chat`).
 - Клиент: `src/client/game/team.gd` (`game.team`: команда и приглашения от сервера, запросы), нажатие на другого
-  игрока (`Others.person_at` по лучу взгляда, `Controls.tap`) открывает карточку `src/client/ui/people/person_card.gd`
+  игрока (`Others.person_at` по лучу взгляда, `Controls.tap`) открывает карточку `src/client/ui/people/person_menu.gd`
   («Позвать в команду», у старшего — «Исключить из команды»; «Идти следом»: тело идёт за ним,
   [../interaction/work-lock.md](../interaction/work-lock.md)); пришедшее приглашение приходит карточкой просьб поверх
   игры (`src/client/ui/people/ask_list.gd`, [hud.md](../ui/hud_RU.md)) с «Отказаться» / «Принять» цвета команды,

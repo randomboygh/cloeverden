@@ -26,16 +26,18 @@ const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 const USE_WIDTH := TabRow.WIDE
 ## What the wide button does: its picture and tooltip.
 const USES := {
-	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_eat", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"],
-	"refuel": ["feed", "[refuel_with_tar_or_fat]"],
+	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_drink", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"],
+	"refuel": ["act_refuel", "[refuel_with_tar_or_fat]"],
 	"place": ["act_place", "[place_nearby]"], "plant": ["act_plant", "[plant_in_front]"],
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
-	"farm": ["act_plant", "[garden_farming_mode]"], "launch": ["act_place", "[launch_on_the_water]"], "off": ["take", "[take_off]"], "free": ["take", "[free_the_hand]"],
+	"farm": ["act_plant", "[garden_farming_mode]"], "till": ["farm_till", "[garden_farming_mode]"],
+	"water": ["farm_water", "[garden_farming_mode]"], "reap": ["farm_reap", "[garden_farming_mode]"], "set": ["act_place", "[build_build_mode]"],
+	"launch": ["act_launch", "[launch_on_the_water]"], "off": ["act_off", "[take_off]"], "free": ["act_free", "[free_the_hand]"],
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
-	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
-	"hang_note": ["act_place", "[hang_the_note]"],
+	"write_book": ["pencil", "[write_in_the_book]"], "write_note": ["pencil", "[write_the_note]"],
+	"hang_note": ["act_hang", "[hang_the_note]"],
 	"album": ["cards", "[album_put]"], "sharpen": ["act_sharpen", "[sharpen_the_most_worn_tool]"],
-	"bury": ["act_bury", "[bury_the_treasure]"], "write_hint": ["act_read", "[write_the_hint]"],
+	"bury": ["act_bury", "[bury_the_treasure]"], "write_hint": ["pencil", "[write_the_hint]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 	"pot": ["to_chest", "[into_the_pot]"], "cook": ["campfire", "[cook_it]"], "unpot": ["from_chest", "[out_of_the_pot]"],
 	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
@@ -80,6 +82,9 @@ var _lays_in := false
 ## Whether it puts a handful of the chosen thing into the pot (StationPot).
 var _pots := false
 var _destroy: Button
+## The names of the icons on the main button and on «поставить» now, for the menu of the chosen stack.
+var _use_icon := "act_take"
+var _set_icon := "act_place"
 ## Throws the chosen stack away; held, one of it or half.
 var _drop: HoldButton
 ## The chosen stack's picture by its name (_info): both are a button that opens its card in «Книга знаний», with «?» till
@@ -182,9 +187,9 @@ func _build_actions(info: VBoxContainer) -> void:
 			return
 		close()
 		game.build.enter(id))
-	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.build[0]))
+	_set_down.icon = UiStyle.centred(UiStyle.icon(USES.set[0]))
 	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_set_down.tooltip_text = USES.build[1]
+	_set_down.tooltip_text = USES.set[1]
 	_use_side.add_child(_set_down)
 	_build_use()
 	# What else can be made of what lies in a station's slot, joined, beside the main button.
@@ -280,23 +285,17 @@ func _turned(what: String) -> void:
 	refresh()
 
 
-## A tap on a skill or a state of the character (PersonPanel.asked): the panel tells about it, the next tap lets it go,
-## and one within DOUBLE_TAP_MS opens its page in «Книга знаний», as with a stack of the bag.
+## A tap on a skill or a state of the character (PersonPanel.asked): the panel tells about it, its name there opening its
+## page in «Книга знаний», and the next tap lets it go.
 func _tell_of(what: String) -> void:
 	if not _person_drag.take_tap():
 		return
 	if wear.is_open():
 		wear.close()
-	var now := Time.get_ticks_msec()
-	if _told == what and now - _picked_ms <= DOUBLE_TAP_MS:
-		_picked_ms = -100000
-		_ask_book()
-		return
 	var again := _told == what
 	let_go()
 	if not again:
 		_told = what
-		_picked_ms = now
 	refresh()
 
 
@@ -392,12 +391,13 @@ func _show_info(inv) -> void:
 	_show_mend(inv if mine else null)
 	var card: bool = s != null and CardThings.is_card(s[0])
 	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
-	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "build"
-	_set_down.icon = UiStyle.centred(UiStyle.icon(USES[down][0]))
+	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "set"
+	_set_icon = USES[down][0]
+	_set_down.icon = UiStyle.centred(UiStyle.icon(_set_icon))
 	_set_down.tooltip_text = USES[down][1]
-	var heals: bool = s != null and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
-	var drinks: bool = s != null and Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
-	var food: bool = s != null and Items.food(s[0]) > 0.0 or heals or drinks
+	var drinks: bool = s != null and Items.is_drink(s[0])
+	var heals: bool = s != null and not drinks and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
+	var food: bool = s != null and (Items.food(s[0]) > 0.0 or Items.drink(s[0]) > 0.0) or heals
 	var build: bool = s != null and BuildMode.builds_with(s[0])
 	var put: bool = s != null and _placeable(s[0]) and not build
 	var farm: bool = s != null and not food and FarmMode.farms_with(s[0])
@@ -438,7 +438,7 @@ func _show_info(inv) -> void:
 		_show_use("open" if Treasure.opens(s[0]) else "read")
 		_use.disabled = not mine and Treasure.opens(s[0])
 	else:
-		_show_use("wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
+		_show_use("wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else (_build_use_of(s[0]) if build else (_farm_use(s[0]) if farm else ("place" if put else ("plant" if plant else "take"))))))))
 		_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
 			and game.controls.held() == s[0]
 	_launch_look = -1
@@ -473,6 +473,17 @@ func _show_info(inv) -> void:
 	if _takes_out:
 		_show_use("out")
 		_use.disabled = false
+
+
+## What of USES the main button does with `id`, a thing of the build mode: blocks are built with, anything else is set down.
+static func _build_use_of(id: String) -> String:
+	return "build" if BuildMode.tab_of(id) == "blocks" else "set"
+
+
+## What of USES the main button does with `id`, a thing of the farming mode: the work a tool does there, what is sown planted.
+static func _farm_use(id: String) -> String:
+	var work := FarmMode.work_of(id)
+	return work if work != "" else "farm"
 
 
 ## The panel at the bottom with what lies unfinished in a station chosen: what it becomes and in how many hours, the
@@ -601,7 +612,8 @@ func _show_mend(inv) -> void:
 
 ## The wide button doing `what` (see USES): its picture and tooltip; laying into a station it is lit while that is new.
 func _show_use(what: String) -> void:
-	_use.icon = UiStyle.centred(UiStyle.icon(USES[what][0]))
+	_use_icon = USES[what][0]
+	_use.icon = UiStyle.centred(UiStyle.icon(_use_icon))
 	_use.tooltip_text = USES[what][1]
 	Dot.light(_use, NewsMarks.kind("station/lay") if what == "lay" else "")
 

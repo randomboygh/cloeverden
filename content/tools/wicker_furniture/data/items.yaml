@@ -1,0 +1,28 @@
+# Items of the "Wicker furniture" bundle of the "Tools and crafting" mod (backlog 2ад item 1): an armchair to rest in as
+# in the rocking chair and a folding screen that parts a room, for looks alone. Fields are as for the "Furniture" bundle.
+# `weathers` is empty: a weave is no board, the marks of boards are not drawn on it.
+- id: wicker_chair
+  title: "[tools.items.wicker_chair]"
+  description: "[tools.items.wicker_chair.about]"
+  weight: 3.0
+  stack: 1
+  icon: wicker_chair
+  model: wicker_chair
+  cloth: ["#7fae8f", "#5c856b", "#3c6650"]
+  model_cloth: ["#5c856b", "#759e80"]
+  prop: wicker_chair
+  weathers: []
+  furniture: true
+  seat: 3.0
+- id: wicker_screen
+  title: "[tools.items.wicker_screen]"
+  description: "[tools.items.wicker_screen.about]"
+  weight: 4.0
+  stack: 1
+  icon: wicker_screen
+  model: wicker_screen
+  cloth: ["#7fae8f", "#5c856b", "#3c6650"]
+  model_cloth: ["#5c856b"]
+  prop: wicker_screen
+  weathers: []
+  furniture: true

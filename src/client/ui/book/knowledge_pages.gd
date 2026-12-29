@@ -117,7 +117,7 @@ func _head_pic(texture: Texture2D, title: String, dim := false) -> void:
 func _facts(groups: Array) -> void:
 	var facts := FactChips.new()
 	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_box.add_child(facts)
+	card_box.add_child(UiStyle.inset(facts))
 	facts.show_groups(groups)
 
 

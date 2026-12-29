@@ -1,0 +1,126 @@
+# The house cat, its kitten and the mouse (the fields are the same as for all creatures, content/core/data/creatures.yaml;
+# docs/systems/wildlife/cats.md). No house cat is met in the wild: a wild cat (the "Wildcat" bundle) won over by hand is one of
+# them from then on (its `tames_to`), of a coat by chance; two at home have kittens.
+# Their pictures are drawn by tools/art/animals/write_beasts.py: rows for the side, the front and the back of each of the
+# `breeds`; in each the cat standing, the walk, standing about, the spring (`attack`: three frames crouched, then in the air), lying
+# down (`kneel`), asleep in a ring (`sit`), the run, the blow, the death, and last sitting up with its tail's tip going and washing
+# (`sits_up`, of them `washes`), the walk with a mouse in its mouth (`fetching`) and being stroked (`petted`).
+# It lives at home by itself (`homely`): by a fire at dusk, on a bed at night. It catches the mice within `mouses` and brings
+# them to its owner. Struck it runs off and is back in `heals_days`.
+- id: house_cat
+  title: "[animals.creatures.house_cat]"
+  mass: 4
+  diet: [meat]
+  speed: 5.8
+  sight: 10
+  human_wariness: 1
+  active: any
+  count: 0
+  sprite: house_cat
+  frames: 75
+  walk: 12
+  attack: 10
+  rears: 3
+  kneel: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  sits_up: 4
+  washes: 2
+  fetching: 12
+  petted: 4
+  idle_anim: true
+  views: 3
+  stride: 0.66
+  breathes: true
+  breeds: [tabby, ginger, black, white, calico, siamese]
+  step_cells: 2
+  calls: house_cat_meow
+  alarm: house_cat_meow
+  purrs: cat_purr
+  health: 4
+  coat: fur
+  windup: 0.6
+  tame_food: [raw_meat, roasted_meat, perch, roach, caught_mouse]
+  tame_feeds: 4
+  breed_days: 0
+  herd: 4
+  eats: 0.5
+  mate: house_cat
+  young: kitten
+  bears_days: 7
+  heals_days: 1
+  homely: true
+  mouses: 14
+# Grown in `grows_days` well fed days. It does not hunt yet.
+- id: kitten
+  title: "[animals.creatures.kitten]"
+  mass: 1
+  diet: [meat]
+  speed: 4.6
+  sight: 8
+  human_wariness: 1
+  active: any
+  count: 0
+  sprite: kitten
+  frames: 53
+  walk: 12
+  kneel: 2
+  sit: 2
+  run: 10
+  hurt: 3
+  death: 7
+  sits_up: 4
+  washes: 2
+  petted: 4
+  idle_anim: true
+  views: 3
+  stride: 0.45
+  breathes: true
+  breeds: [tabby, ginger, black, white, calico, siamese]
+  step_cells: 2
+  calls: kitten_mew
+  alarm: kitten_mew
+  purrs: cat_purr
+  health: 2
+  coat: fur
+  trapped: live_kitten
+  tame_food: [raw_meat, roasted_meat, perch, roach, caught_mouse]
+  tame_feeds: 4
+  breed_days: 0
+  eats: 0.5
+  grows_to: [house_cat]
+  grows_days: 4
+  heals_days: 1
+  homely: true
+# The mouse: it comes by night to the ripe beds and the feeders (`nose`, `forages`, `crop_takes`, `nibbles`; Cats) and is met nowhere else
+# (`count` 0). Its picture has no lying down: too small for it.
+- id: mouse
+  title: "[animals.creatures.mouse]"
+  mass: 0.03
+  diet: [plants]
+  speed: 5
+  sight: 5
+  human_wariness: 1
+  fire_wariness: 0.3
+  active: night
+  count: 0
+  sprite: mouse
+  frames: 14
+  walk: 4
+  run: 4
+  hurt: 1
+  death: 2
+  idle_anim: true
+  graze: [5, 2]
+  views: 3
+  stride: 0.2
+  alarm: mouse_squeak
+  health: 1
+  carcass: caught_mouse
+  nose: 40
+  forages: [crops]
+  crop_takes: 0.15
+  crop_beds: 1
+  nibbles: 1

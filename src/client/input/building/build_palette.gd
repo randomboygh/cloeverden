@@ -10,6 +10,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Plans := preload("res://src/shared/game/plans/plans.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Press := preload("res://src/client/common/press.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Props := preload("res://src/client/game/props.gd")
 const BuildCopies := preload("res://src/client/input/building/build_copies.gd")
@@ -32,18 +33,12 @@ const THINGS_ERASE_HEIGHT := 4
 const DEFAULT_HEIGHTS := {"line": 3, "plane": 1, "square": 3, "cube": 5, "roof": 1}
 ## How many forms the form button goes round (form_index).
 const FORM_COUNT := 7
-## A second tap on the same thing within this many ms turns it (a double tap); a single
-## tap takes it after them.
-const DOUBLE_TAP_MS := 180
 ## A finger or the mouse held this many ms takes a thing up into the air (a thing set
 ## down, or one new from the bag to set down); let go sooner it was a tap.
-const HOLD_MS := 280
+const HOLD_MS := Press.HOLD_MS
 ## How far a finger or the mouse goes before a thing is taken up sooner than HOLD_MS, a
 ## share of the screen's shorter side.
 const DRAG_SHARE := 0.025
-## A second tap on the ghost of a slope or stairs within this many ms of the first turns
-## them (Plans.turn_form); a single tap there draws nothing.
-const GHOST_TAP_MS := 400
 ## A thing carried is turned by a second finger (second_finger, the user's picks 2026-11-27,
 ## 7В): a tap of it shorter than this many ms turns it a quarter clockwise, and a twist of
 ## the two fingers a quarter each TWIST_STEP of the angle between them, its way.
@@ -74,7 +69,7 @@ var heights := DEFAULT_HEIGHTS.duplicate()
 ## stairs), kept with the player, and the quarter turns of a one-column stroke from the
 ## way it rises by itself: away from the player, so a ramp or stairs drawn ahead go up
 ## from where they stand (the key Y turns them, back to 0 each time the mode is entered;
-## a double tap on the ghost turns one drawn). `band`: the slopes and stairs drawn as a
+## a tap on the ghost turns one drawn). `band`: the slopes and stairs drawn as a
 ## band one block thick along the flight, not filled down to the ground (Plans.BAND).
 var form := 0
 var band := false
@@ -106,17 +101,14 @@ var _ready_for := []
 ## The copy chosen turned and mirrored (copy_turned), and what it was made for.
 var _turned_copy := {}
 var _turned_for := []
-## The first tap on the ghost of a slope or stairs waiting for a second one: {"cell",
-## "ms"}, {} for none (see GHOST_TAP_MS).
-var _ghost_wait := {}
-## A tap on a thing that moves waiting to see whether a second one comes: {"cell", "ms"},
-## {} for none (see DOUBLE_TAP_MS).
-var _tap_wait := {}
+## The thing set down, or the ghost thing ({"ghost_thing": it}), «Переставить» of its menu was picked for (BuildMenu):
+## the next press takes it up at once and carries it; {} for none.
+var _to_move := {}
 ## The second finger on the screen while a thing is carried (second_finger): its index,
 ## where it went down ("from") and when ("ms"), the two fingers' places ("at" by index), the
 ## angle between them a turn was last made at, and whether a twist has turned the thing.
 var second_tap := {}
-## The turn the player last gave a thing of each kind by a double tap, by item id: the
+## The turn the player last gave a thing of each kind by a tap, by item id: the
 ## next ones are set down turned so while the bag holds one (then it is forgotten).
 var kept_turns := {}
 ## The eyedropper is on (set_picking): the next tap on the world takes what is there into
@@ -241,8 +233,8 @@ func enter(id: String) -> void:
 	_begin()
 	choose(id)
 
-## Enters the mode to move or turn thing `e` set down (its card's «Переставить», ThingCard): on the tab of its kind, where a
-## press takes it and drags it, a double tap turns it and a tap takes it into the bag, as the player is told.
+## Enters the mode to move or turn thing `e` set down (its card's «Переставить», ThingMenu): on the tab of its kind, where a
+## press takes it and drags it, a tap turns it and a hold opens its menu (BuildMenu), as the player is told.
 func arrange(e: Dictionary) -> void:
 	if game.farm != null and game.farm.on:
 		game.farm.leave()
