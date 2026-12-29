@@ -65,7 +65,8 @@ extends RefCounted
 ## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
 ## 46: a pot of anything cooked over a fire (POT_COOK).
-const VERSION := 46
+## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
+const VERSION := 47
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -238,6 +239,10 @@ const PROP_RING := "prop_ring"
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
 const THANKS_READ := "thanks_read"
+## Names the mountain, lake or island the player is at (PlaceNames.name_it): [kind, its middle (Vector2i), name].
+const NAME_PLACE := "name_place"
+## Takes a name of the land off, the server's host's right (Requests.may_host): [kind, its middle] (PlaceNames.take_off).
+const UNNAME_PLACE := "unname_place"
 ## Drinks from a rain catcher, or fills the empty vessel in hand there: [cell]
 ## (Placed.draw_water); draws from a well (Placed.draw_from_well).
 const PROP_DRINK := "prop_drink"
@@ -796,6 +801,10 @@ const CARRY := "carry"
 ## The thanks for what the player built (Thanks.view): [those not shown yet [[number, item, on a bridge, who thanked, their
 ## name]…], what the player thanked for [[whose, cell]…], how many they had in all]; on joining and when it changes.
 const THANKS := "thanks"
+## The names given to the land, all on joining, then those that change: [[PlaceNames.told]…, whether these are all].
+const PLACE_NAMES := "place_names"
+## The forms the player is at, when it changes: [[PlaceNames.here_of]…, whether they may take names off].
+const PLACE_HERE := "place_here"
 ## The animal the player rides (Riding.view): [its id (0 none), its kind, its strength in twentieths, whether it is spent and
 ## only walks, the share of its gallop it keeps with its load, whether the player drives it from a cart]; when it changes.
 const RIDE := "ride"

@@ -22,6 +22,7 @@ const SeasonalArt := preload("res://tools/art/voxels/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
+const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
@@ -279,6 +280,9 @@ static func drop(model: String) -> VoxelModel:
 	var dish := DishArt.colours(model)
 	if not dish.is_empty():
 		return _stew(dish[0], dish[1], dish[2])
+	var basket = BasketArt.of_name(model)
+	if basket != null:
+		return basket
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy

@@ -1,6 +1,22 @@
 extends RefCounted
 ## The pictures of what grows and what animals give: wood, stone, plants, fruit and berries, seeds, meat and fish, drawn by tools/art/icons/icon_art.gd (its RAMPS, GROUPS and `drawn`).
 
+## A hanging basket: its leaves, its flowers in three colours, its wicker and cords.
+const BASKET := [
+	".....ss.....",
+	"....s..s....",
+	"...sgf..s...",
+	"..kjfeonsc..",
+	".ckjcbonmgf.",
+	".bconmgfcfe.",
+	".cgfcbfekjb.",
+	".bfetstskjc.",
+	".c.rsrsrs.b.",
+	".b.qrsrsq.c.",
+	".a..qrrq..b.",
+	"............",
+]
+
 const ART := {
 	# Insects caught with the net (content/animals/insects), seen from above, the head up.
 	"butterfly_white": [["white", "black", "black"], [
@@ -1259,6 +1275,15 @@ const ART := {
 		".....b......",
 		"............",
 	]],
+	# The hanging baskets (plants/hanging_basket): a wicker bowl on its cords, flowers over it, stems down its sides.
+	"hanging_basket": [["leaf", "pink", "yellow", "purple", "wood"], BASKET],
+	"hanging_basket_yellow": [["leaf", "yellow", "white", "yellow", "wood"], BASKET],
+	"hanging_basket_white": [["leaf", "white", "white", "white", "wood"], BASKET],
+	"hanging_basket_red": [["leaf", "red", "white", "red", "wood"], BASKET],
+	"hanging_basket_pink": [["leaf", "pink", "white", "pink", "wood"], BASKET],
+	"hanging_basket_orange": [["leaf", "orange", "white", "orange", "wood"], BASKET],
+	"hanging_basket_violet": [["leaf", "purple", "white", "purple", "wood"], BASKET],
+	"hanging_basket_blue": [["leaf", "blue", "white", "blue", "wood"], BASKET],
 	# A wreath of wild flowers (plants/bouquets): a ring of leaves set close with red, yellow and violet heads.
 	"wild_wreath": [["leaf", "red", "yellow", "purple"], [
 		"............",

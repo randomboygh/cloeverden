@@ -194,6 +194,12 @@ var _duel := true
 var _carry := true
 ## The player was thanked for what they built, or thanked (Thanks.changed): a THANKS is due.
 var _thanks := true
+## The names of the land to tell ([kind, cell] each, PlaceNames.changed), all of them at first; what the player is at is due
+## (PlaceNames.moved), and whether they were told they may take names off.
+var _names: Array = []
+var _names_all := true
+var _place_here := true
+var _hosts := false
 ## The animal the player rides, or its strength, changed (Riding.changed): a RIDE is due.
 var _ride := true
 ## The tame animals whose saddlebags are to be told of (Protocol.PACK), and those whose were, by id.
@@ -379,6 +385,8 @@ func _init(s) -> void:
 	session.duels.over.connect(_on_duel_over)
 	session.carries.changed.connect(_on_carry)
 	session.thanks.changed.connect(_on_thanks)
+	session.place_names.changed.connect(_on_place_names)
+	session.place_names.moved.connect(_on_place_moved)
 	session.riding.changed.connect(_on_ride)
 	session.riding.packed.connect(_on_tame)
 	session.teams.near_changed.connect(_on_near_changed)
@@ -440,6 +448,8 @@ func leave() -> void:
 	session.duels.over.disconnect(_on_duel_over)
 	session.carries.changed.disconnect(_on_carry)
 	session.thanks.changed.disconnect(_on_thanks)
+	session.place_names.changed.disconnect(_on_place_names)
+	session.place_names.moved.disconnect(_on_place_moved)
 	session.riding.changed.disconnect(_on_ride)
 	session.riding.packed.disconnect(_on_tame)
 	session.teams.near_changed.disconnect(_on_near_changed)
@@ -477,6 +487,8 @@ func rejoin() -> void:
 	_trade = true
 	_duel = true
 	_carry = true
+	_names_all = true
+	_place_here = true
 	_ride = true
 	_pack_told.clear()
 	_claims = true
@@ -673,6 +685,15 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _thanks:
 		_thanks = false
 		out.append(_event(Protocol.THANKS, session.thanks.view(who.id)))
+	if _names_all or not _names.is_empty():
+		out.append(_event(Protocol.PLACE_NAMES, [session.place_names.all_told() if _names_all else _names.map(func(e: Array) -> Array:
+			return session.place_names.told(e[0], e[1])), _names_all]))
+		_names_all = false
+		_names.clear()
+	if _place_here or _hosts != requests.may_host:
+		_place_here = false
+		_hosts = requests.may_host
+		out.append(_event(Protocol.PLACE_HERE, [session.place_names.here_of(who), _hosts]))
 	if _ride:
 		_ride = false
 		out.append(_event(Protocol.RIDE, session.riding.view(who.id)))
@@ -1466,6 +1487,16 @@ func _on_carry(ids: Array) -> void:
 func _on_thanks(ids: Array) -> void:
 	if ids.has(who.id):
 		_thanks = true
+
+
+func _on_place_names(entries: Array) -> void:
+	if not _names_all:
+		_names.append_array(entries)
+
+
+func _on_place_moved(them) -> void:
+	if them == who:
+		_place_here = true
 
 
 ## What player `id` rides, or its strength, changed (Riding.changed).
