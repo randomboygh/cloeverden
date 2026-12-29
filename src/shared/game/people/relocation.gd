@@ -657,8 +657,7 @@ static func check(world, placed, bundle: Dictionary, at: Vector3i) -> Dictionary
 		var n := _items_in(d)
 		out.items[1] += n
 		var cell := _cell_of(d) + at
-		var here: Dictionary = placed.at(cell)
-		if not here.is_empty() and not Placed.is_light(here) and _same(Placed.record(here), _moved(d, at)):
+		if placed.cornered(cell).any(func(here: Dictionary) -> bool: return _same(Placed.record(here), _moved(d, at))):
 			out.things[0] += 1
 			out.items[0] += n
 		else:

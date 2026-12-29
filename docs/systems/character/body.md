@@ -205,7 +205,8 @@ The user's picks of 2026-12-27: light water, one button, half a minute of breath
   at the body's pace. In single player no body is stepped there, so `take_input` sets `water_depth`, which the breath asks.
 - **The hands** (`actions_dive.gd`): the action button, or a tap on the bed, takes what lies there (`Grass.on_bed`; the plants
   with `dive`, `docs/systems/world-data.md`) or strikes a fish with a leister, however deep the water. Nothing is drunk or dug.
-  A diver may stalk fish by going slowly (`CharacterBase.quiet`).
+  A diver may stalk fish by going slowly (`CharacterBase.quiet`). A tap on a chest under water opens it
+  (sunken boats, [../camps.md](../camps.md)).
 - **The figure** (`Player.place_sprite`, `dived`): no new drawings: the swim's frames, all of them under the water's line,
   turned by quarters so a diver goes head first (`_prone`, `roll_card` of `common.gdshaderinc`). A flame in hand gives no light.
 - **The picture** (`dive_view.gd`, `dive_view.gdshader`): shafts of light, the blue thicker to the edges, bubbles from the

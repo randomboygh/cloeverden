@@ -76,6 +76,7 @@ func _test_requests() -> void:
 	_test_requests_chat()
 	_test_requests_bed()
 	_test_requests_seats()
+	_test_requests_one_corner()
 	_test_requests_fire()
 	_test_requests_door()
 	_test_requests_blueprint()
@@ -797,7 +798,7 @@ func _test_requests_chat() -> void:
 		and net.request(Protocol.CHAT, ["   "]).value == false, "a long line is cut, an empty one not said")
 	_check(net.request(Protocol.PROP_FIRE, [cell, true]).value == false and net.request(Protocol.PROP_DESTROY, [cell]).value == false,
 		"a chest is not lit or destroyed")
-	# A mat by a door may have the same north-west cell: named, the one meant is taken.
+	# With the item named, only a thing of that item is taken.
 	placed.put("tools:rug_mat", cell)
 	_check(net.request(Protocol.PROP_TAKE, [cell, "tools:door"]).value == false and net.request(Protocol.PROP_TAKE, [cell, 3]).value == null
 		and placed.things.size() == 2, "a thing that is not there is not taken, whatever stands on its cell")
@@ -875,6 +876,54 @@ func _test_requests_seats() -> void:
 	_check(net.request(Protocol.SIT_ON, [bed_cell]).value == false and a.gesture == "" and a.position == stood,
 		"no one sits on a table")
 	placed._remove(table)
+
+
+## Things that share a north-west cell (one wider than deep stands on the far side of its square in two turns): each is
+## named by the first cell it fills (Placed.key_at), so every request and every event is of the one meant.
+func _test_requests_one_corner() -> void:
+	# A stool (as a mat would) by a double door in the east wall.
+	var mat := placed.put("tools:stool", bed_cell)
+	var door := placed.put("tools:door_2x2", bed_cell, {"turn": 1})
+	_check(mat.key == bed_cell and door.key == bed_cell + Vector3i(1, 0, 0) and door.cell == mat.cell, "a thing by a double door, one corner, two names")
+	host.flush(net)
+	var seen := func(e: Dictionary) -> Dictionary: return copy.by_key(e.key, e.item)
+	_check(seen.call(mat).get("item") == "tools:stool" and seen.call(door).get("item") == "tools:door_2x2", "the copy has both")
+	events.clear()
+	_check(net.request(Protocol.PROP_OPEN, [door.key]).value == true and door.open, "the door opens")
+	host.flush(net)
+	_check(events.has([Protocol.PROP_OPENED, [door.key, true]]) and seen.call(door).open and not seen.call(mat).get("open", false), "in the copy too")
+	_check(net.request(Protocol.PROP_OPEN, [mat.key]).value == false and net.request(Protocol.PROP_OPEN, [door.key]).value == true and not door.open,
+		"and shuts, by its own name alone")
+	_check(net.request(Protocol.PROP_TAKE, [mat.key]).value == true and placed.stands(door) and not placed.stands(mat), "the other goes into the bag alone")
+	_check(net.request(Protocol.PROP_TAKE, [mat.key]).value == false and placed.stands(door), "asked for once more, the door does not go in its place")
+	host.flush(net)
+	_check(seen.call(mat).is_empty() and not seen.call(door).is_empty(), "nor does it in the copy")
+	a.inventory.remove("tools:stool", 1)
+	placed._remove(door)
+	# Two benches back to back: one item, one corner.
+	var north := placed.put("tools:wooden_bench", bed_cell)
+	var south := placed.put("tools:wooden_bench", bed_cell, {"turn": 2})
+	host.flush(net)
+	_check(copy.cornered(bed_cell).size() == 2 and seen.call(south).get("turn") == 2, "two benches back to back are two in the copy")
+	_check(net.request(Protocol.PROP_TAKE, [north.key]).value == true and placed.stands(south) and not placed.stands(north), "the one meant is taken")
+	host.flush(net)
+	_check(seen.call(north).is_empty() and seen.call(south).get("turn") == 2, "and leaves the copy, the other stays")
+	a.inventory.remove("tools:wooden_bench", 1)
+	placed._remove(south)
+	# A cupboard with a torch at its corner.
+	var shelf := placed.put("tools:wide_cupboard", bed_cell, {"turn": 1})
+	var light := placed.put_light("tools:torch", bed_cell)
+	host.flush(net)
+	shelf.items.add("resources:stone", 3)
+	host.flush(net)
+	_check(seen.call(shelf).items.count("resources:stone") == 3, "what a cupboard holds is told by its name")
+	_check(placed.at(bed_cell) == light and net.request(Protocol.BAG_ALL, [shelf.key, null, 0]).value == 3 and shelf.items.count("resources:stone") == 0,
+		"it is opened with a light at its corner")
+	a.inventory.remove("resources:stone", 3)
+	placed._remove(shelf)
+	placed.take_away(light)
+	host.flush(net)
+	events.clear()
 
 
 func _test_requests_fire() -> void:

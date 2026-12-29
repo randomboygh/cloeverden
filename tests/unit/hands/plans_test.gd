@@ -932,6 +932,17 @@ func _test_ghost_things() -> void:
 	copy2.take_thing(Plans.thing_record(door))
 	copy2.take_thing_gone(door.cell)
 	_check(told == [[door.cell, true], [door.cell, false]] and copy2.things.is_empty(), "a client's copy takes them as told")
+	# Two ghosts with one north-west cell, a double door in an east wall and a stool by it: each is told of by its own name.
+	var by_door := Plans.new()
+	var corner := Vector3i(20, 1, 20)
+	var stand: Dictionary = by_door.add_thing("tools:stool", corner, 0, [corner])
+	var gate: Dictionary = by_door.add_thing("tools:door_2x2", corner, 1, placed.volume_of("tools:door_2x2", corner, 1))
+	copy2.take_thing(Plans.thing_record(stand))
+	copy2.take_thing(Plans.thing_record(gate))
+	_check(copy2.things.size() == 2 and gate.key != stand.key and is_same(by_door.thing_at(gate.key), gate), "two ghosts of one corner are two in the copy")
+	copy2.take_thing_gone(stand.key)
+	_check(copy2.things.size() == 1 and copy2.things[0].item == "tools:door_2x2", "and one gone leaves the other")
+	copy2.take_thing_gone(gate.key)
 	# Moved along the wall: its ghost wall goes back into its old cells.
 	_check(plans.move_thing(actions, who, Vector3i(12, 1, 20), Vector3i(14, 1, 20), door.turn, 0), "a ghost door is moved along the wall")
 	door = plans.thing_at(Vector3i(14, 1, 20))

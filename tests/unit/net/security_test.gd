@@ -3230,7 +3230,51 @@ func _test_mod_put() -> void:
 		var got := ModZip.unpack_mod(FileAccess.get_file_as_bytes(path), "mine", into)
 		_check(got.error == "[the_zip_is_not_that_mod]" and FileAccess.get_file_as_string(into.path_join("mine/mod.yaml")).contains("own: true")
 			and not DirAccess.dir_exists_absolute(into.path_join("other")), "a zip of %s is not put over the mod" % [files.keys()])
+	_test_mod_replaced(into)
 	ModZip.erase(into)
+
+
+## A mod put over an older copy takes its place whole, also where the mods' folder is on
+## another file system than user:// (/dev/shm here; on Android, where a rename between the two
+## fails, this was tried by hand), and whatever fails on the way leaves the older copy.
+func _test_mod_replaced(near: String) -> void:
+	var pack := near.path_join("pack/mine")
+	_write(pack.path_join("mod.yaml"), "id: mine\nown: true\nversion: \"2\"\n")
+	_write(pack.path_join("data/items.yaml"), "- id: pebble\n")
+	var bytes := ModZip.pack(pack)
+	var places := [near.path_join("mods")]
+	if DirAccess.dir_exists_absolute("/dev/shm"):
+		places.append("/dev/shm/cloeverden_test_mods_%d" % OS.get_process_id())
+	for into: String in places:
+		var mine := into.path_join("mine")
+		var stage := into.path_join(ModZip.STAGE)
+		# What a run broken off has left (erase sees no folder with a dot in front inside another).
+		ModZip.erase(stage)
+		_write(mine.path_join("mod.yaml"), "id: mine\nown: true\nversion: \"1\"\n")
+		_write(mine.path_join("data/gone.yaml"), "[]\n")
+		var got := ModZip.unpack_mod(bytes, "mine", into)
+		_check(got.error == "" and got.files == 2 and got.skipped == 0 and FileAccess.get_file_as_string(mine.path_join("mod.yaml")).contains("\"2\"")
+			and FileAccess.file_exists(mine.path_join("data/items.yaml")) and not FileAccess.file_exists(mine.path_join("data/gone.yaml"))
+			and not DirAccess.dir_exists_absolute(stage), "a mod put into %s takes the older one's place whole: %s" % [into, got])
+		# A file where the stage's folder should be: nothing can be unpacked.
+		_write(stage, "")
+		got = ModZip.unpack_mod(bytes, "mine", into)
+		_check(got.error == "[the_file_could_not_be_written]" and got.files == 0 and FileAccess.file_exists(mine.path_join("data/items.yaml")),
+			"a mod that cannot be written leaves the older one: %s" % [got])
+		DirAccess.remove_absolute(stage)
+		# The game closed between the two renames: the older copy waits in the stage.
+		DirAccess.make_dir_recursive_absolute(stage.path_join("old"))
+		DirAccess.rename_absolute(mine, stage.path_join("old/mine"))
+		got = ModZip.unpack_mod("no zip".to_utf8_buffer(), "mine", into)
+		_check(got.error != "" and FileAccess.file_exists(mine.path_join("data/items.yaml")), "a copy left in the stage is put back")
+		ModZip.erase(into)
+
+
+func _write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
 
 
 class NoBuild:
@@ -3713,17 +3757,17 @@ func _test_land_where_things_stand() -> void:
 			"%s stands inside the border, its corner outside" % on[0])
 		seq += 10
 		if Placed.is_door(e):
-			_check(req.handle(Protocol.request(Protocol.PROP_OPEN, seq, [e.cell]))[1] == false and not e.open,
+			_check(req.handle(Protocol.request(Protocol.PROP_OPEN, seq, [e.key]))[1] == false and not e.open,
 				"a stranger does not open %s" % on[0])
 		if Placed.is_canvas(e):
-			_check(req.handle(Protocol.request(Protocol.PAINT, seq + 1, [e.cell, "0" + "1".repeat(64)]))[1] == false, "nor paint %s" % on[0])
-		_check(req.handle(Protocol.request(Protocol.PROP_MOVE, seq + 2, [e.cell, Vector3i(10, 2, 20), 0]))[1] == false
-			and req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 3, [e.cell]))[1] == false
-			and req.handle(Protocol.request(Protocol.PROP_DESTROY, seq + 4, [e.cell]))[1] == false
+			_check(req.handle(Protocol.request(Protocol.PAINT, seq + 1, [e.key, "0" + "1".repeat(64)]))[1] == false, "nor paint %s" % on[0])
+		_check(req.handle(Protocol.request(Protocol.PROP_MOVE, seq + 2, [e.key, Vector3i(10, 2, 20), 0]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 3, [e.key]))[1] == false
+			and req.handle(Protocol.request(Protocol.PROP_DESTROY, seq + 4, [e.key]))[1] == false
 			and is_same(s.placed.at(e.cell), e) and p[2].inventory.count(on[0]) == 0,
 			"a stranger neither moves nor takes %s" % on[0])
 		s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
-		_check(req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 5, [e.cell]))[1] == true and s.placed.at(e.cell).is_empty(),
+		_check(req.handle(Protocol.request(Protocol.PROP_TAKE, seq + 5, [e.key]))[1] == true and s.placed.at(e.cell).is_empty(),
 			"the land's own player takes %s" % on[0])
 		s.territory.claims[s.territory.claims.keys()[0]].by = p[3]
 

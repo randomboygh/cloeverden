@@ -86,7 +86,7 @@ func stack():
 		var data: Variant = d[3] if d.size() > 3 else 1
 		var said: String = str(data.get("text", "")) if data is Dictionary else ""
 		return Inventory.stack(str(d[0]), 1, 0, null, Inventory.NORMAL, said) if Notes.is_note(str(d[0])) else null
-	var e: Dictionary = game.placed.at(cell)
+	var e: Dictionary = game.placed.by_key(cell)
 	if pin >= 0:
 		var notes: Array = e.get("notes", [])
 		return Inventory.stack(Notes.written_item(), 1, 0, null, Inventory.NORMAL, notes[pin]) if pin < notes.size() and notes[pin] != "" else null

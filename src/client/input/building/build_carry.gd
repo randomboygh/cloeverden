@@ -17,7 +17,7 @@ func drag(s: Dictionary) -> void:
 		_drag_ghost(s)
 		return
 	var e: Dictionary = s.prop
-	if not is_same(game.placed.at(e.cell), e):
+	if not game.placed.stands(e):
 		# Gone or changed under the finger: what was held up drops back (update).
 		return
 	if not s.moved:
@@ -150,7 +150,7 @@ func _drag_new(s: Dictionary) -> void:
 ## along the wall under the finger, ghost walls too. Let go, it moves there (release).
 func _drag_ghost(s: Dictionary) -> void:
 	var t: Dictionary = s.ghost_thing
-	if not is_same(game.plans.thing_at(t.cell), t):
+	if not is_same(game.plans.thing_at(t.key), t):
 		return
 	if not s.moved:
 		if not _lift_due(s):
@@ -329,11 +329,11 @@ func release(s: Dictionary) -> void:
 	var e: Dictionary = s.prop
 	dragged = {}
 	if not s.moved:
-		_tap_wait = {"cell": e.cell, "ms": Time.get_ticks_msec()}
+		_tap_wait = {"cell": e.key, "ms": Time.get_ticks_msec()}
 		return
 	changed.emit()
 	game.cursor.show_boxes([], [])
-	if not is_same(game.placed.at(e.cell), e):
+	if not game.placed.stands(e):
 		# Changed while it was held (written, filled): its model drops back.
 		game.props.settle(e)
 		return
@@ -342,9 +342,9 @@ func release(s: Dictionary) -> void:
 		game.props.settle(e)
 		return
 	# A door, a window or a hatch goes by the wall's cell it was held over (_drag_opening).
-	var args := [e.cell, s.aim, turn, int(s.face)] if Placed.is_opening(e.item) else [e.cell, s.to, turn]
+	var args := [e.key, s.aim, turn, int(s.face)] if Placed.is_opening(e.item) else [e.key, s.to, turn]
 	game.net.request(Protocol.PROP_MOVE, args).then(func(moved: Variant) -> void:
-		if not (moved is bool and moved) and game.placed.at(e.cell) == e:
+		if not (moved is bool and moved) and game.placed.stands(e):
 			game.props.settle(e))
 
 ## A ghost thing of the blueprint let go (stroke `s`, see _drag_ghost): carried, it is moved
@@ -354,16 +354,16 @@ func _release_ghost(s: Dictionary) -> void:
 	var t: Dictionary = s.ghost_thing
 	_dragged_ghost = {}
 	if not s.moved:
-		_tap_wait = {"cell": t.cell, "ms": Time.get_ticks_msec(), "ghost": true}
+		_tap_wait = {"cell": t.key, "ms": Time.get_ticks_msec(), "ghost": true}
 		return
 	changed.emit()
 	game.cursor.show_boxes([], [])
 	game.plan_view.settle_ghost(t)
-	if s.to == null or not is_same(game.plans.thing_at(t.cell), t):
+	if s.to == null or not is_same(game.plans.thing_at(t.key), t):
 		return
 	var turn: int = s.get("found_turn", s.turn)
 	if s.to == t.cell and turn == int(t.turn):
 		return
 	# A door, a window or a hatch goes by the wall's cell it was held over, as a placed one.
 	var to: Vector3i = s.aim if Placed.is_opening(t.item) else s.to
-	game.net.request(Protocol.PLAN_THING_MOVE, [t.cell, to, turn, int(s.face)])
+	game.net.request(Protocol.PLAN_THING_MOVE, [t.key, to, turn, int(s.face)])

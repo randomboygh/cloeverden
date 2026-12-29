@@ -803,6 +803,11 @@ static func is_grave(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("grave", false)
 
 
+## True for a boat that sank long ago (its item's `wreck`, Wrecks).
+static func is_wreck(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("wreck", false)
+
+
 ## True for the home of a wild beast (its item's `lair`, WildlifeHomes).
 static func is_lair(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("lair", false)
@@ -877,7 +882,7 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
 ## campfire, a cross, a ball, a boundary post or a trap that went off.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_wreck(e) or is_ball(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true
@@ -889,9 +894,9 @@ static func movable(e: Dictionary) -> bool:
 
 
 ## True for a thing set down that goes into the bag as it is (take_up): not a campfire, only taken apart where it burned, nor
-## a cross, which nobody keeps, nor the home of a beast.
+## a cross, which nobody keeps, nor the home of a beast, nor a sunken boat.
 static func goes_into_bag(e: Dictionary) -> bool:
-	return not e.is_empty() and not is_grave(e) and not is_lair(e) and (not is_fire(e) or is_hearth(e))
+	return not e.is_empty() and not is_grave(e) and not is_lair(e) and not is_wreck(e) and (not is_fire(e) or is_hearth(e))
 
 
 ## True for thing `id` set down facing the camera when the client names the view's turn

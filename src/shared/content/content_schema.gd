@@ -482,6 +482,9 @@ const SCHEMAS := {
 		# sight (a burrow), else on it (a deer's bed). While snow lies it is drawn as `<model>_snow` where there is such a model.
 		"lair": {"type": "bool", "default": false},
 		"lair_inside": {"type": "bool", "default": false},
+		# A boat that sank long ago (Wrecks): it lies on the bed under the water where the world laid it, nobody carries,
+		# moves or uses it; bubbles come up over it now and then (WreckBubbles).
+		"wreck": {"type": "bool", "default": false},
 		# A home that is a web: the share of the pace left to who walks through it (0: it holds nobody), and what it is cut into with
 		# a knife, lived in or not, how many; a fire in the hands burns it.
 		"web": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -1806,7 +1809,12 @@ const SCHEMAS := {
 	# dropped there. Its chest holds `loot_count` [least, most] of the kinds of `loot`, each up to so many. The `note` (an item
 	# that is written on) says one of `notes`, signed `author` (keys): it hangs before cell `note_at` [east, up, south], else on
 	# a trunk near by, else lies in the chest.
+	# One with `water` (the kinds of water it lies in) is a sunken boat (Wrecks): it takes a level bed under `deep`
+	# [least, most] cells of water, whatever the land, turned any way; its `size` is a square, its `things` lie in it in
+	# their order (the boat, then the chest in or by it), and what the chest holds is its item's own `loot`.
 	"camps": {
+		"water": {"type": "list", "of": "enum", "values": ["sea", "lake"], "default": []},
+		"deep": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 12, "default": [3, 6]},
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"far": {"type": "int", "min": 0, "max": 100000, "default": 5000},
 		"rest": {"type": "float", "min": 0.0, "max": 100.0, "default": 4.0},

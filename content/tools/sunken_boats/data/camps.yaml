@@ -1,0 +1,33 @@
+# Where the sunken boats lie (src/shared/game/placed/wrecks.gd): as seldom and as far from the start as a traveller's camp
+# (content/tools/camps), all three in the sea, in a lake the rowing boat alone. `size` is a square, `things` lie in it with
+# their north-west corners at `at`, the boat first.
+- id: sunken_rowboat_lies
+  title: "[tools.items.sunken_rowboat]"
+  water: [sea, lake]
+  deep: [3, 6]
+  far: 5000
+  rest: 4
+  size: [6, 6]
+  things:
+    - {item: sunken_rowboat, at: [0, 0]}
+    - {item: sunken_chest, at: [4, 3]}
+- id: sunken_longboat_lies
+  title: "[tools.items.sunken_longboat]"
+  water: [sea]
+  deep: [3, 6]
+  far: 5000
+  rest: 4
+  size: [8, 8]
+  things:
+    - {item: sunken_longboat, at: [0, 0]}
+    - {item: sunken_chest, at: [6, 4]}
+- id: sunken_ribs_lies
+  title: "[tools.items.sunken_ribs]"
+  water: [sea]
+  deep: [3, 6]
+  far: 5000
+  rest: 4
+  size: [7, 7]
+  things:
+    - {item: sunken_ribs, at: [0, 0]}
+    - {item: sunken_chest, at: [2, 1]}

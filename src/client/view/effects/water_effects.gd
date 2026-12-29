@@ -8,7 +8,7 @@ extends Node3D
 ## sand it leaves, and in the puddles after rain; and the way the wind's ripples and waves
 ## run (water.gdshader `waves`, wind_waves; how rough they are is Sky.wave_rough); and in
 ## autumn the fallen leaves floating on it, carried by the rivers (WaterLeaves); and the bubbles,
-## glints and rings of a spring's pool (SpringEffects); and the splashes and wakes of the fish (FishSplashes). Held
+## glints and rings of a spring's pool (SpringEffects), and those over a sunken boat (WreckBubbles); and the splashes and wakes of the fish (FishSplashes). Held
 ## by Effects (`water`), stepped by Sky.
 ## The setting «Вода» (Settings `water_fx`): 0 none, 1 all but the mirroring, 2 all; each
 ## can be hidden on its own in «Что рисуется» (parts). Cheap: rings and splashes come
@@ -27,6 +27,7 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const WaterLeaves := preload("res://src/client/view/effects/water_leaves.gd")
 const SpringEffects := preload("res://src/client/view/effects/spring_effects.gd")
+const WreckBubbles := preload("res://src/client/view/effects/wreck_bubbles.gd")
 const FishSplashes := preload("res://src/client/view/effects/fish_splashes.gd")
 const FishingFloat := preload("res://src/client/view/models/fishing_float.gd")
 
@@ -144,6 +145,7 @@ const WAVES_PART := "effects: waves on water"
 const BOAT_WAKES_PART := "effects: waves behind boats"
 const LEAVES_PART := "effects: leaves on water"
 const SPRINGS_PART := "effects: springs bubbling"
+const WRECKS_PART := "effects: bubbles over sunken boats"
 var hidden := {}
 
 var game
@@ -174,6 +176,8 @@ var steam_pin := -1.0
 var leaves: MultiMeshInstance3D
 ## The bubbles, glints and rings over the springs near the player (SpringEffects).
 var springs: Node3D
+## The bubbles over a sunken boat near the player (WreckBubbles).
+var wrecks: Node3D
 ## The splashes of the fish (FishSplashes).
 var fish: MultiMeshInstance3D
 var _steam_home := Vector2.INF
@@ -237,6 +241,8 @@ func _ready() -> void:
 	add_child(leaves)
 	springs = SpringEffects.new(game, self)
 	add_child(springs)
+	wrecks = WreckBubbles.new(game, self)
+	add_child(wrecks)
 	fish = FishSplashes.new(game, self)
 	add_child(fish)
 
@@ -244,7 +250,7 @@ func _ready() -> void:
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
 func parts() -> Array:
 	var out := []
-	for name: String in [RINGS_PART, STEAM_PART, GLINTS_PART, MIRRORS_PART, WAVES_PART, BOAT_WAKES_PART, LEAVES_PART, SPRINGS_PART]:
+	for name: String in [RINGS_PART, STEAM_PART, GLINTS_PART, MIRRORS_PART, WAVES_PART, BOAT_WAKES_PART, LEAVES_PART, SPRINGS_PART, WRECKS_PART]:
 		out.append([name, func(hide: bool) -> void:
 			if hide:
 				hidden[name] = true
@@ -276,6 +282,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_mirror(delta)
 	leaves.step(delta, _on(LEAVES_PART) and not indoor, clock, sky, _light())
 	springs.step(delta, _on(SPRINGS_PART) and not indoor)
+	wrecks.step(delta, _on(WRECKS_PART) and not indoor)
 	fish.step(delta, _on(RINGS_PART), _light())
 
 

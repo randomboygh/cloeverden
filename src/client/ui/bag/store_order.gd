@@ -7,6 +7,7 @@ extends RefCounted
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const StoreTypes := preload("res://src/client/ui/bag/store_types.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 
 ## Something changed that may leave a storage out of order; looked at by `keep`.
 var due := true
@@ -69,7 +70,7 @@ func _sort(e: Dictionary) -> void:
 		_bag.game.character.inventory.close(e.cell, items)
 	items.changed.emit()
 	_bag._refresh_later()
-	_bag.game.net.request(Protocol.SORT, [e.cell, by, 0, liked]).then(func(v: Variant) -> void:
+	_bag.game.net.request(Protocol.SORT, [Placed.key_of(e), by, 0, liked]).then(func(v: Variant) -> void:
 		# Refused (walked too far off, say): it lies as the server has it.
 		if not v and not e.has("packed") and items.slots == sorted:
 			items.slots.assign(was)

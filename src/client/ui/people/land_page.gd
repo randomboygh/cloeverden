@@ -269,7 +269,7 @@ func _flip(who: int, bit: int) -> void:
 
 
 func _take_post(cell: Vector3i) -> void:
-	game.net.request(Protocol.PROP_TAKE, [cell]).then(func(v: Variant) -> void:
+	game.net.request(Protocol.PROP_TAKE, [game.placed.at(cell).get("key", cell)]).then(func(v: Variant) -> void:
 		if not (v is bool and v):
 			game.hud.toast("[come_up_to_the_post]"))
 

@@ -328,6 +328,8 @@ func take_up(who, e: Dictionary) -> bool:
 		return true
 	if is_lair(e):
 		return _dig_away(who, e)
+	if is_wreck(e):
+		return false
 	if is_big_trap(e) and e.sprung:
 		if not e.held.is_empty():
 			who.nag("take", "[a_beast_is_in_it]")

@@ -55,7 +55,7 @@ static func _record(id: String) -> Dictionary:
 
 
 func _test_records() -> void:
-	_check(Records.ALL.size() == 3 and Records.check().is_empty(), "nothing is wrong with the camps: %s" % [Records.check()])
+	_check(Records.on_land().size() == 3 and Records.check().is_empty(), "nothing is wrong with the camps: %s" % [Records.check()])
 	_check(Records.ALL.all(func(r: Dictionary) -> bool: return r.far >= 5000 and r.rest >= 4.0),
 		"every camp is very far from the start and once a year of the game at most")
 
@@ -75,7 +75,7 @@ func _test_due() -> void:
 
 ## Each camp laid: its things on their places, the fire cold, the chest with things of its own, a note somewhere.
 func _test_laid() -> void:
-	for r: Dictionary in Records.ALL:
+	for r: Dictionary in Records.on_land():
 		var g := _game()
 		var s: Session = g[1]
 		var y: int = s.camps.fits(r, Vector2i(110, 100))
