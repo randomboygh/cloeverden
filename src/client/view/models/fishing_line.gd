@@ -45,7 +45,7 @@ func _init() -> void:
 	material_override = m
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	top_level = true
-	extra_cull_margin = 16.0
+	extra_cull_margin = PixelView.CULL_ANYWHERE
 	visible = false
 	add_child(bob)
 

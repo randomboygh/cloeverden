@@ -5,6 +5,7 @@ extends MultiMeshInstance3D
 ## where a point inside a crown comes down to along the light, laid out a few trees a frame. Drawn by eclipse_suns.gdshader,
 ## which leaves out what of them lies outside the drawn shadow.
 
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const EclipseSunsShader := preload("res://shaders/eclipse_suns.gdshader")
@@ -66,7 +67,7 @@ func update(eclipse: float, passing := false) -> void:
 	_mat.set_shader_parameter("eclipse", eclipse)
 	_mat.set_shader_parameter("moon_side", -1.0 if passing else 1.0)
 	_mat.set_shader_parameter("amount", rays.amount)
-	_mat.set_shader_parameter("light_color", rays.color)
+	_mat.set_shader_parameter("light_color", PixelView.paint3(rays.color))
 	_mat.set_shader_parameter("light_down", rays._shaft_way())
 	var p: Vector3 = rays.game.player.position
 	if p.distance_to(_at) > MOVED or down.dot(_way) < 1.0 - TURNED:

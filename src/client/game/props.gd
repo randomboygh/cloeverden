@@ -68,11 +68,6 @@ const CELL := WorldData.CELL
 const FED := "|fed"
 const FED_LASTING := "|fed lasting"
 const FED_WET := "|fed wet"
-## World units the bounding box of a thing flying to the player grows by, so the shear
-## of the 3/4 view (which draws a thing `y` units north of its place) does not cull it.
-## The models are scaled down to 1/16 and the margin grows the box before that, so they
-## get it 16 times over. What stays put is culled by its sheared box (fit) instead.
-const CULL_MARGIN := 24.0
 ## World units round a sheared box, for the half pixel snap of the shaders.
 const FIT_MARGIN := 0.25
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
@@ -1507,12 +1502,19 @@ func _go_off(e: Dictionary) -> void:
 		Vibration.play(game, "thud", 0.0, 1.4)
 
 
+## Culls `node`, which is held up or falls from no higher than `y` world units, loosely (PixelView.cull_margin; the
+## models are scaled down to 1/16 and the margin grows the box before that). What stays put is culled by its sheared
+## box alone (fit).
+static func _loosen(node: Node3D, y: float) -> void:
+	(node as GeometryInstance3D).extra_cull_margin = PixelView.cull_margin(y) / node.scale.x
+
+
 ## Drops `node` onto world point `to` from `height` cells over it in `time` seconds,
 ## faster as it goes; while it is up it is culled loosely (its box is fitted to `to`).
 func _fall(node: Node3D, to: Vector3, height: float, time: float) -> Tween:
 	_stop_fall(node)
 	node.position = to + Vector3(0.0, height * CELL, 0.0)
-	node.extra_cull_margin = CULL_MARGIN
+	_loosen(node, node.position.y)
 	var tw := node.create_tween()
 	tw.tween_property(node, "position", to, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void: node.extra_cull_margin = 0.0)
@@ -1711,7 +1713,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e))
 	if light:
 		node.position += Vector3(0.5, 0.0, 0.5) * CELL
-	node.extra_cull_margin = CULL_MARGIN
+	_loosen(node, node.position.y)
 	# Every fire it is carried to lights it and what casts its shadow, not only those it stood by (ReachLayers).
 	PixelView.unlit(node)
 	for child in node.get_children():
@@ -1846,7 +1848,7 @@ func settle(e: Dictionary) -> void:
 	if from.is_equal_approx(to):
 		return
 	_stop_fall(node)
-	node.extra_cull_margin = CULL_MARGIN
+	_loosen(node, maxf(from.y, to.y))
 	var tw := node.create_tween()
 	tw.tween_property(node, "position", to, DROP_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void: node.extra_cull_margin = 0.0)
@@ -2119,9 +2121,9 @@ func _drop_from(key: Vector2i, d: Array, height: float, delay: float) -> bool:
 		meshes.lying_turned(model, posmod(roundi(d[2] / (PI / 4.0)), 8)), faces[4]])
 	node.material_override = game.world_mat
 	node.layers = PixelView.LAYER_THINGS
-	node.extra_cull_margin = CULL_MARGIN
 	var to: Vector3 = d[1]
 	node.position = to + Vector3(0.0, height, 0.0)
+	_loosen(node, node.position.y)
 	game.world_root.add_child(node)
 	if not _dropping.has(key):
 		_dropping[key] = []

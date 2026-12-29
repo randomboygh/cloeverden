@@ -8,6 +8,7 @@ extends MeshInstance3D
 ## at the centre's height over water). Built again when the land
 ## changes or the player walks REBUILD squares off. `game` is the Main node.
 
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Territory := preload("res://src/shared/game/people/territory.gd")
 const LandShader := preload("res://shaders/land.gdshader")
@@ -38,7 +39,7 @@ func _init(g) -> void:
 	_material.shader = LandShader
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	extra_cull_margin = 16.0
+	extra_cull_margin = PixelView.CULL_ANYWHERE
 
 
 func _ready() -> void:

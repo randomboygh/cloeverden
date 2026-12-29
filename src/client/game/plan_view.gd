@@ -11,6 +11,7 @@ extends MeshInstance3D
 ## The blueprint shows only in the build mode, the marks only in the farming mode
 ## (2026-11-07: hidden out of them).
 
+const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const CursorShader := preload("res://shaders/cursor.gdshader")
@@ -66,10 +67,10 @@ func _init(g) -> void:
 	game = g
 	mesh = _lines
 	_material.shader = CursorShader
-	_material.set_shader_parameter("color", Color(1, 1, 1, 0.75))
+	_material.set_shader_parameter("color", Vector4(1, 1, 1, 0.75))
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	extra_cull_margin = 16.0
+	extra_cull_margin = PixelView.CULL_ANYWHERE
 	# Its depth first, then its colour over it (plan_ghost.gdshader).
 	_built.shader = GhostShader
 	_built.set_shader_parameter("strength", 0.0)
@@ -82,7 +83,7 @@ func _init(g) -> void:
 	red.shader = CutShader
 	_dug.next_pass = red
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ghost.extra_cull_margin = 16.0
+	_ghost.extra_cull_margin = PixelView.CULL_ANYWHERE
 	add_child(_ghost)
 	_blocks = PlanBlocks.new(g)
 	_blocks.visible = false
