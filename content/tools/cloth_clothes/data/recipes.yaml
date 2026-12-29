@@ -12,7 +12,7 @@
 - id: hood
   title: "[tools.recipes.hood]"
   makes: hood
-  level: 1
+  level: 3
   needs: {materials:cloth: 2, materials:cord: 1}
   at: tools:workbench
   tools: [needle]
@@ -30,7 +30,7 @@
 - id: kilt
   title: "[tools.recipes.kilt]"
   makes: kilt
-  level: 1
+  level: 3
   needs: {materials:cloth: 3, materials:cord: 1}
   at: tools:workbench
   tools: [needle]

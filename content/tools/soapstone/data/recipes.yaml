@@ -4,14 +4,14 @@
 - id: soapstone_lamp
   title: "[tools.recipes.soapstone_lamp]"
   makes: soapstone_lamp
-  level: 2
+  level: 4
   needs: {resources:soapstone: 3, animals:fat: 1}
   tools: [knife]
   time: 5
 - id: soapstone_stove
   title: "[tools.recipes.soapstone_stove]"
   makes: soapstone_stove
-  level: 5
+  level: 6
   needs: {resources:soapstone: 24}
   at: workbench
   time: 14

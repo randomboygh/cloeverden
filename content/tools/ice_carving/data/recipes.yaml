@@ -25,7 +25,7 @@
 - id: ice_mammoth
   title: "[tools.recipes.ice_mammoth]"
   makes: ice_mammoth
-  level: 7
+  level: 8
   needs: {resources:ice: 6}
   tools: [knife]
   time: 14
@@ -33,7 +33,7 @@
   title: "[tools.recipes.berry_ice]"
   makes: berry_ice
   skill: cook
-  level: 1
+  level: 2
   needs: {resources:ice: 1}
   any: {berries: 3}
   process: refine

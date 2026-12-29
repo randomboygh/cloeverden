@@ -20,21 +20,21 @@
 - id: canopy_bed
   title: "[tools.recipes.canopy_bed]"
   makes: canopy_bed
-  level: 7
+  level: 9
   needs: {mahogany_planks: 12, materials:cloth: 6, feather_bed: 1}
   at: workbench
   time: 16
 - id: tall_clock
   title: "[tools.recipes.tall_clock]"
   makes: tall_clock
-  level: 8
+  level: 10
   needs: {mahogany_planks: 8, materials:glass: 1, materials:bronze_bar: 2}
   at: workbench
   time: 16
 - id: canoe
   title: "[tools.recipes.canoe]"
   makes: canoe
-  level: 7
+  level: 8
   needs: {mahogany_planks: 14, materials:tar: 2}
   at: workbench
   time: 20

@@ -50,6 +50,9 @@ func action_name() -> String:
 		return said
 	var item := Items.get_item(held()) if held() != "" else {}
 	var tool: String = item.get("tool", "none")
+	# In a duel a hand that strikes only strikes (WorldActions.duels_with).
+	if duel_blow():
+		return "[hit]"
 	var kind := ""
 	if game.actions != null and game.character != null:
 		kind = game.actions.front_kind(game.character)
@@ -161,6 +164,13 @@ func use_word() -> String:
 		"bird_call":
 			return "[blow_the_bird_call]"
 	return ""
+
+## Whether the action button only strikes now: the player duels and the hand in use has something to strike with (the
+## server's rule: WorldActions.duel_blow).
+func duel_blow() -> bool:
+	return game.get("duel") != null and game.duel.dueling() and game.character != null \
+			and not Tools.shoots(Tools.weapon(held())) and Tools.strikes(held(), game.character.tool())
+
 
 ## Whether the animal the action button would do something to is put to a cart.
 func _carted() -> bool:

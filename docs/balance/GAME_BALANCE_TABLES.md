@@ -357,9 +357,9 @@ the skill of the work (down to 20%). Counted here for things made in turn, none 
 
 | Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |
 |---|---|---|---|---|---|
-| Tools | tools | 63 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
+| Tools | tools | 63 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
 | Weapons | arms | 15 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
-| Clothes | clothes | 39 | 0–7 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 10 / 16 / 27 |
+| Clothes | clothes | 39 | 0–8 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 9 / 15 / 25 |
 | Ornaments | ornaments | 20 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
 | Furniture | furniture | 49 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
 
@@ -527,7 +527,7 @@ time: making roof tiles once (4 s) is worth 4 blocks, less when repeated.
 | Level | Points in all | Blocks | In the lower ready blueprints | Opens |
 |---|---|---|---|---|
 | 0 | 0 | 0 | 0 | Wattle shelter, Woodshed, Stepping-stone ford, Wattle fence, Fenced garden |
-| 1 | 120 | 120 | 163 | Dugout, Canopy, Footbridge, Path with a kerb, whitewashed stone, door 2×2, door 2×3, gate 3×3, hatch 2×2, deck boards |
+| 1 | 120 | 120 | 163 | Dugout, Canopy, Footbridge, Path with a kerb, feeder, waterer, haystack, whitewashed stone, door 2×2, door 2×3, gate 3×3, hatch 2×2, deck boards |
 | 2 | 294 | 294 | 441 | Log cabin, Shed, Well with a roof, Palisade, Flower bed with benches, setts, plank coop, frame hive, roof tiles, green roof tiles |
 | 3 | 546 | 547 | 832 | Whitewashed hut, Cellar, Pier, Log gate, Steps up a slope, window, window 1×2, window 2×1, window 2×2, window 3×2 |
 | 4 | 912 | 913 | 1498 | Timber-framed house, Smithy, Boathouse, Watchtower, Market stalls |

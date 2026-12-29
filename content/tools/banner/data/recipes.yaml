@@ -4,21 +4,21 @@
 - id: banner_small
   title: "[tools.recipes.banner_small]"
   makes: banner_small
-  level: 1
+  level: 3
   needs: {materials:cloth: 1, materials:planks: 1, materials:cord: 1}
   at: workbench
   time: 4
 - id: banner
   title: "[tools.recipes.banner]"
   makes: banner
-  level: 2
+  level: 5
   needs: {resources:log: 1, materials:cloth: 2, materials:cord: 1}
   at: workbench
   time: 6
 - id: banner_large
   title: "[tools.recipes.banner_large]"
   makes: banner_large
-  level: 3
+  level: 7
   needs: {resources:log: 2, materials:cloth: 4, materials:cord: 2}
   at: workbench
   time: 8

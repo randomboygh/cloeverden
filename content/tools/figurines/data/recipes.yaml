@@ -53,7 +53,7 @@
 - id: figurine_shelf
   title: "[tools.recipes.figurine_shelf]"
   makes: figurine_shelf
-  level: 1
+  level: 3
   needs: {materials:planks: 3}
   at: workbench
   time: 6

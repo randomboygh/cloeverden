@@ -11,7 +11,7 @@
 - id: silver_block
   title: "[materials.recipes.silver_block]"
   makes: silver_block
-  level: 8
+  level: 9
   needs: {silver_bar: 3}
   at: tools:anvil
   time: 5

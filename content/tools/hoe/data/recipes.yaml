@@ -9,14 +9,14 @@
   title: "[tools.recipes.copper_hoe]"
   makes: copper_hoe
   skill: smith
-  level: 3
+  level: 4
   needs: {materials:copper_bar: 1, materials:planks: 1}
   at: workbench
   time: 5
 - id: iron_hoe
   title: "[tools.recipes.iron_hoe]"
   makes: iron_hoe
-  level: 7
+  level: 8
   needs: {materials:iron_bar: 1, materials:planks: 1}
   at: anvil
   time: 5
