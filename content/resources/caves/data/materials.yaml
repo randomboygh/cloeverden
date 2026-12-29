@@ -108,6 +108,7 @@
 # there is obsidian in it now and then (the item's found_in, found_power: content/resources/volcanic).
 - id: deepstone
   title: "[resources.materials.deepstone]"
+  draws: true
   edge: bevel
   edge_size: 0.25
   priority: 1

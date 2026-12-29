@@ -139,6 +139,7 @@ const MEANT := {
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
 	Protocol.PAINT: ["dye", "thing:canvas_width", "picture"],
+	Protocol.PHOTO_PRINT: ["photo_needs + dye", "slot", "photo"],
 	Protocol.PROP_DESTROY: ["", "thing:fire"],
 	Protocol.BOOK_WRITE: ["writes_to book", "slot", "title", "words", "nothing", "gestures", "dye"],
 	Protocol.BOOK_SHELVE: ["book", "thing:book_spots", "slot"],
@@ -257,7 +258,7 @@ const SPENDS := {
 	# What things are made, mended and dyed of. A thing laid into a station that works by itself may go on its fire, take the
 	# water out of a vessel with it and break the tool it takes.
 	Protocol.CRAFT: "", Protocol.REPAIR: "", Protocol.SHARPEN: "sharpens", Protocol.REDYE: "dye @washes",
-	Protocol.REDYE_THING: "dye @washes", Protocol.PAINT: "dye", Protocol.MIRROR_LOOKS: "dye",
+	Protocol.REDYE_THING: "dye @washes", Protocol.PAINT: "dye", Protocol.PHOTO_PRINT: "dye photo_needs", Protocol.MIRROR_LOOKS: "dye",
 	Protocol.BAG_PUT: "fuel empties_to durability", Protocol.BAG_MOVE: "fuel empties_to durability",
 	Protocol.BAG_ALL: "empties_to durability", Protocol.WORK_TURN: "empties_to durability",
 	Protocol.POT_COOK: "",
@@ -594,6 +595,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return Looks.random(rng)
 		"picture":
 			return _picture(str(s.placed.at(before[0]).get("item", "")))
+		"photo":
+			return _one(["", "#", "#" + "a0".repeat(9) + ";" + "123".repeat(900), "#" + "zz".repeat(9) + ";111", "plants:dye_red;111"])
 		"recipe":
 			return recipe
 		"made there":
@@ -1191,7 +1194,8 @@ static func _naming(v: Variant, p) -> Variant:
 # --- What must not change -----------------------------------------------------------
 
 ## All that is the neighbour's, name -> what it is like (the name's part before " at " says what it is): their land as it
-## is saved (blocks, plants, beds), the things (but not what is in a box open to all), ghosts and boats on it, the claim and
+## is saved (blocks, plants, beds), the things (but not what is in a box open to all, nor a
+## game played on a board), ghosts and boats on it, the claim and
 ## its rights, and the neighbour and their mate themselves.
 func _theirs() -> Dictionary:
 	var out := {}
@@ -1209,6 +1213,8 @@ func _theirs() -> Dictionary:
 			var thing := Placed.record(e)
 			if Items.get_item(e.item).get("open_to_all", false):
 				thing.erase("items")
+			# Anyone may sit down to a game on anyone's board (BoardGames; the rules of it: board_games_test).
+			thing.erase("parties")
 			out["thing: %s at %s" % [e.item, e.cell]] = thing
 	for c: Vector3i in s.plans.cells:
 		if _there(c):

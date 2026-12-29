@@ -2,10 +2,15 @@
 # of "Tools"); it smelts copper in a forge and lights a campfire (fuel).
 - id: charcoal
   title: "[materials.items.charcoal]"
+  description: "[materials.items.charcoal.about]"
   weight: 0.5
   stack: 20
   model: charcoal
   icon: charcoal
+  # Draws on walls and floors (Drawings).
+  ink: 2
+  ink_points: 350
+  ink_tones: ["#221e20", "#2f2a2c", "#403a3b"]
   fuel: true
   fuel_time: 960
   # Hot fuel: the forge and the bloomery burn only it (hot_fuel).

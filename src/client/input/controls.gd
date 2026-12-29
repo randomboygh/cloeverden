@@ -341,6 +341,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		return
 	if idle and far_tap.go(pos, button):
 		return
+	if idle and target.is_empty() and ink_held() > 0:
+		var wall := pick(pos)
+		if not wall.is_empty() and sketch(wall.cell, wall.normal):
+			return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
 		# Hands and a sword at a bush work as at any cell, as the action button does: what is
 		# worth most there and round it first (WorldActions.dig_at, tap_choice).
