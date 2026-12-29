@@ -25,7 +25,7 @@ const LIST_MOST := 300
 signal closed
 
 var game
-## The bookcase's north-west cell and item.
+## What names the bookcase (Placed.key_at) and its item.
 var cell: Vector3i
 var item: String
 var _rows: VBoxContainer
@@ -37,7 +37,7 @@ var _seen := ""
 
 func _init(g, e: Dictionary) -> void:
 	game = g
-	cell = e.cell
+	cell = Placed.key_of(e)
 	item = e.item
 
 
@@ -63,7 +63,7 @@ func layout(screen: Vector2) -> void:
 
 ## The rows anew: the books on the bookcase, then (who may build here) those in the bag to set there.
 func refresh() -> void:
-	var e: Dictionary = game.placed.at(cell)
+	var e: Dictionary = game.placed.by_key(cell)
 	var books: Array = e.get("books", [])
 	var room := Placed.book_room(item)
 	var inv = game.character.inventory
@@ -153,7 +153,7 @@ func shelve(i: int) -> void:
 
 
 func _on_added(e: Dictionary) -> void:
-	if e.get("cell") == cell and Placed.is_bookcase(e) and _reading == null:
+	if e.get("key") == cell and Placed.is_bookcase(e) and _reading == null:
 		refresh()
 
 

@@ -24,6 +24,7 @@ const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
+const Placed := preload("res://src/shared/game/placed/placed.gd")
 const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 
 ## The column's width; a row's height; a shade's square in the palette, in UI px, and the gap
@@ -53,7 +54,7 @@ const TOOLS := [
 signal closed
 
 var game
-## The canvas's north-west cell and item.
+## What names the canvas (Placed.key_at) and its item.
 var cell: Vector3i
 var item: String
 var grid := PictureGrid.new()
@@ -91,7 +92,7 @@ var _paste_left := 0.0
 
 func _init(g, e: Dictionary) -> void:
 	game = g
-	cell = e.cell
+	cell = Placed.key_of(e)
 	item = e.item
 	was = e.get("text", "")
 
@@ -468,7 +469,7 @@ func save() -> void:
 
 ## A placed thing came anew: when it is this canvas holding the picture sent, it is saved.
 func _on_added(e: Dictionary) -> void:
-	if _sent == "" or e.get("cell") != cell or e.get("item") != item:
+	if _sent == "" or e.get("key") != cell or e.get("item") != item:
 		return
 	if Picture.clean(item, e.get("text", "")) != _sent:
 		return

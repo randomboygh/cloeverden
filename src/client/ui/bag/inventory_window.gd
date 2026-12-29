@@ -551,7 +551,7 @@ func refresh_state() -> void:
 	var near := found.map(func(f: Array) -> Dictionary: return f[1])
 	var seen := ""
 	for e in near:
-		seen += str(e.cell)
+		seen += str(Placed.key_of(e))
 	# Then the bags and chests lying in the bag, each opened as a chest of its own: opened
 	# again only when the bag changed (this runs every frame the window is open).
 	var inv = game.character.inventory

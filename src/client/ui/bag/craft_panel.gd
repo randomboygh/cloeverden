@@ -267,11 +267,11 @@ func _ready() -> void:
 	station_buttons.add_theme_constant_override("separation", 4)
 	station_buttons.visible = false
 	_take_up = TabRow.icon_button(UiStyle.icon("take"), "[take_into_the_bag]", func() -> void:
-		game.net.request(Protocol.PROP_TAKE, [_station.cell]).then(_station_gone))
+		game.net.request(Protocol.PROP_TAKE, [_station.key]).then(_station_gone))
 	_fire = TabRow.icon_button(UiStyle.icon("put_out"), "[put_out]", func() -> void:
-		game.net.request(Protocol.PROP_FIRE, [_station.cell, not _station.lit]).then(func(_v: Variant) -> void: refresh()))
+		game.net.request(Protocol.PROP_FIRE, [_station.key, not _station.lit]).then(func(_v: Variant) -> void: refresh()))
 	_feed = TabRow.icon_button(UiStyle.icon("feed"), "[add_fuel]", func() -> void:
-		game.net.request(Protocol.PROP_FIRE, [_station.cell, true]).then(func(_v: Variant) -> void: refresh()))
+		game.net.request(Protocol.PROP_FIRE, [_station.key, true]).then(func(_v: Variant) -> void: refresh()))
 	_fuel_bar = Control.new()
 	_fuel_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fuel_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -280,7 +280,7 @@ func _ready() -> void:
 	game.placed.lit_changed.connect(_on_fire)
 	game.placed.fuel_changed.connect(_on_fire)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
-		game.net.request(Protocol.PROP_DESTROY, [_station.cell]).then(_station_gone))
+		game.net.request(Protocol.PROP_DESTROY, [_station.key]).then(_station_gone))
 	# «Потушить / разжечь» and «Подкинуть топлива» are one joined double button, so the
 	# head stays as narrow as the window under it (the window never changes width).
 	_fire_pair = HBoxContainer.new()
@@ -1114,7 +1114,7 @@ func _show_vat() -> void:
 				picks.append(["s%d" % i, inv.slots[i][0], Inventory.dye_of(inv.slots[i])])
 	if _wear_tabs.chosen in ["", NEAR_TAB]:
 		for e: Dictionary in set_down:
-			picks.append(["c%d,%d,%d" % [e.cell.x, e.cell.y, e.cell.z], e.item, str(e.get("text", ""))])
+			picks.append(["c%d,%d,%d" % [e.key.x, e.key.y, e.key.z], e.item, str(e.get("text", ""))])
 	_empty.text = "[nothing_in_the_bag_can_be]"
 	_empty.visible = picks.is_empty()
 	_scroll.visible = not picks.is_empty()
@@ -1175,7 +1175,7 @@ func _show_vat() -> void:
 	_wash.tooltip_text = Lang.f("[wash_the_dye_out_with_s]", [Items.title(washes)])
 
 
-## The cell of the thing set down chosen at the vat (_vat_pick "c<x,y,z>").
+## What names (Placed.key_at) the thing set down chosen at the vat (_vat_pick "c<x,y,z>").
 func _vat_cell() -> Vector3i:
 	var xyz := _vat_pick.substr(1).split(",")
 	return Vector3i(int(xyz[0]), int(xyz[1]), int(xyz[2]))
@@ -1184,7 +1184,7 @@ func _vat_cell() -> Vector3i:
 ## Why the thing chosen at the vat cannot be dyed with dye `dye` ("" washed); "" when it can.
 func _why_not_redye(dye: String) -> String:
 	if _vat_pick.begins_with("c"):
-		return game.workshop.why_not_redye_placed(game.placed.at(_vat_cell()), dye)
+		return game.workshop.why_not_redye_placed(game.placed.by_key(_vat_cell()), dye)
 	return game.workshop.why_not_redye(int(_vat_pick.substr(1)), dye) if _vat_pick.begins_with("s") else "[cannot_be_dyed]"
 
 

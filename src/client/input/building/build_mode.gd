@@ -161,7 +161,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		# A light (a torch, a candle) set down is handled as furniture: held, it is carried to
 		# another cell with its flame; a double tap turns it; a single tap takes it.
 		var lit: Dictionary = target.prop
-		if not _tap_wait.is_empty() and _tap_wait.cell == lit.cell:
+		if not _tap_wait.is_empty() and _tap_wait.cell == lit.key:
 			_tap_wait = {}
 			turn_thing(lit)
 			return {}
@@ -172,9 +172,9 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	if target.has("prop") and not Placed.is_light(target.prop) and Items.is_interior(target.prop.item):
 		var e: Dictionary = target.prop
 		if not Placed.movable(e):
-			take(e.cell)
+			take(e.key)
 			return {}
-		if not _tap_wait.is_empty() and _tap_wait.cell == e.cell:
+		if not _tap_wait.is_empty() and _tap_wait.cell == e.key:
 			# The second tap of a double tap.
 			_tap_wait = {}
 			turn_thing(e)
@@ -189,7 +189,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	if not ghost_thing.is_empty():
 		# A ghost thing of the blueprint is handled as a thing set down: held, it is carried
 		# (PLAN_THING_MOVE); a double tap turns it; a single tap takes it off the blueprint.
-		if not _tap_wait.is_empty() and _tap_wait.cell == ghost_thing.cell and _tap_wait.get("ghost", false):
+		if not _tap_wait.is_empty() and _tap_wait.cell == ghost_thing.key and _tap_wait.get("ghost", false):
 			_tap_wait = {}
 			turn_ghost(ghost_thing)
 			return {}

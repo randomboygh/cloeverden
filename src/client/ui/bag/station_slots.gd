@@ -52,11 +52,11 @@ static func fit_strip(game, line: FoldStrip, e: Dictionary, away: Callable) -> D
 	if Items.quick(e.item):
 		g.douse = line.add_button("put_out", "", func() -> void:
 			if e.lit:
-				game.net.request(Protocol.PROP_FIRE, [e.cell, false])
+				game.net.request(Protocol.PROP_FIRE, [Placed.key_of(e), false])
 			else:
 				away.call(g.douse))
 	g.feed = line.add_button("feed", "", func() -> void:
-		game.net.request(Protocol.PROP_FIRE, [e.cell, true]))
+		game.net.request(Protocol.PROP_FIRE, [Placed.key_of(e), true]))
 	g.bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	g.bar.draw.connect(_draw_charge.bind(g.bar, e))
@@ -160,7 +160,7 @@ static func show_others(game, row: HBoxContainer, e: Dictionary, i: int) -> void
 	for r: Dictionary in shown.values():
 		var b := TabRow.icon_button(ItemIcons.of_item(r.makes), Lang.f("[make_s_of_it]", [Lang.t(Items.title(r.makes))]), func() -> void:
 			if r.id != now:
-				game.net.request(Protocol.WORK_TURN, [e.cell, i, r.id]))
+				game.net.request(Protocol.WORK_TURN, [Placed.key_of(e), i, r.id]))
 		b.custom_minimum_size = Vector2(30, 30)
 		if r.id == now:
 			TabRow.light(b, true)

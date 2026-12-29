@@ -409,7 +409,7 @@ func item_of(target: Dictionary) -> String:
 ## list a thing lies; {} once it is gone.
 func still(target: Dictionary, id: String) -> Dictionary:
 	if target.has("prop"):
-		return target if is_same(game.placed.named(id, target.prop.cell), target.prop) else {}
+		return target if target.prop.item == id and game.placed.stands(target.prop) else {}
 	if target.has("vessel"):
 		var vessels: Dictionary = game.boats.vessels
 		return {"vessel": target.vessel, "at": vessels[target.vessel].at} if vessels.has(target.vessel) else {}
@@ -437,19 +437,19 @@ static func _claims(e: Dictionary) -> bool:
 func gather(target: Dictionary) -> bool:
 	if target.has("prop") and (Placed.is_rope(target.prop) or Placed.is_ball(target.prop)):
 		# A rope left hanging goes back into the bag (Ropes, Placed.take_up), so does a ball.
-		var taken = game.net.request(Protocol.PROP_TAKE, [target.prop.cell])
+		var taken = game.net.request(Protocol.PROP_TAKE, [target.prop.key])
 		return taken.done and taken.value is bool and taken.value
 	if target.has("prop") and Placed.is_door(target.prop):
-		var swung = game.net.request(Protocol.PROP_OPEN, [target.prop.cell])
+		var swung = game.net.request(Protocol.PROP_OPEN, [target.prop.key])
 		return swung.done and swung.value is bool and swung.value
 	if target.has("prop") and Placed.is_bell(target.prop):
-		var rung = game.net.request(Protocol.PROP_RING, [target.prop.cell])
+		var rung = game.net.request(Protocol.PROP_RING, [target.prop.key])
 		return rung.done and rung.value is bool and rung.value
 	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop)):
 		game.hud.open_sign(target.prop)
 		return true
 	if target.has("prop") and Placed.is_note(target.prop):
-		game.hud.open_own_note(target.prop.cell)
+		game.hud.open_own_note(target.prop.key)
 		return true
 	if target.has("prop") and Placed.is_note_board(target.prop):
 		game.hud.open_note_board(target.prop)
@@ -467,10 +467,10 @@ func gather(target: Dictionary) -> bool:
 		game.hud.open_mirror(target.prop)
 		return true
 	if target.has("prop") and Placed.is_bed(target.prop):
-		var lain = game.net.request(Protocol.LIE_IN, [target.prop.cell])
+		var lain = game.net.request(Protocol.LIE_IN, [target.prop.key])
 		return lain.done and lain.value is bool and lain.value
 	if target.has("prop") and Placed.is_seat(target.prop):
-		var sat = game.net.request(Protocol.SIT_ON, [target.prop.cell])
+		var sat = game.net.request(Protocol.SIT_ON, [target.prop.key])
 		if sat.done and sat.value is bool and sat.value:
 			game.player.set_gesture("sit")
 			# Facing the way the seat does, its back behind.
@@ -485,19 +485,19 @@ func gather(target: Dictionary) -> bool:
 			return _look(target.prop, target.get("pin", -1))
 		if does == "":
 			return false
-		var hung = game.net.request(Protocol.PIN_TAP, [target.prop.cell])
+		var hung = game.net.request(Protocol.PIN_TAP, [target.prop.key])
 		return hung.done and hung.value is bool and hung.value
 	if target.has("prop") and not Placed.find_in(target.prop, 0).is_empty():
 		return _look(target.prop, 0)
 	if target.has("top") and top_action(target.prop, target.top) != "":
-		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
+		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.key, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
 	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
 		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
 		# An empty lantern set down is refilled where it stands with lamp oil from the bag.
-		var filled = game.net.request(Protocol.PROP_FIRE, [target.prop.cell, true])
+		var filled = game.net.request(Protocol.PROP_FIRE, [target.prop.key, true])
 		return filled.done and filled.value is bool and filled.value
 	if target.has("prop") and Placed.is_light(target.prop):
 		# A light set down is taken, moved and turned only in the build mode, like furniture.
@@ -513,19 +513,19 @@ func gather(target: Dictionary) -> bool:
 		return true
 	if target.has("prop") and (Placed.is_target(target.prop) or Placed.is_cup(target.prop)):
 		# What sticks in a straw target goes back into the bag, so does the sap in a cup on a trunk.
-		var plucked = game.net.request(Protocol.PROP_PLUCK, [target.prop.cell])
+		var plucked = game.net.request(Protocol.PROP_PLUCK, [target.prop.key])
 		return plucked.done and plucked.value is bool and plucked.value
 	if target.has("prop") and Placed.trains(target.prop):
 		# A dummy is struck by a tap with a weapon or the bare hand (Controls.tap), not opened.
 		return false
 	if target.has("prop") and Placed.is_well(target.prop):
-		var up = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
+		var up = game.net.request(Protocol.PROP_DRINK, [target.prop.key])
 		if up.done and up.value is bool and up.value:
 			game.sound.play("splash", Placed.center(target.prop), 1.0, 0.6)
 			return true
 		return false
 	if target.has("prop") and Placed.is_catcher(target.prop):
-		var drawn = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
+		var drawn = game.net.request(Protocol.PROP_DRINK, [target.prop.key])
 		return drawn.done and drawn.value is bool and drawn.value
 	if target.has("prop") and target.prop.items == null and not _claims(target.prop) and not Crafting.works_at(target.prop.item):
 		# A scarecrow, bellows, a wind chime only stand: the craft tab would open with nothing in it.

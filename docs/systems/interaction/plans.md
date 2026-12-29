@@ -72,7 +72,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   Ghost things (the user's picks of 2026-11-26, 1А, 2А): doors, windows, hatches, furniture and stations, the
   campfire too (user 2026-11-27; a ghost is no station: it lets nothing be made, warms and burns nothing), drawn into the
   blueprint, `things` — records `{item, cell (north-west), turn, cells (each cell it fills,
-  `Placed.volume_of`), wall (an opening's: the ghost blocks it took the place of, offset → block)}`, at most
+  `Placed.volume_of`), key (the first of them: its name, as a set down thing's), wall (an opening's: the ghost blocks it took the place of, offset → block)}`, at most
   `MAX_THINGS`, indexed by cell (`thing_at`), told by the signal `thing_changed`; `put_thing` sets one of a
   thing in the bag where it would be set down (`Placed.ghost_spot`: as `put_spot`, but ghost blocks hold and
   back it as built ones do, other ghost things' cells are taken, an opening may stand in ghost blocks and takes

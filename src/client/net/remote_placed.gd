@@ -51,11 +51,15 @@ func _take(d: Dictionary) -> void:
 		_fill(e, d)
 
 
-## The thing or light record `d` is of: the same item with its north-west cell there; {} for none yet.
+## The thing or light record `d` is of: the same item of the same name (Placed.key_at); {} for none yet.
 func _known(d: Dictionary) -> Dictionary:
 	if not (d.get("item") is String and d.get("cell") is Array and d.cell.size() == 3):
 		return {}
-	return named(Items.get_item(Items.canon(d.item)).get("id", ""), Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])))
+	var id: String = Items.get_item(Items.canon(d.item)).get("id", "")
+	var cell := Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2]))
+	var turn: Variant = d.get("turn", 0)
+	var plain: bool = d.has("rope") or is_light_item(id) or not (turn is int or turn is float)
+	return by_key(cell if plain else key_at(id, cell, int(turn)), id)
 
 
 ## Thing `e` is as record `d` tells it in full (Placed.record). What it holds changes in the same inventory (its
@@ -99,16 +103,16 @@ func forget_chunk(key: Vector2i) -> void:
 	still = false
 
 
-## The thing of item `item` with its north-west cell at `cell` left the world.
+## The thing of item `item` named `cell` (Placed.key_at, as in all the events below) left the world.
 func take_gone(cell: Vector3i, item: String) -> void:
-	var e := named(item, cell)
+	var e := by_key(cell, item)
 	if not e.is_empty():
 		_forget(e)
 
 
 ## The campfire at `cell` was put out or lit (`lit`).
 func take_lit(cell: Vector3i, lit: bool) -> void:
-	var e := at(cell)
+	var e := by_key(cell)
 	if not e.is_empty() and e.lit != lit:
 		e.lit = lit
 		lit_changed.emit(e)
@@ -116,7 +120,7 @@ func take_lit(cell: Vector3i, lit: bool) -> void:
 
 ## The door at `cell` was opened or shut (`open`): its solid parts with it.
 func take_open(cell: Vector3i, open: bool) -> void:
-	var e := at(cell)
+	var e := by_key(cell)
 	if e.is_empty() or not is_door(e) or e.open == open:
 		return
 	_unblock(e)
@@ -129,7 +133,7 @@ func take_open(cell: Vector3i, open: bool) -> void:
 ## fire (Placed.stone_warmth). Between the server's word the copy does not burn it down itself (it is not stepped):
 ## what is shown is at most Placed.FUEL_TELL seconds behind.
 func take_fuel(cell: Vector3i, fuel: float, warm := 0.0) -> void:
-	var e := at(cell)
+	var e := by_key(cell)
 	if not e.is_empty() and e.has("fuel"):
 		e.fuel = fuel
 		if e.has("warm"):
@@ -139,7 +143,7 @@ func take_fuel(cell: Vector3i, fuel: float, warm := 0.0) -> void:
 
 ## The thing of snow at `cell` has melted `melt` (0..1).
 func take_melt(cell: Vector3i, melt: float) -> void:
-	var e := at(cell)
+	var e := by_key(cell)
 	if not e.is_empty() and e.has("melt"):
 		e.melt = clampf(melt, 0.0, 1.0)
 		melt_changed.emit(e)
@@ -147,7 +151,7 @@ func take_melt(cell: Vector3i, melt: float) -> void:
 
 ## The rain catcher at `cell` holds `water`; a cup on a trunk so many portions of sap.
 func take_water(cell: Vector3i, water: float) -> void:
-	var e := at(cell)
+	var e := by_key(cell)
 	if not e.is_empty() and (e.has("water") or is_cup(e)):
 		e["sap" if is_cup(e) else "water"] = water
 		water_changed.emit(e)
@@ -156,6 +160,6 @@ func take_water(cell: Vector3i, water: float) -> void:
 ## What the thing at `cell` holds is now `items` (Inventory.to_dict); the window that
 ## shows it listens to the inventory (Inventory.changed).
 func take_chest(cell: Vector3i, items: Dictionary) -> void:
-	var e := at(cell)
+	var e := by_key(cell)
 	if not e.is_empty() and e.items != null:
 		e.items.from_dict(items)

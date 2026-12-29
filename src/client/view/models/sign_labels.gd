@@ -35,7 +35,7 @@ const SACK_READ := 8.0
 const LOOK_EVERY := 0.15
 
 var game
-## The panels of the signs written by their north-west cell: {"e": the record, "panel":
+## The panels of the signs written by what names them (Placed.key_at): {"e": the record, "panel":
 ## PanelContainer, "at": the middle of the sign's top, "mid": its middle (world)}.
 var signs := {}
 ## The layer the panels are on: the whole interface, under its other parts.
@@ -100,7 +100,7 @@ func _on_added(e: Dictionary) -> void:
 	_layer_made().add_child(panel)
 	var mid := Placed.center(e) + BarkHang.off_of(game.placed, e)
 	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL, mid.z)
-	signs[e.cell] = {"e": e, "panel": panel, "at": at, "mid": mid}
+	signs[e.key] = {"e": e, "panel": panel, "at": at, "mid": mid}
 
 
 ## Thing `e` known from afar was told in full (who died under a cross, what hangs on a trophy board; a sign's words were
@@ -129,11 +129,11 @@ static func trophy_text(e: Dictionary) -> String:
 
 
 func _on_removed(e: Dictionary) -> void:
-	var one: Dictionary = signs.get(e.cell, {})
+	var one: Dictionary = signs.get(e.key, {})
 	if one.is_empty():
 		return
 	one.panel.queue_free()
-	signs.erase(e.cell)
+	signs.erase(e.key)
 
 
 ## How many cells high sign `e` stands: the top of its solid boxes.
