@@ -4,8 +4,9 @@ extends RefCounted
 ## (src/client/start.gd).
 
 ## The buses under Master: music, and the sounds with nature and the interface under
-## them, so the sound volume turns all of them down at once.
-const BUSES := [["Music", "Master"], ["Sounds", "Master"], ["Nature", "Sounds"], ["UI", "Sounds"]]
+## them, so the sound volume turns all of them down at once; the last two echo (CaveEcho).
+const BUSES := [["Music", "Master"], ["Sounds", "Master"], ["Nature", "Sounds"], ["UI", "Sounds"],
+	["Grotto", "Sounds"], ["Hall", "Sounds"]]
 ## Volume steps of the settings, «выкл» to «100%».
 const STEPS := 5
 const HUSHED := ["Sounds", "Music"]
@@ -74,6 +75,11 @@ static func duck_nature(playing: bool, delta: float) -> void:
 		return
 	_music_duck_db = now
 	_set_bus("Nature")
+
+
+## How far down the music holds the Nature bus now, in dB: for a sound of nature that goes through another bus.
+static func nature_duck() -> float:
+	return _music_duck_db
 
 
 static func _set_bus(bus: String) -> void:

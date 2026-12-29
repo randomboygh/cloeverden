@@ -124,6 +124,7 @@ func _make_input_and_settings() -> void:
 	trade = Trade.new(self)
 	duel = Duel.new(self)
 	carry = Carry.new(self)
+	thanks = Thanks.new(self)
 	horseback = Horseback.new(self)
 	add_child(horseback)
 	carts = Carts.new(self)

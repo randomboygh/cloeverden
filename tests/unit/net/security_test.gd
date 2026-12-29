@@ -597,6 +597,7 @@ func _test_requests() -> void:
 	_test_requests_trade()
 	_test_requests_duel()
 	_test_requests_carry()
+	_test_requests_thank()
 	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
@@ -1598,6 +1599,30 @@ func _test_requests_duel() -> void:
 	req.may_cheat = false
 	_check(req._rule(Protocol.DUEL_BOT, [0]) == false and req.session.duel_bots == null and req.SPARING.has(Protocol.DUEL_BOT)
 		and not req.WHILE_DEAD.has(Protocol.DUEL_BOT), "one who may not cheat calls no rival of the server's")
+
+
+## A thanks for another's thing (Thanks): said once, in the hand's reach, for no thing of one's own, nobody's or none; only
+## one's own thanks are read.
+func _test_requests_thank() -> void:
+	var placed = host.session.placed
+	var thanks = host.session.thanks
+	var at := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(-1, 0, -1)
+	var e: Dictionary = placed.put("tools:stool", at, {"by": a.id})
+	_check(req._rule(Protocol.THANK, ["x"]) == null and req._rule(Protocol.THANK, []) == null and req._rule(Protocol.THANKS_READ, ["1"]) == null
+		and req._rule(Protocol.THANKS_READ, []) == null, "a thanks of another shape is refused")
+	_check(req._rule(Protocol.THANK, [e.key]) == false, "nobody thanks themself")
+	e.by = 0
+	_check(req._rule(Protocol.THANK, [e.key]) == false, "nor nobody")
+	e.by = a.id + 1
+	var far: Dictionary = placed.put("tools:stool", at + Vector3i(20, 0, 0), {"by": a.id + 1})
+	_check(req._rule(Protocol.THANK, [far.key]) == false and thanks.given.is_empty(), "nor out of the hand's reach")
+	placed._remove(far)
+	_check(req._rule(Protocol.THANK, [e.key]) == true and req._rule(Protocol.THANK, [e.key]) == false and thanks.given.size() == 1,
+		"another is thanked, once")
+	_check(req._rule(Protocol.THANKS_READ, [1 << 40]) == false and thanks.given[0].new, "what was said to another is not marked as read")
+	_check(req.SPARING.has(Protocol.THANK) and not req.WHILE_DEAD.has(Protocol.THANK), "thanking over and over is spared, and the dead thank nobody")
+	thanks.from_saved(null)
+	placed._remove(e)
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

@@ -63,7 +63,8 @@ extends RefCounted
 ## 42: a cart drawn by a tame animal, and how full it is, in TAME; whether one drives in RIDE.
 ## 43: a tame bird warns of a beast (WARNED), and what it has in its beak in TAME.
 ## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
-const VERSION := 44
+## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
+const VERSION := 45
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -232,6 +233,10 @@ const PROP_FIRE := "prop_fire"
 const PROP_OPEN := "prop_open"
 ## Rings a bell: [cell] (Placed.ring).
 const PROP_RING := "prop_ring"
+## Thanks the player who set a thing down: [cell] (Thanks.say).
+const THANK := "thank"
+## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
+const THANKS_READ := "thanks_read"
 ## Drinks from a rain catcher, or fills the empty vessel in hand there: [cell]
 ## (Placed.draw_water); draws from a well (Placed.draw_from_well).
 const PROP_DRINK := "prop_drink"
@@ -781,6 +786,9 @@ const DUEL_OVER := "duel_over"
 ## Who carries the player and whom they carry (Carries.view): [askings waiting for them [[id, name]…], who carries them
 ## (0 nobody), that one's name, whom they carry (0 nobody)]; when it changes.
 const CARRY := "carry"
+## The thanks for what the player built (Thanks.view): [those not shown yet [[number, item, on a bridge, who thanked, their
+## name]…], what the player thanked for [[whose, cell]…], how many they had in all]; on joining and when it changes.
+const THANKS := "thanks"
 ## The animal the player rides (Riding.view): [its id (0 none), its kind, its strength in twentieths, whether it is spent and
 ## only walks, the share of its gallop it keeps with its load, whether the player drives it from a cart]; when it changes.
 const RIDE := "ride"
