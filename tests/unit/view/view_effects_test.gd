@@ -1928,71 +1928,99 @@ func _test_rays_dissolve() -> void:
 	SunRays._put(two, Vector3(5, 2, 3), Color(0.5, 4.0, 0.1, 1.0))
 	r._show(one, PackedFloat32Array())
 	var front: int = r._front
-	_check(r._fade == 0.0 and r.shafts[front].multimesh.visible_instance_count == 1,
+	_check(r._fade == 0.0 and r.beams[front].multimesh.visible_instance_count == 1,
 		"new light starts dissolving in")
 	_check(r._mats[(1 - front) * 2].get_shader_parameter("fade_out") == true, "and the old dissolving out")
 	r._show(two, PackedFloat32Array())
 	_check(r._front == front and r._waiting.size() == 2, "the next change waits for this one")
 	r._dissolve(1.0)
-	_check(r._front != front and r._fade == 0.0 and r.shafts[r._front].multimesh.visible_instance_count == 1,
+	_check(r._front != front and r._fade == 0.0 and r.beams[r._front].multimesh.visible_instance_count == 1,
 		"then dissolves in in its turn")
 	r._dissolve(1.0)
-	_check(r.shafts[front].multimesh.visible_instance_count == 0, "the old light is gone when done")
+	_check(r.beams[front].multimesh.visible_instance_count == 0, "the old light is gone when done")
 	var now: int = r._front
 	r._show(two, PackedFloat32Array())
 	_check(r._front == now and r._fade == 1.0, "the same light again changes nothing")
 	r._show(one, PackedFloat32Array(), true)
-	_check(r._front == now and r._fade == 1.0 and r.shafts[now].multimesh.visible_instance_count == 1,
+	_check(r._front == now and r._fade == 1.0 and r.beams[now].multimesh.visible_instance_count == 1,
 		"a screenshot's light is shown at once")
 	r.free()
 
 
-## A game with only a world, and a world with no trunk anywhere that notes the columns whose
-## ground is asked for (the first a tree's light asks), for SunRays._work_out.
+## A game with only a world, for SunRays._work_out.
 class RaysGame:
 	var world
 
 
-class RaysWorld:
-	var asked: Array[Vector2i] = []
+## A world of 2 x 2 squares of SunRays (4 x 4 chunks) of grass, `trees` trees in its first one.
+func _rays_world(trees: int) -> WorldData:
+	var w := WorldData.new(48, Vector2i(64, 64))
+	for z in 64:
+		for x in 64:
+			w.set_cell(x, 0, z, Mat.GRASS)
+	for i in trees:
+		w.add_tree(6 + (i % 3) * 9, 8 + i / 3 * 9, 0)
+	for z in 4:
+		for x in 4:
+			w.chunk_at(x * 16, z * 16).final = true
+	return w
 
-	func ground_height(x: float, z: float) -> float:
-		asked.append(Vector2i(floori(x), floori(z)))
-		return 0.0
 
-	func get_cell(_x: int, _y: int, _z: int) -> int:
-		return Mat.AIR
-
-
-## After a turn of the sun the trees whose light showed in the picture (or with none yet) are
-## worked out first, then the rest, each time the nearest first; the world counts each change
-## of its trees, which is what makes the shafts count the trees near again.
+## A wood has a group of beams in a square, the same every time, each beam's foot and patch on the ground; a few trees have
+## none. A square is worked out once its land is laid out, the nearest first, and again when its trees change. The world
+## counts each change of its trees, which is what makes the rays look at them.
 func _test_rays_work() -> void:
 	var r = SunRays.new()
 	var g := RaysGame.new()
-	var w := RaysWorld.new()
-	g.world = w
+	g.world = _rays_world(SunRays.WOOD + 1)
 	r.game = g
-	r._laid_view = ["view"]
-	r._picture = Rect2(0.0, 0.0, 10.0, 10.0)
-	r._sun_turns = 2
-	var off := Vector2i(1, 0)
-	var on := Vector2i(2, 0)
-	var none := Vector2i(3, 0)
-	var on_far := Vector2i(4, 0)
-	var old_light := func(rect: Rect2) -> Array:
-		return [1, PackedFloat32Array(), PackedFloat32Array(), PackedVector3Array(), AABB(), rect, ["view"]]
-	r._light[off] = old_light.call(Rect2(40.0, 40.0, 2.0, 2.0))
-	r._light[on] = old_light.call(Rect2(4.0, 4.0, 2.0, 2.0))
-	r._light[on_far] = old_light.call(Rect2(11.0, 4.0, 2.0, 2.0))
-	r._trees = [off, on, none, on_far]
+	var way: Vector2 = SunRays._beam_way(Vector3(0.6, 0.5, 0.6).normalized())
+	var group = r._group(g.world, Vector2i.ZERO, way)
+	var n: int = group.beams.size() / SunRays.INSTANCE_FLOATS
+	_check(n >= SunRays.BEAMS.x and n <= SunRays.BEAMS.y and not group.patches.is_empty(),
+		"a wood has a group of beams with patches of sun (%d beams)" % n)
+	var again = r._group(g.world, Vector2i.ZERO, way)
+	_check(again.beams == group.beams and again.patches == group.patches, "the same one every time")
+	var grounded := true
+	for data: PackedFloat32Array in [group.beams, group.patches]:
+		for i in range(0, data.size(), SunRays.INSTANCE_FLOATS):
+			grounded = grounded and is_equal_approx(data[i + 7], WorldData.CELL)
+	_check(grounded, "the beams and the patches stand on the ground")
+	_check(r._group(_rays_world(SunRays.WOOD - 1), Vector2i.ZERO, way).beams.is_empty(), "a few trees are no wood")
+	var near := Vector2i.ZERO
+	var far := Vector2i(1, 0)
+	var chunk: WorldData.Chunk = g.world.chunk_at(48, 0)
+	chunk.final = false
+	r._laid_view = [Vector2.UP, 1.0, 1.0, Vector2i.ZERO]
+	r._laid_way = way
+	r._squares.assign([near, far])
 	r._work_out(Time.get_ticks_usec(), 1 << 40)
-	_check(w.asked == [on, none, on_far, off], "the shafts work out the trees whose light shows first, then the rest")
-	var all := true
-	for col: Vector2i in r._trees:
-		all = all and r._light[col][0] == 2
-	_check(all and r._next == r._trees.size() * 2, "and all of them in the end")
+	_check(r._groups.has(near) and not r._groups.has(far) and r._again_at > 0,
+		"a square whose land is not laid out yet waits to be looked at again")
+	chunk.final = true
+	r._next = 0
+	r._work_out(Time.get_ticks_usec(), 1 << 40)
+	var kept = r._groups[near]
+	g.world.add_tree(28, 28, 0)
+	r._next = 0
+	r._work_out(Time.get_ticks_usec(), 1 << 40)
+	_check(r._groups.has(far) and r._groups[near] != kept, "then has its group; a new tree has its square worked out anew")
+	kept = r._groups[near]
+	r._next = 0
+	r._work_out(Time.get_ticks_usec(), 1 << 40)
+	_check(r._groups[near] == kept, "and nothing else does")
 	r.free()
+	# The beams come down the picture from the sun's side whatever its height, never level across it.
+	var least := 1.0
+	var from_sun := true
+	for azimuth in range(-90, 91, 10):
+		for height in range(10, 56, 5):
+			var a := deg_to_rad(azimuth)
+			var sun := Vector3(sin(a) * cos(deg_to_rad(height)), sin(deg_to_rad(height)), cos(a) * cos(deg_to_rad(height)))
+			var run: Vector2 = SunRays._beam_way(sun)
+			least = minf(least, -run.dot(PixelView.up))
+			from_sun = from_sun and run.dot(PixelView.right) * Vector2(sun.x, sun.z).dot(PixelView.right) <= 0.0001
+	_check(least > sin(deg_to_rad(9.0)) and from_sun, "the beams slant down from the sun's side (%.2f at least)" % least)
 	var world := WorldData.new(40, Vector2i(48, 48))
 	var counts := [world.trees_changed]
 	world.add_tree(5, 5, 0)

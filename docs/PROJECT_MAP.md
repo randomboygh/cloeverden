@@ -72,7 +72,8 @@ tools/                   lint (lint.py), compiling all scripts (parse_check.gd),
 .github/                 CI (workflows/build.yml), the long game every night (workflows/nightly.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template, the form of a crash's report (ISSUE_TEMPLATE/crash.yml, filled by the game: `run_report.gd`)
 docs/                    this documentation (history/ — what is over: audit/ reports of audits, plans/ finished and dropped plans, reports/weekly-audits/ — the weekly audits and open issues, TECH_DEBT.md — technical debt and where the plans are, balance/ — the balance model and tables, testing/ — how to check and CI,
                          security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
-                         media/ — the README's pictures, not imported: the presentation's key art, GIF loops and screenshots, the weeks' videos with their posters (weeks/), the icons of the week in brief (icons/, generated))
+                         media/ — the README's pictures, not imported: the presentation's key art, GIF loops and screenshots, the weeks' videos with their posters (weeks/), the icons of the week in brief (icons/, generated),
+                         readme/ — the README in the game's other languages (README.<lang>.md; the English one at the root is the main one))
 ROADMAP.md               what is planned, told to players (the README links to it)
 ```
 

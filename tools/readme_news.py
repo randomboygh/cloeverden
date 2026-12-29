@@ -18,13 +18,15 @@ import re
 
 import build_info
 
-PAGES = {"README.md": "en", "README_RU.md": "ru"}
+LANGS = ("fr", "it", "de", "es", "pl", "pt", "ru", "tr", "uk")  # the game's (src/shared/content/lang.gd), English aside
+PAGES = {"README.md": "en", **{"docs/readme/README.%s.md" % lang: lang for lang in LANGS}}
 BEGIN = "<!-- news: written by tools/doc_index.py from docs/WEEKLY_NEWS.md, do not edit -->"
 END = "<!-- /news -->"
 ICONS = "src/client/common/ui_icons_later.gd"
 STYLE = "src/client/common/ui_style.gd"
-ICON_DIR = "docs/media/icons/"
-WEEK_DIR = "docs/media/weeks/"
+MEDIA = "docs/media/"
+ICON_DIR = MEDIA + "icons/"
+WEEK_DIR = MEDIA + "weeks/"
 SITE = "https://randomboygh.github.io/cloeverden/video/"  # the videos of WEEK_DIR on the game's site
 ICON = 16  # the side of an icon's tile in the interface's pixels
 SCENE = 108  # how wide a scene of a poster stands on the page: three in a row on a phone
@@ -32,8 +34,21 @@ VIDEO = re.compile(r"^\[!\[([^\]]+)\]\(media/weeks/([\w-]+)\.jpg\)\]")
 MONTHS = {
     "en": "January February March April May June July August September October November December".split(),
     "ru": "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(),
+    "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(),
+    "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(),
+    "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(),
+    "de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(),
+    "it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(),
+    "pl": "stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia".split(),
+    "tr": "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(),
+    "uk": "січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня".split(),
 }
-EARLIER = {"en": "Earlier weeks", "ru": "Прошлые недели"}
+OF = {"es": " de ", "pt": " de "}  # between the day, the month and the year; a space in the other languages
+EARLIER = {
+    "en": "Earlier weeks", "ru": "Прошлые недели", "es": "Semanas anteriores", "pt": "Semanas anteriores",
+    "fr": "Semaines précédentes", "de": "Frühere Wochen", "it": "Settimane precedenti",
+    "pl": "Wcześniejsze tygodnie", "tr": "Önceki haftalar", "uk": "Попередні тижні",
+}
 
 
 def video_line(title: str, name: str) -> str:
@@ -77,12 +92,13 @@ def left_over() -> list:
 
 
 def days(week: dict, lang: str, year: bool) -> str:
-    """The days of a week: "December 14 – 20, 2026", «14 – 20 декабря 2026»."""
+    """The days of a week: "December 14 – 20, 2026", «14 – 20 декабря 2026», «14 – 20 de diciembre de 2026»."""
     a, b = (datetime.date.fromisoformat(week[k]) for k in ("from", "to"))
     names = MONTHS[lang]
-    if lang == "ru":
-        first = "%d" % a.day if a.month == b.month else "%d %s" % (a.day, names[a.month - 1])
-        return "%s – %d %s" % (first, b.day, names[b.month - 1]) + (" %d" % b.year if year else "")
+    if lang != "en":  # the day before the month
+        day, of = "%d." if lang == "de" else "%d", OF.get(lang, " ")
+        first = day % a.day + ("" if a.month == b.month else of + names[a.month - 1])
+        return first + " – " + day % b.day + of + names[b.month - 1] + (of + "%d" % b.year if year else "")
     last = "%d" % b.day if a.month == b.month else "%s %d" % (names[b.month - 1], b.day)
     return "%s %d – %s" % (names[a.month - 1], a.day, last) + (", %d" % b.year if year else "")
 
@@ -110,14 +126,14 @@ def scenes(poster: str) -> int:
     raise ValueError("%s: no size found, is it a JPEG?" % poster)
 
 
-def posters(films: list) -> list:
+def posters(films: list, media: str) -> list:
     if not films:
         return []
     out = ['<p align="center">']
     for title, name in films:
         alt = html.escape(title, quote=True)
         out.append('  <a href="%s%s.mp4"><img src="%s" width="%d" alt="▶ %s" title="%s"></a>'
-                   % (SITE, name, poster_of(name), SCENE * scenes(poster_of(name)), alt, alt))
+                   % (SITE, name, media + poster_of(name).removeprefix(MEDIA), SCENE * scenes(poster_of(name)), alt, alt))
     return out + ["</p>", ""]
 
 
@@ -135,14 +151,16 @@ def told(text: str) -> tuple:
     return head, parts
 
 
-def bullets(parts: list) -> list:
+def bullets(parts: list, media: str) -> list:
     return ['- <img src="%s%s.svg" width="20" height="20" align="absmiddle" alt=""> **%s.** %s'
-            % (ICON_DIR, icon, plain(title), " ".join(sentence(plain(p)) for p in points))
+            % (media + ICON_DIR.removeprefix(MEDIA), icon, plain(title), " ".join(sentence(plain(p)) for p in points))
             for icon, title, points in parts]
 
 
-def news(lang: str) -> str:
-    """The block of one README: the newest week open, the earlier ones folded, each in its own fold."""
+def news(path: str) -> str:
+    """The block of the README at `path`: the newest week open, the earlier ones folded, each in its own fold.
+    A week not told in the README's language is left out."""
+    lang, media = PAGES[path], os.path.relpath(MEDIA, os.path.dirname(path) or ".") + "/"
     films = videos()
     weeks = [w for w in build_info.weeks() if lang in w["texts"]]
     out = [BEGIN]
@@ -156,7 +174,7 @@ def news(lang: str) -> str:
             out += ["<details>", "<summary><b>%s.</b> %s</summary>"
                     % (days(week, lang, False), html.escape(head, quote=False))]
             out += ["<br>", ""] if films[week["from"]] else [""]
-        out += posters(films[week["from"]]) + bullets(parts) + [""]
+        out += posters(films[week["from"]], media) + bullets(parts, media) + [""]
         if n > 0:
             out += ["</details>", ""]
     if len(weeks) > 1:
@@ -171,7 +189,7 @@ def page(path: str) -> str:
     a, b = text.find(BEGIN), text.find(END)
     if a < 0 or b < a:
         raise ValueError("%s: no lines «%s» and «%s»" % (path, BEGIN, END))
-    return text[:a] + news(PAGES[path]) + text[b + len(END):]
+    return text[:a] + news(path) + text[b + len(END):]
 
 
 def icons() -> dict:

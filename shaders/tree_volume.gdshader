@@ -359,7 +359,7 @@ vec3 toward_light(vec3 p, mat4 inv_view, mat4 proj) {
 #endif
 
 #ifdef CASTER
-// The spots of sun under the trees (TreeVolumes.spot: SunRays ends its shafts in them): the crowns' shadows let the sun
+// The spots of sun under the trees (TreeVolumes.spot): the crowns' shadows let the sun
 // through where the world's ground has one, a cell SPOT_CELL wide at most one, so they lie still while the shadow goes
 // over them, whatever tree throws it. `sun_spots` how large they are now (Sky: 0 none .. 1); a row of `codes`
 // (TreeVolumes._spots) holds SPOT_SIDE x SPOT_SIDE cells over and over: the spot's middle in its cell, its radius.

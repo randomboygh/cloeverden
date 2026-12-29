@@ -115,11 +115,9 @@ static func _dew(f: Film, i: int) -> void:
 		_stage(f)
 		f.main.session.clock.morning_fog_pin = 0
 		_put(f, Vector2(-1.4, -13.0))
-		# The first sun goes level through the trees: its shafts and flecks would lie over the grass as bright strips.
-		for shaft: Node3D in f.main.sun_rays.shafts:
-			shaft.layers = 0
-		for fleck: Node3D in f.main.sun_rays.flecks:
-			fleck.layers = 0
+		# The first sun goes level through the trees: its beams and patches would lie over the grass.
+		for light: Node3D in f.main.sun_rays.beams + f.main.sun_rays.patches:
+			light.layers = 0
 	# From the far side towards us through the web between the two bushes, four cells before the shot's place; then she stops
 	# to look round.
 	f.main.bot.way = Vector2(0.0, _eased([[-10, 0.0], [4, 0.42], [96, 0.42], [116, 0.0]], i))
