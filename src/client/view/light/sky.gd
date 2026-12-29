@@ -1191,7 +1191,7 @@ func _light_side(azimuth: float) -> void:
 	_global(&"light_side", Vector2(-sin(a), cos(a)))
 
 
-## Sunlight among the trees (SunRays): shafts, flecks and dust only in clear weather
+## Sunlight among the trees (SunRays): beams, patches and dust only in clear weather
 ## with the sun at a slant (see RAYS_CLEAR, RAYS_SUN), fading in and out smoothly; none
 ## while anything falls, in fog and under a roof. `rise` is how far the sun is up (0..1).
 func _update_rays(rise: float, golden: float, red := 0.0) -> void:
@@ -1213,7 +1213,7 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	if not rays_on or game.chunks.indoor:
 		amount = 0.0
 	rays.amount = amount * RAYS_BRIGHTNESS
-	# The spots of sun in the trees' shade, the shafts' ends among them, stay all the day the sun casts a shadow, not only
+	# The spots of sun in the trees' shade stay all the day the sun casts a shadow, not only
 	# while it slants; smaller as the clouds gather, none in an eclipse (EclipseSuns draws the sun's own pictures there).
 	var spots := smoothstep(0.0, 1.0, clear) * smoothstep(SPOTS_SUN.x, SPOTS_SUN.y, height) \
 		* clampf(1.0 - falling * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.02, 0.2, clock.eclipse))

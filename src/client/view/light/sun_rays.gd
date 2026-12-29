@@ -79,7 +79,7 @@ var game
 var amount := 0.0
 var color := Color(1.0, 0.95, 0.8)
 var to_sun := Vector3.UP
-## How much of the sun the moon covers (Clock.eclipse): the patches turn into its crescents.
+## How much of the sun the moon covers (Clock.eclipse): beams and patches go out, `suns` come.
 var eclipse := 0.0
 ## The moon is on its way out (Clock.eclipse_passing).
 var passing := false

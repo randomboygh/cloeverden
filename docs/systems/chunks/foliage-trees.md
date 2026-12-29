@@ -183,12 +183,10 @@ A torch, a lantern or a fire
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced
   the light, a flat disc over the wood; by its normals alone only the bits turned to the light, a dark wood round a
   fire). The normal goes to `light()` in `lamp_gain` (view space, its z's sign in the gain's), so the shader keeps
-  its 11 varyings. The sun's shafts (`SunRays`) start on a 3D crown's rings (`TreeVolumes.crown_rings`: how far it
+  its 11 varyings. What comes down from a 3D crown (the rain's drops, falling leaves, an eclipse's suns) goes by its rings (`TreeVolumes.crown_rings`: how far it
   reaches round the trunk at each `RING_STEP` of height, from its clumps, fronds and core, a willow's bunches as they
-  hang from their anchors and a palm's leaves, made the first time asked for) and go out of it along the light
-  (`_out_of_crown`): a 3D crown is not where its cells are (the oak's a unit
-  lower, the maple's wider and higher), and from the middle plane near a crown's top a shaft showed over the leaves in
-  front of it. Its shadows are a lighter mesh (`TreeVolumes.build_pair`: one surface of the looks' `shade`, which
+  hang from their anchors and a palm's leaves, made the first time asked for): a 3D crown is not where its cells are (the oak's a unit
+  lower, the maple's wider and higher). Its shadows are a lighter mesh (`TreeVolumes.build_pair`: one surface of the looks' `shade`, which
   `tools/art/trees/src/export_shade.py` adds to each look of a `volume.yaml` after `export_p3d.py` and `export_bush.py`:
   the crown's cards kept for the leafy edge, its dark core laid again as a coarse star of 8 x 5 quads a piece (4 x 2 a lump of a crown of more than four, 6 x 4
   for a small lump) reaching as far as the core and the cards do, the wood's tubes of 6 sides or more with half as
@@ -251,7 +249,7 @@ A torch, a lantern or a fire
   a tube's radius and its bark's rows along it, an oak clump's curvature and a broadleaf clump's distance from its
   lump's middle, a frond's scale, a pine tuft's ellipse and its umbrella's middle, a willow bunch's void depth, the
   spheroid, never smaller), while
-  a leaf keeps its pixels; `crown_rings` gives the sun's shafts the look's rings grown as much. The crown's cells
+  a leaf keeps its pixels; `crown_rings` gives the look's rings grown as much. The crown's cells
   and the trunk's rings the server grows and holds a body off by are the 3D look's (look.yaml, fitted by
   `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `rings_at`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
   `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
@@ -270,7 +268,7 @@ A torch, a lantern or a fire
   draws its look's winter with the wood (`volume.yaml`'s `winter_*` from `tools/art/trees/src/p3d_seasons.py`:
   the wood the crown hid, twigs grown toward its clumps as many as the picture's as camera-facing ribbons, a willow's
   hanging twigs, the larch's drooping branches); once they are gone (under
-  `GONE_UNDER`, 0.551) its crown is left out and no sun's shaft comes out of it (`crown_rings`). A tree keeping its dry
+  `GONE_UNDER`, 0.551) its crown is left out and it has no `crown_rings`. A tree keeping its dry
   leaves turns them to its dry ramp's steps, a step darker, under caps of snow on each module's or bunch's top (a
   module's columns' first leaf row and its leaf width in the atlas row `tops_at`; the caps 0.6 as deep as the pictures':
   the 3D crown shows the top of every clump). The evergreens' fronds take snow from their upper edge, a pine's tufts on

@@ -19,7 +19,7 @@ uniform vec2 beam_way = vec2(0.0, 1.0);
 // or, for the old light going (`fade_out`), where it is not.
 uniform float fade = 1.0;
 uniform bool fade_out = false;
-// How much of the sun the moon covers, 0..1: the patches go out, the sun's own pictures are drawn there then (EclipseSuns).
+// How much of the sun the moon covers, 0..1: beams and patches go out, the sun's own pictures are drawn there then (EclipseSuns).
 uniform float eclipse = 0.0;
 
 // How much wider a beam is at its foot than at its top.
@@ -100,6 +100,7 @@ void fragment() {
 	// Paler and brighter, slowly, as the leaves move.
 	float t = game_time + phase * 37.0;
 	float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
+	float lit = amount * (1.0 - smoothstep(0.02, 0.2, eclipse));
 	float k;
 	if (mode == 0) {
 		// Broad rays with narrow ones in them.
@@ -109,7 +110,7 @@ void fragment() {
 		// Out of nothing at the top, paler at the ground, gone at its patch, the sides before the middle.
 		float along = smoothstep(0.0, 0.4, band.y) * (1.0 - 0.45 * smoothstep(0.5, 0.95, band.y))
 			* (1.0 - smoothstep(0.95, 1.0, band.y + 0.03 * (1.0 - side)));
-		k = (0.3 + 0.7 * rays) * smoothstep(0.0, 0.5, side) * along * (0.8 + 0.2 * breathe) * strength * amount * GLOW;
+		k = (0.3 + 0.7 * rays) * smoothstep(0.0, 0.5, side) * along * (0.8 + 0.2 * breathe) * strength * lit * GLOW;
 		k = floor(k * 24.0 + dither) / 24.0;
 		ALPHA = k * COVER;
 		ALBEDO = light_color * GOLD * k;
@@ -125,8 +126,7 @@ void fragment() {
 		float d = length(v);
 		d /= mix(0.7, edge, smoothstep(0.1, 0.6, d));
 		k = PATCH_GLOW * (1.0 - smoothstep(0.0, 1.0, d))
-			* (0.4 + 0.6 * breathe) * strength * amount;
-		k *= 1.0 - smoothstep(0.02, 0.2, eclipse);
+			* (0.4 + 0.6 * breathe) * strength * lit;
 		k = floor(k * 48.0 + dither) / 48.0;
 		ALPHA = 0.0;
 		ALBEDO = light_color * PATCH_GOLD * k;
