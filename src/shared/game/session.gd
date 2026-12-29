@@ -44,6 +44,7 @@ const Taps := preload("res://src/shared/game/placed/taps.gd")
 const Balls := preload("res://src/shared/game/placed/balls.gd")
 const Yard := preload("res://src/shared/game/beasts/yard.gd")
 const Companions := preload("res://src/shared/game/beasts/companions.gd")
+const Rooting := preload("res://src/shared/game/beasts/rooting.gd")
 const BeastWays := preload("res://src/shared/game/beasts/beast_ways.gd")
 const Wasps := preload("res://src/shared/game/beasts/wasps.gd")
 const Sacks := preload("res://src/shared/game/placed/sacks.gd")
@@ -180,6 +181,8 @@ var balls := Balls.new()
 var yard := Yard.new()
 ## The tame birds that keep their owners company: what they bring, warn of, how they heal.
 var companions := Companions.new()
+## The pigs that root the ground.
+var rooting := Rooting.new()
 ## The ways the wild beasts came by, for the trails hunters read (BeastWays).
 var ways := BeastWays.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
@@ -359,6 +362,11 @@ func _init(w, g, c: Clock, r, p) -> void:
 	companions.wildlife = wildlife
 	companions.yard = yard
 	companions.dropped.connect(actions.drops_changed.emit)
+	rooting.world = world
+	rooting.clock = clock
+	rooting.wildlife = wildlife
+	rooting.actions = actions
+	rooting.dropped.connect(actions.drops_changed.emit)
 	wildlife.wounded.connect(companions.wounded)
 	wildlife.barked.connect(companions.warned.emit)
 	wildlife.laid.connect(actions.drops_changed.emit)
@@ -766,7 +774,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the pigs root the ground (Rooting.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
@@ -787,6 +795,7 @@ func step_things(delta: float) -> void:
 	taps.step(d)
 	yard.step(d)
 	companions.step(d)
+	rooting.step(d)
 	wasps.step(d, players)
 	actions.step_boats(d, players)
 	fishing.step(d)

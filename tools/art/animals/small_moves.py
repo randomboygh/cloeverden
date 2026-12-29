@@ -8,6 +8,7 @@ import gaits
 import small_dogs
 import small_donkey
 import small_goats  # noqa: F401 (puts the goats among BEASTS)
+import small_pigs
 from small_kit import clipped, drawn_in, frame, half, moved, part, raised, recoloured, turned
 from small_parts import BARE, BEASTS
 
@@ -17,6 +18,7 @@ DONKEYS = ["wild", "brown", "dark", "white"]
 CATTLE = ["wild", "pied", "red_pied", "fawn", "belted"]
 SHEEP = ["wild", "white", "faced", "grey", "black"]
 GOATS = ["wild", "white", "brown", "black", "pinto"]
+PIGS = ["wild", "pink", "spotted", "black", "ginger", "belted"]
 HENS = ["wild", "red", "white", "black", "speckled"]
 BREEDS = {
     "wolf": ["grey", "black", "brown", "white"],
@@ -37,6 +39,9 @@ BREEDS = {
     "goat": GOATS,
     "buck": GOATS,
     "kid": GOATS,
+    "sow": PIGS,
+    "hog": PIGS,
+    "pigling": PIGS,
     "hen": HENS,
     "rooster": HENS,
     "chick": HENS,
@@ -102,7 +107,7 @@ def eyes_shut(p, fur):
     x, y, r = p
     g = [list(q) for q in r]
     hh = len(g)
-    a, b = {"wolf": ("n", "n"), "dog": ("D", "D"), "cattle": ("C", "k"), "goat": ("C", "k"), "sheep": ("F", "k")}[fur]
+    a, b = {"wolf": ("n", "n"), "dog": ("D", "D"), "cattle": ("C", "k"), "goat": ("C", "k"), "pig": ("C", "k"), "sheep": ("F", "k")}[fur]
     for j in range(hh):
         for i, c in enumerate(g[j]):
             if fur in ("wolf", "dog"):
@@ -134,6 +139,9 @@ FURS = {
     "goat": "goat",
     "buck": "goat",
     "kid": "goat",
+    "sow": "pig",
+    "hog": "pig",
+    "pigling": "pig",
 }
 # How many pixels a foot reaches, where the head goes to graze, how many rows the body sinks lying down.
 MEASURES = {
@@ -155,6 +163,9 @@ MEASURES = {
     "goat": (2, (1, 5), 4),
     "buck": (2, (1, 5), 4),
     "kid": (1.6, (1, 4), 2),
+    "sow": (2, (1, 3), 2),
+    "hog": (2.2, (1, 2), 2),
+    "pigling": (1.4, (1, 2), 1),
 }
 # The heads drawn anew for the ground.
 GRAZING = {
@@ -288,7 +299,8 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         heads=None,
         kneel=False,
     ):
-        lifted = lambda p, q: stepped(moved(p, by[0], 0), q[0], q[1], by[1], kneel)
+        step = small_pigs.bent if fur == "pig" else stepped
+        lifted = lambda p, q: step(moved(p, by[0], 0), q[0], q[1], by[1], kneel)
         return laid(
             [lifted(far_hind, far_hind_step), lifted(far_fore, far_fore_step)]
             + shifted(tail, by[0] + swing[0], by[1] + swing[1]),
@@ -367,20 +379,25 @@ def quadruped_side(kind, view, gear=(), bridle=((), ())):
         posed(by=(-2, 0), nod=(-1, -1), heads=shut_heads, fore_step=scaled((1, 1)) if short else (3, 1), far_fore_step=scaled((1, 0)) if short else (3, 0)),
         posed(by=(-1, 0)),
     ]
+    if fur == "pig":
+        # Of the legs of one that fell only the shins are seen.
+        shin, wrist, far_shin, far_wrist = [(p[0] + 1, p[1], p[2][-4:]) for p in (hind, fore, far_hind, far_fore)]
+    else:
+        shin, wrist, far_shin, far_wrist = hind, fore, far_hind, far_fore
     flat = sink + 1
     head_down = flat + (3 if kind not in ("horse",) else 6)
     half_down = round((sink + 1.4) / 2)
     dead = laid(
-        [fallen(far_hind, far_hind[0] + 1, ground - 4), fallen(far_fore, far_fore[0] + 1, ground - 4)] + shifted(tail, 0, flat),
+        [fallen(far_shin, far_shin[0] + 1, ground - 4), fallen(far_wrist, far_wrist[0] + 1, ground - 4)] + shifted(tail, 0, flat),
         shifted(lying, 0, flat),
-        [fallen(hind, hind[0] + 3, ground - 2), fallen(fore, fore[0] + 3, ground - 2)],
+        [fallen(shin, shin[0] + 3, ground - 2), fallen(wrist, wrist[0] + 3, ground - 2)],
         shifted(shut_heads, 1, head_down),
     )
     # The head sinks on after the body lies.
     lies = lambda down, up, dy: laid(
         shifted(tail, 0, down),
         shifted(lying, 0, down),
-        [fallen(hind, hind[0] + 2, ground - up), fallen(fore, fore[0] + 2, ground - up)],
+        [fallen(shin, shin[0] + 2, ground - up), fallen(wrist, wrist[0] + 2, ground - up)],
         shifted(shut_heads, 1, dy),
     )
     states["death"] = [
@@ -483,6 +500,8 @@ mlww.....
             posed(heads=[howling_shut]),
             posed(heads=[rising]),
         ]
+    if fur == "pig":
+        small_pigs.side_moves(kind, states, posed, head)
     if FURS[kind] == "dog":
         small_dogs.side_moves(kind, states, posed, frame, view, lambda i, h, prey: walking(i, [h, prey]))
     if kind in ("horse", "foal", "donkey", "donkey_foal"):
@@ -740,6 +759,8 @@ DDDd
     op = lambda p: (p[0], p[1], [q.replace("q", "Z") for q in p[2]])
     cry = [op(p) for p in own_heads]
     states["call"] = [posed(nod=-1, heads=cry), posed(nod=-2, heads=cry), posed(nod=-1, heads=cry)]
+    if fur == "pig":
+        small_pigs.end_moves(kind, states, posed, v)
     return states, {"stand": lambda i, low=0: posed(nod=low), "walk": walking, "run": running}
 
 
@@ -759,6 +780,8 @@ COLUMNS = {
     "bull": ["stand", "walk", "idle", "butt", "call", "kneel", "lie", "run", "hurt", "death"],
 }
 COLUMNS["buck"] = COLUMNS["bull"]
+COLUMNS["hog"] = COLUMNS["bull"] + ["root"]
+COLUMNS["sow"] = COLUMNS["pigling"] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death", "root"]
 for kind in ("horse", "foal", "donkey", "donkey_foal", "cow", "milked", "calf", "goat", "kid"):
     COLUMNS[kind] = ["stand", "walk", "idle", "call", "kneel", "lie", "run", "hurt", "death"]
 for kind in ("sheep", "ram", "lamb"):

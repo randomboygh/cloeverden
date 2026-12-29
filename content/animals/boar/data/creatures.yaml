@@ -95,4 +95,6 @@
   coat: fur
   track: boar
   carcass: small_carcass
+  # Taken away in the arms it grows into a pig (the "Pigs" bundle).
+  raised: pigling
   grows_to: [boar]

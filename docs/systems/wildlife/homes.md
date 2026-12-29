@@ -40,7 +40,7 @@ bear's den on tiptoe in winter. The rules are one for all; a kind differs by its
 **On the screen.** While snow lies (`Props.LAIR_SNOW`) a home is drawn by its `<model>_snow`. Models: `tools/art/voxels/voxel_den_art.gd`.
 The young are species of their own in their parents' bundles, drawn by the same writers.
 
-**A pup taken away** (`raised`: the wolf's) grows into a dog: [dogs.md](dogs.md). It is one of `Animal.litter` of a mother, in her den
+**A pup taken away** (`raised`: the wolf's) grows into a dog: [dogs.md](dogs.md); a boar's into a pig: [pigs.md](pigs.md). It is one of `Animal.litter` of a mother, in her den
 (`home_of`) or by her; `_remove` keeps both lists right, and the rest of the family goes for who took it.
 
 **Test.** `tests/unit/beasts/wildlife_homes_test.gd`.

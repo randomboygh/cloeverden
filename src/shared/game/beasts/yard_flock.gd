@@ -13,12 +13,13 @@ extends "res://src/shared/game/beasts/yard_base.gd"
 ## in the yard, and spring or a fire burning within HEARTH of the nest, a hen sits down on them, on average
 ## BROODY times a day. She sits `broods_days` days (only the warm and fed ones count), lays nothing
 ## meanwhile, and then as many `young` hatch as there were eggs, each of her breed or of the mate's, now and
-## then (NEW_BREED) of any. The eggs taken, the nest gone or herself called away, she gets up. None sits
+## then (its species' `mixes`) of any. The eggs taken, the nest gone or herself called away, she gets up. None sits
 ## down where the family of her species round the yard would grow past its `herd`.
 ##
 ## Young born alive (a species that `bears_days`, a sheep): well kept, with its `mate` in the yard and room for one more
 ## (`herd`), such a one carries its next `young` (Animal.bears) in spring, and in any other season after a night under a
-## roof (Animal.rough); after `bears_days` of such days it is born beside its mother, of a breed as those hatched.
+## roof (Animal.rough); after `bears_days` of such days it is born beside its mother, of a breed as those hatched, or as
+## many at once as her species `bears`, no more than there is room for.
 
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
@@ -29,8 +30,6 @@ const BROODY := 2.0
 const HEARTH := 4.0
 ## How high over its floor the straw of a nest is, on which an animal sits (world units).
 const NEST_HIGH := 3.0 / 16.0
-## How often a young one is of neither parent's breed but of any.
-const NEW_BREED := 0.1
 ## The days for which it holds that one that bears has its mate and room in the yard (looked at anew then).
 const MATE_DAYS := 0.1
 
@@ -317,7 +316,7 @@ func _hatch(a, spec: Dictionary, e: Dictionary) -> void:
 ## known), now and then of any.
 func _come_young(kind: String, a, mate, at: Vector3) -> void:
 	var breed: int = a.tint if mate == null or _rng.randf() < 0.5 else mate.tint
-	if _rng.randf() < NEW_BREED:
+	if _rng.randf() < float(AiRules.SPECIES[a.kind].mixes):
 		breed = _rng.randi() % Wildlife.looks(AiRules.SPECIES[kind])
 	var young = wildlife.hatch(kind, a, at, breed, mate)
 	young.food = full(AiRules.SPECIES[kind]) if kept(young) else young.food
@@ -342,5 +341,11 @@ func _bear(a, spec: Dictionary, days: float) -> void:
 	# One at a time: what is left of a long stretch counts for the next.
 	a.bears = fmod(a.bears, float(spec.bears_days))
 	a.mate_at = -INF
-	_come_young(spec.young, a, _mate_of(a, spec) if spec.mate != "" else null, a.pos)
-	_tell_owner(a, Lang.line("[born_in_the_yard]", [AiRules.SPECIES[spec.young].title]))
+	var n := _rng.randi_range(spec.bears[0], spec.bears[1])
+	if n > 1:
+		n = clampi(int(spec.herd) - family(a, _kin_of(a.kind, spec)).size(), 1, n)
+	var mate = _mate_of(a, spec) if spec.mate != "" else null
+	for i in n:
+		_come_young(spec.young, a, mate, a.pos)
+	var title: String = AiRules.SPECIES[spec.young].title
+	_tell_owner(a, Lang.line("[born_in_the_yard]", [title]) if n == 1 else Lang.line("[litter_in_the_yard]", [title, n]))

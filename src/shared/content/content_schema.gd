@@ -1250,8 +1250,19 @@ const SCHEMAS := {
 		"fetches": {"type": "float", "min": 0.0, "default": 0.0},
 		"sits_up": {"type": "int", "min": 0, "default": 0},
 		"fetching": {"type": "int", "min": 0, "default": 0},
+		# A tame one that roots the ground (Rooting): what it digs up, one of `roots` by their `share`, those marked `wood` only under
+		# trees and those with `seasons` only in them, about every `roots_days` days where it stays and five times as often when it
+		# is led through a wood; never in winter. `root`: the last frames of its picture, its snout in the ground.
+		"roots": {"type": "entries", "default": [], "fields": {
+			"item": {"type": "ref:items", "soft": true, "rel": "drops", "via": "root"},
+			"share": {"type": "float", "min": 0.0, "default": 1.0},
+			"wood": {"type": "bool", "default": false},
+			"seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
+		}},
+		"roots_days": {"type": "float", "min": 0.05, "default": 1.0},
+		"root": {"type": "int", "min": 0, "default": 0},
 		# One of a wild family's young taken up by its home or its mother becomes a tame one of this species, of the breeds
-		# that end in its own one's; the family goes for who took it.
+		# that end in its own one's (the first one, where the wild have no breeds); the family goes for who took it.
 		"raised": {"type": "ref:creatures", "soft": true, "default": "", "rel": "grows_into", "via": "grow"},
 		# Seconds of the hands tending one (feeding, shearing, telling it to stay or follow,
 		# letting it out of the bag) takes (ActionsTame.tend).
@@ -1305,7 +1316,11 @@ const SCHEMAS := {
 		"clutch": {"type": "int", "min": 0, "max": 12, "default": 0},
 		# Its young born alive (0: none so): with its `mate` in the yard it bears one of its `young` every `bears_days` well
 		# kept days, in spring, or in any season when it slept the last night under a roof (Yard, `roost: fold`).
+		# `bears`: how many at once, from and to. `mixes`: how often a young one, born or hatched, is of any of the `breeds`, not of a
+		# parent's.
 		"bears_days": {"type": "float", "min": 0.0, "default": 0.0},
+		"bears": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 8, "default": [1, 1]},
+		"mixes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.1},
 		"broods_days": {"type": "float", "min": 0.1, "default": 2.0},
 		"mate": {"type": "ref:creatures", "soft": true, "default": "", "rel": "mates_with"},
 		"young": {"type": "ref:creatures", "soft": true, "default": "", "rel": "bears", "via": "hatch"},
@@ -2374,7 +2389,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

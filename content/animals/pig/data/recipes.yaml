@@ -1,0 +1,44 @@
+# Recipes of the "Pigs" bundle: a pig is butchered with a knife; its lard is salted by hand or smoked in the smokehouse; meat is roasted
+# with a truffle in a clay pot on the core's campfire, two bowls at a time. Fields: docs/DATA_MODEL.md.
+- id: raw_meat_from_pig_carcass
+  title: "[animals.recipes.raw_meat_from_pig_carcass]"
+  makes: raw_meat
+  count: 9
+  needs: {pig_carcass: 1}
+  also:
+    - {item: lard, count: 4}
+    - {item: fat, count: 3}
+    - {item: hide, count: 1}
+    - {item: bone, count: 3}
+  tools: [knife]
+  wear: 2
+  time: 12
+- id: salted_lard
+  title: "[animals.recipes.salted_lard]"
+  makes: salted_lard
+  count: 2
+  needs: {lard: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 4
+- id: smoked_lard
+  title: "[animals.recipes.smoked_lard]"
+  makes: smoked_lard
+  level: 3
+  count: 2
+  needs: {lard: 2}
+  at: smokehouse
+  process: cook
+  time: 20
+- id: truffle_roast
+  title: "[animals.recipes.truffle_roast]"
+  makes: truffle_roast
+  level: 3
+  count: 2
+  needs: {raw_meat: 3, truffle: 1}
+  any: {frying: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 10

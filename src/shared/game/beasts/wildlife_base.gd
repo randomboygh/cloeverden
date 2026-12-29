@@ -405,6 +405,12 @@ class Animal:
 	var rival: Animal = null
 	var spar := 0.0
 	var carries_q := 0
+	## One that roots the ground (Rooting): when it last dug a thing up (days of the clock, -1 not known yet), the spot it goes to
+	## or roots at (INF none), how many seconds it has rooted there, and those before it looks for a spot or gives this one up.
+	var rooted_at := -1.0
+	var digs := Vector3.INF
+	var dug := 0.0
+	var dig_wait := 0.0
 	## Those of the caves (WildlifeCaves), a bat: its place under the vault, its flock's way out from there to the open sky (its
 	## lead's), how far along it the bat is, and over whose head it circles (null: nobody's).
 	var roost := Vector3.INF

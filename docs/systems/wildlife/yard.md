@@ -61,12 +61,12 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
 - **Brooding.** With a `clutch` of its eggs left in a nest or a coop near and its `mate` in the family (`family`: the
   kept ones of its owner and their team round there), in spring or with a fire burning within `HEARTH` 4 units of the nest,
   one sits down on them (`BROODY` times a day on average), sits `broods_days` warm and fed days and lays nothing. Then
-  as many `young` hatch, each of her breed or the mate's, `NEW_BREED` a tenth of them of any. The eggs taken, the nest
+  as many `young` hatch, each of her breed or the mate's, or of any by the species' `mixes`, a tenth of them. The eggs taken, the nest
   gone, struck or called away, she gets up (`get_up`). None sits down where the family would grow past `herd`.
-- **Young born alive** (`bears_days`: the sheep, the goats, the cows, the horses). With its `mate` (another of its own kind for a horse) in the family and room for one more (`herd`) a kept one
+- **Young born alive** (`bears_days`: the sheep, the goats, the cows, the horses, the pigs). With its `mate` (another of its own kind for a horse) in the family and room for one more (`herd`) a kept one
   carries its next `young` (`Animal.bears`, days of good keeping): in spring anywhere, in the other seasons only after a
-  night under a roof (not `rough`). After `bears_days` of them one is born beside it, of a breed as those hatched; the
-  owner is told.
+  night under a roof (not `rough`). After `bears_days` of them one is born beside it, of a breed as those hatched, or
+  as many as the species `bears` ([pigs.md](pigs.md)); the owner is told.
 - **The night of the birds** (a species whose `roost` is `coop`). Out of its waking hours one told to stay goes into the nearest coop
   with room (`Wildlife.house`: out of `animals`, into `housed`; to the players it is gone, and comes back with the same
   number in the morning, one a look: `let_out`); the young take no room. Else it sleeps by a nest under a roof, else

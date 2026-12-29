@@ -23,6 +23,7 @@ const NorthArt := preload("res://tools/art/icons/icon_north_art.gd")
 const WoolArt := preload("res://tools/art/icons/icon_wool_art.gd")
 const MilkArt := preload("res://tools/art/icons/icon_milk_art.gd")
 const FlockArt := preload("res://tools/art/icons/icon_flock_art.gd")
+const PigArt := preload("res://tools/art/icons/icon_pig_art.gd")
 const HorseArt := preload("res://tools/art/icons/icon_horse_art.gd")
 const CartArt := preload("res://tools/art/icons/icon_cart_art.gd")
 const JungleArt := preload("res://tools/art/icons/icon_jungle_art.gd")
@@ -41,7 +42,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -93,6 +94,8 @@ const RAMPS := {
 	"straw": ["#5a3e14", "#8c6a28", "#b8923c", "#dcbc5c", "#f6e49a"],
 	"dung": ["#2a1c10", "#4c3620", "#6f5230", "#957446", "#bd9c68"],
 	"nut": ["#4a2a10", "#8a5420", "#c08038", "#e0a858", "#f8d898"],
+	"pigskin": ["#7a4a48", "#a8706a", "#d09a90", "#ecbcae", "#fadccf"],
+	"truffle": ["#1c1518", "#30252a", "#4a3a3e", "#6b5754", "#947c72"],
 	"roast": ["#3a1d12", "#6e3c26", "#a0633d", "#cc8f5c", "#f0c390"],
 	"black": ["#1a1020", "#2e1c38", "#4a2c58", "#725088", "#b8a0d0"],
 	"blue": ["#141c40", "#263a78", "#3c5aac", "#6a8ad8", "#c0d4ff"],
