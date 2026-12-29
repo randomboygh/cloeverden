@@ -49,6 +49,8 @@
   coat: fur
   track: hoof
   carcass: carcass
+  trophy: ibex_horns
+  trophy_breed: ibex
   trap_bait: [plants:apple, plants:carrot, plants:grain]
   trap_days: 4
   tears_days: 0.3

@@ -48,7 +48,7 @@ const RAINBOW_LIGHT := 0.2
 const RAINBOW_CLOUDS := 0.7
 ## The way that is worth a deed, in world units, by how it is gone; what is climbed counts upwards alone.
 const WAYS := {"walk": 260.0, "night": 160.0, "snow": 160.0, "rain": 120.0, "ice": 60.0, "under": 110.0, "heights": 140.0,
-	"swim": 60.0, "boat": 200.0, "raft": 160.0, "climb": 9.0}
+	"swim": 60.0, "ride": 320.0, "boat": 200.0, "raft": 160.0, "climb": 9.0}
 ## A step longer than this between two looks is no way gone (a new life, a bed, a cheat).
 const LEAP := 40.0
 ## How many cells over the sea are the heights, and how far under the open ground is under the earth.
@@ -264,6 +264,9 @@ func _way(who, clock, world, at: Vector3i, under: bool, roofed: bool, now: float
 	if riding != "":
 		# By the thing one sails in: a boat, a raft (the word at the end of its id).
 		_went(who, s, riding.get_slice(":", 1), flat, now)
+		return
+	if who.get("steed") is int and who.steed != 0:
+		_went(who, s, "ride", flat, now)
 		return
 	if body != null and body.swimming:
 		_went(who, s, "swim", flat, now)

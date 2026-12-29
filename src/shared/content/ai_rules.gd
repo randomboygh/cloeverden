@@ -83,6 +83,11 @@ static func breed_of(spec: Dictionary, tint: int) -> String:
 	return "" if breeds.is_empty() else breeds[posmod(tint, breeds.size())]
 
 
+## Whether one of kind `spec` of tint `tint` has its kind's `trophy` and casts what it `casts`: a stag, not a doe.
+static func has_trophy(spec: Dictionary, tint: int) -> bool:
+	return spec.trophy_breed == "" or breed_of(spec, tint) == spec.trophy_breed
+
+
 ## What a person takes off a tame animal of species `spec` again and again as it grows back: its `wool` or its `milk`, ""
 ## for none.
 static func grown(spec: Dictionary) -> String:

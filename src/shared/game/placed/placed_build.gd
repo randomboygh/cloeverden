@@ -369,7 +369,7 @@ func take_up(who, e: Dictionary) -> bool:
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
 	if not trophy.is_empty():
-		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(trophy.grams, trophy.angler))
+		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, trophy_line(trophy))
 	var on: Array = e.get("top", []) + e.get("stuck", [])
 	for i in on.size():
 		if on[i] != "":

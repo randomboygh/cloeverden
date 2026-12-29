@@ -18,6 +18,7 @@ const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Vessels := preload("res://src/shared/game/placed/vessels.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
+const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -269,7 +270,7 @@ func act_of(target: Dictionary) -> Array:
 		if Placed.is_case(e):
 			match Placed.pin_action(e, game.character.held()):
 				"pin":
-					return [title, "[pin_insect_n2]", true]
+					return [title, "[hang_trophy_n2]" if Specimens.of_beast(game.character.held()) else "[pin_insect_n2]", true]
 				"look":
 					return _look_act(e, target.get("pin", -1), title)
 			return [title, "", true]

@@ -127,6 +127,7 @@ New top-level folders are not created without need.
 - `tools/art/animals/`, `tools/art/trees/`, `tools/art/ground_marks/`, `tools/art/cards/`: the drawings as data and their generators (their READMEs say what each makes).
 - `tools/art/make_sown_art.gd`: the crops sown from the wild plants' seeds (`sown_<plant>`, four stages from the wild plant's picture) and their seeds' models.
 - `tools/art/icons/icon_art.gd` with its parts `tools/art/icons/icon_*_art.gd` (nature, materials, tools, wear, build; `icon_layer_art.gd`: pictures laid of several drawings, a heap of seeds under its plant, a cup with its herb): the items' icons, drawn by `tools/art/make_icons.gd`.
+- `tools/art/voxels/voxel_trophy_art.gd`: the beasts' trophies, small as they lie and hang in a frame, and as large as their icons (`icon_trophy_art.gd`) on a trophy board.
 - `tools/art/voxels/voxel_insect_art.gd`: the insects caught with the net (letter grids), the net and the cork back of a case for them (backlog 2г item 12).
 - `tools/art/things/painting_art.gd`: the pictures canvases come painted with, written into their `canvas_picture` by `tools/art/make_paintings.gd`.
 - `tools/art/make_*`, `tools/art/{icons,voxels,player,things}/`: asset drawing tools, big tables of pixels (the animals are drawn in `tools/art/animals/`).

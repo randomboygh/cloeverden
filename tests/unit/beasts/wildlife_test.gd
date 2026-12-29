@@ -1180,8 +1180,10 @@ func _test_hunting(w: WorldData) -> void:
 		actions.strike(person)
 		blows += 1
 	var carcass: Array = w.drops.get(key, []).filter(func(d: Array) -> bool: return d[0] == "animals:carcass")
+	# (Its trophy lies by it only as luck has it: specimens_test.)
+	var trophy: int = w.drops.get(key, []).filter(func(d: Array) -> bool: return d[0] == AiRules.SPECIES[deer.kind].trophy).size()
 	_check(deer.gone and blows == ceili(float(left) / Tools.of("tools:steel_sword").power) and carcass.size() == 1
-		and w.drops[key].size() == lying + 1, "a steel sword kills the deer in %d blows and its carcass lies there" % blows)
+		and w.drops[key].size() == lying + 1 + trophy, "a steel sword kills the deer in %d blows and its carcass lies there" % blows)
 	# The deer has frames of death too, so its carcass lies as its body: put away, so that the
 	# boar's below is the only body there.
 	w.drops[key] = w.drops[key].filter(func(d: Array) -> bool:

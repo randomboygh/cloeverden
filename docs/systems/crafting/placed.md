@@ -223,7 +223,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`trophy_action`: "hang", "lighter", "look", ""); an empty hand opens its card; the board's own card takes it off (`PIN_TAP`
   [cell, 0]); taken down, the board gives its fish back apart. `src/client/view/models/trophy_board.gd` mounts the fish seen from the side on the shield
   (`tools/art/voxels/voxel_art.gd` `trophy_board`), its rim and plate of the metal of the trophy's grade, in the colours of its own model; `SignLabels` tells its fish, weight and
-  angler over it like a sign's words. Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
+  angler over it like a sign's words. A trophy of a beast (`Specimens.of_beast`) hangs there too, "<item id>|<size>|<who found it>" or "<item id>|0|" an
+  ordinary one: a larger one of its kind takes its place, another kind's always does; its own model for the board, `<model>_mounted`
+  (`tools/art/voxels/voxel_trophy_art.gd`), is stood up over the plate. A case or a frame for insects takes them as well (`Specimens.pinned`). Shot flags `trophy-room` (`places.trophy_room`), `trophy-bag`.
 - Mirrors (the bundle `tools/mirrors`: bronze, an oval, and silver from two bars by a smith, glass from glass and planks,
   all at the workbench; user's picks 1А 2Б 3Г 4Б 5А, 2026-12-20) — an item with `mirror` [left, bottom, width, height] of
   its glass in the model's voxels on its front face (`mirror_round` an oval, `mirror_tint` what the glass tints), hung

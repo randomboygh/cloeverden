@@ -645,7 +645,7 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 		if asked[0] != "" and Items.has(Items.canon(asked[0])):
 			var rec := Items.get_item(Items.canon(asked[0]))
 			if pins > 0:
-				id = Specimens.joined(rec.id, Specimens.clean(rec.id, asked[1])) if rec.get("insect", false) else ""
+				id = Specimens.joined(rec.id, Specimens.clean(rec.id, asked[1])) if Specimens.pinned(rec.id) else ""
 			elif rec.get("on_table", false):
 				id = rec.id
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:

@@ -45,6 +45,8 @@
   coat: fur
   track: bear
   carcass: carcass
+  trophy: lion_mane
+  trophy_breed: lion
   bite: 14
   strike: leap
   windup: 0.65

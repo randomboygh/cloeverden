@@ -28,6 +28,8 @@ const BEETLE := "animals:stag_beetle"
 const RUBY := "resources:ruby"
 const AMMONITE := "materials:ammonite"
 const SHELL := "materials:seashell"
+const ANTLERS := "animals:stag_antlers"
+const TUSKS := "animals:boar_tusks"
 const PIKE := "animals:pike"
 
 
@@ -43,6 +45,8 @@ func run() -> void:
 	_test_spent()
 	_test_not_laid()
 	_test_case()
+	_test_hunted()
+	_test_antlers()
 	_test_set_down()
 	_test_found_chest()
 	_test_bottle()
@@ -84,7 +88,7 @@ func _test_registry() -> void:
 	for c: String in Cards.COLLECTIONS:
 		_check(not Cards.KEPT.get(c, []).is_empty(), "finds: collection %s is not empty" % c)
 		of += Cards.KEPT.get(c, [])
-	_check(of.size() >= 42, "finds: 42 things of the collections: %d" % of.size())
+	_check(of.size() >= 55, "finds: 55 things of the collections: %d" % of.size())
 	var odd := []
 	for r: Dictionary in of:
 		var id: String = r.of
@@ -380,6 +384,74 @@ func _test_case() -> void:
 	stranger.who.id = 2
 	p[0].territory.add_claim(1, {"cell": c}, "Ann")
 	_check(not placed.take_off(stranger.who, placed.at(c), 0) and stranger.who.inventory.count(LADYBIRD) == 0, "finds: another's case gives nothing")
+	p[0].close()
+
+
+## A grown wild beast leaves its trophy by its body now and then, only the breed that has one, a tame one none.
+func _test_hunted() -> void:
+	reseed("_test_hunted")
+	var p := _play()
+	var s: Session = p[0]
+	var who = p[1].who
+	var lie := func(id: String) -> int:
+		var n := 0
+		for key in s.world.drops:
+			for d in s.world.drops[key]:
+				if d[0] == id:
+					n += d[3] if d[3] is int else int(d[3].get("n", 1))
+		return n
+	var kill := func(kind: String, breed: int, owner: int) -> void:
+		var a = s.wildlife._add(kind, Vector3(22.5, 2.0, 20.5) * CELL)
+		a.tint = breed
+		a.owner = owner
+		s.actions._wound(who, a, 9999)
+	for i in 60:
+		kill.call("animals:boar", 0, -1)
+		kill.call("animals:deer", 0, -1)
+	var tusks: int = lie.call(TUSKS)
+	var antlers: int = lie.call(ANTLERS)
+	_check(tusks > 8 and tusks < 34 and antlers > 8 and antlers < 34, "finds: a trophy in one killing of three: %d, %d of 60" % [tusks, antlers])
+	for i in 20:
+		kill.call("animals:deer", 1, -1)
+		kill.call("animals:piglet", 0, -1)
+		kill.call("animals:boar", 0, 1)
+	_check(lie.call(TUSKS) == tusks and lie.call(ANTLERS) == antlers, "finds: none of a doe, a young one, a tame one")
+	s.close()
+
+
+## A beast's trophy hangs on a board and in a case, an ordinary one too; a larger one of its kind takes its place, another
+## kind's always does. A save keeps it, and cleans what cannot be.
+func _test_antlers() -> void:
+	var p := _play()
+	var placed: Placed = p[0].placed
+	var who = p[1].who
+	var c := Vector3i(22, 2, 20)
+	var large: int = Specimens.least(ANTLERS, 3)
+	placed.put("animals:trophy_board", c, {"turn": 0})
+	who.inventory.add(ANTLERS, 1)
+	who.hands = [ANTLERS, ""]
+	_check(placed.tap_trophy(who, placed.at(c)) and Placed.find_in(placed.at(c), 0) == [ANTLERS, ""] and who.inventory.count(ANTLERS) == 0,
+		"finds: ordinary antlers hang on a board: %s" % [placed.at(c).text])
+	who.inventory.add(ANTLERS, 1)
+	_check(Placed.trophy_action(placed.at(c), ANTLERS, who.inventory) == "lighter" and not placed.tap_trophy(who, placed.at(c)), "finds: none for its like")
+	who.inventory.add(ANTLERS, 1, 0, null, Inventory.NORMAL, "%d|Ann" % large)
+	_check(placed.tap_trophy(who, placed.at(c)) and Placed.find_in(placed.at(c), 0) == [ANTLERS, "%d|Ann" % large] and who.inventory.count(ANTLERS) == 2,
+		"finds: the larger takes their place: %s" % [placed.at(c).text])
+	var again := Placed.new()
+	again.world = p[0].world
+	again.read_footprints()
+	again.from_list(JSON.parse_string(JSON.stringify([Placed.record(placed.at(c))])))
+	_check(again.at(c).text == placed.at(c).text, "finds: a save keeps the board: %s" % [again.at(c).text])
+	who.inventory.add(TUSKS, 1)
+	who.hands = [TUSKS, ""]
+	_check(placed.tap_trophy(who, placed.at(c)) and Placed.find_in(placed.at(c), 0) == [TUSKS, ""] and "%d|Ann" % large in _texts(who.inventory, ANTLERS),
+		"finds: another kind's takes any other's place")
+	_check(placed.take_up(who, placed.at(c)) and who.inventory.count(TUSKS) == 1, "finds: a board taken down gives it back")
+	_check(Placed.sign_text("animals:trophy_board", ANTLERS + "|99999|Eve") == "%s|%d|Eve" % [ANTLERS, Specimens.sizes(ANTLERS)[2]]
+		and Placed.sign_text("animals:trophy_board", ANTLERS + "|3|Eve") == ANTLERS + "|0|"
+		and Placed.sign_text("animals:trophy_board", LADYBIRD + "|80|Eve") == "", "finds: what cannot hang is cleaned")
+	placed.put("animals:insect_frame", c, {"turn": 0})
+	_check(placed.tap_pin(who, placed.at(c)) and placed.at(c).top == [TUSKS] and not Specimens.pinned("tools:stone_axe"), "finds: and in a frame")
 	p[0].close()
 
 

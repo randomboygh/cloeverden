@@ -58,7 +58,7 @@ const MARKS := {
 	"team/server_rules": ["new", "2026-12-22"],
 	"hud/book": ["new", "2026-12-22"],
 	"book/album": ["new", "2026-12-22"],
-	"book/album/trophy": ["new", "2026-12-26"],
+	"book/album/trophy": ["new", "2026-12-29"],
 	"book/album/insect": ["new", "2026-12-26"],
 	"book/album/curio": ["new", "2026-12-26"],
 	"book/messages": ["new", "2026-12-26"],

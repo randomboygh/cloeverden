@@ -194,6 +194,8 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 	var killed: bool = wildlife.hurt(a, power, who.position, who, lands)
 	if killed:
 		met.emit(who, "creatures", a.kind, "killed")
+	if killed and a.owner < 0:
+		_leave_trophy(who, a, spec, down)
 	if killed and spec.carcass != "" and Items.has(spec.carcass):
 		var cell := _cell_at(down if aloft else where)
 		var q := _got(who, "hunt")
@@ -210,6 +212,24 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 		drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 		who.note("hunted")
 		_learn_each(who, "hunt")
+
+
+## In what share of the killings the beast leaves its `trophy`, and how far from the body towards who killed it (world units).
+const TROPHY_CHANCE := 0.33
+const TROPHY_ASIDE := 0.7
+
+
+## The trophy of the wild beast `a` that `who` has killed, on the ground by its body at `at`, where luck has it and its breed
+## has one: the finder measures it (Specimens).
+func _leave_trophy(who, a, spec: Dictionary, at: Vector3) -> void:
+	if spec.trophy == "" or not Items.has(spec.trophy) or not AiRules.has_trophy(spec, a.tint) or Dice.unit() >= TROPHY_CHANCE:
+		return
+	var way := Vector3(who.position.x - at.x, 0.0, who.position.z - at.z).normalized() * TROPHY_ASIDE
+	var aside := at + way
+	if not is_equal_approx(floor_under(_cell_at(aside)).y, at.y):
+		aside = at
+	Specimens.lay(world, spec.trophy, aside, 1)
+	drops_changed.emit(WorldData.chunk_key(_cell_at(aside).x, _cell_at(aside).z))
 
 
 ## `who` strikes beast `a` of species `spec` with a bare hand: poison on its skin, or it nips the hand.

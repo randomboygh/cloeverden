@@ -1,7 +1,7 @@
 """What each card of the collections shows (pictures.py `still`): the thing itself (insects.py, fishes.py, finds.py), the scene far
 behind it (shots.gd), what lies beside it (props.py)."""
 import numpy as np
-import finds, fishes, insects, props as p
+import finds, fishes, insects, props as p, trophies
 from model import disc, dome, mix, noise, yy
 
 
@@ -43,6 +43,8 @@ AUTUMN = [('#8a2a18', '#d85a24', '#ffb04a'), ('#8a5a12', '#e0a42a', '#ffe27a'), 
 FROST = ('#8fb4d8', '#d6e8f6', '#ffffff')
 SUNSET = ('#7a86c4', '#c6cdf2', '#fff4ea')
 
+SAVANNA = ('#8a6a2c', '#c9a04a', '#f0d68a')
+
 THINGS = {
     # Insects.
     'butterfly_white': look(insects.white, 'poppies', 150, 300, under=lambda f: (p.poppy(f, 34, 176, 34, 1), p.poppy(f, 152, 186, 30, 3),
@@ -82,6 +84,22 @@ THINGS = {
     'roe_atlantic': leap('waterfall', 150, 330, fishes.ALL['roe_atlantic'], 27, 30, 1.2),
     'spawning_pink': leap('river', 120, 170, fishes.ALL['spawning_pink'], 29),
     'roe_pink': leap('river', 330, 250, fishes.ALL['roe_pink'], 31),
+    # Trophies of the hunt.
+    'stag_antlers': look(trophies.stag_antlers, 'birch_grove', 240, 230, under=lambda f: (p.fern(f, (-6, 214), (62, 150), 26, -10), p.fern(f, (190, 214), (124, 152), 26, 10))),
+    'moose_antlers': look(trophies.moose_antlers, 'swamp', 260, 290, under=lambda f: (p.cattail(f, (22, 226), (10, 96), (.55, .88), 5), p.blade(f, (44, 226), (34, 130), 5, -8),
+        p.cattail(f, (164, 226), (176, 108), (.55, .88), 5), p.blade(f, (142, 226), (150, 140), 5, 8))),
+    'ibex_horns': look(trophies.ibex_horns, 'mountain', 214, 356, under=lambda f: p.pebbles(f, 13, 4, (0, 176, 184, 216), (6, 14))),
+    'gazelle_horns': look(trophies.gazelle_horns, 'savanna', 240, 110, under=lambda f: [p.blade(f, (x, 226), (x + b, 226 - h), 4, b, SAVANNA) for x, b, h in ((18, 14, 100), (34, -10, 74), (52, 12, 56), (132, -9, 60), (150, 12, 84), (168, -12, 104))]),
+    'yak_horns': look(trophies.yak_horns, 'alpine_meadow', 256, 165, under=lambda f: (p.flower(f, 28, 188, 24, WHITE, **DAISY), p.flower(f, 156, 194, 21, VIOLET, 9, .5, seed=4), p.flower(f, 160, 20, 14, WHITE, seed=5, **DAISY))),
+    'boar_tusks': look(trophies.boar_tusks, 'maple_wood', 330, 230, under=lambda f: (p.leaf(f, (12, 214), (52, 186), 18, AUTUMN[0], lobes=4, seed=5), p.leaf(f, (176, 218), (132, 196), 18, AUTUMN[1], lobes=4, seed=3),
+        p.acorn(f, 92, 118, 24, 1.2), p.acorn(f, 72, 104, -30, 1.0))),
+    'bear_claw': look(trophies.bear_claw, 'taiga', 240, 220, under=lambda f: (p.cone(f, 36, 176, 50, 15), p.cone(f, 154, 34, -30, 12), p.fern(f, (-6, 216), (60, 160), 24, -8))),
+    'wolf_fang': look(trophies.wolf_fang, 'snow_field', 240, 210, light=.74, under=lambda f: (p.snow(f, 176, 5), p.cone(f, 150, 184, 30, 12))),
+    'crocodile_skull': look(trophies.crocodile_skull, 'mangrove', 160, 240, under=lambda f: (p.pad(f, 24, 186, 24, 40), p.pad(f, 160, 192, 26, 150), p.pad(f, 162, 40, 18, 80), p.lily(f, 28, 178, 14))),
+    'lion_mane': look(trophies.lion_mane, 'savanna', 240, 200, under=lambda f: [p.blade(f, (x, 226), (x + b, 226 - h), 4, b, SAVANNA) for x, b, h in ((14, 16, 120), (32, -12, 90), (150, 12, 96), (170, -14, 130))]),
+    'ostrich_plume': look(trophies.ostrich_plume, 'savanna', 200, 300, light=.8, under=lambda f: p.pebbles(f, 9, 6, (0, 180, 184, 216), (4, 10), ('#c9a87a', '#e4cda0', '#a88a5c'))),
+    'eagle_feather': look(trophies.eagle_feather, 'cliffs', 240, 210, under=lambda f: p.pebbles(f, 11, 8, (0, 178, 184, 216), (6, 13))),
+    'viper_slough': look(trophies.viper_slough, 'wood_floor', 240, 210, under=lambda f: (p.fern(f, (190, 206), (122, 128), 28, 10), p.log(f, (-12, 60), (90, 20), 34), p.leaf(f, (8, 160), (44, 140), 16, AUTUMN[1], lobes=4, seed=3))),
     # Finds.
     'ammonite': look(finds.ammonite, 'island', 96, 200, under=lambda f: p.pebbles(f, 13, 3, (0, 168, 184, 214), (6, 14))),
     'fossil_bone': look(finds.fossil_bone, 'fossils', 210, 330, under=lambda f: p.pebbles(f, 12, 5, (0, 176, 184, 216), (5, 12), ('#a5855c', '#c4a274', '#8a6c4c', '#d8bd92'))),
@@ -116,4 +134,8 @@ FITS = {
     'geode': (1, 0, (0, 12)), 'amber': (1, 0, (-1, 10)), 'seashell': (.94, 0, (0, 12)), 'murex': (1, 0, (4, 20)), 'pearl': (1, 0, (-1, 5)),
     'feather': (.96, -2, (-15, -1)), 'mammoth_tusk': (.94, -4, (-2, -1)), 'crystal': (1, 0, (-2, -9)), 'amethyst': (.98, 0, (-1, -12)),
     'emerald': (1, 0, (-1, -6)), 'topaz': (1, 0, (0, -9)), 'ruby': (1, 0, (0, -10)), 'turquoise': (1, 0, (-1, -1)),
+    'stag_antlers': (0.78, 0, (-1, 11)), 'moose_antlers': (0.72, 0, (-1, 15)), 'ibex_horns': (0.76, 0, (0, 4)), 'gazelle_horns': (0.84, 0, (-1, 5)),
+    'yak_horns': (0.72, 0, (0, -3)), 'boar_tusks': (0.78, 0, (0, -4)), 'bear_claw': (0.88, 0, (9, 17)), 'wolf_fang': (1.0, 0, (21, 12)),
+    'crocodile_skull': (0.84, 0, (-1, 3)), 'lion_mane': (0.86, 0, (-1, 8)), 'ostrich_plume': (0.8, 0, (-25, 14)), 'eagle_feather': (0.92, 0, (-18, 0)),
+    'viper_slough': (0.84, 0, (-14, 8)),
 }

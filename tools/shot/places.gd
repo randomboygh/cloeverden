@@ -2816,7 +2816,7 @@ func insect_room(w, at: Vector3) -> Vector3:
 ## A room to show trophy fish in (backlog 2г item 16, the log room of insect_room): on its north wall (inside) a
 ## fireplace with a trophy board over it, a pike hung on it, and two more boards beside it: a catfish and an
 ## empty one; the player three cells south of the fireplace, near enough to read the pike's board.
-func trophy_room(w, at: Vector3) -> Vector3:
+func trophy_room(w, at: Vector3, of_beasts := false) -> Vector3:
 	var room := _log_room(w, at)
 	var r: Rect2i = room[0]
 	var h: int = room[1]
@@ -2825,6 +2825,14 @@ func trophy_room(w, at: Vector3) -> Vector3:
 	var row := r.position.y + 1
 	var mid := best.x - 1
 	p.put("tools:fireplace", Vector3i(mid, h, row), {"turn": 0, "fuel": 600.0})
+	if of_beasts:
+		# The trophies of the hunt: on two boards and in a case and a frame.
+		p.put("animals:trophy_board", Vector3i(mid, h + 1, row), {"turn": 0, "text": "animals:stag_antlers|1100|randomboy"})
+		p.put("animals:trophy_board", Vector3i(mid + 2, h + 1, row), {"turn": 0, "text": "animals:yak_horns|920|randomboy"})
+		p.put("animals:insect_case", Vector3i(mid - 4, h + 1, row), {"turn": 0, "top": ["animals:bear_claw|1450|randomboy", "animals:wolf_fang",
+			"animals:eagle_feather|560|randomboy", "animals:lion_mane", "animals:ostrich_plume", "animals:viper_slough"]})
+		p.put("animals:insect_frame", Vector3i(mid + 5, h + 1, row), {"turn": 0, "top": ["animals:boar_tusks|270|randomboy"]})
+		return (Vector3(best.x, h, row + 3) + Vector3(0.0, 0.0, 0.5)) * CELL
 	p.put("animals:trophy_board", Vector3i(mid, h + 1, row), {"turn": 0, "text": "animals:pike|9840|randomboy"})
 	p.put("animals:trophy_board", Vector3i(mid - 4, h + 1, row), {"turn": 0, "text": "animals:catfish|47250|randomboy"})
 	p.put("animals:trophy_board", Vector3i(mid + 4, h + 1, row), {"turn": 0})
