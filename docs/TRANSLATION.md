@@ -6,8 +6,9 @@ a Russian copy of this guide is [TRANSLATION_RU.md](TRANSLATION_RU.md).
 
 ## How it works
 
-- The game speaks ten languages (decision 183): English (the default), Russian, Spanish, Portuguese,
-  French, German, Italian, Polish, Turkish, Ukrainian. On the first start it takes the device's language
+- The game speaks ten languages (decision 183): English (the default), French, Italian, German,
+  Spanish, Polish, Portuguese, Russian, Turkish, Ukrainian, listed in this order everywhere: the usual five of
+  games first, the others by their English names. On the first start it takes the device's language
   when it is on the list; «Settings» → «Game» → «Language» changes it.
 - Every text a player reads is a **key** in square brackets (decision 186): small Latin letters, digits,
   `_` and `.` — `"[bag_is_full]"`, `"[small_map]"`. The code and the mods' data hold only keys; each
@@ -72,6 +73,16 @@ counted by a number has three keys, for one, two and five: `[block_1]`, `[block_
    «Language» row shows it) and to `LANGS` in `tools/lang_check.py`.
 2. `python3 tools/lang_check.py --write <code>` makes the empty files everywhere; fill them as above.
 3. The pixel font must have the language's letters (`assets/fonts/`); check the screenshots.
+4. Translate the README: `docs/readme/README.<code>.md`, a line for it in the row of languages of every README,
+   the language in `LANGS`, `MONTHS` and `EARLIER` of `tools/readme_news.py`; the newest week of
+   `docs/WEEKLY_NEWS.md` gets its `### <code>`.
+
+## The README
+
+The English `README.md` is the main one; `docs/readme/README.<code>.md` are its translations. A PR changes
+only the English one, the weekly thread catches the others up. The news in all of them are written by
+`tools/doc_index.py`. A name of a button is the one the game shows in that language (`lang/<code>.yaml`); one the
+language lacks stands in English, as in the game.
 
 ## Translating a mod
 

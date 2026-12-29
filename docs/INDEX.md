@@ -6,7 +6,7 @@ the `plan/` folder ("the library" below), and are not copied here.
 
 Language: the English file is the main one and a page's Russian copy sits beside it as `<name>_RU.md`
 (rules in [TRANSLATION.md](TRANSLATION.md)). A page with no `_RU` copy is not translated yet and is in
-Russian only.
+Russian only. The README alone is translated into all the game's languages, in [readme/](readme/).
 
 ## Where to start
 
@@ -28,7 +28,7 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [`../CLAUDE.md`](../CLAUDE.md) | the project in short, code rules, order of work, checks, pitfalls | ACTIVE | everyone, before any task |
-| [`../README.md`](../README.md) | what is in the game, the week's news, how to play, your own server, how development works | ACTIVE | a player and a new developer |
+| [`../README.md`](../README.md) | what is in the game, the week's news, how to play, your own server, how development works; its translations into the game's other nine languages are [readme/](readme/)`README.<lang>.md` | ACTIVE | a player and a new developer |
 | [`../ROADMAP.md`](../ROADMAP.md) | what is being made now, next and later, in a player's words | ACTIVE | a player; whoever finishes a line of it moves it |
 | [WEEKLY_NEWS.md](WEEKLY_NEWS.md) | the week in brief: the texts and videos the game's «What's new» and the README show, and how a week is written | ACTIVE | write a week's news |
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | what the game is, what is done and what is not, the engine, limits | ACTIVE | the first time in the project |
