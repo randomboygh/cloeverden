@@ -15,3 +15,4 @@
   catch_weight: [0.03, 0.3]
   trophy: 0.22
   pot: core:fish
+  pot_color: "#eedbd6"

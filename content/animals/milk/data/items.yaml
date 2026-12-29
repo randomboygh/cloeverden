@@ -31,6 +31,7 @@
   icon: sour_milk
   anim: eat
   pot: core:milk
+  pot_color: "#e5c0aa"
 - id: butter
   groups: [frying]
   title: "[animals.items.butter]"

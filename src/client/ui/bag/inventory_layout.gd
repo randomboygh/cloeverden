@@ -157,6 +157,7 @@ func _build_bag() -> void:
 	heads.turned.connect(refresh)
 	heads.led.connect(_show_type)
 	heads.taken.connect(take_ready)
+	pot = StationPot.new(self)
 	_own_part = _fold_part(_own_line)
 	_own_box = _own_part.boxed()
 	list.add_child(_own_box)

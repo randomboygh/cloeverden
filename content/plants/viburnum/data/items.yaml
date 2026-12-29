@@ -14,6 +14,7 @@
   frosted: viburnum_frosted
   pot: core:berry
   pot_amount: 3
+  pot_color: "#df715e"
 - id: viburnum_frosted
   title: "[plants.items.viburnum_frosted]"
   description: "[plants.items.viburnum_frosted.about]"
@@ -28,6 +29,7 @@
   anim: eat
   pot: core:berry
   pot_amount: 3
+  pot_color: "#e58075"
 - id: viburnum_bush
   title: "[plants.items.viburnum_bush]"
   weight: 2.0

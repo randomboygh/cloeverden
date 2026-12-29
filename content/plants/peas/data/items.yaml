@@ -13,3 +13,5 @@
   anim: eat
   pot: core:vegetable
   pot_amount: 3
+  pot_look: berries
+  pot_color: "#8cc850"

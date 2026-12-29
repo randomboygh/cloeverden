@@ -10,6 +10,8 @@
   icon: puffball
   anim: eat
   pot: core:mushroom
+  pot_look: round
+  pot_color: "#e4d4b4"
 - id: puffball_seeds
   title: "[plants.items.puffball_seeds]"
   description: "[plants.items.puffball_seeds.about]"

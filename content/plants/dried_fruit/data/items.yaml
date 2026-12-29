@@ -14,6 +14,7 @@
   pot: core:berry
   pot_amount: 2
   pot_food: 4
+  pot_color: "#a83858"
 - id: dried_mushrooms
   title: "[plants.items.dried_mushrooms]"
   description: "[plants.items.dried_mushrooms.about]"
@@ -26,6 +27,7 @@
   anim: eat
   pot: core:mushroom
   pot_food: 6
+  pot_color: "#c79360"
 - id: pastila
   title: "[plants.items.pastila]"
   description: "[plants.items.pastila.about]"

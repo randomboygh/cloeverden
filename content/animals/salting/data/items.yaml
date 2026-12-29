@@ -15,6 +15,7 @@
   anim: eat
   pot: core:meat
   pot_food: 6
+  pot_color: "#d3735a"
 - id: salted_fish
   title: "[animals.items.salted_fish]"
   description: "[animals.items.salted_fish.about]"
@@ -30,3 +31,4 @@
   anim: eat
   pot: core:fish
   pot_food: 4
+  pot_color: "#d2c09f"

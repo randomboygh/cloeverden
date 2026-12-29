@@ -22,3 +22,4 @@
   icon: carrot
   anim: eat
   pot: core:vegetable
+  pot_color: "#f08838"

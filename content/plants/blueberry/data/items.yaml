@@ -15,6 +15,7 @@
   anim: eat
   pot: core:berry
   pot_amount: 3
+  pot_color: "#5878d0"
 - id: blueberry_bush
   title: "[plants.items.blueberry_bush]"
   weight: 1.0

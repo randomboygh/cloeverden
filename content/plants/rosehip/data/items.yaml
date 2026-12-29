@@ -13,6 +13,7 @@
   frosted: rosehip_frosted
   pot: core:berry
   pot_amount: 3
+  pot_color: "#ec9e5b"
 # Rose hips picked after the frost (backlog 2д.4): sweeter, more filling, they keep longer; they serve where hips do.
 - id: rosehip_frosted
   title: "[plants.items.rosehip_frosted]"
@@ -28,6 +29,7 @@
   anim: eat
   pot: core:berry
   pot_amount: 3
+  pot_color: "#e16763"
 - id: rosehip_bush
   title: "[plants.items.rosehip_bush]"
   weight: 2.0

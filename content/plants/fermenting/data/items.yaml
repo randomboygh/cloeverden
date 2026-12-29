@@ -128,6 +128,8 @@
   icon: sour_turnip
   anim: eat
   pot: core:vegetable
+  pot_look: round
+  pot_color: "#e8dcc0"
 - id: sour_carrot
   title: "[plants.items.sour_carrot]"
   description: "[plants.items.sour_carrot.about]"
@@ -141,6 +143,8 @@
   icon: sour_carrot
   anim: eat
   pot: core:vegetable
+  pot_look: round
+  pot_color: "#f08838"
 - id: vinegar
   title: "[plants.items.vinegar]"
   description: "[plants.items.vinegar.about]"
@@ -162,6 +166,7 @@
   anim: eat
   pot: core:mushroom
   pot_food: 6
+  pot_color: "#dda458"
 # Cabbage and beet in brine and what they turn into (backlog 2и item 9), as the turnip's.
 - id: brined_cabbage
   title: "[plants.items.brined_cabbage]"
@@ -188,6 +193,8 @@
   icon: sauerkraut
   anim: eat
   pot: core:vegetable
+  pot_look: head
+  pot_color: "#d8dc98"
 - id: brined_beet
   title: "[plants.items.brined_beet]"
   description: "[plants.items.brined_beet.about]"
@@ -212,3 +219,5 @@
   icon: sour_beet
   anim: eat
   pot: core:vegetable
+  pot_look: round
+  pot_color: "#d03868"

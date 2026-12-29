@@ -98,7 +98,7 @@ static func why_short(shop, r: Dictionary, from = null) -> String:
 
 
 ## Whether any recipe of station `e` is open to the character: whether there is anything to lay into it for.
-static func anyis_open(shop, e: Dictionary) -> bool:
+static func any_open(shop, e: Dictionary) -> bool:
 	return Crafting.made_at(e.item).any(func(r: Dictionary) -> bool: return is_open(shop, r))
 
 

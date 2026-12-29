@@ -28,6 +28,8 @@ const PinnedRecipe := preload("res://src/client/ui/hud/pinned_recipe.gd")
 const PersonHints := preload("res://src/client/ui/character/person_hints.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const SkillSet := preload("res://src/shared/game/player/skill_set.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const NearestSteps := preload("res://src/shared/game/player/nearest_steps.gd")
 const WayWords := preload("res://src/client/ui/book/way_words.gd")
 const AutoTool := preload("res://src/client/input/work/auto_tool.gd")
@@ -6121,6 +6123,96 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(3)
 
 
+## A pot of whatever there is (StationPot, decision 401) in a fire's own window: under its slots, once the character cooks
+## well enough and has a pot. Products go into it and out by the main button and by a drag, as with any storage, and stay
+## the bag's till it is put on the fire; the last cell says what comes of them.
+func _own_dish(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var placed = main.session.placed
+	var kept := _bags_emptied(main)
+	var inv = main.character.inventory
+	var cook: String = SkillSet.Skills.of_role("cook").id
+	var skills := [main.host.player.skills, main.workshop.knowledge.skills]
+	var had: Array = skills.map(func(s) -> float: return s.points_of(cook))
+	var feet := _bare_ground(main)
+	var meat := "animals:raw_meat"
+	var root_ := "plants:potato"
+	var water := "tools:waterskin_full"
+	var by_hand: int = main.settings.values.bag_manual
+	main.settings.set_bag_switch("manual", 0)
+	for item: String in [placed.CAMPFIRE, "tools:fireplace"]:
+		await _in_bag(main, {0: [meat, 2], 1: [root_, 3], 2: ["resources:stone", 1], 3: ["tools:pot", 1], 4: [water, 1]})
+		var fire: Dictionary = placed.put(item, feet + Vector3i(3, 0, 0), {"fuel": 600.0})
+		await _frames(4)
+		for s in skills:
+			s.points[cook] = 0.0
+		hud.open_prop(main.placed.at(fire.cell))
+		await _frames(4)
+		_check(bag._station().get("cell") == fire.cell and not bag.pot.shown(), "%s: a beginner's fire shows no pot" % item)
+		for s in skills:
+			s.points[cook] = 1.0e6
+		bag.refresh()
+		await _frames(3)
+		var pot = bag.pot
+		var at := func(id: String) -> int: return inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == id)
+		_check(pot.open() and pot.box.is_visible_in_tree() and pot.box.get_index() < bag._own_box.get_index() and pot.ids().is_empty(),
+			"%s: a cook's has one, over the bag, empty" % item)
+		_check(bag.slots[at.call(meat)].fade == 1.0 and bag.slots[at.call("resources:stone")].fade < 1.0, "what goes into it is bright, a stone is not")
+		bag.tap_slot(at.call(meat))
+		await _frames(2)
+		_check(bag._use.tooltip_text == "[into_the_pot]" and not bag._use.disabled and pot.ids().is_empty(), "a tap only chooses, the main button lays it in")
+		bag._use.pressed.emit()
+		await _frames(2)
+		_check(pot.ids() == [meat] and inv.count(meat) == 2 and bag.slots[at.call(meat)].number == "" and bag._use.tooltip_text == "[out_of_the_pot]",
+			"a piece lies in it, counted out of the bag, though it is the bag's yet: «%s»" % bag.slots[at.call(meat)].number)
+		bag._use.pressed.emit()
+		await _frames(2)
+		_check(pot.ids().is_empty() and bag.slots[at.call(meat)].number == "×2", "the same button takes it out")
+		bag._drag_dropped(bag.slots[at.call(meat)], pot.cells[1])
+		bag._drag_dropped(bag.slots[at.call(root_)], pot.cells[3])
+		await _frames(2)
+		_check(pot.bag.slots[1] != null and pot.bag.slots[3] != null and pot.ids() == [meat, root_], "a drag lays it in the cell it is let go over: %s" % [pot.ids()])
+		bag._drag_dropped(pot.cells[1], pot.cells[0])
+		bag._drag_dropped(pot.cells[3], bag.slots[6])
+		await _frames(2)
+		_check(pot.bag.slots[0] != null and pot.bag.slots[1] == null and pot.ids() == [meat] and inv.count(root_) == 3, "and out, or to another cell")
+		bag._drag_dropped(bag.slots[at.call("resources:stone")], pot.cells[2])
+		_check(pot.ids() == [meat], "a stone does not go in")
+		bag._drag_dropped(bag.slots[at.call(root_)], pot.cells[2])
+		await _frames(2)
+		bag.tap_slot(pot.RESULT, pot.PLACE)
+		await _frames(2)
+		_check(bag._use.tooltip_text == "[cook_it]" and not bag._use.disabled and bag._facts.visible, "the last cell chosen says what comes of it: «%s»" % bag._info.text)
+		bag._use.pressed.emit()
+		await _until(func() -> bool: return fire.items.works.has(0) and main.placed.at(fire.cell).items.works.has(0))
+		_check(Dishes.OF in fire.items.works[0].recipe and pot.ids().is_empty() and inv.count(meat) == 1 and inv.count(root_) == 2 and inv.count(water) == 0,
+			"cooked, they leave the bag for the fire: %s" % [fire.items.works])
+		await _frames(2)
+		fire.items.work(1000.0)
+		fire.items.changed.emit()
+		await _until(func() -> bool: return main.placed.at(fire.cell).items.works.is_empty())
+		var dish = main.placed.at(fire.cell).items.slots[0]
+		_check(dish != null and Dishes.is_dish(dish[0]) and dish[1] == 2 and Inventory.text_of(dish) == Dishes.text_of([meat, root_]), "two bowls of it stand ready: %s" % [dish])
+		bag._fold(false, pot.KEY)
+		bag.tap_slot(at.call(meat))
+		await _frames(2)
+		_check(not pot.open() and bag._use.tooltip_text == "[lay_into_the_station]", "folded, the pot leaves the meat to the fire: %s" % bag._use.tooltip_text)
+		bag._fold(true, pot.KEY)
+		bag.let_go()
+		pot.put(inv.slots[at.call(meat)])
+		hud.toggle_bag()
+		_check(pot.ids().is_empty() and inv.count(meat) == 1, "the window closed, the pot is empty and the bag has all")
+		placed.take_away(fire)
+		await _frames(3)
+	for i in 2:
+		skills[i].points[cook] = had[i]
+	main.settings.set_bag_switch("manual", by_hand)
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(3)
+
+
 ## The player's bag and the chests the tests before left near emptied, the bag window closed: bag -> what it held, for
 ## from_dict once the test is done.
 func _bags_emptied(main: Node) -> Dictionary:
@@ -10855,6 +10947,7 @@ func _run_windows() -> void:
 	await _field_over_keyboard(main)
 	await _window_over_keyboard(main)
 	await _feed_from_chest(main)
+	await _own_dish(main)
 	await _bag_panel(main)
 	await _trade_stands_still(main)
 	await _yard_by_tap(main)

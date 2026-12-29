@@ -4,51 +4,69 @@
 - id: meat
   title: "[core.pot_kinds.meat]"
   order: 1
+  look: meat
+  color: "#c86070"
   food: 3
   fortify: 8
   taste: savory
 - id: fish
   title: "[core.pot_kinds.fish]"
   order: 2
+  look: fish
+  color: "#a8bcc8"
   food: 2.5
   heal: 2
   taste: savory
 - id: egg
   title: "[core.pot_kinds.egg]"
   order: 3
+  look: round
+  color: "#f0dcb0"
   food: 2.5
   heal: 1
 - id: grain
   title: "[core.pot_kinds.grain]"
   order: 4
+  look: ears
+  color: "#e8c860"
   food: 1.5
   warms: 2
 - id: mushroom
   title: "[core.pot_kinds.mushroom]"
   order: 5
+  look: cap
+  color: "#b87040"
   food: 1.2
   wakes: 3
   taste: savory
 - id: vegetable
   title: "[core.pot_kinds.vegetable]"
   order: 6
+  look: root
+  color: "#e8b050"
   food: 1.3
   heal: 1
   taste: savory
 - id: berry
   title: "[core.pot_kinds.berry]"
   order: 7
+  look: berries
+  color: "#e04870"
   wakes: 4
   drink: 3
   taste: sweet
 - id: milk
   title: "[core.pot_kinds.milk]"
   order: 8
+  look: milk
+  color: "#f0ece0"
   food: 1.4
   drink: 2
 - id: honey
   title: "[core.pot_kinds.honey]"
   order: 9
+  look: honey
+  color: "#f0a838"
   food: 0.8
   heal: 2
   taste: sweet

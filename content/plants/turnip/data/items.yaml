@@ -21,3 +21,4 @@
   icon: turnip
   anim: eat
   pot: core:vegetable
+  pot_color: "#c8a0d8"

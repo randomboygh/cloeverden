@@ -184,6 +184,10 @@ const SCHEMAS := {
 		"pot": {"type": "ref:pot_kinds", "soft": true, "default": "", "rel": "becomes"},
 		"pot_amount": {"type": "int", "min": 1, "max": 10, "default": 1},
 		"pot_food": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
+		# How it is drawn over the rim of the bowl (the client's DishIcons): its shape ("": its kind's) and its colour (none: its
+		# kind's), which goes into the broth.
+		"pot_look": {"type": "enum", "values": ["", "meat", "fish", "root", "round", "head", "cap", "berries", "honey", "ears", "milk"], "default": ""},
+		"pot_color": {"type": "color", "default": null},
 		"pot_dish": {"type": "bool", "default": false, "way": {"via": "cook", "tool": "pot"}},
 		"pot_has": {"type": "list", "of": "ref:pot_kinds", "soft": true, "default": [], "rel": "consumes"},
 		"pot_tastes": {"type": "list", "of": "enum", "values": ["sweet", "savory"], "default": []},
@@ -1752,6 +1756,8 @@ const SCHEMAS := {
 		"warms": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		"drink": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
 		"taste": {"type": "enum", "values": ["plain", "sweet", "savory"], "default": "plain"},
+		"look": {"type": "enum", "values": ["meat", "fish", "root", "round", "head", "cap", "berries", "honey", "ears", "milk"], "default": "round"},
+		"color": {"type": "color", "default": "#c08040"},
 	},
 	# The natures of the tame animals (Natures, Bonds; decision 375): one is given to each as it is tamed, a young one
 	# takes a parent's half of the time. Shares of what is usual: how fast it comes to trust (`trust`), what it eats,

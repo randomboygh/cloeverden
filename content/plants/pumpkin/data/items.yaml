@@ -23,6 +23,8 @@
   icon: pumpkin
   anim: eat
   pot: core:vegetable
+  pot_look: round
+  pot_color: "#f09030"
 - id: baked_pumpkin
   title: "[plants.items.baked_pumpkin]"
   description: "[plants.items.baked_pumpkin.about]"

@@ -87,6 +87,7 @@
   anim: eat
   pot: core:meat
   pot_food: 6
+  pot_color: "#a06641"
 - id: tooth
   title: "[animals.items.tooth]"
   description: "[animals.items.tooth.about]"

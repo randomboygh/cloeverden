@@ -13,6 +13,8 @@
   anim: eat
   pips: {apple_seeds: 0.25}
   pot: core:berry
+  pot_look: round
+  pot_color: "#e04838"
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: apple_seeds
   title: "[plants.items.apple_seeds]"

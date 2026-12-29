@@ -20,6 +20,7 @@ const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const BuildMode := preload("res://src/client/input/building/build_mode.gd")
 const FarmMode := preload("res://src/client/input/building/farm_mode.gd")
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 ## The width of the wide button of the panel at the bottom (as three small ones joined).
 const USE_WIDTH := TabRow.WIDE
@@ -36,6 +37,7 @@ const USES := {
 	"album": ["cards", "[album_put]"], "sharpen": ["act_sharpen", "[sharpen_the_most_worn_tool]"],
 	"bury": ["act_bury", "[bury_the_treasure]"], "write_hint": ["act_read", "[write_the_hint]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
+	"pot": ["to_chest", "[into_the_pot]"], "cook": ["campfire", "[cook_it]"], "unpot": ["from_chest", "[out_of_the_pot]"],
 	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
 }
 
@@ -75,6 +77,8 @@ var _actions: HBoxContainer
 var _others: HBoxContainer
 ## Whether the main button lays the chosen thing of the bag into the station opened (_station).
 var _lays_in := false
+## Whether it puts a handful of the chosen thing into the pot (StationPot).
+var _pots := false
 var _destroy: Button
 ## Throws the chosen stack away; held, one of it or half.
 var _drop: HoldButton
@@ -198,7 +202,11 @@ func _build_use() -> void:
 			_use_worn()
 			return
 		var id: String = taken_from.slots[_at][0]
-		if _takes_out:
+		if taken_from == pot.bag and _at == StationPot.RESULT:
+			pot.cook()
+		elif _pots:
+			_put_in_pot()
+		elif _takes_out:
 			_take_out()
 		elif _lays_in:
 			NewsMarks.see("station/lay")
@@ -308,9 +316,10 @@ func _show_line(inv) -> void:
 	_state_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if _state_words.visible:
 		_state_words.text = ("[not_near_see_book]" if _in_book else "") if _nowhere \
+			else "[the_pot_takes_what_is_bright]" if pot.open() and pot.ids().is_empty() \
 			else StationSlots.hint(_station()) if not _station().is_empty() \
 			else "\n".join(switches.words().map(func(w: String) -> String: return Lang.t(w)))
-	_destroy.disabled = s == null or taken_from.works.has(_at)
+	_destroy.disabled = s == null or taken_from == pot.bag or taken_from.works.has(_at)
 	_destroy.tooltip_text = "[press_again_to_destroy_it]" if _asks.armed == _destroy else "[destroy]"
 	_drop.disabled = s == null or taken_from != inv
 	_put_in.visible = bag
@@ -326,6 +335,7 @@ func _show_line(inv) -> void:
 func _show_info(inv) -> void:
 	_takes_out = false
 	_lays_in = false
+	_pots = false
 	_others.visible = false
 	if _told != "":
 		_show_told()
@@ -335,6 +345,9 @@ func _show_info(inv) -> void:
 		return
 	var s = taken_from.slots[_at] if taken_from != null else null
 	if s != null and taken_from.works.has(_at) and _show_work():
+		return
+	if s != null and taken_from == pot.bag and _at == StationPot.RESULT:
+		_show_bowls(s)
 		return
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
@@ -356,7 +369,7 @@ func _show_info(inv) -> void:
 				else trophy if trophy != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
 				else Lang.f("[fell_on_day]", [int(Placed.plate_day(id, Inventory.text_of(s)))]) if Placed.plate_day(id, Inventory.text_of(s)) >= 0.0 \
 				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) \
-					and Fishing.float_of(s) == 0 else ""]
+					and Fishing.float_of(s) == 0 and not Dishes.is_dish(id) else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
@@ -369,9 +382,9 @@ func _show_info(inv) -> void:
 			# A collectible card by its name and its grade.
 			_info.text = Lang.t(CardThings.title(Inventory.text_of(s)))
 		var shoots: String = Items.get_item(id).get("ammo", "")
-		var station := _station()
+		var station := _station() if not pot.open() else {}
 		_facts.show_groups((StationSlots.becomes_groups(game, station, s) if not station.is_empty() and taken_from != station.items else [])
-			+ FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
+			+ FactChips.item_groups(Dishes.id_of(id, Inventory.text_of(s)), s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
 			taken_from.quality_at(_at), Inventory.maker_of(s), Inventory.ground_of(s)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
@@ -436,6 +449,17 @@ func _show_info(inv) -> void:
 		_use.disabled = true
 	if s == null:
 		return
+	if taken_from == pot.bag:
+		_takes_out = true
+		_show_use("unpot")
+		_use.disabled = false
+		return
+	# With the pot open a product goes into it; into the fire's own slots it is dragged, or goes by «в хранилище».
+	_pots = pot.open() and Dishes.is_product(s[0])
+	if _pots:
+		_show_use("pot")
+		_use.disabled = not pot.can_take(s[0])
+		return
 	# With a station opened what it makes something of goes into it.
 	var into := _station()
 	_lays_in = not into.is_empty() and taken_from != into.items and taken_from.contents(_at) == null \
@@ -461,7 +485,8 @@ func _show_work() -> bool:
 	_info.text = StationSlots.title(e, _at)
 	_info.add_theme_color_override("font_color", UiStyle.INK)
 	_facts.show_groups(StationSlots.work_groups(game, e, _at))
-	_icon.texture = ItemIcons.of_stack(taken_from.slots[_at])
+	var dish := StationPot.dish_in(taken_from, _at)
+	_icon.texture = ItemIcons.of_stack(taken_from.slots[_at]) if dish == "" else ItemIcons.of_item(dish)
 	_repair.visible = false
 	_set_down.visible = false
 	StationSlots.show_others(game, _others, e, _at)
@@ -470,6 +495,23 @@ func _show_work() -> bool:
 	_show_use("back")
 	_use.disabled = not taken_from.works[_at].has("recipe")
 	return true
+
+
+## The panel at the bottom with what comes of the pot chosen: the dish, what it takes, what a bowl gives, and the main button
+## puts the pot on the fire.
+func _show_bowls(s: Array) -> void:
+	_info.text = "%s ×%d" % [Lang.t(Items.title(s[0])), s[1]]
+	_info.add_theme_color_override("font_color", UiStyle.INK)
+	_facts.show_groups(pot.groups())
+	_icon.texture = ItemIcons.of_stack(s)
+	_repair.visible = false
+	_set_down.visible = false
+	_launch_look = -1
+	_show_use("cook")
+	var why := pot.why_not()
+	_use.disabled = why != ""
+	if why != "":
+		_use.tooltip_text = Lang.t(why)
 
 
 ## The panel at the bottom with a slot of the figure chosen: what is worn or held
