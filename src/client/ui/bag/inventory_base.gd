@@ -196,6 +196,8 @@ func _parts() -> Array:
 	for g: Dictionary in chest_grids:
 		if g.box.visible:
 			out.append(g.part)
+	if get("pot") != null and get("pot").box != null and get("pot").box.visible:
+		out.append(get("pot").part)
 	return out
 
 

@@ -72,6 +72,9 @@
   model: cloudberry
   icon: cloudberry
   anim: eat
+  pot: core:berry
+  pot_amount: 3
+  pot_color: "#f0a040"
 - id: cloudberry_seeds
   title: "[resources.items.cloudberry_seeds]"
   description: "[resources.items.cloudberry_seeds.about]"

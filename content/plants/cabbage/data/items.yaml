@@ -21,3 +21,6 @@
   model: cabbage
   icon: cabbage
   anim: eat
+  pot: core:vegetable
+  pot_look: head
+  pot_color: "#9cd078"

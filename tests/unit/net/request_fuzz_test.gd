@@ -68,6 +68,7 @@ const DARK := 90006
 ## at night.
 const FAR := Vector3i(6000, FEET, 6000)
 const NEAR := Vector3i(36, FEET, 16)
+const Dishes := preload("res://src/shared/content/dishes.gd")
 const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE_FLOAT, "TYPE_STRING": TYPE_STRING,
 	"TYPE_VECTOR2": TYPE_VECTOR2, "TYPE_VECTOR2I": TYPE_VECTOR2I, "TYPE_VECTOR3": TYPE_VECTOR3, "TYPE_VECTOR3I": TYPE_VECTOR3I,
 	"TYPE_DICTIONARY": TYPE_DICTIONARY, "TYPE_ARRAY": TYPE_ARRAY, "TYPE_PACKED_BYTE_ARRAY": TYPE_PACKED_BYTE_ARRAY,
@@ -152,6 +153,7 @@ const MEANT := {
 	Protocol.PLAN_BLUEPRINT: ["", "above", "blueprint", "turn", "yes", "0..2", "no parts", "yes", "yes"],
 	Protocol.CRAFT: ["", "recipe", "1..3"],
 	Protocol.WORK_TURN: ["", "thing:alone", "0..1", "made there"],
+	Protocol.POT_COOK: ["", "thing:alone", "products"],
 	Protocol.REPAIR: ["durability", "slot"],
 	Protocol.SHARPEN: ["tool + sharpens", "slot"],
 	Protocol.REDYE: ["dyeable", "slot", "dye"],
@@ -219,7 +221,7 @@ const MAKES := {
 	# The blocks a door or a window is cut out of.
 	Protocol.PROP_PUT: "place", Protocol.PROP_PUT_AT: "place", Protocol.PROP_MOVE: "place", Protocol.BUILD: "place",
 	# Left to be made at a station that works by itself.
-	Protocol.CRAFT: "",
+	Protocol.CRAFT: "", Protocol.POT_COOK: "dish",
 	# One thing made of another: a bottle opened or filled, a lamp refilled, a plum eaten to its stone, a book or a note
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
@@ -251,6 +253,7 @@ const SPENDS := {
 	Protocol.REDYE_THING: "dye @washes", Protocol.PAINT: "dye", Protocol.MIRROR_LOOKS: "dye",
 	Protocol.BAG_PUT: "fuel empties_to durability", Protocol.BAG_MOVE: "fuel empties_to durability",
 	Protocol.BAG_ALL: "empties_to durability", Protocol.WORK_TURN: "empties_to durability",
+	Protocol.POT_COOK: "",
 	# One thing made of another: a bottle opened, a book or a note written, a card put into the album.
 	Protocol.OPEN: "opens_to loot treasure_map sea_post", Protocol.BOOK_WRITE: "writes_to dye", Protocol.BOOK_COPY: "writes_to",
 	Protocol.BOOK_COPY_SHELF: "writes_to", Protocol.NOTE_WRITE: "note_to", Protocol.ALBUM_PUT: "card",
@@ -582,6 +585,14 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			var lies = bag.slots[before[1]] if bag != null and before[1] < bag.slots.size() else null
 			return _one(Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return lies != null and Crafting.is_main(r, lies[0]))
 				+ [Crafting.get_recipe(recipe)]).id
+		"products":
+			var pot := []
+			for i in rng.randi_range(1, 5):
+				pot.append(_one(Dishes.PRODUCTS.keys()))
+			for id: String in pot + ["tools:pot", "tools:waterskin_full"]:
+				a.inventory.add(id, 4)
+			given = true
+			return pot
 		"shape":
 			return _one(Plans.KINDS)
 		"tab":

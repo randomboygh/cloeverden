@@ -10,6 +10,10 @@
   model: cactus_fruit
   icon: cactus_fruit
   anim: eat
+  pot: core:berry
+  pot_amount: 2
+  pot_look: round
+  pot_color: "#d84878"
 - id: cactus_seeds
   title: "[plants.items.cactus_seeds]"
   description: "[plants.items.cactus_seeds.about]"

@@ -68,6 +68,9 @@
   model: truffle
   icon: truffle
   anim: eat
+  pot: core:mushroom
+  pot_look: round
+  pot_color: "#8a786d"
 - id: truffle_roast
   title: "[animals.items.truffle_roast]"
   description: "[animals.items.truffle_roast.about]"

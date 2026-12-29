@@ -7,6 +7,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const StationWork := preload("res://src/client/ui/bag/station_work.gd")
+const StationPot := preload("res://src/client/ui/bag/station_pot.gd")
 const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -112,6 +113,8 @@ static func _last(game, e: Dictionary) -> float:
 static func title(e: Dictionary, i: int) -> String:
 	var made: Array = e.items.made_of(i)
 	var into := _counted(made[0], made[1])
+	if StationPot.dish_in(e.items, i) != "":
+		return into
 	return Lang.f("[thing_becomes]", [Lang.t(Items.title(e.items.slots[i][0])), into]) if e.items.works[i].has("recipe") else into
 
 
@@ -129,6 +132,9 @@ static func work_groups(game, e: Dictionary, i: int) -> Array:
 	if there and Placed.is_fire(e) and not e.lit:
 		wait.append([UiStyle.icon("light"), Lang.t("[fire_is_out]"), true, "[the_batch_waits_for_the_fire]"])
 	var groups := [["[ready_in]", wait]]
+	var dish := StationPot.dish_in(e.items, i)
+	if dish != "":
+		return groups + [StationPot.gives(dish)]
 	groups.append(["[went_in_besides]", w.get("with", []).map(func(t: Array) -> Array:
 		return [ItemIcons.of_item(t[0]), "×%d" % t[1], false, Items.title(t[0])])])
 	if w.has("q"):
@@ -142,7 +148,7 @@ static func work_groups(game, e: Dictionary, i: int) -> Array:
 static func show_others(game, row: HBoxContainer, e: Dictionary, i: int) -> void:
 	var now: String = e.items.works[i].get("recipe", "")
 	var shown := {}
-	if now != "" and is_station(e):
+	if now != "" and is_station(e) and StationPot.dish_in(e.items, i) == "":
 		# In the order of the data files, each the recipe of it that comes first now (a stew of the roots there are).
 		var id: String = e.items.slots[i][0]
 		for r: Dictionary in StationLoads.made_of(game.workshop, e, id):
