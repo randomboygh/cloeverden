@@ -118,7 +118,10 @@ saved world and to convert the saves of old versions.
   `active = false`), and everything is written at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so
-  `tools/web_patch.py` gives the page `cloeverden_fs_sync`, called after that save; the engine's own pass to the
+  `tools/web_patch.py` gives the page `cloeverden_fs_sync`, called after that save; what a page sends to IndexedDB as it
+  closes or loads anew is dropped with it, so that call first keeps the files the store lacks as a draft in localStorage
+  (`tools/web_draft.js`: up to ~5 MB, without the map and the logs when it does not fit, else none), which goes once a pass
+  has written them, or is put back by the next page before the game reads its files; the engine's own pass to the
   browser's store waits `SYNC_WAIT` 2 s, so a save's files go in one or two passes, not one a frame; a pass writes only the paths the game opened for
   writing, made, moved or removed in the persistent folder, not a comparison of every file of every world and
   mod with every entry of the store, which with thousands of files took hundreds of small tasks and fed the

@@ -1208,6 +1208,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## tests
 
+- `tests/web_draft_test.mjs`: The page's script that keeps the files not saved yet as the page goes (tools/web_draft.js) and the browser's store as tools/web_patch.py patches it (IDB_SYNC_DIRTY), with a stand-in for the engine's…
 - `tests/web_programs_test.mjs`: The page's scripts that decide which of the engine's shader programs the browser builds, and when (tools/web_programs.js), and keep the last start's or take the build's (tools/web_texts.js,…
 
 ## tools

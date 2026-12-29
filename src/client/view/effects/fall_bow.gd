@@ -50,7 +50,7 @@ func _ready() -> void:
 	_mat.render_priority = 1
 	quad.material = _mat
 	mesh = quad
-	extra_cull_margin = 32.0
+	extra_cull_margin = PixelView.CULL_ANYWHERE
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
 

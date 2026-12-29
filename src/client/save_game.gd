@@ -61,7 +61,8 @@ const PAGE := """
 	window.cloeverden_save = me;
 })();
 """
-## Writes the files to the browser's store now (tools/web_patch.py adds the function).
+## Writes the files to the browser's store now, and keeps those it does not have yet in a draft for the next page, as this
+## one may be gone before the store has them (tools/web_patch.py adds the function, tools/web_draft.js is the draft).
 const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync(); }"
 
 ## The record of the world's own character (OwnPlayer), their number in the world, and whether two characters of the

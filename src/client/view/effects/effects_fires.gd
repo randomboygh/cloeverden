@@ -324,8 +324,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 		model.material_override = material
 		model.scale = Vector3.ONE / 16.0
 		model.position = corner
-		# 24 world units in the model's 1/16 scale, against the shear of the view.
-		model.extra_cull_margin = 24.0 * 16.0
+		# (In the model's 1/16 scale.)
+		model.extra_cull_margin = PixelView.cull_margin(corner.y) * 16.0
 		add_child(model)
 
 	var flames := _emitter(36, 0.7, Vector2(2.0 * PX, 2.0 * PX), 1.0)
@@ -368,6 +368,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	smoke.color_ramp = _ramp([Color(0.5, 0.5, 0.52, 0.0), Color(0.55, 0.55, 0.58, 0.45), Color(0.6, 0.6, 0.62, 0.0)])
 	smoke.emitting = true
 
+	for p: CPUParticles3D in [flames, sparks, smoke]:
+		p.extra_cull_margin = PixelView.cull_margin(p.position.y)
 	_fogged(flames)
 	_fogged(sparks)
 	_fogged(smoke, 1.0)
@@ -379,6 +381,7 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 		if smoke_at.is_finite():
 			# A thick plume out of a smokehouse's ridge, drifting off as it rises.
 			smoke.position = smoke_at
+			smoke.extra_cull_margin = PixelView.cull_margin(smoke_at.y)
 			smoke.amount = 28
 			smoke.lifetime = 4.5
 			smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -528,6 +531,7 @@ func add_lamp(at: Vector3, reach: float, placed := {}, id := "") -> Dictionary:
 	var flame := torch_flame()
 	flame_style(flame, id)
 	flame.position = at
+	flame.extra_cull_margin = PixelView.cull_margin(at.y)
 	flame.emitting = true
 	var light := OmniLight3D.new()
 	var tint: Variant = Items.light_tint(id)
@@ -551,6 +555,7 @@ func add_lamp(at: Vector3, reach: float, placed := {}, id := "") -> Dictionary:
 func shift_lamp(rec: Dictionary, by: Vector3) -> void:
 	var flame: CPUParticles3D = rec.flame
 	flame.position = rec.at + by
+	flame.extra_cull_margin = PixelView.cull_margin(flame.position.y)
 	move_anchor(rec.light, rec.at + by)
 
 
@@ -682,6 +687,7 @@ func shift_fire(rec: Dictionary, by: Vector3) -> void:
 	for part: Node in rec.home:
 		if is_instance_valid(part):
 			(part as Node3D).position = rec.home[part] + by
+			(part as GeometryInstance3D).extra_cull_margin = PixelView.cull_margin((part as Node3D).position.y)
 	move_anchor(rec.fire.light, rec.fire.at + rec.fire.light_off + by)
 
 
@@ -1118,7 +1124,7 @@ func _moth_holder(count: int) -> Node3D:
 		var node := MeshInstance3D.new()
 		node.mesh = quad
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.extra_cull_margin = 32.0
+		node.extra_cull_margin = PixelView.CULL_ANYWHERE
 		holder.add_child(node)
 		var a := randf() * TAU
 		var orbit := randf_range(MOTH_ORBIT.x, MOTH_ORBIT.y)

@@ -710,20 +710,26 @@ func _test_way_in_the_world() -> void:
 	_check(e._lead.all(func(l: CPUParticles3D) -> bool: return l.emitting and not l.local_coords and l.gravity.z < -0.5),
 		"the sparks stay in the world and are drawn towards the sack")
 	_check(p.position.distance_to(at) < 1.0 and is_equal_approx(p.emission_sphere_radius, Effects.LEAD_RING)
-		and e._shares[p] == Effects.LEAD_STILL, "one who stands has a ring of them: %s" % (p.position - at))
+		and is_equal_approx(e._shares[p], snappedf(Effects.LEAD_STILL * Effects.LEAD_FEW, 0.02)), "one who stands has a ring of them: %s" % (p.position - at))
 	for i in 20:
 		at.x += 0.4
 		e.lead(at, sack, 1.0, 0.1)
 	var back := at.x - p.position.x
-	_check(absf(back - Effects.LEAD_BACK) < 0.05 and p.position.x + p.emission_sphere_radius < at.x + 0.05 and e._shares[p] == 1.0,
+	_check(absf(back - Effects.LEAD_BACK) < 0.05 and p.position.x + p.emission_sphere_radius < at.x + 0.05 and is_equal_approx(e._shares[p], snappedf(Effects.LEAD_FEW, 0.02)),
 		"one who walks has more of them, lit at the back: %s" % back)
+	# The nearer the sack, the more of them, yet few by it too (the user's word 2026-12-29).
+	var shares: Array = [60.0, 24.0, Effects.LEAD_CLOSE].map(func(far: float) -> float:
+		e.lead(at, at + Vector3(0, 0, -far), 1.0, 0.0)
+		return e._shares[p])
+	_check(shares[0] < shares[1] and shares[1] < shares[2] and shares[2] < 0.5, "more of them near the sack: %s" % [shares])
+	e.lead(at, sack, 1.0, 0.0)
 	var pull := Vector3(p.gravity.x, 0.0, p.gravity.z)
 	_check(pull.normalized().dot((sack - at).normalized()) > 0.99 and absf(pull.length() - 2.0 * Effects.LEAD_PULL) < 0.05,
 		"and drawn to the sack still, not after the walker, twice as hard: %s" % pull)
 	for i in 20:
 		e.lead(at, sack, 1.0, 0.1)
 	_check(p.position.distance_to(at) < 1.0 and is_equal_approx(p.emission_sphere_radius, Effects.LEAD_RING)
-		and e._shares[p] == Effects.LEAD_STILL, "one who stops has the ring again: %s" % (p.position - at))
+		and is_equal_approx(e._shares[p], snappedf(Effects.LEAD_STILL * Effects.LEAD_FEW, 0.02)), "one who stops has the ring again: %s" % (p.position - at))
 	at.x += 300.0
 	e.lead(at, sack, 1.0, 0.1)
 	_check(at.x - p.position.x < 1.0, "one put elsewhere has them there: %s" % (at.x - p.position.x))
