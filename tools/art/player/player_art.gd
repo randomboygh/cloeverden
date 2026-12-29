@@ -146,11 +146,12 @@ const BORROW := ["throw", "sneeze", "whistle", "blow", "die_sit", "die_back", "d
 
 ## The pose of frame `c` (column) in direction `dir` with every part named: Moves' frame, its hands as the build has them.
 static func pose(dir: String, c: Array) -> Dictionary:
-	var f: Dictionary = {"legs": "stand", "up": 0, "nod": 0, "lean": 0, "trunk": 0, "shut": false, "work": false, "a": -1,
+	var f: Dictionary = {"legs": "stand", "up": 0, "fold": 0, "hop": 0, "nod": 0, "lean": 0, "trunk": 0, "shut": false, "work": false, "a": -1,
 		"ccw": false, "slide": 0, "two": false, "bare": false, "free": false, "guard": false, "r": Moves.REST[dir][0], "l": Moves.REST[dir][1]}
 	f.merge(Moves.frames(c[0], dir)[c[1]], true)
 	if f.legs == "sit":
 		f.up -= SEAT
+	f.up += f.hop - f.fold
 	for hand: String in ["r", "l"]:
 		f[hand] = [_out(f[hand][0], f[hand][1], dir), f[hand][1], f[hand][2]]
 	if f.has("at"):
@@ -289,6 +290,8 @@ static func _letters(dir: String, seen: String, c: Array) -> Dictionary:
 	var shown_rows := [0, 1, 2, 3]
 	if sits:
 		shown_rows = [0, 3] if dir in ["s", "se"] else [0, 1, 3]
+	elif f.fold > 0:
+		shown_rows = [0, 3] if f.fold > 1 else [0, 1, 3]
 	for j: int in shown_rows:
 		var r: String = TRUNK[dir][j]
 		if wide > 0:
@@ -398,12 +401,14 @@ static func _feet(dir: String, f: Dictionary) -> Dictionary:
 			feet = [[7, 2, not a, true], [4, 2, a, true]] if side else [[4, 2, false, not a], [7, 2, false, a]]
 		_:
 			feet = [[5, 3, false, true]] if side else [[4, 2, false, true], [7, 2, false, true]]
-	if build == "thin" and not side and f.legs != "sit":
+	if f.has("feet"):
+		feet = f.feet.map(func(foot: Array) -> Array: return foot + [true])
+	elif build == "thin" and not side and f.legs != "sit":
 		# A foot of a pixel each under a trunk of three.
 		feet = [[5, 1, false, feet[0][3]], [7, 1, false, feet[1][3]]]
 	for n in feet.size():
 		var foot: Array = feet[n]
-		for y in range(14 - maxi(f.up, 0), 15 if foot[3] else 14):
+		for y in range(14 - maxi(f.up, 0), 15 - f.hop if foot[3] else 14):
 			for i in foot[1]:
 				out[Vector2i(foot[0] + i, y)] = [i, foot[1], foot[2], n]
 	return out

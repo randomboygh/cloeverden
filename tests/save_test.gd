@@ -1894,6 +1894,13 @@ func _every_window(main: Node) -> void:
 	hud.toggle_gestures()
 	await _sweep("the gestures")
 	_check(hud.gesture_wheel._drawn.all(func(r: Rect2) -> bool: return r.has_area()), "each gesture's picture is measured, to stand in the middle of its button")
+	hud.gesture_wheel.choose("dance")
+	await _sweep("the dances")
+	_check(hud.gesture_wheel != null and hud.gesture_wheel.list.size() == 4 and main.player.gesture == "", "«Танец» opens the wheel of the dances")
+	hud.gesture_wheel.choose("dance_sway")
+	_check(hud.gesture_wheel == null and main.player.gesture == "dance_sway", "a dance chosen there is danced")
+	hud.make_gesture("")
+	hud.toggle_gestures()
 	hud.toggle_gestures()
 	hud.chat.open()
 	# A bot's line is a key: each reader's game puts it into its own language.

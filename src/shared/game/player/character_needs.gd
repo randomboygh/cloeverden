@@ -33,6 +33,9 @@ const WARMED := 54.0
 const BATH_DEEP := 0.3
 const BATH_STILL := 0.15
 var _bath_at := Vector3.INF
+## A dance (Gestures.DANCES) warms: the cold is felt so many degrees less, never past the least comfortable.
+const DANCE_WARMTH := 6.0
+var _dance_warms := false
 
 
 func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
@@ -53,6 +56,12 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var room = rooms.ask(p) if rooms != null and roofed and not body.swimming else null
 	var gain := Warmth.room_gain(room, fire, feel)
 	feel += gain
+	var danced := _dance_warms
+	_dance_warms = feel < Vitals.COMFY_LOW and Gestures.dancing(self, Time.get_ticks_msec() / 1000.0)
+	if _dance_warms:
+		feel = minf(Vitals.COMFY_LOW, feel + DANCE_WARMTH)
+		if not danced:
+			nag("dance", "[a_dance_warms_you]")
 	# In a hot spring it is as warm as its water, whatever the air.
 	var bath := _bath_heat(p)
 	vitals.bathing = bath > 0.0

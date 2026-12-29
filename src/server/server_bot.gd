@@ -156,7 +156,8 @@ func _start(kind: String) -> void:
 			ask(Protocol.CHAT, [LINES[_rng.randi() % LINES.size()]])
 			_stop()
 		"gesture":
-			var g: Dictionary = Gestures.LIST[_rng.randi() % Gestures.LIST.size()]
+			var all := Gestures.LIST + Gestures.DANCES
+			var g: Dictionary = all[_rng.randi() % all.size()]
 			ask(Protocol.GESTURE, [g.name])
 			_stop()
 		"drop":

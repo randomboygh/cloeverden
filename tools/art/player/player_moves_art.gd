@@ -9,6 +9,8 @@ extends RefCounted
 ##     1 when it is before the body, 0 behind it; left out they hang (REST);
 ##   legs: "stand", "a", "b" (a foot off the ground: gone from sight), "pass", "sit" (on the ground, PlayerArt.SEAT lower), "bench" (in a boat); up: the body lifted; nod: the head
 ##     down; lean, trunk: the head and the trunk moved sideways over feet that stay; shut: the eyes;
+##   fold: rows of the trunk folded away in a squat; hop: the whole body off the ground; feet: [[column, width, far], ...] of feet set
+##     anywhere else (in a dance);
 ##   work: the right hand works: its thing points way `a` (eighths clockwise from up, ToolArt's TOWARD, LOW, LOW_LEFT;
 ##     -1: as carried), `ccw` with its edge the other way round, held `slide` pixels up its length, at pixel `at` when not
 ##     by the hand; `two`: the other hand is on the same thing and shows none of its own; `bare`: the hands show nothing; `free`: the right one shows
@@ -191,6 +193,8 @@ static func frames(name: String, dir: String) -> Array:
 			return _row(dir)
 		"paddle":
 			return _paddle(dir)
+	if name.begins_with("dance_"):
+		return _dance(name, dir)
 	if PLAY.has(name):
 		return _play(PLAY[name][dir])
 	return _gesture(name, dir)
@@ -421,3 +425,48 @@ static func _gesture(name: String, dir: String) -> Array:
 				else:
 					out.append({"bare": true, "r": [4 - k, 10, 1] if front else [10 - k, 10, 0], "l": [6 + k, 10, 1] if front else [1 + k, 10, 0]})
 	return out
+
+
+## The dances. Turned a little they are danced as from the front, or from behind, where the hands beside the head are as near.
+static func _dance(name: String, dir: String) -> Array:
+	var side := dir == "e"
+	match name:
+		"dance_step":
+			# Aside with the hands apart, a clap on the toes, aside the other way.
+			var out := []
+			for k: int in [-1, 1]:
+				out.append({"bare": true, "lean": k, "trunk": k, "feet": [[3 if k < 0 else 5, 2, false], [6 if k < 0 else 8, 2, false]],
+					"r": [k, 9, 1], "l": [11 + k, 9, 1]} if not side else {"bare": true, "lean": k, "trunk": k,
+					"feet": [[3 if k < 0 else 4, 2, k > 0], [7 if k < 0 else 8, 2, k < 0]], "r": [2 + k, 9, 1], "l": [10 + k, 9, 0]})
+			var clap := {"bare": true, "up": 1, "r": [9, 10, 1], "l": [10, 9, 0]}
+			if not side:
+				var near := int(dir in ["s", "se"])
+				clap = {"bare": true, "up": 1, "r": [4 if near else 10, 11 if near else 10, near], "l": [6 if near else 1, 11 if near else 10, near]}
+			out.insert(1, clap)
+			return out
+		"dance_squat":
+			# The arms crossed on the chest; down, a foot kicked out on either side (from the side ahead), up off the ground.
+			var near := int(dir in ["s", "se"])
+			var chest := [[7, 10, 1], [8, 9, 0]] if side else ([[4, 10, 1], [7, 10, 1]] if near else [[10, 9, 0], [1, 9, 0]])
+			var down := {"bare": true, "fold": 2, "r": chest[0], "l": chest[1]}
+			var kicks := [[[7, 2, false], [0, 4, false]], [[4, 2, false], [9, 4, false]]]
+			if side:
+				kicks = [[[5, 2, true], [9, 4, false]], [[5, 2, false], [9, 4, true]]]
+			var out := [down]
+			for k in 2:
+				var tilt := -1 if side else 1 - 2 * k
+				out.append(down.merged({"fold": 1, "feet": kicks[k], "lean": tilt, "trunk": 0}, true))
+			out.append({"bare": true, "hop": 2, "r": [1, 0, 1] if side else [-1, 3, 1], "l": [10, 0, 0] if side else [12, 3, 1]})
+			return out
+		"dance_spin":
+			return [{"bare": true, "r": [0, 9, 1] if side else [-1, 9, 1], "l": [11, 9, 0] if side else [12, 9, 1]},
+				{"bare": true, "up": 1, "r": [1, 1, 1] if side else [-1, 3, 1], "l": [10, 1, 0] if side else [12, 3, 1]}]
+		_:
+			# The hands over the head, swayed like grass, the eyes shut.
+			if side:
+				return [{"bare": true, "shut": true, "lean": -1, "trunk": -1, "r": [-1, 2, 1], "l": [3, -1, 0]},
+					{"bare": true, "up": 1, "r": [3, -1, 1], "l": [7, -1, 0]},
+					{"bare": true, "shut": true, "lean": 1, "trunk": 1, "r": [8, -1, 1], "l": [12, 2, 0]}]
+			return [{"bare": true, "shut": true, "lean": -1, "trunk": -1, "r": [-2, 3, 1], "l": [5, -1, 1]},
+				{"bare": true, "up": 1, "r": [1, -1, 1], "l": [10, -1, 1]},
+				{"bare": true, "shut": true, "lean": 1, "trunk": 1, "r": [6, -1, 1], "l": [13, 3, 1]}]
