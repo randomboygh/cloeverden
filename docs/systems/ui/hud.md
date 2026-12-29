@@ -511,10 +511,15 @@ strips open (`photo_screen_tiles.gd`). The shutter (Space, Enter) hides the butt
 into a PNG (`photo_file.gd`: the browser downloads it, Android puts it into Pictures/<the game> through MediaStore,
 `AndroidFiles.to_pictures`, a computer into the system's Pictures/<the game>, else `user://photos`). «Share» (after a
 picture, where `Share.images_available`) hands it to the phone's own sharing: `navigator.share` with the file in a browser,
-`Intent.ACTION_SEND` with the MediaStore address on Android (`Share.image`). A tap on the world closes an open list, else
+`Intent.ACTION_SEND` with the MediaStore address on Android (`Share.image`). «Picture for a wall» (`open_print`) reads the screen
+as the shutter does but without the frame and opens `photo_window.gd` (`PhotoWindow`, a kit window in the mode's screen): the photo
+brought back to the world's pixels (`photo_points.gd`, `PhotoPoints.native`), a part of it shrunk to the chosen canvas's points
+(`cut`: a pixel a point, 1:2 … the whole photo; `photo_preview.gd` is dragged, pinched, wheeled), the canvases by size (dim: none clean in
+the bag), the frame's colours and what it takes; «Make the picture» writes it in its 48 likest colours (`text_of`) and asks the server
+(`photo_print`, [../crafting/placed.md](../crafting/placed.md) «Photos on canvases»). A tap on the world closes an open list, else
 hides and shows the buttons (H). Escape, the phone's back, P or the cross leave. Its keys reach nothing else. Review shots
 `photo-ui`, `photo-frames`, `photo-filters`, `photo-filters-all`, `photo-aspects`, `photo-sky`, `photo-sky-all`, `photo-glass`,
-`photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
+`photo-screen`, `photo-screen-tape`, `photo-print`, `photo-print-near`, `photo-print-none`, `photo-print-bar`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by the name of what is

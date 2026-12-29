@@ -354,6 +354,26 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				for i in int(p.get("sky_frames", 10)):
 					await process_frame
 				root.get_texture().get_image().save_png(out_dir.path_join("photo-sky-%02d.png" % n))
+		if p.has("print"):
+			# «On a canvas» (PhotoWindow): {give [[item, count], ...] into the bag first, canvas, frame, nearer (steps),
+			# move [x, z] in points, make true to put it on the canvas}.
+			var k: Dictionary = p.print
+			for g: Array in k.get("give", []):
+				main.host.player.inventory.add(g[0], g[1])
+			for i in 5:
+				await process_frame
+			await ph.open_print()
+			var w = ph.print_window
+			if k.has("canvas"):
+				w.choose(k.canvas)
+			w.set_frame(int(k.get("frame", 0)))
+			w.go_nearer(int(k.get("nearer", 0)))
+			if k.has("move"):
+				w._moved(Vector2(k.move[0], k.move[1]))
+			if k.get("make", false):
+				w.make()
+			for i in 20:
+				await process_frame
 		if p.get("shoot", false):
 			await ph.shoot()
 			for i in 20:
