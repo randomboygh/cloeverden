@@ -82,7 +82,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   off, knocked off or fallen once the mornings there are frosty is its item's `frosted` one, `frosted(id, cell)` by
   `Warmth.frosty`: winter or the second half of autumn with the biome's clear dawn under `FROST`, the same for
   cranberries picked from under the snow in `mow`, backlog 2д.4 —, picking up from the
-  ground (a beast's body before the feet by the action button: `body_ahead`, `take_body`), the signals `looks_changed`, `grass_changed` (one grass cell cut short: the client redraws only it, first), `spores` (a puffball's puff), `drops_changed`, `taken`) ← `actions_fight.gd` (`swing_air`, `strike`,
+  ground (`pick_up`: the thing tapped first, then those lying close to it; a beast's body before the feet by the action button: `body_ahead`, `take_body`), the signals `looks_changed`, `grass_changed` (one grass cell cut short: the client redraws only it, first), `spores` (a puffball's puff), `drops_changed`, `taken`) ← `actions_fight.gd` (`swing_air`, `strike`,
   `shoot`) ← `actions_water.gd` (`drink`, `fish`, `water_ahead`; water behind rock is not met, neither by the button nor by a
   tap (the user's report 2026-12-23: in a tunnel under a lake a tap over the head drank): `WorldCells.open_water` passes over a
   lake whose bed is over the head, `roof_under_water` shuts the water off from a body with a roof no higher than its surface, and
