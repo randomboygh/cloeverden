@@ -987,7 +987,8 @@ static func fire_light(share: float) -> float:
 static func is_light_item(id: String) -> bool:
 	var item := Items.get_item(id)
 	var full := Items.refills_to(id)
-	return (item.get("light", 0.0) > 0.0 or full != "" and Items.get_item(full).get("light", 0.0) > 0.0) \
+	return (item.get("light", 0.0) > 0.0 or item.get("light_hangs", "none") != "none" \
+			or full != "" and Items.get_item(full).get("light", 0.0) > 0.0) \
 			and item.get("prop", "none") == "none"
 
 

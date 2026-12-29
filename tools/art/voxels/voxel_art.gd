@@ -22,6 +22,7 @@ const SeasonalArt := preload("res://tools/art/voxels/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
+const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
@@ -357,6 +358,16 @@ static func drop(model: String) -> VoxelModel:
 			return _log(Color(0.3, 0.19, 0.15), Color(0.62, 0.28, 0.18))
 		"kapok":
 			return _fluff(Color(0.97, 0.95, 0.88))
+		"fb_a":
+			return BasketArt.basket("a")
+		"fb_bare":
+			return BasketArt.basket("a", [])
+		"fb_b":
+			return BasketArt.basket("b")
+		"fb_c":
+			return BasketArt.basket("c")
+		"fb_yellow", "fb_white", "fb_red", "fb_pink", "fb_orange", "fb_violet", "fb_blue":
+			return BasketArt.basket("a", [model.trim_prefix("fb_"), model.trim_prefix("fb_"), "white"])
 		"mammoth_tusk":
 			return NorthArt.tusk()
 		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":

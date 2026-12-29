@@ -1072,6 +1072,8 @@ const SHOTS := {
 		"build_mode": "draw", "stroke": false, "kit": [["tools:lantern", 3]], "block": "tools:lantern", "hang_up": true,
 		"hold_new": ["tools:lantern", Vector3i(0, 3, -7), true, 5]},
 	"hung-lights-close": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"fbk-kinds": {"time": 0.42, "season": 1, "weather": "clear", "xray": false, "settle": true, "hud": false, "flower_porch": [["plants:fb_a", "plants:fb_b", "plants:fb_c"], ["plants:fb_a", "plants:fb_b", "plants:fb_c"]], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"fbk-colours": {"time": 0.42, "season": 1, "weather": "clear", "xray": false, "settle": true, "hud": false, "flower_porch": [["plants:fb_yellow", "plants:fb_white", "plants:fb_red", "plants:fb_pink", "plants:fb_orange", "plants:fb_violet", "plants:fb_blue", "plants:fb_bare"], []], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
 	"light-room": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut"},
 	"light-room-door": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "shut", "door_first": true},
 	"light-room-door-open": {"time": 0.3, "clock": 0.3, "season": 1, "lit_room": "open", "door_first": true},

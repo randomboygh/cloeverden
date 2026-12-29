@@ -156,10 +156,13 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 	var out := VoxelModel.new()
 	var lean := not ceiling and _stood_up(item)
 	var shift := Vector3i.ZERO
+	var flat := false
 	if ceiling:
 		# A chain from the ceiling down to its top. No plate where it is fixed: with the ceiling left out by the view
 		# in layers or the build mode's cut its top is seen from above, and a plate was a black square over the light.
 		var top_y := half if not low else maxi(half, high)
+		if high > 12:
+			top_y = CELL_VOXELS - 2
 		shift = Vector3i(0, top_y - hi.y, 0)
 		for y in range(hi.y + shift.y + 1, CELL_VOXELS):
 			out.set_voxel(Vector3i(0, y, 0), IRON_LIT if y % 2 == 0 else IRON)
@@ -175,9 +178,16 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 		for z in range(lo.z + shift.z, hi.z + shift.z + 1):
 			out.set_voxel(Vector3i(lo.x - 1, ring, z), IRON)
 			out.set_voxel(Vector3i(hi.x + 1, ring, z), IRON)
+	elif high > 12:
+		# A basket: its front half flat against the wall, on a peg (drawn below without its back).
+		flat = true
+		shift = Vector3i(0, CELL_VOXELS - 3 - hi.y, -half)
+		for x in 2:
+			out.set_voxel(Vector3i(x, hi.y + shift.y + 1, -half), IRON)
+			out.set_voxel(Vector3i(x, hi.y + shift.y + 1, -half + 1), IRON_LIT)
 	else:
 		# A box: hangs from a hook at the end of an arm out of the wall, a voxel clear of it.
-		shift = Vector3i(0, 2 - lo.y, maxi(0, -half + 2 - lo.z))
+		shift = Vector3i(0, 2 - lo.y if high <= 12 else CELL_VOXELS - 3 - hi.y, maxi(0, -half + 1 - lo.z))
 		var arm := hi.y + shift.y + 2
 		for y in range(arm - 2, arm + 1):
 			out.set_voxel(Vector3i(0, y, -half), IRON)
@@ -188,6 +198,8 @@ static func hung(item: Dictionary, ceiling: bool, low: bool) -> Dictionary:
 	var n := 0
 	for p: Vector3i in m.voxels:
 		var q := p + shift
+		if flat and p.z < 0:
+			continue
 		if lean:
 			q.z += (p.y - lo.y) / LEAN
 		out.set_like(q, m, p)
