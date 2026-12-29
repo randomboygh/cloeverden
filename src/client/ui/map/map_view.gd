@@ -337,6 +337,8 @@ func _build_popup() -> void:
 	_apply = Kit.accent_button("[apply_changes]", apply)
 	_apply.icon = UiStyle.icon("check")
 	TabRow.dark_icon(_apply, true)
+	# Dark as the word beside it while there is nothing to apply too.
+	_apply.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.6))
 	_apply.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(_apply)
 
