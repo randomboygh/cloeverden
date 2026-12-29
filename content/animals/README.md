@@ -68,6 +68,9 @@ content/animals/
   house_cat/                      the "House cat" bundle: a wild cat won over (`tames_to` of the wild cat) is a house cat of one of six coats; it lives
                                   at home by itself (`homely`), hunts the mice that come to the food (`mouses`, `nibbles`), brings them, purrs (`purrs`)
                                   and runs off for a day instead of dying (`heals_days`); `joins: true`
+  songbirds/                      the "Garden birds" bundle: the tit, the robin, the goldfinch and the bullfinch settle in gardens people plant
+                                  (`garden_needs`, as do the butterfly and the hedgehog) and live nowhere else, sing at dawn (`sings`); the article
+                                  "Garden"; `joins: true`
   pig/                            the "Pigs" bundle: a boar's young one (`raised` of the "Boar" bundle) grows into a sow or a hog; two to four
                                   piglets at once (`bears`) of any coat (`mixes`), rooting (`roots`, `roots_days`, `root`), the truffle and the
                                   roast with it, the pig's carcass, lard fresh, salted and smoked; `joins: true`

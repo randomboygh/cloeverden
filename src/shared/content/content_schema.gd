@@ -1178,6 +1178,13 @@ const SCHEMAS := {
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
 		"loves": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		# A guest of gardens (docs/systems/wildlife/gardens.md).
+		"garden_plants": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_bushes": {"type": "list", "of": "ref:bushes", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_trees": {"type": "list", "of": "ref:trees", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_needs": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"garden_most": {"type": "int", "min": 0, "max": 12, "default": 1},
+		"garden_crosses": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# A bird that pecks the ripe beds it sees (crows): it comes down on one and pecks this many seconds, and then
 		# `peck_takes` of that bed's harvest is gone; never a bed a scarecrow keeps (an item's `scares_birds`). 0: never.
 		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1196,6 +1203,7 @@ const SCHEMAS := {
 		"calls": {"type": "sound", "default": ""},
 		# It says them seldom and loud, heard from far off, most of all as the day breaks (a rooster); needs `call` frames.
 		"crows": {"type": "bool", "default": false},
+		"sings": {"type": "bool", "default": false},
 		"alarm": {"type": "sound", "default": ""},
 		# Hunting: the hits of power 1 it takes (0: it cannot be hit) and what its
 		# body leaves (a carcass to butcher).
@@ -2283,6 +2291,8 @@ const SCHEMAS := {
 		"breaks_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
 		"dig": {"type": "enum", "values": ["shovel", "pickaxe"], "default": "pickaxe"},
 		"hardness": {"type": "int", "min": 0, "default": 1},
+		"bloom": {"type": "color", "default": null},
+		"perch": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.25},
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
 		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},

@@ -14,7 +14,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 ## Mods and bundles
 
 - `core` Core
-- `animals` Animals: `animals/bat` Bats, `animals/bear` Bear, `animals/beaver` Beavers, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/camel` Camels, `animals/cat` Wild cat, `animals/cave_fish` Blind fish, `animals/cave_spider` Cave spiders, `animals/centipede` Centipedes, `animals/chicken` Hens, `animals/cow` Cows, `animals/crayfish` Cave crayfish, `animals/crocodile` Crocodiles, `animals/crow` Crow, `animals/deer` Deer, `animals/dens` Dens and burrows, `animals/dog` Dog, `animals/donkey` Donkeys, `animals/duck` Duck, `animals/eagle` Golden eagles, `animals/fennec` Fennecs, `animals/fish` Fish, `animals/flocks` Migrating birds, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/gazelle` Gazelles, `animals/goat` Goats, `animals/grass_snake` Grass snakes, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/heron` Herons, `animals/horse` Horses, `animals/house_cat` House cat, `animals/ibex` Ibexes, `animals/insects` Insects, `animals/lion` Lions, `animals/manure` Manure, `animals/marmot` Marmots, `animals/milk` Milk and cheese, `animals/mole` Moles, `animals/monitor` Monitor lizards, `animals/moose` Moose, `animals/ostrich` Ostriches, `animals/owl` Owl, `animals/perch` Perch, `animals/pig` Pigs, `animals/pika` Pikas, `animals/ptarmigan` Ptarmigans, `animals/rabbit` Hare, `animals/raven` Raven, `animals/roe` Red roe, `animals/salamander` Fire salamanders, `animals/salting` Salting, `animals/scorpion` Scorpions, `animals/sheep` Sheep, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/snow_leopard` Snow leopards, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/trophies` Hunting trophies, `animals/turtle` Pond turtles, `animals/viper` Vipers, `animals/wolf` Wolf, `animals/wool` Wool, `animals/yak` Yaks, `animals/yard` Yard, `animals/zebra` Zebras
+- `animals` Animals: `animals/bat` Bats, `animals/bear` Bear, `animals/beaver` Beavers, `animals/boar` Boar, `animals/butterfly` Butterfly, `animals/camel` Camels, `animals/cat` Wild cat, `animals/cave_fish` Blind fish, `animals/cave_spider` Cave spiders, `animals/centipede` Centipedes, `animals/chicken` Hens, `animals/cow` Cows, `animals/crayfish` Cave crayfish, `animals/crocodile` Crocodiles, `animals/crow` Crow, `animals/deer` Deer, `animals/dens` Dens and burrows, `animals/dog` Dog, `animals/donkey` Donkeys, `animals/duck` Duck, `animals/eagle` Golden eagles, `animals/fennec` Fennecs, `animals/fish` Fish, `animals/flocks` Migrating birds, `animals/fox` Fox, `animals/frog` Frog, `animals/game` Game animals, `animals/gazelle` Gazelles, `animals/goat` Goats, `animals/grass_snake` Grass snakes, `animals/grouse` Black grouse, `animals/hedgehog` Hedgehog, `animals/heron` Herons, `animals/horse` Horses, `animals/house_cat` House cat, `animals/ibex` Ibexes, `animals/insects` Insects, `animals/lion` Lions, `animals/manure` Manure, `animals/marmot` Marmots, `animals/milk` Milk and cheese, `animals/mole` Moles, `animals/monitor` Monitor lizards, `animals/moose` Moose, `animals/ostrich` Ostriches, `animals/owl` Owl, `animals/perch` Perch, `animals/pig` Pigs, `animals/pika` Pikas, `animals/ptarmigan` Ptarmigans, `animals/rabbit` Hare, `animals/raven` Raven, `animals/roe` Red roe, `animals/salamander` Fire salamanders, `animals/salting` Salting, `animals/scorpion` Scorpions, `animals/sheep` Sheep, `animals/shellfish` Shellfish and pearls, `animals/smoking` Smoking, `animals/snow_leopard` Snow leopards, `animals/songbirds` Garden birds, `animals/sparrow` Sparrow, `animals/squirrel` Squirrel, `animals/stew` Meat stew and fish soup, `animals/trophies` Hunting trophies, `animals/turtle` Pond turtles, `animals/viper` Vipers, `animals/wolf` Wolf, `animals/wool` Wool, `animals/yak` Yaks, `animals/yard` Yard, `animals/zebra` Zebras
 - `biomes` Biomes: `biomes/alpine_meadow` Alpine meadow, `biomes/beach` Shore, `biomes/birch_grove` Birch grove, `biomes/cave` Cave, `biomes/crystal_cave` Crystal cave, `biomes/deep_cave` Deep cave, `biomes/desert` Desert, `biomes/flooded_cave` Flooded cave, `biomes/floodplain` Floodplain, `biomes/forest` Forest, `biomes/forest_steppe` Forest steppe, `biomes/glacier` Glacier, `biomes/ice_waste` Ice waste, `biomes/island` Far islands, `biomes/jungle` Jungle, `biomes/lava_cave` Lava cave, `biomes/mangrove` Mangroves, `biomes/maple_wood` Maple wood, `biomes/meadow` Meadow, `biomes/mushroom_cave` Mushroom cave, `biomes/oasis` Oasis, `biomes/peat_bog` Peat bog, `biomes/pine_wood` Pine forest, `biomes/plateau` Plateau, `biomes/red_rocks` Red rocks, `biomes/rock` Rocks, `biomes/rocky_desert` Rocky desert, `biomes/salt_flat` Salt flat, `biomes/savanna` Savanna, `biomes/sea` Sea, `biomes/steppe` Steppe, `biomes/stony_tundra` Stony tundra, `biomes/swamp` Swamp, `biomes/taiga` Taiga, `biomes/tropical_beach` Tropical shore, `biomes/tropical_sea` Tropical sea, `biomes/tundra` Tundra, `biomes/volcanic` Volcanic land
 - `materials` Materials: `materials/bone_glue` Bone glue, `materials/brick` Brick, `materials/bronze` Bronze, `materials/charcoal` Charcoal, `materials/cloth` Cloth, `materials/copper` Copper, `materials/coral` Corals, `materials/cord` Cord, `materials/cut_basalt` Cut basalt, `materials/cut_stone` Cut stone, `materials/finds` Finds, `materials/glass` Glass, `materials/gold` Gold, `materials/iron` Iron, `materials/leather` Leather, `materials/log_wall` Log wall, `materials/paper` Paper, `materials/parquet` Parquet, `materials/planks` Planks, `materials/platinum` Platinum, `materials/roof_tiles` Roof tiles, `materials/silver` Silver, `materials/steel` Steel, `materials/tar` Tar, `materials/tin` Tin, `materials/wattle` Wattle
 - `music` Music
@@ -98,7 +98,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sedge_seeds` | Sedge seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:tall_grass_seeds` | Tall grass seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:herbs_seeds` | Meadow herb seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 4 | ok |
-| `plants:flowers_seeds` | Yellow flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 5 | ok |
+| `plants:flowers_seeds` | Yellow flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 6 | ok |
 | `plants:flowers_seeds_white` | White flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 4 / 3 | ok |
 | `plants:flowers_seeds_red` | Red flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 4 / 4 | ok |
 | `plants:flowers_seeds_pink` | Pink flower seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/grass` | 0. Survival without tools | 1 / 2 | ok |
@@ -1542,7 +1542,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:pine` | Pine | needles |  | `plants/pine` | 3 / 5 | ok |
 | `plants:poplar` | Poplar | broad |  | `plants/poplar` | 3 / 4 | ok |
 | `plants:red_maple` | Red maple | broad |  | `plants/red_maple` | 3 / 2 | ok |
-| `plants:rowan` | Rowan | broad |  | `plants/rowan` | 4 / 5 | ok |
+| `plants:rowan` | Rowan | broad |  | `plants/rowan` | 4 / 6 | ok |
 | `plants:spruce` | Spruce | needles |  | `plants/spruce` | 3 / 6 | ok |
 | `plants:willow` | Willow | broad |  | `plants/willow` | 3 / 3 | ok |
 | `plants:pear` | Pear tree | broad |  | `plants/pear` | 4 / 4 | ok |
@@ -1552,15 +1552,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `plants:blueberry` | Blueberry |  |  | `plants/blueberry` | 3 / 9 | ok |
-| `plants:currant` | Currant |  |  | `plants/currant` | 3 / 4 | ok |
-| `plants:juniper` | Juniper |  |  | `plants/juniper` | 2 / 3 | ok |
-| `plants:raspberry` | Raspberry |  |  | `plants/raspberry` | 3 / 5 | ok |
-| `plants:shrub` | Bush |  |  | `plants/shrub` | 2 / 26 | ok |
-| `plants:viburnum` | Guelder rose |  |  | `plants/viburnum` | 3 / 4 | ok |
+| `plants:blueberry` | Blueberry |  |  | `plants/blueberry` | 3 / 11 | ok |
+| `plants:currant` | Currant |  |  | `plants/currant` | 3 / 7 | ok |
+| `plants:juniper` | Juniper |  |  | `plants/juniper` | 2 / 5 | ok |
+| `plants:raspberry` | Raspberry |  |  | `plants/raspberry` | 3 / 8 | ok |
+| `plants:shrub` | Bush |  |  | `plants/shrub` | 2 / 28 | ok |
+| `plants:viburnum` | Guelder rose |  |  | `plants/viburnum` | 3 / 8 | ok |
 | `plants:banana` | Banana |  |  | `plants/banana` | 3 / 3 | ok |
 | `plants:cocoa` | Cocoa tree |  |  | `plants/banana` | 3 / 2 | ok |
-| `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 5 | ok |
+| `plants:rosehip` | Rose hip |  |  | `plants/rosehip` | 3 / 9 | ok |
 
 ## Plants (`plants`, 136)
 
@@ -1576,10 +1576,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:feather_grass` | Feather grass | custom |  | `biomes/steppe` | 2 / 1 | ok |
 | `biomes:steppe_sage` | Steppe sage | custom |  | `biomes/steppe` | 3 / 4 | ok |
 | `biomes:adonis` | Adonis | custom |  | `biomes/steppe` | 3 / 2 | ok |
-| `biomes:sown_tulip_red` | Red tulip | crop |  | `biomes/steppe` | 2 / 1 | ok |
-| `biomes:sown_tulip_yellow` | Yellow tulip | crop |  | `biomes/steppe` | 2 / 1 | ok |
-| `biomes:sown_tulip_white` | White tulip | crop |  | `biomes/steppe` | 2 / 1 | ok |
-| `biomes:sown_tulip_pink` | Pink tulip | crop |  | `biomes/steppe` | 2 / 1 | ok |
+| `biomes:sown_tulip_red` | Red tulip | crop |  | `biomes/steppe` | 2 / 2 | ok |
+| `biomes:sown_tulip_yellow` | Yellow tulip | crop |  | `biomes/steppe` | 2 / 2 | ok |
+| `biomes:sown_tulip_white` | White tulip | crop |  | `biomes/steppe` | 2 / 2 | ok |
+| `biomes:sown_tulip_pink` | Pink tulip | crop |  | `biomes/steppe` | 2 / 2 | ok |
 | `materials:copperwort` | Copperwort | custom |  | `materials/copper` | 3 / 0 | ok |
 | `materials:sown_copperwort` | Copperwort | crop |  | `materials/copper` | 2 / 1 | ok |
 | `plants:cactus` | Cactus | custom |  | `plants/cactus` | 7 / 0 | ok |
@@ -1600,13 +1600,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_sedge` | Sedge | crop |  | `plants/grass` | 2 / 1 | ok |
 | `plants:sown_tall_grass` | Tall grass | crop |  | `plants/grass` | 2 / 1 | ok |
 | `plants:sown_herbs` | Herbs | crop |  | `plants/grass` | 2 / 1 | ok |
-| `plants:sown_flowers` | Yellow flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 2 | ok |
-| `plants:sown_flowers_white` | White flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 3 | ok |
-| `plants:sown_flowers_red` | Red flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 7 / 1 | ok |
-| `plants:sown_flowers_pink` | Pink flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 5 / 2 | ok |
-| `plants:sown_flowers_orange` | Orange flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 3 | ok |
-| `plants:sown_flowers_violet` | Violet flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 5 / 2 | ok |
-| `plants:sown_flowers_blue` | Blue flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 2 | ok |
+| `plants:sown_flowers` | Yellow flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 4 | ok |
+| `plants:sown_flowers_white` | White flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 5 | ok |
+| `plants:sown_flowers_red` | Red flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 7 / 3 | ok |
+| `plants:sown_flowers_pink` | Pink flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 5 / 4 | ok |
+| `plants:sown_flowers_orange` | Orange flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 5 | ok |
+| `plants:sown_flowers_violet` | Violet flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 5 / 4 | ok |
+| `plants:sown_flowers_blue` | Blue flowers | crop |  | `plants/grass`; patches: `plants/bouquets` | 3 / 4 | ok |
 | `plants:beet` | Beet | crop |  | `plants/beet` | 3 / 1 | ok |
 | `plants:giant_beet` | Giant beet | giant |  | `plants/beet` | 2 / 1 | ok |
 | `plants:wild_beet` | Sea beet | custom |  | `plants/beet` | 6 / 0 | ok |
@@ -1691,7 +1691,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:wheat` | Wheat | crop |  | `plants/ears` | 1 / 1 | ok |
 | `plants:evening_primrose` | Evening primrose | custom |  | `plants/evening_primrose` | 7 / 0 | ok |
 | `plants:sown_evening_primrose` | Evening primrose | crop |  | `plants/evening_primrose` | 2 / 1 | ok |
-| `plants:sunflower` | Sunflower | crop |  | `plants/sunflower` | 2 / 1 | ok |
+| `plants:sunflower` | Sunflower | crop |  | `plants/sunflower` | 2 / 4 | ok |
 | `plants:wild_sunflower` | Wild sunflower | custom |  | `plants/sunflower` | 3 / 0 | ok |
 | `plants:giant_sunflower` | Giant sunflower | giant |  | `plants/sunflower` | 1 / 1 | ok |
 | `animals:clam_bed` | Sea clams | custom |  | `animals/shellfish` | 3 / 0 | ok |
@@ -1703,7 +1703,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_mint` | Mint | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 | `plants:sown_fireweed` | Fireweed | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 
-## Creatures (`creatures`, 108)
+## Creatures (`creatures`, 112)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1715,7 +1715,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:beaver_kit` | Beaver kit |  |  | `animals/beaver` | 4 / 1 | ok |
 | `animals:boar` | Boar |  |  | `animals/boar`; patches: `biomes/pine_wood` | 11 / 6 | ok |
 | `animals:piglet` | Piglet |  |  | `animals/boar` | 6 / 1 | ok |
-| `animals:butterfly` | Butterfly |  |  | `animals/butterfly` | 1 / 1 | ok |
+| `animals:butterfly` | Butterfly |  |  | `animals/butterfly` | 13 / 1 | ok |
 | `animals:camel` | Camel |  |  | `animals/camel` | 13 / 5 | ok |
 | `animals:camel_calf` | Camel calf |  |  | `animals/camel` | 12 / 1 | ok |
 | `animals:cat` | Wild cat |  |  | `animals/cat` | 9 / 2 | ok |
@@ -1746,7 +1746,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:kid` | Kid |  |  | `animals/goat` | 13 / 1 | ok |
 | `animals:grass_snake` | Grass snake |  |  | `animals/grass_snake` | 3 / 2 | ok |
 | `animals:grouse` | Black grouse |  |  | `animals/grouse` | 11 / 2 | ok |
-| `animals:hedgehog` | Hedgehog |  |  | `animals/hedgehog`; patches: `biomes/birch_grove` | 4 / 2 | ok |
+| `animals:hedgehog` | Hedgehog |  |  | `animals/hedgehog`; patches: `biomes/birch_grove` | 11 / 2 | ok |
 | `animals:heron` | Heron |  |  | `animals/heron` | 4 / 2 | ok |
 | `animals:house_cat` | Cat |  |  | `animals/house_cat` | 7 / 3 | ok |
 | `animals:kitten` | Kitten |  |  | `animals/house_cat` | 7 / 1 | ok |
@@ -1773,6 +1773,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:lamb` | Lamb |  |  | `animals/sheep` | 10 / 1 | ok |
 | `animals:snow_leopard` | Snow leopard |  |  | `animals/snow_leopard` | 8 / 3 | ok |
 | `animals:leopard_cub` | Snow leopard cub |  |  | `animals/snow_leopard` | 5 / 1 | ok |
+| `animals:tit` | Tit |  |  | `animals/songbirds` | 7 / 0 | ok |
+| `animals:robin` | Robin |  |  | `animals/songbirds` | 5 / 0 | ok |
+| `animals:goldfinch` | Goldfinch |  |  | `animals/songbirds` | 8 / 0 | ok |
+| `animals:bullfinch` | Bullfinch |  |  | `animals/songbirds` | 3 / 0 | ok |
 | `animals:sparrow` | Sparrow |  |  | `animals/sparrow` | 1 / 1 | ok |
 | `animals:squirrel` | Squirrel |  |  | `animals/squirrel`; patches: `biomes/pine_wood` | 5 / 3 | ok |
 | `animals:turtle` | Pond turtle |  |  | `animals/turtle` | 3 / 2 | ok |
@@ -2080,7 +2084,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:milk_jet` | Milking: a jet into the bucket |  |  | `animals/milk` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 89)
+## Knowledge book articles (`guide`, 90)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2168,6 +2172,11 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `animals:ravens` | Ravens |  | Ravens are rare and live in pairs in the woods, in the mountains, on plateaus and in the tundra. A raven is bigger than a crow and black with a blue sheen. Take raw meat, a perch, a roach or grain in your hand and stand calmly: the bird comes down to you by itself. Feed it five times from the hand, and the raven is yours. It does not perch on you, but flies after you and keeps near. One raven goes with a player at a time, the others wait where you left them. About once a day, in daylight, the raven flies off and brings a trifle in its beak: seeds, a feather, a seashell and, once it is used to you, flint and now and then amber. The more it trusts you, the more often it brings things and the better they are. When a dangerous beast is near, the raven cries and circles over you, and a red mark shows which side the beast is on. It does not warn of people. A wounded raven does not die: it flies away and is back a day later, healed. | `animals/raven` | 1 / 0 | ok |
 | `animals:sheep` | Sheep |  | Wild sheep graze in flocks on alpine meadows and plateaus, and now and then on ordinary meadows. Feed one mown grass or grain from your hand five times, and it is yours. It does not go into the bag: lead it after you, and call the whole flock with a whistle. From spring to autumn sheep feed themselves wherever grass grows, and in winter they eat hay from a feeder or a haystack. They always need water, and after ten days without food a sheep dies. In three well-fed days its whole fleece grows back, and you can see it on the sheep. Shears are quick and take all the wool, a knife only half. Wool is spun into yarn, and a spinning wheel gets more out of it than bare hands. | `animals/sheep` | 1 / 0 | ok |
 | `animals:lambs` | Lambs |  | With a ram in the flock a fed and watered ewe bears a lamb: every five days in spring, and in the other seasons only if she sleeps under a roof. At dusk sheep go under a roof near them or into a shed by themselves, if there is a way in. A lamb takes the breed of one of its parents, rarely a new one, and grows up in four well-fed days. With twelve sheep about they raise no more. A wolf comes now and then for a flock that sleeps in the open. A whole fence with its gate shut keeps it out, but it finds any gap or open gate. Come up to it or keep a fire close by, and it runs away. | `animals/sheep` | 0 / 0 | ok |
+| `animals:gardens` | Garden |  | Plant a few flowers or bushes close together under the open sky, and in a day or two guests settle there by themselves. The more kinds of plants a garden has, the more guests live in it, up to a dozen.
+
+Butterflies come to sown flowers, each to its own color. Tits and robins love berry bushes, goldfinches sunflowers and flowers, and in winter bullfinches fly to viburnum, rosehip and rowan. A hedgehog sleeps under thick bushes and comes out in the evening.
+
+Where butterflies live, flowers cross twice as often. The hedgehog catches mice by the beds, and the birds sing at dawn. Nobody can hurt the birds and the hedgehog of a garden. A butterfly can be caught with a net; another will come in its place. If you dig the plants up, the guests leave. | `animals/songbirds` | 1 / 0 | ok |
 | `animals:yaks` | Yaks |  | Wild yaks graze the plateaus and the alpine meadows in small herds. They let people be, but whoever hits one is butted hard. Feed a yak mown grass, grain or apples from your hand eight times, and it is yours. It is kept as a cow is: it needs grass or hay and always water, and the cold does it no harm. A yak is not ridden, but it carries packs on its bare back without any saddle: 24 slots of things. Every three well-fed days it can be sheared: up to five pieces of wool with shears, half as many with a knife. Two well-fed yaks in one yard have a calf, which grows up in eight well-fed days. | `animals/yak` | 0 / 0 | ok |
 | `biomes:steppe_bloom` | The steppe in bloom |  | Once a year the steppe is covered in flowers for a few days, and each year in other ones: tulips, poppies with flax, or feather grass with sage and adonis. The day is never the same: tulips open in the middle of spring, feather grass towards its end, poppies early in summer. Whoever has been in a steppe hears of it at once, and while it blooms a flower stands over it on their map. | `biomes/steppe` | 4 / 0 | ok |
 | `biomes:meteorite` | A stone from the sky |  | Once a year, on a clear night, a stone falls from the sky over the taiga, and each year in another season. It flies over with a glow and a roar, and where it comes down a crater is left with the wood lying round it. For five days a circle on the map shows where to look: the crater is somewhere in it. Go by the smoke and the fallen trees. Until the next sunrise the stone is hot and burns whoever comes close; a bucket of water cools it at once. An iron pickaxe breaks it, and its iron makes a knife, a lamp, a singing bowl and a keepsake. | `biomes/taiga` | 2 / 0 | ok |

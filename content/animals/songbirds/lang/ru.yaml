@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/songbirds/bundle.yaml
+"[animals.songbirds.bundle]": "Садовые птицы"
+
+# content/animals/songbirds/data/creatures.yaml
+"[animals.creatures.tit]": "Синица"
+"[animals.creatures.robin]": "Зарянка"
+"[animals.creatures.goldfinch]": "Щегол"
+"[animals.creatures.bullfinch]": "Снегирь"
+
+# content/animals/songbirds/data/guide.yaml
+"[animals.guide.gardens]": "Сад"
+"[animals.guide.gardens.about]": "Посадите рядом под открытым небом несколько цветов или кустов, и за день-два там сами поселятся гости. Чем разнообразнее сад, тем больше в нём гостей, но не больше дюжины.\n\nБабочки прилетают на посеянные цветы, каждая на свой цвет. Синицы и зарянки любят ягодные кусты, щеглы подсолнухи и цветы, а зимой к калине, шиповнику и рябине прилетают снегири. Ёж спит под густыми кустами и выходит вечером.\n\nГде живут бабочки, цветы скрещиваются вдвое чаще. Ёж ловит мышей у грядок, птицы поют на рассвете. Птиц и ежа, живущих в саду, никто не обидит. Бабочку можно поймать сачком, на её место прилетит другая. Если выкопать растения, гости уйдут."

@@ -1,4 +1,4 @@
-extends "res://src/shared/game/beasts/wildlife_caves.gd"
+extends "res://src/shared/game/beasts/wildlife_garden.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -38,6 +38,7 @@ extends "res://src/shared/game/beasts/wildlife_caves.gd"
 ## home, the mice) ← wildlife_traps (caught in a pit or a snare) ←
 ## wildlife_shore (the beasts of the water's edge: who freezes, who fishes) ← wildlife_heights (those of the mountains: who
 ## keeps aside, soars, whistles, hoards, spars) ← wildlife_caves (those that live under the ground) ←
+## wildlife_garden (the guests of a garden) ←
 ## this one, which runs them (update) and decides what each does (_decide).
 
 
@@ -272,7 +273,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			if what == THREAT and Dogs.is_one(o) and (a.owner >= 0 or o.foe != a):
 				# A dog frightens the wild beast it is at, no other.
 				continue
-			if what == THREAT and _stalks(o):
+			if what == THREAT and (_stalks(o) or is_guest(o)):
 				continue
 			var d := sqrt(d2)
 			if what == THREAT and a.state != "flee" and d > sight * ALERT_FAR and o.state != "hunt" and not spec.swims and not spec.flies:
@@ -470,10 +471,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 
 
 ## Whether `o` is a tame one kept in a yard (Yard.kept): no beast hunts it but one that came for it by night. Nor does any
-## a young one of the wild, nor one caught in a trap, nor a bird that keeps its owner company.
+## a young one of the wild, nor one caught in a trap, nor a bird that keeps its owner company, nor a guest of a garden.
 static func _kept_one(o: Animal) -> bool:
 	var spec: Dictionary = AiRules.SPECIES[o.kind]
-	return o.trap != null or AiRules.BORN.has(o.kind) or o.owner >= 0 and (float(spec.get("eats", 0.0)) > 0.0 or Companions.keeps_company(spec))
+	return o.trap != null or is_guest(o) or AiRules.BORN.has(o.kind) or o.owner >= 0 and (float(spec.get("eats", 0.0)) > 0.0 or Companions.keeps_company(spec))
 
 
 ## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the

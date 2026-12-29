@@ -23,7 +23,7 @@ voices, steps, quiet music from notes.
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of its cry
   (`call`: a rooster, a sheep, a cow, a wolf) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`), and
-  so calls on the screen only as it stands in peace (not in a state of `BUSY`). One that `crows` (a rooster)
+  so calls on the screen only as it stands in peace (not in a state of `BUSY`). A songbird (`sings`) calls `DAWN_SONG` 5 times as often as the day breaks. One that `crows` (a rooster)
   says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
   daybreak, standing, heard from `FAR_REACH` with no mark at the screen's edge; however many of them, no two within
   `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). The others call as often as any beast; the voices of a yard's beasts that
