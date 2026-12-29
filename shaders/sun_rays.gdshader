@@ -17,6 +17,10 @@ uniform float amount = 0.0;
 uniform vec3 light_color SRGB = vec3(1.0, 0.95, 0.8);
 // The way the light runs, down to the ground.
 uniform vec3 light_down = vec3(0.0, -1.0, 0.0);
+// How much higher in the picture a shaft's top is drawn for each unit of its length, and how much of the shafts shows
+// (SunRays.drawn_way: none lies level across the picture).
+uniform float rise = 0.0;
+uniform float whole = 1.0;
 // World units a shaft is drawn nearer the camera than it is: little, so the leaves of
 // its crown in front of it hide it and it shows coming out of the crown.
 uniform float depth_lift = 0.4;
@@ -58,6 +62,8 @@ void vertex() {
 		vec3 bottom = o + light_down * span;
 		vec3 a = shear(o);
 		vec3 b = shear(bottom);
+		a.xz += view_up * (rise * span);
+		strength *= whole;
 		vec2 run = normalize(b.xz - a.xz);
 		vec2 side_way = vec2(-run.y, run.x);
 		// The leaves moving in the wind: each shaft grows wider and narrower and shifts a

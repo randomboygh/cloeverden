@@ -75,6 +75,13 @@ const OUT_MOST := 16.0
 ## A shaft is drawn from this far (world units) back in the crown, up to where the light began: the crown drawn is
 ## narrower than its rings here and there, and a shaft from the ring's edge hung in the air beside the leaves.
 const BACK_IN := 1.5
+## The least a shaft falls in the picture, in degrees under the level. In the morning the light runs level across it (it
+## goes as far up the land as it comes down) and bare shafts read as bright lines ruled over snow and grass, so one that
+## falls less has its top drawn higher (drawn_way). One that climbs the picture pales over FALL_GONE and is drawn as it
+## is past FALL_BACK, so it never lies level on the way.
+const FALL_LEAST := 23.0
+const FALL_GONE := Vector2(-12.0, -20.0)
+const FALL_BACK := Vector2(-20.0, -30.0)
 ## Crowns (and the light of trees) remembered before the memory is cleared.
 const MAX_CROWNS := 4096
 ## Microseconds a frame spends on the shafts on average while the trees' light is worked
@@ -130,6 +137,8 @@ var _worked_view := []
 var _sun_turns := 0
 var _down := Vector3.DOWN
 var _across := Vector2.RIGHT
+## How the shafts are drawn now (drawn_way).
+var _drawn := Vector2(0.0, 1.0)
 ## The light of each tree near, worked out for a turn of the sun: {column: see
 ## _job_light}.
 var _light := {}
@@ -255,13 +264,16 @@ func _process(delta: float) -> void:
 		suns.update(eclipse, passing)
 	var t := Time.get_ticks_usec()
 	var down := _shaft_way()
-	var given := [roundi(amount * 512.0), color.to_rgba32(), down, roundi(eclipse * 256.0)]
+	_drawn = drawn_way(down)
+	var given := [roundi(amount * 512.0), color.to_rgba32(), down, roundi(eclipse * 256.0), _drawn]
 	if given != _given:
 		_given = given
 		for m in _mats:
 			m.set_shader_parameter("amount", amount)
 			m.set_shader_parameter("light_color", PixelView.paint3(color))
 			m.set_shader_parameter("light_down", down)
+			m.set_shader_parameter("rise", _drawn.x)
+			m.set_shader_parameter("whole", _drawn.y)
 			m.set_shader_parameter("eclipse", eclipse)
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
@@ -406,6 +418,21 @@ func _view() -> Array:
 ## The way the shafts run down: the sun's light's.
 func _shaft_way() -> Vector3:
 	return Vector3(-to_sun.x, -maxf(to_sun.y, 0.05), -to_sun.z).normalized()
+
+
+## How shafts running along `down` are drawn in the view now: how much higher in the picture their top is drawn for each
+## unit of their length (x), and how much of their light shows, 0..1 (y). See FALL_LEAST.
+static func drawn_way(down: Vector3) -> Vector2:
+	var run := PixelView.shear(down)
+	var flat := Vector2(run.x, run.z)
+	var across := absf(flat.dot(PixelView.right))
+	var fall := -flat.dot(PixelView.up)
+	var slant := rad_to_deg(atan2(fall, across))
+	if slant >= FALL_LEAST:
+		return Vector2(0.0, 1.0)
+	if slant <= FALL_BACK.x:
+		return Vector2(0.0, smoothstep(-FALL_BACK.x, -FALL_BACK.y, -slant))
+	return Vector2(across * tan(deg_to_rad(FALL_LEAST)) - fall, 1.0 - smoothstep(-FALL_GONE.x, -FALL_GONE.y, -slant))
 
 
 ## The picture in screen-plane world units, grown by MOVE (the player walks that far
@@ -571,12 +598,14 @@ func _shaft_step(w, job: TreeJob) -> bool:
 		var motes_at: Vector2 = shaft[2]
 		look.g = length * -_down.y
 		_put(job.shaft_data, top, look)
-		job.box = job.box.expand(top).expand(top + _down * length)
+		# As high over the shaft's top as it is drawn (drawn_way), in the world's height.
+		var raised := Vector3.UP * (_drawn.x * length / maxf(PixelView.slope, 0.2))
+		job.box = job.box.expand(top + raised).expand(top).expand(top + _down * length)
 		# Specks of dust glinting all along the shaft's bright part, a little to its sides.
 		for k in DUST_SPECKS:
 			var along := 0.08 + fposmod(motes_at.x + k * 0.137, 0.62)
 			var side := (fposmod(motes_at.y + k * 0.383, 1.0) - 0.5) * look.r
-			job.dust.append(top + _down * (along * length) + Vector3(_across.x, 0.0, _across.y) * side)
+			job.dust.append(top + _down * (along * length) + raised * (1.0 - along) + Vector3(_across.x, 0.0, _across.y) * side)
 		# Its fleck where it meets the ground, in the crown's shadow (the shaft came
 		# through the crown); a crown in front of it hides it. None for a shaft that met no ground.
 		if length < LONGEST:
