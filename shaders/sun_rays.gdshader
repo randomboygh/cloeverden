@@ -1,7 +1,7 @@
 // Sunlight among the trees (sun_rays.gd): mode 0 a god ray, a wide soft beam that comes down the picture (`beam_way`)
 // through the crowns to its foot on the ground, the instance's origin (COLOR: width, length in the picture, phase,
 // strength), many rays side by side in it, drifting as the leaves move; mode 1 a patch of sun at its foot on the ground
-// (COLOR: width, -, phase, strength), a pale disc with a lighter rim, as a light out of focus is. A beam is laid half over the picture
+// (COLOR: width, -, phase, strength), pale, of an uneven shape of its own, with a lighter rim. A beam is laid half over the picture
 // and half added to it, so a few of them one over another stay light and never burn out; a patch is added. Both in
 // dithered steps like the rest of the light, the dither held to the world's texels (light_texel) so it does not crawl as
 // the camera moves. New light dissolves in texel by texel while the old dissolves out (`fade`, `fade_out`).
@@ -79,7 +79,7 @@ void vertex() {
 		vec2 at = side_way * (lane * widen) + beam_way * ((q.y - 0.5) * COLOR.r * widen);
 		world_pos = o + vec3(at.x, PATCH_OVER, at.y);
 		VERTEX = shear(world_pos);
-		// Only depth: over the grass and the flowers too, which would cut the discs to pieces.
+		// Only depth: over the grass and the flowers too, which would cut them to pieces.
 		VERTEX.y += OVER_GRASS;
 	}
 	sheared_xz = VERTEX.xz;
@@ -115,7 +115,14 @@ void fragment() {
 		ALPHA = k * COVER;
 		ALBEDO = light_color * GOLD * k;
 	} else {
-		float d = length(band * 2.0 - vec2(1.0));
+		// Each of a shape of its own: drawn out one way, its edge in uneven bays and tongues.
+		vec2 v = band * 2.0 - vec2(1.0);
+		float turn = phase * 6.283;
+		v = vec2(v.x * cos(turn) - v.y * sin(turn), v.x * sin(turn) + v.y * cos(turn));
+		v.y *= 1.15 + 0.75 * fract(phase * 13.7);
+		float a = atan(v.y, v.x);
+		float edge = 0.68 + 0.14 * sin(2.0 * a + phase * 51.0) + 0.11 * sin(3.0 * a + phase * 87.0) + 0.07 * sin(5.0 * a + phase * 133.0);
+		float d = length(v) / edge;
 		k = (PATCH_GLOW + PATCH_RIM * smoothstep(0.7, 0.86, d)) * (1.0 - smoothstep(0.9, 1.0, d))
 			* (0.4 + 0.6 * breathe) * strength * amount;
 		k *= 1.0 - smoothstep(0.02, 0.2, eclipse);

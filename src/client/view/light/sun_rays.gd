@@ -42,16 +42,16 @@ const GAP := Vector2(0.05, 0.35)
 ## How long a beam is drawn, in world units, and how far along its way its foot stands from the others'.
 const LENGTH := Vector2(11.0, 16.0)
 const UNEVEN := 1.2
-## The patches of sun where a group comes down: discs one over another like lights out of focus, from hardly seen to bright,
-## in bunches. How many bunches, how far from the group's foot across the picture and up and down it, and how much lower in
-## it (out from under the crown); how many discs in a bunch, how far from its middle at most, how wide, and how much of each
+## The patches of sun where a group comes down: uneven shapes one over another, from hardly seen to bright, in
+## bunches. How many bunches, how far from the group's foot across the picture and up and down it, and how much lower in
+## it (out from under the crown); how many in a bunch, how far from its middle at most, how wide, and how much of each
 ## shows (more pale ones than bright).
 const BUNCHES := Vector2i(4, 6)
 const BUNCH_OFF := Vector2(3.4, 2.4)
 const BUNCH_DOWN := 1.4
 const PATCHES := Vector2i(9, 14)
 const PATCH_OFF := 1.25
-const PATCH_WIDTH := Vector2(0.5, 0.85)
+const PATCH_WIDTH := Vector2(0.7, 1.5)
 const PATCH_LIGHT := Vector2(0.15, 1.0)
 ## How far the beams' way in the picture is from a handsome slant to the sun's own (0..1), see _beam_way.
 const LEAN := 0.75
