@@ -65,8 +65,8 @@ func begin(high: float, wide: float) -> void:
 
 ## The colour of its dust in the light and in the shade of the column.
 func colour(dust: Color, shade: Color) -> void:
-	_mat.set_shader_parameter("dust", dust)
-	_mat.set_shader_parameter("shade", shade)
+	_mat.set_shader_parameter("dust", PixelView.paint3(dust))
+	_mat.set_shader_parameter("shade", PixelView.paint3(shade))
 
 
 ## It stands at `foot` (world) and walks `way` world units a second, `grown` and `gone` far through its life (0..1 each), `power`

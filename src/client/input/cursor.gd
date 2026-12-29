@@ -56,7 +56,7 @@ func _init() -> void:
 	_bodies.visible = false
 	_site.mesh = ImmediateMesh.new()
 	_site.material_override = _material.duplicate()
-	_site.material_override.set_shader_parameter("color", Color(1, 1, 1, SITE_ALPHA))
+	_site.material_override.set_shader_parameter("color", Vector4(1, 1, 1, SITE_ALPHA))
 	_site.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_site.visible = false
 
@@ -90,7 +90,7 @@ func show_cells(cells: Array, ok: bool, tops := false) -> void:
 	visible = not cells.is_empty()
 	if cells.is_empty():
 		return
-	_material.set_shader_parameter("color", Color(1, 1, 1, 0.9))
+	_material.set_shader_parameter("color", Vector4(1, 1, 1, 0.9))
 	# Each side a strip of two triangles from corner to corner, laid on whole pixels by the
 	# shader (cursor.gdshader `strips`): UV says which end (x) and edge (y) a vertex is, the
 	# normal the side's way. GL lines ran a corner's pixel past it on a phone's GPU (#1307

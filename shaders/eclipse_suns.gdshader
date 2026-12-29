@@ -19,6 +19,8 @@ uniform float moon_side = 1.0;
 // How far over its place it lies, in world units: the place is found a 16th of a unit under the ground.
 const float OVER = 0.09;
 const float STEPS = 8.0;
+// The colour of ground in the shade, grass mostly (sRGB).
+const vec3 SHADED = vec3(0.22, 0.35, 0.19);
 
 varying vec2 band;
 varying float phase;
@@ -56,8 +58,14 @@ void fragment() {
 	if (k <= 0.0) {
 		discard;
 	}
-	// No COMPAT_ALBEDO: added to the picture, as sun_rays.gdshader's.
 	ALBEDO = light_color * k * vec3(1.0, 0.92, 0.7);
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	// Added to the picture in sRGB on Compatibility, in linear light on Mobile: there as much as makes ground in the shade
+	// as bright as on a PC (the colour as it is came out pale and grey, 2026-12-29).
+	ALBEDO += SHADED;
+	COMPAT_ALBEDO
+	ALBEDO -= SHADED * (SHADED * (SHADED * 0.305306011 + 0.682171111) + 0.012522878);
+#endif
 }
 
 void light() {
