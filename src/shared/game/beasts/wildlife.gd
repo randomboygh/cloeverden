@@ -34,7 +34,8 @@ extends "res://src/shared/game/beasts/wildlife_caves.gd"
 ## together) ← wildlife_strikes (each kind's own blow) ← wildlife_feed (the bodies
 ## of beasts and who eats them) ← wildlife_forage (who comes to food left lying and to ripe beds) ← wildlife_day (hunger,
 ## water, rest, rain, looking up) ← wildlife_homes (their homes and their young) ← wildlife_company (the birds that keep
-## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← wildlife_traps (caught in a pit or a snare) ←
+## their owner company) ← wildlife_dog (the dog raised from a wolf's pup) ← wildlife_cats (the cat at
+## home, the mice) ← wildlife_traps (caught in a pit or a snare) ←
 ## wildlife_shore (the beasts of the water's edge: who freezes, who fishes) ← wildlife_heights (those of the mountains: who
 ## keeps aside, soars, whistles, hoards, spars) ← wildlife_caves (those that live under the ground) ←
 ## this one, which runs them (update) and decides what each does (_decide).

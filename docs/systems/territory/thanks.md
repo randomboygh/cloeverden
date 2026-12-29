@@ -2,15 +2,15 @@
 
 Part of [Teams and territory](../territory.md). «Спасибо»: who may thank whom, what the builder is told, the sheet (decision 401).
 
-- **What it is.** A thing's card (`ThingCard`, a finger held on it) has the button «Say thanks» where another player set it down
+- **What it is.** A thing's menu (`ThingMenu`, a finger held on it) has the row «Say thanks» where another player set it down
   (`by`): a bench, a box for travellers, a lamp, a fire. Not on one's own, on nobody's, on a boundary post nor on a trap
   (`Thanks.may`). The player bows with a heart over the head (`Gestures.THANKS`, never asked for by a client). It gives
   nothing: no points, no things.
 - **Bridges.** A block does not know who laid it, so a bridge is thanked for by what stands on it, its railing, a lamp, a sign:
-  the button then says «for the bridge», and so does the builder's sheet (`Thanks.on_bridge`: a deck under the thing, and
+  the row then says «for the bridge», and so does the builder's sheet (`Thanks.on_bridge`: a deck under the thing, and
   within `OVER_WATER` 8 cells under that water with only air between). A bare deck has nobody to thank (the user's pick 2026-12-29).
 - **Once for a place.** One player thanks another once for all that stands within `NEAR` 16 cells of what they thanked for
-  (`Thanks.say`, `one_place`); the button is then grey, «You have said thanks». `KEPT` 50 thanks are kept for a builder, `MOST`
+  (`Thanks.say`, `one_place`); the row is then pale, «You have said thanks». `KEPT` 50 thanks are kept for a builder, `MOST`
   2000 in the world, the oldest go; how many a builder had in all is counted apart (`counts`).
 - **The protocol.** `thank` [cell] asks (in the hand's reach, `Requests._near`; `SPARING`). `thanks` tells a player on joining and when it changes
   what was said to them and not shown yet, what they thanked for themselves and their count (`Thanks.view`). Their game says

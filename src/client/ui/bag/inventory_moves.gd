@@ -111,13 +111,13 @@ func _ask_book() -> void:
 		return
 	var id := _named()
 	if id != "" and not CardThings.is_card(id):
-		# (One of a collection too, with «?» till that page was read: its own card on the whole screen is a double tap's.)
+		# (One of a collection too, with «?» till that page was read: its own card on the whole screen is in the menu of a hold.)
 		game.hud.open_book_at("item", id)
 	else:
 		_book(_at, chest)
 
 
-## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing there in «Книга знаний», a
+## «Страница в книге» of the menu of slot `i` of the bag (`chest` -1) or of a chest: the card of the thing there in «Книга знаний», a
 ## collectible card itself and that of a thing of a collection on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
@@ -138,9 +138,8 @@ func _book(i: int, chest: int) -> void:
 
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it, or
-## lets the chosen one go. A chest tapped is the one the chest buttons work on. A second tap
-## within DOUBLE_TAP_MS on the stack the first one picked opens its card (_book), and it
-## stays picked.
+## lets the chosen one go. A chest tapped is the one the chest buttons work on. What else can
+## be done with a stack is in the menu of a hold (_open_menu).
 func tap_slot(i: int, chest := -1) -> void:
 	if not drag.take_tap():
 		return
@@ -151,11 +150,6 @@ func tap_slot(i: int, chest := -1) -> void:
 	var to = pot.bag if chest == StationPot.PLACE else game.character.inventory if chest < 0 else chest_entry.get("items")
 	if to == null:
 		return
-	var now := Time.get_ticks_msec()
-	if taken_from == to and _at == i and now - _picked_ms <= DOUBLE_TAP_MS:
-		_picked_ms = -100000
-		_book(i, chest)
-		return
 	var bowls: bool = to == pot.bag and i == StationPot.RESULT or taken_from == pot.bag and _at == StationPot.RESULT
 	if switches.manual() and taken_from != null and not (taken_from == to and _at == i) and not bowls:
 		_put(taken_from, _at, to, i)
@@ -165,7 +159,6 @@ func tap_slot(i: int, chest := -1) -> void:
 	if not again and to.slots[i] != null:
 		taken_from = to
 		_at = i
-		_picked_ms = now
 	refresh()
 
 

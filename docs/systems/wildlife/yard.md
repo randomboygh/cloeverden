@@ -127,9 +127,12 @@ gives has grown, how far its eggs are, in how many days it starves, what binds i
   udder fills (gone once it is shorn or milked), a heart for `HEART_TIME` after a stroke, a note for `NOTE_TIME`
   over one that waited and comes to a call, as far as the screen shows (`CALL_REACH`). Pictures of letters (`SIGNS`), drawn
   at once by `PixelMarks`.
-- **The card** (`src/client/ui/things/animal_card.gd`, `AnimalCard`, a [kit](../ui/kit.md) card over the finger): a tap on a tame
-  animal (`Controls.tame_at`; not with a weapon, its food, shears for grown wool or a bucket for a full udder in the hand, those act
-  on it) opens it: its picture, name, breed, trust, nature and parents ([bonds.md](bonds.md)), whose it is, bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its
+- **The menu** (`animal_menu.gd`, `AnimalMenu`, a `HoldMenu` of the [kit](../ui/kit.md)): a finger held on a tame animal
+  (`Controls.tame_at`), whatever the hand holds, opens it: everything that may be asked of it (`AnimalCard.asks`), the whistle and
+  «Details». Its amber row is what a tap does, the same as the action button by it (`Controls.tame_main`): what the hand holds
+  is for (its food, shears, a bucket), else getting on or off, a stroke, a call or «stay». With a weapon in the hand a tap opens the menu.
+- **The card** (`src/client/ui/things/animal_card.gd`, `AnimalCard`, a [kit](../ui/kit.md) card over the finger): «Details» of the
+  animal's menu opens it: its picture, name, breed, trust, nature and parents ([bonds.md](bonds.md)), whose it is, bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its
   growth, its wool, its milk), what it wants or in how many days it dies, and buttons for what may be asked (`tend`): the body
   walks up to it first where the hand is needed (`Controls.tend`). With two or more of the player's own within hearing one
   more button whistles to them all (`whistled`), named by what the whistle would do now.
@@ -152,7 +155,7 @@ droppings; it hears the whistle by itself, `whistle_reach`), a store with `feede
 
 **Tests.** `tests/unit/beasts/yard_view_test.gd` (the card and its whistle, the marks, the nest and the feeder, the heap, the crumbs on
 a bed, the brooding hen), `tests/unit/beasts/wildlife_test.gd` (`_test_whistle`), `save_test.gd`
-(`_yard_by_tap`: the card by a tap in the game; `_shear_by_button`: a sheep shorn by the button and by a tap, fed by a
+(`_yard_by_tap`: the tap, the menu and the card in the game; `_shear_by_button`: a sheep shorn by the button and by a tap, fed by a
 tap; `_milk_by_button`: a cow milked by both), `tests/unit/beasts/yard_sheep_test.gd` (shears, the fleece, lambs, the fold and the ways to it, the wolf and the fence, the
 hay stack), `tests/unit/beasts/yard_cow_test.gd` (milking, the udder, the wild herd, taming, calves, the bull, what a wolf takes, a big body's way into a barn), `tests/unit/beasts/yard_goat_test.gd` (milk and down, the wild flock, taming, kids, the ledges, the fence, the billy goat), `tests/unit/net/session_test.gd` (`_test_yard_ways`), `tests/unit/beasts/yard_test.gd` (food, water, the hare), `tests/unit/beasts/yard_flock_test.gd` (eggs, droppings, hunger, growing up,
 brooding, breeds, the coop, the roof, the beast, saving; kinds of its own, so the game's numbers may change),

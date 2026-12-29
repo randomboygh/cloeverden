@@ -119,7 +119,7 @@ func _ready() -> void:
 	_column.add_child(panel)
 	# The buttons scroll when a page is taller than the screen (_fit: a landscape phone
 	# with a large interface).
-	_box = Kit.column(6)
+	_box = Kit.words_edge(Kit.column(6))
 	_room = MarginContainer.new()
 	_room.add_child(_box)
 	_scroll = Kit.scroll(_room, false)

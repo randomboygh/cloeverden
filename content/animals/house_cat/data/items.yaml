@@ -1,0 +1,21 @@
+# The kitten in the arms: a live thing in the bag (`alive`: let out with the action button; each of its breeds has a picture of
+# its own, `<icon>_<breed>`), and the mouse a cat brings: food for a cat and bait for a beast that comes to meat. The pictures are
+# drawn by tools/art/animals/write_beasts.py.
+- id: live_kitten
+  title: "[animals.items.live_kitten]"
+  description: "[animals.items.live_kitten.about]"
+  weight: 1.0
+  stack: 1
+  icon: live_kitten
+  model: live_kitten
+  alive: true
+- id: caught_mouse
+  title: "[animals.items.caught_mouse]"
+  description: "[animals.items.caught_mouse.about]"
+  weight: 0.03
+  lures: meat
+  stack: 20
+  spoils: 2
+  rots_to: core:rot
+  icon: caught_mouse
+  model: caught_mouse

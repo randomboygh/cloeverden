@@ -618,3 +618,66 @@ func refresh_state() -> void:
 		_make_chest_grids()
 	_keep_stores()
 	craft.refresh_progress()
+
+
+# --- The menu of a held stack ---------------------------------------------------------------
+
+
+## The stack of cell `_cell`, taken up and let go where it was, is the chosen one (_drag_lifted): its menu opens by the cell it
+## lies in now (CellMenu).
+func _open_menu(_cell: Control) -> void:
+	if taken_from == null or taken_from.slots[_at] == null:
+		return
+	var id: String = taken_from.slots[_at][0]
+	for c: Control in _all_cells():
+		var at := _cell_place(c)
+		if not at.is_empty() and is_same(at[0], taken_from) and at[1] == _at:
+			game.hud.show_cell_menu(c, _menu_says.bind(id), _menu_does.bind(at[2]))
+			return
+
+
+## What the menu of the chosen stack of item `id` holds: what the panel's buttons do with it now, then its page, the
+## favourites, the storage near, throwing it away and destroying it.
+func _menu_says(id: String) -> Array:
+	if taken_from == null or _at >= taken_from.slots.size() or taken_from.slots[_at] == null or taken_from.slots[_at][0] != id:
+		return []
+	var s: Array = taken_from.slots[_at]
+	var mine: bool = taken_from == game.character.inventory
+	var works: bool = taken_from.works.has(_at)
+	var out := []
+	for b: Array in [["use", _use, _use_icon], ["set_down", _set_down, _set_icon], ["mend", _repair, "act_repair"]]:
+		if b[1].visible:
+			out.append({"id": b[0], "icon": b[2], "text": b[1].tooltip_text, "off": b[1].disabled, "main": b[0] == "use"})
+	out.append_array(StackRows.rows(game, s))
+	if mine and chest_entry.get("items") != null and _station().is_empty():
+		out.append({"id": "put", "icon": "to_chest", "text": "[to_the_storage_near]"})
+	if mine:
+		out.append_array(StackRows.drops(s))
+	# (In the pot it is still the bag's: StationPot.)
+	if taken_from != pot.bag:
+		out.append({"id": "destroy", "icon": "trash", "text": "[destroy]", "asks": true, "off": works})
+	return [StackRows.head(s), out]
+
+
+## Row `what` of the menu of the chosen stack, in storage `chest` of chests (-1 the bag).
+func _menu_does(what: String, chest: int) -> void:
+	if taken_from == null or taken_from.slots[_at] == null:
+		return
+	match what:
+		"use":
+			_use.pressed.emit()
+		"set_down":
+			_set_down.pressed.emit()
+		"mend":
+			_repair.pressed.emit()
+		"page":
+			_book(_at, chest)
+		"like":
+			StackRows.toggle_like(game, taken_from.slots[_at][0])
+			refresh()
+		"put":
+			_put_chosen(chest_entry)
+		"destroy":
+			destroy_chosen()
+		_:
+			_throw(StackRows.dropped(what))

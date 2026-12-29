@@ -33,7 +33,8 @@ const Body := preload("res://src/shared/game/player/body.gd")
 const HereMarks := preload("res://src/client/ui/map/here_marks.gd")
 const BeastMarks := preload("res://src/client/ui/map/beast_marks.gd")
 const ChestMarks := preload("res://src/client/ui/bag/chest_marks.gd")
-const SackMarks := preload("res://src/client/ui/map/sack_marks.gd")
+const WayMarks := preload("res://src/client/ui/map/way_marks.gd")
+const PointWay := preload("res://src/client/ui/map/point_way.gd")
 const Places := preload("res://src/shared/game/player/places.gd")
 const Peace := preload("res://src/shared/game/people/peace.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
@@ -52,8 +53,8 @@ const DPAD_MIDDLE := Vector2(38, 30)
 var here_marks: Control
 ## The beasts the player's tame bird warns of (BeastMarks).
 var beast_marks: Control
-## The marks of one's own sacks on the way to them (SackMarks).
-var sack_marks: Control
+## The marks on the way to one's own sacks and to the points of the map kept on the screen (WayMarks).
+var way_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
 
@@ -368,9 +369,9 @@ func _build_map() -> void:
 	move_child(beast_marks, 1)
 	sack_way = SackWay.new(game)
 	map_view.sack_way = sack_way
-	sack_marks = SackMarks.new(game, sack_way)
-	add_child(sack_marks)
-	move_child(sack_marks, 1)
+	way_marks = WayMarks.new(game, [sack_way, PointWay.new(game)])
+	add_child(way_marks)
+	move_child(way_marks, 1)
 	game.land.changed.connect(map_view.redraw)
 	minimap.painted.connect(map_view.redraw)
 	if game.markers != null:
@@ -507,6 +508,8 @@ func _build_hotbar() -> void:
 	for i in Inventory.HOTBAR:
 		var s = _slot(hotbar_strip.cells, _select_slot.bind(i))
 		s.on_release = true
+		s.holds = true
+		s.held.connect(_hold_slot.bind(i))
 		hotbar_slots.append(s)
 	_bag_meter = Button.new()
 	_bag_meter.focus_mode = Control.FOCUS_NONE
@@ -634,15 +637,21 @@ func _build_windows() -> void:
 	if game.duel != null:
 		duel_bar = DuelBar.new(game)
 		add_child(duel_bar)
-	person = PersonCard.new(game)
+	person = PersonMenu.new(game)
 	add_child(person)
 	animal = AnimalCard.new(game)
 	add_child(animal)
-	thing = ThingCard.new(game)
+	thing = ThingMenu.new(game)
 	add_child(thing)
-	sack = SackCard.new(game)
-	sack.way = sack_way
-	add_child(sack)
+	way_card = WayCard.new(game)
+	add_child(way_card)
+	beast = AnimalMenu.new(game, animal)
+	add_child(beast)
+	build_menu = BuildMenu.new(game)
+	add_child(build_menu)
+	cell_menu = CellMenu.new(game)
+	add_child(cell_menu)
+	add_child(HoldRing.new())
 	link_card = LinkCard.new(game)
 	add_child(link_card)
 	# Under the bag and the other windows: a window opened stands over the asks.
@@ -1206,9 +1215,10 @@ func refresh_bag() -> void:
 	bag.refresh()
 
 
-## The card of another player at a screen point (PersonCard.show_person).
-func show_person(id: int, name: String, screen_pos: Vector2) -> void:
-	person.show_person(id, name, screen_pos)
+## The menu of another player at a screen point (PersonMenu.show_person), finger `finger` still down.
+func show_person(id: int, name: String, screen_pos: Vector2, finger := -1) -> void:
+	close_cards()
+	person.show_person(id, name, screen_pos, finger)
 
 
 ## The card of tame animal `a` at a screen point (AnimalCard.show_animal).
@@ -1216,16 +1226,39 @@ func show_animal(a, screen_pos: Vector2) -> void:
 	animal.show_animal(a, screen_pos)
 
 
-## The card of one's own sack `i` (an index of Character.sacks) at a screen point (SackCard.show_sack).
-func show_sack(i: int, screen_pos: Vector2) -> void:
+## The card of spot `i` of `way` (WayTo) at a screen point (WayCard.show_way).
+func show_way(way, i: int, screen_pos: Vector2) -> void:
 	close_cards()
-	sack.show_sack(i, screen_pos)
+	way_card.show_way(way, i, screen_pos)
 
 
-## The card of thing `target` (Gathering.target_at) a finger was held on, at a screen point (ThingCard.show_thing).
-func show_thing(target: Dictionary, screen_pos: Vector2) -> void:
+## The menu of thing `target` (Gathering.target_at) a finger was held on, at a screen point (ThingMenu.show_thing).
+func show_thing(target: Dictionary, screen_pos: Vector2, finger := -1) -> void:
 	close_cards()
-	thing.show_thing(target, screen_pos)
+	thing.show_thing(target, screen_pos, finger)
+
+
+## The menu of `what` held in the build mode (BuildMenu.show_built) at a screen point.
+func show_build_menu(what: Dictionary, screen_pos: Vector2) -> void:
+	close_cards()
+	build_menu.show_built(what, screen_pos)
+
+
+## The menu of a held cell (CellMenu.show_by).
+func show_cell_menu(cell: Control, says: Callable, does: Callable, finger := -1) -> void:
+	close_cards()
+	cell_menu.show_by(cell, says, does, finger)
+
+
+## Whether the owner of tame animal `a` lets the player look after it (AnimalCard.lets).
+func lets_tend(a) -> bool:
+	return animal.lets(a)
+
+
+## The menu of tame animal `a` at a screen point (AnimalMenu.show_animal).
+func show_beast(a, screen_pos: Vector2, finger := -1) -> void:
+	close_cards()
+	beast.show_animal(a, screen_pos, finger)
 
 
 ## Whether the chat's field or a sign's has the keys.
@@ -1237,3 +1270,35 @@ func typing() -> bool:
 ## Where the touch stick points (zero when untouched).
 func stick_value() -> Vector2:
 	return stick.value if stick != null else Vector2.ZERO
+
+
+## Slot `i` of the hotbar held: the menu of its stack (CellMenu); not in a duel, whose hotbar holds other things.
+func _hold_slot(i: int) -> void:
+	var s = game.character.slots()[i]
+	if dueling or s == null:
+		return
+	Press.done(hotbar_slots[i], game)
+	var id: String = s[0]
+	show_cell_menu(hotbar_slots[i], func() -> Array:
+		var now = game.character.slots()[i]
+		if now == null or now[0] != id:
+			return []
+		return [StackRows.head(now), [{"id": "tap", "icon": "act_take", "text": "[take_in_hand]", "main": true}] + StackRows.rows(game, now)
+			+ StackRows.drops(now)],
+		_do_slot.bind(i, id), hotbar_slots[i].held_by)
+
+
+func _do_slot(what: String, i: int, id: String) -> void:
+	match what:
+		"tap":
+			_select_slot(i)
+		"page":
+			var text: String = ItemIcons.Inventory.text_of(game.character.slots()[i])
+			if CardThings.is_card(id):
+				show_card_of(text)
+			elif not show_find(id, text):
+				open_book_at("item", id)
+		"like":
+			StackRows.toggle_like(game, id)
+		_:
+			game.net.request(Protocol.THROW, [i, StackRows.dropped(what)])

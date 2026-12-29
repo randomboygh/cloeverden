@@ -1,6 +1,6 @@
 extends Control
 ## A card of the UI kit (AskCard) over the finger that tapped something in the world: another player
-## (PersonCard), a tame animal (AnimalCard). Kept off the screen's edges and off the controls at the bottom
+## (his sack), a tame animal (AnimalCard). Kept off the screen's edges and off the controls at the bottom
 ## (the hotbar, the stick and the buttons: Hud.asks_bottom); where it would cover those at the top (the minimap, the
 ## buttons: Hud.cards_top) it opens under the finger. It closes by itself after a while, by its buttons or as a
 ## window opens over it (Hud.close_cards). The parts that say what is on it extend this one. `game` is the Main node;

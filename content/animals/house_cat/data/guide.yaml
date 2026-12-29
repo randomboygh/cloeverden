@@ -1,0 +1,8 @@
+# The knowledge book's article on cats: how one is won over, what it does at home and what the mice eat. It opens with the first
+# station set down, as the articles on the other tame animals do (fields as for the core's guide.yaml).
+- id: cats
+  title: "[animals.guide.cats]"
+  description: "[animals.guide.cats.about]"
+  order: 47
+  opens: station
+  item: "live_kitten"

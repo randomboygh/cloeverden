@@ -349,7 +349,7 @@ func _place_chat() -> void:
 
 
 ## The top of the controls at the bottom of the screen (the hotbar with its tab and the line on it, and on a touch screen
-## the stick and the buttons), in the HUD's pixels: a card (PersonCard) stays over it.
+## the stick and the buttons), in the HUD's pixels: a card (PersonMenu) stays over it.
 func asks_bottom() -> float:
 	var y: float = _bag_meter.position.y if _bag_meter.visible else _shown_bar().position.y
 	if book_hint.visible:
@@ -374,7 +374,7 @@ func cards_top(from: float, to: float) -> float:
 	return y
 
 
-## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (SackMarks).
+## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (WayMarks).
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
 	for c: Control in [vitals, pinned, walk_panel, work_panel, pilot_panel, next_step, top_row, minimap, level_shown(), cross_shown(),

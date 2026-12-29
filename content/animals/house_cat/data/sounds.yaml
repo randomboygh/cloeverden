@@ -1,0 +1,17 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls, alarm and purrs of the species in creatures.yaml.
+- id: house_cat_meow
+  title: "[animals.sounds.house_cat_meow]"
+  variants: 4
+  volume: 0.65
+- id: kitten_mew
+  title: "[animals.sounds.kitten_mew]"
+  variants: 3
+  volume: 0.6
+- id: cat_purr
+  title: "[animals.sounds.cat_purr]"
+  variants: 2
+  volume: 0.8
+- id: mouse_squeak
+  title: "[animals.sounds.mouse_squeak]"
+  variants: 3
+  volume: 0.5

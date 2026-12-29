@@ -22,6 +22,8 @@ extends VBoxContainer
 ## keep only the recipes of every kind whose name, thing made or what that thing becomes
 ## holds them (search_names); when none does, the recipes that use such a thing (search_uses).
 
+const ColorPick := preload("res://src/client/ui/kit/color_pick.gd")
+const Press := preload("res://src/client/common/press.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
@@ -445,8 +447,8 @@ func _ready() -> void:
 	# At a dye vat, in place of «сделать»: «Отмыть» (the vat's `washes`) joined to
 	# «Перекрасить» (amber, the dye picked) on its right, the main one.
 	_vat_line = TabRow.split([
-		[UiStyle.icon("hammer"), "[wash_the_dye_out]", func() -> void: _redye_chosen("")],
-		[UiStyle.icon("hammer"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
+		[UiStyle.icon("brush"), "[wash_the_dye_out]", func() -> void: _redye_chosen("")],
+		[UiStyle.icon("brush"), "[dye_anew]", func() -> void: _redye_chosen(_dye)],
 	])
 	_wash = _vat_line.get_child(0)
 	_redye = _vat_line.get_child(1)
@@ -994,6 +996,27 @@ func _show_again() -> void:
 		or Workshop.works_alone(r) and game.workshop.why_not(r) != ""
 
 
+## The cell of recipe `id` held: it is chosen, and its menu opens (CellMenu): its page in the book, the pin.
+func _hold_recipe(cell: Control, id: String) -> void:
+	Press.done(cell, game)
+	_choose(id)
+	game.hud.show_cell_menu(cell, func() -> Array:
+		if _chosen != id:
+			return []
+		var r := Crafting.get_recipe(id)
+		var on: bool = game.hud.pinned_recipe() == id
+		var rows := [{"id": "page", "icon": "book", "text": "[page_in_the_book]"}]
+		if not closed_here.has(id):
+			rows.append({"id": "pin", "icon": "pin", "text": "[unpin]" if on else "[pin_it]"})
+		return [[ItemIcons.of_item(Crafting.shows(r)), Lang.t(r.title), ""], rows],
+		func(what: String) -> void:
+			if what == "pin":
+				_toggle_pin()
+			else:
+				game.hud.open_book_at("item", Crafting.shows(Crafting.get_recipe(id))),
+		cell.held_by)
+
+
 ## The pin: the recipe chosen pinned in the corner, or unpinned when it was.
 func _toggle_pin() -> void:
 	if game.hud == null:
@@ -1042,7 +1065,6 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		var cell: Button = cells[i] if i < cells.size() else null
 		if cell == null:
 			cell = Kit.button("", Callable(), DYE_SIDE, DYE_SIDE)
-			cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cell.pressed.connect(_pick_dye.bind(cell))
 			_dye_cells.add_child(cell)
 		# Shown or hidden by the row (ScrollRow pages them).
@@ -1053,13 +1075,8 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 		var dye: String = dyes[i]
 		var color: Color = Items.dye_shades(dye)[1] if dye != "" else Items.cloth(r.makes)[1]
 		cell.set_meta("dye", dye)
-		UiStyle.tint(cell, color)
 		cell.tooltip_text = Lang.t(Items.title(dye)) if dye != "" else Lang.t("[own_colours]")
-		cell.icon = UiStyle.icon("check") if dye == _dye else null
-		# The tick dark on a light colour, light on a dark one.
-		var ink := UiStyle.DARK_INK if color.get_luminance() > 0.45 else Color.WHITE
-		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-			cell.add_theme_color_override(c, ink)
+		ColorPick.paint(cell, color, dye == _dye)
 	_dye_strip.refresh()
 	# A new thing (or a pick made for it): the one picked brought into sight once; a refresh
 	# after the player moved the row leaves it be.
@@ -1168,7 +1185,7 @@ func _show_vat() -> void:
 		+ [["[where]", [[ItemIcons.of_item(_station.item), "", false, Lang.t(Items.title(_station.item))]]],
 		["[wash_with]", [[ItemIcons.of_item(washes), "%d/%d" % [n, has_wash], has_wash < n, Lang.t(Items.title(washes))]]]])
 	_redye.disabled = _dye == "" or _why_not_redye(_dye) != ""
-	_redye.icon = UiStyle.centred(ItemIcons.of_item(_dye)) if _dye != "" else UiStyle.centred(UiStyle.icon("hammer"))
+	_redye.icon = UiStyle.centred(ItemIcons.of_item(_dye)) if _dye != "" else UiStyle.centred(UiStyle.icon("brush"))
 	_redye.tooltip_text = Lang.f("[dye_it_s]", [Items.title(_dye)]) if _dye != "" else "[pick_a_dye_in_the_bag]"
 	_wash.disabled = _why_not_redye("") != ""
 	_wash.icon = UiStyle.centred(ItemIcons.of_item(washes))
@@ -1399,6 +1416,10 @@ func _show_details(near: Dictionary) -> void:
 	_facts.show_groups([["[book_skill]", skill], ["[materials]", needs], ["[parts_first]", parts], ["[where]", at],
 		["[with]", tools], ["[time]", time], [_batch.text, [] if short else batch], ["[product]", made], ["[byproduct_n2]", also]])
 	_make_one.disabled = not can
+	# What a station makes by itself is laid into it, as with the bag's own button (InventoryDetails.USES).
+	var lays: bool = game.workshop.works_alone(r)
+	_make_one.icon = UiStyle.icon("to_chest" if lays else "hammer")
+	_make_one.tooltip_text = "[lay_into_the_station]" if lays else "[make_one]"
 	_make_five.visible = times >= 5 and not _batch.visible
 	_make_most.visible = times > 1
 	_make_parts.visible = parts_only
@@ -1590,6 +1611,8 @@ func _make_cell(r: Dictionary) -> void:
 	cell.pressed.connect(func() -> void:
 		if _drag.take_tap():
 			_choose(r.id))
+	cell.holds = true
+	cell.held.connect(_hold_recipe.bind(cell, r.id))
 	_grid.add_child(cell)
 	_cells[r.id] = cell
 

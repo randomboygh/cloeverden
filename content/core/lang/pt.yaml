@@ -177,7 +177,7 @@
 "[group.mushrooms]": "Cogumelos (quaisquer)"
 
 # src/client/game/gathering.gd
-"[lmb_take_drag_double_turn]": "%s\nBE pegar, arrastar para mover, clique duplo para girar"
+"[lmb_turn_drag_hold_menu]": "%s\nBE girar, arrastar para mover, segurar para o menu"
 "[lmb_take]": "%s\nBE pegar"
 "[lmb]": "%s\nBE %s"
 "[go_to_sleep_n2]": "dormir"
@@ -476,7 +476,7 @@
 "[press_again_to_remove_all]": "Toque de novo para remover todas as plantas por perto"
 "[press_for_the_next_shape]": "%s (toque para a próxima figura)"
 "[press_for_the_next_form]": "%s (toque para a próxima forma)"
-"[double_tap_a_slopes_blueprint_to]": "Toque duas vezes na planta de uma rampa ou escada isolada para girá-la (%s)"
+"[tap_a_slopes_blueprint_to]": "Toque na planta de uma rampa ou escada isolada para girá-la (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Rampas e degraus desenham-se com linha, plano ou quadrado"
 "[height_floor_walls_cube_with]": "Altura: piso %s, paredes %s, cubo %s (com piso e teto)"
 "[replacing_the_material_press_to]": "Substituindo o material: um traço marca os blocos construídos a refazer com o bloco da mão (pressione para desenhar)"

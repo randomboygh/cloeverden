@@ -112,8 +112,8 @@ func _grow_grid(grid: GridContainer, n: int, cells: Array, tap: Callable) -> voi
 		# Picked as the finger lifts: a finger dragged over the bag scrolls it instead.
 		s.on_release = true
 		s.pressed.connect(func() -> void: tap.call(i))
-		# Tapped twice: the thing's card in «Книга знаний» (decision 200; see tap_slot). Not held:
-		# a finger held takes the stack up while sorting by hand (SlotDrag).
+		# Held, the stack is taken up (SlotDrag), and let go where it was its menu opens (_open_menu): no hint of its own.
+		s.set_meta(ButtonTips.OWN_HOLD, true)
 		grid.add_child(s)
 		cells.append(s)
 
@@ -281,8 +281,6 @@ func _put_chosen(e: Dictionary) -> void:
 			if land >= 0:
 				taken_from = chest
 				_at = land
-				# A tap on it there is no second one of the tap that chose it in the bag.
-				_picked_ms = -100000
 		refresh())
 
 
@@ -293,7 +291,6 @@ func _put_in_pot() -> void:
 		let_go()
 		taken_from = pot.bag
 		_at = at
-		_picked_ms = -100000
 	refresh()
 
 

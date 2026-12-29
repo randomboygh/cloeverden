@@ -131,9 +131,7 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			var v: Dictionary = game.boats.vessels[id]
 			var at: Vector3 = v.at
 			if (at.distance_to(player_pos) <= most if most > 0.0 else WorldActions.in_step(v, game.player.position)) and not _full(v):
-				var hull := Vessels.hull_of(v.item)
-				var along := Vector3(sin(v.turn), 0.0, cos(v.turn)) * maxf(0.0, hull.y - hull.x) * CELL
-				var d := vp_pos.distance_to(Geometry2D.get_closest_point_to_segment(vp_pos, view.image_of(at - along), view.image_of(at + along)))
+				var d := off_vessel(v, screen_pos)
 				if d < prop_d:
 					prop_d = d
 					best_d = d
@@ -173,6 +171,15 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 					best_d = d
 					best = {"web": web[0], "at": at}
 	return best
+
+
+## How far screen point `screen_pos` is from the line from the stern to the bow of vessel `v`, in pixels of the world image.
+func off_vessel(v: Dictionary, screen_pos: Vector2) -> float:
+	var view = game.view
+	var p: Vector2 = (screen_pos - view.container.global_position) / view.view_scale
+	var hull := Vessels.hull_of(v.item)
+	var along := Vector3(sin(v.turn), 0.0, cos(v.turn)) * maxf(0.0, hull.y - hull.x) * CELL
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, view.image_of(v.at - along), view.image_of(v.at + along)))
 
 
 ## Whether every seat of vessel `v` (Boats.vessels) is taken by other players.
@@ -232,7 +239,7 @@ func describe(target: Dictionary) -> String:
 		var e: Dictionary = target.prop
 		var title := Lang.t(Items.title(e.item))
 		if Placed.movable(e):
-			return Lang.f("[lmb_take_drag_double_turn]", [title])
+			return Lang.f("[lmb_turn_drag_hold_menu]", [title])
 		if Items.is_interior(e.item):
 			return Lang.f("[lmb_take]", [title])
 	var act := act_of(target)
@@ -420,7 +427,7 @@ func item_of(target: Dictionary) -> String:
 	return str(game.world.drops[target.drop[0]][target.drop[1]][0]) if target.has("drop") else ""
 
 
-## `target` (target_at) of item `id` as it is a while later (its card, ThingCard): where a boat floats by now, where in its chunk's
+## `target` (target_at) of item `id` as it is a while later (its card, ThingMenu): where a boat floats by now, where in its chunk's
 ## list a thing lies; {} once it is gone.
 func still(target: Dictionary, id: String) -> Dictionary:
 	if target.has("prop"):

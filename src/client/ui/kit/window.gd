@@ -93,9 +93,8 @@ func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	add_child(panel)
 	box = Kit.column(gap)
 	box.custom_minimum_size.x = width
-	# A text put straight into the column keeps the rows' room from its sides
-	# (Kit.text_room), as every list's rows do.
-	box.child_order_changed.connect(_pad_texts)
+	# The words of the column keep the rows' room from its sides, as every list's rows do.
+	Kit.words_edge(box)
 	panel.add_child(box)
 	panel.minimum_size_changed.connect(_ask_refit)
 	if heading != "":
@@ -146,12 +145,6 @@ func _fit_title() -> void:
 ## Shows the arrow «Назад» in the head's left corner (`on`): there is a screen of the window's own to go back to.
 func show_arrow(on: bool) -> void:
 	arrow.visible = on
-
-
-func _pad_texts() -> void:
-	for node in box.get_children():
-		if node is Label:
-			Kit.text_room(node)
 
 
 ## Lays the window out now and again whenever the screen changes size.

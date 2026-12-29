@@ -6,11 +6,12 @@ extends Node
 ## or pressed anywhere else, it closes, and so does a tap on the cell (its owner asks `is_open`), the cell going out of
 ## sight and the screen turned. It goes with its cell when that moves (a tab springing back). `game` is the Main node.
 
+const Press := preload("res://src/client/common/press.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 
 ## How long a cell is held to open the list, ms (user 2026-12-20: as the quick needs).
-const HOLD_MS := 350
+const HOLD_MS := Press.HOLD_MS
 ## The room kept between the list and the screen's edges, UI px.
 const EDGE := 4
 
@@ -49,6 +50,7 @@ func _held(slot: Control, key: Variant) -> void:
 	open_by(slot, key)
 	if list == null:
 		return
+	Press.done(self, game)
 	list.follow(_finger, slot)
 	# The tab the cell stands in scrolls no more with this finger: it slides over the list now.
 	var over := slot.get_parent()

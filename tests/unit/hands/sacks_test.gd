@@ -6,15 +6,16 @@ extends "res://tests/unit/test_case.gd"
 ## of the owner follow the sack.
 ## Then the way back to one's own (item 5): what is said of a sack (SackWay: metres and kilometres, lower or higher, how
 ## long it lies), which sacks have a mark and which the player put away (Markers.put_sack_off, kept in the save), where a
-## mark stands at the screen's edge and which way its tip looks (SackMarks), the light and the sparks of the first
+## mark stands at the screen's edge and which way its tip looks (WayMarks), the light and the sparks of the first
 ## minutes after a death (WayBack, Effects.lead). In the game itself: save_test, _sack_way.
 
 const Sacks := preload("res://src/shared/game/placed/sacks.gd")
 const Runner := preload("res://src/server/runner.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const PointWay := preload("res://src/client/ui/map/point_way.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
-const SackMarks := preload("res://src/client/ui/map/sack_marks.gd")
+const WayMarks := preload("res://src/client/ui/map/way_marks.gd")
 const WayBack := preload("res://src/client/view/marks/way_back.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Effects := preload("res://src/client/view/effects/effects.gd")
@@ -46,6 +47,7 @@ func run() -> void:
 	_test_way_words()
 	_test_way_marked()
 	_test_way_put_off()
+	_test_pins()
 	_test_way_edge()
 	_test_way_parts()
 	_test_way_tip()
@@ -496,6 +498,9 @@ class Game extends RefCounted:
 	var effects := Sparks.new()
 	var controls := {"tap_walk": Walk.new()}
 
+	func call_point(cell: Vector2i) -> Vector3:
+		return Vector3(cell.x + 0.5, 10.0, cell.y + 0.5) * Vector3(WorldData.CELL, 1.0, WorldData.CELL)
+
 
 class Owner extends RefCounted:
 	var sacks: Array[Vector3] = []
@@ -600,19 +605,53 @@ func _test_way_put_off() -> void:
 	_check(read.hidden.keys() == ["tomb 4 5"], "one brought back leaves nothing either")
 
 
+## The points of the map kept on the screen (PointWay, Markers.pinned): markers and places, so many at the most, kept in
+## the save, gone with their marker or place.
+func _test_pins() -> void:
+	var m := Markers.new()
+	for i in Markers.PINNED_MOST:
+		m.add(Vector2i(100 + i * 50, 7), 0, "home", "Дом %d" % i)
+	m.add(Vector2i(20, 60), 4)
+	var cave := ["grotto", 40, 50]
+	_check(m.pinned().is_empty() and m.pin(5, true) and m.pin_place(cave, true) and m.is_pinned_place(cave), "a marker and a place are kept")
+	for i in Markers.PINNED_MOST - 2:
+		m.pin(i, true)
+	_check(m.pins_full() and not m.pin(4, true) and not m.list[4].pinned and not m.pin_place(["grotto", 1, 2], true), "no more than so many")
+	var read := Markers.new()
+	read.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
+	_check(read.pinned().map(func(p: Array) -> String: return p[0]) == m.pinned().map(func(p: Array) -> String: return p[0])
+		and read.is_pinned_place(cave), "they are kept in the save: %s" % [read.pinned()])
+	read.from_dict({"list": [[1, 2, 0, "home", "", true]], "pins": [1, ["grotto"], ["grotto", "a", 2], [3, 4, 5]]})
+	_check(read.pinned().is_empty() and read.list.size() == 1, "an old save has none, a broken one harms nothing")
+	var g := _game()
+	g.markers = m
+	var way := PointWay.new(g)
+	_check(way.marked().size() == Markers.PINNED_MOST, "each has a mark")
+	var i := way.of_key("marker 20 60")
+	_check(way.cell(i) == Vector2i(20, 60) and way.title(i) == Lang.t("[marker]") and way.tint(i) == Markers.COLORS[4][1], "a marker with no name nor picture")
+	_check(way.title(0) == "Дом 0" and way.face(0).get_size() == Vector2(7, 7), "one with both")
+	g.player.position = way.at(i) + Vector3(PointWay.FOUND - 0.5, 30.0, 0.0)
+	_check(way.found(i) and not way.found(0), "by the point, however high its ground, it is found")
+	way.put_off(i)
+	_check(way.of_key("marker 20 60") == -1 and not m.list[5].pinned, "put away, it is kept no more")
+	m.hide_place(cave)
+	m.remove(0)
+	_check(way.marked().size() == Markers.PINNED_MOST - 3, "a marker taken off the map and a place hidden have no mark")
+
+
 ## Where the way out of the screen ends for a mark LO..HI round its middle.
 func _out(dir: Vector2, parts: Array[Rect2] = [], from := SCREEN * 0.5) -> Vector2:
 	dir = dir.normalized()
-	return from + dir * SackMarks.free_way(from, dir, LO, HI, SCREEN, parts)
+	return from + dir * WayMarks.free_way(from, dir, LO, HI, SCREEN, parts)
 
 
 func _test_way_edge() -> void:
-	var whole := Rect2(Vector2.ZERO, SCREEN).grow(-SackMarks.INSET + 0.01)
+	var whole := Rect2(Vector2.ZERO, SCREEN).grow(-WayMarks.INSET + 0.01)
 	for i in 32:
 		var p := _out(Vector2.from_angle(TAU * i / 32.0))
 		var box := Rect2(p + LO, HI - LO)
 		_check(whole.encloses(box) and not whole.grow(-0.1).encloses(box), "a mark stands at the edge, whole on the screen: %s" % box)
-	_check(_out(Vector2.RIGHT).is_equal_approx(Vector2(SCREEN.x - SackMarks.INSET - HI.x, 400.0)), "straight to the right")
+	_check(_out(Vector2.RIGHT).is_equal_approx(Vector2(SCREEN.x - WayMarks.INSET - HI.x, 400.0)), "straight to the right")
 	_check(_out(Vector2.RIGHT, [], Vector2(395, 400)).is_equal_approx(Vector2(395, 400)), "from the edge itself it goes nowhere")
 
 
@@ -623,7 +662,7 @@ func _test_way_parts() -> void:
 	_check(map[0].grow(-1.0).intersects(Rect2(free + LO, HI - LO)) or free.y < kept.y, "the way there runs over the map: %s" % free)
 	for i in 64:
 		var p := _out(Vector2.from_angle(TAU * i / 64.0), map)
-		_check(not map[0].grow(SackMarks.KEEP - 0.1).intersects(Rect2(p + LO, HI - LO)), "a mark keeps off a part of the HUD: %s" % p)
+		_check(not map[0].grow(WayMarks.KEEP - 0.1).intersects(Rect2(p + LO, HI - LO)), "a mark keeps off a part of the HUD: %s" % p)
 	_check(_out(Vector2.DOWN, map) == _out(Vector2.DOWN), "a part out of the way changes nothing")
 	var under: Array[Rect2] = [Rect2(100, 300, 200, 200)]
 	_check(_out(Vector2.DOWN, under) == _out(Vector2.DOWN), "a part over the player themselves holds nothing")
@@ -632,11 +671,11 @@ func _test_way_parts() -> void:
 func _test_way_tip() -> void:
 	for t: Array in [[Vector2.UP, 0], [Vector2.RIGHT, 16], [Vector2.DOWN, 32], [Vector2.LEFT, 48], [Vector2(1, -1), 8],
 			[Vector2(-0.001, -1), 0]]:
-		_check(SackMarks.turn_of(t[0]) == t[1], "the tip along %s is turn %d" % [t[0], SackMarks.turn_of(t[0])])
-	_check(SackMarks.direction(Vector3(0, 50, 0)) == Vector2.DOWN, "a sack right under the feet is shown below")
-	_check(SackMarks.direction(Vector3(9, -40, 3)) == SackMarks.direction(Vector3(9, 0, 3)), "how deep it lies does not turn the mark")
-	var sheet: Texture2D = SackMarks.PICTURE
-	_check(sheet.get_size() == Vector2(SackMarks.ROW, SackMarks.TURNS / SackMarks.ROW) * SackMarks.SIDE, "the picture holds every turn")
+		_check(WayMarks.turn_of(t[0]) == t[1], "the tip along %s is turn %d" % [t[0], WayMarks.turn_of(t[0])])
+	_check(WayMarks.direction(Vector3(0, 50, 0)) == Vector2.DOWN, "a sack right under the feet is shown below")
+	_check(WayMarks.direction(Vector3(9, -40, 3)) == WayMarks.direction(Vector3(9, 0, 3)), "how deep it lies does not turn the mark")
+	for way in [SackWay.new(null), PointWay.new(null)]:
+		_check(way.sheet.get_size() == Vector2(WayMarks.ROW, WayMarks.TURNS / WayMarks.ROW) * way.side, "the picture holds every turn")
 
 
 func _test_way_light() -> void:

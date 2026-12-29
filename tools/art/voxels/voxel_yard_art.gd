@@ -81,6 +81,10 @@ static func drop(model: String):
 			return chick()
 		"live_pup":
 			return pup()
+		"live_kitten":
+			return kitten()
+		"caught_mouse":
+			return mouse()
 		"live_pigling":
 			return pigling()
 		"pig_carcass":
@@ -321,6 +325,39 @@ static func pup() -> VoxelModel:
 	m.set_voxel(Vector3i(-1, 4, 1), pale)
 	m.set_voxel(Vector3i(-2, 4, 1), HOLE)
 	m.set_voxel(Vector3i(0, 4, 1), HOLE)
+	return m
+
+
+## A kitten sitting: a round head as big as its body, its ears up, its tail round its paws.
+static func kitten() -> VoxelModel:
+	var m := VoxelModel.new()
+	var coat := Color(0.6, 0.58, 0.55)
+	var dark := Color(0.38, 0.37, 0.36)
+	var pale := Color(0.94, 0.92, 0.87)
+	_box(m, Vector3i(-2, 0, -2), Vector3i(1, 3, 1), coat)
+	m.set_voxel(Vector3i(-1, 2, -2), dark)
+	_box(m, Vector3i(-1, 0, 0), Vector3i(0, 2, 1), pale)
+	m.set_voxel(Vector3i(1, 0, -1), dark)
+	m.set_voxel(Vector3i(1, 0, 0), coat)
+	_box(m, Vector3i(-2, 3, -1), Vector3i(1, 5, 1), coat)
+	m.set_voxel(Vector3i(-2, 5, 0), dark)
+	m.set_voxel(Vector3i(0, 5, 0), dark)
+	m.set_voxel(Vector3i(-1, 3, 0), pale)
+	m.set_voxel(Vector3i(-2, 4, 0), Color(0.62, 0.7, 0.24))
+	m.set_voxel(Vector3i(0, 4, 0), Color(0.62, 0.7, 0.24))
+	return m
+
+
+## A mouse a cat caught, on its side.
+static func mouse() -> VoxelModel:
+	var m := VoxelModel.new()
+	var fur := Color(0.56, 0.52, 0.47)
+	_box(m, Vector3i(-1, 0, 0), Vector3i(2, 1, 2), fur)
+	_box(m, Vector3i(-1, 1, 0), Vector3i(1, 2, 2), fur * 1.08)
+	m.set_voxel(Vector3i(2, 0, 0), fur * 1.05)
+	m.set_voxel(Vector3i(1, 1, 0), Color(0.79, 0.6, 0.56))
+	for x in range(-4, -1):
+		m.set_voxel(Vector3i(x, 0, 1 if x > -4 else 0), Color(0.72, 0.54, 0.5))
 	return m
 
 

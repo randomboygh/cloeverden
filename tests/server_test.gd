@@ -830,6 +830,14 @@ func _run_dark(aside: Vector3) -> void:
 		"by day he stands where he stood")
 
 
+## Row `id` of menu `menu` (HoldMenu) picked.
+func _pick(menu, id: String) -> void:
+	var found: Array = menu.list.rows.filter(func(r: Array) -> bool: return r[1] == id) if menu.is_open() else []
+	_check(found.size() == 1, "the menu has the row %s" % id)
+	if not found.is_empty():
+		found[0][0].pressed.emit()
+
+
 ## A player hidden by this one (Hidden, decision 243): the card of a tap on them does it, their name goes pale with a sign before it,
 ## and what they say, show and ask no longer reaches the screen; the tab «Команда» shows them again, with the ask the
 ## server still holds. Боря stands near, seen and heard.
@@ -845,11 +853,8 @@ func _run_hidden() -> void:
 	var said = borya.socket.net.request(Protocol.CHAT, ["раз слово"])
 	_check(await _until(func() -> bool: return said.done and heard.call("раз слово") == 1 and him.line.visible), "a player near is heard, in the chat and over his head")
 	hud.show_person(2, "Боря", Vector2(300, 300))
-	var hide: Button = button.call(hud.person, "[hide_player]")
-	_check(hide != null and not main.hidden.has(2), "the card of a player has «Скрыть»")
-	if hide == null:
-		return
-	hide.pressed.emit()
+	_check(not main.hidden.has(2), "he is not hidden yet")
+	_pick(hud.person, "hide")
 	# The name's colour, however much of it shows now.
 	var ink := func() -> Color: return Color(him.label.modulate, 1.0)
 	_check(await _until(func() -> bool: return him.hush.visible) and main.hidden.has(2) and him.label.visible
@@ -864,7 +869,7 @@ func _run_hidden() -> void:
 	_check(heard.call("два слова") == 0 and him.figure.gesture == "" and hud.asks.waiting().is_empty() and not hud.asks.missed(),
 		"and none of it is shown: %s, %s" % [him.figure.gesture, hud.asks.waiting()])
 	hud.show_person(2, "Боря", Vector2(300, 300))
-	_check(button.call(hud.person, "[show_player_again]") != null, "his card shows him again")
+	_check(hud.person.rows().any(func(o: Dictionary) -> bool: return o.id == "hide" and o.text == "[show_player_again]"), "his menu shows him again")
 	hud.person.close()
 	hud.bag.show_tab("team")
 	hud.toggle_bag()
@@ -908,11 +913,7 @@ func _run_carry() -> void:
 	main.carry.ride(Vector2.RIGHT, false)
 	_check(await _until(func() -> bool: return main.character.carried_by == 0 and main.player.mount == null), "a step gets off")
 	hud.show_person(2, "Боря", Vector2(300, 300))
-	var found: Array = hud.person.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[take_on_the_back]")
-	_check(found.size() == 1, "the card of a player has «Взять на спину»")
-	if found.is_empty():
-		return
-	found[0].pressed.emit()
+	_pick(hud.person, "carry")
 	_check(await _until(func() -> bool: return borya.of(Protocol.CARRY).any(func(e: Array) -> bool: return e[1][0].size() == 1)), "he is asked")
 	borya.socket.net.request(Protocol.CARRY_ANSWER, [me, true])
 	_check(await _until(func() -> bool: return main.character.carries == 2 and him.figure.mount == main.player), "and is on the player's back")
@@ -927,11 +928,7 @@ func _run_follow(aside: Vector3) -> void:
 	var hud = main.hud
 	var walk = main.controls.tap_walk
 	hud.show_person(2, "Боря", Vector2(300, 300))
-	var found: Array = hud.person.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[follow_player]")
-	_check(found.size() == 1, "the card of a player has «Идти следом»")
-	if found.is_empty():
-		return
-	found[0].pressed.emit()
+	_pick(hud.person, "follow")
 	await _frames(2)
 	_check(walk.following() and hud.walk_panel.visible and hud.walk_panel._title.text == Lang.f("[following_s]", ["Боря"]),
 		"it is begun, and the panel says after whom: %s" % hud.walk_panel._title.text)
@@ -1386,7 +1383,6 @@ func _run_bag_order() -> void:
 	var same := func() -> bool: return own.slots == inv.slots and bag._sorts == 0
 	_check(await _until(func() -> bool: return same.call() and inv.slots[row] == [stone, 9]), "the server sorts the bag as the game asks: %s" % [inv.slots])
 	bag.tap_slot(row)
-	bag._picked_ms = -100000
 	# A tool comes, and as soon as the game has it in its place, another, told before the server hears of the sort.
 	inv.slots[last] = [axe, 1]
 	inv.changed.emit()

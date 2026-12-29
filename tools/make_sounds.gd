@@ -153,6 +153,10 @@ const SOUNDS := {
 	"sparrow": ["animals/sparrow", 3, false],
 	"fox": ["animals/fox", 3, false],
 	"dog_bark": ["animals/dog", 4, false],
+	"house_cat_meow": ["animals/house_cat", 4, false],
+	"kitten_mew": ["animals/house_cat", 3, false],
+	"cat_purr": ["animals/house_cat", 2, false],
+	"mouse_squeak": ["animals/house_cat", 3, false],
 	"pup_yap": ["animals/dog", 3, false],
 	"pig": ["animals/pig", 4, false],
 	"pigling": ["animals/pig", 3, false],
@@ -1514,6 +1518,43 @@ func _dog_bark(v: int) -> PackedFloat32Array:
 		says.append([[0, 2, 3, 1][(i + v) % 4], [0.88, 0.92, 0.85, 0.9][(i + v) % 4], 1.0, rng.randf_range(0.85, 1.0), 0.16])
 	says[-1][1] *= 0.95
 	return Synth.normalize(_open_air(_row("bark", says), 0.05), 0.6)
+
+
+## A house cat's meow: the wild one's, higher, shorter and softer, once twice in a row.
+func _house_cat_meow(v: int) -> PackedFloat32Array:
+	var says := [[[3, 1.18, 0.8, 1.0, 0.0]], [[2, 1.22, 0.62, 1.0, 0.0]], [[0, 1.25, 0.5, 0.8, 0.12], [4, 1.15, 0.8, 1.0, 0.0]], [[4, 1.2, 0.9, 1.0, 0.0]]]
+	return Synth.normalize(Synth.lowpass(_row("cat", says[v % 4]), 5200.0), 0.42)
+
+
+## A kitten's: thin and quick.
+func _kitten_mew(v: int) -> PackedFloat32Array:
+	var says := [[[0, 1.75, 0.5, 1.0, 0.0]], [[2, 1.85, 0.4, 0.8, 0.1], [3, 1.8, 0.5, 1.0, 0.0]], [[4, 1.7, 0.55, 1.0, 0.0]]]
+	return Synth.normalize(_row("cat", says[v % 3]), 0.34)
+
+
+## A cat's purr: some 25 soft beats a second, out and in by turns, the breath in a little higher and quieter.
+func _cat_purr(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(3.4)
+	var at := 0.05
+	var out := v % 2 == 0
+	while at < 3.1:
+		var part := fposmod(at, 1.3) / 1.3
+		var inward := part > 0.55
+		var swell := sin(PI * (clampf((part - 0.58) / 0.42, 0.0, 1.0) if inward else part / 0.55))
+		var hz := (152.0 if inward else 124.0) * (1.06 if out else 1.0)
+		var beat := Synth.env(Synth.tone(0.06, hz, [[1.0, 1.0, 0.0], [2.0, 0.6, 0.4], [3.0, 0.45, 1.1], [5.0, 0.25, 0.3]]), 0.004, 0.012)
+		var rasp := Synth.env(Synth.bandpass(Synth.white(0.05, rng), 620.0 if inward else 440.0, 0.8), 0.003, 0.009)
+		b = _add(b, Synth.mix(beat, rasp, 0.8), swell * (0.65 if inward else 1.0) * rng.randf_range(0.85, 1.0), at)
+		at += 1.0 / (27.0 if inward else 24.0) * rng.randf_range(0.96, 1.04)
+	return Synth.fade(Synth.normalize(b, 0.4), 0.15, 0.4)
+
+
+## A mouse's squeaks, two to four, very high and thin.
+func _mouse_squeak(v: int) -> PackedFloat32Array:
+	var says := []
+	for i in 2 + v % 3:
+		says.append([i % 2, rng.randf_range(4.0, 4.6), 0.14, rng.randf_range(0.6, 1.0), rng.randf_range(0.04, 0.09)])
+	return Synth.normalize(Synth.highpass(_row("squeal", says), 1800.0), 0.25)
 
 
 ## A pup's yaps, thin and quick.

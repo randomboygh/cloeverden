@@ -7,10 +7,12 @@ extends RefCounted
 ## hands dig on, as a held tap does in the view from above). The joystick and the buttons
 ## take their own fingers before this sees them. `game` is the Main node.
 
+const Press := preload("res://src/client/common/press.gd")
+
 ## How far a finger moves before it turns the view, a share of the screen's short side.
 const SLOP := 0.02
 ## How long a finger held still waits before it works as a held tap, in seconds.
-const HOLD := 0.35
+const HOLD := Press.HOLD_MS / 1000.0
 ## How far a swipe turns the view: radians for a swipe across the screen's short side.
 const SPEED := 2.4
 const NONE := -1
@@ -75,6 +77,9 @@ func update() -> void:
 	if Time.get_ticks_msec() - _at >= HOLD * 1000.0:
 		_tapped = true
 		_tap(_from)
+		# What has a menu has been held long enough already.
+		var press = game.controls.press
+		press.held_since(_at)
 
 
 func _press(finger: int, pos: Vector2) -> void:
