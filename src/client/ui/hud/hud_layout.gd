@@ -845,6 +845,8 @@ func _fit_state() -> void:
 	state.visible = not dueling and vitals.visible
 	vitals.fit(size.x - MARGIN - top_row.first_width() - 6 - _left.position.x)
 	_left.reset_size()
+	if bag != null:
+		bag.keep_state(_left.position.y + vitals.get_combined_minimum_size().y)
 
 
 ## The room of the toasts beside the column on the right, before the asks take of it (place_asks).

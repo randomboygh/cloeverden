@@ -25,6 +25,11 @@ const SLOT_SMALL := 36
 ## show, _label_tabs).
 const TAB_NAMES := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
 	["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
+## Where the window of a wide screen would lie over the character's state (VitalsPanel) in the top left corner, it
+## stands this far under it (the user's pick, 2026-12-29); how far right the state reaches with its four needs and
+## what acts on the body, in the screen's UI pixels. Its width of the moment would move the window as effects come and go.
+const STATE_GAP := 2
+const STATE_END := 258
 ## The key of the bag's own strip among the folded ones (_folded).
 const OWN := "bag"
 
@@ -216,6 +221,42 @@ func _tap_person_now(k: String) -> void:
 var bar_top := -1.0
 
 
+## The foot of the character's state, in UI pixels from the screen's top (the HUD tells it, `keep_state`), and the least
+## top the window stands at under it, or the least left beside it, 0 where the two do not meet (`_clear_state`).
+var _state_foot := 0.0
+var _top := 0.0
+var _beside := 0.0
+
+
+## The state's foot is at `foot` now: the window is fitted again when that moved.
+func keep_state(foot: float) -> void:
+	if foot == _state_foot:
+		return
+	_state_foot = foot
+	if get_parent_area_size() != Vector2.ZERO:
+		fit()
+
+
+## Lays the window out under the state on a wide screen `screen` (of its own pixels) where it would cover it. A window
+## in one part (a phone of 16:9), which the lower room would leave a row of slots, stands beside it as tall as it was.
+func _clear_state(screen: Vector2) -> void:
+	if _state_foot <= 0.0 or screen.x <= screen.y:
+		return
+	var at := place(screen * drawn, panel.size * drawn)
+	if at.x >= STATE_END or at.y >= _state_foot + STATE_GAP:
+		return
+	if _body.vertical and STATE_END + (panel.size.x + EDGE) * drawn <= screen.x * drawn:
+		_beside = STATE_END
+		return
+	_top = _state_foot + STATE_GAP
+	layout(screen)
+
+
+## The least top of the window, in its own pixels.
+func _least_top() -> float:
+	return maxf(EDGE, ceilf(_top / drawn))
+
+
 ## Fitted hidden too, and under a window opened over it: it keeps its place among them (`open` brings it to the front).
 func fit() -> void:
 	_lay()
@@ -270,7 +311,10 @@ func shape(screen: Vector2) -> void:
 	# the cells if the window still does not fit.
 	craft.list_height = clampi(int(minf(screen.y - _bar_room(screen), Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
 	craft.refresh()
+	_top = 0.0
+	_beside = 0.0
 	layout(screen)
+	_clear_state(screen)
 
 
 ## The tabs' names, and pictures when more than three show («Земля», «Команда»): then the
@@ -343,11 +387,12 @@ func _place() -> void:
 	stand()
 
 
-## In the middle of the room above the hotbar, or at the foot of it (`low`).
+## In the middle of the room above the hotbar (and under the state, `_top`), or at the foot of it (`low`).
 func place(screen: Vector2, _s: Vector2) -> Vector2:
 	screen /= drawn
 	var tall := _room_tall(screen)
-	var at := ((Vector2(screen.x, tall) - panel.size) * 0.5).floor().max(Vector2(EDGE, EDGE))
+	var top := _least_top()
+	var at := ((Vector2(screen.x, tall) - panel.size) * 0.5).floor().max(Vector2(maxf(EDGE, ceilf(_beside / drawn)), top))
 	if _at_bottom(screen):
 		at.y = maxf(EDGE, tall - panel.size.y - EDGE)
 	return (at * drawn).floor()
@@ -368,7 +413,7 @@ func whole_tall(high: float) -> float:
 func layout(screen: Vector2) -> void:
 	# The most the window stands: the room above the hotbar, no more than every other
 	# window (Kit.window_tall), at the bottom no more than LOW_SHARE of the screen.
-	var high := minf(_room_tall(screen) - 2 * EDGE, Kit.window_tall(screen))
+	var high := minf(_room_tall(screen) - EDGE - _least_top(), Kit.window_tall(screen))
 	if _at_bottom(screen):
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
