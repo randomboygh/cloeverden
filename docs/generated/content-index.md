@@ -74,7 +74,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:tulip_bulb_pink` | Pink tulip bulb | Planting | Pulled up with a wild tulip of the steppe in bloom. Plant it on a bed or right on the grass: each tulip gives new bulbs. | `biomes/steppe` | 0. Survival without tools | 1 / 2 | ok |
 | `biomes:poppy_seeds` | Poppy seeds | Materials | Shaken out of the dry heads of the steppe's poppies. They go into baking. | `biomes/steppe` | 0. Survival without tools | 0 / 2 | ok |
 | `materials:brick` | Brick | Blocks |  | `materials/brick` | 3. Pottery and early metalworking | 1 / 7 | ok |
-| `materials:charcoal` | Charcoal | Materials |  | `materials/charcoal` | 3. Pottery and early metalworking | 0 / 23 | ok |
+| `materials:charcoal` | Charcoal | Materials | Burns hot, for the forge and the bloomery. Draws on stone, brick and boards. | `materials/charcoal` | 3. Pottery and early metalworking | 0 / 23 | ok |
 | `materials:cloth` | Cloth | Materials | Fabric from the loom. Goes into bandages and torches, later into clothes. | `materials/cloth` | 2. Wood, bone and leather | 1 / 51 | ok |
 | `materials:copper_ore` | Copper ore | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 1 / 4 | ok |
 | `materials:copper_bar` | Copper ingot | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 0 / 35 | ok |
@@ -188,8 +188,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 10 | ok |
 | `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 7 | ok |
 | `materials:feather` | Feather | Materials | A bird's feather: found in the grass, and hens of your yard drop them. Goes into arrows, pillows and a hair ornament. | `materials/finds` | 0. Survival without tools | 0 / 12 | ok |
-| `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 3 | ok |
-| `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
+| `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye; draws on stone, brick and boards. | `materials/finds` | 1. Primitive tools | 3 / 3 | ok |
+| `materials:ochre` | Ochre | Materials | Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye; draws on stone, brick and boards. | `materials/finds` | 0. Survival without tools | 3 / 3 | ok |
 | `materials:murex` | Murex snail | Materials | A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye. | `materials/finds` | 0. Survival without tools | 1 / 3 | ok |
 | `resources:stone` | Stone | Blocks |  | `resources/stone` | 0. Survival without tools | 1 / 22 | ok |
 | `resources:flint` | Flint | Materials |  | `resources/stone` | 0. Survival without tools | 0 / 32 | ok |

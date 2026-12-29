@@ -84,7 +84,7 @@ func free_now() -> bool:
 		return false
 	if game.world_seed == WorldStore.BENCH_SEED or game.benchmark != null and game.benchmark.running:
 		return false
-	if game.character.is_dead() or game.character.asleep() or hud.photo_on() or hud.dueling:
+	if game.character.is_dead() or game.character.asleep() or hud.photo_on() or hud.sketch_on() or hud.dueling:
 		return false
 	return not hud.window_open()
 

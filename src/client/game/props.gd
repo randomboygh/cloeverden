@@ -57,6 +57,7 @@ const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const IvyView := preload("res://src/client/game/ivy_view.gd")
+const DrawingsView := preload("res://src/client/game/drawings_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const RopeModel := preload("res://src/client/view/models/rope_model.gd")
@@ -244,6 +245,8 @@ var balls
 var baskets
 ## The ivies on the walls (IvyView).
 var ivies
+## The drawings in chalk on the walls and floors (DrawingsView).
+var drawings
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
 var bed_marks
 ## What cooks at the fires set down, drawn at them (Cooking).
@@ -265,6 +268,7 @@ func _init(g) -> void:
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
 	baskets = HangingFlowers.new(g, self)
+	drawings = DrawingsView.new(g, self)
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
@@ -1271,6 +1275,7 @@ func update() -> void:
 	ropes.update()
 	ivies.update()
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
+	drawings.update()
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1283,6 +1288,11 @@ func update() -> void:
 		if _nodes.has(cell):
 			var item := Items.get_item(e.item)
 			_nodes[cell].material_override = _sprite_look(item, _sprite_texture(item), sprite_view(e.get("turn", 0)), Placed.melt_stage(e))
+
+
+## Leaves out the drawings on `faces`, which the desk shows itself; an empty list shows all again.
+func hide_drawings(faces: Array) -> void:
+	drawings.hide(faces)
 
 
 ## Puts the arrow of weather vane `e` on its pole `node` (its model's `_arrow` form).
@@ -2614,6 +2624,7 @@ func refit_boxes() -> void:
 				fit(node)
 	floor_shade.refit()
 	ivies.refit()
+	drawings.refit()
 
 
 ## The model a thing lying on the ground is drawn with as `look` (heap_look): its item's own, or that of a heap of it, a

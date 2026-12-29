@@ -67,7 +67,8 @@ extends RefCounted
 ## 46: a pot of anything cooked over a fire (POT_COOK).
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
-const VERSION := 48
+## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED).
+const VERSION := 49
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -272,6 +273,9 @@ const PIN_TAP := "pin_tap"
 ## Cuts ivy off a cell of its wall with the blade in the hand: [the ivy's cell, the cells along the wall and up from its root]
 ## (Ivy.cut).
 const IVY_CUT := "ivy_cut"
+## Draws with chalk, charcoal or ochre on a wall or a floor, or rubs out: [the way its faces look (Drawings.WAYS), their
+## cells, the points of each as they shall be, Drawings.BYTES a face]; true when drawn (Drawings.draw).
+const SKETCH := "sketch"
 ## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
 ## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
 const MIRROR_LOOKS := "mirror_looks"
@@ -835,6 +839,8 @@ const FIGHT := "fight"
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length
 ## before); sent again when what the chunk shows changed (a bush picked, grass mown).
 const CHUNK := "chunk"
+## What is drawn on the walls and floors of a chunk, with the chunk and as it changes: [key, bytes] (Drawings.pack).
+const SKETCHED := "sketched"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"

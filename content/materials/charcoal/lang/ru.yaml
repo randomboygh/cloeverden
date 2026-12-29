@@ -6,3 +6,4 @@
 
 # content/materials/charcoal/data/items.yaml
 "[materials.items.charcoal]": "Уголь"
+"[materials.items.charcoal.about]": "Горит жарко, для горна и сыродутной печи. Им рисуют на камне, кирпиче и досках."
