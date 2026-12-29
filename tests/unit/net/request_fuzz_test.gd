@@ -1193,7 +1193,8 @@ static func _naming(v: Variant, p) -> Variant:
 # --- What must not change -----------------------------------------------------------
 
 ## All that is the neighbour's, name -> what it is like (the name's part before " at " says what it is): their land as it
-## is saved (blocks, plants, beds), the things (but not what is in a box open to all), ghosts and boats on it, the claim and
+## is saved (blocks, plants, beds), the things (but not what is in a box open to all, nor a
+## game played on a board), ghosts and boats on it, the claim and
 ## its rights, and the neighbour and their mate themselves.
 func _theirs() -> Dictionary:
 	var out := {}
@@ -1211,6 +1212,8 @@ func _theirs() -> Dictionary:
 			var thing := Placed.record(e)
 			if Items.get_item(e.item).get("open_to_all", false):
 				thing.erase("items")
+			# Anyone may sit down to a game on anyone's board (BoardGames; the rules of it: board_games_test).
+			thing.erase("parties")
 			out["thing: %s at %s" % [e.item, e.cell]] = thing
 	for c: Vector3i in s.plans.cells:
 		if _there(c):
