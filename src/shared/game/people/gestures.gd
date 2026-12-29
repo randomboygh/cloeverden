@@ -24,6 +24,15 @@ const LIST: Array[Dictionary] = [
 	{"name": "sit", "title": "[sit]", "anim": "sit", "time": 0.0, "icon": false},
 	{"name": "whistle", "title": "[whistle]", "anim": "whistle", "time": 2.0, "moves": true, "sound": "whistle", "calls": true},
 ]
+## The dances (queue 2аг item 7): danced where one stands until one moves, in time with the melody played near (each client
+## times them by the melody's start on the server's clock, Instruments.dance_beat, so everyone sees the same step). Asked
+## for by name as the wheel's gestures are, but not in LIST.
+const DANCES: Array[Dictionary] = [
+	{"name": "dance_step", "title": "[dance_step]", "anim": "dance_step", "time": 0.0, "icon": false, "dance": true},
+	{"name": "dance_squat", "title": "[dance_squat]", "anim": "dance_squat", "time": 0.0, "icon": false, "dance": true},
+	{"name": "dance_spin", "title": "[dance_spin]", "anim": "dance_spin", "time": 0.0, "icon": false, "dance": true},
+	{"name": "dance_sway", "title": "[dance_sway]", "anim": "dance_sway", "time": 0.0, "icon": false, "dance": true},
+]
 ## A sneeze (a cold's `sneeze`, Character._sneezes): made by the server, never asked for (not
 ## in LIST, so make refuses it); it goes on while the body walks (`moves`: the figure walks on,
 ## the icon shows), with its icon over the head.
@@ -49,7 +58,7 @@ static func of(name: String) -> Dictionary:
 	for g: Dictionary in LIST:
 		if g.name == name:
 			return g
-	for g: Dictionary in [SNEEZE, BIRD_CALL, THINK, THANKS]:
+	for g: Dictionary in DANCES + [SNEEZE, BIRD_CALL, THINK, THANKS]:
 		if g.name == name:
 			return g
 	if name.begins_with("play_"):
@@ -66,7 +75,7 @@ static func make(who, name: String, now: float) -> bool:
 	if name == THINK.name:
 		return _of_itself(who, THINK, now)
 	var g := of(name)
-	if g.is_empty() or not g in LIST and not (g.get("lures", false) and bird_call_of(who) > 0):
+	if g.is_empty() or not g in LIST and not g in DANCES and not (g.get("lures", false) and bird_call_of(who) > 0):
 		return false
 	who.gesture = name
 	who.gesture_until = now + g.time if g.time > 0.0 else INF
