@@ -104,6 +104,8 @@ func _settle(shot: Dictionary) -> void:
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("steed"):
 		_mount(shot.steed)
+	if shot.has("hall"):
+		_stage_hall(shot.hall)
 	if shot.has("moor"):
 		# A vessel lies on the water: [what, cells east and south of the one filmed, how it is turned].
 		var at: Vector3 = main.player.position + Vector3(shot.moor[1], 0.0, shot.moor[2]) * CELL
@@ -116,6 +118,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	process_frame.connect(_wake)
 	await super(shot_name, shot)
 	process_frame.disconnect(_wake)
+	if shot.has("hall"):
+		# The lamps set down are lit with the next flicker, which a still picture holds back.
+		main.effects.flicker_clock = 1.0
 	if shot.get("beasts_held", false):
 		_hold_beasts(shot.beasts)
 	if shot.has("strides"):
@@ -166,6 +171,40 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.render_toggles.show_all()
 	await process_frame
 	RenderingServer.render_loop_enabled = false
+
+
+## The hall of a cave with its beasts, all standing still: `hall` {"beasts": [kind, cells east and south, state, how many cells
+## up it flies], "lamps": [cells east and south], "lamp": the item, "home": [the item, cells east and south]}.
+func _stage_hall(hall: Dictionary) -> void:
+	var life = main.session.wildlife
+	var from: Vector3 = main.player.position
+	main.session._wild = false
+	for a in life.animals.duplicate():
+		life._remove(a)
+	var floor_at := func(x: float, z: float) -> float:
+		life._hall_y = from.y
+		var y: float = life._hall_level(floori(from.x / CELL + x), floori(from.z / CELL + z), floori(from.y / CELL + 0.1)) * CELL
+		life._hall_y = INF
+		return y
+	for l: Array in hall.get("lamps", []):
+		var y: float = floor_at.call(l[0], l[1])
+		var c := Vector3i(floori(from.x / CELL + l[0]), floori(y / CELL + 0.1), floori(from.z / CELL + l[1]))
+		if c.y > 0 and life.placed.light_at(c).is_empty():
+			life.placed.put_light(hall.get("lamp", "tools:lantern"), c)
+		else:
+			print("no place for the lamp ", l)
+	if hall.has("home"):
+		var c := Vector3i(floori(from.x / CELL) + int(hall.home[1]), floori(from.y / CELL + 0.1), floori(from.z / CELL) + int(hall.home[2]))
+		life.lay_home(hall.home[0], c).turn = 0
+	for b: Array in hall.beasts:
+		var up: float = b[4] if b.size() > 4 else 0.0
+		var one = life._add(b[0], from + Vector3(b[1], 0.0, b[2]) * CELL, 0)
+		one.pos.y = floor_at.call(b[1], b[2]) + up * CELL
+		one.target = one.pos
+		one.state = b[3]
+		one.flying = up > 0.0
+		one.think = 1000.0
+		one.facing = -signf(b[1]) if b[1] != 0 else 1.0
 
 
 ## The one filmed rides: `steed` [kind, breed, the saddle].
