@@ -37,7 +37,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:bat_guano` | Heap under the bats | Furniture | A flock of bats sleeps under the vault right above it. Droppings gather here, and some may be taken: beds love them. | `animals/bat` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:guano` | Bat droppings | Materials | A strong fertiliser: put on a bed, it makes the crop grow half as fast again. | `animals/bat` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:beaver_lodge` | Beaver lodge | Decor | A house of sticks and mud by the water. The beavers sleep in it, and in winter they do not come out at all. | `animals/beaver` | 0. Survival without tools | 0 / 1 | ok |
-| `animals:cave_fish` | Blind fish | Food | Pale and without eyes: in the water of the caves it has no use for them. Fried on a campfire it is more filling. | `animals/cave_fish` | 1. Primitive tools | 1 / 1 | ok |
+| `animals:cave_fish` | Blind fish | Food | Pale and without eyes: in the water of the caves it has no use for them. Fried on a campfire it is more filling. | `animals/cave_fish` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:wolf_den` | Wolf den | Decor | A burrow under a bank where a wolf family sleeps and brings up its pups | `animals/dens` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:fox_den` | Fox den | Decor | A fox sleeps here by day | `animals/dens` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:hare_hole` | Rabbit burrow | Decor | A rabbit hides and sleeps here | `animals/dens` | 0. Survival without tools | 0 / 1 | ok |
@@ -1661,7 +1661,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:human` | Human |  |  | `core` | 0 / 0 | ok |
-| `animals:bat` | Bat |  |  | `animals/bat` | 11 / 0 | ok |
+| `animals:bat` | Bat |  |  | `animals/bat` | 11 / 2 | ok |
 | `animals:bear` | Bear |  |  | `animals/bear`; patches: `biomes/pine_wood` | 11 / 6 | ok |
 | `animals:bear_cub` | Bear cub |  |  | `animals/bear` | 5 / 1 | ok |
 | `animals:beaver` | Beaver |  |  | `animals/beaver` | 4 / 2 | ok |
@@ -1672,11 +1672,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:camel_calf` | Camel calf |  |  | `animals/camel` | 12 / 1 | ok |
 | `animals:cat` | Wild cat |  |  | `animals/cat` | 3 / 2 | ok |
 | `animals:cave_fish` | Blind fish |  |  | `animals/cave_fish` | 2 / 0 | ok |
-| `animals:centipede` | Centipede |  |  | `animals/centipede` | 4 / 0 | ok |
+| `animals:centipede` | Centipede |  |  | `animals/centipede` | 4 / 2 | ok |
 | `animals:cow` | Cow |  |  | `animals/cow` | 12 / 5 | ok |
 | `animals:bull` | Bull |  |  | `animals/cow` | 9 / 2 | ok |
 | `animals:calf` | Calf |  |  | `animals/cow` | 12 / 1 | ok |
-| `animals:crayfish` | Cave crayfish |  |  | `animals/crayfish` | 3 / 0 | ok |
+| `animals:crayfish` | Cave crayfish |  |  | `animals/crayfish` | 3 / 2 | ok |
 | `animals:crocodile` | Crocodile |  |  | `animals/crocodile` | 3 / 4 | ok |
 | `animals:crow` | Crow |  |  | `animals/crow` | 2 / 1 | ok |
 | `animals:deer` | Deer |  |  | `animals/deer`; patches: `biomes/birch_grove`, `biomes/steppe` | 16 / 4 | ok |
@@ -1699,7 +1699,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:ibex` | Ibex |  |  | `animals/ibex` | 11 / 2 | ok |
 | `animals:lion` | Lion |  |  | `animals/lion` | 4 / 4 | ok |
 | `animals:marmot` | Marmot |  |  | `animals/marmot` | 10 / 2 | ok |
-| `animals:mole` | Mole |  |  | `animals/mole` | 6 / 0 | ok |
+| `animals:mole` | Mole |  |  | `animals/mole` | 6 / 2 | ok |
 | `animals:monitor` | Monitor lizard |  |  | `animals/monitor` | 4 / 2 | ok |
 | `animals:owl` | Owl |  |  | `animals/owl`; patches: `biomes/birch_grove`, `biomes/pine_wood` | 5 / 1 | ok |
 | `animals:perch` | Perch |  |  | `animals/perch` | 1 / 0 | ok |
@@ -1707,7 +1707,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:ptarmigan` | Ptarmigan |  |  | `animals/ptarmigan` | 12 / 2 | ok |
 | `animals:rabbit` | Hare |  |  | `animals/rabbit`; patches: `biomes/birch_grove`, `biomes/steppe` | 14 / 3 | ok |
 | `animals:raven` | Raven |  |  | `animals/raven` | 20 / 3 | ok |
-| `animals:salamander` | Fire salamander |  |  | `animals/salamander` | 9 / 0 | ok |
+| `animals:salamander` | Fire salamander |  |  | `animals/salamander` | 9 / 2 | ok |
 | `animals:scorpion` | Scorpion |  |  | `animals/scorpion` | 4 / 2 | ok |
 | `animals:sheep` | Sheep |  |  | `animals/sheep` | 13 / 5 | ok |
 | `animals:ram` | Ram |  |  | `animals/sheep` | 11 / 2 | ok |
@@ -1741,14 +1741,14 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:swan` | Swan |  |  | `animals/flocks` | 9 / 3 | ok |
 | `animals:moose` | Moose |  |  | `animals/moose` | 13 / 3 | ok |
 | `animals:moose_calf` | Moose calf |  |  | `animals/moose` | 6 / 1 | ok |
-| `animals:sow` | Sow |  |  | `animals/pig` | 38 / 2 | ok |
-| `animals:hog` | Hog |  |  | `animals/pig` | 36 / 2 | ok |
+| `animals:sow` | Sow |  |  | `animals/pig` | 38 / 4 | ok |
+| `animals:hog` | Hog |  |  | `animals/pig` | 36 / 4 | ok |
 | `animals:pigling` | Piglet |  |  | `animals/pig` | 34 / 2 | ok |
 | `animals:donkey` | Donkey |  |  | `animals/donkey` | 13 / 5 | ok |
 | `animals:donkey_foal` | Donkey foal |  |  | `animals/donkey` | 12 / 1 | ok |
 | `animals:horse` | Horse |  |  | `animals/horse` | 12 / 5 | ok |
 | `animals:foal` | Foal |  |  | `animals/horse` | 11 / 1 | ok |
-| `animals:cave_spider` | Cave spider |  |  | `animals/cave_spider` | 3 / 0 | ok |
+| `animals:cave_spider` | Cave spider |  |  | `animals/cave_spider` | 3 / 2 | ok |
 | `animals:hen` | Hen |  |  | `animals/chicken` | 11 / 5 | ok |
 | `animals:rooster` | Rooster |  |  | `animals/chicken` | 8 / 3 | ok |
 | `animals:chick` | Chick |  |  | `animals/chicken` | 6 / 1 | ok |
@@ -2183,7 +2183,7 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `tools:rain` | Rain |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:round_dance` | Round Dance |  |  | `tools/instruments` | 0 / 0 | ok |
 
-## Collectible cards (`cards`, 231)
+## Collectible cards (`cards`, 239)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2273,6 +2273,7 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `core:cow` | Cow |  | She thinks slowly, but of pleasant things. | `core` | 3 / 0 | ok |
 | `core:sheep` | Sheep |  | A cloud that came down for some grass. | `core` | 3 / 0 | ok |
 | `core:goat` | Goat |  | It eats everything, then gives you a look. | `core` | 3 / 0 | ok |
+| `core:pig` | Pig |  | Eats anything, and finds you a truffle. | `core` | 4 / 0 | ok |
 | `core:hen` | Hen and rooster |  | He announces the morning, she gets on with it. | `core` | 4 / 0 | ok |
 | `core:donkey` | Donkey |  | Not stubborn, just a mind of its own. | `core` | 3 / 0 | ok |
 | `core:dog` | Dog |  | Once a wolf cub, now a friend. | `core` | 1 / 0 | ok |
@@ -2281,6 +2282,13 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `core:swan` | Swan |  | The lake minds its manners when it is here. | `core` | 1 / 0 | ok |
 | `core:crane` | Crane |  | Spring begins with its call. | `core` | 1 / 0 | ok |
 | `core:butterfly` | Butterfly |  | A flower that decided to fly. | `core` | 6 / 0 | ok |
+| `core:bat` | Bat |  | By day it hangs upside down and thinks of midges. | `core` | 2 / 0 | ok |
+| `core:salamander` | Fire salamander |  | Lovely to look at. Do not touch. | `core` | 2 / 0 | ok |
+| `core:mole` | Mole |  | Digs without looking, but with all its heart. | `core` | 2 / 0 | ok |
+| `core:cave_crayfish` | Cave crayfish |  | Shakes hands with a claw. | `core` | 2 / 0 | ok |
+| `core:cave_spider` | Cave spider |  | Waits for guests, patiently. | `core` | 2 / 0 | ok |
+| `core:centipede` | Centipede |  | Afraid of the light. Hold your torch high. | `core` | 2 / 0 | ok |
+| `core:cave_fish` | Blind fish |  | No eyes, yet it finds the bait. | `core` | 1 / 0 | ok |
 | `core:roach` | Roach |  | The first fish of every angler. | `core` | 1 / 0 | ok |
 | `core:perch` | Perch |  | Striped, and always hungry. | `core` | 1 / 0 | ok |
 | `core:pike` | Pike |  | Grants no wishes, but bites willingly. | `core` | 1 / 0 | ok |
