@@ -459,6 +459,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `BUDGET_US` a frame and kept by the chunk till its cells or the camera's turn change. The search begins while it still rains, so the steam
   grows out of the ground as a whole in `COMES` s; when the camera turns it goes and comes again on that side's edges. The part «effects: steam after rain»;
   `held` for the benchmark (case key `land_steam`).
+- `src/client/view/effects/hot_springs.gd` (`Effects.hot_springs`) — the steam over hot springs ([time-weather.md](../time-weather.md)): veils of
+  `steam.gdshader` on some of the water's columns (by a hash), up to `MOST` in one MultiMesh, tinted by the daylight. The chunks round the
+  view are looked over a few at a time and kept till their water changes; it also gives the warm water's places for the thawed ground
+  (`fx.warm_water`). The part «effects: steam over hot springs»; `held` stands `HELD` veils round the player for the benchmark (case key `spring_steam`).
 - `src/client/view/effects/heat_flashes.gd` (`Sky.heat`) — heat lightning before a thunderstorm ([time-weather.md](../time-weather.md)):
   flashes of 2 to `FLICKERS` flickers, a pause of `REST` seconds between them, shorter and the flashes brighter as the storm nears.
   `grade.gdshader` `far_flash` (the way on the screen to the storm, the place along that edge, how bright) lights the land from

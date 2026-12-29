@@ -2046,7 +2046,7 @@ Drink at a river or a lake, or carry water in a waterskin or a bucket. Now and t
 In deep winter, when all the water is ice, drink at a hole cut in it, or melt snow (6) in a clay pot on a campfire into an empty waterskin. A handful of snow quenches a little but chills you. | `core` | 0 / 0 | ok |
 | `core:cold` | Warmth |  | Warmth is the bar under the thermometer: 50 is comfortable. It moves towards what the air feels like: from 12 to 26 °C is comfortable, night, winter and wet clothes make it colder.
 Below 30 you are cold: stamina fills only to 60 and wounds do not heal. Below 12 you freeze and lose 50 health a game day. Over 80 you are hot: stamina fills only to 75 and thirst comes half as fast again.
-Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. | `core` | 0 / 0 | ok |
+Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. A hot spring of volcanic land warms you in the hardest frost too, and keeping still in it you rest as by a fire; warmed through, you catch no cold wet for a while. | `core` | 0 / 0 | ok |
 | `core:illness` | Illness |  | Food past half its freshness may upset your stomach, the staler the likelier; so may a gulp of raw water from a lake or a river, and more often from a swamp. A waterskin, a well, a spring, rain and boiled water are safe.
 While ill, satiety goes half as fast again and work, jumps and swimming cost half as much stamina again. It never takes health and passes by itself in two game days.
 A cup of herbal tea takes half the time left off, more with herbalism; the herbal blend and the healing balm cure at once.

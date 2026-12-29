@@ -155,6 +155,9 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				feature = LAKE
 				features[j] = LAKE
 				top = Biomes.stone_as(b)
+				if settings.get("pools", 0) >= 1:
+					# Pools 1: only where the ground round it lies at its level (see _swamp_pools).
+					f |= POOL_SPOT
 			elif height <= sea + 2 and wet <= 1:
 				# By the sea: the low patches' ground (black sand).
 				top = Biomes.stone_as(b)

@@ -16,6 +16,11 @@ const Ashfall := preload("res://src/shared/game/nature/ashfall.gd")
 const AshFall := preload("res://src/client/view/effects/ash_fall.gd")
 const DigActions := preload("res://src/shared/game/hands/actions_dig.gd")
 
+const WaterMesher := preload("res://src/client/world/water_mesher.gd")
+## A pool of hot water that goes up and down in steps in a world without pools 1 (its middle column).
+const SPRINGS_SEED := 20261018
+const SPRINGS_AT := Vector2i(1079, -1362)
+
 const OBSIDIAN := "resources:obsidian"
 const BASALT := "resources:basalt"
 const SHARDS := "resources:obsidian_shards"
@@ -52,6 +57,9 @@ func run() -> void:
 	_test_levelled()
 	_test_lava_cave()
 	_test_springs()
+	_test_hot_water()
+	_test_bath()
+	_test_level_pools()
 	_test_blue_flame()
 	_test_warm_lights()
 	_test_crater_fires()
@@ -284,6 +292,122 @@ func _test_springs() -> void:
 		var far := lie.filter(func(c: Vector3i) -> bool: return Rect2i(16, 16, 16, 16).has_point(Vector2i(c.x, c.z)) == false)
 		_check(far.is_empty(), "it keeps by the water: %s" % [far])
 	_check(grown[0] > 40 and grown[1] == 0, "round a pool over the sea it is thick, round the sea there is none: %s" % [grown])
+
+
+## The water of volcanic land is hot (WorldCells.water_heat): it never freezes, whatever the winter, and is marked for the
+## shader; the sea by it and water in other land is plain.
+func _test_hot_water() -> void:
+	var w := _of(Mat.index("resources:black_sand"))
+	w.sea_level = 0
+	for x in range(20, 24):
+		w.set_cell(x, 2, 20, Mat.WATER)
+	w.chunk_at(20, 20).biome[WorldData.col_of(20, 20)] = Biomes.VOLCANIC
+	w.chunk_at(20, 21).biome[WorldData.col_of(20, 21)] = Biomes.VOLCANIC
+	var heat := w.water_heat(20, 20)
+	_check(heat > 26.0 and w.water_heat(20, 21) == 0.0, "a spring is hot, dry ground beside it is not: %.0f" % heat)
+	w.chunk_at(23, 20).biome[WorldData.col_of(23, 20)] = Biomes.SEA
+	w.water_frozen = true
+	_check(not w.frozen_at(20, 20) and w.frozen_at(23, 20), "it does not freeze when all other water has")
+	w.water_frozen = false
+	w.ice_spread = 0.9
+	_check(not w.frozen_at(20, 20) and w.ice_margin(20, 20) < 0.0 and w.frozen_at(23, 20), "nor while it freezes")
+	var hot := WaterMesher.kind(false, WaterMesher.murk_of(w, 20, 2, 20) / 2.0)
+	_check(is_equal_approx(hot, WaterMesher.HOT_KIND) and WaterMesher.murk_of(w, 23, 2, 20) == 0, "the mesh tells the shader")
+	var c := w.chunk_at(20, 20)
+	c.natural[(2 << WorldData.LAYER_SHIFT) | WorldData.col_of(20, 20)] |= WorldData.SEA_WATER
+	_check(w.water_heat(20, 20) == 0.0, "the sea by a volcano is cold")
+
+
+## A bath in a hot spring in the frost: it warms the body, swimming in it costs no stamina, still in it the body rests as by
+## a fire; warmed through it catches no cold wet in the frost; a boat's crew and those in plain water have none of it.
+func _test_bath() -> void:
+	var w := _of(Mat.index("resources:black_sand"))
+	w.sea_level = 0
+	w.set_cell(20, 2, 20, Mat.WATER)
+	w.set_cell(26, 2, 26, Mat.WATER)
+	w.chunk_at(20, 20).biome[WorldData.col_of(20, 20)] = Biomes.VOLCANIC
+	w.chunk_at(26, 26).biome[WorldData.col_of(26, 26)] = Biomes.SEA
+	var got := {}
+	for at: int in [20, 26]:
+		var ch := Survivor.new()
+		ch.world = w
+		ch.clock = Clock.new()
+		ch.clock.season = 3
+		ch.clock.air_pin = -15.0
+		ch.body = Body.new()
+		ch.body.swimming = true
+		ch.body.water_depth = 1.0
+		ch.vitals.warmth = 40.0
+		ch.vitals.stamina = 50.0
+		var p := Vector3(at + 0.5, 2.0, at + 0.5) * WorldData.CELL
+		ch._warm(p, 0.01, 0.5)
+		_check(not ch.vitals.bath_rest, "one just come is not at rest")
+		for i in 40:
+			ch._warm(p, 0.01, 0.5)
+			ch.vitals.step(0.5, 0.0, true)
+		got[at] = ch
+	var hot: Survivor = got[20]
+	var cold: Survivor = got[26]
+	_check(hot.vitals.warmth > Survivor.WARMED and hot.vitals.warmth < Vitals.HOT and cold.vitals.warmth < 40.0,
+		"the spring warms, a lake chills: %.0f, %.0f" % [hot.vitals.warmth, cold.vitals.warmth])
+	_check(hot.vitals.stamina > 50.0 and cold.vitals.stamina < 50.0, "and swimming in it costs nothing")
+	_check(hot.vitals.bath_rest and hot.sources.get("bath") == "rest" and hot.vitals.extra > 0.0 and not cold.vitals.bathing
+		and not cold.sources.has("bath"), "still in it the body rests")
+	hot._warm(Vector3(20.5, 2.0, 20.5 + 0.5) * WorldData.CELL, 0.0, 0.5)
+	hot._warm(Vector3(20.5, 2.0, 20.5) * WorldData.CELL, 0.0, 0.5)
+	_check(hot.vitals.bathing and not hot.vitals.bath_rest, "one who swims about does not")
+	hot.riding = "x"
+	_check(hot._bath_heat(Vector3(20.5, 2.0, 20.5) * WorldData.CELL) == 0.0, "nor one aboard a boat")
+	hot.riding = ""
+	# Out of it into the frost, wet through.
+	hot.body.swimming = false
+	hot.body.water_depth = 0.0
+	hot.vitals.damp = 0.0
+	hot._warm(Vector3(24.5, 3.0, 24.5) * WorldData.CELL, 0.0, 5.0)
+	_check(not hot.sources.has("bath") and hot.vitals.wet > 0.5 and hot.vitals.damp == 0.0, "warmed through it takes no chill")
+	hot.vitals.warmth = 40.0
+	hot._warm(Vector3(24.5, 3.0, 24.5) * WorldData.CELL, 0.0, 5.0)
+	_check(hot.vitals.damp > 0.0, "till it has cooled")
+
+
+## Pools 1: the water of a hot spring is level, its dry shore at its level or a level over it, and a window aside holds the
+## same; without the setting the same pools go up and down in steps.
+func _test_level_pools() -> void:
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "smooth": 1}
+	const N := 64
+	var steps := []
+	var wet := []
+	var walls := 0
+	var differ := 0
+	for pools in [0, 1]:
+		opts.pools = pools
+		var gen := WorldGen.new(SPRINGS_SEED, 48, opts, false)
+		var lay := gen.lay_out(SPRINGS_AT.x - 32, SPRINGS_AT.y - 32, N, N)
+		var up := 0
+		var count := 0
+		for lz in range(1, N - 1):
+			for lx in range(1, N - 1):
+				var j := lz * N + lx
+				if lay.water[j] < 0 or lay.biome[j] != Biomes.VOLCANIC:
+					continue
+				count += 1
+				for a: int in [j - 1, j + 1, j - N, j + N]:
+					if lay.water[a] >= 0:
+						up += int(lay.water[a] != lay.water[j])
+					elif lay.heights[a] < lay.water[j]:
+						walls += 1
+		steps.append(up)
+		wet.append(count)
+		if pools == 1:
+			var aside := gen.lay_out(SPRINGS_AT.x - 25, SPRINGS_AT.y - 27, N, N)
+			for lz in range(4, N - 9):
+				for lx in range(4, N - 11):
+					differ += int(lay.water[(lz + 5) * N + lx + 7] != aside.water[lz * N + lx])
+	_check(steps[0] > 20 and steps[1] == 0, "the water of a pool is level with pools 1 (steps %s)" % [steps])
+	_check(wet[1] > wet[0] / 3, "and most of the pools stay (columns %s)" % [wet])
+	_check(walls == 0, "no water stands over lower ground (%d)" % walls)
+	_check(differ == 0, "a window aside holds the same pools (%d differ)" % differ)
 
 
 ## A torch and a lantern of sulphur burn with a flame of its colour and shine in it, in the hand and set down; the empty

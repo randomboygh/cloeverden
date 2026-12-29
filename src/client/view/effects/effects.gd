@@ -325,6 +325,11 @@ func hold_land_steam(on: bool) -> void:
 	land_steam.held = on
 
 
+## The benchmark's steam of a hot spring round the player (HotSprings.held).
+func hold_spring_steam(on: bool) -> void:
+	hot_springs.held = on
+
+
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see
 ## _place_petals).
 func _make_petals() -> void:

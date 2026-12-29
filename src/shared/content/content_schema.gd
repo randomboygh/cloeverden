@@ -2117,7 +2117,7 @@ const SCHEMAS := {
 		# The states of the character it explains (the client's BodyState.KEYS): the hint of one leads to it (PersonHints).
 		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm",
 			"visions", "spores", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
-			"clothes", "fire", "fireside", "roof", "wet", "toil"], "default": []},
+			"clothes", "fire", "fireside", "bath", "roof", "wet", "toil"], "default": []},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
 		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
 		"icon": {"type": "string", "default": ""},

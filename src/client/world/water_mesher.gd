@@ -226,7 +226,7 @@ static func lip_fill(buf: MeshBuffers, keys: PackedInt32Array, w: WorldData, c: 
 ## open water beside, and an upright quad of spray and mist at its foot. They are marked
 ## by vertex alpha (FALL_SHEET, FALL_FOAM, FALL_SPRAY, see water.gdshader).
 static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x0: int, z0: int, from := 0,
-		runs := 1 << 30) -> int:
+		runs := 1 << 30, w: WorldData = null) -> int:
 	var j := from
 	var n := keys.size()
 	while j < n and runs > 0:
@@ -241,8 +241,10 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 		var base := Vector3(x0 + (key & 63), key >> 25, z0 + (key >> 6 & 63))
 		var foot := base.y - k + (water_top(int(base.y) - k) if wet else 1.0)
 		var lip := water_top(int(base.y))
+		var first := buf.colors.size()
 		if key >> 24 & 1:
 			_diag_fall(buf, base, q, trim == 1, k, wet, foot, float((key & 4095) % 97))
+			_heat_fall(buf, first, w, base, Vector3i(-CORNER_DIRS[q].x, 0, -CORNER_DIRS[q].y))
 			continue
 		var d: int = FALL_DIRS[q]
 		var out := Vector3(DIRS[d])
@@ -277,7 +279,20 @@ static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x
 			_fall_foam(buf, faces, base + out + Vector3(0.0, -k, 0.0), out, spill)
 			_fall_spray(buf, base + out + Vector3(0.5, foot - base.y, 0.5) + out * (reach - 0.4), k,
 				float((key & 4095) % 97))
+		_heat_fall(buf, first, w, base, Vector3i.ZERO)
 	return j
+
+
+## Marks the faces of a fall from colour `first` on as hot water (HOT_KIND: they never freeze) where it runs off a hot
+## spring in the column of `base`, or in the one `beside` it (the lip that fills the corner of a dry cell).
+static func _heat_fall(buf: MeshBuffers, first: int, w: WorldData, base: Vector3, beside: Vector3i) -> void:
+	if w == null:
+		return
+	var c := Vector3i(base)
+	if w.water_heat(c.x, c.z) <= 0.0 and w.water_heat(c.x + beside.x, c.z) <= 0.0 and w.water_heat(c.x, c.z + beside.z) <= 0.0:
+		return
+	for i in range(first, buf.colors.size()):
+		buf.colors[i].b = HOT_KIND
 
 
 ## A fall over the diagonal lip of a step (see lip_cuts) across corner `q` of the cell at

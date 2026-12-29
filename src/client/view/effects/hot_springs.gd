@@ -29,9 +29,15 @@ const COLD := 0.0
 ## How thick the veils are at their foot (steam.gdshader `thick`).
 const THICK := 1.0
 const LEAN := 0.25
+const HELD := 40
 const NIGHT := Color(0.78, 0.86, 1.0)
 
 var hidden := false
+## The benchmark's: as many veils as over a big pool (HELD) stand round the player, where there is no spring.
+var held := false:
+	set(on):
+		held = on
+		_changed = true
 var game
 var fx
 var wisps: MultiMeshInstance3D
@@ -101,16 +107,17 @@ func update(delta: float, clock, indoor: bool) -> void:
 ## Lists the chunks round the view to look over, and forgets those left behind.
 func _list() -> void:
 	var at := PixelView.world_at(game.view.cam_target, game.player.position.y) / CELL
-	var mid: Vector2i = game.world.chunk_key(floori(at.x), floori(at.z))
+	var w = game.world
+	var mid: Vector2i = w.chunk_key(floori(at.x), floori(at.z))
 	for key: Vector2i in _kept.keys():
-		if maxi(absi(key.x - mid.x), absi(key.y - mid.y)) > REACH + 1 or not game.world.chunks.has(key):
+		if maxi(absi(key.x - mid.x), absi(key.y - mid.y)) > REACH + 1 or not w.chunks.has(key):
 			_changed = _changed or not _kept[key][1].is_empty()
 			_kept.erase(key)
 	_todo.clear()
 	for z in range(mid.y - REACH, mid.y + REACH + 1):
 		for x in range(mid.x - REACH, mid.x + REACH + 1):
 			var key := Vector2i(x, z)
-			var c = game.world.chunks.get(key)
+			var c = w.chunks.get(key)
 			if c != null and _hot(c) and (not _kept.has(key) or _kept[key][0] != hash(c.water)):
 				_todo.append(key)
 
@@ -154,11 +161,11 @@ func _give() -> void:
 	for key: Vector2i in _kept:
 		units.merge(_kept[key][2])
 		for v: Array in _kept[key][1]:
-			var foot: Vector3 = v[0]
-			var wide := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * lerpf(WIDE.x, WIDE.y, (v[1] & 63) / 63.0)
-			var thick := lerpf(0.6, 1.0, (v[1] >> 12 & 15) / 15.0)
-			buf.append_array([wide.x, 0.0, -wide.z, foot.x, 0.0, lerpf(TALL.x, TALL.y, (v[1] >> 6 & 63) / 63.0), 0.0, foot.y,
-				wide.z, 0.0, wide.x, foot.z, thick, thick, 1.0, 0.0])
+			buf.append_array(_veil(v[0], v[1]))
+	if held:
+		var at: Vector3 = game.player.position
+		for i in HELD:
+			buf.append_array(_veil(at + Vector3(i % 8 - 4, 0.0, i / 8 - 3), hash(i)))
 	var count := mini(buf.size() / 16, MOST)
 	buf.resize(count * 16)
 	wisps.multimesh.instance_count = count
@@ -167,3 +174,11 @@ func _give() -> void:
 	if units != fx.warm_water:
 		fx.warm_water = units
 		game.props.warm_again()
+
+
+## The floats in the MultiMesh of a veil with the middle of its foot at `foot`, its size and thickness by `dice`.
+static func _veil(foot: Vector3, dice: int) -> Array:
+	var wide := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * lerpf(WIDE.x, WIDE.y, (dice & 63) / 63.0)
+	var thick := lerpf(0.6, 1.0, (dice >> 12 & 15) / 15.0)
+	return [wide.x, 0.0, -wide.z, foot.x, 0.0, lerpf(TALL.x, TALL.y, (dice >> 6 & 63) / 63.0), 0.0, foot.y,
+		wide.z, 0.0, wide.x, foot.z, thick, thick, 1.0, 0.0]

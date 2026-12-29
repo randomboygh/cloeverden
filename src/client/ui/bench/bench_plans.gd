@@ -169,6 +169,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: front of a downpour held", {"weather": "downpour", "wall": true}],
 	# The steam after a summer rain held (Steam.held): see-through veils on the edges and over the open ground.
 	["novelties, day: steam after rain held", {"land_steam": true}],
+	# The steam of a hot spring (HotSprings.held): some forty see-through veils one over another.
+	["novelties, day: hot spring's steam held", {"spring_steam": true}],
 	# A flash of heat lightning held at the picture's edge (HeatFlashes.held): worked out in the grade at every pixel.
 	["novelties, day: heat lightning held", {"heat": true}],
 	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).

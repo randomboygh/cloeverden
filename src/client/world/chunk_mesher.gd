@@ -344,7 +344,7 @@ static func step(job: Job, columns: int) -> bool:
 		elif job.water_j < job.water_plain.size():
 			job.water_j = _plain_rows(job.water, job.water_plain, job.x0, job.z0, true, job.water_j, PLAIN_RUNS, job.shift)
 		elif job.falls_j < job.water_falls.size():
-			job.falls_j = Water.fall_faces(job.water, job.faces, job.water_falls, job.x0, job.z0, job.falls_j, PLAIN_RUNS)
+			job.falls_j = Water.fall_faces(job.water, job.faces, job.water_falls, job.x0, job.z0, job.falls_j, PLAIN_RUNS, job.w)
 		else:
 			job.banks_j = Water.bank_faces(job.water, job.water_banks, job.bank_patches, job.x0, job.z0, job.banks_j, BANK_RUNS)
 		columns -= 1
@@ -935,7 +935,7 @@ static func patch(old: Job, part: Job) -> Job:
 	_plain_rows(job.solid, job.plain, job.x0, job.z0, false, 0, 1 << 30, job.shift)
 	_plain_rows(job.water, job.water_plain, job.x0, job.z0, true, 0, 1 << 30, job.shift)
 	job.water_falls = _merged_keys(old.water_falls, part.water_falls, old, part)
-	Water.fall_faces(job.water, face_table(), job.water_falls, job.x0, job.z0)
+	Water.fall_faces(job.water, face_table(), job.water_falls, job.x0, job.z0, 0, 1 << 30, job.w)
 	job.plain_j = job.plain.size()
 	job.water_j = job.water_plain.size()
 	job.falls_j = job.water_falls.size()
