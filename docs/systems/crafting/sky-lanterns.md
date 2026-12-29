@@ -5,7 +5,8 @@ by hand of 2 paper, a branch and a tallow candle at Crafting 5, all year round; 
 
 - **The rules**: `src/shared/game/placed/sky_lanterns.gd` (`SkyLanterns`). `Protocol.SKY_LANTERN` [slot, or -1 for the hand in
   use] → `let_go`: only under the open sky and only empty or with one written note in it (its `storage`, as a bottle for the sea).
-  In the hand it goes by a tap (the controls' use `sky_lantern`), in the bag by the button «Let it go».
+  In the hand it goes by a tap (the controls' use `sky_lantern`), in the bag by the button «Let it go». The bag shows the place for a
+  note of those with one in it and of one empty lantern of each kind (`InventoryWindow`), not of every one.
 - **The way** (`at`) comes of the item (`sky_height`, `sky_drift`), the place, a number and the wind of the moment it was let go,
   nothing else, so the server tells it once (`Session.lantern_flew` → `Protocol.LANTERN_FLEW` to those within `SEEN`) and every
   client draws the same flight. The dome (9 units, drift 0.6) goes high and far, the round one (6, 0.45) between, the box
