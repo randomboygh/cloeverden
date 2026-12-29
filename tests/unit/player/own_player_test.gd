@@ -297,7 +297,8 @@ func _test_renumber() -> void:
 		"placed": [{"item": "tools:chest", "by": 0.0, "items": {"slots": [null, ["tools:note", 1, 0, null, 0, Notes.make("tools:note", 0, "", "in it")]]}},
 			{"item": "tools:chest", "by": 2}, {"item": "tools:campfire"},
 			{"item": "tools:bookcase", "by": 0, "books": ["plants:dye_red", Books.make("tools:book", "", 0, "", "Mine", "words", "")]},
-			{"item": "tools:kiln", "by": 2, "items": _kiln([0.0, 2.0])}],
+			{"item": "tools:kiln", "by": 2, "items": _kiln([0.0, 2.0])},
+			{"item": "tools:game_table", "by": 2, "parties": [{"game": "chess", "who": [0.0, 2.0]}]}],
 		"tame": [{"kind": "wolf", "owner": 0}, {"kind": "wolf", "owner": 2}, {"kind": "wolf"}],
 		"vessels": [raft, {"id": 2, "item": "tools:raft", "by": -1}],
 		"sea_post": [{"at": 1.0, "by": 0, "item": "tools:note", "text": Notes.make("tools:note", 0, "", "far")}, {"at": 2.0, "by": 2}],
@@ -312,6 +313,7 @@ func _test_renumber() -> void:
 	var note: Array = meta.placed[0].items.slots[1]
 	_check(Notes.read(note[5]).by == 5 and Notes.read(note[5]).body == "in it" and Books.read(meta.placed[3].books[1]).by == 5
 		and meta.placed[3].books[0] == "plants:dye_red", "what they wrote, in a chest and a bookcase")
+	_check(Array(meta.placed[5].parties[0].who).map(func(n: Variant) -> int: return int(n)) == [5, 2], "the seats at a board: %s" % [meta.placed[5]])
 	var kiln := Inventory.new(4)
 	kiln.from_dict(meta.placed[4].items)
 	_check(kiln.works.values().map(func(w: Dictionary) -> int: return w.get("by", -1)) == [5, 2, -1] and kiln.finished == [[5, "materials:brick", 3], [2, "materials:brick", 1]],

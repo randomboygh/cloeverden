@@ -32,6 +32,7 @@ const FloorShade := preload("res://src/client/game/floor_shade.gd")
 const TargetLook := preload("res://src/client/game/target_look.gd")
 const PaintingModel := preload("res://src/client/view/models/painting_model.gd")
 const InsectCase := preload("res://src/client/view/models/insect_case.gd")
+const BoardModel := preload("res://src/client/view/models/board_model.gd")
 const TrophyBoard := preload("res://src/client/view/models/trophy_board.gd")
 const CardModel := preload("res://src/client/view/models/card_model.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
@@ -123,6 +124,9 @@ var _fed_nodes := {}
 ## The models of the placed things by prop kind, their nodes and the campfires' records
 ## in Effects (see Effects.add_campfire) by the thing's cell (see Placed.things).
 var _models := {}
+## The keys in it of the boards with pieces, the oldest first, and how many are kept (_keep_board).
+var _board_keys: Array[String] = []
+const BOARDS_KEPT := 32
 ## The meshes of the models, one of each per model (PropMeshes).
 var meshes = PropMeshes.new()
 ## The shade the things throw on the floor round them (FloorShade).
@@ -359,6 +363,7 @@ func place() -> void:
 ## thing on the ground drawn again from its model as its file has it now.
 func remodel() -> void:
 	_models = {}
+	_board_keys.clear()
 	meshes.clear()
 	game.effects.forget_window_models()
 	_standing = {}
@@ -418,9 +423,9 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
-		",".join(stuck), ",".join(covers), held, sheets]
+		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0, boards: Array = []):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
+		",".join(stuck), ",".join(covers), held, sheets, ",".join(boards)]
 	if not _models.has(key):
 		var other := _other_of(kind)
 		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
@@ -457,6 +462,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_wreath(m, wreath)
 		if not top.is_empty() and not pinned:
 			m = _with_top(m, kind, top)
+		if not boards.is_empty():
+			# The pieces of the board games on it (BoardGames), one model a position.
+			m = BoardModel.with_pieces(m, Items.with_prop(kind), boards)
 		if not stuck.is_empty():
 			# Arrows and stones stuck in a straw target (Placed.stick).
 			m = TargetLook.with_stuck(m, stuck)
@@ -515,7 +523,18 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			var stands: bool = Placed.rest_of(item) in [Placed.ON_GROUND, Placed.ANYWHERE] and not Placed.is_soft(Items.get_item(item))
 			m.creases = VoxelShade.STANDS if stands else VoxelShade.HUNG
 		_models[key] = m
+		if not boards.is_empty():
+			_keep_board(key)
 	return _models[key]
+
+
+## The model of a board under `key` was made: each move makes one, so those of positions long gone are let go of.
+func _keep_board(key: String) -> void:
+	_board_keys.append(key)
+	if _board_keys.size() > BOARDS_KEPT:
+		var old: String = _board_keys.pop_front()
+		meshes.forget(_models[old])
+		_models.erase(old)
 
 
 func _on_added(e: Dictionary, still := false) -> void:
@@ -884,7 +903,7 @@ func _model_of(e: Dictionary, turn: int):
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
-		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e))
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e))
 
 
 ## Snow lying deeper than this (Clock.snow) covers a beast's home, and one shallower than the second is off it again.
