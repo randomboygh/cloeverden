@@ -13,10 +13,10 @@ COLUMNS_OF = {
     "raven": ["stand", "fly", "idle", "hop", "call", "dead"],
 }
 # The feather an eye is shut with, and how far the head goes to peck, ahead and down.
-LID = {"duck": "g", "grouse": "b", "owl": "m", "crow": "b", "raven": "b", "sparrow": "c"}
-PECK = {"duck": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "raven": (1, 4), "sparrow": (1, 3)}
+LID = {"duck": "g", "duck_hen": "g", "grouse": "b", "owl": "m", "crow": "b", "raven": "b", "sparrow": "c"}
+PECK = {"duck": (1, 4), "duck_hen": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "raven": (1, 4), "sparrow": (1, 3)}
 # These step along the ground (`walks` in creatures.yaml), the others hop.
-WALKERS = ("duck", "grouse", "crow", "raven")
+WALKERS = ("duck", "duck_hen", "grouse", "crow", "raven")
 
 
 def feet(y, near, far, drawn, other=None):
@@ -97,7 +97,7 @@ gggg
 """)
     ],
 )
-BIRDS["duck"] = side, front, back
+BIRDS["duck"] = BIRDS["duck_hen"] = side, front, back
 
 side = (
     [],

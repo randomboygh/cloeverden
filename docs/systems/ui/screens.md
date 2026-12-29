@@ -23,7 +23,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   none built) has shares of its own, and while its shaders warm up a line stands in the tip's place (`_say_anew`): it takes
   longer, the picture may freeze for a second or two, the game has not hung. While shaders warm up, the world is not drawn, and
   the loading screen does not leave until the warm-up ends and the calm first frames pass
-  (`MainMenu._settle`). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
+  (`MainMenu._settle`: under 50 ms, or even ones where the device is slower, 5 s at most). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
   that does not fit (landscape, a large interface) stands beside the logo if the width allows, or the logo
   rises to the top and the buttons scroll in the panel (`MenuPages._fit`); a logo or a menu wider than the screen
   (a large interface on a phone held upright) is drawn smaller; a flock of birds flies at one speed
@@ -154,6 +154,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   `[names_…]` of the language, chosen by `player.yaml` `names`), another with each look at random; a tap on it empties the field
   for one's own (`TextField.OFFERED`), it comes back when nothing is typed, and a name typed or wiped is left alone. A new character takes them, one met again keeps its own. Shots `ui-setup-character`,
   `ui-setup-looks`, and the looks in the world `people-looks`.
+- «Update the world» (`update_world.gd`, `UpdateWorld`; [../saving.md](../saving.md) «An old world updated»): the button stands under the list
+  only while the world picked is an old one; the window says what becomes new and what stays, with «Keep the old world in the list».
 - «Give the world away» (`hand_world.gd`, `HandWorld`; decision 245, queue 2ю item 6; the file —
   [../saving.md](../saving.md) «A world given to another player»): the world picked on «Load a game» for another player. Two
   halves, side by side where the window is double (`Kit.double_fits`): who plays there, a card each (`world_people.gd`,

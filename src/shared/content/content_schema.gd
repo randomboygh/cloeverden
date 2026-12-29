@@ -1126,8 +1126,8 @@ const SCHEMAS := {
 		# `winters`: it sleeps there the whole winter, till a noise by it or a blow wakes it.
 		"den": {"type": "ref:items", "soft": true, "default": "", "rel": "lives_in"},
 		"winters": {"type": "bool", "default": false},
-		# How many of its `young` a wild family with a home has in spring, from and to ([0, 0]: none): they go with their
-		# mother, are grown (`grows_to`) by autumn, and no blow hurts them. She keeps people off them, if she has a `bite`;
+		# How many of its `young` a wild family has in spring, from and to ([0, 0]: none): they go with their
+		# mother, are grown (`grows_to`) by autumn, and no blow hurts them. She keeps people off them, if she has a `bite`, else runs with them;
 		# one that `bites_for_young` fights for nothing else. `mother`: which of the `breeds` she is, "" any.
 		"litter": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [0, 0]},
 		"mother": {"type": "string", "default": ""},

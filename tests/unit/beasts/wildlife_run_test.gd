@@ -173,23 +173,27 @@ func _test_still(w: WorldData) -> void:
 	_check(way.points.is_empty() and way.asks.is_empty(), "with none near, none")
 
 
-## The middle of a river of the real land: as its probe tells it, and also where its noise is too flat for one.
+## The middle of a river of the real land: where its noise is zero, told also where the noise is too flat for a current.
 func _test_middle() -> void:
 	var gen := WorldGen.new(20261018, 48, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1, "climate": 1,
 		"cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1,
 		"drylands": 1, "springs": 1})
 	var currents := Currents.new(gen)
-	var at: Vector2 = currents.probe(Vector2(2800, -6119)).at
+	var at: Vector2 = currents.middle(Vector2(2800, -6119)).at
 	var same := true
 	for i in 12:
-		var a := currents.probe(at)
-		var b := currents.middle(at)
-		same = same and not b.is_empty() and (a.at as Vector2).distance_to(b.at) < 1.5 and (a.tangent as Vector2).dot(b.tangent) > 0.99 and a.water == b.water
-		at = a.at + a.tangent * 8.0
-	_check(same, "a river's middle is where its probe has it")
+		var here := currents.middle(at)
+		if here.is_empty():
+			same = false
+			break
+		var lay: Dictionary = gen.lay_out(floori(here.at.x), floori(here.at.y), 1, 1)
+		same = same and absf(lay.side[0]) < 1.5 and here.water >= lay.water[0] and (here.at as Vector2).distance_to(at) < 8.0
+		at = here.at + here.tangent * 8.0
+	_check(same, "a river's middle is where the layout has it")
 	var bend := Vector2(-4720, -3593)
 	var here := currents.middle(bend)
-	_check(currents.probe(bend).is_empty() and not here.is_empty() and here.water >= 0 and (here.at as Vector2).distance_to(bend) < 20.0,
+	var flat: Dictionary = gen.lay_out(floori(here.at.x), floori(here.at.y), 1, 1)
+	_check(absf(flat.side[0]) >= 1e5 and not here.is_empty() and here.water >= 0 and (here.at as Vector2).distance_to(bend) < 20.0,
 		"and in a wide bend, where no current is told: %s" % here)
 	_check(currents.rises(here.at, here.tangent).is_equal_approx(here.tangent) or currents.rises(here.at, here.tangent).is_equal_approx(-here.tangent),
 		"the way up there is one along it")

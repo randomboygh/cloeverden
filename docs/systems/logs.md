@@ -191,9 +191,9 @@ with «a test of the report»), and under «Danger» the probe from its start an
 `src/client/ui/bench/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
 2026-12-13), in two parts (the user's ask 2026-12-29): «Short checks» (`BenchPlans.SHORT`), a button each, one at a time, two or
 three minutes: «Quick check» (`bench_quick.gd`, below), what matters most, left as it is so that versions can be compared,
-and the checks made for a question of the day, taken out once it is settled: «Scale» (`bench_scale.gd`: what the smallest
-pixel costs against the normal one, by turns, in the forest, on a walk and at the camp at night, and which parts of the
-picture that night goes on); and «Detailed runs», a switch for each (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
+and the checks made for a question of the day, taken out once it is settled (none now; the last was #2009's «Scale», what the smallest
+pixel costs: a pattern for the next, whose cases may be timed whole with settings of their own, `kept`, and go by turns on a
+walk); and «Detailed runs», a switch for each (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
 on time and about how long on a phone, `BenchPlans.estimate`) and «Run the benchmark». Either button, on a
 second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
 `WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run

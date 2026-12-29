@@ -59,7 +59,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`Sky._update_torch`: `REACH` 5.5, `ENERGY` 0.75, as strong as the dark is), and, while a sack whose mark they have not
   put away lies farther than `NEAR` and it is dark (`DARK`), amber sparks drawn towards it (`Effects.lead`; the user's word
   2026-12-23: they stay in the world where they were lit, not on the player: a ring round one who stands, a tail behind the back
-  of a walker, which goes on being drawn towards the sack). `Sky.hold_way_back`
+  of a walker, which goes on being drawn towards the sack). They are few by the sack
+  (`LEAD_MOST` of them from `LEAD_CLOSE` 8 m on) and very few far off (`LEAD_FEW` from `LEAD_FAR` 40 m on). `Sky.hold_way_back`
   holds it all on for the benchmark and the shots `sack-way*`. Others do not see one by it and no beast fears it (`Sight` knows held lights only). It goes on after a
   world is entered anew: counted from `Character.born` by the clock.
 - `src/client/view/effects/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body

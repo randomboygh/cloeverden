@@ -23,10 +23,13 @@ bear's den on tiptoe in winter. The rules are one for all; a kind differs by its
 - **The young** (`_have_young`, `bear`): in spring or summer, once a year (`Clock.springs`), `LITTERS` of the families have `litter` young,
   born unseen or in the den; how many goes by the home and the year. The `mother` names the breed that bears them. A young one
   (`AiRules.BORN`) never comes by the dice of a chunk; it follows its mother (`Animal.dam`, `litter`), and from autumn on, unseen, it is
-  replaced by a grown one (`_grow`, `grows_to`).
+  replaced by a grown one (`_grow`, `grows_to`). A kind with no `den` (the duck, the lion, the gazelle, the zebra, the ibex) has
+  them where its family is, in a number that goes by the animal's own.
 - **No blow hurts one** (`hurt`), nor does a beast hunt it (`_kept_one`): it runs, no farther than behind its mother (`_hides_behind`), and she, when within `YOUNG_NEAR`, charges who struck.
 - **The mother** (`_guards`, `_from_young`, in `wildlife_fight.gd` and `wildlife_strikes.gd`) warns and then charges whoever comes within
   `GUARDS` of her or her young. A kind with `bites_for_young` (the deer) is a fighter only then, else it runs.
+- **A mother that does not bite** (the hare, the fox, the gazelle…) runs with her young, no faster than the slowest of them by her
+  (`_with_young`). One that flies (the duck) stays down with them till she is hurt.
 - **A swimmer's home** (the beaver's lodge) is laid no farther than `HOME_SHORE` from open water.
 - **A home kept** (`guards_den`: the ostrich): while something lies in it, the whole family keeps people off it as a mother does her
   young (`_kept_home`), but drives them no farther than `DRIVES` from it (`_driven_off`).

@@ -72,6 +72,12 @@ hotbar and its tab of the load (`bar_top`), or at the bottom over the hotbar too
 comes within `FIGURE_ROOM` of the middle, where the character stands, the view glides them up to `LIFT_AT` of the way
 down to the window (`Hud.lift_view`, `CameraRig.lift`); a landscape screen keeps the middle.
 
+The bag's window and the state (2026-12-29, the user's pick): on a wide screen where the window would cover the state in
+the top left corner (a phone on its side, a computer with a large interface) it stands `STATE_GAP` under the state on
+every tab and its lists are that much shorter; a window in one part (a phone of 16:9) goes to the right of the state
+instead, as tall as before (`InventoryWindow._clear_state`, `Hud._fit_state` tells it the state's foot through
+`keep_state`). The state's room across is a constant (`STATE_END`), so effects that come and go do not move the window.
+
 A large interface on a phone (2026-12-22): the two larger sizes leave 300 and 240 UI pixels on the short side. What
 is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen with less room»), the rest gives way:
 - the bag's window is drawn as large as at the usual size: upright by its width, on its side by the height it takes

@@ -6,6 +6,7 @@
 
 # content/animals/gazelle/data/creatures.yaml
 "[animals.creatures.gazelle]": "Gazelle"
+"[animals.creatures.gazelle_fawn]": "Gazelle fawn"
 
 # content/animals/gazelle/data/sounds.yaml
 "[animals.sounds.gazelle]": "Gazelle: a snort"

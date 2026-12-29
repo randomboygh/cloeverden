@@ -190,7 +190,8 @@ the frames in windows of 5 s and moves the graphics settings a step down or up,
 (the F3 panel). The menu's pause
 stops Main and the session's steps but not the node: the world keeps being finished
 (`_build_while_paused`) and the F3 panel goes on: each frame is counted as the next one begins
-(`_count_frame`), both by the tree's `process_frame`, which comes while paused too.
+(`_count_frame`), both by the tree's `process_frame`, which comes while paused too. So does the shaders'
+warm-up, which the loading screen waits for.
 
 ## How the rules talk to the picture
 

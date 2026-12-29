@@ -8,7 +8,9 @@
 // wedge, z = height of the light over the foot, all as shares of the light's range;
 // w = width of the foot as a share of the far end. COLOR.r = how strong the light is
 // now, g = which of `lights` it is ((i + 0.5) / 8), b = 1 when the wedge goes on to the
-// edge of the light (a caster taller than the light): it does not fade out before it.
+// edge of the light (a caster taller than the light): it does not fade out before it; a = 0 for a bush,
+// whose shadow has ragged sides, else 1.
+// The wedge lies on the ground as it goes, up and down its slopes (ground_under).
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled;
 // Not over what is drawn low (stencil 2: the snowdrifts, the grass, the boats): the next pass, its copy that
@@ -44,6 +46,42 @@ varying flat vec4 shape;
 varying flat float strength;
 varying flat int light;
 varying flat float to_edge;
+varying flat float smooth_sided;
+varying flat float far;
+
+// How far the wedge is taken over the ground in depth: the ground curves between its corners.
+const float OVER = 0.05;
+// How much narrower a bush's shadow gets where its side goes in, as a share of its width.
+const float RAGGED = 0.22;
+// How many levels over its foot a wedge climbs.
+const int CLIMB = 3;
+
+// The height of the ground at (x, z) by light i's map (light_blocks): the highest solid cell up to CLIMB levels over
+// `foot`, its top as it slopes; `foot` itself off the map or where nothing is.
+float ground_under(int i, vec2 xz, float foot) {
+	vec4 m = texelFetch(light_spots, ivec2(i, 1), 0);
+	vec2 q = xz / CELL - m.xy;
+	ivec2 c = ivec2(floor(q));
+	if (m.w < 1.5 || any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(LIGHT_MAP)))) {
+		return foot;
+	}
+	int x = i * LIGHT_MAP + c.x;
+	int bits = int(texelFetch(light_blocks, ivec2(x, c.y), 0).r * 255.0 + 0.5)
+		| int(texelFetch(light_blocks, ivec2(x, LIGHT_MAP + c.y), 0).r * 255.0 + 0.5) << 8;
+	int most = clamp(int(floor(foot / CELL - m.z + 0.02)) + CLIMB, 0, LIGHT_LEVELS);
+	bits &= (1 << most) - 1;
+	if (bits == 0) {
+		return foot;
+	}
+	int y = int(floor(log2(float(bits)) + 0.0001));
+	int form = int(texelFetch(light_blocks, ivec2(x, (2 + y) * LIGHT_MAP + c.y), 0).r * 255.0 + 0.5);
+	int high = ~form & 15;
+	// As light_cell_blocks has it: level at each corner, high or low.
+	vec2 f = smoothstep(0.0, 1.0, q - vec2(c));
+	float top = mix(mix(float(high & 1), float((high >> 1) & 1), f.x),
+		mix(float((high >> 3) & 1), float((high >> 2) & 1), f.x), f.y);
+	return (float(y) + top + m.z) * CELL + 0.01;
+}
 
 // True when a block stands between the ground at `p` and light `i` (see light_blocked):
 // the light does not get there, so there is nothing to take back.
@@ -57,9 +95,14 @@ void vertex() {
 	strength = COLOR.r;
 	light = int(COLOR.g * 8.0);
 	to_edge = COLOR.b;
-	VERTEX = shear(VERTEX);
+	smooth_sided = COLOR.a;
+	far = length(MODEL_MATRIX[2].xyz);
+	if (light < 8) {
+		world_pos.y = ground_under(light, VERTEX.xz, VERTEX.y);
+	}
+	VERTEX = shear(world_pos);
 	// After the shear the height changes only the depth (the camera looks straight down): the same place on the screen.
-	VERTEX.y += max(lift * drift_size(), grass);
+	VERTEX.y += max(max(lift * drift_size(), grass), OVER);
 }
 
 void fragment() {
@@ -69,10 +112,14 @@ void fragment() {
 	// The light is dithered on the same texels as the light it takes back (toon_light).
 	vec2 texel = floor(grid_plane(world_pos) * TEXELS);
 	float along = shape.x + UV.y * shape.y;
-	float d = sqrt(along * along + shape.z * shape.z);
+	float d = light < 8 ? distance(world_pos, lights[light].xyz) / lights[light].w : sqrt(along * along + shape.z * shape.z);
 	// Narrow at the foot, the full width at the far end, the tip rounded off.
 	float half_width = mix(shape.w, 1.0, UV.y) * 0.5;
 	float side = abs(UV.x - 0.5);
+	if (smooth_sided < 0.5) {
+		// A bush's leaves: its shadow's sides go in and out, a step every couple of texels along it.
+		half_width *= 1.0 - RAGGED * hash13(vec3(floor(UV.y * far * TEXELS * 0.5), sign(UV.x - 0.5), floor(shape.x * 512.0)));
+	}
 	if (side > half_width || UV.y * UV.y + pow(side / half_width, 2.0) * 0.15 > 1.0) {
 		discard;
 	}

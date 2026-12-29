@@ -6,6 +6,7 @@
 
 # content/animals/ibex/data/creatures.yaml
 "[animals.creatures.ibex]": "Ibex"
+"[animals.creatures.ibex_kid]": "Ibex kid"
 
 # content/animals/ibex/data/sounds.yaml
 "[animals.sounds.ibex]": "Ibex: a bleat"

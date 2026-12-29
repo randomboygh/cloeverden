@@ -84,7 +84,7 @@ func update(eclipse: float, passing := false) -> void:
 	_mat.set_shader_parameter("eclipse", eclipse)
 	_mat.set_shader_parameter("moon_side", -1.0 if passing else 1.0)
 	_mat.set_shader_parameter("amount", rays.amount)
-	_mat.set_shader_parameter("light_color", rays.color)
+	_mat.set_shader_parameter("light_color", PixelView.paint3(rays.color))
 	_mat.set_shader_parameter("light_down", rays._shaft_way())
 	var p: Vector3 = rays.game.player.position
 	if p.distance_to(_at) > MOVED or down.dot(_way) < 1.0 - TURNED:

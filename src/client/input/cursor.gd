@@ -49,14 +49,14 @@ func _init() -> void:
 	_material.render_priority = 1
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	extra_cull_margin = 16.0
+	extra_cull_margin = PixelView.CULL_ANYWHERE
 	visible = false
 	_bodies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bodies.extra_cull_margin = 16.0
+	_bodies.extra_cull_margin = PixelView.CULL_ANYWHERE
 	_bodies.visible = false
 	_site.mesh = ImmediateMesh.new()
 	_site.material_override = _material.duplicate()
-	_site.material_override.set_shader_parameter("color", Color(1, 1, 1, SITE_ALPHA))
+	_site.material_override.set_shader_parameter("color", Vector4(1, 1, 1, SITE_ALPHA))
 	_site.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_site.visible = false
 
@@ -90,7 +90,7 @@ func show_cells(cells: Array, ok: bool, tops := false) -> void:
 	visible = not cells.is_empty()
 	if cells.is_empty():
 		return
-	_material.set_shader_parameter("color", Color(1, 1, 1, 0.9))
+	_material.set_shader_parameter("color", Vector4(1, 1, 1, 0.9))
 	# Each side a strip of two triangles from corner to corner, laid on whole pixels by the
 	# shader (cursor.gdshader `strips`): UV says which end (x) and edge (y) a vertex is, the
 	# normal the side's way. GL lines ran a corner's pixel past it on a phone's GPU (#1307
@@ -128,13 +128,12 @@ static func _strip(lines: ImmediateMesh, from: Vector3, to: Vector3) -> void:
 		lines.surface_add_vertex(from if v.x < 0.0 else to)
 
 
-## The cull margin for lines round `faces` (each a cell first): the shaders draw them their height times PixelView.slope
-## north, so without it they went high up in a low view.
+## The cull margin for lines round `faces` (each a cell first).
 static func _margin(faces: Array) -> float:
 	var top := 0.0
 	for f: Array in faces:
 		top = maxf(top, absf(f[0].y + 1) * CELL)
-	return 16.0 + top * maxf(PixelView.slope, 1.0)
+	return PixelView.cull_margin(top)
 
 
 ## Marks the ground the locked action button digs by dashes round it, whole ones at its corners. `rim` (WorkDig.rim) is

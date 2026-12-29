@@ -6,6 +6,7 @@
 
 # content/animals/ostrich/data/creatures.yaml
 "[animals.creatures.ostrich]": "Ostrich"
+"[animals.creatures.ostrich_chick]": "Ostrich chick"
 
 # content/animals/ostrich/data/items.yaml
 "[animals.items.ostrich_nest]": "Ostrich's nest"
@@ -23,3 +24,4 @@
 # content/animals/ostrich/data/sounds.yaml
 "[animals.sounds.ostrich]": "Ostrich: a boom"
 "[animals.sounds.ostrich_hiss]": "Ostrich: a hiss"
+"[animals.sounds.ostrich_chick]": "Ostrich chick: a peep"

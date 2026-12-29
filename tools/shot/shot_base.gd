@@ -112,6 +112,12 @@ func _fake_saves() -> void:
 			"character": {"looks": {"build": "normal", "hair": "ponytail", "hair_colour": 4, "skin": 1,
 				"face": "freckles"}},
 			"inventory": {"slots": [], "gear": {"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"}}}],
+		# One made a few updates ago (UpdateWorld).
+		[20261102, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1, "climate": 1,
+			"cave_shape": 1, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1}, 68, _ago(3 * 3600),
+			{"format": main.WorldStore.FORMAT, "position": [40.0, 20.0, 30.0], "character": {"looks": {"build": "normal",
+			"hair": "short", "hair_colour": 2, "skin": 1}}, "inventory": {"slots": [], "gear": {"body": "tools:linen_shirt",
+			"legs": "tools:linen_trousers", "feet": "tools:fur_boots"}}}],
 		[-1, main.world_options, 2, _ago(50 * 86400)]]
 	for w: Array in worlds:
 		var store = main.WorldStore.new(main.WorldStore.world_dir(w[0], w[1]))

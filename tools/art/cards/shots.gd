@@ -23,6 +23,7 @@ const GLADE := [-6, -4, 8, 21]
 const OPEN := [-12, -12, 14, 20]
 ## The caves of the gems are far from one another in the usual world of the shots.
 const GEMS := {"time": 0.45, "season": 1, "world": Shots.GEM_WORLD}
+const CAVES := [20261018, {"caves": 2, "cave_shape": 2}]
 const HOUSE := {"time": 0.7, "season": 1, "weather": "clear", "find": "lawn", "clear_trees": [-18, -22, 18, 14], "clear_leaves": true,
 	"hide": ["player"]}
 
@@ -43,6 +44,12 @@ static func trade(floor: String, put: Array, more := {}) -> Dictionary:
 static func beasts(base: Dictionary, kind: String, list: Array, more := {}) -> Dictionary:
 	return shot(base, more.merged({"beasts": list.map(func(b: Array) -> Array: return ["animals:" + kind] + b), "hide": ["player"],
 		"hero": ["animals"]}))
+
+
+## Beasts of a cave in a hall at `at`, its floor at level `y` (_stage_hall there), by the light of lamps.
+static func hall(at: Array, y: int, list: Array, lamps: Array, more := {}) -> Dictionary:
+	return shot(LAND, {"world": CAVES, "at": at, "y": y, "whole_crowns": false, "hero": ["animals"], "hall": more.merged({"lamps": lamps,
+		"beasts": list.map(func(b: Array) -> Array: return ["animals:" + b[0]] + b.slice(1))})})
 
 
 static func house(id: String, front: int, more := {}) -> Dictionary:
@@ -74,6 +81,14 @@ static var SHOTS := {
 	"crystal_cave": shot(LAND, {"cave_kind": "crystal_cave", "cave_mark": "crystal", "hide": []}),
 	"lava_cave": shot(LAND, {"cave_kind": "lava_cave", "cave_mark": "lava"}),
 	"mushroom_cave": shot(LAND, {"cave_kind": "mushroom_cave", "cave_mark": "mycelium", "hide": []}),
+	# The beasts of the caves, in halls of the world of many caves.
+	"bat": hall([-295, -442], 2, [["bat", 0, 0, "wander", 2.4], ["bat", 2.4, 1.2, "wander", 2.0], ["bat", -2.4, 1.6, "wander", 1.6]], [[-3, 5], [5, -1], [3, 5], [-1, -4]]),
+	"salamander": hall([-131, -310], 15, [["salamander", 0, 0, "stand"], ["salamander", 2.4, 2.4, "stand"]], [[-5, 2], [4, -4], [5, 4], [-2, 5]]),
+	"mole": hall([-206, -320], 3, [["mole", 0, 1, "stand"], ["mole", -1.6, 0, "peek"]], [[-5, 3], [5, 3], [-4, -3], [0, 5]]),
+	"cave_crayfish": shot(LAND, {"cave_kind": "flooded_cave", "cave_mark": "water", "pool": true, "hero": ["animals"], "hall": {"lamps": [[-3, 1], [2, 2], [0, -3], [-2, 3]],
+		"beasts": [["animals:crayfish", 0, 0, "stand"], ["animals:crayfish", -1.4, 1.2, "stand"]]}}),
+	"cave_spider": hall([-205, -319], 3, [["cave_spider", 0, 1, "stand"]], [[-5, 3], [5, 3], [-4, -3], [0, 5]], {"home": ["animals:spider_web", -1, -1], "lamp": "tools:glow_lamp"}),
+	"centipede": hall([-309, -237], 3, [["centipede", 0, 0, "stand"]], [[-4, -4], [5, 2], [-4, 4], [2, 5]], {"lamp": "tools:glow_lamp"}),
 	"flooded_cave": shot(LAND, {"cave_kind": "flooded_cave", "cave_mark": "water", "pool": true, "hide": [], "hands": {"tool": "tools:torch", "facing": "s", "stay": true}}),
 	# The sky.
 	"storm": shot(LAND, {"weather": "storm", "time": 0.6, "find": "lawn", "strikes": [3], "frames_every": 8, "frames_ms": 0}),
@@ -145,6 +160,8 @@ static var SHOTS := {
 	"cow": beasts(LAWN, "cow", [[-1, 0, "stand"], [3, 2, "eat"]], {"coats": [1, 3]}),
 	"sheep": beasts(LAND, "sheep", [[0, 0, "stand"], [3, 1, "eat"], [-2, 2, "eat"]], {"place": "alpine_meadow", "clear_trees": GLADE, "coats": [1, 2, 4]}),
 	"goat": beasts(LAND, "goat", [[0, 0, "stand"], [2, 2, "eat"]], {"place": "plateau", "clear_trees": GLADE, "coats": [2, 4]}),
+	"pig": shot(LAWN, {"time": 0.33, "beasts": [["animals:sow", 0, 0, "stand"], ["animals:pigling", 2.4, 1.4, "stand"], ["animals:pigling", 0.6, 2.8, "stand"], ["animals:pigling", -1.8, 1.8, "stand"]],
+		"coats": [1, 2, 1, 4], "hide": ["player"], "hero": ["animals"]}),
 	"hen": shot(LAWN, {"time": 0.33, "beasts": [["animals:rooster", 0, 0, "stand"], ["animals:hen", 2, 1, "eat"], ["animals:hen", -2, 2, "eat"]], "coats": [1, 4, 2],
 		"put": [["animals:coop_hut", [3.0, -2.0]]], "hide": ["player"], "hero": ["animals"]}),
 	"donkey": beasts(LAWN, "donkey", [[-1, 0, "stand"], [3, 2, "eat"]], {"coats": [1, 2]}),

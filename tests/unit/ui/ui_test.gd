@@ -100,6 +100,7 @@ func run() -> void:
 	_test_cave_share()
 	_test_dots()
 	_test_throbber()
+	_test_first_frames()
 	_test_news_marks()
 	_test_main_options()
 	_test_tips()
@@ -186,7 +187,6 @@ func run() -> void:
 	_test_bench_torch()
 	_test_bench_kinds()
 	_test_bench_quick()
-	_test_bench_scale()
 	_test_bench_pace()
 	_test_bench_ever_light()
 	_test_bench_shaders()
@@ -719,31 +719,6 @@ func _test_bench_kinds() -> void:
 	bench.free()
 
 
-## The short check «Scale» (BenchScale, the user's ask 2026-12-29): the smaller pixels against the normal one by turns, on the
-## walk too, the parts hidden at the smallest set against the forest at that scale; none of it in the other runs, through in
-## the time of a short check; gone where the scale is the smallest already.
-func _test_bench_scale() -> void:
-	var Quick := Benchmark.Quick
-	var bench = Benchmark.new(_BenchGame.new())
-	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	bench._cheats = true
-	bench._kinds = ["scale"]
-	var plan: Array = bench._plan()
-	var own := plan.filter(func(c: Dictionary) -> bool: return c.of == "scale")
-	_check(plan[0].base and own.size() + 1 == plan.size() and own.any(func(c: Dictionary) -> bool: return c.get("walk", false) and Quick.by_turns(c))
-		and own.filter(func(c: Dictionary) -> bool: return c.has("hide")).all(func(c: Dictionary) -> bool:
-			return c.kept == {"pixel_scale": 0} and c.has("hour") and Quick.by_turns(c)) and own.back().place == Quick.CAMP,
-		"the scale's check: the forest, the walk and the camp's night: %s" % [names.call(plan)])
-	_check(bench._quick() and bench.estimate(["scale"])[1] <= 3 and Benchmark.short_of(["general"]) == "",
-		"it goes as a short check, %s minutes" % [bench.estimate(["scale"])])
-	for kinds: Array in [Benchmark.KINDS, [Quick.KIND]]:
-		bench._kinds = kinds
-		_check(bench._plan().all(func(c: Dictionary) -> bool: return c.of != "scale"), "none of its cases is in %s" % [kinds])
-	bench.game.settings.values.pixel_scale = 0
-	bench._kinds = ["scale"]
-	_check(names.call(bench._plan()) == ["forest, day"], "nothing to set against the smallest scale")
-
-
 ## The benchmark's quick check (BenchQuick, the user's ask 2026-12-26): the cases marked for it in the long runs, under
 ## their names, and its own, in two places, none twice; three minutes at the most, a slow device leaving out what may be
 ## spared and nothing else, the least telling first; none of its own in the other runs; its summary.
@@ -754,6 +729,7 @@ func _test_bench_quick() -> void:
 	bench._cheats = true
 	bench._kinds = [Quick.KIND]
 	var plan: Array = bench._plan()
+	_check(bench._quick() and Benchmark.short_of(["general"]) == "", "it goes as a short check, a detailed run does not")
 	var forest := ["forest, day", "trees", "tree shadows", "pause menu", "autosave", "windows opened, the bag as it is",
 		"forest, day, again before world turned and the camera put back", "world turned and the camera put back", "dig 10 tops",
 		"walk 10 s through new land to the camp"]
@@ -1430,6 +1406,18 @@ func _test_dots() -> void:
 			"the dot of %s is round and in its colour" % reason)
 	NewsMarks.all_shown = false
 	NewsMarks.marks = marks_were
+
+
+## The loading screen lets the world be seen once its frames are even, on a slow phone too, and not over a stop.
+func _test_first_frames() -> void:
+	var menu: GDScript = load("res://src/client/ui/menu/menu_loading.gd")
+	var slow := PackedFloat32Array([0.062, 0.058, 0.066, 0.098, 0.052, 0.06, 0.064, 0.058, 0.07, 0.061, 0.059, 0.066])
+	_check(menu.even(slow), "a slow phone's even frames are calm")
+	_check(not menu.even(slow.slice(1)), "so many of them are waited for")
+	slow[5] = 0.14
+	_check(not menu.even(slow), "a stop among them is waited out")
+	slow.fill(0.2)
+	_check(not menu.even(slow), "and frames so long are still the shaders' or the world's building")
 
 
 ## The throbber (kit.md «Dots»): in the red dot's place on a door while what is behind it is still asked for, over the

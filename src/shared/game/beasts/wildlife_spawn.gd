@@ -440,13 +440,19 @@ func _now() -> float:
 	return clock.now() if clock != null else 0.0
 
 
+## The kind a tame one of `kind` has for its young: its species' `young` (a hare's leveret), else its own (a fish).
+static func _young_of(kind: String) -> String:
+	var young: String = AiRules.SPECIES[kind].get("young", "")
+	return young if AiRules.SPECIES.has(young) else kind
+
+
 ## A young one of tamed animal `a` and its mate `father` (null: not known) beside it, its owner's and staying where `a` stays.
 func breed(a: Animal, father: Animal = null) -> Animal:
 	var pos := a.pos + Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
 	pos.y = _floor(AiRules.SPECIES[a.kind], pos.x, pos.z)
 	if pos.y <= 0.0:
 		pos = a.pos
-	var young := _add(a.kind, pos, a.tint)
+	var young := _add(_young_of(a.kind), pos, a.tint)
 	young.owner = a.owner
 	young.owner_name = a.owner_name
 	young.stay = a.stay

@@ -6,6 +6,7 @@
 
 # content/animals/beaver/data/creatures.yaml
 "[animals.creatures.beaver]": "Бобр"
+"[animals.creatures.beaver_kit]": "Бобрёнок"
 
 # content/animals/beaver/data/items.yaml
 "[animals.items.beaver_lodge]": "Хатка бобра"

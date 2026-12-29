@@ -120,7 +120,7 @@ func tended(who, dir := Vector2.ZERO):
 		if other != null:
 			return other
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	if spec.tame_food.is_empty():
+	if spec.tame_food.is_empty() or a.owner < 0 and AiRules.BORN.has(a.kind):
 		return null
 	if a.owner >= 0:
 		return a if keeps(who, a) or _let_tend(who, a) else null
@@ -530,10 +530,10 @@ func step_herds(seconds: float) -> void:
 		var mate = null
 		var herd := 0
 		for o in tame:
-			if o.kind != a.kind or o.owner != a.owner or o.pos.distance_to(a.pos) > HERD_REACH:
+			if o.kind != a.kind and o.kind != spec.young or o.owner != a.owner or o.pos.distance_to(a.pos) > HERD_REACH:
 				continue
 			herd += 1
-			if o != a and mate == null and now - o.fed_at <= FED_DAYS and now - _bred.get(o.id, -INF) >= spec.breed_days:
+			if o != a and o.kind == a.kind and mate == null and now - o.fed_at <= FED_DAYS and now - _bred.get(o.id, -INF) >= spec.breed_days:
 				mate = o
 		if mate == null or herd >= spec.herd:
 			continue

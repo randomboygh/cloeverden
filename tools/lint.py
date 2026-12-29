@@ -103,6 +103,11 @@ NULL_META = re.compile(r"\.get_meta\([^()]*,\s*null\s*\)")
 CONTENT_ROOT = re.compile(r"FileAccess\.[a-z_]+\([^)]*Content\.ROOT")
 GLOBAL_ROLL = re.compile(r"(?<![.\w])(randf|randi|randf_range|randi_range)\(")
 NEW_RNG = re.compile(r"RandomNumberGenerator\.new\(\)")
+# A colour given to a 3D shader's `SRGB` uniform as a Color: Android's renderer makes it linear on the way and the shader once
+# more, darker and redder than on a PC (docs/systems/rendering/rules.md; the dust devils and the foam round a wader, 2026-12-29).
+SRGB_UNIFORM = re.compile(r"^\s*uniform\s+(?:\w+\s+)?vec[34]\s+(\w+)\s+SRGB\b", re.M)
+UNIFORM_SET = re.compile(r"""(?:set_shader_parameter\(|PixelView\.give\([^&"]*,\s*)&?"(\w+)",\s*(.+)\)""")
+AS_VECTOR = re.compile(r"\bpaint[34]\(|\bVector[34]\b")
 # A client module reaches Main's modules one step deep (`game.character.count(id)`), never
 # through their parts (`game.character.inventory.count`) or private fields (`game.controls._ray`):
 # docs/ARCHITECTURE.md «Main and the modules», audit UI-4. A signal's or a vector's last step does not count.
@@ -258,6 +263,7 @@ def main() -> int:
         problems.append(f"{path.relative_to(ROOT)}:{line}: {what}")
 
     files = [p for p in tracked() if p.is_file()]
+    painted = {name for p in files if p.suffix in (".gdshader", ".gdshaderinc") for name in SRGB_UNIFORM.findall(p.read_text())}
     for path in files:
         if path.suffix not in TEXT:
             continue
@@ -293,6 +299,9 @@ def main() -> int:
                     returns_typed = "-> Array[" in line
                 elif returns_typed and untyped_return(line):
                     bad(path, n, "an Array[T] returned from `x if c else []`: the untyped side aborts the function at run time; return it under `if`")
+                m = UNIFORM_SET.search(line)
+                if m and m.group(1) in painted and not AS_VECTOR.search(m.group(2)) and not line.lstrip().startswith("#"):
+                    bad(path, n, f"`{m.group(1)}` is a 3D shader's SRGB colour: give it by PixelView.paint3 / paint4, a Color is made linear twice on Android")
                 if NULL_META.search(line) and not line.lstrip().startswith("#"):
                     bad(path, n, "a null default is none to get_meta: it errors when the meta is not set; ask has_meta first")
                 if CONTENT_ROOT.search(line) and "src/shared/content/" not in path.as_posix() and not line.lstrip().startswith("#"):

@@ -37,7 +37,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:bat_guano` | Heap under the bats | Furniture | A flock of bats sleeps under the vault right above it. Droppings gather here, and some may be taken: beds love them. | `animals/bat` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:guano` | Bat droppings | Materials | A strong fertiliser: put on a bed, it makes the crop grow half as fast again. | `animals/bat` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:beaver_lodge` | Beaver lodge | Decor | A house of sticks and mud by the water. The beavers sleep in it, and in winter they do not come out at all. | `animals/beaver` | 0. Survival without tools | 0 / 1 | ok |
-| `animals:cave_fish` | Blind fish | Food | Pale and without eyes: in the water of the caves it has no use for them. Fried on a campfire it is more filling. | `animals/cave_fish` | 1. Primitive tools | 1 / 1 | ok |
+| `animals:cave_fish` | Blind fish | Food | Pale and without eyes: in the water of the caves it has no use for them. Fried on a campfire it is more filling. | `animals/cave_fish` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:wolf_den` | Wolf den | Decor | A burrow under a bank where a wolf family sleeps and brings up its pups | `animals/dens` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:fox_den` | Fox den | Decor | A fox sleeps here by day | `animals/dens` | 0. Survival without tools | 0 / 1 | ok |
 | `animals:hare_hole` | Rabbit burrow | Decor | A rabbit hides and sleeps here | `animals/dens` | 0. Survival without tools | 0 / 1 | ok |
@@ -108,7 +108,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:cabbage_seeds` | Cabbage seeds | Planting | Small round brown seeds. Sow them on a bed in spring. | `plants/cabbage` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:cabbage` | Cabbage | Food | A tight head of pale leaves. Heavy, but keeps well. | `plants/cabbage` | 0. Survival without tools | 1 / 8 | ok |
 | `plants:carrot_seeds` | Carrot seeds | Planting | Small ribbed seeds. Sow them on a bed in spring. | `plants/carrot` | 0. Survival without tools | 1 / 3 | ok |
-| `plants:carrot` | Carrot | Food | A sweet orange root. | `plants/carrot` | 0. Survival without tools | 1 / 26 | ok |
+| `plants:carrot` | Carrot | Food | A sweet orange root. | `plants/carrot` | 0. Survival without tools | 1 / 27 | ok |
 | `plants:juniper_bush` | Juniper bush | Planting |  | `plants/juniper` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:madder_root` | Madder root | Materials |  | `plants/madder` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:madder_seeds` | Madder seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/madder` | 0. Survival without tools | 1 / 2 | ok |
@@ -140,7 +140,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:reeds_seeds` | Reed seeds | Planting | Small seeds. Sow them on a bed or right on the grass in spring. | `plants/reeds` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:shrub_bush` | Bush | Planting |  | `plants/shrub` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:turnip_seeds` | Turnip seeds | Planting | Small dark seeds. Sow them on a bed in spring. | `plants/turnip` | 0. Survival without tools | 1 / 4 | ok |
-| `plants:turnip` | Turnip | Food | A round sweetish root. Keeps for a long time. | `plants/turnip` | 0. Survival without tools | 1 / 12 | ok |
+| `plants:turnip` | Turnip | Food | A round sweetish root. Keeps for a long time. | `plants/turnip` | 0. Survival without tools | 1 / 13 | ok |
 | `plants:viburnum` | Guelder rose berries | Food |  | `plants/viburnum` | 0. Survival without tools | 2 / 1 | ok |
 | `plants:viburnum_frosted` | Frosted guelder rose | Food | Picked after the frost: sweeter and more filling than in autumn, and they keep longer. | `plants/viburnum` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:viburnum_bush` | Guelder rose bush | Planting |  | `plants/viburnum` | 1. Primitive tools | 1 / 1 | ok |
@@ -327,8 +327,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:door_2x3` | Door 2×3 | Construction | A tall double door, two cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:door_3x3` | Gate 3×3 | Construction | Big double plank gates for an opening in a wall, three cells wide and three high. | `tools/door` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:drying_rack` | Drying rack | Stations | A frame of branches. Hides are tanned and meat is dried on it by itself: no need to stand by, come back for it later. | `tools/drying_rack` | 2. Wood, bone and leather | 1 / 17 | ok |
-| `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 40 | ok |
-| `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 23 | ok |
+| `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 51 | ok |
+| `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 24 | ok |
 | `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 22 | ok |
 | `animals:roasted_meat` | Roast meat | Food | Meat roasted on a campfire. Very filling. | `animals/game` | 0. Survival without tools | 1 / 4 | ok |
 | `animals:hide` | Hide | Materials | An animal's raw hide. | `animals/game` | 0. Survival without tools | 0 / 17 | ok |
@@ -1540,15 +1540,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_cactus` | Cactus | crop |  | `plants/cactus` | 2 / 1 | ok |
 | `plants:cattail` | Cattail | custom |  | `plants/cattail` | 7 / 0 | ok |
 | `plants:sown_cattail` | Cattail | crop |  | `plants/cattail` | 2 / 1 | ok |
-| `plants:clover` | Clover | custom |  | `plants/clover` | 9 / 27 | ok |
+| `plants:clover` | Clover | custom |  | `plants/clover` | 9 / 34 | ok |
 | `plants:sown_clover` | Clover | crop |  | `plants/clover` | 2 / 1 | ok |
 | `plants:cranberry` | Cranberry | custom |  | `plants/cranberry` | 2 / 2 | ok |
 | `plants:sown_cranberry` | Cranberry | crop |  | `plants/cranberry` | 2 / 1 | ok |
 | `plants:fern` | Fern | custom |  | `plants/fern` | 10 / 0 | ok |
 | `plants:sown_fern` | Fern | crop |  | `plants/fern` | 2 / 1 | ok |
-| `plants:tuft` | Grass | tuft |  | `plants/grass` | 1 / 27 | ok |
-| `plants:tall_grass` | Tall grass | tall_grass |  | `plants/grass`; patches: `plants/beet`, `plants/cabbage`, `plants/turnip` | 5 / 26 | ok |
-| `plants:flowers` | Flowers | flowers |  | `plants/grass`; patches: `plants/peas`, `plants/bouquets` | 6 / 2 | ok |
+| `plants:tuft` | Grass | tuft |  | `plants/grass` | 1 / 33 | ok |
+| `plants:tall_grass` | Tall grass | tall_grass |  | `plants/grass`; patches: `plants/beet`, `plants/cabbage`, `plants/turnip` | 5 / 31 | ok |
+| `plants:flowers` | Flowers | flowers |  | `plants/grass`; patches: `plants/peas`, `plants/bouquets` | 6 / 3 | ok |
 | `plants:herbs` | Herbs | herbs |  | `plants/grass`; patches: `plants/carrot`, `plants/onion`, `plants/potato` | 5 / 0 | ok |
 | `plants:sedge` | Sedge | custom |  | `plants/grass` | 2 / 0 | ok |
 | `plants:sown_sedge` | Sedge | crop |  | `plants/grass` | 2 / 1 | ok |
@@ -1656,15 +1656,16 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:sown_mint` | Mint | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 | `plants:sown_fireweed` | Fireweed | crop |  | `plants/herbal_tea` | 2 / 1 | ok |
 
-## Creatures (`creatures`, 93)
+## Creatures (`creatures`, 105)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:human` | Human |  |  | `core` | 0 / 0 | ok |
-| `animals:bat` | Bat |  |  | `animals/bat` | 11 / 0 | ok |
+| `animals:bat` | Bat |  |  | `animals/bat` | 11 / 2 | ok |
 | `animals:bear` | Bear |  |  | `animals/bear`; patches: `biomes/pine_wood` | 11 / 6 | ok |
 | `animals:bear_cub` | Bear cub |  |  | `animals/bear` | 5 / 1 | ok |
-| `animals:beaver` | Beaver |  |  | `animals/beaver` | 4 / 2 | ok |
+| `animals:beaver` | Beaver |  |  | `animals/beaver` | 5 / 3 | ok |
+| `animals:beaver_kit` | Beaver kit |  |  | `animals/beaver` | 4 / 1 | ok |
 | `animals:boar` | Boar |  |  | `animals/boar`; patches: `biomes/pine_wood` | 11 / 6 | ok |
 | `animals:piglet` | Piglet |  |  | `animals/boar` | 6 / 1 | ok |
 | `animals:butterfly` | Butterfly |  |  | `animals/butterfly` | 1 / 1 | ok |
@@ -1672,23 +1673,27 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:camel_calf` | Camel calf |  |  | `animals/camel` | 12 / 1 | ok |
 | `animals:cat` | Wild cat |  |  | `animals/cat` | 3 / 2 | ok |
 | `animals:cave_fish` | Blind fish |  |  | `animals/cave_fish` | 2 / 0 | ok |
-| `animals:centipede` | Centipede |  |  | `animals/centipede` | 4 / 0 | ok |
+| `animals:centipede` | Centipede |  |  | `animals/centipede` | 4 / 2 | ok |
 | `animals:cow` | Cow |  |  | `animals/cow` | 12 / 5 | ok |
 | `animals:bull` | Bull |  |  | `animals/cow` | 9 / 2 | ok |
 | `animals:calf` | Calf |  |  | `animals/cow` | 12 / 1 | ok |
-| `animals:crayfish` | Cave crayfish |  |  | `animals/crayfish` | 3 / 0 | ok |
+| `animals:crayfish` | Cave crayfish |  |  | `animals/crayfish` | 3 / 2 | ok |
 | `animals:crocodile` | Crocodile |  |  | `animals/crocodile` | 3 / 4 | ok |
 | `animals:crow` | Crow |  |  | `animals/crow` | 2 / 1 | ok |
 | `animals:deer` | Deer |  |  | `animals/deer`; patches: `biomes/birch_grove`, `biomes/steppe` | 16 / 4 | ok |
 | `animals:fawn` | Fawn |  |  | `animals/deer` | 8 / 1 | ok |
 | `animals:dog` | Dog |  |  | `animals/dog` | 6 / 3 | ok |
 | `animals:dog_pup` | Puppy |  |  | `animals/dog` | 6 / 2 | ok |
-| `animals:duck` | Duck |  |  | `animals/duck` | 4 / 2 | ok |
+| `animals:duck` | Duck |  |  | `animals/duck` | 5 / 3 | ok |
+| `animals:duckling` | Duckling |  |  | `animals/duck` | 2 / 1 | ok |
 | `animals:eagle` | Golden eagle |  |  | `animals/eagle` | 10 / 2 | ok |
-| `animals:fennec` | Fennec |  |  | `animals/fennec` | 4 / 2 | ok |
-| `animals:fox` | Fox |  |  | `animals/fox`; patches: `biomes/birch_grove`, `biomes/steppe` | 7 / 3 | ok |
+| `animals:fennec` | Fennec |  |  | `animals/fennec` | 5 / 3 | ok |
+| `animals:fennec_cub` | Fennec cub |  |  | `animals/fennec` | 4 / 1 | ok |
+| `animals:fox` | Fox |  |  | `animals/fox`; patches: `biomes/birch_grove`, `biomes/steppe` | 8 / 4 | ok |
+| `animals:fox_cub` | Fox cub |  |  | `animals/fox` | 5 / 1 | ok |
 | `animals:frog` | Frog |  |  | `animals/frog` | 0 / 1 | ok |
-| `animals:gazelle` | Gazelle |  |  | `animals/gazelle` | 9 / 2 | ok |
+| `animals:gazelle` | Gazelle |  |  | `animals/gazelle` | 10 / 3 | ok |
+| `animals:gazelle_fawn` | Gazelle fawn |  |  | `animals/gazelle` | 6 / 1 | ok |
 | `animals:goat` | Goat |  |  | `animals/goat` | 13 / 5 | ok |
 | `animals:billy_goat` | Billy goat |  |  | `animals/goat` | 11 / 2 | ok |
 | `animals:kid` | Kid |  |  | `animals/goat` | 13 / 1 | ok |
@@ -1696,23 +1701,28 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:grouse` | Black grouse |  |  | `animals/grouse` | 11 / 2 | ok |
 | `animals:hedgehog` | Hedgehog |  |  | `animals/hedgehog`; patches: `biomes/birch_grove` | 4 / 2 | ok |
 | `animals:heron` | Heron |  |  | `animals/heron` | 4 / 2 | ok |
-| `animals:ibex` | Ibex |  |  | `animals/ibex` | 11 / 2 | ok |
-| `animals:lion` | Lion |  |  | `animals/lion` | 4 / 4 | ok |
-| `animals:marmot` | Marmot |  |  | `animals/marmot` | 10 / 2 | ok |
-| `animals:mole` | Mole |  |  | `animals/mole` | 6 / 0 | ok |
+| `animals:ibex` | Ibex |  |  | `animals/ibex` | 12 / 3 | ok |
+| `animals:ibex_kid` | Ibex kid |  |  | `animals/ibex` | 6 / 1 | ok |
+| `animals:lion` | Lion |  |  | `animals/lion` | 5 / 5 | ok |
+| `animals:lion_cub` | Lion cub |  |  | `animals/lion` | 3 / 1 | ok |
+| `animals:marmot` | Marmot |  |  | `animals/marmot` | 11 / 3 | ok |
+| `animals:marmot_pup` | Marmot pup |  |  | `animals/marmot` | 7 / 1 | ok |
+| `animals:mole` | Mole |  |  | `animals/mole` | 6 / 2 | ok |
 | `animals:monitor` | Monitor lizard |  |  | `animals/monitor` | 4 / 2 | ok |
 | `animals:owl` | Owl |  |  | `animals/owl`; patches: `biomes/birch_grove`, `biomes/pine_wood` | 5 / 1 | ok |
 | `animals:perch` | Perch |  |  | `animals/perch` | 1 / 0 | ok |
 | `animals:pika` | Pika |  |  | `animals/pika` | 9 / 2 | ok |
 | `animals:ptarmigan` | Ptarmigan |  |  | `animals/ptarmigan` | 12 / 2 | ok |
-| `animals:rabbit` | Hare |  |  | `animals/rabbit`; patches: `biomes/birch_grove`, `biomes/steppe` | 14 / 3 | ok |
+| `animals:rabbit` | Hare |  |  | `animals/rabbit`; patches: `biomes/birch_grove`, `biomes/steppe` | 15 / 4 | ok |
+| `animals:leveret` | Leveret |  |  | `animals/rabbit` | 10 / 1 | ok |
 | `animals:raven` | Raven |  |  | `animals/raven` | 20 / 3 | ok |
-| `animals:salamander` | Fire salamander |  |  | `animals/salamander` | 9 / 0 | ok |
+| `animals:salamander` | Fire salamander |  |  | `animals/salamander` | 9 / 2 | ok |
 | `animals:scorpion` | Scorpion |  |  | `animals/scorpion` | 4 / 2 | ok |
 | `animals:sheep` | Sheep |  |  | `animals/sheep` | 13 / 5 | ok |
 | `animals:ram` | Ram |  |  | `animals/sheep` | 11 / 2 | ok |
-| `animals:lamb` | Lamb |  |  | `animals/sheep` | 7 / 1 | ok |
-| `animals:snow_leopard` | Snow leopard |  |  | `animals/snow_leopard` | 7 / 2 | ok |
+| `animals:lamb` | Lamb |  |  | `animals/sheep` | 10 / 1 | ok |
+| `animals:snow_leopard` | Snow leopard |  |  | `animals/snow_leopard` | 8 / 3 | ok |
+| `animals:leopard_cub` | Snow leopard cub |  |  | `animals/snow_leopard` | 5 / 1 | ok |
 | `animals:sparrow` | Sparrow |  |  | `animals/sparrow` | 1 / 1 | ok |
 | `animals:squirrel` | Squirrel |  |  | `animals/squirrel`; patches: `biomes/pine_wood` | 5 / 3 | ok |
 | `animals:turtle` | Pond turtle |  |  | `animals/turtle` | 3 / 2 | ok |
@@ -1721,7 +1731,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:wolf_pup` | Wolf pup |  |  | `animals/wolf` | 6 / 1 | ok |
 | `animals:yak` | Yak |  |  | `animals/yak` | 18 / 5 | ok |
 | `animals:yak_calf` | Yak calf |  |  | `animals/yak` | 12 / 1 | ok |
-| `animals:zebra` | Zebra |  |  | `animals/zebra` | 8 / 2 | ok |
+| `animals:zebra` | Zebra |  |  | `animals/zebra` | 9 / 3 | ok |
+| `animals:zebra_foal` | Zebra foal |  |  | `animals/zebra` | 6 / 1 | ok |
 | `animals:roach` | Roach |  |  | `animals/fish` | 21 / 0 | ok |
 | `animals:pike` | Pike |  |  | `animals/fish` | 18 / 0 | ok |
 | `animals:salmon` | Salmon |  |  | `animals/fish` | 11 / 0 | ok |
@@ -1741,24 +1752,25 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:swan` | Swan |  |  | `animals/flocks` | 9 / 3 | ok |
 | `animals:moose` | Moose |  |  | `animals/moose` | 13 / 3 | ok |
 | `animals:moose_calf` | Moose calf |  |  | `animals/moose` | 6 / 1 | ok |
-| `animals:sow` | Sow |  |  | `animals/pig` | 38 / 2 | ok |
-| `animals:hog` | Hog |  |  | `animals/pig` | 36 / 2 | ok |
+| `animals:sow` | Sow |  |  | `animals/pig` | 38 / 4 | ok |
+| `animals:hog` | Hog |  |  | `animals/pig` | 36 / 4 | ok |
 | `animals:pigling` | Piglet |  |  | `animals/pig` | 34 / 2 | ok |
 | `animals:donkey` | Donkey |  |  | `animals/donkey` | 13 / 5 | ok |
 | `animals:donkey_foal` | Donkey foal |  |  | `animals/donkey` | 12 / 1 | ok |
 | `animals:horse` | Horse |  |  | `animals/horse` | 12 / 5 | ok |
 | `animals:foal` | Foal |  |  | `animals/horse` | 11 / 1 | ok |
-| `animals:cave_spider` | Cave spider |  |  | `animals/cave_spider` | 3 / 0 | ok |
+| `animals:cave_spider` | Cave spider |  |  | `animals/cave_spider` | 3 / 2 | ok |
 | `animals:hen` | Hen |  |  | `animals/chicken` | 11 / 5 | ok |
 | `animals:rooster` | Rooster |  |  | `animals/chicken` | 8 / 3 | ok |
-| `animals:chick` | Chick |  |  | `animals/chicken` | 6 / 1 | ok |
-| `animals:ostrich` | Ostrich |  |  | `animals/ostrich` | 10 / 2 | ok |
+| `animals:chick` | Chick |  |  | `animals/chicken` | 8 / 1 | ok |
+| `animals:ostrich` | Ostrich |  |  | `animals/ostrich` | 11 / 3 | ok |
+| `animals:ostrich_chick` | Ostrich chick |  |  | `animals/ostrich` | 6 / 1 | ok |
 
 ## Biomes (`biomes`, 45)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `biomes:alpine_meadow` | Alpine meadow | alpine |  | `biomes/alpine_meadow` | 4 / 26 | ok |
+| `biomes:alpine_meadow` | Alpine meadow | alpine |  | `biomes/alpine_meadow` | 4 / 29 | ok |
 | `biomes:beach` | Shore | beach |  | `biomes/beach` | 0 / 5 | ok |
 | `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 10 / 28 | ok |
 | `biomes:cave` | Cave | cave |  | `biomes/cave` | 0 / 6 | ok |
@@ -1769,36 +1781,36 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:topaz_cave` | Topaz cave | cave |  | `biomes/crystal_cave` | 5 / 3 | ok |
 | `biomes:ruby_cave` | Ruby cave | cave |  | `biomes/crystal_cave` | 4 / 3 | ok |
 | `biomes:deep_cave` | Deep cave | cave |  | `biomes/deep_cave` | 2 / 4 | ok |
-| `biomes:desert` | Desert | climate |  | `biomes/desert` | 2 / 11 | ok |
+| `biomes:desert` | Desert | climate |  | `biomes/desert` | 2 / 12 | ok |
 | `biomes:flooded_cave` | Flooded cave | cave |  | `biomes/flooded_cave` | 0 / 5 | ok |
-| `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 8 / 25 | ok |
-| `biomes:forest` | Forest | climate |  | `biomes/forest` | 13 / 32 | ok |
+| `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 8 / 26 | ok |
+| `biomes:forest` | Forest | climate |  | `biomes/forest` | 13 / 34 | ok |
 | `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 30 | ok |
-| `biomes:glacier` | Glacier | glacier |  | `biomes/glacier` | 0 / 12 | ok |
+| `biomes:glacier` | Glacier | glacier |  | `biomes/glacier` | 0 / 13 | ok |
 | `biomes:ice_waste` | Ice waste | climate |  | `biomes/ice_waste` | 0 / 8 | ok |
 | `biomes:island` | Island | island |  | `biomes/island` | 6 / 1 | ok |
 | `biomes:tropical_island` | Tropical island | island |  | `biomes/island` | 4 / 2 | ok |
 | `biomes:rocky_island` | Rocky island | island |  | `biomes/island` | 3 / 1 | ok |
-| `biomes:jungle` | Jungle | climate |  | `biomes/jungle` | 8 / 10 | ok |
+| `biomes:jungle` | Jungle | climate |  | `biomes/jungle` | 8 / 11 | ok |
 | `biomes:lava_cave` | Lava cave | cave |  | `biomes/lava_cave` | 2 / 3 | ok |
 | `biomes:mangrove` | Mangroves | swamp |  | `biomes/mangrove` | 3 / 9 | ok |
 | `biomes:maple_wood` | Maple wood | climate |  | `biomes/maple_wood` | 9 / 14 | ok |
-| `biomes:meadow` | Meadow | climate |  | `biomes/meadow` | 11 / 29 | ok |
+| `biomes:meadow` | Meadow | climate |  | `biomes/meadow` | 11 / 33 | ok |
 | `biomes:mushroom_cave` | Mushroom cave | cave |  | `biomes/mushroom_cave` | 1 / 4 | ok |
 | `biomes:oasis` | Oasis | by_water |  | `biomes/oasis` | 4 / 10 | ok |
 | `biomes:peat_bog` | Peat bog | climate |  | `biomes/peat_bog` | 5 / 22 | ok |
 | `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 6 / 24 | ok |
-| `biomes:plateau` | Plateau | plateau |  | `biomes/plateau` | 2 / 19 | ok |
+| `biomes:plateau` | Plateau | plateau |  | `biomes/plateau` | 2 / 21 | ok |
 | `biomes:red_rocks` | Red rocks | climate |  | `biomes/red_rocks` | 2 / 10 | ok |
-| `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 17 | ok |
-| `biomes:rocky_desert` | Rocky desert | climate |  | `biomes/rocky_desert` | 1 / 10 | ok |
+| `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 19 | ok |
+| `biomes:rocky_desert` | Rocky desert | climate |  | `biomes/rocky_desert` | 1 / 11 | ok |
 | `biomes:salt_flat` | Salt flat | climate |  | `biomes/salt_flat` | 0 / 4 | ok |
-| `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 16 | ok |
+| `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 20 | ok |
 | `biomes:sea` | Sea | sea |  | `biomes/sea` | 0 / 1 | ok |
 | `biomes:steppe` | Steppe | climate |  | `biomes/steppe` | 2 / 36 | ok |
 | `biomes:stony_tundra` | Stony tundra | climate |  | `biomes/stony_tundra` | 3 / 18 | ok |
-| `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 23 | ok |
-| `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 31 | ok |
+| `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 24 | ok |
+| `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 32 | ok |
 | `biomes:tropical_beach` | Tropical shore | beach |  | `biomes/tropical_beach` | 1 / 4 | ok |
 | `biomes:tropical_sea` | Tropical sea | sea |  | `biomes/tropical_sea` | 0 / 3 | ok |
 | `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 20 | ok |
@@ -1822,7 +1834,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 183)
+## Sounds (`sounds`, 187)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1846,6 +1858,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:dog_bark` | Dog: barking |  |  | `animals/dog` | 0 / 0 | ok |
 | `animals:pup_yap` | Puppy: yapping |  |  | `animals/dog` | 0 / 0 | ok |
 | `animals:duck` | Quack |  |  | `animals/duck` | 0 / 0 | ok |
+| `animals:duckling` | Duckling: a peep |  |  | `animals/duck` | 0 / 0 | ok |
 | `animals:eagle` | Golden eagle: a cry |  |  | `animals/eagle` | 0 / 0 | ok |
 | `animals:fennec` | Fennec: a yap |  |  | `animals/fennec` | 0 / 0 | ok |
 | `animals:fox` | Fox bark |  |  | `animals/fox` | 0 / 0 | ok |
@@ -1863,6 +1876,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:ibex_clash` | Ibexes: horns clash |  |  | `animals/ibex` | 0 / 0 | ok |
 | `animals:lion` | Lion: a roar |  |  | `animals/lion` | 0 / 0 | ok |
 | `animals:lion_growl` | Lion: a growl |  |  | `animals/lion` | 0 / 0 | ok |
+| `animals:lion_cub` | Lion cub: a mew |  |  | `animals/lion` | 0 / 0 | ok |
 | `animals:marmot_whistle` | Marmot: a whistle |  |  | `animals/marmot` | 0 / 0 | ok |
 | `animals:mole` | Mole: a squeak |  |  | `animals/mole` | 0 / 0 | ok |
 | `animals:monitor` | Monitor lizard: a hiss |  |  | `animals/monitor` | 0 / 0 | ok |
@@ -1876,6 +1890,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:lamb` | Lamb: a bleat |  |  | `animals/sheep` | 0 / 0 | ok |
 | `animals:snow_leopard` | Snow leopard: a chuff |  |  | `animals/snow_leopard` | 0 / 0 | ok |
 | `animals:snow_leopard_growl` | Snow leopard: a growl |  |  | `animals/snow_leopard` | 0 / 0 | ok |
+| `animals:leopard_cub` | Snow leopard cub: a mew |  |  | `animals/snow_leopard` | 0 / 0 | ok |
 | `animals:sparrow` | Chirping |  |  | `animals/sparrow` | 0 / 0 | ok |
 | `animals:bird` | Birds |  |  | `animals/sparrow` | 0 / 0 | ok |
 | `animals:squirrel` | Squirrel chatter |  |  | `animals/squirrel` | 0 / 0 | ok |
@@ -2006,6 +2021,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:chick` | Peeping |  |  | `animals/chicken` | 0 / 0 | ok |
 | `animals:ostrich` | Ostrich: a boom |  |  | `animals/ostrich` | 0 / 0 | ok |
 | `animals:ostrich_hiss` | Ostrich: a hiss |  |  | `animals/ostrich` | 0 / 0 | ok |
+| `animals:ostrich_chick` | Ostrich chick: a peep |  |  | `animals/ostrich` | 0 / 0 | ok |
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `animals:milk_jet` | Milking: a jet into the bucket |  |  | `animals/milk` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
@@ -2183,7 +2199,7 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `tools:rain` | Rain |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:round_dance` | Round Dance |  |  | `tools/instruments` | 0 / 0 | ok |
 
-## Collectible cards (`cards`, 231)
+## Collectible cards (`cards`, 239)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2273,6 +2289,7 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `core:cow` | Cow |  | She thinks slowly, but of pleasant things. | `core` | 3 / 0 | ok |
 | `core:sheep` | Sheep |  | A cloud that came down for some grass. | `core` | 3 / 0 | ok |
 | `core:goat` | Goat |  | It eats everything, then gives you a look. | `core` | 3 / 0 | ok |
+| `core:pig` | Pig |  | Eats anything, and finds you a truffle. | `core` | 4 / 0 | ok |
 | `core:hen` | Hen and rooster |  | He announces the morning, she gets on with it. | `core` | 4 / 0 | ok |
 | `core:donkey` | Donkey |  | Not stubborn, just a mind of its own. | `core` | 3 / 0 | ok |
 | `core:dog` | Dog |  | Once a wolf cub, now a friend. | `core` | 1 / 0 | ok |
@@ -2281,6 +2298,13 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `core:swan` | Swan |  | The lake minds its manners when it is here. | `core` | 1 / 0 | ok |
 | `core:crane` | Crane |  | Spring begins with its call. | `core` | 1 / 0 | ok |
 | `core:butterfly` | Butterfly |  | A flower that decided to fly. | `core` | 6 / 0 | ok |
+| `core:bat` | Bat |  | By day it hangs upside down and thinks of midges. | `core` | 2 / 0 | ok |
+| `core:salamander` | Fire salamander |  | Lovely to look at. Do not touch. | `core` | 2 / 0 | ok |
+| `core:mole` | Mole |  | Digs without looking, but with all its heart. | `core` | 2 / 0 | ok |
+| `core:cave_crayfish` | Cave crayfish |  | Shakes hands with a claw. | `core` | 2 / 0 | ok |
+| `core:cave_spider` | Cave spider |  | Waits for guests, patiently. | `core` | 2 / 0 | ok |
+| `core:centipede` | Centipede |  | Afraid of the light. Hold your torch high. | `core` | 2 / 0 | ok |
+| `core:cave_fish` | Blind fish |  | No eyes, yet it finds the bait. | `core` | 1 / 0 | ok |
 | `core:roach` | Roach |  | The first fish of every angler. | `core` | 1 / 0 | ok |
 | `core:perch` | Perch |  | Striped, and always hungry. | `core` | 1 / 0 | ok |
 | `core:pike` | Pike |  | Grants no wishes, but bites willingly. | `core` | 1 / 0 | ok |
