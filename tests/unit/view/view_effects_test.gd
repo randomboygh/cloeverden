@@ -29,6 +29,9 @@ const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/nature/shellfish.gd")
 const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
+const KiteView := preload("res://src/client/view/models/kite_view.gd")
+const Tumbleweeds := preload("res://src/client/view/effects/tumbleweeds.gd")
+const CameraRig := preload("res://src/client/view/camera/camera_rig.gd")
 const BlownSnow := preload("res://src/client/view/effects/blown_snow.gd")
 
 
@@ -345,6 +348,7 @@ func run() -> void:
 	_test_sheltered()
 	_test_roof_warmth()
 	_test_moths()
+	_test_high_up()
 	_test_glow_lights()
 	_test_window_glow()
 	_test_lamp_open()
@@ -2301,3 +2305,35 @@ func _test_blown_snow() -> void:
 	var wet := BlownSnow.Way.new(blown, Vector2(0.0, -6.0), Vector2.RIGHT)
 	_check(wet.go(99) and Array(wet.points).all(func(p: Vector3) -> bool: return p.x <= 6.0), "a way ends at open water")
 	blown.free()
+
+
+## What stands or flies high up is culled by a box that holds where the shaders draw it in the lowest view: a fixed
+## margin lost campfires, the kite, a tumbleweed and the plan's ghosts in the mountains.
+func _test_high_up() -> void:
+	_check(is_equal_approx(PixelView.STEEPEST, 1.0 + CameraRig.LOWER * PixelView.TILT_STEP), "STEEPEST is the lowest view's slope")
+	var top := 24.0
+	var e = Effects.new()
+	var corner := Vector3(3.0, top, 5.0)
+	var fire: Dictionary = e.add_campfire(corner, null)
+	var lamp: Dictionary = e.add_lamp(corner, 4.0, {"cell": Vector3i(6, 48, 10), "item": "tools:lantern"})
+	var dragged: Dictionary = e.add_campfire(Vector3(3.0, 0.0, 5.0), null)
+	e.shift_fire(dragged, Vector3(0.0, top, 0.0))
+	var kite := KiteView.new()
+	var weed := MeshInstance3D.new()
+	weed.material_override = ShaderMaterial.new()
+	Tumbleweeds._place({"node": weed, "at": corner, "roll": 0.0})
+	var nodes: Array = [fire.model, fire.flames, fire.sparks, fire.smoke, lamp.flame, dragged.flames, dragged.smoke, weed]
+	nodes.append_array(kite.get_children())
+	PixelView.set_view(0.0, -CameraRig.LOWER * PixelView.TILT_STEP)
+	var lost := []
+	for i in nodes.size():
+		var n: GeometryInstance3D = nodes[i]
+		# (The kite's parts are laid each frame: up there too.)
+		var at := Transform3D(n.transform.basis, corner if n.get_parent() == kite else n.position)
+		if not (at * AABB(Vector3.ZERO, Vector3.ZERO).grow(n.extra_cull_margin)).has_point(PixelView.shear(at.origin)):
+			lost.append(i)
+	PixelView.set_view(0.0, 0.0)
+	_check(lost.is_empty(), "high up in the lowest view all is drawn (lost: %s)" % [lost])
+	kite.free()
+	weed.free()
+	e.free()

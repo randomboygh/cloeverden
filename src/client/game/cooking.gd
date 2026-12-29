@@ -106,8 +106,8 @@ func _on_changed(cell: Vector3i) -> void:
 		f.node.scale = Vector3.ONE / 16.0
 		f.node.position = Vector3(f.e.cell) * WorldData.CELL
 		f.node.layers = PixelView.LAYER_COOKING
-		# As a campfire's own model: against the shear of the view.
-		f.node.extra_cull_margin = 24.0 * 16.0
+		# (In the model's 1/16 scale.)
+		f.node.extra_cull_margin = PixelView.cull_margin(f.node.position.y) * 16.0
 		game.world_root.add_child(f.node)
 	f.node.mesh = _mesh(f)
 

@@ -22,7 +22,7 @@ uniform vec4 frame_uv = vec4(0.0, 0.0, 1.0, 1.0);
 // below it the body is hidden, along it a line of ripples.
 uniform float water_line = -1000.0;
 // Colour of that line: foam on water, darker on the mud of a bog.
-uniform vec3 ripple = vec3(0.85, 0.93, 0.92);
+uniform vec3 ripple SRGB = vec3(0.85, 0.93, 0.92);
 // 1 while the sprite swims: the ripple splashes wider.
 uniform float splash = 0.0;
 // Quarters of a turn a diver's picture is rolled by (roll_card).

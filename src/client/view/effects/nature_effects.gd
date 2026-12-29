@@ -140,7 +140,7 @@ func _ready() -> void:
 		quad.material = mat
 		m.mesh = quad
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.extra_cull_margin = 16.0
+		m.extra_cull_margin = PixelView.CULL_ANYWHERE
 		m.visible = false
 		add_child(m)
 		flies.append(m)
