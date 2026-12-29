@@ -200,9 +200,10 @@ const WHERE := {
 ## The playtest's requests and the one that puts a mod on the server: nothing to a player without the right.
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
 	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT]
-## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
+## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down
+## and what is kept in it (PROP, CHEST: a note or a tool there is signed by who made it),
 ## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud, who thanked them for what they built, who named the land.
-const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS, Protocol.PLACE_NAMES]
+const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.CHEST, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS, Protocol.PLACE_NAMES]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
 ## How many times at most those of them that changed nothing yet are tried (nearly always one or two, a third of a second each).
