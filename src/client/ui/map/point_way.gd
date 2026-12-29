@@ -6,6 +6,7 @@ extends "res://src/client/ui/map/way_to.gd"
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const PlaceMarks := preload("res://src/client/game/place_marks.gd")
+const PlaceNames := preload("res://src/client/game/place_names.gd")
 const Places := preload("res://src/shared/game/player/places.gd")
 
 ## Nearer than this across the ground (world units) the player is at the point: its mark is gone. How high the ground
@@ -77,6 +78,10 @@ func at(i: int) -> Vector3:
 
 
 func found(i: int) -> bool:
+	var p: Variant = _points[i][1]
+	# A name of the land taken off while the game was away.
+	if p is Array and PlaceNames.is_pin(p) and game.place_names.of_pin(p).is_empty():
+		return true
 	return across(i) < FOUND
 
 
@@ -90,6 +95,9 @@ func title(i: int) -> String:
 			if e[0] == p.icon:
 				return Lang.t(e[1])
 		return Lang.t("[marker]")
+	if PlaceNames.is_pin(p):
+		var e: Dictionary = game.place_names.of_pin(p)
+		return "" if e.is_empty() else PlaceNames.title(e)
 	var given: String = _of.place_name(p)
 	return given if given != "" else Lang.t(Places.title(p[0]))
 
@@ -98,6 +106,8 @@ func picture(i: int) -> Texture2D:
 	var p: Variant = _points[i][1]
 	if p is Dictionary:
 		return Markers.pin_image(p.icon, tint(i))
+	if PlaceNames.is_pin(p):
+		return PlaceNames.picture(_land(p))
 	return PlaceMarks.pin_image(Places.landmark(p[0]), _of.place_color(p))
 
 
@@ -105,6 +115,8 @@ func tint(i: int) -> Color:
 	var p: Variant = _points[i][1]
 	if p is Dictionary:
 		return Markers.color_of(p)
+	if PlaceNames.is_pin(p):
+		return PlaceNames.COLORS[_land(p)]
 	var given := _of.place_color(p)
 	return PlaceMarks.PLATE if given < 0 else Markers.COLORS[given][1]
 
@@ -115,7 +127,14 @@ func face(i: int) -> Texture2D:
 	var ink := Color.WHITE if tint(i).get_luminance() < 0.55 else UiStyle.DARK_INK
 	if p is Dictionary:
 		return Markers.face_image(Markers.drawing(p.icon) if p.icon != "" else FLAG, ink)
+	if PlaceNames.is_pin(p):
+		return Markers.face_image(PlaceNames.drawing(_land(p)), ink)
 	return Markers.face_image(PlaceMarks.PICTURES.get(Places.landmark(p[0]), FLAG), PlaceMarks.FACE if _of.place_color(p) < 0 else ink)
+
+
+## The kind of form a name kept on the screen is of.
+static func _land(p: Array) -> String:
+	return str(p[0]).trim_prefix(PlaceNames.PIN)
 
 
 func put_off(i: int, off := true) -> void:

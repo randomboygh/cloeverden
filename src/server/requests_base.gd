@@ -91,7 +91,7 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
 	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK,
-	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ]
+	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ, Protocol.NAME_PLACE, Protocol.UNNAME_PLACE]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding) and to one with a shield up (Guards).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]
@@ -150,6 +150,9 @@ var own_rules := {}
 ## (Server.put_mod: (mod, bytes) -> {"files", "skipped", "error"}).
 var may_author := false
 var author := Callable()
+## Whether the player may take names of the land off (Protocol.UNNAME_PLACE): the server's hosts (Server.is_host, with each
+## message), and in a single game its player (LocalHost).
+var may_host := false
 ## The mod being put (Protocol.MOD_PUT): its id, the pieces it has in all, the bytes so
 ## far and how many came; when the last was taken (seconds).
 var _put_mod := ""

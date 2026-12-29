@@ -7,8 +7,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## by dragging (a finger or the mouse), zooms by pinching, the mouse wheel or the
 ## buttons, and closes by the cross, Escape or M. A tap (or a click) on the map sets a
 ## marker there (Markers): a small window by it says where it is and how far, and picks
-## its name, its picture and its colour; a tap on a marker opens the same window to change
-## it or take it off. A sign written (Minimap.signs) shows its first line over its mark
+## its name, who sees it, its picture and its colour; a tap on a marker opens the same window to change
+## it. What is changed there is a draft (`_draft`) until «Применить» (`apply`), a tap aside leaves all as it was; the bin puts
+## the spot back as it was before anything was set. Shown to «Всем» a marker becomes the name of the mountain, lake or island
+## it stands on (PlaceNames), and a tap on a name (LandNames) opens the window with who gave it. A sign written (Minimap.signs) shows its first line over its mark
 ## from SIGN_ZOOM on, and a tap on its mark shows all it says. A place discovered
 ## (Knowledge.places, PlaceMarks) is a light pin with its name under it; a tap on it opens
 ## a marker's window without the pictures: rename it, recolour it or take it off the maps. A
@@ -26,6 +28,8 @@ const Measure := preload("res://src/client/common/measure.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const MapLayers := preload("res://src/client/ui/map/map_layers.gd")
+const PlaceNames := preload("res://src/client/game/place_names.gd")
+const LandNames := preload("res://src/client/ui/map/land_names.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
 
 ## UI pixels per map pixel (a map pixel is two by two cells); below one the map
@@ -59,6 +63,10 @@ const NAME_ZOOM := 2.0
 const SIGN_ZOOM := 3.0
 ## Buttons in a row of the marker's window: the pictures (ICONS and none) and the colours fill their rows.
 const ICON_ROW := 8
+## The width of the lines said over the marker's window's buttons.
+const NOTE_WIDTH := 190.0
+## Who sees a marker («Кому видно»), in the order of its tabs: the player, their team, everyone.
+enum { MINE, TEAM, ALL }
 
 var minimap: Minimap
 ## The player's markers, set by Hud; null in a map without them.
@@ -73,7 +81,8 @@ var zoom_index := FIRST_ZOOM
 ## A finger plays, not a mouse: the hint's words (HudLayout).
 var touch := false
 ## The marker whose window is open, -1 for a new one at _new_cell, -3 for a sign's text
-## (_sign), -4 for a place discovered (_place), -5 for one's own sack (_sack_day), -2 when none is.
+## (_sign), -4 for a place discovered (_place), -5 for one's own sack (_sack_day), -6 for a name of the land (_land), -2 when
+## none is.
 var editing := -2
 ## Fingers on the map by index, and how far apart two of them were when the pinch
 ## last changed the zoom.
@@ -123,19 +132,31 @@ var _remove: Button
 var _name: LineEdit
 ## The picture buttons: none first, then Markers.ICONS in order.
 var _icons: Array[Button] = []
-var _edit_rows: Array[Control] = []
 var _sign_text: Label
-## The switch «Видна команде» of the marker edited.
-var _shared: Button
+## «Кому видно» and its tabs (MINE, TEAM, ALL).
+var _who: VBoxContainer
+var _who_tabs: Array[Button] = []
+## What the window says over its buttons: what «Всем» does, who gave a name, why «Применить» is off.
+var _note: Label
+## «Применить»: does what was changed in the window (`apply`).
+var _apply: Button
+## The spot of the window open as it is and as the window has it now: "name", "who", "icon", "color", "pin" each.
+var _was := {}
+var _draft := {}
 ## The sign whose text is shown ([column, text], Minimap.signs).
 var _sign: Array = []
 ## The place discovered whose window is open ([kind, x, z] of Knowledge.places).
 var _place: Array = []
 ## The sack whose window is open, by its last day (SackWay.ends), and the pin that keeps a mark on the screen.
 var _sack_day := INF
+## The name of the land whose window is open (Rules.key), and the names as the map draws them.
+var _land := ""
+var _land_names := LandNames.new()
 var _pin: Button
 ## The grid of the markers' pictures (a place keeps its own).
 var _icon_grid: GridContainer
+## The row of colours.
+var _colors: HBoxContainer
 ## «Идти сюда»: the body walks to the spot of the window open (MarkerWalk).
 var _walk: Button
 ## «Переместиться сюда»: the player is put down there (the developer mode).
@@ -245,8 +266,8 @@ func _button(icon: String, tip: String, action: Callable) -> Button:
 	return b
 
 
-## The window of a marker: where it is and how far, its name, the pictures, the colours, a
-## bin to take it off and a tick to close it; or what a sign says.
+## The window of a marker: where it is and how far, its name, who sees it, the pictures, the colours, then a bin, the walk
+## there and «Применить»; or what a sign says.
 func _build_popup() -> void:
 	_popup = PanelContainer.new()
 	_popup.add_theme_stylebox_override("panel", UiStyle.panel(UiStyle.TIGHT))
@@ -261,7 +282,6 @@ func _build_popup() -> void:
 	_name = Kit.field("[marker_name]", 0.0, Markers.NAME_MOST)
 	_name.text_changed.connect(_on_name)
 	_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
-	_edit_rows.append(_name)
 	# At the end of the name, or of what is said of one's own sack: the pin, as the craft tab's. Pinned, the marker, the
 	# place or the sack has its mark on the screen (WayMarks).
 	_pin = Kit.icon_button("pin", "", _toggle_pin, BUTTON - 4)
@@ -271,46 +291,53 @@ func _build_popup() -> void:
 	for c: Control in [_sign_text, _name, _pin]:
 		head.add_child(c)
 	box.add_child(head)
-	# The marker shown to the player's team (Team.sync_marks), only in a team (_show_popup).
-	_shared = Kit.check("[seen_by_the_team]")
-	_shared.toggled.connect(_on_shared)
-	box.add_child(_shared)
-	var grid := GridContainer.new()
-	grid.columns = ICON_ROW
-	grid.add_theme_constant_override("h_separation", 2)
-	grid.add_theme_constant_override("v_separation", 2)
-	box.add_child(grid)
-	_edit_rows.append(grid)
-	_icon_grid = grid
+	_who = Kit.column(4)
+	_who.add_child(UiStyle.label("[seen_by]", UiStyle.MUTED))
+	var tabs := TabRow.tabs([["[seen_by_me]", "[seen_by_me_about]", _pick_who.bind(MINE)],
+		["[seen_by_team]", "[seen_by_team_about]", _pick_who.bind(TEAM)],
+		["[seen_by_all]", "[seen_by_all_about]", _pick_who.bind(ALL)]], BUTTON - 4)
+	_who.add_child(tabs)
+	for b: Button in tabs.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_who_tabs.append(b)
+	box.add_child(Kit.words_edge(_who))
+	_icon_grid = GridContainer.new()
+	_icon_grid.columns = ICON_ROW
+	_icon_grid.add_theme_constant_override("h_separation", 2)
+	_icon_grid.add_theme_constant_override("v_separation", 2)
+	box.add_child(_icon_grid)
 	for i in Markers.ICONS.size() + 1:
 		var tex: Texture2D = UiStyle.icon("flag") if i == 0 else Markers.button_image(Markers.ICONS[i - 1][0], UiStyle.INK)
 		var b := Kit.icon_button(tex, "[marker_no_picture]" if i == 0 else Markers.ICONS[i - 1][1], Callable(), BUTTON - 4)
 		b.add_theme_constant_override("h_separation", 0)
 		b.pressed.connect(_pick_icon.bind("" if i == 0 else Markers.ICONS[i - 1][0]))
-		grid.add_child(b)
+		_icon_grid.add_child(b)
 		_icons.append(b)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	box.add_child(row)
-	_edit_rows.append(row)
+	_colors = Kit.row(2)
+	box.add_child(_colors)
 	for i in Markers.COLORS.size():
 		var b := Kit.button("", _pick_color.bind(i), BUTTON - 4, BUTTON - 4)
-		row.add_child(b)
+		_colors.add_child(b)
 		_swatches.append(b)
-	# What is done with the marker (taken off, done with), then the ways to it: put there at once in the developer mode, and
-	# last, on the right, what the window is mostly opened for.
+	_note = Kit.note("", NOTE_WIDTH)
+	_note.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	box.add_child(_note)
+	# All back as it was before anything was set, the ways there (put there at once in the developer mode), and last, on the
+	# right, what the window is for: what was changed in it is done.
 	var acts := Kit.row(2)
 	box.add_child(acts)
-	_remove = Kit.icon_button("trash", "[remove_the_marker]", _remove_marker)
+	_remove = Kit.icon_button("trash", "", _remove_marker)
 	acts.add_child(_remove)
-	acts.add_child(Kit.icon_button("check", "[close]", _hide_popup))
 	_move = Kit.icon_button("move_to", "[move_here]", _move_there)
 	acts.add_child(_move)
 	# The body walks there by itself (MarkerWalk, backlog 2к item 8), the map closed.
-	_walk = Kit.button("[walk_here]", _walk_there)
-	_walk.icon = UiStyle.icon("walk_to")
-	_walk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_walk = Kit.icon_button("walk_to", "[walk_here]", _walk_there)
 	acts.add_child(_walk)
+	_apply = Kit.accent_button("[apply_changes]", apply)
+	_apply.icon = UiStyle.icon("check")
+	TabRow.dark_icon(_apply, true)
+	_apply.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(_apply)
 
 
 ## A picture button's frame, lit amber for the marker's own picture; little room inside.
@@ -660,6 +687,10 @@ func tap(p: Vector2) -> void:
 		if not pl.is_empty():
 			_show_place(pl)
 			return
+		var named := _land_names.at(p)
+		if named != "":
+			_show_land(named)
+			return
 		var s := minimap.sign_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
 		if not s.is_empty():
 			_show_sign(s)
@@ -676,28 +707,168 @@ func tap(p: Vector2) -> void:
 ## Opens the window of marker `i`, or of a new one at _new_cell (-1).
 func _show_popup(i: int) -> void:
 	editing = i
-	for r in _edit_rows:
-		r.visible = true
-	_sign_text.visible = false
-	_name.set_block_signals(true)
-	_name.text = "" if i < 0 else markers.list[i].name
-	_name.set_block_signals(false)
-	_shared.visible = minimap.team != null and minimap.team.has_team()
-	_shared.show_value(i >= 0 and markers.list[i].get("shared", false))
-	_light_buttons()
-	_place_popup(_new_cell if i < 0 else (markers.list[i].cell as Vector2i))
+	_begin()
 
 
 ## Opens a window with what sign `s` ([column, text]) says.
 func _show_sign(s: Array) -> void:
 	editing = -3
 	_sign = s
-	for r in _edit_rows:
-		r.visible = false
-	_shared.visible = false
-	_sign_text.visible = true
-	_sign_text.text = Lang.written(s[1])
-	_place_popup(s[0])
+	_begin()
+
+
+## Opens the window of the name of the land `key` (Rules.key).
+func _show_land(key: String) -> void:
+	editing = -6
+	_land = key
+	_begin()
+
+
+## The names of the land known, null in a tool that draws the map alone.
+func _names() -> PlaceNames:
+	return game.get("place_names") if game != null else null
+
+
+## The name of the land whose window is open, {} when it is gone.
+func _land_of() -> Dictionary:
+	return _names().given.get(_land, {}) if _names() != null else {}
+
+
+## The spot of the window open as it is: `_was`.
+func _stored() -> Dictionary:
+	var out := {"name": "", "who": MINE, "icon": "", "color": _last_color, "pin": _pinned()}
+	if editing >= 0:
+		var m: Dictionary = markers.list[editing]
+		out.merge({"name": m.name, "who": TEAM if m.get("shared", false) and _in_team() else MINE, "icon": m.icon, "color": m.color}, true)
+	elif editing == -4:
+		out.merge({"name": minimap.place_name(_place), "color": markers.place_color(_place)}, true)
+	elif editing == -6:
+		out.name = _land_of().get("name", "")
+	return out
+
+
+func _in_team() -> bool:
+	return minimap.team != null and minimap.team.has_team()
+
+
+## The window of the spot `editing` says opens, nothing changed in it yet.
+func _begin() -> void:
+	_was = _stored()
+	_draft = _was.duplicate()
+	_name.set_block_signals(true)
+	_name.text = _draft.name
+	_name.set_block_signals(false)
+	_show_draft()
+	_place_popup(_cell_edited())
+
+
+## The window as the draft is: the parts the spot has, what is lit, what it says and whether there is something to apply.
+func _show_draft() -> void:
+	var marker := editing >= -1
+	var land := _land_of() if editing == -6 else {}
+	var mend := not land.is_empty() and _names().may_mend(land)
+	_name.visible = marker or editing == -4 or mend
+	_sign_text.visible = not _name.visible or editing == -6
+	match editing:
+		-3:
+			_sign_text.text = Lang.written(_sign[1])
+		-5:
+			var i := sack_way.of_day(_sack_day)
+			_sign_text.text = Lang.t("[your_sack]") + ("\n" + sack_way.facts(i) if i >= 0 else "")
+		-6:
+			_sign_text.text = PlaceNames.title(land) if not land.is_empty() else ""
+	# With a name to mend beside it the title would take its room: the field says it.
+	if mend:
+		_sign_text.visible = false
+	_who.visible = marker and (_in_team() or _names() != null)
+	_who_tabs[TEAM].visible = _in_team()
+	_who_tabs[ALL].visible = _names() != null
+	for i in _who_tabs.size():
+		TabRow.light(_who_tabs[i], _draft.who == i)
+	_icon_grid.visible = marker and _draft.who != ALL
+	_colors.visible = _icon_grid.visible or editing == -4
+	for j in _swatches.size():
+		_swatches[j].tooltip_text = Lang.capital(Markers.COLORS[j][0])
+		ColorPick.paint(_swatches[j], Markers.COLORS[j][1], _draft.color == j)
+	for j in _icons.size():
+		var lit: bool = _draft.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
+	_pin.visible = editing != -3 and markers != null
+	TabRow.light(_pin, _draft.pin)
+	_pin.tooltip_text = "[unpin]" if _draft.pin else "[pin_on_the_screen]"
+	var why := _why_not()
+	_say(why if why != "" else _about(land))
+	_show_acts(why)
+
+
+## The buttons under the window: `why` is what keeps the draft from being applied.
+func _show_acts(why: String) -> void:
+	_apply.visible = editing != -3
+	_apply.disabled = why != "" or editing != -1 and _draft == _was
+	# A sign has nothing to change: the walk is all its window does.
+	_walk.text = "[walk_here]" if editing == -3 else ""
+	_walk.size_flags_horizontal = Control.SIZE_EXPAND_FILL if editing == -3 else Control.SIZE_FILL
+	match editing:
+		-3, -5:
+			_remove.visible = false
+		-6:
+			_remove.visible = _names().hosts
+			_remove.tooltip_text = "[take_the_name_off]"
+		-4:
+			_remove.visible = true
+			_remove.tooltip_text = "[place_as_it_was]" if _place_changed() else "[hide_the_place]"
+		_:
+			_remove.visible = true
+			_remove.tooltip_text = "[remove_the_marker]" if editing >= 0 else "[clear_the_marker]"
+	_remove.disabled = editing == -1 and _draft == _was
+
+
+## Whether the player gave the place whose window is open anything of their own, or is about to.
+func _place_changed() -> bool:
+	return _draft != _was or _was.pin or markers.place_name(_place) != "" or markers.place_color(_place) >= 0
+
+
+## What keeps the draft from being applied, "" for nothing.
+func _why_not() -> String:
+	if _draft.who == ALL:
+		return Lang.t(_names().why_not(_cell_edited(), _draft.name))
+	if editing == -1 and markers.count() >= Markers.MAX:
+		return Lang.f("[no_more_markers]", [Markers.MAX])
+	if editing == -6 and _draft.name == "":
+		return Lang.t("[write_a_name]")
+	return ""
+
+
+## What the window says of the name about to be given, or of the one given (`land`).
+func _about(land: Dictionary) -> String:
+	if _draft.who == ALL:
+		return Lang.t(PlaceNames.BECOMES[_names().form_at(_cell_edited()).form.kind])
+	if not land.is_empty():
+		return Lang.f("[named_by]", [land.author, int(land.at)])
+	return ""
+
+
+func _say(text: String) -> void:
+	_note.text = text
+	_note.visible = text != ""
+
+
+## The draft changed: the window shows it where it stands, no larger than its parts.
+func _redraft() -> void:
+	_show_draft()
+	_popup.position = _kept(_popup.position, Kit.fit_panel(_popup, _room()))
+
+
+## The names of the land, or what the player is at, changed.
+func names_changed() -> void:
+	if not visible:
+		return
+	if editing == -6 and _land_of().is_empty():
+		_hide_popup()
+	elif editing >= -1 or editing == -6:
+		_redraft()
+	_top.queue_redraw()
 
 
 ## One's own sack (an index of Character.sacks) whose picture is under point `p`, -1 for none.
@@ -715,12 +886,7 @@ func _sack_at(p: Vector2) -> int:
 func _show_sack(i: int) -> void:
 	editing = -5
 	_sack_day = sack_way.ends(i)
-	for r in _edit_rows:
-		r.visible = false
-	_shared.visible = false
-	_sign_text.visible = true
-	_sign_text.text = Lang.t("[your_sack]") + "\n" + sack_way.facts(i)
-	_place_popup(sack_way.cell(i))
+	_begin()
 
 
 ## Whether the spot whose window is open has its mark on the screen.
@@ -730,71 +896,31 @@ func _pinned() -> bool:
 		return i >= 0 and not sack_way.is_off(i)
 	if editing == -4:
 		return markers.is_pinned_place(_place)
+	if editing == -6:
+		return not _land_of().is_empty() and markers.is_pinned_place(PlaceNames.pin_of(_land_of()))
 	return editing >= 0 and markers.list[editing].get("pinned", false)
-
-
-func _light_pin() -> void:
-	_pin.visible = editing != -3 and markers != null
-	var on := _pinned()
-	TabRow.light(_pin, on)
-	_pin.tooltip_text = "[unpin]" if on else "[pin_on_the_screen]"
 
 
 ## The pin: the spot kept on the screen, or no more when it was. Where Markers.PINNED_MOST are kept already it says so.
 func _toggle_pin() -> void:
-	var on := not _pinned()
-	if editing == -5:
-		var i := sack_way.of_day(_sack_day)
-		if i >= 0:
-			sack_way.put_off(i, not on)
-	elif on and markers.pins_full():
-		_popup_info.text = Lang.f("[pinned_already]", [Markers.PINNED_MOST, Markers.PINNED_MOST])
+	if not _draft.pin and not _was.pin and editing != -5 and markers.pins_full():
+		_say(Lang.f("[pinned_already]", [Markers.PINNED_MOST, Markers.PINNED_MOST]))
+		_popup.position = _kept(_popup.position, Kit.fit_panel(_popup, _room()))
 		return
-	elif editing == -4:
-		markers.pin_place(_place, on)
-	elif _edited() >= 0:
-		markers.pin(editing, on)
-		_light_buttons()
-		_top.queue_redraw()
-	_light_pin()
+	_draft.pin = not _draft.pin
+	_redraft()
 
 
 ## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
-## that takes it off the maps for good.
+## that gives it its own back, or takes it off the maps for good.
 func _show_place(pl: Array) -> void:
 	editing = -4
 	_place = pl
-	for r in _edit_rows:
-		r.visible = r != _icon_grid
-	_shared.visible = false
-	_sign_text.visible = false
-	_name.set_block_signals(true)
-	_name.text = minimap.place_name(pl)
-	_name.set_block_signals(false)
-	_light_buttons()
-	_place_popup(Vector2i(pl[1], pl[2]))
-
-
-## The colour and picture buttons of the marker edited lit, the bin only for one that is set.
-func _light_buttons() -> void:
-	var m: Dictionary = markers.list[editing] if editing >= 0 else {}
-	if editing == -4:
-		m = {"color": markers.place_color(_place), "icon": ""}
-	for j in _swatches.size():
-		_swatches[j].tooltip_text = Lang.capital(Markers.COLORS[j][0])
-		ColorPick.paint(_swatches[j], Markers.COLORS[j][1], not m.is_empty() and m.color == j)
-	for j in _icons.size():
-		var lit: bool = not m.is_empty() and m.icon == ("" if j == 0 else Markers.ICONS[j - 1][0])
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			_icons[j].add_theme_stylebox_override(state, _icon_box(state, lit))
-	_remove.disabled = editing < 0 and editing != -4
-	_remove.tooltip_text = "[hide_the_place]" if editing == -4 else "[remove_the_marker]"
+	_begin()
 
 
 ## Shows the window by column `cell`, saying where it is and how far.
 func _place_popup(cell: Vector2i) -> void:
-	_remove.visible = editing != -3 and editing != -5
-	_light_pin()
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_s_from_you]", [cell.x, cell.y, Measure.distance(away * WorldData.CELL)])
 	_move.visible = game != null and game.get("settings") != null and game.settings.testing_unlocked and game.settings.may_cheat()
@@ -820,6 +946,8 @@ func _cell_edited() -> Vector2i:
 		-5:
 			var i := sack_way.of_day(_sack_day)
 			return sack_way.cell(i) if i >= 0 else _new_cell
+		-6:
+			return _land_of().get("cell", _new_cell)
 	return markers.list[editing].cell if editing < markers.list.size() else _new_cell
 
 
@@ -835,6 +963,9 @@ func _spot() -> Array:
 			return [cell, minimap.place_name(_place), null]
 		-5:
 			return [cell, Lang.t("[your_sack]"), null]
+		-6:
+			var land := _land_of()
+			return [] if land.is_empty() else [cell, PlaceNames.title(land), PlaceNames.picture(land.kind)]
 	if editing >= 0 and editing < markers.list.size():
 		var m: Dictionary = markers.list[editing]
 		var color: Color = Markers.COLORS[m.color][1]
@@ -878,65 +1009,90 @@ func _hide_popup() -> void:
 	_top.queue_redraw()
 
 
-## The marker edited, set first when it is a new one (with the last colour picked); -1 when
-## there are Markers.MAX already.
-func _edited() -> int:
-	if editing == -1:
-		var i := markers.add(_new_cell, _last_color, "", _name.text)
-		if i < 0:
-			return -1
-		editing = i
-	return editing
+func _pick_who(who: int) -> void:
+	_draft.who = who
+	_redraft()
 
 
 func _pick_color(color: int) -> void:
-	if editing == -4:
-		# The colour it has tapped again gives the place its own light plate back.
-		markers.recolor_place(_place, -1 if markers.place_color(_place) == color else color)
-		_light_buttons()
-		_top.queue_redraw()
-		return
-	_last_color = color
-	var i := _edited()
-	if i >= 0:
-		markers.recolor(i, color)
-		_light_buttons()
-		_top.queue_redraw()
-
-
-func _on_shared(on: bool) -> void:
-	var i := _edited()
-	if i >= 0:
-		markers.set_shared(i, on)
-		_light_buttons()
-		_top.queue_redraw()
+	# The colour it has tapped again gives a place its own light plate back.
+	_draft.color = -1 if editing == -4 and _draft.color == color else color
+	_redraft()
 
 
 func _pick_icon(icon: String) -> void:
-	var i := _edited()
-	if i >= 0:
-		markers.set_icon(i, icon)
-		_light_buttons()
-		_top.queue_redraw()
+	_draft.icon = icon
+	_redraft()
 
 
 func _on_name(text: String) -> void:
-	if editing == -4:
-		markers.rename_place(_place, text, Lang.t(Places.title(_place[0])))
-	elif editing >= 0:
-		markers.rename(editing, text)
-	elif editing == -1 and Markers.clean_name(text) != "":
-		_edited()
-		_light_buttons()
-	_top.queue_redraw()
+	_draft.name = Markers.clean_name(text)
+	_redraft()
 
 
-func _remove_marker() -> void:
-	if editing == -4:
-		markers.hide_place(_place)
-	elif editing >= 0:
-		markers.remove(editing)
+## «Применить»: does what was changed in the window, and closes it.
+func apply() -> void:
+	if editing == -2 or _apply.disabled:
+		return
+	var d := _draft
+	match editing:
+		-5:
+			var i := sack_way.of_day(_sack_day)
+			if i >= 0:
+				sack_way.put_off(i, not d.pin)
+		-4:
+			markers.rename_place(_place, d.name, Lang.t(Places.title(_place[0])))
+			markers.recolor_place(_place, d.color)
+			markers.pin_place(_place, d.pin)
+		-6:
+			var land := _land_of()
+			if d.name != _was.name:
+				_names().mend(land, d.name)
+			markers.pin_place(PlaceNames.pin_of(land), d.pin)
+		_:
+			if d.who == ALL:
+				_names().ask(_cell_edited(), d.name, d.pin)
+			else:
+				_set_marker(d)
 	_hide_popup()
+
+
+## The marker of the window open as draft `d` has it, set first when it is a new one.
+func _set_marker(d: Dictionary) -> void:
+	_last_color = d.color
+	var i := markers.add(_new_cell, d.color, d.icon, d.name) if editing == -1 else editing
+	if i < 0:
+		return
+	markers.rename(i, d.name)
+	markers.set_icon(i, d.icon)
+	if markers.list[i].color != d.color:
+		markers.recolor(i, d.color)
+	if d.who != _was.who:
+		markers.set_shared(i, d.who == TEAM)
+	markers.pin(i, d.pin)
+
+
+## The bin: the spot as it was before anything was set there, at once. A marker is taken off and the window is a new spot's; a
+## place discovered has its own name and look, and goes off the maps when it had them already; a name of the land is taken
+## off by the server's host.
+func _remove_marker() -> void:
+	if editing == -4 and _place_changed():
+		markers.rename_place(_place, "", "")
+		markers.recolor_place(_place, -1)
+		markers.pin_place(_place, false)
+		_begin()
+	elif editing == -4:
+		markers.hide_place(_place)
+		_hide_popup()
+	elif editing == -6:
+		_names().take_off(_land_of())
+		_hide_popup()
+	elif editing >= -1:
+		if editing >= 0:
+			_new_cell = markers.list[editing].cell
+			markers.remove(editing)
+		editing = -1
+		_begin()
 
 
 ## Its key opens and closes it; Escape closes the window open on it first (`back`).
@@ -989,6 +1145,7 @@ func _draw_top(l: Control) -> void:
 	minimap.draw_places(l, rect, centre, zoom(), true, _place if editing == -4 else [], 0.0, NAME_ZOOM, taken)
 	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, NAME_ZOOM, taken)
 	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, NAME_ZOOM, taken)
+	_land_names.draw(l, rect, minimap, _names(), centre, zoom(), _land if editing == -6 else "", taken)
 	if sack_way != null:
 		minimap.draw_sack_words(l, rect, centre, zoom(), sack_way.lying().map(func(i: int) -> Array:
 			return [sack_way.cell(i), Lang.f("[your_sack_far]", [sack_way.far(i)])]), taken)

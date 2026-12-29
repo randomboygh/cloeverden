@@ -11,7 +11,7 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 ## The kinds, in the window's order: [id, icon of UiStyle.ICONS, the switch's text].
 ## things: the marks of things placed and, with a compass, the home's at the edge; signs: the signs' lines;
 ## sacks: the player's and the teammates' sacks; boats: rafts and boats left on the water; markers: the
-## player's markers and those the team shows; places: the places discovered; trail: the way walked;
+## player's markers and those the team shows; places: the places discovered; names: the names given to mountains, lakes and islands; trail: the way walked;
 ## treasure: the crosses of the pieces of a map; graves: the crosses where players died (Placed.is_grave); mates: the teammates and their calls «Сюда»; bells: the bells
 ## rung; land: the land claimed and its banners.
 const KINDS := [
@@ -20,6 +20,7 @@ const KINDS := [
 	["markers", "flag", "[map_shows_markers]"],
 	["things", "chest", "[map_shows_things]"],
 	["places", "map_place", "[map_shows_places]"],
+	["names", "map_name", "[map_shows_names]"],
 	["treasure", "map_cross", "[map_shows_treasure]"],
 	["land", "land", "[map_shows_land]"],
 	["boats", "boat", "[map_shows_boats]"],

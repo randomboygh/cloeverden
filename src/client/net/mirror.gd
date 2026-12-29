@@ -198,7 +198,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_music(kind, args)
 		Protocol.PERSON, Protocol.PEOPLE, Protocol.PERSON_GONE, Protocol.HEARD, Protocol.TEAM, Protocol.MATES, \
 				Protocol.SLEEPERS, Protocol.ROSTER, Protocol.CALLED, Protocol.MAP_PIECE, Protocol.TEAM_MARKS, \
-				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.THANKS, Protocol.RIDE, \
+				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.THANKS, Protocol.RIDE, Protocol.PLACE_NAMES, Protocol.PLACE_HERE, \
 				Protocol.CLAIMS, Protocol.SQUARES, Protocol.LAND, Protocol.FIGHT, Protocol.CREW, \
 				Protocol.CREW_SWING:
 			_take_people(kind, args)
@@ -607,6 +607,12 @@ func _take_people(kind: String, args: Variant) -> void:
 		Protocol.THANKS:
 			if args is Array and args.size() == 3 and args[0] is Array and args[1] is Array and args[2] is int:
 				game.thanks.take(args[0], args[1], args[2])
+		Protocol.PLACE_NAMES:
+			if args is Array and args.size() == 2 and args[0] is Array and args[1] is bool:
+				game.place_names.take(args[0], args[1])
+		Protocol.PLACE_HERE:
+			if args is Array and args.size() == 2 and args[0] is Array and args[1] is bool:
+				game.place_names.take_here(args[0], args[1])
 		Protocol.RIDE:
 			if args is Array and args.size() == 6 and args[0] is int and args[1] is String and args[2] is int and args[3] is bool \
 					and args[4] is float and args[5] is bool:
