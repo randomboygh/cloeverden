@@ -65,7 +65,8 @@ extends RefCounted
 ## 44: a thing set down, and a ghost one, is named by the first cell it fills (Placed.key_at), not by its north-west cell.
 ## 45: thanks for what another built (THANK, THANKS_READ, THANKS).
 ## 46: a pot of anything cooked over a fire (POT_COOK).
-const VERSION := 46
+## 47: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
+const VERSION := 47
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -643,7 +644,7 @@ const PROP := "prop"
 const PROP_GONE := "prop_gone"
 ## A campfire was put out or lit: [cell, lit].
 const PROP_LIT := "prop_lit"
-## A door was opened or shut: [cell, open] (Placed.opened).
+## A door or a window's shutters were opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
 ## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
 ## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).

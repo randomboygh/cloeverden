@@ -75,7 +75,7 @@ func _fill(e: Dictionary, d: Dictionary) -> void:
 	for k: String in now:
 		if not e.has(k) or e[k] != now[k]:
 			differs.append(k)
-	for k: String in ["by", "mark", "quality", "wreath", "cut", "set_day"]:
+	for k: String in ["by", "mark", "quality", "wreath", "shutters", "cut", "set_day"]:
 		if e.has(k) and not now.has(k):
 			differs.append(k)
 	if differs.is_empty():
@@ -118,9 +118,13 @@ func take_lit(cell: Vector3i, lit: bool) -> void:
 		lit_changed.emit(e)
 
 
-## The door at `cell` was opened or shut (`open`): its solid parts with it.
+## The door at `cell` was opened or shut (`open`): its solid parts with it; or a window's shutters.
 func take_open(cell: Vector3i, open: bool) -> void:
 	var e := by_key(cell)
+	if not e.is_empty() and e.has("shutters") and e.shutters.shut == open:
+		e.shutters = e.shutters.merged({"shut": not open}, true)
+		opened.emit(e)
+		return
 	if e.is_empty() or not is_door(e) or e.open == open:
 		return
 	_unblock(e)

@@ -133,6 +133,20 @@ func dyed(cloth: Array, shades: Array, strength := 1.0):
 	return out
 
 
+## A copy of the model with each voxel of a colour of `from` in that of `to` at its place (an item's `model_trim`, `dyed_trim`).
+func recoloured(from: Array, to: Array):
+	if from.is_empty() or from.size() != to.size():
+		return self
+	var by := {}
+	for i in from.size():
+		by[(from[i] as Color).to_rgba32() | 0xff] = to[i]
+	var out = new()
+	for p: Vector3i in voxels:
+		var c: Color = voxels[p]
+		out.set_voxel(p, by.get(c.to_rgba32() | 0xff, c), foliage.has(p), glowing.has(p))
+	return out
+
+
 ## The model in `img`, a row of square slices (the image's height wide), one per level
 ## from the ground up: a pixel is the voxel at its x and z (z down the slice), its
 ## colour the voxel's, transparent for none, FOLIAGE_ALPHA for a leaf, GLOW_ALPHA for a voxel that glows. `centred` puts the

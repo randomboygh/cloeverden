@@ -24,6 +24,7 @@ const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
+const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -89,6 +90,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
+	if kind.begins_with("carved_door_"):
+		return CarvedArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
 	match kind:
@@ -279,6 +282,8 @@ static func drop(model: String) -> VoxelModel:
 	var dish := DishArt.colours(model)
 	if not dish.is_empty():
 		return _stew(dish[0], dish[1], dish[2])
+	if model.trim_prefix("carved_shutters_") in CarvedArt.SHUTTER:
+		return CarvedArt.drop(model)
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy

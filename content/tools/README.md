@@ -106,6 +106,8 @@ content/tools/
                                 third faster than the boat and with half its cargo; at the workbench (Crafting 6-8)
   wicker_furniture/             an armchair (`seat` 3) and a folding screen woven by hand of branches and fiber, the cloth on them dyed
                                 in a vat (Gathering 5 and 7)
+  carved_wood/                  a carved door 1×2 and 2×2 and carved shutters for a window of any size (`shutters`), each with the sun, a
+                                branch or lozenges, the wood dyed and the carving left light; at the workbench (Chopping 7)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made

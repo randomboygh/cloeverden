@@ -77,11 +77,11 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 ## What the players carry and what stands in the yards: items with these fields (_items_with).
 const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
-	+ "bell_reach on_table on_table ladder fence wreath canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
+	+ "bell_reach on_table on_table ladder fence wreath shutters shutters canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
-	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
+	+ "door door window window window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
 	+ "seat brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
@@ -122,7 +122,7 @@ const MEANT := {
 	Protocol.PROP_MOVE: ["", "thing", "above", "turn", "-1..3?"],
 	Protocol.PROP_FIRE: ["", "thing:fire light", "yes"],
 	Protocol.PROP_DRINK: ["fills_to empties_to rain_water", "thing:rain_water draws_with"],
-	Protocol.PROP_OPEN: ["wreath", "thing:door"],
+	Protocol.PROP_OPEN: ["wreath shutters", "thing:door window"],
 	Protocol.PROP_RING: ["", "thing:bell_reach"],
 	Protocol.THANK: ["", "thing"],
 	Protocol.THANKS_READ: ["", "0..5"],
@@ -1276,6 +1276,7 @@ func _census() -> Dictionary:
 	for e: Dictionary in s.placed.things + s.placed.lights:
 		_count(out, e.item, 1)
 		_count(out, e.get("wreath", ""), 1)
+		_count(out, e.get("shutters", {}).get("id", ""), 1)
 		for id: String in e.get("top", []) + e.get("stuck", []):
 			# (A case's line has the insect's size and finder after its id.)
 			_count(out, Specimens.parted(id)[0], 1)

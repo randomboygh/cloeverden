@@ -1,0 +1,83 @@
+# Recipes of the "Carved wood" bundle: planks ("Materials") cut with a knife at the workbench. Looks alone, so they open
+# late (decision 407); they are the work of who fells the trees (decision 409).
+- id: carved_door_sun
+  title: "[tools.recipes.carved_door_sun]"
+  makes: carved_door_sun
+  skill: chop
+  level: 7
+  needs: {materials:planks: 6}
+  tools: [knife]
+  at: workbench
+  time: 12
+- id: carved_door_sun_2x2
+  title: "[tools.recipes.carved_door_sun_2x2]"
+  makes: carved_door_sun_2x2
+  skill: chop
+  level: 7
+  needs: {materials:planks: 12}
+  tools: [knife]
+  at: workbench
+  time: 18
+- id: carved_door_vine
+  title: "[tools.recipes.carved_door_vine]"
+  makes: carved_door_vine
+  skill: chop
+  level: 7
+  needs: {materials:planks: 6}
+  tools: [knife]
+  at: workbench
+  time: 12
+- id: carved_door_vine_2x2
+  title: "[tools.recipes.carved_door_vine_2x2]"
+  makes: carved_door_vine_2x2
+  skill: chop
+  level: 7
+  needs: {materials:planks: 12}
+  tools: [knife]
+  at: workbench
+  time: 18
+- id: carved_door_rhomb
+  title: "[tools.recipes.carved_door_rhomb]"
+  makes: carved_door_rhomb
+  skill: chop
+  level: 7
+  needs: {materials:planks: 6}
+  tools: [knife]
+  at: workbench
+  time: 12
+- id: carved_door_rhomb_2x2
+  title: "[tools.recipes.carved_door_rhomb_2x2]"
+  makes: carved_door_rhomb_2x2
+  skill: chop
+  level: 7
+  needs: {materials:planks: 12}
+  tools: [knife]
+  at: workbench
+  time: 18
+- id: carved_shutters_sun
+  title: "[tools.recipes.carved_shutters_sun]"
+  makes: carved_shutters_sun
+  skill: chop
+  level: 7
+  needs: {materials:planks: 4}
+  tools: [knife]
+  at: workbench
+  time: 10
+- id: carved_shutters_vine
+  title: "[tools.recipes.carved_shutters_vine]"
+  makes: carved_shutters_vine
+  skill: chop
+  level: 7
+  needs: {materials:planks: 4}
+  tools: [knife]
+  at: workbench
+  time: 10
+- id: carved_shutters_rhomb
+  title: "[tools.recipes.carved_shutters_rhomb]"
+  makes: carved_shutters_rhomb
+  skill: chop
+  level: 7
+  needs: {materials:planks: 4}
+  tools: [knife]
+  at: workbench
+  time: 10

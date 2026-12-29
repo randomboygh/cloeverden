@@ -11,6 +11,7 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const ShuttersLook := preload("res://src/client/view/models/shutters_look.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const VoxelContour := preload("res://src/client/view/models/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/models/voxel_boards.gd")
@@ -289,6 +290,8 @@ func watch(placed) -> void:
 	placed.added.connect(_let_air)
 	placed.removed.connect(_let_air)
 	placed.opened.connect(_let_air)
+	placed.added.connect(_mind_shutters)
+	placed.removed.connect(_mind_shutters)
 
 
 ## The player died or came back: the sack of their death is hidden from them while
@@ -414,9 +417,9 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
-		",".join(stuck), ",".join(covers), held, sheets]
+		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0, shutters := ""):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
+		",".join(stuck), ",".join(covers), held, sheets, shutters]
 	if not _models.has(key):
 		var other := _other_of(kind)
 		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
@@ -440,7 +443,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if picture != "" and Items.dyeable(item) and Items.is_dye(picture):
 			# Dyed (Placed.sign_text keeps a dyeable thing's dye as its text).
 			var rec := Items.get_item(item)
-			m = m.dyed(rec.get("model_cloth", []), Items.dye_shades(picture), rec.get("dye_strength", 0.75))
+			m = VoxelProps.dyed(m, rec, picture)
 		if cold:
 			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
 			m = m.cold()
@@ -451,6 +454,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_water(m, water)
 		if wreath != "":
 			m = _with_wreath(m, wreath)
+		if shutters != "":
+			m = ShuttersLook.hung(m, shutters)
 		if not top.is_empty() and not pinned:
 			m = _with_top(m, kind, top)
 		if not stuck.is_empty():
@@ -552,6 +557,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	node.set_meta("casts", _casts(e))
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
+	if e.has("shutters"):
+		node.set_meta("shutters", ShuttersLook.look_of(e, game.placed, game.world))
 	node.set_meta("contour", VoxelContour.on)
 	node.scale = _worn_scale(e)
 	node.position = _rest(e)
@@ -569,7 +576,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e) or Placed.is_clock(e):
 		decor.add(e, node)
 	if Placed.lets_light(e):
-		game.effects.add_window(e.key, node, model)
+		# (Its glass is looked for by its blue: not in shutters painted blue.)
+		game.effects.add_window(e.key, node, model if not e.has("shutters") else _model(_prop_of(e), e.get("turn", 0)))
 	if Placed.is_greenhouse(e):
 		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
@@ -793,6 +801,10 @@ func _renew(e: Dictionary, till: int) -> bool:
 		node = _nodes.get(e.key)
 		if node == null or node.get_meta("thing", e.item) != e.item:
 			return true
+		if e.has("shutters") or node.has_meta("shutters"):
+			# Its shadow and the glow of its glass go by its shutters too.
+			_on_opened(e)
+			return true
 	if _has_model(e) if first else node.has_meta("cut_model"):
 		if first and till >= 0 and Placed.is_lair(e):
 			# Its file is read in one frame, the model turned in the next: the largest things there are.
@@ -879,7 +891,8 @@ func _model_of(e: Dictionary, turn: int):
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
 		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
-		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e))
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e),
+		ShuttersLook.look_of(e, game.placed, game.world) if e.has("shutters") else "")
 
 
 ## Snow lying deeper than this (Clock.snow) covers a beast's home, and one shallower than the second is off it again.
@@ -1444,9 +1457,22 @@ func _on_removed(e: Dictionary) -> void:
 		_heat_later()
 
 
+## Opening `e` came or went: the shutters open on the windows beside it lie on the wall or stand out from it by the room left
+## there (ShuttersLook.look_of).
+func _mind_shutters(e: Dictionary) -> void:
+	if not _in_wall(e):
+		return
+	var far := Vector2i(ShuttersLook.NEAR, ShuttersLook.NEAR)
+	var at := Vector2i(e.cell.x, e.cell.z)
+	for o: Dictionary in game.placed.near_role("openings", at - far, at + far):
+		if o.has("shutters") and not is_same(o, e) and _nodes.has(o.key) \
+				and _nodes[o.key].get_meta("shutters", "") != ShuttersLook.look_of(o, game.placed, game.world):
+			_on_opened(o)
+
+
 ## Whether thing `e` closes a gap in a wall: a window, a door in a wall (_shut).
 static func _in_wall(e: Dictionary) -> bool:
-	return Placed.lets_light(e) or Placed.is_door(e) and Placed.is_wall_door(Items.get_item(e.item))
+	return Placed.is_window(e) or Placed.is_door(e) and Placed.is_wall_door(Items.get_item(e.item))
 
 
 ## Door or window `e` came, went or swung: the ground fog goes in through it or no more (RoofMap.let_air).
