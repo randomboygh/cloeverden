@@ -112,6 +112,11 @@ def on(ground, *layers):
     return {(x, y + down): c for (x, y), c in cells.items()}
 
 
+def middle(cells):
+    """Twice the middle of the drawn `cells` from side to side."""
+    return min(x for x, _ in cells) + max(x for x, _ in cells)
+
+
 def coated(coat, p, patches, darks=None):
     """A part drawn for one pose alone in its `coat`: the patches of the tortoiseshell where `patches` says, the siamese dark in
     `darks`."""
@@ -141,7 +146,10 @@ def poses(name, coat, young):
     wrap = dark(wrap) if coat == "siamese" else coated(coat, wrap, area("Q", 0, 0, 9, 1))
     for v in range(3):
         parts = [nose, wrap] if v < 2 else [wrap]
-        moves[v]["sleep"] = [on(ground[v], [r], [], parts, []) for r in (ring[1], ring[0])]
+        curled = [on(ground[v], [r], [], parts, []) for r in (ring[1], ring[0])]
+        # In the middle of its cell, as it stands: seen from before and behind it is wider asleep, and it lies in the middle of a bed.
+        aside = (middle(moves[v]["stand"][0]) - middle(curled[1])) // 2 if v > 0 else 0
+        moves[v]["sleep"] = [{(x + aside, y): c for (x, y), c in cells.items()} for cells in curled]
     # Sitting: upright, its tail round its paws, the tip going; then a paw to its mouth and over its ear.
     if young:
         trunk = part(1, 4, "..ll\n.sDl\nlDll\nlDlw\nmmlw\nmmww")

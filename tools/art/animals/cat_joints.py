@@ -13,9 +13,9 @@ from beast_kit import AROUND, DARKER
 
 SOLE = 11
 GROWN = dict(hip=(2.2, 5.8), chest=(8.2, 5.9), thick=(2.05, 1.55, 1.95), thigh=2.9, shin=2.9, hock=2.2, arm=2.6, forearm=3.1, wrist=1.1,
-             limbs=(1.7, 0.95, 0.78), arms=(1.25, 0.95, 0.78), head=(-1.6, -5.6), tail=(1.7, 5, 0.95), stride=3.3, high=2.4, far=1.45)
+             limbs=(1.7, 0.95, 0.78), arms=(1.25, 0.95, 0.78), head=(-1.6, -5.6), tail=(1.7, 5, 0.95), stride=3.3, high=2.4, far=1.45, long=(1.1, 1.0))
 YOUNG = dict(hip=(1.6, 7.4), chest=(4.9, 7.5), thick=(1.7, 1.45, 1.65), thigh=1.9, shin=1.9, hock=1.5, arm=1.7, forearm=2.0, wrist=0.8,
-             limbs=(1.35, 0.9, 0.78), arms=(1.2, 0.85, 0.78), head=(-1.5, -6.1), tail=(1.35, 3, 0.72), stride=2.2, high=1.7, far=1.0)
+             limbs=(1.35, 0.9, 0.78), arms=(1.2, 0.85, 0.78), head=(-1.5, -6.1), tail=(1.35, 3, 0.72), stride=2.2, high=1.7, far=1.0, long=(0.7, 0.6))
 
 
 def bent(at, end, a, b, way):
@@ -105,14 +105,14 @@ def darker(cells):
     return {at: "d" if c in "lms" else DARKER.get(c, c) for at, c in cells.items()}
 
 
-def side(build, coat, head, hinds, fores, sway=0.0, wave=0.0, hip=(0, 0), chest=(0, 0), arch=0.15, look=(0, 0), tail=(120, 100, 85, 95, 130), over=()):
+def side(build, coat, head, hinds, fores, sway=0.0, wave=0.0, hip=(0, 0), chest=(0, 0), arch=0.15, look=(0, 0), tail=(120, 100, 85, 95, 130), over=(), long=0.0):
     """The cat from its side. hinds, fores: of the near paw and the far one (how far ahead of its place, how high it is, the turn of
     the hock or the wrist in degrees: 90 upright, less with the heel lower behind... ); hip, chest, look: how far the pelvis, the
     chest and the head are from their places (the head goes with the chest); tail: the turn of each of its pieces, 90 up and
-    180 behind; over: parts laid last."""
+    180 behind; over: parts laid last; long: how much farther ahead the fore half stands, the body drawn out."""
     b = build
     hip = b["hip"][0] + hip[0], b["hip"][1] + hip[1]
-    chest = b["chest"][0] + chest[0], b["chest"][1] + chest[1]
+    chest = b["chest"][0] + chest[0] + long, b["chest"][1] + chest[1]
     fur = coat["fur"]
 
     def hind(paw, far):
@@ -132,7 +132,7 @@ def side(build, coat, head, hinds, fores, sway=0.0, wave=0.0, hip=(0, 0), chest=
         # The shoulder blade goes ahead with the paw, and up over the back as the weight comes on it.
         blade = 0.15 * (1 - min(1.0, abs(ahead) / b["stride"])) if up <= 0 else -0.2
         top = chest[0] + shift * 0.6 + 0.22 * ahead * (0.7 if up <= 0 else 1), chest[1] + 0.35 - blade - (0.4 if far else 0)
-        toe = b["chest"][0] + 0.3 + shift + ahead, SOLE - 0.1 - up - (1 if far else 0)
+        toe = b["chest"][0] + long + 0.3 + shift + ahead, SOLE - 0.1 - up - (1 if far else 0)
         wrist = toe[0] - b["wrist"] * cos(radians(turn)), toe[1] - b["wrist"] * sin(radians(turn))
         elbow, wrist = bent(top, wrist, b["arm"], b["forearm"], -1)
         t = b["arms"]
@@ -181,7 +181,7 @@ def over_belly(cells, body):
     return {at: c for at, c in cells.items() if body.get(at) == "w"}
 
 
-def facing(build, coat, head, behind, hinds, fores, hip=(0, 0), chest=(0, 0), arch=0.15, look=(0, 0), tail=(120, 100, 85, 95, 130), sway=0.0, wave=0.0, over=()):
+def facing(build, coat, head, behind, hinds, fores, hip=(0, 0), chest=(0, 0), arch=0.15, look=(0, 0), tail=(120, 100, 85, 95, 130), sway=0.0, wave=0.0, over=(), long=0.0):
     """The same pose from the front, or from `behind`: what is ahead is nearer the eye, so a little lower. sway: the body over the
     paw it stands on; wave: the tail from side to side."""
     b, middle = build, 0.0
@@ -261,13 +261,13 @@ def fore_step(b, t):
 
 def walk(b, t):
     """The cat walking at `t`: each paw a quarter of a round after the one before it, hind then fore of one side; the pelvis and the
-    chest sink and rise in turn, the back gives between them, the head floats, the tail waves."""
+    chest sink and rise in turn, the back gives between them, the head floats, the tail waves. Drawn out from the side, its head carried ahead."""
     turn = 2 * pi * t
     hinds = hind_step(b, t + 0.25), hind_step(b, t + 0.75)
     fores = fore_step(b, t), fore_step(b, t + 0.5)
     rise = 0.16 * cos(2 * turn)
     return dict(hinds=hinds, fores=fores, hip=(0.15 * sin(2 * turn), -rise), chest=(0.15 * cos(2 * turn), 0.4 * rise - 0.1),
-                sway=0.45 * cos(turn - 0.6), wave=0.35 * sin(turn), arch=0.13 + 0.03 * sin(2 * turn), look=(0.4 * sin(2 * turn), 0.6 - rise * 0.9),
+                sway=0.45 * cos(turn - 0.6), wave=0.35 * sin(turn), arch=0.13 + 0.03 * sin(2 * turn), long=b["long"][0], look=(b["long"][1] + 0.4 * sin(2 * turn), 0.6 - rise * 0.9),
                 tail=[a + g * sin(turn - i * 0.8) for i, (a, g) in enumerate(((140, 8), (122, 12), (105, 16), (95, 22), (115, 30)))])
 
 

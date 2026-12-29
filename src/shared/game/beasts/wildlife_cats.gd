@@ -20,8 +20,10 @@ const FIRE_SIDES := 8
 const CATS_APART := 0.55
 ## How near (world units) to the place it goes to it has come.
 const COME := 0.2
+## From how near (world units) it springs onto a bed, not walking through its side.
+const HOPS_UP := 1.0
 ## Where on a bed the cats lie, in shares of its half size from its middle: at the feet, then beside the head.
-const BED_SPOTS: Array[Vector2] = [Vector2(0.62, 0.5), Vector2(-0.62, 0.5)]
+const BED_SPOTS: Array[Vector2] = [Vector2(0.62, 0.95), Vector2(-0.62, 0.95)]
 ## How many times a day of the game it takes up another pastime.
 const PASTIMES := 40.0
 ## The hunt: from how far it creeps and springs (world units), how fast it creeps, the seconds of its spring, how near it
@@ -197,9 +199,10 @@ func _lies_at(a: Animal, foot: Vector3, at: Vector3, why: String) -> bool:
 	if not _goes_to(a, foot):
 		return false
 	a.cause = why
-	if _flat(a.pos, foot) < COME:
+	var off := _flat(a.pos, foot)
+	if off < COME or why == "bed" and off < HOPS_UP and walks_to(a, foot) > 0.0:
 		a.lies_on = at
-		a.foot_at = a.pos.y
+		a.foot_at = a.pos
 		a.pos = at
 		a.target = at
 		a.vel = Vector2.ZERO
@@ -213,7 +216,7 @@ func _gets_up(a: Animal) -> void:
 	if not a.lies_on.is_finite():
 		return
 	a.lies_on = Vector3.INF
-	a.pos.y = a.foot_at
+	a.pos = a.foot_at
 	a.target = a.pos
 	a.looked = Vector3(INF, 0.0, INF)
 	a.idle = 0.0
@@ -255,12 +258,13 @@ func _goes_to(a: Animal, at: Vector3, pace := TROT * 0.6) -> bool:
 
 ## What cat `a` does at home by day, another thing PASTIMES times a day, by its number: it walks about, washes, naps.
 func _pastime(a: Animal) -> void:
+	# Far from home it goes back first, by the same way till it is there.
+	if a.stay.is_finite() and _flat(a.pos, a.stay) > TAME_ROAM * 1.5 and _goes_to(a, a.stay):
+		a.cause = "home"
+		return
 	a.way = null
 	var what := absi(hash(Vector2i(a.id, floori(_now() * PASTIMES + a.id * 0.37)))) % 5
 	if what < 2 or a.stay.is_finite() and _flat(a.pos, a.stay) > TAME_ROAM * 1.5:
-		if a.stay.is_finite() and _flat(a.pos, a.stay) > TAME_ROAM * 1.5 and _goes_to(a, a.stay):
-			a.cause = "home"
-			return
 		_keep_by_owner(a)
 		return
 	a.cause = "wash" if what < 4 else "nap"

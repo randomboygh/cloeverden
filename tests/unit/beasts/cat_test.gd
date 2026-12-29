@@ -154,7 +154,23 @@ func _test_house() -> void:
 	_check(not door.is_empty(), "the house has a door")
 	made[5].put(BED, _by(9, -1))
 	_live(made, 30.0)
+	_check(a.cause == "bed" and a.state == "rest", "it finds the bed in the house: %s %s" % [a.state, a.cause])
+	made[4].time_of_day = 0.4
+	a.stay = Vector3(28.5, 1.0, 24.5)
+	_gets_out(made)
+	_live(made, 25.0)
+	_check(_off(a, made[2]) > 2.0 and Vector2(a.pos.x - a.stay.x, a.pos.z - a.stay.z).length() < 5.0,
+		"by day, left far off, it goes home into the shut house: %s %s" % [a.cause, a.pos])
+	made[4].time_of_day = NIGHT
+	_live(made, 20.0)
 	_check(a.cause == "bed" and a.state == "rest", "it comes in by the shut door, round the walls: %s %s %s" % [a.state, a.cause, a.pos])
+
+
+## The cat of `made` stands outside the house, behind its back wall.
+func _gets_out(made: Array) -> void:
+	made[3]._gets_up(made[1])
+	made[1].pos = Vector3(24.0, 1.0, 14.0)
+	made[1].target = made[1].pos
 
 
 func _test_days() -> void:

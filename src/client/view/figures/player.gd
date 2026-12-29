@@ -212,6 +212,8 @@ var sheltered := false
 ## screen, and lying along it (head up or down, its frame taller).
 const LYING_FORWARD := 0.8
 const LYING_ALONG_FORWARD := 1.0
+## A sleeper's outline is not seen through what lies so near before them (world units): their cat on the bed.
+const CAT_NEAR := 0.4
 ## How far over its feet a sitting body is drawn, in cells: afloat, up onto the bench of its
 ## vessel (Boats.bench_high, the feet are on the water); set by its owner (Main, Others). On
 ## the ground and on a seat (Placed.sit_spot) it sits where its feet are, never nearer the
@@ -224,6 +226,7 @@ const BENCH_UP := 2.0
 const STUMP_LIFT := 0.06
 ## The depth the figure is drawn nearer by now (place_sprite).
 var _lift := 0.0
+var _lay := false
 ## The seconds a letter "z" takes to rise and fade; SNORE_LETTERS are in the air at once.
 const SNORE_TIME := 2.7
 const SNORE_LETTERS := 3
@@ -1018,10 +1021,11 @@ func place_sprite() -> void:
 		lift = mount._lift + (RIDE_LIFT if way_drawn in ["n", "ne", "nw"] else -RIDE_LIFT)
 	if not seat.is_empty():
 		lift = SEAT_LIFT + seat_lift
-	if lift != _lift:
+	if lift != _lift or (anim == "sleep") != _lay:
 		_lift = lift
+		_lay = anim == "sleep"
 		sprite.material_override.set_shader_parameter("depth_lift", lift)
-		xray.material_override.set_shader_parameter("depth_lift", lift)
+		xray.material_override.set_shader_parameter("depth_lift", lift + CAT_NEAR if anim == "sleep" else lift)
 	if body.swimming and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.6:
 		# A swimmer bobs on the water by a pixel.
 		sprite.global_position.y += 1.0 / PixelView.PIXELS_PER_UNIT
