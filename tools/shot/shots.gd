@@ -1012,6 +1012,7 @@ const SHOTS := {
 			["animals:insect_case", 1], ["animals:insect_frame", 2]], "slot": 1},
 	# Trophy fish (backlog 2г item 16): boards over and beside a fireplace, the pike's weight and angler over it; the
 	# bag with a trophy pike chosen (its weight and angler in the line under the bag).
+	"trophy-room-beasts": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "trophy_room": true, "of_beasts": true, "settings": {"pixel_scale": 4}},
 	"trophy-room": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "trophy_room": true, "settings": {"pixel_scale": 4}},
 	# Mirrors (the "Mirrors" bundle): a bronze, a glass and a silver one on a room's north wall, a glass one on its
 	# west wall, the player in front of the middle one facing it (seen in it), from near and from farther off.
