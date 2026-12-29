@@ -120,10 +120,8 @@ func out_at_sea(who) -> bool:
 
 
 func _look() -> void:
-	if not due():
-		return
 	for who in players:
-		if rng.randf() < clock.days(LOOK_EVERY) / SOON and out_at_sea(who):
+		if rng.randf() < clock.days(LOOK_EVERY) / SOON and due() and out_at_sea(who):
 			begin(who)
 			return
 

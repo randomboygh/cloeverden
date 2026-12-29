@@ -12,6 +12,8 @@ const Dishes := preload("res://src/shared/content/dishes.gd")
 const Dew := preload("res://src/shared/game/nature/dew.gd")
 ## Walked at least this far (world units) between two looks, the feet are in the dew (_wade_dew); where they were then.
 const DEW_STEP := 0.1
+## A scent rubbed on (an item's `masks`) is rubbed on anew once no more than this share of it is left.
+const MASK_AGAIN := 0.5
 var _dew_at := Vector3.INF
 ## Under a tree crown the rain wets this share of what it does under the open sky.
 const CROWN_RAIN := 0.4
@@ -45,6 +47,8 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	# Sitting by a burning fire (the gesture «sit», on the ground or a seat): warmth and
 	# drying twice as fast, healing with any satiety (Vitals.fireside), golden health grows.
 	vitals.fireside = hearth > 0.0 and Gestures.now_of(self, Time.get_ticks_msec() / 1000.0) == "sit"
+	if vitals.asleep and not vitals.scented:
+		vitals.scented = Warmth.scented(placed, p)
 	# A lamp that warms a little (Warmth.lamp_heat) warms and dries as a weak fire does, but is no fireside.
 	var fire := maxf(hearth, Warmth.lamp_heat(placed, p))
 	var air := Warmth.air(world, clock, p, roofed)

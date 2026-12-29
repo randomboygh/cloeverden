@@ -1,0 +1,15 @@
+# Recipes of the bundle "Whales" (fields as for the core's recipes.yaml): what ambergris is for.
+- id: incense
+  title: "[animals.recipes.incense]"
+  makes: incense
+  count: 3
+  level: 3
+  needs: {ambergris: 1, plants:beeswax: 2}
+  time: 4
+- id: ambergris_perfume
+  title: "[animals.recipes.ambergris_perfume]"
+  makes: ambergris_perfume
+  count: 3
+  level: 3
+  needs: {ambergris: 1, fat: 1, plants:wild_flowers: 3}
+  time: 4

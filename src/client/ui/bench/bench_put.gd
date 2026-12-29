@@ -10,6 +10,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchWalker := preload("res://src/client/ui/bench/bench_walker.gd")
 const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
+const WhaleMoves := preload("res://src/shared/game/nature/whale_moves.gd")
 const BenchKites := preload("res://src/client/ui/bench/bench_kites.gd")
 const BenchTrails := preload("res://src/client/ui/bench/bench_trails.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
@@ -175,6 +176,11 @@ func _apply(c: Dictionary) -> bool:
 		_trails = BenchTrails.make(game, c.trails)
 	if c.has("kites"):
 		_kites = BenchKites.make(game, c.kites)
+	if c.has("whale"):
+		# A humpback going by over the grass, breathing as it goes, the land's top its water.
+		var feet: Vector3 = game.player.position
+		game.effects.whales.hold({"id": -1, "kind": "humpback", "at": Vector2(feet.x - 6.0, feet.z - 9.0), "way": 0.0, "bend": 0.0, "size": 10.0,
+			"length": 62.5, "pace": 4.3, "till": 125.0, "acts": [[WhaleMoves.BREATH, 40.0], [WhaleMoves.BREATH, 70.0]], "age": 6.0}, -1.0, feet.y)
 	for k: String in c.get("held", {}):
 		# An effect held on whatever the weather and the land (AirEffects.held, as «Эффекты экрана» holds it).
 		game.effects.hold_air(k, c.held[k])
@@ -390,6 +396,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if _kites != null:
 		_kites.drop()
 		_kites = null
+	if c.has("whale"):
+		game.effects.whales.clear()
 	for k: String in c.get("held", {}):
 		game.effects.hold_air(k, -1.0)
 	for k: String in c.get("view_held", {}):

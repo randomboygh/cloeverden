@@ -81,9 +81,10 @@ func update(delta: float) -> void:
 			# Woken by itself after a good night: a rested morning (Vitals.RESTED_DAYS of game time).
 			var per_second: float = clock.days(1.0)
 			var purred := vitals.purred
+			var scented := vitals.scented
 			var good := vitals.wake_rested(Vitals.RESTED_DAYS / per_second if per_second > 0.0 else 0.0)
 			vitals.sleep(false)
-			say(("[rested_morning_cat]" if purred else "[rested_morning]") if good else "[you_slept_well]")
+			say(("[rested_morning_scent]" if scented else "[rested_morning_cat]" if purred else "[rested_morning]") if good else "[you_slept_well]")
 	_endure(delta)
 	if steed == 0 and (carries != 0 or inventory.heavy and share >= CARRY_FROM) and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))

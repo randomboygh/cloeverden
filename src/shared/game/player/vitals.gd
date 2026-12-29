@@ -56,7 +56,7 @@ const RESTED_SLEEP := 0.25
 const RESTED_DAYS := 0.5
 ## How many times longer that lasts for one who slept with a cat on the bed (`purred`, Cats).
 const PURRED := 1.5
-## And for one who slept by a burning scent (`scented`, an item's `scents`).
+## And for one who slept by a burning scent (`scented`, an item's `scents`); with both, the longer of the two.
 const SCENTED := 2.0
 const RESTED_SHARE := 0.25
 ## A varied table (backlog 2n item 5): TABLE_DISHES different dishes (an item's `dish`)
@@ -111,8 +111,8 @@ const MASKED_MOST := 4800.0
 const TEA_MOST := 30.0
 const VIGOR_MOST := 0.9
 const TEA_TIME_MOST := 1800.0
-## The longest rested morning, seconds (half of the longest game day, 80 minutes).
-const RESTED_MOST := 2400.0
+## The longest rested morning, seconds (half of the longest game day, 80 minutes, with a scent).
+const RESTED_MOST := 4800.0
 ## The longest a dish is remembered for the table, seconds (TABLE_DAYS of the longest game day, 80 minutes).
 const TABLE_MOST := 4800.0
 ## The longest an illness can last (seconds): falling ill again adds its time up to this.
@@ -482,7 +482,7 @@ func wake_rested(seconds: float) -> bool:
 	slept_well = 0.0
 	if not good or seconds <= 0.0:
 		return false
-	rested = minf(RESTED_MOST, seconds * (PURRED if purred else 1.0) * (SCENTED if scented else 1.0))
+	rested = minf(RESTED_MOST, seconds * maxf(PURRED if purred else 1.0, SCENTED if scented else 1.0))
 	purred = false
 	scented = false
 	return true

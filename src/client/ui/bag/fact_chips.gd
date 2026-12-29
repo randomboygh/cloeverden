@@ -219,6 +219,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		var hallmark := Marks.hallmark_in(maker)
 		groups.append(["[maker]", [[UiStyle.icon("hammer") if hallmark == 0 else Hallmarks.icon(hallmark), name, false,
 			Lang.f("[made_by_s]", [name]) if hallmark == 0 else Lang.f("[made_by_s_hallmark]", [name, Hallmarks.title(hallmark)])]]])
+	if Items.masks(id) > 0.0:
+		groups.append(["[health_n2]", [[UiStyle.icon("clock"), Lang.f("[d]", [str(snappedf(Items.masks(id), 0.1))]), false, "[hides_your_scent]"]]])
 	if Items.food(id) > 0.0:
 		var food := [[ItemIcons.picture("food"), "+%d" % roundi(Items.food(id) * k), false, "[satiety]"]]
 		var keeps := Items.spoils(id)
@@ -337,6 +339,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		# A lamp that warms a little (Warmth.lamp_heat).
 		if it.get("heats", 0.0) > 0.0:
 			light.append([ItemIcons.picture("thermo"), Measure.warmer(it.heats), false, "[warms_beside_it]"])
+		if it.get("scents", 0.0) > 0.0:
+			light.append([ItemIcons.picture("sleep"), "×%d" % int(Vitals.SCENTED), false, "[the_rested_morning_lasts_longer]"])
 		groups.append(["[light]", light])
 	# A hearth (a fireplace, a stove): how long it burns full, and how long its stone warms on after that (Placed.stone_warmth).
 	if it.get("fire", false) and it.get("model", "") != "" and it.get("fuel_max", 0.0) > 0.0:

@@ -208,6 +208,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		body.hull = load("res://src/shared/game/placed/vessels.gd").hull_of(shot.ride)
 		body.heading = turn
 		var from: Vector3 = main.player.position / CELL
+		# (Out at sea, `at` a cell of it with no `water`, from the sea's top: its bed may be too deep to feel the surface from.)
+		if not shot.has("water") and main.world.get_cell(floori(from.x), main.world.sea_level, floori(from.z)) == Mat.WATER:
+			from.y = main.world.sea_level + 1
 		var surface := INF
 		for r in 13:
 			for dz in range(-r, r + 1):

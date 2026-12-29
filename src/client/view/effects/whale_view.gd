@@ -51,6 +51,19 @@ func take(c: Dictionary) -> void:
 			one.age = c.age
 		one.c = c
 		return
+	_let_in(c)
+
+
+## For a shot and the benchmark, whatever the server says: a whale on course `c`, standing still from its second `stays` on, or
+## (`stays` below 0) going the same way again and again, the water at `level` (world units; NAN: the sea's).
+func hold(c: Dictionary, stays := -1.0, level := NAN) -> void:
+	WhaleModel.build(c.kind)
+	if swimmers.has(c.id):
+		_leave(c.id)
+	_let_in(c.merged({"stays": stays, "level": level if is_finite(level) else sea()}))
+
+
+func _let_in(c: Dictionary) -> void:
 	swimmers[c.id] = {"c": c, "age": c.age, "m": null, "fx": null, "was": -1.0, "marks": {}}
 	if not WhaleModel.is_built(c.kind) and not _making.has(c.kind):
 		_making[c.kind] = WhaleModel.new(c.kind)
@@ -73,6 +86,12 @@ func step(delta: float) -> void:
 	for id: int in swimmers.keys():
 		var one: Dictionary = swimmers[id]
 		one.age += delta
+		var stays: float = one.c.get("stays", INF)
+		if stays >= 0.0:
+			one.age = minf(one.age, stays)
+		elif Moves.over(one.c, one.age):
+			one.age = 0.0
+			one.marks.clear()
 		if Moves.over(one.c, one.age):
 			_leave(id)
 			continue
@@ -81,7 +100,7 @@ func step(delta: float) -> void:
 				continue
 			_enter(one)
 		var off := _swim(one, delta)
-		if off < near:
+		if off < near and not one.c.has("stays"):
 			near = off
 			_to = PixelView.screen_plane(one.near_at) - PixelView.screen_plane(game.player.position)
 	_draw_back(near, delta)
@@ -100,7 +119,7 @@ func _enter(one: Dictionary) -> void:
 	mat.shader = WhaleShader
 	mat.render_priority = 3
 	WhaleModel.dress(mat, one.c.kind, one.c.size)
-	mat.set_shader_parameter("water_line", sea())
+	mat.set_shader_parameter("water_line", one.c.get("level", sea()))
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
@@ -120,7 +139,7 @@ func _leave(id: int) -> void:
 ## Puts the whale `one` where it is by now. How far what is seen of it is from the player.
 func _swim(one: Dictionary, delta: float) -> float:
 	var c: Dictionary = one.c
-	var level := sea()
+	var level: float = c.get("level", sea())
 	var s: Dictionary = Moves.state(c, one.age)
 	var pts: PackedVector4Array = s.spine
 	var kind: Dictionary = WhaleModel.KINDS[c.kind]

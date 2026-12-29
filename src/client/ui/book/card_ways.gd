@@ -26,7 +26,7 @@ const WORDS := {
 ## Those done with nothing in particular.
 const PLAIN := {"duel": "[card_way_duel]", "blocks": "[card_way_blocks_s]", "harvest": "[card_way_harvest]",
 	"giant": "[card_way_giant]", "crossing": "[card_way_crossing]", "fire": "[card_way_fire]", "crew": "[card_way_crew]",
-	"trade": "[card_way_trade]", "music": "[card_way_music]"}
+	"trade": "[card_way_trade]", "music": "[card_way_music]", "whale": "[card_way_whale]"}
 ## The kind of records each field of a way names one of (Cards.SUBJECTS), but the things of the bag.
 const KINDS := {"biome": "biomes", "creature": "creatures", "plant": "plants", "tree": "trees", "phenomenon": "phenomena",
 	"blueprint": "blueprints"}

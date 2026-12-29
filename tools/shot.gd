@@ -76,6 +76,9 @@ const COME_NEAR := 9.0
 const WEDGE_LEAD := 1.5
 ## How long a shot waits for its falling stone (`meteor`), in frames.
 const FALL_FRAMES := 5400
+## How long before the moment a whale is stopped at (`whale`) it begins, for the foam behind it.
+const WHALE_BEFORE := 4.0
+const WhaleMoves := preload("res://src/shared/game/nature/whale_moves.gd")
 
 
 func _initialize() -> void:
@@ -304,6 +307,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		await _fly_over(shot)
 	if shot.has("meteor") and not keys_only:
 		await _fall(float(shot.meteor))
+	if shot.has("whale") and not keys_only:
+		await _swim_by(shot.whale)
 	if keys_only:
 		for k in Lang.keys_shown(root):
 			print("KEYS %s: %s" % [shot_name, k])
@@ -1124,6 +1129,30 @@ func _fall(seconds: float) -> void:
 		await process_frame
 		var fall: Dictionary = main.effects.meteor.fall
 		if not is_same(fall, last) and fall.get("seconds", 0.0) >= seconds:
+			break
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	await process_frame
+
+
+## A whale by the player, stopped at a moment of what it does (the shot's `whale`: [its kind, its size, "breath", "dive", "leap" or
+## "under", the seconds into that, its way (radians), where it does that: world units east and south of the player]), its foam and spray
+## of WHALE_BEFORE seconds before that there too.
+func _swim_by(w: Array) -> void:
+	var c: Dictionary = main.host.session.whales.course(w[0], float(w[1]), float(w[4]), "pass")
+	var u: float = c.length
+	c.acts = [[{"breath": WhaleMoves.BREATH, "dive": WhaleMoves.DIVE, "leap": WhaleMoves.LEAP, "under": WhaleMoves.UNDER}[w[2]], u]]
+	c.bend = 0.0
+	c.id = -1
+	c.at = Vector2(main.player.position.x + w[5], main.player.position.z + w[6]) - Vector2.from_angle(c.way) * u
+	var at: float = u / c.pace + w[3]
+	c.age = maxf(0.0, at - WHALE_BEFORE)
+	main.effects.whales.hold(c, at)
+	RenderingServer.render_loop_enabled = false
+	for i in FALL_FRAMES:
+		main.view.wake()
+		await process_frame
+		if main.effects.whales.swimmers[-1].age >= at:
 			break
 	RenderingServer.render_loop_enabled = true
 	await process_frame

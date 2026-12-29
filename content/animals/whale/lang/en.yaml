@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/whale/bundle.yaml
+"[animals.whale.bundle]": "Whales"
+
+# content/animals/whale/data/guide.yaml
+"[animals.guide.whales]": "Whales"
+"[animals.guide.whales.about]": "Whales come up only far out, over the deep open sea, and seldom: years may pass between two of them, and nothing tells of one beforehand. Go out in a boat and be patient. There are two: the dark humpback with its long fins, now and then with a calf, and the grey sperm whale with its blunt head.\nA whale is curious about a boat that lies still: it goes by and breathes, then looks at you from right beneath. Row at it, and it dives and is gone. It hurts nobody, and nobody can hurt it. Seldom one leaves with a leap; its wave rocks the boat, but never sinks it.\nWhere a sperm whale dived a lump of ambergris sometimes floats up: pick it up from the boat within three days. With wax it makes an incense: sleep by it while it burns, and the rested morning lasts twice as long. With fat and wild flowers it makes a perfume: rubbed on, it hides your scent for half a day, and beasts of prey do not go for you first."
+
+# content/animals/whale/data/items.yaml
+"[animals.items.ambergris]": "Ambergris"
+"[animals.items.ambergris.about]": "A grey waxy lump that floats up where a sperm whale dived. It smells of the sea and of sweet wood. Makes an incense or a perfume."
+"[animals.items.incense]": "Ambergris incense"
+"[animals.items.incense.about]": "Ambergris and wax in a clay dish. Set it down by the bed: whoever sleeps beside it while it burns has a rested morning twice as long."
+"[animals.items.ambergris_perfume]": "Ambergris perfume"
+"[animals.items.ambergris_perfume.about]": "Ambergris and wild flowers in fat. Rubbed on, it hides your scent for half a game day: beasts of prey do not go for you first. Strike one, and it fights back all the same."
+
+# content/animals/whale/data/recipes.yaml
+"[animals.recipes.incense]": "Ambergris incense"
+"[animals.recipes.ambergris_perfume]": "Ambergris perfume"
+
+# content/animals/whale/data/sounds.yaml
+"[animals.sounds.whale_song]": "Humpback whale: song"
+"[animals.sounds.whale_clicks]": "Sperm whale: clicks"
+"[animals.sounds.whale_blow]": "Whale: a breath"
+"[animals.sounds.whale_rise]": "Whale: rising out of the water"
+"[animals.sounds.whale_splash]": "Whale: falling back into the water"
