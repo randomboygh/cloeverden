@@ -2023,7 +2023,7 @@ func _on_lit(e: Dictionary) -> void:
 
 func _on_opened(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_OPENED, [e.key, e.open])
+		_push(Protocol.PROP_OPENED, [e.key, not e.shutters.shut if e.has("shutters") else e.open])
 
 
 ## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its

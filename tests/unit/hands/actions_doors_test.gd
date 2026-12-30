@@ -13,6 +13,7 @@ func run() -> void:
 	_test_move_openings()
 	_test_door_in_room()
 	_test_doors_only_in_walls()
+	_test_shutters()
 
 
 ## Doors and windows of other sizes are set into gaps of their size, a double door swings
@@ -25,6 +26,52 @@ func _test_wall_rules() -> void:
 	var gate := Items.get_item("tools:gate")
 	_check(Items.in_wall(door) and Items.cuts_wall(door) and not Items.in_wall(gate) and Items.cuts_wall(gate),
 		"a door is cut into a wall, a gate only goes into a fence")
+
+
+## Shutters hung on a window (backlog 2ad item 4): outside whichever side one stands on, of the colour they were dyed in;
+## shut and opened at a tap, kept by the save, moved with the window and given back with it.
+func _test_shutters() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	# A room of z 15..19 under a roof, its south wall at z 20.
+	for x in range(10, 24):
+		for y in range(1, 4):
+			w.set_cell(x, y, 20, Mat.STONE)
+		for z in range(14, 21):
+			w.set_cell(x, 4, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	for turn in [0, 2]:
+		for c in [Vector3i(12, 2, 20), Vector3i(13, 2, 20)]:
+			w.set_cell(c.x, c.y, c.z, Mat.AIR)
+		placed.put("tools:window_2x1", Vector3i(12, 2, 20 if turn == 0 else 19), {"turn": turn})
+		var who := Who.new()
+		# In the room, looking out.
+		who.position = Vector3(13.0, 1.0, 18.5) * WorldData.CELL
+		var window: Dictionary = placed.things[-1]
+		_check(not placed.swing(who, window) and Placed.lets_light(window), "a window with no shutters does nothing at a tap")
+		who.inventory.slots[0] = Inventory.stack("tools:carved_shutters_sun", 2, 0, null, Inventory.NORMAL, "plants:dye_blue")
+		who.item = "tools:carved_shutters_sun"
+		_check(placed.swing(who, window) and who.inventory.count("tools:carved_shutters_sun") == 1, "the shutters in the hand are hung on it")
+		window = placed.things[-1]
+		_check(window.get("shutters") == {"id": "tools:carved_shutters_sun", "dye": "plants:dye_blue", "back": turn == 2, "shut": false},
+			"open, dyed as they were, outside though hung from the room: %s" % [window.get("shutters")])
+		_check(Placed.lets_light(window) and placed.swing(who, window) and window.shutters.shut and not Placed.lets_light(window)
+			and who.inventory.count("tools:carved_shutters_sun") == 1, "a tap shuts them, not hanging more, and they keep the light out")
+		var again := Placed.new()
+		again.world = w
+		again.read_footprints()
+		again.from_list(JSON.parse_string(JSON.stringify(placed.to_list())))
+		_check(again.things[0].get("shutters") == window.shutters, "the save keeps them")
+		_check(placed.take_up(who, window) and who.inventory.count("tools:carved_shutters_sun") == 2 and who.inventory.count("tools:window_2x1") == 1
+			and who.inventory.slots.any(func(s) -> bool: return s != null and s[0] == "tools:carved_shutters_sun" and Inventory.dye_of(s) == "plants:dye_blue"),
+			"the window taken up gives them back in their colour")
+	_check(Placed.shutters_of({"id": "tools:door"}).is_empty() and Placed.shutters_of([1]).is_empty() and Placed.shutters_of({"id": 3}).is_empty()
+		and Placed.shutters_of({"id": "tools:carved_shutters_vine", "dye": "tools:door", "shut": 5}) \
+			== {"id": "tools:carved_shutters_vine", "dye": "", "back": false, "shut": false}, "what is no shutters in a save is dropped")
 
 
 func _test_openings() -> void:

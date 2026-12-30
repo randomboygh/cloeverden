@@ -44,7 +44,8 @@ user's picks 2026-12-17: cloth and wooden furniture, chests, the barrel, the wal
 an item with `cloth` (its icon's colours) and `model_cloth` (the colours of its model that take the dye, the main
 one first) keeps its dye as a placed thing's `text` (`Placed.sign_text`; saved, sent, given back to the bag when
 taken up, a chest with things too); `VoxelModel.dyed` turns those voxels to the dye's middle shade, lighter or
-darker as each is against the main colour, mixed `dye_strength` into their own (wood 0.3, cloth 0.75), and
+darker as each is against the main colour, mixed `dye_strength` into their own (wood 0.3, cloth 0.75), while
+what is carved on it (`model_trim`) takes the light tones of `dyed_trim` and no dye, and
 `ItemIcons.dyed` mixes the icon the same. A thing set down within the vat's `dye_reach` (6 cells) of a vat by the
 player is listed in the vat's tab too (its own tab «Рядом», `CraftPanel.NEAR_TAB`; `Workshop.placed_to_redye`) and
 dyed where it stands: `REDYE_THING [cell, dye]` → `Workshop.redye_placed` (one portion of the dye or of ash,

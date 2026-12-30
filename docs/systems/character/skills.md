@@ -151,7 +151,7 @@ apple juice, pickled mushrooms, the marinade, the cheese press and young cheese,
 Building: 1 the feeder, the waterer and the haystack, boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows.
 Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the spruce wreath (winter), the vase with a bouquet, 2 the grass cape,
 bast shoes and the spruce garland (winter), 3 the vase and flower frame, 5 the wicker armchair, 7 the folding screen, 9 the hanging baskets of flowers.
-Chopping: 1 the log wall, the raft and charcoal, 3 tar, 5 the three parquets. Digging: 1 cut stone, cut basalt and slate, 2 the well, 3 stone furniture, 4 the sundial.
+Chopping: 1 the log wall, the raft and charcoal, 3 tar, 5 the three parquets, 7 carved doors and shutters, 9 the carved pole. Digging: 1 cut stone, cut basalt and slate, 2 the well, 3 stone furniture, 4 the sundial.
 Fishing 2 the trap, winter rod and ice auger, 3 the crayfish trap; Hunting 2 the snare; Farming 2 compost and the scarecrows, 4 the greenhouse.
 A station opens together with its first recipe, so that whoever builds it can use it at once (decision 247): a new
 station gets the skill and the level of that recipe (as the loom, the kiln, the potter's wheel, the smokehouse, the

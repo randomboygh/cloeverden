@@ -77,13 +77,13 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 ## What the players carry and what stands in the yards: items with these fields (_items_with).
 const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
-	+ "bell_reach on_table on_table ladder fence wreath canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
+	+ "bell_reach on_table on_table ladder fence wreath shutters shutters canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
-	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
+	+ "door door window window window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat board_game brews scares_birds light light light alone alone alone"
+	+ "seat carvings board_game brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -122,7 +122,7 @@ const MEANT := {
 	Protocol.PROP_MOVE: ["", "thing", "above", "turn", "-1..3?"],
 	Protocol.PROP_FIRE: ["", "thing:fire light", "yes"],
 	Protocol.PROP_DRINK: ["fills_to empties_to rain_water", "thing:rain_water draws_with"],
-	Protocol.PROP_OPEN: ["wreath", "thing:door"],
+	Protocol.PROP_OPEN: ["wreath shutters", "thing:door window"],
 	Protocol.PROP_RING: ["", "thing:bell_reach"],
 	Protocol.THANK: ["", "thing"],
 	Protocol.BOARD_BEGIN: ["", "thing:board_game", "0..1", "board", "0..10", "0..2"],
@@ -140,6 +140,7 @@ const MEANT := {
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
 	Protocol.PAINT: ["dye", "thing:canvas_width", "picture"],
 	Protocol.PHOTO_PRINT: ["photo_needs + dye", "slot", "photo"],
+	Protocol.CARVE: ["", "thing:carvings", "beasts"],
 	Protocol.PROP_DESTROY: ["", "thing:fire"],
 	Protocol.BOOK_WRITE: ["writes_to book", "slot", "title", "words", "nothing", "gestures", "dye"],
 	Protocol.BOOK_SHELVE: ["book", "thing:book_spots", "slot"],
@@ -201,9 +202,10 @@ const WHERE := {
 ## The playtest's requests and the one that puts a mod on the server: nothing to a player without the right.
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
 	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT]
-## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
+## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down
+## and what is kept in it (PROP, CHEST: a note or a tool there is signed by who made it),
 ## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud, who thanked them for what they built, who named the land.
-const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS, Protocol.PLACE_NAMES]
+const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.CHEST, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS, Protocol.PLACE_NAMES]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
 ## How many times at most those of them that changed nothing yet are tried (nearly always one or two, a third of a second each).
@@ -220,9 +222,9 @@ const OPEN := {
 	Protocol.PROP_PLUCK: ["thing: *: stuck"],
 	# A note of one's own on a board, on any land, and off it again (whose and how many: signs_test).
 	Protocol.NOTE_PIN: ["thing: *: notes"], Protocol.NOTE_UNPIN: ["thing: *: notes"],
-	# A game on a board: anyone may sit down to it, on anyone's land (docs/systems/crafting/board-games.md).
-	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"], Protocol.BOARD_MOVE: ["thing: *: parties"],
-	Protocol.BOARD_SAY: ["thing: *: parties"],
+	# Anyone sits down at anyone's board (docs/systems/crafting/board-games.md; the turns and the seats: security_test).
+	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"],
+	Protocol.BOARD_MOVE: ["thing: *: parties"], Protocol.BOARD_SAY: ["thing: *: parties"],
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
@@ -599,6 +601,9 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _picture(str(s.placed.at(before[0]).get("item", "")))
 		"photo":
 			return _one(["", "#", "#" + "a0".repeat(9) + ";" + "123".repeat(900), "#" + "zz".repeat(9) + ";111", "plants:dye_red;111"])
+		"beasts":
+			var known: Array = Placed.Carvings.beasts(str(s.placed.at(before[0]).get("item", ""))) + ["", "x"]
+			return Placed.Carvings.write(range(rng.randi() % 5).map(func(_i: int) -> String: return known[rng.randi() % known.size()]), rng.randf() < 0.5)
 		"recipe":
 			return recipe
 		"made there":
@@ -1301,6 +1306,7 @@ func _census() -> Dictionary:
 	for e: Dictionary in s.placed.things + s.placed.lights:
 		_count(out, e.item, 1)
 		_count(out, e.get("wreath", ""), 1)
+		_count(out, e.get("shutters", {}).get("id", ""), 1)
 		for id: String in e.get("top", []) + e.get("stuck", []):
 			# (A case's line has the insect's size and finder after its id.)
 			_count(out, Specimens.parted(id)[0], 1)

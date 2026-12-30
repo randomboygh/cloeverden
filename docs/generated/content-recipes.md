@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 387 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 397 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -44,6 +44,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Spruce garland `plants:spruce_garland` | Spruce garland ×1 | Branch ×6, Cone ×3, Cord ×2, Rowan (any) ×4 | hands | — | 8 s | Forage 2 | 2 | 1. Primitive tools | — |
 | Big snare `tools:big_snare` | Big snare ×1 | Branch ×4, Cord ×5 | hands | — | 5 s | Hunt 3 | 2 | 1. Primitive tools | — |
 | Boundary post `tools:boundary_post` | Boundary post ×1 | Log ×1, Branch ×2, Cord ×2 | hands | — | 6 s | — | 4 | 1. Primitive tools | — |
+| Carved pole `tools:carved_pole` | Carved pole ×1 | Log ×6 | hands | axe, knife | 20 s | Chopping 9 | 4 | 1. Primitive tools | — |
 | Fence `tools:fence` | Fence ×2 | Branch ×3, Cord ×1 | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
 | Wicket `tools:wicket` | Wicket ×1 | Branch ×4, Cord ×1 | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Gate `tools:gate` | Gate ×1 | Branch ×8, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
@@ -83,6 +84,15 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wooden bow `tools:wooden_bow` | Wooden bow ×1 | Planks ×1, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Arrows `tools:arrow` | Arrow ×4 | Branch ×1, Flint ×1, Fiber ×1 | Workbench | — | 4 s | — | 3 | 1. Primitive tools | Fletched arrows `tools:arrow_from_feather`, Bone-tipped arrows `tools:arrow_from_bone` |
 | Fletched arrows `tools:arrow_from_feather` | Arrow ×6 | Branch ×1, Flint ×1, Feather ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | Arrows `tools:arrow`, Bone-tipped arrows `tools:arrow_from_bone` |
+| Carved door “Sun” `tools:carved_door_sun` | Carved door “Sun” ×1 | Planks ×6 | Workbench | knife | 12 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door 2×2 “Sun” `tools:carved_door_sun_2x2` | Carved door 2×2 “Sun” ×1 | Planks ×12 | Workbench | knife | 18 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door “Branch” `tools:carved_door_vine` | Carved door “Branch” ×1 | Planks ×6 | Workbench | knife | 12 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door 2×2 “Branch” `tools:carved_door_vine_2x2` | Carved door 2×2 “Branch” ×1 | Planks ×12 | Workbench | knife | 18 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door “Lozenges” `tools:carved_door_rhomb` | Carved door “Lozenges” ×1 | Planks ×6 | Workbench | knife | 12 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved door 2×2 “Lozenges” `tools:carved_door_rhomb_2x2` | Carved door 2×2 “Lozenges” ×1 | Planks ×12 | Workbench | knife | 18 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved shutters “Sun” `tools:carved_shutters_sun` | Carved shutters “Sun” ×1 | Planks ×4 | Workbench | knife | 10 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved shutters “Branch” `tools:carved_shutters_vine` | Carved shutters “Branch” ×1 | Planks ×4 | Workbench | knife | 10 s | Chopping 7 | 5 | 1. Primitive tools | — |
+| Carved shutters “Lozenges” `tools:carved_shutters_rhomb` | Carved shutters “Lozenges” ×1 | Planks ×4 | Workbench | knife | 10 s | Chopping 7 | 5 | 1. Primitive tools | — |
 | Cellar bin `tools:cellar_bin` | Cellar bin ×1 | Planks ×8, Clay ×6 | Workbench | — | 14 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Chest `tools:chest` | Chest ×1 | Planks ×6 | Workbench | — | 8 s | — | 5 | 1. Primitive tools | — |
 | Box for travellers `tools:travel_box` | Box for travellers ×1 | Planks ×5 | Workbench | — | 8 s | Craftsmanship 3 | 5 | 1. Primitive tools | — |

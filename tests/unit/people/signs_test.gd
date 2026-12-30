@@ -21,7 +21,12 @@ extends "res://tests/unit/test_case.gd"
 ## it hangs on a wall or a tree trunk with its words, taken down by its writer or whoever may build there.
 ## Team banners (backlog 2г item 26): canvases on poles that neither hang nor lie (and a small one on a wall),
 ## made bare at the workbench; set down only on land claimed.
+## The carved pole (backlog 2ad item 5): its beasts read, written and made safe; as high as they are, not cut higher
+## under a roof; taken up and set down with them; its window picks them and asks the server.
 
+const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
+const PoleModel := preload("res://src/client/view/models/pole_model.gd")
+const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -46,6 +51,8 @@ func run() -> void:
 	_test_write_and_turn()
 	_test_wall()
 	_test_taken_up()
+	_test_pole()
+	_test_pole_window()
 	_test_picture_text()
 	_test_canvas_on_wall()
 	_test_paint()
@@ -117,6 +124,96 @@ func _test_wall() -> void:
 	var e: Dictionary = placed.things[-1]
 	_check(e.cell.z == 10 and e.turn == 0, "in front of it, its back to the wall to the north: %s %d" % [e.cell, e.turn])
 	_check(not placed.turn_sign(who, e), "a board on a wall is not turned")
+
+
+const POLE := "tools:carved_pole"
+
+
+func _test_pole() -> void:
+	const Carvings := Placed.Carvings
+	_check(Carvings.read(POLE, "") == {"beasts": ["bear", "wolf", "owl"], "painted": true}, "a pole as made: its first beasts, painted")
+	_check(Carvings.clean(POLE, "owl,dog,hare,fox,bear|plain") == "owl,hare,fox|plain" and Carvings.clean(POLE, "") == ""
+		and Carvings.clean("tools:sign", "owl") == "", "only beasts it has, no more than fit")
+	for beast: String in Carvings.beasts(POLE):
+		_check(Carvings.title(POLE, beast).begins_with("[tools.carvings."), "%s has a name" % beast)
+		for painted in [true, false]:
+			var m = PoleModel.carved(POLE, Carvings.write([beast], painted))
+			_check(m != null and m.voxels.keys().any(func(v: Vector3i) -> bool: return v.y >= 10), "%s has a model, painted %s" % [beast, painted])
+	for tile: Vector2i in VoxelShade.floor_of(PoleModel.carved(POLE, "deer,eagle,owl")):
+		_check(maxi(absi(tile.x), absi(tile.y)) <= 1, "its shade on the floor stays within a cell of it, wings and all: %s" % tile)
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	who.inventory.add(POLE, 1)
+	_check(placed.put_at(who, POLE, Vector3i(10, 1, 10), 40), "a pole is set down")
+	var e: Dictionary = placed.things[-1]
+	_check(placed.carve(who, e, "fox|plain"), "carved")
+	e = placed.at(e.cell)
+	var top := func() -> float:
+		var high := 0.0
+		for b: AABB in placed.boxes_of(placed.at(e.cell)):
+			high = maxf(high, b.end.y)
+		return high
+	var low: float = top.call()
+	w.set_cell(e.cell.x, e.cell.y + 3, e.cell.z, Mat.STONE)
+	_check(e.text == "fox|plain" and not placed.carve(who, e, "fox,owl,bear") and placed.at(e.cell).text == "fox|plain", "no third beast into the roof")
+	w.set_cell(e.cell.x, e.cell.y + 3, e.cell.z, Mat.AIR)
+	_check(placed.carve(who, e, "fox,owl,bear") and top.call() > low + 0.5, "in the open it grows, and stands in the way as high")
+	e = placed.at(e.cell)
+	_check(placed.take_up(who, e) and placed.things.is_empty(), "taken up")
+	var slot := -1
+	for i in who.inventory.slots.size():
+		if Inventory.text_of(who.inventory.slots[i]) == "fox,owl,bear":
+			slot = i
+	_check(slot >= 0 and placed.put_from_bag(who, POLE, slot, 40) and placed.things[-1].get("text", "") == "fox,owl,bear", "and set down with its beasts")
+
+
+class PoleThings:
+	var text := ""
+
+	func by_key(_cell: Vector3i) -> Dictionary:
+		return {"text": text}
+
+
+class PoleGame:
+	var land = null
+	var placed := PoleThings.new()
+	var net := Net.new()
+
+
+class NoLand:
+	func may_build_on(_cell: Vector3i) -> bool:
+		return false
+
+
+func _test_pole_window() -> void:
+	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400)]:
+		var game := PoleGame.new()
+		game.placed.text = "fox,owl"
+		var host := Control.new()
+		host.size = screen
+		var w = PoleWindow.new(game, {"cell": Vector3i(3, 1, 4), "item": POLE, "text": "fox,owl"})
+		host.add_child(w)
+		w._ready()
+		_check(w.count == 2 and w.tiers.size() == 3 and w.text() == "fox,owl" and w._picture.texture != null and w.rows.text_of(0) == "2"
+			and w.rows.text_of(3) != "", "the pole as it stands, with its picture and its words")
+		w.rows.step(0, 1)
+		w.rows.step(4, -1)
+		_check(w.text() == "fox,owl,%s|plain" % w.tiers[2], "a beast more, bare wood: %s" % w.text())
+		w.save()
+		_check(game.net.asked == [[Protocol.CARVE, [Vector3i(3, 1, 4), "fox,owl,%s|plain" % w.tiers[2]]]] and w.is_queued_for_deletion(),
+			"asks the server and closes")
+		host.free()
+	var other := PoleGame.new()
+	other.land = NoLand.new()
+	var look := Control.new()
+	look.size = Vector2(400, 869)
+	var only = PoleWindow.new(other, {"cell": Vector3i(3, 1, 4), "item": POLE, "text": ""})
+	look.add_child(only)
+	only._ready()
+	_check(only.rows.rows.is_empty() and only._picture.texture != null, "on another's land one only looks")
+	look.free()
 
 
 func _test_taken_up() -> void:

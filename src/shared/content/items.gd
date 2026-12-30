@@ -677,7 +677,7 @@ static func category(id: String) -> String:
 		return "light"
 	if item.get("prop", "none") != "none":
 		return prop_category(item)
-	if item.get("on_table", false) or item.get("wreath", false):
+	if item.get("on_table", false) or item.get("wreath", false) or item.get("shutters", false):
 		return "decor"
 	if item.get("food", 0.0) > 0.0:
 		return "food"

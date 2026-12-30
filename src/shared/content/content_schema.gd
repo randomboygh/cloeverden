@@ -421,6 +421,12 @@ const SCHEMAS := {
 		"book": {"type": "bool", "default": false},
 		"cover": {"type": "list", "of": "color", "default": []},
 		"book_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		# A carved pole (backlog 2ad item 5, Carvings): the beasts to pick from, words that name their heads' models
+		# (`models/<model>_<beast>.png` and `_painted`), their names in the same order, and how many stand one over another at
+		# most. Set down, it is carved anew at a tap by whoever may build there (Placed.carve).
+		"carvings": {"type": "list", "of": "word", "default": []},
+		"carving_titles": {"type": "list", "of": "string", "default": []},
+		"carved_most": {"type": "int", "min": 1, "max": 6, "default": 3},
 		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
 		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
@@ -455,6 +461,10 @@ const SCHEMAS := {
 		"banner_hoist": {"type": "list", "of": "float", "default": [4.0, 30.0, 4.0]},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
+		# A pair of shutters: held in the hand at a tap on a window of any size it is hung on the wall outside it, a tap
+		# then shuts and opens them (Placed.tap_shutters). Its leaves are models of their own, `<model>_<width>x<height>`
+		# in voxels (ShuttersLook.LEAVES).
+		"shutters": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears
 		# things at (0: none), one on each of its cells; `on_table`, held in the hand, a tap on
 		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
@@ -844,6 +854,10 @@ const SCHEMAS := {
 		# the dye's colour they take (painted wood keeps its grain).
 		"model_cloth": {"type": "list", "of": "color", "default": []},
 		"dye_strength": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.75},
+		# The colours of its model that a dye leaves but for turning them, once it is dyed, into those of `dyed_trim` one
+		# for one (carving, pale on painted wood).
+		"model_trim": {"type": "list", "of": "color", "default": []},
+		"dyed_trim": {"type": "list", "of": "color", "default": []},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours

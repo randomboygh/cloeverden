@@ -159,6 +159,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.PHOTO_PRINT:
 			if _fit(args, [TYPE_INT, TYPE_STRING]) and args[1].length() <= PAINT_MAX and _slot(who.inventory, args[0]):
 				return PhotoPrint.put(who, args[0], args[1])
+		Protocol.CARVE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= Placed.Carvings.MOST_TEXT:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.carve(who, e, args[1])
 		Protocol.BOOK_WRITE:
 			if _fit(args, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY, TYPE_STRING]) and args[1].length() <= BOOK_TITLE_MAX \
 					and args[2].length() <= BOOK_BODY_MAX and args[3].length() <= PAINT_MAX and _slot(who.inventory, args[0]) \
