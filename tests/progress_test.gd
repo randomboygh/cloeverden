@@ -1133,7 +1133,11 @@ func _hunt(id: String) -> bool:
 			var frames := 0
 			while Time.get_ticks_msec() < until or frames < WAIT_FRAMES:
 				frames += 1
-				await _pick_up(main.player.position, 4)
+				# The carcass before what lies round it: a second stack of what only a recipe ahead needs is taken with
+				# its whole heap, fills the bag and is thrown away again, at every try (main's run of #2075).
+				await _tap_drop(id, fell)
+				if inv.count(id) <= before:
+					await _pick_up(main.player.position, 4)
 				if inv.count(id) <= before:
 					await _pick_up(fell, 4)
 				if inv.count(id) <= before:
@@ -1814,6 +1818,22 @@ func _tool_recipe_for(mats: Array[int]) -> String:
 				and (best == "" or t.power < Tools.of(best).power):
 			best = r.makes
 	return best
+
+
+## Taps the `id` lying nearest the column of `at`, walked up to; nothing where none lies.
+func _tap_drop(id: String, at: Vector3) -> void:
+	var lying := _drop_near(id, at)
+	if lying == Vector3.INF:
+		return
+	if lying.distance_to(main.host.player.position + Vector3(0.0, 0.5, 0.0)) > main.gathering.REACH:
+		await _go(lying)
+	_rest()
+	var key := WorldData.chunk_key(floori(lying.x / CELL), floori(lying.z / CELL))
+	var list: Array = main.world.drops.get(key, [])
+	for i in list.size():
+		if list[i][1] == lying and Items.get_item(list[i][0]).get("id", list[i][0]) == id:
+			main.gathering.gather({"drop": [key, i]})
+			return
 
 
 ## Takes up the wanted things lying within `radius` cells of `at` (world units), each
