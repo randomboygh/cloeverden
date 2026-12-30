@@ -217,6 +217,7 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 		for party: Dictionary in _dicts(e.get("parties")):
 			if party.get("who") is Array:
 				party.who = party.who.map(func(n: Variant) -> Variant: return to if (n is int or n is float) and int(n) in from else n)
+			_change(party, "fool", from, to)
 		_renumber_bag(e.get("items"), from, to)
 	for a: Dictionary in _dicts(meta.get("tame")):
 		_change(a, "owner", from, to, true)
@@ -229,7 +230,7 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 			if (b[3] is int or b[3] is float) and int(b[3]) in from:
 				b[3] = to
 			_renumber_bag(b[4], from, to)
-	for e: Dictionary in _dicts(meta.get("sea_post")):
+	for e: Dictionary in _dicts(meta.get("sea_post")) + _dicts(meta.get("sky_post")):
 		_change(e, "by", from, to)
 		if e.get("text") is String:
 			e.text = signed_anew(str(e.get("item", "")), e.text, from, to)
@@ -239,6 +240,8 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 		_change(t, "from", from, to)
 		_change(t, "to", from, to)
 	_join(_dict(thanks.get("counts")), "played", from, to)
+	# The branches they are to get back from a table of cards (CardGames.owed).
+	_join(_dict(meta.get("chips_owed")), "played", from, to)
 
 
 ## The same of a player's record: what they wrote in their bag.

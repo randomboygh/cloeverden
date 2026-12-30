@@ -20,6 +20,7 @@ only the page the change reaches.
 | Zip lines: posts, the rope, the rope arrow, the ride; the long rope. | [crafting/zip-lines.md](crafting/zip-lines.md) |
 | Moving and turning, furniture, the snowman, openings with the wall mended. | [crafting/furniture-openings.md](crafting/furniture-openings.md) |
 | Draughts and chess on a game table or a board laid on a table. | [crafting/board-games.md](crafting/board-games.md) |
+| Durak and poker at a card table or round a pack laid on a table. | [crafting/card-games.md](crafting/card-games.md) |
 
 **Data.** The recipes are the kind `recipes` in the bundles of tools, materials and plants: `makes`, `count`,
 `also` (by-products: `item`, `count`, `chance`), `needs` (spent when the work gets into the queue), `any` (spent as

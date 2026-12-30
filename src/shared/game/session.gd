@@ -39,6 +39,7 @@ const Crews := preload("res://src/shared/game/hands/crews.gd")
 const Trades := preload("res://src/shared/game/people/trades.gd")
 const Duels := preload("res://src/shared/game/people/duels.gd")
 const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
+const CardGames := preload("res://src/shared/game/placed/card_games.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
@@ -71,6 +72,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Treasure := preload("res://src/shared/game/placed/treasure.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
+const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 
 ## The parts of world.json only a server writes and reads (ServerStore): the teams, the fights, the journal of who
 ## killed whom and each player's numbers in fights (FightLog, two parts) and the start (Peace). Single player leaves them
@@ -124,6 +126,9 @@ var _sack_wait := 0.0
 const SLOW_THINGS := 5.0
 var _slow_wait := 0.0
 var _slow_days := 0.0
+
+## A sky lantern was let go: its flight as SkyLanterns.let_go gives it.
+signal lantern_flew(flight: Array)
 
 var world
 ## The layout of the land (WorldGen), for the biomes; null when any ground will do.
@@ -188,6 +193,8 @@ var thanks := Thanks.new()
 var place_names: PlaceNames
 ## Draughts and chess on the boards set down.
 var board_games := BoardGames.new()
+## Card games at the tables for them and round a pack of cards.
+var card_games := CardGames.new()
 ## Players on their own horses, and what those wear (Riding).
 var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
@@ -378,6 +385,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	board_games.placed = placed
 	board_games.clock = clock
 	placed.added.connect(board_games.note)
+	card_games.placed = placed
+	card_games.clock = clock
+	card_games.players = players
+	placed.added.connect(card_games.note)
 	ivy.placed = placed
 	ivy.clock = clock
 	ivy.players = players
@@ -502,7 +513,9 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"ice_holes": ice.to_saved(),
 		"buried": Treasure.to_saved(world),
 		"sea_post": SeaPost.to_saved(world),
+		"sky_post": SkyLanterns.to_saved(world),
 		"thanks": thanks.to_saved(),
+		"chips_owed": card_games.to_saved(),
 		"place_names": place_names.to_saved(),
 		"decay": decay.to_dict(),
 		"nature": world.lights_to_list(clock.now()),
@@ -569,7 +582,9 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 		ice.from_saved(meta.ice_holes)
 	Treasure.from_saved(world, meta.get("buried"))
 	SeaPost.from_saved(world, meta.get("sea_post"))
+	SkyLanterns.from_saved(world, meta.get("sky_post"))
 	thanks.from_saved(meta.get("thanks"))
+	card_games.from_saved(meta.get("chips_owed"))
 	place_names.from_saved(meta.get("place_names"))
 	meteorites.from_saved(meta.get("meteorites"))
 	eclipses.from_saved(meta.get("eclipses"))
@@ -870,6 +885,7 @@ func step_things(delta: float) -> void:
 	taps.step(d)
 	ivy.step(d)
 	board_games.step(Time.get_ticks_msec() / 1000.0)
+	card_games.step(Time.get_ticks_msec() / 1000.0)
 	drawings.step(d)
 	yard.step(d)
 	companions.step(d)
@@ -948,7 +964,7 @@ func step_wildlife(delta: float) -> void:
 
 
 ## The wind around the players, one of them a tick (Storms.step_around), the bottles players sent by sea
-## washed up in a storm now and then (SeaPost.step), and what falls from the sky (Meteorites.step)
+## washed up in a storm now and then (SeaPost.step), the sky lanterns with notes come down (SkyLanterns.step), and what falls from the sky (Meteorites.step)
 ## and the eclipses (Eclipses.step), and the camp a traveller left, laid once in a long while far out (Camps.step), and the
 ## sunken boat (Wrecks.step).
 func step_storms(delta: float) -> void:
@@ -964,6 +980,7 @@ func step_storms(delta: float) -> void:
 	if _sea_post_wait <= 0.0:
 		_sea_post_wait = SeaPost.LOOK_EVERY
 		SeaPost.step(world, clock, players, actions)
+		SkyLanterns.step(world, clock, actions)
 
 
 ## What the burning shots set alight as they come down, lightning and the forest fires round the players

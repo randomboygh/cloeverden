@@ -86,6 +86,12 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.SEA_CAST:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return SeaPost.cast(who, args[0], session.world, session.clock)
+		Protocol.SKY_LANTERN:
+			if _fit(args, [TYPE_INT]) and (args[0] == -1 or _slot(who.inventory, args[0])):
+				var flight := SkyLanterns.let_go(who, args[0], session.world, session.clock)
+				if not flight.is_empty():
+					session.lantern_flew.emit(flight)
+				return not flight.is_empty()
 		Protocol.BURY:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return actions.bury(who, args[0])

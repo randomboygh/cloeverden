@@ -49,6 +49,7 @@ const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interfa
 ## with its row (_about_of).
 const ABOUT := {
 	"[autopilot_plays]": "[autopilot_plays_about]",
+	"[card_bots]": "[card_bots_about]",
 	"[real_time]": "[real_time_about]",
 	"[real_season]": "[real_season_about]",
 	"[real_weather]": "[real_weather_about]",
@@ -80,6 +81,7 @@ const ABOUT := {
 	"[stick_kind]": "[stick_kind_about]",
 	"[windows]": "[windows_about]",
 	"[asks_place]": "[asks_place_about]",
+	"[card_look]": "[card_look_about]",
 	"[fade_when_idle]": "[fade_when_idle_about]",
 	"[news_marks]": "[news_marks_about]",
 	"[newcomer_hints]": "[newcomer_hints_about]",

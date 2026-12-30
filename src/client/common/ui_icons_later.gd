@@ -2911,6 +2911,21 @@ const ICONS := {
 		"bbccbbbccbbc",
 		"cc..ccc..ccc",
 	],
+	# Let a sky lantern go: a paper lantern rising, the wind under it (SkyLanterns).
+	"act_fly": [
+		"....wwww....",
+		"...wwwwwm...",
+		"..wwwwwwwm..",
+		"..wwwwwwwm..",
+		"..wwwaawwm..",
+		"..wwaaaawm..",
+		"...waaaam...",
+		"....mmmm....",
+		"............",
+		".....aa.....",
+		"..b..aa..b..",
+		"..b......b..",
+	],
 	# Bury: a shovel stuck into a heap of earth (OwnTreasure).
 	"act_bury": [
 		"....aaao....",

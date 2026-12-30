@@ -72,7 +72,8 @@ extends RefCounted
 ## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
 ## 52: a carved pole's beasts picked (CARVE).
 ## 53: zip lines (ZIP_TAP, ZIP_OFF, ZIP_TAKE, ZIP; `zip` of a post's record; flag ZIPPING in PEOPLE).
-const VERSION := 53
+## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT).
+const VERSION := 54
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -204,6 +205,8 @@ const OPEN := "open"
 ## Throws the bottle in a slot of the bag into the sea near, with the note and the thing put in it: [slot]
 ## (SeaPost.cast).
 const SEA_CAST := "sea_cast"
+## Lets go a sky lantern: [slot of the bag, -1 for the one in the hand in use] (SkyLanterns.let_go).
+const SKY_LANTERN := "sky_lantern"
 ## Buries the chest in a slot of the bag under the player and gives them its map: [slot] (ActionsDig.bury, OwnTreasure).
 const BURY := "bury"
 ## Writes the hint on the map of the player's own treasure in a slot of the bag: [slot, words] (OwnTreasure.write).
@@ -248,6 +251,16 @@ const BOARD_BEGIN := "board_begin"
 const BOARD_JOIN := "board_join"
 const BOARD_MOVE := "board_move"
 const BOARD_SAY := "board_say"
+## Card games at a table or round a pack (CardGames), each by [the thing's cell, the place on it, …]: sits down to a new party
+## [game, rule, seconds a move, chips], takes a free seat [chips], does something [the party's change number, one of CardGames.ACTS, a
+## card or -1 or what a bet is raised to, the card on the table it goes on or -1], and asks for one's own cards [] (the reply: [the hand's number, the cards]).
+const CARD_BEGIN := "card_begin"
+const CARD_JOIN := "card_join"
+const CARD_ACT := "card_act"
+const CARD_HAND := "card_hand"
+## One more seat of the party at [cell, place] the server plays itself (CardBots), called by one who sits there and may cheat here
+## (Requests.may_cheat): true when it sat down.
+const CARD_BOT := "card_bot"
 ## Thanks the player who set a thing down: [cell] (Thanks.say).
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
@@ -898,6 +911,9 @@ const SPITTED := "spitted"
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.
 const METEOR := "meteor"
+## A sky lantern was let go near the player or by them (Session.lantern_flew): [its item, from where (world units), the wind
+## (x east, y south), its number, its dye ("" its own colour), whether the rain wets it] (SkyLanterns.at).
+const LANTERN_FLEW := "lantern_flew"
 ## A ball set down was kicked (Placed.kicked): [the cell of its record, where it is (world units, its middle on the
 ## ground), its speed (cells a second, x east, y south)]. Each client rolls it on as the server does (BallRoll); where
 ## it comes to rest is told as of a thing taken up and set down (PROP_GONE, PROP).

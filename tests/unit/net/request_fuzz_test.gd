@@ -79,12 +79,12 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath shutters shutters canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
-	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
+	+ "sky_lantern sky_lantern sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid zip sticks_as"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window window window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat carvings board_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high"
+	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -106,6 +106,7 @@ const MEANT := {
 	Protocol.REFUEL: ["refills_to + lamp_oil", "slot"],
 	Protocol.OPEN: ["opens_to loot treasure_map sea_post", "slot"],
 	Protocol.SEA_CAST: ["casts_to sea_post", "slot"],
+	Protocol.SKY_LANTERN: ["sky_lantern", "slot"],
 	Protocol.BURY: ["buries_to + tool", "slot"],
 	Protocol.MAP_WRITE: ["own_map", "slot", "words"],
 	Protocol.MEND: ["", "crack"],
@@ -132,6 +133,10 @@ const MEANT := {
 	Protocol.BOARD_JOIN: ["", "thing:board_game", "0..1"],
 	Protocol.BOARD_MOVE: ["", "thing:board_game", "0..1", "0..3", "board move"],
 	Protocol.BOARD_SAY: ["", "thing:board_game", "0..1", "board word"],
+	Protocol.CARD_BEGIN: ["", "thing:card_game", "0..1", "cards", "card rule", "card time", "chips"],
+	Protocol.CARD_JOIN: ["", "thing:card_game", "0..1", "chips"],
+	Protocol.CARD_ACT: ["", "thing:card_game", "0..1", "0..9", "card act", "-1..51", "-1..51"],
+	Protocol.CARD_HAND: ["", "thing:card_game", "0..1"],
 	Protocol.THANKS_READ: ["", "0..5"],
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
@@ -204,7 +209,7 @@ const WHERE := {
 }
 ## The playtest's requests and the one that puts a mod on the server: nothing to a player without the right.
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
-	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT]
+	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT, Protocol.CARD_BOT]
 ## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down
 ## and what is kept in it (PROP, CHEST: a note or a tool there is signed by who made it),
 ## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud, who thanked them for what they built, who named the land.
@@ -225,12 +230,15 @@ const OPEN := {
 	Protocol.PROP_PLUCK: ["thing: *: stuck"],
 	# A note of one's own on a board, on any land, and off it again (whose and how many: signs_test).
 	Protocol.NOTE_PIN: ["thing: *: notes"], Protocol.NOTE_UNPIN: ["thing: *: notes"],
-	# Anyone sits down at anyone's board (docs/systems/crafting/board-games.md; the turns and the seats: security_test).
-	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"],
-	Protocol.BOARD_MOVE: ["thing: *: parties"], Protocol.BOARD_SAY: ["thing: *: parties"],
+	# Anybody sits down to a game at anyone's table (security_test: a stranger does nothing to the party of others).
+	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"], Protocol.BOARD_MOVE: ["thing: *: parties"],
+	Protocol.BOARD_SAY: ["thing: *: parties"], Protocol.CARD_BEGIN: ["thing: *: parties"], Protocol.CARD_JOIN: ["thing: *: parties"],
+	Protocol.CARD_ACT: ["thing: *: parties"],
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
+	# The chips of poker are branches again.
+	Protocol.CARD_ACT: "chip",
 	# Dug, cut, gathered, reaped.
 	Protocol.DIG: "", Protocol.FRONT: "", Protocol.GATHER: "", Protocol.FARM_WORK: "",
 	# The blocks a door or a window is cut out of.
@@ -250,6 +258,8 @@ const MAKES := {
 ## that only moves things (puts them on, trades them, throws them down) is not among them: a cloak put on out of a backpack
 ## vanished on the way (2026-12-24).
 const SPENDS := {
+	# Branches are given for the chips of poker.
+	Protocol.CARD_BEGIN: "chip", Protocol.CARD_JOIN: "chip",
 	# What the hands work with: a block, a seed, an insect let go, a tool that breaks; a spear or an arrow shot over the edge
 	# of this small world.
 	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map own_map", Protocol.SHOOT: "range ammo",
@@ -276,6 +286,8 @@ const SPENDS := {
 	Protocol.BURY: "",
 	# Sent off by sea with what is in it, thrown away for good.
 	Protocol.SEA_CAST: "", Protocol.BAG_DESTROY: "",
+	# Let go into the sky, with the note in it.
+	Protocol.SKY_LANTERN: "",
 }
 
 var s: Session
@@ -592,6 +604,16 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _one(["chess", "russian", "english", "go"])
 		"board move":
 			return _one(["e2e4", "c3d4", "d6c5", "h8a1", "x".repeat(40), ""])
+		"cards":
+			return _one(["durak", "poker", "poker", "chess"])
+		"card rule":
+			return _one(["throw", "pass", "free", "free", "cup", "none"])
+		"card time":
+			return _one([0, 30, 60, 7])
+		"chips":
+			return _one([2, 20, 20, 50, 7, 0, -5, 1 << 40])
+		"card act":
+			return _one(["start", "start", "leave", "again", "close", "throw", "throw", "beat", "pass", "take", "done", "fold", "check", "call", "raise", "Not mine"])
 		"board word":
 			return _one(["resign", "draw", "no_draw", "close", "Not mine"])
 		"words":

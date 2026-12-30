@@ -132,6 +132,7 @@ novelties:
     - [tools:window_2x2, {shutters: {id: tools:carved_shutters_vine}}]
     - tools:carved_pole
     - tools:game_table
+    - tools:card_table
     - tools:mosaic
     - tools:mosaic_large
     - tools:zip_post
