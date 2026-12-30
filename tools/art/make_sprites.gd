@@ -79,6 +79,18 @@ const WORN := {
 	"felt_boots": ["felt_boots", "b4b4b8", "8a8a92", "5c5c66"],
 	"down_jacket": ["jacket", "5f97aa", "437488", "2f5566", "ced2dd", "9ea4b8"],
 	"down_jacket_sleeves": ["jacket_sleeves", "5f97aa", "437488", "2f5566", "ced2dd", "9ea4b8"],
+	# The quivers, each of its three layers, and the feathers of the arrows in them (the arrow's own look).
+	"wicker_quiver_behind": ["quiver_behind", "e6cc84", "c4a252", "94783e", "94783e", "7e5a26"],
+	"wicker_quiver_strap": ["quiver_strap", "e6cc84", "c4a252", "94783e", "94783e", "7e5a26"],
+	"wicker_quiver": ["quiver", "e6cc84", "c4a252", "94783e", "94783e", "7e5a26"],
+	"hide_quiver_behind": ["quiver_behind", "b99468", "94704a", "6b4a2f", "f0e2c2", "42301e"],
+	"hide_quiver_strap": ["quiver_strap", "b99468", "94704a", "6b4a2f", "f0e2c2", "42301e"],
+	"hide_quiver": ["quiver", "b99468", "94704a", "6b4a2f", "f0e2c2", "42301e"],
+	"leather_quiver_behind": ["quiver_behind", "bc7e48", "965a30", "6e3c20", "dbab4c", "5a3018"],
+	"leather_quiver_strap": ["quiver_strap", "bc7e48", "965a30", "6e3c20", "dbab4c", "5a3018"],
+	"leather_quiver": ["quiver", "bc7e48", "965a30", "6e3c20", "dbab4c", "5a3018"],
+	"arrow_feathers_behind": ["feathers_behind", "d0383e", "9a2232", "9a2232", "f4ece0", "c8bca0"],
+	"arrow_feathers": ["feathers", "d0383e", "9a2232", "9a2232", "f4ece0", "c8bca0"],
 }
 
 ## Tools and their work.
@@ -229,7 +241,7 @@ func _forms(pictures: Dictionary) -> void:
 ## with that look (its sleeves beside it).
 func _worn_path(look: String) -> String:
 	for item in Items.BY_ID.values():
-		if item.get("look", "") == look.trim_suffix(Figure.SLEEVES):
+		if item.get("look", "") == Figure.look_of(look):
 			return Content.asset(item, "sprites/worn/%s.png" % look)
 	push_error("no item looks %s" % look)
 	return "res://%s.png" % look
@@ -243,7 +255,7 @@ func _tones(look: String) -> Array:
 	var w: Array = WORN[look]
 	var tones: Array = w.slice(1)
 	for item in Items.BY_ID.values():
-		if item.get("look", "") != look.trim_suffix(Figure.SLEEVES) or not Items.dyeable(item.id):
+		if item.get("look", "") != Figure.look_of(look) or not Items.dyeable(item.id):
 			continue
 		for i in 3:
 			if (item.cloth[i] as Color).to_html(false) != tones[i]:

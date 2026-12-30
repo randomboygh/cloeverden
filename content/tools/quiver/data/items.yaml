@@ -1,0 +1,36 @@
+# Items of the "Quivers" bundle: a quiver on the back, worn beside the bag (`wear_on: quiver`). It has slots of its own
+# (`quiver_slots`) for arrows and what is shot in their place (`quiver_of`): they go into it by themselves and out of it
+# first (docs/systems/character/bag-vitals.md, "The quiver").
+- id: wicker_quiver
+  title: "[tools.items.wicker_quiver]"
+  description: "[tools.items.wicker_quiver.about]"
+  weight: 0.5
+  stack: 1
+  model: wicker_quiver
+  icon: wicker_quiver
+  wear_on: quiver
+  look: wicker_quiver
+  quiver_slots: 1
+  quiver_of: arrow
+- id: hide_quiver
+  title: "[tools.items.hide_quiver]"
+  description: "[tools.items.hide_quiver.about]"
+  weight: 0.8
+  stack: 1
+  model: hide_quiver
+  icon: hide_quiver
+  wear_on: quiver
+  look: hide_quiver
+  quiver_slots: 2
+  quiver_of: arrow
+- id: leather_quiver
+  title: "[tools.items.leather_quiver]"
+  description: "[tools.items.leather_quiver.about]"
+  weight: 1.0
+  stack: 1
+  model: leather_quiver
+  icon: leather_quiver
+  wear_on: quiver
+  look: leather_quiver
+  quiver_slots: 3
+  quiver_of: arrow

@@ -486,6 +486,12 @@ static func drop(model: String) -> VoxelModel:
 			return _bag(Color(0.66, 0.45, 0.27), Color(0.42, 0.27, 0.16), 4)
 		"canvas_backpack":
 			return _bag(Color(0.85, 0.79, 0.66), Color(0.66, 0.64, 0.56), 5)
+		"wicker_quiver":
+			return _quiver(Color(0.77, 0.64, 0.32), Color(0.58, 0.47, 0.24), Color(0.9, 0.8, 0.52))
+		"hide_quiver":
+			return _quiver(Color(0.58, 0.44, 0.29), Color(0.42, 0.29, 0.18), Color(0.94, 0.89, 0.76))
+		"leather_quiver":
+			return _quiver(Color(0.59, 0.35, 0.19), Color(0.43, 0.24, 0.13), Color(0.86, 0.67, 0.3))
 		"leather_sling":
 			return _sling(Color(0.42, 0.27, 0.16), Color(0.62, 0.44, 0.28))
 		"sling_stone":
@@ -2823,6 +2829,19 @@ static func _bag(body: Color, flap: Color, h: int) -> VoxelModel:
 			m.set_voxel(Vector3i(x, y, 2), flap * (1.2 if x in [-1, 0] and y == h - 2 else 1.0))
 	for z in range(-2, 2):
 		m.set_voxel(Vector3i(3, 0, z), flap * 0.8)
+	return m
+
+
+## A quiver lying on its side: a round case `body` with its seam `dark` and a rim `trim`, three arrows' feathers out of it.
+static func _quiver(body: Color, dark: Color, trim: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-6, 4):
+		for y in 3:
+			for z in range(-1, 2):
+				m.set_voxel(Vector3i(x, y, z), trim if x in [-6, 2, 3] else (dark if z == 1 and y == 0 or x == -2 else body))
+	for f: Array in [[1, 0, Color(0.82, 0.22, 0.24)], [2, 1, Color(0.94, 0.89, 0.82)], [2, -1, Color(0.82, 0.22, 0.24)]]:
+		for x in range(4, 6 + int(f[0]) % 2):
+			m.set_voxel(Vector3i(x, f[0], f[1]), f[2] * (0.85 if x == 4 else 1.0))
 	return m
 
 

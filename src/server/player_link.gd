@@ -1316,7 +1316,7 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		if named:
 			_numbers[p.id] = p.id
 		var number := _number(p)
-		var person := [number, p.player_name if named else "", p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
+		var person := [number, p.player_name if named else "", p.inventory.gear_shown(), session.teams.together(who.id, p.id), p.looks,
 			p.inventory.gear_dye, p.presence, p.presence_at if named else 0.0]
 		if _persons.get(p.id) != person:
 			_persons[p.id] = person.duplicate(true)

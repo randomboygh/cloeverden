@@ -35,7 +35,7 @@ func update() -> void:
 	var bag = who.inventory
 	# The dead lie in what they fell in, though it is in their sack by now (Character.death, `worn`).
 	var fell_in: Dictionary = who.death.get("worn", {})
-	var gear: Dictionary = fell_in.get("gear", bag.gear)
+	var gear: Dictionary = fell_in.get("gear", bag.gear_shown())
 	var dyes: Dictionary = fell_in.get("dyes", bag.gear_dye)
 	var looks: Dictionary = who.looks
 	# A cast net thrown is out of the hand till it is drawn back.

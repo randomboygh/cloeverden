@@ -73,13 +73,19 @@ var nests := true
 ## Whether a raft or a boat with things in it may go in, or a bag that holds one (not into the cargo of another, Vessels):
 ## else they would lie one in another without end.
 var hulls := true
-## What is worn on the body, by slot (Items.wear_on: head, body, legs, feet, back):
+## What is worn on the body, by slot (Items.wear_on: head, body, legs, feet, back, quiver):
 ## the worn item's id. A worn thing has left the bag's slots for its body slot (see
 ## wear, user's pick 2026-12-13); it weighs with the bag and comes back into a free slot
 ## when taken off. A bag on the back adds its Items.bag_slots after the `base` slots the
 ## character always has; taken off, what those slots held goes into it, as a chest
 ## taken up keeps its things.
 var gear := {}
+## The quiver worn (gear.quiver), a bag of its own (`quiver_slots`) that holds nothing but the arrows it is for (`only`);
+## null when none is worn. Arrows go into it first and are taken out of it first (add, remove), they are counted and
+## weighed with the bag, and it carries them away when it is taken off, as a bag on the back does.
+var quiver = null
+## The shot this bag is of alone, with what stands for it (`fits`): a quiver's; "" takes anything.
+var only := ""
 ## The dye of what is worn, by slot (Inventory.dye_of), only for what is dyed.
 var gear_dye := {}
 ## The quality of what is worn, by slot, only for what is of a quality other than NORMAL.
@@ -248,7 +254,7 @@ static func blend(a: int, n: int, b: int, k: int) -> int:
 
 
 ## The body's slots things are worn in, in the order the window shows them.
-const WEAR_SLOTS := ["head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"]
+const WEAR_SLOTS := ["head", "body", "legs", "feet", "back", "neck", "wrists", "ornament", "quiver"]
 
 
 ## Puts on what lies in slot `i` (an item with Items.wear_on): one of it leaves the bag
@@ -273,7 +279,19 @@ func wear(i: int) -> String:
 		slots[i] = s
 		return "full"
 	put_on(stack(s[0], 1, 0, held(s), quality(s), text_of(s)))
+	if on == "quiver" and slots[i] != null and held(slots[i]) != null:
+		_pour_over(i)
 	return ""
+
+
+## What the quiver just taken off into slot `i` holds goes over into the one worn now.
+func _pour_over(i: int) -> void:
+	var old = open(i)
+	if old == null:
+		return
+	for k in old.slots.size():
+		old.move_slot(k, quiver)
+	close(i, old)
 
 
 ## Puts stack `s`, one thing worn on the body from outside the bag's slots (out of the sack it went into, see
@@ -289,6 +307,9 @@ func put_on(s: Array) -> bool:
 	_set_by(on, maker_of(s))
 	if on == "back":
 		_unpack_back(held(s))
+	elif on == "quiver":
+		_unpack_quiver(held(s))
+		_fill_quiver()
 	changed.emit()
 	return true
 
@@ -306,7 +327,7 @@ func take_off(on: String, at := -1) -> String:
 		at = slots.slice(0, room).find(null)
 	if at < 0:
 		return "full"
-	var packed: Variant = _pack_back() if on == "back" else null
+	var packed: Variant = _pack(on)
 	slots[at] = stack(id, 1, 0, packed, gear_q.get(on, NORMAL), _gear_text(on))
 	gear.erase(on)
 	gear_dye.erase(on)
@@ -322,7 +343,7 @@ func strip() -> Array:
 	var out := []
 	for on: String in WEAR_SLOTS:
 		if gear.has(on):
-			var packed: Variant = _pack_back() if on == "back" else null
+			var packed: Variant = _pack(on)
 			out.append(stack(gear[on], 1, 0, packed, gear_q.get(on, NORMAL), _gear_text(on)))
 	gear.clear()
 	gear_dye.clear()
@@ -408,6 +429,73 @@ func grow(n: int) -> int:
 	return lost
 
 
+## What is worn on `on` holds, packed to be taken off with it: a bag's on the back, a quiver's; null for nothing.
+func _pack(on: String) -> Variant:
+	if on == "back":
+		return _pack_back()
+	if on != "quiver" or quiver == null:
+		return null
+	var out: Variant = null if quiver.is_empty() else {"slots": quiver.slots}
+	quiver.changed.disconnect(_on_quiver)
+	quiver = null
+	return out
+
+
+## A bag for the arrows of the quiver now worn, filled from `packed` (what _pack gave, or to_dict's; null for none).
+func _unpack_quiver(packed: Variant) -> void:
+	quiver = holder(gear.quiver)
+	if packed is Dictionary:
+		quiver.from_dict(packed)
+	quiver.changed.connect(_on_quiver)
+
+
+## The quiver of from_dict's data `held`. One worn as before stays the same bag: the window holds on to it.
+func _read_quiver(held: Variant) -> void:
+	var size := room_of(gear.quiver) if gear.has("quiver") else 0
+	if quiver != null and (size != quiver.slots.size() or quiver.only != Items.get_item(gear.quiver).get("quiver_of", "")):
+		_pack("quiver")
+	if size == 0:
+		return
+	if quiver == null:
+		_unpack_quiver(null)
+	quiver.set_block_signals(true)
+	quiver.from_dict(held if held is Dictionary else {})
+	quiver.set_block_signals(false)
+
+
+func _on_quiver() -> void:
+	changed.emit()
+
+
+## The arrows lying in the bag go into the quiver just put on, as many as it holds.
+func _fill_quiver() -> void:
+	for i in slots.size():
+		if slots[i] != null and quiver.fits(slots[i][0]):
+			move_slot(i, quiver)
+
+
+## An empty bag of what item `id` holds (room_of): that of a quiver takes only its arrows.
+static func holder(id: String):
+	var bag = load("res://src/shared/game/player/inventory.gd").new(room_of(id))
+	bag.nests = false
+	bag.only = Items.get_item(id).get("quiver_of", "")
+	return bag
+
+
+## Whether item `id` may lie in this bag: a quiver takes its arrow and what stands for it (a fire arrow).
+func fits(id: String) -> bool:
+	return only == "" or id == only or Items.get_item(id).get("stands_for", "") == only
+
+
+## What is worn as others see it: `gear`, with "shots" when the quiver has arrows (Figure.dressed).
+func gear_shown() -> Dictionary:
+	if quiver == null or quiver.is_empty():
+		return gear
+	var out := gear.duplicate()
+	out.shots = quiver.only
+	return out
+
+
 ## Empties the slots past `base` and gives what they held (to_dict data), null when
 ## they were empty; the bag is `base` slots then.
 func _pack_back() -> Variant:
@@ -447,7 +535,18 @@ static func give_or_lay(who, id: String, n: int, worn := 0, q := NORMAL, text :=
 ## a sign only a stack with the same words); returns how many went in (fewer when the
 ## slots are full). A chest with `contents` goes in alone, into a slot of its own. With
 ## `fill` false only onto the stacks there are (never into a free slot).
+## Arrows go into the quiver worn first, what it has no room for into the bag's own slots (add_own).
 func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, text := "", fill := true) -> int:
+	var shot := 0
+	if quiver != null and contents == null and n > 0 and quiver.fits(id):
+		shot = quiver.add(id, n, worn, null, q, text, fill)
+	return shot + (add_own(id, n - shot, worn, contents, q, text, fill) if shot < n else 0)
+
+
+## add into the bag's own slots, past the quiver.
+func add_own(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, text := "", fill := true) -> int:
+	if not fits(id):
+		return 0
 	# Only what wears or spoils keeps its wear (a torch of an old save burned by wear is whole).
 	# A thing made by a skilled hand starts with swings to spare: below none (Workshop).
 	if worn != 0 and not keeps_wear(id):
@@ -481,8 +580,10 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 
 ## How many of `n` items `id` there is room for.
 func room_for(id: String) -> int:
+	if not fits(id):
+		return 0
 	var size := Items.stack_size(id)
-	var room := 0
+	var room: int = quiver.room_for(id) if quiver != null else 0
 	for i in slots.size():
 		var s = slots[i]
 		if s == null:
@@ -496,11 +597,13 @@ func room_for(id: String) -> int:
 ## counts only where `add` tops it up (a stool of one maker does not join those of another).
 func room_like(like: Array) -> int:
 	var id: String = like[0]
+	if not fits(id):
+		return 0
 	if held(like) != null:
 		return 1 if takes_laden(id, held(like)) and slots.has(null) else 0
 	var size := Items.stack_size(id)
 	var worn := _worn(like) if keeps_wear(id) else 0
-	var room := 0
+	var room: int = quiver.room_like(like) if quiver != null else 0
 	for i in slots.size():
 		var s = slots[i]
 		if s == null:
@@ -531,7 +634,7 @@ func _joins(i: int, worn: int, text: String) -> bool:
 
 
 ## Takes up to `n` of item `id` out of the bag, from the last stacks first and the fine finds (Specimens) after all the
-## others, the smallest first, never a chest with things in it; `which` stacks (ANY, PLAIN, FINE). Returns how many were
+## others, the smallest first, arrows out of the quiver worn before all, never a chest with things in it; `which` stacks (ANY, PLAIN, FINE). Returns how many were
 ## taken. With `took` (an Array) each part taken is noted in it as [id, count, worn, quality], with its text after them where it
 ## has one, so what wears, spoils, is dyed or carries its maker's name can be given back as it
 ## was (a craft cancelled, CraftQueue), and what is made of it gets its quality (Workshop).
@@ -539,6 +642,8 @@ func remove(id: String, n: int, took: Variant = null, which := ANY) -> int:
 	if endless:
 		return _spent(id, n, took, which)
 	var left := n
+	if quiver != null and quiver.fits(id):
+		left -= quiver.remove(id, n, took, which)
 	for i in _stacks_of(id, which):
 		if left <= 0:
 			break
@@ -559,6 +664,8 @@ func remove(id: String, n: int, took: Variant = null, which := ANY) -> int:
 ## nothing taken (endless).
 func _spent(id: String, n: int, took: Variant, which := ANY) -> int:
 	var left := n
+	if quiver != null and quiver.fits(id):
+		left -= quiver._spent(id, n, took, which)
 	for i in _stacks_of(id, which):
 		var k := mini(left, slots[i][1])
 		if took is Array and k > 0:
@@ -654,7 +761,9 @@ func move_slot(i: int, to, fill := true) -> int:
 	if i < 0 or i >= slots.size() or slots[i] == null or works.has(i):
 		return 0
 	var s = slots[i]
-	var n: int = to.add(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s), fill)
+	# Taken out of the quiver, arrows go into the bag itself, not back.
+	var n: int = to.add_own(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s), fill) if to.quiver == self \
+			else to.add(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s), fill)
 	take_slot(i, n)
 	return n
 
@@ -885,6 +994,8 @@ func put_into(i: int, to, j: int) -> bool:
 		return false
 	var a = slots[i]
 	var b = to.slots[j]
+	if not to.fits(a[0]) or (b != null and not fits(b[0])):
+		return false
 	if not to.takes_laden(a[0], held(a)) or (b != null and not takes_laden(b[0], held(b))):
 		return false
 	var plain := func(x) -> bool: return x != null and _worn(x) == 0 and held(x) == null and text_of(x) == ""
@@ -1021,7 +1132,7 @@ static func room_of(id: String) -> int:
 	if n > 0:
 		return n
 	var it := Items.get_item(id)
-	return maxi(maxi(int(it.get("storage", 0)), int(it.get("cargo", 0))), int(it.get("pack_slots", 0)))
+	return maxi(maxi(int(it.get("storage", 0)), int(it.get("cargo", 0))), maxi(int(it.get("pack_slots", 0)), int(it.get("quiver_slots", 0))))
 
 
 ## The bag or chest lying in slot `k` opened as a bag of its own, its slots filled from
@@ -1033,8 +1144,7 @@ func open(k: int):
 	var s = slots[k] if k >= 0 and k < slots.size() else null
 	if s == null or s[1] != 1 or room_of(s[0]) <= 0:
 		return null
-	var bag = get_script().new(room_of(s[0]))
-	bag.nests = false
+	var bag = holder(s[0])
 	var packed: Variant = contents(k)
 	if packed is Dictionary:
 		bag.from_dict(packed)
@@ -1279,6 +1389,10 @@ func takes_all(stacks: Array) -> bool:
 	trial.works = works
 	trial.nests = nests
 	trial.hulls = hulls
+	trial.only = only
+	if quiver != null:
+		trial.quiver = holder(gear.quiver)
+		trial.quiver.slots = quiver.slots.duplicate(true)
 	return stacks.all(func(s: Array) -> bool: return trial.add_stack(s) == int(s[1]))
 
 
@@ -1489,7 +1603,7 @@ func sharpen(i: int, off: int) -> void:
 
 ## How many of item `id` lie in the bag, `which` stacks of it (ANY, PLAIN, FINE).
 func count(id: String, which := ANY) -> int:
-	var n := 0
+	var n: int = quiver.count(id, which) if quiver != null else 0
 	for i in slots.size():
 		var s = slots[i]
 		if s != null and s[0] == id and not works.has(i) and (which == ANY or _is_fine(s) == (which == FINE)):
@@ -1497,7 +1611,12 @@ func count(id: String, which := ANY) -> int:
 	return n
 
 
-## Every stack in the bag, and the bag emptied of it (what a death leaves in a sack:
+## Every stack in the bag and in the quiver worn, as they lie.
+func stacks() -> Array:
+	return (slots + quiver.slots if quiver != null else slots).filter(func(s) -> bool: return s != null)
+
+
+## Every stack in the bag and the quiver, and both emptied of it (what a death leaves in a sack:
 ## what is worn stays on, user's pick 2026-12-13).
 func take_all() -> Array:
 	var out := []
@@ -1508,6 +1627,11 @@ func take_all() -> Array:
 			out.append(slots[i])
 			slots[i] = null
 	works.clear()
+	if quiver != null:
+		# Its own word of it would tell of the bag half emptied.
+		quiver.set_block_signals(true)
+		out.append_array(quiver.take_all())
+		quiver.set_block_signals(false)
 	if not out.is_empty():
 		changed.emit()
 	return out
@@ -1517,7 +1641,7 @@ func is_empty() -> bool:
 	for s in slots:
 		if s != null:
 			return false
-	return true
+	return quiver == null or quiver.is_empty()
 
 
 ## Weight of everything in the bag, kg, with what chests in it hold and what is worn.
@@ -1527,7 +1651,7 @@ func weight() -> float:
 		w += Items.weight(gear[on])
 	for i in slots.size():
 		w += slot_weight(i)
-	return w
+	return w + (quiver.weight() if quiver != null else 0.0)
 
 
 ## Weight of slot `i`, kg: its items and what a chest among them holds.
@@ -1652,7 +1776,7 @@ static func read_text(id: String, text: String, q := NORMAL) -> String:
 ## The bag as plain data for a save or the network: {"slots": [[id, count] or null...]},
 ## "gear" ({slot: id}) when something is worn, with "gear_out" true (what is worn is out
 ## of the slots, see from_dict), "gear_dyes" ({slot: dye id}) when what is worn is dyed,
-## "gear_q" ({slot: quality}) when it is of a quality other than NORMAL, and "grown" (see
+## "quiver" ({"slots": [...]}) when the quiver worn has arrows, "gear_q" ({slot: quality}) when it is of a quality other than NORMAL, and "grown" (see
 ## grow) when a playtest made it wider, "works" ([[slot, days], ...], see works) when work
 ## is left in it.
 func to_dict() -> Dictionary:
@@ -1666,6 +1790,8 @@ func to_dict() -> Dictionary:
 		d.gear_q = gear_q.duplicate()
 	if not gear_by.is_empty():
 		d.gear_by = gear_by.duplicate()
+	if quiver != null and not quiver.is_empty():
+		d.quiver = {"slots": quiver.slots.duplicate(true)}
 	if grown > 0:
 		d.grown = grown
 	if not works.is_empty():
@@ -1685,6 +1811,8 @@ static func nameless(d: Dictionary) -> Dictionary:
 		if w.size() > 9:
 			w[8] = ""
 			w[9] = -1
+	if d.get("quiver") is Dictionary:
+		nameless(d.quiver)
 	for s: Variant in d.slots:
 		if s != null and s.size() > 3 and s[3] is Dictionary:
 			nameless(s[3])
@@ -1762,6 +1890,10 @@ func from_dict(d: Dictionary) -> void:
 		var s = saved[i]
 		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and _number(s[1]) and int(s[1]) > 0:
 			slots[i] = _read(Items.get_item(Items.canon(s[0])).id, s)
+			# A quiver keeps nothing but its arrows, whatever a save or a message says.
+			if not fits(slots[i][0]) or only != "" and held(slots[i]) != null:
+				slots[i] = null
+	_read_quiver(d.get("quiver"))
 	works = {}
 	if d.get("works") is Array:
 		for w: Variant in d.works:

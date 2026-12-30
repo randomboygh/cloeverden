@@ -30,3 +30,5 @@
   stack: 30
   model: arrow
   icon: arrow
+  # Its feathers over the edge of a quiver worn (Figure.dressed, `shots`).
+  look: arrow_feathers

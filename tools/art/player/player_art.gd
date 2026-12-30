@@ -77,6 +77,34 @@ const VIEW := {"s": "front", "se": "front", "e": "side", "ne": "back", "n": "bac
 const SHAPES := ["shirt", "coat", "trousers", "wraps", "boots", "tall_boots", "tunic", "vest", "poncho", "cloak", "apron", "kilt",
 	"sandals", "moccasins", "high_boots", "snowshoes", "skates", "beads", "fangs", "amulet", "bracelet", "ring",
 	"sweater", "sleeves", "scarf", "shawl", "felt_boots", "jacket", "jacket_sleeves"]
+## A quiver slung over the right shoulder (_slung), by layer: by direction the row of the figure's box the first string
+## stands on, then the strings. Its body seen past the figure (`_behind`) or over its back, the feathers of the arrows in
+## it so too, its strap over the breast.
+const SLUNG := {
+	"quiver_behind": {
+		"s": [6, ".44", ".12", "..2"],
+		"se": [6, ".444.", ".122.", ".123.", "..123", "..123"],
+	},
+	"quiver": {
+		"e": [7, "444", "123", "123", ".123", ".123", ".443"],
+		"ne": [6, "....444.", "....123.", "...123..", "...123..", "..123...", "..123...", "..443..."],
+		"n": [6, "........444.", ".......1223", ".......1223", "......1223.", ".....1223..", ".....1223..", ".....443..."],
+	},
+	"quiver_strap": {
+		"s": [10, "....5", ".....5", "......5", ".......5"],
+		"se": [10, "....5", ".....5", "......5", ".......5"],
+		"e": [10, "....5", ".....5", "......5"],
+	},
+	"feathers_behind": {
+		"s": [3, "1.4", "141", "252"],
+		"se": [3, "1.4..", "141..", "2521."],
+	},
+	"feathers": {
+		"e": [4, "1.4", "141", "252"],
+		"ne": [3, ".....1.4", ".....141", ".....252"],
+		"n": [3, ".........1.4", ".........141", "........1252"],
+	},
+}
 
 static var _drawn := {}
 static var _marks := []
@@ -363,6 +391,20 @@ static func _letters(dir: String, seen: String, c: Array) -> Dictionary:
 	var worn := _clothes(dir, trunk, feet, near, far, f.up)
 	for id: String in worn:
 		out["shapes/" + id] = _off(worn[id], head) if not id in ["sleeves", "jacket_sleeves", "bracelet", "ring"] else worn[id]
+	for id: String in SLUNG:
+		out["shapes/" + id] = _slung(SLUNG[id].get(dir, []), f, trunk if id == "quiver_strap" else {})
+	out["shapes/quiver_strap"] = _off(out["shapes/quiver_strap"], head)
+	return out
+
+
+## The strings of a layer of SLUNG as the back moves in frame `f`; a strap lies only on the pixels of the trunk (`on`).
+static func _slung(rows: Array, f: Dictionary, on: Dictionary) -> Dictionary:
+	var out := {}
+	for y in range(1, rows.size()):
+		for x in rows[y].length():
+			var p := Vector2i(x + f.trunk, rows[0] + y - 1 - f.up)
+			if rows[y][x] != "." and (on.is_empty() or on.has(p)):
+				out[p] = rows[y][x]
 	return out
 
 

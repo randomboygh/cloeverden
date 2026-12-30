@@ -97,7 +97,7 @@ func _dye() -> String:
 
 func _show() -> void:
 	var bag = game.character.inventory
-	var gear: Dictionary = bag.gear.duplicate()
+	var gear: Dictionary = bag.gear_shown().duplicate()
 	# The hat off, so the hair shows.
 	gear.erase("head")
 	stage.preview.dress(Figure.dressed(gear, looks))

@@ -1,0 +1,27 @@
+# Recipes of the "Quivers" bundle: the higher the hunter's level, the more arrows the quiver holds.
+- id: wicker_quiver
+  title: "[tools.recipes.wicker_quiver]"
+  makes: wicker_quiver
+  skill: hunt
+  level: 3
+  needs: {resources:fiber: 8, materials:cord: 2}
+  time: 8
+- id: hide_quiver
+  title: "[tools.recipes.hide_quiver]"
+  makes: hide_quiver
+  skill: hunt
+  level: 5
+  needs: {animals:hide: 3, materials:cord: 2}
+  tools: [needle]
+  wear: 2
+  time: 10
+- id: leather_quiver
+  title: "[tools.recipes.leather_quiver]"
+  makes: leather_quiver
+  skill: hunt
+  level: 7
+  needs: {materials:leather: 3, materials:cord: 2, materials:bronze_bar: 1}
+  tools: [needle]
+  at: workbench
+  wear: 2
+  time: 12

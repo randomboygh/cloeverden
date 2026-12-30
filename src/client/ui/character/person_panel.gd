@@ -423,7 +423,7 @@ func refresh() -> void:
 	# The figure in what it wears and its looks, with what its hands hold, as in the world
 	# (Hands.update).
 	var looks: Dictionary = game.character.looks
-	preview.dress(Figure.dressed(inv.gear, looks))
+	preview.dress(Figure.dressed(inv.gear_shown(), looks))
 	_hold()
 	preview.paint(looks, inv.gear, inv.gear_dye)
 	for s: Control in _strips:

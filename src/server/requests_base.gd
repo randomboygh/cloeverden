@@ -239,11 +239,14 @@ static func _now() -> float:
 ## The bag `where` names: the player's for null, a chest's for the cell of the thing
 ## that holds it, a bag or chest lying in the player's bag for its slot (opened, see
 ## Inventory.open; its things go back after the request), a raft's or boat's cargo for its id
-## as a String (ActionsBoat.cargo), a tame animal's saddlebags for "a" and its id (Riding.bags); null for a cell with no such
+## as a String (ActionsBoat.cargo), a tame animal's saddlebags for "a" and its id (Riding.bags), the
+## quiver worn for "quiver"; null for a cell with no such
 ## thing within reach, or a slot without one.
 func _bag(where: Variant):
 	if where == null:
 		return who.inventory
+	if where is String and where == "quiver":
+		return who.inventory.quiver
 	if where is int:
 		if not _opened.has(where):
 			var bag = who.inventory.open(where)

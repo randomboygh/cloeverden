@@ -24,7 +24,7 @@ const Quality := preload("res://src/shared/game/craft/quality.gd")
 ## The interface's own pictures (see picture), among them the bare hands (`hand` the right one,
 ## `hand_left`) and the empty slots of the character (`slot_<place>`, Inventory's places).
 const UI := ["hand", "hand_left", "sack", "heart", "heart_big", "heart_gold", "food", "bolt", "weight", "thermo",
-	"drop", "water", "sleep", "sick", "slot_head", "slot_body", "slot_legs", "slot_feet", "slot_back", "slot_neck",
+	"drop", "water", "sleep", "sick", "slot_head", "slot_body", "slot_legs", "slot_feet", "slot_back", "slot_quiver", "slot_neck",
 	"slot_wrists", "slot_ornament", "fireside", "rested", "hearty", "sneezy", "chilled"]
 ## The warm light and the cool shade a block's picture is lit with (see block_image).
 const BLOCK_LIGHT := Color("#fff4d6")
