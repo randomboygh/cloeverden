@@ -381,9 +381,12 @@ func boxes_of(e: Dictionary) -> Array:
 		# What is left of the cover takes its cells and stops nobody: one falls in.
 		return BROKEN_COVER
 	if is_carved(e) and turned.has(kind):
-		# As high as its beasts are many.
-		var at: AABB = turned[kind][e.get("turn", 0)][0]
-		return [AABB(at.position, Vector3(at.size.x, Carvings.height(e.item, e.get("text", "")), at.size.z))]
+		# As high as its beasts are many, or as the beast of a statue is tall.
+		var high := Carvings.height(e.item, e.get("text", ""))
+		if high <= 0.0:
+			return turned[kind][e.get("turn", 0)]
+		return turned[kind][e.get("turn", 0)].map(func(b: AABB) -> AABB:
+			return AABB(b.position, Vector3(b.size.x, high, b.size.z)) if b.has_volume() else b)
 	if turned.has(kind):
 		return turned[kind][e.get("turn", 0)]
 	var whole := AABB(Vector3.ZERO, Vector3.ONE)

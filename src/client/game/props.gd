@@ -40,6 +40,8 @@ const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Carvings := preload("res://src/shared/game/people/carvings.gd")
+const StatueModel := preload("res://src/client/view/models/statue_model.gd")
+const Statues := preload("res://src/shared/game/people/statues.gd")
 const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
@@ -456,7 +458,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = TrophyBoard.mounted(m, picture.get_slice("|", 0), int(picture.get_slice("|", 1)))
 		if Carvings.is_carved(item):
 			# A carved pole: its beasts one over another (one model a set of them).
-			m = PoleModel.carved(item, picture)
+			m = StatueModel.cut(item, picture, turn % 2 == 1) if Statues.is_statue(item) else PoleModel.carved(item, picture)
 		if CardThings.is_card(item):
 			# A collectible card: its front in its grade (one model a card and a grade).
 			m = CardModel.hung(m, picture)
@@ -523,6 +525,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			for p: Vector3i in m.voxels:
 				turned.set_voxel(at[i], m.voxels[p], m.foliage.has(p), false, m.glass.has(p))
 				i += 1
+			turned.foot = m.foot
 			m = turned
 		# A thing of the room stays whole where the view in layers thins out the wall behind it; a door, a window, a
 		# hatch or a ladder goes with its building.

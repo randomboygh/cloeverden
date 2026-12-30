@@ -136,7 +136,7 @@ func _drag_new(s: Dictionary) -> void:
 		return
 	var at: Vector3i = s.spot if s.spot != null else s.aim
 	# A rug over the side of a wall shows hung there (Placed.put_as).
-	var shows: String = s.put if ghost else Placed.put_as(s.put, int(s.get("face", -1)))
+	var shows: String = s.put if ghost else Placed.put_as(s.put, int(s.get("face", -1)), Placed.first_text(game.character.inventory, s.put))
 	game.props.hold_new(shows, at, found[1], game.plan_view.ghost_material() if ghost else null, int(s.get("hang", Placed.HANG_NONE)))
 	if Placed.is_light_item(s.put):
 		# One cell, framed as a light set down and carried is (drag).
@@ -248,7 +248,7 @@ func _spot_new(s: Dictionary, ghost: bool) -> Array:
 		if not Plans.within_reach(game.character, s.aim):
 			found[0] = null
 	else:
-		found = game.placed.put_spot(game.character, Placed.put_as(s.put, int(s.get("face", -1))), s.aim, game.world.size_y,
+		found = game.placed.put_spot(game.character, Placed.put_as(s.put, int(s.get("face", -1)), Placed.first_text(game.character.inventory, s.put)), s.aim, game.world.size_y,
 			s.turn, s.kept, s.get("face", -1))
 		if not Placed.in_reach(game.character, s.aim):
 			found[0] = null

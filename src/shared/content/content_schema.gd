@@ -432,6 +432,10 @@ const SCHEMAS := {
 		"carvings": {"type": "list", "of": "word", "default": []},
 		"carving_titles": {"type": "list", "of": "string", "default": []},
 		"carved_most": {"type": "int", "min": 1, "max": 6, "default": 3},
+		# A stone statue of a beast (backlog 2ad item 7, Statues): how many cells long it stands, two deep; 0 is none. The longer
+		# twins of it have `lies_as`, the thing they are in the bag, and that one names them in `statue_longer`, the shorter first.
+		"statue": {"type": "int", "min": 0, "max": 6, "default": 0},
+		"statue_longer": {"type": "list", "of": "ref:items", "default": [], "rel": "becomes"},
 		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
 		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
@@ -1079,6 +1083,10 @@ const SCHEMAS := {
 		# those for each look of its wool or its udder. While it warns a person off it holds the first of its `attack`
 		# frames, or goes through the first `warns` of them over and over (a bull paws the ground). `limp`: frames
 		# after the attack, a round of the walk of one badly hurt.
+		# How it is cut in stone (StatueModel): `flat` one that lies along the ground, the same from every side, `none` never;
+		# `horn_rows` rows from the top of its side view are horns, two of them, not a crest.
+		"statue": {"type": "enum", "values": ["stands", "flat", "none"], "default": "stands"},
+		"horn_rows": {"type": "int", "min": 0, "max": 40, "default": 0},
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},

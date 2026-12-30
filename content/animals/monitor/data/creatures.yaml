@@ -33,6 +33,7 @@
   graze: [15, 3]
   bow: 2
   views: 3
+  statue: flat
   stride: 0.6
   breathes: true
   kneel: 2

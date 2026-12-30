@@ -25,6 +25,9 @@ extends "res://tests/unit/test_case.gd"
 ## under a roof; taken up and set down with them; its window picks them and asks the server.
 
 const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
+const Statues := preload("res://src/shared/game/people/statues.gd")
+const StatueModel := preload("res://src/client/view/models/statue_model.gd")
+const StatueWindow := preload("res://src/client/ui/things/statue_window.gd")
 const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
@@ -53,6 +56,8 @@ func run() -> void:
 	_test_taken_up()
 	_test_pole()
 	_test_pole_window()
+	_test_statue()
+	_test_statue_window()
 	_test_picture_text()
 	_test_canvas_on_wall()
 	_test_paint()
@@ -213,6 +218,101 @@ func _test_pole_window() -> void:
 	look.add_child(only)
 	only._ready()
 	_check(only.rows.rows.is_empty() and only._picture.texture != null, "on another's land one only looks")
+	look.free()
+
+
+const STATUE := "tools:stone_statue"
+
+
+func _test_statue() -> void:
+	var beasts := Statues.beasts()
+	_check(beasts.size() > 50 and "animals:bear" in beasts and "animals:owl" in beasts and not "animals:bear_cub" in beasts and not "animals:perch" in beasts
+		and not "animals:scorpion" in beasts and not "core:human" in beasts, "grown beasts and birds are cut, no young, fish or crawlers: %d" % beasts.size())
+	for id: String in beasts:
+		var text := Statues.write(id, "moss")
+		var item := Statues.item_for(STATUE, text)
+		for facing in [false, true]:
+			var top := 0
+			for p: Vector3i in StatueModel.cut(item, text, facing).voxels:
+				top = maxi(top, p.y)
+			_check(top + 1 >= Statues.TALL - 6 and top < 64, "%s stands on its plinth, facing %s: %d" % [id, facing, top])
+		_check(Statues.title(id).begins_with("["), "%s has a name" % id)
+	_check(Statues.clean("animals:bear|gold") == "animals:bear|grey" and Statues.clean("res://x|moss") == "" and Statues.clean("animals:perch") == ""
+		and Placed.Carvings.clean(STATUE, "animals:owl|basalt") == "animals:owl|basalt", "only beasts there are, in one of three stones")
+	_check(Statues.item_for(STATUE, "") == STATUE and Statues.item_for(STATUE, "animals:owl") == STATUE
+		and Statues.item_for(STATUE, "animals:wolf") == STATUE + "_medium" and Statues.item_for(STATUE + "_medium", "animals:bear") == STATUE + "_large"
+		and Statues.item_for(STATUE + "_large", "animals:owl") == STATUE, "a longer beast takes more cells")
+	var w := _flat(40)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(12.5, 1.0, 14.5) * WorldData.CELL
+	who.inventory.add(STATUE, 1)
+	_check(placed.put_at(who, STATUE, Vector3i(12, 1, 11), 40), "a block is set down")
+	var e: Dictionary = placed.things[-1]
+	var cells := func() -> int: return placed.cells_of(placed.things[-1]).size()
+	_check(e.item == STATUE and cells.call() == 4, "on two cells by two")
+	var met := ["animals:bear", "animals:owl"]
+	_check(not placed.carve(who, e, "animals:wolf|grey", met) and placed.things[-1].get("text", "") == "", "a beast not met is not cut")
+	_check(placed.carve(who, e, "animals:bear|moss", met), "one met is")
+	e = placed.things[-1]
+	_check(placed.things.size() == 1 and e.item == STATUE + "_large" and e.text == "animals:bear|moss" and cells.call() == 8, "it takes four cells by two")
+	_check(placed.carve(who, e, "animals:bear|basalt", []) and placed.things[-1].text == "animals:bear|basalt", "the beast it is may have another stone")
+	_check(placed.carve(who, placed.things[-1], "animals:owl|grey", met) and placed.things[-1].item == STATUE and cells.call() == 4, "a small one gives them back")
+	e = placed.things[-1]
+	for x in [e.cell.x - 1, e.cell.x + 2]:
+		for z in [e.cell.z, e.cell.z + 1]:
+			w.set_cell(x, 1, z, Mat.STONE)
+	_check(not placed.carve(who, e, "animals:bear|grey", met) and placed.things.size() == 1 and placed.things[-1].text == "animals:owl|grey"
+		and placed.things[-1].cell == e.cell, "with no room it stays as it was")
+	for x in [e.cell.x - 1, e.cell.x + 2]:
+		for z in [e.cell.z, e.cell.z + 1]:
+			w.set_cell(x, 1, z, Mat.AIR)
+	_check(placed.carve(who, placed.things[-1], "animals:bear|grey", met) and placed.take_up(who, placed.things[-1]) and placed.things.is_empty(), "taken up")
+	_check(who.inventory.count(STATUE) == 1 and who.inventory.count(STATUE + "_large") == 0 and Placed.first_text(who.inventory, STATUE) == "animals:bear|grey",
+		"the same thing in the bag, its beast kept")
+	_check(placed.put_at(who, STATUE, Vector3i(12, 1, 11), 40) and placed.things[-1].item == STATUE + "_large" and placed.things[-1].text == "animals:bear|grey",
+		"set down again on as many cells as its beast takes")
+
+
+class Reader:
+	func creature_ids() -> Array:
+		return ["animals:owl", "animals:bear"]
+
+
+class StatueGame extends PoleGame:
+	var workshop := {"knowledge": Reader.new()}
+
+
+func _test_statue_window() -> void:
+	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400)]:
+		var game := StatueGame.new()
+		var host := Control.new()
+		host.size = screen
+		var w = StatueWindow.new(game, {"cell": Vector3i(3, 1, 4), "item": STATUE, "text": ""})
+		host.add_child(w)
+		w._ready()
+		w.layout(screen)
+		_check(w.beasts.slice(0, 2) == ["animals:bear", "animals:owl"] or w.beasts.slice(0, 2) == ["animals:owl", "animals:bear"], "those met come first")
+		_check(w._done.disabled and w.panel.get_combined_minimum_size().y <= screen.y, "nothing is picked yet; it fits the screen %s: %s" % [screen, w.panel.get_combined_minimum_size()])
+		w.pick("animals:wolf")
+		_check(w.beast == "", "one not met is not picked")
+		w.pick("animals:bear")
+		w.rows.step(0, 1)
+		_check(w.text() == "animals:bear|moss" and not w._done.disabled, "the bear in mossy stone: %s" % w.text())
+		while not w._to_draw.is_empty():
+			w._process(0.0)
+		w.save()
+		_check(game.net.asked == [[Protocol.CARVE, [Vector3i(3, 1, 4), "animals:bear|moss"]]] and w.is_queued_for_deletion(), "asks the server and closes")
+		host.free()
+	var other := StatueGame.new()
+	other.land = NoLand.new()
+	other.placed.text = "animals:wolf|grey"
+	var look := Control.new()
+	look.size = Vector2(400, 869)
+	var only = StatueWindow.new(other, {"cell": Vector3i(3, 1, 4), "item": STATUE + "_medium", "text": "animals:wolf|grey"})
+	look.add_child(only)
+	only._ready()
+	_check(only.rows.rows.is_empty() and only._grid == null and only._picture.texture != null, "on another's land one only looks")
 	look.free()
 
 

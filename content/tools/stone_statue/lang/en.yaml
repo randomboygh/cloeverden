@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/stone_statue/bundle.yaml
+"[tools.stone_statue.bundle]": "Stone statue"
+
+# content/tools/stone_statue/data/items.yaml
+"[tools.items.stone_statue]": "Stone statue"
+"[tools.items.stone_statue.about]": "A beast cut in stone, as large as life. Tap it to pick which one, of those you have met, and the stone."
+
+# content/tools/stone_statue/data/recipes.yaml
+"[tools.recipes.stone_statue]": "Stone statue"

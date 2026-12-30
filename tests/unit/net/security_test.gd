@@ -1078,6 +1078,11 @@ func _test_requests_table() -> void:
 	_check(req.PACED.has(Protocol.CARVE), "carving takes the hands' time")
 	p[0].placed._remove(p[0].placed.at(pole.cell))
 	p[0].placed._remove(far_pole)
+	# A stone statue goes by the same request: only a beast the one asking has met, by the server's own book.
+	var statue: Dictionary = p[0].placed.put("tools:stone_statue", Vector3i(6, 2, 8))
+	_check(req._rule(Protocol.CARVE, [statue.cell, "animals:owl|grey"]) == false and req._rule(Protocol.CARVE, [statue.cell, "res://x|moss"]) != null
+		and p[0].placed.at(statue.cell).get("text", "") == "", "a beast not met, or none at all, is not cut")
+	p[0].placed._remove(p[0].placed.at(statue.cell))
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
 	var mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(6, 2, 6))

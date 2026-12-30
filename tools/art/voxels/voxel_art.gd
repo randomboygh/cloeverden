@@ -27,6 +27,7 @@ const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
+const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
@@ -95,6 +96,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return canvas(Items.with_prop(kind))
 	if kind.begins_with("carved_door_"):
 		return CarvedArt.prop(kind)
+	if kind.begins_with("stone_statue"):
+		return StatueModel.block(Items.get_item(Items.with_prop(kind)).statue)
 	if kind == PoleArt.POLE:
 		return PoleArt.prop()
 	if kind.begins_with("game_"):

@@ -836,9 +836,12 @@ func paint(who, e: Dictionary, text: String) -> bool:
 
 ## `who` carves pole `e` anew with the beasts of `text` (Carvings), for nothing, where the land lets them build; a higher one
 ## needs room over it. True if the pole has them.
-func carve(who, e: Dictionary, text: String) -> bool:
+## A statue (Statues) shows only a beast of `met` (Knowledge.creature_ids) or the one it has.
+func carve(who, e: Dictionary, text: String, met: Array = []) -> bool:
 	if not is_carved(e) or not lets(who, e, "build"):
 		return false
+	if Statues.is_statue(e.item):
+		return _cut_statue(who, e, Statues.clean(text), met)
 	var clean := sign_text(e.item, text)
 	if clean == e.get("text", ""):
 		return true
@@ -849,6 +852,46 @@ func carve(who, e: Dictionary, text: String) -> bool:
 			who.nag("carve", "[no_room_over_the_pole]")
 			return false
 	_renew(e, {"text": clean})
+	return true
+
+
+## Statue `e` is cut anew to say `clean`. A beast longer or shorter than its plinth has it stand on another twin of the
+## item, as near its old middle as there is room; none, and it stays as it was.
+func _cut_statue(who, e: Dictionary, clean: String, met: Array) -> bool:
+	if clean == e.get("text", ""):
+		return true
+	var beast: String = Statues.read(clean).beast
+	if beast == "" or beast != Statues.read(e.get("text", "")).beast and not beast in met:
+		return false
+	var item := Statues.item_for(e.item, clean)
+	var turn: int = e.get("turn", 0)
+	var was: Dictionary = {"item": e.item, "cell": e.cell, "more": more_of(saved(e))}
+	var shift: Vector2 = middles[Items.get_item(e.item).prop][turn] - middles[Items.get_item(item).prop][turn]
+	var near := Vector3i(roundi(shift.x), 0, roundi(shift.y))
+	_forget(e)
+	_reset_search()
+	var probe := {"item": item, "cell": Vector3i.ZERO, "turn": turn, "text": clean}
+	var offsets := cells_of(probe)
+	var high := maxi(1, ceili(Statues.height(clean) - 0.01))
+	var spot: Variant = null
+	for d: Vector3i in [Vector3i.ZERO, Vector3i(-1, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, -1), Vector3i(0, 0, 1)]:
+		if item == was.item and d != Vector3i.ZERO:
+			break
+		var at: Vector3i = was.cell + near + d
+		if _fits(who, at, world.size_y, offsets, rest_of(item), high) and _may_stand(who, item, at, turn):
+			spot = at
+			break
+	if spot == null:
+		put(was.item, was.cell, was.more)
+		who.nag("carve", "[no_room_for_this_beast]")
+		return false
+	for o: Vector3i in offsets:
+		_level_ground(spot + o + Vector3i(0, -1, 0))
+		_remove_bush(spot + o)
+	was.more.text = clean
+	put(item, spot, was.more)
+	world.note_edit(was.cell.x, was.cell.z)
+	world.note_edit(spot.x, spot.z)
 	return true
 
 

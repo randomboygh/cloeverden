@@ -26,6 +26,7 @@
   death: 7
   idle_anim: true
   views: 3
+  statue: none
   stride: 0.55
   breathes: true
   kneel: 2
