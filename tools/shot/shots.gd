@@ -4070,6 +4070,7 @@ const SHOTS := {
 	"ground-wild-pumpkin": {"time": 0.42, "season": 1, "at": [209, -15], "hide": ["player"]},
 	"ground-wild-sunflower": {"time": 0.42, "season": 1, "at": [224, -10], "hide": ["player"]},
 	"ground-herbs": {"time": 0.42, "season": 1, "at": [202, -4], "hide": ["player"]},
+	"ground-wild-grape": {"time": 0.42, "season": 2, "season_part": 0.2, "at": [159, -10], "hide": ["player"], "settings": {"pixel_scale": 4}},
 	# Cranberries in their pen in winter, under the snow (backlog 2д.4: picked then, after the frost).
 	"ground-cranberry-winter": {"time": 0.45, "season": 3, "snow": 0.6, "weather": "clear", "at": [189, -30],
 		"settings": {"pixel_scale": 4}, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0]},

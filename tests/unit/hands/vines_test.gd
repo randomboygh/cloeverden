@@ -6,6 +6,8 @@ const Vines := preload("res://src/shared/game/placed/vines.gd")
 const VinesView := preload("res://src/client/game/vines_view.gd")
 const Props := preload("res://src/client/game/props.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
+const Gathering := preload("res://src/client/game/gathering.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const TRELLIS := "plants:grape_trellis"
 const LATTICE := "plants:grape_lattice"
 const ARBOUR := "plants:grape_arbour"
@@ -22,8 +24,25 @@ class Told:
 		changed.append(e.key)
 
 
+class Hand:
+	var item := ""
+
+	func held() -> String:
+		return item
+
+
+class Net:
+	var asked := []
+
+	func request(kind: String, args: Array) -> Dictionary:
+		asked.append([kind, args])
+		return {"done": true, "value": true}
+
+
 class Game:
 	var clock
+	var character := Hand.new()
+	var net := Net.new()
 
 
 func run() -> void:
@@ -35,6 +54,7 @@ func run() -> void:
 	_test_forms()
 	_test_looks()
 	_test_view()
+	_test_taps()
 
 
 func _who(placed) -> Builder:
@@ -200,3 +220,25 @@ func _test_view() -> void:
 	game.clock = _clock(100, Vines.WINTER, 0.8)
 	view.update(5.0)
 	_check(told.changed == [AT], "one taken down is let go")
+
+
+## What a tap on a trellis says it does, and that it asks the server for it (a trellis is furniture: no part of a house).
+func _test_taps() -> void:
+	var game := Game.new()
+	var hands := Gathering.new(game)
+	var word := func(text: String, season: int, part: float) -> Array:
+		game.clock = _clock(80, season, part)
+		var e := _e(text)
+		e.items = null
+		e.key = AT
+		return hands.act_of({"prop": e}).slice(1)
+	_check(word.call("", Vines.SUMMER, 0.1) == ["[needs_a_cutting_n2]", false], "a bare one wants a cutting")
+	game.character.item = CUTTING
+	_check(word.call("", Vines.SUMMER, 0.1) == ["[plant_the_vine_n2]", true], "in the hand, it is planted")
+	_check(word.call(WHITE + "|50|-1", Vines.AUTUMN, 0.1) == ["[pick]", true] and word.call(WHITE + "|50|-1", Vines.WINTER, 0.1) == ["[the_vine_sleeps_n2]", false]
+		and word.call(WHITE + "|50|78", Vines.AUTUMN, 0.1) == ["[the_grapes_ripen_n2]", false] and word.call(WHITE + "|75|-1", Vines.SUMMER, 0.1) == ["[the_vine_grows_n2]", false]
+		and word.call(WHITE + "|50|78", Vines.AUTUMN, 0.8) == ["[the_vine_is_picked_n2]", false], "a vine says how it is")
+	var ripe := _e(WHITE + "|50|-1")
+	ripe.items = null
+	ripe.key = AT
+	_check(hands.gather({"prop": ripe}) and game.net.asked == [[Protocol.PROP_PLUCK, [AT]]], "a tap asks the server: %s" % [game.net.asked])

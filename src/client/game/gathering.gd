@@ -340,6 +340,8 @@ func act_of(target: Dictionary) -> Array:
 				return [title, "[open_shutters_n2]" if e.shutters.shut else "[close_shutters_n2]", true]
 			if Items.get_item(game.character.held()).get("shutters", false):
 				return [title, "[hang_shutters_n2]", true]
+		if Placed.Vines.is_trellis(e):
+			return _vine_act(e, title)
 		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
@@ -356,8 +358,6 @@ func act_of(target: Dictionary) -> Array:
 			# How many portions have run in, of how many.
 			var n := Placed.sap_in(e)
 			return [Lang.f("[cup_holds]", [title, n, int(Items.get_item(e.item).taps)]), "[take_the_sap_n2]" if n > 0 else "[the_sap_runs_n2]", n > 0]
-		if Placed.Vines.is_trellis(e):
-			return _vine_act(e, title)
 		if Placed.is_vane(e):
 			return [title, "[read_the_weather_n2]", true]
 		if Placed.is_sundial(e) or Placed.is_clock(e):
@@ -576,7 +576,7 @@ func gather(target: Dictionary) -> bool:
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.key, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
-	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
+	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop) and not Placed.Vines.is_trellis(target.prop):
 		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
