@@ -463,7 +463,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   owner's ask 2026-12-24: the things of the bag for it and the one worn, in gold, the warmest first (for the back the
   bag with the most slots), alike ones once, with what each gives at the row's end (`FactChips.worn_wells`: warmth,
   rain, wading, sun, a bag's slots), «Take off» last; it stands beside the slot, over the figure; with nothing worn and nothing
-  to wear it says so and does not open), `outfit_list.gd` (`OutfitList`, the outfits, decision 437, the user's picks 2026-12-30: each with
+  to wear it says so and does not open), `outfit_list.gd` (`OutfitList`, the outfits, decision 439, the user's picks 2026-12-30: each with
   its picture, name and warmth, the one worn in gold, how many of its things are at hand where some lack; a tap puts it on, a message
   names what is nowhere. Opened by a tap on the hanger in the corner of the figure on the tab «Character», with «Remember what is
   worn» last, and by the HUD's button of the bag held, `hold_by`, with the bag shut and without that row), `outfit_panel.gd` (the panel at the window's foot of the

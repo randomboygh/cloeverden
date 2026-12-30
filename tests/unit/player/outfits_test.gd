@@ -1,5 +1,5 @@
 extends "res://tests/unit/test_case.gd"
-## Outfits (decision 437): remembered, found in the bag and the chests, put on whole or not at all, saved.
+## Outfits (decision 439): remembered, found in the bag and the chests, put on whole or not at all, saved.
 
 const Outfits := preload("res://src/shared/game/player/outfits.gd")
 const Character := preload("res://src/shared/game/player/character.gd")

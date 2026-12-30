@@ -4938,7 +4938,7 @@ func _list_clear(lists, cell: Control, key: Variant, at: String) -> void:
 	await _frames(1)
 
 
-## The outfits (decision 437), by a finger on a phone held upright: the hanger over the figure remembers what is worn under
+## The outfits (decision 439), by a finger on a phone held upright: the hanger over the figure remembers what is worn under
 ## a name, its list puts an outfit on, the panel at the window's foot tells of it, renames and forgets it, the window as
 ## large as before; the bag's button held opens the list with the bag shut, a tap on it still opens the bag.
 func _outfits(main: Node) -> void:

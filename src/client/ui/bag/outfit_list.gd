@@ -1,5 +1,5 @@
 extends "res://src/client/ui/bag/slot_list.gd"
-## The list of the player's outfits (Outfits, decision 437): each with its picture, its name and what warmth it gives, the
+## The list of the player's outfits (Outfits, decision 439): each with its picture, its name and what warmth it gives, the
 ## one that is on in amber, one the player lacks things for with how many of them are at hand. A tap on a row puts the whole
 ## outfit on out of the bag and the ordinary chests near (Protocol.OUTFIT_WEAR); what was found nowhere a message names.
 ## There are two of these lists: by the hanger in the corner of the figure on the tab «Персонаж» (a tap opens it, and its

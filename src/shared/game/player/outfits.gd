@@ -1,5 +1,5 @@
 extends RefCounted
-## The player's outfits (plan/backlog.md 2аг line 19, decision 437): what they wear, remembered under a name and a picture,
+## The player's outfits (plan/backlog.md 2аг line 19, decision 439): what they wear, remembered under a name and a picture,
 ## and put on again whole at one tap. An outfit is a dictionary: `name` ("" for the one its picture gives, OutfitNames on
 ## the client), `pic` (one of PICTURES) and `gear`, the slot of the body → [item id, dye]. Up to MOST of them are kept with the
 ## character (Character.outfits), so they belong to the world. The bag on the back is no part of one: its things would

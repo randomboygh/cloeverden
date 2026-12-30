@@ -1,5 +1,5 @@
 extends "res://src/client/ui/kit/window.gd"
-## Naming an outfit (Outfits, decision 437): a line to type its name in, twelve pictures to pick from, and the button that
+## Naming an outfit (Outfits, decision 439): a line to type its name in, twelve pictures to pick from, and the button that
 ## asks the server to remember it (Protocol.OUTFIT_SAVE). A new one (`at` past the last) takes what is worn now; of one there
 ## is only the name and the picture change. With nothing typed it is called by its picture (OutfitList.NAMES, the
 ## field's hint), which every language says in its own words.
