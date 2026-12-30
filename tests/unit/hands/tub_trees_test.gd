@@ -39,6 +39,7 @@ class Game:
 
 
 func run() -> void:
+	_test_wild_lemon()
 	_test_planting()
 	_test_outside()
 	_test_at_home()
@@ -69,6 +70,20 @@ func _clock(day: int, season: int, part: float) -> Clock:
 
 func _e(text: String) -> Dictionary:
 	return {"item": TUBS[0], "text": text}
+
+
+## The first lemon: wild bushes stand in an oasis of a new world (progress_test's trips do not reach one).
+func _test_wild_lemon() -> void:
+	var gen := WorldGen.new(77, 48, {"caves": 1, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1,
+		"edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "smooth": 1, "pools": 1}, false)
+	var at := Vector2i(-1840, -4320)
+	gen.generate_area(Vector2i(at.x >> 4, at.y >> 4) - Vector2i(3, 3), Vector2i(at.x >> 4, at.y >> 4) + Vector2i(4, 4))
+	var w = gen.world
+	var lemons := 0
+	for x in range(at.x - 40, at.x + 40):
+		for z in range(at.y - 40, at.y + 40):
+			lemons += int(Grass.plants_on(w, x, w.surface_y(x, z) - 1, z).has("plants:wild_lemon"))
+	_check(lemons >= 5, "wild lemons grow in an oasis: %d" % lemons)
 
 
 func _test_planting() -> void:

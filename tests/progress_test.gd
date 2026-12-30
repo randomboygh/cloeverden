@@ -275,6 +275,9 @@ func _raw() -> Dictionary:
 		var lands: Array = p.get("biomes", [])
 		var polar := not lands.is_empty() and lands.all(func(b: String) -> bool:
 			return b in Biomes.IDS and str(Biomes.RECORDS[Biomes.IDS.find(b)].get("zone", "")) == "polar")
+		# Nor do they reach an oasis (the wild lemon; tub_trees_test finds it there): thousands of cells off, in the deserts of new worlds.
+		var oasis := not lands.is_empty() and lands.all(func(b: String) -> bool:
+			return b in Biomes.IDS and str(Biomes.RECORDS[Biomes.IDS.find(b)].where) == "by_water")
 		for id in p.gives:
 			# A giant (four beds of a crop grown together) grows only of its crop.
 			if p.kind == "weed":
@@ -282,6 +285,8 @@ func _raw() -> Dictionary:
 				given[Items.get_item(id).get("id", id)] = "weeded off a bed"
 			elif polar:
 				given[Items.get_item(id).get("id", id)] = "picked in the polar lands"
+			elif oasis:
+				given[Items.get_item(id).get("id", id)] = "picked in an oasis"
 			elif not p.kind in ["crop", "giant"] and grounds.is_empty():
 				have[Items.get_item(id).get("id", id)] = true
 			elif not grounds.is_empty():

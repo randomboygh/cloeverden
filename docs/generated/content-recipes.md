@@ -433,7 +433,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Grape lattice `plants:grape_lattice` | Grape lattice ×1 | Branch ×8, Planks ×2, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
 | Grape arbour `plants:grape_arbour` | Grape arbour ×1 | Planks ×14, Branch ×8, Cord ×6 | Workbench | — | 16 s | Farm 8 | 5 | 1. Primitive tools | — |
 | Wooden tub for a tree `plants:fruit_tub` | Wooden tub for a tree ×1 | Planks ×8, Iron ingot ×1, Compost ×2 | Workbench | — | 12 s | Farm 9 | 13 | 5. Iron | — |
-| Plank box for a tree `plants:fruit_tub_box` | Plank box for a tree ×1 | Planks ×10, Branch ×4, Compost ×2 | Workbench | — | 10 s | Farm 9 | 7 | 1. Primitive tools | — |
+| Plank box for a tree `plants:fruit_tub_box` | Plank box for a tree ×1 | Planks ×10, Tar ×1, Compost ×2 | Workbench | — | 10 s | Farm 9 | 9 | 3. Pottery and early metalworking | — |
 | Crayfish trap `tools:crayfish_trap` | Crayfish trap ×1 | Branch ×6, Cord ×3 | hands | — | 8 s | Fishing 3 | 2 | 1. Primitive tools | — |
 | Well `tools:well` | Well ×1 | Stone ×16, Log ×2, Planks ×6, Cord ×3 | Workbench | — | 16 s | Digging 2 | 5 | 1. Primitive tools | — |
 | Bucket `tools:bucket` | Bucket ×1 | Planks ×3, Cord ×1 | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |

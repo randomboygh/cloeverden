@@ -200,7 +200,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:volcanic_ash` | Volcanic ash | Materials | Put on a bed it makes the crop grow half as fast again and lasts three harvests. Dug by a crater with an iron shovel or a better one, or gathered by hand after an ash fall. | `resources/volcanic` | 5. Iron | 0 / 1 | ok |
 | `resources:sulfur` | Sulphur | Materials | Yellow crystals that burn with a blue flame. They grow round the hot springs of a volcano; an iron pickaxe or a better one breaks them off. | `resources/volcanic` | 5. Iron | 0 / 4 | ok |
 | `resources:pumice` | Pumice | Materials | A light stone full of holes that soaks up water. In a bed it makes it dry half as fast. Lies in the ash by a crater; dug out with an iron shovel or a better one. | `resources/volcanic` | 5. Iron | 0 / 1 | ok |
-| `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 145 | ok |
+| `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 144 | ok |
 | `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 59 | ok |
 | `animals:feeder` | Feeder | Stations | Put feed into it, and the tame animals told to stay nearby eat from it by themselves. | `animals/yard` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:waterer` | Waterer | Stations | A hollowed log your animals drink from. It fills with rain, and you can pour water into it from a bucket or a waterskin. | `animals/yard` | 1. Primitive tools | 0 / 1 | ok |
@@ -533,7 +533,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:copper_ring` | Copper ring | Clothes and bags | A ring beaten out of copper. | `tools/jewellery` | 3. Pottery and early metalworking | 0 / 1 | warnings: 1 |
 | `tools:hair_feather` | Feather ornament | Clothes and bags | A bird's feather tied to a cord, worn stuck in the hair. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:kiln` | Kiln | Stations |  | `tools/kiln` | 3. Pottery and early metalworking | 1 / 17 | ok |
-| `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 10 | ok |
+| `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 11 | ok |
 | `tools:raft` | Raft | Tools | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 3 | ok |
 | `tools:boat` | Rowing boat | Tools | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 4 | ok |
 | `tools:drip_barrel` | Drip barrel | Stations | A barrel on a stand with tarred pipes. Once a day it waters the planted beds within two cells of it. Rain fills it, or pour in a bucket or a watering can. | `tools/drip_barrel` | 3. Pottery and early metalworking | 0 / 1 | ok |
@@ -941,7 +941,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:borscht` | Borscht | Food | A red soup of beet, cabbage, potatoes and an onion. The most filling of the soups; warms you for a while. | `plants/stew` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `plants:fruit_tub` | Wooden tub for a tree | Decor | Plant a seed of an apple, a pear, a plum, a cherry or a lemon in it. The tree needs no watering; in a shut room it bears all year. The tub is carried with its tree. | `plants/tub_tree` | 5. Iron | 0 / 1 | ok |
 | `plants:fruit_tub_clay` | Clay tub for a tree | Decor | A fired pot with a light band. A fruit tree grows in it as in a wooden tub, and it is carried with its tree. | `plants/tub_tree` | 3. Pottery and early metalworking | 0 / 1 | ok |
-| `plants:fruit_tub_box` | Plank box for a tree | Decor | A square box on four posts. A fruit tree grows in it as in a wooden tub, and it is carried with its tree. | `plants/tub_tree` | 1. Primitive tools | 0 / 1 | warnings: 1 |
+| `plants:fruit_tub_box` | Plank box for a tree | Decor | A square box on four posts. A fruit tree grows in it as in a wooden tub, and it is carried with its tree. | `plants/tub_tree` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `plants:lemon` | Lemon | Food | Sour and juicy. It grows wild in the oases; a seed of it makes a tree in a tub, green all year. | `plants/tub_tree` | 0. Survival without tools | 3 / 3 | ok |
 | `plants:lemon_seeds` | Lemon seeds | Materials | Plant one in a tub for a tree. It keeps its leaves in winter, blooms and bears at the same time. | `plants/tub_tree` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:lemonade` | Lemonade | Food | Water with lemon and honey. It quenches thirst very well. | `plants/tub_tree` | 2. Wood, bone and leather | 1 / 1 | ok |
@@ -1567,7 +1567,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:borscht` | Borscht | Food |  | `plants/stew` | 3. Pottery and early metalworking | 8 / 0 | ok |
 | `plants:fruit_tub` | Wooden tub for a tree | Decor |  | `plants/tub_tree` | 5. Iron | 5 / 0 | ok |
 | `plants:fruit_tub_clay` | Clay tub for a tree | Decor |  | `plants/tub_tree` | 3. Pottery and early metalworking | 4 / 0 | ok |
-| `plants:fruit_tub_box` | Plank box for a tree | Decor |  | `plants/tub_tree` | 1. Primitive tools | 5 / 0 | ok |
+| `plants:fruit_tub_box` | Plank box for a tree | Decor |  | `plants/tub_tree` | 3. Pottery and early metalworking | 5 / 0 | ok |
 | `plants:lemonade` | Lemonade | Food |  | `plants/tub_tree` | 2. Wood, bone and leather | 5 / 0 | ok |
 | `tools:waterskin_full_from_pot` | Waterskin with water (boil sea water in a pot) | Tools |  | `tools/boiled_water` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:crayfish_trap` | Crayfish trap | Stations |  | `tools/crayfish_trap` | 1. Primitive tools | 3 / 0 | ok |
