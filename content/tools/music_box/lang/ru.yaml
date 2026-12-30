@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/music_box/bundle.yaml
+"[tools.music_box.bundle]": "Музыкальная шкатулка"
+
+# content/tools/music_box/data/items.yaml
+"[tools.items.music_box]": "Музыкальная шкатулка"
+"[tools.items.music_box.about]": "Сама играет мелодию, один раз за каждый завод. Поставьте её на стол или полку, заведите или вложите мелодию, которую написали сами: слышно всем вокруг."
+
+# content/tools/music_box/data/recipes.yaml
+"[tools.recipes.music_box]": "Музыкальная шкатулка"
+
+# content/tools/music_box/data/sounds.yaml
+"[tools.sounds.music_box_note]": "Нота музыкальной шкатулки"

@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 415 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 416 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 77 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -292,6 +292,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze mirror `tools:mirror_bronze` | Bronze mirror ×1 | Bronze ingot ×2 | Workbench | — | 6 s | Smithing 6 | 10 | 4. Bronze | — |
 | Silver mirror `tools:mirror_silver` | Silver mirror ×1 | Silver ingot ×2 | Workbench | — | 6 s | Smithing 6 | 12 | 4. Bronze | — |
 | Glass mirror `tools:mirror_glass` | Glass mirror ×1 | Glass ×2, Planks ×2 | Workbench | — | 5 s | Craftsmanship 5 | 7 | 3. Pottery and early metalworking | — |
+| Music box `tools:music_box` | Music box ×1 | Planks ×2, Bronze ingot ×1 | Workbench | — | 12 s | Craftsmanship 9 | 10 | 4. Bronze | — |
 | Bone needle `tools:bone_needle` | Bone needle ×1 | Bone ×1 | hands | knife (wear 1) | 3 s | — | 3 | 1. Primitive tools | — |
 | Copper needle `tools:copper_needle` | Copper needle ×4 | Copper ingot ×1 | Workbench | — | 4 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze needle `tools:bronze_needle` | Bronze needle ×4 | Bronze ingot ×1 | Workbench | — | 4 s | Smithing 6 | 10 | 4. Bronze | — |

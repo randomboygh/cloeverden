@@ -137,6 +137,17 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
 				var e: Dictionary = _near(args[0])
 				return session.card_games.hand(who, e, args[1]) if not e.is_empty() else []
+		Protocol.MUSIC_BOX_WIND:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_BOOL]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.music_boxes.wind(e, args[1], args[2], _now())
+		Protocol.MUSIC_BOX_PUT:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.music_boxes.put_in(who, e, args[1], args[2])
+		Protocol.MUSIC_BOX_JOIN:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				return session.music_boxes.join(who, args[0], args[1])
 		Protocol.THANK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

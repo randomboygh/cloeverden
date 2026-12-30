@@ -834,6 +834,17 @@ func _gesture_and_death(shot: Dictionary) -> void:
 				bw.board.touch(BoardWindow.Chess.square_of(name))
 		for i in 4:
 			await process_frame
+	if shot.has("music_box_window"):
+		# The music box nearest in the list opened (MusicBoxWindow).
+		for i in 3:
+			await process_frame
+		for e: Dictionary in main.placed.things:
+			var on := range(e.get("top", []).size()).filter(func(k: int) -> bool: return Placed.is_music_box(e, k))
+			if not on.is_empty():
+				main.hud.open_music_box(e, on[0])
+				break
+		for i in 6:
+			await process_frame
 	if shot.has("note_window"):
 		# A player's note opened (OwnNoteWindow, backlog 2о item 4): `note_window` {mode: "write" a blank one in
 		# the bag with `body` typed, "mine" one the player wrote, "read" another's in the bag, "ground" another's

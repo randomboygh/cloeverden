@@ -246,6 +246,7 @@ const SOUNDS := {
 	# Music: notes the music plays at other pitches (src/client/audio/music.gd).
 	"note_pluck": ["music", 4, false],
 	"note_bell": ["music", 3, false],
+	"music_box_note": ["tools/music_box", 4, false],
 	"pad": ["music", 1, true],
 	"note_flute": ["music", 3, false],
 	"note_kalimba": ["music", 3, false],
@@ -2536,6 +2537,11 @@ func _note_pluck(v: int) -> PackedFloat32Array:
 ## Little bells on a rail, struck with a soft mallet: the first partial long, the metal's high ones a glint at the stroke.
 func _note_bell(v: int) -> PackedFloat32Array:
 	return _instrument("bells", 12 * v, [4.0, 3.6, 3.0][v], {"first": 14.0, "dull": 1.5, "noise": 0.4, "loud": -13.0})
+
+
+## A music box: a steel tooth plucked by a pin of the cylinder, its fourth and tenth partials a glint over the tone.
+func _music_box_note(v: int) -> PackedFloat32Array:
+	return _instrument("music_box", 12 * v, [3.4, 3.0, 2.4, 1.8][v], {"rings": 1.5, "noise": 0.5, "loud": -15.0})
 
 
 ## A soft held tone of two voices a little apart, which the music holds under a phrase.

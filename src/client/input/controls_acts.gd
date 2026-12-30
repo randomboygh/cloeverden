@@ -122,7 +122,9 @@ func _play() -> void:
 		game.net.request(Protocol.PLAY_STOP, [])
 		return
 	var lead: int = game.instruments.lead_near() if game.instruments != null else 0
-	if lead != 0:
+	if lead != 0 and not game.instruments.box_of(lead).is_empty():
+		game.net.request(Protocol.MUSIC_BOX_JOIN, game.instruments.box_of(lead))
+	elif lead != 0:
 		game.net.request(Protocol.PLAY_JOIN, [lead])
 	else:
 		game.hud.open_music(held())

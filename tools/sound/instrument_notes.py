@@ -30,7 +30,8 @@ LEVELS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 STEP = 1.2
 
 # Each note: the recording, its pitch (Hz), the way it sounds ("rings": partials that die away, near the pitch's
-# multiples; "bar": partials of a metal bar, wherever they are; "blown"), how many partials, seconds of it measured.
+# multiples; "bar": partials of a metal bar, wherever they are; "blown"), how many partials, seconds of it measured, and the seconds
+# left out before the stroke when the recording has something else there.
 NOTES = {
     "flute": [("tiny/flute/C4.mp3", 261.6, "blown", 14, 2.9), ("tiny/flute/C5.mp3", 523.3, "blown", 9, 2.9),
               ("tiny/flute/C6.mp3", 1046.5, "blown", 6, 2.9)],
@@ -45,6 +46,8 @@ NOTES = {
                 ("fluid/kalimba_f2.ogg", 698.5, "bar", 8, 0.33)],
     "bells": [("tiny/glockenspiel/G5.mp3", 788.0, "bar", 9, 2.9), ("tiny/glockenspiel/C6.mp3", 1053.8, "bar", 8, 2.9),
               ("tiny/glockenspiel/C7.mp3", 2111.6, "bar", 5, 2.5)],
+    "music_box": [("fluid/music_box_c5.ogg", 261.9, "bar", 6, 0.5, 0.0515), ("fluid/music_box_cs6.ogg", 554.6, "bar", 5, 0.58, 0.0615),
+                  ("fluid/music_box_e7.ogg", 1320.1, "bar", 4, 0.5, 0.054)],
 }
 
 
@@ -162,8 +165,12 @@ def letters(v, top):
 
 
 def measure(folder, note):
-    path, hz, way, count, seconds = note
+    path, hz, way, count, seconds = note[:5]
     x, on = load(os.path.join(folder, path))
+    if len(note) > 5:
+        # What is heard before the stroke itself (a music box's pin touching the tooth) is left out.
+        on += int(note[5] * RATE)
+        x[:on] = 0.0
     blown = way == "blown"
     times = np.arange(0, seconds, HOP) if blown else np.array([t for t in TIMES if t < seconds])
     freqs = partials(x, on, hz, way, count, seconds)
@@ -196,7 +203,7 @@ def main():
              '## every HOP seconds (`cents` how its pitch strays); `tones` how loud each partial is, `noise` what lies between',
              '## them in each of BANDS (Hz). A letter of LEVELS is a loudness: the first is nothing, the last the loudest',
              '## partial of the note, a step is STEP dB. tools/make_sounds.gd builds the instruments\' notes from it.',
-             '## The notes of "pipe", "gusli" and "kalimba" are measured in the soundfont FluidR3 (MIT): Copyright (c)',
+             '## The notes of "pipe", "gusli", "kalimba" and "music_box" are measured in the soundfont FluidR3 (MIT): Copyright (c)',
              '## 2000-2002, 2008 Frank Wen, the mono version Copyright (c) 2014-16 Michael Cowgill; the others are CC0.', '',
              f'const HOP := {HOP}', f'const STEP := {STEP}', f'const TIMES := {TIMES}',
              'const BANDS := %s' % [list(b) for b in BANDS], f'const LEVELS := "{LEVELS}"', 'const NOTES := {']

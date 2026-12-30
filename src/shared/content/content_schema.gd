@@ -490,6 +490,11 @@ const SCHEMAS := {
 		"card_game": {"type": "bool", "default": false},
 		# What is played for at cards: one of it is one chip (CardGames.chip, the first item with 1).
 		"chip": {"type": "int", "min": 0, "max": 1, "default": 0},
+		# A music box (`on_table`, MusicBoxes): wound up, it plays its melody once, this one until a player puts one of
+		# their own in, its notes `box_sound` (moved `note_octave` octaves, as an instrument's); while it plays it is drawn
+		# as its model's form `_open`, the form `_turns` turning over it.
+		"music_box": {"type": "ref:melodies", "default": "", "rel": "requires"},
+		"box_sound": {"type": "sound", "default": ""},
 		# A plate on it says the day the last stone fell from the sky before it was made (Workshop, Placed.plate_day).
 		"day_plate": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},

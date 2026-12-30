@@ -610,6 +610,7 @@ func _test_requests() -> void:
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_cards()
+	_test_requests_music_box()
 	_test_requests_ride()
 	_test_requests_sparing()
 	_test_requests_debug()
@@ -1906,6 +1907,30 @@ func _poker_asked(e: Dictionary) -> void:
 	for what: String in Poker.ACTS:
 		_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, what, 30, -1]) == false, "nobody speaks out of turn: %s" % what)
 	_check(Poker.total(placed.by_key(key).parties[0]) == 60, "and the chips are as many as before")
+	placed._remove(placed.by_key(key))
+
+
+## A music box (MusicBoxes): every ask of its types, in reach, for the box's own place; on another's land it is wound up by
+## anybody, but a melody is put in only by who may build there (request_fuzz_test).
+func _test_requests_music_box() -> void:
+	var placed = host.session.placed
+	var at := Vector3i((a.position / WorldData.CELL).floor()) + Vector3i(-1, 0, -1)
+	var on := {"top": ["tools:music_box", "", "", ""]}
+	var key: Vector3i = placed.put("tools:table", at, on).key
+	for kind: String in [Protocol.MUSIC_BOX_WIND, Protocol.MUSIC_BOX_PUT, Protocol.MUSIC_BOX_JOIN]:
+		for bad: Array in [[], ["x"], [key], [key, "0"], [key, 0, "x"], [key, 0, 1.5], [key, 0, 0, 0], [key, 0, {}]]:
+			_check(req._rule(kind, bad) == null, "%s of another shape is refused: %s" % [kind, bad])
+		_check(req.SPARING.has(kind) and not req.WHILE_DEAD.has(kind), "%s over and over is spared, and the dead wind nothing up" % kind)
+	var far: Dictionary = placed.put("tools:table", at + Vector3i(30, 0, 0), on)
+	_check(req._rule(Protocol.MUSIC_BOX_WIND, [far.key, 0, true]) == false and req._rule(Protocol.MUSIC_BOX_PUT, [far.key, 0, 0]) == false
+		and req._rule(Protocol.MUSIC_BOX_JOIN, [far.key, 0]) == false, "a box out of reach is left alone")
+	placed._remove(far)
+	for slot: int in [-1, 1, 4, 1 << 40]:
+		_check(req._rule(Protocol.MUSIC_BOX_WIND, [key, slot, true]) == false and req._rule(Protocol.MUSIC_BOX_PUT, [key, slot, 0]) == false
+			and req._rule(Protocol.MUSIC_BOX_JOIN, [key, slot]) == false, "no box at place %d" % slot)
+	for index: int in [-1, 99, 1 << 40]:
+		_check(req._rule(Protocol.MUSIC_BOX_PUT, [key, 0, index]) == false, "no melody %d" % index)
+	_check(req._rule(Protocol.MUSIC_BOX_WIND, [key, 0, true]) == true and req._rule(Protocol.MUSIC_BOX_PUT, [key, 0, 0]) == true, "one near is wound up, a melody put in")
 	placed._remove(placed.by_key(key))
 
 

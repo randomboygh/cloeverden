@@ -26,6 +26,7 @@ const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
+const MusicBoxArt := preload("res://tools/art/voxels/voxel_music_box_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
@@ -392,6 +393,8 @@ static func drop(model: String) -> VoxelModel:
 			return _bouquet()
 		"game_board", "card_deck":
 			return BoardArt.prop(model)
+		"music_box", "music_box_open", "music_box_turns":
+			return MusicBoxArt.drop(model)
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)

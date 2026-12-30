@@ -52,6 +52,7 @@ const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Aquariums := preload("res://src/client/game/aquariums.gd")
+const MusicBoxes := preload("res://src/client/game/music_boxes.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
@@ -236,6 +237,8 @@ var _own_sack := Vector3.INF
 var bees
 ## The fish in the aquariums (Aquariums).
 var aquariums
+## The music boxes playing on tables (MusicBoxes).
+var music_boxes
 ## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
 var bubbles
 ## The glints on the glass lying near the player (DropGlints).
@@ -273,6 +276,7 @@ func _init(g) -> void:
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
 	aquariums = Aquariums.new(g)
+	music_boxes = MusicBoxes.new(g, meshes)
 	glints = DropGlints.new(g)
 	bottles = SeaBottles.new(g)
 	ore_sense = OreSense.new(g)
@@ -617,6 +621,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	game.world_root.add_child(node)
 	_nodes[e.key] = node
 	_add_top_lamps(e)
+	music_boxes.add(e, node)
 	_watch_held(e)
 	if Placed.is_vane(e):
 		_add_vane(e, node)
@@ -870,6 +875,7 @@ func _renew(e: Dictionary, till: int) -> bool:
 				aquariums.add(e, node)
 			elif e.has("top"):
 				_add_top_lamps(e)
+				music_boxes.add(e, node)
 			return true
 		if not meshes.ready(model, _casts(e), till):
 			return false
@@ -943,7 +949,7 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		_pinned_in(e) if Placed.is_case(e) else ([] if Placed.is_tank(e) else e.get("top", [])), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Carvings.is_carved(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
+		_pinned_in(e) if Placed.is_case(e) else ([] if Placed.is_tank(e) else _top_look(e)), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Carvings.is_carved(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e),
 		ShuttersLook.look_of(e, game.placed, game.world) if e.has("shutters") else "")
 
@@ -1138,6 +1144,14 @@ static func _with_notes(m, item: String, sheets: int):
 	return set
 
 
+## What stands on table `e`'s top (`_with_top`): its things' ids, that of a music box playing with MusicBoxes.OPEN after a "|".
+static func _top_look(e: Dictionary) -> Array:
+	var top: Array = e.get("top", [])
+	if not e.get("tunes", []).any(func(t: Dictionary) -> bool: return t.has("at")):
+		return top
+	return range(top.size()).map(func(i: int) -> String: return top[i] + ("|" + MusicBoxes.OPEN if Placed.tune_at(e, i).has("at") else ""))
+
+
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it
 ## lies on the ground, centred) stood in the middle of its slot's cell on its level (the table's `tabletop`, a
 ## shelf's `shelves` over it), before the table is turned, so they turn with it.
@@ -1150,7 +1164,7 @@ static func _with_top(m, kind: String, top: Array):
 	for slot in mini(top.size(), n * n * levels.size()):
 		if str(top[slot]) == "":
 			continue
-		var w = VoxelProps.drop(Items.get_item(top[slot]))
+		var w = VoxelProps.of_item(Items.get_item(str(top[slot]).get_slice("|", 0)), true, str(top[slot]).get_slice("|", 1) if "|" in top[slot] else "")
 		if w == null:
 			continue
 		var s := slot % (n * n)
@@ -1316,6 +1330,7 @@ func update() -> void:
 	bees.update()
 	bubbles.update()
 	aquariums.update()
+	music_boxes.update()
 	glints.update()
 	bottles.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1506,6 +1521,7 @@ func _on_removed(e: Dictionary) -> void:
 	bees.remove(e.key)
 	decor.remove(e.key)
 	aquariums.remove(e.key)
+	music_boxes.remove(e.key)
 	baskets.remove(e.key)
 	balls.remove(e.key, e.item)
 	cooking.remove(e.key)

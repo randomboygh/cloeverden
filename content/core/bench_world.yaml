@@ -115,7 +115,7 @@ novelties:
     - tools:spinning_wheel
     - animals:churn
     - [animals:cheese_press, {items: [[animals:young_cheese, 2]]}]
-    - tools:pillow
+    - [tools:table, {top: [tools:music_box, tools:music_box, tools:music_box, tools:music_box]}]
     - [tools:soapstone_stove, {fuel: 7200}]
     - tools:tusk_arch
     - tools:ice_lantern

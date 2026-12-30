@@ -3,6 +3,20 @@ extends RefCounted
 ## explain the letters).
 
 const ART := {
+	"music_box": [["mahogany", "gold", "blue", "red"], [
+		"............",
+		".cddddddddc.",
+		".cnnnkknnnc.",
+		".cnnkkkknnc.",
+		".cmnjkllgmc.",
+		".cmmjkklmmc.",
+		".bfgghhggfb.",
+		".gddddddddg.",
+		".fccchgcccf.",
+		".fcccffcccf.",
+		".gbbbbbbbbg.",
+		"............",
+	]],
 	"game_board": [["endgrain", "bark"], [
 		"............",
 		"............",
