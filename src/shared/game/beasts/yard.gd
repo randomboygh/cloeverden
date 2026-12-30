@@ -73,6 +73,10 @@ var _quiet := -1
 var _turn := []
 var _left := 0.0
 var _there := {}
+## How many animals of each player die of hunger soon (dies_in), by the owner's number, as the last round found them; and as
+## the round going on counts them.
+var dying := {}
+var _dying := {}
 var _ended_at := -1.0
 ## The coops one came out of in this round: they come out one by one.
 var _opened := {}
@@ -114,6 +118,7 @@ func _begin() -> void:
 	_left = EVERY
 	_turn = []
 	_there = {}
+	_dying = {}
 	_opened = {}
 	if _quiet < 0:
 		_quiet = _night()
@@ -153,6 +158,8 @@ func _look(a) -> void:
 		if a.gone and a.coop == null:
 			# Grown up: another animal now. Or starved.
 			return
+		if dies_in(a) >= 0.0:
+			_dying[a.owner] = _dying.get(a.owner, 0) + 1
 		if midnight:
 			a.fouled = false
 		if not a.fouled:
@@ -169,6 +176,7 @@ func _end() -> void:
 	var now: float = clock.now()
 	var days := 0.0 if _ended_at < 0.0 else clampf(now - _ended_at, 0.0, DAYS_MOST)
 	_ended_at = now
+	dying = _dying
 	if _told.size() > _there.size():
 		for id: int in _told.keys():
 			if not _there.has(id):

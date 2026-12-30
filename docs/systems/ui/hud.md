@@ -160,7 +160,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   slots stand still, only the state and the skills scroll, beside the figure or under it (user 2026-12-27); a window too
   short for `PersonPanel.SIDE_LEAST` of them draws the figure smaller, `PersonPanel.shrink`, and past that the whole tab
   scrolls). The window's tabs —
-  «Character», «Bag» and «Craft», «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
+  «Character», «Bag», «Craft» and «Chores at home» (`home_page.gd`, [../territory/home-chores.md](../territory/home-chores.md)), «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
   `team_page.gd`), see `docs/systems/territory.md`. More than three tabs shown are pictures (`InventoryWindow.TAB_NAMES`,
   `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as tall
   on every tab as «Character» whole (`whole_tall`; `PersonPanel.full_height` counts a usual number of states, so those that
@@ -168,7 +168,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   on every tab (its column held at the craft tab's width, `fit`; on a wide screen the bag's and the character's
   panel of the chosen thing stands right of the page, as the craft tab's recipe, the two as wide as a window of two
   parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and
-  «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
+  «Chores at home», «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
   to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire's recipes «put out / light» and «add fuel» are one joined
   double button (`CraftPanel._fire_pair`; over its slots they stand on the strip, `StationSlots.fit_strip`). All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
@@ -435,7 +435,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   of spots) has the player's markers and the discovered places with the pin of their window lit (`Markers.pin`, `pin_place`,
   `pinned`), `Markers.PINNED_MOST` (5) at the most, saved with the markers. Their plate is smaller and in the point's colour
   with its picture (`assets/ui/point_mark.png`, greys tinted, the same generator); each says its name for 10 s as it
-  appears, on its ground where that is built, and is gone within `PointWay.FOUND`. Marks one way stand one before another
+  appears, on its ground where that is built, and is gone within `PointWay.FOUND`. A line of the tab «Chores at home» leads by such a mark too, one at a time and not saved
+  (`chore_way.gd`, `ChoreWay`). Marks one way stand one before another
   (`_boxes`), but not up to the player (`CROWDED`). `vitals_panel.gd` (the state in the
   top left corner, exactly a button tall and joined to its frame; the user's pick of 2026-12-27): health as a row of
   raised cells, `Vitals.CELL` = 10 health each, as many as `Vitals.most` holds (more with Hardiness), then golden ones
