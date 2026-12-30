@@ -75,7 +75,8 @@ static func capture(world, placed, ghosts, a: Vector3i, b: Vector3i) -> Dictiona
 				continue
 			if inside.call(mine) and not cells_of.has(e.key):
 				cells_of[e.key] = true
-				things.append([e.item, e.cell, int(e.get("turn", 0)), mine])
+				# (A large statue is copied as the block it is cut of: Statues.)
+				things.append([Placed.taken_down_as(e.item) if Placed.is_carved(e) else e.item, e.cell, int(e.get("turn", 0)), mine])
 		# The lights, as ghost lights hung as they hang.
 		for e: Dictionary in placed.lights:
 			if inside.call([e.cell]) and not Placed.is_fire(e) and not cells_of.has(e.cell):

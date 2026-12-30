@@ -110,6 +110,7 @@ content/tools/
   carved_wood/                  a carved door 1×2 and 2×2 and carved shutters for a window of any size (`shutters`), each with the sun, a
                                 branch or lozenges, the wood dyed and the carving left light; at the workbench (Chopping 7)
   carved_pole/                  a whole log with the heads of one to three beasts carved on it, painted or bare, picked at a tap
+  stone_statue/                 a beast met, life-size in stone on a plinth, picked at a tap (three stones)
                                 (`carvings`; Chopping 9)
   mosaic/                       tiles of cut stone laid into the top of any floor, level with it (`mosaic`; 1×1, 2×2, 4×4), and pebbles of
                                 eight stones their patterns are laid of (`pebbles`); at the workbench with a pickaxe (Digging 6)

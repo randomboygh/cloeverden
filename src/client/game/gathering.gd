@@ -280,7 +280,7 @@ func act_of(target: Dictionary) -> Array:
 		if Placed.is_canvas(e):
 			return [title, "[paint_n2]", true]
 		if Placed.is_carved(e):
-			return [title, "[pick_the_beasts_n2]", true]
+			return [title, "[pick_the_beast_n2]" if Placed.Statues.is_statue(e.item) else "[pick_the_beasts_n2]", true]
 		if Placed.is_bookcase(e):
 			return [title, "[books_n2]", true]
 		if Placed.is_mirror(e):

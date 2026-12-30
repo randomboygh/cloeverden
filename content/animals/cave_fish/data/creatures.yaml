@@ -18,6 +18,7 @@
   frames: 10
   walk: 8
   views: 3
+  statue: none
   swims: true
   flock: [2, 4]
   catch: cave_fish

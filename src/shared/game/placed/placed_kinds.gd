@@ -16,6 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Carvings := preload("res://src/shared/game/people/carvings.gd")
+const Statues := preload("res://src/shared/game/people/statues.gd")
 const Fishing := preload("res://src/shared/game/hands/fishing.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -482,10 +483,20 @@ const SNARE_TIP := Vector3i(5, 13, 5)
 
 ## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
 ## side tapped, -1 the top or none): a rug tapped onto the side of a wall hangs there as its
-## `hangs_as` (user's pick 2026-12-17, 6Б), else itself.
-static func put_as(id: String, face: int) -> String:
+## `hangs_as` (user's pick 2026-12-17, 6Б), a statue that shows `text` as the twin its beast fits on (Statues), else itself.
+static func put_as(id: String, face: int, text := "") -> String:
+	if text != "" and Statues.is_statue(id):
+		return Statues.item_for(id, text)
 	var to: String = Items.get_item(id).get("hangs_as", "")
 	return Items.get_item(to).id if face >= 0 and to != "" and Items.has(to) else Items.get_item(id).id
+
+
+## What the first thing `id` in bag `inv` says (its slot's text), the one the build mode sets down.
+static func first_text(inv, id: String) -> String:
+	for s in inv.slots:
+		if s != null and s[0] == id:
+			return Marks.own(inv.text_of(s))
+	return ""
 
 
 ## What thing `id` set down goes back into the bag as: a rug hung on a wall as its `lies_as` (put_as), else

@@ -28,6 +28,7 @@
   graze: [18, 3]
   bow: 5
   views: 3
+  horn_rows: 7
   stride: 0.9
   breathes: true
   kneel: 2

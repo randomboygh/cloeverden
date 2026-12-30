@@ -1040,6 +1040,19 @@ const SHOTS := {
 			["tools:carved_pole", [10.0, -2.0], {"text": "bear|plain"}]]},
 	"pole-window": {"time": 0.42, "season": 1, "weather": "clear", "clear_trees": [-12, -12, 12, 12], "clear_leaves": true, "find": "lawn",
 		"touch": true, "settle": true, "put": [["tools:carved_pole", [2.0, -2.0], {"text": "bear,eagle"}]], "pole_window": true},
+	# Stone statues (the bundle tools/stone_statue): the block, beasts of every size in the three stones, from the side, the face
+	# and the back; the window that picks one, some beasts met.
+	"stone-statues": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "wind": 0.0, "clear_trees": [-26, -22, 26, 20], "clear_leaves": true,
+		"find": "lawn", "hud": false, "xray": false, "settle": true, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass"], "put": [
+			["tools:stone_statue", [-14.0, -3.0]], ["tools:stone_statue_large", [-10.0, -3.0], {"text": "animals:bear|grey"}],
+			["tools:stone_statue_medium", [-4.0, -3.0], {"text": "animals:deer|moss"}], ["tools:stone_statue_medium", [1.0, -3.0], {"text": "animals:wolf|basalt"}],
+			["tools:stone_statue", [6.0, -3.0], {"text": "animals:owl|grey"}], ["tools:stone_statue_large", [10.0, -3.0], {"text": "animals:moose|moss"}],
+			["tools:stone_statue_large", [-14.0, 4.0], {"text": "animals:bear|moss", "turn": 1}], ["tools:stone_statue_large", [-8.0, 4.0], {"text": "animals:moose|grey", "turn": 1}],
+			["tools:stone_statue_medium", [-3.0, 4.0], {"text": "animals:wolf|grey", "turn": 3}], ["tools:stone_statue_large", [3.0, 4.0], {"text": "animals:yak|basalt", "turn": 1}],
+			["tools:stone_statue", [9.0, 4.0], {"text": "animals:rabbit|moss", "turn": 1}], ["tools:stone_statue_medium", [13.0, 4.0], {"text": "animals:eagle|basalt", "turn": 1}]]},
+	"statue-window": {"time": 0.42, "season": 1, "weather": "clear", "clear_trees": [-12, -12, 12, 12], "clear_leaves": true, "find": "lawn",
+		"touch": true, "settle": true, "put": [["tools:stone_statue_medium", [2.0, -2.0], {"text": "animals:deer|moss"}]], "pole_window": true,
+		"met": ["bear", "wolf", "deer", "fox", "rabbit", "owl", "boar", "duck", "hedgehog", "crow", "squirrel", "sheep", "horse"]},
 	"trophy-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
 		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:catfish", 1, "47250|randomboy"], ["animals:roach", 4], ["animals:perch", 2],
 			["animals:trophy_board", 1]], "slot": 1},
