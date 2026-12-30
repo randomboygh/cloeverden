@@ -187,11 +187,12 @@ func open_note_board(e: Dictionary) -> void:
 	add_child(sign_window)
 
 
-## Opens the board for draughts and chess at place `slot` of `e` (Placed.is_board, BoardWindow).
+## Opens the board for draughts and chess at place `slot` of `e` (Placed.is_board, BoardWindow), or the cards there
+## (Placed.is_card_place, CardWindow).
 func open_board(e: Dictionary, slot: int) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = BoardWindow.new(game, e, slot)
+	sign_window = CardWindow.new(game, e, slot) if Placed.is_card_place(e, slot) else BoardWindow.new(game, e, slot)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 

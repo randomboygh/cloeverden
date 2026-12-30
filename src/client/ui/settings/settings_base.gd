@@ -33,7 +33,7 @@ const PATH := "user://settings.cfg"
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
 	"no_overload", "endless_resources", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_illness", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
-	"free_view", "first_person", "perspective", "air_temp", "wind_strength", "wind_dir", "decay_days"]
+	"free_view", "first_person", "perspective", "air_temp", "wind_strength", "wind_dir", "decay_days", "card_bots"]
 ## The switches of the survival section, each with its value that means «survival on»
 ## (set_survival turns them all at once).
 const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_illness": false, "no_fatigue": false, "no_cold": false,
@@ -246,6 +246,8 @@ const DEFAULTS := {
 	# Where the asks of other players stand (AskList.PLACES; the owner's pick 2026-12-22): 0 at the top
 	# in the middle, 1 with the toasts on the left, 2 over the hotbar.
 	"asks_place": 0,
+	# How the playing cards look (CardFace; the owner's pick 2026-12-30): 1 the usual suits with the forest's court.
+	"card_look": 1,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,
@@ -571,6 +573,8 @@ var debug_tips := false
 ## Playtest switch: what the animals near have in mind, drawn over them (AiDebug; F4). Only
 ## in a single game and for a host of a server (Protocol.AI_DEBUG). Not saved.
 var ai_debug := false
+## Bots may be called to a table for cards (its window has a button for it, Protocol.CARD_BOT).
+var card_bots := false
 ## Playtest switch: under a sign's window, what the page did with the keys (SignWindow
 ## KEYS_LOG: the element that has them, the last keys, input and focus). Not saved.
 var keys_log := false

@@ -41,6 +41,7 @@ const ASKS := {
 	Protocol.SLEEP: "sleep", Protocol.LIE_IN: "sleep", Protocol.CHAT: "others", Protocol.TEAM_CHAT: "others",
 	Protocol.TEAM_INVITE: "others", Protocol.TEAM_ACCEPT: "others", Protocol.TRADE_ASK: "others",
 	Protocol.DUEL_ASK: "others", Protocol.CARRY_ASK: "others", Protocol.CREW_JOIN: "others",
+	Protocol.CARD_BEGIN: "others", Protocol.CARD_JOIN: "others", Protocol.CARD_ACT: "others",
 }
 const BY_HAND := [Protocol.DIG, Protocol.FRONT]
 const HELD := {"sword": "fight", "bow": "fight", "sling": "fight", "spear": "fight", "rod": "fish", "net": "fish",

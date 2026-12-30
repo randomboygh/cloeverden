@@ -807,18 +807,27 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			for i in 4:
 				await process_frame
 	if shot.has("board_window"):
+		# `card_bots`: the switch of «Testing», bots may be called to the cards.
+		main.settings.card_bots = shot.get("card_bots", false)
 		# The board for draughts and chess nearest in the list opened (BoardWindow): the squares touched on it one after
-		# another, or {back: n}, the board as it stood after move n.
+		# another, or {back: n}, the board as it stood after move n; {card: "Qc"}: at cards, that one of the hand touched;
+		# {game: 1, rule: 1}: a new party of poker set up, a cup.
 		for i in 3:
 			await process_frame
 		for e: Dictionary in main.placed.things:
 			if Placed.party_room(e) > 0:
-				main.hud.open_board(e, range(Placed.party_room(e)).filter(func(k: int) -> bool: return Placed.is_board(e, k))[0])
+				main.hud.open_board(e, range(Placed.party_room(e)).filter(func(k: int) -> bool: return Placed.is_played(e, k))[0])
 				break
 		for i in 6:
 			await process_frame
 		var bw = main.hud.sign_window
-		if shot.board_window is Dictionary:
+		if shot.board_window is Dictionary and shot.board_window.has("card"):
+			bw.play(_cards(shot.board_window.card)[0])
+		elif shot.board_window is Dictionary and shot.board_window.has("game"):
+			bw._game = int(shot.board_window.game)
+			bw._rule = {"durak": 0, "poker": int(shot.board_window.get("rule", 0))}
+			bw._show()
+		elif shot.board_window is Dictionary:
 			bw._look_back(int(shot.board_window.back))
 		else:
 			for name: String in shot.board_window:

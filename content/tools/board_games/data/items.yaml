@@ -22,3 +22,25 @@
   model: game_board
   on_table: true
   board_game: true
+# Cards for two to six (`card_game`, CardGames; backlog 2аг item 12а): a table for them, or a pack laid on any table. The
+# cards are drawn on it from the party played there (CardTableModel).
+- id: card_table
+  title: "[tools.items.card_table]"
+  description: "[tools.items.card_table.about]"
+  weight: 14.0
+  stack: 1
+  icon: card_table
+  model: card_table
+  prop: card_table
+  weathers: []
+  furniture: true
+  card_game: true
+- id: card_deck
+  title: "[tools.items.card_deck]"
+  description: "[tools.items.card_deck.about]"
+  weight: 0.2
+  stack: 1
+  icon: card_deck
+  model: card_deck
+  on_table: true
+  card_game: true

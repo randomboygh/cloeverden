@@ -72,8 +72,9 @@ extends RefCounted
 ## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
 ## 52: a carved pole's beasts picked (CARVE).
 ## 53: zip lines (ZIP_TAP, ZIP_OFF, ZIP_TAKE, ZIP; `zip` of a post's record; flag ZIPPING in PEOPLE).
-## 54: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
-const VERSION := 54
+## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT).
+## 55: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
+const VERSION := 55
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -251,6 +252,16 @@ const BOARD_BEGIN := "board_begin"
 const BOARD_JOIN := "board_join"
 const BOARD_MOVE := "board_move"
 const BOARD_SAY := "board_say"
+## Card games at a table or round a pack (CardGames), each by [the thing's cell, the place on it, …]: sits down to a new party
+## [game, rule, seconds a move, chips], takes a free seat [chips], does something [the party's change number, one of CardGames.ACTS, a
+## card or -1 or what a bet is raised to, the card on the table it goes on or -1], and asks for one's own cards [] (the reply: [the hand's number, the cards]).
+const CARD_BEGIN := "card_begin"
+const CARD_JOIN := "card_join"
+const CARD_ACT := "card_act"
+const CARD_HAND := "card_hand"
+## One more seat of the party at [cell, place] the server plays itself (CardBots), called by one who sits there and may cheat here
+## (Requests.may_cheat): true when it sat down.
+const CARD_BOT := "card_bot"
 ## Thanks the player who set a thing down: [cell] (Thanks.say).
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
