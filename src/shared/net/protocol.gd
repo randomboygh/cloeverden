@@ -72,9 +72,9 @@ extends RefCounted
 ## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
 ## 52: a carved pole's beasts picked (CARVE).
 ## 53: zip lines (ZIP_TAP, ZIP_OFF, ZIP_TAKE, ZIP; `zip` of a post's record; flag ZIPPING in PEOPLE).
-## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT).
-## 55: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
-const VERSION := 55
+## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT). 55: a whale (WHALE).
+## 57: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
+const VERSION := 57
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -908,6 +908,7 @@ const WARNED := "warned"
 ## A beast ran upon a spear held out (WildlifeStrikes), or was bitten by a dog, or a dog by it (WildlifeDog.nipped): [the id of the
 ## one struck, where the one who strikes stands (world units)].
 const SPITTED := "spitted"
+const WHALE := "whale"  # a whale swims near or goes another way: its course (Whales.record)
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.

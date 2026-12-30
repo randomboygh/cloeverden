@@ -204,6 +204,8 @@ static var SHOTS := {
 	"snow_way": shot(LAND, COLD.merged({"time": 0.36, "season": 3, "snow": 1.0, "place": "meadow", "hide": [], "looks": WOMAN, "wear": FUR, "drift_walk": 72, "drift_from": 9.0, "hero": ["player"]})),
 	"swim": shot(LAND, {"place": "lake", "water": 3, "hide": [], "looks": MAN, "hero": ["player"]}),
 	"boat": shot(LAND, {"place": "lake", "water": 2, "ride": "tools:boat", "time": 0.7, "hide": [], "looks": MAN, "wear": MILD, "hero": ["boats", "player"]}),
+	"whale": shot(LAND, {"at": [1462, -32], "ride": "tools:boat", "time": 0.45, "hide": ["player"],
+		"whale": ["humpback", 3.4, "leap", 2.4, 0.0, -0.6, 1.5]}),
 	"raft": shot(LAND, {"place": "river", "water": 2, "ride": "tools:raft", "hide": [], "looks": WOMAN, "wear": MILD, "hero": ["boats", "player"]}),
 	"rope": shot(LAND, {"rope_cliff": "climb", "hide": ["chunks: grass"], "looks": MAN, "wear": MILD, "hero": ["player"]}),
 	"underground": shot(LAND, {"cave_kind": "deep_cave", "cave_mark": "deepstone", "hide": [], "looks": MAN, "wear": MILD, "hands": {"tool": "tools:torch", "facing": "s", "stay": true}}),

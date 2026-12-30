@@ -326,6 +326,22 @@ BIRDS = {
     "sparrow": read(
         "k=17131a c=7c6a60 D=46291d d=46291d E=ffffff e=0c0a0e l=a4653a m=7d4a2c N=4a4040 o=c28a6c v=b3a48f w=dccfb8"
     ),
+    "tit": read(
+        "k=17131a c=1d1f2b w=e6e3d6 y=d9b832 Y=a98a24 g=75813c b=5f7f9c B=34465c E=ffffff e=0c0a0e N=3a3436 "
+        "o=6a6f7c d=34465c l=75813c"
+    ),
+    "robin": read(
+        "k=17131a m=7d6443 D=54412c r=d2652a w=d6cdb9 g=9a958c E=ffffff e=0c0a0e N=3a3030 o=a5714e d=54412c "
+        "l=9a958c"
+    ),
+    "bullfinch": read(
+        "k=17131a c=1c1c26 B=24242f g=79808e r=c8503f w=dedbd2 E=ffffff e=0c0a0e N=3a363c o=7a5a50 d=24242f "
+        "l=79808e"
+    ),
+    "goldfinch": read(
+        "k=17131a c=1c1a20 B=26232a t=a9794a y=e3b92c r=bf332a w=e4dccb E=ffffff e=0c0a0e N=d9c3a2 o=b98a74 "
+        "d=26232a l=a9794a"
+    ),
 }
 
 # The fish: f, R the fins, l, s, m, r the scales, w the belly, g the head, E, e the eye; the butterfly.

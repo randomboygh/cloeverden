@@ -174,6 +174,8 @@ func plant_at(who, id: String, cell: Vector3i) -> bool:
 		var at := cell + Vector3i.UP
 		Growth.place_bush(world, at.x, at.y, at.z, Bushes.index(item.plant))
 		world.note_bush(at)
+		if gardens != null:
+			gardens.note_planted(at)
 		looks_changed.emit(WorldData.chunk_key(at.x, at.z))
 	else:
 		world.set_material(cell.x, cell.y, cell.z, Mat.index(item.sow))

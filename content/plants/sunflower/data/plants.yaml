@@ -12,6 +12,8 @@
   frames: 4
   looks: sun
   grows: field
+  bloom: "#f6d64a"
+  perch: 1.5
   grow_days: 7
   gives: {sunflower_seeds: 14}
   giant: giant_sunflower

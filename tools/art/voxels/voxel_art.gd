@@ -531,6 +531,12 @@ static func drop(model: String) -> VoxelModel:
 			return _metal_needle(_head(model))
 		"bone_glue":
 			return _heap(Color(0.82, 0.62, 0.3))
+		"ambergris":
+			return _ambergris()
+		"incense":
+			return _incense()
+		"ambergris_perfume":
+			return _perfume()
 		"tallow_candle":
 			return _candle()
 		"wax_candle":
@@ -4084,6 +4090,60 @@ static func _honey_pot() -> VoxelModel:
 	m.set_voxel(Vector3i(-1, 5, -1), honey * 1.08)
 	m.set_voxel(Vector3i(0, 4, 1), honey)
 	m.set_voxel(Vector3i(0, 3, 2), honey * 0.92)
+	return m
+
+
+## A lump of ambergris (animals/whale): grey and waxy, with yellow veins.
+static func _ambergris() -> VoxelModel:
+	var m := VoxelModel.new()
+	var grey := Color(0.56, 0.54, 0.54)
+	for y in range(0, 4):
+		for z in range(-3, 3):
+			for x in range(-4, 4):
+				var p := Vector3((x + 0.5) / 3.7, (y + 0.2) / 3.6, (z + 0.5) / 2.9)
+				if p.length() > 1.0 + 0.1 * sin(x * 2.1 + z * 1.7):
+					continue
+				var vein := posmod(x * 2 + z * 3 + y, 7) == 0
+				m.set_voxel(Vector3i(x, y, z), Color(0.86, 0.74, 0.44) if vein else grey * (0.82 + 0.09 * y))
+	return m
+
+
+## An incense cake of ambergris and wax in a clay dish, its tip aglow.
+static func _incense() -> VoxelModel:
+	var m := VoxelModel.new()
+	var clay := Color(0.68, 0.38, 0.24)
+	for z in range(-3, 3):
+		for x in range(-3, 3):
+			var r := Vector2(x + 0.5, z + 0.5).length()
+			if r > 3.2:
+				continue
+			m.set_voxel(Vector3i(x, 0, z), clay * 0.86)
+			if r > 2.2:
+				m.set_voxel(Vector3i(x, 1, z), clay * 1.08)
+	var cake := Color(0.86, 0.74, 0.46)
+	for y in range(1, 4):
+		for z in range(-1, 1):
+			for x in range(-1, 1):
+				m.set_voxel(Vector3i(x, y, z), cake * (0.88 + 0.06 * y))
+	m.set_voxel(Vector3i(0, 4, 0), Color(0.5, 0.42, 0.34))
+	return m
+
+
+## A perfume in a little round pot stoppered with a plug of cord.
+static func _perfume() -> VoxelModel:
+	var m := VoxelModel.new()
+	var clay := Color(0.72, 0.42, 0.28)
+	for y in range(0, 4):
+		for z in range(-2, 2):
+			for x in range(-2, 2):
+				if absf(x + 0.5) + absf(z + 0.5) > 2.6 or y in [0, 3] and absf(x + 0.5) + absf(z + 0.5) > 2.2:
+					continue
+				m.set_voxel(Vector3i(x, y, z), Color(0.62, 0.36, 0.7) if y == 2 else clay * (0.86 + 0.06 * y))
+	for z in range(-1, 1):
+		for x in range(-1, 1):
+			m.set_voxel(Vector3i(x, 4, z), clay * 1.1)
+	m.set_voxel(Vector3i(0, 5, 0), Color(0.84, 0.72, 0.5))
+	m.set_voxel(Vector3i(-1, 5, -1), Color(0.76, 0.64, 0.42))
 	return m
 
 

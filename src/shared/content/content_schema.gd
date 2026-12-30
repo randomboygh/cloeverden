@@ -665,6 +665,7 @@ const SCHEMAS := {
 		# A candle (2026-12-18): its flame, held, set down or on a table, is a still teardrop of light that flickers
 		# (Effects.flame_style), not a torch's sparks flying up (Items.candle_flame).
 		"candle_flame": {"type": "bool", "default": false},
+		"masks": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0}, "scents": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0}, "left_by_whale": {"type": "bool", "default": false, "way": {"via": "world"}},  # docs/systems/whales.md
 		# A light burning inside its own body (a carved pumpkin, a cloth lantern): its flame and light in the middle
 		# of its model, seen through the voxels that glow (Props._add_lamp), not over its top.
 		"glow_inside": {"type": "bool", "default": false},
@@ -1252,6 +1253,13 @@ const SCHEMAS := {
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
 		"loves": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		# A guest of gardens (docs/systems/wildlife/gardens.md).
+		"garden_plants": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_bushes": {"type": "list", "of": "ref:bushes", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_trees": {"type": "list", "of": "ref:trees", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_needs": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"garden_most": {"type": "int", "min": 0, "max": 12, "default": 1},
+		"garden_crosses": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# A bird that pecks the ripe beds it sees (crows): it comes down on one and pecks this many seconds, and then
 		# `peck_takes` of that bed's harvest is gone; never a bed a scarecrow keeps (an item's `scares_birds`). 0: never.
 		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1270,6 +1278,7 @@ const SCHEMAS := {
 		"calls": {"type": "sound", "default": ""},
 		# It says them seldom and loud, heard from far off, most of all as the day breaks (a rooster); needs `call` frames.
 		"crows": {"type": "bool", "default": false},
+		"sings": {"type": "bool", "default": false},
 		"alarm": {"type": "sound", "default": ""},
 		# Hunting: the hits of power 1 it takes (0: it cannot be hit) and what its
 		# body leaves (a carcass to butcher).
@@ -2003,7 +2012,7 @@ const SCHEMAS := {
 		"ways": {"type": "entries", "default": [], "fields": {
 			"event": {"type": "enum", "values": ["land", "weather", "sky", "phenomenon", "near", "killed", "tamed", "bitten",
 				"made", "station", "gathered", "fished", "harvest", "giant", "crossing", "found", "caught", "road",
-				"weapon", "duel", "training", "built", "blocks", "fire", "crew", "trade", "music"]},
+				"weapon", "duel", "training", "built", "blocks", "fire", "crew", "trade", "music", "whale"]},
 			"parts": {"type": "int", "min": 1, "max": 128, "default": 2},
 			"word": {"type": "string", "default": ""},
 			"biome": {"type": "ref:biomes", "soft": true, "default": "", "rel": "earned_by"},
@@ -2236,18 +2245,18 @@ const SCHEMAS := {
 		"section": {"type": "enum", "values": ["world", "body", "skills", "tips", "start"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill",
-			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon", "dawn"]},
+			"weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "phenomenon", "dawn", "whale"]},
 		# When the article is needed: the first time this event comes in a character's life (Knowledge.EVENTS; "" never),
 		# a quiet line on the screen (BookHint, decision 242) names what has come over them (`hint`) and what to do about
 		# it at once (`advice`, both keys), and a tap on it opens the article. Its picture is the article's `icon`.
 		"hint_at": {"type": "enum", "values": ["", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt",
 			"tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire",
-			"skill", "weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn"],
+			"skill", "weather_signs", "ill", "crew", "spoiled", "insect", "fish", "crossing", "afloat", "climb", "dawn", "whale"],
 			"default": ""},
 		"hint": {"type": "string", "default": ""},
 		"advice": {"type": "string", "default": ""},
 		# The states of the character it explains (the client's BodyState.KEYS): the hint of one leads to it (PersonHints).
-		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm",
+		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm", "masked",
 			"visions", "spores", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
 			"clothes", "fire", "fireside", "bath", "roof", "wet", "toil"], "default": []},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
@@ -2357,6 +2366,8 @@ const SCHEMAS := {
 		"breaks_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
 		"dig": {"type": "enum", "values": ["shovel", "pickaxe"], "default": "pickaxe"},
 		"hardness": {"type": "int", "min": 0, "default": 1},
+		"bloom": {"type": "color", "default": null},
+		"perch": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.25},
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
 		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},

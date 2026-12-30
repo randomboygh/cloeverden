@@ -114,7 +114,7 @@ const NOVELTIES := [
 		["8 kites in a storm", {"weather": "storm", "kites": 8}]]],
 	# On the ground: hoarfrost and dew (Sky), ash (AshFall), hail lying, the steam after rain and of a hot spring (HotSprings), the border of the peaceful
 	# circle, a waterfall's rainbow, an eclipse's crescents (EclipseSuns), the trails a hunter reads, drawings in chalk
-	# (DrawingsView).
+	# (DrawingsView), a whale (WhaleView).
 	["what lies on the ground held", [["hoarfrost", {"hoar": 1.0}],
 		["dew", {"dew": 1.0}],
 		["ash falling and lying", {"ash": true}],
@@ -125,7 +125,8 @@ const NOVELTIES := [
 		["a waterfall's rainbow", {"fall_bow": true}],
 		["crescents of an eclipse", {"eclipse": 0.7}],
 		["trails of 12 beasts", {"trails": 12}],
-		["a square drawn over in chalk", {"drawn": true}]]],
+		["a square drawn over in chalk", {"drawn": true}],
+		["a whale going by", {"whale": true}]]],
 	# The marks over the world and a fight: the pins and the glow of the storages found, the lock and a quarry's edge, the arcs,
 	# stars and sparks of blows.
 	["marks and a fight held", [["storages found glow", {"glow": true}],

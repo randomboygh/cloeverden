@@ -1,0 +1,34 @@
+# Items of the bundle "Whales" (decision 401, docs/systems/whales.md). The whales themselves are no creatures of the content: they are met
+# far out on the open sea (Whales in src/shared/game/nature/whales.gd), and none can be hurt. Where a sperm whale dived a lump of
+# ambergris seldom floats up (`left_by_whale`: the one item that does; without it no whale comes). It goes into an incense that
+# burns by the bed (`scents`: how many cells off a sleeper has the longer rested morning of it) or into a perfume
+# (`masks`: for how many game days beasts of prey do not go first for one who rubbed it on).
+- id: ambergris
+  title: "[animals.items.ambergris]"
+  description: "[animals.items.ambergris.about]"
+  weight: 0.4
+  stack: 10
+  icon: ambergris
+  model: ambergris
+  left_by_whale: true
+- id: incense
+  title: "[animals.items.incense]"
+  description: "[animals.items.incense.about]"
+  weight: 0.2
+  stack: 10
+  icon: incense
+  model: incense
+  era: core:bone_leather
+  light: 2.5
+  burns: 2400
+  candle_flame: true
+  scents: 8.0
+- id: ambergris_perfume
+  title: "[animals.items.ambergris_perfume]"
+  description: "[animals.items.ambergris_perfume.about]"
+  weight: 0.2
+  stack: 10
+  icon: ambergris_perfume
+  model: ambergris_perfume
+  era: core:bone_leather
+  masks: 0.5

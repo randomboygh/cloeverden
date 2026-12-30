@@ -179,6 +179,8 @@ func _apply(c: Dictionary) -> bool:
 		_trails = BenchTrails.make(game, c.trails)
 	if c.has("kites"):
 		_kites = BenchKites.make(game, c.kites)
+	if c.has("whale"):
+		game.effects.hold_whale(true)
 	if c.has("lanterns"):
 		# Low over the ground all of them, where each asks for its light on it (SkyLanternView).
 		var ids := Array(Items.IDS).filter(func(id: String) -> bool: return SkyLanterns.is_lantern(id))
@@ -402,6 +404,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if _kites != null:
 		_kites.drop()
 		_kites = null
+	if c.has("whale"):
+		game.effects.hold_whale(false)
 	if c.has("lanterns"):
 		game.effects.clear_lanterns()
 	for k: String in c.get("held", {}):

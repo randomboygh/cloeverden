@@ -26,7 +26,7 @@ const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 const USE_WIDTH := TabRow.WIDE
 ## What the wide button does: its picture and tooltip.
 const USES := {
-	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_drink", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"],
+	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_drink", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"], "rub": ["act_heal", "[rub_it_on]"],
 	"refuel": ["act_refuel", "[refuel_with_tar_or_fat]"],
 	"place": ["act_place", "[place_nearby]"], "plant": ["act_plant", "[plant_in_front]"],
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
@@ -231,7 +231,7 @@ func _build_use() -> void:
 			_worn = Items.wear_on(id)
 			_wear_from = -1
 			refresh()
-		elif Items.food(id) > 0.0 or Items.drink(id) > 0.0 or Items.heal(id) > 0.0:
+		elif Items.food(id) > 0.0 or Items.drink(id) > 0.0 or Items.heal(id) > 0.0 or Items.get_item(id).get("masks", 0.0) > 0.0:
 			game.net.request(Protocol.EAT, [_at])
 		elif Items.refills_to(id) != "":
 			game.net.request(Protocol.REFUEL, [_at])
@@ -400,7 +400,8 @@ func _show_info(inv) -> void:
 	_set_down.tooltip_text = USES[down][1]
 	var drinks: bool = s != null and Items.is_drink(s[0])
 	var heals: bool = s != null and not drinks and Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0
-	var food: bool = s != null and (Items.food(s[0]) > 0.0 or Items.drink(s[0]) > 0.0) or heals
+	var rubs: bool = s != null and Items.get_item(s[0]).get("masks", 0.0) > 0.0
+	var food: bool = s != null and (Items.food(s[0]) > 0.0 or Items.drink(s[0]) > 0.0) or heals or rubs
 	var build: bool = s != null and BuildMode.builds_with(s[0])
 	var put: bool = s != null and _placeable(s[0]) and not build
 	var farm: bool = s != null and not food and FarmMode.farms_with(s[0])
@@ -445,7 +446,7 @@ func _show_info(inv) -> void:
 		_show_use("open" if Treasure.opens(s[0]) else "read")
 		_use.disabled = not mine and Treasure.opens(s[0])
 	else:
-		_show_use("wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else (_build_use_of(s[0]) if build else (_farm_use(s[0]) if farm else ("place" if put else ("plant" if plant else "take"))))))))
+		_show_use("wear" if wear else ("launch" if vessel else ("heal" if heals else "rub" if rubs else (("drink" if drinks else "eat") if food else (_build_use_of(s[0]) if build else (_farm_use(s[0]) if farm else ("place" if put else ("plant" if plant else "take"))))))))
 		_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
 			and game.controls.held() == s[0]
 	_launch_look = -1

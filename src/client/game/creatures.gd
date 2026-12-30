@@ -1092,7 +1092,7 @@ func _went(a, look: Look, flip: float) -> void:
 			# coming down, its paws going.
 			look.walked += absf(rise)
 			if looks[a.kind].views >= 3:
-				look.view = BACK if rise > 0.0 else FRONT
+				look.view = BACK if rise > 0.0 and not looks[a.kind].spec.flies else FRONT
 		if look.side == 0.0:
 			look.side = a.facing * flip
 		return

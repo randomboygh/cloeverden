@@ -166,6 +166,23 @@ func _test_pack() -> void:
 	_check(wolves[1].foe == null and wolves[2].foe == null and wolves[1].hurt > 0.0, "without the lead they run")
 	_run(life, 5.0)
 	_check(wolves[1].state == "flee", "away (%s)" % wolves[1].state)
+	# With a scent over one's own (a perfume, Vitals.masked) they do not come, till it wears off; one that is struck still fights.
+	life = _life(-1.0)
+	life.clock.time_of_day = 0.02
+	who = _prey(life, 30, 30)
+	wolves = _pack(life, 3)
+	life._daylight = 0.0
+	_to_winter(life)
+	who.vitals.masked = 100.0
+	_fight(life, who, 6.0)
+	_check(wolves.all(func(a) -> bool: return a.foe == null), "whom they cannot scent they let be")
+	var boar := _put(life, BOAR, 33, 30)
+	life.hurt(boar, 1, who.position, who)
+	_check(boar.foe == who, "one struck turns on them all the same")
+	life._remove(boar)
+	who.vitals.masked = 0.0
+	_fight(life, who, 6.0)
+	_check(wolves.any(func(a) -> bool: return a.foe == who), "and come once it has worn off")
 	# By a fire they stay out of its light.
 	life = _life(-1.0)
 	_to_winter(life)

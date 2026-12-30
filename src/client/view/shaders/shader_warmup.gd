@@ -32,6 +32,8 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
 const WallMirrorShader := preload("res://shaders/sprite_wall_mirror.gdshader")
+const WhaleShader := preload("res://shaders/whale.gdshader")
+const WhaleFoamShader := preload("res://shaders/whale_foam.gdshader")
 const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const CardShader := preload("res://shaders/card.gdshader")
@@ -454,6 +456,20 @@ func _build(early := false) -> void:
 			kinds[mirror_key] = mirror
 		else:
 			mirror.free()
+	# A whale (WhaleView), which comes up once in years, and its froth: their shaders on whatever mesh.
+	if figure != null and figure.mesh != null:
+		for shader: Shader in [WhaleShader, WhaleFoamShader]:
+			var whale := MeshInstance3D.new()
+			whale.mesh = figure.mesh
+			var whale_mat := ShaderMaterial.new()
+			whale_mat.shader = shader
+			whale.material_override = whale_mat
+			whale.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var whale_key := _key(whale)
+			if not kinds.has(whale_key):
+				kinds[whale_key] = whale
+			else:
+				whale.free()
 	# A figure seen in a mirror on a wall (WallMirrors), shown only in front of one.
 	if figure != null and figure.mesh != null:
 		var seen := MeshInstance3D.new()

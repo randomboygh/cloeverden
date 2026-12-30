@@ -34,6 +34,7 @@ OUT = os.path.join(HERE, "..", "..", "..", "content", "animals")
 BUNDLES = {
     "wolf_pup": "wolf", "horse_tack": "horse", "foal": "horse", "donkey_tack": "donkey", "donkey_foal": "donkey", "bull": "cow", "calf": "cow", "ram": "sheep", "lamb": "sheep", "buck": "goat", "kid": "goat",
     "hen": "chicken", "rooster": "chicken", "chick": "chicken", "raven_catch": "raven", "dog_pup": "dog", "duckling": "duck", "ostrich_chick": "ostrich", "sow": "pig", "hog": "pig", "pigling": "pig",
+    "tit": "songbirds", "robin": "songbirds", "bullfinch": "songbirds", "goldfinch": "songbirds",
 }
 FLOCKS = list(flight_birds.FLOCKS)
 RUN = ["%s_%s" % (look, kind) for kind in small_fish.RUN for look in ("spawning", "roe")]

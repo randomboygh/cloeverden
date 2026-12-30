@@ -28,6 +28,10 @@ static var BORN := {}
 ## (`homely`: the house cats): kind -> true.
 static var NIBBLERS := {}
 static var HOMELY := {}
+## The kinds that settle in gardens (`garden_needs`, Gardens): kind -> what they like there ("plants/<id>", "bushes/<id>",
+## "trees/<id>"), and all of that together (-> true).
+static var GARDENERS := {}
+static var GARDEN_LIKES := {}
 ## The kinds that live under the ground: those whose `biomes` are kinds of cave (WildlifeCaves; id -> true).
 static var CAVERS := {}
 
@@ -53,6 +57,8 @@ static func refresh() -> void:
 	BORN = {}
 	NIBBLERS = {}
 	HOMELY = {}
+	GARDENERS = {}
+	GARDEN_LIKES = {}
 	CAVERS = {}
 	var caves := {}
 	for r: Dictionary in Content.records("biomes"):
@@ -72,6 +78,13 @@ static func refresh() -> void:
 			NIBBLERS[id] = true
 		if spec.get("homely", false):
 			HOMELY[id] = true
+		if int(spec.get("garden_needs", 0)) > 0:
+			var likes := []
+			for what: String in ["plants", "bushes", "trees"]:
+				for thing: String in spec["garden_" + what]:
+					likes.append(what + "/" + thing)
+					GARDEN_LIKES[what + "/" + thing] = true
+			GARDENERS[id] = likes
 		if int(spec.litter[1]) > 0 and SPECIES.has(spec.young):
 			BORN[spec.young] = id
 		if spec.count <= 0 or spec.flock[1] <= 1:

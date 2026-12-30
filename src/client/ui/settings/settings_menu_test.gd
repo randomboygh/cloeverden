@@ -64,6 +64,7 @@ func _world_rows() -> Array:
 		["[phenomenon]", ["[by_calendar]"] + Phenomena.ALL.map(func(r: Dictionary) -> String: return r.title),
 			func() -> int: return _phenomenon_held(clock.calendar),
 			func(i: int) -> void: s.set_phenomenon("" if i == 0 else Phenomena.ALL[i - 1].id), "", _may],
+		{"action": "[call_a_whale]", "do": func() -> void: s.send_cheats({"whale": true}), "works": s.may_cheat()},
 		_section("rain", "[weather]"),
 		["[weather]", ["[by_itself]"] + clock.WEATHERS.map(func(w: Dictionary) -> String: return w.name.to_lower()),
 			func() -> int: return 0 if clock.weather_auto else clock.weather + 1,

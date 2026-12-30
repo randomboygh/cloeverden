@@ -142,6 +142,12 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 			session.meteorites.look_for(d.phenomenon, who, true)
 		else:
 			clock.calendar.pin = d.phenomenon
+	# A whale comes to the one asking (Whales), if they sit in a boat out on the deep sea.
+	if d.get("whale") is bool and d.whale:
+		if session.whales.out_at_sea(who):
+			session.whales.begin(who, "")
+		else:
+			who.say("[whales_come_to_a_boat_at_deep_sea]")
 	var weather := _number(d, "weather", -1.0, clock.WEATHERS.size() - 1.0)
 	if is_finite(weather):
 		if weather < 0.0:

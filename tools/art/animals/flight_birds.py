@@ -403,6 +403,30 @@ class Sparrow(Land):
     top_bands, under_bands = ((-1.4, "l"), (1.4, "m")), ((-9, "v"),)
 
 
+class Tit(Sparrow):
+    inks = "gyBwccE"
+    edge = "B"
+    top_bands, under_bands = ((-1.4, "b"), (0.4, "w"), (1.0, "b")), ((-9, "w"),)
+
+
+class Robin(Sparrow):
+    inks = "mrDrm.e"
+    edge = "D"
+    top_bands, under_bands = ((-1.4, "m"), (1.4, "D")), ((-9, "g"),)
+
+
+class Bullfinch(Sparrow):
+    inks = "grBcc.E"
+    edge = "B"
+    top_bands, under_bands = ((-0.6, "w"), (0.4, "B"), (1.6, "g")), ((-9, "g"),)
+
+
+class Goldfinch(Sparrow):
+    inks = "twBrc.e"
+    edge = "B"
+    top_bands, under_bands = ((-0.8, "y"), (1.0, "B")), ((-9, "w"),)
+
+
 class Heron(Land):
     """Broad bowed wings that beat slowly, the neck folded on the shoulders, the legs far behind the tail."""
 
@@ -458,6 +482,7 @@ class PtarmiganWhite(Ptarmigan):
 
 FLOCKS = {"goose": Goose, "crane": Crane, "swan": Swan}
 LAND = {"duck": Duck, "duck_hen": Duck, "grouse": Grouse, "owl": Owl, "crow": Crow, "raven": Raven, "sparrow": Sparrow, "heron": Heron,
+        "tit": Tit, "robin": Robin, "bullfinch": Bullfinch, "goldfinch": Goldfinch,
         "eagle": Eagle, "ptarmigan": Ptarmigan, "ptarmigan_white": PtarmiganWhite}
 # The columns of a flight's sheet: beats, a glide, beats of coming down.
 BEATS, BRAKES = 12, 4

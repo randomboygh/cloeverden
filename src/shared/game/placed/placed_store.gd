@@ -52,6 +52,8 @@ var scarers: Array = []
 ## The lights of `lights` that warm a little (their item's `heats`: Warmth.lamp_heat), kept the same way: a body's
 ## warmth is asked several times a second, and a home has a hundred lights.
 var heaters: Array = []
+## Those that smell (their item's `scents`: Warmth.scented).
+var scents: Array = []
 ## What the chest by the spawn holds (the first thing that stores placed).
 var chest_items = null
 ## The solid boxes of a thing of a prop kind, not turned, in each of its cells (see
@@ -189,6 +191,7 @@ func read_footprints(anew := false) -> void:
 	# The items read anew may scare or warm otherwise.
 	scarers = []
 	heaters = []
+	scents = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
 	if anew:
@@ -1188,6 +1191,7 @@ func _remove(e: Dictionary) -> void:
 func _forget(e: Dictionary) -> void:
 	scarers.erase(e)
 	heaters.erase(e)
+	scents.erase(e)
 	_unindex(e)
 	if is_light(e):
 		lights.erase(e)
@@ -1320,6 +1324,8 @@ func _note_scarer(e: Dictionary) -> void:
 		scarers.append(e)
 	if item.get("heats", 0.0) > 0.0 and is_light(e):
 		heaters.append(e)
+	if item.get("scents", 0.0) > 0.0 and is_light(e):
+		scents.append(e)
 
 
 ## The light standing in `cell`, {} for none.

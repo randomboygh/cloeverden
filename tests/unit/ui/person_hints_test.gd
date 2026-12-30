@@ -190,6 +190,7 @@ func _states() -> Array:
 	v.table = 200.0
 	v.table_dishes = 3
 	v.calm = 10.0
+	v.masked = 10.0
 	v.visions = 10.0
 	v.spores = 10.0
 	v.sway = 10.0

@@ -1,0 +1,21 @@
+# Voices and splashes of the whales: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd), played by WhaleView.
+- id: whale_song
+  title: "[animals.sounds.whale_song]"
+  variants: 3
+  volume: 0.8
+- id: whale_clicks
+  title: "[animals.sounds.whale_clicks]"
+  variants: 2
+  volume: 0.6
+- id: whale_blow
+  title: "[animals.sounds.whale_blow]"
+  variants: 3
+  volume: 0.8
+- id: whale_rise
+  title: "[animals.sounds.whale_rise]"
+  variants: 2
+  volume: 0.7
+- id: whale_splash
+  title: "[animals.sounds.whale_splash]"
+  variants: 2
+  volume: 1.0
