@@ -29,6 +29,7 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Motd := preload("res://src/shared/net/motd.gd")
 const Album := preload("res://src/shared/game/player/album.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
+const OutfitWindow := preload("res://src/client/ui/things/outfit_window.gd")
 const NameWindow := preload("res://src/client/ui/things/name_window.gd")
 const LandPage := preload("res://src/client/ui/people/land_page.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», «Книга
@@ -155,6 +156,18 @@ func open_naming(a) -> void:
 	if sign_window != null:
 		sign_window.close()
 	sign_window = NameWindow.new(game, a)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
+## The window that names outfit `i` of the player, or a new one of what is worn now (OutfitWindow).
+func open_outfit(i: int) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = OutfitWindow.new(game, i)
+	sign_window.saved.connect(func(at: int) -> void:
+		if bag.visible:
+			bag.tell_of_outfit(at))
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 
@@ -1342,7 +1355,8 @@ func covers(screen_pos: Vector2) -> bool:
 	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):
 		return true
 	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room) \
-		or bag != null and bag.wear.covers(screen_pos, room)
+		or bag != null and (bag.wear.covers(screen_pos, room) or bag.outfits.covers(screen_pos, room)) \
+		or outfits != null and outfits.covers(screen_pos, room)
 
 
 ## Whether the mouse pointer is over some control other than the hotbar (a window, a

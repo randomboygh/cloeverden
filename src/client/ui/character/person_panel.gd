@@ -7,7 +7,8 @@ extends PanelContainer
 ## the arrows by the stand, as big as on the «Персонаж» tab of a new game (FigureStage);
 ## round it the slots of what is worn (the head, body, legs and feet down the left, as
 ## high as they are on the figure, the left hand under them) and of the head's ornament,
-## the neck, the wrists, the bag on the back and the right hand down the right, the quiver in the corner of the stand (its number: the arrows in it), a strip of the bag's load along the bottom of the back's slot. Under it
+## the neck, the wrists, the bag on the back and the right hand down the right, the quiver in the corner of the stand (its number: the arrows in it), in the other corner
+## the hanger that opens the list of outfits (`outfits_asked`, OutfitList), a strip of the bag's load along the bottom of the back's slot. Under it
 ## what acts on the character now (PersonEffects: food, drink, the body, the weather), then the
 ## skills (Skills, the character's SkillSet), in three columns, each under a section strip; on a wide screen
 ## (`set_wide`) both beside it, the skills in one column, the figure a little smaller (the window's height is
@@ -44,16 +45,21 @@ const DragScroll := preload("res://src/client/ui/kit/drag_scroll.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const NewsMarks := preload("res://src/client/ui/kit/news_marks.gd")
 const PersonHints := preload("res://src/client/ui/character/person_hints.gd")
+const TabRow := preload("res://src/client/ui/kit/tab_row.gd")
 const TapWell := preload("res://src/client/ui/kit/tap_well.gd")
 
 signal picked(slot: String)
 signal asked(what: String)
+## The hanger was tapped: the list of outfits is asked for (OutfitList).
+signal outfits_asked
 ## The state told of changed: its time runs, or it is over.
 signal told_changed
 
 ## What `asked` begins with.
 const SKILL := "skill:"
 const STATE := "state:"
+## An outfit told of (its number): asked for by the list, not by a part of this panel.
+const OUTFIT := "outfit:"
 
 ## The slots left of the figure, from the top (as high as they are on it), and right of it.
 const LEFT := ["head", "body", "legs", "feet", "hand0"]
@@ -69,6 +75,8 @@ const GAP_Y := 3
 const GAP_X := 6
 ## How far the quiver's slot stands off the corner of the figure's frame.
 const CORNER := 3
+## The side of the hanger, the button of the outfits in the other corner.
+const HANGER := 34
 ## The groups of skills (a skill's `group`), each under its section strip: the group, the
 ## strip's icon and its title.
 const GROUPS := [["gain", "take", "[skills_gain]"], ["make", "hammer", "[skills_make]"], ["body", "person", "[skills_body]"]]
@@ -112,6 +120,8 @@ var told := "":
 		for bar: Control in _bars:
 			bar.queue_redraw()
 var preview: FigurePreview
+## The hanger in the corner of the figure's frame: lit while what is worn is one of the outfits.
+var hanger: Button
 var _stage: FigureStage
 var _layout: BoxContainer
 var _columns: Array[VBoxContainer] = []
@@ -169,6 +179,10 @@ func _ready() -> void:
 	corner.offset_right = -CORNER
 	corner.offset_top = CORNER
 	corner.offset_bottom = CORNER
+	hanger = TabRow.icon_button(UiStyle.icon("hanger"), "[outfits]", func() -> void: outfits_asked.emit())
+	hanger.custom_minimum_size = Vector2(HANGER, HANGER)
+	hanger.position = Vector2(CORNER, CORNER)
+	preview.add_child(hanger)
 	figure.add_child(_column(RIGHT))
 	# What acts on the character, then the skills in a panel of their own, columns of bars,
 	# each under its section strip.
@@ -250,11 +264,20 @@ func _ask(what: String) -> void:
 
 ## Whether what the window tells about is still there: a skill always is, a state passes.
 func lasts() -> bool:
+	if told.begins_with(OUTFIT):
+		return outfit() < game.character.outfit_count()
 	return told.begins_with(SKILL) or not effects.state(told.trim_prefix(STATE)).is_empty()
+
+
+## The number of the outfit told of, -1 for none.
+func outfit() -> int:
+	return int(told.trim_prefix(OUTFIT)) if told.begins_with(OUTFIT) else -1
 
 
 ## What the window tells about `told` while it `lasts` (PersonHints).
 func hint() -> Dictionary:
+	if told.begins_with(OUTFIT):
+		return PersonHints.outfit(game, outfit())
 	if told.begins_with(SKILL):
 		return PersonHints.skill(game, Skills.BY_ID[told.trim_prefix(SKILL)])
 	return PersonHints.state(game, effects.state(told.trim_prefix(STATE)))
@@ -475,6 +498,10 @@ func refresh() -> void:
 			# grey and faint.
 			c.texture = ItemIcons.picture("slot_" + k)
 			c.fade = 0.6
+	var on: bool = game.character.wears_outfit()
+	TabRow.light(hanger, on)
+	TabRow.dark_icon(hanger, on)
+	NewsMarks.paint(hanger, "figure/outfits")
 	var shots := 0
 	for s in inv.quiver.slots if inv.quiver != null else []:
 		shots += s[1] if s != null else 0

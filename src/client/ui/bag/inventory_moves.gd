@@ -8,6 +8,8 @@ const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 const OwnTreasure := preload("res://src/shared/game/placed/own_treasure.gd")
 const WearList := preload("res://src/client/ui/bag/wear_list.gd")
+const OutfitList := preload("res://src/client/ui/bag/outfit_list.gd")
+const OutfitPanel := preload("res://src/client/ui/bag/outfit_panel.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 ## The buzz of a stack taken up by the finger, ms.
 const LIFT_BUZZ_MS := 14

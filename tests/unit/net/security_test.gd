@@ -576,6 +576,7 @@ func _test_requests() -> void:
 	_test_requests_paced()
 	_test_requests_far_plan()
 	_test_requests_spread()
+	_test_requests_outfits()
 	_test_requests_station()
 	_test_requests_pot()
 	_test_requests_free_items()
@@ -706,6 +707,50 @@ func _test_requests_far_plan() -> void:
 		"nor one the player has not opened (the building skill under its level)")
 	_check(req._rule(Protocol.PLAN_BLUEPRINT, [Vector3i(-1000000000, 2, -1000000000), "core:hut", 0, false, 1, {}, false,
 		false]) == 0, "nor one far away")
+
+
+func _test_requests_outfits() -> void:
+	# Outfits (OUTFIT_*): a number of one's own, a clean name and a known picture; clothes come only out of the bag and the
+	# chests the player may open within reach.
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	inv.slots.fill(null)
+	inv.strip()
+	inv.put_on(["tools:fur_hat", 1])
+	var refused := true
+	for args: Array in [[], ["0"], [0.0], [null], [0, 1]]:
+		refused = refused and req._rule(Protocol.OUTFIT_WEAR, args) == null and req._rule(Protocol.OUTFIT_FORGET, args) == null
+	for args: Array in [[], [0], [0, "x", "snow"], [0, 5, "snow", true], [0, "x", null, true], [0, "x", "snow", 1], [0, "x", "snow", {}]]:
+		refused = refused and req._rule(Protocol.OUTFIT_SAVE, args) == null
+	_check(refused and a.outfits.is_empty(), "requests of an outfit whose parts are of other types are refused")
+	for i: int in [-1, 0, 5, 1 << 62, -(1 << 62)]:
+		refused = refused and req._rule(Protocol.OUTFIT_WEAR, [i]) == false and req._rule(Protocol.OUTFIT_FORGET, [i]) == false
+	for args: Array in [[1, "x", "snow", true], [-1, "x", "snow", true], [0, "x", "no_such", true], [0, "x", "snow", false]]:
+		refused = refused and req._rule(Protocol.OUTFIT_SAVE, args) == false
+	_check(refused and a.outfits.is_empty(), "nor is there one with another number, a picture unknown or a new one of nothing worn")
+	_check(req._rule(Protocol.OUTFIT_SAVE, [0, "a\n\u202eb" + "x".repeat(5000), "snow", true]) == true and a.outfits[0].name == "a b" + "x".repeat(13),
+		"its name is cleaned and cut: %s" % [a.outfits[0].name])
+	for i in 9:
+		req._rule(Protocol.OUTFIT_SAVE, [a.outfits.size(), "", "sun", true])
+	_check(a.outfits.size() == 6, "no more than six are kept: %d" % a.outfits.size())
+	# The hat lies in a chest: out of reach, then on another's land, then near.
+	inv.strip()
+	var far: Dictionary = p[0].placed.put("tools:chest", Vector3i(60, 2, 60))
+	far.items.add("tools:fur_hat", 1)
+	_check(req._rule(Protocol.OUTFIT_WEAR, [0]) == ["tools:fur_hat"] and inv.gear.is_empty() and far.items.count("tools:fur_hat") == 1,
+		"nothing comes out of a chest out of reach")
+	p[0].placed._remove(far)
+	var near: Dictionary = p[0].placed.put("tools:chest", Vector3i(10, 2, 10))
+	near.items.add("tools:fur_hat", 1)
+	var lets = p[0].placed.territory
+	p[0].placed.territory = _held(77, Vector2i(4, 4), Vector2i(13, 13))
+	_check(req._rule(Protocol.OUTFIT_WEAR, [0]) == ["tools:fur_hat"] and near.items.count("tools:fur_hat") == 1, "nor out of one the land keeps shut")
+	p[0].placed.territory = lets
+	_check(req._rule(Protocol.OUTFIT_WEAR, [0]) == [] and inv.gear == {"head": "tools:fur_hat"} and near.items.is_empty(), "but out of an open one near")
+	while not a.outfits.is_empty():
+		req._rule(Protocol.OUTFIT_FORGET, [0])
+	p[0].placed._remove(near)
+	inv.from_dict(kept)
 
 
 func _test_requests_spread() -> void:

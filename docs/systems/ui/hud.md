@@ -141,7 +141,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   whole frame's width shown so a scythe fits) and a short shadow to the north-west on the stand; turned through
   eight directions by a drag across it, a tap on a half or the arrows in the stage's bottom corners (no thing
   held reaches there); the slots of what is worn down the left — head, body, legs, feet, as high as on
-  the figure — and the bag on the back and the two hands down the right, the quiver in the upper corner of the figure's stage (its number: the arrows in it); at the bottom of the bag's slot a
+  the figure — and the bag on the back and the two hands down the right, the quiver in the upper corner of the figure's stage (its number: the arrows in it) and in the other corner the hanger of the outfits (below), lit while one is on; at the bottom of the bag's slot a
   loading bar by weight in a bag's colours (`HotbarSlot.STRIP_BAG`; `fill_color` red when
   overloaded); under the figure (beside it in landscape, `PersonPanel.set_wide`) the skills in a
   separate subpanel, three columns (two beside): the name inside a scale of divisions by level (the skill
@@ -463,7 +463,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   owner's ask 2026-12-24: the things of the bag for it and the one worn, in gold, the warmest first (for the back the
   bag with the most slots), alike ones once, with what each gives at the row's end (`FactChips.worn_wells`: warmth,
   rain, wading, sun, a bag's slots), «Take off» last; it stands beside the slot, over the figure; with nothing worn and nothing
-  to wear it says so and does not open), `quick_needs.gd` («поесть», «попить», «поспать» by a tap
+  to wear it says so and does not open), `outfit_list.gd` (`OutfitList`, the outfits, decision 439, the user's picks 2026-12-30: each with
+  its picture, name and warmth, the one worn in gold, how many of its things are at hand where some lack; a tap puts it on, a message
+  names what is nowhere. Opened by a tap on the hanger in the corner of the figure on the tab «Character», with «Remember what is
+  worn» last, and by the HUD's button of the bag held, `hold_by`, with the bag shut and without that row), `outfit_panel.gd` (the panel at the window's foot of the
+  outfit put on last: its things, faint those nowhere, forget by two taps, name and picture in `things/outfit_window.gd`, remember
+  what is worn in its place), `quick_needs.gd` («поесть», «попить», «поспать» by a tap
   on the need's tile of the state panel, the user's pick 2026-12-27; till then buttons beside it: clear parts over the
   tiles shown, `VitalsPanel.over_tiles`, `tile_rect`, the one pressed lit; a tap eats the food that spoils
   soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep

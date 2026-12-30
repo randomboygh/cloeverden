@@ -16,6 +16,9 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const SkillEffects := preload("res://src/client/ui/character/skill_effects.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
+const Measure := preload("res://src/client/common/measure.gd")
+const Outfits := preload("res://src/shared/game/player/outfits.gd")
+const OutfitList := preload("res://src/client/ui/bag/outfit_list.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## The most names told of what the next level opens.
@@ -54,6 +57,22 @@ static func state(game, s: Dictionary) -> Dictionary:
 		"side": UiStyle.text_balanced(s.left, 2).split("\n") if s.left != "" else [],
 		"groups": [], "words": s.does + ([Lang.f("[came_from_s]", [Lang.t(Items.title(s.from))])] if s.from != "" else []),
 		"next": [], "about": "", "page": _page_on(s, game.workshop.knowledge),
+	}
+
+
+## The hint of outfit `i` of the character of `game`: its warmth and how many of its things are nowhere; `found` says where
+## the others are (OutfitPanel shows them).
+static func outfit(game, i: int) -> Dictionary:
+	var inv = game.character.inventory
+	var o: Dictionary = game.character.outfits[i]
+	var found := Outfits.find(inv, OutfitList.stores(game), o)
+	var side := [Measure.warmer(OutfitList.warmth(inv, o, found))]
+	var lacks := found.values().count(null)
+	if lacks > 0:
+		side.append(Lang.f("[things_missing]", [lacks]))
+	return {
+		"picture": UiStyle.icon(o.pic), "name": Lang.f("[outfit_called]", [OutfitList.title(o)]), "side": side,
+		"groups": [], "words": [], "next": [], "about": "", "page": [], "found": found,
 	}
 
 
