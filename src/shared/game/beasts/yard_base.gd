@@ -280,6 +280,12 @@ func _starves(a, spec: Dictionary, days: float) -> bool:
 	return false
 
 
+## In how many days kept animal `a` dies of hunger, once its owner is warned of it (STARVING); -1 while it does not.
+static func dies_in(a) -> float:
+	var most := float(AiRules.SPECIES[a.kind].get("starves_days", 0.0))
+	return maxf(0.0, most - a.hungry) if most > 0.0 and a.food <= 0.0 and a.hungry >= most - STARVING else -1.0
+
+
 ## Whether players `a` and `b` (their numbers) are one, or of one team: their animals keep together.
 func _together(a: int, b: int) -> bool:
 	return a == b or (actions != null and actions.territory != null and actions.territory.teams != null \

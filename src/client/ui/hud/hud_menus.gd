@@ -104,11 +104,12 @@ func _on_trade() -> void:
 
 
 ## The asks waiting changed: the bag's button carries a dot while one ran out of time unanswered (its
-## tab «Команда» lists it), and that tab follows.
+## tab «Команда» lists it) or an animal of the player's dies of hunger soon («Дела дома» tells which), and those tabs follow.
 func _on_asks() -> void:
-	Kit.dot(_bag_button, asks.missed())
+	Kit.dot(_bag_button, asks.missed() or game.home_chores.alarming())
 	if bag != null:
 		bag.refresh_team()
+		bag.refresh_home()
 
 
 ## Opens the bag with the chest by the spawn beside it.
@@ -1334,7 +1335,7 @@ func settings_menu() -> Control:
 ## «Земля», on one's own land.
 func paint_news() -> void:
 	if menu_button != null:
-		NewsMarks.paint(_bag_button, "bag|figure" + ("|team" if game.link.welcomed() else "") \
+		NewsMarks.paint(_bag_button, "bag|figure|home" + ("|team" if game.link.welcomed() else "") \
 			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
 		NewsMarks.paint(menu_button, "settings" + ("|host/settings|running" if game.link.mine() != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")

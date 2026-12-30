@@ -197,6 +197,8 @@ var _duel := true
 var _carry := true
 ## The end of a rope the player tied, or their ride along a zip line, changed (Zips.changed): a ZIP is due.
 var _zip := true
+## How many of the player's animals die of hunger soon, as they were last told (Protocol.STARVING).
+var _starving := 0
 ## The player was thanked for what they built, or thanked (Thanks.changed): a THANKS is due.
 var _thanks := true
 ## The names of the land to tell ([kind, cell] each, PlaceNames.changed), all of them at first; what the player is at is due
@@ -521,6 +523,7 @@ func rejoin() -> void:
 	_skills = true
 	_skills_now = true
 	_all = true
+	_starving = 0
 	_clock_sent = -1.0
 	_snap_sent = -1.0
 	_people_sent = -1.0
@@ -699,6 +702,10 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _thanks:
 		_thanks = false
 		out.append(_event(Protocol.THANKS, session.thanks.view(who.id)))
+	var starving: int = session.yard.dying.get(who.id, 0)
+	if starving != _starving:
+		_starving = starving
+		out.append(_event(Protocol.STARVING, [starving]))
 	if _names_all or not _names.is_empty():
 		out.append(_event(Protocol.PLACE_NAMES, [session.place_names.all_told() if _names_all else _names.map(func(e: Array) -> Array:
 			return session.place_names.told(e[0], e[1])), _names_all]))

@@ -2079,6 +2079,21 @@ const ICONS := {
 	],
 	# The inventory's tab «Команда»: a shield as large as the tabs' other pictures (the
 	# backpack, the flag), white rim, amber field split by a white band (user 2026-12-08).
+	# The inventory's tab «Дела дома»: a house with a lit door.
+	"home": [
+		".....wm.....",
+		"....wwwm....",
+		"...wwwwwm...",
+		"..wwwwwwwm..",
+		".wwwwwwwwwm.",
+		"wwwwwwwwwwwm",
+		".wwwwwwwwwm.",
+		".ww..waawwm.",
+		".ww..waawwm.",
+		".wwwwwaowwm.",
+		".wwwwwaowwm.",
+		".mmmmmmmmmm.",
+	],
 	# The inventory's tab «Земля»: a flag as large as the tabs' other pictures (user 2026-12-08).
 	"land": [
 		"wm..........",

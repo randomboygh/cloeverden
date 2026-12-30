@@ -6,6 +6,7 @@ extends "res://tests/scene_case.gd"
 ## their own. Run:
 ## godot --headless --path . --script res://tests/save_test.gd [-- --part story|windows]
 
+const ChoreWay := preload("res://src/client/ui/map/chore_way.gd")
 const TextEdges := preload("res://tests/text_edges.gd")
 const Press := preload("res://src/client/common/press.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -1093,6 +1094,41 @@ func _sack_label(main: Node) -> void:
 	labels._look()
 
 
+## The page «Chores» of the bag (HomePage): the line of the eggs in a nest on one's own land; a tap on it closes the bag
+## and its mark leads there on the screen, whose card walks there or puts it away.
+func _home_page(main: Node) -> void:
+	var hud = main.hud
+	var s = main.host.session
+	var me: int = main.host.player.id
+	var feet: Vector3i = main.player.feet()
+	var cell := Vector3i(feet.x + 14, 0, feet.z)
+	cell.y = s.world.surface_y(cell.x, cell.z)
+	s.territory.add_claim(me, {"cell": cell}, "")
+	var nest: Dictionary = s.placed.put("animals:nest", cell, {"by": me})
+	nest.items.add("animals:egg", 3)
+	hud.toggle_bag()
+	hud.bag.show_tab("home")
+	var page = hud.bag.home_page
+	await _wait_ms(500)
+	var row: Button = null
+	for i in page._rows.size():
+		if main.home_chores.lines[i].id == "animals:egg":
+			row = page._rows[i]
+	_check(page.visible and row != null and row.is_visible_in_tree(), "the eggs of the nest have their line: %s" % [main.home_chores.lines])
+	if row != null:
+		page.ensure_control_visible(row)
+		await _frames(3)
+		_check(await _tap(row) and not hud.bag.visible, "a tap on it closes the bag")
+		await _wait_ms(500)
+		var way = hud.way_marks.ways.filter(func(k) -> bool: return k is ChoreWay)[0]
+		_check(way.marked() == [0] and way.key(0) == nest.cell, "and a mark leads to the nest")
+		way.put_off(0)
+	else:
+		hud.toggle_bag()
+	s.placed.take_away(nest)
+	s.territory.thing_gone(cell)
+
+
 ## The way back to one's own sack (backlog 2р item 5; SackWay, WayMarks, WayCard): while it lies off the screen its
 ## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
 ## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
@@ -1965,7 +2001,7 @@ func _ways_told(menu: Control) -> void:
 func _every_window(main: Node) -> void:
 	var hud = main.hud
 	hud.toggle_bag()
-	for tab: String in ["person", "bag", "craft", "team", "land"]:
+	for tab: String in ["person", "bag", "craft", "home", "team", "land"]:
 		hud.bag.show_tab(tab)
 		await _sweep("the bag's tab " + tab)
 	await _low_windows(main)
@@ -2947,7 +2983,7 @@ func _large_interface(main: Node) -> void:
 			var at := "size %d at %s" % [size, px]
 			_check(hud.is_visible_in_tree() and minf(hud.size.x, hud.size.y) < 320.0, "a large interface: %s UI px, %s" % [hud.size, at])
 			hud.toggle_bag()
-			for tab: String in ["person", "bag", "craft", "team", "land"]:
+			for tab: String in ["person", "bag", "craft", "home", "team", "land"]:
 				hud.bag.show_tab(tab)
 				hud.update_state(true)
 				await _frames(3)
@@ -11128,6 +11164,7 @@ func _run_clear_data() -> void:
 	_nearest_label(main)
 	_sack_label(main)
 	await _sack_way(main)
+	await _home_page(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_menu(main)
