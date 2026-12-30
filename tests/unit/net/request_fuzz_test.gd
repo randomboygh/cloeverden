@@ -21,6 +21,7 @@ extends "res://tests/unit/test_case.gd"
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Plans := preload("res://src/shared/game/plans/plans.gd")
+const Outfits := preload("res://src/shared/game/player/outfits.gd")
 const Gestures := preload("res://src/shared/game/people/gestures.gd")
 const Presence := preload("res://src/shared/game/player/presence.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -112,6 +113,9 @@ const MEANT := {
 	Protocol.MEND: ["", "crack"],
 	Protocol.WEAR: ["wear_on bag_slots", "slot"],
 	Protocol.TAKE_OFF: ["", "worn"],
+	Protocol.OUTFIT_WEAR: ["", "0..2"],
+	Protocol.OUTFIT_SAVE: ["", "0..3", "title", "outfit picture", "yes"],
+	Protocol.OUTFIT_FORGET: ["", "0..2"],
 	Protocol.LIE_IN: ["", "thing:bed"],
 	Protocol.SIT_ON: ["", "thing:seat"],
 	Protocol.REVIVE: ["", "point"],
@@ -605,6 +609,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return Vector2i(FAR.x, FAR.z) if rng.randf() < 0.6 else Vector2i(rng.randi_range(-8, 8), rng.randi_range(-8, 8))
 		"title":
 			return _one(["", "Not mine", "x".repeat(20)])
+		"outfit picture":
+			return _one(Outfits.PICTURES + ["x"])
 		"board":
 			return _one(["chess", "russian", "english", "go"])
 		"board move":
@@ -1077,7 +1083,20 @@ func _fill(who, most: int) -> void:
 	var left := Array(CARRIED.split(" "))
 	for i in most:
 		_give(who, _one(_items_with(left.pop_at(rng.randi() % left.size()))))
+	_remember(who)
 	who.give("materials:copper_bar", 5)
+
+
+## Two outfits of the clothes `who` carries, and of some they do not (Protocol.OUTFIT_WEAR).
+func _remember(who) -> void:
+	who.outfits = []
+	for i in 2:
+		var gear := {}
+		for id: String in who.inventory.stacks().map(func(s: Array) -> String: return s[0]) + [_one(_items_with("wear_on"))]:
+			var on := str(Items.get_item(id).get("wear_on", ""))
+			if Outfits.slots().has(on) and rng.randf() < 0.7:
+				gear[on] = [id, ""]
+		who.outfits.append({"name": "", "pic": "snow", "gear": gear})
 
 
 ## Gives `who` a few of `id`: a tool worn, a book or a note written, a bag with something in it (a bottle for the sea with

@@ -15,6 +15,9 @@ extends "res://src/shared/game/player/character_needs.gd"
 ## the grave and coming back (die, revive, find_respawns), and the save (to_dict, also the
 ## network state; from_dict).
 
+const Outfits := preload("res://src/shared/game/player/outfits.gd")
+
+
 ## Runs the body's state for `delta` seconds and sets the pace of the body.
 func update(delta: float) -> void:
 	if is_dead():
@@ -419,7 +422,7 @@ func to_dict() -> Dictionary:
 		"fell_at": [fell_at.x, fell_at.y, fell_at.z] if fell_at.is_finite() else null,
 		"burning": burning.duplicate(true), "riding": riding, "vessel": vessel, "seat": seat,
 		"looks": looks.duplicate(), "looks_life": looks_life.duplicate(),
-		"inks": inks.duplicate()}
+		"inks": inks.duplicate(), "outfits": outfits.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -435,6 +438,7 @@ func from_dict(d: Dictionary) -> void:
 			var id := Items.canon(str(k))
 			if Items.has(id) and (begun[k] is int or begun[k] is float):
 				inks[id] = clampi(int(begun[k]), 0, int(Items.get_item(id).get("ink_points", 1)) - 1)
+	outfits = Outfits.clean(d.get("outfits"))
 	born = float(d.get("born", -1.0))
 	burning = {}
 	var lit: Variant = d.get("burning")

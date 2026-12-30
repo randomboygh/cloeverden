@@ -71,9 +71,16 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   walk those by number. It takes only its shot and what stands for it (`fits`: an arrow, a fire arrow). `add` puts arrows into it
   first and the rest into the cells, `remove` takes them out of it first, `count`, `room_for`, `weight`, `stacks` and `take_all`
   go over both; taken out by hand they stay in the cells (`add_own`). Put on, it takes the arrows lying in the bag and those of the
-  quiver worn before (`_fill_quiver`, `_pour_over`); taken off, it keeps its own in itself, as a bag does. At death it stays on the
+  quiver worn before (`_fill_quiver`, `pour_over`); taken off, it keeps its own in itself, as a bag does. At death it stays on the
   character and the arrows go into the sack. Requests name it `"quiver"` (`BAG_PUT`), the save keeps it in `quiver`, and
   `gear_shown` adds `shots` to `gear` while there are arrows in it, so others see their feathers.
+- `src/shared/game/player/outfits.gd` — the outfits (`Outfits`, decision 437): up to `MOST` 6 sets of clothes the character
+  remembers (`Character.outfits`, saved and told with its state), each `{"name", "pic", "gear": {slot: [id, dye]}}`; a name of
+  "" is said by the picture, in the reader's language. An outfit is of every slot of the body, the quiver's too, but never of the
+  bag on the back (`LEFT_OUT`). `find` looks for its things: what is worn stays, then the bag, then the ordinary chests near,
+  one of the very dye before another, of alike ones the better made. `put_on` puts on what was found and takes off what the
+  outfit has nothing for; a slot whose thing is nowhere stays as it is, and the reply names the thing. It works on the whole at once: when
+  what comes off has no room in the bag, nothing changes. A quiver changed for another hands its arrows over (`Inventory.pour_over`).
 - `src/shared/game/player/vitals.gd` — health, satiety, water, vigour, stamina (0..`MAX`), the price of actions
   (`spend`, `can`). Vigour `energy` falls by `TIRE_PER_DAY` per game day of being awake; below `SLEEPY` — like
   hunger (stamina up to `HUNGRY_CAP`, rest slower), at zero the body goes slowly (`speed_factor`), does not

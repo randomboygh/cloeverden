@@ -4327,6 +4327,21 @@ const ICONS := {
 		"nn..........",
 	],
 	# The tabs of what a character's looks are made of (LooksBoard).
+	# A clothes hanger (the outfits).
+	"hanger": [
+		"............",
+		"....www.....",
+		"...w...m....",
+		".......m....",
+		"......m.....",
+		".....wm.....",
+		"....wwmm....",
+		"..www..mmm..",
+		".ww......mm.",
+		"ww........mm",
+		"wwwwwwmmmmmm",
+		"............",
+	],
 	"look_skin": [
 		"...wwwwmm...",
 		"..wwwwwmmm..",

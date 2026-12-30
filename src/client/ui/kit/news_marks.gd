@@ -99,6 +99,7 @@ const MARKS := {
 	"figure/hints": ["new", "2026-12-26"],
 	"person/follow": ["new", "2026-12-25"],
 	"figure/slots": ["new", "2026-12-25"],
+	"figure/outfits": ["new", "2026-12-30"],
 	"worlds/hand": ["new", "2026-12-25"],
 	"worlds/from_file": ["new", "2026-12-25"],
 	"running/access/owner": ["new", "2026-12-25"],

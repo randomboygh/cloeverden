@@ -133,6 +133,15 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if to != null:
 					var is_chest := _station(args[3]).is_empty() and not _packed_station(args[3])
 					return who.inventory.spread_to([to] if is_chest else [], args[0], _favourites(args[1]), args[2], true)
+		Protocol.OUTFIT_WEAR:
+			if _fit(args, [TYPE_INT]):
+				return _wear_outfit(args[0])
+		Protocol.OUTFIT_SAVE:
+			if _fit(args, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_BOOL]):
+				return Outfits.save(who, args[0], Protocol.clean_text(args[1], Outfits.NAME_LONG), args[2], args[3])
+		Protocol.OUTFIT_FORGET:
+			if _fit(args, [TYPE_INT]):
+				return Outfits.forget(who, args[0])
 		Protocol.SORT:
 			if (args.size() == 3 or args.size() == 4 and args[3] is Array) and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
@@ -158,6 +167,22 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 					_took_out(args[0])
 					return where.take_slot(args[1], 1 << 20)
 	return null
+
+
+## Puts outfit `i` of the player on out of their bag and the ordinary chests near; the ids of what is nowhere, false when
+## nothing changed.
+func _wear_outfit(i: int) -> Variant:
+	if i < 0 or i >= who.outfits.size():
+		return false
+	var chests := _chests_open()
+	var done := Outfits.put_on(who.inventory, chests.map(func(e: Dictionary) -> Variant: return e.items), who.outfits[i])
+	if done.is_empty():
+		who.nag("wear", "[no_free_slot_in_the]")
+		return false
+	for e: Dictionary in chests:
+		if done.from.any(func(bag) -> bool: return is_same(bag, e.items)):
+			_took(e)
+	return done.lacks
 
 
 ## `n` things went out of the bag named `where` (_took_out); returns `n`.
@@ -205,8 +230,13 @@ func _chests_beyond(where: Variant, from) -> Array:
 ## travellers, decision 236) within a store's reach that `who` may open (Territory "chests")
 ## hold, nearest first: where things go without the player naming the store.
 func _plain_chests() -> Array:
+	return _chests_open().map(func(e: Dictionary) -> Variant: return e.items)
+
+
+## Those chests themselves (Placed's entries).
+func _chests_open() -> Array:
 	return session.placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0),
-		WorldActions.STORE_REACH + WorldActions.REACH_SLACK, who, true).map(func(e: Dictionary) -> Variant: return e.items)
+		WorldActions.STORE_REACH + WorldActions.REACH_SLACK, who, true)
 
 
 ## The favourites of the player a request brings (`given`, whatever a client sent): only ids, as
