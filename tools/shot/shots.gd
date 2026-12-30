@@ -11,6 +11,9 @@ extends RefCounted
 const MARKERS_NAMED := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5], [44, 14, 0, "danger", "Медведь"], [-12, 22, 4, "treasure", "Клад"], [60, -50, 2, "mountain", "Вершина"], [-60, 30, 3, "forest"], [20, -60, 5, "star", "Красивый вид"], [-30, 50, 1, "question"]]
 
 const MARKERS_SIX := [[30, -20, 0, "home", "Дом"], [-40, 10, 1, "cave", "Грот у реки"], [12, 36, 2, "ore", "Медь"], [-24, -44, 3, "field"], [140, 30, 4, "boat", "Причал"], [-70, -60, 5]]
+## Deposits seen for the shots of the map (shot key `deposits`): [item, dx, dz, days ago].
+const DEPOSITS_SEEN := [["materials:copper_ore", -40, 30, 3], ["materials:copper_ore", 60, -70, 0], ["materials:tin_ore", 30, 44, 1],
+	["materials:iron_ore", -70, -50, 2], ["resources:clay", 24, -24, 0], ["resources:clay", -90, 80, 5], ["resources:salt", 90, 60, 7]]
 ## Places discovered for the shots of the maps (shot key `found_places`): [dx, dz, kind].
 const PLACES_FOUND := [[-50, -30, "grotto"], [70, 40, "sinkhole"], [-20, 70, "biomes:crystal_cave"], [100, -60, "biomes:oasis"],
 	[-90, 20, "biomes:mushroom_cave"], [40, -80, "biomes:volcanic"], [-110, -70, "biomes:island"], [130, 80, "biomes:lava_cave"], [10, 110, "biomes:flooded_cave"],
@@ -3784,6 +3787,13 @@ const SHOTS := {
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND},
 	"ui-map-place-tap": {"time": 0.45, "season": 1, "touch": true, "map": true, "map_zoom": 5,
 		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_tap": [80, 100]},
+	# The deposits seen (decision 404): marked with their names, the window of one, the search, one kind looked for.
+	"ui-map-deposits": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "map": true, "map_zoom": 4, "deposits": DEPOSITS_SEEN,
+		"markers": MARKERS_NAMED, "map_tap": [-40, 30]},
+	"ui-map-search": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "map": true, "map_zoom": 2, "deposits": DEPOSITS_SEEN,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_find": ""},
+	"ui-map-search-found": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "map": true, "map_zoom": 2, "deposits": DEPOSITS_SEEN,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "map_find": "=materials:copper_ore"},
 	# Walking to a marker (backlog 2к item 8): the window of «Дом» with «Идти сюда», then the walk under way (the panel
 	# under the state, the cells left).
 	"walk-popup": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "map": true, "map_zoom": 5,

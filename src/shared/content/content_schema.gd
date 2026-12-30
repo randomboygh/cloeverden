@@ -2390,6 +2390,8 @@ const SCHEMAS := {
 		"breaks_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
 		"dig": {"type": "enum", "values": ["shovel", "pickaxe"], "default": "pickaxe"},
 		"hardness": {"type": "int", "min": 0, "default": 1},
+		# A deposit (`breaks_to`) the map remembers once the player saw it, as it does ore and clay (Deposits).
+		"on_map": {"type": "bool", "default": false},
 		"bloom": {"type": "color", "default": null},
 		"perch": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.25},
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.

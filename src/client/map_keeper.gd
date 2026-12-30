@@ -1,9 +1,9 @@
 extends RefCounted
 ## The player's map kept on their device, whatever world they play: the land and the caves explored (Minimap,
 ## CaveMap), their markers and what they did to the places (Markers), the way they walked lately (Trail), what they saw
-## of others (Seen), which pieces of the map their teammates were passed (MapShare) and what was told on the screen
-## (MessageLog). All of it lies in the folder `map` of a world's folder (WorldStore): the regions, MARKS, PASSED, SEEN
-## and NOTICES.
+## of others (Seen), the deposits they have seen (Deposits), which pieces of the map their teammates were passed (MapShare) and what was told on the screen
+## (MessageLog). All of it lies in the folder `map` of a world's folder (WorldStore): the regions, MARKS, PASSED, SEEN,
+## DEPOSITS and NOTICES.
 ## In a world of this device that is the world's own folder, and the map goes with the world's save (SaveGame: open,
 ## put, landed). A server keeps no player's map. The game keeps it, in a folder of its own under `root` that goes by the
 ## name the server tells (the welcome's `map`, WorldStore.map_name: the same at every join, whatever the server's
@@ -21,10 +21,11 @@ const PlayerKey := preload("res://src/client/net/player_key.gd")
 const OwnPlayer := preload("res://src/shared/game/player/own_player.gd")
 
 ## The markers and the trail (_marks), what teammates were passed (MapShare.to_dict), what was seen of others (Seen.pack),
-## what was told on the screen (MessageLog.pack).
+## the deposits seen (Deposits.pack), what was told on the screen (MessageLog.pack).
 const MARKS := "map/marks.json"
 const PASSED := "map/passed.bin"
 const SEEN := "map/seen.bin"
+const DEPOSITS := "map/deposits.bin"
 const NOTICES := "map/notices.bin"
 const FORMAT := 1
 ## Seconds between two writes on a server, and from a change that should not wait to the next (_soon).
@@ -50,7 +51,7 @@ var _writer: SaveWriter = null
 var _clock := 0.0
 ## The markers changed since MARKS was written.
 var _marks_due := false
-## What PASSED, SEEN and NOTICES hold (their hashes, by name; 0 as read): they are written only when it is another.
+## What PASSED, SEEN, DEPOSITS and NOTICES hold (their hashes, by name; 0 as read): they are written only when it is another.
 var _was := {}
 
 
@@ -122,6 +123,10 @@ func _read(at: WorldStore, record: Dictionary) -> void:
 	if seen is Dictionary:
 		game.seen.take(seen)
 		_was[SEEN] = 0
+	var ores: Variant = at.read_var(DEPOSITS)
+	if ores is Dictionary:
+		game.deposits.take_kept(ores)
+		_was[DEPOSITS] = 0
 	var told: Variant = at.read_var(NOTICES)
 	if told is Dictionary:
 		var messages = game.hud.messages
@@ -171,6 +176,7 @@ func put(w: SaveWriter, whole: bool) -> void:
 				w.cave(key, data)
 		var share = game.hud.map_share
 		_bytes(w, PASSED, share.to_dict())
+		_bytes(w, DEPOSITS, game.deposits.pack())
 		var messages = game.hud.messages
 		_bytes(w, NOTICES, messages.pack())
 		if _alone:
