@@ -141,7 +141,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   whole frame's width shown so a scythe fits) and a short shadow to the north-west on the stand; turned through
   eight directions by a drag across it, a tap on a half or the arrows in the stage's bottom corners (no thing
   held reaches there); the slots of what is worn down the left — head, body, legs, feet, as high as on
-  the figure — and the bag on the back and the two hands down the right; at the bottom of the bag's slot a
+  the figure — and the bag on the back and the two hands down the right, the quiver in the upper corner of the figure's stage (its number: the arrows in it); at the bottom of the bag's slot a
   loading bar by weight in a bag's colours (`HotbarSlot.STRIP_BAG`; `fill_color` red when
   overloaded); under the figure (beside it in landscape, `PersonPanel.set_wide`) the skills in a
   separate subpanel, three columns (two beside): the name inside a scale of divisions by level (the skill
@@ -216,6 +216,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   player, and no honey while the bees would sting for it (`StoreHeads.ready_in`). The ways at the end of the bag's strip,
   a button a type, glide the list to its heading, which opens on the way if it was folded, with a green tick while something waits there. The station opened
   stands over the bag, apart from the types.
+  The quiver worn (`on_back`) has its strip right under the bag's own slots, before the headings: it counts arrows (60/90), and the
+  buttons «into storage» never work with it.
   A bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
   the one where a thing is chosen, otherwise with the nearest. A station that works by itself opens so too, but its strip and slots stand over the bag's, with the hours its fire burns on and the pictures of what becomes of what lies in it (`StationSlots`, [crafting/station-loads.md](../crafting/station-loads.md)). A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `ThingPress`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one

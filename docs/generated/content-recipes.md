@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 411 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 414 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 77 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -312,6 +312,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Gold circlet `tools:gold_circlet` | Gold circlet ×1 | Gold ingot ×1, Rock crystal ×1 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Gold goblet `tools:gold_goblet` | Gold goblet ×1 | Gold ingot ×2 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
+| Wicker quiver `tools:wicker_quiver` | Wicker quiver ×1 | Fiber ×8, Cord ×2 | hands | — | 8 s | Hunt 3 | 2 | 1. Primitive tools | — |
+| Hide quiver `tools:hide_quiver` | Hide quiver ×1 | Hide ×3, Cord ×2 | hands | bone needle (wear 2) | 10 s | Hunt 5 | 4 | 1. Primitive tools | — |
+| Leather quiver `tools:leather_quiver` | Leather quiver ×1 | Leather ×3, Cord ×2, Bronze ingot ×1 | Workbench | bone needle (wear 2) | 12 s | Hunt 7 | 10 | 4. Bronze | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Rain catcher `tools:rain_catcher` | Rain catcher ×1 | Branch ×4, Leather ×2, Cord ×2 | Workbench | — | 8 s | Craftsmanship 2 | 5 | 2. Wood, bone and leather | — |
 | Rope arrow `tools:rope_arrow` | Rope arrow ×2 | Arrow ×2, Flint ×1, Cord ×2 | Workbench | — | 5 s | Craftsmanship 4 | 4 | 1. Primitive tools | — |

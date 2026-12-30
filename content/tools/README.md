@@ -3,7 +3,8 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Bags for the back (a wicker satchel +8 cells, a leather bag +16, a canvas backpack +24: `wear_on: back`,
-`bag_slots`). Clothes of fiber made by hand (a woven hat, a straw hat whose shade takes `sun_guard` degrees of the sun's heat off, a grass cape, a fiber tunic, leg wraps, bast shoes: `wear_on`
+`bag_slots`) and quivers worn beside them (`quiver`: a wicker one for 30 arrows, one of hide for 60, a leather one for 90; `wear_on: quiver`,
+`quiver_slots`, `quiver_of`; Hunting 3, 5, 7). Clothes of fiber made by hand (a woven hat, a straw hat whose shade takes `sun_guard` degrees of the sun's heat off, a grass cape, a fiber tunic, leg wraps, bast shoes: `wear_on`
 head/body/legs/feet and `warmth`, how many degrees warmer one is in it) and warm clothes of hides and leather, sewn
 with a needle at the workbench (a fur hat, a fur coat, leather trousers, mukluks, a leather hat, a leather vest, a
 leather apron, sandals, moccasins, high boots); skates (`skates`: bone ones by hand at Crafting 2, iron ones at the anvil at Smithing 7) worn on the feet go `skate` times faster on the ice of frozen water and coast on, while on the ground one walks at `skate_land` of the pace; light clothes of cloth sewn the same way (`cloth_clothes`: a bandana, a hood,
@@ -61,6 +62,7 @@ content/tools/
   scarecrow/                    on 2×2, farming 2: the crows that peck the ripe beds keep off those within 8 cells (`scares_birds`)
   bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/
+  quiver/                       three quivers: arrows go into them by themselves and take no room in the bag (`quiver_slots`)
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
   bedding/                      a grass mat and a fur sleeping bag (`bedding`)
   tent/                         a hide tent and a canvas tent on 2×2 (`shelter`: a roof over the body in it, a bed on its hay, no respawn)
