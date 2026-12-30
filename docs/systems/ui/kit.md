@@ -428,7 +428,7 @@ How it is made; nothing else draws a dot:
   line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
   «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
-  tab, shows on a server alone), `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
+  tab, shows on a server alone), `home/<what>` for its tab «Chores at home», `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
   alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
   as the meta `news_id`, each picked one from `_pick`, each switch from `_check`), `host/server/<row's key>` for a row of
   its tab «Server», there only before the server runs, `running/<tab>` for what that window has only while the server

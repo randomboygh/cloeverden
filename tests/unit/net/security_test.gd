@@ -669,6 +669,7 @@ func _test_requests() -> void:
 	_test_requests_names()
 	_test_requests_carry()
 	_test_requests_zip()
+	_test_requests_home_chores()
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_cards()
@@ -1855,6 +1856,21 @@ func _test_requests_duel() -> void:
 	req.may_cheat = false
 	_check(req._rule(Protocol.DUEL_BOT, [0]) == false and req.session.duel_bots == null and req.SPARING.has(Protocol.DUEL_BOT)
 		and not req.WHILE_DEAD.has(Protocol.DUEL_BOT), "one who may not cheat calls no rival of the server's")
+
+
+## What waits at home (HomeChores): nothing is told with a question of another shape; asked over and over it is spared, as it
+## looks over a whole land; and the eggs on another's land and another's hungry animals are told to nobody but them.
+func _test_requests_home_chores() -> void:
+	_check(req._rule(Protocol.HOME_CHORES, [a.id]) == null and req._rule(Protocol.HOME_CHORES, [{}]) == null, "nobody asks after another's home")
+	_check(req.SPARING.has(Protocol.HOME_CHORES) and not req.WHILE_DEAD.has(Protocol.HOME_CHORES), "asked over and over it is spared")
+	var p := _by_a_border()
+	var s: Session = p[0]
+	var nest: Dictionary = s.placed.put("animals:nest", Vector3i(20, 2, 20), {"by": p[3]})
+	nest.items.add("animals:egg", 3)
+	_check(p[1]._rule(Protocol.HOME_CHORES, []) == [], "a stranger by the border is told nothing of the nest across it")
+	s.territory.claims[s.territory.claims.keys()[0]].by = p[2].id
+	var told: Variant = p[1]._rule(Protocol.HOME_CHORES, [])
+	_check(told is Array and told.size() == 1 and told[0].id == "animals:egg", "the land's own player is: %s" % [told])
 
 
 ## A thanks for another's thing (Thanks): said once, in the hand's reach, for no thing of one's own, nobody's or none; only

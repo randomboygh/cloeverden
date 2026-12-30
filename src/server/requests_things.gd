@@ -155,6 +155,9 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.THANKS_READ:
 			if _fit(args, [TYPE_INT]):
 				return session.thanks.read(who.id, args[0])
+		Protocol.HOME_CHORES:
+			if args.is_empty():
+				return HomeChores.list(session, who)
 		Protocol.NAME_PLACE:
 			if _fit(args, [TYPE_STRING, TYPE_VECTOR2I, TYPE_STRING]):
 				return session.place_names.name_it(who, args[0], args[1], args[2], session.clock.now())

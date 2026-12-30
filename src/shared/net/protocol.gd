@@ -77,7 +77,8 @@ extends RefCounted
 ## 57: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
 ## 58: outfits remembered and put on whole (OUTFIT_WEAR, OUTFIT_SAVE, OUTFIT_FORGET; `outfits` in the state of YOU).
 ## 59: a dog is told to drive the herd home ("drive" of TEND).
-const VERSION := 59
+## 60: what waits at home (HOME_CHORES, STARVING).
+const VERSION := 60
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -274,6 +275,8 @@ const MUSIC_BOX_JOIN := "music_box_join"
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).
 const THANKS_READ := "thanks_read"
+## What waits for the player at home: [] (HomeChores.list; [] when they have none).
+const HOME_CHORES := "home_chores"
 ## Names the mountain, lake or island the player is at (PlaceNames.name_it): [kind, its middle (Vector2i), name].
 const NAME_PLACE := "name_place"
 ## Takes a name of the land off, the server's host's right (Requests.may_host): [kind, its middle] (PlaceNames.take_off).
@@ -860,6 +863,8 @@ const ZIP := "zip"
 ## The thanks for what the player built (Thanks.view): [those not shown yet [[number, item, on a bridge, who thanked, their
 ## name]…], what the player thanked for [[whose, cell]…], how many they had in all]; on joining and when it changes.
 const THANKS := "thanks"
+## How many of the player's animals die of hunger soon: [how many] (Yard.dying); when it changes.
+const STARVING := "starving"
 ## The names given to the land, all on joining, then those that change: [[PlaceNames.told]…, whether these are all].
 const PLACE_NAMES := "place_names"
 ## The forms the player is at, when it changes: [[PlaceNames.here_of]…, whether they may take names off].

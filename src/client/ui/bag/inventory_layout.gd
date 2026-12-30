@@ -3,6 +3,7 @@ extends "res://src/client/ui/bag/inventory_details.gd"
 ## columns, the room of the list and of the panel.
 
 const LandPage := preload("res://src/client/ui/people/land_page.gd")
+const HomePage := preload("res://src/client/ui/people/home_page.gd")
 const TeamPage := preload("res://src/client/ui/people/team_page.gd")
 ## Room kept between the window and the edges of the screen, in UI pixels.
 const EDGE := 4
@@ -24,7 +25,7 @@ const SLOT_SMALL := 36
 ## The head's tabs: key, name and picture (UiStyle.ICONS, shown when more than three tabs
 ## show, _label_tabs).
 const TAB_NAMES := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
-	["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
+	["home", "[home_chores]", "home"], ["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
 ## Where the window of a wide screen would lie over the character's state (VitalsPanel) in the top left corner, it
 ## stands this far under it (the user's pick, 2026-12-29); how far right the state reaches with its four needs and
 ## what acts on the body, in the screen's UI pixels. Its width of the moment would move the window as effects come and go.
@@ -36,6 +37,7 @@ const OWN := "bag"
 var _craft_tab: Button
 var land_page: LandPage
 var team_page: TeamPage
+var home_page: HomePage
 var _tab := "bag"
 ## The row of the kinds and the slots.
 var _bag_row: HBoxContainer
@@ -124,6 +126,10 @@ func _build_pages(tabs: VBoxContainer) -> void:
 	team_page.on_layout = _place
 	team_page.visible = false
 	tabs.add_child(team_page)
+	home_page = HomePage.new(game)
+	home_page.on_layout = _place
+	home_page.visible = false
+	tabs.add_child(home_page)
 
 
 ## The bag tab: the kinds on the left, the slots of the bag and of the chests in reach.
@@ -324,6 +330,8 @@ func shape(screen: Vector2) -> void:
 	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	land_page.set_side(side)
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	home_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	home_page.set_side(side)
 	_body.vertical = not side
 	_details_width = side_w if side else _width(slot)
 	_facts.most = _details_width - 2 * UiStyle.WELL_PAD
@@ -362,7 +370,7 @@ func _label_tabs() -> void:
 		TabRow.dark_icon(b, on)
 
 
-## The tabs' text closer to their frames while the head (all five tabs, a station's
+## The tabs' text closer to their frames while the head (all six tabs, a station's
 ## buttons) would be wider than the column: the window keeps its width on every tab.
 func _fit_head() -> void:
 	var shown: Array = _tabs_row.get_children().filter(func(b: Button) -> bool: return b.visible)
@@ -466,7 +474,8 @@ func layout(screen: Vector2) -> void:
 	scroll.custom_minimum_size = Vector2(all.x + GAP + UiStyle.SCROLL_BAR, minf(all.y, most))
 	# As many kinds on the left as fit beside ROWS rows of slots (they scroll past that).
 	_kinds.fit_height(most)
-	var page: ScrollContainer = land_page if land_page.visible else (team_page if team_page.visible else null)
+	var pages := [land_page, team_page, home_page].filter(func(p: Control) -> bool: return p.visible)
+	var page: ScrollContainer = pages[0] if not pages.is_empty() else null
 	if page != null:
 		page.custom_minimum_size.y = page.full_height()
 	if _person_scroll.visible:

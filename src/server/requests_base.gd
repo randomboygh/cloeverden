@@ -37,6 +37,7 @@ const Whetstone := preload("res://src/shared/game/craft/whetstone.gd")
 const PotCook := preload("res://src/shared/game/placed/pot_cook.gd")
 const Dishes := preload("res://src/shared/content/dishes.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
+const HomeChores := preload("res://src/shared/game/people/home_chores.gd")
 const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
@@ -101,7 +102,7 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY,
 	Protocol.CARD_BEGIN, Protocol.CARD_JOIN, Protocol.CARD_ACT, Protocol.CARD_HAND, Protocol.CARD_BOT,
 	Protocol.MUSIC_BOX_WIND, Protocol.MUSIC_BOX_PUT, Protocol.MUSIC_BOX_JOIN,
-	Protocol.OUTFIT_WEAR, Protocol.OUTFIT_SAVE]
+	Protocol.OUTFIT_WEAR, Protocol.OUTFIT_SAVE, Protocol.HOME_CHORES]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding), to one with a shield up (Guards) and to one on a zip line (Zips).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST, Protocol.SKY_LANTERN]
