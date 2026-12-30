@@ -141,6 +141,11 @@ func set_air_jumps(on: bool) -> void:
 	apply()
 
 
+func set_card_bots(on: bool) -> void:
+	card_bots = on
+	apply()
+
+
 func set_noclip(on: bool) -> void:
 	noclip = on
 	apply()

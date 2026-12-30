@@ -294,11 +294,13 @@ func _test_renumber() -> void:
 	var meta := {"territory": {"claims": [{"id": 1, "center": [0, 0, 0], "by": 0, "name": ""}, {"id": 2, "center": [9, 0, 9], "by": 2, "name": "Bob"},
 			{"id": 3, "center": [20, 0, 9]}],
 			"played": {"0": 4.5, "2": 1.0, "5": 2.0}, "skilled": {"0": 9, "5": 3}, "rights": {"0": [255, 1], "5": [255, 3]}, "colors": {"0": 4}},
+		"chips_owed": {"0": 30, "2": 7, "5": 12},
 		"placed": [{"item": "tools:chest", "by": 0.0, "items": {"slots": [null, ["tools:note", 1, 0, null, 0, Notes.make("tools:note", 0, "", "in it")]]}},
 			{"item": "tools:chest", "by": 2}, {"item": "tools:campfire"},
 			{"item": "tools:bookcase", "by": 0, "books": ["plants:dye_red", Books.make("tools:book", "", 0, "", "Mine", "words", "")]},
 			{"item": "tools:kiln", "by": 2, "items": _kiln([0.0, 2.0])},
-			{"item": "tools:game_table", "by": 2, "parties": [{"game": "chess", "who": [0.0, 2.0]}]}],
+			{"item": "tools:game_table", "by": 2, "parties": [{"game": "chess", "who": [0.0, 2.0]}]},
+			{"item": "tools:card_table", "by": 2, "parties": [{"game": "durak", "who": [2.0, 0.0], "fool": 0.0}, {"game": "durak", "who": [2.0, 3.0], "fool": 2}]}],
 		"tame": [{"kind": "wolf", "owner": 0}, {"kind": "wolf", "owner": 2}, {"kind": "wolf"}],
 		"vessels": [raft, {"id": 2, "item": "tools:raft", "by": -1}],
 		"sea_post": [{"at": 1.0, "by": 0, "item": "tools:note", "text": Notes.make("tools:note", 0, "", "far")}, {"at": 2.0, "by": 2}],
@@ -315,6 +317,8 @@ func _test_renumber() -> void:
 	_check(Notes.read(note[5]).by == 5 and Notes.read(note[5]).body == "in it" and Books.read(meta.placed[3].books[1]).by == 5
 		and meta.placed[3].books[0] == "plants:dye_red", "what they wrote, in a chest and a bookcase")
 	_check(Array(meta.placed[5].parties[0].who).map(func(n: Variant) -> int: return int(n)) == [5, 2], "the seats at a board: %s" % [meta.placed[5]])
+	_check(int(meta.chips_owed["5"]) == 42 and int(meta.chips_owed["2"]) == 7 and not meta.chips_owed.has("0"), "the branches due from a table of cards: %s" % [meta.chips_owed])
+	_check(int(meta.placed[6].parties[0].who[1]) == 5 and int(meta.placed[6].parties[0].fool) == 5 and int(meta.placed[6].parties[1].fool) == 2, "and at the cards, the fool of the last party too: %s" % [meta.placed[6]])
 	var kiln := Inventory.new(4)
 	kiln.from_dict(meta.placed[4].items)
 	_check(kiln.works.values().map(func(w: Dictionary) -> int: return w.get("by", -1)) == [5, 2, -1] and kiln.finished == [[5, "materials:brick", 3], [2, "materials:brick", 1]],
