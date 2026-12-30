@@ -14,7 +14,9 @@ every tame animal ([bonds.md](bonds.md)), pups at home those of the yard ([yard.
   its owner's. Which of the three looks it has (pick: laika, hanging ears, shepherd) falls by chance, the coat stays the pup's. It
   grows up in `grows_days` well kept days.
 - **Goes along** (`_heel`). It trots by its owner, sits down when they stand (`SITS_AFTER`), runs after them, and comes to them by itself when it
-  was left far behind (`LEFT_BEHIND`) and nobody sees it. It flees from nobody.
+and nobody sees it. It flees from nobody.
+  Stopped by a fence or a wall it goes round by an open gate or door (`_round_to`, `DogWay`, looked for a few cells a tick from the
+  dog outwards); with none it looks again every `LOOKS_AGAIN` seconds.
 - **Fights for them** (pick; `_dog_fights`). It goes for a beast that is at its owner or their other dogs, or that comes for a tame one,
   within `guards` of its owner. No heavier than it `dares`, the beast is bitten and turns on the dog; round a heavier one the dog runs
   barking, and the beast minds it instead of its owner. One that runs away is seen off only as far as `guards`. A hungry dog does not fight.

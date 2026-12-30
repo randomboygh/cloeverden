@@ -13,6 +13,8 @@ extends "res://src/shared/game/beasts/wildlife_company.gd"
 ## The pup is one of a wild family's young whose species is `raised` into another: taken up at its home or by its mother (rob),
 ## and then the whole family goes for who took it.
 
+const DogWay := preload("res://src/shared/game/beasts/dog_way.gd")
+
 ## How far (world units) from its owner a dog is still by them, from how far it runs after them, and past how far, nobody
 ## seeing it, it comes to them by a way of its own.
 const BESIDE_OWNER := 1.8
@@ -22,6 +24,8 @@ const LEFT_BEHIND := 24.0
 const COMES_AT := Vector2(12.0, 16.0)
 ## The share of its speed it trots at.
 const TROT := 0.5
+## Seconds before one that found no way to its owner looks for one again.
+const LOOKS_AGAIN := 4.0
 ## Seconds its owner stands before it sits down by them.
 const SITS_AFTER := 4.0
 ## Seconds of its fury, how much farther than it `guards` it goes after a beast it is at.
@@ -60,6 +64,21 @@ signal nipped(a: Animal, other: Animal)
 
 ## The last kill of each person by their number: [chunk key, the drop (WorldData.drops), seconds a dog sits by it yet] (felled).
 var _kills := {}
+
+
+## The dogs and cats whose way is looked for, one after another.
+var _seeking: Array[Animal] = []
+
+
+func step_fares() -> void:
+	super()
+	while not _seeking.is_empty():
+		var a := _seeking[0]
+		if a.gone or a.way == null or a.way.state != WayIn.LOOKING:
+			_seeking.pop_front()
+			continue
+		a.way.look(FARE_LOOKS)
+		return
 
 
 ## Person number `owner` killed the beast whose body is drop `d` of chunk `key`: a dog of theirs near brings it.
@@ -110,17 +129,51 @@ func _heel(a: Animal, spec: Dictionary, owner) -> void:
 	var at: Vector3 = owner.position
 	var d := _flat(a.pos, at)
 	if d > LEFT_BEHIND and _comes_round(a, spec, at):
+		a.way = null
 		return
-	if d <= BESIDE_OWNER:
+	if d <= BESIDE_OWNER and (a.way == null or walks_to(a, at) > 0.0):
+		a.way = null
 		if a.state != "sit":
 			if a.state != "wander":
 				a.sat_for = 0.0
 			a.state = "sit" if a.sat_for > SITS_AFTER else "wander"
 		a.target = a.pos
 		return
+	if _round_to(a, at, d > RUNS_AFTER):
+		return
 	# Several of one owner's come each to its own side of them, not in one heap.
 	var off := Vector2(a.pos.x - at.x, a.pos.z - at.z).normalized().rotated((a.id % 3 - 1) * SIDE_TURN) * BESIDE_OWNER * 0.6
 	_trot_to(a, at + Vector3(off.x, 0.0, off.y), d > RUNS_AFTER)
+
+
+## Dog `a`, stopped by a fence or a wall on its way to its owner at `at`, goes round by the open gate or door, looked for a few
+## cells a tick (DogWay); false while nothing stops it or there is no way.
+func _round_to(a: Animal, at: Vector3, runs: bool) -> bool:
+	if a.way == null:
+		if not (a.state in ["heel", "gallop"] and a.target == a.pos) or a.lost_till > _now() or walks_to(a, at) > 0.0:
+			return false
+		a.way = DogWay.new(self, a, at)
+		_seeking.append(a)
+	a.think = WAY_THINK
+	if a.way.state == WayIn.LOOKING:
+		if not a in _seeking:
+			_seeking.append(a)
+		a.state = "heel"
+		a.target = a.pos
+		return true
+	if a.way.state != WayIn.OPEN:
+		a.way = null
+		a.lost_till = _now() + (clock.days(LOOKS_AGAIN) if clock != null else 0.0)
+		return false
+	if a.way.inside() or walks_to(a, at) > 0.0:
+		# The end of it, or its owner in plain sight: straight on, or another way from here.
+		a.way = null
+		return false
+	a.state = "gallop" if runs else "heel"
+	a.pace = TROT
+	var to: Vector3 = a.way.next(a.pos, a.way.leads)
+	a.target = Vector3(to.x, a.pos.y, to.z)
+	return true
 
 
 ## Dog `a` walks to `at`, or `runs`; stopped by a step or a trunk it goes round by the same side each time.

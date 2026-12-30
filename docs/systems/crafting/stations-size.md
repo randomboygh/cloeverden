@@ -55,7 +55,11 @@ door in a wall (`Placed.is_wall_door`: not a hatch, a wicket or a gate) also ope
 into it (`Placed.walk_open` from `Session.step_players`, user 2026-11-27): the client's step stops short at it
 (`Body.bumped`, sent in `INPUT`, once while the body is held there; `Player.take_input` keeps it past the
 server's own step of the body told, 2026-12-07), the server opens a shut door there no farther than `WALK_OPEN_REACH` from the
-feet, where the land gives «Open doors»; it stays open, a tap shuts it, and it stays shut until walked into again. A
+feet, where the land gives «Open doors»; a tap shuts it, and it stays shut until walked into again. **Behind the one who
+went through** (`src/shared/game/placed/gates.gd`, `Gates.step` from `Session.step_players`, decision 404) a door, a wicket and a
+gate, not a hatch, shut by themselves: once a person with the right «Open doors» has crossed its line and is `AWAY` cells
+off (`AWAY_DOOR` from a door in a wall). It waits for another person by it, for a beast in the opening, and up to `WAITS`
+seconds for the animals that follow its person. One opened and not gone through stays open: a tap from outside leaves it open. A
 door two cells wide (2×2, 2×3) is double-leaf: the west leaf opens to the west edge, the east one on a hinge
 in the north-east corner to the east. A window is an item with `window`: a frame with glass, solid, a tap
 takes it (`Placed.is_part`), the light of the sun, moon and fires passes through it (`Placed.lets_light`; not with its shutters shut), and
