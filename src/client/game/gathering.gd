@@ -342,6 +342,8 @@ func act_of(target: Dictionary) -> Array:
 				return [title, "[hang_shutters_n2]", true]
 		if Placed.Vines.is_trellis(e):
 			return _vine_act(e, title)
+		if Placed.Hedges.is_hedge(e):
+			return _hedge_act(e, title)
 		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
@@ -515,6 +517,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and (Placed.is_sign(target.prop) or Placed.is_canvas(target.prop) or Placed.is_carved(target.prop)):
 		game.hud.open_sign(target.prop)
 		return true
+	if target.has("prop") and Placed.Hedges.is_hedge(target.prop):
+		return _tap_hedge(target.prop)
 	if target.has("prop") and Placed.is_note(target.prop):
 		game.hud.open_own_note(target.prop.key)
 		return true
@@ -622,6 +626,30 @@ func gather(target: Dictionary) -> bool:
 		return aboard.done and aboard.value is bool and aboard.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## What a tap on hedge `e` called `title` does now (act_of): with shears in the hand trims it or picks its form, else says how it is.
+func _hedge_act(e: Dictionary, title: String) -> Array:
+	var today: int = game.clock.day if game.clock != null else -1
+	if Placed.Hedges.trims(Items.get_item(str(game.character.held()))):
+		return [title, "[trim_the_hedge_n2]", true]
+	if Placed.Hedges.age(e, today) < 1.0:
+		return [title, "[the_hedge_grows_n2]", false]
+	return [title, "" if Placed.Hedges.shag(e, today) == Placed.Hedges.TRIMMED else "[the_hedge_needs_shears_n2]", false]
+
+
+## A tap on hedge `e` with shears in the hand: one that has grown over the form somebody chose is trimmed to it at once, with all that is
+## joined to it, any other opens the window of the forms (HedgeWindow).
+func _tap_hedge(e: Dictionary) -> bool:
+	var hedges := Placed.Hedges
+	if not hedges.trims(Items.get_item(str(game.character.held()))):
+		return false
+	var is_cut: Dictionary = hedges.read(e)
+	if not is_cut.chosen or hedges.shag(e, game.clock.day) == hedges.TRIMMED or hedges.age(e, game.clock.day) < 1.0:
+		game.hud.open_sign(e)
+		return true
+	var cut = game.net.request(Protocol.HEDGE_TRIM, [e.key, "", is_cut.high, true])
+	return cut.done and cut.value is bool and cut.value
 
 
 ## What a tap on trellis `e` called `title` does now (act_of): plants the cutting in the hand, picks the ripe grapes, else says how the vine is.

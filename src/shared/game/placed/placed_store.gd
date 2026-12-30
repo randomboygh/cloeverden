@@ -375,10 +375,31 @@ func _rejoin_around(cell: Vector3i) -> void:
 		joined.emit(n)
 
 
+## The fence, the wicket or the gate that fills `cell`, {} for none.
+func fence_at(cell: Vector3i) -> Dictionary:
+	return _fences.get(cell, {})
+
+
+## The day the hedges were last made as solid as they have grown (grow_hedges).
+var _hedge_day := -1
+
+
+## A day has gone by (WorldCells.build_day): the hedges that are growing stand higher (Hedges.high).
+func grow_hedges() -> void:
+	if world == null or world.build_day == _hedge_day:
+		return
+	for e: Dictionary in _fences.values():
+		if Hedges.is_hedge(e):
+			world.blockers[e.cell] = boxes_of(e)[0]
+	_hedge_day = world.build_day
+
+
 ## The boxes of thing `e` in each cell of its square (see footprints), by its turn, a
 ## door's by whether it is open.
 func boxes_of(e: Dictionary) -> Array:
 	var kind: String = Items.get_item(e.item).prop
+	if e.has("join") and Hedges.is_hedge(e):
+		return [Hedges.boxes(e, e.join, world.build_day)]
 	if e.has("join"):
 		return [fence_boxes(e.join)]
 	if e.get("open", false) and opened_boxes.has(kind):
@@ -562,7 +583,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if range(e.get("top", []).size()).any(func(slot: int) -> bool: return is_music_box(e, slot)):
 		e.tunes = _tune_list(more.get("tunes", []), e)
 	if rec.get("sign_lines", 0) > 0 or Carvings.is_carved(item) or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
-			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or not Specimens.sizes(item).is_empty():
+			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or Hedges.bush_of(item) != "" or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":

@@ -215,6 +215,11 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= Placed.Carvings.MOST_TEXT:
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.carve(who, e, args[1], workshop.knowledge.creature_ids())
+		Protocol.HEDGE_TRIM:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING, TYPE_INT, TYPE_BOOL]) and (args[1] == "" or args[1] in Placed.Hedges.FORMS) \
+					and args[2] >= 0 and args[2] < Placed.Hedges.HEIGHTS.size():
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.Hedges.trim(placed, who, e, args[1], args[2], args[3], session.clock)
 		Protocol.BOOK_WRITE:
 			if _fit(args, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY, TYPE_STRING]) and args[1].length() <= BOOK_TITLE_MAX \
 					and args[2].length() <= BOOK_BODY_MAX and args[3].length() <= PAINT_MAX and _slot(who.inventory, args[0]) \

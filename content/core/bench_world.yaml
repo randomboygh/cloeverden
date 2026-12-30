@@ -120,8 +120,6 @@ novelties:
     - tools:tusk_arch
     - tools:ice_lantern
     - tools:canopy_bed
-    - tools:tall_clock
-    - tools:pallasite_lamp
     - [tools:note_board, {notes: 12}]
     - animals:bear_den
     - animals:wolf_den
@@ -138,6 +136,8 @@ novelties:
     - [tools:large_aquarium, {top: [animals:parrotfish, animals:spawning_sockeye, animals:pike]}]
     - [plants:grape_trellis, {text: "plants:grape|0|-1"}]
     - [plants:grape_arbour, {text: "plants:pink_grape|0|-1"}]
+    - [plants:shrub_hedge, {text: "balls|2|-1", set_day: -1}]
+    - [plants:rosehip_hedge, {text: "wave|1|-1", set_day: -1}]
 # The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
 # wood behind the west one, the water behind the east one, the campfire and the lantern (`fires`) between them. `things`
 # names the block whose things they are: its last ones, as many as the rows hold, so nothing is to be added here.

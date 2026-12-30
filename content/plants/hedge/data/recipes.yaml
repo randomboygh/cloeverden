@@ -1,0 +1,26 @@
+# Recipes of the "Living hedge" bundle: two bushes dug up with a shovel are parted into four pieces of hedge with compost to root
+# in, by hand. Farming 7 opens them (docs/systems/character/skills.md). Fields are in docs/DATA_MODEL.md.
+- id: shrub_hedge
+  title: "[plants.recipes.shrub_hedge]"
+  makes: shrub_hedge
+  count: 4
+  skill: farm
+  level: 7
+  needs: {shrub_bush: 2, compost: 1}
+  time: 6
+- id: juniper_hedge
+  title: "[plants.recipes.juniper_hedge]"
+  makes: juniper_hedge
+  count: 4
+  skill: farm
+  level: 7
+  needs: {juniper_bush: 2, compost: 1}
+  time: 6
+- id: rosehip_hedge
+  title: "[plants.recipes.rosehip_hedge]"
+  makes: rosehip_hedge
+  count: 4
+  skill: farm
+  level: 7
+  needs: {rosehip_bush: 2, compost: 1}
+  time: 6

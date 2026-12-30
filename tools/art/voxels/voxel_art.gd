@@ -32,6 +32,7 @@ const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const GrapeArt := preload("res://tools/art/voxels/voxel_grape_art.gd")
+const HedgeArt := preload("res://tools/art/voxels/voxel_hedge_art.gd")
 const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
@@ -106,6 +107,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return PoleArt.prop()
 	if kind.begins_with("game_") or kind == "card_table":
 		return BoardArt.prop(kind)
+	if kind.ends_with("_hedge"):
+		return HedgeArt.piece(kind)
 	if kind.begins_with("grape_"):
 		return GrapeArt.prop(model if model != "" else kind)
 	if kind.begins_with("wicker_"):
@@ -307,6 +310,8 @@ static func drop(model: String) -> VoxelModel:
 	var pole = PoleArt.drop(model)
 	if pole != null:
 		return pole
+	if model.ends_with("_hedge"):
+		return HedgeArt.piece(model)
 	var grapes = GrapeArt.drop(model)
 	if grapes != null:
 		return grapes

@@ -606,6 +606,16 @@ const SCHEMAS := {
 		"vine_ripens": {"type": "float", "min": 0.0, "max": 1000.0, "default": 5.0},
 		"vine_gives": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 99, "default": [4, 6]},
 		"vine_cutting": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A living hedge (Hedges), a `fence` planted in soil: the bush it is of (its colours and its year), the bush whose leaves it
+		# is drawn with ("" its own); in how many days of the game it grows up, how many it stands trimmed (twice as many and it is
+		# overgrown), what trimming an overgrown one gives now and then.
+		"hedge": {"type": "ref:bushes", "default": "", "rel": "becomes"},
+		"hedge_leaf": {"type": "ref:bushes", "default": "", "rel": "becomes"},
+		"hedge_grows": {"type": "float", "min": 0.0, "max": 1000.0, "default": 3.0},
+		"hedge_shags": {"type": "float", "min": 0.5, "max": 1000.0, "default": 3.0},
+		# The colour its flowers have in summer (null: none to see).
+		"hedge_flower": {"type": "color", "default": null},
+		"hedge_gives": {"type": "ref:items", "default": "", "rel": "drops", "via": "gather"},
 		# An ivy (Ivy), hung at the foot of a wall (`wall`): it climbs it in full in this many days of the game, 0 for what
 		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
 		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},

@@ -37,7 +37,7 @@ const LINKS := {
 	"items.wilts_to": "rots", "items.frosted": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.statue_longer": "empties", "items.lies_as": "empties", "items.sticks_as": "empties",
 	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.sky_lands_as": "gives", "items.buries_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.web_gives": "gives",
-	"items.vine": "vines", "items.vine_cutting": "use",
+	"items.vine": "vines", "items.vine_cutting": "use", "items.hedge": "use", "items.hedge_leaf": "use", "items.hedge_gives": "gives",
 	"items.music_box": "use",
 	"items.writes_to": "writes", "items.note_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",

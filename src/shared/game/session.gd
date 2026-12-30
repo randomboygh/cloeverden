@@ -836,6 +836,7 @@ func step_clock(delta: float) -> void:
 	clock.step(delta)
 	RainFront.step(clock, delta, players)
 	world.build_day = clock.day
+	placed.grow_hedges()
 
 
 ## A rare phenomenon began or ended (Calendar): the plants it brings grow, or are gone (Grass._bloom).
