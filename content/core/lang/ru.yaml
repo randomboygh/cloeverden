@@ -2489,6 +2489,14 @@
 "[field.items.rope.about]": "Верёвка с крюком: сколько клеток она висит с края обрыва (0: не верёвка)"
 "[field.items.rope_reach]": "Дальность броска верёвки"
 "[field.items.rope_reach.about]": "Как далеко в сторону от бросающего может повиснуть верёвка, в клетках"
+"[field.items.rope_down]": "Только сверху"
+"[field.items.rope_down.about]": "Эту верёвку вешают с края, на котором стоят, вверх её не забросить"
+"[field.items.zip]": "Длина каната"
+"[field.items.zip.about]": "Канат для переправы: сколько клеток между двумя столбами он перекрывает (0: не канат)"
+"[field.items.zip_high]": "Высота столба переправы"
+"[field.items.zip_high.about]": "Столб, который держит конец переправы: как высоко над землёй привязан канат, в вокселях, 8 в клетке (0: не столб)"
+"[field.items.sticks_as]": "Торчит в земле как"
+"[field.items.sticks_as.about]": "Стрела, которая несёт канат переправы: чем она становится там, где упала и держит"
 "[field.items.kite_trim]": "Отделка змея"
 "[field.items.kite_trim.about]": "Цвет двух полотнищ змея, которые не красятся"
 "[field.items.bird_call]": "Манок"
@@ -6650,6 +6658,45 @@
 # src/shared/game/placed/ropes.gd
 "[rope_no_edge]": "Крюку там не за что зацепиться"
 "[rope_too_high]": "Слишком высоко: верёвка короче"
+"[rope_only_down]": "Эту верёвку вешают сверху: встаньте у края"
+
+# src/shared/game/people/zips.gd
+"[rope_tied]": "Канат привязан. Теперь идите ко второму столбу"
+"[rope_untied]": "Канат отвязан"
+"[post_wants_a_rope]": "Чтобы привязать канат, возьмите его в руку"
+"[post_has_a_rope]": "На этом столбе уже есть канат"
+"[rope_too_short]": "Канат слишком короткий"
+"[rope_way_blocked]": "Канату что-то мешает"
+"[rope_strung]": "Переправа готова. Нажмите на столб, чтобы поехать"
+"[rope_arrow_missed]": "Стрела не удержалась: она лежит там вместе с канатом"
+"[rope_arrow_holds]": "Стрела держит канат. Нажмите на столб, чтобы поехать"
+"[somebody_on_the_rope]": "На канате кто-то едет"
+"[rope_too_steep]": "Слишком круто: по этому канату только вниз"
+"[rope_came_off]": "Канат соскочил со столба: вы ушли слишком далеко"
+
+# src/shared/game/placed/placed_build.gd
+"[take_the_rope_off_first]": "Сначала снимите канат"
+
+# src/shared/game/hands/actions_fight.gd
+"[tie_the_rope_first]": "Сначала привяжите канат к столбу"
+
+# src/server/requests.gd
+"[hands_hold_the_rope]": "Руки держатся за канат"
+
+# src/client/game/gathering.gd
+"[ride_the_rope_n2]": "поехать по канату"
+"[tie_the_rope_n2]": "привязать канат"
+"[string_the_rope_n2]": "натянуть канат"
+"[untie_the_rope_n2]": "отвязать канат"
+
+# src/client/input/controls.gd
+"[post_wants_a_rope_tap]": "Нажмите на столб переправы, чтобы привязать канат"
+
+# src/client/input/controls_tip.gd
+"[let_go_of_the_rope]": "Отпустить"
+
+# src/client/ui/bag/thing_menu.gd
+"[take_the_rope_off]": "Снять канат"
 
 # src/shared/game/people/territory.gd
 "[walk]": "Ходить"

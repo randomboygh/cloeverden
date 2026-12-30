@@ -25,6 +25,8 @@ var _touch_tip_clock := 0.0
 func action_name() -> String:
 	if game.carry != null and game.carry.busy():
 		return game.carry.word()
+	if game.zip != null and game.zip.riding():
+		return "[let_go_of_the_rope]"
 	if game.horseback != null and game.horseback.busy():
 		return "[eat]" if game.horseback.eats() else ("[get_off]" if game.character.steed_cart else "[dismount]")
 	if work_lock.on:

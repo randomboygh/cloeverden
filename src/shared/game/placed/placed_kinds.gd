@@ -477,6 +477,8 @@ const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "tu
 const FIRE_TIMES := ["lit_at", "out_at"]
 ## How deep (cells) the pit under a trap's cover is at least: no beast steps up two (Wildlife.MAX_STEP).
 const PIT_DEEP := 2
+## The longest way a zip line's rope may have along each axis, in voxels (`zip` of a post's record).
+const ZIP_MOST := 1024.0
 ## The voxel of the big snare's model (sprung) its rope goes from (tools/art/voxels/voxel_hunt_art.gd).
 const SNARE_TIP := Vector3i(5, 13, 5)
 
@@ -572,6 +574,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.text = e.text
 	if e.get("mark", "") != "":
 		d.mark = e.mark
+	if e.has("zip"):
+		d.zip = [e.zip.x, e.zip.y, e.zip.z]
 	if e.has("grave"):
 		d.grave = e.grave.duplicate(true)
 	if e.has("cut"):
@@ -608,6 +612,8 @@ static func far_record(e: Dictionary, own: bool) -> Dictionary:
 			d[k] = e[k]
 	if e.has("set_day"):
 		d.set_day = e.set_day
+	if e.has("zip"):
+		d.zip = [e.zip.x, e.zip.y, e.zip.z]
 	if is_fire(e):
 		d.out = true
 	if own and e.has("by"):

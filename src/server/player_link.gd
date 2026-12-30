@@ -194,6 +194,8 @@ var _trade := true
 var _duel := true
 ## Who carries the player or whom they carry changed, or an asking (Carries.changed): a CARRY is due.
 var _carry := true
+## The end of a rope the player tied, or their ride along a zip line, changed (Zips.changed): a ZIP is due.
+var _zip := true
 ## The player was thanked for what they built, or thanked (Thanks.changed): a THANKS is due.
 var _thanks := true
 ## The names of the land to tell ([kind, cell] each, PlaceNames.changed), all of them at first; what the player is at is due
@@ -386,6 +388,7 @@ func _init(s) -> void:
 	session.duels.ended.connect(_on_duel_ended)
 	session.duels.over.connect(_on_duel_over)
 	session.carries.changed.connect(_on_carry)
+	session.zips.changed.connect(_on_zip)
 	session.thanks.changed.connect(_on_thanks)
 	session.place_names.changed.connect(_on_place_names)
 	session.place_names.moved.connect(_on_place_moved)
@@ -449,6 +452,7 @@ func leave() -> void:
 	session.duels.ended.disconnect(_on_duel_ended)
 	session.duels.over.disconnect(_on_duel_over)
 	session.carries.changed.disconnect(_on_carry)
+	session.zips.changed.disconnect(_on_zip)
 	session.thanks.changed.disconnect(_on_thanks)
 	session.place_names.changed.disconnect(_on_place_names)
 	session.place_names.moved.disconnect(_on_place_moved)
@@ -684,6 +688,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _carry:
 		_carry = false
 		out.append(_event(Protocol.CARRY, session.carries.view(who.id, session.players)))
+	if _zip:
+		_zip = false
+		out.append(_event(Protocol.ZIP, session.zips.view(who)))
 	if _thanks:
 		_thanks = false
 		out.append(_event(Protocol.THANKS, session.thanks.view(who.id)))
@@ -1315,7 +1322,8 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
 			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0) \
-			| (Protocol.BITING if p.bite else 0) | (Protocol.GUARDING if p.guard != "" else 0)
+			| (Protocol.BITING if p.bite else 0) | (Protocol.GUARDING if p.guard != "" else 0) \
+			| (Protocol.ZIPPING if not p.zip.is_empty() else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
 			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float,
@@ -1490,6 +1498,12 @@ func _on_duel(ids: Array) -> void:
 func _on_carry(ids: Array) -> void:
 	if ids.has(who.id):
 		_carry = true
+
+
+## The rope a player of `ids` tied, or their ride, changed: this player's when among them.
+func _on_zip(ids: Array) -> void:
+	if ids.has(who.id):
+		_zip = true
 
 
 ## Players `ids` thanked or were thanked: this one when among them.

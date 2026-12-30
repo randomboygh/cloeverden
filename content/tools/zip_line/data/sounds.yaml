@@ -1,0 +1,5 @@
+# The roller of a zip line over its rope (sounds/zip_roll_N.wav, tools/make_sounds.gd); ZipRopes asks for it by the name zip_roll.
+- id: zip_roll
+  title: "[tools.sounds.zip_roll]"
+  variants: 4
+  volume: 0.4

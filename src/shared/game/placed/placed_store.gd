@@ -5,6 +5,7 @@ extends "res://src/shared/game/placed/placed_kinds.gd"
 ## world and the free ground near a point.
 
 const Content := preload("res://src/shared/content/content.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -124,6 +125,8 @@ var nests: Array = []
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
+## The posts of zip lines and the rope arrows holding one (an item's `zip_high`), by the point their rope is tied at (ZipLine.tip).
+var posts := {}
 ## The cups for sap hung on trunks (an item's `taps`), which their step goes over (Taps).
 var cups: Array = []
 ## The ivies on walls (an item's `climbs`), which their step goes over (Ivy).
@@ -399,6 +402,8 @@ func _block(e: Dictionary) -> void:
 	if is_ladder(e):
 		for c: Vector3i in ladder_cells(e):
 			world.ladders[c] = e.get("turn", 0)
+			if is_rope(e):
+				world.slides[c] = true
 		return
 	if is_tile(e):
 		for c: Vector3i in cells_of(e):
@@ -418,6 +423,7 @@ func _unblock(e: Dictionary) -> void:
 	if is_ladder(e):
 		for c: Vector3i in ladder_cells(e):
 			world.ladders.erase(c)
+			world.slides.erase(c)
 		return
 	if is_tile(e):
 		for c: Vector3i in cells_of(e):
@@ -599,6 +605,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if rec.get("rope", 0) > 0:
 		# A rope left hanging (Ropes): the cells it hangs, as many as its item's `rope` at most.
 		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope))
+	if int(rec.get("zip_high", 0)) > 0 and more.get("zip") is Array and _way_of(more.zip) != Vector3i.ZERO:
+		# A zip line's rope on it: the way to its other end (ZipLine).
+		e.zip = _way_of(more.zip)
 	if rec.get("melts", 0.0) > 0.0:
 		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
 	if rec.fire:
@@ -626,6 +635,18 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		if more.get("items") is Dictionary:
 			e.items.from_dict(more.items)
 	return e
+
+
+## The way of a zip line's rope as a record keeps it (`zip`: three whole numbers of voxels), ZERO for none or a wrong one.
+static func _way_of(list: Array) -> Vector3i:
+	var out := Vector3i.ZERO
+	if list.size() != 3:
+		return out
+	for i in 3:
+		if not (list[i] is int or list[i] is float and is_finite(list[i])) or absf(list[i]) > ZIP_MOST:
+			return Vector3i.ZERO
+		out[i] = int(list[i])
+	return out
 
 
 ## What sticks in a target holding `most` (Placed.stick): the ids of `list` that are items, canon, `most` at most.
@@ -781,6 +802,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.shutters = d.shutters
 	if d.get("sprung") is bool:
 		more.sprung = d.sprung
+	if d.get("zip") is Array:
+		more.zip = d.zip
 	if d.get("held") is Dictionary:
 		more.held = held_of(d.held)
 	more.lit = d.get("out", false) != true
@@ -1430,6 +1453,8 @@ func _index(e: Dictionary) -> void:
 		snows.append(e)
 	if e.has("rope"):
 		ropes.append(e)
+	if ZipLine.is_post(e):
+		posts[ZipLine.tip(e)] = e
 	if is_cup(e):
 		cups.append(e)
 	if Ivy.is_ivy(e):
@@ -1457,6 +1482,8 @@ func _unindex(e: Dictionary) -> void:
 		for c: Vector3i in cells_of(e):
 			if is_same(set_traps.get(Vector2i(c.x, c.z)), e):
 				set_traps.erase(Vector2i(c.x, c.z))
+	if not posts.is_empty() and is_same(posts.get(ZipLine.tip(e)), e):
+		posts.erase(ZipLine.tip(e))
 	if is_same(balls.get(e.cell), e):
 		balls.erase(e.cell)
 	for role: String in _role_chunks:
@@ -1484,6 +1511,7 @@ func _reindex() -> void:
 	nests = []
 	tables = []
 	ropes = []
+	posts = {}
 	cups = []
 	ivies = []
 	tiles = []

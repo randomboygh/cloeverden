@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 402 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 408 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 77 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
@@ -210,6 +210,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Leather bag `tools:leather_bag` | Leather bag ×1 | Leather ×3, Cord ×2 | hands | bone needle (wear 2) | 10 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Leather sling `tools:leather_sling` | Leather sling ×1 | Leather ×1, Cord ×1 | hands | bone needle (wear 1) | 5 s | Craftsmanship 2 | 5 | 2. Wood, bone and leather | — |
 | Fish spear `tools:bone_leister` | Fish spear ×1 | Branch ×2, Bone ×3, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
+| Long rope `tools:long_rope` | Long rope ×1 | Iron ingot ×1, Cord ×14 | Workbench | — | 12 s | Craftsmanship 5 | 13 | 5. Iron | — |
 | Loom `tools:loom` | Loom ×1 | Planks ×6, Branch ×4, Cord ×4 | Workbench | — | 10 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Table `tools:table` | Table ×1 | Planks ×4 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Stool `tools:stool` | Stool ×1 | Planks ×2 | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
@@ -313,6 +314,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Rain catcher `tools:rain_catcher` | Rain catcher ×1 | Branch ×4, Leather ×2, Cord ×2 | Workbench | — | 8 s | Craftsmanship 2 | 5 | 2. Wood, bone and leather | — |
+| Rope arrow `tools:rope_arrow` | Rope arrow ×2 | Arrow ×2, Flint ×1, Cord ×2 | Workbench | — | 5 s | Craftsmanship 4 | 4 | 1. Primitive tools | — |
 | Sap cup `tools:latex_cup` | Sap cup ×2 | Log ×1 | hands | knife | 4 s | Craftsmanship 2 | 4 | 1. Primitive tools | Sap cup from a coconut `tools:latex_cup_from_coconut` |
 | Sap cup from a coconut `tools:latex_cup_from_coconut` | Sap cup ×2 | Coconut ×1 | hands | knife | 2 s | — | 3 | 1. Primitive tools | Sap cup `tools:latex_cup` |
 | Rubber boots `tools:rubber_boots` | Rubber boots ×1 | Rubber ×4, Cloth ×2 | Workbench | — | 8 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
@@ -428,6 +430,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wide rug `tools:rug_wide` | Wide rug ×1 | Cloth ×3 | Loom | — | 6 s | Craftsmanship 6 | 7 | 2. Wood, bone and leather | — |
 | Large rug `tools:rug_large` | Large rug ×1 | Cloth ×6 | Loom | — | 9 s | Craftsmanship 8 | 7 | 2. Wood, bone and leather | — |
 | Runner rug `tools:rug_runner` | Runner rug ×1 | Cloth ×2 | Loom | — | 5 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
+| Zip line post `tools:zip_post` | Zip line post ×1 | Log ×2, Stone ×6, Cord ×2 | Workbench | — | 10 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
+| Zip line trestle `tools:zip_trestle` | Zip line trestle ×1 | Log ×3, Cord ×4 | Workbench | — | 10 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
+| Zip line gate `tools:zip_gate` | Zip line gate ×1 | Log ×3, Planks ×4, Cord ×3 | Workbench | — | 14 s | Craftsmanship 4 | 5 | 1. Primitive tools | — |
+| Zip line rope `tools:zip_rope` | Zip line rope ×1 | Copper ingot ×1, Planks ×1, Cord ×16 | Workbench | — | 14 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
 
 ## Refining (`refine`)
 

@@ -68,7 +68,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   water's surface under its head in its middle column (`_ghost_floor`), never falls (`Character._fall`)
   and stops at a chunk not made yet (`_ghost_made`); `blocked` says no, so the server takes its claims. Where the body
   stands is held by the owner: on the client the player's node passes its place into `body.step` every frame.
-- Ladders (`_climb`; the cells of a rope hanging from a hook, `Ropes`, are ladders too): the body whose middle is in the
+- Ladders (`_climb`; the cells of a rope hanging from a hook, `Ropes`, are ladders too; down a long rope, `WorldData.slides`, the body goes `SLIDE` times as fast): the body whose middle is in the
   cell of a link of `WorldData.ladders`, or above the top link by less than `CLIMB_OVER`, does not fall. The joystick
   towards the ladder is up and away from it down, at `CLIMB_SPEED`, also aslant, up to `CLIMB_SLANT` times as much
   across the ladder as along (about 50 degrees); climbing, the body is drawn to the middle of the ladder's cell, or its

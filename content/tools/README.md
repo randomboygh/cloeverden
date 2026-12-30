@@ -47,6 +47,9 @@ content/tools/
   banner/                       team banners: a cloth 16×12 on a pole, a great one 24×16, a wall flag 12×8 on a rod; set down on land claimed, painted like canvases, blowing out with the wind (`banner`, `banner_hoist`)
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   grapple/                      a rope with a grappling hook: a tap throws it onto a cliff's edge up to 4 cells, it hangs and is climbed as a ladder (`rope`, `rope_reach`)
+  long_rope/                    a rope with an iron hook, 16 cells: hung from the edge one stands at, slid down fast (`rope_down`)
+  zip_line/                     three posts and a rope of 48 cells strung between two of them, ridden by hand (`zip_high`, `zip`)
+  rope_arrow/                   an arrow that carries the end of a zip line's rope over a gorge (`sticks_as`)
   kite/                         in the hand, a tap launches it: it flies downwind, higher in a stronger wind, falls in still air (`kite_*`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)
   floating_lantern/             a candle in a cloth shade on a raft, made in summer: set down only on open water, it bobs and

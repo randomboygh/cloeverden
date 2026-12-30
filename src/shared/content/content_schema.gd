@@ -519,10 +519,8 @@ const SCHEMAS := {
 		"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
 		"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"trophy_board": {"type": "bool", "default": false},
-		# An aquarium: `tank` live fish swim in it (Placed.tap_tank), kept in its record as `top`; none whose item weighs more
-		# than `tank_most` kg goes in (0 any). `tank_room`: where they swim, in voxels of its model from its north-west
-		# corner, [left, right, lowest, highest, back, front] (Aquariums draws them): the middle of a fish between the
-		# lowest and the highest, its nose and tail between left and right.
+		# An aquarium (Placed.tap_tank): `tank` live fish, none heavier than `tank_most` kg (0 any), swim in `tank_room`, voxels
+		# of its model: [left, right, lowest, highest, back, front] (docs/systems/crafting/placed.md «Aquariums»).
 		"tank": {"type": "int", "min": 0, "max": 6, "default": 0},
 		"tank_most": {"type": "float", "min": 0.0, "default": 0.0},
 		"tank_room": {"type": "list", "of": "int", "len": 6, "min": 0, "max": 64, "default": []},
@@ -1012,6 +1010,15 @@ const SCHEMAS := {
 		# ladder (Ropes); it hangs at most `rope_reach` cells across from the thrower.
 		"rope": {"type": "int", "min": 0, "max": 16, "default": 0},
 		"rope_reach": {"type": "float", "min": 0.0, "default": 3.0},
+		# One only hung down from the edge one stands on, never thrown up.
+		"rope_down": {"type": "bool", "default": false},
+		# Zip lines (backlog 2аг line 13, Zips): the rope, held in the hand at a post, spans at most `zip` cells between two
+		# posts (0: no such rope); a post set down holds its end `zip_high` voxels over the ground (8 a cell; 0: no post); an
+		# arrow that carries the rope's end over is shot from a bow (`stands_for` its ammo) and stands in the ground as its
+		# `sticks_as`, whose `lies_as` it is.
+		"zip": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"zip_high": {"type": "int", "min": 0, "max": 40, "default": 0},
+		"sticks_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"kite_lift": {"type": "float", "min": 0.0, "default": 0.25},
 		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},

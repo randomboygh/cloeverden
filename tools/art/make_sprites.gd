@@ -148,6 +148,8 @@ const HELD := {
 	"sulfur_torch": "reach",
 	"kite_reel": "reach",
 	"grapple_coil": "reach",
+	"long_rope_coil": "reach",
+	"zip_rope_coil": "reach",
 	"message_bottle": "reach",
 }
 const LUMP := [
