@@ -145,12 +145,12 @@ game_time={
 "value": 0.0
 }
 lava_flow_a={
-"type": "vec2",
-"value": Vector2(0, 0)
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 lava_flow_b={
-"type": "vec2",
-"value": Vector2(0, 0)
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 surf_sea={
 "type": "vec2",
@@ -173,8 +173,8 @@ player_pos={
 "value": Vector3(0, 0, 0)
 }
 layer_view={
-"type": "vec2",
-"value": Vector2(0, 0)
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 layer_fade={
 "type": "vec4",
