@@ -167,6 +167,8 @@ global uniform float fog_depth;
 global uniform vec3 fog_color;
 global uniform vec2 fog_drift;
 global uniform float fog_sea;
+// The sea of fog in the low land, seen from a height: x how high its top lies, y how much of it there is (0 none).
+global uniform vec2 fog_fill;
 // Puddles after rain: x how much water stands (0 dry .. 1 after a long rain), y how
 // hard it rains on them now, z how far a frosty night's ice has grown over them (0 none
 // .. 1 frozen through, Sky.puddle_ice).
@@ -926,7 +928,7 @@ vec2 fog_at(vec3 p, vec2 own) {
 	float base = max(ground, dot(looks, vec4(0.25)));
 	low = max(max(low, clamp(1.0 - (ground - fog_sea) / 4.0, 0.0, 1.0) * 0.8), water);
 	// Banks: two layers of drifting noise lift and lower the top and thin the fog, lit where they rise toward the light.
-	vec2 q = p.xz + fog_drift;
+	vec2 q = p.xz + fog_drift - view_up * (view_slope * fog_fill.y * max(fog_fill.x - p.y, 0.0));
 	vec2 wide = noise_slope(q / 40.0, light_side);
 	vec2 fine = noise_slope(q / 13.0 + 0.37, light_side);
 	float bank = wide.x * 0.65 + fine.x * 0.35;
@@ -943,6 +945,9 @@ vec2 fog_at(vec3 p, vec2 own) {
 	m = mix(m, 1.0, thick * min(fog_depth * 0.1, 0.5));
 	m = m * mix(mix(0.45, 1.0, low), mix(0.9, 1.0, low), thick) * mix(0.55 + 0.45 * bank, 0.85 + 0.15 * bank, thick) * fog;
 	float lit = clamp(slope * 14.0, -1.0, 1.0) * 0.25;
+	float in_sea = smoothstep(0.0, 1.6, fog_fill.x + bank * 1.5 - 0.75 - p.y) * fog_fill.y;
+	m = max(m * (1.0 - 0.7 * fog_fill.y), in_sea);
+	lit = mix(lit, clamp(slope * 16.0, -1.0, 1.0) * 0.4 + (bank - 0.8) * 0.7, in_sea);
 #ifdef FOG_WAYS
 	if (fog_ways > 0.0 && m > 0.0) {
 		// (The finer banks' noise makes its edges uneven.)
@@ -1137,7 +1142,7 @@ vec4 veil_ahead(vec3 p, vec2 own, float haze) {
 		return vec4(depth_haze * haze, haze);
 	}
 	vec2 lies = fog_at(p, own);
-	float m = min(lies.x, 0.85);
+	float m = min(lies.x, mix(0.85, 0.96, fog_fill.y));
 	vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) : vec3(0.0);
 	// (Near a fire the fog is as warm as its light, not the sky's blue under it.)
 	vec3 own_color = fog_color * (1.0 + 0.25 * lies.y) * (1.0 - 0.7 * min(glow.r, 1.0));

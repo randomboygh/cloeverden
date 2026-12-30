@@ -224,6 +224,10 @@ fog_drift={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+fog_fill={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 fog_sea={
 "type": "float",
 "value": 0.0

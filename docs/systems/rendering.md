@@ -24,7 +24,7 @@ voxel models of things.
 `voxel_contour_test.gd`, `things_shade_test.gd` (the contact shadow of what is set down), `decay_test.gd` (things grow old),
 `shader_pairs_test.gd`, `footfalls_test.gd` (what feet leave on the ground),
 `fog_ways_test.gd` (the fog parted behind who goes through it),
-`over_heads_test.gd` (what hangs over heads and things, at every tilt),
+`fog_sea_test.gd` (the sea of fog seen from a height), `over_heads_test.gd` (what hangs over heads and things, at every tilt),
 the screenshots `tools/shot.gd` (the table `tools/shot/shots.gd`, the places `tools/shot/places.gd`),
 `tools/profile.gd` (draw calls under xvfb), `tests/browser_smoke.mjs`.
 

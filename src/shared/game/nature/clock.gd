@@ -1019,15 +1019,20 @@ func air_pinned() -> bool:
 ## sunrise (by the sun's time, so in any season), thinning out by mid-morning (a thick one later), in still air when nothing
 ## falls.
 func ground_fog() -> Vector2:
+	var morning := morning_mist()
+	var amount := maxf(fog, morning)
+	var depth: float = fog_depth if fog >= morning else MORNING_FOG_LOOK[morning_fog()].y
+	return Vector2(amount, depth if amount > 0.0 else 0.0)
+
+
+## How thick the morning's own fog is now, 0 on a day without it (ground_fog; FogSea).
+func morning_mist() -> float:
 	var kind := morning_fog()
-	var look: Vector2 = MORNING_FOG_LOOK[kind]
 	var t := sun_time()
 	var morning := smoothstep(0.17, 0.23, t) * (1.0 - smoothstep(0.3 + 0.05 * kind, 0.4 + 0.07 * kind, t))
 	var falling := rain + snowing + hail + sand
 	var calm := clampf(1.0 - falling * 3.0, 0.0, 1.0) * clampf(1.0 - storm_wind * 1.2, 0.0, 1.0)
-	var amount := maxf(fog, look.x * morning * calm)
-	var depth := fog_depth if fog >= look.x * morning * calm else look.y
-	return Vector2(amount, depth if amount > 0.0 else 0.0)
+	return MORNING_FOG_LOOK[kind].x * morning * calm
 
 
 ## The kind of fog this day's morning brings (an index in MORNING_FOG_LOOK): a roll of

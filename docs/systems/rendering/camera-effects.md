@@ -208,6 +208,13 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   chunk is filled, a cell changes, a door swings or a window comes (`RoofMap._put_eaves`, `let_air`, `Props._let_air`);
   `fog_at` lays the fog on that ground. Walls, windows and shut doors keep it out; `world.gdshader` takes a thing's fog a
   little before its face, so a window is veiled from the yard and clear from the room.
+- `src/client/view/light/fog_sea.gd` — the sea of fog: on a morning with fog (`Clock.morning_mist`, light or thick) one who
+  stands `RISE` (8..11) levels over the low land round sees it filled to one level top, the heights standing out of it and
+  the summit nearly clear. The low land is the lowest quarter of the coarse map of the ground (`RoofMap.low_image`) some 28 cells round,
+  looked at twice a second; the top lies `FILL` levels over it, never nearer the feet than `UNDER_FEET`. It comes and goes by
+  `EASE`, at once under a roof, with levels cut or in the layers' view. Only this player's picture: whoever is down there sees
+  the ground's fog as ever. The shaders get `fog_fill` (the top, how much); `fog_at` lays the banks' noise on the top's own
+  plane (the shear undone), so the land under it does not break them.
 - `src/client/world/fog_ways.gd`, `shaders/fog_ways.gdshaderinc` — the ground fog parted behind everyone who goes through
   it, on foot, on skates, swimming or in a vessel, and blown aside round where one comes down from a jump or a fall
   (`FogWays.part`, `blow`: `LAND` world units out, `LAND_HARD` from a fall that hurts), told by the feet of the player and of
