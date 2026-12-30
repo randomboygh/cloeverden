@@ -41,6 +41,9 @@ var boards := {}
 ## Whether its faces are darker toward its creases (VoxelShade: NONE, HUNG, STANDS), a thing set down or hung up. Set, as
 ## `marks`, on a model of one's own.
 var creases := VoxelShade.NONE
+## How many voxels from its corner, along x and z, throw the shade on the floor (VoxelShade.floor_of); 0 is all of them. For a
+## thing drawn wider than the cells it stands on (a carved pole): its shade reaches no farther than FloorShade looks.
+var foot := 0
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -133,6 +136,20 @@ func dyed(cloth: Array, shades: Array, strength := 1.0):
 	return out
 
 
+## A copy of the model with each voxel of a colour of `from` in that of `to` at its place (an item's `model_trim`, `dyed_trim`).
+func recoloured(from: Array, to: Array):
+	if from.is_empty() or from.size() != to.size():
+		return self
+	var by := {}
+	for i in from.size():
+		by[(from[i] as Color).to_rgba32() | 0xff] = to[i]
+	var out = new()
+	for p: Vector3i in voxels:
+		var c: Color = voxels[p]
+		out.set_voxel(p, by.get(c.to_rgba32() | 0xff, c), foliage.has(p), glowing.has(p))
+	return out
+
+
 ## The model in `img`, a row of square slices (the image's height wide), one per level
 ## from the ground up: a pixel is the voxel at its x and z (z down the slice), its
 ## colour the voxel's, transparent for none, FOLIAGE_ALPHA for a leaf, GLOW_ALPHA for a voxel that glows. `centred` puts the
@@ -211,6 +228,7 @@ func marked(bits: int):
 	out.goes_on = goes_on
 	out.boards = boards
 	out.creases = creases
+	out.foot = foot
 	return out
 
 
@@ -223,6 +241,7 @@ func cut_below(rows: int):
 	out.goes_on = goes_on
 	out.boards = boards
 	out.creases = creases
+	out.foot = foot
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue

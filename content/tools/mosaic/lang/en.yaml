@@ -1,0 +1,35 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/mosaic/bundle.yaml
+"[tools.mosaic.bundle]": "Mosaic floors"
+
+# content/tools/mosaic/data/items.yaml
+"[tools.items.mosaic_small]": "Small mosaic tile"
+"[tools.items.mosaic_small.about]": "A tile of cut stone one cell wide, laid into any floor in the build mode. For borders and corners: by a wall it turns the right way by itself. Hold it there to choose or lay out a pattern of pebbles."
+"[tools.items.mosaic]": "Mosaic tile"
+"[tools.items.mosaic.about]": "A tile of cut stone two by two cells, laid into any floor in the build mode, level with it: furniture stands on it. Hold it there to choose or lay out a pattern of pebbles. The next tiles are laid with the same pattern."
+"[tools.items.mosaic_large]": "Large mosaic tile"
+"[tools.items.mosaic_large.about]": "A slab of cut stone four by four cells for the middle of a hall, laid into any floor in the build mode. Hold it there to choose or lay out a pattern of pebbles."
+"[tools.items.pebbles.about]": "A handful of pebbles of one colour, for the pattern of a mosaic tile: a tile takes a handful of each colour, whatever its size."
+"[tools.items.white_pebbles]": "White pebbles"
+"[tools.items.grey_pebbles]": "Grey pebbles"
+"[tools.items.black_pebbles]": "Black pebbles"
+"[tools.items.red_pebbles]": "Red pebbles"
+"[tools.items.yellow_pebbles]": "Yellow pebbles"
+"[tools.items.teal_pebbles]": "Teal pebbles"
+"[tools.items.green_pebbles]": "Green pebbles"
+"[tools.items.violet_pebbles]": "Violet pebbles"
+
+# content/tools/mosaic/data/recipes.yaml
+"[tools.recipes.mosaic_small]": "Small mosaic tile"
+"[tools.recipes.mosaic]": "Mosaic tile"
+"[tools.recipes.mosaic_large]": "Large mosaic tile"
+"[tools.recipes.white_pebbles]": "White pebbles"
+"[tools.recipes.grey_pebbles]": "Grey pebbles"
+"[tools.recipes.black_pebbles]": "Black pebbles"
+"[tools.recipes.red_pebbles]": "Red pebbles"
+"[tools.recipes.yellow_pebbles]": "Yellow pebbles"
+"[tools.recipes.teal_pebbles]": "Teal pebbles"
+"[tools.recipes.green_pebbles]": "Green pebbles"
+"[tools.recipes.violet_pebbles]": "Violet pebbles"

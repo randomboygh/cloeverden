@@ -1,4 +1,4 @@
-extends "res://src/shared/game/hands/actions_leister.gd"
+extends "res://src/shared/game/hands/actions_net.gd"
 ## Fish ponds (backlog 2г item 18, decision 213; the user's picks 2026-12-17): a pit dug in the ground is filled
 ## with water a full bucket at a time (an item with `fills_ponds`): the action button pours it into the pit in front,
 ## and a level of the pit turns to water at once when as many buckets are poured into it as it has cells (water has

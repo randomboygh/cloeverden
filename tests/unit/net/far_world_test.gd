@@ -142,6 +142,7 @@ class Client extends RefCounted:
 	var plans := Plans.new()
 	var wildlife := RemoteWildlife.new()
 	var land := Territory.new()
+	var drawings := preload("res://src/shared/game/placed/drawings.gd").new()
 	var rest := Rest.new()
 	var world_maker = rest
 	var chunks = rest

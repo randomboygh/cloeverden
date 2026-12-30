@@ -70,6 +70,9 @@ the power lasts toughness/power times longer. Era: the step of progress by the c
 | Fishing rods | Fishing rod | 0 | 0.90 | 1 | 4 (throw 6) | 240 | 1 | 0.6 |
 | Fishing rods | Winter rod | 0 | 0.90 | 1 | 4 (throw 2) | 240 | 1 | 0.3 |
 | Fish spears | Fish spear | 0 | 0.80 | 1 | 2 | 240 | 1 | 1.4 |
+| Fishing nets | Small fishing net | 0 | 0.90 | 1 | 2 (throw 4) | 120 | 1 | 1.5 |
+| Fishing nets | Fishing net | 0 | 0.90 | 1 | 2 (throw 5) | 160 | 2 | 2.5 |
+| Fishing nets | Big fishing net | 0 | 0.90 | 1 | 2 (throw 6) | 240 | 3 | 4.0 |
 
 ## Felling: tree × axe × skill
 
@@ -357,11 +360,11 @@ the skill of the work (down to 20%). Counted here for things made in turn, none 
 
 | Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |
 |---|---|---|---|---|---|
-| Tools | tools | 63 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
+| Tools | tools | 66 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
 | Weapons | arms | 15 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
 | Clothes | clothes | 39 | 0–8 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 9 / 15 / 25 |
 | Ornaments | ornaments | 20 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
-| Furniture | furniture | 50 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
+| Furniture | furniture | 51 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
 
 What a hallmark gives a thing of the best materials at the last level of the work's skill (100 without a hallmark; past 100 a masterpiece,
 which swings no faster than one of 100, ×1.15):
@@ -468,6 +471,9 @@ blows a thing of the recipe: durability / the number of things taken (how much w
 | Fishing rod | Branch ×2, Cord ×2, Flint ×1 | hands | 4 | 2 | 240 | 48 | Cord ×1 |
 | Winter rod | Branch ×1, Cord ×2, Flint ×1 | hands | 4 | 2 | 240 | 60 | Cord ×1 |
 | Fish spear | Branch ×2, Bone ×3, Cord ×2 | hands | 6 | 2 | 240 | 34 | Bone ×1 |
+| Small fishing net | Cord ×8, Stone ×2 | hands | 10 | 2 | 120 | 12 | Cord ×2 |
+| Fishing net | Cord ×10, Cloth ×2, Stone ×3 | hands | 14 | 7 | 160 | 10 | Cord ×3 |
+| Big fishing net | Cord ×16, Tar ×3, Stone ×5 | hands | 20 | 9 | 240 | 10 | Cord ×4 |
 
 ## The price of a step
 

@@ -37,14 +37,14 @@ const ASKS := {
 	Protocol.VESSEL_BOARD: "boat", Protocol.VESSEL_LAUNCH: "boat", Protocol.ROPE_THROW: "rope", Protocol.KITE: "kite",
 	Protocol.PLAY_MELODY: "music", Protocol.PLAY_JOIN: "music", Protocol.PLAY_NOTE: "music", Protocol.MELODY_SAVE: "music",
 	Protocol.BOOK_WRITE: "write", Protocol.BOOK_SIGN: "write", Protocol.NOTE_WRITE: "write", Protocol.SIGN_WRITE: "write",
-	Protocol.PAINT: "write", Protocol.ALBUM_MAKE: "cards", Protocol.ALBUM_TAKE: "cards", Protocol.MIRROR_LOOKS: "looks",
+	Protocol.PAINT: "write", Protocol.PHOTO_PRINT: "write", Protocol.CARVE: "build", Protocol.ALBUM_MAKE: "cards", Protocol.ALBUM_TAKE: "cards", Protocol.MIRROR_LOOKS: "looks",
 	Protocol.SLEEP: "sleep", Protocol.LIE_IN: "sleep", Protocol.CHAT: "others", Protocol.TEAM_CHAT: "others",
 	Protocol.TEAM_INVITE: "others", Protocol.TEAM_ACCEPT: "others", Protocol.TRADE_ASK: "others",
 	Protocol.DUEL_ASK: "others", Protocol.CARRY_ASK: "others", Protocol.CREW_JOIN: "others",
 }
 const BY_HAND := [Protocol.DIG, Protocol.FRONT]
 const HELD := {"sword": "fight", "bow": "fight", "sling": "fight", "spear": "fight", "rod": "fish", "net": "fish",
-	"leister": "fish", "hoe": "farm", "can": "farm", "sickle": "farm", "shears": "animals"}
+	"leister": "fish", "cast_net": "fish", "hoe": "farm", "can": "farm", "sickle": "farm", "shears": "animals"}
 ## What is worth telling when it was done first.
 const FIRSTS := ["tool", "fire", "block", "farm", "fish", "bed", "death"]
 ## An ask keeps its deed going so long, s; walking counts from this pace, world units a second.

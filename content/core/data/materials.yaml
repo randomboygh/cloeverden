@@ -88,6 +88,7 @@
   hit: dig
 - id: stone
   title: "[core.materials.stone]"
+  draws: true
   edge: bevel
   edge_size: 0.25
   priority: 1

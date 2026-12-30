@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/carved_wood/bundle.yaml
+"[tools.carved_wood.bundle]": "Резные двери и ставни"
+
+# content/tools/carved_wood/data/items.yaml
+"[tools.items.carved_door_sun]": "Резная дверь «Солнце»"
+"[tools.items.carved_door_sun.about]": "Дверь с резьбой: восходящее солнце. Касание открывает и закрывает её. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_door_sun_2x2]": "Резная дверь 2×2 «Солнце»"
+"[tools.items.carved_door_sun_2x2.about]": "Двойная дверь на две клетки в ширину и две в высоту, с резьбой: восходящее солнце. Касание открывает и закрывает её. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_door_vine]": "Резная дверь «Ветка»"
+"[tools.items.carved_door_vine.about]": "Дверь с резьбой: ветка с листьями. Касание открывает и закрывает её. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_door_vine_2x2]": "Резная дверь 2×2 «Ветка»"
+"[tools.items.carved_door_vine_2x2.about]": "Двойная дверь на две клетки в ширину и две в высоту, с резьбой: ветка с листьями. Касание открывает и закрывает её. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_door_rhomb]": "Резная дверь «Ромбы»"
+"[tools.items.carved_door_rhomb.about]": "Дверь с резьбой: ряды ромбов. Касание открывает и закрывает её. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_door_rhomb_2x2]": "Резная дверь 2×2 «Ромбы»"
+"[tools.items.carved_door_rhomb_2x2.about]": "Двойная дверь на две клетки в ширину и две в высоту, с резьбой: ряды ромбов. Касание открывает и закрывает её. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_shutters_sun]": "Резные ставни «Солнце»"
+"[tools.items.carved_shutters_sun.about]": "Ставни с резьбой: восходящее солнце. Подходят к окну любого размера. Возьми их в руку и коснись окна, чтобы повесить снаружи; касание закрывает и открывает их. Закрытые не пропускают свет. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_shutters_vine]": "Резные ставни «Ветка»"
+"[tools.items.carved_shutters_vine.about]": "Ставни с резьбой: ветка с листьями. Подходят к окну любого размера. Возьми их в руку и коснись окна, чтобы повесить снаружи; касание закрывает и открывает их. Закрытые не пропускают свет. Можно покрасить: резьба останется светлой."
+"[tools.items.carved_shutters_rhomb]": "Резные ставни «Ромбы»"
+"[tools.items.carved_shutters_rhomb.about]": "Ставни с резьбой: ряды ромбов. Подходят к окну любого размера. Возьми их в руку и коснись окна, чтобы повесить снаружи; касание закрывает и открывает их. Закрытые не пропускают свет. Можно покрасить: резьба останется светлой."
+
+# content/tools/carved_wood/data/recipes.yaml
+"[tools.recipes.carved_door_sun]": "Резная дверь «Солнце»"
+"[tools.recipes.carved_door_sun_2x2]": "Резная дверь 2×2 «Солнце»"
+"[tools.recipes.carved_door_vine]": "Резная дверь «Ветка»"
+"[tools.recipes.carved_door_vine_2x2]": "Резная дверь 2×2 «Ветка»"
+"[tools.recipes.carved_door_rhomb]": "Резная дверь «Ромбы»"
+"[tools.recipes.carved_door_rhomb_2x2]": "Резная дверь 2×2 «Ромбы»"
+"[tools.recipes.carved_shutters_sun]": "Резные ставни «Солнце»"
+"[tools.recipes.carved_shutters_vine]": "Резные ставни «Ветка»"
+"[tools.recipes.carved_shutters_rhomb]": "Резные ставни «Ромбы»"

@@ -2,6 +2,7 @@
 - id: log_wall
   wear: wood
   title: "[materials.materials.log_wall]"
+  draws: true
   hotbar: 8
   item: log_wall
   dig: axe

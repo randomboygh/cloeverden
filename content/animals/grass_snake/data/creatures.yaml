@@ -25,6 +25,7 @@
   death: 7
   idle_anim: true
   views: 3
+  statue: flat
   stride: 0.7
   kneel: 4
   swims: true

@@ -594,10 +594,12 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	var rose: float = at.y - f.position.y
 	f.position = at
 	f.unseen = 1.0 - _shown(one, now)
-	var hands_key := "%s|%s|%s" % [e[4][0], e[4][1], e[5]]
+	var thrown: bool = f.net_away()
+	var hands_key := "%s|%s|%s|%s" % [e[4][0], e[4][1], e[5], thrown]
 	if hands_key != one.hands:
 		one.hands = hands_key
-		f.hold(game.hands.look(str(e[4][0])), game.hands.look(str(e[4][1])), "left" if e[5] == 0 else "right")
+		f.hold({} if thrown and e[5] == 0 else game.hands.look(str(e[4][0])), {} if thrown and e[5] != 0 else game.hands.look(str(e[4][1])),
+			"left" if e[5] == 0 else "right")
 		_take_lights(one, e[4])
 	# What they wear shows on them, over their looks (Looks, made sound by Figure).
 	var looks: Dictionary = e[18] if e.size() > 18 and e[18] is Dictionary else {}
@@ -610,6 +612,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 		f.paint(looks, e[13], dyes)
 	# Their fishing line in the water, its float where the server says, dipping while a fish bites.
 	f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
+	f.net_look = game.hands.net_look(str(e[4][0 if e[5] == 0 else 1])) if f.line_at.is_finite() else {}
 	f.line_bite = e.size() > 27 and e[27] is bool and e[27]
 	f.line_float = e[28] if e.size() > 28 and e[28] is int else 1
 	# On another's back (Carries): placed there once everybody is drawn (_seat_riders).
