@@ -1912,6 +1912,8 @@ func _test_net(w: WorldData) -> void:
 	placed.world = w
 	placed.read_footprints()
 	var e := placed.put("animals:insect_frame", Vector3i(60, 8, 30), {"turn": 0})
+	# The sweeps above may have caught one by chance.
+	who.inventory.remove("animals:ladybird", who.inventory.count("animals:ladybird"))
 	who.inventory.add("animals:ladybird", 2)
 	who.item = "animals:ladybird"
 	_check(Placed.is_case(e) and Placed.pin_action(e, "animals:ladybird") == "pin" and Placed.pin_action(e, "") == "",

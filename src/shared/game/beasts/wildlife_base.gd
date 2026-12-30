@@ -295,6 +295,9 @@ class Animal:
 	var hurt_from := Vector3.ZERO
 	## Eaten or killed, out of the world.
 	var gone := false
+	## The garden it lives in (a record of Gardens), {} for none, and the seconds it goes on to the plant it chose.
+	var garden := {}
+	var strolls := 0.0
 	## The frame of its picture drawn (on the client, see Creatures).
 	var frame := 0
 	## A flyer's last cell under it and the top of the ground or crown there (see

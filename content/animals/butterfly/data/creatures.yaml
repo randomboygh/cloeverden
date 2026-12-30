@@ -24,3 +24,8 @@
   flock: [2, 4]
   likes: [plants:flowers]
   winter: false
+  # A garden's guest (Gardens): three sown flowers bring one, of the tint nearest to their `bloom`; the flowers cross twice as often.
+  garden_plants: [plants:sown_flowers, plants:sown_flowers_white, plants:sown_flowers_red, plants:sown_flowers_pink, plants:sown_flowers_orange, plants:sown_flowers_violet, plants:sown_flowers_blue, biomes:sown_tulip_red, biomes:sown_tulip_yellow, biomes:sown_tulip_white, biomes:sown_tulip_pink, plants:sunflower]
+  garden_needs: 3
+  garden_most: 6
+  garden_crosses: 1

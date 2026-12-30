@@ -1,4 +1,4 @@
-"""The birds of the land (the duck, the black grouse, the owl, the crow, the sparrow): how they stand as parts of letters, and
+"""The birds of the land (the duck, the black grouse, the owl, the crow, the sparrow and the songbirds of the gardens): how they stand as parts of letters, and
 their movements out of those parts; the beats of their wings come from flight_birds.py. The letters are the inks of inks.py.
 """
 
@@ -13,8 +13,10 @@ COLUMNS_OF = {
     "raven": ["stand", "fly", "idle", "hop", "call", "dead"],
 }
 # The feather an eye is shut with, and how far the head goes to peck, ahead and down.
-LID = {"duck": "g", "duck_hen": "g", "grouse": "b", "owl": "m", "crow": "b", "raven": "b", "sparrow": "c"}
-PECK = {"duck": (1, 4), "duck_hen": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "raven": (1, 4), "sparrow": (1, 3)}
+LID = {"duck": "g", "duck_hen": "g", "grouse": "b", "owl": "m", "crow": "b", "raven": "b", "sparrow": "c",
+       "tit": "c", "robin": "m", "bullfinch": "c", "goldfinch": "c"}
+PECK = {"duck": (1, 4), "duck_hen": (1, 4), "grouse": (1, 4), "owl": (0, 1), "crow": (1, 4), "raven": (1, 4), "sparrow": (1, 3),
+        "tit": (1, 3), "robin": (1, 3), "bullfinch": (1, 3), "goldfinch": (1, 3)}
 # These step along the ground (`walks` in creatures.yaml), the others hop.
 WALKERS = ("duck", "duck_hen", "grouse", "crow", "raven")
 
@@ -503,6 +505,50 @@ lcc
 )
 BIRDS["sparrow"] = side, front, back
 
+
+def songbird(side, side_head, front, front_head, back, back_head):
+    """A bird of the garden in the shape of the sparrow: its body and its head from the side, the front and the back."""
+    drawn = "\n".join
+    legs = lambda: feet(6, 2, 4, "o")
+    return (
+        ([], [part(-2, 2, drawn(side))], legs(), [part(3, 0, drawn(side_head))]),
+        ([], [half(0, 2, drawn(front))], legs(), [half(1, 0, drawn(front_head))]),
+        ([], [half(0, 2, drawn(back))], legs(), [half(1, 0, drawn(back_head))]),
+    )
+
+
+BIRDS["tit"] = songbird(
+    ["....ggg.", "..gbbBby", "BBbbwbyy", ".BBgyyy."],
+    [".cc..", "ccEe.", "wwceN", ".wcy."],
+    [".yyc", "byyc", "Byyc", ".Yyc"],
+    [".cc", "cEc", "weN", ".wc"],
+    [".ggg", "gbBb", "bBbB", ".gBb", "...B"],
+    [".cc", "ccc", "wcc", ".wg"],
+)
+BIRDS["robin"] = songbird(
+    ["....mmm.", "..mDmDmr", "DDmmgrrr", ".DDgwww."],
+    [".mm..", "mmEe.", "mrreN", ".rrr."],
+    [".rrr", "mrrr", "mgww", ".www"],
+    [".mm", "rEm", "reN", ".rr"],
+    [".mmm", "mDmD", "DmDm", ".mDm", "...D"],
+    [".mm", "mmm", "mmm", ".mm"],
+)
+BIRDS["bullfinch"] = songbird(
+    ["....ggg.", "..gBgBgr", "BBBwBrrr", ".BBwrrr."],
+    [".cc..", "ccEe.", "grceN", ".rrr."],
+    [".rrr", "Brrr", "Brrr", ".wrr"],
+    [".cc", "cEc", "reN", ".rr"],
+    [".ggg", "gBgB", "BwBw", ".BwB", "...B"],
+    [".cc", "ccc", "ccc", ".gg"],
+)
+BIRDS["goldfinch"] = songbird(
+    ["....ttt.", "..tByyBt", "BBByBtww", ".BBtwww."],
+    [".cc..", "crEe.", "cwreN", ".wwr."],
+    [".tww", "ttww", "Btww", ".www"],
+    [".cc", "wEr", "weN", ".rr"],
+    [".ttt", "tByB", "ByBy", ".BwB", "...B"],
+    [".cc", "wcc", "wcc", ".tt"],
+)
 
 def pieces(name, v):
     """The parts of a view taken apart to be moved: behind, the body, the feet, the head, the tail over all."""

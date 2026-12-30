@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/songbirds/bundle.yaml
+"[animals.songbirds.bundle]": "Garden birds"
+
+# content/animals/songbirds/data/creatures.yaml
+"[animals.creatures.tit]": "Tit"
+"[animals.creatures.robin]": "Robin"
+"[animals.creatures.goldfinch]": "Goldfinch"
+"[animals.creatures.bullfinch]": "Bullfinch"
+
+# content/animals/songbirds/data/guide.yaml
+"[animals.guide.gardens]": "Garden"
+"[animals.guide.gardens.about]": "Plant a few flowers or bushes close together under the open sky, and in a day or two guests settle there by themselves. The more kinds of plants a garden has, the more guests live in it, up to a dozen.\n\nButterflies come to sown flowers, each to its own color. Tits and robins love berry bushes, goldfinches sunflowers and flowers, and in winter bullfinches fly to viburnum, rosehip and rowan. A hedgehog sleeps under thick bushes and comes out in the evening.\n\nWhere butterflies live, flowers cross twice as often. The hedgehog catches mice by the beds, and the birds sing at dawn. Nobody can hurt the birds and the hedgehog of a garden. A butterfly can be caught with a net; another will come in its place. If you dig the plants up, the guests leave."

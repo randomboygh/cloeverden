@@ -1,0 +1,8 @@
+# The knowledge book's article on gardens: who comes to what. It opens with the first station set down, as the articles on the tame
+# animals do (fields as for the core's guide.yaml).
+- id: gardens
+  title: "[animals.guide.gardens]"
+  description: "[animals.guide.gardens.about]"
+  order: 48
+  opens: station
+  item: "plants:flowers_seeds"

@@ -1,0 +1,121 @@
+# The songbirds of the gardens (decision 401, backlog 2аг line 14; Gardens, docs/systems/wildlife/gardens.md): they live nowhere else
+# (`count` 0) and settle by themselves where people planted what they like (`garden_plants`, `garden_bushes`, `garden_trees`: one bird for
+# each `garden_needs` of them, up to `garden_most`). They sing as the day breaks (`sings`). The other fields are the sparrow's
+# (content/animals/sparrow/data/creatures.yaml), and so is the shape of the pictures (tools/art/animals/write_small.py). Nobody can
+# hurt one: it has no `health`.
+- id: tit
+  title: "[animals.creatures.tit]"
+  mass: 0.02
+  diet: [plants]
+  speed: 7.0
+  sight: 8
+  human_wariness: 0.8
+  active: day
+  count: 0
+  sprite: tit
+  frames: 33
+  walk: 12
+  hop: 8
+  death: 6
+  idle_anim: true
+  views: 3
+  graze: [15, 2]
+  bow: 2
+  flies: true
+  flight: 20
+  coat: feathers
+  roost: trees
+  calls: bird
+  sings: true
+  alarm: sparrow
+  garden_plants: [plants:sunflower]
+  garden_bushes: [plants:raspberry, plants:currant, plants:rosehip, plants:viburnum, plants:juniper, plants:blueberry]
+  garden_needs: 3
+  garden_most: 3
+- id: robin
+  title: "[animals.creatures.robin]"
+  mass: 0.02
+  diet: [plants]
+  speed: 7.0
+  sight: 8
+  human_wariness: 0.8
+  active: day
+  count: 0
+  sprite: robin
+  frames: 33
+  walk: 12
+  hop: 8
+  death: 6
+  idle_anim: true
+  views: 3
+  graze: [15, 2]
+  bow: 2
+  flies: true
+  flight: 20
+  coat: feathers
+  roost: trees
+  calls: bird
+  sings: true
+  alarm: sparrow
+  garden_bushes: [plants:rosehip, plants:viburnum, plants:currant, plants:raspberry, plants:shrub]
+  garden_needs: 3
+  garden_most: 2
+- id: goldfinch
+  title: "[animals.creatures.goldfinch]"
+  mass: 0.02
+  diet: [plants]
+  speed: 7.0
+  sight: 8
+  human_wariness: 0.8
+  active: day
+  count: 0
+  seasons: [spring, summer, autumn]
+  sprite: goldfinch
+  frames: 33
+  walk: 12
+  hop: 8
+  death: 6
+  idle_anim: true
+  views: 3
+  graze: [15, 2]
+  bow: 2
+  flies: true
+  flight: 20
+  coat: feathers
+  roost: trees
+  calls: bird
+  sings: true
+  alarm: sparrow
+  garden_plants: [plants:sunflower, plants:sown_flowers, plants:sown_flowers_white, plants:sown_flowers_red, plants:sown_flowers_pink, plants:sown_flowers_orange, plants:sown_flowers_violet, plants:sown_flowers_blue]
+  garden_needs: 4
+  garden_most: 3
+- id: bullfinch
+  title: "[animals.creatures.bullfinch]"
+  mass: 0.03
+  diet: [plants]
+  speed: 7.0
+  sight: 8
+  human_wariness: 0.8
+  active: day
+  count: 0
+  seasons: [winter]
+  sprite: bullfinch
+  frames: 33
+  walk: 12
+  hop: 8
+  death: 6
+  idle_anim: true
+  views: 3
+  graze: [15, 2]
+  bow: 2
+  flies: true
+  flight: 20
+  coat: feathers
+  roost: trees
+  calls: bird
+  sings: true
+  alarm: sparrow
+  garden_bushes: [plants:viburnum, plants:rosehip]
+  garden_trees: [plants:rowan]
+  garden_needs: 1
+  garden_most: 4
