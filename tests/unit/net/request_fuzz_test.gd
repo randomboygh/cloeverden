@@ -145,6 +145,7 @@ const MEANT := {
 	Protocol.MUSIC_BOX_PUT: ["", "thing:tabletop", "0..3", "0..3"],
 	Protocol.MUSIC_BOX_JOIN: ["instrument", "thing:tabletop", "0..3"],
 	Protocol.THANKS_READ: ["", "0..5"],
+	Protocol.HOME_CHORES: [""],
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],

@@ -1,7 +1,7 @@
 extends "res://src/client/ui/bag/inventory_layout.gd"
 ## The inventory window (plan/design/ui.md, section 5): the tabs «Персонаж» (PersonPanel:
 ## the character drawn big, what is worn and held round it, the skills), «Сумка»,
-## «Крафт», «Земля» (LandPage, only on land claimed) and «Команда» (TeamPage, only on
+## «Крафт», «Дела дома» (HomePage), «Земля» (LandPage, only on land claimed) and «Команда» (TeamPage, only on
 ## a server) are joined as one, a button tall (TabRow.tabs). A tap on a slot of the figure
 ## works as a tap on a hand of the hotbar (the next tool) or takes off and puts on what
 ## is worn there (see _tap_person); a thing to wear chosen in the bag first goes on at
@@ -33,6 +33,8 @@ const StoreTypes := preload("res://src/client/ui/bag/store_types.gd")
 
 var _person_tab: Button
 var _bag_tab: Button
+## The tab «Дела дома» (HomePage).
+var _home_tab: Button
 ## The tab «Земля», shown while the player stands on land claimed (LandPage).
 var _land_tab: Button
 ## The tab «Команда», shown only on a server (TeamPage).
@@ -89,6 +91,7 @@ func _ready() -> void:
 	_pages.add_theme_constant_override("separation", 6)
 	_body.add_child(_pages)
 	_build_pages(tabs)
+	home_page.on_led = close
 	head.add_child(craft.station_buttons)
 	head.add_child(land_page.head_buttons)
 	play = TabRow.icon_button(UiStyle.icon("chart"), "[how_i_play]", func() -> void: game.hud.open_play())
@@ -119,9 +122,10 @@ func _build_head() -> HBoxContainer:
 	_person_tab = tabs_row.get_child(0)
 	_bag_tab = tabs_row.get_child(1)
 	_craft_tab = tabs_row.get_child(2)
-	_land_tab = tabs_row.get_child(3)
+	_home_tab = tabs_row.get_child(3)
+	_land_tab = tabs_row.get_child(4)
 	_land_tab.visible = false
-	_team_tab = tabs_row.get_child(4)
+	_team_tab = tabs_row.get_child(5)
 	_team_tab.visible = false
 	game.land.changed.connect(_show_land_tab)
 	# The free room of the head keeps the cross on the right.
@@ -131,8 +135,8 @@ func _build_head() -> HBoxContainer:
 	return head
 
 
-## Shows the character ("person"), the bag ("bag"), the craft tab ("craft"), the land's
-## ("land") or the team's ("team").
+## Shows the character ("person"), the bag ("bag"), the craft tab ("craft"), what waits at
+## home ("home"), the land's ("land") or the team's ("team").
 func show_tab(tab: String) -> void:
 	_show_team_tab()
 	if (tab == "land" and not _land_tab.visible) or (tab == "team" and not _team_tab.visible):
@@ -152,15 +156,18 @@ func show_tab(tab: String) -> void:
 	land_page.visible = tab == "land"
 	land_page.head_buttons.visible = false
 	team_page.visible = tab == "team"
+	home_page.visible = tab == "home"
 	_show_play()
 	TabRow.light(_person_tab, tab == "person")
 	TabRow.light(_bag_tab, tab == "bag")
 	TabRow.light(_craft_tab, tab == "craft")
+	TabRow.light(_home_tab, tab == "home")
 	TabRow.light(_land_tab, tab == "land")
 	TabRow.light(_team_tab, tab == "team")
 	_label_tabs()
 	land_page.refresh()
 	refresh_team()
+	refresh_home()
 	refresh()
 	craft.refresh_now()
 
@@ -184,6 +191,16 @@ func refresh_team() -> void:
 	team_page.refresh()
 	# And the dots of what is new on it.
 	NewsMarks.paint(_team_tab, "team", "dot")
+
+
+## The tab «Дела дома» shown, or an animal of the player's is about to die of hunger: the page asks what waits at home, and
+## its tab carries a dot till that was seen there.
+func refresh_home() -> void:
+	if home_page.is_visible_in_tree():
+		home_page.opened()
+		NewsMarks.see("home/page")
+	Kit.dot(_home_tab, game.home_chores.alarming())
+	NewsMarks.paint(_home_tab, "home", "dot")
 
 
 ## The tab «Земля» shows while the player stands on land claimed, or with the land of a post asked for (show_land);
@@ -225,6 +242,7 @@ func open() -> void:
 	_stores.forget()
 	_show_play()
 	refresh_team()
+	refresh_home()
 	refresh()
 	craft.refresh_now()
 

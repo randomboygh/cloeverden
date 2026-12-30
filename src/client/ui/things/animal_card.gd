@@ -231,13 +231,13 @@ func _name() -> void:
 static func picture_of(a) -> Variant:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if not Items.has(spec.trapped):
-		return _drawn(spec, a.tint, a.wool, 0)
+		return drawn(spec, a.tint, a.wool, 0)
 	return ItemIcons.of_breed(spec.trapped, AiRules.breed_of(spec, a.tint))
 
 
 ## The portrait of species `spec` in look `tint`, its wool in look `wool`, from the side (`view` 0) or the front (1: small
 ## enough for a bar's row); null without a picture.
-static func _drawn(spec: Dictionary, tint: int, wool := 0, view := 1) -> Texture2D:
+static func drawn(spec: Dictionary, tint: int, wool := 0, view := 1) -> Texture2D:
 	var img := CreaturePictures.portrait(spec, tint, wool, view)
 	return UiAtlas.add(img, "card:%s:%d:%d:%d" % [spec.id, tint, wool, view]) if img != null else null
 
@@ -271,7 +271,7 @@ static func bars(a) -> Array:
 	if a.broods >= 0 and not a.on_eggs():
 		var young: Dictionary = AiRules.SPECIES.get(spec.young, {})
 		if not young.is_empty():
-			out.append([_drawn(young, a.tint), "[carries_young]", a.broods, UiStyle.INK])
+			out.append([drawn(young, a.tint), "[carries_young]", a.broods, UiStyle.INK])
 	return out
 
 
@@ -280,7 +280,7 @@ static func _grown(spec: Dictionary, tint: int) -> Texture2D:
 	var of: Dictionary = AiRules.SPECIES.get(spec.grows_to[0], {})
 	if of.is_empty():
 		return null
-	return _icon(of.trapped) if Items.has(of.trapped) else _drawn(of, tint)
+	return _icon(of.trapped) if Items.has(of.trapped) else drawn(of, tint)
 
 
 static func _icon(id: String) -> Texture2D:
