@@ -10,13 +10,15 @@ extends Node
 ## what a teammate was passed is remembered with the player's own (to_dict) and not passed again at every visit; all of it goes
 ## to them once more after REMEMBER, in case their game lost it. `minimap` and `game` are set
 ## by Hud. The map of the caves (CaveMap) goes the same way, its pieces (Vector3i) among the land's by where they lie,
-## laid only where the player saw nothing of that band (CaveMap.take).
+## laid only where the player saw nothing of that band (CaveMap.take). So do the deposits seen (Deposits.piece, whose keys
+## have the band Deposits.PIECE_BAND).
 
 const Teams := preload("res://src/shared/game/people/teams.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Minimap := preload("res://src/client/ui/map/minimap.gd")
+const Deposits := preload("res://src/client/game/deposits.gd")
 
 ## Seconds between steps (what is passed, who is near).
 const STEP_TIME := 0.25
@@ -99,7 +101,8 @@ func _make_order() -> void:
 	var here := Vector2(floorf(minimap.player_cell.x / side), floorf(minimap.player_cell.y / side))
 	var per: int = minimap.REGION / minimap.PIECE
 	_cursor.clear()
-	var now := [here, minimap.regions.size(), minimap.caves.regions.size()]
+	var ores: Array = minimap.deposits.pieces() if minimap.deposits != null else []
+	var now := [here, minimap.regions.size(), minimap.caves.regions.size(), ores.size()]
 	if now == _order_of:
 		return
 	_order_of = now
@@ -115,7 +118,8 @@ func _make_order() -> void:
 	var cave_side: float = minimap.caves.PIECE_PX
 	var cave_here := Vector2(minimap.player_cell) / cave_side
 	var scale := side / cave_side
-	for p: Vector3i in minimap.caves.pieces():
+	# and the deposits' (squares as large).
+	for p: Vector3i in minimap.caves.pieces() + ores:
 		order.append(p)
 		far[p] = cave_here.distance_squared_to(Vector2(p.x, p.z)) / (scale * scale)
 	order.sort_custom(func(a: Variant, b: Variant) -> bool: return far[a] < far[b])
@@ -138,21 +142,35 @@ func _send_to(id: int, budget: int) -> int:
 		var p: Variant = order[i]
 		i += 1
 		scanned += 1
-		var stamp: int = (minimap.caves.stamps if p is Vector3i else minimap.stamps).get(p, 0)
+		var stamp: int = _stamps_of(p).get(p, 0)
 		if int(had.get(p, -1)) == stamp:
 			continue
 		looks += 1
 		had[p] = stamp
-		var img: Image = minimap.caves.piece_image(p) if p is Vector3i else piece_image(p)
-		if img == null or img.is_invisible():
-			continue
-		var data := img.get_data().compress(FileAccess.COMPRESSION_ZSTD)
-		if data.size() > Teams.MAP_PIECE_MOST:
+		var data := _bytes_of(p)
+		if data.is_empty() or data.size() > Teams.MAP_PIECE_MOST:
 			continue
 		spent += data.size()
 		game.net.request(Protocol.MAP_PIECE, [id, p, data]).then(_refused.bind(id, p, stamp))
 	_cursor[id] = i
 	return spent
+
+
+## How often the pieces of the kind of `p` were painted: of the land, of the caves or of the deposits.
+func _stamps_of(p: Variant) -> Dictionary:
+	if not p is Vector3i:
+		return minimap.stamps
+	return minimap.deposits.stamps if p.y == Deposits.PIECE_BAND else minimap.caves.stamps
+
+
+## Piece `p` as it goes to a teammate, empty where there is nothing to show.
+func _bytes_of(p: Variant) -> PackedByteArray:
+	if p is Vector3i and p.y == Deposits.PIECE_BAND:
+		return minimap.deposits.piece(p)
+	var img: Image = minimap.caves.piece_image(p) if p is Vector3i else piece_image(p)
+	if img == null or img.is_invisible():
+		return PackedByteArray()
+	return img.get_data().compress(FileAccess.COMPRESSION_ZSTD)
 
 
 ## What the teammate met longest ago was passed is forgotten when MATES_MOST are remembered.
@@ -172,7 +190,10 @@ func _make_room() -> void:
 func to_dict() -> Dictionary:
 	if sent.is_empty():
 		return {}
-	return {"sent": sent, "since": since, "land": minimap.stamps, "caves": minimap.caves.stamps}
+	var deep: Dictionary = minimap.caves.stamps
+	if minimap.deposits != null and not minimap.deposits.stamps.is_empty():
+		deep = deep.merged(minimap.deposits.stamps)
+	return {"sent": sent, "since": since, "land": minimap.stamps, "caves": deep}
 
 
 ## Takes what the visits before passed (to_dict, read from a file) but what is older than REMEMBER; before anything of
@@ -192,7 +213,8 @@ func from_dict(d: Dictionary) -> void:
 			minimap.stamps[p] = d.land[p]
 	for p: Variant in d.caves:
 		if p is Vector3i and d.caves[p] is int:
-			minimap.caves.stamps[p] = d.caves[p]
+			if p.y != Deposits.PIECE_BAND or minimap.deposits != null:
+				_stamps_of(p)[p] = d.caves[p]
 
 
 ## A piece the server did not pass (too far, the budget) is passed again once the teammate is near.
@@ -218,6 +240,12 @@ func piece_image(p: Vector2i) -> Image:
 func take(from: int, p: Variant, data: PackedByteArray) -> bool:
 	if minimap == null or data.is_empty() or data.size() > Teams.MAP_PIECE_MOST:
 		return false
+	if p is Vector3i and p.y == Deposits.PIECE_BAND:
+		var day: int = game.clock.day if game != null and game.get("clock") != null else 0
+		if minimap.deposits == null or not minimap.deposits.take_piece(p, data, day):
+			return false
+		_got(from, p, minimap.deposits.stamps[p] - 1)
+		return true
 	if p is Vector3i:
 		var side: int = minimap.caves.PIECE_PX
 		if not minimap.caves.take(p, data.decompress(side * side * 4, FileAccess.COMPRESSION_ZSTD)):

@@ -235,6 +235,7 @@ func _make_game_modules() -> void:
 	markers.changed.connect(team.markers_changed)
 	trail = Trail.new()
 	seen = Seen.new(self)
+	deposits = Deposits.new()
 	map_keeper = MapKeeper.new(self)
 	map_keeper.enabled = (not skip_setup or save_root != "") and bot == null
 	view.build(self)

@@ -251,6 +251,13 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	# The kinds the maps leave out (MapLayers.KINDS, backlog 2к item 6), on the minimap too.
 	if shot.has("map_hidden"):
 		main.hud.minimap.set_hidden(shot.map_hidden)
+	if shot.has("deposits"):
+		# The deposits seen (Deposits): [item, cells east, cells south, days ago] each.
+		for d: Array in shot.deposits:
+			var at := Vector3i(main.hud.minimap.player_cell.x + d[1], main.player.level(), main.hud.minimap.player_cell.y + d[2])
+			main.deposits._note(main.deposits._key_of(at), d[0], at, main.clock.day - d[3])
+		main.deposits._marks = null
+		main.deposits.changed.emit()
 	if shot.has("cave_seen"):
 		_cave_seen(shot)
 	if shot.get("map", false):
@@ -259,6 +266,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 		main.hud.map_view.redraw()
 		if shot.has("map_tap"):
 			var mv: Control = main.hud.map_view
+			if shot.has("deposits"):
+				# A deposit is tapped where it was drawn.
+				RenderingServer.render_loop_enabled = true
+				for i in 3:
+					await process_frame
 			mv.tap(mv.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(shot.map_tap[0], shot.map_tap[1]))))
 		if shot.get("map_walk", false):
 			# «Идти сюда» in the window open (MarkerWalk, backlog 2к item 8): the map closes, the body walks
@@ -266,6 +278,15 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.hud.map_view._walk_there()
 			for i in shot.get("walk_frames", 60):
 				await process_frame
+		if shot.has("map_find"):
+			# The search open with these words, or, after "=", a kind of deposit looked for.
+			var words: String = shot.map_find
+			if words.begins_with("="):
+				main.hud.map_view._look_for(words.trim_prefix("="))
+			else:
+				main.hud.map_view.toggle_search()
+				main.hud.map_view.search._field.text = words
+				main.hud.map_view.search._fill()
 		if shot.get("map_layers", false):
 			# The window of what the maps show, open beside its button.
 			main.hud.map_view.toggle_layers()

@@ -89,6 +89,7 @@ const ABOUT := {
 	"[map_shows_things]": "[map_shows_things_about]",
 	"[map_shows_sacks]": "[map_shows_sacks_about]",
 	"[map_shows_places]": "[map_shows_places_about]",
+	"[map_shows_deposits]": "[map_shows_deposits_about]",
 	"[map_shows_trail]": "[map_shows_trail_about]",
 	"[map_shows_treasure]": "[map_shows_treasure_about]",
 	"[map_shows_bells]": "[map_shows_bells_about]",

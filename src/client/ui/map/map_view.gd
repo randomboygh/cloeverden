@@ -30,6 +30,11 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const MapLayers := preload("res://src/client/ui/map/map_layers.gd")
 const PlaceNames := preload("res://src/client/game/place_names.gd")
 const LandNames := preload("res://src/client/ui/map/land_names.gd")
+const MapSearch := preload("res://src/client/ui/map/map_search.gd")
+const Deposits := preload("res://src/client/game/deposits.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const ItemIcons := preload("res://src/client/common/item_icons.gd")
+const PlaceMarks := preload("res://src/client/game/place_marks.gd")
 const SackWay := preload("res://src/client/ui/map/sack_way.gd")
 
 ## UI pixels per map pixel (a map pixel is two by two cells); below one the map
@@ -61,6 +66,8 @@ const SCALE_WIDTH := 72
 const SCALE_WORDS := 48
 ## The least zoom the markers' names show at (the open one's always), and the signs' lines.
 const NAME_ZOOM := 2.0
+## A deposit so many metres under the player or over them has it said in its window.
+const DEEP := 3
 const SIGN_ZOOM := 3.0
 ## Buttons in a row of the marker's window: the pictures (ICONS and none) and the colours fill their rows.
 const ICON_ROW := 8
@@ -134,6 +141,9 @@ var _name: LineEdit
 ## The picture buttons: none first, then Markers.ICONS in order.
 var _icons: Array[Button] = []
 var _sign_text: Label
+## The picture of a deposit before its words in its window.
+var _ore: MarginContainer
+var _ore_picture: TextureRect
 ## «Кому видно» and its tabs (MINE, TEAM, ALL).
 var _who: VBoxContainer
 var _who_tabs: Array[Button] = []
@@ -167,6 +177,11 @@ var _last_color := 0
 ## The window of what the maps show (MapLayers), opened by its button down the right.
 var layers: MapLayers
 var _layers_button: Button
+## The search (MapSearch), opened by the glass; lit, a kind of deposit is looked for (Minimap.find) and it shows all again.
+var search: MapSearch
+var _search_button: Button
+## The deposit whose window is open (editing -7), a mark of Deposits.marks.
+var _deposit := {}
 
 
 func _ready() -> void:
@@ -213,6 +228,7 @@ func _ready() -> void:
 		centre = Vector2(minimap.player_cell)
 		_hide_popup()
 		redraw())
+	_search_button = _button("m_search", "[find_on_the_map]", toggle_search)
 	_layers_button = _button("map_layers", "[show_on_the_map]", toggle_layers)
 	_over = Control.new()
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -221,6 +237,10 @@ func _ready() -> void:
 	layers = MapLayers.new()
 	layers.changed.connect(_on_layers)
 	_over.add_child(layers)
+	search = MapSearch.new()
+	search.picked.connect(_on_found)
+	search.filled.connect(_place_search)
+	_over.add_child(search)
 	zoom_by(0)
 
 
@@ -288,8 +308,15 @@ func _build_popup() -> void:
 	_pin = Kit.icon_button("pin", "", _toggle_pin, BUTTON - 4)
 	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_sign_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ore_picture = Kit.picture(null)
+	_ore = MarginContainer.new()
+	_ore.add_theme_constant_override("margin_left", UiStyle.BAR_GAP)
+	_ore.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_ore.add_child(_ore_picture)
+	# (The words begin the line in every window but a deposit's.)
+	Kit.text_room(_sign_text)
 	var head := Kit.row(2)
-	for c: Control in [_sign_text, _name, _pin]:
+	for c: Control in [_ore, _sign_text, _name, _pin]:
 		head.add_child(c)
 	box.add_child(head)
 	_who = Kit.column(4)
@@ -401,6 +428,7 @@ func toggle_layers() -> void:
 		layers.visible = false
 		return
 	_hide_popup()
+	search.close()
 	layers.show_hidden(minimap.hidden_kinds.keys())
 	layers.visible = true
 	_place_layers()
@@ -413,6 +441,120 @@ func _place_layers() -> void:
 	var s := Kit.fit_panel(layers, room)
 	var by := well.get_global_transform().affine_inverse() * _layers_button.global_position
 	layers.position = _kept(Vector2(well.size.x + 1 - s.x, by.y), s)
+
+
+## Opens the search beside its button, or closes it; while a kind is looked for, shows everything again.
+func toggle_search() -> void:
+	if minimap.find != "":
+		_look_for("")
+		return
+	if search.visible:
+		search.close()
+		return
+	_hide_popup()
+	layers.visible = false
+	search.open(_findable())
+	if not touch:
+		search._field.grab_focus()
+
+
+func _place_search() -> void:
+	if not search.visible:
+		return
+	var room := _room()
+	search.fit_in(minf(room.y, well.size.y - 2 * EDGE))
+	var s := Kit.fit_panel(search, room)
+	var by := well.get_global_transform().affine_inverse() * _search_button.global_position
+	search.position = _kept(Vector2(well.size.x + 1 - s.x, by.y), s)
+
+
+## All the search may find (MapSearch._all). What a player named is their words, the rest are keys.
+func _findable() -> Dictionary:
+	var here := Vector2(minimap.player_cell)
+	var out := {"deposit": [], "marker": [], "place": [], "name": []}
+	if minimap.deposits != null:
+		out.deposit = MapSearch.deposit_rows(minimap.deposits.marks(), minimap.player_cell)
+	for m: Dictionary in markers.list if markers != null else []:
+		var name: String = m.name
+		if name == "":
+			name = "[marker]"
+			for ic: Array in Markers.ICONS:
+				if ic[0] == m.icon:
+					name = ic[1]
+		out.marker.append([Markers.pin_image(m.icon, Markers.COLORS[m.color][1]), name, "", here.distance_to(Vector2(m.cell)), m])
+	for pl: Array in PlaceMarks.shown(minimap.knowledge, markers):
+		var given: String = markers.place_name(pl) if markers != null else ""
+		out.place.append([PlaceMarks.pin_image(Places.landmark(pl[0]), markers.place_color(pl) if markers != null else -1),
+			given if given != "" else Places.title(pl[0]), "", here.distance_to(Vector2(pl[1], pl[2])), pl])
+	for key: String in _names().given if _names() != null else {}:
+		var e: Dictionary = _names().given[key]
+		if minimap.knows(e.cell):
+			out.name.append([PlaceNames.picture(e.kind), e.name, "", here.distance_to(Vector2(e.cell)), key])
+	return out
+
+
+## A row of the search was pressed: a kind of deposit is looked for, the window of anything else opens in the map's middle.
+func _on_found(kind: String, what: Variant) -> void:
+	search.close()
+	match kind:
+		"deposit":
+			_look_for(what)
+			return
+		"marker":
+			var i := markers.list.find(what)
+			if i < 0:
+				return
+			_bring_back("markers")
+			centre = Vector2(markers.list[i].cell)
+			_show_popup(i)
+		"place":
+			_bring_back("places")
+			_look_for("")
+			centre = Vector2(what[1], what[2])
+			_show_place(what)
+		"name":
+			if not _names().given.has(what):
+				return
+			_bring_back("names")
+			centre = Vector2(_names().given[what].cell)
+			_show_land(what)
+	redraw()
+
+
+## Marks deposit `item` alone on both maps, "" for all again: the map goes so far out that the player and the nearest are on it.
+func _look_for(item: String) -> void:
+	minimap.find = item
+	TabRow.light(_search_button, item != "")
+	TabRow.dark_icon(_search_button, item != "")
+	_search_button.tooltip_text = "[show_all_on_the_map]" if item != "" else "[find_on_the_map]"
+	if item != "":
+		var here := Vector2(minimap.player_cell)
+		var near := INF
+		for m: Dictionary in minimap.deposits.marks():
+			if m.item == item:
+				near = minf(near, here.distance_to(Vector2(m.cell.x, m.cell.z)))
+		centre = here
+		while zoom_index > 0 and near / Minimap.STEP * zoom() > minf(well.size.x, well.size.y) * 0.5 - 12.0:
+			zoom_by(-1)
+	minimap.redraw()
+	redraw()
+
+
+## The deposits known changed: one gone has no window, and a kind with none left is looked for no more.
+func deposits_changed() -> void:
+	if editing == -7 and not minimap.deposits.marks().has(_deposit):
+		_hide_popup()
+	if minimap.find != "" and not minimap.deposits.marks().any(func(m: Dictionary) -> bool: return m.item == minimap.find):
+		_look_for("")
+	elif visible:
+		_top.queue_redraw()
+
+
+## Kind `kind` of MapLayers.KINDS switched off comes back: what is asked for is never opened unseen.
+func _bring_back(kind: String) -> void:
+	if not minimap.shows(kind):
+		layers.show_hidden(minimap.hidden_kinds.keys())
+		layers.set_shown(kind, true)
 
 
 ## The most room a window opened on the map takes: the map's width and the screen's height, which a phone's
@@ -468,6 +610,7 @@ func close() -> void:
 	_mouse_drag = false
 	_hide_popup()
 	layers.visible = false
+	search.close()
 
 
 ## Zooms in (`d` 1) or out (-1); with `at` (a point of the well) the column under
@@ -665,13 +808,18 @@ func _hold_step() -> void:
 ## A tap at `p`: closes the marker's window when one is open, else opens it for the
 ## marker whose flag is there, for one's own sack, a place or a sign, or for a new marker at that spot.
 func tap(p: Vector2) -> void:
-	if layers.visible:
+	if layers.visible or search.visible:
 		layers.visible = false
+		search.close()
 		return
 	if editing != -2:
 		_hide_popup()
 		return
 	if markers == null or not Rect2(Vector2.ZERO, well.size).has_point(p):
+		return
+	var ore := minimap.deposit_at(p)
+	if minimap.find != "" and not ore.is_empty():
+		_show_deposit(ore)
 		return
 	var hit := -1
 	for i in range(markers.list.size() - 1 if minimap.shows("markers") else -1, -1, -1):
@@ -686,9 +834,12 @@ func tap(p: Vector2) -> void:
 		if lies >= 0:
 			_show_sack(lies)
 			return
-		var pl := minimap.place_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
+		var pl := minimap.place_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom()) if minimap.find == "" else []
 		if not pl.is_empty():
 			_show_place(pl)
+			return
+		if not ore.is_empty():
+			_show_deposit(ore)
 			return
 		var named := _land_names.at(p)
 		if named != "":
@@ -701,9 +852,7 @@ func tap(p: Vector2) -> void:
 		var c := cell_at(p).floor()
 		_new_cell = Vector2i(c)
 		# A new marker is never made unseen: the markers switched off come back.
-		if not minimap.shows("markers"):
-			layers.show_hidden(minimap.hidden_kinds.keys())
-			layers.set_shown("markers", true)
+		_bring_back("markers")
 	_show_popup(hit)
 
 
@@ -725,6 +874,27 @@ func _show_land(key: String) -> void:
 	editing = -6
 	_land = key
 	_begin()
+
+
+## Opens the window of deposit `m` (a mark of Deposits.marks).
+func _show_deposit(m: Dictionary) -> void:
+	editing = -7
+	_deposit = m
+	_begin()
+
+
+## What the window of the deposit says: what it is, when it was seen, how far under or over the player it lies.
+func _deposit_words() -> String:
+	var out := Lang.t(Items.title(_deposit.item))
+	if game != null and game.get("clock") != null:
+		var days: int = maxi(game.clock.day - _deposit.day, 0)
+		var when := Lang.t("[ago_today]") if days == 0 else Lang.t("[ago_yesterday]") if days == 1 else Lang.f("[ago_days]", [days])
+		out += "\n" + Lang.f("[deposit_seen]", [when])
+	if game != null and game.get("player") != null:
+		var up := roundi((_deposit.cell.y - game.player.level()) * WorldData.CELL)
+		if absi(up) >= DEEP:
+			out += "\n" + Lang.f("[m_higher]" if up > 0 else "[m_lower]", [absi(up)])
+	return out
 
 
 ## The names of the land known, null in a tool that draws the map alone.
@@ -772,6 +942,7 @@ func _show_draft() -> void:
 	var mend := not land.is_empty() and _names().may_mend(land)
 	_name.visible = marker or editing == -4 or mend
 	_sign_text.visible = not _name.visible or editing == -6
+	_ore.visible = editing == -7
 	match editing:
 		-3:
 			_sign_text.text = Lang.written(_sign[1])
@@ -780,6 +951,9 @@ func _show_draft() -> void:
 			_sign_text.text = Lang.t("[your_sack]") + ("\n" + sack_way.facts(i) if i >= 0 else "")
 		-6:
 			_sign_text.text = PlaceNames.title(land) if not land.is_empty() else ""
+		-7:
+			_sign_text.text = _deposit_words()
+			_ore_picture.texture = ItemIcons.of_item(_deposit.item)
 	# With a name to mend beside it the title would take its room: the field says it.
 	if mend:
 		_sign_text.visible = false
@@ -809,17 +983,23 @@ func _show_draft() -> void:
 ## The buttons under the window: `why` is what keeps the draft from being applied.
 func _show_acts(why: String) -> void:
 	# A sack has only its pin, which needs no «Применить».
-	_apply.visible = editing != -3 and editing != -5
+	_apply.visible = editing != -3 and editing != -5 and editing != -7
 	_apply.disabled = why != "" or editing != -1 and _draft == _was
-	# Nothing of a sign or a sack is changed: the walk is all their window does.
+	# Nothing of a sign, a sack or a deposit is changed: the walk is all their window does.
 	_walk.text = "" if _apply.visible else "[walk_here]"
 	_walk.size_flags_horizontal = Control.SIZE_FILL if _apply.visible else Control.SIZE_EXPAND_FILL
+	_walk.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if _apply.visible else HORIZONTAL_ALIGNMENT_LEFT
+	TabRow.light(_walk, not _apply.visible)
+	TabRow.dark_icon(_walk, not _apply.visible)
 	match editing:
 		-3, -5:
 			_remove.visible = false
 		-6:
 			_remove.visible = _names().hosts
 			_remove.tooltip_text = "[take_the_name_off]"
+		-7:
+			_remove.visible = true
+			_remove.tooltip_text = "[hide_the_deposit]"
 		-4:
 			_remove.visible = true
 			_remove.tooltip_text = "[place_as_it_was]" if _place_changed() else "[hide_the_place]"
@@ -905,6 +1085,8 @@ func _pinned() -> bool:
 		return markers.is_pinned_place(_place)
 	if editing == -6:
 		return not _land_of().is_empty() and markers.is_pinned_place(PlaceNames.pin_of(_land_of()))
+	if editing == -7:
+		return markers != null and markers.is_pinned_place(Deposits.pin_of(_deposit))
 	return editing >= 0 and markers.list[editing].get("pinned", false)
 
 
@@ -941,6 +1123,8 @@ func _keep(on: bool) -> void:
 			markers.pin_place(_place, on)
 		-6:
 			markers.pin_place(PlaceNames.pin_of(_land_of()), on)
+		-7:
+			markers.pin_place(Deposits.pin_of(_deposit), on)
 		_:
 			markers.pin(editing, on)
 
@@ -982,6 +1166,8 @@ func _cell_edited() -> Vector2i:
 			return sack_way.cell(i) if i >= 0 else _new_cell
 		-6:
 			return _land_of().get("cell", _new_cell)
+		-7:
+			return Vector2i(_deposit.cell.x, _deposit.cell.z)
 	return markers.list[editing].cell if editing < markers.list.size() else _new_cell
 
 
@@ -1000,6 +1186,8 @@ func _spot() -> Array:
 		-6:
 			var land := _land_of()
 			return [] if land.is_empty() else [cell, PlaceNames.title(land), PlaceNames.picture(land.kind)]
+		-7:
+			return [cell, Lang.t(Items.title(_deposit.item)), ItemIcons.of_item(_deposit.item)]
 	if editing >= 0 and editing < markers.list.size():
 		var m: Dictionary = markers.list[editing]
 		var color: Color = Markers.COLORS[m.color][1]
@@ -1111,6 +1299,10 @@ func _remove_marker() -> void:
 	elif editing == -4:
 		markers.hide_place(_place)
 		_hide_popup()
+	elif editing == -7:
+		markers.pin_place(Deposits.pin_of(_deposit), false)
+		minimap.deposits.hide(_deposit)
+		_hide_popup()
 	elif editing == -6:
 		_names().take_off(_land_of())
 		_hide_popup()
@@ -1136,7 +1328,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func back() -> void:
-	if layers.visible:
+	if search.visible:
+		search.close()
+	elif layers.visible:
 		layers.visible = false
 	elif editing != -2:
 		_hide_popup()
@@ -1169,10 +1363,21 @@ func _draw_top(l: Control) -> void:
 	var taken := []
 	if zoom() >= SIGN_ZOOM:
 		minimap.draw_signs(l, rect, centre, zoom(), taken)
-	minimap.draw_places(l, rect, centre, zoom(), true, _place if editing == -4 else [], 0.0, NAME_ZOOM, taken)
-	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, NAME_ZOOM, taken)
-	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, NAME_ZOOM, taken)
+	# A kind of deposit looked for lies over the markers, which stay without their names, and has no places beside it.
+	var finding := minimap.find != ""
+	var named := INF if finding else NAME_ZOOM
+	var ore: Dictionary = _deposit if editing == -7 else {}
+	if not finding:
+		minimap.draw_deposits(l, rect, centre, zoom(), true, ore)
+		minimap.draw_places(l, rect, centre, zoom(), true, _place if editing == -4 else [], 0.0, NAME_ZOOM, taken)
+	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, named, taken)
+	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, named, taken)
+	if finding:
+		minimap.draw_deposits(l, rect, centre, zoom(), true, ore)
+		minimap.draw_deposit_names(l, rect, zoom(), taken)
 	_land_names.draw(l, rect, minimap, _names(), centre, zoom(), _land if editing == -6 else "", taken)
+	if not finding:
+		minimap.draw_deposit_names(l, rect, zoom(), taken)
 	if sack_way != null:
 		minimap.draw_sack_words(l, rect, centre, zoom(), sack_way.lying().map(func(i: int) -> Array:
 			return [sack_way.cell(i), Lang.f("[your_sack_far]", [sack_way.far(i)])]), taken)
