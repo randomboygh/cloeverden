@@ -28,6 +28,7 @@ const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const Vines := preload("res://src/shared/game/placed/vines.gd")
 const Hedges := preload("res://src/shared/game/placed/hedges.gd")
+const TubTrees := preload("res://src/shared/game/placed/tub_trees.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -826,6 +827,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Hedges.bush_of(item) != "":
 		# A hedge's text is what it is trimmed to and when.
 		return Hedges.clean(text)
+	if Items.get_item(item).get("tub", false):
+		# A tub's text is its tree.
+		return TubTrees.clean(text)
 	if Notes.is_note(item):
 		# A note's text is its writer and words (Notes.clean_text).
 		return Notes.clean_text(item, text)

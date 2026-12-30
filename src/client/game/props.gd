@@ -261,7 +261,7 @@ var lines
 var balls
 ## The hanging baskets, whose flowers fall outside in winter (HangingFlowers).
 var baskets
-## The grape vines on the trellises (VinesView).
+## The grape vines on the trellises and the little trees in the tubs (VinesView).
 var vines
 ## The ivies on the walls (IvyView).
 var ivies
@@ -464,6 +464,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
 		if m == null:
 			m = VoxelProps.prop(kind)
+		if other != "" and Items.get_item(Items.with_prop(kind.trim_suffix(other))).get("tub", false):
+			# A tub with its tree is that tub in all else.
+			kind = kind.trim_suffix(other)
+			m = VinesView.in_tub(Items.get_item(Items.with_prop(kind)), other)
 		if other != "" and int(Items.get_item(Items.with_prop(kind.trim_suffix(other))).get("trellis", 0)) > 0:
 			# A trellis with its vine is that trellis in all else: its size, how it stands.
 			kind = kind.trim_suffix(other)
@@ -991,10 +995,11 @@ static func _other_of(kind: String) -> String:
 		if kind.ends_with(other) and Items.with_prop(kind) == "":
 			return other
 	if Items.with_prop(kind) == "":
-		# A trellis with its vine (Vines.look).
+		# A trellis with its vine, a tub with its tree (Vines.look, TubTrees.look).
 		var cut := kind.rfind("_")
 		while cut > 0:
-			if int(Items.get_item(Items.with_prop(kind.left(cut))).get("trellis", 0)) > 0:
+			var rec := Items.get_item(Items.with_prop(kind.left(cut)))
+			if int(rec.get("trellis", 0)) > 0 or rec.get("tub", false):
 				return kind.substr(cut)
 			cut = kind.rfind("_", cut - 1)
 	return ""
@@ -1006,7 +1011,7 @@ func _prop_of(e: Dictionary) -> String:
 	var prop: String = Items.get_item(e.item).prop
 	if e.get("sprung", false):
 		return prop + SPRUNG
-	if e.get("text", "") != "" and Placed.Vines.is_trellis(e):
+	if e.get("text", "") != "" and (Placed.Vines.is_trellis(e) or Placed.TubTrees.is_tub(e)):
 		return prop + vines.look_of(e)
 	return prop + SNOWED if _lairs_snowed and Placed.is_lair(e) and VoxelProps.of_item(Items.get_item(e.item), false, SNOWED) != null else prop
 

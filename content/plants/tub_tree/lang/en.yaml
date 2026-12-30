@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/tub_tree/bundle.yaml
+"[plants.tub_tree.bundle]": "Fruit trees in tubs"
+
+# content/plants/tub_tree/data/items.yaml
+"[plants.items.fruit_tub]": "Wooden tub for a tree"
+"[plants.items.fruit_tub.about]": "Plant a seed of an apple, a pear, a plum, a cherry or a lemon in it. The tree needs no watering; in a shut room it bears all year. The tub is carried with its tree."
+"[plants.items.fruit_tub_clay]": "Clay tub for a tree"
+"[plants.items.fruit_tub_clay.about]": "A fired pot with a light band. A fruit tree grows in it as in a wooden tub, and it is carried with its tree."
+"[plants.items.fruit_tub_box]": "Plank box for a tree"
+"[plants.items.fruit_tub_box.about]": "A square box on four posts. A fruit tree grows in it as in a wooden tub, and it is carried with its tree."
+"[plants.items.lemon]": "Lemon"
+"[plants.items.lemon.about]": "Sour and juicy. It grows wild in the oases; a seed of it makes a tree in a tub, green all year."
+"[plants.items.lemon_seeds]": "Lemon seeds"
+"[plants.items.lemon_seeds.about]": "Plant one in a tub for a tree. It keeps its leaves in winter, blooms and bears at the same time."
+"[plants.items.lemonade]": "Lemonade"
+"[plants.items.lemonade.about]": "Water with lemon and honey. It quenches thirst very well."
+
+# content/plants/tub_tree/data/plants.yaml
+"[plants.items.wild_lemon]": "Wild lemon"
+
+# content/plants/tub_tree/data/recipes.yaml
+"[plants.recipes.fruit_tub]": "Wooden tub for a tree"
+"[plants.recipes.fruit_tub_clay]": "Clay tub for a tree"
+"[plants.recipes.fruit_tub_box]": "Plank box for a tree"
+"[plants.recipes.lemonade]": "Lemonade"

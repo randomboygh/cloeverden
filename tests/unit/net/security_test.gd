@@ -77,6 +77,7 @@ func run() -> void:
 	_test_cup()
 	_test_trellis()
 	_test_hedge()
+	_test_tub()
 	_test_bags()
 	_test_craft_cancel()
 	_test_plans()
@@ -234,6 +235,34 @@ func _test_hedge() -> void:
 	_check(trim.call(at[1]) == false and placed.at(at[1]).text == "", "nor on the land of another")
 	_check(trim.call(at[0]) == true and placed.at(at[0]).text == "wave|1|90" and placed.at(at[1]).text == "", "the whole of a hedge ends where another's land begins")
 	_check(rules.PACED.has(Protocol.HEDGE_TRIM), "trimming takes the hands' time")
+
+
+## Fruit off a tree in a tub and a seed planted in one (TubTrees.tap), by the same request: only in reach, ripe, once, on
+## another's land only by who may gather or build there; a tub's words sent for set down are never the player's own.
+func _test_tub() -> void:
+	var made := _socket_player(40)
+	var placed: Placed = made[0].placed
+	var rules = made[1].link.requests
+	var who = made[2]
+	var clock = rules.session.clock
+	clock.day = 90
+	clock.set_season(2)
+	who.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var at := []
+	for x in [7, 10, 24]:
+		at.append(placed.put("plants:fruit_tub", Vector3i(x, 2, 10), {"text": "" if x == 10 else "plants:pear|50|-1|0"}).cell)
+	var held := func() -> int: return who.inventory.count("plants:pear")
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[2]]) == false and held.call() == 0, "no pears off a tree out of reach")
+	who.inventory.add("plants:pear_seeds", 2)
+	placed.territory = _held(77, Vector2i(4, 4), Vector2i(13, 13))
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == false and held.call() == 0 and rules._rule(Protocol.PROP_PLUCK, [at[1]]) == false
+		and placed.at(at[1]).text == "" and who.inventory.count("plants:pear_seeds") == 2, "nor on the land of another, and nothing is planted there")
+	placed.territory = null
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == true and held.call() >= 5, "ripe ones are picked")
+	var n: int = held.call()
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == false and held.call() == n, "and only once")
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[1]]) == true and rules._rule(Protocol.PROP_PLUCK, [at[1]]) == false
+		and who.inventory.count("plants:pear_seeds") == 1, "one seed is planted in a tub")
 
 
 static func _input(at: Vector3, feet: Vector3i, hands := ["", ""], air := false, facing := Vector2i(0, 1), stick := 1.0) -> Array:

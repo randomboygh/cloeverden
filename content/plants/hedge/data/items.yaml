@@ -6,6 +6,7 @@
 - id: shrub_hedge
   title: "[plants.items.shrub_hedge]"
   description: "[plants.items.shrub_hedge.about]"
+  era: core:bone_leather
   weight: 1.0
   stack: 20
   icon: shrub_hedge
@@ -20,6 +21,7 @@
 - id: juniper_hedge
   title: "[plants.items.juniper_hedge]"
   description: "[plants.items.juniper_hedge.about]"
+  era: core:bone_leather
   weight: 1.0
   stack: 20
   icon: juniper_hedge
@@ -34,6 +36,7 @@
 - id: rosehip_hedge
   title: "[plants.items.rosehip_hedge]"
   description: "[plants.items.rosehip_hedge.about]"
+  era: core:bone_leather
   weight: 1.0
   stack: 20
   icon: rosehip_hedge

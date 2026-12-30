@@ -115,6 +115,8 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.player.position = places.hedges(main.world, main.player.position, shot.hedges, shot.get("hedge_things", []), shot.get("hedge_stand", [14, 12]))
 	if shot.has("vineyard"):
 		main.player.position = places.vineyard(main.world, main.player.position, shot.vineyard)
+	if shot.has("tub_trees"):
+		main.player.position = places.tub_trees(main.world, main.player.position, shot.tub_trees[0], shot.tub_trees[1])
 	if shot.has("flower_porch"):
 		main.player.position = places.flower_porch(main.world, main.player.position, shot.flower_porch[0], shot.flower_porch[1])
 	if shot.get("furniture", false):

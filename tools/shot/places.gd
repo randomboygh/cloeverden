@@ -1669,6 +1669,50 @@ func vineyard(w, at: Vector3, vines: Array) -> Vector3:
 	return (Vector3(a + Vector3i(10, 0, 5)) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## A yard of little fruit trees in tubs on flat ground near `at`: rows of `rows` (each a list of a tub's id and its tree's text), and with
+## `home` ([the same]) a room of logs behind them with those in it, a table, a chair and a bed. Returns where the player stands: in the
+## room, or before the rows.
+func tub_trees(w, at: Vector3, rows: Array, home: Array) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var a := spot + Vector3i(-8, 0, -7)
+	var room := Rect2i(a.x, a.z, 16, 9) if not home.is_empty() else Rect2i()
+	for x in range(a.x - 14, a.x + 32):
+		for z in range(a.z - 9, a.z + 20):
+			var inside := room.has_point(Vector2i(x, z))
+			var edge := inside and not room.grow(-1).has_point(Vector2i(x, z))
+			for y in range(a.y, a.y + 9):
+				var m := planks if inside and y == a.y + 3 else logs if edge and y < a.y + 3 else Mat.AIR
+				if w.get_cell(x, y, z) != m:
+					w.set_cell(x, y, z, m)
+			if w.get_cell(x, a.y - 1, z) != (planks if inside else Mat.GRASS):
+				w.set_cell(x, a.y - 1, z, planks if inside else Mat.GRASS)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - a.x - 8) < 34 and absi(key.y - a.z) < 34:
+			w.remove_tree(key.x, key.y)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - a.x - 8) <= 30 and absi(c.z - a.z) <= 26:
+			w.remove_bush(c)
+	var p = main.session.placed
+	if not home.is_empty():
+		p.put("tools:table", a + Vector3i(9, 0, 2), {"top": ["tools:table_candle", "tools:table_jug", "tools:table_bread", "tools:table_cups"], "top_lit": 1})
+		p.put("tools:wooden_chair", a + Vector3i(8, 0, 2), {})
+		p.put("tools:wooden_bed", a + Vector3i(1, 0, 1), {})
+		for i in home.size():
+			p.put(home[i][0], a + Vector3i(4 + i * 8, 0, 1), {"text": home[i][1]})
+	for r in rows.size():
+		for i in rows[r].size():
+			p.put(rows[r][i][0], a + Vector3i(-8 + i * 4, 0, (11 if not home.is_empty() else 0) + r * 5), {"text": rows[r][i][1]})
+	for dx in range(-24, 33, 8):
+		for dz in range(-24, 25, 8):
+			main.chunks.on_cell_changed(a + Vector3i(4 + dx, 0, 3 + dz))
+	for x in room.size.x:
+		for z in room.size.y:
+			main.chunks.on_cell_changed(a + Vector3i(x, 3, z))
+	return (Vector3(a + Vector3i(7, 0, 5 if not home.is_empty() else 8)) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A house of two floors for the build cut of the floors (2026-11-27) on flat ground near
 ## `at`: two rooms of brick 9×7, each five levels high as the build mode's room (a floor of
 ## planks, walls three high, a ceiling of planks), the upper one on the lower one's

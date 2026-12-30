@@ -152,6 +152,9 @@ content/plants/
                         are planted at a trellis, a lattice on a wall (farming level 5) or an arbour (8; `trellis`,
                         docs/systems/crafting/placed.md); dark, white and pink grapes, raisins of any three on the drying rack,
                         red and white juice pressed by hand, into wine in the barrel in 5 days, into aged wine in 14 more
+  tub_tree/             "Fruit trees in tubs" (requires: [compost, beekeeping]): three tubs (`tub`; farming level 9) in which a seed of an
+                        apple, a pear, a plum, a cherry or a lemon (`tub_fruit`) grows into a little tree, bearing all year in a shut
+                        room (docs/systems/crafting/placed.md); the wild lemon of the oases, lemonade with honey (cooking level 5)
   beekeeping/           "Beekeeping": a log hive (a log, a plank, cord, an axe; crafting level 1) and a frame hive (planks,
                         branches, cord at the workbench, building level 2) settle by a swarm in spring and summer when
                         flowers and blooming trees (`nectar`) are near, then fill with honeycombs by the bloom around and the

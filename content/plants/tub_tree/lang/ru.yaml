@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/tub_tree/bundle.yaml
+"[plants.tub_tree.bundle]": "Плодовые деревца в кадках"
+
+# content/plants/tub_tree/data/items.yaml
+"[plants.items.fruit_tub]": "Деревянная кадка для деревца"
+"[plants.items.fruit_tub.about]": "Посадите в неё семечко яблока или груши, косточку сливы или вишни, семечко лимона. Поливать не нужно, в закрытой комнате деревце плодоносит весь год. Кадку переносят вместе с деревцем."
+"[plants.items.fruit_tub_clay]": "Глиняная кадка для деревца"
+"[plants.items.fruit_tub_clay.about]": "Обожжённый горшок со светлым пояском. Плодовое деревце растёт в нём так же, как в деревянной кадке, и переносят его вместе с деревцем."
+"[plants.items.fruit_tub_box]": "Дощатый ящик для деревца"
+"[plants.items.fruit_tub_box.about]": "Квадратный ящик на четырёх столбиках. Плодовое деревце растёт в нём так же, как в деревянной кадке, и переносят его вместе с деревцем."
+"[plants.items.lemon]": "Лимон"
+"[plants.items.lemon.about]": "Кислый и сочный. Дикие лимоны растут в оазисах, а из семечка вырастает деревце в кадке, зелёное круглый год."
+"[plants.items.lemon_seeds]": "Семена лимона"
+"[plants.items.lemon_seeds.about]": "Посадите семечко в кадку для деревца. Лимон не сбрасывает листьев зимой, цветёт и плодоносит одновременно."
+"[plants.items.lemonade]": "Лимонад"
+"[plants.items.lemonade.about]": "Вода с лимоном и мёдом. Отлично утоляет жажду."
+
+# content/plants/tub_tree/data/plants.yaml
+"[plants.items.wild_lemon]": "Дикий лимон"
+
+# content/plants/tub_tree/data/recipes.yaml
+"[plants.recipes.fruit_tub]": "Деревянная кадка для деревца"
+"[plants.recipes.fruit_tub_clay]": "Глиняная кадка для деревца"
+"[plants.recipes.fruit_tub_box]": "Дощатый ящик для деревца"
+"[plants.recipes.lemonade]": "Лимонад"
