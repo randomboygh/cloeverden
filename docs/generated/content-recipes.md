@@ -17,9 +17,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 424 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 80 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
-| Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
+| Crafting (`craft`) | 426 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 81 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Smelting and firing (`smelt`) | 23 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
@@ -432,6 +432,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Grape trellis `plants:grape_trellis` | Grape trellis ×1 | Planks ×4, Branch ×4, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
 | Grape lattice `plants:grape_lattice` | Grape lattice ×1 | Branch ×8, Planks ×2, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
 | Grape arbour `plants:grape_arbour` | Grape arbour ×1 | Planks ×14, Branch ×8, Cord ×6 | Workbench | — | 16 s | Farm 8 | 5 | 1. Primitive tools | — |
+| Wooden tub for a tree `plants:fruit_tub` | Wooden tub for a tree ×1 | Planks ×8, Iron ingot ×1, Compost ×2 | Workbench | — | 12 s | Farm 9 | 13 | 5. Iron | — |
+| Plank box for a tree `plants:fruit_tub_box` | Plank box for a tree ×1 | Planks ×10, Tar ×1, Compost ×2 | Workbench | — | 10 s | Farm 9 | 9 | 3. Pottery and early metalworking | — |
 | Crayfish trap `tools:crayfish_trap` | Crayfish trap ×1 | Branch ×6, Cord ×3 | hands | — | 8 s | Fishing 3 | 2 | 1. Primitive tools | — |
 | Well `tools:well` | Well ×1 | Stone ×16, Log ×2, Planks ×6, Cord ×3 | Workbench | — | 16 s | Digging 2 | 5 | 1. Primitive tools | — |
 | Bucket `tools:bucket` | Bucket ×1 | Planks ×3, Cord ×1 | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
@@ -535,6 +537,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Dried fireweed `plants:dried_fireweed` | Dried fireweed ×1 | Fireweed leaves ×3 | Drying rack | — | 6 s | Herbalism 1 | 4 | 2. Wood, bone and leather | — |
 | Meat in vinegar `plants:salted_meat_from_raw_meat` | Salted meat ×2 | Raw meat ×2, Vinegar ×1 | hands | — | 4 s | Cook 4 | 6 | 1. Primitive tools | Salted meat `animals:salted_meat` |
 | Fish in vinegar `plants:salted_fish_from_vinegar` | Salted fish ×2 | Vinegar ×1, Fish (any) ×2 | hands | — | 3 s | Cook 4 | 6 | 1. Primitive tools | Salted fish `animals:salted_fish` |
+| Lemonade `plants:lemonade` | Lemonade ×2; by-product: Waterskin ×1 | Lemon ×3, Honey ×1, Waterskin with water ×1 | hands | — | 4 s | Cook 5 | 7 | 2. Wood, bone and leather | — |
 
 ## Smelting and firing (`smelt`)
 
@@ -562,6 +565,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Mugs `tools:table_cups` | Mugs ×1 | Raw pot ×1 | Kiln | — | 6 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
 | Roof tiles `materials:roof_tiles` | Roof tiles ×1 | Clay ×1 | Kiln | — | 4 s | Building 2 | 4 | 3. Pottery and early metalworking | — |
 | Green roof tiles `materials:roof_green` | Green roof tiles ×4 | Roof tiles ×4, Green dye ×1 | Kiln | — | 6 s | Building 2 | 9 | 3. Pottery and early metalworking | — |
+| Clay tub for a tree `plants:fruit_tub_clay` | Clay tub for a tree ×1 | Clay ×12, Compost ×2 | Kiln | — | 12 s | Farm 9 | 7 | 3. Pottery and early metalworking | — |
 
 ## Cooking (`cook`)
 

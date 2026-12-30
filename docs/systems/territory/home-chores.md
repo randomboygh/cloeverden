@@ -6,7 +6,7 @@ home, in one list (backlog 2аг item 22; the user's picks 2026-12-30: 1А 2А 3
 - **The list** (`HomeChores.list`, `src/shared/game/people/home_chores.gd`) is worked out by the server from the world as it is
   when the player asks; nothing of it is kept or saved. A client knows only what is near it, so it cannot make the list itself.
   Three parts: `care` (what wants something, `NEEDS`, the most pressing first: an animal that dies of hunger, a hurt, a hungry, a
-  thirsty one, one that slept in the open, dry beds, a fire gone out under its work), `take` (eggs, combs, sap, grapes, what
+  thirsty one, one that slept in the open, dry beds, a fire gone out under its work), `take` (eggs, combs, sap, grapes, the fruit of trees in tubs, what
   stations made, ripe beds, bushes and fruit trees, wool and milk) and `soon` (what dries, burns, ferments or grows, with the
   days left and the share done). The same of one kind in one place is one line, led to the nearest of them; `MOST` 40 lines a part.
 - **Home** is every claim of the player and of their team (`Territory.with`), wherever they stand. With no land at all it is

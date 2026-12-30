@@ -49,6 +49,7 @@ const Zips := preload("res://src/shared/game/people/zips.gd")
 const Riding := preload("res://src/shared/game/beasts/riding.gd")
 const Hives := preload("res://src/shared/game/beasts/hives.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
+const TubTrees := preload("res://src/shared/game/placed/tub_trees.gd")
 const Drawings := preload("res://src/shared/game/placed/drawings.gd")
 const Taps := preload("res://src/shared/game/placed/taps.gd")
 const Balls := preload("res://src/shared/game/placed/balls.gd")
@@ -210,6 +211,8 @@ var hives := Hives.new()
 var taps := Taps.new()
 ## The ivies on walls: cut, coming up by themselves on old houses (Ivy).
 var ivy := Ivy.new()
+## The little fruit trees in tubs: which of them are in a shut room (TubTrees).
+var tub_trees := TubTrees.new()
 ## The drawings in chalk, charcoal and ochre on walls and floors (Drawings).
 var drawings := Drawings.new()
 ## The balls: kicked by who walks into them, rolling, coming to rest (Balls).
@@ -409,6 +412,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	ivy.clock = clock
 	ivy.players = players
 	placed.ivy = ivy
+	tub_trees.placed = placed
+	tub_trees.clock = clock
+	tub_trees.rooms = rooms
 	drawings.world = world
 	drawings.placed = placed
 	drawings.clock = clock
@@ -885,7 +891,7 @@ func step_players(delta: float) -> void:
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
 ## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds), so do the fish of the ponds (step_ponds), and the baited traps catch
-## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), an ivy comes up on an old wall (Ivy.step), the rain washes the drawings off the walls (Drawings.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the mice come to the food by night and the cats that hid come home (Cats.step), beasts settle in the gardens (Gardens.step), the pigs root the ground (Rooting.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
+## (WorldActions.step_traps), the hives fill with honey (Hives.step), the cups on rubber trees with sap (Taps.step), an ivy comes up on an old wall (Ivy.step), the trees in tubs come home or go out (TubTrees.step), the rain washes the drawings off the walls (Drawings.step), the kept animals eat, drink, give, brood and sleep (Yard.step), the tame ravens bring things and warn of beasts (Companions.step), the mice come to the food by night and the cats that hid come home (Cats.step), beasts settle in the gardens (Gardens.step), the pigs root the ground (Rooting.step), the wasps of a nest shaken off a tree chase and sting (Wasps.step); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
 ## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
@@ -905,6 +911,7 @@ func step_things(delta: float) -> void:
 	hives.step(d)
 	taps.step(d)
 	ivy.step(d)
+	tub_trees.step(d)
 	board_games.step(Time.get_ticks_msec() / 1000.0)
 	card_games.step(Time.get_ticks_msec() / 1000.0)
 	music_boxes.step(Time.get_ticks_msec() / 1000.0)

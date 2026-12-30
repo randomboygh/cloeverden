@@ -14,6 +14,9 @@
   pot: core:berry
   pot_amount: 3
   pot_color: "#e15c52"
+  tub_grows: 8.0
+  tub_ripens: 5.0
+  tub_gives: [5, 7]
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: cherry_pit
   title: "[plants.items.cherry_pit]"
@@ -22,3 +25,4 @@
   model: cherry_pit
   icon: cherry_pit
   tree: cherry
+  tub_fruit: cherry

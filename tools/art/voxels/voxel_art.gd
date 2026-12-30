@@ -32,6 +32,7 @@ const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const GrapeArt := preload("res://tools/art/voxels/voxel_grape_art.gd")
+const TubArt := preload("res://tools/art/voxels/voxel_tub_art.gd")
 const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
@@ -108,6 +109,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return BoardArt.prop(kind)
 	if kind.begins_with("grape_"):
 		return GrapeArt.prop(model if model != "" else kind)
+	if kind.begins_with("fruit_tub"):
+		return TubArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
 	if kind in ["aquarium", "fish_bowl", "large_aquarium"]:
@@ -310,6 +313,9 @@ static func drop(model: String) -> VoxelModel:
 	var grapes = GrapeArt.drop(model)
 	if grapes != null:
 		return grapes
+	var lemon = TubArt.drop(model)
+	if lemon != null:
+		return lemon
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket
@@ -441,7 +447,7 @@ static func drop(model: String) -> VoxelModel:
 			return _cone()
 		"pine_cone", "larch_cone", "fir_cone", "birch_catkin", "willow_catkin", "acacia_pod", "mangrove_propagule", \
 				"maple_samara", "red_samara", "poplar_fluff", "ceiba_pod", "linden_nut", "fan_palm_fruit", "bird_cherry", \
-				"apple_seeds", "cherry_pit", "rowan_seeds", "sprouted_coconut", "pear_seeds", "plum_pit":
+				"apple_seeds", "cherry_pit", "rowan_seeds", "sprouted_coconut", "pear_seeds", "plum_pit", "lemon_seeds":
 			return _tree_seed(model)
 		"axe":
 			return _tool(Color(0.42, 0.44, 0.46), [Vector3i(3, 0, -2), Vector3i(3, 0, -1), Vector3i(4, 0, -2), Vector3i(4, 0, -1), Vector3i(3, 0, 1), Vector3i(4, 0, 1), Vector3i(5, 0, -1), Vector3i(3, 1, -1), Vector3i(4, 1, -1)])
@@ -762,6 +768,8 @@ static func drop(model: String) -> VoxelModel:
 			return _jug(Color(0.42, 0.24, 0.14))
 		"apple_juice":
 			return _jug(Color(0.86, 0.68, 0.3))
+		"lemonade":
+			return _jug(Color(0.97, 0.88, 0.4))
 		"grape_juice":
 			return _jug(Color(0.44, 0.2, 0.44))
 		"white_grape_juice":
@@ -2579,7 +2587,7 @@ static func _tree_seed(model: String) -> VoxelModel:
 				"bird_cherry": Color(0.24, 0.16, 0.3),
 				"apple_seeds": Color(0.42, 0.26, 0.14), "cherry_pit": Color(0.86, 0.78, 0.62),
 				"rowan_seeds": Color(0.72, 0.42, 0.22), "pear_seeds": Color(0.3, 0.18, 0.1),
-				"plum_pit": Color(0.62, 0.44, 0.3)}.get(model, Color(0.5, 0.4, 0.3))
+				"plum_pit": Color(0.62, 0.44, 0.3), "lemon_seeds": Color(0.9, 0.84, 0.62)}.get(model, Color(0.5, 0.4, 0.3))
 			for p: Vector3i in [Vector3i(0, 0, 0), Vector3i(-1, 0, 1), Vector3i(1, 0, 1), Vector3i(0, 0, -1)]:
 				m.set_voxel(p, c * (0.85 if p.z != 0 else 1.0))
 	return m

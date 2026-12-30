@@ -1,0 +1,63 @@
+extends RefCounted
+## The pictures of the "Fruit trees in tubs" bundle ("Plants"): the three tubs with a lemon tree in each, the lemon, its seeds and the
+## lemonade, drawn by tools/art/icons/icon_art.gd (its GROUPS and RAMPS explain the letters).
+
+const ART := {
+	"fruit_tub": [["leaf", "wood", "yellow", "iron"], [
+		"...cddc.....",
+		"..cdccbdc...",
+		".cdkjcccbb..",
+		".cckjbckjba.",
+		".bcbbcbkjb..",
+		"..bbkjbba...",
+		".....e......",
+		"..hggggffe..",
+		"..onnnnnmm..",
+		"..gffgfffe..",
+		"...nnnnmm...",
+		"............",
+	]],
+	"fruit_tub_clay": [["leaf", "clay", "yellow", "bone"], [
+		"...cddc.....",
+		"..cdccbdc...",
+		".cdkjcccbb..",
+		".cckjbckjba.",
+		".bcbbcbkjb..",
+		"..bbkjbba...",
+		".....e......",
+		".hhggggggfe.",
+		"..gfffffee..",
+		"..opopopon..",
+		"...gffffe...",
+		"............",
+	]],
+	"fruit_tub_box": [["leaf", "wood", "yellow", "planks"], [
+		"...cddc.....",
+		"..cdccbdc...",
+		".cdkjcccbb..",
+		".cckjbckjba.",
+		".bcbbcbkjb..",
+		"..bbkjbba...",
+		".....e......",
+		"..h.....h...",
+		"..gooonnge..",
+		"..gnnnnnge..",
+		"..gooonnge..",
+		"............",
+	]],
+	"lemon": [["yellow", "leaf"], [
+		"............",
+		"......h.....",
+		".....e.hg...",
+		"....ceefg...",
+		"..cddcccb...",
+		".cdddccccb..",
+		".cddccccbb..",
+		".ccdccccbb..",
+		".bcccccbbba.",
+		"..bbccbbbba.",
+		"...bbbbaab..",
+		".......a.bb.",
+	]],
+}
+const VARIANTS := {}

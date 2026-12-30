@@ -16,6 +16,9 @@
   pot: core:berry
   pot_look: round
   pot_color: "#c0cc58"
+  tub_grows: 8.0
+  tub_ripens: 5.0
+  tub_gives: [5, 7]
 # The tree's seed (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: pear_seeds
   title: "[plants.items.pear_seeds]"
@@ -24,6 +27,7 @@
   model: pear_seeds
   icon: pear_seeds
   tree: pear
+  tub_fruit: pear
 - id: dried_pears
   title: "[plants.items.dried_pears]"
   description: "[plants.items.dried_pears.about]"
