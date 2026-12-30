@@ -458,6 +458,17 @@ func _test_requests_chest_erased() -> void:
 func _test_requests_bag_in_bag() -> void:
 	# A bag lying in the bag is named by its slot: things go in and out of it there.
 	var inv = a.inventory
+	_check(net.request(Protocol.BAG_MOVE, ["quiver", 0, null]).value == null, "no quiver worn: none to take out of")
+	inv.put_on(["tools:hide_quiver", 1])
+	inv.add("tools:arrow", 40)
+	_check(net.request(Protocol.BAG_MOVE, ["quiver", 0, null]).value == 30 and inv.quiver.count("tools:arrow") == 10 and inv.count("tools:arrow") == 40,
+		"arrows go out of the quiver into the bag")
+	var shots: int = inv.slots.find(["tools:arrow", 30])
+	_check(net.request(Protocol.BAG_PUT, [null, shots, "quiver", 0]).value == true and inv.quiver.count("tools:arrow") == 40
+		and net.request(Protocol.BAG_PUT, [null, inv.slots.find(["resources:stone", 2]), "quiver", 0]).value == false
+		and net.request(Protocol.BAG_PUT, [null, 0, "quiver", 9]).value != true, "and back; a stone does not, nor past its slots")
+	inv.remove("tools:arrow", 40)
+	inv.strip()
 	inv.add("tools:wicker_bag", 1)
 	var pack: int = inv.slots.find(["tools:wicker_bag", 1])
 	var rock: int = inv.slots.find(["resources:stone", 2])

@@ -297,11 +297,21 @@ const AFTER_FISTS := "+"
 ## What the second picture of a thing with sleeves is called after its look (`<look>_sleeves.png`): the sleeves of the arms
 ## in front, over the fists.
 const SLEEVES := "_sleeves"
+## A quiver on the back has a picture seen past the body (its `<look>_behind.png`, under all), its strap over the clothes
+## and what is seen of it over the back; the feathers of the arrows in it (`shots` of Inventory.gear_shown: the look of
+## the arrow itself) have the first and the last.
+const BEHIND := "_behind"
+const STRAP := "_strap"
+
+
+## The `look` of the item whose picture `picture` (without its ending) is one of.
+static func look_of(picture: String) -> String:
+	return picture.trim_suffix(SLEEVES).trim_suffix(BEHIND).trim_suffix(STRAP)
 
 
 ## The look of a figure wearing `gear` (Inventory.gear): the naked layers with the
 ## clothes between them, each its item's `look` (sprites/worn/<look>.png of its
-## bundle); a thing without a look (a bag) shows nothing on the figure. With `looks`
+## bundle); a thing without a look (a bag) shows nothing on the figure; `gear.shots` the arrows of a quiver. With `looks`
 ## (Looks, {} for none picked: the plain layers) the hair slot (the last naked layer)
 ## shows its style (player/hair/<style>.png, none for bald), under it the eyes another
 ## way apart (`eye_gap`) and of another shape (player/eyes/<id>.png), what is on the
@@ -311,9 +321,12 @@ const SLEEVES := "_sleeves"
 static func dressed(gear: Dictionary, looks := {}) -> Array:
 	var naked: Array = data().get("naked", ["body", "hair"])
 	var f := form_for(looks)
-	var out: Array = naked.slice(0, naked.size() - 1).map(func(n: String) -> String: return in_form(n, f))
+	var slung: Array = ["quiver", "shots"].map(func(on: String) -> String: return str(gear.get(on, "")))
+	var out: Array = _worn_layer(slung[0], f, BEHIND) + _worn_layer(slung[1], f, BEHIND)
+	out += naked.slice(0, naked.size() - 1).map(func(n: String) -> String: return in_form(n, f))
 	for on in UNDER:
 		out += _worn_layer(str(gear.get(on, "")), f)
+	out += _worn_layer(slung[0], f, STRAP)
 	if looks.is_empty():
 		out.append(naked[-1])
 	else:
@@ -326,6 +339,7 @@ static func dressed(gear: Dictionary, looks := {}) -> Array:
 			out += other if not other.is_empty() else _look_layer(name)
 	for on in OVER:
 		out += _worn_layer(str(gear.get(on, "")), f)
+	out += _worn_layer(slung[0], f) + _worn_layer(slung[1], f)
 	out += _worn_layer(str(gear.get("body", "")), f, SLEEVES).map(func(p: String) -> String: return AFTER_FISTS + p)
 	for on in LAST:
 		out += _worn_layer(str(gear.get(on, "")), f).map(func(p: String) -> String: return AFTER_FISTS + p)

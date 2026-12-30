@@ -26,8 +26,10 @@ const BY_FIELD := {
 const GIVING := ["make", "catch", "yard"]
 
 
-## The type of storage `e` of the bag's window: one lying in the bag is of the bag whatever it is.
+## The type of storage `e` of the bag's window: one lying in the bag is of the bag whatever it is, the quiver worn of none.
 static func of(e: Dictionary) -> String:
+	if e.has("on_back"):
+		return ""
 	if e.has("packed"):
 		return "bag"
 	var item := Items.get_item(e.item)

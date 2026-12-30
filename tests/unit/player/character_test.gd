@@ -28,6 +28,7 @@ func run() -> void:
 	_test_straw_hat()
 	_test_worn_glow()
 	_test_gear()
+	_test_quiver()
 	_test_worn_from_back()
 	_test_grow()
 	_test_parts()
@@ -585,6 +586,52 @@ func _test_snowshoes() -> void:
 	ch.inventory.take_off("feet")
 	ch.update(0.1)
 	_check(ch.body.skate == 0.0 and ch.body.skate_land == 1.0, "taken off, the feet walk as ever")
+
+
+## A quiver worn beside the bag: arrows go into it first and out of it first, nothing else does; it is taken off with
+## them, changed for another and saved.
+func _test_quiver() -> void:
+	var arrow := "tools:arrow"
+	var fire := "tools:fire_arrow"
+	var inv := Inventory.new()
+	inv.add(arrow, 20)
+	inv.add("tools:wicker_quiver", 1)
+	_check(inv.wear(1) == "" and inv.quiver.slots == [[arrow, 20]] and inv.slots[0] == null and inv.count(arrow) == 20,
+		"put on, it takes the arrows of the bag: %s" % [inv.quiver.slots])
+	var kg := Items.weight("tools:wicker_quiver") + 20.0 * Items.weight(arrow)
+	_check(is_equal_approx(inv.weight(), kg) and inv.gear_shown().shots == arrow and not inv.gear.has("shots"), "the arrows weigh as before and are seen")
+	_check(inv.add(arrow, 25) == 25 and inv.quiver.count(arrow) == 30 and inv.slots[0] == [arrow, 15], "a full quiver leaves the rest to the bag")
+	_check(inv.add("resources:stone", 1) == 1 and inv.quiver.count("resources:stone") == 0
+		and not inv.put_into(1, inv.quiver, 0) and not inv.quiver.put_into(0, inv, 1), "nothing but arrows goes into it, not by a swap either")
+	_check(inv.remove(arrow, 32) == 32 and inv.quiver.is_empty() and inv.count(arrow) == 13 and inv.gear_shown() == inv.gear,
+		"arrows are taken out of the quiver first; an empty one shows none")
+	inv.quiver.add(arrow, 10)
+	_check(inv.quiver.move_slot(0, inv) == 10 and inv.quiver.is_empty() and inv.slots[0] == [arrow, 23], "taken out by hand they stay in the bag")
+	_check(inv.move_slot(0, inv.quiver) == 23 and inv.quiver.room_for(fire) == 0 and inv.room_for("resources:stone") > 0, "and go back by hand")
+	inv.add("tools:leather_quiver", 1)
+	var at := inv.slots.find(["tools:leather_quiver", 1])
+	_check(inv.wear(at) == "" and inv.quiver.slots.size() == 3 and inv.quiver.count(arrow) == 23 and inv.slots[at] == ["tools:wicker_quiver", 1],
+		"another quiver put on takes the arrows over: %s" % [inv.slots[at]])
+	inv.add(fire, 7)
+	var copy := Inventory.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
+	_check(copy.quiver.slots == [[arrow, 23], [fire, 7], null] and str(copy.to_dict()) == str(inv.to_dict()), "fire arrows go in too, and all is saved")
+	var same = copy.quiver
+	copy.from_dict(inv.to_dict())
+	_check(copy.quiver == same, "told anew, the quiver stays the same bag")
+	copy.from_dict({"slots": [], "gear": {"quiver": "tools:wicker_quiver"}, "gear_out": true, "quiver": {"slots": [["resources:stone", 5], [arrow, 3]]}})
+	_check(copy.quiver.is_empty() and copy.quiver.slots.size() == 1, "a save cannot put a stone into it nor widen it")
+	copy.from_dict({"slots": []})
+	_check(copy.quiver == null and not copy.gear.has("quiver"), "nothing worn: no quiver")
+	_check(inv.take_off("quiver") == "" and inv.quiver == null and inv.count(arrow) == 0, "taken off, it keeps its arrows")
+	at = inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == "tools:leather_quiver")
+	_check(inv.wear(at) == "" and inv.count(arrow) == 23 and inv.count(fire) == 7, "and brings them back")
+	_check(inv.take_all().any(func(s: Array) -> bool: return s[0] == arrow) and inv.gear.has("quiver") and inv.quiver.is_empty(),
+		"a death takes the arrows and leaves the quiver")
+	inv.add(arrow, 5)
+	var knows := Knowledge.new()
+	knows.look_at(inv, false)
+	_check(knows.seen.has(arrow), "arrows in the quiver are seen")
 
 
 ## Bags worn on the back: more slots, taken off with what they hold, swapped, saved.

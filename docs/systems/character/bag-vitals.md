@@ -66,6 +66,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   character (`take_all` takes every cell, the bag on the back's too). A bag or a chest lying in a cell (not a bag on the back) is opened by `open(k)`
   as a separate bag (`room_of`: `bag_slots` or `storage`, a chest with things is not taken), `close(k, bag)`
   puts its things back into the cell's `contents`.
+  **The quiver** (`wear_on: quiver`, `quiver_slots`, `quiver_of`; decision 436): worn in a slot of its own beside the
+  bag on the back, `Inventory.quiver` is a bag of its own (null when none is worn) and not cells of `slots`, as many rules
+  walk those by number. It takes only its shot and what stands for it (`fits`: an arrow, a fire arrow). `add` puts arrows into it
+  first and the rest into the cells, `remove` takes them out of it first, `count`, `room_for`, `weight`, `stacks` and `take_all`
+  go over both; taken out by hand they stay in the cells (`add_own`). Put on, it takes the arrows lying in the bag and those of the
+  quiver worn before (`_fill_quiver`, `_pour_over`); taken off, it keeps its own in itself, as a bag does. At death it stays on the
+  character and the arrows go into the sack. Requests name it `"quiver"` (`BAG_PUT`), the save keeps it in `quiver`, and
+  `gear_shown` adds `shots` to `gear` while there are arrows in it, so others see their feathers.
 - `src/shared/game/player/vitals.gd` — health, satiety, water, vigour, stamina (0..`MAX`), the price of actions
   (`spend`, `can`). Vigour `energy` falls by `TIRE_PER_DAY` per game day of being awake; below `SLEEPY` — like
   hunger (stamina up to `HUNGRY_CAP`, rest slower), at zero the body goes slowly (`speed_factor`), does not

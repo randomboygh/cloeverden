@@ -209,6 +209,8 @@ static func _picture_of(e: Dictionary) -> String:
 		return "boat"
 	if e.has("beast"):
 		return "sack"
+	if int(rec.get("quiver_slots", 0)) > 0:
+		return "quiver"
 	for kind: String in [rec.get("prop", "none"), rec.get("icon", "none")]:
 		if UiStyle.has_icon(kind):
 			return kind

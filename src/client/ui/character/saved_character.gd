@@ -23,7 +23,7 @@ static func dress(preview: FigurePreview, record: Dictionary) -> void:
 	if character is Dictionary and character.get("looks") is Dictionary:
 		looks = Looks.clean(character.looks)
 	var bag := _bag(record)
-	preview.dress(Figure.dressed(bag.gear, looks))
+	preview.dress(Figure.dressed(bag.gear_shown(), looks))
 	preview.paint(looks, bag.gear, bag.gear_dye)
 
 

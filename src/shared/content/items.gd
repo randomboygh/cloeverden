@@ -427,6 +427,17 @@ static func is_pebbles(id: String) -> bool:
 	return get_item(id).get("pebbles", []).size() == 3
 
 
+## The slots worn thing `id` gives: a bag's on the back, or a quiver's own.
+static func worn_slots(id: String) -> int:
+	return maxi(bag_slots(id), int(get_item(id).get("quiver_slots", 0)))
+
+
+## How many arrows (`quiver_of`) quiver `id` holds, 0 for no quiver.
+static func quiver_holds(id: String) -> int:
+	var n := int(get_item(id).get("quiver_slots", 0))
+	return n * stack_size(get_item(id).quiver_of) if n > 0 else 0
+
+
 ## The slots a bag worn on the back adds to the bag the character always has.
 static func bag_slots(id: String) -> int:
 	return get_item(id).get("bag_slots", 0)
@@ -735,6 +746,8 @@ static func check() -> PackedStringArray:
 				out.append("items: `%s`.serves: `%s` is no other station" % [id, s])
 		if item.bag_slots > 0 and item.wear_on != "back":
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
+		if (item.quiver_slots > 0) != (item.wear_on == "quiver") or (item.quiver_of != "") != (item.wear_on == "quiver"):
+			out.append("items: `%s`: a quiver, and nothing else, has all three: `wear_on: quiver`, `quiver_slots`, `quiver_of`" % id)
 		if item.warmth > 0.0 and not item.wear_on in ["head", "neck", "body", "legs", "feet"]:
 			out.append("items: `%s`.warmth: only clothes (`wear_on` head, neck, body, legs, feet) warm" % id)
 		if item.alone > 0.0 and item.storage <= 0:

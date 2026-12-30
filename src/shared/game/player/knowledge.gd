@@ -79,8 +79,8 @@ signal find(id: String, size: int, new: bool)
 ## unless `announce` is false).
 func look_at(inv, announce := true) -> void:
 	var fresh := false
-	for s in inv.slots:
-		if s != null and not seen.has(s[0]):
+	for s: Array in inv.stacks():
+		if not seen.has(s[0]):
 			seen[s[0]] = true
 			fresh = true
 			if announce:

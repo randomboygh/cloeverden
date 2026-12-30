@@ -190,8 +190,10 @@ func lit_chest() -> Dictionary:
 	return chest_entry if chests.size() > 1 and switches.state("put") != BagSwitches.PUT_SPREAD else {}
 
 
-## The storage the buttons put things into is `e` now, chosen by the player (`by_hand`) or the nearest.
+## The storage the buttons put things into is `e` now, chosen by the player (`by_hand`) or the nearest; never the quiver worn.
 func _show_chest(e: Dictionary, by_hand := true) -> void:
+	if e.has("on_back"):
+		return
 	chest_entry = e
 	_chest_chosen = by_hand and not e.is_empty()
 
@@ -211,7 +213,8 @@ func _put(from, at: int, to, i: int) -> void:
 	var r = game.net.request(Protocol.BAG_PUT, [_where(from), at, _where(to), i])
 	var refused: bool = r.done and not (r.value is bool and r.value)
 	if refused and not says:
-		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
+		var quivers: bool = from.only != "" or to.only != ""
+		game.character.nag("nest", "[quiver_takes_arrows]" if quivers else "[a_chest_with_things_cant_n2]")
 	var inv = game.character.inventory
 	if not refused and is_same(from, to) and (mini(at, i) >= switches.first() if from == inv
 			else chests.any(func(c: Dictionary) -> bool: return is_same(c.items, to) and _stores.sorts(c))):
@@ -321,7 +324,7 @@ func _plain_chests() -> Array:
 
 ## Whether the land lets the player take things out of storage `e`; a bag in the bag is theirs.
 func may_take(e: Dictionary) -> bool:
-	return e.has("packed") or game.land == null or game.land.may_open(e)
+	return e.has("packed") or e.has("on_back") or game.land == null or game.land.may_open(e)
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
@@ -463,7 +466,7 @@ func _follow_search(inv) -> void:
 	if is_same(chest_entry, _ahead) or not chest_entry.is_empty() and _found.has(_fold_key(chest_entry)):
 		return
 	for e: Dictionary in _plain_chests() + chests:
-		if _found.has(_fold_key(e)):
+		if _found.has(_fold_key(e)) and not e.has("on_back"):
 			_show_chest(e, false)
 			return
 
@@ -553,13 +556,13 @@ func _no_room(e: Dictionary, beyond: bool) -> bool:
 
 ## A strip and a grid under the bag for each storage within reach and each bag or chest lying in the
 ## bag, as many slots as it holds, type by type under their headings (StoreHeads); over the bag for the station opened
-## (_ahead).
+## (_ahead), right under it for the quiver worn.
 func _make_chest_grids() -> void:
 	for g: Dictionary in chest_grids:
 		g.box.get_parent().remove_child(g.box)
 		g.box.queue_free()
 	chest_grids.clear()
-	heads.make(chests.filter(func(e: Dictionary) -> bool: return not is_same(e, _ahead)))
+	heads.make(chests.filter(func(e: Dictionary) -> bool: return not is_same(e, _ahead) and not e.has("on_back")))
 	for i in chests.size():
 		for n: Control in heads.over(chests[i]):
 			list.add_child(n)
@@ -573,6 +576,9 @@ func _make_chest_grids() -> void:
 		if is_same(chests[i], _ahead):
 			list.add_child(g.box)
 			list.move_child(g.box, _own_box.get_index())
+		elif chests[i].has("on_back"):
+			list.add_child(g.box)
+			list.move_child(g.box, _own_box.get_index() + 1)
 		else:
 			heads.holder(chests[i], list).add_child(g.box)
 	pot.make(_ahead if chests.any(func(e: Dictionary) -> bool: return is_same(e, _ahead)) else {}, list, _own_box.get_index())
@@ -619,13 +625,13 @@ func _chest_line(e: Dictionary) -> Dictionary:
 	# to lay in it).
 	if station or e.has("cell") and not e.has("vessel") and not e.has("beast") and Crafting.put_store(e.item):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
-	if not station and not StationSlots.is_packed(e):
+	if not station and not StationSlots.is_packed(e) and not e.has("on_back"):
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",
 		func() -> void: take_all([e]))
 	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, a campfire's own button does it
 	# (fit_strip), and a server's start has one that is everyone's.
-	if not e.has("packed") and g.fire.get("douse") == null and (not e.has("vessel") or e.vessel != game.character.vessel) \
+	if not e.has("packed") and not e.has("on_back") and g.fire.get("douse") == null and (not e.has("vessel") or e.vessel != game.character.vessel) \
 			and not e.has("beast") and (game.land == null or not game.land.everyones(e)):
 		g.lift = line.add_button("take", "[take_the_vessel_into_the_bag]" if e.has("vessel") else "[take_the_chest_into_the]", _take_up.bind(e))
 	return g
@@ -635,7 +641,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 ## cellar bin) than in a plain chest in the open (PlacedFires.keep_rate); 0 for none (a
 ## bag in the bag, a hive whose honey never spoils).
 func _keeps_longer(e: Dictionary) -> float:
-	if e.has("packed") or e.has("vessel") or e.has("beast") or not e.has("cell"):
+	if e.has("packed") or e.has("on_back") or e.has("vessel") or e.has("beast") or not e.has("cell"):
 		return 0.0
 	var rate: float = game.placed.keep_rate(e)
 	return 1.0 / rate if rate > 0.0 else 0.0

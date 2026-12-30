@@ -55,7 +55,7 @@ var _tabs_row: HBoxContainer
 func _build_wear() -> void:
 	wear = WearList.new(game)
 	wear.titles = PersonPanel.TITLES
-	wear.right = PersonPanel.RIGHT.map(person.cell)
+	wear.right = (PersonPanel.RIGHT + ["quiver"]).map(person.cell)
 	add_child(wear)
 	for k: String in PersonPanel.TITLES:
 		# Before the list is put by the cell: the panel at the bottom may take other room with the slot chosen.

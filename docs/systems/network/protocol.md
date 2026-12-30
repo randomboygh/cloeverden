@@ -167,5 +167,5 @@ length up to `CHAT_MAX` 160.
   the reply is [item id → how many went, the ids of which some found no room]. `bag_all` may bring favourites that stay as
   well (the bag window's lock). Into a station that works by itself (`_station`: a kiln, a drying rack) the same `bag_put`,
   `bag_move` and `bag_all` lay in only what something is made of there (`StationLoads.lay`, `lay_all`), and out of a slot
-  at work take it back whole (`take_back`); `work_turn` makes another thing of it. One lying in the bag takes nothing in
+  at work take it back whole (`take_back`); the quiver worn is named `"quiver"` and takes arrows only; `work_turn` makes another thing of it. One lying in the bag takes nothing in
   (`_packed_station`), and `bag_spread` puts nothing into a station. Loads only `src/shared/`.

@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/quiver/bundle.yaml
+"[tools.quiver.bundle]": "Колчаны"
+
+# content/tools/quiver/data/items.yaml
+"[tools.items.wicker_quiver]": "Плетёный колчан"
+"[tools.items.wicker_quiver.about]": "Сплетён из волокна. Надевается за спину вместе с сумкой и вмещает 30 стрел: в сумке они места не занимают."
+"[tools.items.hide_quiver]": "Колчан из шкуры"
+"[tools.items.hide_quiver.about]": "Сшит из шкур, с мехом по верху. Надевается за спину вместе с сумкой и вмещает 60 стрел."
+"[tools.items.leather_quiver]": "Кожаный колчан"
+"[tools.items.leather_quiver.about]": "Сшит из кожи и окован бронзой. Надевается за спину вместе с сумкой и вмещает 90 стрел."
+
+# content/tools/quiver/data/recipes.yaml
+"[tools.recipes.wicker_quiver]": "Плетёный колчан"
+"[tools.recipes.hide_quiver]": "Колчан из шкуры"
+"[tools.recipes.leather_quiver]": "Кожаный колчан"

@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/quiver/bundle.yaml
+"[tools.quiver.bundle]": "Quivers"
+
+# content/tools/quiver/data/items.yaml
+"[tools.items.wicker_quiver]": "Wicker quiver"
+"[tools.items.wicker_quiver.about]": "Woven of plant fiber. Worn on the back beside the bag, it holds 30 arrows, which take no room in the bag."
+"[tools.items.hide_quiver]": "Hide quiver"
+"[tools.items.hide_quiver.about]": "Sewn of hides, with fur round the top. Worn on the back beside the bag, it holds 60 arrows."
+"[tools.items.leather_quiver]": "Leather quiver"
+"[tools.items.leather_quiver.about]": "Sewn of leather and bound with bronze. Worn on the back beside the bag, it holds 90 arrows."
+
+# content/tools/quiver/data/recipes.yaml
+"[tools.recipes.wicker_quiver]": "Wicker quiver"
+"[tools.recipes.hide_quiver]": "Hide quiver"
+"[tools.recipes.leather_quiver]": "Leather quiver"

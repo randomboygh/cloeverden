@@ -451,6 +451,12 @@ func _show_bag(inv) -> void:
 			continue
 		if _show_part(g.part, e.items, _fold_key(e)):
 			_show_slots(e.items, g.cells)
+		if e.has("on_back"):
+			# Its arrows, not its slots: how many of how many.
+			var shots := 0
+			for s in e.items.slots:
+				shots += s[1] if s != null else 0
+			g.line.tell("%d/%d" % [shots, Items.quiver_holds(e.item)])
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
 		g.line.light(e == lit)
 		g.out.disabled = not StationSlots.has_ready(e)
@@ -601,15 +607,19 @@ func refresh_state() -> void:
 			bare[kind] = true
 		near.append(_packed[k])
 		seen += _fold_key(_packed[k])
+	# The quiver worn stands before them all, right under the bag; the buttons work with it never.
+	var worn: Array = [{"item": inv.gear.quiver, "items": inv.quiver, "cell": "quiver", "on_back": true}] if inv.quiver != null else []
+	if not worn.is_empty():
+		seen += "%s %d" % [inv.gear.quiver, inv.quiver.get_instance_id()]
 	if seen != _chests_seen:
 		_chests_seen = seen
 		for e in chests:
 			if e.items.changed.is_connected(_store_changed):
 				e.items.changed.disconnect(_store_changed)
-		chests = StoreTypes.parted(near)
+		chests = worn + StoreTypes.parted(near)
 		for e in chests:
-			# A bag in the bag changes with it (and is refilled here, which would loop).
-			if not e.has("packed"):
+			# A bag in the bag changes with it (and is refilled here, which would loop), and so does the quiver.
+			if not e.has("packed") and not e.has("on_back"):
 				e.items.changed.connect(_store_changed)
 		var plain := _plain_chests()
 		_nearest = plain[0] if not plain.is_empty() else (near[0] if not near.is_empty() else {})

@@ -807,8 +807,8 @@ const SCHEMAS := {
 		# An empty light refilled with this item only (a candle into a carved pumpkin), not with lamp oil.
 		"refill_with": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
 		# Worn on the body (Inventory.wear): the slot it goes in; a bag on the back adds
-		# `bag_slots` to the slots of the bag the character always has.
-		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"], "default": ""},
+		# `bag_slots` to the slots of the bag the character always has, a quiver has slots of its own (`quiver_slots`).
+		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament", "quiver"], "default": ""},
 		# Clothes: how many degrees warmer the body is in it (Warmth.clothes; half when wet).
 		"warmth": {"type": "float", "min": 0.0, "default": 0.0},
 		# Worn on the feet: the share of the slowing of deep snow it takes off (snowshoes), and so
@@ -993,6 +993,10 @@ const SCHEMAS := {
 		"melts": {"type": "float", "min": 0.0, "default": 0.0},
 		"melts_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "melt"},
 		"bag_slots": {"type": "int", "min": 0, "default": 0},
+		# A quiver (`wear_on: quiver`): this many slots of its own, for the shot `quiver_of` and what stands for it alone
+		# (Inventory.quiver).
+		"quiver_slots": {"type": "int", "min": 0, "max": 12, "default": 0},
+		"quiver_of": {"type": "ref:items", "default": "", "rel": "holds"},
 		# Bedding: kept in the bag, sleep rests this many times faster (the best one counts,
 		# Character.sleep_rate); 1 is none.
 		"bedding": {"type": "float", "min": 1.0, "default": 1.0},
@@ -2528,6 +2532,7 @@ const RELATIONS := {
 	"produces": "makes the named item",
 	"consumes": "uses the named items up",
 	"stands_for": "is shot in place of the named item",
+	"holds": "holds the named item alone",
 	"requires": "needs the named items in the bag and does not use them up",
 	"requires_station": "is made at the named station",
 	"serves": "does the work of the named stations: their recipes are made at it too",

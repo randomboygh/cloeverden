@@ -74,7 +74,8 @@ extends RefCounted
 ## 53: zip lines (ZIP_TAP, ZIP_OFF, ZIP_TAKE, ZIP; `zip` of a post's record; flag ZIPPING in PEOPLE).
 ## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT). 55: a whale (WHALE).
 ## 56: music boxes (MUSIC_BOX_WIND, MUSIC_BOX_PUT, MUSIC_BOX_JOIN, a thing's `tunes`).
-const VERSION := 56
+## 57: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
+const VERSION := 57
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -460,7 +461,7 @@ const REDYE_THING := "redye_thing"
 ## Puts a stack into a slot of the bag or a chest: [from, i, to, j] (Inventory.put_into);
 ## a bag or chest is null for the player's bag, the cell of the chest, (an int) the slot of
 ## the player's bag a bag or chest with things lies in (Inventory.open), or (a String: the
-## id's digits) the cargo of a raft or boat (ActionsBoat.cargo); so for the requests below.
+## id's digits) the cargo of a raft or boat (ActionsBoat.cargo), or "quiver" for the quiver worn (Inventory.quiver); so for the requests below.
 const BAG_PUT := "bag_put"
 ## Into a station that works by itself (StationLoads) this and the two below lay in, out of one they take back.
 ## Moves a stack from a bag or a chest into another: [from, i, to] (Inventory.move_slot).
