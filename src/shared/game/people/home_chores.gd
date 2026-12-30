@@ -128,12 +128,12 @@ static func _add(found: Dictionary, place: int, part: String, of: String, id: St
 			l.erase(k)
 
 
-## The things set down: eggs in the nests, combs in the hives, sap in the cups, grapes on the trellises, what the stations
+## The things set down: eggs in the nests, combs in the hives, sap in the cups, grapes on the trellises, fruit in the tubs, what the stations
 ## that work by themselves and the barrels made and are making, and the fires gone out under it.
 static func _things(s, who, place: Array, me: Vector3i, found: Dictionary) -> void:
 	var placed = s.placed
 	for e: Dictionary in placed.near(place[0], place[1]):
-		if e.get("items") == null and not Placed.is_cup(e) and not Placed.Vines.is_trellis(e):
+		if e.get("items") == null and not Placed.is_cup(e) and not Placed.Vines.is_trellis(e) and not Placed.TubTrees.is_tub(e):
 			continue
 		if not _in(s, place, e.cell):
 			continue
@@ -145,6 +145,10 @@ static func _things(s, who, place: Array, me: Vector3i, found: Dictionary) -> vo
 		if not in_it:
 			if Placed.is_cup(e):
 				_add(found, place[2], TAKE, "item", placed.sap_beside(e.cell, e.turn), Placed.sap_in(e), e.cell, me)
+			elif Placed.TubTrees.is_tub(e):
+				if Placed.TubTrees.stage_by(e, s.clock) == Placed.TubTrees.RIPE:
+					var fruit: String = Placed.TubTrees.fruit_on(e)
+					_add(found, place[2], TAKE, "item", fruit, int(Items.get_item(fruit).tub_gives[0]), e.cell, me)
 			elif Placed.Vines.is_ripe(Placed.Vines.stage_by(e, s.clock)):
 				_add(found, place[2], TAKE, "item", Placed.Vines.grape_on(e), Placed.Vines.bears(e), e.cell, me)
 		elif Yard.is_nest(e) or Yard.is_coop(e):
