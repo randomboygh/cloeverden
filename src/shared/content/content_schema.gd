@@ -606,6 +606,15 @@ const SCHEMAS := {
 		"vine_ripens": {"type": "float", "min": 0.0, "max": 1000.0, "default": 5.0},
 		"vine_gives": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 99, "default": [4, 6]},
 		"vine_cutting": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A tub for a little fruit tree (TubTrees). The seed planted in it names in `tub_fruit` its fruit; the fruit says in how many
+		# days of the game its tree grows up (0: no tree of a tub) and bears again once picked, how many it gives (from, to) and
+		# whether it keeps its leaves all year. The trees' models are the tub's bundle's, `tub_tree_<fruit><TubTrees.ENDS>`.
+		"tub": {"type": "bool", "default": false},
+		"tub_fruit": {"type": "ref:items", "default": "", "rel": "drops", "via": "gather"},
+		"tub_grows": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"tub_ripens": {"type": "float", "min": 0.0, "max": 1000.0, "default": 5.0},
+		"tub_gives": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 99, "default": [5, 7]},
+		"tub_evergreen": {"type": "bool", "default": false},
 		# An ivy (Ivy), hung at the foot of a wall (`wall`): it climbs it in full in this many days of the game, 0 for what
 		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
 		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},

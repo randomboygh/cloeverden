@@ -37,7 +37,7 @@ const LINKS := {
 	"items.wilts_to": "rots", "items.frosted": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.statue_longer": "empties", "items.lies_as": "empties", "items.sticks_as": "empties",
 	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.sky_lands_as": "gives", "items.buries_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.web_gives": "gives",
-	"items.vine": "vines", "items.vine_cutting": "use",
+	"items.vine": "vines", "items.tub_fruit": "tubs", "items.vine_cutting": "use",
 	"items.music_box": "use",
 	"items.writes_to": "writes", "items.note_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
@@ -352,6 +352,9 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 				"vines":
 					# A vine bears on a trellis (Vines).
 					_way(to, spec.via, from, _with("trellis"))
+				"tubs":
+					# A little tree bears in a tub (TubTrees).
+					_way(to, spec.via, from, _with("tub"))
 				"gives":
 					_way(to, spec.via, from, [], spec.via)
 				"milks":

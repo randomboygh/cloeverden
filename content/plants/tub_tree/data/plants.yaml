@@ -1,0 +1,16 @@
+# The wild lemon of the oases (kind: custom, fields as for the fern): its fruit and seeds start a tree in a tub.
+- id: wild_lemon
+  kind: custom
+  title: "[plants.items.wild_lemon]"
+  sprite: wild_lemon
+  frames: 4
+  across: 2
+  grows: meadow
+  cover: 0.35
+  clumps: 0.12
+  clump_size: 3
+  sway: 0.3
+  gives: {lemon: 1}
+  finds: {lemon_seeds: 0.5}
+  winter: true
+  biomes: [biomes:oasis]
