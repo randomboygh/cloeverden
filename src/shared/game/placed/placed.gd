@@ -61,9 +61,11 @@ const SEAT_REACH := 0.6
 const GRAVE_REACH := 3
 
 
-## `who` opens door `e` or shuts it, where the land lets them open doors (Territory); a
+## `who` opens door `e` (or a window's shutters, tap_shutters) or shuts it, where the land lets them open doors (Territory); a
 ## door is not shut on a body in its way. True if it swung.
 func swing(who, e: Dictionary) -> bool:
+	if is_window(e):
+		return tap_shutters(who, e)
 	if is_door(e) and e.get("wreath", "") == "" and who != null and Items.get_item(who.held()).get("wreath", false):
 		return hang_wreath(who, e)
 	if not is_door(e) or not lets(who, e, "doors"):
@@ -167,6 +169,54 @@ func hang_wreath(who, e: Dictionary) -> bool:
 	e.wreath = held
 	_renew(e)
 	return true
+
+
+## How far (cells) before a window the sky is looked for to tell which side of it is outside (_out_side): past the eaves.
+const OUT_LOOK := 3
+
+
+## `who` taps window `e`: the shutters in the hand in use (an item with `shutters`) are hung on it, where the land lets
+## them build; those it has are shut or opened, where it lets them open doors. A window bears one pair, of any size, on
+## the wall outside; it goes with the window as it moves and comes back with it taken up. True if anything was done.
+func tap_shutters(who, e: Dictionary) -> bool:
+	if not is_window(e) or who == null:
+		return false
+	if e.has("shutters"):
+		if not lets(who, e, "doors"):
+			return false
+		e.shutters = e.shutters.merged({"shut": not e.shutters.shut}, true)
+		opened.emit(e)
+		world.note_edit(e.cell.x, e.cell.z)
+		return true
+	var held: String = who.held()
+	if held == "" or not Items.get_item(held).get("shutters", false) or not lets(who, e, "build"):
+		return false
+	var took: Array = []
+	if who.inventory.remove(held, 1, took) < 1:
+		return false
+	var dye: String = Marks.own(str(took[0][4])) if not took.is_empty() and took[0].size() > 4 else ""
+	_renew(e, {"shutters": {"id": Items.get_item(held).id, "dye": dye, "back": _out_side(who, e), "shut": false}})
+	return true
+
+
+## Whether the outside of window `e` is the north side of its unturned model (`back`): the side with more open sky within
+## OUT_LOOK cells of it; with as much on both, the one `who` stands on.
+func _out_side(who, e: Dictionary) -> bool:
+	var side := size_of(e.item) * 8
+	var sky := [0, 0]
+	for i in 2:
+		for k in range(1, OUT_LOOK + 1):
+			var at: Vector3i = turn_voxels([Vector3i(4, 0, 4 + 8 * k * (1 if i == 0 else -1))], side, e.get("turn", 0))[0]
+			var x: int = e.cell.x + floori(at.x / 8.0)
+			var z: int = e.cell.z + floori(at.z / 8.0)
+			if world.roof_level(x, z) <= e.cell.y:
+				sky[i] += 1
+	if sky[0] != sky[1]:
+		return sky[1] > sky[0]
+	var mid: Vector3i = turn_voxels([Vector3i(4, 0, 4)], side, e.get("turn", 0))[0]
+	var south: Vector3i = turn_voxels([Vector3i(4, 0, 12)], side, e.get("turn", 0))[0] - mid
+	var to: Vector3 = who.position / CELL - Vector3(e.cell) - Vector3(mid) / 8.0
+	return to.x * south.x + to.z * south.z < 0.0
 
 
 ## Things on a table (2026-11-29, the manor's additions): a table (an item with `tabletop`) bears one thing (an
@@ -761,6 +811,8 @@ func paint(who, e: Dictionary, text: String) -> bool:
 		return false
 	var clean := sign_text(e.item, text)
 	var old: String = e.get("text", "")
+	if is_tile(e):
+		floor_patterns[[who.get("id"), e.item]] = clean
 	if clean == old:
 		return true
 	var had := Picture.dyes_used(e.item, old)
@@ -770,11 +822,32 @@ func paint(who, e: Dictionary, text: String) -> bool:
 			due.append(dye)
 	var inv = who.get("inventory")
 	for dye in due:
+		if Picture.is_ink(dye):
+			# The colours of a photo are put on a canvas in the bag alone (PhotoPrint).
+			return false
 		if inv == null or inv.count(dye) < 1:
-			who.nag("paint", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
+			who.nag("paint", Lang.line("[mosaic_needs_pebbles]" if is_tile(e) else "[paint_needs_dye]", [Items.title(dye)]))
 			return false
 	for dye in due:
 		inv.remove(dye, 1)
+	_renew(e, {"text": clean})
+	return true
+
+
+## `who` carves pole `e` anew with the beasts of `text` (Carvings), for nothing, where the land lets them build; a higher one
+## needs room over it. True if the pole has them.
+func carve(who, e: Dictionary, text: String) -> bool:
+	if not is_carved(e) or not lets(who, e, "build"):
+		return false
+	var clean := sign_text(e.item, text)
+	if clean == e.get("text", ""):
+		return true
+	var c: Vector3i = e.cell
+	for y in range(ceili(Carvings.height(e.item, e.get("text", ""))), ceili(Carvings.height(e.item, clean))):
+		var over := c + Vector3i(0, y, 0)
+		if world.is_solid(over.x, over.y, over.z) or world.blockers.has(over):
+			who.nag("carve", "[no_room_over_the_pole]")
+			return false
 	_renew(e, {"text": clean})
 	return true
 

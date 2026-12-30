@@ -11,6 +11,8 @@ extends "res://tests/unit/test_case.gd"
 ## Woven rugs (backlog 2г item 25): canvases that lie on the floor, woven with a pattern at the loom; an old
 ## rug (dyed or not) gets its pattern in its dye; a bare one keeps a ";"; tapped onto the side of a wall in the
 ## build mode it hangs there, and taken down it is the rug again with its pattern.
+## Photos (backlog 2аг line 11): a picture of the photo mode put on a clean canvas of the bag for three dyes, in colours of
+## its own; none of them painted by hand; the photo shrunk to the canvas's points, the largest fitting a slot's text.
 ## Books of one's own (backlog 2г item 27): a blank book written becomes a book by its writer, its title and
 ## text made safe and cut, its page's new dyes paid; only the writer changes it; on a bookcase it is read by
 ## anyone, set and taken where one may build, saved with it and given back when the bookcase is taken up.
@@ -19,10 +21,18 @@ extends "res://tests/unit/test_case.gd"
 ## it hangs on a wall or a tree trunk with its words, taken down by its writer or whoever may build there.
 ## Team banners (backlog 2г item 26): canvases on poles that neither hang nor lie (and a small one on a wall),
 ## made bare at the workbench; set down only on land claimed.
+## The carved pole (backlog 2ad item 5): its beasts read, written and made safe; as high as they are, not cut higher
+## under a roof; taken up and set down with them; its window picks them and asks the server.
 
+const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
+const PoleModel := preload("res://src/client/view/models/pole_model.gd")
+const VoxelShade := preload("res://src/client/view/models/voxel_shade.gd")
 const PictureGrid := preload("res://src/client/ui/things/picture_grid.gd")
 const PaintWindow := preload("res://src/client/ui/things/paint_window.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
+const PhotoPoints := preload("res://src/client/ui/photo/photo_points.gd")
+const PhotoWindow := preload("res://src/client/ui/photo/photo_window.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
@@ -41,9 +51,14 @@ func run() -> void:
 	_test_write_and_turn()
 	_test_wall()
 	_test_taken_up()
+	_test_pole()
+	_test_pole_window()
 	_test_picture_text()
 	_test_canvas_on_wall()
 	_test_paint()
+	_test_photo()
+	_test_photo_points()
+	_test_photo_window()
 	_test_picture_frame()
 	_test_picture_grid()
 	_test_paint_window()
@@ -109,6 +124,96 @@ func _test_wall() -> void:
 	var e: Dictionary = placed.things[-1]
 	_check(e.cell.z == 10 and e.turn == 0, "in front of it, its back to the wall to the north: %s %d" % [e.cell, e.turn])
 	_check(not placed.turn_sign(who, e), "a board on a wall is not turned")
+
+
+const POLE := "tools:carved_pole"
+
+
+func _test_pole() -> void:
+	const Carvings := Placed.Carvings
+	_check(Carvings.read(POLE, "") == {"beasts": ["bear", "wolf", "owl"], "painted": true}, "a pole as made: its first beasts, painted")
+	_check(Carvings.clean(POLE, "owl,dog,hare,fox,bear|plain") == "owl,hare,fox|plain" and Carvings.clean(POLE, "") == ""
+		and Carvings.clean("tools:sign", "owl") == "", "only beasts it has, no more than fit")
+	for beast: String in Carvings.beasts(POLE):
+		_check(Carvings.title(POLE, beast).begins_with("[tools.carvings."), "%s has a name" % beast)
+		for painted in [true, false]:
+			var m = PoleModel.carved(POLE, Carvings.write([beast], painted))
+			_check(m != null and m.voxels.keys().any(func(v: Vector3i) -> bool: return v.y >= 10), "%s has a model, painted %s" % [beast, painted])
+	for tile: Vector2i in VoxelShade.floor_of(PoleModel.carved(POLE, "deer,eagle,owl")):
+		_check(maxi(absi(tile.x), absi(tile.y)) <= 1, "its shade on the floor stays within a cell of it, wings and all: %s" % tile)
+	var w := _flat(32)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	who.inventory.add(POLE, 1)
+	_check(placed.put_at(who, POLE, Vector3i(10, 1, 10), 40), "a pole is set down")
+	var e: Dictionary = placed.things[-1]
+	_check(placed.carve(who, e, "fox|plain"), "carved")
+	e = placed.at(e.cell)
+	var top := func() -> float:
+		var high := 0.0
+		for b: AABB in placed.boxes_of(placed.at(e.cell)):
+			high = maxf(high, b.end.y)
+		return high
+	var low: float = top.call()
+	w.set_cell(e.cell.x, e.cell.y + 3, e.cell.z, Mat.STONE)
+	_check(e.text == "fox|plain" and not placed.carve(who, e, "fox,owl,bear") and placed.at(e.cell).text == "fox|plain", "no third beast into the roof")
+	w.set_cell(e.cell.x, e.cell.y + 3, e.cell.z, Mat.AIR)
+	_check(placed.carve(who, e, "fox,owl,bear") and top.call() > low + 0.5, "in the open it grows, and stands in the way as high")
+	e = placed.at(e.cell)
+	_check(placed.take_up(who, e) and placed.things.is_empty(), "taken up")
+	var slot := -1
+	for i in who.inventory.slots.size():
+		if Inventory.text_of(who.inventory.slots[i]) == "fox,owl,bear":
+			slot = i
+	_check(slot >= 0 and placed.put_from_bag(who, POLE, slot, 40) and placed.things[-1].get("text", "") == "fox,owl,bear", "and set down with its beasts")
+
+
+class PoleThings:
+	var text := ""
+
+	func by_key(_cell: Vector3i) -> Dictionary:
+		return {"text": text}
+
+
+class PoleGame:
+	var land = null
+	var placed := PoleThings.new()
+	var net := Net.new()
+
+
+class NoLand:
+	func may_build_on(_cell: Vector3i) -> bool:
+		return false
+
+
+func _test_pole_window() -> void:
+	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400)]:
+		var game := PoleGame.new()
+		game.placed.text = "fox,owl"
+		var host := Control.new()
+		host.size = screen
+		var w = PoleWindow.new(game, {"cell": Vector3i(3, 1, 4), "item": POLE, "text": "fox,owl"})
+		host.add_child(w)
+		w._ready()
+		_check(w.count == 2 and w.tiers.size() == 3 and w.text() == "fox,owl" and w._picture.texture != null and w.rows.text_of(0) == "2"
+			and w.rows.text_of(3) != "", "the pole as it stands, with its picture and its words")
+		w.rows.step(0, 1)
+		w.rows.step(4, -1)
+		_check(w.text() == "fox,owl,%s|plain" % w.tiers[2], "a beast more, bare wood: %s" % w.text())
+		w.save()
+		_check(game.net.asked == [[Protocol.CARVE, [Vector3i(3, 1, 4), "fox,owl,%s|plain" % w.tiers[2]]]] and w.is_queued_for_deletion(),
+			"asks the server and closes")
+		host.free()
+	var other := PoleGame.new()
+	other.land = NoLand.new()
+	var look := Control.new()
+	look.size = Vector2(400, 869)
+	var only = PoleWindow.new(other, {"cell": Vector3i(3, 1, 4), "item": POLE, "text": ""})
+	look.add_child(only)
+	only._ready()
+	_check(only.rows.rows.is_empty() and only._picture.texture != null, "on another's land one only looks")
+	look.free()
 
 
 func _test_taken_up() -> void:
@@ -243,6 +348,110 @@ func _test_paint() -> void:
 	_check(Inventory.text_of(copy.slots[slot]) == more, "the picture is saved with the bag")
 	_check(Placed.sign_text("tools:canvas_large", "x".repeat(Inventory.TEXT_MOST)) == "" and Picture.MOST_TEXT <= Inventory.TEXT_MOST,
 		"a bag keeps the largest picture whole")
+
+
+func _test_photo() -> void:
+	var item := "tools:canvas_small"
+	var ink := "#" + "102030" + "405060" + "708090"
+	var photo := ink + ";" + "123".repeat(85) + "1"
+	_check(Picture.clean(item, photo) == photo and Picture.is_photo(photo) and Picture.colour_of(2, [ink], Color.WHITE) == Color("#405060"),
+		"a photo keeps colours of its own")
+	_check(Picture.clean("tools:banner", photo.left(20) + "1".repeat(192)) == "" and Picture.clean("tools:rug", photo) == ";",
+		"neither a banner nor a rug takes one")
+	_check(Picture.clean(item, ink + ",plants:dye_red;" + "14".repeat(128)) == ink + ";" + "1.".repeat(128)
+		and Picture.clean(item, "plants:dye_red," + ink + ";" + "14".repeat(128)) == "plants:dye_red;" + "1.".repeat(128),
+		"dyes and colours of one's own are never on one picture")
+	for bad: String in ["#", "#10203", "#10203040506070809g", "#1020304050607080901", "#+02030405060708090"]:
+		_check(Picture.clean(item, bad + ";" + "1".repeat(256)) == "", "no colours: %s" % bad)
+	var who := Who.new()
+	var made := Picture.made(item)
+	who.inventory.add(item, 2, 0, null, Inventory.NORMAL, made)
+	_check(PhotoPrint.slot_of(who.inventory, item) == 0 and PhotoPrint.clean_of(who.inventory, item) == 2, "a canvas from the workbench takes a photo")
+	_check(not PhotoPrint.put(who, 0, photo) and who.said.size() == 1 and who.inventory.count(item) == 2, "without the dyes nothing changes, and they are told")
+	for dye: String in ["plants:dye_red", "plants:dye_yellow", "plants:dye_blue"]:
+		who.inventory.add(dye, 2)
+	_check(not PhotoPrint.put(who, 0, "plants:dye_red;1") and not PhotoPrint.put(who, 0, "") and not PhotoPrint.put(who, 1, photo)
+		and not PhotoPrint.put(who, -1, photo) and who.inventory.count("plants:dye_red") == 2, "no photo, or no canvas in the slot")
+	_check(PhotoPrint.put(who, 0, photo) and who.inventory.count("plants:dye_red") == 1 and who.inventory.count("plants:dye_blue") == 1
+		and PhotoPrint.clean_of(who.inventory, item) == 1 and who.inventory.count(item) == 2, "one canvas of the stack becomes the picture, a portion of each dye paid")
+	var at := -1
+	for i in who.inventory.slots.size():
+		if Inventory.text_of(who.inventory.slots[i]) == photo:
+			at = i
+	_check(at >= 0 and not PhotoPrint.put(who, at, photo), "a canvas with a photo takes no other")
+	var painted := _picture(item, ["plants:dye_red"], {3: 1})
+	who.inventory.add(item, 1, 0, null, Inventory.NORMAL, painted)
+	_check(not Picture.untouched(item, painted) and Picture.untouched(item, "") and PhotoPrint.clean_of(who.inventory, item) == 1,
+		"nor one painted by hand")
+	var placed := _placed(_flat(32))
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	var e: Dictionary = placed.put(item, Vector3i(10, 1, 10))
+	_check(not placed.paint(who, e, photo) and placed.at(e.cell).get("text", "") == "", "a photo's colours are not painted on a hung canvas")
+	var hung: Dictionary = placed.put(item, Vector3i(14, 1, 10), {"text": photo})
+	_check(hung.text == photo and placed.paint(who, hung, photo + ";2") and placed.at(hung.cell).text == photo + ";2", "a hung photo changes its frame")
+	_check(placed.paint(who, placed.at(hung.cell), "") and placed.at(hung.cell).get("text", "") == "", "and is wiped off")
+
+
+func _test_photo_points() -> void:
+	var photo := Image.create(240, 520, false, Image.FORMAT_RGB8)
+	for y in 520:
+		for x in 240:
+			photo.set_pixel(x, y, Color(x / 240.0, y / 520.0, fposmod((x * 7 + y * 3) / 97.0, 1.0)))
+	photo.fill_rect(Rect2i(118, 258, 4, 4), Color.WHITE)
+	for item: String in ["tools:canvas_huge", "tools:canvas_upright", "tools:canvas_mini"]:
+		var points := Picture.size_of(item)
+		var steps := PhotoPoints.steps(photo, points)
+		_check(steps[0] == 1.0 and is_equal_approx(steps[-1], minf(240.0 / points.x, 520.0 / points.y)), "from a pixel a point to the whole photo: %s" % [steps])
+		for step in steps:
+			var img := PhotoPoints.cut(photo, points, step, Vector2(2.0, -1.0))
+			var text := PhotoPoints.text_of(img, 7)
+			_check(img.get_size() == points and text.length() <= Picture.MOST_TEXT and Picture.read(item, text).points.count(0) == 0
+				and Picture.clean(item, text).length() == text.length(), "%s at %s: every point has a colour, the text fits (%d)" % [item, step, text.length()])
+	var near := PhotoPoints.cut(photo, Vector2i(32, 24), 1.0, Vector2(0.5, 0.5))
+	_check(near.get_pixel(16, 12) == Color.WHITE and near.get_pixel(0, 0) == photo.get_pixel(104, 248), "full size: the photo's own pixels")
+	var r := Picture.read("tools:canvas_large", PhotoPoints.text_of(near))
+	_check(Picture.colour_of(r.points[12 * 32 + 16], r.dyes, Color.BLACK).get_luminance() > 0.95, "a small bright thing keeps its colour")
+	var plain := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	plain.fill(Color("#336699"))
+	_check(PhotoPoints.text_of(plain) == "#336699336699336699;" + "1".repeat(64), "one colour: one ink")
+	var tiny := Image.create(20, 10, false, Image.FORMAT_RGB8)
+	_check(PhotoPoints.cut(tiny, Vector2i(32, 24), PhotoPoints.steps(tiny, Vector2i(32, 24))[0], Vector2(0.5, 0.5)).get_size() == Vector2i(32, 24),
+		"a photo smaller than the canvas is stretched over it")
+
+
+class Maker:
+	var character := Who.new()
+
+
+func _test_photo_window() -> void:
+	var game := Maker.new()
+	var host := Control.new()
+	host.size = Vector2(400, 869)
+	var photo := Image.create(240, 520, false, Image.FORMAT_RGB8)
+	photo.fill_rect(Rect2i(0, 0, 120, 520), Color.RED)
+	var inv = game.character.inventory
+	for id: String in ["tools:canvas_broad", "plants:dye_red", "plants:dye_yellow"]:
+		inv.add(id, 1)
+	var w = PhotoWindow.new(game, photo)
+	host.add_child(w)
+	w._ready()
+	_check(w.canvases[0] == "tools:canvas_huge" and w.item == "tools:canvas_broad" and w.canvases.size() == 10,
+		"the canvases, the largest first; the one in the bag chosen: %s" % [w.canvases])
+	_check(w._make.disabled, "no blue dye: nothing to press")
+	inv.add("plants:dye_blue", 1)
+	_check(not w._make.disabled, "the dye comes: the picture can be made")
+	w.go_nearer(99)
+	_check(w.step == 0 and w._nearer.disabled and not w._farther.disabled, "nearer to a pixel a point, no more")
+	w._moved(Vector2(-10000, 0))
+	_check(w.middle.x < 1.0 and is_equal_approx(w.middle.x, 1.0 - 24.0 / 240.0), "dragged no farther than the photo's edge")
+	w.choose("tools:canvas_huge")
+	_check(w.step == 0 and w._make.disabled, "another canvas as near; none of it in the bag")
+	for screen: Vector2 in [Vector2(400, 869), Vector2(869, 400), Vector2(640, 360)]:
+		w.layout(Kit.window_screen(screen, PhotoWindow.MARGIN))
+		_check(w._parts.vertical == (screen.x < screen.y) and w.preview.custom_minimum_size.y >= 100.0, "the preview over the rest upright, beside it on a wide screen")
+	w.back()
+	_check(w.is_queued_for_deletion(), "shut")
+	host.free()
 
 
 func _test_picture_frame() -> void:

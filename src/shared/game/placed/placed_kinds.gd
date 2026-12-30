@@ -15,6 +15,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
+const Carvings := preload("res://src/shared/game/people/carvings.gd")
 const Fishing := preload("res://src/shared/game/hands/fishing.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -40,7 +41,8 @@ const SIGN_KEY_MOST := 40
 ## cell deep, air over it (a fish trap, an item's `in_water`); on the trunk of a grown tree that
 ## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps); over a pit as wide
 ## as itself and PIT_DEEP cells deep, solid ground round it (the cover of a pit, an item's `big_trap`; PlacedSpots._over_pit); in soil at
-## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth).
+## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth); in the top of a floor, flush with it, its cells the
+## solid cells of the floor themselves (a mosaic tile, an item's `mosaic`; PlacedSpots._floor_spot): what stands there stands on it.
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
@@ -50,6 +52,7 @@ const IN_WATER := 5
 const ON_TRUNK := 6
 const OVER_PIT := 7
 const AT_FOOT := 8
+const ON_FLOOR := 9
 ## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
 ## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
 ## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
@@ -173,7 +176,7 @@ static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT, ON_FLOOR).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -182,6 +185,8 @@ static func rest_of(id: String) -> int:
 		return ON_LADDER
 	if item.get("hatch", false):
 		return IN_FLOOR
+	if item.get("mosaic", false):
+		return ON_FLOOR
 	if float(item.get("climbs", 0.0)) > 0.0:
 		return AT_FOOT
 	if item.get("wall", false):
@@ -193,6 +198,11 @@ static func rest_of(id: String) -> int:
 	if item.get("big_trap", "") == "pit":
 		return OVER_PIT
 	return ON_GROUND
+
+
+## Whether thing `e` is a tile laid into the floor (ON_FLOOR): its cells are the floor's, it takes no room.
+static func is_tile(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("mosaic", false)
 
 
 ## Whether thing `id` hangs with its back to what holds it: a wall (ON_WALL, AT_FOOT) or a trunk (ON_TRUNK).
@@ -455,7 +465,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (a client is told it so, the save adds to it: saved): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "warm" those its stone warms on (stone_warmth), "water" a rain catcher holds, "sap" the portions run into a cup (Taps), "honey" and "bloom" a beehive's (Hives), "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "notes" the notes on a board ("" an empty place, Placed.pin_note), "parties" the board games on it (BoardParty), "text" for a sign written or a thing dyed, "mark" the signature of whoever made it (Marks), "quality" how good such a thing came out when not plain, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "shutters" those of a window (shutters_of), "top" and "top_lit" a table's things (Placed.tap_top), "top_since" the game day each that wilts was set there (Placed.wilt), "stuck" what sticks in a target (Placed.stick), "books" the books on a bookcase (Placed.shelve), "guest" which of them are guest books (a bit each, Placed.guest_book), "notes" the notes on a board ("" an empty place, Placed.pin_note), "parties" the board games on it (BoardParty), "text" for a sign written or a thing dyed, "mark" the signature of whoever made it (Marks), "quality" how good such a thing came out when not plain, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list, "set_day" the game day it was set down on (Placed.put), "empty" the days a beast's home has stood with nobody in it, "laid" the game day the last egg was laid in it}.
 ## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
 ## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
@@ -531,6 +541,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.sprung = true
 	if e.get("wreath", "") != "":
 		d.wreath = e.wreath
+	if e.has("shutters"):
+		d.shutters = e.shutters.duplicate()
 	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):
 		d.top = e.top.duplicate()
 		if e.get("top_since", []).any(func(t: float) -> bool: return t >= 0.0):
@@ -589,7 +601,7 @@ static func far_record(e: Dictionary, own: bool) -> Dictionary:
 		d.out = true
 	if own and e.has("by"):
 		d.by = e.by
-	if e.get("text", "") != "" and (is_sign(e) or Items.dyeable(e.item) and not Picture.is_canvas(e.item)):
+	if e.get("text", "") != "" and (is_sign(e) or is_carved(e) or Items.dyeable(e.item) and not Picture.is_canvas(e.item)):
 		d.text = e.text
 	return d
 
@@ -640,8 +652,27 @@ static func is_door(e: Dictionary) -> bool:
 
 ## True for a thing the light of the sun, the moon and the fires shines through: a window
 ## (an item with `window`), glass in a frame. A shut door, like a wall, keeps it out.
+## Not one with its shutters shut.
 static func lets_light(e: Dictionary) -> bool:
+	return is_window(e) and not e.get("shutters", {}).get("shut", false)
+
+
+## True for a window (an item with `window`), its shutters shut or not.
+static func is_window(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("window", false)
+
+
+## The shutters of a window as told or saved (`d`: {"id" their item, "dye" the dye they are dyed with, "back" true for
+## those on the north side of the window's unturned model, "shut"}), each field made sure of; {} for none.
+static func shutters_of(d: Variant) -> Dictionary:
+	if not (d is Dictionary and d.get("id") is String and Items.has(Items.canon(d.id))):
+		return {}
+	var rec := Items.get_item(Items.canon(d.id))
+	if not rec.get("shutters", false):
+		return {}
+	var dye := str(d.get("dye", ""))
+	return {"id": rec.id, "dye": dye if Items.is_dye(dye) and Items.dyeable(rec.id) else "",
+		"back": d.get("back", false) is bool and d.get("back", false), "shut": d.get("shut", false) is bool and d.get("shut", false)}
 
 
 ## True for a part of a building taken up at a tap (in the build mode): stairs, a window,
@@ -657,6 +688,11 @@ static func is_part(e: Dictionary) -> bool:
 ## (paint), its picture kept as its text.
 static func is_canvas(e: Dictionary) -> bool:
 	return not is_light(e) and Picture.is_canvas(e.item)
+
+
+## True for a carved pole (an item with `carvings`, Carvings): its beasts are picked at a tap (carve), kept as its text.
+static func is_carved(e: Dictionary) -> bool:
+	return not is_light(e) and Carvings.is_carved(e.get("item", ""))
 
 
 ## True for a bookcase (an item with `book_spots`): written books stand on it (Placed.shelve), read by anyone near.
@@ -724,6 +760,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Picture.is_canvas(item):
 		# A canvas's text is its picture (Picture.clean).
 		return Picture.clean(item, text)
+	if Carvings.is_carved(item):
+		# A carved pole's text is its beasts (Carvings.clean).
+		return Carvings.clean(item, text)
 	if Ivy.climbs(item) > 0.0:
 		# An ivy's text is the cells of its wall it was cut from.
 		return Ivy.clean(text)

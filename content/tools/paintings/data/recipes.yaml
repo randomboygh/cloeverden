@@ -53,3 +53,24 @@
   needs: {materials:cloth: 1, materials:planks: 1}
   at: workbench
   time: 3
+- id: canvas_broad
+  title: "[tools.recipes.canvas_broad]"
+  makes: canvas_broad
+  level: 9
+  needs: {materials:cloth: 4, materials:planks: 4}
+  at: workbench
+  time: 7
+- id: canvas_upright
+  title: "[tools.recipes.canvas_upright]"
+  makes: canvas_upright
+  level: 9
+  needs: {materials:cloth: 4, materials:planks: 4}
+  at: workbench
+  time: 7
+- id: canvas_huge
+  title: "[tools.recipes.canvas_huge]"
+  makes: canvas_huge
+  level: 10
+  needs: {materials:cloth: 6, materials:planks: 6}
+  at: workbench
+  time: 9

@@ -58,7 +58,7 @@ server's own step of the body told, 2026-12-07), the server opens a shut door th
 feet, where the land gives «Open doors»; it stays open, a tap shuts it, and it stays shut until walked into again. A
 door two cells wide (2×2, 2×3) is double-leaf: the west leaf opens to the west edge, the east one on a hinge
 in the north-east corner to the east. A window is an item with `window`: a frame with glass, solid, a tap
-takes it (`Placed.is_part`), the light of the sun, moon and fires passes through it (`Placed.lets_light`), and
+takes it (`Placed.is_part`), the light of the sun, moon and fires passes through it (`Placed.lets_light`; not with its shutters shut), and
 through a closed door — not; windows 1×1, 1×2, 2×1, 2×2, 3×2 (width × height); doors 1×2, 2×2, 2×3 and gates
 3×3 (two leaves of a cell and a half each). **A fence** (stage 1, item 5; the bundle `tools/fence`) is an item
 with `fence`: a post in the middle of the cell, rails to each neighbouring cell of its level where there is a

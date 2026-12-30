@@ -364,7 +364,7 @@ the skill of the work (down to 20%). Counted here for things made in turn, none 
 | Weapons | arms | 15 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
 | Clothes | clothes | 39 | 0–8 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 9 / 15 / 25 |
 | Ornaments | ornaments | 20 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
-| Furniture | furniture | 50 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
+| Furniture | furniture | 51 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
 
 What a hallmark gives a thing of the best materials at the last level of the work's skill (100 without a hallmark; past 100 a masterpiece,
 which swings no faster than one of 100, ×1.15):

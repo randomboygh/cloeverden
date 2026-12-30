@@ -29,6 +29,9 @@ const CartArt := preload("res://tools/art/icons/icon_cart_art.gd")
 const JungleArt := preload("res://tools/art/icons/icon_jungle_art.gd")
 const BoardArt := preload("res://tools/art/icons/icon_board_art.gd")
 const WickerArt := preload("res://tools/art/icons/icon_wicker_art.gd")
+const CarvedArt := preload("res://tools/art/icons/icon_carved_art.gd")
+const PoleArt := preload("res://tools/art/icons/icon_pole_art.gd")
+const MosaicArt := preload("res://tools/art/icons/icon_mosaic_art.gd")
 const GemArt := preload("res://tools/art/icons/icon_gem_art.gd")
 const MeteorArt := preload("res://tools/art/icons/icon_meteor_art.gd")
 const ShieldArt := preload("res://tools/art/icons/icon_shield_art.gd")
@@ -45,7 +48,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, BoardArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, MosaicArt, PoleArt, CarvedArt, BoardArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -64,6 +67,8 @@ const GROUPS := ["abcd", "efgh", "ijkl", "mnop", "qrst", "uvwx"]
 const RAMPS := {
 	"bark": ["#42221a", "#64392a", "#8a573a", "#ae7b50", "#d0a46e"],
 	"endgrain": ["#6e3c20", "#b47a44", "#d8a462", "#f0ca88", "#fff0c0"],
+	"carved": ["#2e1a10", "#59361f", "#804f2e", "#9c6238", "#b87c4c"],
+	"carving": ["#7a5434", "#cc995e", "#edc280", "#f6d8a0", "#fff0c8"],
 	"wood": ["#4a2014", "#7c3e24", "#a8643a", "#d0924f", "#f2c47c"],
 	"stone": ["#34323e", "#5a5868", "#86848f", "#b4b2b6", "#e2e0da"],
 	"flint": ["#23283a", "#384058", "#56627e", "#8290ae", "#cfdcf0"],
@@ -78,6 +83,14 @@ const RAMPS := {
 	"cord": ["#4e3412", "#7e5a26", "#a8843c", "#ceaa5a", "#ecd690"],
 	"leather": ["#4a2414", "#6e3c20", "#965a30", "#bc7e48", "#e0ac76"],
 	"red": ["#5a1424", "#9a2232", "#d0383e", "#f06c54", "#ffc8a8"],
+	"mosaic_white": ["#565251", "#9e9583", "#cdc5b2", "#d6cfc0", "#e6e2d8"],
+	"mosaic_grey": ["#43444f", "#74767e", "#92959a", "#b4b6b8", "#d1d2d4"],
+	"mosaic_black": ["#1c1c24", "#3b3b44", "#55565e", "#74757f", "#9a9ba6"],
+	"mosaic_red": ["#44292a", "#773b2d", "#984c38", "#b97966", "#d4aea2"],
+	"mosaic_yellow": ["#513f2b", "#936b2f", "#ba8c3d", "#d5b06e", "#e6cfa6"],
+	"mosaic_teal": ["#25434e", "#32747c", "#429696", "#76b9b6", "#acd4d2"],
+	"mosaic_green": ["#374544", "#597865", "#769a80", "#a3bea9", "#c7d8ca"],
+	"mosaic_violet": ["#413456", "#70538c", "#9270b0", "#b89dcf", "#d4c3e2"],
 	"sage": ["#1c3a30", "#3c6650", "#5c856b", "#7fae8f", "#b4d8bc"],
 	"leaf": ["#1c3a14", "#305a22", "#4e8a30", "#7cb440", "#bce070"],
 	"meat": ["#5a222c", "#8e3440", "#c04d56", "#e07a82", "#ffc0c0"],

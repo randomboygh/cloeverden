@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/carved_pole/bundle.yaml
+"[tools.carved_pole.bundle]": "Резной столб"
+
+# content/tools/carved_pole/data/items.yaml
+"[tools.items.carved_pole]": "Резной столб"
+"[tools.items.carved_pole.about]": "Целое бревно с мордами зверей друг над другом. Коснитесь его, чтобы выбрать зверей, их число и раскраску."
+"[tools.carvings.bear]": "Медведь"
+"[tools.carvings.wolf]": "Волк"
+"[tools.carvings.owl]": "Сова"
+"[tools.carvings.eagle]": "Орёл"
+"[tools.carvings.deer]": "Олень"
+"[tools.carvings.hare]": "Заяц"
+"[tools.carvings.fox]": "Лиса"
+"[tools.carvings.boar]": "Кабан"
+
+# content/tools/carved_pole/data/recipes.yaml
+"[tools.recipes.carved_pole]": "Резной столб"

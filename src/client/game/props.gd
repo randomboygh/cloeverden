@@ -11,6 +11,7 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const ShuttersLook := preload("res://src/client/view/models/shutters_look.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const VoxelContour := preload("res://src/client/view/models/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/models/voxel_boards.gd")
@@ -38,6 +39,8 @@ const CardModel := preload("res://src/client/view/models/card_model.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
+const Carvings := preload("res://src/shared/game/people/carvings.gd")
+const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -57,6 +60,7 @@ const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
 const IvyView := preload("res://src/client/game/ivy_view.gd")
+const DrawingsView := preload("res://src/client/game/drawings_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const RopeModel := preload("res://src/client/view/models/rope_model.gd")
@@ -77,6 +81,8 @@ const FIT_MARGIN := 0.25
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
 ## boundary post's pole, a wind chime's post.
 const THIN_PROPS := ["post", "chime"]
+## How much of its voxel a tile of the floor stands out of it (_laid).
+const TILE_OUT := 0.1
 ## Microseconds a frame for drawing things anew when the heat comes or goes (_follow_heat).
 const REDRESS_US := 2000
 ## A thing of wood or iron looks its own and grows old as it stands (VoxelBoards). What the world shader needs of it for that
@@ -244,6 +250,8 @@ var balls
 var baskets
 ## The ivies on the walls (IvyView).
 var ivies
+## The drawings in chalk on the walls and floors (DrawingsView).
+var drawings
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
 var bed_marks
 ## What cooks at the fires set down, drawn at them (Cooking).
@@ -265,6 +273,7 @@ func _init(g) -> void:
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
 	baskets = HangingFlowers.new(g, self)
+	drawings = DrawingsView.new(g, self)
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
@@ -297,6 +306,8 @@ func watch(placed) -> void:
 	placed.added.connect(_let_air)
 	placed.removed.connect(_let_air)
 	placed.opened.connect(_let_air)
+	placed.added.connect(_mind_shutters)
+	placed.removed.connect(_mind_shutters)
 
 
 ## The player died or came back: the sack of their death is hidden from them while
@@ -423,9 +434,9 @@ func put_light(id: String) -> bool:
 
 
 func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false,
-		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0, boards: Array = []):
-	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
-		",".join(stuck), ",".join(covers), held, sheets, ",".join(boards)]
+		picture := "", stuck: Array = [], covers: Array = [], held: Array = [], sheets := 0, boards: Array = [], shutters := ""):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s/%s/%s/%s/%s/%d/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold, picture,
+		",".join(stuck), ",".join(covers), held, sheets, ",".join(boards), shutters]
 	if not _models.has(key):
 		var other := _other_of(kind)
 		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
@@ -443,13 +454,16 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if Items.get_item(item).get("trophy_board", false):
 			# A trophy board: its fish (its picture: the fish's id) mounted on it (one model a kind of fish).
 			m = TrophyBoard.mounted(m, picture.get_slice("|", 0), int(picture.get_slice("|", 1)))
+		if Carvings.is_carved(item):
+			# A carved pole: its beasts one over another (one model a set of them).
+			m = PoleModel.carved(item, picture)
 		if CardThings.is_card(item):
 			# A collectible card: its front in its grade (one model a card and a grade).
 			m = CardModel.hung(m, picture)
 		if picture != "" and Items.dyeable(item) and Items.is_dye(picture):
 			# Dyed (Placed.sign_text keeps a dyeable thing's dye as its text).
 			var rec := Items.get_item(item)
-			m = m.dyed(rec.get("model_cloth", []), Items.dye_shades(picture), rec.get("dye_strength", 0.75))
+			m = VoxelProps.dyed(m, rec, picture)
 		if cold:
 			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
 			m = m.cold()
@@ -460,6 +474,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_water(m, water)
 		if wreath != "":
 			m = _with_wreath(m, wreath)
+		if shutters != "":
+			m = ShuttersLook.hung(m, shutters)
 		if not top.is_empty() and not pinned:
 			m = _with_top(m, kind, top)
 		if not boards.is_empty():
@@ -514,7 +530,10 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not open and Items.in_wall(Items.get_item(item)):
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m.goes_on = 1 << 4
-		m.boards = VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
+		if Items.get_item(item).get("mosaic", false):
+			# A tile lies in the floor, flush with it: no line of its contour at its edges.
+			m.goes_on = 63
+		m.boards = VoxelBoards.colours(m if Carvings.is_carved(item) else VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
 		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
 			# A picture keeps its own colours.
 			m.creases = VoxelShade.NONE
@@ -576,6 +595,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	node.set_meta("casts", _casts(e))
 	node.set_meta("thing", e.item)
 	node.set_meta("text", e.get("text", ""))
+	if e.has("shutters"):
+		node.set_meta("shutters", ShuttersLook.look_of(e, game.placed, game.world))
 	node.set_meta("contour", VoxelContour.on)
 	node.scale = _worn_scale(e)
 	node.position = _rest(e)
@@ -593,7 +614,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e) or Placed.is_clock(e):
 		decor.add(e, node)
 	if Placed.lets_light(e):
-		game.effects.add_window(e.key, node, model)
+		# (Its glass is looked for by its blue: not in shutters painted blue.)
+		game.effects.add_window(e.key, node, model if not e.has("shutters") else _model(_prop_of(e), e.get("turn", 0)))
 	if Placed.is_greenhouse(e):
 		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
@@ -646,7 +668,7 @@ func _follow_days() -> void:
 ## out a wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon and the fires shine
 ## through a window into the room. A sundial neither: its own shadow is drawn on its plate (GardenDecor).
 static func _casts(e: Dictionary) -> bool:
-	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e))
+	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.is_tile(e) or Placed.lets_light(e) or Placed.is_sundial(e))
 
 
 ## Rope `e` left hanging (Ropes) drawn down its cliff's face from the hook (RopeModel); thrown while playing, its
@@ -817,6 +839,10 @@ func _renew(e: Dictionary, till: int) -> bool:
 		node = _nodes.get(e.key)
 		if node == null or node.get_meta("thing", e.item) != e.item:
 			return true
+		if e.has("shutters") or node.has_meta("shutters"):
+			# Its shadow and the glow of its glass go by its shutters too.
+			_on_opened(e)
+			return true
 	if _has_model(e) if first else node.has_meta("cut_model"):
 		if first and till >= 0 and Placed.is_lair(e):
 			# Its file is read in one frame, the model turned in the next: the largest things there are.
@@ -902,8 +928,9 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
-		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e))
+		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Carvings.is_carved(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
+		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e),
+		ShuttersLook.look_of(e, game.placed, game.world) if e.has("shutters") else "")
 
 
 ## Snow lying deeper than this (Clock.snow) covers a beast's home, and one shallower than the second is off it again.
@@ -1271,6 +1298,7 @@ func update() -> void:
 	ropes.update()
 	ivies.update()
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
+	drawings.update()
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1283,6 +1311,11 @@ func update() -> void:
 		if _nodes.has(cell):
 			var item := Items.get_item(e.item)
 			_nodes[cell].material_override = _sprite_look(item, _sprite_texture(item), sprite_view(e.get("turn", 0)), Placed.melt_stage(e))
+
+
+## Leaves out the drawings on `faces`, which the desk shows itself; an empty list shows all again.
+func hide_drawings(faces: Array) -> void:
+	drawings.hide(faces)
 
 
 ## Puts the arrow of weather vane `e` on its pole `node` (its model's `_arrow` form).
@@ -1476,9 +1509,22 @@ func _on_removed(e: Dictionary) -> void:
 		_heat_later()
 
 
+## Opening `e` came or went: the shutters open on the windows beside it lie on the wall or stand out from it by the room left
+## there (ShuttersLook.look_of).
+func _mind_shutters(e: Dictionary) -> void:
+	if not _in_wall(e):
+		return
+	var far := Vector2i(ShuttersLook.NEAR, ShuttersLook.NEAR)
+	var at := Vector2i(e.cell.x, e.cell.z)
+	for o: Dictionary in game.placed.near_role("openings", at - far, at + far):
+		if o.has("shutters") and not is_same(o, e) and _nodes.has(o.key) \
+				and _nodes[o.key].get_meta("shutters", "") != ShuttersLook.look_of(o, game.placed, game.world):
+			_on_opened(o)
+
+
 ## Whether thing `e` closes a gap in a wall: a window, a door in a wall (_shut).
 static func _in_wall(e: Dictionary) -> bool:
-	return Placed.lets_light(e) or Placed.is_door(e) and Placed.is_wall_door(Items.get_item(e.item))
+	return Placed.is_window(e) or Placed.is_door(e) and Placed.is_wall_door(Items.get_item(e.item))
 
 
 ## Door or window `e` came, went or swung: the ground fog goes in through it or no more (RoofMap.let_air).
@@ -1683,7 +1729,13 @@ func _rest(e: Dictionary) -> Vector3:
 		return _lamp_rest(e)
 	if Placed.is_ball(e):
 		return game.placed.ball_rest(e.cell) - Vector3(0.5, 0.0, 0.5) * CELL
-	return Vector3(e.cell) * CELL + off_of(e)
+	return Vector3(e.cell) * CELL + off_of(e) + _laid(e.item)
+
+
+## How much higher than its cell's floor thing `id` is drawn: a tile of the floor (Placed.ON_FLOOR) in the top of its cell,
+## TILE_OUT of a voxel over it, so that it shows and nothing on it seems to hang.
+static func _laid(id: String) -> Vector3:
+	return Vector3(0.0, CELL - (1.0 - TILE_OUT) / 16.0, 0.0) if Placed.rest_of(id) == Placed.ON_FLOOR else Vector3.ZERO
 
 
 ## Where the model of light `e` stands: the middle of its cell's floor; one that floats on the water's top
@@ -1771,7 +1823,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	else:
 		_turn_model(node, e, turn)
 	node.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0) \
-		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e))
+		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e)) + _laid(e.item)
 	if light:
 		node.position += Vector3(0.5, 0.0, 0.5) * CELL
 	_loosen(node, node.position.y)
@@ -1868,7 +1920,7 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null, ha
 	# A light stands in the middle of its cell (_lamp_rest), a thing at its north-west corner.
 	var rest := Vector3(0.5, 0.0, 0.5) if light else Vector3.ZERO
 	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, 0.0 if hang != Placed.HANG_NONE else LIFT * CELL, 0.0) \
-		+ BarkHang.off(game.placed, id, corner, turn, hang)
+		+ BarkHang.off(game.placed, id, corner, turn, hang) + _laid(id)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
 	fit(_held_new)
@@ -2614,6 +2666,7 @@ func refit_boxes() -> void:
 				fit(node)
 	floor_shade.refit()
 	ivies.refit()
+	drawings.refit()
 
 
 ## The model a thing lying on the ground is drawn with as `look` (heap_look): its item's own, or that of a heap of it, a

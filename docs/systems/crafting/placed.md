@@ -174,7 +174,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   the caret, switching the tab; [ui.md](../ui.md)). The test setting «Key log» («Debug», off by default) outputs
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
 - Paintings (backlog 2в item 10, decision 210, the bundle `tools/paintings`: canvases 8×8, 16×8, 8×16, 16×16, 32×16,
-  16×24 and 32×24 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
+  16×24, 32×24, 48×32, 32×48 and 64×40 points) — things with `canvas_width`/`canvas_height` hung on a wall as a board is (`wall`; a canvas
   wider than a cell lies along the wall: `_backed` picks the turn with the most solid cells behind it), the
   picture's bottom row at voxel level `canvas_at` of the model. The picture is the record's `text`
   (`src/shared/game/people/picture.gd`: the dyes used by id, `;`, a letter a point from the top left, `.` bare linen,
@@ -202,6 +202,14 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   «Сохранить» (green once the canvas holds the picture sent, `Placed.added`; amber at the next change); without
   the right to build only the picture. Shot flags `paintings`, `paintings-west`, `paintings-window`
   (`places.gallery`).
+- Photos on canvases (backlog 2аг line 11, the user's picks 2026-12-29: larger canvases, a photo's own colours, a button of
+  the photo mode, a canvas and a portion each of red, yellow and blue): any canvas with `photo_needs` (what it takes) takes
+  a picture of the photo mode ([../ui/hud.md](../ui/hud.md)). Its text is a picture's whose list names, in place of dyes,
+  threes of colours of its own (`#` and 18 hex digits, `Picture.is_ink`, at most `PHOTO_INKS` 16: 48 colours); dyes and
+  such colours are never on one picture, and rugs, banners and books keep none (`Picture.clean`). The request `photo_print`
+  ([slot, text], `src/shared/game/people/photo_print.gd`) puts it on one canvas of the bag nothing is painted on
+  (`Picture.untouched`: bare or as the workbench made it). On the wall `Placed.paint` lets its frame be changed and the photo wiped
+  off, no new colour of its own come (`PaintWindow.photo`: the grid shown, the frames, the bin, «Сохранить»).
 - Woven rugs (backlog 2г item 25, the bundle `tools/woven_rugs` and the 2×2 `rug` of `tools/furniture`: rugs
   16×16, 16×8, 24×16, 32×24 and a runner 32×8 points, cloth at the loom) — canvases with `canvas_fringe` and no `wall`:
   they lie on the floor (`Picture.lies`), the picture on the model's top face, row 0 at its north edge, and
@@ -212,6 +220,19 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   tapped onto the side of a wall (a face, `Placed.put_as`) is set down as its `hangs_as`, a `wall` twin hung like a
   canvas with its fringe and no frame (user's pick 6Б); taken down the twin goes into the bag as its `lies_as`
   (`taken_down_as`) with its pattern. Shot flags `rugs`, `rugs-west`, `rugs-window` (`places.rug_room`).
+- Mosaic floors (backlog 2ад item 6, the bundle `tools/mosaic`): tiles of 1×1, 2×2 and 4×4 cells (`mosaic`, `Placed.is_tile`)
+  that rest `ON_FLOOR`: their cells are the solid cells of the floor itself, so they lie flush with it in any floor of any world,
+  take no room (no `blockers`; `tile_cells` holds them, one tile a cell) and things, blocks and bodies stand on them. No slabs,
+  slopes, trunks or water; ground under one is levelled, grass there becomes bare earth. `_floor_spot` lays the next edge to edge with the tiles and walls round
+  the aim, `_floor_turn` turns a 1×1 with its back to the wall beside it and to both in a corner, another as its neighbour of the
+  same kind; a turn given by the player is kept. They are laid at once, never by the blueprint, and a copied building leaves them
+  out. Each step looks at a few of them (`_fall_tiles`): one whose floor is gone lies there to be picked up, its picture kept.
+  A tile is a canvas whose picture is laid of pebbles (`Picture.is_mosaic`, items with `pebbles`), not of dyes: a handful a
+  colour, the shade of each pebble goes by its place (`Picture.pebble_shade`), the text names the middle one. Its ready patterns
+  are `canvas_patterns` (`tools/art/things/mosaic_patterns.py`). In the build mode a tile held opens the menu, its first row the
+  pattern (`PaintWindow`); with anything but a tile in the hand it is plain floor, and out of the build mode a tap walks over it.
+  The next tiles of the kind a player lays bare get the pattern they gave the last one, its pebbles taken from the bag
+  (`Placed.floor_patterns`, not saved).
 - Team banners (backlog 2г item 26, the bundle `tools/banner`: a banner 16×12 on a pole, a great one 24×16 on a taller
   one, a wall flag 12×8 on a rod out of a wall; user's picks 2026-12-17) — canvases with `banner`: neither hung as a
   painting nor lying as a rug (`Picture.lies` is false), they come bare from the workbench and are painted at a tap as
@@ -265,6 +286,16 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `hair_colour` `dye`, any dye when that one is not in the game). The character tells of it (`state_changed`): the own
   client gets it in `YOU`, the others in `PERSON`. Shot flags `mirror-room`, `mirror-room-far`, `mirror-room-turn`
   (`places.mirror_room`), `mirror-window`, `mirror-window-nodye` (`mirror_window`).
+- The carved pole (the bundle `tools/carved_pole`, by hand of six logs, Chopping 9; user's picks 1Б 2А 3Б 4А, 2026-12-29) —
+  an item with `carvings` (the beasts to pick from), `carving_titles` (their names) and `carved_most`. What is cut on it is its
+  text, as a sign's words are, so it goes with it into the bag, the chest and a save: the beasts from the lowest up and
+  `|plain` for bare wood ("bear,owl|plain", "" the first beasts painted; `src/shared/game/people/carvings.gd`). The model is
+  put together of parts, `<model>_foot`, `_<beast>` or `_<beast>_painted` and `_cap` (`src/client/view/models/pole_model.gd`,
+  drawn by `tools/art/voxels/voxel_pole_art.gd`); the wings and antlers stand out of the cell, the body in the way is the
+  cell alone, as high as the beasts (`PlacedStore.boxes_of`). A tap opens `src/client/ui/things/pole_window.gd`: how many beasts, the
+  beast of each tier, the paint; «Carve» sends request `carve` [cell, text] (paced, within reach, where one may build;
+  `Placed.carve` keeps only the beasts the item has and refuses a taller pole under a roof). It costs nothing. Shot flags
+  `carved-poles`, `pole-window`.
 - Books of one's own (backlog 2г item 27, user's picks 2026-12-17; bundles `materials/paper`, `tools/books`) —
   `src/shared/game/people/books.gd`. A blank book (`writes_to`, dyed like cloth) is written in the bag (request `book_write`
   [slot, title, own text, cover picture, parts to drop, cover's dye], paced, `Books.write`): it becomes the `book`

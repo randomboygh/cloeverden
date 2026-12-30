@@ -67,6 +67,8 @@ const SCHEMAS := {
 		# ground_marks); none for what is laid by hand.
 		"marks": {"type": "enum", "values": ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef",
 			"copper", "tin", "iron", "silver", "gold", "platinum", "bed"], "default": "none"},
+		# Chalk, charcoal and ochre draw on its walls and floors (Drawings).
+		"draws": {"type": "bool", "default": false},
 		# Under snow the lines of its top's texture darker than this show through as the snow's
 		# blue shade (roof tiles' courses, joints of paving, gaps of boards; world.gdshader
 		# SNOW_RELIEF); kept in steps of 0.02 from 0.22; 0 for none.
@@ -385,9 +387,11 @@ const SCHEMAS := {
 		# A canvas (backlog 2в item 10): hung on a wall (`wall`) and painted at a tap with the dyes'
 		# shades, a point a voxel (Picture, Placed.paint): `canvas_width` × `canvas_height` points,
 		# its picture's bottom row at voxel level `canvas_at` of its model.
-		"canvas_width": {"type": "int", "min": 0, "max": 32, "default": 0},
-		"canvas_height": {"type": "int", "min": 0, "max": 32, "default": 0},
+		"canvas_width": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"canvas_height": {"type": "int", "min": 0, "max": 64, "default": 0},
 		"canvas_at": {"type": "int", "min": 0, "max": 16, "default": 0},
+		# What putting a picture of the photo mode on it takes from the bag (PhotoPrint); none: it takes no photo.
+		"photo_needs": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "consumes"},
 		# The colours its frame may be chosen in (the first by default; Picture.frame_colour).
 		"canvas_frames": {"type": "list", "of": "color", "default": []},
 		# The picture it comes painted with from the workbench (Picture text, Picture.made;
@@ -397,6 +401,11 @@ const SCHEMAS := {
 		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
 		# frame a fringe of this colour at its short ends (Picture.fringe_of); none by default.
 		"canvas_fringe": {"type": "color", "default": null},
+		# A mosaic tile (backlog 2ад item 6): a canvas laid into the floor, flush with it (Placed.ON_FLOOR): its cells are the
+		# solid cells of the floor, things stand on it. Its picture is laid of pebbles (`pebbles`), not of dyes;
+		# `canvas_patterns` are the pictures its window offers ready (tools/art/make_mosaics.gd writes them).
+		"mosaic": {"type": "bool", "default": false},
+		"canvas_patterns": {"type": "list", "of": "string", "default": []},
 		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
 		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
 		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
@@ -417,6 +426,12 @@ const SCHEMAS := {
 		"book": {"type": "bool", "default": false},
 		"cover": {"type": "list", "of": "color", "default": []},
 		"book_spots": {"type": "list", "of": "int", "min": 0, "max": 31, "default": []},
+		# A carved pole (backlog 2ad item 5, Carvings): the beasts to pick from, words that name their heads' models
+		# (`models/<model>_<beast>.png` and `_painted`), their names in the same order, and how many stand one over another at
+		# most. Set down, it is carved anew at a tap by whoever may build there (Placed.carve).
+		"carvings": {"type": "list", "of": "word", "default": []},
+		"carving_titles": {"type": "list", "of": "string", "default": []},
+		"carved_most": {"type": "int", "min": 1, "max": 6, "default": 3},
 		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
 		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
@@ -451,6 +466,10 @@ const SCHEMAS := {
 		"banner_hoist": {"type": "list", "of": "float", "default": [4.0, 30.0, 4.0]},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
+		# A pair of shutters: held in the hand at a tap on a window of any size it is hung on the wall outside it, a tap
+		# then shuts and opens them (Placed.tap_shutters). Its leaves are models of their own, `<model>_<width>x<height>`
+		# in voxels (ShuttersLook.LEAVES).
+		"shutters": {"type": "bool", "default": false},
 		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears
 		# things at (0: none), one on each of its cells; `on_table`, held in the hand, a tap on
 		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
@@ -564,6 +583,11 @@ const SCHEMAS := {
 		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
 		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"sprouts_after": {"type": "int", "min": 0, "max": 10000, "default": 0},
+		# Draws on walls and floors (Drawings): which of the inks it is (1..3, 0 none), how many points a piece lasts for and
+		# its tones, from the most common one on.
+		"ink": {"type": "int", "min": 0, "max": 3, "default": 0},
+		"ink_points": {"type": "int", "min": 1, "max": 10000, "default": 350},
+		"ink_tones": {"type": "list", "of": "string", "default": []},
 		# A ball (Balls): set down it blocks nothing, who walks into it kicks it, and it rolls and bounces off the walls;
 		# the fastest a kick sends it, world units a second.
 		"ball": {"type": "float", "min": 0.0, "max": 20.0, "default": 0.0},
@@ -838,11 +862,17 @@ const SCHEMAS := {
 		# the dye's colour they take (painted wood keeps its grain).
 		"model_cloth": {"type": "list", "of": "color", "default": []},
 		"dye_strength": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.75},
+		# The colours of its model that a dye leaves but for turning them, once it is dyed, into those of `dyed_trim` one
+		# for one (carving, pale on painted wood).
+		"model_trim": {"type": "list", "of": "color", "default": []},
+		"dyed_trim": {"type": "list", "of": "color", "default": []},
 		# A dye: the three shades, light, middle and dark, a thing dyed with it is in.
 		"dye": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
 		# than its cloth's (user 2026-12-16); none: its `dye` shades.
 		"paint": {"type": "list", "of": "color", "len": 3, "default": []},
+		# Pebbles a mosaic is laid of (`mosaic`): the three shades of their stone, light, middle and dark.
+		"pebbles": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A find (a material's `finds`) that comes out only where the column's biome is one
 		# of these (chalk on the plateau and the shore), or, a kind of cave, in the rock round its halls (obsidian in
 		# a lava cave); none: wherever the material is.

@@ -90,6 +90,13 @@ const SHOTS := {
 		"photo": {"list": "screen", "quiet": true, "screen": [3, 3, 1]}},
 	"photo-glass": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"photo": {"buttons": false, "quiet": true, "glass": 1}},
+	"photo-print": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true,
+		"photo": {"quiet": true, "print": {"give": [["tools:canvas_huge", 1], ["tools:canvas_broad", 2], ["tools:canvas_large", 1], ["plants:dye_red", 3], ["plants:dye_yellow", 2], ["plants:dye_blue", 4]], "canvas": "tools:canvas_broad", "frame": 5}}},
+	"photo-print-near": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true,
+		"photo": {"quiet": true, "print": {"give": [["tools:canvas_huge", 1], ["tools:canvas_broad", 2], ["tools:canvas_large", 1], ["plants:dye_red", 3], ["plants:dye_yellow", 2], ["plants:dye_blue", 4]], "canvas": "tools:canvas_broad", "frame": 1, "nearer": 2, "make": true}}},
+	"photo-print-none": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true,
+		"photo": {"quiet": true, "print": {"canvas": "tools:canvas_upright", "nearer": 1}}},
+	"photo-print-bar": {"time": 0.36, "season": 2, "weather": "clear", "forest": true, "cabin": true, "touch": true, "photo": {"quiet": true}},
 	"photo-shoot": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"photo": {"frame": 1, "filter": 1, "aspect": 2, "shoot": true, "move": [3.0, -2.0]}},
 	# Small effects of the air (AirEffects): the air trembling over a fire and over hot
@@ -1025,6 +1032,14 @@ const SHOTS := {
 		"mirror_window": {"dyes": [["plants:dye_yellow", 2]], "looks": {"hair": "long", "hair_colour": 6, "face": "freckles", "on_face": "earrings"}}},
 	"mirror-window-nodye": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "mirror_room": 1.5, "face": "n",
 		"mirror_window": {"looks": {"hair": "ponytail", "hair_colour": 9, "face": "", "on_face": "glasses"}}},
+	# Carved poles (the bundle tools/carved_pole): one to three beasts, painted and bare; the window that picks them.
+	"carved-poles": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "wind": 0.0, "clear_trees": [-26, -22, 26, 20], "clear_leaves": true,
+		"find": "lawn", "hud": false, "xray": false, "settle": true, "settings": {"pixel_scale": 4}, "put": [
+			["tools:carved_pole", [-9.0, -2.0]], ["tools:carved_pole", [-4.0, -3.0], {"text": "deer,eagle,owl"}],
+			["tools:carved_pole", [1.0, -3.0], {"text": "boar,fox,hare|plain"}], ["tools:carved_pole", [6.0, -2.0], {"text": "wolf,owl"}],
+			["tools:carved_pole", [10.0, -2.0], {"text": "bear|plain"}]]},
+	"pole-window": {"time": 0.42, "season": 1, "weather": "clear", "clear_trees": [-12, -12, 12, 12], "clear_leaves": true, "find": "lawn",
+		"touch": true, "settle": true, "put": [["tools:carved_pole", [2.0, -2.0], {"text": "bear,eagle"}]], "pole_window": true},
 	"trophy-bag": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
 		"fill": [["tools:fishing_rod", 1], ["animals:pike", 1, "9840|randomboy"], ["animals:pike", 3], ["animals:catfish", 1, "47250|randomboy"], ["animals:roach", 4], ["animals:perch", 2],
 			["animals:trophy_board", 1]], "slot": 1},

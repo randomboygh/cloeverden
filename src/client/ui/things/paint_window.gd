@@ -33,6 +33,8 @@ const WIDTH := Kit.WIDTH
 const ROW_H := Kit.BUTTON_H
 const SWATCH := 24
 const SWATCH_GAP := 2
+## A ready pattern's side on its button (_pattern_row).
+const PATTERN := 32
 ## The tallest the grid stands upright, in UI px; the least a point's side.
 const GRID_MOST := 300
 const POINT_LEAST := 4
@@ -68,6 +70,8 @@ var free_dyes := false
 ## Whether the window has the button of the works kept on the device (not a book's cover: the book's window has it).
 var takes_works := true
 var _palette: PackedStringArray = []
+## The canvas is a mosaic tile of the floor: pebbles for dyes, one swatch a stone, its ready patterns in a row.
+var _mosaic := false
 var _frames: Array[Color] = []
 var _tools: HBoxContainer
 var _brushes: HBoxContainer
@@ -84,6 +88,8 @@ var _side: VBoxContainer
 var _note: Label
 var _said_until := 0
 var _save: Button
+## A photo hangs there (PhotoPrint): its frame may be changed and the photo wiped off, nothing painted on it.
+var photo := false
 ## The text sent by the last «Сохранить», "" when none waits for the server.
 var _sent := ""
 var _ask := TwoTap.new(ASK_WAIT)
@@ -103,7 +109,11 @@ func may_paint() -> bool:
 
 
 func _ready() -> void:
-	_palette = Picture.palette()
+	photo = Picture.is_photo(was)
+	_palette = Picture.read(item, was).dyes if photo else Picture.palette(item)
+	_mosaic = Picture.is_mosaic(item)
+	takes_works = takes_works and not _mosaic
+	grid.item = item
 	_frames = Picture.frames_of(item)
 	frame = clampi(Picture.read(item, was).frame, 0, _frames.size() - 1)
 	grid.show_picture(Picture.size_of(item), to_palette(was), _palette)
@@ -126,10 +136,26 @@ func _ready() -> void:
 	var paints := may_paint()
 	_note = Kit.note("" if paints else "[whoever_builds_on_this_land_paints]")
 	Kit.text_room(_note)
-	if paints:
+	if paints and photo:
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.lines = false
+		if _frames.size() > 1:
+			_side.add_child(_frame_row())
+		_side.add_child(_note)
+		var row := Kit.row(4)
+		row.add_child(_ask.guard(Kit.icon_button("trash", "[photo_wipe]", Callable(), ROW_H), wipe_photo))
+		_save = Kit.accent_button("[save]", save)
+		_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(_save)
+		_side.add_child(row)
+		_note.text = Lang.t("[photo_on_canvas]")
+		game.placed.added.connect(_on_added)
+	elif paints:
 		_side.add_child(_tool_row())
 		_side.add_child(_options())
 		_side.add_child(_palette_grid())
+		if _mosaic:
+			_side.add_child(_pattern_row())
 		if _frames.size() > 1:
 			_side.add_child(_frame_row())
 		_side.add_child(_note)
@@ -166,7 +192,8 @@ func layout(screen: Vector2) -> void:
 func _tool_row() -> HBoxContainer:
 	var parts := []
 	for t: Array in TOOLS:
-		parts.append([UiStyle.icon(t[1]), t[2], set_tool.bind(t[0])])
+		var tip: String = "[mosaic_wipe]" if _mosaic and t[0] == PictureGrid.Tool.ERASE else t[2]
+		parts.append([UiStyle.icon(t[1]), tip, set_tool.bind(t[0])])
 	_tools = TabRow.tabs(parts, ROW_H)
 	for b: Button in _tools.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -213,9 +240,10 @@ func _palette_grid() -> GridContainer:
 	g.add_theme_constant_override("v_separation", SWATCH_GAP)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var side := _swatch_side(_palette.size())
-	for shade in 3:
+	# A mosaic's pebbles come in every shade of their stone by themselves (Picture.pebble_shade).
+	for shade: int in ([1] if _mosaic else [0, 1, 2]):
 		for d in _palette.size():
-			var p := 1 + d * 3 + shade
+			var p: int = 1 + d * 3 + shade
 			var b := Button.new()
 			b.focus_mode = Control.FOCUS_NONE
 			b.custom_minimum_size = Vector2(side, side)
@@ -225,6 +253,26 @@ func _palette_grid() -> GridContainer:
 			g.add_child(b)
 			_swatches.append(b)
 	_style_swatches()
+	return g
+
+
+## The ready patterns of a mosaic tile (Picture.patterns_of): a tap lays one onto the grid.
+func _pattern_row() -> GridContainer:
+	var size := Picture.size_of(item)
+	var patterns := Picture.patterns_of(item)
+	var g := GridContainer.new()
+	g.columns = 4 if size.x < 32 else 2
+	g.add_theme_constant_override("h_separation", 4)
+	g.add_theme_constant_override("v_separation", 4)
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for text in patterns:
+		var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+		var r := Picture.read(item, text)
+		for i in r.points.size():
+			var at := Vector2i(i % size.x, i / size.x)
+			img.set_pixelv(at, Picture.point_colour(item, r.points[i], r.dyes, at, Color.WHITE))
+		img.resize(PATTERN, PATTERN, Image.INTERPOLATE_NEAREST)
+		g.add_child(Kit.icon_button(ImageTexture.create_from_image(img), "[mosaic_pattern]", put_picture.bind(text), PATTERN + 8))
 	return g
 
 
@@ -239,7 +287,7 @@ func _frame_row() -> HBoxContainer:
 	var caption := Kit.caption("[paint_frame]")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(caption)
-	var side := _swatch_side(_palette.size())
+	var side := _swatch_side(_palette.size() if not photo else _frames.size())
 	for i in _frames.size():
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -320,7 +368,7 @@ func _pick(p: int) -> void:
 		return
 	var dye := _palette[(p - 1) / 3]
 	if not _has(dye):
-		say(Lang.line("[paint_no_dye]", [Items.title(dye)]))
+		say(Lang.line("[mosaic_no_pebbles]" if _mosaic else "[paint_no_dye]", [Items.title(dye)]))
 		return
 	grid.ink = p
 	if grid.tool == PictureGrid.Tool.ERASE or grid.tool == PictureGrid.Tool.TAKE:
@@ -380,10 +428,16 @@ func clear() -> void:
 	grid.replace(bare)
 
 
+## The photo wiped off the canvas, bare again: painted on with dyes or taken down for another photo.
+func wipe_photo() -> void:
+	game.net.request(Protocol.PAINT, [cell, ""])
+	close()
+
+
 ## The picture in the grid as a canvas keeps it.
 func picture_text() -> String:
 	# Made safe as the canvas keeps it (a bare rug keeps a ";", Picture.clean).
-	return Picture.clean(item, Picture.write(_palette, grid.points, frame))
+	return Picture.clean(item, Picture.write(_palette, grid.points, frame, item))
 
 
 ## Text `text` of this canvas as bytes of the game's palette (a dye not in it: bare).
@@ -406,7 +460,7 @@ func changed() -> bool:
 ## Picture `text` as `picture_text` would write it: its dyes named in the palette's order, not in the order the one
 ## who made it named them (a canvas just come from the workbench is not a changed one).
 func _as_written(text: String) -> String:
-	return Picture.clean(item, Picture.write(_palette, to_palette(text), Picture.read(item, text).frame))
+	return Picture.clean(item, Picture.write(_palette, to_palette(text), Picture.read(item, text).frame, item))
 
 
 ## The dyes «Сохранить» takes: those the picture paints with anew.
@@ -448,7 +502,9 @@ func cost_text() -> String:
 			none.append(names[-1])
 	if not none.is_empty():
 		return Lang.f("[paint_missing]", [", ".join(none)])
-	return Lang.t(Lang.line("[paint_costs]", [", ".join(names)])) if not names.is_empty() else Lang.t("[paint_costs_nothing]")
+	if names.is_empty():
+		return Lang.t("[mosaic_costs_nothing]" if _mosaic else "[paint_costs_nothing]")
+	return Lang.t(Lang.line("[mosaic_costs]" if _mosaic else "[paint_costs]", [", ".join(names)]))
 
 
 ## Tells in the cost's line what happened, for SAID seconds.
@@ -511,7 +567,7 @@ func _process(delta: float) -> void:
 ## Picture `text` onto the grid (a stroke «Undo» takes back), in its frame; false for one of no paint.
 func put_picture(text: String) -> bool:
 	var p := to_palette(text)
-	if Picture.write(_palette, p) == "":
+	if Picture.write(_palette, p, 0, item) == "":
 		return false
 	var r := Picture.read(item, text)
 	if r.frame < _frames.size():

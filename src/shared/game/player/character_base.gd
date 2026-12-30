@@ -142,6 +142,8 @@ var death := {}
 ## What this life has done, by name: "walked" (world units), "dug", "built", "trees",
 ## "got" (things taken into the bag), "eaten", "crafted", "jumps".
 var life := {}
+## Points already drawn with the piece of each ink begun, by its item (Drawings).
+var inks := {}
 ## When this life began, in game days (Clock day plus time of day); -1 for a character of a
 ## save without it before their first frame.
 var born := -1.0

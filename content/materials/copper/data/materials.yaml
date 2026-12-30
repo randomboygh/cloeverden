@@ -2,6 +2,7 @@
 # (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod.
 - id: copper_ore
   title: "[materials.materials.copper_ore]"
+  draws: true
   edge: bevel
   edge_size: 0.25
   role: ore

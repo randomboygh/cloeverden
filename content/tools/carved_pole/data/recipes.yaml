@@ -1,0 +1,10 @@
+# Recipes of the "Carved pole" bundle: cut by hand of logs ("Resources") with an axe and a knife. Looks alone, so it opens
+# late (decision 407).
+- id: carved_pole
+  title: "[tools.recipes.carved_pole]"
+  makes: carved_pole
+  skill: chop
+  level: 9
+  needs: {resources:log: 6}
+  tools: [axe, knife]
+  time: 20
