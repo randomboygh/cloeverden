@@ -7,7 +7,7 @@ extends PanelContainer
 ## the arrows by the stand, as big as on the «Персонаж» tab of a new game (FigureStage);
 ## round it the slots of what is worn (the head, body, legs and feet down the left, as
 ## high as they are on the figure, the left hand under them) and of the head's ornament,
-## the neck, the wrists, the bag on the back and the right hand down the right, a strip of the bag's load along the bottom of the back's slot. Under it
+## the neck, the wrists, the bag on the back and the right hand down the right, the quiver in the corner of the stand (its number: the arrows in it), a strip of the bag's load along the bottom of the back's slot. Under it
 ## what acts on the character now (PersonEffects: food, drink, the body, the weather), then the
 ## skills (Skills, the character's SkillSet), in three columns, each under a section strip; on a wide screen
 ## (`set_wide`) both beside it, the skills in one column, the figure a little smaller (the window's height is
@@ -61,12 +61,14 @@ const RIGHT := ["ornament", "neck", "wrists", "back", "hand1"]
 const TITLES := {
 	"head": "[head]", "body": "[body]", "legs": "[legs]", "feet": "[feet]", "back": "[bag_on_the_back]",
 	"neck": "[neck]", "wrists": "[wrists]", "ornament": "[head_ornament]",
-	"hand0": "[left_hand]", "hand1": "[right_hand]",
+	"quiver": "[quiver]", "hand0": "[left_hand]", "hand1": "[right_hand]",
 }
 ## Room between the slots of a column (the column fits the window of a phone on its side,
 ## TARGET_SIDE tall), and between the columns and the figure.
 const GAP_Y := 3
 const GAP_X := 6
+## How far the quiver's slot stands off the corner of the figure's frame.
+const CORNER := 3
 ## The groups of skills (a skill's `group`), each under its section strip: the group, the
 ## strip's icon and its title.
 const GROUPS := [["gain", "take", "[skills_gain]"], ["make", "hammer", "[skills_make]"], ["body", "person", "[skills_body]"]]
@@ -158,6 +160,15 @@ func _ready() -> void:
 	_stage = FigureStage.new()
 	figure.add_child(_stage)
 	preview = _stage.preview
+	# The quiver stands with no other: in the upper corner of the figure's own frame.
+	var corner := _cell_of("quiver")
+	preview.add_child(corner)
+	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT, true)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.offset_left = -CORNER
+	corner.offset_right = -CORNER
+	corner.offset_top = CORNER
+	corner.offset_bottom = CORNER
 	figure.add_child(_column(RIGHT))
 	# What acts on the character, then the skills in a panel of their own, columns of bars,
 	# each under its section strip.
@@ -262,14 +273,19 @@ func _column(keys: Array) -> VBoxContainer:
 	col.add_theme_constant_override("separation", GAP_Y)
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for k: String in keys:
-		var s = HotbarSlot.new(slot)
-		s.on_release = true
-		s.pressed.connect(func() -> void: picked.emit(k))
-		s.tooltip_text = TITLES[k]
-		col.add_child(s)
-		_cells[k] = s
+		col.add_child(_cell_of(k))
 	_columns.append(col)
 	return col
+
+
+## The slot of the figure `k`, kept in `_cells`.
+func _cell_of(k: String) -> Control:
+	var s = HotbarSlot.new(slot)
+	s.on_release = true
+	s.pressed.connect(func() -> void: picked.emit(k))
+	s.tooltip_text = TITLES[k]
+	_cells[k] = s
+	return s
 
 
 ## Skill bar `bar` of skill `sk`: its name inside, a division of its `levels` filled for
@@ -459,6 +475,10 @@ func refresh() -> void:
 			# grey and faint.
 			c.texture = ItemIcons.picture("slot_" + k)
 			c.fade = 0.6
+	var shots := 0
+	for s in inv.quiver.slots if inv.quiver != null else []:
+		shots += s[1] if s != null else 0
+	_cells.quiver.number = str(shots) if inv.quiver != null else ""
 	# Under the bag, a strip of its load, as a bag's in a slot; red past the limit.
 	var share: float = inv.load_share()
 	var back = _cells.back

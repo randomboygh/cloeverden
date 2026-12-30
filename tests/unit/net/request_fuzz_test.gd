@@ -698,7 +698,7 @@ func _any(type: int) -> Variant:
 
 
 ## A bag as a request names one: the thief's own, a chest's by its cell, one lying in the bag by its slot, a boat's by
-## its id; now and then none of them.
+## its id, the quiver worn; now and then none of them.
 func _a_bag() -> Variant:
 	var roll := rng.randf()
 	if roll < 0.35:
@@ -707,7 +707,7 @@ func _a_bag() -> Variant:
 		return _thing_with("storage open_to_all")
 	if roll < 0.85:
 		return _slot_of("bag_slots storage casts_to")
-	return _one([_one(s.actions.vessels.list.keys()), str(rng.randi_range(-1, 5)), _any(TYPE_INT), _one(spots)])
+	return _one([_one(s.actions.vessels.list.keys()), str(rng.randi_range(-1, 5)), _any(TYPE_INT), _one(spots), "quiver"])
 
 
 func _one(list: Array) -> Variant:
@@ -1078,6 +1078,7 @@ func _stuff(how: int) -> void:
 		return
 	var inv: Inventory = a.inventory
 	inv.put_on([_items_with("bag_slots")[0], 1])
+	inv.put_on([_items_with("quiver_slots")[0], 1])
 	for i in inv.base if how == 1 else inv.slots.size():
 		if inv.slots[i] == null:
 			var id: String = _one(Array(Items.IDS))

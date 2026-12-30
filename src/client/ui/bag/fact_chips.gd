@@ -302,6 +302,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[field.items.ball]", [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.ball)]), false, "[fastest_kick_m_s]"]]])
 	if Items.bag_slots(id) > 0:
 		groups.append(["[bag]", [_bag_well(id)]])
+	if Items.quiver_holds(id) > 0:
+		groups.append(["[quiver]", [_quiver_well(id)]])
 	if it.get("bursts", "") != "":
 		# A snowball has no power: how far it flies and what it does to the one it hits.
 		groups.append(["[tool]", [[UiStyle.icon("target"), str(it.range), false, "[reach_cells]"],
@@ -399,6 +401,8 @@ static func worn_wells(id: String, q: int) -> Array:
 	var out := _clothing(it, Quality.lasts(q))
 	if Items.bag_slots(id) > 0:
 		out.append(_bag_well(id))
+	if Items.quiver_holds(id) > 0:
+		out.append(_quiver_well(id))
 	if it.get("worn_light", 0.0) > 0.0:
 		out.append(_glow_well(it))
 	return out
@@ -406,6 +410,10 @@ static func worn_wells(id: String, q: int) -> Array:
 
 static func _bag_well(id: String) -> Array:
 	return [UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]
+
+
+static func _quiver_well(id: String) -> Array:
+	return [UiStyle.icon("quiver"), str(Items.quiver_holds(id)), false, "[arrows_the_quiver_holds]"]
 
 
 static func _glow_well(it: Dictionary) -> Array:

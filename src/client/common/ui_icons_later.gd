@@ -1741,6 +1741,21 @@ const ICONS := {
 		"mm........wm",
 		"............",
 	],
+	# A quiver with its strap's rim in amber, arrows out of it.
+	"quiver": [
+		"......w.w.w.",
+		".....wmwmwm.",
+		".....wmwmwm.",
+		"....aaaaao..",
+		"....wwwwm...",
+		"...wwwwwm...",
+		"...wwwwm....",
+		"..wwwwwm....",
+		"..wwwwm.....",
+		".wwwwwm.....",
+		".aaaao......",
+		"..mmm.......",
+	],
 	# A woven basket with a handle.
 	"wicker_bag": [
 		"............",

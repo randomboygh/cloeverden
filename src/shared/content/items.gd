@@ -427,6 +427,17 @@ static func is_pebbles(id: String) -> bool:
 	return get_item(id).get("pebbles", []).size() == 3
 
 
+## The slots worn thing `id` gives: a bag's on the back, or a quiver's own.
+static func worn_slots(id: String) -> int:
+	return maxi(bag_slots(id), int(get_item(id).get("quiver_slots", 0)))
+
+
+## How many arrows (`quiver_of`) quiver `id` holds, 0 for no quiver.
+static func quiver_holds(id: String) -> int:
+	var n := int(get_item(id).get("quiver_slots", 0))
+	return n * stack_size(get_item(id).quiver_of) if n > 0 else 0
+
+
 ## The slots a bag worn on the back adds to the bag the character always has.
 static func bag_slots(id: String) -> int:
 	return get_item(id).get("bag_slots", 0)

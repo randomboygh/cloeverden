@@ -73,7 +73,7 @@ static func _next_wear(inv, k: String, from := -1) -> int:
 static func _to_wear(inv, k: String) -> int:
 	var best := -1
 	for i in inv.slots.size():
-		if WearList.goes(inv, i, k) and (best < 0 or Items.bag_slots(inv.slots[i][0]) > Items.bag_slots(inv.slots[best][0])):
+		if WearList.goes(inv, i, k) and (best < 0 or Items.worn_slots(inv.slots[i][0]) > Items.worn_slots(inv.slots[best][0])):
 			best = i
 	return best
 
@@ -148,7 +148,7 @@ func tap_slot(i: int, chest := -1) -> void:
 		return
 	if chest >= 0:
 		_show_chest(chests[chest])
-	var to = pot.bag if chest == StationPot.PLACE else game.character.inventory if chest < 0 else chest_entry.get("items")
+	var to = pot.bag if chest == StationPot.PLACE else game.character.inventory if chest < 0 else chests[chest].get("items")
 	if to == null:
 		return
 	var bowls: bool = to == pot.bag and i == StationPot.RESULT or taken_from == pot.bag and _at == StationPot.RESULT

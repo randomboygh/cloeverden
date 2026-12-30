@@ -73,10 +73,10 @@ static func _alike(a: Array, b: Array) -> bool:
 		and (Inventory.held(a) == null) == (Inventory.held(b) == null)
 
 
-## How much stack `s` gives worn on slot `k` of the body: its slots on the back, else its warmth.
+## How much stack `s` gives worn on slot `k` of the body: its slots on the back and for a quiver, else its warmth.
 static func _worth(s: Array, k: String) -> float:
-	if k == "back":
-		return float(Items.bag_slots(s[0]))
+	if k in ["back", "quiver"]:
+		return float(Items.worn_slots(s[0]))
 	return Items.get_item(s[0]).get("warmth", 0.0) * Quality.lasts(Inventory.quality(s))
 
 

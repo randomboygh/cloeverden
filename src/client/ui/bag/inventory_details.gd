@@ -475,6 +475,11 @@ func _show_info(inv) -> void:
 		_show_use("lay")
 		_use.disabled = false
 		return
+	# An arrow shot in place of the plain one is taken in hand out of the quiver as out of the bag.
+	if taken_from == inv.quiver and Items.get_item(s[0]).get("stands_for", "") != "":
+		_show_use("take")
+		_use.disabled = game.controls.held() == s[0]
+		return
 	# A thing in a chest that only the bag's own could be used for: the main button takes it out.
 	_takes_out = not mine and _use.disabled
 	if _takes_out:
