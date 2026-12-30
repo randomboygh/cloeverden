@@ -120,6 +120,13 @@ func pin_place(p: Array, on: bool) -> bool:
 	return true
 
 
+## Takes off the screen the pins of places for which `gone` (called with the pin) is true.
+func drop_pins(gone: Callable) -> void:
+	for p: Array in place_pins.values():
+		if gone.call(p):
+			pin_place(p, false)
+
+
 func is_pinned_place(p: Array) -> bool:
 	return place_pins.has(place_key(p))
 

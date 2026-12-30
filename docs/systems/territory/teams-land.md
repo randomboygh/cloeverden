@@ -120,7 +120,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   item 9) goes the same way, its pieces `Vector3i(x, band, z)` of `CaveMap.PIECE_PX` 64 cells (16 KB raw, always under
   `MAP_PIECE_MOST`) among the land's by where they lie, stamped by `CaveMap.stamps`; the server takes a band 0..15
   only; `CaveMap.take` lays a cave's pixels (alpha codes, never the land's) only where the player saw nothing of that
-  band, as they are (not pale). An older game ignores such a piece and an older server refuses it, so the protocol
+  band, as they are (not pale). The deposits seen (`Deposits`, queue 2аг) go so too, in pieces of the band `Deposits.PIECE_BAND` 15,
+  where no cave's map reaches: a list of [item, cell], each checked (`take_piece`), stamped by `Deposits.stamps`. An older game ignores such a piece and an older server refuses it, so the protocol
   stays 11.
 - Trading between two players (queue 2ж item 7, protocol 11), any two, in a team or not. `src/shared/game/people/trades.gd`
   (`Session.trades`, stepped in `Session.step_players`, `forget` on leaving): `trade_ask` [id] — the other alive within

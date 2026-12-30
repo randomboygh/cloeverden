@@ -36,6 +36,7 @@ const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const MapFrame := preload("res://src/client/ui/map/map_frame.gd")
 const CaveMap := preload("res://src/client/ui/map/cave_map.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
@@ -157,6 +158,14 @@ var land
 ## What earlier visits of a server's world saw of others (Seen, set by Hud), or null: drawn as what is told now, where
 ## the server has told nothing since.
 var seen
+## The deposits the player has seen (Deposits, set by Hud), or null; the kind looked for (its item, picked in the whole
+## map's search), "" for none: it alone is marked then, on the minimap too, how far each is under it.
+var deposits
+var find := ""
+## Where the deposits were drawn on the whole map last: [Rect2, their mark (Deposits.marks)] each (deposit_at).
+var _deposit_boxes: Array = []
+## From this zoom of the whole map on the deposits have their names, and those met at every step are drawn.
+const DEPOSIT_ZOOM := 3.0
 ## A word over the map (the squares held while painting, see set_note).
 var _note: Label
 ## The player's column.
@@ -1410,6 +1419,54 @@ func place_at(at: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Array:
 	return []
 
 
+## Draws the deposits seen (their things' pictures) on a map drawn as draw_ground does, one in another's place left out; on
+## the minimap only the kind looked for (`find`).
+func draw_deposits(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, whole := false, lit := {}, turn := 0.0) -> void:
+	_deposit_boxes = [] if whole else _deposit_boxes
+	if deposits == null or (find == "" and not (whole and shows("deposits"))):
+		return
+	var drawn: Array[Rect2] = []
+	for m: Dictionary in deposits.marks():
+		var is_lit: bool = m == lit
+		if find != "" and m.item != find and not is_lit:
+			continue
+		if find == "" and zoom < DEPOSIT_ZOOM and not is_lit and deposits.is_common(m.item):
+			continue
+		var p := to_screen(Vector2(m.cell.x, m.cell.z), rect, centre, zoom, turn)
+		if not rect.has_point(p):
+			continue
+		var tex: Texture2D = ItemIcons.of_item(m.item)
+		if tex == null:
+			continue
+		var box := Rect2(p - (tex.get_size() * 0.5).floor(), tex.get_size())
+		if not rect.encloses(box) or not is_lit and drawn.any(func(r: Rect2) -> bool: return r.grow(-2).intersects(box)):
+			continue
+		drawn.append(box)
+		if is_lit:
+			canvas.draw_rect(box.grow(2), UiStyle.ACCENT, false, 1.0)
+		canvas.draw_texture(tex, box.position)
+		if whole:
+			_deposit_boxes.append([box, m])
+
+
+## The names of the deposits drawn on the whole map (draw_deposits), or how far each of the kind looked for is.
+func draw_deposit_names(canvas: CanvasItem, rect: Rect2, zoom: float, taken: Array) -> void:
+	if find == "" and zoom < DEPOSIT_ZOOM:
+		return
+	for d: Array in _deposit_boxes:
+		var c := Vector2(d[1].cell.x, d[1].cell.z)
+		var text := Lang.t(Items.title(d[1].item)) if find == "" else Measure.distance(c.distance_to(Vector2(player_cell)) * WorldData.CELL)
+		draw_name(canvas, rect, text, Vector2(d[0].get_center().x, d[0].end.y + UiStyle.FONT_SIZE - 1), UiStyle.INK, taken)
+
+
+## The deposit drawn on the whole map under `at`, {} for none.
+func deposit_at(at: Vector2) -> Dictionary:
+	for d: Array in _deposit_boxes:
+		if d[0].has_point(at):
+			return d[1]
+	return {}
+
+
 ## Text `text` outlined dark, its baseline's middle at `at`, kept inside `rect` across; left
 ## out where it would cover a text in `taken` (unless `always`), and added to it.
 static func draw_name(canvas: CanvasItem, rect: Rect2, text: String, at: Vector2, color: Color, taken: Array,
@@ -1566,6 +1623,7 @@ func _draw_top(l: Control) -> void:
 	draw_rose(l, inner, t)
 	draw_walk(l, inner, Vector2(player_cell), 1.0, t)
 	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
+	draw_deposits(l, inner, Vector2(player_cell), 1.0, false, {}, t)
 	draw_places(l, inner, Vector2(player_cell), 1.0, false, [], t)
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
 	draw_treasure(l, inner, Vector2(player_cell), 1.0, 3, t)

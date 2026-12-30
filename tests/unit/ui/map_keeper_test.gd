@@ -8,6 +8,7 @@ const Minimap := preload("res://src/client/ui/map/minimap.gd")
 const MapShare := preload("res://src/client/ui/map/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Deposits := preload("res://src/client/game/deposits.gd")
 const Seen := preload("res://src/client/game/seen.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
@@ -62,6 +63,7 @@ class Game extends RefCounted:
 	var team := Mates.new()
 	var boats := {"vessels": {}}
 	var seen: Seen
+	var deposits := Deposits.new()
 	var keeper: MapKeeper
 
 	func _init(name := "") -> void:
@@ -82,7 +84,7 @@ class Game extends RefCounted:
 	## All the player has of the world, to compare.
 	func all() -> Dictionary:
 		var out := {"markers": markers.to_dict(), "trail": trail.to_dict(), "sent": hud.map_share.sent.duplicate(true),
-			"stamps": hud.minimap.stamps.duplicate(), "seen": seen.pack(), "told": _told(), "land": {}, "caves": {}}
+			"stamps": hud.minimap.stamps.duplicate(), "seen": seen.pack(), "deposits": deposits.pack().duplicate(true), "told": _told(), "land": {}, "caves": {}}
 		for key: Vector2i in hud.minimap.regions:
 			out.land[key] = hash(hud.minimap.regions[key].image.get_data())
 		for key: Vector3i in hud.minimap.caves.regions:
@@ -169,6 +171,8 @@ func _visit(name: String) -> Game:
 	g.hud.map_share.sent[7] = {PIECE: 1}
 	g.hud.map_share.since[7] = int(Time.get_unix_time_from_system()) - 100
 	g.seen.take(SEEN)
+	g.deposits._note(Vector3i(0, 1, 0), "materials:copper_ore", Vector3i(3, 20, 4), 5)
+	g.deposits.hidden.append(["resources:clay", Vector3i(90, 20, 4)])
 	g.hud.messages.tell(MessageLog.SAID, "[the_bag_is_full]")
 	g.hud.messages.tell(MessageLog.CARD, "Deer", "2 of 4", [["card", "core:deer"]])
 	return g
@@ -194,8 +198,8 @@ func _test_next_visit() -> void:
 	var a := _visit(name)
 	var had := a.all()
 	_check(had.land.size() == 2 and had.caves.size() == 2 and had.markers.list.size() == 2 and not had.seen.is_empty()
-		and had.told.size() == 2, "there is something to keep")
-	_check(a.keeper.flush() and _files(MAPS + "/" + name).size() == 8, "it is written: %s" % [_files(MAPS + "/" + name)])
+		and had.told.size() == 2 and had.deposits.size() == 2, "there is something to keep")
+	_check(a.keeper.flush() and _files(MAPS + "/" + name).size() == 9, "it is written: %s" % [_files(MAPS + "/" + name)])
 	_check(not FileAccess.file_exists(MAPS + "/" + name + "/world.json"), "a map is no world")
 	a.drop()
 	var b := Game.new(name)
