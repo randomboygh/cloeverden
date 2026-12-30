@@ -1125,6 +1125,8 @@ func _home_page(main: Node) -> void:
 		way.put_off(0)
 	else:
 		hud.toggle_bag()
+	# The parts after this one open the bag on its own tab.
+	hud.bag.show_tab("bag")
 	s.placed.take_away(nest)
 	s.territory.thing_gone(cell)
 
