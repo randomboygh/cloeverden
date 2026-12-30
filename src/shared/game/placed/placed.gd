@@ -86,6 +86,15 @@ func swing(who, e: Dictionary) -> bool:
 	return true
 
 
+## Door `e` standing open swings to by itself (Gates).
+func shut(e: Dictionary) -> void:
+	_unblock(e)
+	e.open = false
+	_block(e)
+	opened.emit(e)
+	world.note_edit(e.cell.x, e.cell.z)
+
+
 ## Whether `who` may open thing `e` that stores: one whose item anyone may open (its
 ## `open_to_all`: a box «для путников», backlog 2о item 1) or one where the land gives
 ## them its chests (Territory "chests"); false with a word to them.

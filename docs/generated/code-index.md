@@ -837,6 +837,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/beasts/cats.gd`: The house cats and the mice (decision 401, backlog 2аг line 6; how a cat moves and hunts is WildlifeCats', what a mouse eats WildlifeForage's; docs/systems/wildlife/cats.md): The mice (wild kinds…
 - `src/shared/game/beasts/cave_way.gd`: The way through the air of a cave from where a flock hangs to the open sky (WildlifeCaves, the bats): looked for a few places at a time, over a grid of STEP cells, the nearest first.
 - `src/shared/game/beasts/companions.gd`: The tame birds that keep their owner company (the raven; decision 375, backlog 2ав line 12): what they bring, whom they warn of and how they heal.
+- `src/shared/game/beasts/dog_way.gd`: The way of a dog to its owner (WildlifeDog._round_to) round a fence or a wall, by a gate or a door standing open.
 - `src/shared/game/beasts/dogs.gd`: What tells the dogs (WildlifeDog) from the other tame animals, and what a save keeps of them and of the house cats (WildlifeCats), which run off where a dog lies down.
 - `src/shared/game/beasts/gardens.gd`: The gardens and who settles in them (decision 401, backlog 2аг line 14; how a guest lives is WildlifeGarden's; docs/systems/wildlife/gardens.md).
 - `src/shared/game/beasts/hives.gd`: Beehives (decision 210, backlog 2в.11): a thing set down whose item has `hive` is a store bees settle in and fill with honeycombs.
@@ -958,6 +959,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/placed/card_games.gd`: Card games at a table for them (an item with `card_game` and a `prop`) or round a pack laid on a common table (`card_game` with `on_table`): two to six players, the party (CardParty) kept in the…
 - `src/shared/game/placed/decay.gd`: Buildings outside anyone's land decay where nobody comes (plan/mvp.md stage 2 item 5, decision 186; the user's picks of 2026-11-19).
 - `src/shared/game/placed/drawings.gd`: Drawings in chalk, charcoal and ochre (backlog 2аг item 8, decision 401): what players drew on the walls and the floors of the world.
+- `src/shared/game/placed/gates.gd`: Doors, wickets and gates shut behind the one who went through (decision 404, plan/backlog.md 2аг item 18).
 - `src/shared/game/placed/ivy.gd`: Ivy on walls (backlog 2аг item 4, content/plants/ivy): an item with `climbs` set down at the foot of a wall is the root of an ivy that climbs it, a full one in `climbs` days of the game.
 - `src/shared/game/placed/music_boxes.gd`: The music boxes standing on tables and shelves (an item with `music_box`, backlog 2аг item 16).
 - `src/shared/game/placed/own_treasure.gd`: A treasure of one's own (backlog 2о item 8): a little chest (an item with `buries_to`, the "Treasure of one's own" bundle of "Tools") with things in it is buried from the bag (Protocol.BURY,…

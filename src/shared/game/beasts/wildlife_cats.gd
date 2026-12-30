@@ -46,21 +46,6 @@ signal caught(a: Animal, mouse: Animal)
 ## Cat `a` laid a mouse down by its owner.
 signal brought(a: Animal)
 
-## The cats whose way is looked for, one after another.
-var _seeking: Array[Animal] = []
-
-
-func step_fares() -> void:
-	super()
-	while not _seeking.is_empty():
-		var a := _seeking[0]
-		if a.gone or a.way == null or a.way.state != WayIn.LOOKING:
-			_seeking.pop_front()
-			continue
-		a.way.look(FARE_LOOKS)
-		return
-
-
 ## No fence and no door stops a cat of somebody's: it goes under the one and round the other.
 func _floor_for(a: Animal, spec: Dictionary, x: float, z: float, from: float) -> float:
 	if a.owner < 0 or not spec.homely:
