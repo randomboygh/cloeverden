@@ -695,6 +695,9 @@ func _jostle() -> void:
 			if dx >= reach or absf(dz) >= reach or absf(b.pos.y - a.pos.y) > reach + 0.5:
 				continue
 			var sb: Dictionary = AiRules.SPECIES[b.kind]
+			if a.squeezes or b.squeezes:
+				# Driven through a gate (WildlifeDrive): shoulder to shoulder, or the big ones would shut it for the small.
+				continue
 			var d := sqrt(dx * dx + dz * dz)
 			if d >= reach:
 				continue

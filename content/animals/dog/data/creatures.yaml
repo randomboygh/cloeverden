@@ -60,6 +60,7 @@
   dares: 45
   watches: 14
   searches: 70
+  drives: 20
   fetches: 8
 # Grown in `grows_days` well fed days. It neither guards nor searches yet.
 - id: dog_pup

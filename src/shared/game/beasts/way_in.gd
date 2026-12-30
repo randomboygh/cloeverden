@@ -35,6 +35,10 @@ const WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), 
 	Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
 var state := LOOKING
+## Who pushes the shut wickets and gates of their own on the way open (null: nobody, they are fences), and those on the ground
+## looked at so far: cell -> thing.
+var pushes = null
+var gates := {}
 var _wildlife
 var _spec: Dictionary
 ## Where the animal lies, and the cell the beast stands on.
@@ -198,6 +202,11 @@ func _ahead(c: Vector2i) -> int:
 func _floor(c: Vector2i, from: float) -> float:
 	if not _floors.has(c):
 		_floors[c] = _level(c, from)
+		if pushes != null and _floors[c] - from > STEP:
+			var e: Dictionary = _wildlife.gate_on(c, from, pushes)
+			if not e.is_empty():
+				gates[c] = e
+				_floors[c] = from
 	return _floors[c]
 
 

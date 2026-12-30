@@ -314,6 +314,8 @@ func asks(a) -> Array:
 		out.append(["follow", "[call]", true] if a.waits else ["stay", "[stay]", true])
 		if float(AiRules.SPECIES[a.kind].searches) > 0.0:
 			out.append(["search", "[dog_search]", a.food > 0 and a.wants != "heal"])
+		if float(AiRules.SPECIES[a.kind].drives) > 0.0:
+			out.append(["drive", "[dog_drive]", a.food > 0 and a.wants != "heal"])
 		if Items.has(AiRules.SPECIES[a.kind].trapped):
 			out.append(["take", "[take_into_the_bag]", true])
 		if a.tack >= Tack.CARTED:

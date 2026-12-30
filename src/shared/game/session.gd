@@ -371,6 +371,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.spitted.connect(actions.spit)
 	actions.wildlife = wildlife
 	gates.wildlife = wildlife
+	wildlife.drove_through.connect(gates.behind)
 	actions.placed = placed
 	# The birds that peck the ripe beds (ActionsFarm.bird_bed, peck).
 	wildlife.farm = actions

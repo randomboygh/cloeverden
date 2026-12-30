@@ -1,4 +1,4 @@
-extends "res://src/shared/game/beasts/wildlife_dog.gd"
+extends "res://src/shared/game/beasts/wildlife_drive.gd"
 ## Wildlife, the house cat (decision 401, backlog 2аг line 6): how a tame one of a `homely` species lives (Cats has the mice, its
 ## coming home and what it does for a sleeper; docs/systems/wildlife/cats.md). It is won over as a wild cat, which `tames_to`
 ## another species (won_over).

@@ -8,7 +8,7 @@ extends "res://src/client/ui/kit/hold_menu.gd"
 const AnimalCard := preload("res://src/client/ui/things/animal_card.gd")
 const Bonds := preload("res://src/shared/game/beasts/bonds.gd")
 
-const ICONS := {"hand": "act_take", "stroke": "m_heart", "stay": "pin", "follow": "walk_to", "search": "m_search", "take": "take",
+const ICONS := {"hand": "act_take", "stroke": "m_heart", "stay": "pin", "follow": "walk_to", "search": "m_search", "drive": "m_drive", "take": "take",
 	"mount": "m_ride", "off": "m_off", "open": "chest", "unsaddle": "m_off"}
 
 ## The animal whose menu it is (RemoteWildlife.Animal), null while closed; the one of the menu closed last.

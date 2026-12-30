@@ -60,6 +60,40 @@ func nests_of(a) -> Array:
 	return near.map(func(x: Array) -> Dictionary: return x[1])
 
 
+## Whether kept animal `a` can live at `at`: a feeder that takes its food, a nest for its eggs or a coop stands near.
+func _is_yard(a, at: Vector3) -> bool:
+	return not _feeder_near(a, at, REACH).is_empty() or placed != null and AiRules.SPECIES[a.kind].lays != "" \
+			and placed.nests.any(func(e: Dictionary) -> bool: return _off(at, e) <= REACH)
+
+
+## The nearest feeder within `reach` of `at` made for the food of animal `a`, {} for none.
+func _feeder_near(a, at: Vector3, reach: float) -> Dictionary:
+	var best := {}
+	for e: Dictionary in placed.feeders if placed != null else []:
+		var d := _off(at, e)
+		if d <= reach and _takes_food_of(a, e) and (int(e.get("by", 0)) == 0 or _together(int(e.by), a.owner)):
+			best = e
+			reach = d
+	return best
+
+
+## Whether feeder `e` holds, or would take, something animal `a` eats.
+func _takes_food_of(a, e: Dictionary) -> bool:
+	return AiRules.SPECIES[a.kind].tame_food.any(func(id: String) -> bool: return Items.has(id) and e.items.fits(id))
+
+
+## Where kept animal `a` is driven home to (WildlifeDrive): where it last lived by a feeder, while one still stands there, else
+## beside the nearest one within `reach`; INF for nowhere.
+func home_of_kept(a, reach: float) -> Vector3:
+	if a.lived_at.is_finite() and _is_yard(a, a.lived_at):
+		return a.lived_at
+	var e := _feeder_near(a, a.pos, reach)
+	if e.is_empty():
+		return Vector3.INF
+	var by := _beside(e, a.pos, a.radius)
+	return Vector3(by.x, e.cell.y * CELL, by.z)
+
+
 ## Kept animal `a` lives `days` of the game (see the top of yard.gd), a SLICE at a time.
 func live(a, days: float) -> void:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
