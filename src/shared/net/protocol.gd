@@ -75,7 +75,8 @@ extends RefCounted
 ## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT). 55: a whale (WHALE).
 ## 56: music boxes (MUSIC_BOX_WIND, MUSIC_BOX_PUT, MUSIC_BOX_JOIN, a thing's `tunes`).
 ## 57: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
-const VERSION := 57
+## 58: outfits remembered and put on whole (OUTFIT_WEAR, OUTFIT_SAVE, OUTFIT_FORGET; `outfits` in the state of YOU).
+const VERSION := 58
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -489,6 +490,13 @@ const BAG_DESTROY := "bag_destroy"
 const WEAR := "wear"
 ## Takes off what is worn in a slot of the body: [slot name] (Character.take_off).
 const TAKE_OFF := "take_off"
+## Puts on one of the player's outfits out of the bag and the ordinary chests near: [its number] (Outfits.put_on); the ids of
+## the things found nowhere, false when nothing changed.
+const OUTFIT_WEAR := "outfit_wear"
+## Remembers an outfit: [its number, name, picture, whether what is worn now becomes it] (Outfits.save), one past the last a new one.
+const OUTFIT_SAVE := "outfit_save"
+## Forgets one: [its number].
+const OUTFIT_FORGET := "outfit_forget"
 ## Lies down to sleep or wakes: [on] (Character.sleep); true when done.
 const SLEEP := "sleep"
 ## Lies down in a bed set down (a mat, a bedroll) to sleep in it: [cell] (Character.lie_in);

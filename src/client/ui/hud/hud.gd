@@ -208,7 +208,9 @@ func _build_top() -> void:
 	game.team.shield_changed.connect(_on_shield_changed)
 	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
 	Keys.tip(book_button, "[knowledge_book_key]", "book")
-	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
+	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", func() -> void:
+		if not outfits.took_press():
+			toggle_bag())
 	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
 
@@ -669,6 +671,12 @@ func _build_windows() -> void:
 	for h in 2:
 		hand_tools.attach(bag.person.cell("hand%d" % h), h)
 	bag.wear.host = self
+	bag.outfits.host = self
+	# Held, the bag's button opens the list of outfits (OutfitList).
+	outfits = OutfitList.new(game)
+	outfits.host = self
+	add_child(outfits)
+	outfits.hold_by(_bag_button)
 	# However the window closes (the button, its cross, a key), the button follows it.
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).

@@ -168,4 +168,6 @@ length up to `CHAT_MAX` 160.
   well (the bag window's lock). Into a station that works by itself (`_station`: a kiln, a drying rack) the same `bag_put`,
   `bag_move` and `bag_all` lay in only what something is made of there (`StationLoads.lay`, `lay_all`), and out of a slot
   at work take it back whole (`take_back`); the quiver worn is named `"quiver"` and takes arrows only; `work_turn` makes another thing of it. One lying in the bag takes nothing in
-  (`_packed_station`), and `bag_spread` puts nothing into a station. Loads only `src/shared/`.
+  (`_packed_station`), and `bag_spread` puts nothing into a station. `outfit_wear` puts on an outfit remembered (`Outfits`, [bag-vitals.md](../character/bag-vitals.md))
+  out of the bag and the same ordinary chests (`_chests_open`), all of it or, with no room for what comes off, nothing: the reply is
+  the ids found nowhere; `outfit_save` remembers what is worn, or names one anew, `outfit_forget` drops one. Loads only `src/shared/`.

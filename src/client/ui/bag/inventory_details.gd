@@ -49,6 +49,9 @@ const USES := {
 var person: PersonPanel
 ## The lists the body's slots there open when held (WearList); the hands' is the HUD's (HandTools).
 var wear: WearList
+## The list of outfits the hanger over the figure opens (OutfitList), and the one told of in the panel at the bottom.
+var outfits: OutfitList
+var _outfit: OutfitPanel
 var _person_drag: DragScroll
 ## The panel at the bottom (the chosen stack or slot of the figure), under the bag and
 ## the character; right of them on a wide screen (see fit), as the craft tab's recipe.
@@ -115,6 +118,12 @@ func _build_details() -> void:
 	_state_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_state_words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info.add_child(_state_words)
+	_outfit = OutfitPanel.new(game)
+	_outfit.forgotten.connect(func() -> void:
+		let_go()
+		refresh())
+	_outfit.visible = false
+	info.add_child(_outfit)
 	_details_gap = Control.new()
 	_details_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details_gap.visible = false
@@ -305,6 +314,7 @@ func _tell_of(what: String) -> void:
 ## The switches and the line of buttons as what is chosen and what is near let them work; nothing of them moves. The
 ## character's tab has no storages beside it, so none of what is about them.
 func _show_line(inv) -> void:
+	_outfit.visible = _told.begins_with(PersonPanel.OUTFIT)
 	var s = taken_from.slots[_at] if taken_from != null else null
 	var bag := _bag_page.visible
 	_actions.visible = _told == ""
@@ -581,6 +591,9 @@ func _show_told() -> void:
 	_aside.visible = _aside.text != ""
 	_facts.visible = not _hint.groups.is_empty()
 	_facts.show_groups(_hint.groups)
+	if _hint.has("found"):
+		_outfit.custom_minimum_size.y = _under_name()
+		_outfit.show_outfit(person.outfit(), _hint.found)
 	_fit_told()
 
 

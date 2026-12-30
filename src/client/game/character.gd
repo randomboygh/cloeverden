@@ -91,6 +91,15 @@ func take(d: Dictionary) -> void:
 		state_changed.emit()
 
 
+func outfit_count() -> int:
+	return outfits.size()
+
+
+## Whether what is worn is one of the outfits remembered.
+func wears_outfit() -> bool:
+	return outfits.any(func(o: Dictionary) -> bool: return Outfits.is_on(inventory, o))
+
+
 ## What hurt the character last, so what they died of (Vitals.hurt_by).
 func died_of() -> String:
 	return str(vitals.hurt_by)

@@ -4938,6 +4938,132 @@ func _list_clear(lists, cell: Control, key: Variant, at: String) -> void:
 	await _frames(1)
 
 
+## The outfits (decision 439), by a finger on a phone held upright: the hanger over the figure remembers what is worn under
+## a name, its list puts an outfit on, the panel at the window's foot tells of it, renames and forgets it, the window as
+## large as before; the bag's button held opens the list with the bag shut, a tap on it still opens the bag.
+func _outfits(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	main.controls.set_touch(true)
+	hud.touch = true
+	if bag.visible:
+		hud.toggle_bag()
+	var who = main.host.player
+	var given = who.inventory
+	var kept: Dictionary = given.to_dict()
+	var had: Array = who.outfits
+	who.outfits = []
+	given.strip()
+	given.put_on(Inventory.stack("tools:linen_shirt", 1))
+	await _in_bag(main, {0: ["tools:fur_coat", 1], 1: ["tools:fur_hat", 1]})
+	var me = main.character
+	await _until(func() -> bool: return me.outfits.is_empty() and me.inventory.gear == {"body": "tools:linen_shirt"})
+	var middle := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var hold := func() -> void:
+		_touch(middle.call(hud._bag_button), true)
+		await _wait_ms(hud.outfits.HOLD_MS + 100)
+		await _frames(2)
+		_touch(middle.call(hud._bag_button), false)
+		await _frames(2)
+	await hold.call()
+	_check(not hud.outfits.is_open(), "with no outfit the bag's button has no list")
+	if bag.visible:
+		hud.toggle_bag()
+	_news({"figure/outfits": "new"})
+	hud.toggle_bag()
+	bag.show_tab("person")
+	await _frames(5)
+	var hanger: Button = bag.person.hanger
+	_check(Dot.lit_in(hanger) == "new", "the hanger has a dot while it is new")
+	var sizes := func() -> Array: return [bag.panel.size, bag._bottom.size]
+	var before: Array = sizes.call()
+	await _finger_tap(hanger)
+	_check(bag.outfits.is_open() and bag.outfits.list.rows.size() == 1 and Dot.lit_in(hanger) == "", "its list has only the row that remembers, and the dot is out")
+	if bag.outfits.is_open():
+		await _finger_tap(bag.outfits.list.rows[0][0])
+	var asked = hud.sign_window
+	_check(asked != null, "which asks for a name and a picture")
+	if asked != null:
+		asked.field.text = "Shirt"
+		asked.save()
+	await _until(func() -> bool: return me.outfits.size() == 1 and bag.person.outfit() == 0)
+	_check(me.outfits.size() == 1 and me.outfits[0].name == "Shirt" and bag.person.outfit() == 0 and bag._outfit.is_visible_in_tree() and bag._outfit.keep.disabled,
+		"it is remembered, and the panel tells of it: %s, %s" % [me.outfits, bag._told])
+	_check(sizes.call() == before, "the window stays as large: %s, %s" % [sizes.call(), before])
+	# Other clothes: the panel can remember them in its place; a second outfit; the first one put on again.
+	given.strip()
+	given.put_on(Inventory.stack("tools:fur_coat", 1))
+	given.changed.emit()
+	await _until(func() -> bool: return not bag._outfit.keep.disabled)
+	_check(not bag._outfit.keep.disabled, "with other clothes on it offers to remember them")
+	main.net.request(Protocol.OUTFIT_SAVE, [1, "", "snow", true])
+	await _until(func() -> bool: return me.outfits.size() == 2)
+	await _in_bag(main, {0: ["tools:linen_shirt", 1]})
+	await _finger_tap(hanger)
+	_check(bag.outfits.is_open() and bag.outfits.list.rows.size() == 3, "two outfits and the row that remembers")
+	if bag.outfits.is_open():
+		await _finger_tap(bag.outfits.list.rows[0][0])
+	await _until(func() -> bool: return me.inventory.gear.get("body", "") == "tools:linen_shirt")
+	_check(me.inventory.gear == {"body": "tools:linen_shirt"} and me.inventory.count("tools:fur_coat") == 1 and not bag.outfits.is_open(),
+		"a tap on the shirt's changes the coat for it: %s" % [me.inventory.gear])
+	_check(sizes.call() == before, "the window is as large still: %s, %s" % [sizes.call(), before])
+	# A thing that is nowhere is faint in the panel, and a message names it.
+	who.outfits[0].gear["feet"] = ["tools:fur_boots", ""]
+	given.changed.emit()
+	await _until(func() -> bool: return me.outfits[0].gear.size() == 2)
+	bag.refresh()
+	_check(bag._outfit.things.get_child(1).fade < 1.0 and bag._outfit.things.get_child(0).fade == 1.0, "what is nowhere is faint")
+	_check(sizes.call() == before, "nor does what is missing make it larger: %s, %s" % [sizes.call(), before])
+	# Forgotten by two taps.
+	await _finger_tap(bag._outfit.forget)
+	_check(me.outfits.size() == 2, "one tap on the bin only asks")
+	await _finger_tap(bag._outfit.forget)
+	await _until(func() -> bool: return me.outfits.size() == 1)
+	_check(me.outfits.size() == 1 and me.outfits[0].pic == "snow" and bag._told == "", "the second forgets it")
+	# The most of them, long names, at every size of the interface.
+	who.outfits = []
+	for pic: String in ["snow", "sun", "shield", "rain", "star", "moon"]:
+		who.outfits.append({"name": "WWWWWWWWWWWWWWWW", "pic": pic, "gear": {"body": ["tools:fur_coat", ""], "legs": ["tools:fur_boots", ""]}})
+	given.changed.emit()
+	await _until(func() -> bool: return me.outfits.size() == 6)
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			await _frames(3)
+			await _list_clear(bag.outfits, hanger, 0, "size %d at %s" % [size, px])
+	main.settings.set_value("ui_size", 2)
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	# The bag's button held: the list alone, a tap on a row, then a plain tap.
+	hud.toggle_bag()
+	await _frames(2)
+	await hold.call()
+	_check(hud.outfits.is_open() and hud.outfits.list.rows.size() == 6 and not hud.bag_open(), "the bag's button held opens the list, not the bag")
+	if hud.outfits.is_open():
+		await _finger_tap(hud.outfits.list.rows[0][0])
+	await _until(func() -> bool: return me.inventory.gear.get("body", "") == "tools:fur_coat")
+	_check(me.inventory.gear.get("body", "") == "tools:fur_coat" and not hud.outfits.is_open() and not hud.bag_open(), "a row of it puts the outfit on")
+	await _finger_tap(hud._bag_button)
+	_check(hud.bag_open(), "and a tap on the button opens the bag as ever")
+	if bag.visible:
+		hud.toggle_bag()
+	_news({})
+	main.controls.set_touch(false)
+	hud.touch = false
+	main.view.turning = turns
+	root.size = was
+	who.outfits = had
+	given.from_dict(kept)
+	given.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.slots == given.slots)
+	await _frames(3)
+
+
 ## What a tap on the tab «Персонаж» tells in the panel at the window's foot (PersonHints), by a finger on a phone held
 ## upright: a skill's bar and a state's chip, in the room a thing has there, the window as large as before. The next tap
 ## lets it go, two open its page in «Книга знаний» and take «?» off its name; a finger held shows the hint and picks
@@ -11010,6 +11136,7 @@ func _run_clear_data() -> void:
 	await _told_in_book(main)
 	await _tip_by_hold(main)
 	await _slot_lists(main)
+	await _outfits(main)
 	await _person_told(main)
 	await _tip_by_key(main)
 	await _book_marks(main)

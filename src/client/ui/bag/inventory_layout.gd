@@ -57,11 +57,36 @@ func _build_wear() -> void:
 	wear.titles = PersonPanel.TITLES
 	wear.right = (PersonPanel.RIGHT + ["quiver"]).map(person.cell)
 	add_child(wear)
+	outfits = OutfitList.new(game)
+	outfits.adds = true
+	add_child(outfits)
+	outfits.chosen.connect(tell_of_outfit)
+	outfits.wanted.connect(func() -> void: game.hud.open_outfit(game.character.outfit_count()))
+	person.outfits_asked.connect(_open_outfits)
 	for k: String in PersonPanel.TITLES:
 		# Before the list is put by the cell: the panel at the bottom may take other room with the slot chosen.
 		person.cell(k).held.connect(_on_person_held.bind(k))
 		if not k.begins_with("hand"):
 			wear.attach(person.cell(k), k)
+
+
+## The hanger tapped: its list opens, or closes when it is open.
+func _open_outfits() -> void:
+	if not _person_drag.take_tap():
+		return
+	if outfits.is_open():
+		outfits.close()
+		return
+	NewsMarks.see("figure/outfits")
+	outfits.open_by(person.hanger, 0)
+	refresh()
+
+
+## Outfit `i` was put on or remembered: the panel at the bottom tells of it.
+func tell_of_outfit(i: int) -> void:
+	let_go()
+	_told = PersonPanel.OUTFIT + str(i)
+	refresh()
 
 
 ## Slot `k` of the figure held: it is chosen, as by a tap, and its list opens (WearList, HandTools).

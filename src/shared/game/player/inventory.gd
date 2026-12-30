@@ -280,12 +280,12 @@ func wear(i: int) -> String:
 		return "full"
 	put_on(stack(s[0], 1, 0, held(s), quality(s), text_of(s)))
 	if on == "quiver" and slots[i] != null and held(slots[i]) != null:
-		_pour_over(i)
+		pour_over(i)
 	return ""
 
 
 ## What the quiver just taken off into slot `i` holds goes over into the one worn now.
-func _pour_over(i: int) -> void:
+func pour_over(i: int) -> void:
 	var old = open(i)
 	if old == null:
 		return

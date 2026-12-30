@@ -37,6 +37,7 @@ const BodyFeedback := preload("res://src/client/ui/hud/body_feedback.gd")
 const InventoryWindow := preload("res://src/client/ui/bag/inventory_window.gd")
 const ChatBox := preload("res://src/client/ui/people/chat_box.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
+const OutfitList := preload("res://src/client/ui/bag/outfit_list.gd")
 const SignWindow := preload("res://src/client/ui/things/sign_window.gd")
 const PoleWindow := preload("res://src/client/ui/things/pole_window.gd")
 const StatueWindow := preload("res://src/client/ui/things/statue_window.gd")
@@ -205,6 +206,8 @@ var _chat_button: Button
 ## «Книга знаний», left of the bag's button (open_book); its red dot: an article opened, not read yet (mark_book).
 var book_button: Button
 var _bag_button: Button
+## The list of outfits that button opens when held.
+var outfits: OutfitList
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
 ## bag).
 var _bag_meter: Button

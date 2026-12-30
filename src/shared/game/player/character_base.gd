@@ -205,6 +205,8 @@ var kite_up := false
 ## (a player who deleted them all keeps none).
 var melodies: Array = []
 var melodies_given := false
+## The outfits remembered (Outfits): a list replaced whole, never changed in place.
+var outfits: Array = []
 ## How much faster stamina comes back at rest while music plays by a burning fire near
 ## (Music.step sets it on the server; 1.0 none).
 var music_rest := 1.0
