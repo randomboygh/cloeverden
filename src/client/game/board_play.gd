@@ -92,9 +92,9 @@ static func card_news(was: Dictionary, p: Dictionary, mine: int) -> String:
 		if p.end == "draw":
 			return "[card_over_draw]"
 		if p.end == "cup":
-			return Lang.line("[card_over_cup]", [Protocol.clean_text(p.names[p.who.find(p.fool)], CardParty.NAME_LONG)])
+			return Lang.line("[card_over_cup]", [CardParty.name_of(p, p.who.find(p.fool))])
 		var s := CardParty.seat_of(p, p.fool)
-		return Lang.line("[card_over_left]" if p.end == "left" else "[card_over_fool]", [Protocol.clean_text(p.names[s], CardParty.NAME_LONG)]) if s >= 0 else ""
+		return Lang.line("[card_over_left]" if p.end == "left" else "[card_over_fool]", [CardParty.name_of(p, s)]) if s >= 0 else ""
 	if p.game == "poker":
 		if not CardParty.going(p):
 			return ""

@@ -96,7 +96,7 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK,
 	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ, Protocol.NAME_PLACE, Protocol.UNNAME_PLACE,
 	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY,
-	Protocol.CARD_BEGIN, Protocol.CARD_JOIN, Protocol.CARD_ACT, Protocol.CARD_HAND]
+	Protocol.CARD_BEGIN, Protocol.CARD_JOIN, Protocol.CARD_ACT, Protocol.CARD_HAND, Protocol.CARD_BOT]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding) and to one with a shield up (Guards).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]

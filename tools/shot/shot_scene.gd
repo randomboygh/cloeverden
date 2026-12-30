@@ -1495,7 +1495,7 @@ func _party(one: Array) -> Dictionary:
 
 ## A party of cards (CardParty): the hands ("7s 10h; Qc"), the player's first ("" for one who only looks on), and in `more` "rule",
 ## "secs", "deck" how many cards are left with the trump "trump" under them, "table" ["9s Js", "Jc"], what else its record says ("say").
-## No hands: its seats are being taken, by "seats" players. At poker "chips" is what each sat down with and "table" the cards of the middle, "10h Qc 2s".
+## "bots": that many of the last seats are the server's. No hands: its seats are being taken, by "seats" players. At poker "chips" is what each sat down with and "table" the cards of the middle, "10h Qc 2s".
 func _card_party(of: String, hands: String, more: Dictionary) -> Dictionary:
 	var names := ["Randomboy", "Маша", "Тимур", "Соня", "Лёва", "Аня"]
 	var p := CardParty.begin(of, more.get("rule", "throw"), int(more.get("secs", 0)), main.link.my_id(0), names[0], Time.get_ticks_msec() / 1000.0, main.clock.now())
@@ -1503,6 +1503,9 @@ func _card_party(of: String, hands: String, more: Dictionary) -> Dictionary:
 	for i in range(1, maxi(held.size(), int(more.get("seats", 1)))):
 		p.who.append(20 + i)
 		p.names.append(names[i])
+	for i in int(more.get("bots", 0)):
+		p.who[-1 - i] = CardParty.BOT_ID + i
+		p.names[-1 - i] = CardParty.BOTS[i]
 	if of == "poker":
 		PokerRules.begin(p, int(more.get("chips", 100)))
 	if held.is_empty():

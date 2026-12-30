@@ -316,7 +316,7 @@ static func state(p: Dictionary, s: int) -> String:
 
 
 func _name(s: int) -> String:
-	return Protocol.clean_text(_p.names[s], Party.NAME_LONG)
+	return Party.name_of(_p, s)
 
 
 func _words_at(c: Control, t: String, at: Vector2, ink: Color, most := -1.0) -> void:
@@ -388,10 +388,10 @@ static func ended(p: Dictionary) -> String:
 		return Lang.t("[durak_nobody_lost]")
 	var s := Party.seat_of(p, p.fool)
 	if p.end == "cup" and s >= 0:
-		return Lang.f("[poker_cup_won]", [Protocol.clean_text(p.names[s], Party.NAME_LONG), int(p.won[s])])
+		return Lang.f("[poker_cup_won]", [Party.name_of(p, s), int(p.won[s])])
 	if s < 0:
 		return Lang.t("[board_end_closed]")
-	return Lang.f("[card_left_the_party]" if p.end == "left" else "[durak_fool]", [Protocol.clean_text(p.names[s], Party.NAME_LONG)])
+	return Lang.f("[card_left_the_party]" if p.end == "left" else "[durak_fool]", [Party.name_of(p, s)])
 
 
 ## The buttons under it all, made anew only when they are to be others.
@@ -405,7 +405,7 @@ func _buttons() -> void:
 	var waited: bool = s >= 0 and not poker and s in Durak.waits(_p)
 	var may_pass: bool = _picked != Party.NONE and Durak.can_pass(_p, s, _picked)
 	var for_what := str([setting, _p.get("stage"), s >= 0, sits, stale, on, _p.who.size() if not setting else 0, waited, waited and s == _p.def, waited and _p.table.is_empty(), waited and _p.taking, may_pass,
-		[_game, _rule.values()] if setting else [], _may_join()])
+		[_game, _rule.values()] if setting else [], _may_join(), _may_call_bots()])
 	if for_what == _made_for:
 		_poker.refresh()
 		return
@@ -428,6 +428,8 @@ func _buttons() -> void:
 			row.add_child(_button("[board_close]", _act.bind("close")))
 		if sits:
 			row.add_child(_button("[card_stand_up]", _act.bind("leave")))
+			if _may_call_bots() and _p.who.size() < Party.SEATS:
+				row.add_child(_button("[card_call_bot]", _call_bot))
 			var start := _button("[card_start]", _act.bind("start"), true)
 			start.disabled = _p.who.size() < Party.LEAST
 			row.add_child(start)
@@ -539,6 +541,15 @@ func _of_branches() -> String:
 func _may_join() -> bool:
 	return not _setting_up() and Party.seat_of(_p, _me()) < 0 and _p.who.size() < Party.SEATS \
 		and (_p.stage == "seats" or _p.stage == "play" and _p.game == "poker" and _p.rule == "free")
+
+
+## Whether bots may be called to the table: the switch of «Testing» is on, and the player may cheat here.
+func _may_call_bots() -> bool:
+	return game.settings != null and game.settings.card_bots and game.settings.may_cheat()
+
+
+func _call_bot() -> void:
+	game.net.request(Protocol.CARD_BOT, [cell, slot])
 
 
 ## Whether the pack lies on a common table (else it is the table).

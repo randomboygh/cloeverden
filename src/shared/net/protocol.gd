@@ -68,7 +68,7 @@ extends RefCounted
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
 ## 49: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`).
-## 50: poker (what CARD_BEGIN and CARD_JOIN put into it, a party's chips).
+## 50: poker (what CARD_BEGIN and CARD_JOIN put into it, a party's chips), bots at the cards (CARD_BOT).
 const VERSION := 50
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
@@ -252,6 +252,9 @@ const CARD_BEGIN := "card_begin"
 const CARD_JOIN := "card_join"
 const CARD_ACT := "card_act"
 const CARD_HAND := "card_hand"
+## One more seat of the party at [cell, place] the server plays itself (CardBots), called by one who sits there and may cheat here
+## (Requests.may_cheat): true when it sat down.
+const CARD_BOT := "card_bot"
 ## Thanks the player who set a thing down: [cell] (Thanks.say).
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).

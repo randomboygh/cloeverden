@@ -29,6 +29,12 @@ chips, the window, the looks of the deck (decision 403, the user's picks 2026-12
 - **The server** (`src/shared/game/placed/card_games.gd`, `session.card_games`): `begin`, `join`, `hand` and `act` with the words `ACTS`, by the requests
   `card_begin`, `card_join`, `card_act`, `card_hand` (versions 49 and 50, SPARING, in the hand's reach). Anyone may sit down on anyone's land, anyone who sits may
   deal; who sat down and left the world is not dealt to. Who leaves a party for good is out of it with their cards.
+- **Bots** (`src/shared/game/placed/card_bots.gd`, the user's wish 2026-12-30): «Testing → Player → Bots at the card table» puts the button «Call a bot» beside
+  «Deal», and `card_bot` [cell, place] seats one at durak or poker (only for one who may cheat, `Requests.may_cheat`, SPARING). A bot is a seat of the
+  party and no player of the session: its number from `CardParty.BOT_ID` up, its name a key (`CardParty.BOTS`, read by `CardParty.name_of`). It speaks
+  through `CardGames.act` as anybody, 1 to 2.4 s after the table changed, knowing only the open part and its own hand (`choose`): durak by the least
+  card that does, trumps spared while the deck lasts; poker by how often its hand wins on 60 deals by chance, one a step. Its chips come from nowhere,
+  so branches may be won from bots. They stay for the next party; with no player left at the table the party is taken off it.
 - **The clock**: 60 or 30 seconds a move, or none, picked before the party. When it is out, who leads throws the least card, who beats takes, the
   others pass; at poker who is waited for checks, or gives the hand up where there is a bet. From then on they are given `IDLE_SECS` 5 until they do something themself. A party nobody touched for 3 game days may be closed by anybody.
 - **In the world** (`src/client/view/models/card_table_model.gd`, called by `BoardModel`): backs before each seat, the deck with its trump, the pairs face up in
@@ -43,5 +49,5 @@ chips, the window, the looks of the deck (decision 403, the user's picks 2026-12
   the forest's suits. Drawn from parts in `assets/ui/playing_cards.png` (`tools/art/board/playing_cards.py`). The court's letters are those of the player's
   language (`[card_ranks]`, four letters out of `CardFace.SIGNS`).
 - **While the window is shut** (`src/client/game/board_play.gd`) a toast tells that the cards are dealt, that it is one's turn, how it ended; a card laid down is heard.
-- **Tests**: `tests/unit/people/poker_test.gd` (hands, bets, side banks, random parties, the branches on the server, the window), `card_games_test.gd` (rules, random parties, the server, what is told, the clock, the window by touches),
+- **Tests**: `tests/unit/people/poker_test.gd` (hands, bets, side banks, random parties, the branches on the server, the window), `card_bots_test.gd` (whole parties of bots, one player with them), `card_games_test.gd` (rules, random parties, the server, what is told, the clock, the window by touches),
   `security_test`, `request_fuzz_test`, `own_player_test`. Shots `card-games`, `card-window-*`.

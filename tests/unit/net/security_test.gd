@@ -1806,6 +1806,9 @@ func _poker_asked(e: Dictionary) -> void:
 		_check(req._rule(Protocol.CARD_BEGIN, [key, 0, "poker", bad[0], 60, bad[1]]) == false and bag.count("resources:branch") == 30, "no such stake: %s" % [bad])
 	_check(req._rule(Protocol.CARD_BEGIN, [key, 0, "poker", "free", 60, 30]) == true and bag.count("resources:branch") == 0, "the branches are given for chips")
 	_check(req._rule(Protocol.CARD_JOIN, [key, 0, 30]) == false, "nobody sits down twice")
+	req.may_cheat = false
+	_check(req._rule(Protocol.CARD_BOT, [key, 0]) == false and placed.by_key(key).parties[0].who.size() == 1 and req.SPARING.has(Protocol.CARD_BOT)
+		and not req.WHILE_DEAD.has(Protocol.CARD_BOT), "one who may not cheat calls no bot to the cards")
 	var p: Dictionary = placed.by_key(key).parties[0].duplicate(true)
 	Poker.sit(p, a.id + 1, "x", 30)
 	Poker.deal(p)

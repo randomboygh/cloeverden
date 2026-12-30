@@ -203,7 +203,7 @@ const WHERE := {
 }
 ## The playtest's requests and the one that puts a mod on the server: nothing to a player without the right.
 const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol.AI_DEBUG, Protocol.CRAFT_FREE,
-	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT]
+	Protocol.GIVE_ALL, Protocol.MOD_PUT, Protocol.DUEL_BOT, Protocol.CARD_BOT]
 ## The events that name a player whom the one told need not see: everyone in the world, their land, what they set down,
 ## what lies on the ground (the sack of one who died says whose it is, as the cross after it does), what is said aloud, who thanked them for what they built, who named the land.
 const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD, Protocol.THANKS, Protocol.PLACE_NAMES]

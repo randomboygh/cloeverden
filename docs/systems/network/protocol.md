@@ -56,7 +56,7 @@ store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting
 put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md](../crafting/own-dish.md); draughts and chess, `board_begin` [cell, place, game, minutes, side],
 `board_join` [cell, place], `board_move` [cell, place, number, move], `board_say` [cell, place, word], and `parties` of a thing in `prop`: version 48,
 [crafting/board-games.md](../crafting/board-games.md); cards, `card_begin` [cell, place, game, rule, seconds, chips], `card_join` [cell, place, chips],
-`card_act` [cell, place, change seen, word, card, card on the table], `card_hand` [cell, place] → [number, own cards]: version 49, poker and the chips version 50,
+`card_act` [cell, place, change seen, word, card, card on the table], `card_hand` [cell, place] → [number, own cards]: version 49, poker, the chips and `card_bot` [cell, place] (a bot called by one who may cheat) version 50,
 [crafting/card-games.md](../crafting/card-games.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,

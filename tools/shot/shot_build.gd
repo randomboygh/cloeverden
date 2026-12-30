@@ -807,6 +807,8 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			for i in 4:
 				await process_frame
 	if shot.has("board_window"):
+		# `card_bots`: the switch of «Testing», bots may be called to the cards.
+		main.settings.card_bots = shot.get("card_bots", false)
 		# The board for draughts and chess nearest in the list opened (BoardWindow): the squares touched on it one after
 		# another, or {back: n}, the board as it stood after move n; {card: "Qc"}: at cards, that one of the hand touched;
 		# {game: 1, rule: 1}: a new party of poker set up, a cup.

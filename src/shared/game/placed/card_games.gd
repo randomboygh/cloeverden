@@ -14,6 +14,8 @@ const Party := preload("res://src/shared/game/people/card_party.gd")
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
 const Durak := preload("res://src/shared/game/people/durak_rules.gd")
 const Poker := preload("res://src/shared/game/people/poker_rules.gd")
+const CardBots := preload("res://src/shared/game/placed/card_bots.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
@@ -40,6 +42,7 @@ var _watched := {}
 var _stakes := {}
 ## Player's number -> the branches they are to get back.
 var owed := {}
+var bots := CardBots.new()
 
 
 func _day() -> float:
@@ -86,6 +89,27 @@ func join(who, e: Dictionary, slot: int, sum: int, now: float) -> bool:
 	return true
 
 
+## `who`, who sits at the party of place `slot` of `e`, calls a bot to it (CardBots): before it begins, to a free game of poker while it goes
+## on too. At poker it has as many chips as they sat down with.
+func call_bot(who, e: Dictionary, slot: int, now: float) -> bool:
+	var p := _party(e, slot)
+	var open: bool = Party.waiting(p) or Party.going(p) and p.rule == "free"
+	if not open or Party.seat_of(p, who.id) < 0 or p.who.size() >= Party.SEATS:
+		return false
+	_seat_bot(p)
+	_put(e, slot, p, p.at if Party.going(p) else now)
+	return true
+
+
+static func _seat_bot(p: Dictionary) -> void:
+	var bot := CardBots.one_more(p)
+	if p.game == "poker":
+		Poker.sit(p, bot[0], bot[1], p.stake)
+		return
+	p.who.append(bot[0])
+	p.names.append(bot[1])
+
+
 ## The cards of `who` at place `slot` of `e`: [the number their hand goes by (`drawn`), the cards]; [] for none.
 func hand(who, e: Dictionary, slot: int) -> Array:
 	var p := _party(e, slot)
@@ -108,7 +132,17 @@ func act(who, e: Dictionary, slot: int, n: int, what: String, card: int, on: int
 	if s < 0:
 		return false
 	if what == "again":
-		return p.stage == "over" and begin(who, e, slot, p.game, p.rule, p.secs, int(p.get("stake", 0)), now)
+		if p.stage != "over" or not begin(who, e, slot, p.game, p.rule, p.secs, int(p.get("stake", 0)), now):
+			return false
+		# The bots stay for the next one. The thing was set down anew by now.
+		var bots_were: int = p.who.filter(Party.is_bot).size()
+		if bots_were > 0:
+			var set_anew: Dictionary = placed.by_key(e.key)
+			var next := _party(set_anew, slot)
+			for i in bots_were:
+				_seat_bot(next)
+			_put(set_anew, slot, next, now)
+		return true
 	if p.stage == "seats":
 		return _at_seats(e, slot, p, s, what, now)
 	if p.stage != "play" or not p.has("hidden"):
@@ -163,7 +197,7 @@ func _at_seats(e: Dictionary, slot: int, p: Dictionary, s: int, what: String, no
 		"start":
 			# Who sat down and is in the world no more does not play.
 			for t in range(p.who.size() - 1, -1, -1):
-				if not players.any(func(one) -> bool: return one.id == p.who[t]):
+				if not _is_here(p.who[t]):
 					back.append_array(_unseat(p, t))
 			if p.who.size() >= Party.LEAST:
 				rules(p).deal(p)
@@ -213,7 +247,7 @@ func _stake(who, sum: int) -> bool:
 ## Chips go back as branches, `back` [[player's number, chips], …]: into the bag, at the feet what does not fit, later to who is away.
 func _give_back(back: Array) -> void:
 	for one: Array in back:
-		if one[1] > 0:
+		if one[1] > 0 and not Party.is_bot(one[0]):
 			owed[one[0]] = int(owed.get(one[0], 0)) + int(one[1])
 	_pay()
 
@@ -274,10 +308,11 @@ func _put(e: Dictionary, slot: int, p: Dictionary, at: float) -> void:
 	p.at = at
 	p.run = BoardParty.RUN
 	p.day = _day()
-	if p.who.is_empty() or p.stage == "over":
+	var nobody: bool = p.stage != "over" and Party.only_bots(p)
+	if nobody or p.stage == "over":
 		# Whoever had chips has been given them.
 		_stakes.erase(p.get("id", 0))
-	placed.set_party(e, slot, p if not p.who.is_empty() else {})
+	placed.set_party(e, slot, p if not nobody else {})
 
 
 ## Thing `e` came into the world (Placed.added): one with a party that goes on is looked at from now on.
@@ -307,9 +342,14 @@ func step(now: float) -> void:
 			if not seen.has("hidden"):
 				_break_off(e, slot, seen)
 				break
+			var said := bots.step([key, slot], seen, now)
+			if not said.is_empty():
+				_bot_says(e, slot, seen, said, now)
+				break
 			if seen.game == "poker" and _poker_step(e, slot, seen, now):
 				break
-			if seen.secs == 0:
+			# With nobody waited for (the cards of the middle come by themselves) no time runs out.
+			if seen.secs == 0 or rules(seen).waits(seen).is_empty():
 				continue
 			if seen.run != BoardParty.RUN:
 				placed.set_party(e, slot, seen.merged({"at": now, "run": BoardParty.RUN}, true))
@@ -337,6 +377,21 @@ func step(now: float) -> void:
 			_give_back(Poker.refund(p))
 
 
+## Whether player `id` may be waited for: in the world, or a bot.
+func _is_here(id: int) -> bool:
+	return Party.is_bot(id) or players.any(func(one) -> bool: return one.id == id)
+
+
+## What a bot chose is done; were the rules against it, it does what one does whose time is out, so that nobody waits for it for ever.
+func _bot_says(e: Dictionary, slot: int, seen: Dictionary, said: Array, now: float) -> void:
+	if act(said[0], e, slot, seen.n, said[1], said[2], said[3], now):
+		return
+	Journal.warn("game", "a bot at cards was refused: %s" % [said.slice(1)])
+	var p: Dictionary = seen.duplicate(true)
+	rules(p).time_out(p)
+	_put(e, slot, p, now)
+
+
 ## What of a hand of poker goes on by itself: the cards of the middle when nobody can bet, the next hand after the last one lay open a
 ## while, and the turn of who is not in the world, clock or none. True when the party changed.
 func _poker_step(e: Dictionary, slot: int, seen: Dictionary, now: float) -> bool:
@@ -348,12 +403,12 @@ func _poker_step(e: Dictionary, slot: int, seen: Dictionary, now: float) -> bool
 	if p.street == Poker.SHOWN:
 		if rest < SHOW_SECS:
 			return false
-		back = Poker.after(p, players.map(func(one) -> int: return one.id))
+		back = Poker.after(p, p.who.filter(_is_here))
 	elif p.turn < 0:
 		if rest < RUN_SECS:
 			return false
 		Poker.run_on(p)
-	elif rest >= IDLE_SECS and not players.any(func(one) -> bool: return one.id == p.who[p.turn]):
+	elif rest >= IDLE_SECS and not _is_here(p.who[p.turn]):
 		Poker.time_out(p)
 	else:
 		return false

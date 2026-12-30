@@ -7789,6 +7789,15 @@
 "[board_party_won]": "Your game is over. The winner: %s"
 
 # src/client/ui/things/card_window.gd, card_face.gd
+"[card_bot_badger]": "Badger"
+"[card_bot_bear]": "Bear"
+"[card_bot_fox]": "Fox"
+"[card_bot_hare]": "Hare"
+"[card_bot_lynx]": "Lynx"
+"[card_bot_owl]": "Owl"
+"[card_bots]": "Bots at the card table"
+"[card_bots_about]": "Sit down at a table and call them: they play durak and poker"
+"[card_call_bot]": "Call a bot"
 "[card_games]": "Cards"
 "[card_ranks]": "J Q K A"
 "[card_look]": "Card deck"

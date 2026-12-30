@@ -7789,6 +7789,15 @@
 "[board_party_won]": "Ваша партия окончена. Победа: %s"
 
 # src/client/ui/things/card_window.gd, card_face.gd
+"[card_bot_badger]": "Барсук"
+"[card_bot_bear]": "Медведь"
+"[card_bot_fox]": "Лис"
+"[card_bot_hare]": "Заяц"
+"[card_bot_lynx]": "Рысь"
+"[card_bot_owl]": "Сова"
+"[card_bots]": "Боты за карточным столом"
+"[card_bots_about]": "Сядьте за стол и позовите их: они играют в дурака и в покер"
+"[card_call_bot]": "Позвать бота"
 "[card_games]": "Карты"
 "[card_ranks]": "В Д К Т"
 "[card_look]": "Колода карт"

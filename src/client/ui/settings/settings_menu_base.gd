@@ -49,6 +49,7 @@ const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interfa
 ## with its row (_about_of).
 const ABOUT := {
 	"[autopilot_plays]": "[autopilot_plays_about]",
+	"[card_bots]": "[card_bots_about]",
 	"[real_time]": "[real_time_about]",
 	"[real_season]": "[real_season_about]",
 	"[real_weather]": "[real_weather_about]",

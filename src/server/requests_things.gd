@@ -115,6 +115,13 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT, TYPE_INT]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and session.card_games.act(who, e, args[1], args[2], args[3], args[4], args[5], _now())
+		Protocol.CARD_BOT:
+			if may_cheat and _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				if log_cheats:
+					flagged.emit("cheats", "card_bot")
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.card_games.call_bot(who, e, args[1], _now())
+			return false
 		Protocol.CARD_HAND:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
 				var e: Dictionary = _near(args[0])

@@ -31,6 +31,7 @@ func run() -> void:
 	_test_table_gone()
 	_test_away()
 	_test_cup()
+	_test_run_on()
 	_test_window()
 	_test_told()
 
@@ -323,6 +324,26 @@ func _test_cup() -> void:
 		_s.card_games.step(_party(key).at + 20.0)
 	_check(_party(key).stage == "over" and _has(b) == had + 40, "theirs goes to the winner: %d" % (_has(b) - had))
 	_close([a, b, c])
+
+
+## All in with a clock on: the cards of the middle come one by one though nobody is waited for, looked at many times a second.
+func _test_run_on() -> void:
+	var key := _open()
+	var a := _who(1, 50)
+	var b := _who(2, 50)
+	_ask(a, Protocol.CARD_BEGIN, [key, 0, "poker", "free", 60, 50])
+	_ask(b, Protocol.CARD_JOIN, [key, 0, 50])
+	_act(a, key, "start")
+	var links := [a, b]
+	_act(links[_party(key).turn], key, "raise", 50)
+	_act(links[_party(key).turn], key, "call")
+	var now: float = _party(key).at
+	_check(_party(key).turn == -1 and _party(key).street == 0, "nobody can bet any more")
+	for i in 100:
+		now += 0.1
+		_s.card_games.step(now)
+	_check(_party(key).street == Poker.SHOWN and _party(key).board.size() == 5, "the cards came by themselves: %d" % _party(key).street)
+	_close([a, b])
 
 
 ## The window by its buttons: a party set up with any sum the bag has, the bet to raise to, whose turn it is, how a hand ends.

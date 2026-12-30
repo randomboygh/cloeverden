@@ -20,6 +20,8 @@ extends RefCounted
 ## A card is a number: its suit times 13 and its rank from the two (0) to the ace (12). No node, no world.
 
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 
 const GAMES := ["durak", "poker"]
 const RULES := {"durak": ["throw", "pass"], "poker": ["free", "cup"]}
@@ -35,6 +37,25 @@ const NONE := -1
 ## The most chips a party may have.
 const CHIPS := 1000000
 const NAME_LONG := BoardParty.NAME_LONG
+## The seats the server plays itself (CardBots): their numbers begin here, over any player's own and under the rivals of duels, and
+## their names, which each game puts into its own language.
+const BOT_ID := 1 << 28
+const BOTS_MOST := 1 << 20
+const BOTS := ["[card_bot_fox]", "[card_bot_hare]", "[card_bot_bear]", "[card_bot_owl]", "[card_bot_badger]", "[card_bot_lynx]"]
+
+
+static func is_bot(id: int) -> bool:
+	return id >= BOT_ID and id < BOT_ID + BOTS_MOST
+
+
+## The name of seat `s` as it is read.
+static func name_of(p: Dictionary, s: int) -> String:
+	return Lang.t(p.names[s]) if is_bot(p.who[s]) and p.names[s] in BOTS else Protocol.clean_text(p.names[s], NAME_LONG)
+
+
+## Whether nobody but bots is left at party `p`.
+static func only_bots(p: Dictionary) -> bool:
+	return range(p.who.size()).all(func(s: int) -> bool: return is_bot(p.who[s]) or p.has("gone") and p.gone[s])
 
 
 static func suit(card: int) -> int:
