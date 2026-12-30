@@ -502,6 +502,10 @@ const SCHEMAS := {
 		"insect_seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
 		"insect_time": {"type": "enum", "values": ["any", "day", "night"], "default": "day"},
 		"insect_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A cast net (tool class cast_net): how many cells across it falls open on the water (ActionsNet), and the colours it is
+		# drawn in there: its cord in the light and in the shade, its rim (CastNet).
+		"net_wide": {"type": "int", "min": 1, "max": 9, "default": 3},
+		"net_cord": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A case for insects hung on a wall (`wall`): `pins` places, `pins_across` of them in a row; a tap with
 		# an insect in the hand pins it in the first empty place, else takes the last one pinned back
 		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).

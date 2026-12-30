@@ -265,11 +265,11 @@ func update(delta: float) -> void:
 		c.tap_walk.stop()
 
 
-## Whether tool `t` in the hand in use goes for what is under the finger from where one stands, however far: a net, a
+## Whether tool `t` in the hand in use goes for what is under the finger from where one stands, however far: a net, a cast net, a
 ## leister, a rod, an ice pick, a weapon that shoots.
 func _aims(t: Dictionary) -> bool:
 	var who = game.character
-	return Tools.can_fish(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())) or game.actions.nets(who) \
+	return Tools.can_fish(t) or Tools.casts_net(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())) or game.actions.nets(who) \
 		or game.actions.leisters(who)
 
 

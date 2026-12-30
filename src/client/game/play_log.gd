@@ -44,7 +44,7 @@ const ASKS := {
 }
 const BY_HAND := [Protocol.DIG, Protocol.FRONT]
 const HELD := {"sword": "fight", "bow": "fight", "sling": "fight", "spear": "fight", "rod": "fish", "net": "fish",
-	"leister": "fish", "hoe": "farm", "can": "farm", "sickle": "farm", "shears": "animals"}
+	"leister": "fish", "cast_net": "fish", "hoe": "farm", "can": "farm", "sickle": "farm", "shears": "animals"}
 ## What is worth telling when it was done first.
 const FIRSTS := ["tool", "fire", "block", "farm", "fish", "bed", "death"]
 ## An ask keeps its deed going so long, s; walking counts from this pace, world units a second.

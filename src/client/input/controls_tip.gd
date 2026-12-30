@@ -127,6 +127,8 @@ func action_name() -> String:
 			if game.character.bite:
 				return "[hook]"
 			return "[reel_in]" if game.character.line_cast() else "[cast]"
+		"cast_net":
+			return "[cast]"
 		"spear":
 			return "[throw]"
 		"snowball":

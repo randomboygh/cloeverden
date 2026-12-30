@@ -96,7 +96,7 @@ func _run_stroke() -> void:
 			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
 			dig_at(hit.cell, hit.normal)
-			stroke.once = Tools.can_fish(tool_record())
+			stroke.once = Tools.can_fish(tool_record()) or Tools.casts_net(tool_record())
 		return
 	if stroke.normal == null:
 		var hit := pick(stroke.pos)

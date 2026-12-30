@@ -645,6 +645,7 @@ func person(id: int):
 func remove_player(who) -> void:
 	var i := players.find(who)
 	fishing.lines.erase(who)
+	actions.let_net_go(who)
 	_motion.erase(who)
 	actions.forget_player(who)
 	plans.forget_player(who)
@@ -922,6 +923,7 @@ func step_wildlife(delta: float) -> void:
 		yard.look_for_ways()
 		actions.step_nets(delta)
 		actions.step_thrusts(delta)
+		actions.step_casts(delta)
 		ways.step()
 		notice.step(delta, self)
 
