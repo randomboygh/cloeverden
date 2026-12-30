@@ -58,6 +58,9 @@ var indoor := false
 ## of the player and over their head instead (CaveLayers), from the cell layer_base.
 var layers_on := false
 var layer_base := Vector3i.ZERO
+## While a wall is drawn on (SketchDesk): the cell the layers go from in place of the player's feet, so nothing stands before
+## the wall, null else.
+var desk_base: Variant = null
 ## The lowest level of earth between the camera and the player's body, -1 for none
 ## (see _hiding_level); worked out where the player stands.
 var hidden_by := -1
@@ -67,6 +70,11 @@ var hill := false
 var _hide_steep := false
 ## The view hidden_by was worked out for (up and slope, see _hiding_level).
 var _hidden_view := Vector3.ZERO
+
+
+## Whether the player rides a zip line (ZipRide).
+func _on_a_rope() -> bool:
+	return game.get("zip") != null and game.zip.riding()
 
 
 func update_cut(_delta: float) -> void:
@@ -125,7 +133,8 @@ func update_cut(_delta: float) -> void:
 	elif roofed:
 		# Over the head.
 		target = level + 1
-	elif hidden_by >= 0 and not hill and not game.view.perspective:
+	elif hidden_by >= 0 and not hill and not game.view.perspective and not _on_a_rope():
+		# (On a zip line nothing opens: the mountain would come and go under the one who flies by.)
 		# Earth between the camera and the player goes where the player stands in a
 		# dip (a ravine running across the view, the near wall of a diagonal one, a
 		# pit) or behind a sheer wall (a block, a hut, a ledge). A hill or a mountain
@@ -138,8 +147,13 @@ func update_cut(_delta: float) -> void:
 	var opened: bool = manual_level < 0 and target < world.size_y and not game.view.perspective
 	# Where the automatic cut would cut the view, the layers open it instead and fill
 	# what they leave out with the rock's section, by the solid cells round the player.
-	_update_layers(opened, at)
-	if layers_on:
+	if desk_base != null:
+		_update_layers(true, desk_base)
+		solid.update(world, desk_base.x, desk_base.y, desk_base.z)
+		target = world.size_y
+	else:
+		_update_layers(opened, at)
+	if layers_on and desk_base == null:
 		solid.update(world, px, level, pz)
 		target = world.size_y
 	if floors != build_cut:

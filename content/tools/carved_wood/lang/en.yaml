@@ -1,0 +1,36 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/carved_wood/bundle.yaml
+"[tools.carved_wood.bundle]": "Carved doors and shutters"
+
+# content/tools/carved_wood/data/items.yaml
+"[tools.items.carved_door_sun]": "Carved door “Sun”"
+"[tools.items.carved_door_sun.about]": "A door with a rising sun carved on it. A tap opens and closes it. Can be dyed: the carving stays pale."
+"[tools.items.carved_door_sun_2x2]": "Carved door 2×2 “Sun”"
+"[tools.items.carved_door_sun_2x2.about]": "A double door with a rising sun carved on its leaves, two cells wide and two high. A tap opens and closes it. Can be dyed: the carving stays pale."
+"[tools.items.carved_door_vine]": "Carved door “Branch”"
+"[tools.items.carved_door_vine.about]": "A door with a branch with leaves carved on it. A tap opens and closes it. Can be dyed: the carving stays pale."
+"[tools.items.carved_door_vine_2x2]": "Carved door 2×2 “Branch”"
+"[tools.items.carved_door_vine_2x2.about]": "A double door with a branch with leaves carved on its leaves, two cells wide and two high. A tap opens and closes it. Can be dyed: the carving stays pale."
+"[tools.items.carved_door_rhomb]": "Carved door “Lozenges”"
+"[tools.items.carved_door_rhomb.about]": "A door with rows of lozenges carved on it. A tap opens and closes it. Can be dyed: the carving stays pale."
+"[tools.items.carved_door_rhomb_2x2]": "Carved door 2×2 “Lozenges”"
+"[tools.items.carved_door_rhomb_2x2.about]": "A double door with rows of lozenges carved on its leaves, two cells wide and two high. A tap opens and closes it. Can be dyed: the carving stays pale."
+"[tools.items.carved_shutters_sun]": "Carved shutters “Sun”"
+"[tools.items.carved_shutters_sun.about]": "Shutters with a rising sun carved on them, for a window of any size. Hold them and tap a window to hang them outside it; a tap then shuts and opens them. Shut, they let no light through. Can be dyed: the carving stays pale."
+"[tools.items.carved_shutters_vine]": "Carved shutters “Branch”"
+"[tools.items.carved_shutters_vine.about]": "Shutters with a branch with leaves carved on them, for a window of any size. Hold them and tap a window to hang them outside it; a tap then shuts and opens them. Shut, they let no light through. Can be dyed: the carving stays pale."
+"[tools.items.carved_shutters_rhomb]": "Carved shutters “Lozenges”"
+"[tools.items.carved_shutters_rhomb.about]": "Shutters with rows of lozenges carved on them, for a window of any size. Hold them and tap a window to hang them outside it; a tap then shuts and opens them. Shut, they let no light through. Can be dyed: the carving stays pale."
+
+# content/tools/carved_wood/data/recipes.yaml
+"[tools.recipes.carved_door_sun]": "Carved door “Sun”"
+"[tools.recipes.carved_door_sun_2x2]": "Carved door 2×2 “Sun”"
+"[tools.recipes.carved_door_vine]": "Carved door “Branch”"
+"[tools.recipes.carved_door_vine_2x2]": "Carved door 2×2 “Branch”"
+"[tools.recipes.carved_door_rhomb]": "Carved door “Lozenges”"
+"[tools.recipes.carved_door_rhomb_2x2]": "Carved door 2×2 “Lozenges”"
+"[tools.recipes.carved_shutters_sun]": "Carved shutters “Sun”"
+"[tools.recipes.carved_shutters_vine]": "Carved shutters “Branch”"
+"[tools.recipes.carved_shutters_rhomb]": "Carved shutters “Lozenges”"

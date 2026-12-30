@@ -47,6 +47,9 @@ content/tools/
   banner/                       team banners: a cloth 16×12 on a pole, a great one 24×16, a wall flag 12×8 on a rod; set down on land claimed, painted like canvases, blowing out with the wind (`banner`, `banner_hoist`)
   wind_chime/                   a post with copper tubes on one cell: they swing in the wind and ring nearby (`chime`, `chime_calm`, `chime_gale`)
   grapple/                      a rope with a grappling hook: a tap throws it onto a cliff's edge up to 4 cells, it hangs and is climbed as a ladder (`rope`, `rope_reach`)
+  long_rope/                    a rope with an iron hook, 16 cells: hung from the edge one stands at, slid down fast (`rope_down`)
+  zip_line/                     three posts and a rope of 48 cells strung between two of them, ridden by hand (`zip_high`, `zip`)
+  rope_arrow/                   an arrow that carries the end of a zip line's rope over a gorge (`sticks_as`)
   kite/                         in the hand, a tap launches it: it flies downwind, higher in a stronger wind, falls in still air (`kite_*`)
   sundial/                      a stone dial on 2×2: its shadow follows the sun, a touch tells the hour (`sundial`)
   floating_lantern/             a candle in a cloth shade on a raft, made in summer: set down only on open water, it bobs and
@@ -81,7 +84,7 @@ content/tools/
                                 tub, rugs and hides, a brick stove, a wreath for a door), a fireplace
   signs/                        a sign, a signpost and a notice board (their text is written by a touch)
   notes/                        a note of one's own (`note_to`, `note`) and two boards for the notes of anyone passing (`note_spots`)
-  paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24 (cloth and planks at the workbench), made
+  paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24, 48×32, 32×48, 64×40 (cloth and planks at the workbench), made
                                 with a picture (`canvas_picture`), hung on a wall and painted at a touch with the dyes' shades
                                 (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)
   mirrors/                      mirrors hung on a wall (bronze, silver, glass): a figure in front is seen in the glass (`mirror`,
@@ -107,6 +110,14 @@ content/tools/
   board_games/                  a game table and a board for any table, draughts and chess for two on them (`board_game`)
   wicker_furniture/             an armchair (`seat` 3) and a folding screen woven by hand of branches and fiber, the cloth on them dyed
                                 in a vat (Gathering 5 and 7)
+  carved_wood/                  a carved door 1×2 and 2×2 and carved shutters for a window of any size (`shutters`), each with the sun, a
+                                branch or lozenges, the wood dyed and the carving left light; at the workbench (Chopping 7)
+  carved_pole/                  a whole log with the heads of one to three beasts carved on it, painted or bare, picked at a tap
+                                (`carvings`; Chopping 9)
+  stone_statue/                 a beast met, life-size in stone on a plinth, picked at a tap (three stones)
+  mosaic/                       tiles of cut stone laid into the top of any floor, level with it (`mosaic`; 1×1, 2×2, 4×4), and pebbles of
+                                eight stones their patterns are laid of (`pebbles`); at the workbench with a pickaxe (Digging 6)
+  aquarium/                     three aquariums live fish are let into (`tank`, `tank_most`, `tank_room`)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made

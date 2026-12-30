@@ -69,6 +69,8 @@ const SLOPE_MOST := 1.5
 ## on this far over the top of its highest segment, in cells: over the floor a hatch's
 ## hole cuts or by the top of a wall, where a step (STEP_UP) takes it off.
 const CLIMB_SPEED := 4.0
+## Down a rope (WorldData.slides) it slides this many times as fast.
+const SLIDE := 3.0
 const CLIMB_OVER := 0.6
 ## On the ground over a ladder's top by less than this (cells) the body may go down it: the floor a hatch's hole cuts
 ## is a cell thick.

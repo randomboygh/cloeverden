@@ -1,0 +1,8 @@
+# Recipe of the "Long rope" bundle: an iron hook on a rope of cords, at the workbench; Crafting level 5.
+- id: long_rope
+  title: "[tools.recipes.long_rope]"
+  makes: long_rope
+  level: 5
+  needs: {materials:iron_bar: 1, materials:cord: 14}
+  at: workbench
+  time: 12

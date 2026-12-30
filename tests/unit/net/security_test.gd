@@ -12,6 +12,8 @@ extends "res://tests/unit/test_case.gd"
 const Landforms := preload("res://src/shared/world/landforms.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -601,6 +603,7 @@ func _test_requests() -> void:
 	_test_requests_duel()
 	_test_requests_names()
 	_test_requests_carry()
+	_test_requests_zip()
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_ride()
@@ -887,6 +890,21 @@ func _test_requests_signs() -> void:
 	var far_canvas: Dictionary = p[0].placed.put("tools:canvas_small", Vector3i(28, 2, 26))
 	_check(req._rule(Protocol.PAINT, [far_canvas.cell, red]) == false, "a canvas out of reach is not painted")
 	_check(req.PACED.has(Protocol.PAINT), "painting takes the hands' time")
+	# A photo on a canvas of the bag (Protocol.PHOTO_PRINT): a slot and a text not too long; made safe, paid.
+	a.inventory.add("tools:canvas_mini", 1)
+	var clean_at := PhotoPrint.slot_of(a.inventory, "tools:canvas_mini")
+	var photo := "#" + "a1b2c3".repeat(3) + ";" + "1".repeat(64)
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, "#".repeat(Requests.PAINT_MAX + 1)]) == null and req._rule(Protocol.PHOTO_PRINT, [clean_at, 7]) == null
+		and req._rule(Protocol.PHOTO_PRINT, ["0", photo]) == null and req._rule(Protocol.PHOTO_PRINT, [9999, photo]) == null
+		and req._rule(Protocol.PHOTO_PRINT, [clean_at]) == null, "no photo of a text too long, no text or no slot")
+	for dye: String in ["plants:dye_red", "plants:dye_yellow", "plants:dye_blue"]:
+		a.inventory.add(dye, 1)
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, "#nothing;" + "1".repeat(64)]) == false, "nor one of no colours")
+	_check(req._rule(Protocol.PHOTO_PRINT, [clean_at, photo + "\u202e[b]" + "z".repeat(900)]) == true
+		and a.inventory.slots.any(func(s) -> bool: return Inventory.text_of(s) == photo) and a.inventory.count("plants:dye_blue") == 0,
+		"what is put on the canvas is made safe, the dyes paid")
+	a.inventory.remove("tools:canvas_mini", a.inventory.count("tools:canvas_mini"))
+	_check(req.PACED.has(Protocol.PHOTO_PRINT), "making the picture takes the hands' time")
 	# Books (Protocol.BOOK_*, backlog 2г item 27): the right types, texts not too long, a slot of the bag, a book
 	# in it, its title and others' parts its author's only; a bookcase within reach.
 	a.inventory.add("tools:blank_book", 1)
@@ -1014,6 +1032,23 @@ func _test_requests_table() -> void:
 		and a.inventory.count("plants:ivy") == 1, "one near is cut, once")
 	a.take_input(_input(a.position, a.feet(), held_before))
 	_check(req.PACED.has(Protocol.IVY_CUT), "cutting ivy takes the hands' time")
+	# Drawing on a wall (Protocol.SKETCH): a way, cells and their points, in reach, with the ink in the bag.
+	w.set_cell(5, 3, 8, Mat.STONE)
+	var wall := Vector3i(5, 3, 8)
+	var dots := PackedByteArray()
+	dots.resize(16)
+	dots.fill(0x55)
+	_check(req._rule(Protocol.SKETCH, [2, [wall]]) == null and req._rule(Protocol.SKETCH, ["x", [wall], dots]) == null
+		and req._rule(Protocol.SKETCH, [2, wall, dots]) == null and req._rule(Protocol.SKETCH, [2, [wall], [1]]) == null, "no drawing at all is refused")
+	_check(req._rule(Protocol.SKETCH, [2, ["x"], dots]) == false and req._rule(Protocol.SKETCH, [-1, [wall], dots]) == false
+		and req._rule(Protocol.SKETCH, [2, [wall], dots.slice(1)]) == false and req._rule(Protocol.SKETCH, [2, [Vector3i(1 << 30, -5, 1 << 30)], dots]) == false
+		and req._rule(Protocol.SKETCH, [2, range(500).map(func(i: int) -> Vector3i: return Vector3i(i, 3, 8)), dots]) == false, "nor cells that are none, too many or too few points")
+	_check(req._rule(Protocol.SKETCH, [2, [wall], dots]) == false, "nothing is drawn without chalk")
+	a.inventory.add("materials:chalk", 1)
+	_check(req._rule(Protocol.SKETCH, [2, [Vector3i(28, 3, 8)], dots]) == false and req._rule(Protocol.SKETCH, [2, [wall], dots]) == true
+		and req.session.drawings.count == 1, "nor out of reach; near it is")
+	a.inventory.remove("materials:chalk", 1)
+	_check(req.PACED.has(Protocol.SKETCH), "drawing takes the hands' time")
 	# Insects pinned in a case (Protocol.PIN_TAP, backlog 2г item 12): only a cell, only a case in reach.
 	var far_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 22))
 	a.inventory.add("animals:ladybird", 1)
@@ -1031,6 +1066,34 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == false
 		and a.inventory.count("animals:dragonfly") == 1, "and once from one there is")
 	_check(req.PACED.has(Protocol.PIN_TAP), "pinning an insect takes the hands' time")
+	# A carved pole (Protocol.CARVE, the "Carved pole" bundle): a cell and a short text only, a pole in reach; only
+	# beasts it has are cut, no more than fit on it.
+	var pole: Dictionary = p[0].placed.put("tools:carved_pole", Vector3i(6, 2, 8))
+	var far_pole: Dictionary = p[0].placed.put("tools:carved_pole", Vector3i(28, 2, 22))
+	_check(req._rule(Protocol.CARVE, [pole.cell, 5]) == null and req._rule(Protocol.CARVE, ["x", "bear"]) == null
+		and req._rule(Protocol.CARVE, [pole.cell]) == null
+		and req._rule(Protocol.CARVE, [pole.cell, "x".repeat(Placed.Carvings.MOST_TEXT + 1)]) == null, "a pole's beasts are a short text at a cell")
+	_check(req._rule(Protocol.CARVE, [far_pole.cell, "owl"]) == false and p[0].placed.at(far_pole.cell).get("text", "") == ""
+		and req._rule(Protocol.CARVE, [sign.cell, "owl"]) == false, "a pole out of reach or a sign is not carved")
+	_check(req._rule(Protocol.CARVE, [pole.cell, "owl,res://x,\u202e,hare,fox,bear,wolf|plain"]) == true
+		and p[0].placed.at(pole.cell).text == "owl,hare,fox|plain", "only beasts it has, three at most: %s" % [p[0].placed.at(pole.cell).text])
+	_check(req.PACED.has(Protocol.CARVE), "carving takes the hands' time")
+	p[0].placed._remove(p[0].placed.at(pole.cell))
+	p[0].placed._remove(far_pole)
+	# A stone statue goes by the same request: only a beast the one asking has met, by the server's own book.
+	var statue: Dictionary = p[0].placed.put("tools:stone_statue", Vector3i(6, 2, 8))
+	_check(req._rule(Protocol.CARVE, [statue.cell, "animals:owl|grey"]) == false and req._rule(Protocol.CARVE, [statue.cell, "res://x|moss"]) != null
+		and p[0].placed.at(statue.cell).get("text", "") == "", "a beast not met, or none at all, is not cut")
+	p[0].placed._remove(p[0].placed.at(statue.cell))
+	# The fish of an aquarium go the same way (Placed.tap_tank): only one in reach, only a place there is.
+	var near_tank: Dictionary = p[0].placed.put("tools:fish_bowl", Vector3i(4, 2, 10), {"top": ["animals:roach"]})
+	p[0].placed.put("tools:fish_bowl", Vector3i(28, 2, 26), {"top": ["animals:roach"]})
+	_check(req._rule(Protocol.PIN_TAP, [Vector3i(28, 2, 26), 0]) == false and req._rule(Protocol.PIN_TAP, [near_tank.cell, 1]) == false
+		and req._rule(Protocol.PIN_TAP, [near_tank.cell, -1]) == false and req._rule(Protocol.PIN_TAP, [near_tank.cell]) == false
+		and a.inventory.count("animals:roach") == 0, "no fish is taken out of reach, nor from a place there is not, nor let in out of nothing")
+	_check(req._rule(Protocol.PIN_TAP, [near_tank.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_tank.cell, 0]) == false
+		and a.inventory.count("animals:roach") == 1, "and once from one there is")
+	a.inventory.remove("animals:roach", 1)
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
 	var mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(6, 2, 6))
@@ -1752,6 +1815,31 @@ func _test_requests_board() -> void:
 		and req._rule(Protocol.BOARD_MOVE, [key, 0, -1, "e2e4"]) == false, "nor does the player what the rules do not allow")
 	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == true, "a move of theirs is made")
 	placed._remove(placed.by_key(key))
+
+
+## A zip line (Protocol.ZIP_TAP, ZIP_TAKE, ZIP_OFF, Zips): only a post within reach is tapped, a rope the bag has not is not tied,
+## and one who rides asks for nothing else with their hands.
+func _test_requests_zip() -> void:
+	var placed = p[0].placed
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	a.hands = ["tools:zip_rope", ""]
+	a.active = 0
+	var had: int = a.inventory.count("tools:zip_rope")
+	var e: Dictionary = placed.put("tools:rope_arrow_stuck", Vector3i(9, 2, 9), {"by": a.id})
+	var tip := ZipLine.tip(e)
+	for kind: String in [Protocol.ZIP_TAP, Protocol.ZIP_TAKE]:
+		_check(req._rule(kind, []) == null and req._rule(kind, [1]) == null and req._rule(kind, [[9, 2, 9]]) == null
+			and req._rule(kind, [e.key, 1]) == null, "a post that is no cell is no request")
+		_check(req._rule(kind, [Vector3i(1000000000, -5, 5)]) == false, "nor is one far off there")
+	_check(req._rule(Protocol.ZIP_TAP, [e.key]) == (had > 0), "a rope the bag has not is not tied")
+	_check(req._rule(Protocol.ZIP_TAKE, [e.key]) == false and req._rule(Protocol.ZIP_OFF, []) == false and req._rule(Protocol.ZIP_OFF, [1]) == null,
+		"no rope to take off, none to let go of")
+	a.zip = ZipLine.start(tip, tip + Vector3i(160, 0, 0))
+	_check(req.handle(Protocol.request(Protocol.GATHER, 999, [{"drop": [Vector2i.ZERO, 0]}]))[1] == null
+		or not a.zip.is_empty(), "one who rides does nothing else with their hands")
+	a.zip = {}
+	_check(req.PACED.has(Protocol.ZIP_TAKE), "taking a rope off takes the hands' time")
+	placed.take_away(e)
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

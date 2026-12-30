@@ -110,6 +110,7 @@ const Thanks := preload("res://src/client/game/thanks.gd")
 const PlaceNames := preload("res://src/client/game/place_names.gd")
 const BoardPlay := preload("res://src/client/game/board_play.gd")
 const Carry := preload("res://src/client/game/carry.gd")
+const ZipRide := preload("res://src/client/game/zip_ride.gd")
 const Horseback := preload("res://src/client/game/horseback.gd")
 const Carts := preload("res://src/client/game/carts.gd")
 const Hidden := preload("res://src/client/game/hidden.gd")
@@ -118,6 +119,7 @@ const LandView := preload("res://src/client/view/marks/land_view.gd")
 const PeaceView := preload("res://src/client/view/marks/peace_view.gd")
 const PlanView := preload("res://src/client/game/plan_view.gd")
 const Plans := preload("res://src/shared/game/plans/plans.gd")
+const Drawings := preload("res://src/shared/game/placed/drawings.gd")
 const DrawCensus := preload("res://src/client/view/shaders/draw_census.gd")
 const Benchmark := preload("res://src/client/ui/bench/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/shaders/render_toggles.gd")
@@ -219,6 +221,8 @@ var trade: Trade
 var duel: Duel
 ## Who carries the player on their back and whom the player carries (Protocol.CARRY).
 var carry: Carry
+## The rope the player tied to a post and the zip line they ride (Protocol.ZIP).
+var zip: ZipRide
 ## The thanks for what players built (Protocol.THANKS).
 var thanks: Thanks
 ## The names given to mountains, lakes and islands (Protocol.PLACE_NAMES).
@@ -264,6 +268,8 @@ var workshop: RemoteWorkshop
 var placed: RemotePlaced
 ## The client's copy of the blueprint's ghost cells (the server's is `session.plans`).
 var plans := Plans.new()
+## What is drawn in chalk on the walls and floors near the player, as the server told (Drawings).
+var drawings := Drawings.new()
 ## The peaceful circle round a server's start drawn over the ground (Land.peace).
 var peace_view: PeaceView
 ## The blueprint drawn (PlanView): the build mode carries its ghost things (PlanView.things).

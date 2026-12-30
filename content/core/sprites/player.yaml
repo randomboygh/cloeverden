@@ -167,6 +167,10 @@ animations:
   dance_sway:
     frames: [90, 90, 90, 91, 92, 92, 92, 91]
     fps: 4.0
+  # Hanging by the hands on a zip line (ZipRide): the arms up, the sway's middle frame.
+  dance_hang:
+    frames: [91]
+    fps: 1.0
   # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
   # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
   play_pipe:

@@ -10,6 +10,9 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchWalker := preload("res://src/client/ui/bench/bench_walker.gd")
 const BenchFlock := preload("res://src/client/ui/bench/bench_flock.gd")
+const Drawings := preload("res://src/shared/game/placed/drawings.gd")
+## Half the side of the square drawn over in chalk, in cells.
+const SQUARE := 7
 const BenchKites := preload("res://src/client/ui/bench/bench_kites.gd")
 const BenchTrails := preload("res://src/client/ui/bench/bench_trails.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
@@ -188,6 +191,8 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("dew"):
 		game.sky.dew_pin = c.dew
 		game.sky.slow_now = true
+	if c.has("drawn"):
+		_draw_square(true)
 	if c.has("crater"):
 		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
 		game.effects.hold_crater(game.player.position)
@@ -400,6 +405,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if c.has("dew"):
 		game.sky.dew_pin = -1.0
 		game.sky.slow_now = true
+	if c.has("drawn"):
+		_draw_square(false)
 	if c.has("crater"):
 		game.effects.hold_crater(Vector3.INF)
 	if c.has("burning_shots"):
@@ -602,3 +609,18 @@ func _on_line_input(event: InputEvent) -> void:
 		stop()
 		_show_line()
 
+
+## The ground round the player drawn over in the three inks (DrawingsView), a point in two, in the client's copy alone; `on`
+## false: rubbed out.
+func _draw_square(on: bool) -> void:
+	var points := Drawings.blank()
+	for i in Drawings.DOTS * Drawings.DOTS:
+		Drawings.set_dot(points, i % Drawings.DOTS, i / Drawings.DOTS, 1 + i % Drawings.INKS if (i * 7 + i / 8) % 2 == 0 else 0)
+	var from := Vector3i((game.player.position / WorldData.CELL).floor())
+	for x in range(from.x - SQUARE, from.x + SQUARE):
+		for z in range(from.z - SQUARE, from.z + SQUARE):
+			var bytes := PackedByteArray([(z & WorldData.MASK) << 4 | x & WorldData.MASK, 0, 0, Drawings.TOP << 2 | (0 if on else Drawings.GONE)])
+			var y: int = game.world.surface_y(x, z)
+			bytes[1] = y & 255
+			bytes[2] = y >> 8
+			game.drawings.take(WorldData.chunk_key(x, z), bytes + points)

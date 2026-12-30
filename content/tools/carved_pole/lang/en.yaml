@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/carved_pole/bundle.yaml
+"[tools.carved_pole.bundle]": "Carved pole"
+
+# content/tools/carved_pole/data/items.yaml
+"[tools.items.carved_pole]": "Carved pole"
+"[tools.items.carved_pole.about]": "A whole log with the heads of beasts carved one over another. Tap it to pick the beasts, how many there are and whether they are painted."
+"[tools.carvings.bear]": "Bear"
+"[tools.carvings.wolf]": "Wolf"
+"[tools.carvings.owl]": "Owl"
+"[tools.carvings.eagle]": "Eagle"
+"[tools.carvings.deer]": "Deer"
+"[tools.carvings.hare]": "Hare"
+"[tools.carvings.fox]": "Fox"
+"[tools.carvings.boar]": "Boar"
+
+# content/tools/carved_pole/data/recipes.yaml
+"[tools.recipes.carved_pole]": "Carved pole"

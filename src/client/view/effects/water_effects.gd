@@ -29,6 +29,7 @@ const WaterLeaves := preload("res://src/client/view/effects/water_leaves.gd")
 const SpringEffects := preload("res://src/client/view/effects/spring_effects.gd")
 const WreckBubbles := preload("res://src/client/view/effects/wreck_bubbles.gd")
 const FishSplashes := preload("res://src/client/view/effects/fish_splashes.gd")
+const CastNet := preload("res://src/client/view/models/cast_net.gd")
 const FishingFloat := preload("res://src/client/view/models/fishing_float.gd")
 
 const PX := 1.0 / 16.0
@@ -64,6 +65,8 @@ const SPLASH_REACH := 30.0
 const FEET_LOW := 0.55
 ## One touch in so many is heard: a flock running over the water makes dozens.
 const FEET_HEARD := 3
+## Splashes round the rim of a cast net as it falls.
+const NET_SPLASHES := 9
 ## Seconds from the strike of a leister to the fish out of the water.
 const LIFTED := 0.12
 ## World units walked in shallow water from one ring to the next, seconds between two
@@ -457,6 +460,22 @@ func _watch_float(fig) -> void:
 	bob.made = FishingFloat.NONE
 
 
+## The cast net figure `fig` has out: lit as a line is, splashes round its rim as it falls, by it at each pull and as it leaves the
+## water (CastNet.made).
+func _watch_net(fig) -> void:
+	var net = fig.cast_net
+	net.light = _sky()
+	var made: int = net.made
+	net.made = CastNet.NONE
+	if made == CastNet.FELL:
+		for k in NET_SPLASHES:
+			fish_splash(FishSplashes.DIP, fig.line_at + Vector3.RIGHT.rotated(Vector3.UP, TAU * k / NET_SPLASHES) * fig.net_look.radius)
+	elif made != CastNet.NONE:
+		fish_splash(FishSplashes.LEAP if made == CastNet.LIFTED else FishSplashes.DIP, net.middle)
+	if made != CastNet.NONE and game.sound != null:
+		game.sound.play("splash" if made != CastNet.PULLED else "step_water", net.middle, 0.35, 1.2)
+
+
 ## The player and the other players: a splash where one falls or jumps into the water,
 ## rings as one wades or swims, those their floats make.
 func _watch_bodies(delta: float) -> void:
@@ -473,6 +492,8 @@ func _watch_bodies(delta: float) -> void:
 		seen[key] = true
 		if fig.fishing_line.visible:
 			_watch_float(fig)
+		if fig.net_away():
+			_watch_net(fig)
 		var b = fig.body
 		var at: Vector3 = fig.position
 		var st: Dictionary = _bodies[key] if _bodies.has(key) else {"was": false, "walked": 0.0, "last": at, "fall": 0.0}

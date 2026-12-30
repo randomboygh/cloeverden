@@ -67,7 +67,12 @@ extends RefCounted
 ## 46: a pot of anything cooked over a fire (POT_COOK).
 ## 47: the names players give to mountains, lakes and islands (NAME_PLACE, UNNAME_PLACE, PLACE_NAMES, PLACE_HERE).
 ## 48: draughts and chess on a board (BOARD_BEGIN, BOARD_JOIN, BOARD_MOVE, BOARD_SAY, a thing's `parties`).
-const VERSION := 48
+## 49: drawings in chalk on walls and floors (SKETCH, SKETCHED).
+## 50: a picture of the photo mode put on a canvas (PHOTO_PRINT).
+## 51: shutters on a window (`shutters` of a thing, PROP_OPEN and PROP_OPENED of a window).
+## 52: a carved pole's beasts picked (CARVE).
+## 53: zip lines (ZIP_TAP, ZIP_OFF, ZIP_TAKE, ZIP; `zip` of a post's record; flag ZIPPING in PEOPLE).
+const VERSION := 53
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -267,16 +272,23 @@ const SIGN_WRITE := "sign_write"
 const SIGN_TURN := "sign_turn"
 ## Pins the insect in the hand into a case on a wall: [cell] (Placed.tap_pin); on a trophy board hangs the trophy fish of the
 ## kind in the hand (Placed.tap_trophy). With a place of the case (0 on a board) after the cell what is there goes back into
-## the bag instead: [cell, place] (Placed.take_off).
+## the bag instead: [cell, place] (Placed.take_off). An aquarium: the same with live fish (tap_tank).
 const PIN_TAP := "pin_tap"
 ## Cuts ivy off a cell of its wall with the blade in the hand: [the ivy's cell, the cells along the wall and up from its root]
 ## (Ivy.cut).
 const IVY_CUT := "ivy_cut"
+## Draws with chalk, charcoal or ochre on a wall or a floor, or rubs out: [the way its faces look (Drawings.WAYS), their
+## cells, the points of each as they shall be, Drawings.BYTES a face]; true when drawn (Drawings.draw).
+const SKETCH := "sketch"
 ## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
 ## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
 const MIRROR_LOOKS := "mirror_looks"
 ## Paints a canvas hung on a wall: [cell, picture text] (Picture, Placed.paint).
 const PAINT := "paint"
+## Puts a picture of the photo mode on a canvas in the bag: [slot, picture text] (PhotoPrint.put).
+const PHOTO_PRINT := "photo_print"
+## Carves a pole anew: [cell, its beasts] (Carvings, Placed.carve).
+const CARVE := "carve"
 ## Books (backlog 2г item 27, Books): writes in the book in a slot of the bag: [slot, title, text, page's
 ## picture] (Books.write); sets the written book of a slot on a bookcase: [the bookcase's cell, slot]
 ## (Placed.shelve); takes a book off a bookcase into the bag: [cell, its place there] (Placed.unshelve).
@@ -504,6 +516,11 @@ const DUEL_BOT := "duel_bot"
 const CARRY_ASK := "carry_ask"
 const CARRY_ANSWER := "carry_answer"
 const CARRY_DOWN := "carry_down"
+## A zip line (Zips): taps the post [its key]: ties the rope in the hand there, strings it from the post it is tied to, unties
+## it, or rides the line; lets go of the rope one hangs on: []; takes the rope off the post [its key], into the bag.
+const ZIP_TAP := "zip_tap"
+const ZIP_OFF := "zip_off"
+const ZIP_TAKE := "zip_take"
 ## The player gets off the animal they ride (Riding): []. They get on one by TEND or ANIMAL_ASK.
 const RIDE_OFF := "ride_off"
 const TEAM_INVITE := "team_invite"
@@ -656,7 +673,7 @@ const PROP := "prop"
 const PROP_GONE := "prop_gone"
 ## A campfire was put out or lit: [cell, lit].
 const PROP_LIT := "prop_lit"
-## A door was opened or shut: [cell, open] (Placed.opened).
+## A door or a window's shutters were opened or shut: [cell, open] (Placed.opened).
 const PROP_OPENED := "prop_opened"
 ## What a campfire has left to burn: [cell, seconds], and for a stove whose stone takes the heat in how many seconds
 ## it would warm on with no fire: [cell, seconds, seconds] (Placed.fuel_changed, stone_warmth).
@@ -742,7 +759,8 @@ const PERSON := "person"
 ## flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
 ## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe); flag BITING: a fish
-## bites at their float; flag GUARDING: they hold a shield up (Guards)], …].
+## bites at their float; flag GUARDING: they hold a shield up (Guards);
+## flag ZIPPING: they hang on a zip line (Zips)], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -753,6 +771,7 @@ const DRAWING := 32
 const SAFE := 64
 const BITING := 128
 const GUARDING := 256
+const ZIPPING := 512
 ## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
@@ -806,6 +825,9 @@ const DUEL_OVER := "duel_over"
 ## Who carries the player and whom they carry (Carries.view): [askings waiting for them [[id, name]…], who carries them
 ## (0 nobody), that one's name, whom they carry (0 nobody)]; when it changes.
 const CARRY := "carry"
+## The player's zip line (Zips.view): [the tip of the post their rope is tied to ([] none, else [Vector3i of voxels]), their
+## ride ([] none, else [from, to (tips), the cells gone])]; when it changes.
+const ZIP := "zip"
 ## The thanks for what the player built (Thanks.view): [those not shown yet [[number, item, on a bridge, who thanked, their
 ## name]…], what the player thanked for [[whose, cell]…], how many they had in all]; on joining and when it changes.
 const THANKS := "thanks"
@@ -835,6 +857,8 @@ const FIGHT := "fight"
 ## bytes], the record WorldGen.pack gives as var_to_bytes, zstd (`size` its length
 ## before); sent again when what the chunk shows changed (a bush picked, grass mown).
 const CHUNK := "chunk"
+## What is drawn on the walls and floors of a chunk, with the chunk and as it changes: [key, bytes] (Drawings.pack).
+const SKETCHED := "sketched"
 ## The client may drop a chunk far from its body: [key], with the lights, the blueprint and the fires
 ## there (told again with the chunk); the things there stay for the map, as they were last told.
 const FORGET := "forget"

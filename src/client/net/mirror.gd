@@ -160,7 +160,7 @@ func _entry(m: Array) -> Array:
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
 		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14], m[15], m[16],
-		flags & Protocol.GUARDING != 0]
+		flags & Protocol.GUARDING != 0, flags & Protocol.ZIPPING != 0]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -184,7 +184,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_server(kind, args)
 		Protocol.CHUNK, Protocol.FORGET, Protocol.CRACKS, Protocol.CRUMBLED, Protocol.CELLS, Protocol.GRASS, \
 				Protocol.SPORES, Protocol.ICE_HOLES, Protocol.DROPS, Protocol.TAKEN, Protocol.SEEN, Protocol.FIRES, \
-				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.BALL:
+				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.BALL, Protocol.SKETCHED:
 			_take_land(kind, args)
 		Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED, \
 				Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, \
@@ -198,7 +198,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_music(kind, args)
 		Protocol.PERSON, Protocol.PEOPLE, Protocol.PERSON_GONE, Protocol.HEARD, Protocol.TEAM, Protocol.MATES, \
 				Protocol.SLEEPERS, Protocol.ROSTER, Protocol.CALLED, Protocol.MAP_PIECE, Protocol.TEAM_MARKS, \
-				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.THANKS, Protocol.RIDE, Protocol.PLACE_NAMES, Protocol.PLACE_HERE, \
+				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.ZIP, Protocol.THANKS, Protocol.RIDE, Protocol.PLACE_NAMES, Protocol.PLACE_HERE, \
 				Protocol.CLAIMS, Protocol.SQUARES, Protocol.LAND, Protocol.FIGHT, Protocol.CREW, \
 				Protocol.CREW_SWING:
 			_take_people(kind, args)
@@ -331,8 +331,12 @@ func _take_land(kind: String, args: Variant) -> void:
 				# What the server tells only with its chunk goes with it: the lights, the blueprint, a fire there.
 				game.placed.forget_chunk(args[0])
 				game.plans.forget_chunk(args[0])
+				game.drawings.forget_chunk(args[0])
 				if game.effects != null:
 					game.effects.forget_fire(args[0])
+		Protocol.SKETCHED:
+			if args is Array and args.size() == 2 and args[0] is Vector2i and args[1] is PackedByteArray:
+				game.drawings.take(args[0], args[1])
 		Protocol.CRACKS:
 			if args is Array and args.size() >= 1 and args[0] is Vector2i:
 				if args.size() == 3 and args[1] is PackedInt32Array and args[2] is PackedInt32Array and game.host == null:
@@ -604,6 +608,9 @@ func _take_people(kind: String, args: Variant) -> void:
 		Protocol.CARRY:
 			if args is Array and args.size() == 4 and args[0] is Array and args[1] is int and args[2] is String and args[3] is int:
 				game.carry.take(args[0], args[1], args[2], args[3])
+		Protocol.ZIP:
+			if args is Array and args.size() == 2 and args[0] is Array and args[1] is Array:
+				game.zip.take(args[0], args[1])
 		Protocol.THANKS:
 			if args is Array and args.size() == 3 and args[0] is Array and args[1] is Array and args[2] is int:
 				game.thanks.take(args[0], args[1], args[2])

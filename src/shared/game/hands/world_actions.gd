@@ -76,6 +76,8 @@ func act_in_front(who, top: int) -> Dictionary:
 		return net_swing(who)
 	if leisters(who):
 		return thrust(who)
+	if casts_net(who):
+		return throw_net(who)
 	if pans(who):
 		return pan_wash(who)
 	if is_insect(who.held()):
@@ -253,11 +255,11 @@ func _gathers_before(who, water: Vector3) -> bool:
 
 ## The top cell of the water at water cell `cell` when a tap there is for the water with the hand in use of `who`, however
 ## far it is (the client walks up to it, WaterAim): a drink, a vessel filled (wants_water), a river's sand washed
-## in a pan. null for ice, for the water over a tunnel, and for a hand that works at the water its own way (a net, a
+## in a pan. null for ice, for the water over a tunnel, and for a hand that works at the water its own way (a net, a cast net, a
 ## leister, a rod, an ice pick, a weapon that shoots).
 func water_meant(who, cell: Vector3i) -> Variant:
 	var t: Dictionary = who.tool()
-	if nets(who) or leisters(who) or Tools.can_fish(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())):
+	if nets(who) or leisters(who) or casts_net(who) or Tools.can_fish(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())):
 		return null
 	var met: Variant = _water_top(who, cell)
 	if met == null or world.water_frozen and world.frozen_at(met.x, met.z):
@@ -281,6 +283,8 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		return net_swing(who, toward if toward.length() > 0.05 else Vector2.ZERO)
 	if leisters(who):
 		return thrust(who, (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL)
+	if casts_net(who):
+		return throw_net(who, (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL)
 	var washed: Variant = pan_tapped(who, cell, normal)
 	if washed != null:
 		return pan_wash(who, washed)
@@ -410,7 +414,7 @@ func front_kind(who) -> String:
 	if afloat != "":
 		return afloat
 	var t: Dictionary = who.tool()
-	if Tools.can_fish(t):
+	if Tools.can_fish(t) or Tools.casts_net(t):
 		return "fish"
 	if leisters(who):
 		return "hit"

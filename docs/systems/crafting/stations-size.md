@@ -58,7 +58,7 @@ server's own step of the body told, 2026-12-07), the server opens a shut door th
 feet, where the land gives «Open doors»; it stays open, a tap shuts it, and it stays shut until walked into again. A
 door two cells wide (2×2, 2×3) is double-leaf: the west leaf opens to the west edge, the east one on a hinge
 in the north-east corner to the east. A window is an item with `window`: a frame with glass, solid, a tap
-takes it (`Placed.is_part`), the light of the sun, moon and fires passes through it (`Placed.lets_light`), and
+takes it (`Placed.is_part`), the light of the sun, moon and fires passes through it (`Placed.lets_light`; not with its shutters shut), and
 through a closed door — not; windows 1×1, 1×2, 2×1, 2×2, 3×2 (width × height); doors 1×2, 2×2, 2×3 and gates
 3×3 (two leaves of a cell and a half each). **A fence** (stage 1, item 5; the bundle `tools/fence`) is an item
 with `fence`: a post in the middle of the cell, rails to each neighbouring cell of its level where there is a
@@ -88,7 +88,7 @@ thing with `rope` in its record (the cells it hangs, saved), its own cell the lo
 face: `Placed.is_rope`, its cells (`ladder_cells`) are `WorldData.ladders`, so it is climbed as a ladder; the
 copper hook lies on the top behind the edge (over `Ropes.edge_of`), drawn by `src/client/view/models/rope_model.gd`. A tap
 takes it back (`PROP_TAKE`; its thrower, `by`, or one who may build there); its edge dug away, it falls as a
-thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). A thing higher than a cell (a door) is placed
+thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). The long one, hung from the top alone (`rope_down`): [zip-lines.md](zip-lines.md). A thing higher than a cell (a door) is placed
 only if there is air above it. A thing that occupies only a row of its square (a door or a window wider than
 a cell, a fireplace) is placed into the cells right before the player (`_spot_in_front` aims at the middle of
 its cells), and is tapped there too: `Placed.center` — the middle of the occupied cells (`Placed.middles` by

@@ -10,6 +10,7 @@ extends SceneTree
 const Items := preload("res://src/shared/content/items.gd")
 const VoxelArt := preload("res://tools/art/voxels/voxel_art.gd")
 const HandArt := preload("res://tools/hand_art.gd")
+const ShuttersLook := preload("res://src/client/view/models/shutters_look.gd")
 const VoxelProps := preload("res://src/client/view/models/voxel_props.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -56,10 +57,22 @@ func _init() -> void:
 		if placed != "" and not HandArt.kept(placed_path) and VoxelArt.prop(prop, placed) != null:
 			_save(VoxelArt.prop(prop, placed), placed_path, false)
 		# Parts drawn apart and moved by the view (a vane's arrow, a chime's tubes, a sundial's shadow).
-		for suffix: String in PARTS:
+		var parts := PARTS.duplicate()
+		if not item.get("carvings", []).is_empty():
+			# A carved pole's foot, its cap and each of its beasts, bare and painted (PoleModel).
+			parts.append_array(["_foot", "_cap"])
+			for beast: String in item.carvings:
+				parts.append_array(["_" + beast, "_" + beast + "_painted"])
+		for suffix: String in parts:
 			var part := VoxelProps.model_path(item, name + suffix)
 			if not HandArt.kept(part) and VoxelArt.drop(name + suffix) != null:
 				_save(VoxelArt.drop(name + suffix), part, true)
+		# The leaves of shutters, a file a size (ShuttersLook.LEAVES).
+		if item.get("shutters", false):
+			for size: Vector2i in ShuttersLook.LEAVES:
+				var leaf := "%s_%dx%d" % [name, size.x, size.y]
+				if not HandArt.kept(VoxelProps.model_path(item, leaf)):
+					_save(VoxelArt.CarvedArt.leaf(leaf), VoxelProps.model_path(item, leaf), false)
 		# A heap of many of it lying (`heap_models`): `<model>_2`, `_3`.
 		for i in range(2, item.get("heap_models", []).size() + 2):
 			var heap := VoxelProps.model_path(item, "%s_%d" % [name, i])

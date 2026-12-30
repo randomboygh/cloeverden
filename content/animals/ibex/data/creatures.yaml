@@ -30,6 +30,7 @@
   graze: [18, 3]
   bow: 5
   views: 3
+  horn_rows: 11
   stride: 0.8
   breathes: true
   kneel: 2

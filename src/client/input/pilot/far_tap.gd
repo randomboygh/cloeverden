@@ -21,6 +21,8 @@ const CELL := TapWalk.CELL
 ## Up to this many cells across the ground a tap is near («в трёх клетках»: the third cell off, wherever in its own cell
 ## the body stands).
 const NEAR := 3.5
+## How near (world units) a wall is walked up to before it is drawn on.
+const SKETCH_NEAR := 3.0
 ## How near a wall, a ceiling, a bed the body walks up to them, and how near a thing a tap does nothing with, in cells.
 const BESIDE := 2.0
 const TOUCH := 1.2
@@ -57,8 +59,13 @@ func plan(pos: Vector2) -> Dictionary:
 	var thing: Dictionary = game.gathering.target_at(pos, TapWalk.MOST * CELL)
 	if not thing.is_empty():
 		return _to_thing(thing, works, hit, pos)
-	if use == "rope":
+	if use in ["rope", "zip"]:
 		return {}
+	if c.ink_held() > 0:
+		# With chalk in the hand a wall or a floor of stone is drawn on: walked up to first.
+		var wall: Dictionary = c.pick(pos)
+		if not wall.is_empty() and c.sketches(wall.cell, wall.normal):
+			return _within(_mid(wall.cell), SKETCH_NEAR, wall.cell, c.sketch.bind(wall.cell, wall.normal), ["[sketch_draw]", true, ""])
 	if use == "set":
 		var aimed: Variant = c.set_aim(pos)
 		if aimed == null or Placed.in_reach(game.character, aimed):
@@ -258,11 +265,11 @@ func update(delta: float) -> void:
 		c.tap_walk.stop()
 
 
-## Whether tool `t` in the hand in use goes for what is under the finger from where one stands, however far: a net, a
+## Whether tool `t` in the hand in use goes for what is under the finger from where one stands, however far: a net, a cast net, a
 ## leister, a rod, an ice pick, a weapon that shoots.
 func _aims(t: Dictionary) -> bool:
 	var who = game.character
-	return Tools.can_fish(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())) or game.actions.nets(who) \
+	return Tools.can_fish(t) or Tools.casts_net(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())) or game.actions.nets(who) \
 		or game.actions.leisters(who)
 
 

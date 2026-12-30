@@ -25,6 +25,8 @@ var _touch_tip_clock := 0.0
 func action_name() -> String:
 	if game.carry != null and game.carry.busy():
 		return game.carry.word()
+	if game.zip != null and game.zip.riding():
+		return "[let_go_of_the_rope]"
 	if game.horseback != null and game.horseback.busy():
 		return "[eat]" if game.horseback.eats() else ("[get_off]" if game.character.steed_cart else "[dismount]")
 	if work_lock.on:
@@ -127,12 +129,16 @@ func action_name() -> String:
 			if game.character.bite:
 				return "[hook]"
 			return "[reel_in]" if game.character.line_cast() else "[cast]"
+		"cast_net":
+			return "[cast]"
 		"spear":
 			return "[throw]"
 		"snowball":
 			return "[throw_snowball]"
 		"bow", "sling":
 			return "[shoot]"
+	if kind == "" and not sketch_ahead().is_empty():
+		return "[sketch_draw]"
 	# Bare hands, and what works as them (a knife, a needle, a torch, a stick).
 	return "[gather]"
 
@@ -236,6 +242,11 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		if not far.is_empty():
 			# What a tap there walks to.
 			game.cursor.show_cells([far.cell], far.word[1], far.top)
+			return
+	if ink_held() > 0 and stroke.is_empty() and not mode().on:
+		var wall := pick(screen_pos)
+		if not wall.is_empty() and sketches(wall.cell, wall.normal):
+			game.cursor.show_cells([wall.cell], true)
 			return
 	var hit := pick_work(screen_pos) if dig and not mode().on else pick(screen_pos)
 	if hit.is_empty():

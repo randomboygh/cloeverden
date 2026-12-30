@@ -55,7 +55,7 @@ func at(cell: Vector3i, normal: Vector3i) -> Dictionary:
 	var who = game.character
 	var rules = game.actions
 	var t: Dictionary = who.tool()
-	if Tools.shoots(Tools.weapon(who.held())) or Tools.can_fish(t) or Tools.cuts_ice(t) or rules.nets(who) or rules.leisters(who) \
+	if Tools.shoots(Tools.weapon(who.held())) or Tools.can_fish(t) or Tools.casts_net(t) or Tools.cuts_ice(t) or rules.nets(who) or rules.leisters(who) \
 			or rules.pan_tapped(who, cell, normal) != null or rules.water_tapped(who, cell, normal).is_finite() \
 			or rules.ice_tapped(who, cell, normal) or _beast_on(cell):
 		return {}

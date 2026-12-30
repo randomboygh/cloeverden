@@ -1,0 +1,26 @@
+# Recipes of the "Aquariums" bundle: made at the workbench of glass ("Materials"), planks and sand, the large one framed in
+# bronze. Looks alone, so they open late (decision 407), the larger one later.
+- id: fish_bowl
+  title: "[tools.recipes.fish_bowl]"
+  makes: fish_bowl
+  skill: fish
+  level: 8
+  needs: {materials:glass: 4, materials:planks: 1, resources:sand: 1}
+  at: workbench
+  time: 10
+- id: aquarium
+  title: "[tools.recipes.aquarium]"
+  makes: aquarium
+  skill: fish
+  level: 8
+  needs: {materials:glass: 6, materials:planks: 4, resources:sand: 2}
+  at: workbench
+  time: 12
+- id: large_aquarium
+  title: "[tools.recipes.large_aquarium]"
+  makes: large_aquarium
+  skill: fish
+  level: 10
+  needs: {materials:glass: 10, materials:planks: 4, materials:bronze_bar: 2, resources:sand: 4}
+  at: workbench
+  time: 16
