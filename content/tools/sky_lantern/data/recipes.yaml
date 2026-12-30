@@ -1,0 +1,23 @@
+# Sky lanterns are made by hand all year round, two of a candle cut in half; Crafting level 5 opens them. Recipe fields are
+# in docs/DATA_MODEL.md.
+- id: sky_lantern
+  title: "[tools.recipes.sky_lantern]"
+  makes: sky_lantern
+  count: 2
+  level: 5
+  needs: {materials:paper: 2, resources:branch: 1, tallow_candle: 1}
+  time: 5
+- id: sky_lantern_round
+  title: "[tools.recipes.sky_lantern_round]"
+  makes: sky_lantern_round
+  count: 2
+  level: 5
+  needs: {materials:paper: 2, resources:branch: 1, tallow_candle: 1}
+  time: 5
+- id: sky_lantern_box
+  title: "[tools.recipes.sky_lantern_box]"
+  makes: sky_lantern_box
+  count: 2
+  level: 5
+  needs: {materials:paper: 2, resources:branch: 1, tallow_candle: 1}
+  time: 5

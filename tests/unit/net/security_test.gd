@@ -591,6 +591,7 @@ func _test_requests() -> void:
 	_test_requests_pickup_skip()
 	_test_requests_presence()
 	_test_requests_kite()
+	_test_requests_sky_lantern()
 	_test_requests_rope()
 	_test_requests_draw()
 	_test_requests_guard()
@@ -1341,6 +1342,24 @@ func _test_requests_kite() -> void:
 	_check(not Kites.up(a), "and stays down taken back")
 	a.hands = ["", ""]
 	a.inventory.remove("tools:kite", 1)
+	req._sparing_times.clear()
+
+
+## A sky lantern (Protocol.SKY_LANTERN, SkyLanterns): only a slot, only one the bag holds; it takes the hands' time and is
+## sparing, so nobody fills the sky of others with them.
+func _test_requests_sky_lantern() -> void:
+	a.hands = ["", ""]
+	a.active = 0
+	for bad: Array in [[], ["0"], [0.0], [0, 1], [null]]:
+		_check(req._rule(Protocol.SKY_LANTERN, bad) == null, "no slot is no request: %s" % [bad])
+	req._sparing_times.clear()
+	for i: int in [-2, 1 << 40, -(1 << 40)]:
+		_check(req._rule(Protocol.SKY_LANTERN, [i]) == null, "nor is slot %d" % i)
+	_check(req._rule(Protocol.SKY_LANTERN, [-1]) == false, "nothing goes up from an empty hand")
+	a.hands = ["tools:sky_lantern", ""]
+	_check(req._rule(Protocol.SKY_LANTERN, [-1]) == false, "nor from a hand claiming one the bag has not")
+	a.hands = ["", ""]
+	_check(req.SPARING.has(Protocol.SKY_LANTERN) and req.HANDS.has(Protocol.SKY_LANTERN), "it is sparing and takes the hands")
 	req._sparing_times.clear()
 
 

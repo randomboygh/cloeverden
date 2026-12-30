@@ -79,7 +79,7 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath shutters shutters canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
-	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
+	+ "sky_lantern sky_lantern sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid zip sticks_as"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window window window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
@@ -106,6 +106,7 @@ const MEANT := {
 	Protocol.REFUEL: ["refills_to + lamp_oil", "slot"],
 	Protocol.OPEN: ["opens_to loot treasure_map sea_post", "slot"],
 	Protocol.SEA_CAST: ["casts_to sea_post", "slot"],
+	Protocol.SKY_LANTERN: ["sky_lantern", "slot"],
 	Protocol.BURY: ["buries_to + tool", "slot"],
 	Protocol.MAP_WRITE: ["own_map", "slot", "words"],
 	Protocol.MEND: ["", "crack"],
@@ -285,6 +286,8 @@ const SPENDS := {
 	Protocol.BURY: "",
 	# Sent off by sea with what is in it, thrown away for good.
 	Protocol.SEA_CAST: "", Protocol.BAG_DESTROY: "",
+	# Let go into the sky, with the note in it.
+	Protocol.SKY_LANTERN: "",
 }
 
 var s: Session

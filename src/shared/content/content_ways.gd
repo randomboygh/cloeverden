@@ -35,7 +35,7 @@ const LINKS := {
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.tree": "makes", "items.pips": "gives", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use", "items.stands_for": "picture", "items.bursts": "picture", "items.spent": "empties", "items.fish_bait": "use", "items.night_catch": "gives", "items.night_bait": "use", "items.refill_with": "use", "items.photo_needs": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.ferments_to": "ferments", "items.ferments_in": "use", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.catches_to": "fills", "items.draws_with": "use",
 	"items.wilts_to": "rots", "items.frosted": "rots", "items.cleared_to": "empties", "items.hangs_as": "empties", "items.statue_longer": "empties", "items.lies_as": "empties", "items.sticks_as": "empties",
-	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.buries_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
+	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.sky_lands_as": "gives", "items.buries_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.web_gives": "gives",
 	"items.writes_to": "writes", "items.note_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
@@ -71,7 +71,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "milk": "milked from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "bring": "brought by", "root": "rooted up by", "tap": "tapped from", "leave": "left by", "hatch": "the young of", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "ripen": "ripened from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
-	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "bury": "got by burying", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
+	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "fly": "let go into the sky as", "bury": "got by burying", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with", "cook": "cooked out of anything with"}
 
 ## How many records of a kind one part of the making goes over (_ref_ways).

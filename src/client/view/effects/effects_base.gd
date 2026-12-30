@@ -17,6 +17,7 @@ const GlowLights := preload("res://src/client/view/light/glow_lights.gd")
 const Wisps := preload("res://src/client/view/effects/wisps.gd")
 const LavaVents := preload("res://src/client/view/effects/lava_vents.gd")
 const CraterFires := preload("res://src/client/view/effects/crater_fires.gd")
+const SkyLanternView := preload("res://src/client/view/effects/sky_lantern_view.gd")
 const BurningShots := preload("res://src/client/view/effects/burning_shots.gd")
 const WhirlAir := preload("res://src/client/view/effects/whirl_air.gd")
 const FallBow := preload("res://src/client/view/effects/fall_bow.gd")
@@ -145,6 +146,8 @@ func _curve(values: Array) -> Curve:
 
 ## The flames of the shots that burn (BurningShots), made by Effects.
 var burning_shots: BurningShots
+## The sky lanterns let go near (SkyLanternView), made by Effects.
+var lanterns: SkyLanternView
 
 
 ## Puts omni `light` over world point `p` as the shaders draw it, lighting as far round

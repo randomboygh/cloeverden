@@ -950,6 +950,16 @@ const SCHEMAS := {
 		# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
 		# put into it; opened it gives them and its `opens_to` (the empty bottle).
 		"sea_post": {"type": "bool", "default": false},
+		# A sky lantern (SkyLanterns): its shape ("" for none); how high it climbs over where it was let go and how fast it
+		# goes in the wind (world units; a share of the wind's pace). A written note put into it (its `storage`) comes down as
+		# `sky_lands_as` (`sea_post` too, and `sky_post`: the sea does not take it back) and lies `sky_lies_days`. Its `cloth`
+		# is its paper's colour.
+		"sky_lantern": {"type": "enum", "values": ["", "dome", "round", "box"], "default": ""},
+		"sky_height": {"type": "float", "min": 0.5, "max": 20.0, "default": 9.0},
+		"sky_drift": {"type": "float", "min": 0.0, "max": 3.0, "default": 0.6},
+		"sky_lands_as": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "fly"},
+		"sky_lies_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 10.0},
+		"sky_post": {"type": "bool", "default": false},
 		# A little chest a player buries with things in it from the bag (OwnTreasure): the map of the place they are
 		# given (its `own_map`).
 		"buries_to": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "bury"},
@@ -2518,7 +2528,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "fly", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

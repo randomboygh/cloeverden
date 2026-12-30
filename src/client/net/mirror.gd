@@ -3,7 +3,7 @@ extends RefCounted
 ## player's character (the bag, the body's state, death) and workshop, the things placed
 ## on cells, the clock and the animals, fed by the server's events (Protocol.YOU, VITALS, EFFECTS,
 ## KNOWLEDGE, SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH; PROPS, PROP, PROP_GONE,
-## PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG (Main.bell_rang); METEOR (Main.meteor_falls); BALL (BallView); MELODIES, MUSIC, MUSIC_STOP, MUSIC_NOTE, MUSIC_AT (Main.instruments); PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE (`game.plans`); PLAN_HISTORY (`game.build`); CLOCK; ANIMAL, ANIMAL_GONE, SNAP, STEP, TAME; PEOPLE, PERSON_GONE (the other
+## PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG (Main.bell_rang); METEOR (Main.meteor_falls); LANTERN_FLEW (Effects.lanterns); BALL (BallView); MELODIES, MUSIC, MUSIC_STOP, MUSIC_NOTE, MUSIC_AT (Main.instruments); PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE (`game.plans`); PLAN_HISTORY (`game.build`); CLOCK; ANIMAL, ANIMAL_GONE, SNAP, STEP, TAME; PEOPLE, PERSON_GONE (the other
 ## players, `game.others`); TEAM, INVITES, MATES (`game.team`); CLAIMS, SQUARES, LAND (`game.land`); FIGHT (`game.team`); CHEATS_MAY (`game.link`); HEARD (the chat, `game.hud.chat`, and the line over the
 ## speaker's head); NOTED (the server's notices to its host, `game.hud.server_note`); MOTD (its message of the day, `game.link`); over a socket the world too:
 ## CHUNK, FORGET, CELLS, CRACKS, DROPS with the list, TAKEN, into `game.world_maker` (RemoteGen),
@@ -184,7 +184,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_server(kind, args)
 		Protocol.CHUNK, Protocol.FORGET, Protocol.CRACKS, Protocol.CRUMBLED, Protocol.CELLS, Protocol.GRASS, \
 				Protocol.SPORES, Protocol.ICE_HOLES, Protocol.DROPS, Protocol.TAKEN, Protocol.SEEN, Protocol.FIRES, \
-				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.BALL, Protocol.SKETCHED:
+				Protocol.STRIKE, Protocol.RANG, Protocol.BLOCKED, Protocol.METEOR, Protocol.BALL, Protocol.SKETCHED, Protocol.LANTERN_FLEW:
 			_take_land(kind, args)
 		Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED, \
 				Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.PLANS, \
@@ -418,6 +418,11 @@ func _take_land(kind: String, args: Variant) -> void:
 		Protocol.METEOR:
 			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
 				game.meteor_falls(args[0], args[1])
+		Protocol.LANTERN_FLEW:
+			if args is Array and args.size() == 6 and args[0] is String and args[1] is Vector3 and args[1].is_finite() \
+					and args[2] is Vector2 and args[2].is_finite() and args[2].length() < 8.0 and args[3] is int and args[4] is String \
+					and args[5] is bool and game.get("effects") != null:
+				game.effects.lantern_flies(args)
 		Protocol.BALL:
 			if args is Array and args.size() == 3 and args[0] is Vector3i and args[1] is Vector3 and args[1].is_finite() \
 					and args[2] is Vector2 and args[2].is_finite() and args[2].length() < 256.0 and game.get("props") != null:
