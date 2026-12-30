@@ -85,7 +85,7 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
 	+ "door door window window window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high"
+	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high trellis trellis"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -148,7 +148,7 @@ const MEANT := {
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
-	Protocol.PROP_PLUCK: ["", "thing:target taps"],
+	Protocol.PROP_PLUCK: ["", "thing:target taps trellis"],
 	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board tank", "0..2?"],
 	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror", "looks"],
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
@@ -258,6 +258,8 @@ const MAKES := {
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
 	Protocol.BOOK_WRITE: "book", Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
+	# Grapes picked off a vine; the cutting its trellis gives back, taken down.
+	Protocol.PROP_PLUCK: "vine_grows vine", Protocol.PROP_TAKE: "vine",
 	# The map of a chest buried.
 	Protocol.BURY: "own_map",
 	# A collectible card out of the album.
@@ -947,6 +949,8 @@ func _yard(night: bool) -> void:
 		dark._sent[key] = true
 		dark._came.append(key)
 	links.append(dark)
+	# The time of the grape harvest.
+	s.clock.season = Clock.AUTUMN
 	if night:
 		s.clock.time_of_day = 0.0
 		s.clock.moon_pin = 0.0
@@ -1027,7 +1031,7 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 			func(least: int, c: Vector3i) -> int: return mini(least, c.x), SIZE)
 		at.x -= west - BORDER if west < SIZE else 0
 	var e: Dictionary = s.placed.put(item, at, {"by": by, "turn": turn, "lit": rng.randf() < 0.6, "fuel": 300.0, "water": 50.0,
-		"honey": 0.5, "text": _text_of(item, by) if rec.get("note", false) else "Mine", "stuck": [_items_with("ammo")[0]],
+		"honey": 0.5, "text": _text_of(item, by) if rec.get("note", false) else _vine_text(i) if int(rec.get("trellis", 0)) > 0 else "Mine", "stuck": [_items_with("ammo")[0]],
 		"books": [_text_of(_items_with("book")[0], by), _text_of(_items_with("book")[0], by)], "guest": rng.randi_range(0, 3)})
 	if e.get("items") != null:
 		if Items.alone(item) > 0.0:
@@ -1037,6 +1041,11 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 	if e.get("top") != null and rng.randf() < 0.7:
 		s.placed._set_top(e, [_one(_items_with("insect" if int(rec.get("pins", 0)) > 0 else _one(["on_table", "on_table", "music_box"])))], 0)
 	spots.append(at)
+
+
+## The text of a trellis: every other one has a ripe vine (the clock stands on a season of the harvest).
+func _vine_text(i: int) -> String:
+	return "%s|0|-1" % _items_with("vine_grows")[i % 3] if i % 2 == 0 else ""
 
 
 ## Lays into station `e` something that is made there by itself, of player `of`'s.

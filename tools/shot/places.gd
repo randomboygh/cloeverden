@@ -1596,6 +1596,38 @@ func flower_porch(w, at: Vector3, ceiling: Array, wall: Array) -> Vector3:
 	return (Vector3(a + Vector3i(wide / 2, 0, 6)) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## A vineyard on flat ground near `at`: a wall with lattices, three arbours beside it, before them a row of trellises, each with
+## the vine of `vines` it comes to (texts of Vines, "" bare). Returns where the player stands, before the row.
+func vineyard(w, at: Vector3, vines: Array) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var a := spot + Vector3i(-10, 0, -5)
+	for x in range(a.x - 5, a.x + 27):
+		for z in range(a.z - 8, a.z + 9):
+			for y in range(a.y, a.y + 9):
+				var m := logs if x >= a.x - 2 and x < a.x + 7 and z == a.z - 2 and y < a.y + 4 else Mat.AIR
+				if w.get_cell(x, y, z) != m:
+					w.set_cell(x, y, z, m)
+			if w.get_cell(x, a.y - 1, z) != Mat.GRASS:
+				w.set_cell(x, a.y - 1, z, Mat.GRASS)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - a.x - 10) < 32 and absi(key.y - a.z) < 26:
+			w.remove_tree(key.x, key.y)
+	for c: Vector3i in w.bushes.keys():
+		if absi(c.x - a.x - 10) <= 22 and absi(c.z - a.z) <= 14:
+			w.remove_bush(c)
+	var p = main.session.placed
+	for i in 3:
+		p.put("plants:grape_lattice", a + Vector3i(-2 + i * 3, 0, -1), {"text": vines[i % vines.size()], "turn": 0})
+		p.put("plants:grape_arbour", a + Vector3i(8 + i * 5, 0, -2), {"text": vines[i % vines.size()]})
+	for i in 10:
+		p.put("plants:grape_trellis", a + Vector3i(i * 2, 0, 3), {"text": vines[i / 2 % vines.size()]})
+	for dx in range(-24, 33, 8):
+		for dz in range(-24, 25, 8):
+			main.chunks.on_cell_changed(a + Vector3i(4 + dx, 0, 3 + dz))
+	return (Vector3(a + Vector3i(10, 0, 5)) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A house of two floors for the build cut of the floors (2026-11-27) on flat ground near
 ## `at`: two rooms of brick 9×7, each five levels high as the build mode's room (a floor of
 ## planks, walls three high, a ceiling of planks), the upper one on the lower one's

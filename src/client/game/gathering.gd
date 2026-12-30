@@ -340,6 +340,8 @@ func act_of(target: Dictionary) -> Array:
 				return [title, "[open_shutters_n2]" if e.shutters.shut else "[close_shutters_n2]", true]
 			if Items.get_item(game.character.held()).get("shutters", false):
 				return [title, "[hang_shutters_n2]", true]
+		if Placed.Vines.is_trellis(e):
+			return _vine_act(e, title)
 		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
@@ -574,7 +576,7 @@ func gather(target: Dictionary) -> bool:
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.key, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
-	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
+	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop) and not Placed.Vines.is_trellis(target.prop):
 		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
@@ -593,8 +595,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_clock(target.prop):
 		game.hud.toast(clock_reading(game.clock))
 		return true
-	if target.has("prop") and (Placed.is_target(target.prop) or Placed.is_cup(target.prop)):
-		# What sticks in a straw target goes back into the bag, so does the sap in a cup on a trunk.
+	if target.has("prop") and (Placed.is_target(target.prop) or Placed.is_cup(target.prop) or Placed.Vines.is_trellis(target.prop)):
+		# What sticks in a straw target goes back into the bag, so does the sap in a cup on a trunk; a vine is planted and picked.
 		var plucked = game.net.request(Protocol.PROP_PLUCK, [target.prop.key])
 		return plucked.done and plucked.value is bool and plucked.value
 	if target.has("prop") and Placed.trains(target.prop):
@@ -620,6 +622,18 @@ func gather(target: Dictionary) -> bool:
 		return aboard.done and aboard.value is bool and aboard.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## What a tap on trellis `e` called `title` does now (act_of): plants the cutting in the hand, picks the ripe grapes, else says how the vine is.
+func _vine_act(e: Dictionary, title: String) -> Array:
+	var vines := Placed.Vines
+	var at: int = vines.stage_by(e, game.clock)
+	if at == vines.BARE:
+		return [title, "[plant_the_vine_n2]", true] if vines.grape_of(str(game.character.held())) != "" else [title, "[needs_a_cutting_n2]", false]
+	var grape := Lang.t(Items.title(vines.grape_on(e)))
+	if vines.is_ripe(at):
+		return [grape, "[pick]", true]
+	return [grape, "[the_vine_sleeps_n2]" if at in [vines.SLEEPS, vines.YOUNG_WINTER] else "[the_grapes_ripen_n2]" if at == vines.GREEN else "[the_vine_grows_n2]" if at != vines.GOLD else "[the_vine_is_picked_n2]", false]
 
 
 ## What a tap on the thing of a collection in place `slot` of `e` (Placed.find_in) says (act_of): its card is looked at;

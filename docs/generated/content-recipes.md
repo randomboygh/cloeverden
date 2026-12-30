@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 421 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 77 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Crafting (`craft`) | 424 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 80 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -429,6 +429,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Cheese press `animals:cheese_press` | Cheese press ×1 | Planks ×6, Stone ×2, Cord ×1 | Workbench | — | 14 s | Cook 4 | 5 | 1. Primitive tools | — |
 | Dye vat `plants:dye_vat` | Dye vat ×1; by-product: Waterskin ×1 | Planks ×6, Cord ×2, Waterskin with water ×1 | Workbench | — | 8 s | Craftsmanship 3 | 6 | 2. Wood, bone and leather | — |
 | Fermenting barrel `plants:fermenting_barrel` | Fermenting barrel ×1 | Planks ×6, Branch ×4, Cord ×2 | Workbench | — | 12 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
+| Grape trellis `plants:grape_trellis` | Grape trellis ×1 | Planks ×4, Branch ×4, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
+| Grape lattice `plants:grape_lattice` | Grape lattice ×1 | Branch ×8, Planks ×2, Cord ×2 | Workbench | — | 8 s | Farm 5 | 5 | 1. Primitive tools | — |
+| Grape arbour `plants:grape_arbour` | Grape arbour ×1 | Planks ×14, Branch ×8, Cord ×6 | Workbench | — | 16 s | Farm 8 | 5 | 1. Primitive tools | — |
 | Crayfish trap `tools:crayfish_trap` | Crayfish trap ×1 | Branch ×6, Cord ×3 | hands | — | 8 s | Fishing 3 | 2 | 1. Primitive tools | — |
 | Well `tools:well` | Well ×1 | Stone ×16, Log ×2, Planks ×6, Cord ×3 | Workbench | — | 16 s | Digging 2 | 5 | 1. Primitive tools | — |
 | Bucket `tools:bucket` | Bucket ×1 | Planks ×3, Cord ×1 | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
@@ -524,6 +527,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Beet in brine `plants:brined_beet` | Beet in brine ×3 | Beet ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Apple juice `plants:apple_juice` | Apple juice ×2 | Apple ×4 | hands | — | 4 s | Cook 4 | 1 | 0. Survival without tools | — |
 | Pickled mushrooms `plants:pickled_mushrooms` | Pickled mushrooms ×4 | Vinegar ×1, Mushrooms (any) ×4 | hands | — | 4 s | Cook 4 | 6 | 1. Primitive tools | — |
+| Raisins `plants:raisins` | Raisins ×1 | Grapes (any) ×3 | Drying rack | — | 8 s | Cook 3 | 4 | 2. Wood, bone and leather | — |
+| Grape juice `plants:grape_juice` | Grape juice ×2 | Dark or pink grapes ×4 | hands | — | 4 s | Cook 5 | 1 | 0. Survival without tools | — |
+| White grape juice `plants:white_grape_juice` | White grape juice ×2 | White grapes ×4 | hands | — | 4 s | Cook 5 | 6 | 1. Primitive tools | — |
 | Dried thyme `plants:dried_thyme` | Dried thyme ×1 | Thyme sprigs ×3 | Drying rack | — | 6 s | Herbalism 1 | 4 | 2. Wood, bone and leather | — |
 | Dried mint `plants:dried_mint` | Dried mint ×1 | Mint sprigs ×3 | Drying rack | — | 6 s | Herbalism 1 | 4 | 2. Wood, bone and leather | — |
 | Dried fireweed `plants:dried_fireweed` | Dried fireweed ×1 | Fireweed leaves ×3 | Drying rack | — | 6 s | Herbalism 1 | 4 | 2. Wood, bone and leather | — |

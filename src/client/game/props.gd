@@ -59,6 +59,7 @@ const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
 const HangingFlowers := preload("res://src/client/game/hanging_flowers.gd")
+const VinesView := preload("res://src/client/game/vines_view.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const ZipRopes := preload("res://src/client/game/zip_ropes.gd")
 const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
@@ -259,6 +260,8 @@ var lines
 var balls
 ## The hanging baskets, whose flowers fall outside in winter (HangingFlowers).
 var baskets
+## The grape vines on the trellises (VinesView).
+var vines
 ## The ivies on the walls (IvyView).
 var ivies
 ## The drawings in chalk on the walls and floors (DrawingsView).
@@ -287,6 +290,7 @@ func _init(g) -> void:
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
 	baskets = HangingFlowers.new(g, self)
+	vines = VinesView.new(g, self)
 	drawings = DrawingsView.new(g, self)
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
@@ -454,6 +458,11 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 	if not _models.has(key):
 		var other := _other_of(kind)
 		var m = VoxelProps.of_item(Items.get_item(Items.with_prop(kind.trim_suffix(other))), false, other) if other != "" else VoxelProps.prop(kind)
+		if m == null:
+			m = VoxelProps.prop(kind)
+		if other != "" and int(Items.get_item(Items.with_prop(kind.trim_suffix(other))).get("trellis", 0)) > 0:
+			# A trellis with its vine is that trellis in all else: its size, how it stands.
+			kind = kind.trim_suffix(other)
 		if not held.is_empty():
 			# What lies in a nest or a feeder (_held_look).
 			m = _with_feed(m, held[1], held[0]) if held[1] != "" else VoxelProps.filled(kind, held[0])
@@ -623,6 +632,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_add_top_lamps(e)
 	music_boxes.add(e, node)
 	_watch_held(e)
+	vines.add(e)
 	if Placed.is_vane(e):
 		_add_vane(e, node)
 	if Hives.is_hive(e):
@@ -969,6 +979,13 @@ static func _other_of(kind: String) -> String:
 	for other: String in [SNOWED, SPRUNG]:
 		if kind.ends_with(other) and Items.with_prop(kind) == "":
 			return other
+	if Items.with_prop(kind) == "":
+		# A trellis with its vine (Vines.look).
+		var cut := kind.rfind("_")
+		while cut > 0:
+			if int(Items.get_item(Items.with_prop(kind.left(cut))).get("trellis", 0)) > 0:
+				return kind.substr(cut)
+			cut = kind.rfind("_", cut - 1)
 	return ""
 
 
@@ -978,7 +995,14 @@ func _prop_of(e: Dictionary) -> String:
 	var prop: String = Items.get_item(e.item).prop
 	if e.get("sprung", false):
 		return prop + SPRUNG
+	if e.get("text", "") != "" and Placed.Vines.is_trellis(e):
+		return prop + vines.look_of(e)
 	return prop + SNOWED if _lairs_snowed and Placed.is_lair(e) and VoxelProps.of_item(Items.get_item(e.item), false, SNOWED) != null else prop
+
+
+## Thing `e` has another look with nothing told of it (VinesView): drawn anew in its turn.
+func look_changed(e: Dictionary) -> void:
+	_renewed.append(e)
 
 
 ## Snow came to lie, or is gone: the beasts' homes are drawn anew.
@@ -1339,6 +1363,7 @@ func update() -> void:
 	ropes.update()
 	lines.update()
 	ivies.update()
+	vines.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	drawings.update()
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
@@ -1523,6 +1548,7 @@ func _on_removed(e: Dictionary) -> void:
 	aquariums.remove(e.key)
 	music_boxes.remove(e.key)
 	baskets.remove(e.key)
+	vines.remove(e.key)
 	balls.remove(e.key, e.item)
 	cooking.remove(e.key)
 	if not game.placed.still:

@@ -142,6 +142,17 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   what hangs on it, the day of a growing one or the look of the year changes) with `src/client/view/models/ivy_model.gd`: the stems and leaves
   worked out from the root's cell and the wall alone, round windows and doors, red in autumn, bare in winter (`year`).
   Tests: `ivy_test.gd`, `security_test.gd`.
+- Trellises for grapes (`trellis`, `plants/grapes`): `src/shared/game/placed/vines.gd`. A row trellis (2 cells wide, set side by side one
+  at a time), a lattice on a wall (`wall`) and an arbour walked under (`arch`). A tap on a bare one with a cutting in the hand (`vine`; off
+  the wild vine of the leafy woods and the floodplains) plants it (`Vines.tap`, the request `prop_pluck`, paced; the «build» right; soil
+  under it, not in winter); the record's `text` is then "<grape>|<day planted>|<day last picked, -1>". All else is worked out from it
+  and the clock (`stage`), so nothing is told as it grows: grown in the grape's `vine_grows` days, ripe from the middle of summer to the end
+  of autumn, again `vine_ripens` days after a picking, bare in winter, alive again in spring, with no watering. A tap on a ripe one picks
+  `vine_gives` bunches for each harvest it bears (`trellis`; the «harvest» right), the farming skill adds one now and then and betters them;
+  with a knife, a sickle or shears in the hand a cutting comes too. A trellis with a vine is not moved; taken down, it gives the cutting back.
+  Drawn as the model `<model><stage's end>.png` (`Vines.ENDS`, the ripe ones in the grape's colour): `src/client/game/vines_view.gd` looks
+  at the planted ones once a second and has those that changed drawn anew (`Props.look_changed`). Juice turns to wine in the fermenting
+  barrel and wine to aged wine as cider does (`ferments`). Tests: `vines_test.gd`, `security_test.gd` (`_test_trellis`).
 - Balls (`ball`, `tools/rubber`): `src/shared/game/placed/balls.gd` — a step of the session: whoever walks into one kicks it their way,
   the faster the harder, at most `ball` world units a second; off one who stands it bounces softly; a stranger kicks on
   another's land where they may open doors, its owner everywhere. `ball_roll.gd` — how it goes, the same steps on the

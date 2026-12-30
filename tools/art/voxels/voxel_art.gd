@@ -31,6 +31,7 @@ const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
+const GrapeArt := preload("res://tools/art/voxels/voxel_grape_art.gd")
 const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
@@ -105,6 +106,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return PoleArt.prop()
 	if kind.begins_with("game_") or kind == "card_table":
 		return BoardArt.prop(kind)
+	if kind.begins_with("grape_"):
+		return GrapeArt.prop(model if model != "" else kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
 	if kind in ["aquarium", "fish_bowl", "large_aquarium"]:
@@ -304,6 +307,9 @@ static func drop(model: String) -> VoxelModel:
 	var pole = PoleArt.drop(model)
 	if pole != null:
 		return pole
+	var grapes = GrapeArt.drop(model)
+	if grapes != null:
+		return grapes
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket
@@ -756,6 +762,20 @@ static func drop(model: String) -> VoxelModel:
 			return _jug(Color(0.42, 0.24, 0.14))
 		"apple_juice":
 			return _jug(Color(0.86, 0.68, 0.3))
+		"grape_juice":
+			return _jug(Color(0.44, 0.2, 0.44))
+		"white_grape_juice":
+			return _jug(Color(0.8, 0.84, 0.44))
+		"grape_wine":
+			return _bottle(Color(0.3, 0.44, 0.34), Color(0.5, 0.12, 0.24))
+		"white_wine":
+			return _bottle(Color(0.4, 0.54, 0.38), Color(0.86, 0.82, 0.46))
+		"aged_wine":
+			return _bottle(Color(0.24, 0.32, 0.26), Color(0.36, 0.07, 0.16))
+		"aged_white_wine":
+			return _bottle(Color(0.32, 0.4, 0.28), Color(0.8, 0.6, 0.24))
+		"raisins":
+			return _heap(Color(0.42, 0.18, 0.2))
 		"milk":
 			return _jug(Color(0.95, 0.94, 0.9))
 		"sour_milk":

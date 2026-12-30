@@ -75,6 +75,7 @@ func run() -> void:
 	_test_door_walked_into()
 	_test_requests()
 	_test_cup()
+	_test_trellis()
 	_test_bags()
 	_test_craft_cancel()
 	_test_plans()
@@ -175,6 +176,37 @@ func _test_cup() -> void:
 	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == true and held.call() == 1 and is_equal_approx(cups[0].sap, 0.5),
 		"a whole portion is taken")
 	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == false and held.call() == 1, "and only once")
+
+
+## Grapes off a trellis and a cutting planted at one (Vines.tap), by the same request: only in reach, ripe, once, on another's
+## land only by who may gather or build there.
+func _test_trellis() -> void:
+	var made := _socket_player(40)
+	var placed: Placed = made[0].placed
+	var rules = made[1].link.requests
+	var who = made[2]
+	var clock = rules.session.clock
+	clock.day = 90
+	clock.set_season(2)
+	who.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var at := []
+	for x in [7, 10, 24]:
+		for dx in 2:
+			made[0].world.set_cell(x + dx, 1, 10, Mat.DIRT)
+		at.append(placed.put("plants:grape_trellis", Vector3i(x, 2, 10), {"text": "" if x == 10 else "plants:grape|50|-1"}).cell)
+	var held := func() -> int: return who.inventory.count("plants:grape")
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[2]]) == false and held.call() == 0, "no grapes off a trellis out of reach")
+	who.inventory.add("plants:grape_cutting", 2)
+	who.take_input(_input(who.position, who.feet(), ["plants:grape_cutting", ""]))
+	placed.territory = _held(77, Vector2i(4, 4), Vector2i(13, 13))
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == false and held.call() == 0 and rules._rule(Protocol.PROP_PLUCK, [at[1]]) == false
+		and placed.at(at[1]).text == "" and who.inventory.count("plants:grape_cutting") == 2, "nor on the land of another, and nothing is planted there")
+	placed.territory = null
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == true and held.call() >= 4, "ripe ones are picked")
+	var n: int = held.call()
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[0]]) == false and held.call() == n, "and only once")
+	_check(rules._rule(Protocol.PROP_PLUCK, [at[1]]) == true and rules._rule(Protocol.PROP_PLUCK, [at[1]]) == false
+		and who.inventory.count("plants:grape_cutting") == 1, "one cutting is planted at a trellis")
 
 
 static func _input(at: Vector3, feet: Vector3i, hands := ["", ""], air := false, facing := Vector2i(0, 1), stick := 1.0) -> Array:

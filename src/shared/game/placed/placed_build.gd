@@ -387,7 +387,7 @@ func take_up(who, e: Dictionary) -> bool:
 	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
 	var trophy := trophy_of(e)
 	var back := taken_down_as(e.item)
-	var text: String = "" if is_trophy_board(e) or Ivy.is_ivy(e) else Marks.join(back, e.get("text", ""), e.get("mark", ""))
+	var text: String = "" if is_trophy_board(e) or Ivy.is_ivy(e) else Marks.join(back, "" if Vines.is_trellis(e) else e.get("text", ""), e.get("mark", ""))
 	var quality: int = e.get("quality", Inventory.NORMAL)
 	if (inv.add(back, 1, 0, e.items.to_dict(), quality, text) if full else who.give(back, 1, 0, quality, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
@@ -396,6 +396,9 @@ func take_up(who, e: Dictionary) -> bool:
 		who.say(Lang.line("[1_with_things]", [Items.title(e.item)]))
 	if cooks:
 		lay_beside(e, e.items.take_all())
+	if Vines.cutting_on(e) != "":
+		# The vine is dug up: a cutting of it is left (Vines).
+		Inventory.give_or_lay(who, Vines.cutting_on(e), 1)
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
 	if e.has("shutters"):

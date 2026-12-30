@@ -1105,6 +1105,19 @@ const SHOTS := {
 		"build_mode": "draw", "stroke": false, "kit": [["tools:lantern", 3]], "block": "tools:lantern", "hang_up": true,
 		"hold_new": ["tools:lantern", Vector3i(0, 3, -7), true, 5]},
 	"hung-lights-close": {"time": 0.4, "season": 1, "hung_room": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	# Grape vines on a row of trellises, on lattices and arbours, through the year (places.vineyard).
+	"vineyard": {"time": 0.42, "season": 2, "season_part": 0.2, "day": 100, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
+		"vineyard": ["plants:grape|0|-1", "plants:white_grape|0|-1", "plants:pink_grape|0|-1", "plants:grape|0|-1", ""], "settings": {"pixel_scale": 4}},
+	"vineyard-spring": {"time": 0.42, "season": 0, "season_part": 0.7, "day": 100, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
+		"vineyard": ["plants:grape|0|-1", "plants:white_grape|0|-1", "plants:pink_grape|0|-1", "plants:grape|0|-1", ""], "settings": {"pixel_scale": 4}},
+	"vineyard-summer": {"time": 0.42, "season": 1, "season_part": 0.2, "day": 100, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
+		"vineyard": ["plants:grape|0|-1", "plants:white_grape|0|-1", "plants:pink_grape|0|-1", "plants:grape|0|-1", ""], "settings": {"pixel_scale": 4}},
+	"vineyard-gold": {"time": 0.42, "season": 2, "season_part": 0.8, "day": 100, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
+		"vineyard": ["plants:grape|0|-1", "plants:white_grape|0|-1", "plants:pink_grape|0|-1", "plants:grape|0|-1", ""], "settings": {"pixel_scale": 4}},
+	"vineyard-winter": {"time": 0.42, "season": 3, "season_part": 0.6, "day": 100, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
+		"vineyard": ["plants:grape|0|-1", "plants:white_grape|0|-1", "plants:pink_grape|0|-1", "plants:grape|0|-1", ""], "settings": {"pixel_scale": 4}},
+	"vineyard-young": {"time": 0.42, "season": 1, "season_part": 0.5, "day": 100, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
+		"vineyard": ["plants:grape|99|-1", "plants:grape|95|-1", "plants:grape|0|99", "plants:grape|0|-1", ""], "settings": {"pixel_scale": 4}},
 	# Hanging baskets of flowers under a porch and on a wall (places.flower_porch), in summer and outside in winter.
 	"hanging-baskets": {"time": 0.42, "season": 1, "weather": "clear", "xray": false, "settle": true, "hide": ["chunks: grass"],
 		"flower_porch": [["plants:hanging_basket", "plants:hanging_basket_blue", "plants:hanging_basket_red"], ["plants:hanging_basket", "plants:hanging_basket_blue", "plants:hanging_basket_red"]], "settings": {"pixel_scale": 3}},
@@ -4057,6 +4070,7 @@ const SHOTS := {
 	"ground-wild-pumpkin": {"time": 0.42, "season": 1, "at": [209, -15], "hide": ["player"]},
 	"ground-wild-sunflower": {"time": 0.42, "season": 1, "at": [224, -10], "hide": ["player"]},
 	"ground-herbs": {"time": 0.42, "season": 1, "at": [202, -4], "hide": ["player"]},
+	"ground-wild-grape": {"time": 0.42, "season": 2, "season_part": 0.2, "at": [159, -10], "hide": ["player"], "settings": {"pixel_scale": 4}},
 	# Cranberries in their pen in winter, under the snow (backlog 2д.4: picked then, after the frost).
 	"ground-cranberry-winter": {"time": 0.45, "season": 3, "snow": 0.6, "weather": "clear", "at": [189, -30],
 		"settings": {"pixel_scale": 4}, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0]},

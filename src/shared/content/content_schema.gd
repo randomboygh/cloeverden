@@ -597,6 +597,15 @@ const SCHEMAS := {
 		# portions and fills up in `tap_days` of the game; the tree stands on and gives it again and again.
 		"taps": {"type": "int", "min": 0, "max": 9, "default": 0},
 		"tap_days": {"type": "float", "min": 0.01, "default": 1.0},
+		# A trellis for a grape vine (Vines): how many harvests it bears at once, 0 for none. Its models by the vine's stage are
+		# `<model><Vines.ENDS>`. A cutting planted at one names in `vine` the grape it bears; the grape says in how many days of
+		# the game its vine grows up and ripens again once picked, how many it gives (from, to) and the cutting taken off it.
+		"trellis": {"type": "int", "min": 0, "max": 8, "default": 0},
+		"vine": {"type": "ref:items", "default": "", "rel": "drops", "via": "gather"},
+		"vine_grows": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
+		"vine_ripens": {"type": "float", "min": 0.0, "max": 1000.0, "default": 5.0},
+		"vine_gives": {"type": "list", "of": "int", "len": 2, "min": 1, "max": 99, "default": [4, 6]},
+		"vine_cutting": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# An ivy (Ivy), hung at the foot of a wall (`wall`): it climbs it in full in this many days of the game, 0 for what
 		# does not climb; on walls older than `sprouts_after` days one comes up by itself now and then (0 never).
 		"climbs": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
