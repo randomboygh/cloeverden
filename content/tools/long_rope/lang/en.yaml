@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/long_rope/bundle.yaml
+"[tools.long_rope.bundle]": "Long rope"
+
+# content/tools/long_rope/data/items.yaml
+"[tools.items.long_rope]": "Long rope"
+"[tools.items.long_rope.about]": "A rope with an iron hook, up to 16 cells long. Stand at the edge of a cliff, take it in hand and tap the edge: it hangs down and you can slide to the bottom. It cannot be thrown up. It stays hanging until you tap it to take it back."
+
+# content/tools/long_rope/data/recipes.yaml
+"[tools.recipes.long_rope]": "Long rope"

@@ -722,6 +722,37 @@ func _renew(e: Dictionary, changed := {}) -> Dictionary:
 	return now
 
 
+## As a plan sets things down (PlacedStore.put_plan), and with `strung` in what it says of one a zip line runs from it to the
+## post set down before it (the benchmark's rows).
+func put_plan(t: Array) -> void:
+	super(t)
+	if t.size() < 5 or not t[4] is Dictionary or not t[4].get("strung", false) or posts.size() < 2:
+		return
+	var tips: Array = posts.keys().slice(-2)
+	tie_line(posts[tips[0]], tips[1] - tips[0])
+	tie_line(posts[tips[1]], tips[0] - tips[1])
+
+
+## The rope of a zip line is tied to post `e`, its way to the other end `way` (voxels, ZipLine), or taken off it (ZERO); the
+## post turns its front along it where it has the room to. The post as it stands now.
+func tie_line(e: Dictionary, way: Vector3i) -> Dictionary:
+	var changed := {"zip": [way.x, way.y, way.z] if way != Vector3i.ZERO else []}
+	var turn := turn_facing(-Vector2i(way.x, way.z))
+	if way != Vector3i.ZERO and turn != e.turn and _turns(e, turn):
+		changed.turn = turn
+	return _renew(e, changed)
+
+
+## Whether thing `e` has the room to stand turned `turn` where it is: the cells it would fill besides its own are free.
+func _turns(e: Dictionary, turn: int) -> bool:
+	var own := cells_of(e)
+	for o: Vector3i in _shape_of(e.item, turn).offsets:
+		var c: Vector3i = e.cell + o
+		if not c in own and not (bare(c) and at(c).is_empty()):
+			return false
+	return true
+
+
 ## Trap `e` for large beasts (is_big_trap) goes off, beast `held` (held_of) in it.
 func spring(e: Dictionary, held: Dictionary) -> Dictionary:
 	return _renew(e, {"sprung": true, "held": held})

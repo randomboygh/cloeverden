@@ -29,16 +29,16 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 ## `fertilises` (put on a bed, compost), `keeps_wet` (put in a bed, pumice), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
 ## `hive` (a beehive, Hives), `calms_bees` (held at a hive), `bird_call` (blown to call a flock down).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to", "buries_to", "own_map", "sharpens", "bird_call"]
+	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to", "buries_to", "own_map", "sharpens", "bird_call", "rope", "zip", "sticks_as"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
-## blow into another station (`blows`), a beehive (`hive`), a cup for a tree's sap (`taps`): no warning when no recipe is made at it (see _stations).
-const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive", "taps"]
+## blow into another station (`blows`), a beehive (`hive`), a cup for a tree's sap (`taps`), a zip line's post (`zip_high`): no warning when no recipe is made at it (see _stations).
+const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "hive", "taps", "zip_high"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
 	"crop", "tree", "reach", "blow_reach", "durability", "repair", "prop", "fuel", "light", "flame_tint", "burns", "refill_with", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
 	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "bell_reach", "fertilises", "feeds_for", "keeps_wet", "instrument", "note_sound", "ferments_to", "strong", "hive", "calms_bees", "wakes", "heats", "keeps_heat", "sharpens",
-	"wade_walk", "buoys", "strikes", "taps", "ball", "bird_call", "guard"]
+	"wade_walk", "buoys", "strikes", "taps", "ball", "bird_call", "guard", "rope", "zip", "zip_high", "sticks_as"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.

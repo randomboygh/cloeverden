@@ -1005,6 +1005,15 @@ const SCHEMAS := {
 		# ladder (Ropes); it hangs at most `rope_reach` cells across from the thrower.
 		"rope": {"type": "int", "min": 0, "max": 16, "default": 0},
 		"rope_reach": {"type": "float", "min": 0.0, "default": 3.0},
+		# One only hung down from the edge one stands on, never thrown up.
+		"rope_down": {"type": "bool", "default": false},
+		# Zip lines (backlog 2аг line 13, Zips): the rope, held in the hand at a post, spans at most `zip` cells between two
+		# posts (0: no such rope); a post set down holds its end `zip_high` voxels over the ground (8 a cell; 0: no post); an
+		# arrow that carries the rope's end over is shot from a bow (`stands_for` its ammo) and stands in the ground as its
+		# `sticks_as`, whose `lies_as` it is.
+		"zip": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"zip_high": {"type": "int", "min": 0, "max": 40, "default": 0},
+		"sticks_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"kite_lift": {"type": "float", "min": 0.0, "default": 0.25},
 		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},

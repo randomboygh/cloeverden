@@ -645,6 +645,64 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
+	# A long rope with an iron hook (tools/long_rope): the same coil, fuller, the hook's three claws of iron on top.
+	"long_rope_coil": {
+		"up": [
+			"J.J.J",
+			".jJj.",
+			"..j..",
+			".rRr.",
+			"rRrRr",
+			"R...R",
+			"rRrRr",
+			".rgR.",
+		],
+		"diagonal": [
+			"...J.J",
+			"....jJ",
+			".rRrj.",
+			"rR.rR.",
+			"R..Rr.",
+			"g.rRr.",
+			".Rr...",
+		],
+		"toward": [
+			".rRr.",
+			"rRgRr",
+			"r.r.R",
+			".RrR.",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
+	},
+	# The rope of a zip line (tools/zip_line): a wide coil in the hand, the roller's copper wheel on its end.
+	"zip_rope_coil": {
+		"up": [
+			".nN..",
+			".nn..",
+			"..r..",
+			".RrR.",
+			"rR.Rr",
+			"Rr.rR",
+			"rR.Rr",
+			".rgR.",
+		],
+		"diagonal": [
+			"....nN",
+			"....nn",
+			".rRrR.",
+			"rR.rR.",
+			"R..Rr.",
+			"g.rRr.",
+			".Rr...",
+		],
+		"toward": [
+			".rRr.",
+			"rRgRr",
+			"R.n.R",
+			".RrR.",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
+	},
 	# The reel of a kite's cord (tools/kite): a short stick with the cord wound round its middle; the kite
 	# itself flies on the cord from it (KiteView).
 	"kite_reel": {

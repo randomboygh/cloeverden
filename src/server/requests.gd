@@ -59,6 +59,12 @@ func _do(kind: String, args: Array) -> Variant:
 		elif kind in PACED or kind in HANDS:
 			who.nag("ride", "[get_off_the_horse_first]")
 			return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND, Protocol.BURY] else false
+	if not who.zip.is_empty():
+		if kind in PARTS:
+			session.zips.let_go(who)
+		elif kind in PACED or kind in HANDS:
+			who.nag("zip", "[hands_hold_the_rope]")
+			return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.MEND, Protocol.BURY] else false
 	if who.guard != "":
 		if kind in PARTS:
 			session.guards.raise(who, false)

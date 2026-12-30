@@ -59,7 +59,7 @@ func plan(pos: Vector2) -> Dictionary:
 	var thing: Dictionary = game.gathering.target_at(pos, TapWalk.MOST * CELL)
 	if not thing.is_empty():
 		return _to_thing(thing, works, hit, pos)
-	if use == "rope":
+	if use in ["rope", "zip"]:
 		return {}
 	if c.ink_held() > 0:
 		# With chalk in the hand a wall or a floor of stone is drawn on: walked up to first.

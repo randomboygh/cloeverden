@@ -13,6 +13,7 @@ const Landforms := preload("res://src/shared/world/landforms.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -602,6 +603,7 @@ func _test_requests() -> void:
 	_test_requests_duel()
 	_test_requests_names()
 	_test_requests_carry()
+	_test_requests_zip()
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_ride()
@@ -1804,6 +1806,31 @@ func _test_requests_board() -> void:
 		and req._rule(Protocol.BOARD_MOVE, [key, 0, -1, "e2e4"]) == false, "nor does the player what the rules do not allow")
 	_check(req._rule(Protocol.BOARD_MOVE, [key, 0, 0, "e2e4"]) == true, "a move of theirs is made")
 	placed._remove(placed.by_key(key))
+
+
+## A zip line (Protocol.ZIP_TAP, ZIP_TAKE, ZIP_OFF, Zips): only a post within reach is tapped, a rope the bag has not is not tied,
+## and one who rides asks for nothing else with their hands.
+func _test_requests_zip() -> void:
+	var placed = p[0].placed
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	a.hands = ["tools:zip_rope", ""]
+	a.active = 0
+	var had: int = a.inventory.count("tools:zip_rope")
+	var e: Dictionary = placed.put("tools:rope_arrow_stuck", Vector3i(9, 2, 9), {"by": a.id})
+	var tip := ZipLine.tip(e)
+	for kind: String in [Protocol.ZIP_TAP, Protocol.ZIP_TAKE]:
+		_check(req._rule(kind, []) == null and req._rule(kind, [1]) == null and req._rule(kind, [[9, 2, 9]]) == null
+			and req._rule(kind, [e.key, 1]) == null, "a post that is no cell is no request")
+		_check(req._rule(kind, [Vector3i(1000000000, -5, 5)]) == false, "nor is one far off there")
+	_check(req._rule(Protocol.ZIP_TAP, [e.key]) == (had > 0), "a rope the bag has not is not tied")
+	_check(req._rule(Protocol.ZIP_TAKE, [e.key]) == false and req._rule(Protocol.ZIP_OFF, []) == false and req._rule(Protocol.ZIP_OFF, [1]) == null,
+		"no rope to take off, none to let go of")
+	a.zip = ZipLine.start(tip, tip + Vector3i(160, 0, 0))
+	_check(req.handle(Protocol.request(Protocol.GATHER, 999, [{"drop": [Vector2i.ZERO, 0]}]))[1] == null
+		or not a.zip.is_empty(), "one who rides does nothing else with their hands")
+	a.zip = {}
+	_check(req.PACED.has(Protocol.ZIP_TAKE), "taking a rope off takes the hands' time")
+	placed.take_away(e)
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

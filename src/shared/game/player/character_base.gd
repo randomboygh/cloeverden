@@ -223,6 +223,8 @@ var seat := 0
 ## Who carries this player on their back and whom they carry (numbers of players, 0 nobody; Carries). Not kept in the save.
 var carried_by := 0
 var carries := 0
+## The ride along a zip line this player is on (ZipLine.start), {} for none (Zips). Not kept in the save.
+var zip := {}
 ## The animal this player rides (Riding): its number (0 none) and species; whether it is spent and only walks, the share of its
 ## gallop it keeps with its load, and whether it gallops now (on the server: may, while it has strength). Not kept in the save.
 var steed := 0

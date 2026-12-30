@@ -144,8 +144,9 @@ func take_input(args: Array) -> void:
 		# A dead body does not walk, whatever the client claims (2026-12-03 audit GAME-101).
 		is_moving = false
 		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
-	elif carried_by != 0:
-		# On another's back they are where that one is (Carries), whatever the client says.
+	elif carried_by != 0 or not zip.is_empty():
+		# On another's back they are where that one is (Carries), on a zip line where it has them (Zips), whatever the client
+		# says.
 		is_moving = false
 		on_ground = true
 		body.swimming = false
@@ -186,6 +187,8 @@ func _take_claim(claim: Vector3, jumped_told: bool) -> void:
 	# On a ladder the body climbs toward the height claimed, as fast as it climbs.
 	var on_ladder: bool = body.on_ladder(_sim)
 	var rise: float = BodyScript.CLIMB_SPEED * body.speed_scale * body.load_scale * dt
+	if on_ladder and claim.y < _sim.y and body.slides_at(_sim):
+		rise *= BodyScript.SLIDE
 	body.climb = clampf((claim.y - _sim.y) / CELL / rise, -1.0, 1.0) if on_ladder and rise > 0.0 else NAN
 	var jump: bool = jumped_told or (claim.y > _sim.y + 0.01 * CELL and body.on_ground and not on_ladder)
 	# A rise no walk makes (higher than a step up a slope) is a jump, told or not.

@@ -70,7 +70,7 @@ town:
 # south of the place, how many in a row, how many rows, the cells from one to the next, wide enough for the largest; a
 # thing past the last place is not laid, so the rows grow with the list).
 # A thing is its item, or [item, {items: [[item, count]]}] for what it holds (a hive with its bees; a bookcase's
-# books: {books: [cover dyes]}; how many notes a board has: {notes: 12}; the seconds a stove has to burn: {fuel: 7200}; what cooks at a campfire: both). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
+# books: {books: [cover dyes]}; how many notes a board has: {notes: 12}; the seconds a stove has to burn: {fuel: 7200}; a rope from the zip line's post before it: {strung: true}; what cooks at a campfire: both). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 # The last of them stand by the camp too, so the quick check has whatever came to the game last.
 novelties:
@@ -134,6 +134,8 @@ novelties:
     - tools:game_table
     - tools:mosaic
     - tools:mosaic_large
+    - tools:zip_post
+    - [tools:zip_gate, {strung: true}]
 # The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
 # wood behind the west one, the water behind the east one, the campfire and the lantern (`fires`) between them. `things`
 # names the block whose things they are: its last ones, as many as the rows hold, so nothing is to be added here.

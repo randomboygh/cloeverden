@@ -26,6 +26,7 @@ const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_
 const TORCH_COLOR := Color(1.0, 0.55, 0.25)
 const Boats := preload("res://src/client/view/models/boats.gd")
 const Gestures := preload("res://src/shared/game/people/gestures.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 
 const CELL := WorldData.CELL
 ## The culling margin of the body's pictures over the shear of its height (see _fit_cull),
@@ -271,6 +272,10 @@ const TUNE_INKS := [Color(1.0, 0.86, 0.42), Color(1.0, 0.66, 0.78), Color(0.66, 
 static var _tune_textures: Array[Texture2D] = []
 ## The beats gone of the music heard where the figure dances (Instruments.dance_beat), -1 for none: set every frame.
 var dance_beat := -1.0
+## Where the hands are on the rope of a zip line (world units) while it hangs on one (ZipRide, Others), INF for not; and how
+## many pixels over the feet the hands of that frame are (player.yaml `dance_hang`).
+var hang_at := Vector3.INF
+const HANG_PIXELS := 24.0
 ## The gesture the figure makes (Gestures.LIST name, "" none; set_gesture): it plays its
 ## animation standing still, its icon over the head for Gestures.ICON_TIME seconds.
 var gesture := ""
@@ -558,7 +563,7 @@ func paint(l: Dictionary, gear := {}, dyes := {}) -> void:
 ## them with every sheet cost the frames after each change of what is held (frame_test).
 func _redraw() -> void:
 	var falls := _falls_wanted()
-	var dances: bool = Gestures.of(gesture).get("dance", false)
+	var dances: bool = Gestures.of(gesture).get("dance", false) or hang_at.is_finite()
 	var key := str(look) + str(held) + ("|falls" if falls else "") + ("|dances" if dances else "")
 	_build = null
 	if _sheets.has(key):
@@ -747,6 +752,15 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		facing = SpriteSheet.direction_of(body.glide)
 	elif dir.length() > 0.1:
 		facing = SpriteSheet.direction_of(dir)
+	if hang_at.is_finite():
+		work_kind = ""
+		gesture = ""
+		_dance("dance_hang", delta)
+		if anim != "dance_hang":
+			# Its frame is still being built: a hand reached up meanwhile.
+			anim = "reach"
+			anim_time = 0.5 / sheet.animations.reach.fps
+		return
 	if not seat.is_empty():
 		work_kind = ""
 		gesture = ""
@@ -846,6 +860,27 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		anim_time += delta * gait / Body.SPEED
 
 
+## Hangs on a zip line (ZipRide) for a frame: the feet at `at`, the hands on the rope at `hands`, facing `way`.
+func hang(at: Vector3, hands: Vector3, way: String, delta: float) -> void:
+	position = at
+	hang_at = hands
+	body.velocity_y = 0.0
+	body.shove = Vector2.ZERO
+	body.glide = Vector2.ZERO
+	body.swimming = false
+	body.climbing = false
+	body.on_ground = true
+	facing = way
+	animate(Vector2.ZERO, 0.0, delta)
+
+
+## Where the feet of a figure hanging on a rope are drawn: as far under its hands on the picture as they are in the frame, at
+## any tilt of the view, never under the ground.
+func _hung() -> Vector3:
+	var far := PixelView.height_drawn(HANG_PIXELS / PixelView.PIXELS_PER_UNIT)
+	return ZipLine.feet(body.world, hang_at, far / CELL) if body.world != null else hang_at - Vector3(0.0, far, 0.0)
+
+
 ## Dances `name`: a frame a half beat of the music heard (dance_beat), at the dance's own pace with none. Its columns are
 ## built first (Figure.dances), a few frames, the body standing meanwhile.
 func _dance(name: String, delta: float) -> void:
@@ -924,6 +959,7 @@ func step(delta: float, jump: bool) -> void:
 		_leap_time += delta
 		if _leap_time >= LEAP_TIME:
 			_leap_from = Vector3.INF
+	hang_at = Vector3.INF
 	var from := position
 	if _resting(jump):
 		# Standing still where the last whole step left it: that step again, at most REST_MS apart.
@@ -1011,6 +1047,10 @@ func place_sprite() -> void:
 	if shown != sheet:
 		_show_sheet(shown)
 	var drawn_at := position
+	if hang_at.is_finite():
+		drawn_at = _hung()
+	elif mount != null and mount.hang_at.is_finite():
+		drawn_at = mount._hung()
 	if anim == "sleep":
 		var way := drawn_facing()
 		var forward := LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD

@@ -391,6 +391,9 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_blow_bird_call()
 		"rope":
 			_throw_rope(pos)
+		"zip":
+			# Only a tap on a post does anything with it (Gathering.gather).
+			game.hud.toast(Lang.t("[post_wants_a_rope_tap]"))
 		"set":
 			_set_held(pos)
 		_:
@@ -565,6 +568,12 @@ func update(delta: float) -> void:
 		# The action button puts down the one on the back, or gets off it, once a press.
 		if not covered and not _action_was:
 			game.carry.put_down()
+		_action_was = true
+		_hold_off = true
+	elif act_down and game.zip != null and game.zip.riding():
+		# The action button lets go of the zip line, once a press.
+		if not covered and not _action_was:
+			game.zip.let_go()
 		_action_was = true
 		_hold_off = true
 	elif act_down and game.horseback != null and game.horseback.busy() and not game.horseback.eats():
