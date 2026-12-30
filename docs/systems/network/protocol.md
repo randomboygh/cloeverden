@@ -62,6 +62,8 @@ a carved pole's beasts or a statue's, `carve` [cell, text]: version 52, [craftin
 `people` the flag `ZIPPING`: version 53, [crafting/zip-lines.md](../crafting/zip-lines.md); cards, `card_begin` [cell, place, game, rule, seconds, chips], `card_join` [cell, place, chips],
 `card_act` [cell, place, change seen, word, card, card on the table], `card_hand` [cell, place] → [number, own cards], `card_bot` [cell, place] (a bot called by one who may cheat): version 54,
 [crafting/card-games.md](../crafting/card-games.md);
+a music box on a table, `music_box_wind` [cell, place, on], `music_box_put` [cell, place, the number of a melody of mine],
+`music_box_join` [cell, place], and `tunes` of a thing in `prop`: version 56, [crafting/music-box.md](../crafting/music-box.md);
 who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,

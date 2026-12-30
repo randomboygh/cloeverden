@@ -1,0 +1,7 @@
+# The note of the music box (tools/make_sounds.gd: built from numbers measured in a recording of one,
+# tools/sound/instrument_notes.py), a file an octave.
+- id: music_box_note
+  title: "[tools.sounds.music_box_note]"
+  variants: 4
+  pitches: [0, 12, 24, 36]
+  volume: 0.8

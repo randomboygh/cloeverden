@@ -908,6 +908,10 @@ func _settle(shot: Dictionary) -> void:
 				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", "")),
 				# {mine}: set down by the player.
 				"by": main.land.me() if more.get("mine", false) else 0})
+			# {wound}: the places of its top whose music boxes play (Placed.set_tune), never to the end while the shot is made.
+			for slot: int in more.get("wound", []):
+				main.session.placed.set_tune(e, slot, {"at": Time.get_ticks_msec() / 1000.0 + 600.0, "run": BoardParty.RUN})
+				e = main.session.placed.by_key(e.key)
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)

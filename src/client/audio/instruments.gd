@@ -42,6 +42,10 @@ const LISTEN := -1
 ## so that neither a quick melody's dance is a blur nor a slow one's stands still.
 const DANCE_LEAST := 0.2
 const DANCE_MOST := 0.45
+## The ids of the music boxes heard (`box_heard`) go from this one up, past every player's number.
+const BOX := 1 << 40
+## How much quieter (levels of Melody.LOUD) a music box plays what goes with the tune.
+const UNDER := 2
 
 ## The melodies heard or the one listened to started or stopped.
 signal changed
@@ -62,6 +66,9 @@ var flat := false
 ## the last; at most PLACES of them.
 var _places := {}
 const PLACES := 32
+## The music boxes heard: id (from BOX) -> [their table's key, the place on it, where it stands (world units)].
+var _boxes := {}
+var _box_next := BOX
 ## AudioStreamPlayer3D each, or AudioStreamPlayer (`flat`).
 var _voices: Array[Node] = []
 ## [voice, the time it is let go, its volume] of the held notes sounding.
@@ -164,6 +171,48 @@ func listen(melody: Dictionary, from: int, item: String, part := "main") -> void
 	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
 
 
+## The music box `key` ([its table's cell, the place on it], MusicBoxes) of item `item`, wound up at the server's second `at`,
+## plays `melody` at `place` (world units). False while the server's clock is not known yet: ask again.
+func box_heard(key: Array, item: String, melody: Dictionary, at: float, place: Vector3) -> bool:
+	var start := _local_of(at)
+	if not is_finite(start) or melody.is_empty():
+		return false
+	box_stopped(key)
+	_boxes[_box_next] = [key[0], key[1], place]
+	heard(_box_next, item, box_tune(melody), "main", ServerTime.now() - start, 0, at)
+	_box_next += 1
+	return true
+
+
+## The box `key` is heard no more: stopped, taken away or left behind.
+func box_stopped(key: Array) -> void:
+	for id: int in _boxes.keys():
+		if _boxes[id][0] == key[0] and _boxes[id][1] == key[1]:
+			_boxes.erase(id)
+			stopped(id)
+
+
+## The box [its table's cell, the place on it] heard under `id`, [] for a player's.
+func box_of(id: int) -> Array:
+	return _boxes[id].slice(0, 2) if _boxes.has(id) else []
+
+
+## Plays `melody` here only, as music box `item` would; stopped by `stopped(LISTEN)`.
+func listen_box(item: String, melody: Dictionary) -> void:
+	heard(LISTEN, item, box_tune(melody), "main", 0.0)
+
+
+## Melody `m` as a music box plays it: all its tracks but the drum's on its one comb, the tune over the others.
+static func box_tune(m: Dictionary) -> Dictionary:
+	var notes: Array = m.tracks.get("main", []).duplicate()
+	for t: String in Melody.TRACKS:
+		if t == "main" or t == "drum":
+			continue
+		for n: Array in m.tracks.get(t, []):
+			notes.append(Melody.make(n[0], n[1], n[2], Melody.sign_of(n), maxi(1, Melody.loud_of(n) - UNDER)))
+	return {"title": m.title, "beat": m.beat, "steps": m.steps, "tracks": {"main": notes}}
+
+
 ## The item track `track` sounds on in a band (`listen_band`): its own, the tune the pipe's,
 ## else any; "" when no mod has an instrument.
 static func item_of(track: String) -> String:
@@ -197,6 +246,11 @@ func listen_band(melody: Dictionary, from := 0) -> bool:
 func stop_band() -> void:
 	for k in Melody.TRACKS.size():
 		stopped(LISTEN - k)
+
+
+## Whether a melody is listened to here (`listen`, `listen_box`).
+func listening() -> bool:
+	return shows.has(LISTEN)
 
 
 ## Whether a band's tune (`listen_band`) is heard now.
@@ -255,7 +309,7 @@ func show_of(id: int) -> Dictionary:
 
 
 ## The player nearest to this one (within Music.JOIN_REACH) playing a melody this player
-## could join, 0 none (this player playing one themself: none).
+## could join, or the music box (`box_of`), 0 none (this player playing one themself: none).
 func lead_near() -> int:
 	var me: int = game.link.my_id(0)
 	if shows.has(me) or game.player == null:
@@ -433,7 +487,7 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 	if not sound.unlocked or sound.mute or not at.is_finite():
 		return null
 	var it := Items.get_item(item)
-	var name: String = it.get("note_sound", "")
+	var name: String = it.get("note_sound", "") if it.get("music_box", "") == "" else it.box_sound
 	if it.get("note_high", "") != "":
 		# A drum: the octave's top C and over are its rim, each half counted from its own C.
 		if semis >= 12:
@@ -485,6 +539,8 @@ func _rise(id: int) -> void:
 func _where(id: int) -> Vector3:
 	if flat:
 		return Vector3.ZERO
+	if _boxes.has(id):
+		return _boxes[id][2]
 	if id <= LISTEN or id == game.link.my_id(0):
 		return game.player.global_position if game.player != null and game.player.is_inside_tree() else Vector3.INF
 	var at: Vector3 = game.others.position_of(id) if game.others != null else Vector3.INF

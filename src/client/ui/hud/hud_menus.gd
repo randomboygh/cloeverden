@@ -197,6 +197,15 @@ func open_board(e: Dictionary, slot: int) -> void:
 	add_child(sign_window)
 
 
+## Opens the window of the music box at place `slot` of `e` (Placed.is_music_box, MusicBoxWindow).
+func open_music_box(e: Dictionary, slot: int) -> void:
+	if sign_window != null:
+		sign_window.close()
+	sign_window = MusicBoxWindow.new(game, e, slot)
+	sign_window.closed.connect(func() -> void: sign_window = null)
+	add_child(sign_window)
+
+
 ## Opens the window of mirror `e` (Placed.is_mirror, MirrorWindow): the hair and the face to change.
 func open_mirror(e: Dictionary) -> void:
 	if sign_window != null:

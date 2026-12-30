@@ -473,13 +473,16 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 	var since: Array = e.get("top_since", []).duplicate()
 	since.resize(top.size())
 	var parties: Array = e.get("parties", []).duplicate()
+	var tunes: Array = range(top.size()).map(func(i: int) -> Dictionary: return tune_at(e, i))
 	var lit := int(e.get("top_lit", 0))
 	if slot >= 0:
 		var took := []
 		if who.inventory.remove(held, 1, took) < 1:
 			return false
 		top[slot] = Items.get_item(held).id
-		since[slot] = plate_day(held, took[0][4] if took[0].size() > 4 else "")
+		var words: String = took[0][4] if took[0].size() > 4 else ""
+		since[slot] = plate_day(held, words)
+		tunes[slot] = {"t": words}
 		lit &= ~(1 << slot)
 	else:
 		slot = top_slot_for(e, c, false)
@@ -493,12 +496,13 @@ func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
 		if Items.get_item(there).get("top_light", 0.0) > 0.0:
 			lit ^= 1 << slot
 		else:
-			if who.give(taken_as(there), 1, 0, Inventory.NORMAL, plate_text(e, slot)) < 1:
+			if who.give(taken_as(there), 1, 0, Inventory.NORMAL, top_text(e, slot)) < 1:
 				who.nag("full", "[the_bag_is_full]")
 				return false
 			top[slot] = ""
+			tunes[slot] = {}
 			lit &= ~(1 << slot)
-	_renew(e, {"top": top, "top_lit": lit, "top_since": since, "parties": parties})
+	_renew(e, {"top": top, "top_lit": lit, "top_since": since, "parties": parties, "tunes": tunes})
 	return true
 
 
@@ -507,6 +511,13 @@ func set_party(e: Dictionary, slot: int, p: Dictionary) -> void:
 	var parties: Array = e.parties.duplicate()
 	parties[slot] = p
 	_renew(e, {"parties": parties})
+
+
+## The music box at place `slot` of `e` keeps `tune` now (MusicBoxes).
+func set_tune(e: Dictionary, slot: int, tune: Dictionary) -> void:
+	var tunes: Array = range(e.top.size()).map(func(i: int) -> Dictionary: return tune_at(e, i))
+	tunes[slot] = tune
+	_renew(e, {"tunes": tunes})
 
 
 ## Books on a bookcase (backlog 2г item 27, user's pick 1А): a bookcase (an item with `book_spots`) holds a

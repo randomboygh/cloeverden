@@ -78,7 +78,7 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 ## What the players carry and what stands in the yards: items with these fields (_items_with).
 const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
-	+ "bell_reach on_table on_table ladder fence wreath shutters shutters canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
+	+ "bell_reach on_table on_table ladder fence wreath shutters shutters music_box canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sky_lantern sky_lantern sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
 	+ "rain_water fire trap refills_to ferments hive range laid laid zip sticks_as"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
@@ -137,6 +137,9 @@ const MEANT := {
 	Protocol.CARD_JOIN: ["", "thing:card_game", "0..1", "chips"],
 	Protocol.CARD_ACT: ["", "thing:card_game", "0..1", "0..9", "card act", "-1..51", "-1..51"],
 	Protocol.CARD_HAND: ["", "thing:card_game", "0..1"],
+	Protocol.MUSIC_BOX_WIND: ["", "thing:tabletop", "0..3", "yes"],
+	Protocol.MUSIC_BOX_PUT: ["", "thing:tabletop", "0..3", "0..3"],
+	Protocol.MUSIC_BOX_JOIN: ["instrument", "thing:tabletop", "0..3"],
 	Protocol.THANKS_READ: ["", "0..5"],
 	Protocol.NAME_PLACE: ["", "land kind", "land middle", "title"],
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
@@ -234,6 +237,8 @@ const OPEN := {
 	Protocol.BOARD_BEGIN: ["thing: *: parties"], Protocol.BOARD_JOIN: ["thing: *: parties"], Protocol.BOARD_MOVE: ["thing: *: parties"],
 	Protocol.BOARD_SAY: ["thing: *: parties"], Protocol.CARD_BEGIN: ["thing: *: parties"], Protocol.CARD_JOIN: ["thing: *: parties"],
 	Protocol.CARD_ACT: ["thing: *: parties"],
+	# Anyone winds up anyone's music box or stops it (docs/systems/crafting/music-box.md).
+	Protocol.MUSIC_BOX_WIND: ["thing: *: tunes"],
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
@@ -1024,7 +1029,7 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 		e.items.add(_one(Array(Items.IDS)), 3)
 		e.items.add("materials:copper_bar", 5)
 	if e.get("top") != null and rng.randf() < 0.7:
-		s.placed._set_top(e, [_one(_items_with("insect" if int(rec.get("pins", 0)) > 0 else "on_table"))], 0)
+		s.placed._set_top(e, [_one(_items_with("insect" if int(rec.get("pins", 0)) > 0 else _one(["on_table", "on_table", "music_box"])))], 0)
 	spots.append(at)
 
 

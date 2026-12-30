@@ -532,6 +532,11 @@ static func plate_text(e: Dictionary, slot: int) -> String:
 	return str(int(since[slot]))
 
 
+## The words the thing on slot `slot` of table `e` goes into a bag with: its plate (plate_text), or a music box's melody.
+static func top_text(e: Dictionary, slot: int) -> String:
+	return tune_at(e, slot).get("t", "") if is_music_box(e, slot) else plate_text(e, slot)
+
+
 static func record(e: Dictionary) -> Dictionary:
 	var c: Vector3i = e.cell
 	var d := {"item": e.item, "cell": [c.x, c.y, c.z]}
@@ -571,6 +576,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.notes = e.notes.duplicate()
 	if e.get("parties", []).any(func(p: Dictionary) -> bool: return not p.is_empty()):
 		d.parties = e.parties.duplicate(true)
+	if e.get("tunes", []).any(func(t: Dictionary) -> bool: return not t.is_empty()):
+		d.tunes = e.tunes.duplicate(true)
 	if e.get("text", "") != "":
 		d.text = e.text
 	if e.get("mark", "") != "":
@@ -756,6 +763,18 @@ static func party_room(e: Dictionary) -> int:
 		if is_played(e, slot):
 			return most
 	return 0
+
+
+## Whether a music box (an item with `music_box`, MusicBoxes) stands on place `slot` of thing `e`.
+static func is_music_box(e: Dictionary, slot: int) -> bool:
+	var top: Array = e.get("top", [])
+	return slot >= 0 and slot < top.size() and top[slot] != "" and Items.get_item(str(top[slot])).get("music_box", "") != ""
+
+
+## What the music box on place `slot` of `e` keeps (its `tunes`, MusicBoxes), {} for nothing of its own.
+static func tune_at(e: Dictionary, slot: int) -> Dictionary:
+	var tunes: Array = e.get("tunes", [])
+	return tunes[slot] if slot >= 0 and slot < tunes.size() else {}
 
 
 ## True for a board for notes (an item with `note_spots`): anyone near pins written notes on it (Placed.pin_note).

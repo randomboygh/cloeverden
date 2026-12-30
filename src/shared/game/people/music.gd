@@ -44,7 +44,11 @@ signal noted(id: int, item: String, semi: int, on: bool)
 
 ## The melodies playing, by player id: the `show` of `started`.
 var playing := {}
+## Where the music boxes play (world units), set each step by MusicBoxes.
+var boxes: Array[Vector3] = []
 var _notes := {}
+## The bundles' record `preset` read last and its melody.
+static var _read := [{}, {}]
 ## The live keys each player holds: id → {semitone: true}.
 var _keys := {}
 
@@ -55,15 +59,30 @@ static func presets() -> Array:
 	for r: Dictionary in Content.records("melodies"):
 		if out.size() >= Melody.MOST_MELODIES:
 			break
-		var tracks := {}
-		var steps := 1
-		for t: String in Melody.TRACKS:
-			var text: String = r.get(t, "")
-			if text != "":
-				tracks[t] = Melody.parse(text)
-				steps = maxi(steps, Melody.length_of(text))
-		out.append(Melody.clean({"title": r.title, "beat": r.beat, "steps": steps, "tracks": tracks}))
+		out.append(_made(r))
 	return out
+
+
+## The melody of the bundles' record `id`, {} for none. The same dictionary each time: not to be changed.
+static func preset(id: String) -> Dictionary:
+	for r: Dictionary in Content.records("melodies") if id != "" else []:
+		if r.id == id:
+			if not is_same(_read[0], r):
+				_read = [r, _made(r)]
+			return _read[1]
+	return {}
+
+
+## The melody record `r` writes as text (Melody.parse).
+static func _made(r: Dictionary) -> Dictionary:
+	var tracks := {}
+	var steps := 1
+	for t: String in Melody.TRACKS:
+		var text: String = r.get(t, "")
+		if text != "":
+			tracks[t] = Melody.parse(text)
+			steps = maxi(steps, Melody.length_of(text))
+	return Melody.clean({"title": r.title, "beat": r.beat, "steps": steps, "tracks": tracks})
 
 
 ## Saved melodies `v` as a character keeps them (from_saved): each cleaned, the
@@ -170,11 +189,24 @@ func join(who, lead) -> bool:
 	if who.position.distance_to(lead.position) > JOIN_REACH * CELL:
 		return false
 	var show: Dictionary = playing[lead.id]
-	var m: Dictionary = show.melody
 	_let_go(who.id)
-	var part: String = item.instrument if m.tracks.has(item.instrument) and not m.tracks[item.instrument].is_empty() else "main"
-	_start(who, item, m, part, show.since, lead.id)
+	_start(who, item, show.melody, _part_of(item, show.melody), show.since, lead.id)
 	return true
+
+
+## `who` plays along with the music box at `at` (world units), whose melody `m` began at `since` (MusicBoxes.join).
+func join_box(who, at: Vector3, m: Dictionary, since: float) -> bool:
+	var item := instrument_of(who)
+	if item.is_empty() or m.is_empty() or who.is_dead() or playing.has(who.id) or who.position.distance_to(at) > JOIN_REACH * CELL:
+		return false
+	_let_go(who.id)
+	_start(who, item, m, _part_of(item, m), since, 0)
+	return true
+
+
+## The track of melody `m` instrument `item` plays along by: its own if the melody has one, else the tune.
+static func _part_of(item: Dictionary, m: Dictionary) -> String:
+	return item.instrument if not m.tracks.get(item.instrument, []).is_empty() else "main"
 
 
 ## `who` stops their melody. False when none was playing.
@@ -249,7 +281,7 @@ func step(players: Array, now: float, placed) -> void:
 			continue
 		_pose(who, true)
 	for p in players:
-		p.music_rest = FIRE_REST if not playing.is_empty() and _by_fire(p, players, placed) else 1.0
+		p.music_rest = FIRE_REST if not (playing.is_empty() and boxes.is_empty()) and _by_fire(p, players, placed) else 1.0
 	for id: int in _notes.keys():
 		if not by_id.has(id):
 			_notes.erase(id)
@@ -275,6 +307,9 @@ func _by_fire(who, players: Array, placed) -> bool:
 			continue
 		for p in players:
 			if playing.has(p.get("id")) and Vector2(fire.x - p.position.x, fire.z - p.position.z).length() <= FIRE_NEAR * CELL:
+				return true
+		for at in boxes:
+			if Vector2(fire.x - at.x, fire.z - at.z).length() <= FIRE_NEAR * CELL:
 				return true
 	return false
 

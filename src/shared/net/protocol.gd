@@ -73,6 +73,7 @@ extends RefCounted
 ## 52: a carved pole's beasts picked (CARVE).
 ## 53: zip lines (ZIP_TAP, ZIP_OFF, ZIP_TAKE, ZIP; `zip` of a post's record; flag ZIPPING in PEOPLE).
 ## 54: card games (CARD_BEGIN, CARD_JOIN, CARD_ACT, CARD_HAND, a party of cards among a thing's `parties`), bots at them (CARD_BOT). 55: a whale (WHALE).
+## 56: music boxes (MUSIC_BOX_WIND, MUSIC_BOX_PUT, MUSIC_BOX_JOIN, a thing's `tunes`).
 ## 57: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
 const VERSION := 57
 ## The environment variable a game started by the server (its bots) takes the server's
@@ -262,6 +263,11 @@ const CARD_HAND := "card_hand"
 ## One more seat of the party at [cell, place] the server plays itself (CardBots), called by one who sits there and may cheat here
 ## (Requests.may_cheat): true when it sat down.
 const CARD_BOT := "card_bot"
+## A music box on a table (MusicBoxes), each by [the table's cell, the box's place on it, …]: winds it up or stops it [on],
+## puts one of the player's melodies in [its number], plays along with it on the instrument in the hand [].
+const MUSIC_BOX_WIND := "music_box_wind"
+const MUSIC_BOX_PUT := "music_box_put"
+const MUSIC_BOX_JOIN := "music_box_join"
 ## Thanks the player who set a thing down: [cell] (Thanks.say).
 const THANK := "thank"
 ## The player was shown the thanks said to them: [the number of the last] (Thanks.read).

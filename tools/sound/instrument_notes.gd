@@ -4,7 +4,7 @@ extends RefCounted
 ## every HOP seconds (`cents` how its pitch strays); `tones` how loud each partial is, `noise` what lies between
 ## them in each of BANDS (Hz). A letter of LEVELS is a loudness: the first is nothing, the last the loudest
 ## partial of the note, a step is STEP dB. tools/make_sounds.gd builds the instruments' notes from it.
-## The notes of "pipe", "gusli" and "kalimba" are measured in the soundfont FluidR3 (MIT): Copyright (c)
+## The notes of "pipe", "gusli", "kalimba" and "music_box" are measured in the soundfont FluidR3 (MIT): Copyright (c)
 ## 2000-2002, 2008 Frank Wen, the mono version Copyright (c) 2014-16 Michael Cowgill; the others are CC0.
 
 const HOP := 0.02
@@ -106,5 +106,19 @@ const NOTES := {
 		"ratios": [0.9997, 2.3761, 2.7757, 3.1489, 3.5445],
 		"tones": ["jjjkjkihegghhhgghfecbaWU", "nnZhaTOMPKEFFC0050000000", "xxzyyxxwusomhbUP80000000", "ddfcWKQPIIFCB60710000000", "kkQcVSKPNIJGKHGEC7100000"],
 		"noise": ["OOCJKLPPILC7753500010020", "MMDJAEGHEE74500000000000", "LKMG34250000000000000000", "ZYTMLFIGJ895746040000000", "hgTZWOMJNHEDFB9B62000000", "mmcgbVTSSQNLKGDB70000000", "lldfaVOROKJHECBA91000000"]},
+	],
+	"music_box": [
+		{"hz": 261.9,
+		"ratios": [1.0001, 3.996, 10.3956, 21.6776, 30.2438, 36.6312],
+		"tones": ["tttttuuuvvvutsrqo", "mnnnnnnmmmmlkigea", "ijjijihgecXXWVTSQ", "zzzzzywvtqmigecbX", "fedfddedddbYXWUSP", "ZZYZYXWTRMJFB9972"],
+		"noise": ["OPNONLKHCGCCDCE39", "SSQSQPKKEHIIIDH8E", "QQNQNKLJHIHIGEEBA", "VVTVUSNNHJHJCCB95", "XVVWVUTPONJCA8640", "eeeeehZZVUMKQPNJH", "ZXWYWVRQPKKEJIFEB"]},
+		{"hz": 554.6,
+		"ratios": [1.001, 4.0052, 4.4508, 10.8623, 18.691],
+		"tones": ["yyyyyyyyyxxwvvtsq", "zzzyyyxwvvtrolkif", "ffggZhXKHFIKD3663", "qpqponmlifbVOC971", "ZZZZZYXXWVSRMJHE9"],
+		"noise": ["JLITNNH788A000000", "ONIRILHCEHGIGCBCE", "NKKQKPJDGHKIECDEG", "SORRVOOKMGGHFEDAA", "cbbXaZQPNOPPJIFFD", "ZXXaWXVPLHEBBB975", "WUUVVUTRQQOKFDB84"]},
+		{"hz": 1320.1,
+		"ratios": [1.0, 3.9989, 4.4998, 4.9996],
+		"tones": ["yyyzyyxxxxwwvutrp", "zzyyyyyxurpolidZZ", "TTUKJFA00000IFCAB", "DFNNOOH0JCJLKFGFD"],
+		"noise": ["KLJGF7IJA30G00000", "OOKHHAF9810900000", "SSPPKIH7613800000", "XYdgcUXHDDGKDCCA6", "DEFJHFGGFEDEDB987", "aadYZSVKPNFIFD975", "XXWSSQIDAFBDCA775"]},
 	],
 }
