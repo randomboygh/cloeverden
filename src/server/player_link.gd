@@ -4,7 +4,7 @@ extends RefCounted
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
-## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard, BALL, a ball kicked; METEOR, a stone from the sky; WHALE, one near), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
+## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard, BALL, a ball kicked; METEOR, a stone from the sky; LANTERN_FLEW, a sky lantern let go; WHALE, one near), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK, PHENOMENA) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP, TAME). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
@@ -29,6 +29,7 @@ const Vessels := preload("res://src/shared/game/placed/vessels.gd")
 const Gestures := preload("res://src/shared/game/people/gestures.gd")
 const Presence := preload("res://src/shared/game/player/presence.gd")
 const Kites := preload("res://src/shared/game/hands/kites.gd")
+const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 const Music := preload("res://src/shared/game/people/music.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -348,6 +349,7 @@ func _init(s) -> void:
 	session.wildlife.nipped.connect(_on_nipped)
 	session.meteorites.flew.connect(_on_meteor)
 	session.whales.swims.connect(_on_whale)
+	session.lantern_flew.connect(_on_lantern)
 	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
 	session.music.noted.connect(_on_music_note)
@@ -423,6 +425,7 @@ func leave() -> void:
 	session.wildlife.nipped.disconnect(_on_nipped)
 	session.meteorites.flew.disconnect(_on_meteor)
 	session.whales.swims.disconnect(_on_whale)
+	session.lantern_flew.disconnect(_on_lantern)
 	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
@@ -2194,6 +2197,12 @@ func _on_warned(a, beast) -> void:
 func _on_spitted(a, by) -> void:
 	if by == who or _people.has(by.id):
 		_push(Protocol.SPITTED, [a.id, by.position])
+
+
+## A sky lantern was let go (SkyLanterns.let_go): told to those who may see it on its way.
+func _on_lantern(flight: Array) -> void:
+	if who.position.distance_to(flight[1]) < SkyLanterns.SEEN:
+		_push(Protocol.LANTERN_FLEW, flight)
 
 
 ## A stone flies over the world (Meteorites.flew): where it comes down is told to one who sees it strike, else on which side.

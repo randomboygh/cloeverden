@@ -976,7 +976,7 @@ func _drip(cell: Vector3i) -> bool:
 ## Bed `cell` has just been watered, by `who` with a can or by the rain (`who` null): a ripe crop on it that
 ## crosses with a ripe crop on a bed beside it (side by side at its level, Plants.cross) rolls the pair's chance
 ## once a bed a day (by the cell, the other's and the day; CROSS_SKILL more with the whole farming skill of
-## `who`), and the first that wins makes their cross: a sprout of it on a free bed round the two (cross_spot),
+## `who`, and more where butterflies live, Gardens.crossing), and the first that wins makes their cross: a sprout of it on a free bed round the two (cross_spot),
 ## else one of its seeds on the ground between them; `who` is told. The crop it made, "" for none.
 func cross(who, cell: Vector3i) -> String:
 	var crop := crop_on(cell)
@@ -985,6 +985,8 @@ func cross(who, cell: Vector3i) -> String:
 		return ""
 	var sk = null if who == null else who.get("skills")
 	var more: float = 1.0 + (0.0 if sk == null else CROSS_SKILL * sk.share_of("farm"))
+	if gardens != null:
+		more *= gardens.crossing(cell)
 	for side: Vector3i in SIDES:
 		var other := cell + side
 		var made := Plants.cross(crop, crop_on(other))

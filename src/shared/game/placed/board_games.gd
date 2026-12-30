@@ -132,7 +132,7 @@ static func may_close(p: Dictionary, side: int, day: float) -> bool:
 
 ## Thing `e` came into the world (Placed.added): one with a clock is looked at from now on.
 func note(e: Dictionary) -> void:
-	if e.get("parties", []).any(func(p: Dictionary) -> bool: return not p.is_empty() and p.mins > 0 and p.end == ""):
+	if e.get("parties", []).any(func(p: Dictionary) -> bool: return p.get("mins", 0) > 0 and p.end == ""):
 		_timed[e.key] = true
 
 
@@ -143,7 +143,7 @@ func step(now: float) -> void:
 		var on := false
 		for slot in e.get("parties", []).size():
 			var p := party_at(e, slot)
-			if p.is_empty() or p.mins == 0 or p.end != "":
+			if p.get("mins", 0) == 0 or p.end != "":
 				continue
 			on = true
 			if p.run != Party.RUN:

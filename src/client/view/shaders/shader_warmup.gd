@@ -49,6 +49,7 @@ const PlayerView := preload("res://src/client/view/figures/player.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects/effects.gd")
 const FloorShadeMesh := preload("res://src/client/view/light/floor_shade_mesh.gd")
+const SkyLanternView := preload("res://src/client/view/effects/sky_lantern_view.gd")
 const GlowSkin := preload("res://src/client/view/light/glow_skin.gd")
 const WindowGlow := preload("res://src/client/view/light/window_glow.gd")
 const FoundGlow := preload("res://src/client/view/effects/found_glow.gd")
@@ -365,7 +366,8 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 ## is around, else at its first drawing.
 ## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
 ## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24). So the shade on
-## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of, and the light round lava and crystals (GlowSkin).
+## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of, the light round lava and crystals
+## (GlowSkin) and a sky lantern's on the ground (SkyLanternView).
 ## The blueprint's ghosts (PlanBlocks.ghost_material) are seen in the build mode alone and cast nothing.
 func _add_faces(kinds: Dictionary) -> void:
 	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
@@ -384,6 +386,7 @@ func _add_faces(kinds: Dictionary) -> void:
 		drawn.append(face)
 	drawn.append(FloorShadeMesh.sample())
 	drawn.append(GlowSkin.sample())
+	drawn.append(SkyLanternView.sample())
 	for face in drawn:
 		var key := _key(face)
 		if not kinds.has(key):

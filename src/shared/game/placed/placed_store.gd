@@ -673,11 +673,12 @@ static func _book_list(list: Variant, most: int) -> Array:
 	return out
 
 
-## The parties `list` of the board games on thing `e` (BoardParty), one a place, {} where there is none or no board.
+## The parties `list` of the board and card games on thing `e` (BoardParty, CardParty), one a place, {} where there is none.
 static func _party_list(list: Variant, e: Dictionary) -> Array:
 	var out: Array = []
 	for slot in party_room(e):
-		out.append(BoardParty.clean(list[slot]) if list is Array and slot < list.size() and is_board(e, slot) else {})
+		var one: Variant = list[slot] if list is Array and slot < list.size() else null
+		out.append(BoardParty.clean(one) if is_board(e, slot) else CardParty.clean(one) if is_card_place(e, slot) else {})
 	return out
 
 
@@ -857,11 +858,14 @@ func to_list() -> Array:
 	return out
 
 
-## Thing `e` as the players whose client holds its chunk are told of it: its record, but what it holds as told_items says.
+## Thing `e` as the players whose client holds its chunk are told of it: its record, but what it holds as told_items says,
+## and of a party of cards nothing that lies hidden (CardParty.open).
 static func told(e: Dictionary) -> Dictionary:
 	var d := record(e)
 	if d.has("items"):
 		Inventory.nameless(d.items)
+	if d.has("parties"):
+		d.parties = d.parties.map(CardParty.open)
 	return d
 
 

@@ -29,7 +29,7 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 ## `fertilises` (put on a bed, compost), `keeps_wet` (put in a bed, pumice), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
 ## `hive` (a beehive, Hives), `calms_bees` (held at a hive), `bird_call` (blown to call a flock down).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to", "buries_to", "own_map", "sharpens", "bird_call", "rope", "zip", "sticks_as", "masks"]
+	"dye", "pebbles", "mosaic", "on_table", "wreath", "shutters", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to", "sky_lantern", "buries_to", "own_map", "sharpens", "bird_call", "rope", "zip", "sticks_as", "masks"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
 ## blow into another station (`blows`), a beehive (`hive`), a cup for a tree's sap (`taps`), a zip line's post (`zip_high`): no warning when no recipe is made at it (see _stations).

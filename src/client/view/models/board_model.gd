@@ -2,11 +2,12 @@ extends RefCounted
 ## The pieces standing on the boards of a thing (BoardGames): the game table's and the boards laid on a common table, from
 ## the parties played there (`parties`). A piece is a column on its square, as high as it is strong, so that a board is read
 ## from the game's camera; a board nobody played on yet shows chess set up, one of a party over its last position.
-## Props keeps a model for each position (Props._keep_board).
+## Where cards are played (CardGames) the cards lie so too (CardTableModel). Props keeps a model for each position (Props._keep_board).
 
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Party := preload("res://src/shared/game/people/board_party.gd")
+const CardTableModel := preload("res://src/client/view/models/card_table_model.gd")
 
 const LIGHT := Color8(250, 236, 204)
 const DARK := Color8(92, 42, 36)
@@ -21,14 +22,16 @@ const SIDE := 8
 
 
 ## What stands on each place of `e`: "" for one that is no board, else the letter of its game and the 64 squares, two
-## letters each. [] for a thing with no board.
+## letters each, or what cards lie there (CardTableModel.text). [] for a thing with no board.
 static func places(e: Dictionary) -> Array:
 	var out: Array = []
 	for slot in Placed.party_room(e):
 		out.append("")
-		if Placed.is_board(e, slot):
-			var parties: Array = e.get("parties", [])
-			var p: Dictionary = parties[slot] if slot < parties.size() else {}
+		var parties: Array = e.get("parties", [])
+		var p: Dictionary = parties[slot] if slot < parties.size() else {}
+		if Placed.is_card_place(e, slot):
+			out[slot] = CardTableModel.text(p)
+		elif Placed.is_board(e, slot):
 			var s := Party.first("chess") if p.is_empty() else Party.position(p)
 			out[slot] = ("c" if p.is_empty() or p.game == "chess" else "d") + s.b.hex_encode()
 	return out
@@ -37,22 +40,41 @@ static func places(e: Dictionary) -> Array:
 ## Model `m` of thing `item` with the pieces of `boards` (`places`) on it.
 static func with_pieces(m, item: String, boards: Array):
 	var set = m.get_script().new()
-	for p: Vector3i in m.voxels:
-		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
 	var rec := Items.get_item(item)
-	if rec.get("board_game", false):
+	var levels := Placed.top_levels(item)
+	var n: int = Placed.sizes.get(rec.get("prop", ""), 1)
+	var own: bool = rec.get("board_game", false) or rec.get("card_game", false)
+	for p: Vector3i in m.voxels:
+		# The pack that lies on a table is dealt out while a party goes on.
+		if own or not _dealt(boards, p, levels, n):
+			set.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	if own:
 		var top := 0
 		for p: Vector3i in m.voxels:
 			top = maxi(top, p.y + 1)
-		_stand(set, boards[0], Vector3i(0, top, 0), 2)
+		if CardTableModel.tells(boards[0]):
+			CardTableModel.lay(set, boards[0], Vector3i(0, top, 0), true)
+		else:
+			_stand(set, boards[0], Vector3i(0, top, 0), 2)
 		return set
-	var levels := Placed.top_levels(item)
-	var n: int = Placed.sizes.get(rec.get("prop", ""), 1)
 	for slot in mini(boards.size(), n * n * levels.size()):
 		if boards[slot] != "":
 			var s := slot % (n * n)
-			_stand(set, boards[slot], Vector3i((s % n) * 8, levels[slot / (n * n)] + 1, (s / n) * 8), 1)
+			var at := Vector3i((s % n) * 8, levels[slot / (n * n)] + 1, (s / n) * 8)
+			if CardTableModel.tells(boards[slot]):
+				CardTableModel.lay(set, boards[slot], at, false)
+			else:
+				_stand(set, boards[slot], at, 1)
 	return set
+
+
+## Whether voxel `p` is of a pack whose cards are on the table now.
+static func _dealt(boards: Array, p: Vector3i, levels: Array, n: int) -> bool:
+	for i in levels.size():
+		var slot := i * n * n + p.z / 8 * n + p.x / 8
+		if p.y > levels[i] and p.y <= levels[i] + 2 and p.x < n * 8 and p.z < n * 8 and slot < boards.size() and boards[slot].length() > 1 and CardTableModel.tells(boards[slot]):
+			return true
+	return false
 
 
 ## The pieces of `board` on squares `step` voxels wide, the first of them at `at`.

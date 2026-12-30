@@ -5,6 +5,7 @@ extends "res://src/client/ui/bag/inventory_stores.gd"
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
+const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 const OwnTreasure := preload("res://src/shared/game/placed/own_treasure.gd")
 const WearList := preload("res://src/client/ui/bag/wear_list.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -420,6 +421,15 @@ func _cast(i: int) -> void:
 		return
 	close()
 	asked.then(_threw.bind(Vector3(spot.x + 0.5, 0.0, spot.y + 0.5) * WorldData.CELL, Items.get_item(sealed).id))
+
+
+## Lets go the sky lantern in slot `i` with the note in it (SkyLanterns): the server says why it may not go; when it may,
+## the bag is shut, so that it is seen.
+func _let_go_lantern(i: int) -> void:
+	var inv = game.character.inventory
+	if SkyLanterns.why_not(game.character, inv.slots[i], inv.contents(i), game.world) == "":
+		close()
+	game.net.request(Protocol.SKY_LANTERN, [i])
 
 
 ## The server took the bottle thrown (`went`): the player turns to the water and throws it to `to` (Props.cast), the

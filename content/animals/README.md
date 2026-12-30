@@ -70,6 +70,9 @@ content/animals/
                                   and runs off for a day instead of dying (`heals_days`); `joins: true`
   whale/                          the "Whales" bundle: what a sperm whale leaves (`left_by_whale`) and what is made of it, an incense (`scents`) and
                                   a perfume (`masks`), the article and the voices; the whales themselves: docs/systems/whales.md; `joins: true`
+  songbirds/                      the "Garden birds" bundle: the tit, the robin, the goldfinch and the bullfinch settle in gardens people plant
+                                  (`garden_needs`, as do the butterfly and the hedgehog) and live nowhere else, sing at dawn (`sings`); the article
+                                  "Garden"; `joins: true`
   pig/                            the "Pigs" bundle: a boar's young one (`raised` of the "Boar" bundle) grows into a sow or a hog; two to four
                                   piglets at once (`bears`) of any coat (`mixes`), rooting (`roots`, `roots_days`, `root`), the truffle and the
                                   roast with it, the pig's carcass, lard fresh, salted and smoked; `joins: true`

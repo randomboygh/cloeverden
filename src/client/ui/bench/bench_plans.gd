@@ -140,12 +140,13 @@ const NOVELTIES := [
 	# picture standing still behind it, as on a server.
 	["a gem card on the screen", [["a gem card on the screen", {"card": true, "server": true}]]]]
 ## The same at night, against the novelties' night: the northern lights, a crater's fires, fire arrows, a meteorite, the light and
-## the sparks after a death, the player's shadows from the fires near drawn every frame.
+## the sparks after a death, sky lanterns with the light under them, the player's shadows from the fires near drawn every frame.
 const NOVELTIES_NIGHT := [["lights of the night held", [["northern lights", {"held": {"aurora": 1.0}}],
 		["crater's fires", {"crater": true}],
 		["fire arrows", {"burning_shots": true}],
 		["a meteorite comes down", {"meteor": true}],
 		["light and sparks after a death", {"way_back": true}],
+		["24 sky lanterns", {"lanterns": 24}],
 		["shadows drawn every frame, as for one walking", {"follow": true}]]]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0

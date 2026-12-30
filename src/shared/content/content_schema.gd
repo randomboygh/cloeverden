@@ -486,6 +486,10 @@ const SCHEMAS := {
 		# Draughts and chess are played on it (BoardGames): a table of its own (with a `prop`, its squares two voxels
 		# wide on top of its model) or a board for a table (`on_table`, its squares a voxel wide).
 		"board_game": {"type": "bool", "default": false},
+		# Cards are played on it (CardGames): a table for them (with a `prop`) or a pack for a common table (`on_table`).
+		"card_game": {"type": "bool", "default": false},
+		# What is played for at cards: one of it is one chip (CardGames.chip, the first item with 1).
+		"chip": {"type": "int", "min": 0, "max": 1, "default": 0},
 		# A plate on it says the day the last stone fell from the sky before it was made (Workshop, Placed.plate_day).
 		"day_plate": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
@@ -947,6 +951,16 @@ const SCHEMAS := {
 		# A sealed bottle from the sea (SeaPost.open): its slot's text keeps the note and the thing
 		# put into it; opened it gives them and its `opens_to` (the empty bottle).
 		"sea_post": {"type": "bool", "default": false},
+		# A sky lantern (SkyLanterns): its shape ("" for none); how high it climbs over where it was let go and how fast it
+		# goes in the wind (world units; a share of the wind's pace). A written note put into it (its `storage`) comes down as
+		# `sky_lands_as` (`sea_post` too, and `sky_post`: the sea does not take it back) and lies `sky_lies_days`. Its `cloth`
+		# is its paper's colour.
+		"sky_lantern": {"type": "enum", "values": ["", "dome", "round", "box"], "default": ""},
+		"sky_height": {"type": "float", "min": 0.5, "max": 20.0, "default": 9.0},
+		"sky_drift": {"type": "float", "min": 0.0, "max": 3.0, "default": 0.6},
+		"sky_lands_as": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "fly"},
+		"sky_lies_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 10.0},
+		"sky_post": {"type": "bool", "default": false},
 		# A little chest a player buries with things in it from the bag (OwnTreasure): the map of the place they are
 		# given (its `own_map`).
 		"buries_to": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes", "via": "bury"},
@@ -1235,6 +1249,13 @@ const SCHEMAS := {
 		# Of the plants it likes, the ones it goes for first (a rabbit's clover): a grazer
 		# looks farther for them, oftener, and lingers there (Wildlife._place).
 		"loves": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		# A guest of gardens (docs/systems/wildlife/gardens.md).
+		"garden_plants": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_bushes": {"type": "list", "of": "ref:bushes", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_trees": {"type": "list", "of": "ref:trees", "soft": true, "default": [], "rel": "feeds_on"},
+		"garden_needs": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"garden_most": {"type": "int", "min": 0, "max": 12, "default": 1},
+		"garden_crosses": {"type": "float", "min": 0.0, "max": 10.0, "default": 0.0},
 		# A bird that pecks the ripe beds it sees (crows): it comes down on one and pecks this many seconds, and then
 		# `peck_takes` of that bed's harvest is gone; never a bed a scarecrow keeps (an item's `scares_birds`). 0: never.
 		"pecks": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1253,6 +1274,7 @@ const SCHEMAS := {
 		"calls": {"type": "sound", "default": ""},
 		# It says them seldom and loud, heard from far off, most of all as the day breaks (a rooster); needs `call` frames.
 		"crows": {"type": "bool", "default": false},
+		"sings": {"type": "bool", "default": false},
 		"alarm": {"type": "sound", "default": ""},
 		# Hunting: the hits of power 1 it takes (0: it cannot be hit) and what its
 		# body leaves (a carcass to butcher).
@@ -2340,6 +2362,8 @@ const SCHEMAS := {
 		"breaks_to": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
 		"dig": {"type": "enum", "values": ["shovel", "pickaxe"], "default": "pickaxe"},
 		"hardness": {"type": "int", "min": 0, "default": 1},
+		"bloom": {"type": "color", "default": null},
+		"perch": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.25},
 		# How much a cell where this grows feeds the bees of a hive near it (Hives.bloom), 0..1.
 		"nectar": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"winter": {"type": "bool", "default": true},
@@ -2515,7 +2539,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "fly", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

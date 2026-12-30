@@ -18,6 +18,7 @@ const Kites := preload("res://src/shared/game/hands/kites.gd")
 const Ropes := preload("res://src/shared/game/placed/ropes.gd")
 const Treasure := preload("res://src/shared/game/placed/treasure.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
+const SkyLanterns := preload("res://src/shared/game/placed/sky_lanterns.gd")
 const OwnTreasure := preload("res://src/shared/game/placed/own_treasure.gd")
 const Melody := preload("res://src/shared/game/people/melody.gd")
 const BoardParty := preload("res://src/shared/game/people/board_party.gd")
@@ -88,18 +89,19 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 ## The requests that take no hands' time but are told to every player or change what they
 ## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a thanks, told to its builder; a bell rung, heard far; a call
 ## «Сюда» and the markers shown to the team;
-## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure; one thrown into the sea, SeaPost): at
+## a melody saved, started, joined or stopped, Music; a bottle opened, whose map lays the land out, Treasure; one thrown into the sea, SeaPost; a sky lantern let go, SkyLanterns): at
 ## most SPARING_TIMES of them in SPARING_WINDOW seconds, the rest refused (audit NET-3: one
 ## client toggling a land colour made the server send every player the claims each frame).
 const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING,
 	Protocol.MELODY_SAVE, Protocol.MELODY_DELETE, Protocol.PLAY_MELODY, Protocol.PLAY_JOIN, Protocol.PLAY_STOP,
-	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
+	Protocol.CREW_JOIN, Protocol.KITE, Protocol.OPEN, Protocol.SEA_CAST, Protocol.SKY_LANTERN, Protocol.PRESENCE, Protocol.CALL_HERE, Protocol.MARKS_SHARE,
 	Protocol.TRADE_ASK, Protocol.DRAW, Protocol.DUEL_ASK, Protocol.DUEL_BOT, Protocol.CARRY_ASK,
 	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ, Protocol.NAME_PLACE, Protocol.UNNAME_PLACE,
-	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY]
+	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY,
+	Protocol.CARD_BEGIN, Protocol.CARD_JOIN, Protocol.CARD_ACT, Protocol.CARD_HAND, Protocol.CARD_BOT]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
 ## to one in the saddle (Riding), to one with a shield up (Guards) and to one on a zip line (Zips).
-const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST]
+const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST, Protocol.SKY_LANTERN]
 ## What one carried or carrying does only once they are parted, which it does first: sitting, lying down, falling asleep,
 ## boarding; one in the saddle gets off first, one on a zip line lets go.
 const PARTS := [Protocol.SIT_ON, Protocol.LIE_IN, Protocol.SLEEP, Protocol.VESSEL_BOARD, Protocol.VESSEL_LAUNCH]

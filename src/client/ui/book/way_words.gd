@@ -21,7 +21,7 @@ const TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s
 	"lay": "[way_lay_s]", "shed": "[way_shed_s]", "bring": "[way_bring_s]", "root": "[way_root_s]", "leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
 	"ferment": "[way_ferment_s]", "ripen": "[way_ripen_s]", "hive": "[way_hive_s]", "tap": "[way_tap_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
-	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "bury": "[way_bury_s]", "treasure": "[way_treasure_s]",
+	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "fly": "[way_fly_s]", "bury": "[way_bury_s]", "treasure": "[way_treasure_s]",
 	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]", "bed": "[way_bed_s]", "out_of": "[way_out_of_s]"}
 ## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
 ## not in TEXTS), or the way names nothing (an insect swept out of the grass).

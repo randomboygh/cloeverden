@@ -25,6 +25,9 @@ var buried := {}
 ## The bottles players sent by sea, still sailing (SeaPost): [{"item", "text", "by", "due", "home"}...]; saved
 ## with the world ("sea_post" of world.json).
 var sea_post := []
+## The sky lanterns with a note on their way, or come down where the land is not made yet (SkyLanterns): [{"item", "text",
+## "by", "x", "z", "due", "until"}...]; saved with the world ("sky_post" of world.json).
+var sky_post := []
 ## Corner bits of a slope mask: which corners of the cell's top are at full height.
 ## North is -z. FULL is a whole cube.
 const NW := 1

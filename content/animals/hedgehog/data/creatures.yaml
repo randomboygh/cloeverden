@@ -36,3 +36,7 @@
   health: 3
   coat: fur
   carcass: small_carcass
+  # A garden's guest (Gardens): it sleeps under the bushes and catches the mice there by night.
+  garden_bushes: [plants:raspberry, plants:currant, plants:rosehip, plants:viburnum, plants:juniper, plants:blueberry, plants:shrub]
+  garden_needs: 4
+  garden_most: 2

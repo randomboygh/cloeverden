@@ -294,7 +294,7 @@ steppe, the river) and the general run, whose place the quick check has. The run
   `land_steam`, `spring_steam`, `ash` (the effects' own `hold_…`), `hoar`, `dew`, `dust` (`Sky`'s pins), `kites` (`BenchKites`), `trails`
   (`BenchTrails`), `whale` (`WhaleView.hold`), `peace` (`Land.take_start`), `eclipse`, `glow` (the storages a search finds), `lock` (`Hud.hold_lock`), `fight`
   (`FightFx.hold`), `flock` with `flock_of` or `flock_gives` (`BenchFlock`), `card`, `server` (the world going on behind it), and at
-  night `crater`, `burning_shots`, `meteor`, `way_back`, `follow`. A feature thread adds its thing to the rows and, where neither the
+  night `crater`, `burning_shots`, `meteor`, `way_back`, `lanterns` (sky lanterns let go round the player), `follow`. A feature thread adds its thing to the rows and, where neither the
   day nor the night shows its cost, a part to the lot it goes with (CLAUDE.md «Performance of a feature»).
 
 **The quick check** (`BenchQuick`, the user's ask 2026-12-26: «only the most critical, in two or three minutes, with the

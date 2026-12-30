@@ -103,6 +103,10 @@ func _game_rows() -> Array:
 		["[asks_place]", ["[asks_top]", "[asks_left]", "[asks_bottom]"],
 			func() -> int: return clampi(int(s.values.asks_place), 0, 2),
 			func(i: int) -> void: s.set_value("asks_place", i)],
+		# How the cards look in the players' hands (CardFace).
+		["[card_look]", ["[card_look_plain]", "[card_look_court]", "[card_look_forest]"],
+			func() -> int: return clampi(int(s.values.card_look), 0, 2),
+			func(i: int) -> void: s.set_value("card_look", i)],
 		["[chat_and_gestures]", ["[online]", "[always]"],
 			func() -> int: return int(s.values.solo_social),
 			func(i: int) -> void: s.set_value("solo_social", i == 1)],

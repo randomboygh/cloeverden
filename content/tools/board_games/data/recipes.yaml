@@ -14,3 +14,17 @@
   needs: {materials:planks: 5, resources:branch: 4}
   at: workbench
   time: 10
+- id: card_deck
+  title: "[tools.recipes.card_deck]"
+  makes: card_deck
+  level: 4
+  needs: {materials:paper: 6}
+  tools: [knife]
+  time: 8
+- id: card_table
+  title: "[tools.recipes.card_table]"
+  makes: card_table
+  level: 6
+  needs: {materials:planks: 8, materials:cloth: 2, resources:branch: 4}
+  at: workbench
+  time: 14

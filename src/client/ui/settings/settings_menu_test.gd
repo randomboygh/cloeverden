@@ -188,7 +188,7 @@ func _player_rows() -> Array:
 		["[respawn_n2]", ["[at_the_campfire]", "[and_where_you_fell]"],
 			func() -> int: return int(s.revive_at_death),
 			func(i: int) -> void: s.revive_at_death = i == 1, "", _may],
-	] + _pilot_rows() + _duel_rows() + [
+	] + _pilot_rows() + _duel_rows() + _card_rows() + [
 		_section("go", "[actions]"),
 		# Given by requests, as the other actions.
 		{"action": "[give_tools]", "do": func() -> void: s.give_tools(), "works": s.may_cheat()},
@@ -206,6 +206,17 @@ func _pilot_rows() -> Array:
 		["[autopilot_plays]", ["[off]", "[on]"],
 			func() -> int: return int(pilot != null and pilot.on),
 			func(i: int) -> void: game.settings.set_autopilot(i == 1), "", _may],
+	]
+
+
+## The section «Карты» of the `player` tab: bots may be called to a table for cards (Protocol.CARD_BOT).
+func _card_rows() -> Array:
+	var s = game.settings
+	return [
+		_section("cards", "[card_games]"),
+		["[card_bots]", ["[off]", "[on]"],
+			func() -> int: return int(s.card_bots),
+			func(i: int) -> void: s.set_card_bots(i == 1), "", _may],
 	]
 
 

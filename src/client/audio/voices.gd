@@ -25,6 +25,8 @@ const WING_SHARE := 0.25
 ## One of the caves is not heard by who is so much higher or lower (world units), nor a frightened mole from farther than this.
 const ROCK_BETWEEN := 4.0
 const PEEK_HEARD := 3.0
+## How many times oftener one that `sings` calls at daybreak.
+const DAWN_SONG := 5.0
 ## No two bleats of a kept kind (its cry seen, `eats`) within this many seconds, by the voice: the sheep's, the lambs'.
 const BLEAT_GAP := 30.0
 ## Seconds before an animal cries out again.
@@ -161,6 +163,8 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 		return
 	var share: float = WING_SHARE if spec.hangs else FLOCK_SHARE if spec.flock[1] > 1 or seen else 1.0
 	var hush: float = HUSH if game.clock.storm_coming() else 1.0
+	if dawn and spec.sings:
+		share /= DAWN_SONG
 	if rng.randf() < delta * hush / (CALL_EVERY * share):
 		_call(a, spec)
 

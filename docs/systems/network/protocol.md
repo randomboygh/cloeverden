@@ -44,7 +44,7 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` (and `duel_bot` [level], a bot called by one who may cheat) → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-`whale` (a whale's course: [whales.md](../whales.md), version 54), [phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
+`whale` (a whale's course: [whales.md](../whales.md), version 55), [phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
 that is the place itself] as it flies over: came right after version 32), the eclipse in the clock's snapshot (`Clock.eclipse_at`): version 33; the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
 [cards.md](../cards.md); the things of the collections got, `finds` [[item, its size, whether its card is new to them], …], and a thing taken off a case or
 a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md](../cards.md) «Collections»; a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
@@ -59,7 +59,10 @@ put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md]
 `sketched` [chunk, bytes], with the chunk too: version 49, [crafting/drawings.md](../crafting/drawings.md); a picture of the photo mode put on a canvas,
 `photo_print` [the bag's cell, picture text]: version 50, [crafting/placed.md](../crafting/placed.md);
 a carved pole's beasts or a statue's, `carve` [cell, text]: version 52, [crafting/placed.md](../crafting/placed.md); a zip line, `zip_tap` [post], `zip_off`, `zip_take` [post] → `zip` [[where my rope is tied], [from, to, cells gone]], in
-`people` the flag `ZIPPING`: version 53, [crafting/zip-lines.md](../crafting/zip-lines.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+`people` the flag `ZIPPING`: version 53, [crafting/zip-lines.md](../crafting/zip-lines.md); cards, `card_begin` [cell, place, game, rule, seconds, chips], `card_join` [cell, place, chips],
+`card_act` [cell, place, change seen, word, card, card on the table], `card_hand` [cell, place] → [number, own cards], `card_bot` [cell, place] (a bot called by one who may cheat): version 54,
+[crafting/card-games.md](../crafting/card-games.md);
+who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the

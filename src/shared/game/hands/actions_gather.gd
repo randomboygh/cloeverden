@@ -38,6 +38,8 @@ const SHAKEN_WAIT_MS := 1500
 var _settling := {}
 ## The beehives, whose bees pollinate the beds and fruit trees round them (Hives.pollen_at); null for none.
 var hives
+## The gardens (Gardens): the bushes planted, the crops that cross oftener.
+var gardens
 ## The yard, which keeps the tame animals (Yard: fed and stroked by ActionsTame); null for none.
 var yard
 ## Players on their own horses, and what those wear (Riding); null for none.

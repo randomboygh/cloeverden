@@ -591,7 +591,14 @@ func refresh_state() -> void:
 			packed[k] = e
 		_packed = packed
 		_stores.due = true
+	# Of the sky lanterns with nothing in them one of each kind is enough to put a note into.
+	var bare := {}
 	for k: int in _packed:
+		var kind: String = _packed[k].item
+		if SkyLanterns.is_lantern(kind) and _packed[k].items.slots.all(func(s: Variant) -> bool: return s == null):
+			if bare.has(kind):
+				continue
+			bare[kind] = true
 		near.append(_packed[k])
 		seen += _fold_key(_packed[k])
 	if seen != _chests_seen:

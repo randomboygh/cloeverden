@@ -39,6 +39,7 @@ const USES := {
 	"album": ["cards", "[album_put]"], "sharpen": ["act_sharpen", "[sharpen_the_most_worn_tool]"],
 	"bury": ["act_bury", "[bury_the_treasure]"], "write_hint": ["pencil", "[write_the_hint]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
+	"fly": ["act_fly", "[let_the_lantern_go]"],
 	"pot": ["to_chest", "[into_the_pot]"], "cook": ["campfire", "[cook_it]"], "unpot": ["from_chest", "[out_of_the_pot]"],
 	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
 }
@@ -236,6 +237,8 @@ func _build_use() -> void:
 			game.net.request(Protocol.REFUEL, [_at])
 		elif SeaPost.casts(id):
 			_cast(_at)
+		elif SkyLanterns.is_lantern(id):
+			_let_go_lantern(_at)
 		elif Whetstone.is_stone(id):
 			var worst := Whetstone.worst(game.character.inventory, id)
 			if worst >= 0:
@@ -423,6 +426,10 @@ func _show_info(inv) -> void:
 	elif s != null and SeaPost.casts(s[0]):
 		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
 		_show_use("cast")
+	elif s != null and SkyLanterns.is_lantern(s[0]):
+		# A sky lantern is let go under the open sky (SkyLanterns); why it may not go is said at the tap.
+		_show_use("fly")
+		_use.disabled = not mine
 	elif s != null and Whetstone.is_stone(s[0]):
 		# A whetstone sharpens the tool of the bag nearest to breaking (Whetstone.worst).
 		_show_use("sharpen")

@@ -387,6 +387,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_play()
 		"kite":
 			_fly_kite()
+		"sky_lantern":
+			_let_go_lantern()
 		"bird_call":
 			_blow_bird_call()
 		"rope":
