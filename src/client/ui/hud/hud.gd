@@ -387,6 +387,9 @@ func _build_map() -> void:
 	if game.get("seen") != null:
 		minimap.seen = game.seen
 		game.seen.changed.connect(_on_seen)
+	if game.get("deposits") != null:
+		minimap.deposits = game.deposits
+		game.deposits.changed.connect(_on_deposits)
 	if game.trail != null:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
@@ -397,6 +400,14 @@ func _build_map() -> void:
 		if game.get("clock") != null:
 			minimap.calendar = game.clock.calendar
 			minimap.calendar.changed.connect(_on_phenomena)
+
+
+## The deposits known changed: the maps mark them anew, and one gone is kept on the screen no more.
+func _on_deposits() -> void:
+	if minimap.find != "":
+		minimap.redraw()
+	map_view.deposits_changed()
+	game.markers.drop_pins(func(p: Array) -> bool: return Deposits.is_pin(p) and not game.deposits.holds(p))
 
 
 ## The places discovered so far that were told (-1 before the server's knowledge came).
@@ -1011,6 +1022,8 @@ func update_state(all := false) -> void:
 	minimap.set_view_up(PixelView.up)
 	if not bag.visible:
 		bag.warm_icons()
+	if game.get("deposits") != null and game.deposits.busy():
+		game.deposits.step()
 	# The rest changes slowly (the body's state, the marks, the wind, the camera's and the
 	# level's labels): STATE_EVERY is enough, and saves ~1 ms a frame in a phone's browser.
 	_state_left -= get_process_delta_time()
@@ -1039,6 +1052,8 @@ func update_state(all := false) -> void:
 	minimap.set_level(game.world, cell, game.player.level())
 	if game.trail != null:
 		game.trail.walk(passed, cell)
+	if game.get("deposits") != null:
+		game.deposits.look(game.world, cell, game.player.level(), minimap.underground, game.clock.day)
 	# The biomes a new world may start in; the test worlds (their seeds under 0) are no places to explore.
 	if not minimap.underground and game.world_seed >= 0:
 		KnownBiomes.visit(game.clock.biome)

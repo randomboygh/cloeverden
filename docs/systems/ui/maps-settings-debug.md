@@ -82,10 +82,22 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `WINDOW` levels of the player's (lower darker, higher lighter) and dims them out to `FAR`. Saved beside the map's
   regions ([../saving.md](../saving.md)); passed to a teammate near with the land's map ([teams-land.md](../territory/teams-land.md)). Shots `cave-map-grotto*`, `cave-map-sinkhole`
   (shot key `cave_seen`).
+  The deposits the player has seen stay on the map (queue 2аг, `src/client/game/deposits.gd`, `Deposits`): the cells of ore, clay,
+  salt and peat (the materials of those roles, natural ones only) and the plants with `on_map` (obsidian, sulphur, pumice, soapstone).
+  Each time the player moves `MOVE` cells or a level, or `RELOOK` ms have gone, `look` goes over what is within `SIGHT` 12 cells, a step of
+  `BUDGET` µs a frame: what is open to a side and lies under the open sky, or, in a cave, stands in a clear line from the eyes,
+  is noted, one a chunk and band of levels of each kind; one that is there no more is forgotten once the player is by it.
+  Ore inside the stone is never told, nor is where one not seen may be. `marks` makes one mark of those of a kind that lie close
+  together (`NEAR`, wider for what is met at every step, `is_common`: clay, peat). `Minimap.draw_deposits` draws the thing's own picture, the common
+  ones from `DEPOSIT_ZOOM` only, as the names; a tap opens its window (`MapView._show_deposit`: when it was seen, the
+  pin, the walk, and the bin, which hides it for good, `Deposits.hide`). The glass down the right opens the search
+  (`src/client/ui/map/map_search.gd`, `MapSearch`): deposits by kind with how many and how far the nearest is, the player's markers, places discovered, names
+  of the land. A kind of deposit picked there (`Minimap.find`) shows alone, at any zoom, with the distances, over the markers (nameless meanwhile) and with no places discovered, on the minimap too, which
+  shows no deposits else; the glass, lit, shows all again. Shots `ui-map-deposits`, `ui-map-search`, `ui-map-search-found` (shot keys `deposits`, `map_find`).
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
   `map_layers`, down the right) opens `src/client/ui/map/map_layers.gd`, a small window with a switch for each kind (in two columns
   where the screen is too low for one, `fit_in`) of `MapLayers.KINDS`, what matters most first (teammates with their calls «Сюда», sacks of the player and the team, markers
-  with the team's, own things with the compass's edge dots, places discovered, names of the land, treasure crosses, land claimed with its banners,
+  with the team's, own things with the compass's edge dots, places discovered, names of the land, deposits, treasure crosses, land claimed with its banners,
   rafts and boats, signs, the trail, bells, graves — the crosses where players died, `map_grave` (2о item 6)). A kind switched off is drawn on neither map and its pins are not tapped
   (`Minimap.shows`, `hidden_kinds`, `set_hidden`, `kind_of_mark`); the player and the north always show. Kept in the
   setting `map_hidden` (comma-separated, the same in every world, read by `Hud._build_map`); a new marker placed while

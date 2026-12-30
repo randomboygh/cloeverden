@@ -36,7 +36,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`dig_targets` with `n`). The tools (the user's ask, 2026-12-22: high-level ones): basalt and sulphur an iron
   pickaxe, ash and pumice an iron shovel (ground of a shovel harder than `Tools.SOFT` comes to no hand and no pickaxe),
   obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
-  a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
+  a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. One with `on_map` stays on the player's
+  map once seen ([maps](../ui/maps-settings-debug.md), `Deposits`). Tests: `volcanic_test.gd`,
   `northern_test.gd`.
 - Wild plants of bare ground (a cactus on sand, morels on an old burn, fireweed on a greening one, reeds and mint on clay
   by the water): `can_mow` lets what mows (hands, a sword, a sickle, a scythe) cut the plant itself where the ground has no `mow`

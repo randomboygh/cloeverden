@@ -91,7 +91,8 @@ func _rule_social(kind: String, args: Array) -> Variant:
 		Protocol.MAP_PIECE:
 			# The teammate alive and standing near; the bytes are only passed on, the teammate's game
 			# reads them as it reads anything a socket sends (MapShare.take).
-			# A piece of the land (Vector2i) or of the caves (Vector3i: x, band, z; CaveMap.PIECE_PX).
+			# A piece of the land (Vector2i) or of the caves (Vector3i: x, band, z; CaveMap.PIECE_PX),
+			# or of the deposits seen, band 15 (Deposits.PIECE_BAND).
 			var cave_piece: bool = _fit(args, [TYPE_INT, TYPE_VECTOR3I, TYPE_PACKED_BYTE_ARRAY]) and absi(args[1].x) <= 1 << 20 \
 				and args[1].y >= 0 and args[1].y < 16 and absi(args[1].z) <= 1 << 20
 			if cave_piece or _fit(args, [TYPE_INT, TYPE_VECTOR2I, TYPE_PACKED_BYTE_ARRAY]) and absi(args[1].x) <= 1 << 20 \

@@ -39,6 +39,7 @@
   group_size: [3, 6]
   group_gap: 2
   breaks_to: {soapstone: 2}
+  on_map: true
   hardness: 5
 # Golden root, dug out with an iron shovel; it has no seeds and does not grow at home.
 - id: golden_root
