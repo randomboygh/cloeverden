@@ -1,0 +1,9 @@
+# Recipes of the "Music box" bundle: made at the workbench of planks ("Materials") and a bronze bar for its comb. A pastime
+# of fine work, so it opens late, beside the lyre and the bells (decision 407).
+- id: music_box
+  title: "[tools.recipes.music_box]"
+  makes: music_box
+  level: 9
+  needs: {materials:planks: 2, materials:bronze_bar: 1}
+  at: workbench
+  time: 12

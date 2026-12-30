@@ -41,6 +41,7 @@ const Trades := preload("res://src/shared/game/people/trades.gd")
 const Duels := preload("res://src/shared/game/people/duels.gd")
 const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const CardGames := preload("res://src/shared/game/placed/card_games.gd")
+const MusicBoxes := preload("res://src/shared/game/placed/music_boxes.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
@@ -198,6 +199,8 @@ var place_names: PlaceNames
 var board_games := BoardGames.new()
 ## Card games at the tables for them and round a pack of cards.
 var card_games := CardGames.new()
+## The music boxes on tables and shelves.
+var music_boxes := MusicBoxes.new()
 ## Players on their own horses, and what those wear (Riding).
 var riding := Riding.new()
 ## The beehives: swarms settling, combs filling, the bees stinging (Hives).
@@ -392,6 +395,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	card_games.clock = clock
 	card_games.players = players
 	placed.added.connect(card_games.note)
+	music_boxes.placed = placed
+	music_boxes.music = music
+	placed.added.connect(music_boxes.note)
 	ivy.placed = placed
 	ivy.clock = clock
 	ivy.players = players
@@ -893,6 +899,7 @@ func step_things(delta: float) -> void:
 	ivy.step(d)
 	board_games.step(Time.get_ticks_msec() / 1000.0)
 	card_games.step(Time.get_ticks_msec() / 1000.0)
+	music_boxes.step(Time.get_ticks_msec() / 1000.0)
 	drawings.step(d)
 	yard.step(d)
 	companions.step(d)

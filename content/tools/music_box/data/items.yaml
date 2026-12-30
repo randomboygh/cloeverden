@@ -1,0 +1,16 @@
+# Items of the "Music box" bundle of the "Tools and crafting" mod (backlog 2аг item 16, decision 403): a box for a table or
+# a shelf that plays by itself, once each time it is wound up (`music_box`, MusicBoxes): the lullaby of the "Musical
+# instruments" bundle until a player puts a melody of their own in. Drawn shut as its `model`, playing as its `_open` form
+# with the bird of its `_turns` form turning in it (tools/art/voxels/voxel_music_box_art.gd).
+- id: music_box
+  title: "[tools.items.music_box]"
+  description: "[tools.items.music_box.about]"
+  weight: 1.5
+  stack: 1
+  category: music
+  icon: music_box
+  model: music_box
+  on_table: true
+  music_box: lullaby
+  box_sound: music_box_note
+  note_octave: 1

@@ -218,7 +218,7 @@ func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
 
 
 ## What a tap on the top of table `e` at its cell `c` does: "put" (the thing for a table in the hand set
-## there), "ring" (the bell there), "play" (the board or the pack of cards there opened), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
+## there), "ring" (the bell there), "play" (the board or the pack of cards there opened), "music" (the window of the music box there), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
 func top_action(e: Dictionary, c: Vector3i) -> String:
 	if Items.get_item(game.character.held()).get("on_table", false) and Placed.top_slot_for(e, c, true) >= 0:
 		return "put"
@@ -229,6 +229,8 @@ func top_action(e: Dictionary, c: Vector3i) -> String:
 		return "ring"
 	if Items.get_item(there).get("board_game", false) or Items.get_item(there).get("card_game", false):
 		return "play"
+	if Items.get_item(there).get("music_box", "") != "":
+		return "music"
 	return "light" if Items.get_item(there).get("top_light", 0.0) > 0.0 else "take"
 
 
@@ -328,6 +330,8 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[touch_it_n2]", true]
 				"play":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[board_play_n2]", true]
+				"music":
+					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[open]", true]
 				"take":
 					var plate := Placed.plate_text(e, slot)
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))) + (Lang.f("[fell_on_day]", [plate.to_int()]) if plate != "" else ""), "[take_n2]", true]
@@ -563,6 +567,9 @@ func gather(target: Dictionary) -> bool:
 		return _look(target.prop, 0)
 	if target.has("top") and top_action(target.prop, target.top) == "play":
 		game.hud.open_board(target.prop, Placed.top_slot_for(target.prop, target.top, false))
+		return true
+	if target.has("top") and top_action(target.prop, target.top) == "music":
+		game.hud.open_music_box(target.prop, Placed.top_slot_for(target.prop, target.top, false))
 		return true
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.key, target.top])

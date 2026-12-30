@@ -559,6 +559,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.notes = _note_list(more.get("notes", []), note_room(item))
 	if party_room(e) > 0:
 		e.parties = _party_list(more.get("parties", []), e)
+	if range(e.get("top", []).size()).any(func(slot: int) -> bool: return is_music_box(e, slot)):
+		e.tunes = _tune_list(more.get("tunes", []), e)
 	if rec.get("sign_lines", 0) > 0 or Carvings.is_carved(item) or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
 			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
@@ -682,6 +684,22 @@ static func _party_list(list: Variant, e: Dictionary) -> Array:
 	return out
 
 
+## What the music boxes on table `e` keep, of the list `list` (MusicBoxes), one a place, {} where there is none or nothing of its own.
+static func _tune_list(list: Variant, e: Dictionary) -> Array:
+	var out: Array = []
+	for slot in e.top.size():
+		var tune := {}
+		var t: Variant = list[slot] if list is Array and slot < list.size() else null
+		if t is Dictionary and is_music_box(e, slot):
+			if t.get("t") is String and t.t != "" and t.t.length() <= Inventory.TEXT_MOST:
+				tune.t = t.t
+			if (t.get("at") is float or t.get("at") is int) and is_finite(t.at) and (t.get("run") is int or t.get("run") is float):
+				tune.at = float(t.at)
+				tune.run = int(t.run)
+		out.append(tune)
+	return out
+
+
 ## The notes on a board of `most` places (Placed.pin_note): a note's text a place (Notes.clean_text), "" an empty one.
 static func _note_list(list: Variant, most: int) -> Array:
 	var out: Array = []
@@ -749,7 +767,7 @@ func put_plan(t: Array) -> void:
 	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": text,
 		"wreath": str(more.get("wreath", "")), "shutters": more.get("shutters"), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 		"top_since": more.get("top_since", []), "books": _plan_books(t[0], more.get("books", [])),
-		"notes": _plan_notes(t[0], int(more.get("notes", 0)))})
+		"notes": _plan_notes(t[0], int(more.get("notes", 0))), "tunes": more.get("tunes", [])})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
@@ -827,6 +845,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.notes = d.notes
 	if d.get("parties") is Array:
 		more.parties = d.parties
+	if d.get("tunes") is Array:
+		more.tunes = d.tunes
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
 	if not more.has("set_day"):

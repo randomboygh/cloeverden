@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/music_box/bundle.yaml
+"[tools.music_box.bundle]": "Music box"
+
+# content/tools/music_box/data/items.yaml
+"[tools.items.music_box]": "Music box"
+"[tools.items.music_box.about]": "Plays a melody by itself, once each time it is wound up. Set it on a table or a shelf, wind it up and put a melody of your own in: everyone near hears it."
+
+# content/tools/music_box/data/recipes.yaml
+"[tools.recipes.music_box]": "Music box"
+
+# content/tools/music_box/data/sounds.yaml
+"[tools.sounds.music_box_note]": "Music box note"

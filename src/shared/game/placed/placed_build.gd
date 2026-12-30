@@ -407,7 +407,7 @@ func take_up(who, e: Dictionary) -> bool:
 		if on[i] != "":
 			# (An insect pinned has its size and its finder with it, a thing on a table the day of its plate.)
 			var one := Specimens.parted(on[i])
-			Inventory.give_or_lay(who, taken_as(one[0]), 1, 0, Inventory.NORMAL, one[1] if one[1] != "" else plate_text(e, i))
+			Inventory.give_or_lay(who, taken_as(one[0]), 1, 0, Inventory.NORMAL, one[1] if one[1] != "" else top_text(e, i))
 	# What has run into a cup goes along (take_sap).
 	if sap_in(e) > 0 and sap_beside(e.cell, e.turn) != "":
 		Inventory.give_or_lay(who, sap_beside(e.cell, e.turn), sap_in(e))
@@ -501,7 +501,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	var items: Variant = e.items.to_dict() if e.items != null else null
 	var more := {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "mark": e.get("mark", ""), "quality": e.get("quality", Inventory.NORMAL), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "notes": e.get("notes", []), "parties": e.get("parties", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "sap": e.get("sap", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "notes": e.get("notes", []), "parties": e.get("parties", []), "tunes": e.get("tunes", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "sap": e.get("sap", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
 		"set_day": e.get("set_day", -1)}
 	for k: String in FIRE_TIMES + ["warm", "melt"]:
 		if e.has(k):
