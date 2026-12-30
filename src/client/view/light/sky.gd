@@ -10,6 +10,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Clock := preload("res://src/shared/game/nature/clock.gd")
+const FogSea := preload("res://src/client/view/light/fog_sea.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
@@ -341,6 +342,8 @@ var dust_pin := -1.0
 ## into it, and the seconds to the next look at the biome underfoot.
 var mist := 0.0
 var mist_clock := 0.0
+## The fog of a morning filling the low land, seen from a height.
+var fog_sea := FogSea.new()
 var mist_target := 0.0
 const MIST_EASE := 0.25
 ## The northern lights of the biome round the player (Biomes.aurora), eased in the same way
@@ -1262,6 +1265,10 @@ func _update_fog(golden: float, moonlight: float, delta: float) -> void:
 		f.x = 0.0
 	_global(&"fog", minf(f.x, FIRST_PERSON_GROUND_FOG) if game.view != null and game.view.first_person else f.x)
 	ground_fog = f.x
+	if game.player != null and game.roof != null:
+		var whole: bool = game.chunks.cut_level >= game.world.size_y and not game.chunks.layers_on
+		_global(&"fog_fill", fog_sea.step(delta, clock.morning_mist() if f.x > 0.0 else 0.0, game.player.position,
+			game.roof.low_image, out and whole))
 	if f.x <= 0.0:
 		return
 	col = col.srgb_to_linear()

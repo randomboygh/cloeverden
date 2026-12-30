@@ -947,7 +947,7 @@ vec2 fog_at(vec3 p, vec2 own) {
 	float lit = clamp(slope * 14.0, -1.0, 1.0) * 0.25;
 	float in_sea = smoothstep(0.0, 1.6, fog_fill.x + bank * 1.5 - 0.75 - p.y) * fog_fill.y;
 	m = max(m * (1.0 - 0.7 * fog_fill.y), in_sea);
-	lit = mix(lit, clamp(slope * 16.0, -1.0, 1.0) * 0.4 + (bank - 0.55) * 0.7, in_sea);
+	lit = mix(lit, clamp(slope * 16.0, -1.0, 1.0) * 0.4 + (bank - 0.8) * 0.7, in_sea);
 #ifdef FOG_WAYS
 	if (fog_ways > 0.0 && m > 0.0) {
 		// (The finer banks' noise makes its edges uneven.)
