@@ -269,10 +269,10 @@ static func shore_near(world, from: Vector3) -> Variant:
 	return null
 
 
-## The sea takes back sealed bottle `d` lying on the ground unpicked (ActionsGather.expire_sacks): it sails again
+## The sea takes back sealed bottle `d` lying on the ground unpicked (ActionsGather.expire_sacks; not a sky lantern come down, SkyLanterns): it sails again
 ## from `now`, to wash up near someone (anyone but who threw it, as before) in its `sails_days`.
 static func back(world, d: Array, now: float) -> void:
-	if not sealed(str(d[0])) or world.sea_post.size() >= MOST or not d[3] is Dictionary:
+	if not sealed(str(d[0])) or Items.get_item(str(d[0])).get("sky_post", false) or world.sea_post.size() >= MOST or not d[3] is Dictionary:
 		return
 	var text := str(d[3].get("text", ""))
 	if text == "":

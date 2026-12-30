@@ -272,11 +272,11 @@ func cycle_tool() -> void:
 
 
 ## Whether item `id` is one a hand keeps holding: a tool (of any class), a light (a torch),
-## a musical instrument, a kite or a bird call.
+## a musical instrument, a kite, a bird call or a sky lantern.
 func _kept_in_hand(id: String) -> bool:
 	var item := Items.get_item(id)
 	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != "" \
-			or item.get("kite_line", 0.0) > 0.0 or item.get("bird_call", 0) > 0
+			or item.get("kite_line", 0.0) > 0.0 or item.get("bird_call", 0) > 0 or item.get("sky_lantern", "") != ""
 
 
 ## The walk by itself (TapWalk) ends.

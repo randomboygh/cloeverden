@@ -204,6 +204,8 @@ const OPEN := "open"
 ## Throws the bottle in a slot of the bag into the sea near, with the note and the thing put in it: [slot]
 ## (SeaPost.cast).
 const SEA_CAST := "sea_cast"
+## Lets go a sky lantern: [slot of the bag, -1 for the one in the hand in use] (SkyLanterns.let_go).
+const SKY_LANTERN := "sky_lantern"
 ## Buries the chest in a slot of the bag under the player and gives them its map: [slot] (ActionsDig.bury, OwnTreasure).
 const BURY := "bury"
 ## Writes the hint on the map of the player's own treasure in a slot of the bag: [slot, words] (OwnTreasure.write).
@@ -898,6 +900,9 @@ const SPITTED := "spitted"
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
 ## will show), so a client has no crater to give away.
 const METEOR := "meteor"
+## A sky lantern was let go near the player or by them (Session.lantern_flew): [its item, from where (world units), the wind
+## (x east, y south), its number, its dye ("" its own colour), whether the rain wets it] (SkyLanterns.at).
+const LANTERN_FLEW := "lantern_flew"
 ## A ball set down was kicked (Placed.kicked): [the cell of its record, where it is (world units, its middle on the
 ## ground), its speed (cells a second, x east, y south)]. Each client rolls it on as the server does (BallRoll); where
 ## it comes to rest is told as of a thing taken up and set down (PROP_GONE, PROP).

@@ -276,8 +276,8 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 		_slow = SLOW_LOOK
 		_steam(clock, indoor)
 		_glints(sky)
-	elif _torch_lit():
-		# A torch carried moves every frame: its glint on the water keeps up with it.
+	elif _torch_lit() or not _lanterns().is_empty():
+		# A torch carried and a sky lantern move every frame: their glint on the water keeps up with them.
 		_glints(sky)
 	_waves(delta, sky)
 	_mirror(delta)
@@ -785,6 +785,11 @@ func _glints(sky) -> void:
 			var p: Vector3 = n[1][0]
 			glints.append(Vector4(snappedf(p.x, 0.05), snappedf(p.z, 0.05), snappedf(p.y, 0.05), snappedf(n[1][1] * dark, 0.05)))
 			colors.append(glint_color(fx.flame_color(n[1][2]) if n[1][2] != null else null))
+		# The sky lanterns in what room the others leave, always the same ones, so that no glitter leaps between them.
+		for l: Array in _lanterns():
+			if glints.size() < GLINTS:
+				glints.append(Vector4(l[0].x, l[0].z, l[0].y, l[1] * dark))
+				colors.append(glint_color(l[2]))
 	while glints.size() < GLINTS:
 		glints.append(Vector4(0.0, 0.0, -1000.0, 0.0))
 		colors.append(Vector3.ONE)
@@ -799,6 +804,11 @@ func _glints(sky) -> void:
 	if _set.get("toward") != toward:
 		_set["toward"] = toward
 		mat.set_shader_parameter("glint_toward", toward)
+
+
+## The sky lanterns that glitter (SkyLanternView.glints).
+func _lanterns() -> Array:
+	return fx.lanterns.glints() if fx.lanterns != null else []
 
 
 ## The colour a light shining in `tint` (Effects.flame_color, null: a common flame) glitters on

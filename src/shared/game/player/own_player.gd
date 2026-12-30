@@ -229,7 +229,7 @@ static func renumber(meta: Dictionary, from: Array, to: int) -> void:
 			if (b[3] is int or b[3] is float) and int(b[3]) in from:
 				b[3] = to
 			_renumber_bag(b[4], from, to)
-	for e: Dictionary in _dicts(meta.get("sea_post")):
+	for e: Dictionary in _dicts(meta.get("sea_post")) + _dicts(meta.get("sky_post")):
 		_change(e, "by", from, to)
 		if e.get("text") is String:
 			e.text = signed_anew(str(e.get("item", "")), e.text, from, to)
