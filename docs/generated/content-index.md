@@ -249,8 +249,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:boundary_post` | Boundary post | Construction |  | `tools/boundary_post` | 1. Primitive tools | 1 / 3 | ok |
 | `tools:carved_pole` | Carved pole | Furniture | A whole log with the heads of beasts carved one over another. Tap it to pick the beasts, how many there are and whether they are painted. | `tools/carved_pole` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:fence` | Fence | Construction | A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself. | `tools/fence` | 1. Primitive tools | 1 / 2 | ok |
-| `tools:wicket` | Wicket | Construction | A pole leaf in a fence line, one cell wide. A tap opens and closes it. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:gate` | Gate | Construction | Two pole leaves in a fence line, two cells wide. A tap opens both. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:wicket` | Wicket | Construction | A pole leaf in a fence line, one cell wide. A tap opens and closes it; it shuts by itself behind whoever went through. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:gate` | Gate | Construction | Two pole leaves in a fence line, two cells wide. A tap opens both; they shut by themselves behind whoever went through. | `tools/fence` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:fiber_hat` | Woven hat | Clothes and bags | A hat woven of dry grass. Warms the head a little. | `tools/fiber_clothes` | 0. Survival without tools | 0 / 1 | ok |
 | `tools:straw_hat` | Straw hat | Clothes and bags | A finely woven hat with a wide brim and a ribbon. Its shade keeps off the heat of the sun by day. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:grass_cape` | Grass cape | Clothes and bags | A cape of tightly woven fiber on a cord. The warmest of the grass clothes. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |

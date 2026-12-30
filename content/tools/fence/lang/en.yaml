@@ -8,9 +8,9 @@
 "[tools.items.fence]": "Fence"
 "[tools.items.fence.about]": "A section of a pole fence. Built in build mode as a line, like a wall, and joins its neighbours by itself."
 "[tools.items.wicket]": "Wicket"
-"[tools.items.wicket.about]": "A pole leaf in a fence line, one cell wide. A tap opens and closes it."
+"[tools.items.wicket.about]": "A pole leaf in a fence line, one cell wide. A tap opens and closes it; it shuts by itself behind whoever went through."
 "[tools.items.gate]": "Gate"
-"[tools.items.gate.about]": "Two pole leaves in a fence line, two cells wide. A tap opens both."
+"[tools.items.gate.about]": "Two pole leaves in a fence line, two cells wide. A tap opens both; they shut by themselves behind whoever went through."
 
 # content/tools/fence/data/recipes.yaml
 "[tools.recipes.fence]": "Fence"

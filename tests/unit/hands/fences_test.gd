@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## bodies and animals out, are built by line; a gate takes a fence's place; a hatch lies in
 ## a floor; a body climbs a ladder.
 
+const Gates := preload("res://src/shared/game/placed/gates.gd")
 const Plans := preload("res://src/shared/game/plans/plans.gd")
 
 
@@ -10,6 +11,9 @@ func run() -> void:
 	_test_fence_joins()
 	_test_fence_line()
 	_test_gate_in_fence()
+	_test_shuts_behind()
+	_test_shuts_with_others()
+	_test_door_shuts_behind()
 	_test_hatch()
 	_test_ladder()
 	_test_ladder_under_hatch()
@@ -120,6 +124,148 @@ func _test_gate_in_fence() -> void:
 	var fences := who.inventory.count("tools:fence")
 	_check(not placed.put_at(who, "tools:gate", Vector3i(12, 1, 20), 40) and placed.things.size() == things
 		and who.inventory.count("tools:fence") == fences, "with room in the bag for one segment of two, nothing is taken")
+
+
+## One with a number, as the players of a session.
+class Person extends Builder:
+	var id := 1
+
+
+func _person(placed: Placed, id := 1) -> Person:
+	var who := Person.new()
+	who.placed = placed
+	who.id = id
+	return who
+
+
+## The rule of gates over things `placed`, those by it `players`.
+func _gates(placed: Placed) -> Gates:
+	var gates := Gates.new()
+	gates.placed = placed
+	placed.opened.connect(gates.swung)
+	return gates
+
+
+## `who` walks from where they are to `to` (cells) at a run, `gates` minding them and `all` the others.
+func _walks(gates: Gates, who, to: Vector3, all: Array) -> void:
+	var goal := to * WorldData.CELL
+	while who.position != goal:
+		who.position = who.position.move_toward(goal, 0.2)
+		gates.step(all, 0.05)
+
+
+## A wicket and a gate shut behind the one who went through, not before they are away; one nobody went through stays open,
+## one opened from outside too, whichever way it is turned.
+func _test_shuts_behind() -> void:
+	for turn in 4:
+		for item: String in ["tools:wicket", "tools:gate"]:
+			var w := _flat()
+			var placed := _placed(w)
+			var gates := _gates(placed)
+			var gate := placed.put(item, Vector3i(20, 1, 20), {"turn": turn})
+			var who := _person(placed)
+			var mid := Placed.center(gate) / WorldData.CELL
+			mid.y = 1.0
+			var on := Vector3(0.0, 0.0, 1.0) if turn % 2 == 0 else Vector3(1.0, 0.0, 0.0)
+			# From within the gate's own cell, up to the leaf.
+			who.position = (mid - on * 0.45) * WorldData.CELL
+			gates.step([who], 0.05)
+			_check(placed.swing(who, gate) and gate.open, "%s turned %d opens at a tap" % [item, turn])
+			_walks(gates, who, mid - on * 6.0, [who])
+			_check(gate.open, "%s turned %d, not gone through, stays open" % [item, turn])
+			_walks(gates, who, mid + on * 3.0, [who])
+			_check(gate.open, "%s turned %d waits till they are away" % [item, turn])
+			_walks(gates, who, mid + on * 4.0, [who])
+			_check(not gate.open and w.blockers.size() > 0 and gates.passed.is_empty(), "%s turned %d shuts behind them" % [item, turn])
+			_walks(gates, who, mid + on * 1.5, [who])
+			_check(placed.swing(who, gate), "it opens again")
+			_walks(gates, who, mid + on * 9.0, [who])
+			_check(gate.open, "opened from outside it is left open")
+
+
+## It waits for another person by it, for a beast in the opening and for the animal that goes with its person, that one not
+## for ever; one who may not open it here does not shut it.
+func _test_shuts_with_others() -> void:
+	var w := _flat()
+	var placed := _placed(w)
+	var gates := _gates(placed)
+	var gate := placed.put("tools:wicket", Vector3i(20, 1, 20))
+	var ann := _person(placed)
+	var bob := _person(placed, 2)
+	var out := Vector3(20.5, 1.0, 26.5)
+	var inside := Vector3(20.5, 1.0, 17.5)
+	ann.position = inside * WorldData.CELL
+	bob.position = Vector3(20.5, 1.0, 19.0) * WorldData.CELL
+	placed.swing(ann, gate)
+	var both := [ann, bob]
+	_walks(gates, ann, out, both)
+	_check(gate.open, "another by the gate keeps it open")
+	_walks(gates, bob, inside, both)
+	_check(not gate.open, "it shuts as they go")
+	var life := Wildlife.new()
+	life.world = w
+	gates.wildlife = life
+	var sheep := life._add("animals:sheep", Vector3(20.5, 1.0, 20.5) * WorldData.CELL, 0)
+	ann.position = inside * WorldData.CELL
+	gates.step(both, 0.05)
+	bob.position = Vector3(40.0, 1.0, 40.0) * WorldData.CELL
+	placed.swing(ann, gate)
+	_walks(gates, ann, out, both)
+	for i in 300:
+		gates.step(both, 0.05)
+	_check(gate.open, "a sheep in the opening keeps it open")
+	sheep.pos = Vector3(17.5, 1.0, 17.5) * WorldData.CELL
+	gates.step(both, 0.05)
+	_check(not gate.open, "it shuts once the sheep is out of it")
+	var dog := life._add("animals:dog", inside * WorldData.CELL, 0)
+	dog.owner = ann.id
+	ann.position = inside * WorldData.CELL
+	gates.step(both, 0.05)
+	placed.swing(ann, gate)
+	_walks(gates, ann, out, both)
+	for i in 60:
+		gates.step(both, 0.05)
+	_check(gate.open, "it waits for the dog that goes with them")
+	for i in 200:
+		gates.step(both, 0.05)
+	_check(not gate.open, "but not for ever")
+	life._remove(dog)
+	life._remove(sheep)
+	# One who leaves the world by the gate: it shuts without them.
+	placed.swing(ann, gate)
+	_walks(gates, ann, Vector3(20.5, 1.0, 18.5), both)
+	gates.step([bob], 0.05)
+	_check(not gate.open, "it shuts behind one who left the world")
+	# On another's land only those let open doors shut them.
+	placed.territory = _held(ann.id, Vector2i(10, 10), Vector2i(31, 31))
+	bob.position = inside * WorldData.CELL
+	ann.position = Vector3(40.0, 1.0, 40.0) * WorldData.CELL
+	gates.step(both, 0.05)
+	placed.swing(ann, gate)
+	_walks(gates, bob, out, both)
+	_check(gate.open, "a stranger who may not open it does not shut themselves out")
+
+
+## A door of a house walked into opens and shuts behind them, sooner than a gate; a hatch does not.
+func _test_door_shuts_behind() -> void:
+	var w := _flat()
+	for x in range(10, 31):
+		for y in range(1, 4):
+			if x != 20 or y == 3:
+				w.set_cell(x, y, 20, Mat.STONE)
+	var placed := _placed(w)
+	var gates := _gates(placed)
+	var door := placed.put("tools:door", Vector3i(20, 1, 20))
+	var hatch := placed.put("tools:hatch", Vector3i(20, 1, 24), {"open": true})
+	var who := _person(placed)
+	who.position = Vector3(20.5, 1.0, 25.5) * WorldData.CELL
+	gates.step([who], 0.05)
+	_check(placed.swing(who, door), "a door opens")
+	_walks(gates, who, Vector3(20.5, 1.0, 18.5), [who])
+	_check(door.open, "it waits while they stand by it")
+	_walks(gates, who, Vector3(20.5, 1.0, 17.5), [who])
+	_check(not door.open and w.blockers.has(door.cell), "and shuts behind them")
+	_check(hatch.open, "a hatch walked over stays as it was")
 
 
 func _test_hatch() -> void:

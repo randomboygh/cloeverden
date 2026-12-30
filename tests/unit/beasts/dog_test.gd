@@ -16,6 +16,7 @@ const LIVE := "animals:live_pup"
 func run() -> void:
 	_test_pup()
 	_test_heels()
+	_test_through_gate()
 	_test_fox()
 	_test_wolf()
 	_test_bear()
@@ -116,6 +117,40 @@ func _test_heels() -> void:
 	who.position.x -= 30.0
 	_live(made, 3.0)
 	_check(_off(a, who) < 18.0, "left far behind it comes round (%.1f off)" % _off(a, who))
+
+
+## Its owner gone out of a pen by the gate, the dog goes round to it and comes; shut in, it stays in and stands by the fence;
+## the gate opened, it comes.
+func _test_through_gate() -> void:
+	for open: bool in [true, false]:
+		var made := _dog_made()
+		var a: Wildlife.Animal = made[1]
+		var who: Master = made[2]
+		var life: Wildlife = made[3]
+		var placed := _placed(life.world)
+		life.placed = placed
+		var c := Vector3i((who.position / WorldData.CELL).floor())
+		for x in range(-8, 9):
+			for z in range(-8, 5):
+				if absi(x) == 8 or z in [-8, 4]:
+					placed.put("tools:wicket" if x == 6 and z == 4 else "tools:fence", c + Vector3i(x, 0, z), {"turn": 0 if z in [-8, 4] else 1, "open": open})
+		a.pos = who.position + Vector3(-3.0, 0.0, -2.0)
+		a.target = a.pos
+		who.position += Vector3(-2.0, 0.0, 6.0)
+		_live_finely(made, 9.0)
+		if not open:
+			_check(a.pos.z < (c.z + 4.5) * WorldData.CELL, "a shut gate holds the dog in: %s" % [a.pos / WorldData.CELL - Vector3(c)])
+			var gate := placed.at(c + Vector3i(6, 0, 4))
+			_check(placed.swing(who, gate), "the gate is opened")
+			_live_finely(made, 10.0)
+		_check(_off(a, who) < 2.5, "through the open gate the dog comes to its owner (%.1f off, %s)" % [_off(a, who), a.pos - who.position])
+
+
+## As _live, in the server's short ticks: in _live's long ones a dog at a run steps over a fence.
+func _live_finely(made: Array, seconds: float) -> void:
+	for i in roundi(seconds * 30.0):
+		made[4].time_of_day += made[4].days(1.0 / 30.0)
+		made[3].update(1.0 / 30.0)
 
 
 func _test_fox() -> void:

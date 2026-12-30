@@ -62,6 +62,7 @@ const Wasps := preload("res://src/shared/game/beasts/wasps.gd")
 const Sacks := preload("res://src/shared/game/placed/sacks.gd")
 const CardDeeds := preload("res://src/shared/game/player/card_deeds.gd")
 const RainFront := preload("res://src/shared/game/nature/rain_front.gd")
+const Gates := preload("res://src/shared/game/placed/gates.gd")
 const Rooms := preload("res://src/shared/game/placed/rooms.gd")
 const Sight := preload("res://src/shared/game/player/sight.gd")
 const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
@@ -234,6 +235,8 @@ var deeds := CardDeeds.new()
 var sight := Sight.new()
 ## The shut rooms people are in and the warmth they hold (Rooms).
 var rooms := Rooms.new()
+## Doors, wickets and gates shut behind the one who went through (Gates).
+var gates := Gates.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -318,8 +321,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 	placed.removed.connect(territory.thing_removed)
 	rooms.world = world
 	rooms.placed = placed
+	gates.placed = placed
 	for changed: Signal in [placed.added, placed.removed, placed.opened]:
 		changed.connect(rooms.touched)
+	placed.opened.connect(gates.swung)
 	actions = WorldActions.new(world, clock, rules)
 	actions.territory = territory
 	fights.rules = rules
@@ -365,6 +370,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.rooms = rooms
 	wildlife.spitted.connect(actions.spit)
 	actions.wildlife = wildlife
+	gates.wildlife = wildlife
 	actions.placed = placed
 	# The birds that peck the ripe beds (ActionsFarm.bird_bed, peck).
 	wildlife.farm = actions
@@ -854,6 +860,7 @@ func step_players(delta: float) -> void:
 		actions.brush_webs(players[i])
 		if not players[i].is_dead():
 			workshops[i].update(d)
+	gates.step(players, d)
 	spray_bow.step(d, players, world, clock)
 	territory.step_walk(players)
 	guards.step(players)
