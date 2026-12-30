@@ -128,6 +128,9 @@ var ropes: Array = []
 var cups: Array = []
 ## The ivies on walls (an item's `climbs`), which their step goes over (Ivy).
 var ivies: Array = []
+## The tiles laid into floors (is_tile), and by the cell of the floor each fills.
+var tiles: Array = []
+var tile_cells := {}
 ## The balls (an item's `ball`) by their cells: those a walker comes upon are looked up there (Balls).
 var balls := {}
 ## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses, tables and openings (is_opening) alone: role -> chunk
@@ -397,6 +400,10 @@ func _block(e: Dictionary) -> void:
 		for c: Vector3i in ladder_cells(e):
 			world.ladders[c] = e.get("turn", 0)
 		return
+	if is_tile(e):
+		for c: Vector3i in cells_of(e):
+			tile_cells[c] = e
+		return
 	if is_fence(e):
 		e.join = joins(e)
 	var boxes := boxes_of(e)
@@ -411,6 +418,11 @@ func _unblock(e: Dictionary) -> void:
 	if is_ladder(e):
 		for c: Vector3i in ladder_cells(e):
 			world.ladders.erase(c)
+		return
+	if is_tile(e):
+		for c: Vector3i in cells_of(e):
+			if is_same(tile_cells.get(c), e):
+				tile_cells.erase(c)
 		return
 	for c: Vector3i in cells_of(e):
 		world.blockers.erase(c)
@@ -1222,6 +1234,24 @@ func level_ground(cell: Vector3i) -> void:
 	_level_ground(cell)
 
 
+## Makes the ground ready for thing `item` whose cells are `cells`: level under it, no bush in it (for a tile of the floor:
+## over it).
+func _ready_ground(item: String, cells: Array) -> void:
+	var tile := rest_of(item) == ON_FLOOR
+	for c: Vector3i in cells:
+		var floor_cell := c if tile else c + Vector3i.DOWN
+		# What only takes its cell (a cup on a trunk, a ball) needs no level ground.
+		if not is_soft(Items.get_item(item)) and world.is_solid(floor_cell.x, floor_cell.y, floor_cell.z):
+			_level_ground(floor_cell)
+		if tile and world.get_cell(c.x, c.y, c.z) == Mat.GRASS:
+			# Grass would grow through it: it lies on bare earth, no more the land's own, which does not green over again.
+			world.set_material(c.x, c.y, c.z, Mat.DIRT)
+			world.set_natural(c.x, c.y, c.z, false)
+			world.note_edit(c.x, c.z)
+			cell_changed.emit(c)
+		_remove_bush(floor_cell + Vector3i.UP)
+
+
 ## Things stand on level ground: a slope under them becomes a whole cube.
 func _level_ground(cell: Vector3i) -> void:
 	if world.slope_mask(cell.x, cell.y, cell.z) != WorldData.FULL:
@@ -1402,6 +1432,8 @@ func _index(e: Dictionary) -> void:
 		_add_to(_role_chunks.ivies, chunk, e)
 	if is_ball(e):
 		balls[e.cell] = e
+	if is_tile(e):
+		tiles.append(e)
 
 
 ## Takes thing or light `e` out of the index.
@@ -1414,7 +1446,7 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_keys, e.key, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, ivies, lairs, wrecks, big_traps]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups, ivies, tiles, lairs, wrecks, big_traps]:
 		_drop(list, e)
 	if is_big_trap(e):
 		for c: Vector3i in cells_of(e):
@@ -1449,6 +1481,7 @@ func _reindex() -> void:
 	ropes = []
 	cups = []
 	ivies = []
+	tiles = []
 	lairs = []
 	wrecks = []
 	big_traps = []

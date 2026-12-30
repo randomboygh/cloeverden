@@ -112,6 +112,8 @@ content/tools/
   carved_pole/                  a whole log with the heads of one to three beasts carved on it, painted or bare, picked at a tap
   stone_statue/                 a beast met, life-size in stone on a plinth, picked at a tap (three stones)
                                 (`carvings`; Chopping 9)
+  mosaic/                       tiles of cut stone laid into the top of any floor, level with it (`mosaic`; 1×1, 2×2, 4×4), and pebbles of
+                                eight stones their patterns are laid of (`pebbles`); at the workbench with a pickaxe (Digging 6)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made

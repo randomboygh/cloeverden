@@ -99,7 +99,8 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 		if e.get("items") == null and Placed.is_wreck(e):
 			# A sunken boat only lies there: the finger means its chest or the bed.
 			continue
-		if Ivy.is_ivy(e):
+		if Ivy.is_ivy(e) or Placed.is_tile(e):
+			# (A tile is floor: one walks over it; its pattern is chosen in the build mode, BuildMenu.)
 			continue
 		var at: Vector3 = game.placed.center(e)
 		var far := at.distance_to(player_pos)

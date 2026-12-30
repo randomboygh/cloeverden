@@ -128,6 +128,11 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	return _by_hand(who, spot, _set_down(who, item, slot, spot, turn, shape.offsets, opening))
 
 
+## The pattern each player gave the last tile of a kind (paint): [Player.id, item] -> its picture; the next they lay is
+## laid with it (_tile_text). Not saved.
+var floor_patterns := {}
+
+
 ## Whether the land lets `who` build where thing `item` would stand at `spot` turned `turn`: in every cell it fills,
 ## and at its north-west corner, by which the requests name it (at). A word to them if not.
 func _may_stand(who, item: String, spot: Vector3i, turn: int) -> bool:
@@ -291,15 +296,11 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 		var broken := broken_cover(spot)
 		if not broken.is_empty():
 			_clear_cover(broken)
-	for o: Vector3i in offsets:
-		# What only takes its cell (a cup on a trunk, a ball) needs no level ground.
-		if not is_soft(item) and world.is_solid(spot.x + o.x, spot.y - 1, spot.z + o.z):
-			_level_ground(spot + o + Vector3i(0, -1, 0))
-		_remove_bush(spot + o)
+	_ready_ground(item.id, offsets.map(func(o: Vector3i) -> Vector3i: return spot + o))
 	var by: Variant = who.get("id")
 	# A sign taken up with words on it says them again (Inventory.text_of); a thing keeps its maker's name apart (Marks).
 	var e := put(item.id, spot, {"items": taken[3] if taken.size() > 3 else null, "by": by if by is int else 0, "turn": turn,
-		"text": Marks.own(Inventory.text_of(taken)), "mark": Inventory.maker_of(taken), "quality": Inventory.quality(taken), "cut": cut})
+		"text": _tile_text(who, item.id, Marks.own(Inventory.text_of(taken))), "mark": Inventory.maker_of(taken), "quality": Inventory.quality(taken), "cut": cut})
 	if plans != null:
 		# Set into a hole the blueprint was to wall up (one left by an opening taken out),
 		# it takes the ghost blocks' place; where ghost things stood it takes theirs.
@@ -310,6 +311,28 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 	if item.claims and territory != null:
 		territory.add_claim(who.get("id") if who.get("id") != null else 0, e, str(who.get("player_name") if who.get("player_name") != null else ""))
 	return true
+
+
+## The picture tile `item` of the floor is laid with by `who`, its slot's text being `text`: one bare in the bag is laid with
+## the pattern they gave the last tile of its kind (floor_patterns), a handful of each of its pebbles taken from their bag;
+## bare when some are missing (they are told which). Any other thing keeps its text.
+func _tile_text(who, item: String, text: String) -> String:
+	if text != "" or rest_of(item) != ON_FLOOR:
+		return text
+	var pattern: String = floor_patterns.get([who.get("id"), item], "")
+	if pattern == "":
+		return ""
+	var due := Picture.dyes_used(item, pattern)
+	var none := PackedStringArray()
+	for id in due:
+		if who.inventory.count(id) < 1:
+			none.append(Items.title(id))
+	if not none.is_empty():
+		who.nag("paint", Lang.line("[mosaic_needs_pebbles]", [none[0]]))
+		return ""
+	for id in due:
+		who.inventory.remove(id, 1)
+	return pattern
 
 
 ## `who` takes placed thing `e` back into the bag, a thing that stores with what it holds
@@ -478,11 +501,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		if e.has(k):
 			more[k] = e[k]
 	_remove(e)
-	for o: Vector3i in _shape_of(e.item, turn).offsets:
-		var c: Vector3i = spot + o
-		if not is_soft(Items.get_item(e.item)) and world.is_solid(c.x, c.y - 1, c.z):
-			_level_ground(c + Vector3i.DOWN)
-		_remove_bush(c)
+	_ready_ground(e.item, _shape_of(e.item, turn).offsets.map(func(o: Vector3i) -> Vector3i: return spot + o))
 	put(e.item, spot, more)
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))

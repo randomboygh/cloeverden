@@ -94,11 +94,9 @@ novelties:
     - [resources:ruby, 7, 6, 9, 6]
   things:
     - [plants:frame_hive, {items: [[plants:bee_colony, 1]]}]
-    - tools:wind_chime
     - plants:pumpkin_lantern
     - tools:greenhouse
     - tools:firefly_jar
-    - tools:rug_large
     - [plants:log_hive, {items: [[plants:bee_colony, 1]]}]
     - tools:scarecrow
     - tools:drip_barrel
@@ -134,6 +132,8 @@ novelties:
     - [tools:window_2x2, {shutters: {id: tools:carved_shutters_vine}}]
     - tools:carved_pole
     - tools:game_table
+    - tools:mosaic
+    - tools:mosaic_large
 # The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
 # wood behind the west one, the water behind the east one, the campfire and the lantern (`fires`) between them. `things`
 # names the block whose things they are: its last ones, as many as the rows hold, so nothing is to be added here.

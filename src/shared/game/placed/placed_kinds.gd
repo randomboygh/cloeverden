@@ -42,7 +42,8 @@ const SIGN_KEY_MOST := 40
 ## cell deep, air over it (a fish trap, an item's `in_water`); on the trunk of a grown tree that
 ## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps); over a pit as wide
 ## as itself and PIT_DEEP cells deep, solid ground round it (the cover of a pit, an item's `big_trap`; PlacedSpots._over_pit); in soil at
-## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth).
+## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth); in the top of a floor, flush with it, its cells the
+## solid cells of the floor themselves (a mosaic tile, an item's `mosaic`; PlacedSpots._floor_spot): what stands there stands on it.
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
@@ -52,6 +53,7 @@ const IN_WATER := 5
 const ON_TRUNK := 6
 const OVER_PIT := 7
 const AT_FOOT := 8
+const ON_FLOOR := 9
 ## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
 ## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
 ## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
@@ -175,7 +177,7 @@ static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT, ON_FLOOR).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -184,6 +186,8 @@ static func rest_of(id: String) -> int:
 		return ON_LADDER
 	if item.get("hatch", false):
 		return IN_FLOOR
+	if item.get("mosaic", false):
+		return ON_FLOOR
 	if float(item.get("climbs", 0.0)) > 0.0:
 		return AT_FOOT
 	if item.get("wall", false):
@@ -195,6 +199,11 @@ static func rest_of(id: String) -> int:
 	if item.get("big_trap", "") == "pit":
 		return OVER_PIT
 	return ON_GROUND
+
+
+## Whether thing `e` is a tile laid into the floor (ON_FLOOR): its cells are the floor's, it takes no room.
+static func is_tile(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("mosaic", false)
 
 
 ## Whether thing `id` hangs with its back to what holds it: a wall (ON_WALL, AT_FOOT) or a trunk (ON_TRUNK).

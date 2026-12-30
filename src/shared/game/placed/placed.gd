@@ -811,6 +811,8 @@ func paint(who, e: Dictionary, text: String) -> bool:
 		return false
 	var clean := sign_text(e.item, text)
 	var old: String = e.get("text", "")
+	if is_tile(e):
+		floor_patterns[[who.get("id"), e.item]] = clean
 	if clean == old:
 		return true
 	var had := Picture.dyes_used(e.item, old)
@@ -824,7 +826,7 @@ func paint(who, e: Dictionary, text: String) -> bool:
 			# The colours of a photo are put on a canvas in the bag alone (PhotoPrint).
 			return false
 		if inv == null or inv.count(dye) < 1:
-			who.nag("paint", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
+			who.nag("paint", Lang.line("[mosaic_needs_pebbles]" if is_tile(e) else "[paint_needs_dye]", [Items.title(dye)]))
 			return false
 	for dye in due:
 		inv.remove(dye, 1)
