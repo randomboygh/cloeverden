@@ -26,6 +26,9 @@ const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
+const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
+const StatueModel := preload("res://src/client/view/models/statue_model.gd")
+const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -91,6 +94,12 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
+	if kind.begins_with("carved_door_"):
+		return CarvedArt.prop(kind)
+	if kind.begins_with("stone_statue"):
+		return StatueModel.block(Items.get_item(Items.with_prop(kind)).statue)
+	if kind == PoleArt.POLE:
+		return PoleArt.prop()
 	if kind.begins_with("game_") or kind == "card_table":
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
@@ -283,6 +292,11 @@ static func drop(model: String) -> VoxelModel:
 	var dish := DishArt.colours(model)
 	if not dish.is_empty():
 		return _stew(dish[0], dish[1], dish[2])
+	if model.trim_prefix("carved_shutters_") in CarvedArt.SHUTTER:
+		return CarvedArt.drop(model)
+	var pole = PoleArt.drop(model)
+	if pole != null:
+		return pole
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket
@@ -1659,7 +1673,7 @@ static func notice_board() -> VoxelModel:
 ## A canvas hung on a wall (item `id`, Picture.size_of points at Picture.bottom_of): the bare
 ## linen a voxel thick against the back (north) of its cells; the frame round it and the picture
 ## are put on in the game (PaintingModel). A canvas that lies (Picture.lies, a woven rug) is the
-## linen flat on the floor of its cells.
+## linen flat on the floor of its cells; a mosaic tile is its mortar.
 static func canvas(id: String) -> VoxelModel:
 	var m := VoxelModel.new()
 	var size := Picture.size_of(id)
@@ -1668,7 +1682,7 @@ static func canvas(id: String) -> VoxelModel:
 		# A woven rug (backlog 2г item 25): flat on the floor, a voxel thick.
 		for z in size.y:
 			for x in size.x:
-				m.set_voxel(Vector3i(x, 0, z), CANVAS)
+				m.set_voxel(Vector3i(x, 0, z), Picture.MORTAR[1] if Picture.is_mosaic(id) else CANVAS)
 		return m
 	for y in size.y:
 		for x in size.x:

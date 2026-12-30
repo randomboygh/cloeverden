@@ -10,6 +10,7 @@ const SETTINGS_MENU := "res://src/client/ui/settings/settings_menu.gd"
 const KNOWLEDGE_BOOK := "res://src/client/ui/book/knowledge_book.gd"
 const CARD_VIEWER := "res://src/client/ui/book/card_viewer.gd"
 const BookMarks := preload("res://src/client/ui/book/book_marks.gd")
+const SketchDesk := preload("res://src/client/ui/things/sketch_desk.gd")
 const PhotoMode := preload("res://src/client/ui/photo/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const StationLoads := preload("res://src/shared/game/placed/station_loads.gd")
@@ -75,6 +76,8 @@ var _shown_at := {}
 var _shown_count := 0
 ## The photo mode (PhotoMode), made at its first use beside the HUD; null before.
 var photo: Control = null
+## Drawing on a wall (SketchDesk), made likewise.
+var sketch: Control = null
 ## The cards over the game that open one at a time when the screen is free: the controls card, a server's rules.
 var cards: EntryCards
 ## The shows of the collections' things as they are got (FindShows).
@@ -157,11 +160,11 @@ func open_naming(a) -> void:
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
-## (Placed.is_canvas): its picture to paint.
+## (Placed.is_canvas): its picture to paint; of a carved pole (Placed.is_carved): its beasts to pick; of a statue: its beast.
 func open_sign(e: Dictionary) -> void:
 	if sign_window != null:
 		sign_window.close()
-	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else SignWindow.new(game, e)
+	sign_window = PaintWindow.new(game, e) if Placed.is_canvas(e) else StatueWindow.new(game, e) if Placed.Statues.is_statue(e.item) else PoleWindow.new(game, e) if Placed.is_carved(e) else SignWindow.new(game, e)
 	sign_window.closed.connect(func() -> void: sign_window = null)
 	add_child(sign_window)
 
@@ -755,6 +758,23 @@ func open_photo() -> void:
 	photo.enter()
 
 
+## Over the wall or the floor `cell` (the way `way` it looks, Drawings.WAYS) to draw on it with ink `ink` (SketchDesk). Not
+## over the death screen or asleep.
+func open_sketch(cell: Vector3i, way: int, ink: int) -> void:
+	if photo_on() or sketch_on() or game.character.is_dead() or game.character.asleep() or not game.ready_to_play:
+		return
+	close_windows()
+	if sketch == null:
+		sketch = SketchDesk.new(game)
+		get_parent().add_child(sketch)
+	sketch.enter(cell, way, ink)
+
+
+## Whether the player draws on a wall: they stand still meanwhile and are not shown.
+func sketch_on() -> bool:
+	return sketch != null and sketch.on
+
+
 ## Whether the photo mode is on: the player stands still meanwhile.
 func photo_on() -> bool:
 	return photo != null and photo.on
@@ -1056,7 +1076,7 @@ func toggle_book() -> void:
 		book_window.close()
 		return
 	var death = game.get("death_screen")
-	if window_open(bag) or photo_on() or (death != null and death.visible) or game.character.is_dead() \
+	if window_open(bag) or photo_on() or sketch_on() or (death != null and death.visible) or game.character.is_dead() \
 			or not game.ready_to_play:
 		return
 	open_book()

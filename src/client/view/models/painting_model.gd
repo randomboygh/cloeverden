@@ -57,12 +57,12 @@ static func painted(m, item: String, text: String):
 ## Model `out` of a woven rug (Picture.lies) of `size` points with picture `pic` (Picture.read)
 ## woven into its top face, row 0 at the far (north) edge, and a fringe at its short ends: every
 ## other thread two voxels long out of the model's square (drawn, takes no cell), in its
-## `canvas_fringe` colour (_fringe). Hung on a wall a rug has the same fringe and no frame.
+## `canvas_fringe` colour (_fringe); a mosaic tile's pebbles so too, with none. Hung on a wall a rug has the same fringe and no frame.
 static func _rug(out, item: String, size: Vector2i, pic: Dictionary):
 	var points: PackedByteArray = pic.points
 	for row in size.y:
 		for x in size.x:
-			out.set_voxel(Vector3i(x, 0, row), Picture.colour_of(points[row * size.x + x], pic.dyes, BARE))
+			out.set_voxel(Vector3i(x, 0, row), Picture.point_colour(item, points[row * size.x + x], pic.dyes, Vector2i(x, row), BARE))
 	_fringe(out, item, size, func(i: int, k: int, far: bool) -> Vector3i: return Vector3i(size.x + k if far else -1 - k, 0, i),
 		func(i: int, k: int, far: bool) -> Vector3i: return Vector3i(i, 0, size.y + k if far else -1 - k))
 	return out

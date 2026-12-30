@@ -101,6 +101,9 @@ func put_thing(actions, who, item: String, aim: Vector3i, view := -1, kept := fa
 ## its cells: a door or a window takes the ghost blocks of its cells off into its `wall`.
 ## The thing, {} when it was not set.
 func _set_thing(actions, who, placed, item: String, spot: Vector3i, turn: int, hang := 0) -> Dictionary:
+	if Placed.rest_of(item) == Placed.ON_FLOOR:
+		# A tile of the floor is laid at once: its cells are the floor's, where a blueprint has its blocks.
+		return {}
 	var filled: Array = [spot] if Placed.is_light_item(item) else placed.volume_of(item, spot, turn)
 	for c: Vector3i in filled:
 		if actions != null and not actions.territory_allows(who, c, "build"):

@@ -75,7 +75,7 @@ static func presets(kind: String) -> Array:
 static func canvases() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in Items.IDS:
-		if Picture.is_canvas(id) and not Books.any_book(id) and (not Picture.is_rug(id) or Picture.lies(id)):
+		if Picture.is_canvas(id) and not Picture.is_mosaic(id) and not Books.any_book(id) and (not Picture.is_rug(id) or Picture.lies(id)):
 			out.append(id)
 	out.sort_custom(func(a: String, b: String) -> bool:
 		var p := Picture.size_of(a)

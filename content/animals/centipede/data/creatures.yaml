@@ -28,6 +28,7 @@
   idle_anim: true
   coils: true
   views: 3
+  statue: none
   stride: 0.5
   breathes: true
   kneel: 2

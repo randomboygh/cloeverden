@@ -897,6 +897,16 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		w._show()
 		for i in 6:
 			await process_frame
+	if shot.has("pole_window"):
+		# The window of the nearest carved pole or stone statue (PoleWindow, StatueWindow), the beasts `met` in the book.
+		for id: String in shot.get("met", []):
+			main.workshop.knowledge.creatures["animals:" + id] = {"seen": 1}
+		for e: Dictionary in main.placed.things:
+			if Placed.is_carved(e):
+				main.hud.open_sign(e)
+				break
+		for i in 6:
+			await process_frame
 	if shot.has("bookcase_window"):
 		# The list of the books on the nearest bookcase (BookshelfWindow), the written books `bookcase_window` gives
 		# ([[cover, title]]) in the bag first.

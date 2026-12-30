@@ -81,7 +81,7 @@ content/tools/
                                 tub, rugs and hides, a brick stove, a wreath for a door), a fireplace
   signs/                        a sign, a signpost and a notice board (their text is written by a touch)
   notes/                        a note of one's own (`note_to`, `note`) and two boards for the notes of anyone passing (`note_spots`)
-  paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24 (cloth and planks at the workbench), made
+  paintings/                    canvases 8×8, 16×8, 8×16, 16×16, 32×16, 16×24, 32×24, 48×32, 32×48, 64×40 (cloth and planks at the workbench), made
                                 with a picture (`canvas_picture`), hung on a wall and painted at a touch with the dyes' shades
                                 (`canvas_width`, `canvas_height`, `canvas_at`, `canvas_frames`; the dyes are spent)
   mirrors/                      mirrors hung on a wall (bronze, silver, glass): a figure in front is seen in the glass (`mirror`,
@@ -108,6 +108,13 @@ content/tools/
                                 a card table and a pack of cards for any table, durak for two to six (`card_game`)
   wicker_furniture/             an armchair (`seat` 3) and a folding screen woven by hand of branches and fiber, the cloth on them dyed
                                 in a vat (Gathering 5 and 7)
+  carved_wood/                  a carved door 1×2 and 2×2 and carved shutters for a window of any size (`shutters`), each with the sun, a
+                                branch or lozenges, the wood dyed and the carving left light; at the workbench (Chopping 7)
+  carved_pole/                  a whole log with the heads of one to three beasts carved on it, painted or bare, picked at a tap
+  stone_statue/                 a beast met, life-size in stone on a plinth, picked at a tap (three stones)
+                                (`carvings`; Chopping 9)
+  mosaic/                       tiles of cut stone laid into the top of any floor, level with it (`mosaic`; 1×1, 2×2, 4×4), and pebbles of
+                                eight stones their patterns are laid of (`pebbles`); at the workbench with a pickaxe (Digging 6)
   soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
                                 out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made

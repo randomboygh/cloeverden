@@ -27,7 +27,7 @@ chips, the window, the looks of the deck (decision 403, the user's picks 2026-12
   (`CardGames._stakes`, `Poker.refund`). Who is not in the world is given theirs on their return: `CardGames.owed`, `chips_owed` in the world's save.
   A table with chips on it is not cleared by a tap (`CardParty.busy`).
 - **The server** (`src/shared/game/placed/card_games.gd`, `session.card_games`): `begin`, `join`, `hand` and `act` with the words `ACTS`, by the requests
-  `card_begin`, `card_join`, `card_act`, `card_hand` (versions 49 and 50, SPARING, in the hand's reach). Anyone may sit down on anyone's land, anyone who sits may
+  `card_begin`, `card_join`, `card_act`, `card_hand` (version 53, SPARING, in the hand's reach). Anyone may sit down on anyone's land, anyone who sits may
   deal; who sat down and left the world is not dealt to. Who leaves a party for good is out of it with their cards.
 - **Bots** (`src/shared/game/placed/card_bots.gd`, the user's wish 2026-12-30): «Testing → Player → Bots at the card table» puts the button «Call a bot» beside
   «Deal», and `card_bot` [cell, place] seats one at durak or poker (only for one who may cheat, `Requests.may_cheat`, SPARING). A bot is a seat of the

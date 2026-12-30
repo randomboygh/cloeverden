@@ -1,0 +1,43 @@
+# The "Stone statue" bundle of the "Tools and crafting" mod (backlog 2ad item 7, the user's picks 2026-12-29 1А 2Г 3А 4А): a
+# beast its carver has met, as large as life in stone. Which one, and in what stone, is picked at a tap, at any time and for
+# nothing (Statues); its body is made of the beast's own picture (StatueModel), these models are the block before that. A
+# longer beast stands as one of the twins (`lies_as`, `statue` cells long), never in a bag: taken up it is the statue again.
+- id: stone_statue
+  title: "[tools.items.stone_statue]"
+  description: "[tools.items.stone_statue.about]"
+  weight: 24.0
+  stack: 1
+  icon: stone_statue
+  model: stone_statue
+  prop: stone_statue
+  weathers: []
+  furniture: true
+  category: furniture
+  statue: 2
+  statue_longer: [stone_statue_medium, stone_statue_large]
+- id: stone_statue_medium
+  title: "[tools.items.stone_statue]"
+  description: "[tools.items.stone_statue.about]"
+  weight: 24.0
+  stack: 1
+  icon: stone_statue
+  model: stone_statue_medium
+  prop: stone_statue_medium
+  weathers: []
+  furniture: true
+  category: furniture
+  statue: 3
+  lies_as: stone_statue
+- id: stone_statue_large
+  title: "[tools.items.stone_statue]"
+  description: "[tools.items.stone_statue.about]"
+  weight: 24.0
+  stack: 1
+  icon: stone_statue
+  model: stone_statue_large
+  prop: stone_statue_large
+  weathers: []
+  furniture: true
+  category: furniture
+  statue: 4
+  lies_as: stone_statue
