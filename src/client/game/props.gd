@@ -81,6 +81,8 @@ const FIT_MARGIN := 0.25
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
 ## boundary post's pole, a wind chime's post.
 const THIN_PROPS := ["post", "chime"]
+## How much of its voxel a tile of the floor stands out of it (_laid).
+const TILE_OUT := 0.1
 ## Microseconds a frame for drawing things anew when the heat comes or goes (_follow_heat).
 const REDRESS_US := 2000
 ## A thing of wood or iron looks its own and grows old as it stands (VoxelBoards). What the world shader needs of it for that
@@ -528,6 +530,9 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not open and Items.in_wall(Items.get_item(item)):
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m.goes_on = 1 << 4
+		if Items.get_item(item).get("mosaic", false):
+			# A tile lies in the floor, flush with it: no line of its contour at its edges.
+			m.goes_on = 63
 		m.boards = VoxelBoards.colours(m if Carvings.is_carved(item) else VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
 		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
 			# A picture keeps its own colours.
@@ -663,7 +668,7 @@ func _follow_days() -> void:
 ## out a wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon and the fires shine
 ## through a window into the room. A sundial neither: its own shadow is drawn on its plate (GardenDecor).
 static func _casts(e: Dictionary) -> bool:
-	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e))
+	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.is_tile(e) or Placed.lets_light(e) or Placed.is_sundial(e))
 
 
 ## Rope `e` left hanging (Ropes) drawn down its cliff's face from the hook (RopeModel); thrown while playing, its
@@ -1724,7 +1729,13 @@ func _rest(e: Dictionary) -> Vector3:
 		return _lamp_rest(e)
 	if Placed.is_ball(e):
 		return game.placed.ball_rest(e.cell) - Vector3(0.5, 0.0, 0.5) * CELL
-	return Vector3(e.cell) * CELL + off_of(e)
+	return Vector3(e.cell) * CELL + off_of(e) + _laid(e.item)
+
+
+## How much higher than its cell's floor thing `id` is drawn: a tile of the floor (Placed.ON_FLOOR) in the top of its cell,
+## TILE_OUT of a voxel over it, so that it shows and nothing on it seems to hang.
+static func _laid(id: String) -> Vector3:
+	return Vector3(0.0, CELL - (1.0 - TILE_OUT) / 16.0, 0.0) if Placed.rest_of(id) == Placed.ON_FLOOR else Vector3.ZERO
 
 
 ## Where the model of light `e` stands: the middle of its cell's floor; one that floats on the water's top
@@ -1812,7 +1823,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	else:
 		_turn_model(node, e, turn)
 	node.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0) \
-		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e))
+		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e)) + _laid(e.item)
 	if light:
 		node.position += Vector3(0.5, 0.0, 0.5) * CELL
 	_loosen(node, node.position.y)
@@ -1909,7 +1920,7 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null, ha
 	# A light stands in the middle of its cell (_lamp_rest), a thing at its north-west corner.
 	var rest := Vector3(0.5, 0.0, 0.5) if light else Vector3.ZERO
 	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, 0.0 if hang != Placed.HANG_NONE else LIFT * CELL, 0.0) \
-		+ BarkHang.off(game.placed, id, corner, turn, hang)
+		+ BarkHang.off(game.placed, id, corner, turn, hang) + _laid(id)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
 	fit(_held_new)

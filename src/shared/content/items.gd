@@ -422,6 +422,11 @@ static func is_dye(id: String) -> bool:
 	return dye_shades(id).size() == 3
 
 
+## Whether item `id` is pebbles a mosaic of the floor is laid of (its `pebbles`, Picture).
+static func is_pebbles(id: String) -> bool:
+	return get_item(id).get("pebbles", []).size() == 3
+
+
 ## The slots a bag worn on the back adds to the bag the character always has.
 static func bag_slots(id: String) -> int:
 	return get_item(id).get("bag_slots", 0)

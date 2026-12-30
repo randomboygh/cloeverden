@@ -29,6 +29,9 @@ const RAIN_HEAVY := 0.9
 const FUEL_ROOM := 30.0
 ## How many cells down a light that fell looks for ground to lie on (_fall_light).
 const FALL_DEPTH := 64
+## How many tiles of the floor a step looks at for the floor under them (_fall_tiles), and the last one looked at.
+const TILES_A_STEP := 32
+var _tile_next := 0
 ## Those who copy the world learn what a fire has left this often, in seconds of it
 ## (fuel_changed), besides when it is fed.
 const FUEL_TELL := 10.0
@@ -313,6 +316,25 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 			_fall_light(e)
 	if not ropes.is_empty():
 		Ropes.fall_loose(self)
+	_fall_tiles()
+
+
+## The tiles of the floor (is_tile) whose floor was dug, cut or washed away come loose and lie there to be picked up, their
+## pattern kept. A floor may hold thousands: TILES_A_STEP of them are looked at a step, in turn.
+func _fall_tiles() -> void:
+	for k in mini(TILES_A_STEP, tiles.size()):
+		_tile_next = (_tile_next + 1) % tiles.size()
+		var e: Dictionary = tiles[_tile_next]
+		for c: Vector3i in cells_of(e):
+			# Only a chunk made whole is asked, as for the lights (step).
+			var chunk = world.chunk_at(c.x, c.z)
+			if chunk != null and chunk.final and not world.is_solid(c.x, c.y, c.z):
+				_remove(e)
+				var text: String = e.get("text", "")
+				_lay_fallen(e.item, c, {"n": 1, "text": text} if text != "" else 1)
+				break
+		if tiles.is_empty():
+			return
 
 
 ## Light `e` that lost what it stood on or hung by (its ground, wall or ceiling dug or taken)
@@ -321,14 +343,18 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 ## within FALL_DEPTH cells under it, is just gone.
 func _fall_light(e: Dictionary) -> void:
 	_remove(e)
-	if floats_light(e):
-		return
-	var c: Vector3i = e.cell
+	if not floats_light(e):
+		_lay_fallen(e.item, e.cell, 1)
+
+
+## Thing `item` that lost its hold in cell `c` lies on the ground below as a thing to pick up (`data`: WorldData.drops), if
+## there is any within FALL_DEPTH cells under it and no water.
+func _lay_fallen(item: String, c: Vector3i, data: Variant) -> void:
 	for y in range(c.y, maxi(c.y - FALL_DEPTH, 0), -1):
 		if world.get_cell(c.x, y, c.z) != Mat.AIR and world.get_cell(c.x, y, c.z) != Mat.WATER:
 			return
 		if world.is_solid(c.x, y - 1, c.z):
-			world.add_drop(e.item, Vector3(c.x + 0.5, y, c.z + 0.5) * CELL, Dice.angle())
+			world.add_drop(item, Vector3(c.x + 0.5, y, c.z + 0.5) * CELL, Dice.angle(), data)
 			drops_changed.emit(WorldData.chunk_key(c.x, c.z))
 			return
 

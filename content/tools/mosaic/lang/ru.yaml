@@ -1,0 +1,35 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/mosaic/bundle.yaml
+"[tools.mosaic.bundle]": "Мозаичный пол"
+
+# content/tools/mosaic/data/items.yaml
+"[tools.items.mosaic_small]": "Малая мозаичная плитка"
+"[tools.items.mosaic_small.about]": "Плитка из тёсаного камня в одну клетку, кладётся в любой пол в режиме строительства. Для каймы и углов: у стены сама поворачивается как надо. Удерживайте её там же, чтобы выбрать или выложить узор из гальки."
+"[tools.items.mosaic]": "Мозаичная плитка"
+"[tools.items.mosaic.about]": "Плитка из тёсаного камня два на два, кладётся в любой пол в режиме строительства вровень с ним: на ней стоит мебель. Удерживайте её там же, чтобы выбрать или выложить узор из гальки. Следующие плитки лягут с тем же узором."
+"[tools.items.mosaic_large]": "Большая мозаичная плитка"
+"[tools.items.mosaic_large.about]": "Плита из тёсаного камня четыре на четыре для середины зала, кладётся в любой пол в режиме строительства. Удерживайте её там же, чтобы выбрать или выложить узор из гальки."
+"[tools.items.pebbles.about]": "Горсть гальки одного цвета для узора мозаичной плитки: на плитку любого размера уходит по горсти каждого цвета."
+"[tools.items.white_pebbles]": "Белая галька"
+"[tools.items.grey_pebbles]": "Серая галька"
+"[tools.items.black_pebbles]": "Чёрная галька"
+"[tools.items.red_pebbles]": "Красная галька"
+"[tools.items.yellow_pebbles]": "Жёлтая галька"
+"[tools.items.teal_pebbles]": "Бирюзовая галька"
+"[tools.items.green_pebbles]": "Зелёная галька"
+"[tools.items.violet_pebbles]": "Фиолетовая галька"
+
+# content/tools/mosaic/data/recipes.yaml
+"[tools.recipes.mosaic_small]": "Малая мозаичная плитка"
+"[tools.recipes.mosaic]": "Мозаичная плитка"
+"[tools.recipes.mosaic_large]": "Большая мозаичная плитка"
+"[tools.recipes.white_pebbles]": "Белая галька"
+"[tools.recipes.grey_pebbles]": "Серая галька"
+"[tools.recipes.black_pebbles]": "Чёрная галька"
+"[tools.recipes.red_pebbles]": "Красная галька"
+"[tools.recipes.yellow_pebbles]": "Жёлтая галька"
+"[tools.recipes.teal_pebbles]": "Бирюзовая галька"
+"[tools.recipes.green_pebbles]": "Зелёная галька"
+"[tools.recipes.violet_pebbles]": "Фиолетовая галька"
