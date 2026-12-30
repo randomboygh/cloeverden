@@ -43,6 +43,7 @@ const BoardGames := preload("res://src/shared/game/placed/board_games.gd")
 const Thanks := preload("res://src/shared/game/people/thanks.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
+const Zips := preload("res://src/shared/game/people/zips.gd")
 const Riding := preload("res://src/shared/game/beasts/riding.gd")
 const Hives := preload("res://src/shared/game/beasts/hives.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
@@ -181,6 +182,8 @@ var duels := Duels.new()
 var duel_bots
 ## Players carried on the back of others (Carries).
 var carries := Carries.new()
+## The zip lines: ropes strung between posts and who rides them (Zips).
+var zips := Zips.new()
 ## The thanks players say to each other for what they built.
 var thanks := Thanks.new()
 ## The names players give to mountains, lakes and islands.
@@ -317,6 +320,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	duels.rules = rules
 	carries.teams = teams
 	carries.duels = duels
+	zips.placed = placed
+	actions.zips = zips
 	actions.fights = fights
 	actions.people = players
 	actions.plans = plans
@@ -652,6 +657,7 @@ func person(id: int):
 func remove_player(who) -> void:
 	var i := players.find(who)
 	fishing.lines.erase(who)
+	actions.let_net_go(who)
 	_motion.erase(who)
 	actions.forget_player(who)
 	plans.forget_player(who)
@@ -659,6 +665,7 @@ func remove_player(who) -> void:
 	trades.forget(who, players)
 	duels.forget(who, players)
 	carries.forget(who, players)
+	zips.forget(who)
 	riding.forget(who)
 	place_names.left(who)
 	sight.forget(who)
@@ -682,6 +689,7 @@ func close() -> void:
 	workshops.clear()
 	# It holds the actions in turn.
 	actions.wildfire = null
+	zips.placed = null
 
 
 ## How many times faster time goes now: SLEEP_SPEED while every living player sleeps
@@ -826,6 +834,7 @@ func step_players(delta: float) -> void:
 	if duel_bots != null:
 		duel_bots.step(d)
 	duels.step(players, Time.get_ticks_msec() / 1000.0)
+	zips.step(players, delta)
 	carries.step(players, Time.get_ticks_msec() / 1000.0)
 	riding.step(players, d)
 	place_names.step(delta, players, world)
@@ -929,6 +938,7 @@ func step_wildlife(delta: float) -> void:
 		yard.look_for_ways()
 		actions.step_nets(delta)
 		actions.step_thrusts(delta)
+		actions.step_casts(delta)
 		ways.step()
 		notice.step(delta, self)
 

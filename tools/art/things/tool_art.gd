@@ -387,6 +387,34 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
+	# A cast net gathered in the hand: folds of linen hanging from it, the pebbles of its rim at their ends.
+	"fishing_net": {
+		"up": [
+			"q.a.q",
+			"rsRsr",
+			"sRrsR",
+			"rsRrs",
+			".sRs.",
+			".rsr.",
+			"..g..",
+		],
+		"diagonal": [
+			"...q.a.",
+			"...sRrq",
+			"..srsR.",
+			".rsRrsa",
+			".Rrsr..",
+			".gR....",
+		],
+		"toward": [
+			".g.",
+			"rsr",
+			"sRs",
+			"rsR",
+			"qaq",
+		],
+		"carry": {"front": 4, "side": 4, "back": 4},
+	},
 	# An insect net: a pole with a willow hoop at its end, a pale bag of cord in it.
 	"net": {
 		"up": [
@@ -617,6 +645,64 @@ const SHAPES := {
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
 	},
+	# A long rope with an iron hook (tools/long_rope): the same coil, fuller, the hook's three claws of iron on top.
+	"long_rope_coil": {
+		"up": [
+			"J.J.J",
+			".jJj.",
+			"..j..",
+			".rRr.",
+			"rRrRr",
+			"R...R",
+			"rRrRr",
+			".rgR.",
+		],
+		"diagonal": [
+			"...J.J",
+			"....jJ",
+			".rRrj.",
+			"rR.rR.",
+			"R..Rr.",
+			"g.rRr.",
+			".Rr...",
+		],
+		"toward": [
+			".rRr.",
+			"rRgRr",
+			"r.r.R",
+			".RrR.",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
+	},
+	# The rope of a zip line (tools/zip_line): a wide coil in the hand, the roller's copper wheel on its end.
+	"zip_rope_coil": {
+		"up": [
+			".nN..",
+			".nn..",
+			"..r..",
+			".RrR.",
+			"rR.Rr",
+			"Rr.rR",
+			"rR.Rr",
+			".rgR.",
+		],
+		"diagonal": [
+			"....nN",
+			"....nn",
+			".rRrR.",
+			"rR.rR.",
+			"R..Rr.",
+			"g.rRr.",
+			".Rr...",
+		],
+		"toward": [
+			".rRr.",
+			"rRgRr",
+			"R.n.R",
+			".RrR.",
+		],
+		"carry": {"front": 7, "side": 1, "back": 1},
+	},
 	# The reel of a kite's cord (tools/kite): a short stick with the cord wound round its middle; the kite
 	# itself flies on the cord from it (KiteView).
 	"kite_reel": {
@@ -702,6 +788,8 @@ const SHAPES := {
 ## Sheets drawn as another tool with some colours swapped: name -> [a key of SHAPES,
 ## {letter: letter}] (a stone sword, wooden heads of a pickaxe and a scythe, copper tools).
 const RECOLOURED := {
+	"small_fishing_net": ["fishing_net", {"s": "r", "r": "m"}],
+	"big_fishing_net": ["fishing_net", {"s": "W", "r": "w", "R": "d"}],
 	"stone_sword": ["sword", {"P": "A", "p": "a"}],
 	"copper_knife": ["flint_knife", {"A": "N", "a": "n"}],
 	"obsidian_knife": ["flint_knife", {"A": "S", "a": "O"}],

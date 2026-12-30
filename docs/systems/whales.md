@@ -33,6 +33,9 @@ A course: where from, which way, how bent, the size, the pace, `acts` (`BREATH`,
   `tools/art/whales/`.
 - `src/client/view/effects/whale_view.gd` (`Effects.whales`) moves it, starts the foam, the blow and the spray (`whale_fx.gd`), the sounds and the wave that
   rocks the boats (`Boats.rock`; it only tilts them).
+- **Felt in the phone** as the thunder is (`src/client/view/effects/whale_feel.gd`, `WhaleFeel`): the song a low quiet tremble by the shape of the variant heard
+  (`SONGS`; measure again if the sound is made anew), the clicks faint knocks, the blow a breath, the leap a push and a heavy fall; all by how far the whale is.
+  A browser gives no strength, so there quiet is short pulses. The song and the leap from «usual» on, the breaths and the clicks at «all».
 - **The froth** is one flat sheet over the water about a whale (`shaders/whale_foam.gdshader`), told each frame where the body cuts the surface and
   up to 48 spots of froth (`WhaleFx.lay`: the ring and the middle of a splash, the wake). Thick froth stands in lumps with a lit top and a blue foot, thin
   froth opens into a lace; the tile it is laid by is made by `tools/art/whales/make_foam.py`. Water runs off the flukes' hind edge (`WhaleModel.fluke_at`).

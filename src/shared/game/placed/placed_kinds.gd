@@ -16,6 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Carvings := preload("res://src/shared/game/people/carvings.gd")
+const Statues := preload("res://src/shared/game/people/statues.gd")
 const Fishing := preload("res://src/shared/game/hands/fishing.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
@@ -41,7 +42,8 @@ const SIGN_KEY_MOST := 40
 ## cell deep, air over it (a fish trap, an item's `in_water`); on the trunk of a grown tree that
 ## gives sap, its back to it, a thing a tree (a cup, an item's `taps`; PlacedSpots.sap_beside, Taps); over a pit as wide
 ## as itself and PIT_DEEP cells deep, solid ground round it (the cover of a pit, an item's `big_trap`; PlacedSpots._over_pit); in soil at
-## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth).
+## the foot of a wall, its back to it (an ivy, an item's `climbs`; Ivy.earth); in the top of a floor, flush with it, its cells the
+## solid cells of the floor themselves (a mosaic tile, an item's `mosaic`; PlacedSpots._floor_spot): what stands there stands on it.
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
@@ -51,6 +53,7 @@ const IN_WATER := 5
 const ON_TRUNK := 6
 const OVER_PIT := 7
 const AT_FOOT := 8
+const ON_FLOOR := 9
 ## How a light set down hangs (its record's `hang`, backlog 2з item 4): HANG_NONE stands on
 ## the ground; 1 to 4 hangs on the wall on side SIDES[hang - 1] of its cell (an iron bracket);
 ## HANG_CEILING hangs on a chain from the ceiling over its cell. Which an item may: its
@@ -174,7 +177,7 @@ static func ladder_cells(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER, ON_TRUNK, OVER_PIT, AT_FOOT, ON_FLOOR).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -183,6 +186,8 @@ static func rest_of(id: String) -> int:
 		return ON_LADDER
 	if item.get("hatch", false):
 		return IN_FLOOR
+	if item.get("mosaic", false):
+		return ON_FLOOR
 	if float(item.get("climbs", 0.0)) > 0.0:
 		return AT_FOOT
 	if item.get("wall", false):
@@ -194,6 +199,11 @@ static func rest_of(id: String) -> int:
 	if item.get("big_trap", "") == "pit":
 		return OVER_PIT
 	return ON_GROUND
+
+
+## Whether thing `e` is a tile laid into the floor (ON_FLOOR): its cells are the floor's, it takes no room.
+static func is_tile(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("mosaic", false)
 
 
 ## Whether thing `id` hangs with its back to what holds it: a wall (ON_WALL, AT_FOOT) or a trunk (ON_TRUNK).
@@ -467,16 +477,28 @@ const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "tu
 const FIRE_TIMES := ["lit_at", "out_at"]
 ## How deep (cells) the pit under a trap's cover is at least: no beast steps up two (Wildlife.MAX_STEP).
 const PIT_DEEP := 2
+## The longest way a zip line's rope may have along each axis, in voxels (`zip` of a post's record).
+const ZIP_MOST := 1024.0
 ## The voxel of the big snare's model (sprung) its rope goes from (tools/art/voxels/voxel_hunt_art.gd).
 const SNARE_TIP := Vector3i(5, 13, 5)
 
 
 ## What thing `id` from the bag is set down as at a tap on the face `face` (Placed.SIDES' index of the
 ## side tapped, -1 the top or none): a rug tapped onto the side of a wall hangs there as its
-## `hangs_as` (user's pick 2026-12-17, 6Б), else itself.
-static func put_as(id: String, face: int) -> String:
+## `hangs_as` (user's pick 2026-12-17, 6Б), a statue that shows `text` as the twin its beast fits on (Statues), else itself.
+static func put_as(id: String, face: int, text := "") -> String:
+	if text != "" and Statues.is_statue(id):
+		return Statues.item_for(id, text)
 	var to: String = Items.get_item(id).get("hangs_as", "")
 	return Items.get_item(to).id if face >= 0 and to != "" and Items.has(to) else Items.get_item(id).id
+
+
+## What the first thing `id` in bag `inv` says (its slot's text), the one the build mode sets down.
+static func first_text(inv, id: String) -> String:
+	for s in inv.slots:
+		if s != null and s[0] == id:
+			return Marks.own(inv.text_of(s))
+	return ""
 
 
 ## What thing `id` set down goes back into the bag as: a rug hung on a wall as its `lies_as` (put_as), else
@@ -552,6 +574,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.text = e.text
 	if e.get("mark", "") != "":
 		d.mark = e.mark
+	if e.has("zip"):
+		d.zip = [e.zip.x, e.zip.y, e.zip.z]
 	if e.has("grave"):
 		d.grave = e.grave.duplicate(true)
 	if e.has("cut"):
@@ -588,6 +612,8 @@ static func far_record(e: Dictionary, own: bool) -> Dictionary:
 			d[k] = e[k]
 	if e.has("set_day"):
 		d.set_day = e.set_day
+	if e.has("zip"):
+		d.zip = [e.zip.x, e.zip.y, e.zip.z]
 	if is_fire(e):
 		d.out = true
 	if own and e.has("by"):
@@ -797,6 +823,22 @@ static func sign_text(item: String, text: String) -> String:
 ## (Specimens.of_beast), kept as its text (sign_text, Placed.tap_trophy).
 static func is_trophy_board(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.get("item", "")).get("trophy_board", false)
+
+
+## True for an aquarium (an item with `tank`, backlog 2ад item 9): live fish swim in it, kept as its `top` (Placed.tap_tank).
+static func is_tank(e: Dictionary) -> bool:
+	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", 0)) > 0
+
+
+## Whether thing `id` is a fish an aquarium may hold: a swimming catch of the group `fish` (a crayfish is none).
+static func is_tank_fish(id: String) -> bool:
+	return Items.has(id) and Items.get_item(id).id in Items.in_group("fish") and Fishing.fish_kind(Items.get_item(id).id) != ""
+
+
+## Whether thing `fish` is a fish that aquarium `item` is large enough for (`tank_most`).
+static func goes_in_tank(item: String, fish: String) -> bool:
+	var most: float = Items.get_item(item).get("tank_most", 0.0)
+	return is_tank_fish(fish) and (most <= 0.0 or Items.weight(fish) <= most)
 
 
 ## True for a mirror hung on a wall (an item with `mirror`, the "Mirrors" bundle): a tap opens its window, where

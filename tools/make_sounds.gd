@@ -87,6 +87,8 @@ const SOUNDS := {
 	"blow_charge": ["sounds/player", 1, false],
 	"bow_loose": ["tools/bow", 2, false],
 	"shot_fly": ["sounds/player", 2, false],
+	# The roller of a zip line going over its rope (tools/zip_line, ZipRopes): one short rattle.
+	"zip_roll": ["tools/zip_line", 4, false],
 	"shot_hit": ["sounds/player", 2, false],
 	"shot_land": ["sounds/player", 2, false],
 	"bell_ring": ["tools/bell", 1, false],
@@ -952,6 +954,20 @@ func _bow_loose(_v: int) -> PackedFloat32Array:
 	var thwack := Synth.env(Synth.lowpass(Synth.white(0.08, rng), rng.randf_range(600.0, 800.0)), 0.001, 0.016)
 	var snap := Synth.env(Synth.bandpass(Synth.white(0.03, rng), rng.randf_range(3200.0, 3800.0), 2.5), 0.0003, 0.005)
 	return Synth.normalize(Synth.mix(Synth.normalize(thwack, 1.0), Synth.normalize(snap, 1.0), 0.7), 0.55)
+
+
+## A rattle of a zip line's roller over the twist of its rope: three or four soft wooden ticks close together over a short
+## breath of the rope running through.
+func _zip_roll(_v: int) -> PackedFloat32Array:
+	var length := 0.16
+	var out := Synth.lowpass(Synth.white(length, rng), 1500.0)
+	out = Synth.gain(Synth.normalize(Synth.shape(out, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 2.0)), 1.0), 0.35)
+	var t := 0.004
+	while t < length - 0.03:
+		var tick := Synth.env(Synth.bandpass(Synth.white(0.03, rng), rng.randf_range(900.0, 1300.0), 3.0), 0.0006, 0.007)
+		out = Synth.mix(out, Synth.gain(Synth.normalize(tick, 1.0), rng.randf_range(0.6, 1.0)), 1.0, t)
+		t += rng.randf_range(0.034, 0.046)
+	return Synth.normalize(out, 0.4)
 
 
 ## A shot flying past: a barely heard whistle with some air in it, falling as it passes (the user's picks 2026-12-21).

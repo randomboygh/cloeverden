@@ -16,6 +16,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const Vessels := preload("res://src/shared/game/placed/vessels.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
@@ -99,7 +100,8 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 		if e.get("items") == null and Placed.is_wreck(e):
 			# A sunken boat only lies there: the finger means its chest or the bed.
 			continue
-		if Ivy.is_ivy(e):
+		if Ivy.is_ivy(e) or Placed.is_tile(e):
+			# (A tile is floor: one walks over it; its pattern is chosen in the build mode, BuildMenu.)
 			continue
 		var at: Vector3 = game.placed.center(e)
 		var far := at.distance_to(player_pos)
@@ -107,7 +109,7 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			# One hung on a trunk is drawn out of its bark, off its cells.
 			at += game.props.off_of(e)
 			var d := _screen_distance(at, vp_pos)
-			if Placed.is_case(e):
+			if Placed.is_case(e) or Placed.is_tank(e):
 				# A wide one: the pointer may be on any of its places.
 				for slot in e.top.size():
 					d = minf(d, _screen_distance(game.props.pin_point(e, slot), vp_pos))
@@ -117,7 +119,7 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 				best = {"prop": e, "at": at}
 				if Placed.is_tabletop(e):
 					best.top = _top_cell(e, vp_pos)
-				elif Placed.is_case(e) or Placed.is_trophy_board(e):
+				elif Placed.is_case(e) or Placed.is_trophy_board(e) or Placed.is_tank(e):
 					best.pin = _pin_near(e, vp_pos)
 	if Ivy.cuts(Items.get_item(game.character.held())):
 		var leaf: Dictionary = game.props.ivy_at(_screen_distance.bind(vp_pos), prop_d, player_pos, reach)
@@ -201,7 +203,7 @@ func _top_cell(e: Dictionary, vp_pos: Vector2) -> Vector3i:
 	return best
 
 
-## The place of case `e` whose insect is nearest the screen point, 0 for a trophy board; -1 with none pinned.
+## The place of case (or aquarium) `e` whose insect (or fish) is nearest the screen point, 0 for a trophy board; -1 with none pinned.
 func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
 	if Placed.is_trophy_board(e):
 		return 0
@@ -261,6 +263,8 @@ func act_of(target: Dictionary) -> Array:
 			title = Lang.f("[thing_by_s]", [title, Marks.name_in(e.mark)])
 		if Placed.is_rope(e):
 			return [title, "[take_n2]", true]
+		if ZipLine.is_post(e):
+			return [title, post_act(e), true]
 		if Ivy.is_ivy(e):
 			return [title, "[cut_the_ivy_n2]", true]
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":
@@ -279,7 +283,7 @@ func act_of(target: Dictionary) -> Array:
 		if Placed.is_canvas(e):
 			return [title, "[paint_n2]", true]
 		if Placed.is_carved(e):
-			return [title, "[pick_the_beasts_n2]", true]
+			return [title, "[pick_the_beast_n2]" if Placed.Statues.is_statue(e.item) else "[pick_the_beasts_n2]", true]
 		if Placed.is_bookcase(e):
 			return [title, "[books_n2]", true]
 		if Placed.is_mirror(e):
@@ -291,6 +295,11 @@ func act_of(target: Dictionary) -> Array:
 				"look":
 					return _look_act(e, target.get("pin", -1), title)
 			return [title, "", true]
+		if Placed.is_tank(e):
+			if Placed.is_tank_fish(game.character.held()):
+				return [title, "[let_the_fish_in_n2]", true]
+			var fish := Placed.find_in(e, target.get("pin", -1))
+			return [title, "", true] if fish.is_empty() else [Lang.t(Items.title(fish[0])), "[take_the_fish_out_n2]", true]
 		if Placed.is_case(e):
 			match Placed.pin_action(e, game.character.held()):
 				"pin":
@@ -407,6 +416,16 @@ func answers(target: Dictionary) -> bool:
 	return act[1] != "" and (act[2] or not target.has("bush"))
 
 
+## The word of what a tap on post `e` of a zip line does (Zips.tap): ride the rope strung there, tie the rope in the hand, string
+## the one tied to another post, untie it here; "" for nothing.
+func post_act(e: Dictionary) -> String:
+	if ZipLine.is_strung(e):
+		return "[ride_the_rope_n2]"
+	if game.zip.holds_end():
+		return "[untie_the_rope_n2]" if game.zip.tied_at(ZipLine.tip(e)) else "[string_the_rope_n2]"
+	return "[tie_the_rope_n2]" if ZipLine.rope_of(game.character.held()) > 0 else ""
+
+
 ## Whether a tap finds nothing to do at `target` (target_at): there is none, or it only stands there (a fence, a lamp, a part
 ## of a house). Such a thing does not come before the land and the water by it.
 func idle(target: Dictionary) -> bool:
@@ -474,6 +493,9 @@ func gather(target: Dictionary) -> bool:
 		# A rope left hanging goes back into the bag (Ropes, Placed.take_up), so does a ball.
 		var taken = game.net.request(Protocol.PROP_TAKE, [target.prop.key])
 		return taken.done and taken.value is bool and taken.value
+	if target.has("prop") and ZipLine.is_post(target.prop):
+		var held_on = game.net.request(Protocol.ZIP_TAP, [target.prop.key])
+		return held_on.done and held_on.value is bool and held_on.value
 	if target.has("ivy"):
 		var off = game.net.request(Protocol.IVY_CUT, [target.prop.key, target.ivy])
 		return off.done and off.value is bool and off.value
@@ -519,6 +541,14 @@ func gather(target: Dictionary) -> bool:
 			game.player.facing = SpriteSheet.direction_of(Vector2(Placed.front_of(target.prop)))
 			return true
 		return false
+	if target.has("prop") and Placed.is_tank(target.prop):
+		# A fish in the hand is let in (the server says why not), else the one tapped is taken out.
+		var letting := Placed.is_tank_fish(game.character.held())
+		var slot: int = target.get("pin", -1)
+		if not letting and slot < 0:
+			return false
+		var went = game.net.request(Protocol.PIN_TAP, [target.prop.key] if letting else [target.prop.key, slot])
+		return went.done and went.value is bool and went.value
 	if target.has("prop") and (Placed.is_trophy_board(target.prop) or Placed.is_case(target.prop)):
 		var held: String = game.character.held()
 		var does := Placed.pin_action(target.prop, held) if Placed.is_case(target.prop) \

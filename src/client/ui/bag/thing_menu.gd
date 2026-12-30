@@ -12,6 +12,7 @@ extends "res://src/client/ui/kit/hold_menu.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/common/item_icons.gd")
 const Placed := preload("res://src/shared/game/placed/placed.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const StationSlots := preload("res://src/client/ui/bag/station_slots.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
@@ -23,7 +24,7 @@ const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const ICONS := {"thank": "m_heart", "ashore": "m_off", "cargo": "chest", "land": "m_flag", "spread": "to_chest_all", "light": "m_fire",
 	"feed": "m_fuel", "put_out": "m_drop", "off": "act_take", "move": "m_move", "take": "take", "unclaim": "take", "apart": "hammer"}
 const TAPS := {"[take_n2]": "act_take", "[refuel_n2]": "m_fuel", "[read_n2]": "book", "[notes_n2]": "book", "[books_n2]": "book",
-	"[look_at_the_card]": "eye", "[mirror_n2]": "eye", "[pick_the_beasts_n2]": "eye", "[go_to_sleep_n2]": "m_sleep", "[not_sleepy_n2]": "m_sleep", "[sit_down_n2]": "m_sit",
+	"[look_at_the_card]": "eye", "[mirror_n2]": "eye", "[pick_the_beasts_n2]": "eye", "[pick_the_beast_n2]": "eye", "[go_to_sleep_n2]": "m_sleep", "[not_sleepy_n2]": "m_sleep", "[sit_down_n2]": "m_sit",
 	"[put_out_n2]": "m_drop", "[light_n2]": "m_fire", "[set_on_the_table_n2]": "act_place", "[set_on_the_shelf_n2]": "act_place",
 	"[hang_trophy_n2]": "act_hang", "[pin_insect_n2]": "act_hang", "[hang_the_wreath_n2]": "act_hang", "[hang_shutters_n2]": "act_hang", "[craft_n2]": "hammer", "[mark_the_land]": "m_flag",
 	"[see_whose_land]": "m_flag", "[draw_water_n2]": "m_drop", "[drink_n2]": "act_drink", "[fill_n2]": "m_drop", "[pour_in_n2]": "m_drop",
@@ -196,7 +197,12 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 		if e.lit and builds:
 			out.append(["put_out", "[put_out_the_fire]", true])
 	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
-		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) or Specimens.of_beast(Placed.find_in(e, target.pin)[0]) else "[unpin_insect_n2]"), true])
+		out.append(["off", Lang.capital("[take_the_fish_out_n2]" if Placed.is_tank(e) else "[take_trophy_n2]" if Placed.is_trophy_board(e) or Specimens.of_beast(Placed.find_in(e, target.pin)[0]) else "[unpin_insect_n2]"), true])
+	if ZipLine.is_post(e) and ZipLine.is_strung(e):
+		# The post stays put while a rope is on it (Placed.take_up).
+		if builds:
+			out.append(["unstring", "[take_the_rope_off]", true])
+		return
 	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
 	if Placed.is_lair(e):
@@ -252,6 +258,8 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 				game.net.request(Protocol.GATHER, [{"drop": thing.drop}])
 			else:
 				game.net.request(Protocol.PROP_TAKE, [thing.prop.key, id])
+		"unstring":
+			game.net.request(Protocol.ZIP_TAKE, [thing.prop.key])
 		"off":
 			game.net.request(Protocol.PIN_TAP, [thing.prop.key, thing.pin])
 		"feed", "light", "put_out":

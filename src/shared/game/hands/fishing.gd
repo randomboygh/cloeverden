@@ -32,6 +32,9 @@ const SprayBow := preload("res://src/shared/game/nature/spray_bow.gd")
 const HeatLightning := preload("res://src/shared/game/nature/heat_lightning.gd")
 
 const CELL := WorldData.CELL
+## How long a caught fish stays alive in the bag, in game days of its spoiling (Inventory.spoil: slower in the cold
+## and under a roof): a quarter of a day (a minute of play) to carry it to a pond or an aquarium (the user's pick 2Б).
+const ALIVE_DAYS := 0.25
 ## Seconds between the rolls for a fish to come to the float, and the chance of one with
 ## bait on the hook and without.
 const LURE_EVERY := 1.0
@@ -171,14 +174,16 @@ func pull(who) -> Dictionary:
 
 ## Puts fish `a` into the bag of `who` as its catch (catch_of): {"caught": the item ("" for none and with no room for it,
 ## "full"), "grams": its weight by roll `u` (roll_weight), "trophy": whether it is one, kept apart with its weight and
-## angler}. The fish itself is left to the caller (Wildlife.take).
-static func land(who, a, u: float) -> Dictionary:
+## angler}. Not `trophies` (a net's): it weighs under one. The fish itself is left to the caller (Wildlife.take).
+static func land(who, a, u: float, trophies := true) -> Dictionary:
 	var out := {"caught": "", "full": false, "grams": 0, "trophy": false}
 	var catch := catch_of(a)
 	if catch == "":
 		return out
 	var sk = who.get("skills")
 	var grams := roll_weight(catch, 0.0 if sk == null else sk.share_of("fish"), u)
+	if not trophies and is_trophy(catch, grams):
+		grams = maxi(1, ceili(Items.get_item(catch).trophy * 1000.0) - 1)
 	var text := trophy_text(grams, str(who.get("player_name")) if who.get("player_name") != null else "") \
 			if is_trophy(catch, grams) else ""
 	if who.give(catch, 1, 0, Quality.by_hand_of(who, "fish"), text) <= 0:
@@ -313,6 +318,30 @@ static func catch_of(a) -> String:
 	var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
 	var id: String = spec.get("catch", "")
 	return id if id != "" and spec.get("swims", false) and Items.has(id) else ""
+
+
+## The kind of fish item `id` is caught off (a swimming creature's `catch`), "" for none.
+static func fish_kind(id: String) -> String:
+	if id == "":
+		return ""
+	for kind: String in AiRules.SPECIES:
+		var spec: Dictionary = AiRules.SPECIES[kind]
+		if spec.get("swims", false) and spec.get("catch", "") == id:
+			return kind
+	return ""
+
+
+## The slot of a live fish `id` in bag `inv` (see ALIVE_DAYS), not a trophy, the last first; -1 for none.
+static func live_slot(inv, id: String) -> int:
+	var lasts := Items.spoils(id)
+	for i in range(inv.slots.size() - 1, -1, -1):
+		var s = inv.slots[i]
+		if s == null or s[0] != id or Inventory.held(s) != null or Inventory.is_trophy(s):
+			continue
+		var age: int = s[2] if s.size() > 2 else 0
+		if lasts <= 0.0 or age < Inventory.ROTTEN * ALIVE_DAYS / lasts:
+			return i
+	return -1
 
 
 ## What fish `item` pulled out weighs, in grams (0 for a thing with no `catch_weight`): its range at roll `u`

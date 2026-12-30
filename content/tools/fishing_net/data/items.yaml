@@ -1,0 +1,56 @@
+# Items of the "Fishing nets" bundle of the "Tools and crafting" mod: three cast nets (class cast_net, the user's picks of
+# 2026-12-30), a small one of plain cord, one of bleached linen and a big one soaked in tar. The action button, or a tap on
+# the water, throws one onto the water within `range` cells of the feet: it falls open `net_wide` cells across over the fish
+# there and brings in those that do not slip out (src/shared/game/hands/actions_net.gd). `net_cord`: its cord in the light, in
+# the shade, its rim. A throw wears it by one; nothing is thrown onto ice.
+- id: small_fishing_net
+  title: "[tools.items.small_fishing_net]"
+  description: "[tools.items.small_fishing_net.about]"
+  weight: 1.5
+  stack: 1
+  icon: small_fishing_net
+  model: small_fishing_net
+  tool: cast_net
+  sprite: small_fishing_net
+  anim: slash
+  swing: 0.9
+  reach: 2
+  range: 4
+  net_wide: 3
+  net_cord: ["#e4d2a0", "#b89a62", "#7a5f38"]
+  durability: 120
+  repair: {materials:cord: 2}
+- id: fishing_net
+  title: "[tools.items.fishing_net]"
+  description: "[tools.items.fishing_net.about]"
+  weight: 2.5
+  stack: 1
+  icon: fishing_net
+  model: fishing_net
+  tool: cast_net
+  sprite: fishing_net
+  anim: slash
+  swing: 0.9
+  reach: 2
+  range: 5
+  net_wide: 4
+  net_cord: ["#f4f0e4", "#c4c0b4", "#8c8478"]
+  durability: 160
+  repair: {materials:cord: 3}
+- id: big_fishing_net
+  title: "[tools.items.big_fishing_net]"
+  description: "[tools.items.big_fishing_net.about]"
+  weight: 4.0
+  stack: 1
+  icon: big_fishing_net
+  model: big_fishing_net
+  tool: cast_net
+  sprite: big_fishing_net
+  anim: slash
+  swing: 0.9
+  reach: 2
+  range: 6
+  net_wide: 5
+  net_cord: ["#8a6844", "#64482e", "#3e2c20"]
+  durability: 240
+  repair: {materials:cord: 4}

@@ -134,6 +134,9 @@ const HELD := {
 	"fishing_rod": "slash",
 	"bone_leister": "thrust",
 	"net": "slash",
+	"fishing_net": "slash",
+	"small_fishing_net": "slash",
+	"big_fishing_net": "slash",
 	"winter_rod": "slash",
 	"ice_pick": "dig",
 	"ice_auger": "dig",
@@ -145,6 +148,8 @@ const HELD := {
 	"sulfur_torch": "reach",
 	"kite_reel": "reach",
 	"grapple_coil": "reach",
+	"long_rope_coil": "reach",
+	"zip_rope_coil": "reach",
 	"message_bottle": "reach",
 }
 const LUMP := [

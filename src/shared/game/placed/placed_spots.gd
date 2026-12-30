@@ -89,6 +89,9 @@ func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := fal
 	var rest := rest_of(item.id)
 	if rest == ON_TRUNK:
 		return _trunk_spot(who, item.id, aim, top, turn)
+	if rest == ON_FLOOR:
+		var at: Variant = _floor_spot(who, item.id, aim, top)
+		return [at, turn if kept or at == null else _floor_turn(item.id, at, turn)]
 	var stacked := false
 	if rest == ON_LADDER:
 		# A ladder goes on with the one under it, turned as it is.
@@ -127,6 +130,67 @@ func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := fal
 		spot = _spot_at(who, Vector2(aim.x + 0.5, aim.z + 0.5), aim.y, top, size_of(item.id), shape.offsets, rest, shape.high, cut_from)
 	_swap_fences = false
 	return [spot, _hung_turn(item.id, spot, turn)]
+
+
+## Where tile `id` of the floor (ON_FLOOR) aimed at cell `aim` (a cell of the floor or the one over it) is laid: the
+## north-west cell of the free square of floor under the aim whose middle is nearest it; of those within a cell of it the
+## one with the most tiles and walls at its edges, so a row goes on with no gap. Null for none.
+func _floor_spot(who, id: String, aim: Vector3i, top: int) -> Variant:
+	if not _solid(aim):
+		aim.y -= 1
+	var n := size_of(id)
+	var offsets: Array[Vector3i] = _shape_of(id, 0).offsets
+	var best: Variant = null
+	var best_by := Vector2.ZERO
+	var half := (n - 1) * 0.5
+	for dz in n:
+		for dx in n:
+			var corner := aim - Vector3i(dx, 0, dz)
+			var far := Vector2(dx - half, dz - half)
+			if not _fits(who, corner, top, offsets, ON_FLOOR):
+				continue
+			var near_by := maxf(absf(far.x), absf(far.y)) <= 1.0
+			var by := Vector2(-_floor_edges(corner, n) if near_by else 1, far.length_squared())
+			if best == null or by < best_by:
+				best = corner
+				best_by = by
+	return best
+
+
+## How many cells round the square of `n` by `n` cells of floor from `corner` hold a tile or a wall standing on the floor.
+func _floor_edges(corner: Vector3i, n: int) -> int:
+	var count := 0
+	for i in n:
+		for c: Vector3i in [Vector3i(i, 0, -1), Vector3i(i, 0, n), Vector3i(-1, 0, i), Vector3i(n, 0, i)]:
+			if tile_cells.has(corner + c) or _solid(corner + c + Vector3i.UP):
+				count += 1
+	return count
+
+
+## The turn tile `id` of the floor gets at cell `spot`, `turn` in the open: a small one with its back to the wall beside it, in
+## a corner to both walls (a border's side and corner); else as the tile of its kind beside it lies.
+func _floor_turn(id: String, spot: Vector3i, turn: int) -> int:
+	var n := size_of(id)
+	if n == 1:
+		for t in 4:
+			if _solid(spot + SIDES[t] + Vector3i.UP) and _solid(spot + SIDES[posmod(t - 1, 4)] + Vector3i.UP):
+				return t
+		for t in 4:
+			if _solid(spot + SIDES[t] + Vector3i.UP):
+				return t
+	for side: Vector3i in SIDES:
+		var e: Dictionary = tile_cells.get(spot + side * (n if side.x + side.z > 0 else 1), {})
+		if not e.is_empty() and e.item == id:
+			return int(e.get("turn", 0))
+	return turn
+
+
+## Whether a tile (ON_FLOOR) can lie in cell `c` of a floor: a whole block or the ground, nothing but air, a thing or a body
+## over it, no other tile in it.
+func _tiled(c: Vector3i) -> bool:
+	var m: int = world.get_cell(c.x, c.y, c.z)
+	return world.is_solid(c.x, c.y, c.z) and m != Mat.LOG and m != Mat.LEAVES and world.form_at(c.x, c.y, c.z) == WorldData.FORM_CUBE \
+		and world.get_cell(c.x, c.y + 1, c.z) == Mat.AIR and not tile_cells.has(c)
 
 
 ## How far from the cell aimed at (cells, each way) a trunk to hang a cup on is looked for: its bark covers the cells
@@ -500,6 +564,13 @@ func move_spot(who, e: Dictionary, corner: Vector3i, turn: int) -> Variant:
 		_block(e)
 		_moving = {}
 		return found[0]
+	if rest_of(e.item) == ON_FLOOR:
+		_unblock(e)
+		# Where it lies it is only turned; elsewhere its middle goes over the cell nearest the corner given.
+		var at: Variant = corner if _fits(who, corner, NO_CUT, _shape_of(e.item, 0).offsets, ON_FLOOR) else \
+			_floor_spot(who, e.item, corner + Vector3i(size_of(e.item) / 2, 0, size_of(e.item) / 2), NO_CUT)
+		_block(e)
+		return at
 	var shape := _shape_of(e.item, posmod(turn, 4))
 	var offsets: Array[Vector3i] = shape.offsets
 	var mid := Vector2.ZERO
@@ -681,6 +752,8 @@ func _fits(who, corner: Vector3i, top: int, offsets: Array[Vector3i] = [], rest 
 		return corner.y <= top and _over_pit(who, corner)
 	if offsets.is_empty():
 		offsets = [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(1, 0, 1)]
+	if rest == ON_FLOOR:
+		return corner.y <= top and offsets.all(func(o: Vector3i) -> bool: return _tiled(corner + o))
 	for o: Vector3i in offsets:
 		var c := corner + o
 		# A ghost thing (_ghosts) may stand where a body is now.

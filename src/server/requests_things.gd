@@ -39,6 +39,17 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.ROPE_THROW:
 			if _fit(args, [TYPE_VECTOR3I]):
 				return Ropes.throw(placed, who, args[0])
+		Protocol.ZIP_TAP:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.zips.tap(who, e)
+		Protocol.ZIP_OFF:
+			if _fit(args, []):
+				return session.zips.let_go(who)
+		Protocol.ZIP_TAKE:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.zips.take_off(who, e, session.players)
 		Protocol.PROP_TAKE:
 			if _fit(args, [TYPE_VECTOR3I]) or _fit(args, [TYPE_VECTOR3I, TYPE_STRING]):
 				var e: Dictionary = _near(args[0], args[1] if args.size() > 1 else "")
@@ -134,6 +145,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				var e: Dictionary = _near(args[0])
 				if not e.is_empty() and Placed.is_trophy_board(e):
 					return placed.tap_trophy(who, e)
+				if not e.is_empty() and Placed.is_tank(e):
+					return placed.tap_tank(who, e)
 				return not e.is_empty() and Placed.is_case(e) and placed.tap_pin(who, e)
 		Protocol.IVY_CUT:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR2I]) and Ivy.within(args[1].x, args[1].y):
@@ -162,7 +175,7 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.CARVE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= Placed.Carvings.MOST_TEXT:
 				var e: Dictionary = _near(args[0])
-				return not e.is_empty() and placed.carve(who, e, args[1])
+				return not e.is_empty() and placed.carve(who, e, args[1], workshop.knowledge.creature_ids())
 		Protocol.BOOK_WRITE:
 			if _fit(args, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY, TYPE_STRING]) and args[1].length() <= BOOK_TITLE_MAX \
 					and args[2].length() <= BOOK_BODY_MAX and args[3].length() <= PAINT_MAX and _slot(who.inventory, args[0]) \

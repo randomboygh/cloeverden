@@ -7,6 +7,7 @@ extends Node3D
 const Moves := preload("res://src/shared/game/nature/whale_moves.gd")
 const WhaleModel := preload("res://src/client/view/models/whale_model.gd")
 const WhaleFx := preload("res://src/client/view/effects/whale_fx.gd")
+const WhaleFeel := preload("res://src/client/view/effects/whale_feel.gd")
 const WhaleShader := preload("res://shaders/whale.gdshader")
 const PixelView := preload("res://src/client/common/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -238,10 +239,10 @@ func _blows(one: Dictionary, pts: PackedVector4Array, s: Dictionary, level: floa
 	one.was = out
 
 
-## `id` heard far over the water, `far` times as far as a great whale's blow.
+## `id` heard far over the water, `far` times as far as a great whale's blow, and felt in the phone.
 func _sound(id: String, at: Vector3, far: float) -> void:
 	if game.sound != null:
-		game.sound.far(id, at, 70.0 * far)
+		WhaleFeel.heard(game, id, game.sound.far(id, at, 70.0 * far), at.distance_to(game.player.position))
 
 
 ## A wave from `at` rocks the boats within `reach`, `power` 1 as a leap's right beside it.

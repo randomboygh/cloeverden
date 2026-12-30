@@ -6,6 +6,8 @@ extends "res://tests/unit/test_case.gd"
 const Whales := preload("res://src/shared/game/nature/whales.gd")
 const Moves := preload("res://src/shared/game/nature/whale_moves.gd")
 const WhaleModel := preload("res://src/client/view/models/whale_model.gd")
+const WhaleFeel := preload("res://src/client/view/effects/whale_feel.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Warmth := preload("res://src/shared/game/player/warmth.gd")
 
 const TICK := 0.1
@@ -83,6 +85,7 @@ func run() -> void:
 	_test_saved()
 	_test_moves()
 	_test_flukes()
+	_test_felt()
 	_test_scent()
 	_test_incense()
 
@@ -325,6 +328,25 @@ func _test_flukes() -> void:
 	var left := WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2.ZERO, 1.0, -1.0)
 	_check(right.z > 1.0 and absf(right.z + left.z) < 0.001 and right.z < long, "its tips lie as far out on both sides (%s, %s)" % [left, right])
 	_check(WhaleModel.fluke_at("humpback", spine, Vector2.RIGHT, Vector2(-0.9, 0.0), 1.0, 0.5).y > 5.1, "flukes turned up have their edge over the tail")
+
+
+## The song is felt as a low tremble as long as it sounds, fainter from afar; a browser, which has no strength, gets short pulses.
+func _test_felt() -> void:
+	for v in WhaleFeel.SONGS.size():
+		var near: Array = WhaleFeel.song_steps(v, 1.0, 1.0)
+		var far: Array = WhaleFeel.song_steps(v, 1.0, 0.4)
+		var web: Array = WhaleFeel.song_steps(v, 1.0, 1.0, true)
+		var long := 0
+		for ms: int in near[0]:
+			long += ms
+		_check(near[0].size() % 2 == 1 and near[0].size() < Vibration.WEB_MOST and near[1].size() == (near[0].size() + 1) / 2 and long > 2500 and long < 5600
+			and near[0].min() > 0, "song %d is felt while it is heard (%d ms)" % [v, long])
+		_check(near[1].max() < 0.31 and far[1].max() < near[1].max(), "quietly, and fainter from afar (%s, %s)" % [near[1].max(), far[1].max()])
+		_check(range(0, web[0].size(), 2).all(func(i: int) -> bool: return web[0][i] <= 32), "in a browser by short pulses")
+	var clicks: Array = WhaleFeel.click_steps(1.0, 1.0)
+	_check(clicks[0].size() % 2 == 1 and clicks[0].size() < Vibration.WEB_MOST and clicks[0][1] > clicks[0][-2], "the clicks quicken")
+	for id: String in WhaleFeel.REACH:
+		_check(Vibration.PATTERNS.has(id) and WhaleFeel.near_of(id, 0.0) == 1.0 and WhaleFeel.near_of(id, 100.0) == 0.0, "%s is felt near, not from far away" % id)
 
 
 func _test_scent() -> void:

@@ -23,6 +23,14 @@ func on_ladder(at: Vector3) -> bool:
 	return ladder_turn(at) >= 0
 
 
+## Whether the body at `p` (world units) is on a rope, down which it slides (WorldData.slides).
+func slides_at(p: Vector3) -> bool:
+	if world == null or world.slides.is_empty():
+		return false
+	var c := Vector3i((p / CELL + Vector3(0.0, 0.001, 0.0)).floor())
+	return world.slides.has(c) or world.slides.has(c + Vector3i.DOWN)
+
+
 ## A step of the body at `p` (cells) on the ladder turned `turn`: no gravity, the stick
 ## toward the ladder (its back, where it leans) up and away from it down, the body drawn to
 ## the middle of the ladder's cell, clear of the edges of a hatch's hole and of a door's
@@ -85,7 +93,8 @@ func _climb(p: Vector3, delta: float, turn: int, jump: bool) -> Variant:
 	p = _try_move(p, Vector3(glide.x * delta, 0.0, 0.0), -INF)
 	p = _try_move(p, Vector3(0.0, 0.0, glide.y * delta), -INF)
 	if wish != 0.0:
-		var ny := p.y + wish * CLIMB_SPEED * speed_scale * load_scale * delta
+		var fast := SLIDE if wish < 0.0 and slides_at(p * CELL) else 1.0
+		var ny := p.y + wish * CLIMB_SPEED * fast * speed_scale * load_scale * delta
 		var q := Vector3(p.x, ny, p.z)
 		if wish > 0.0 and ladder_turn(q * CELL) < 0:
 			# The top: held at the most its highest segment reaches.

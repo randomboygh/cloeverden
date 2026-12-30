@@ -336,23 +336,54 @@ func tap_pin(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` lets the live fish of the hand in use into aquarium `e` (is_tank), where the land lets them build: a fish caught a
+## little while ago (Fishing.live_slot, as into a pond), no trophy, one the aquarium is large enough for; sea and river fish
+## live there together, need no care and never die. The aquarium is set down anew with it, so every copy hears of it. True
+## if it went in.
+func tap_tank(who, e: Dictionary) -> bool:
+	if not is_tank(e) or not lets(who, e, "build"):
+		return false
+	var held: String = who.held()
+	if not is_tank_fish(held):
+		return false
+	held = Items.get_item(held).id
+	var at: int = e.top.find("")
+	if at < 0:
+		who.nag("tank", "[the_aquarium_is_full]")
+		return false
+	if not goes_in_tank(e.item, held):
+		who.nag("tank", "[the_fish_is_too_big_for_it]")
+		return false
+	var slot := Fishing.live_slot(who.inventory, held)
+	if slot < 0:
+		var trophy: bool = who.inventory.slots.any(func(s: Variant) -> bool: return s != null and s[0] == held and Inventory.is_trophy(s))
+		who.nag("tank", "[a_trophy_is_not_let_in]" if trophy else "[the_fish_is_no_longer_alive]")
+		return false
+	who.inventory.use_slot(slot, 1)
+	var top: Array = e.top.duplicate()
+	top[at] = held
+	_renew(e, {"top": top})
+	return true
+
+
 ## What a thing on a wall or on the ground shows of the collections at its place `slot`: [its item, its text (Specimens)] of
-## the insect pinned there in case `e`, of the trophy on board `e` (place 0), of `e` itself set down (a fossil, place 0); []
-## for nothing.
+## the insect pinned there in case `e`, of the fish in aquarium `e`, of the trophy on board `e` (place 0), of `e` itself
+## set down (a fossil, place 0); [] for nothing.
 static func find_in(e: Dictionary, slot: int) -> Array:
 	if is_trophy_board(e):
 		var on := trophy_of(e)
 		return [on.fish, trophy_line(on)] if slot == 0 and not on.is_empty() else []
-	if is_case(e):
+	if is_case(e) or is_tank(e):
 		var top: Array = e.get("top", [])
 		return Specimens.parted(top[slot]) if slot >= 0 and slot < top.size() and top[slot] != "" else []
 	return [e.item, e.get("text", "")] if slot == 0 and not is_light(e) and not Specimens.sizes(e.item).is_empty() else []
 
 
 ## `who` takes what is in place `slot` of case `e`, or on trophy board `e` (place 0), back into the bag with its size and its
-## finder, where the land lets them build. The thing is set down anew without it. True if it went.
+## finder, or the fish in place `slot` of aquarium `e`, alive as if just caught, where the land lets them build. The thing is
+## set down anew without it. True if it went.
 func take_off(who, e: Dictionary, slot: int) -> bool:
-	var one := find_in(e, slot) if is_case(e) or is_trophy_board(e) else []
+	var one := find_in(e, slot) if is_case(e) or is_trophy_board(e) or is_tank(e) else []
 	if one.is_empty() or not lets(who, e, "build"):
 		return false
 	if who.give(one[0], 1, 0, Inventory.NORMAL, one[1]) < 1:
@@ -722,6 +753,37 @@ func _renew(e: Dictionary, changed := {}) -> Dictionary:
 	return now
 
 
+## As a plan sets things down (PlacedStore.put_plan), and with `strung` in what it says of one a zip line runs from it to the
+## post set down before it (the benchmark's rows).
+func put_plan(t: Array) -> void:
+	super(t)
+	if t.size() < 5 or not t[4] is Dictionary or not t[4].get("strung", false) or posts.size() < 2:
+		return
+	var tips: Array = posts.keys().slice(-2)
+	tie_line(posts[tips[0]], tips[1] - tips[0])
+	tie_line(posts[tips[1]], tips[0] - tips[1])
+
+
+## The rope of a zip line is tied to post `e`, its way to the other end `way` (voxels, ZipLine), or taken off it (ZERO); the
+## post turns its front along it where it has the room to. The post as it stands now.
+func tie_line(e: Dictionary, way: Vector3i) -> Dictionary:
+	var changed := {"zip": [way.x, way.y, way.z] if way != Vector3i.ZERO else []}
+	var turn := turn_facing(-Vector2i(way.x, way.z))
+	if way != Vector3i.ZERO and turn != e.turn and _turns(e, turn):
+		changed.turn = turn
+	return _renew(e, changed)
+
+
+## Whether thing `e` has the room to stand turned `turn` where it is: the cells it would fill besides its own are free.
+func _turns(e: Dictionary, turn: int) -> bool:
+	var own := cells_of(e)
+	for o: Vector3i in _shape_of(e.item, turn).offsets:
+		var c: Vector3i = e.cell + o
+		if not c in own and not (bare(c) and at(c).is_empty()):
+			return false
+	return true
+
+
 ## Trap `e` for large beasts (is_big_trap) goes off, beast `held` (held_of) in it.
 func spring(e: Dictionary, held: Dictionary) -> Dictionary:
 	return _renew(e, {"sprung": true, "held": held})
@@ -811,6 +873,8 @@ func paint(who, e: Dictionary, text: String) -> bool:
 		return false
 	var clean := sign_text(e.item, text)
 	var old: String = e.get("text", "")
+	if is_tile(e):
+		floor_patterns[[who.get("id"), e.item]] = clean
 	if clean == old:
 		return true
 	var had := Picture.dyes_used(e.item, old)
@@ -824,7 +888,7 @@ func paint(who, e: Dictionary, text: String) -> bool:
 			# The colours of a photo are put on a canvas in the bag alone (PhotoPrint).
 			return false
 		if inv == null or inv.count(dye) < 1:
-			who.nag("paint", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
+			who.nag("paint", Lang.line("[mosaic_needs_pebbles]" if is_tile(e) else "[paint_needs_dye]", [Items.title(dye)]))
 			return false
 	for dye in due:
 		inv.remove(dye, 1)
@@ -834,9 +898,12 @@ func paint(who, e: Dictionary, text: String) -> bool:
 
 ## `who` carves pole `e` anew with the beasts of `text` (Carvings), for nothing, where the land lets them build; a higher one
 ## needs room over it. True if the pole has them.
-func carve(who, e: Dictionary, text: String) -> bool:
+## A statue (Statues) shows only a beast of `met` (Knowledge.creature_ids) or the one it has.
+func carve(who, e: Dictionary, text: String, met: Array = []) -> bool:
 	if not is_carved(e) or not lets(who, e, "build"):
 		return false
+	if Statues.is_statue(e.item):
+		return _cut_statue(who, e, Statues.clean(text), met)
 	var clean := sign_text(e.item, text)
 	if clean == e.get("text", ""):
 		return true
@@ -847,6 +914,46 @@ func carve(who, e: Dictionary, text: String) -> bool:
 			who.nag("carve", "[no_room_over_the_pole]")
 			return false
 	_renew(e, {"text": clean})
+	return true
+
+
+## Statue `e` is cut anew to say `clean`. A beast longer or shorter than its plinth has it stand on another twin of the
+## item, as near its old middle as there is room; none, and it stays as it was.
+func _cut_statue(who, e: Dictionary, clean: String, met: Array) -> bool:
+	if clean == e.get("text", ""):
+		return true
+	var beast: String = Statues.read(clean).beast
+	if beast == "" or beast != Statues.read(e.get("text", "")).beast and not beast in met:
+		return false
+	var item := Statues.item_for(e.item, clean)
+	var turn: int = e.get("turn", 0)
+	var was: Dictionary = {"item": e.item, "cell": e.cell, "more": more_of(saved(e))}
+	var shift: Vector2 = middles[Items.get_item(e.item).prop][turn] - middles[Items.get_item(item).prop][turn]
+	var near := Vector3i(roundi(shift.x), 0, roundi(shift.y))
+	_forget(e)
+	_reset_search()
+	var probe := {"item": item, "cell": Vector3i.ZERO, "turn": turn, "text": clean}
+	var offsets := cells_of(probe)
+	var high := maxi(1, ceili(Statues.height(clean) - 0.01))
+	var spot: Variant = null
+	for d: Vector3i in [Vector3i.ZERO, Vector3i(-1, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, -1), Vector3i(0, 0, 1)]:
+		if item == was.item and d != Vector3i.ZERO:
+			break
+		var at: Vector3i = was.cell + near + d
+		if _fits(who, at, world.size_y, offsets, rest_of(item), high) and _may_stand(who, item, at, turn):
+			spot = at
+			break
+	if spot == null:
+		put(was.item, was.cell, was.more)
+		who.nag("carve", "[no_room_for_this_beast]")
+		return false
+	for o: Vector3i in offsets:
+		_level_ground(spot + o + Vector3i(0, -1, 0))
+		_remove_bush(spot + o)
+	was.more.text = clean
+	put(item, spot, was.more)
+	world.note_edit(was.cell.x, was.cell.z)
+	world.note_edit(spot.x, spot.z)
 	return true
 
 

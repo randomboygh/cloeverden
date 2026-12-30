@@ -111,6 +111,7 @@ const Thanks := preload("res://src/client/game/thanks.gd")
 const PlaceNames := preload("res://src/client/game/place_names.gd")
 const BoardPlay := preload("res://src/client/game/board_play.gd")
 const Carry := preload("res://src/client/game/carry.gd")
+const ZipRide := preload("res://src/client/game/zip_ride.gd")
 const Horseback := preload("res://src/client/game/horseback.gd")
 const Carts := preload("res://src/client/game/carts.gd")
 const Hidden := preload("res://src/client/game/hidden.gd")
@@ -221,6 +222,8 @@ var trade: Trade
 var duel: Duel
 ## Who carries the player on their back and whom the player carries (Protocol.CARRY).
 var carry: Carry
+## The rope the player tied to a post and the zip line they ride (Protocol.ZIP).
+var zip: ZipRide
 ## The thanks for what players built (Protocol.THANKS).
 var thanks: Thanks
 ## The names given to mountains, lakes and islands (Protocol.PLACE_NAMES).

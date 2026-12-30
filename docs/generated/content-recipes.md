@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 397 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 65 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Crafting (`craft`) | 410 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 77 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
 
@@ -202,11 +202,15 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Rowing boat `tools:boat` | Rowing boat ×1 | Planks ×15, Tar ×2 | Workbench | — | 20 s | Craftsmanship 7 | 9 | 3. Pottery and early metalworking | — |
 | Drip barrel `tools:drip_barrel` | Drip barrel ×1 | Planks ×6, Cord ×2, Tar ×1 | Workbench | — | 10 s | Farm 3 | 9 | 3. Pottery and early metalworking | — |
 | Fire arrows `tools:fire_arrow` | Fire arrow ×6 | Arrow ×6, Cloth ×1, Tar ×1 | Workbench | — | 4 s | — | 9 | 3. Pottery and early metalworking | — |
+| Small fishing net `tools:small_fishing_net` | Small fishing net ×1 | Cord ×8, Stone ×2 | hands | — | 10 s | Fishing 5 | 2 | 1. Primitive tools | — |
+| Fishing net `tools:fishing_net` | Fishing net ×1 | Cord ×10, Cloth ×2, Stone ×3 | hands | — | 14 s | Fishing 7 | 7 | 2. Wood, bone and leather | — |
+| Big fishing net `tools:big_fishing_net` | Big fishing net ×1 | Cord ×16, Tar ×3, Stone ×5 | hands | — | 20 s | Fishing 9 | 9 | 3. Pottery and early metalworking | — |
 | Kite `tools:kite` | Kite ×1 | Branch ×2, Cloth ×2, Cord ×3 | Workbench | — | 8 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Lantern `tools:lantern` | Lantern ×1 | Glass ×2, Copper ingot ×1, Tar ×1 | Workbench | — | 8 s | Craftsmanship 4 | 9 | 3. Pottery and early metalworking | — |
 | Leather bag `tools:leather_bag` | Leather bag ×1 | Leather ×3, Cord ×2 | hands | bone needle (wear 2) | 10 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Leather sling `tools:leather_sling` | Leather sling ×1 | Leather ×1, Cord ×1 | hands | bone needle (wear 1) | 5 s | Craftsmanship 2 | 5 | 2. Wood, bone and leather | — |
 | Fish spear `tools:bone_leister` | Fish spear ×1 | Branch ×2, Bone ×3, Cord ×2 | hands | — | 6 s | — | 2 | 1. Primitive tools | — |
+| Long rope `tools:long_rope` | Long rope ×1 | Iron ingot ×1, Cord ×14 | Workbench | — | 12 s | Craftsmanship 5 | 13 | 5. Iron | — |
 | Loom `tools:loom` | Loom ×1 | Planks ×6, Branch ×4, Cord ×4 | Workbench | — | 10 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Table `tools:table` | Table ×1 | Planks ×4 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Stool `tools:stool` | Stool ×1 | Planks ×2 | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
@@ -258,6 +262,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Potter's wheel `tools:potters_wheel` | Potter's wheel ×1 | Planks ×4, Stone ×4, Branch ×2 | Workbench | — | 8 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Raw pot `tools:raw_pot` | Raw pot ×1 | Clay ×3 | Potter's wheel | — | 5 s | Craftsmanship 2 | 6 | 1. Primitive tools | — |
 | Raw crucible `materials:raw_crucible` | Raw crucible ×1 | Clay ×3, Sand ×1 | Potter's wheel | — | 5 s | Smithing 5 | 6 | 1. Primitive tools | — |
+| Fish bowl `tools:fish_bowl` | Fish bowl ×1 | Glass ×4, Planks ×1, Sand ×1 | Workbench | — | 10 s | Fishing 8 | 7 | 3. Pottery and early metalworking | — |
+| Aquarium `tools:aquarium` | Aquarium ×1 | Glass ×6, Planks ×4, Sand ×2 | Workbench | — | 12 s | Fishing 8 | 7 | 3. Pottery and early metalworking | — |
+| Large aquarium `tools:large_aquarium` | Large aquarium ×1 | Glass ×10, Planks ×4, Bronze ingot ×2, Sand ×4 | Workbench | — | 16 s | Fishing 10 | 10 | 4. Bronze | — |
 | Stone axe `tools:stone_axe` | Stone axe ×1 | Flint ×1, Branch ×2, Cord ×1 | Workbench | — | 5 s | — | 3 | 1. Primitive tools | — |
 | Copper axe `tools:copper_axe` | Copper axe ×1 | Copper ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze axe `tools:bronze_axe` | Bronze axe ×1 | Bronze ingot ×2, Planks ×1 | Workbench | — | 6 s | Smithing 5 | 10 | 4. Bronze | — |
@@ -307,6 +314,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | Anvil | — | 8 s | Smithing 10 | 14 | 5. Iron | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Rain catcher `tools:rain_catcher` | Rain catcher ×1 | Branch ×4, Leather ×2, Cord ×2 | Workbench | — | 8 s | Craftsmanship 2 | 5 | 2. Wood, bone and leather | — |
+| Rope arrow `tools:rope_arrow` | Rope arrow ×2 | Arrow ×2, Flint ×1, Cord ×2 | Workbench | — | 5 s | Craftsmanship 4 | 4 | 1. Primitive tools | — |
 | Sap cup `tools:latex_cup` | Sap cup ×2 | Log ×1 | hands | knife | 4 s | Craftsmanship 2 | 4 | 1. Primitive tools | Sap cup from a coconut `tools:latex_cup_from_coconut` |
 | Sap cup from a coconut `tools:latex_cup_from_coconut` | Sap cup ×2 | Coconut ×1 | hands | knife | 2 s | — | 3 | 1. Primitive tools | Sap cup `tools:latex_cup` |
 | Rubber boots `tools:rubber_boots` | Rubber boots ×1 | Rubber ×4, Cloth ×2 | Workbench | — | 8 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
@@ -353,6 +361,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wool scarf `animals:wool_scarf` | Wool scarf ×1 | Wool yarn ×4 | Workbench | bone needle (wear 1) | 6 s | — | 4 | 1. Primitive tools | — |
 | Down shawl `animals:down_shawl` | Down shawl ×1 | Goat down ×9 | Workbench | bone needle (wear 2) | 14 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
 | Felt boots `animals:felt_boots` | Felt boots ×1 | Sheep's wool ×10 | Workbench | — | 12 s | Craftsmanship 2 | 3 | 1. Primitive tools | — |
+| Stone statue `tools:stone_statue` | Stone statue ×1 | Cut stone ×12 | Workbench | pickaxe | 20 s | Digging 9 | 4 | 1. Primitive tools | — |
 | Sulphur torch `tools:sulfur_torch` | Sulphur torch ×1 | Branch ×1, Cloth ×1, Sulphur ×1 | hands | — | 3 s | Craftsmanship 3 | 15 | 5. Iron | — |
 | Sulphur lantern `tools:sulfur_lantern` | Sulphur lantern ×1 | Glass ×2, Copper ingot ×1, Sulphur ×1 | Workbench | — | 8 s | Craftsmanship 4 | 15 | 5. Iron | — |
 | Sundial `tools:sundial` | Sundial ×1 | Cut stone ×3, Copper ingot ×1 | Workbench | — | 10 s | Digging 4 | 7 | 3. Pottery and early metalworking | — |
@@ -423,6 +432,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Wide rug `tools:rug_wide` | Wide rug ×1 | Cloth ×3 | Loom | — | 6 s | Craftsmanship 6 | 7 | 2. Wood, bone and leather | — |
 | Large rug `tools:rug_large` | Large rug ×1 | Cloth ×6 | Loom | — | 9 s | Craftsmanship 8 | 7 | 2. Wood, bone and leather | — |
 | Runner rug `tools:rug_runner` | Runner rug ×1 | Cloth ×2 | Loom | — | 5 s | Craftsmanship 4 | 7 | 2. Wood, bone and leather | — |
+| Zip line post `tools:zip_post` | Zip line post ×1 | Log ×2, Stone ×6, Cord ×2 | Workbench | — | 10 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
+| Zip line trestle `tools:zip_trestle` | Zip line trestle ×1 | Log ×3, Cord ×4 | Workbench | — | 10 s | Craftsmanship 3 | 4 | 1. Primitive tools | — |
+| Zip line gate `tools:zip_gate` | Zip line gate ×1 | Log ×3, Planks ×4, Cord ×3 | Workbench | — | 14 s | Craftsmanship 4 | 5 | 1. Primitive tools | — |
+| Zip line rope `tools:zip_rope` | Zip line rope ×1 | Copper ingot ×1, Planks ×1, Cord ×16 | Workbench | — | 14 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
 
 ## Refining (`refine`)
 
@@ -457,6 +470,17 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Compost from weeds `plants:compost_from_weeds` | Compost ×1 | Weeds ×4 | Compost bin | — | 30 s | Farm 2 | 6 | 1. Primitive tools | Compost from rot `plants:compost_from_rot`, Compost from seaweed `plants:compost_from_seaweed`, Compost from grass `plants:compost_from_fiber`, Compost from manure `animals:compost_from_manure` |
 | Berry ice `tools:berry_ice` | Berry ice ×1 | Ice ×1, Berries (any) ×3 | hands | — | 3 s | Cook 2 | 3 | 1. Primitive tools | — |
 | Coarse cloth `tools:cloth_from_cord` | Cloth ×1 | Cord ×4 | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Cloth from yarn `animals:cloth_from_wool_yarn`, Linen cloth `plants:cloth` |
+| Small mosaic tile `tools:mosaic_small` | Small mosaic tile ×4 | Cut stone ×1 | Workbench | pickaxe | 4 s | Digging 6 | 4 | 1. Primitive tools | — |
+| Mosaic tile `tools:mosaic` | Mosaic tile ×1 | Cut stone ×1 | Workbench | pickaxe | 4 s | Digging 6 | 4 | 1. Primitive tools | — |
+| Large mosaic tile `tools:mosaic_large` | Large mosaic tile ×1 | Cut stone ×4 | Workbench | pickaxe | 10 s | Digging 6 | 4 | 1. Primitive tools | — |
+| White pebbles `tools:white_pebbles` | White pebbles ×8 | Chalk ×1 | Workbench | pickaxe | 3 s | Digging 6 | 3 | 1. Primitive tools | — |
+| Grey pebbles `tools:grey_pebbles` | Grey pebbles ×8 | Stone ×1 | Workbench | pickaxe | 3 s | Digging 6 | 3 | 1. Primitive tools | — |
+| Black pebbles `tools:black_pebbles` | Black pebbles ×8 | Basalt ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | Black pebbles `materials:black_pebbles_from_roof_slate` |
+| Red pebbles `tools:red_pebbles` | Red pebbles ×8 | Brick ×1 | Workbench | pickaxe | 3 s | Digging 6 | 5 | 3. Pottery and early metalworking | — |
+| Yellow pebbles `tools:yellow_pebbles` | Yellow pebbles ×8 | Ochre ×1 | Workbench | pickaxe | 3 s | Digging 6 | 3 | 1. Primitive tools | — |
+| Teal pebbles `tools:teal_pebbles` | Teal pebbles ×8 | Turquoise ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | — |
+| Green pebbles `tools:green_pebbles` | Green pebbles ×8 | Soapstone ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | — |
+| Violet pebbles `tools:violet_pebbles` | Violet pebbles ×8 | Amethyst ×1 | Workbench | pickaxe | 3 s | Digging 6 | 15 | 5. Iron | — |
 | Planks `tools:planks` | Planks ×2 | Log ×1 | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
 | Red planks `tools:mahogany_planks` | Red planks ×2 | Mahogany log ×1 | Workbench | axe | 3 s | — | 15 | 5. Iron | — |
@@ -481,6 +505,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Butter `animals:butter` | Butter ×1 | Milk ×2 | Churn | — | 6 s | Cook 2 | 6 | 1. Primitive tools | Butter from sour milk `animals:butter_from_sour_milk` |
 | Butter from sour milk `animals:butter_from_sour_milk` | Butter ×1 | Sour milk ×2 | Churn | — | 6 s | Cook 2 | 6 | 1. Primitive tools | Butter `animals:butter` |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
+| Black pebbles `materials:black_pebbles_from_roof_slate` | Black pebbles ×8 | Slate ×1 | Workbench | pickaxe | 3 s | Digging 6 | 4 | 1. Primitive tools | Black pebbles `tools:black_pebbles` |
 | Kvass wort `plants:kvass_wort` | Kvass wort ×2; by-product: Waterskin ×1 | Flatbread ×2, Waterskin with water ×1 | hands | — | 4 s | Cook 3 | 6 | 3. Pottery and early metalworking | — |
 | Turnip in brine `plants:brined_turnip` | Turnip in brine ×3 | Turnip ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Carrot in brine `plants:brined_carrot` | Carrot in brine ×3 | Carrot ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |

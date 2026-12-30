@@ -401,6 +401,11 @@ const SCHEMAS := {
 		# item 25): its picture on its top face, row 0 at the far (north) edge, and instead of a
 		# frame a fringe of this colour at its short ends (Picture.fringe_of); none by default.
 		"canvas_fringe": {"type": "color", "default": null},
+		# A mosaic tile (backlog 2ад item 6): a canvas laid into the floor, flush with it (Placed.ON_FLOOR): its cells are the
+		# solid cells of the floor, things stand on it. Its picture is laid of pebbles (`pebbles`), not of dyes;
+		# `canvas_patterns` are the pictures its window offers ready (tools/art/make_mosaics.gd writes them).
+		"mosaic": {"type": "bool", "default": false},
+		"canvas_patterns": {"type": "list", "of": "string", "default": []},
 		# A rug that also hangs on a wall (user's pick 2026-12-17, 6Б): set down at a tap on the side of a wall in the
 		# build mode it is its `hangs_as` (a `wall` twin, Placed.put_as); that twin, taken down, is its `lies_as` again.
 		"hangs_as": {"type": "ref:items", "default": "", "rel": "becomes"},
@@ -427,6 +432,10 @@ const SCHEMAS := {
 		"carvings": {"type": "list", "of": "word", "default": []},
 		"carving_titles": {"type": "list", "of": "string", "default": []},
 		"carved_most": {"type": "int", "min": 1, "max": 6, "default": 3},
+		# A stone statue of a beast (backlog 2ad item 7, Statues): how many cells long it stands, two deep; 0 is none. The longer
+		# twins of it have `lies_as`, the thing they are in the bag, and that one names them in `statue_longer`, the shorter first.
+		"statue": {"type": "int", "min": 0, "max": 6, "default": 0},
+		"statue_longer": {"type": "list", "of": "ref:items", "default": [], "rel": "becomes"},
 		# Notes of one's own (backlog 2о item 4, Notes): a blank note names the written note it becomes in `note_to`,
 		# a written note has `note` (its words and writer a slot's text), at most `note_letters` letters in
 		# `note_lines` lines; written, it is read by anyone, changed only by its writer.
@@ -493,6 +502,10 @@ const SCHEMAS := {
 		"insect_seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
 		"insect_time": {"type": "enum", "values": ["any", "day", "night"], "default": "day"},
 		"insect_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A cast net (tool class cast_net): how many cells across it falls open on the water (ActionsNet), and the colours it is
+		# drawn in there: its cord in the light and in the shade, its rim (CastNet).
+		"net_wide": {"type": "int", "min": 1, "max": 9, "default": 3},
+		"net_cord": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A case for insects hung on a wall (`wall`): `pins` places, `pins_across` of them in a row; a tap with
 		# an insect in the hand pins it in the first empty place, else takes the last one pinned back
 		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).
@@ -506,6 +519,11 @@ const SCHEMAS := {
 		"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
 		"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"trophy_board": {"type": "bool", "default": false},
+		# An aquarium (Placed.tap_tank): `tank` live fish, none heavier than `tank_most` kg (0 any), swim in `tank_room`, voxels
+		# of its model: [left, right, lowest, highest, back, front] (docs/systems/crafting/placed.md «Aquariums»).
+		"tank": {"type": "int", "min": 0, "max": 6, "default": 0},
+		"tank_most": {"type": "float", "min": 0.0, "default": 0.0},
+		"tank_room": {"type": "list", "of": "int", "len": 6, "min": 0, "max": 64, "default": []},
 		# A mirror hung on a wall (`wall`): the glass on its model's front face, in voxels [left, bottom, width,
 		# height]; a figure in front of it is seen there (WallMirrors), a tap opens the mirror's window (Looks.MIRROR).
 		# `mirror_round`: an oval glass; `mirror_tint`: the colour the glass tints what it shows.
@@ -863,6 +881,8 @@ const SCHEMAS := {
 		# A dye's three shades on a canvas (Picture), light, middle and dark: plainer, brighter colours
 		# than its cloth's (user 2026-12-16); none: its `dye` shades.
 		"paint": {"type": "list", "of": "color", "len": 3, "default": []},
+		# Pebbles a mosaic is laid of (`mosaic`): the three shades of their stone, light, middle and dark.
+		"pebbles": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A find (a material's `finds`) that comes out only where the column's biome is one
 		# of these (chalk on the plateau and the shore), or, a kind of cave, in the rock round its halls (obsidian in
 		# a lava cave); none: wherever the material is.
@@ -991,6 +1011,15 @@ const SCHEMAS := {
 		# ladder (Ropes); it hangs at most `rope_reach` cells across from the thrower.
 		"rope": {"type": "int", "min": 0, "max": 16, "default": 0},
 		"rope_reach": {"type": "float", "min": 0.0, "default": 3.0},
+		# One only hung down from the edge one stands on, never thrown up.
+		"rope_down": {"type": "bool", "default": false},
+		# Zip lines (backlog 2аг line 13, Zips): the rope, held in the hand at a post, spans at most `zip` cells between two
+		# posts (0: no such rope); a post set down holds its end `zip_high` voxels over the ground (8 a cell; 0: no post); an
+		# arrow that carries the rope's end over is shot from a bow (`stands_for` its ammo) and stands in the ground as its
+		# `sticks_as`, whose `lies_as` it is.
+		"zip": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"zip_high": {"type": "int", "min": 0, "max": 40, "default": 0},
+		"sticks_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"kite_lift": {"type": "float", "min": 0.0, "default": 0.25},
 		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
@@ -1073,6 +1102,10 @@ const SCHEMAS := {
 		# those for each look of its wool or its udder. While it warns a person off it holds the first of its `attack`
 		# frames, or goes through the first `warns` of them over and over (a bull paws the ground). `limp`: frames
 		# after the attack, a round of the walk of one badly hurt.
+		# How it is cut in stone (StatueModel): `flat` one that lies along the ground, the same from every side, `none` never;
+		# `horn_rows` rows from the top of its side view are horns, two of them, not a crest.
+		"statue": {"type": "enum", "values": ["stands", "flat", "none"], "default": "stands"},
+		"horn_rows": {"type": "int", "min": 0, "max": 40, "default": 0},
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},

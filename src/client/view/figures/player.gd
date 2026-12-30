@@ -16,6 +16,7 @@ const XrayShader := preload("res://shaders/sprite_xray.gdshader")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FishingLine := preload("res://src/client/view/models/fishing_line.gd")
+const CastNet := preload("res://src/client/view/models/cast_net.gd")
 const KiteView := preload("res://src/client/view/models/kite_view.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
@@ -25,6 +26,7 @@ const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_
 const TORCH_COLOR := Color(1.0, 0.55, 0.25)
 const Boats := preload("res://src/client/view/models/boats.gd")
 const Gestures := preload("res://src/shared/game/people/gestures.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 
 const CELL := WorldData.CELL
 ## The culling margin of the body's pictures over the shear of its height (see _fit_cull),
@@ -270,6 +272,10 @@ const TUNE_INKS := [Color(1.0, 0.86, 0.42), Color(1.0, 0.66, 0.78), Color(0.66, 
 static var _tune_textures: Array[Texture2D] = []
 ## The beats gone of the music heard where the figure dances (Instruments.dance_beat), -1 for none: set every frame.
 var dance_beat := -1.0
+## Where the hands are on the rope of a zip line (world units) while it hangs on one (ZipRide, Others), INF for not; and how
+## many pixels over the feet the hands of that frame are (player.yaml `dance_hang`).
+var hang_at := Vector3.INF
+const HANG_PIXELS := 24.0
 ## The gesture the figure makes (Gestures.LIST name, "" none; set_gesture): it plays its
 ## animation standing still, its icon over the head for Gestures.ICON_TIME seconds.
 var gesture := ""
@@ -365,6 +371,10 @@ var shot_burns := false
 var line_bite := false
 var line_float := 1
 var fishing_line: MeshInstance3D
+## How the cast net thrown to `line_at` looks (Hands.net_look), {} while a rod's line or nothing is there; the net itself, made
+## at the first throw.
+var net_look := {}
+var cast_net: CastNet
 ## The wind the kite in the hand in use feels (Clock.storm_wind where the figure stands, 0
 ## under a roof), and where it blows to (Clock.wind_dir), set by Main and Others; the kite
 ## itself is the hand's look's `kite` (Hands.look), flown by KiteView.
@@ -381,6 +391,8 @@ const KITE_HAND := 0.6
 ## high, in world units.
 const ROD_AHEAD := 0.75
 const ROD_HIGH := 1.05
+## Seconds of a pull at the rope of a cast net.
+const NET_PULL := 0.5
 ## Where the head of an arrow drawn is when the frame shows none (shot_head): ahead of the body and over the feet (world
 ## units).
 const HEAD_AHEAD := 0.35
@@ -551,7 +563,7 @@ func paint(l: Dictionary, gear := {}, dyes := {}) -> void:
 ## them with every sheet cost the frames after each change of what is held (frame_test).
 func _redraw() -> void:
 	var falls := _falls_wanted()
-	var dances: bool = Gestures.of(gesture).get("dance", false)
+	var dances: bool = Gestures.of(gesture).get("dance", false) or hang_at.is_finite()
 	var key := str(look) + str(held) + ("|falls" if falls else "") + ("|dances" if dances else "")
 	_build = null
 	if _sheets.has(key):
@@ -740,6 +752,15 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		facing = SpriteSheet.direction_of(body.glide)
 	elif dir.length() > 0.1:
 		facing = SpriteSheet.direction_of(dir)
+	if hang_at.is_finite():
+		work_kind = ""
+		gesture = ""
+		_dance("dance_hang", delta)
+		if anim != "dance_hang":
+			# Its frame is still being built: a hand reached up meanwhile.
+			anim = "reach"
+			anim_time = 0.5 / sheet.animations.reach.fps
+		return
 	if not seat.is_empty():
 		work_kind = ""
 		gesture = ""
@@ -839,6 +860,27 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 		anim_time += delta * gait / Body.SPEED
 
 
+## Hangs on a zip line (ZipRide) for a frame: the feet at `at`, the hands on the rope at `hands`, facing `way`.
+func hang(at: Vector3, hands: Vector3, way: String, delta: float) -> void:
+	position = at
+	hang_at = hands
+	body.velocity_y = 0.0
+	body.shove = Vector2.ZERO
+	body.glide = Vector2.ZERO
+	body.swimming = false
+	body.climbing = false
+	body.on_ground = true
+	facing = way
+	animate(Vector2.ZERO, 0.0, delta)
+
+
+## Where the feet of a figure hanging on a rope are drawn: as far under its hands on the picture as they are in the frame, at
+## any tilt of the view, never under the ground.
+func _hung() -> Vector3:
+	var far := PixelView.height_drawn(HANG_PIXELS / PixelView.PIXELS_PER_UNIT)
+	return ZipLine.feet(body.world, hang_at, far / CELL) if body.world != null else hang_at - Vector3(0.0, far, 0.0)
+
+
 ## Dances `name`: a frame a half beat of the music heard (dance_beat), at the dance's own pace with none. Its columns are
 ## built first (Figure.dances), a few frames, the body standing meanwhile.
 func _dance(name: String, delta: float) -> void:
@@ -917,6 +959,7 @@ func step(delta: float, jump: bool) -> void:
 		_leap_time += delta
 		if _leap_time >= LEAP_TIME:
 			_leap_from = Vector3.INF
+	hang_at = Vector3.INF
 	var from := position
 	if _resting(jump):
 		# Standing still where the last whole step left it: that step again, at most REST_MS apart.
@@ -1004,6 +1047,10 @@ func place_sprite() -> void:
 	if shown != sheet:
 		_show_sheet(shown)
 	var drawn_at := position
+	if hang_at.is_finite():
+		drawn_at = _hung()
+	elif mount != null and mount.hang_at.is_finite():
+		drawn_at = mount._hung()
 	if anim == "sleep":
 		var way := drawn_facing()
 		var forward := LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD
@@ -1325,10 +1372,31 @@ func torch_offset() -> Vector3:
 
 ## The fishing line from the tip of the rod held out to the float (see line_at).
 func _show_line() -> void:
-	if not line_at.is_finite():
+	_show_net()
+	if not line_at.is_finite() or not net_look.is_empty():
 		fishing_line.visible = false
 		return
 	fishing_line.show_line(_rod_tip(), line_at, line_bite, line_float)
+
+
+## The cast net from the hand to where it was thrown (see net_look): the body pulls at each of its pulls.
+func _show_net() -> void:
+	if net_look.is_empty() or not line_at.is_finite():
+		if cast_net != null:
+			cast_net.rest()
+		return
+	if cast_net == null:
+		cast_net = CastNet.new()
+		add_child(cast_net)
+	var had := cast_net.pulls
+	cast_net.step(get_process_delta_time(), net_look, line_at, _reel_at())
+	if cast_net.pulls > had:
+		work("reach", NET_PULL, line_at)
+
+
+## Whether the cast net in the hand in use is out of it.
+func net_away() -> bool:
+	return cast_net != null and cast_net.away()
 
 
 ## Feels the wind for the kite in the hand in use (kite_air, kite_to) on `clock` where the

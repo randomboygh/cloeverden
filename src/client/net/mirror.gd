@@ -161,7 +161,7 @@ func _entry(m: Array) -> Array:
 		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5],
 		flags & Protocol.KITE_UP != 0, str(m[13]), p[6], float(p[7]), flags & Protocol.HELPING != 0,
 		flags & Protocol.DRAWING != 0, flags & Protocol.SAFE != 0, flags & Protocol.BITING != 0, m[14], m[15], m[16],
-		flags & Protocol.GUARDING != 0]
+		flags & Protocol.GUARDING != 0, flags & Protocol.ZIPPING != 0]
 
 
 ## Events that came before the world was made (over a socket the server speaks right
@@ -199,7 +199,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			_take_music(kind, args)
 		Protocol.PERSON, Protocol.PEOPLE, Protocol.PERSON_GONE, Protocol.HEARD, Protocol.TEAM, Protocol.MATES, \
 				Protocol.SLEEPERS, Protocol.ROSTER, Protocol.CALLED, Protocol.MAP_PIECE, Protocol.TEAM_MARKS, \
-				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.THANKS, Protocol.RIDE, Protocol.PLACE_NAMES, Protocol.PLACE_HERE, \
+				Protocol.INVITES, Protocol.TRADE, Protocol.DUEL, Protocol.DUEL_OVER, Protocol.CARRY, Protocol.ZIP, Protocol.THANKS, Protocol.RIDE, Protocol.PLACE_NAMES, Protocol.PLACE_HERE, \
 				Protocol.CLAIMS, Protocol.SQUARES, Protocol.LAND, Protocol.FIGHT, Protocol.CREW, \
 				Protocol.CREW_SWING:
 			_take_people(kind, args)
@@ -613,6 +613,9 @@ func _take_people(kind: String, args: Variant) -> void:
 		Protocol.CARRY:
 			if args is Array and args.size() == 4 and args[0] is Array and args[1] is int and args[2] is String and args[3] is int:
 				game.carry.take(args[0], args[1], args[2], args[3])
+		Protocol.ZIP:
+			if args is Array and args.size() == 2 and args[0] is Array and args[1] is Array:
+				game.zip.take(args[0], args[1])
 		Protocol.THANKS:
 			if args is Array and args.size() == 3 and args[0] is Array and args[1] is Array and args[2] is int:
 				game.thanks.take(args[0], args[1], args[2])

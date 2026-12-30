@@ -93,3 +93,7 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   - Swimming it leaves a wake all its way (`floats`, `FishSplashes._wake_behind`). Shots `flight-*`.
 - A leister thrust, one's own and another player's, is the figure's work `thrust` with the tool in its hands as any other's
   ([figure.md](../character/figure.md)); its splash comes where the server says the points come down (`WaterEffects.thrust`).
+- A cast net (`CastNet`, `src/client/view/models/cast_net.gd`), one's own and another player's: its way through the air, open on the water and
+  back to the hand is `NetCast`'s, the server's own, begun as the figure lets it go; `net_cord` colours it, `net_wide` is its width. The
+  hand is empty while it is out (`Player.net_away`), the figure pulls three times. Another's is told by the place of their line alone, as a float is.
+  Its splashes, as it falls, at each pull and as it leaves the water, are `WaterEffects._watch_net`'s.

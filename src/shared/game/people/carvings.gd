@@ -6,6 +6,7 @@ extends RefCounted
 ## its first beasts, painted.
 
 const Items := preload("res://src/shared/content/items.gd")
+const Statues := preload("res://src/shared/game/people/statues.gd")
 
 const PLAIN := "|plain"
 ## The longest text a client is let to send (Requests).
@@ -20,8 +21,9 @@ static func beasts(item: String) -> Array:
 	return Items.get_item(item).get("carvings", [])
 
 
+## A carved pole, or a stone statue (Statues): what is cut on it is picked at a tap.
 static func is_carved(item: String) -> bool:
-	return not beasts(item).is_empty()
+	return not beasts(item).is_empty() or Statues.is_statue(item)
 
 
 ## The name of beast `beast` of pole `item`: a key.
@@ -53,10 +55,14 @@ static func write(beasts_up: Array, painted: bool) -> String:
 static func clean(item: String, text: String) -> String:
 	if text == "" or not is_carved(item):
 		return ""
+	if Statues.is_statue(item):
+		return Statues.clean(text)
 	var is_cut := read(item, text)
 	return write(is_cut.beasts, is_cut.painted)
 
 
-## How high pole `item` with text `text` stands, in cells.
+## How high pole `item` with text `text` stands, in cells; a statue not cut yet 0, as high as its model.
 static func height(item: String, text: String) -> float:
+	if Statues.is_statue(item):
+		return Statues.height(text)
 	return (FOOT + TALL * read(item, text).beasts.size()) / 8.0

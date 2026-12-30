@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/rope_arrow/bundle.yaml
+"[tools.rope_arrow.bundle]": "Rope arrow"
+
+# content/tools/rope_arrow/data/items.yaml
+"[tools.items.rope_arrow]": "Rope arrow"
+"[tools.items.rope_arrow.about]": "Carries the end of a zip line over a gorge. Tie the rope to a post, take a bow in one hand and this arrow in the other, and shoot at the far side. If it misses, it lies there with the rope and you have to walk."
+
+# content/tools/rope_arrow/data/recipes.yaml
+"[tools.recipes.rope_arrow]": "Rope arrow"

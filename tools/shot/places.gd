@@ -2852,6 +2852,20 @@ func insect_room(w, at: Vector3) -> Vector3:
 	return (Vector3(best.x, h, r.end.y - 3) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## A room to show the aquariums in (the "Aquariums" bundle, the log room of insect_room): by its north wall one on a cabinet
+## with two fish, a bowl with one and the large one with three; the player three cells south of them.
+func tank_room(w, at: Vector3) -> Vector3:
+	var room := _log_room(w, at)
+	var r: Rect2i = room[0]
+	var h: int = room[1]
+	var p = main.session.placed
+	var row := r.position.y + 1
+	p.put("tools:aquarium", Vector3i(r.position.x + 1, h, row), {"turn": 0, "top": ["animals:perch", "animals:roach"]})
+	p.put("tools:fish_bowl", Vector3i(r.position.x + 5, h, row), {"turn": 0, "top": ["animals:roach"]})
+	p.put("tools:large_aquarium", Vector3i(r.position.x + 8, h, row), {"turn": 0, "top": ["animals:parrotfish", "animals:spawning_sockeye", "animals:pike"]})
+	return (Vector3(r.position.x + 6, h, row + 3) + Vector3(0.5, 0.0, 0.6)) * CELL
+
+
 ## A room to show trophy fish in (backlog 2г item 16, the log room of insect_room): on its north wall (inside) a
 ## fireplace with a trophy board over it, a pike hung on it, and two more boards beside it: a catfish and an
 ## empty one; the player three cells south of the fireplace, near enough to read the pike's board.

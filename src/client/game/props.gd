@@ -40,6 +40,8 @@ const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Specimens := preload("res://src/shared/game/player/specimens.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Carvings := preload("res://src/shared/game/people/carvings.gd")
+const StatueModel := preload("res://src/client/view/models/statue_model.gd")
+const Statues := preload("res://src/shared/game/people/statues.gd")
 const PoleModel := preload("res://src/client/view/models/pole_model.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
@@ -49,6 +51,7 @@ const Hives := preload("res://src/shared/game/beasts/hives.gd")
 const SeaPost := preload("res://src/shared/game/placed/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
+const Aquariums := preload("res://src/client/game/aquariums.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
@@ -56,6 +59,7 @@ const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
 const HangingFlowers := preload("res://src/client/game/hanging_flowers.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
+const ZipRopes := preload("res://src/client/game/zip_ropes.gd")
 const TrapRopes := preload("res://src/client/game/trap_ropes.gd")
 const BallView := preload("res://src/client/game/ball_view.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
@@ -81,6 +85,8 @@ const FIT_MARGIN := 0.25
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
 ## boundary post's pole, a wind chime's post.
 const THIN_PROPS := ["post", "chime"]
+## How much of its voxel a tile of the floor stands out of it (_laid).
+const TILE_OUT := 0.1
 ## Microseconds a frame for drawing things anew when the heat comes or goes (_follow_heat).
 const REDRESS_US := 2000
 ## A thing of wood or iron looks its own and grows old as it stands (VoxelBoards). What the world shader needs of it for that
@@ -228,6 +234,8 @@ var _own_sack := Vector3.INF
 
 ## The bees of the hives set down (Bees).
 var bees
+## The fish in the aquariums (Aquariums).
+var aquariums
 ## The bubbles over the shellfish in the wet sand near the player (ClamBubbles).
 var bubbles
 ## The glints on the glass lying near the player (DropGlints).
@@ -242,6 +250,8 @@ var wasps
 var decor
 ## The ropes from the big snares to the beasts in them (TrapRopes).
 var ropes
+## The ropes of the zip lines and their rollers (ZipRopes).
+var lines
 ## The balls lying about and rolling (BallView).
 var balls
 ## The hanging baskets, whose flowers fall outside in winter (HangingFlowers).
@@ -262,12 +272,14 @@ func _init(g) -> void:
 	game = g
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
+	aquariums = Aquariums.new(g)
 	glints = DropGlints.new(g)
 	bottles = SeaBottles.new(g)
 	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
 	ropes = TrapRopes.new(g)
+	lines = ZipRopes.new(g)
 	balls = BallView.new(g)
 	ivies = IvyView.new(g, self)
 	baskets = HangingFlowers.new(g, self)
@@ -454,7 +466,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = TrophyBoard.mounted(m, picture.get_slice("|", 0), int(picture.get_slice("|", 1)))
 		if Carvings.is_carved(item):
 			# A carved pole: its beasts one over another (one model a set of them).
-			m = PoleModel.carved(item, picture)
+			m = StatueModel.cut(item, picture, turn % 2 == 1) if Statues.is_statue(item) else PoleModel.carved(item, picture)
 		if CardThings.is_card(item):
 			# A collectible card: its front in its grade (one model a card and a grade).
 			m = CardModel.hung(m, picture)
@@ -521,6 +533,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			for p: Vector3i in m.voxels:
 				turned.set_voxel(at[i], m.voxels[p], m.foliage.has(p), false, m.glass.has(p))
 				i += 1
+			turned.foot = m.foot
 			m = turned
 		# A thing of the room stays whole where the view in layers thins out the wall behind it; a door, a window, a
 		# hatch or a ladder goes with its building.
@@ -528,9 +541,12 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		if not open and Items.in_wall(Items.get_item(item)):
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
 			m.goes_on = 1 << 4
+		if Items.get_item(item).get("mosaic", false):
+			# A tile lies in the floor, flush with it: no line of its contour at its edges.
+			m.goes_on = 63
 		m.boards = VoxelBoards.colours(m if Carvings.is_carved(item) else VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
-		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
-			# A picture keeps its own colours.
+		if Picture.is_canvas(item) or pinned or CardThings.is_card(item) or int(Items.get_item(item).get("tank", 0)) > 0:
+			# A picture keeps its own colours, an aquarium its water.
 			m.creases = VoxelShade.NONE
 		else:
 			# (Stairs, that may be laid on air too, have a floor to shade where there is one: FloorShade._keep_floors.)
@@ -608,6 +624,8 @@ func _on_added(e: Dictionary, still := false) -> void:
 		bees.add(e)
 	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e) or Placed.is_clock(e):
 		decor.add(e, node)
+	if Placed.is_tank(e):
+		aquariums.add(e, node)
 	if Placed.lets_light(e):
 		# (Its glass is looked for by its blue: not in shutters painted blue.)
 		game.effects.add_window(e.key, node, model if not e.has("shutters") else _model(_prop_of(e), e.get("turn", 0)))
@@ -663,7 +681,7 @@ func _follow_days() -> void:
 ## out a wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon and the fires shine
 ## through a window into the room. A sundial neither: its own shadow is drawn on its plate (GardenDecor).
 static func _casts(e: Dictionary) -> bool:
-	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.lets_light(e) or Placed.is_sundial(e))
+	return not (Items.get_item(e.item).prop in THIN_PROPS or Placed.is_tile(e) or Placed.lets_light(e) or Placed.is_sundial(e))
 
 
 ## Rope `e` left hanging (Ropes) drawn down its cliff's face from the hook (RopeModel); thrown while playing, its
@@ -848,7 +866,9 @@ func _renew(e: Dictionary, till: int) -> bool:
 		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
 				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
 			_show_age(e, node)
-			if e.has("top"):
+			if Placed.is_tank(e):
+				aquariums.add(e, node)
+			elif e.has("top"):
 				_add_top_lamps(e)
 			return true
 		if not meshes.ready(model, _casts(e), till):
@@ -918,12 +938,12 @@ func _recut(cut: int) -> void:
 ## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
 	if Placed.is_rope(e):
-		return RopeModel.model(int(e.rope), turn)
+		return RopeModel.model(int(e.rope), turn, Items.get_item(e.item).get("rope_down", false))
 	if Placed.is_sundial(e):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(_prop_of(e), turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Carvings.is_carved(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
+		_pinned_in(e) if Placed.is_case(e) else ([] if Placed.is_tank(e) else e.get("top", [])), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Carvings.is_carved(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e), _sheets_on(e), BoardModel.places(e),
 		ShuttersLook.look_of(e, game.placed, game.world) if e.has("shutters") else "")
 
@@ -1266,11 +1286,21 @@ static func sprite_view(turn: int) -> int:
 	return SPRITE_RIGHT if to_right > 0.0 else SPRITE_LEFT
 
 
+## Somebody hangs on the zip line from `from` to `to` at share `k` of the way (ZipRopes.ridden).
+func rope_ridden(from: Vector3i, to: Vector3i, k: float) -> void:
+	lines.ridden(from, to, k)
+
+
+## Where the hands of another player riding a zip line are, their feet at `feet` (ZipRopes.hold).
+func rope_over(feet: Vector3) -> Vector3:
+	return lines.hold(feet)
+
+
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
 ## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), one thrown into the sea floats on (SeaBottles), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); the big snares'
-## ropes follow the beasts in them (TrapRopes); in the
+## ropes follow the beasts in them (TrapRopes), the zip lines' hang between their posts (ZipRopes); in the
 ## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks); marks over the player's
 ## animals near (YardMarks).
 func update() -> void:
@@ -1285,12 +1315,14 @@ func update() -> void:
 		_turn_vanes()
 	bees.update()
 	bubbles.update()
+	aquariums.update()
 	glints.update()
 	bottles.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	wasps.update()
 	decor.update()
 	ropes.update()
+	lines.update()
 	ivies.update()
 	baskets.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	drawings.update()
@@ -1473,6 +1505,7 @@ func _on_removed(e: Dictionary) -> void:
 	_vanes.erase(e.key)
 	bees.remove(e.key)
 	decor.remove(e.key)
+	aquariums.remove(e.key)
 	baskets.remove(e.key)
 	balls.remove(e.key, e.item)
 	cooking.remove(e.key)
@@ -1724,7 +1757,13 @@ func _rest(e: Dictionary) -> Vector3:
 		return _lamp_rest(e)
 	if Placed.is_ball(e):
 		return game.placed.ball_rest(e.cell) - Vector3(0.5, 0.0, 0.5) * CELL
-	return Vector3(e.cell) * CELL + off_of(e)
+	return Vector3(e.cell) * CELL + off_of(e) + _laid(e.item)
+
+
+## How much higher than its cell's floor thing `id` is drawn: a tile of the floor (Placed.ON_FLOOR) in the top of its cell,
+## TILE_OUT of a voxel over it, so that it shows and nothing on it seems to hang.
+static func _laid(id: String) -> Vector3:
+	return Vector3(0.0, CELL - (1.0 - TILE_OUT) / 16.0, 0.0) if Placed.rest_of(id) == Placed.ON_FLOOR else Vector3.ZERO
 
 
 ## Where the model of light `e` stands: the middle of its cell's floor; one that floats on the water's top
@@ -1742,8 +1781,10 @@ func off_of(e: Dictionary) -> Vector3:
 	return hung.off if not hung.is_empty() else Vector3.ZERO
 
 
-## Where the insect in place `slot` of case `e` is drawn, in world units.
+## Where the insect in place `slot` of case `e`, or the fish there of an aquarium, is drawn, in world units.
 func pin_point(e: Dictionary, slot: int) -> Vector3:
+	if Placed.is_tank(e):
+		return aquariums.point(e, slot)
 	var p := InsectCase.middle_of(e.item, slot)
 	var side: int = Placed.size_of(e.item) * CELL_VOXELS
 	# Turned about the middle of its square, as its model is (_model).
@@ -1812,7 +1853,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	else:
 		_turn_model(node, e, turn)
 	node.position = Vector3(corner) * CELL + Vector3(0.0, LIFT * CELL, 0.0) \
-		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e))
+		+ BarkHang.off(game.placed, e.item, corner, turn, Placed.hang_of(e)) + _laid(e.item)
 	if light:
 		node.position += Vector3(0.5, 0.0, 0.5) * CELL
 	_loosen(node, node.position.y)
@@ -1909,7 +1950,7 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null, ha
 	# A light stands in the middle of its cell (_lamp_rest), a thing at its north-west corner.
 	var rest := Vector3(0.5, 0.0, 0.5) if light else Vector3.ZERO
 	_held_new.position = (Vector3(corner) + rest) * CELL + Vector3(0.0, 0.0 if hang != Placed.HANG_NONE else LIFT * CELL, 0.0) \
-		+ BarkHang.off(game.placed, id, corner, turn, hang)
+		+ BarkHang.off(game.placed, id, corner, turn, hang) + _laid(id)
 	# Culled by its sheared box: a margin all round held it only near the sea's level, so
 	# on high ground the preview came and went as the camera turned.
 	fit(_held_new)

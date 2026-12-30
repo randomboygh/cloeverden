@@ -255,6 +255,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("insect_room", false):
 		# A room of insects (places.insect_room): a case and frames on its north wall.
 		main.player.position = places.insect_room(main.world, main.player.position)
+	if shot.get("tank_room", false):
+		# A room of aquariums (places.tank_room): the three of them with fish by its north wall.
+		main.player.position = places.tank_room(main.world, main.player.position)
 	if shot.get("trophy_room", false):
 		# A room of trophy fish (places.trophy_room): boards over and beside a fireplace on its north wall.
 		main.player.position = places.trophy_room(main.world, main.player.position, shot.get("of_beasts", false))
