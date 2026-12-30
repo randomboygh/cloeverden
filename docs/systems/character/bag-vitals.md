@@ -66,7 +66,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   character (`take_all` takes every cell, the bag on the back's too). A bag or a chest lying in a cell (not a bag on the back) is opened by `open(k)`
   as a separate bag (`room_of`: `bag_slots` or `storage`, a chest with things is not taken), `close(k, bag)`
   puts its things back into the cell's `contents`.
-  **The quiver** (`wear_on: quiver`, `quiver_slots`, `quiver_of`; decision 433): worn in a slot of its own beside the
+  **The quiver** (`wear_on: quiver`, `quiver_slots`, `quiver_of`; decision 436): worn in a slot of its own beside the
   bag on the back, `Inventory.quiver` is a bag of its own (null when none is worn) and not cells of `slots`, as many rules
   walk those by number. It takes only its shot and what stands for it (`fits`: an arrow, a fire arrow). `add` puts arrows into it
   first and the rest into the cells, `remove` takes them out of it first, `count`, `room_for`, `weight`, `stacks` and `take_all`
