@@ -741,6 +741,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
 | Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
 | Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
+| Lemonade | 4 | 0 | 18 | 0.40 | 6.0 | 15.0 | 10 |
 | Pink grapes | 4 | 0 | 0 | 0.10 | 8.0 | 15.0 | 40 |
 | Potato | 4 | 0 | 0 | 0.15 | 60.0 | 15.0 | 27 |
 | Raspberry | 4 | 0 | 0 | 0.10 | 2.0 | 15.0 | 40 |
@@ -764,6 +765,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Cranberry | 2 | 0 | 0 | 0.05 | 6.0 | 30.0 | 40 |
 | Currant | 2 | 0 | 0 | 0.10 | 5.0 | 30.0 | 20 |
 | Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
+| Lemon | 2 | 0 | 3 | 0.10 | 14.0 | 30.0 | 20 |
 | Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
 | Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
 | Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
