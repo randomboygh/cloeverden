@@ -519,6 +519,11 @@ const SCHEMAS := {
 		"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
 		"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"trophy_board": {"type": "bool", "default": false},
+		# An aquarium (Placed.tap_tank): `tank` live fish, none heavier than `tank_most` kg (0 any), swim in `tank_room`, voxels
+		# of its model: [left, right, lowest, highest, back, front] (docs/systems/crafting/placed.md «Aquariums»).
+		"tank": {"type": "int", "min": 0, "max": 6, "default": 0},
+		"tank_most": {"type": "float", "min": 0.0, "default": 0.0},
+		"tank_room": {"type": "list", "of": "int", "len": 6, "min": 0, "max": 64, "default": []},
 		# A mirror hung on a wall (`wall`): the glass on its model's front face, in voxels [left, bottom, width,
 		# height]; a figure in front of it is seen there (WallMirrors), a tap opens the mirror's window (Looks.MIRROR).
 		# `mirror_round`: an oval glass; `mirror_tint`: the colour the glass tints what it shows.

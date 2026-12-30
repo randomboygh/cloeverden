@@ -30,6 +30,7 @@ const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
+const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -105,6 +106,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
+	if kind in ["aquarium", "fish_bowl", "large_aquarium"]:
+		return TankArt.prop(kind)
 	match kind:
 		"obsidian":
 			return _obsidian()

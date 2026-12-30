@@ -1086,6 +1086,15 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.CARVE, [statue.cell, "animals:owl|grey"]) == false and req._rule(Protocol.CARVE, [statue.cell, "res://x|moss"]) != null
 		and p[0].placed.at(statue.cell).get("text", "") == "", "a beast not met, or none at all, is not cut")
 	p[0].placed._remove(p[0].placed.at(statue.cell))
+	# The fish of an aquarium go the same way (Placed.tap_tank): only one in reach, only a place there is.
+	var near_tank: Dictionary = p[0].placed.put("tools:fish_bowl", Vector3i(4, 2, 10), {"top": ["animals:roach"]})
+	p[0].placed.put("tools:fish_bowl", Vector3i(28, 2, 26), {"top": ["animals:roach"]})
+	_check(req._rule(Protocol.PIN_TAP, [Vector3i(28, 2, 26), 0]) == false and req._rule(Protocol.PIN_TAP, [near_tank.cell, 1]) == false
+		and req._rule(Protocol.PIN_TAP, [near_tank.cell, -1]) == false and req._rule(Protocol.PIN_TAP, [near_tank.cell]) == false
+		and a.inventory.count("animals:roach") == 0, "no fish is taken out of reach, nor from a place there is not, nor let in out of nothing")
+	_check(req._rule(Protocol.PIN_TAP, [near_tank.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_tank.cell, 0]) == false
+		and a.inventory.count("animals:roach") == 1, "and once from one there is")
+	a.inventory.remove("animals:roach", 1)
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
 	var mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(6, 2, 6))

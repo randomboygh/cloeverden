@@ -1,0 +1,46 @@
+# Items of the "Aquariums" bundle of the "Tools and crafting" mod (backlog 2ад item 9): glass with water, sand and weeds in
+# which the fish the player caught swim. A live fish (caught a little while ago, no trophy) in the hand is let in by a tap,
+# a tap on a fish takes it out, alive as if just caught (Placed.tap_tank); they need no care, sea and river fish live
+# together. `tank`: how many fish, `tank_most`: the heaviest kind (kg) that goes in, `tank_room`: where they swim, in
+# voxels of the model [left, right, lowest, highest, back, front] (src/client/game/aquariums.gd draws them; the models by
+# tools/art/voxels/voxel_tank_art.gd). `weathers` is empty: the marks of boards are not drawn on the water.
+- id: aquarium
+  title: "[tools.items.aquarium]"
+  description: "[tools.items.aquarium.about]"
+  weight: 12.0
+  stack: 1
+  icon: aquarium
+  model: aquarium
+  prop: aquarium
+  weathers: []
+  furniture: true
+  category: decor
+  tank: 2
+  tank_room: [1, 22, 11, 15, 4, 5]
+- id: fish_bowl
+  title: "[tools.items.fish_bowl]"
+  description: "[tools.items.fish_bowl.about]"
+  weight: 5.0
+  stack: 1
+  icon: fish_bowl
+  model: fish_bowl
+  prop: fish_bowl
+  weathers: []
+  furniture: true
+  category: decor
+  tank: 1
+  tank_most: 0.65
+  tank_room: [1, 14, 10, 12, 9, 9]
+- id: large_aquarium
+  title: "[tools.items.large_aquarium]"
+  description: "[tools.items.large_aquarium.about]"
+  weight: 20.0
+  stack: 1
+  icon: large_aquarium
+  model: large_aquarium
+  prop: large_aquarium
+  weathers: []
+  furniture: true
+  category: decor
+  tank: 3
+  tank_room: [1, 30, 8, 15, 4, 6]
