@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/aquarium/bundle.yaml
+"[tools.aquarium.bundle]": "Аквариумы"
+
+# content/tools/aquarium/data/items.yaml
+"[tools.items.aquarium]": "Аквариум"
+"[tools.items.aquarium.about]": "Стекло на деревянной тумбе, внутри песок и водоросли. В нём живут две ваши рыбы. Коснитесь его с только что пойманной рыбой в руке, чтобы пустить её. Коснитесь рыбы пустой рукой, чтобы достать её живой. Ухода рыбы не просят, морские и речные уживаются вместе."
+"[tools.items.fish_bowl]": "Круглый аквариум"
+"[tools.items.fish_bowl.about]": "Стеклянный шар на точёной ножке для одной небольшой рыбы: плотвы, окуня, линя или пещерной рыбы. Коснитесь его с живой рыбой в руке, чтобы пустить её. Ухода рыба не просит."
+"[tools.items.large_aquarium]": "Большой аквариум"
+"[tools.items.large_aquarium.about]": "Длинный аквариум в бронзовой раме: места хватит трём любым рыбам, даже сому. Коснитесь его с живой рыбой в руке, чтобы пустить её. Коснитесь рыбы пустой рукой, чтобы достать её живой."
+
+# content/tools/aquarium/data/recipes.yaml
+"[tools.recipes.aquarium]": "Аквариум"
+"[tools.recipes.fish_bowl]": "Круглый аквариум"
+"[tools.recipes.large_aquarium]": "Большой аквариум"

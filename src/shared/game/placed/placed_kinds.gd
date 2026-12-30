@@ -825,6 +825,22 @@ static func is_trophy_board(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.get("item", "")).get("trophy_board", false)
 
 
+## True for an aquarium (an item with `tank`, backlog 2ад item 9): live fish swim in it, kept as its `top` (Placed.tap_tank).
+static func is_tank(e: Dictionary) -> bool:
+	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", 0)) > 0
+
+
+## Whether thing `id` is a fish an aquarium may hold: a swimming catch of the group `fish` (a crayfish is none).
+static func is_tank_fish(id: String) -> bool:
+	return Items.has(id) and Items.get_item(id).id in Items.in_group("fish") and Fishing.fish_kind(Items.get_item(id).id) != ""
+
+
+## Whether thing `fish` is a fish that aquarium `item` is large enough for (`tank_most`).
+static func goes_in_tank(item: String, fish: String) -> bool:
+	var most: float = Items.get_item(item).get("tank_most", 0.0)
+	return is_tank_fish(fish) and (most <= 0.0 or Items.weight(fish) <= most)
+
+
 ## True for a mirror hung on a wall (an item with `mirror`, the "Mirrors" bundle): a tap opens its window, where
 ## the hair and the face are changed (Placed.at_mirror); a figure in front of it is seen in it (WallMirrors).
 static func is_mirror(e: Dictionary) -> bool:

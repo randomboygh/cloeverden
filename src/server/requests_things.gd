@@ -145,6 +145,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				var e: Dictionary = _near(args[0])
 				if not e.is_empty() and Placed.is_trophy_board(e):
 					return placed.tap_trophy(who, e)
+				if not e.is_empty() and Placed.is_tank(e):
+					return placed.tap_tank(who, e)
 				return not e.is_empty() and Placed.is_case(e) and placed.tap_pin(who, e)
 		Protocol.IVY_CUT:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR2I]) and Ivy.within(args[1].x, args[1].y):

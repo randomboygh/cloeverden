@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/aquarium/bundle.yaml
+"[tools.aquarium.bundle]": "Aquariums"
+
+# content/tools/aquarium/data/items.yaml
+"[tools.items.aquarium]": "Aquarium"
+"[tools.items.aquarium.about]": "Glass on a wooden cabinet, with sand and water weeds. Two fish of yours can live in it. Tap it with a fish you have just caught in your hand to let it in. Tap a fish with your hand empty to take it out alive. The fish need no care, and sea and river fish get along."
+"[tools.items.fish_bowl]": "Fish bowl"
+"[tools.items.fish_bowl.about]": "A round glass on a turned foot for one small fish: a roach, a perch, a tench or a cave fish. Tap it with a live fish in your hand to let it in. The fish needs no care."
+"[tools.items.large_aquarium]": "Large aquarium"
+"[tools.items.large_aquarium.about]": "A long tank in a bronze frame, room for three fish of any kind, even a catfish. Tap it with a live fish in your hand to let it in. Tap a fish with your hand empty to take it out alive."
+
+# content/tools/aquarium/data/recipes.yaml
+"[tools.recipes.aquarium]": "Aquarium"
+"[tools.recipes.fish_bowl]": "Fish bowl"
+"[tools.recipes.large_aquarium]": "Large aquarium"
