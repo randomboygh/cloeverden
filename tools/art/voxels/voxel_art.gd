@@ -20,12 +20,16 @@ const FlockArt := preload("res://tools/art/voxels/voxel_flock_art.gd")
 const GardenArt := preload("res://tools/art/voxels/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxels/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
+const ZipArt := preload("res://tools/art/voxels/voxel_zip_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
 const NorthArt := preload("res://tools/art/voxels/voxel_north_art.gd")
 const BoardArt := preload("res://tools/art/voxels/voxel_board_art.gd")
 const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
+const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
+const StatueModel := preload("res://src/client/view/models/statue_model.gd")
+const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -91,6 +95,12 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return GardenArt.wall_flag()
 	if Picture.is_canvas(Items.with_prop(kind)):
 		return canvas(Items.with_prop(kind))
+	if kind.begins_with("carved_door_"):
+		return CarvedArt.prop(kind)
+	if kind.begins_with("stone_statue"):
+		return StatueModel.block(Items.get_item(Items.with_prop(kind)).statue)
+	if kind == PoleArt.POLE:
+		return PoleArt.prop()
 	if kind.begins_with("game_"):
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
@@ -150,6 +160,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"zip_post", "zip_trestle", "zip_gate", "rope_arrow_stuck":
+			return ZipArt.prop(kind)
 		"target":
 			return TrainingArt.target()
 		"dummy":
@@ -283,9 +295,17 @@ static func drop(model: String) -> VoxelModel:
 	var dish := DishArt.colours(model)
 	if not dish.is_empty():
 		return _stew(dish[0], dish[1], dish[2])
+	if model.trim_prefix("carved_shutters_") in CarvedArt.SHUTTER:
+		return CarvedArt.drop(model)
+	var pole = PoleArt.drop(model)
+	if pole != null:
+		return pole
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket
+	var zip = ZipArt.drop(model)
+	if zip != null:
+		return zip
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy
@@ -321,6 +341,12 @@ static func drop(model: String) -> VoxelModel:
 	if fallen != null:
 		return fallen
 	match model:
+		"fishing_net":
+			return fishing_net(7, Color(0.93, 0.91, 0.85), Color(0.66, 0.63, 0.57))
+		"small_fishing_net":
+			return fishing_net(5, Color(0.81, 0.68, 0.44), Color(0.52, 0.41, 0.24))
+		"big_fishing_net":
+			return fishing_net(8, Color(0.54, 0.4, 0.26), Color(0.32, 0.23, 0.16))
 		"net":
 			return InsectArt.net()
 		"vane_arrow":
@@ -1659,7 +1685,7 @@ static func notice_board() -> VoxelModel:
 ## A canvas hung on a wall (item `id`, Picture.size_of points at Picture.bottom_of): the bare
 ## linen a voxel thick against the back (north) of its cells; the frame round it and the picture
 ## are put on in the game (PaintingModel). A canvas that lies (Picture.lies, a woven rug) is the
-## linen flat on the floor of its cells.
+## linen flat on the floor of its cells; a mosaic tile is its mortar.
 static func canvas(id: String) -> VoxelModel:
 	var m := VoxelModel.new()
 	var size := Picture.size_of(id)
@@ -1668,7 +1694,7 @@ static func canvas(id: String) -> VoxelModel:
 		# A woven rug (backlog 2г item 25): flat on the floor, a voxel thick.
 		for z in size.y:
 			for x in size.x:
-				m.set_voxel(Vector3i(x, 0, z), CANVAS)
+				m.set_voxel(Vector3i(x, 0, z), Picture.MORTAR[1] if Picture.is_mosaic(id) else CANVAS)
 		return m
 	for y in size.y:
 		for x in size.x:
@@ -2613,6 +2639,25 @@ static func _spear(tip: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(7, 0, -1), tip)
 	m.set_voxel(Vector3i(7, 0, 1), tip)
 	m.set_voxel(Vector3i(6, 0, 0), Color(0.8, 0.74, 0.6))
+	return m
+
+
+## A cast net lying in a heap (tools/fishing_net): `wide` voxels from its middle, folds of `cord` and
+## `dark` in the middle, its rim with the pebbles round them.
+static func fishing_net(wide: int, cord: Color, dark: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-wide, wide + 1):
+		for z in range(-wide, wide + 1):
+			var r := Vector2(x, z).length()
+			if r > wide + 0.2:
+				continue
+			if r > wide - 0.7:
+				m.set_voxel(Vector3i(x, 0, z), Color(0.6, 0.6, 0.64) if (x * 5 + z * 3) % 4 == 0 else dark)
+			elif (x + z) % 3 == 0 or (x - z) % 3 == 0:
+				m.set_voxel(Vector3i(x, 0, z), cord)
+			var high := int(0.5 * wide - r * 0.9 + 0.7 * sin(x * 2.1 + z * 1.3))
+			for y in range(1, high + 1):
+				m.set_voxel(Vector3i(x, y, z), cord if (x + z + y) % 2 == 0 else dark)
 	return m
 
 

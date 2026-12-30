@@ -6,3 +6,4 @@
 
 # content/materials/charcoal/data/items.yaml
 "[materials.items.charcoal]": "Charcoal"
+"[materials.items.charcoal.about]": "Burns hot, for the forge and the bloomery. Draws on stone, brick and boards."

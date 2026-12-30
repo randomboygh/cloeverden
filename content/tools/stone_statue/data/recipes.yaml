@@ -1,0 +1,11 @@
+# Recipes of the "Stone statue" bundle: cut at a workbench of cut stone ("Materials") with a pickaxe. Looks alone, so it
+# opens late (decision 407).
+- id: stone_statue
+  title: "[tools.recipes.stone_statue]"
+  makes: stone_statue
+  skill: dig
+  level: 9
+  needs: {materials:cut_stone: 12}
+  at: workbench
+  tools: [pickaxe]
+  time: 20

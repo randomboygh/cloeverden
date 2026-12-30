@@ -508,6 +508,44 @@ func blow_now() -> void:
 	act_in_front()
 
 
+## The ink in the hand in use (chalk, charcoal, ochre: an item's `ink`), 0 for none.
+func ink_held() -> int:
+	return int(Items.get_item(held()).get("ink", 0)) if held() != "" else 0
+
+
+## Whether the ink in the hand draws on the face `normal` of `cell`, however far (Drawings.takes).
+func sketches(cell: Vector3i, normal: Vector3i) -> bool:
+	var way := Drawings.way_of(normal)
+	return way >= 0 and ink_held() > 0 and Drawings.takes(game.world, Vector4i(cell.x, cell.y, cell.z, way))
+
+
+## Opens the face `normal` of `cell` to be drawn on (SketchDesk); true when it can be.
+func sketch(cell: Vector3i, normal: Vector3i) -> bool:
+	if not sketches(cell, normal):
+		return false
+	if game.land != null and not game.land.may_build_on(cell):
+		game.hud.toast("[draw_not_your_land]")
+		return true
+	game.player.face_point((Vector3(cell) + Vector3(0.5, 0.0, 0.5)) * CELL)
+	game.hud.open_sketch(cell, Drawings.way_of(normal), ink_held())
+	return true
+
+
+## What the action button draws on with ink in the hand: the wall before the player, as high as the eyes, else the floor
+## there: [cell, normal], [] for none.
+func sketch_ahead() -> Array:
+	if ink_held() == 0 or game.character == null:
+		return []
+	var step: Vector2i = game.character.facing_step()
+	var feet: Vector3i = game.character.feet()
+	for far in [1, 2]:
+		for d: Vector3i in [Vector3i(step.x, 0, 0), Vector3i(0, 0, step.y)]:
+			if d != Vector3i.ZERO and sketches(feet + d * far + Vector3i.UP, -d):
+				return [feet + d * far + Vector3i.UP, -d]
+	var floor_cell := feet + Vector3i(step.x, -1, step.y)
+	return [floor_cell, Vector3i.UP] if sketches(floor_cell, Vector3i.UP) else []
+
+
 ## The action button: works in front of the player with the hand in use (see
 ## WorldActions.act_in_front); a workbench or a campfire is set down, food eaten.
 func act_in_front() -> void:
@@ -548,6 +586,11 @@ func act_in_front() -> void:
 			game.net.request(Protocol.PROP_PUT, [held(), -1, game.chunks.top_level(), game.props.view_turn()])
 			cooldown = 0.5
 			return
+	var ahead_wall := sketch_ahead()
+	if not ahead_wall.is_empty() and game.actions.front_kind(game.character) == "":
+		sketch(ahead_wall[0], ahead_wall[1])
+		cooldown = 0.5
+		return
 	if fish_aim.thrust():
 		return
 	if aim.shoots() and front_body() != "lies" and aim.begin(WeaponAim.ACTION):

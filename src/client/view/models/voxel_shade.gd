@@ -179,7 +179,7 @@ static func floor_of(model) -> Dictionary:
 	var high := PackedInt32Array()
 	high.resize(wide * deep)
 	for p: Vector3i in model.voxels:
-		if p.y < 0 or model.glass.has(p):
+		if p.y < 0 or model.glass.has(p) or model.foot > 0 and (mini(p.x, p.z) < 0 or maxi(p.x, p.z) >= model.foot):
 			continue
 		var i := (p.z - lo.y) * wide + p.x - lo.x
 		if p.y < low[i]:

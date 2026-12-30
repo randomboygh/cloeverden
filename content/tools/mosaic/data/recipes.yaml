@@ -1,0 +1,121 @@
+# Recipes of the "Mosaic floors" bundle, all at the workbench ("Tools") with a pickaxe, in the class Digging: tiles of cut
+# stone and pebbles of eight stones ("Resources", "Materials"; black ones also of slate: the recipe is in "Roof tiles"). Looks alone, so they open late (decision 407).
+- id: mosaic_small
+  title: "[tools.recipes.mosaic_small]"
+  makes: mosaic_small
+  count: 4
+  needs: {materials:cut_stone: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 4
+- id: mosaic
+  title: "[tools.recipes.mosaic]"
+  makes: mosaic
+  needs: {materials:cut_stone: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 4
+- id: mosaic_large
+  title: "[tools.recipes.mosaic_large]"
+  makes: mosaic_large
+  needs: {materials:cut_stone: 4}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 10
+- id: white_pebbles
+  title: "[tools.recipes.white_pebbles]"
+  makes: white_pebbles
+  count: 8
+  needs: {materials:chalk: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: grey_pebbles
+  title: "[tools.recipes.grey_pebbles]"
+  makes: grey_pebbles
+  count: 8
+  needs: {resources:stone: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: black_pebbles
+  title: "[tools.recipes.black_pebbles]"
+  makes: black_pebbles
+  count: 8
+  needs: {resources:basalt: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: red_pebbles
+  title: "[tools.recipes.red_pebbles]"
+  makes: red_pebbles
+  count: 8
+  needs: {materials:brick: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: yellow_pebbles
+  title: "[tools.recipes.yellow_pebbles]"
+  makes: yellow_pebbles
+  count: 8
+  needs: {materials:ochre: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: teal_pebbles
+  title: "[tools.recipes.teal_pebbles]"
+  makes: teal_pebbles
+  count: 8
+  needs: {resources:turquoise: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: green_pebbles
+  title: "[tools.recipes.green_pebbles]"
+  makes: green_pebbles
+  count: 8
+  needs: {resources:soapstone: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3
+- id: violet_pebbles
+  title: "[tools.recipes.violet_pebbles]"
+  makes: violet_pebbles
+  count: 8
+  needs: {resources:amethyst: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3

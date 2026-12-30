@@ -202,6 +202,8 @@ class Who extends RefCounted:
 	var line_float := 1
 	var held_back: Array[Vector3] = []
 	var heavy_told := false
+	## Points drawn with the piece of each ink begun (Drawings).
+	var inks := {}
 	var sacks: Array[Vector3] = []
 	var item := ""
 	var said: Array[String] = []

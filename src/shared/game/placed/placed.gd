@@ -61,9 +61,11 @@ const SEAT_REACH := 0.6
 const GRAVE_REACH := 3
 
 
-## `who` opens door `e` or shuts it, where the land lets them open doors (Territory); a
+## `who` opens door `e` (or a window's shutters, tap_shutters) or shuts it, where the land lets them open doors (Territory); a
 ## door is not shut on a body in its way. True if it swung.
 func swing(who, e: Dictionary) -> bool:
+	if is_window(e):
+		return tap_shutters(who, e)
 	if is_door(e) and e.get("wreath", "") == "" and who != null and Items.get_item(who.held()).get("wreath", false):
 		return hang_wreath(who, e)
 	if not is_door(e) or not lets(who, e, "doors"):
@@ -167,6 +169,54 @@ func hang_wreath(who, e: Dictionary) -> bool:
 	e.wreath = held
 	_renew(e)
 	return true
+
+
+## How far (cells) before a window the sky is looked for to tell which side of it is outside (_out_side): past the eaves.
+const OUT_LOOK := 3
+
+
+## `who` taps window `e`: the shutters in the hand in use (an item with `shutters`) are hung on it, where the land lets
+## them build; those it has are shut or opened, where it lets them open doors. A window bears one pair, of any size, on
+## the wall outside; it goes with the window as it moves and comes back with it taken up. True if anything was done.
+func tap_shutters(who, e: Dictionary) -> bool:
+	if not is_window(e) or who == null:
+		return false
+	if e.has("shutters"):
+		if not lets(who, e, "doors"):
+			return false
+		e.shutters = e.shutters.merged({"shut": not e.shutters.shut}, true)
+		opened.emit(e)
+		world.note_edit(e.cell.x, e.cell.z)
+		return true
+	var held: String = who.held()
+	if held == "" or not Items.get_item(held).get("shutters", false) or not lets(who, e, "build"):
+		return false
+	var took: Array = []
+	if who.inventory.remove(held, 1, took) < 1:
+		return false
+	var dye: String = Marks.own(str(took[0][4])) if not took.is_empty() and took[0].size() > 4 else ""
+	_renew(e, {"shutters": {"id": Items.get_item(held).id, "dye": dye, "back": _out_side(who, e), "shut": false}})
+	return true
+
+
+## Whether the outside of window `e` is the north side of its unturned model (`back`): the side with more open sky within
+## OUT_LOOK cells of it; with as much on both, the one `who` stands on.
+func _out_side(who, e: Dictionary) -> bool:
+	var side := size_of(e.item) * 8
+	var sky := [0, 0]
+	for i in 2:
+		for k in range(1, OUT_LOOK + 1):
+			var at: Vector3i = turn_voxels([Vector3i(4, 0, 4 + 8 * k * (1 if i == 0 else -1))], side, e.get("turn", 0))[0]
+			var x: int = e.cell.x + floori(at.x / 8.0)
+			var z: int = e.cell.z + floori(at.z / 8.0)
+			if world.roof_level(x, z) <= e.cell.y:
+				sky[i] += 1
+	if sky[0] != sky[1]:
+		return sky[1] > sky[0]
+	var mid: Vector3i = turn_voxels([Vector3i(4, 0, 4)], side, e.get("turn", 0))[0]
+	var south: Vector3i = turn_voxels([Vector3i(4, 0, 12)], side, e.get("turn", 0))[0] - mid
+	var to: Vector3 = who.position / CELL - Vector3(e.cell) - Vector3(mid) / 8.0
+	return to.x * south.x + to.z * south.z < 0.0
 
 
 ## Things on a table (2026-11-29, the manor's additions): a table (an item with `tabletop`) bears one thing (an
@@ -672,6 +722,37 @@ func _renew(e: Dictionary, changed := {}) -> Dictionary:
 	return now
 
 
+## As a plan sets things down (PlacedStore.put_plan), and with `strung` in what it says of one a zip line runs from it to the
+## post set down before it (the benchmark's rows).
+func put_plan(t: Array) -> void:
+	super(t)
+	if t.size() < 5 or not t[4] is Dictionary or not t[4].get("strung", false) or posts.size() < 2:
+		return
+	var tips: Array = posts.keys().slice(-2)
+	tie_line(posts[tips[0]], tips[1] - tips[0])
+	tie_line(posts[tips[1]], tips[0] - tips[1])
+
+
+## The rope of a zip line is tied to post `e`, its way to the other end `way` (voxels, ZipLine), or taken off it (ZERO); the
+## post turns its front along it where it has the room to. The post as it stands now.
+func tie_line(e: Dictionary, way: Vector3i) -> Dictionary:
+	var changed := {"zip": [way.x, way.y, way.z] if way != Vector3i.ZERO else []}
+	var turn := turn_facing(-Vector2i(way.x, way.z))
+	if way != Vector3i.ZERO and turn != e.turn and _turns(e, turn):
+		changed.turn = turn
+	return _renew(e, changed)
+
+
+## Whether thing `e` has the room to stand turned `turn` where it is: the cells it would fill besides its own are free.
+func _turns(e: Dictionary, turn: int) -> bool:
+	var own := cells_of(e)
+	for o: Vector3i in _shape_of(e.item, turn).offsets:
+		var c: Vector3i = e.cell + o
+		if not c in own and not (bare(c) and at(c).is_empty()):
+			return false
+	return true
+
+
 ## Trap `e` for large beasts (is_big_trap) goes off, beast `held` (held_of) in it.
 func spring(e: Dictionary, held: Dictionary) -> Dictionary:
 	return _renew(e, {"sprung": true, "held": held})
@@ -761,6 +842,8 @@ func paint(who, e: Dictionary, text: String) -> bool:
 		return false
 	var clean := sign_text(e.item, text)
 	var old: String = e.get("text", "")
+	if is_tile(e):
+		floor_patterns[[who.get("id"), e.item]] = clean
 	if clean == old:
 		return true
 	var had := Picture.dyes_used(e.item, old)
@@ -770,12 +853,76 @@ func paint(who, e: Dictionary, text: String) -> bool:
 			due.append(dye)
 	var inv = who.get("inventory")
 	for dye in due:
+		if Picture.is_ink(dye):
+			# The colours of a photo are put on a canvas in the bag alone (PhotoPrint).
+			return false
 		if inv == null or inv.count(dye) < 1:
-			who.nag("paint", Lang.line("[paint_needs_dye]", [Items.title(dye)]))
+			who.nag("paint", Lang.line("[mosaic_needs_pebbles]" if is_tile(e) else "[paint_needs_dye]", [Items.title(dye)]))
 			return false
 	for dye in due:
 		inv.remove(dye, 1)
 	_renew(e, {"text": clean})
+	return true
+
+
+## `who` carves pole `e` anew with the beasts of `text` (Carvings), for nothing, where the land lets them build; a higher one
+## needs room over it. True if the pole has them.
+## A statue (Statues) shows only a beast of `met` (Knowledge.creature_ids) or the one it has.
+func carve(who, e: Dictionary, text: String, met: Array = []) -> bool:
+	if not is_carved(e) or not lets(who, e, "build"):
+		return false
+	if Statues.is_statue(e.item):
+		return _cut_statue(who, e, Statues.clean(text), met)
+	var clean := sign_text(e.item, text)
+	if clean == e.get("text", ""):
+		return true
+	var c: Vector3i = e.cell
+	for y in range(ceili(Carvings.height(e.item, e.get("text", ""))), ceili(Carvings.height(e.item, clean))):
+		var over := c + Vector3i(0, y, 0)
+		if world.is_solid(over.x, over.y, over.z) or world.blockers.has(over):
+			who.nag("carve", "[no_room_over_the_pole]")
+			return false
+	_renew(e, {"text": clean})
+	return true
+
+
+## Statue `e` is cut anew to say `clean`. A beast longer or shorter than its plinth has it stand on another twin of the
+## item, as near its old middle as there is room; none, and it stays as it was.
+func _cut_statue(who, e: Dictionary, clean: String, met: Array) -> bool:
+	if clean == e.get("text", ""):
+		return true
+	var beast: String = Statues.read(clean).beast
+	if beast == "" or beast != Statues.read(e.get("text", "")).beast and not beast in met:
+		return false
+	var item := Statues.item_for(e.item, clean)
+	var turn: int = e.get("turn", 0)
+	var was: Dictionary = {"item": e.item, "cell": e.cell, "more": more_of(saved(e))}
+	var shift: Vector2 = middles[Items.get_item(e.item).prop][turn] - middles[Items.get_item(item).prop][turn]
+	var near := Vector3i(roundi(shift.x), 0, roundi(shift.y))
+	_forget(e)
+	_reset_search()
+	var probe := {"item": item, "cell": Vector3i.ZERO, "turn": turn, "text": clean}
+	var offsets := cells_of(probe)
+	var high := maxi(1, ceili(Statues.height(clean) - 0.01))
+	var spot: Variant = null
+	for d: Vector3i in [Vector3i.ZERO, Vector3i(-1, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, -1), Vector3i(0, 0, 1)]:
+		if item == was.item and d != Vector3i.ZERO:
+			break
+		var at: Vector3i = was.cell + near + d
+		if _fits(who, at, world.size_y, offsets, rest_of(item), high) and _may_stand(who, item, at, turn):
+			spot = at
+			break
+	if spot == null:
+		put(was.item, was.cell, was.more)
+		who.nag("carve", "[no_room_for_this_beast]")
+		return false
+	for o: Vector3i in offsets:
+		_level_ground(spot + o + Vector3i(0, -1, 0))
+		_remove_bush(spot + o)
+	was.more.text = clean
+	put(item, spot, was.more)
+	world.note_edit(was.cell.x, was.cell.z)
+	world.note_edit(spot.x, spot.z)
 	return true
 
 

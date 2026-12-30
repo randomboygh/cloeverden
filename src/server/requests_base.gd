@@ -27,6 +27,7 @@ const Cheats := preload("res://src/server/cheats.gd")
 const DuelBots := preload("res://src/server/duel_bots.gd")
 const Picture := preload("res://src/shared/game/people/picture.gd")
 const Books := preload("res://src/shared/game/people/books.gd")
+const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
 const Notes := preload("res://src/shared/game/people/notes.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Carries := preload("res://src/shared/game/people/carries.gd")
@@ -68,10 +69,10 @@ const REVIVE_NEAR := 1.0
 ## player may be ahead of the clock (a quick finger along a stroke, a reply late).
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
-	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.VESSEL_BOARD, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.IVY_CUT, Protocol.MIRROR_LOOKS,
-	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
+	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.VESSEL_BOARD, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.CARVE, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.IVY_CUT, Protocol.MIRROR_LOOKS,
+	Protocol.PROP_PLUCK, Protocol.PHOTO_PRINT, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
 	Protocol.BOOK_GUEST, Protocol.BOOK_SIGN, Protocol.BOOK_COPY, Protocol.BOOK_COPY_SHELF, Protocol.NOTE_WRITE, Protocol.ROPE_THROW,
-	Protocol.BURY, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
+	Protocol.ZIP_TAKE, Protocol.BURY, Protocol.SKETCH, Protocol.MAP_WRITE, Protocol.NOTE_PIN, Protocol.NOTE_UNPIN]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
@@ -98,10 +99,10 @@ const SPARING := [Protocol.TEAM_INVITE, Protocol.TEAM_NEAR_ONLY, Protocol.TEAM_N
 	Protocol.NAME_ANIMAL, Protocol.THANK, Protocol.THANKS_READ, Protocol.NAME_PLACE, Protocol.UNNAME_PLACE,
 	Protocol.BOARD_BEGIN, Protocol.BOARD_JOIN, Protocol.BOARD_MOVE, Protocol.BOARD_SAY]
 ## What takes the hands besides PACED, refused to one who carries another player or is carried (Carries), and
-## to one in the saddle (Riding) and to one with a shield up (Guards).
+## to one in the saddle (Riding), to one with a shield up (Guards) and to one on a zip line (Zips).
 const HANDS := [Protocol.DRAW, Protocol.CREW_JOIN, Protocol.SEA_CAST, Protocol.SKY_LANTERN]
 ## What one carried or carrying does only once they are parted, which it does first: sitting, lying down, falling asleep,
-## boarding; one in the saddle gets off first.
+## boarding; one in the saddle gets off first, one on a zip line lets go.
 const PARTS := [Protocol.SIT_ON, Protocol.LIE_IN, Protocol.SLEEP, Protocol.VESSEL_BOARD, Protocol.VESSEL_LAUNCH]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0

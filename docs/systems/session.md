@@ -25,7 +25,7 @@ that the rules read as is.
   world has run in all, with nobody in it too, saved in `sky`: the craft queues of those away and the fires are told
   the time by it, `AwayWork`; the balls roll and are kicked, `Balls.step`) →
   `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
-  `Placed.step`, `melt`; the shut rooms warm and cool, `Rooms.step`, [character/bag-vitals.md](character/bag-vitals.md); the sap runs into the cups on the trunks, `Taps.step`, an ivy whose wall is gone goes, one comes up at an old wall, `Ivy.step`; the beds and the chests near the players every time, the far ones a share at a time
+  `Placed.step`, `melt`; the shut rooms warm and cool, `Rooms.step`, [character/bag-vitals.md](character/bag-vitals.md); the sap runs into the cups on the trunks, `Taps.step`, the rain washes the drawings in chalk (`Drawings.step`), an ivy whose wall is gone goes, one comes up at an old wall, `Ivy.step`; the beds and the chests near the players every time, the far ones a share at a time
   with catch-up, `sweep.gd`, GAME-10; every `SACK_CHECK` 2 s `look_at_sacks`: the deaths' sacks whose day is up are gone, those
   nobody gets to go to dry ground, `sacks.gd`, [character/rules.md](character/rules.md)) → `step_wildlife` (the beasts on the players'
   screens are looked at — `look_from` by `Character.view_right` / `view_half`, a circle `Wildlife.NEAR`

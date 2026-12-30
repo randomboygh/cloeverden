@@ -13,9 +13,11 @@ only the page the change reaches.
 |---|---|
 | One character's crafting, recipes known, quality, the queue, the registry of recipes. | [crafting/workshop.md](crafting/workshop.md) |
 | `placed.gd`, models of things, the crafting panel. | [crafting/placed.md](crafting/placed.md) |
+| Drawings in chalk, charcoal and ochre on walls and floors. | [crafting/drawings.md](crafting/drawings.md) |
 | A dish of up to four products of any kind in the pot over a fire. | [crafting/own-dish.md](crafting/own-dish.md) |
 | What is laid into a kiln, a forge, a drying rack and turns there into what is made of it. | [crafting/station-loads.md](crafting/station-loads.md) |
 | Stations by flags, the size and turn of a thing. | [crafting/stations-size.md](crafting/stations-size.md) |
+| Zip lines: posts, the rope, the rope arrow, the ride; the long rope. | [crafting/zip-lines.md](crafting/zip-lines.md) |
 | Moving and turning, furniture, the snowman, openings with the wall mended. | [crafting/furniture-openings.md](crafting/furniture-openings.md) |
 | Draughts and chess on a game table or a board laid on a table. | [crafting/board-games.md](crafting/board-games.md) |
 

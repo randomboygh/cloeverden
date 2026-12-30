@@ -30,3 +30,15 @@
   tools: [pickaxe]
   process: refine
   time: 4
+# Black pebbles for a mosaic floor ("Tools", the "Mosaic floors" bundle) are crushed of slate too.
+- id: black_pebbles_from_roof_slate
+  title: "[materials.recipes.black_pebbles_from_roof_slate]"
+  makes: tools:black_pebbles
+  count: 8
+  needs: {roof_slate: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: dig
+  level: 6
+  time: 3

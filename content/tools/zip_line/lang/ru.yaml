@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/zip_line/bundle.yaml
+"[tools.zip_line.bundle]": "Канатная переправа"
+
+# content/tools/zip_line/data/items.yaml
+"[tools.items.zip_post]": "Столб переправы"
+"[tools.items.zip_post.about]": "Крепкий столб с подпоркой, обложенный камнями. Поставьте по столбу на краях ущелья или наверху и внизу склона и натяните между ними канат."
+"[tools.items.zip_trestle]": "Козлы переправы"
+"[tools.items.zip_trestle.about]": "Два скрещённых бревна с растяжкой. Держат конец каната, как и любой столб переправы."
+"[tools.items.zip_gate]": "Ворота переправы"
+"[tools.items.zip_gate.about]": "Ворота из брёвен над дощатым помостом. Держат конец каната, как и любой столб переправы."
+"[tools.items.zip_rope]": "Канат для переправы"
+"[tools.items.zip_rope.about]": "Крепкий канат с медным роликом, до 48 клеток. Возьмите в руку и коснитесь столба, чтобы привязать, затем дойдите до другого столба и коснитесь его. Коснитесь столба с канатом, чтобы поехать."
+
+# content/tools/zip_line/data/recipes.yaml
+"[tools.recipes.zip_post]": "Столб переправы"
+"[tools.recipes.zip_trestle]": "Козлы переправы"
+"[tools.recipes.zip_gate]": "Ворота переправы"
+"[tools.recipes.zip_rope]": "Канат для переправы"
+
+# content/tools/zip_line/data/guide.yaml
+"[tools.guide.zip_lines]": "Канатная переправа"
+"[tools.guide.zip_lines.about]": "Канат между двумя столбами перенесёт через ущелье или вниз с горы. Поставьте по столбу с каждой стороны, возьмите канат в руку, коснитесь первого столба, дойдите до второго и коснитесь его. С луком можно не ходить: привяжите канат к столбу и пустите на другую сторону стрелу с верёвкой, взяв её в другую руку. Если она не долетит, то будет лежать там вместе с канатом. Коснитесь столба, чтобы поехать: вниз ролик летит сам, ровно и чуть вверх вы перебираете руками, а по крутому канату можно только спуститься. Прыжок отпускает канат. Ездить может любой. Чтобы снять канат, задержите палец на столбе."
+
+# content/tools/zip_line/data/sounds.yaml
+"[tools.sounds.zip_roll]": "Ролик на канате"

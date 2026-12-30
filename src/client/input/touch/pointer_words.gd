@@ -128,6 +128,8 @@ func cell_word_anywhere(hand: int, cell: Vector3i, normal := Vector3i.UP) -> Arr
 ## itself for it (AutoTool.finds); `anywhere`, once the body has walked up to it (FarTap): [its word, whether it can be done].
 func tap_word(cell: Vector3i, normal: Vector3i, anywhere := false) -> Array:
 	var c = game.controls
+	if c.sketches(cell, normal):
+		return ["[sketch_draw]", true]
 	var asked: Callable = cell_word_anywhere if anywhere else cell_word
 	var found: Array = c.auto_tool.finds(cell, normal, anywhere)
 	if found.is_empty():
@@ -162,6 +164,8 @@ func _cell_word(cell: Vector3i, normal: Vector3i) -> Array:
 		return ["[shoot]", true]
 	if Tools.can_fish(t):
 		return ["[reel_in]" if game.character.line_cast() else "[cast]", true]
+	if Tools.casts_net(t):
+		return ["[cast]", true]
 	if Tools.cuts_ice(t):
 		return ["[cut_ice]", true]
 	if Tools.spears_fish(t):

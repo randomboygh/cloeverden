@@ -177,6 +177,8 @@ var _fires := {}
 ## The holes in the ice changed since they were last sent (Ice.changed), or the chunks the client holds did; the
 ## holes last told over a socket: those in its chunks.
 var _holes := true
+## What of the drawings the client is not told yet: chunk -> {face: true}, or null for all of the chunk's (Drawings).
+var _sketched := {}
 var _holes_told: Array = []
 ## Chunks whose cracked cells changed since the last flush (Decay.cracks_changed).
 var _cracks := {}
@@ -193,6 +195,8 @@ var _trade := true
 var _duel := true
 ## Who carries the player or whom they carry changed, or an asking (Carries.changed): a CARRY is due.
 var _carry := true
+## The end of a rope the player tied, or their ride along a zip line, changed (Zips.changed): a ZIP is due.
+var _zip := true
 ## The player was thanked for what they built, or thanked (Thanks.changed): a THANKS is due.
 var _thanks := true
 ## The names of the land to tell ([kind, cell] each, PlaceNames.changed), all of them at first; what the player is at is due
@@ -366,6 +370,7 @@ func _init(s) -> void:
 	placed.cell_changed.connect(_on_cell)
 	actions.drops_changed.connect(_on_drops)
 	session.ice.changed.connect(_on_holes)
+	session.drawings.changed.connect(_on_sketched)
 	session.decay.cracks_changed.connect(_on_cracks)
 	session.decay.crumbled.connect(_on_crumbled)
 	actions.looks_changed.connect(_on_looks)
@@ -385,6 +390,7 @@ func _init(s) -> void:
 	session.duels.ended.connect(_on_duel_ended)
 	session.duels.over.connect(_on_duel_over)
 	session.carries.changed.connect(_on_carry)
+	session.zips.changed.connect(_on_zip)
 	session.thanks.changed.connect(_on_thanks)
 	session.place_names.changed.connect(_on_place_names)
 	session.place_names.moved.connect(_on_place_moved)
@@ -429,6 +435,7 @@ func leave() -> void:
 	actions.cells_set.disconnect(_on_cells)
 	actions.drops_changed.disconnect(_on_drops)
 	session.ice.changed.disconnect(_on_holes)
+	session.drawings.changed.disconnect(_on_sketched)
 	session.decay.cracks_changed.disconnect(_on_cracks)
 	session.decay.crumbled.disconnect(_on_crumbled)
 	actions.looks_changed.disconnect(_on_looks)
@@ -448,6 +455,7 @@ func leave() -> void:
 	session.duels.ended.disconnect(_on_duel_ended)
 	session.duels.over.disconnect(_on_duel_over)
 	session.carries.changed.disconnect(_on_carry)
+	session.zips.changed.disconnect(_on_zip)
 	session.thanks.changed.disconnect(_on_thanks)
 	session.place_names.changed.disconnect(_on_place_names)
 	session.place_names.moved.disconnect(_on_place_moved)
@@ -683,6 +691,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _carry:
 		_carry = false
 		out.append(_event(Protocol.CARRY, session.carries.view(who.id, session.players)))
+	if _zip:
+		_zip = false
+		out.append(_event(Protocol.ZIP, session.zips.view(who)))
 	if _thanks:
 		_thanks = false
 		out.append(_event(Protocol.THANKS, session.thanks.view(who.id)))
@@ -773,7 +784,10 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if send_world:
 			boats = boats.filter(_our_boat)
 		out.append(_event(Protocol.VESSELS, [boats.map(_told_boat)]))
+		_sketched.clear()
 		if not send_world:
+			for key: Vector2i in session.drawings.chunks:
+				_sketched[key] = null
 			for v: Dictionary in boats:
 				if Vessels.laden(v):
 					out.append(_event(Protocol.VESSEL_CARGO, Vessels.cargo_record(v)))
@@ -818,6 +832,8 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if send_world:
 		_far_events(out)
 		_near_events(out)
+	if not _sketched.is_empty():
+		_sketch_events(out)
 	if room != 0 and (snap_every <= 0.0 or _snap_sent < 0.0 or now - _snap_sent >= snap_every):
 		_snap_sent = now
 		var snap := _snap(out)
@@ -1055,6 +1071,7 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 		if not near:
 			_sent.erase(key)
 			_holes = _holes or not _holes_told.is_empty()
+			_sketched.erase(key)
 			out.append(_event(Protocol.FORGET, [key]))
 
 
@@ -1111,6 +1128,7 @@ func _near_events(out: Array[PackedByteArray]) -> void:
 		var fires: Array = session.wildfire.to_list().filter(func(f: Array) -> bool: return WorldData.chunk_key(f[0].x, f[0].y) == key)
 		if not fires.is_empty():
 			out.append(_event(Protocol.FIRES, fires))
+		_sketched[key] = null
 	if not _came.is_empty():
 		_holes = _holes or not session.world.ice_holes.is_empty()
 		_boat_events(out)
@@ -1307,7 +1325,8 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
 			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0) \
-			| (Protocol.BITING if p.bite else 0) | (Protocol.GUARDING if p.guard != "" else 0)
+			| (Protocol.BITING if p.bite else 0) | (Protocol.GUARDING if p.guard != "" else 0) \
+			| (Protocol.ZIPPING if not p.zip.is_empty() else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
 			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float,
@@ -1482,6 +1501,12 @@ func _on_duel(ids: Array) -> void:
 func _on_carry(ids: Array) -> void:
 	if ids.has(who.id):
 		_carry = true
+
+
+## The rope a player of `ids` tied, or their ride, changed: this player's when among them.
+func _on_zip(ids: Array) -> void:
+	if ids.has(who.id):
+		_zip = true
 
 
 ## Players `ids` thanked or were thanked: this one when among them.
@@ -1794,6 +1819,31 @@ func _on_drops(key: Vector2i) -> void:
 	_drops[key] = true
 
 
+func _on_sketched(key: Vector2i, faces: Array) -> void:
+	if send_world and not _sent.has(key):
+		return
+	if not _sketched.has(key):
+		_sketched[key] = {}
+	if _sketched[key] != null:
+		for f: Vector4i in faces:
+			_sketched[key][f] = true
+
+
+## The drawings not told yet, a chunk at a time while the world's stream has room.
+func _sketch_events(out: Array[PackedByteArray]) -> void:
+	for key: Vector2i in _sketched.keys():
+		if send_world and not _streams():
+			return
+		var faces: Variant = _sketched[key]
+		_sketched.erase(key)
+		if send_world and not _sent.has(key) or faces == null and not session.drawings.chunks.has(key):
+			continue
+		var b := _event(Protocol.SKETCHED, [key, session.drawings.pack(key, null if faces == null else faces.keys())])
+		out.append(b)
+		if _room > 0:
+			_room = maxi(0, _room - b.size())
+
+
 func _on_holes() -> void:
 	_holes = true
 
@@ -1988,7 +2038,7 @@ func _on_lit(e: Dictionary) -> void:
 
 func _on_opened(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_OPENED, [e.key, e.open])
+		_push(Protocol.PROP_OPENED, [e.key, not e.shutters.shut if e.has("shutters") else e.open])
 
 
 ## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its

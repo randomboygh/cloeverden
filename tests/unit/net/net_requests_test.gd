@@ -894,6 +894,13 @@ func _test_requests_one_corner() -> void:
 	_check(events.has([Protocol.PROP_OPENED, [door.key, true]]) and seen.call(door).open and not seen.call(mat).get("open", false), "in the copy too")
 	_check(net.request(Protocol.PROP_OPEN, [mat.key]).value == false and net.request(Protocol.PROP_OPEN, [door.key]).value == true and not door.open,
 		"and shuts, by its own name alone")
+	var window := placed.put("tools:window", bed_cell + Vector3i(0, 2, 0), {"shutters": {"id": "tools:carved_shutters_sun"}})
+	host.flush(net)
+	events.clear()
+	_check(net.request(Protocol.PROP_OPEN, [window.key]).value == true and window.shutters.shut, "a window's shutters are shut by the same request")
+	host.flush(net)
+	_check(events.has([Protocol.PROP_OPENED, [window.key, false]]) and seen.call(window).shutters.shut, "in the copy too")
+	placed._remove(window)
 	_check(net.request(Protocol.PROP_TAKE, [mat.key]).value == true and placed.stands(door) and not placed.stands(mat), "the other goes into the bag alone")
 	_check(net.request(Protocol.PROP_TAKE, [mat.key]).value == false and placed.stands(door), "asked for once more, the door does not go in its place")
 	host.flush(net)

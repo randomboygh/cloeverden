@@ -190,7 +190,8 @@ func _test_tools() -> void:
 
 
 ## Each ornament glows faintly on the one wearing it, in the colour its gem's druse shines in; it is made of its gem, and
-## nothing else in the game is: the stones of the far caves are for looks (land-loot rule: no step of progress asks for one).
+## nothing else in the game is but the pebbles of a mosaic floor: the stones of the far caves are for looks (land-loot rule:
+## no step of progress asks for one).
 func _test_ornaments() -> void:
 	for gem: String in WORN:
 		var item := Items.get_item(WORN[gem])
@@ -198,5 +199,5 @@ func _test_ornaments() -> void:
 		_check(Items.worn_glow({item.wear_on: item.id}) == item.id and (Items.cold_light(item.id) as Color).is_equal_approx(light),
 			"%s glows worn in the colour of %s" % [item.id, gem])
 		var takes := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return r.needs.has("resources:" + gem)).map(func(r: Dictionary) -> String: return r.makes)
-		_check(item.id in takes and takes.all(func(id: String) -> bool: return Items.get_item(id).wear_on != ""),
-			"%s is made into what is worn alone: %s" % [gem, takes])
+		_check(item.id in takes and takes.all(func(id: String) -> bool: return Items.get_item(id).wear_on != "" or Items.is_pebbles(id)),
+			"%s is made into what is worn or laid into a mosaic alone: %s" % [gem, takes])

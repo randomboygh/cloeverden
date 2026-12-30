@@ -137,6 +137,9 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	if target.has("prop") and not in_tab(target.prop.item):
 		target = {}
 	var item := Items.get_item(chosen())
+	if target.has("prop") and not erasing and Placed.is_tile(target.prop) and chosen() != "" and Placed.rest_of(chosen()) != Placed.ON_FLOOR:
+		# A tile is floor to anything else in the hand: built and set down on.
+		target = {}
 	if target.has("prop") and not erasing and item.get("ladder", false) and Placed.is_ladder(target.prop):
 		# A ladder tapped with a ladder goes on up from its top.
 		var top: Vector3i = target.prop.cell

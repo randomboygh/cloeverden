@@ -20,16 +20,21 @@ const KNOT_EVERY := 6
 const X := 4
 const Z := 0
 
-## The models drawn, by "<cells>/<turn>".
+## The long rope hung from the top (content/tools/long_rope): an iron hook, and a thinner look, one-sided knots farther apart.
+const IRON := Color(0.4, 0.43, 0.48)
+const IRON_LIT := Color(0.68, 0.72, 0.78)
+const LONG_KNOT_EVERY := 12
+
+## The models drawn, by "<cells>/<turn>/<long>".
 static var _drawn := {}
 
 
-## The model of a rope hanging `n` cells, turned `turn` quarters (Placed.turn_voxels about its cell).
-static func model(n: int, turn: int) -> VoxelModel:
-	var key := "%d/%d" % [n, turn]
+## The model of a rope hanging `n` cells, turned `turn` quarters (Placed.turn_voxels about its cell); `long`: the long one.
+static func model(n: int, turn: int, long := false) -> VoxelModel:
+	var key := "%d/%d/%s" % [n, turn, long]
 	if _drawn.has(key):
 		return _drawn[key]
-	var flat := drawn(n)
+	var flat := drawn(n, long)
 	var m := VoxelModel.new()
 	for p: Vector3i in flat.voxels:
 		m.set_voxel(Placed.turn_voxels([p], 8, turn)[0], flat.voxels[p])
@@ -38,14 +43,18 @@ static func model(n: int, turn: int) -> VoxelModel:
 
 
 ## The rope hanging `n` cells, turned 0.
-static func drawn(n: int) -> VoxelModel:
+static func drawn(n: int, long := false) -> VoxelModel:
 	var m := VoxelModel.new()
+	var hook := IRON if long else HOOK
+	var lit := IRON_LIT if long else HOOK_LIT
+	var every := LONG_KNOT_EVERY if long else KNOT_EVERY
 	var top := n * 8
 	# The cord down the face, twisted light and dark, a knot to hold by now and then.
 	for y in range(1, top):
 		var c := CORD if (y / 2) % 2 == 0 else CORD_DARK
-		if y % KNOT_EVERY == 3:
-			m.set_voxel(Vector3i(X - 1, y, Z), KNOT)
+		if y % every == 3:
+			if not long:
+				m.set_voxel(Vector3i(X - 1, y, Z), KNOT)
 			m.set_voxel(Vector3i(X + 1, y, Z), KNOT)
 			c = KNOT
 		m.set_voxel(Vector3i(X, y, Z), c)
@@ -56,14 +65,14 @@ static func drawn(n: int) -> VoxelModel:
 	m.set_voxel(Vector3i(X, top, Z), CORD)
 	m.set_voxel(Vector3i(X, top, -1), CORD_DARK)
 	m.set_voxel(Vector3i(X, top, -2), CORD)
-	m.set_voxel(Vector3i(X, top, -3), HOOK_LIT)
+	m.set_voxel(Vector3i(X, top, -3), lit)
 	# The hook: a shank and three claws spread over the ground, their tips turned up.
-	m.set_voxel(Vector3i(X, top, -4), HOOK)
-	m.set_voxel(Vector3i(X, top + 1, -4), HOOK_LIT)
+	m.set_voxel(Vector3i(X, top, -4), hook)
+	m.set_voxel(Vector3i(X, top + 1, -4), lit)
 	for claw: Vector3i in [Vector3i(-2, 0, -1), Vector3i(2, 0, -1), Vector3i(0, 0, -2)]:
 		var tip := Vector3i(X, top, -4) + claw
 		var mid := Vector3i(X + claw.x / 2, top, -4 + mini(claw.z, -1))
-		m.set_voxel(mid, HOOK)
-		m.set_voxel(tip, HOOK_LIT)
-		m.set_voxel(tip + Vector3i(0, 1, 0), HOOK)
+		m.set_voxel(mid, hook)
+		m.set_voxel(tip, lit)
+		m.set_voxel(tip + Vector3i(0, 1, 0), hook)
 	return m

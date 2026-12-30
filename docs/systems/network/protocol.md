@@ -55,7 +55,11 @@ ride in `people`: version 38, whether they drive it from its cart: version 42, [
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); a pot of any products
 put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md](../crafting/own-dish.md); draughts and chess, `board_begin` [cell, place, game, minutes, side],
 `board_join` [cell, place], `board_move` [cell, place, number, move], `board_say` [cell, place, word], and `parties` of a thing in `prop`: version 48,
-[crafting/board-games.md](../crafting/board-games.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[crafting/board-games.md](../crafting/board-games.md); what is drawn in chalk, `sketch` [way, cells, points] →
+`sketched` [chunk, bytes], with the chunk too: version 49, [crafting/drawings.md](../crafting/drawings.md); a picture of the photo mode put on a canvas,
+`photo_print` [the bag's cell, picture text]: version 50, [crafting/placed.md](../crafting/placed.md);
+a carved pole's beasts or a statue's, `carve` [cell, text]: version 52, [crafting/placed.md](../crafting/placed.md); a zip line, `zip_tap` [post], `zip_off`, `zip_take` [post] → `zip` [[where my rope is tied], [from, to, cells gone]], in
+`people` the flag `ZIPPING`: version 53, [crafting/zip-lines.md](../crafting/zip-lines.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the

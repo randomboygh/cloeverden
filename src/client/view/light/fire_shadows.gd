@@ -1034,7 +1034,7 @@ func _on_placed(e: Dictionary) -> void:
 
 ## Thing `e` known from afar was told in full: a door may stand open.
 func _on_renewed(e: Dictionary, _whose: bool) -> void:
-	if Placed.is_door(e):
+	if Placed.is_door(e) or e.has("shutters"):
 		_on_placed(e)
 
 

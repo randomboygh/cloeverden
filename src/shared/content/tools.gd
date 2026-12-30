@@ -21,7 +21,7 @@ const Starts := preload("res://src/shared/content/starts.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The classes of tools whose work in the world the engine knows (see can_dig and the rest).
-const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "leister", "hoe", "sickle", "can", "ice", "net", "pan"]
+const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "leister", "hoe", "sickle", "can", "ice", "net", "pan", "cast_net"]
 ## The `hardness` of ground to dig with a shovel that bare hands and a pickaxe dig too; harder ground (volcanic ash)
 ## takes a shovel of that power.
 const SOFT := 1
@@ -111,7 +111,7 @@ static func best_of(inv, kind: String, skip := "") -> String:
 ## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground, in the build mode), "set"
 ## (a thing set down with no build mode, straight from the hand: a cup on a trunk, a ball), "eat"
 ## (food), "heal" (a bandage), "play" (a musical instrument, Music), "sharpen" (a whetstone,
-## Whetstone), "bird_call" (blown to call a flock down), else "hand" (the hand works as bare hands).
+## Whetstone), "bird_call" (blown to call a flock down), "rope" (thrown at a cliff, Ropes), "zip" (tied to a post, Zips), else "hand" (the hand works as bare hands).
 static func use_of(id: String) -> String:
 	if id == "":
 		return "hand"
@@ -128,6 +128,8 @@ static func use_of(id: String) -> String:
 		return "bird_call"
 	if int(item.get("rope", 0)) > 0:
 		return "rope"
+	if int(item.get("zip", 0)) > 0:
+		return "zip"
 	if item.tool != "none":
 		return "tool"
 	if item.place != "":
@@ -210,6 +212,11 @@ static func can_fish(t: Dictionary) -> bool:
 ## Whether tool `t` is thrust into shallow water at the fish there (WorldActions.thrust): a leister, a fish spear.
 static func spears_fish(t: Dictionary) -> bool:
 	return t.get("tool", "") == "leister"
+
+
+## Whether tool `t` is thrown onto the water over the fish there (WorldActions.throw_net): a cast net.
+static func casts_net(t: Dictionary) -> bool:
+	return t.get("tool", "") == "cast_net"
 
 
 ## Whether tool `t` cuts holes in the ice of frozen water (Ice): an ice pick, an auger.
@@ -414,7 +421,7 @@ static func hits_to(toughness: float, power: int) -> int:
 ## interface, so what the skill does and what the player is told agree.
 const ROLE_OF := {
 	"hand": "", "axe": "chop", "pickaxe": "dig", "shovel": "dig", "scythe": "gather", "knife": "hunt",
-	"needle": "craft", "shield": "hunt", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish", "leister": "fish",
+	"needle": "craft", "shield": "hunt", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish", "leister": "fish", "cast_net": "fish",
 	"ice": "fish", "hoe": "farm", "sickle": "farm", "can": "farm", "pan": "dig",
 }
 
