@@ -1849,3 +1849,13 @@
   most: 8
   ways:
     - {event: trade, parts: 4}
+- id: whale
+  title: "[core.cards.whale]"
+  description: "[core.cards.whale.about]"
+  category: beast
+  order: 670
+  picture: cards/whale.png
+  mini: "#105693b5dff606163d7d98b2c16f1facc4d2f3ffff29456c8bb3c71d5f99d2e6ea3e5a7e9d7267162c55034687607a9a:90736e09099990751700999990d31f0e0999e27f33e90099dd7bf8090999db2f53009990d7db13e009097ddd1fe00999dd2d133e0900d72f1568e00cd7dd83f3f0047fd236b65e0c7773aae83e9fd27368e5300022fa6585e090db353faf090938b0eeee099988e009009999"
+  most: 4
+  ways:
+    - {event: whale, parts: 4}

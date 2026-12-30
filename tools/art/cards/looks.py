@@ -56,6 +56,7 @@ LOOKS = {
     'feathers': look('feathers', 336, 244, 2),
     'wildfire': look('wildfire', 275, 150, light=1.15),
     'eclipse': look('eclipse', 215, 105),
+    'whale': look('whale', 172, 198),
     'meteorite': look('meteorite', 225, 120),
     'bird_flight': look('bird_flight', 240, 200, 1, HERO),
     # Beasts.

@@ -23,7 +23,7 @@ const Dice := preload("res://src/shared/game/dice.gd")
 const CELL := WorldData.CELL
 ## The deeds that last (one stands in the wood, under the rain, sits by the fire): looked at again and again, unlike an
 ## act done once.
-const STATES := ["land", "weather", "sky", "phenomenon", "near", "fire", "music"]
+const STATES := ["land", "weather", "sky", "phenomenon", "near", "fire", "music", "whale"]
 ## Seconds between two looks round a character.
 const LOOK := 2.0
 ## How near a beast is by one, in world units (as Notice sees it).
@@ -189,6 +189,8 @@ func look(who, session) -> void:
 	_beasts(who, session.wildlife, now)
 	for id: String in session.meteorites.met(who):
 		deed(who, "phenomenon", id, now)
+	for kind: String in session.whales.met(who):
+		deed(who, "whale", kind, now)
 	_way(who, clock, world, at, under, roofed, now)
 	_together(who, session, now)
 

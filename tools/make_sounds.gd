@@ -159,6 +159,11 @@ const SOUNDS := {
 	"kitten_mew": ["animals/house_cat", 3, false],
 	"cat_purr": ["animals/house_cat", 2, false],
 	"mouse_squeak": ["animals/house_cat", 3, false],
+	"whale_song": ["animals/whale", 3, false],
+	"whale_clicks": ["animals/whale", 2, false],
+	"whale_blow": ["animals/whale", 3, false],
+	"whale_rise": ["animals/whale", 2, false],
+	"whale_splash": ["animals/whale", 2, false],
 	"pup_yap": ["animals/dog", 3, false],
 	"pig": ["animals/pig", 4, false],
 	"pigling": ["animals/pig", 3, false],
@@ -1996,6 +2001,68 @@ func _bull_snort(_v: int) -> PackedFloat32Array:
 	scrape.call(1.0)
 	snort.call(rng.randf_range(0.26, 0.32), 0.7, 1.22)
 	return Synth.normalize(b, 0.8)
+
+
+## A humpback's song: a few long notes of the measured ones, brought low, each far under water and answered by its own echo.
+func _whale_song(v: int) -> PackedFloat32Array:
+	var says: Array = [
+		[[0, 0.42, 0.8, 1.0, -0.4], [2, 0.36, 0.7, 0.8, 0.0]],
+		[[1, 0.4, 0.8, 0.9, -0.3], [4, 0.44, 0.9, 1.0, 0.0]],
+		[[3, 0.34, 0.8, 0.9, -0.3], [0, 0.46, 0.7, 1.0, 0.0]]][v % 3]
+	var near := Synth.lowpass(_row("whale", says, 0.02), 1400.0)
+	var far := Synth.lowpass(near, 500.0)
+	var b := _add(near.duplicate(), far, 0.45, 0.34)
+	b = _add(b, far, 0.25, 0.71)
+	return Synth.fade(Synth.normalize(b, 0.6), 0.05, 0.4)
+
+
+## A sperm whale's clicks: dry knocks through the water, a slow even row that quickens to a creak.
+func _whale_clicks(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var at := 0.0
+	for i in 15:
+		var knock := Synth.env(Synth.bandpass(Synth.white(0.05, rng), rng.randf_range(1300.0, 1700.0), 1.6), 0.0008, 0.009)
+		var body := Synth.env(Synth.tone(0.05, rng.randf_range(300.0, 360.0)), 0.001, 0.014)
+		var one := Synth.normalize(Synth.mix(knock, body, 0.5), 1.0)
+		b = _add(b, one, rng.randf_range(0.8, 1.0), at)
+		b = _add(b, Synth.lowpass(one, 900.0), 0.35, at + 0.12)
+		at += rng.randf_range(0.95, 1.05) * (0.26 if i < 9 - v else 0.1)
+	return Synth.fade(Synth.normalize(b, 0.4), 0.002, 0.05)
+
+
+## A whale breathes out: a burst of air out of a great chest, hollow under its hiss, and the mist falling back as a light rain.
+func _whale_blow(_v: int) -> PackedFloat32Array:
+	var d := rng.randf_range(1.5, 1.8)
+	var hiss := Synth.bandpass(Synth.white(d, rng), func(t: float) -> float: return lerpf(1500.0, 750.0, minf(t / 0.9, 1.0)), 0.6)
+	var chest := Synth.bandpass(Synth.brown(d, rng), 210.0, 1.1)
+	var b := Synth.mix(Synth.normalize(hiss, 0.8), Synth.normalize(chest, 1.0), 0.8)
+	b = Synth.shape(b, func(t: float, l: float) -> float: return smoothstep(0.0, 0.07, t) * exp(-t / 0.42) * smoothstep(l, l * 0.7, t))
+	var rain := Synth.grains(d - 0.4, 60.0, 0.012, 2600.0, 1.2, rng)
+	b = Synth.mix(b, Synth.normalize(rain, 1.0), 0.09, 0.4)
+	return Synth.fade(Synth.normalize(_open_air(b, 0.1), 0.6), 0.004, 0.1)
+
+
+## Water torn open as it rushes up into a leap.
+func _whale_rise(_v: int) -> PackedFloat32Array:
+	var d := 1.5
+	var rush := Synth.bandpass(Synth.white(d, rng), func(t: float) -> float: return lerpf(350.0, 1100.0, minf(t / 0.8, 1.0)), 0.7)
+	rush = Synth.shape(rush, func(t: float, l: float) -> float: return smoothstep(0.0, 0.35, t) * pow(1.0 - t / l, 1.6))
+	var deep := Synth.shape(Synth.lowpass(Synth.brown(d, rng), 160.0), func(t: float, l: float) -> float: return smoothstep(0.0, 0.2, t) * pow(1.0 - t / l, 1.4))
+	var b := Synth.mix(Synth.normalize(rush, 0.8), Synth.normalize(deep, 1.0), 0.7)
+	return Synth.fade(Synth.normalize(b, 0.55), 0.01, 0.15)
+
+
+## And its fall back: a boom of the whole flank on the water, the wall of spray it throws up and the long rain of it coming down.
+func _whale_splash(_v: int) -> PackedFloat32Array:
+	var d := 3.2
+	var boom := Synth.env(Synth.tone(1.0, func(t: float) -> float: return lerpf(95.0, 42.0, minf(t / 0.35, 1.0))), 0.004, 0.24)
+	var slap := Synth.env(Synth.lowpass(Synth.white(0.6, rng), 1600.0), 0.002, 0.09)
+	var wall := Synth.shape(Synth.bandpass(Synth.white(d, rng), func(t: float) -> float: return lerpf(520.0, 1500.0, minf(t / 1.8, 1.0)), 0.55),
+		func(t: float, l: float) -> float: return smoothstep(0.0, 0.05, t) * (exp(-t / 0.5) + 0.35 * smoothstep(0.4, 1.0, t) * exp(-t / 0.9)) * smoothstep(l, l * 0.8, t))
+	var b := Synth.mix(Synth.normalize(wall, 0.75), Synth.normalize(boom, 1.0), 0.9)
+	b = Synth.mix(b, Synth.normalize(slap, 1.0), 0.5)
+	b = Synth.mix(b, Synth.normalize(Synth.grains(2.2, 45.0, 0.015, 2000.0, 1.2, rng), 1.0), 0.1, 0.8)
+	return Synth.fade(Synth.normalize(_open_air(b, 0.12), 0.8), 0.001, 0.2)
 
 
 ## A horse's neigh, deeper and longer than a foal's.

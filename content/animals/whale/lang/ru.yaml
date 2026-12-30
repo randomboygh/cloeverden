@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/whale/bundle.yaml
+"[animals.whale.bundle]": "Киты"
+
+# content/animals/whale/data/guide.yaml
+"[animals.guide.whales]": "Киты"
+"[animals.guide.whales.about]": "Киты поднимаются только далеко от берега, над глубоким открытым морем, и редко: между двумя встречами могут пройти годы, и ничто о них не предупреждает. Выйдите в море на лодке и наберитесь терпения. Их два вида: тёмный горбатый кит с длинными плавниками, иногда с детёнышем, и серый кашалот с тупой головой.\nКиту любопытна лодка, которая стоит тихо: он проходит мимо, дышит, а потом смотрит на вас прямо из-под неё. Если грести к нему, он нырнёт и уйдёт. Он никого не обижает, и его никто не может ранить. Изредка кит на прощание выпрыгивает из воды: волна качает лодку, но не топит её.\nТам, где нырнул кашалот, иногда всплывает кусок амбры: подберите его с лодки за трое суток. Из амбры и воска выходит благовоние: поспите рядом, пока оно тлеет, и бодрое утро продлится вдвое дольше. Из амбры, жира и полевых цветов выходят духи: натритесь ими, и полдня хищники не почуют вас и не нападут первыми."
+
+# content/animals/whale/data/items.yaml
+"[animals.items.ambergris]": "Амбра"
+"[animals.items.ambergris.about]": "Серый восковой кусок, который всплывает там, где нырнул кашалот. Пахнет морем и сладким деревом. Из неё делают благовоние или духи."
+"[animals.items.incense]": "Благовоние из амбры"
+"[animals.items.incense.about]": "Амбра с воском на глиняном блюдце. Поставьте у кровати: кто спит рядом, пока оно тлеет, у того бодрое утро длится вдвое дольше."
+"[animals.items.ambergris_perfume]": "Духи из амбры"
+"[animals.items.ambergris_perfume.about]": "Амбра и полевые цветы на жиру. Натритесь, и полдня игры хищники не чуют вас и не нападают первыми. Но если ударить зверя, он всё равно даст отпор."
+
+# content/animals/whale/data/recipes.yaml
+"[animals.recipes.incense]": "Благовоние из амбры"
+"[animals.recipes.ambergris_perfume]": "Духи из амбры"
+
+# content/animals/whale/data/sounds.yaml
+"[animals.sounds.whale_song]": "Горбатый кит: песня"
+"[animals.sounds.whale_clicks]": "Кашалот: щелчки"
+"[animals.sounds.whale_blow]": "Кит: выдох"
+"[animals.sounds.whale_rise]": "Кит: выход из воды"
+"[animals.sounds.whale_splash]": "Кит: падение в воду"

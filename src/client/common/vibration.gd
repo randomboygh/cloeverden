@@ -10,7 +10,7 @@ extends RefCounted
 ## (what the body and the world do), BodyFeedback (a hurt), Controls._did (a strike, a tree
 ## felled, a shot that hits, a fish caught, a block set), Props (a thing set down lands),
 ## BuildMode (a thing taken up, a figure of the blueprint laid), Steps (a landing, water),
-## Nature (thunder), LevelUp, Voices (a beast warns), Sound (buttons).
+## Nature (thunder), WhaleFeel (a whale), LevelUp, Voices (a beast warns), Sound (buttons).
 
 ## The setting's steps (`vibration`).
 const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
@@ -101,6 +101,12 @@ const PATTERNS := {
 	"card_made_4": [[120, 45, 70, 45, 50, 45, 35, 45, 20], [1.0, 0.65, 0.5, 0.35, 0.2], USUAL],
 	"card_made_5": [[45, 40, 165, 40, 85, 40, 60, 40, 45, 40, 30, 40, 18], [0.7, 1.0, 0.75, 0.6, 0.45, 0.3, 0.2], USUAL],
 	"card_rest": [[32], 0.6, USUAL],
+	# A whale (WhaleFeel): the hum of a song and the clicks (only where the heard one's shape is unknown), its breath, out of the water, its fall.
+	"whale_song": [[90, 70, 120, 70, 130, 70, 90], [0.12, 0.22, 0.3, 0.15], USUAL],
+	"whale_clicks": [[8, 117, 8, 112, 8, 107, 8], 0.16, ALL],
+	"whale_blow": [[45, 20, 35, 30, 20, 40, 10], [0.35, 0.25, 0.15, 0.1], ALL],
+	"whale_rise": [[30, 40, 60, 30, 90], [0.2, 0.35, 0.5], USUAL],
+	"whale_splash": [[170, 60, 130, 30, 110, 40, 70, 50, 40], [1.0, 0.6, 0.45, 0.25, 0.12], USUAL],
 	"card_glitter": [[7, 80, 7, 50, 9, 110, 7, 60, 7, 130, 9, 70, 7, 120, 7], [0.35, 0.4, 0.45, 0.3, 0.3, 0.3, 0.2, 0.15], USUAL],
 }
 
@@ -253,6 +259,11 @@ static func hurt_ms(points: int) -> int:
 ## The tick of a swing that strikes, `delay` seconds from now.
 static func hit(game, delay: float) -> void:
 	buzz(game, HIT_MS, delay)
+
+
+## Pulses worked out by who asks (WhaleFeel), who has asked `allows` first: see _pulses.
+static func pulses(game, steps: Array, strengths: Array) -> void:
+	_pulses(game, steps, strengths)
 
 
 static func _later(game, steps: Array, strengths: Array, delay: float) -> void:

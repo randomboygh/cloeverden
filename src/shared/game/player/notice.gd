@@ -112,6 +112,9 @@ func step(seconds: float, session) -> void:
 		for id: String in meteorites.met(who) if meteorites != null else []:
 			if not knows.events.has(id):
 				knows.note("events", id, "seen")
+		var whales = session.get("whales")
+		if not knows.events.has("whale") and whales != null and not whales.met(who).is_empty():
+			knows.note("events", "whale", "seen")
 		if not knows.events.has("thin_ice") and session.ice.on_thin(who):
 			knows.note("events", "thin_ice", "seen")
 		if not knows.events.has("path") and _on_path(who, session.world):

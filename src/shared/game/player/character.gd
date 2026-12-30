@@ -81,9 +81,10 @@ func update(delta: float) -> void:
 			# Woken by itself after a good night: a rested morning (Vitals.RESTED_DAYS of game time).
 			var per_second: float = clock.days(1.0)
 			var purred := vitals.purred
+			var scented := vitals.scented
 			var good := vitals.wake_rested(Vitals.RESTED_DAYS / per_second if per_second > 0.0 else 0.0)
 			vitals.sleep(false)
-			say(("[rested_morning_cat]" if purred else "[rested_morning]") if good else "[you_slept_well]")
+			say(("[rested_morning_scent]" if scented else "[rested_morning_cat]" if purred else "[rested_morning]") if good else "[you_slept_well]")
 	_endure(delta)
 	if steed == 0 and (carries != 0 or inventory.heavy and share >= CARRY_FROM) and stride > STILL and stride < STRIDE_MAX:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
@@ -341,7 +342,8 @@ static func cause_text(cause: String) -> Array:
 ## the illness ([id, seconds left, hunger and effort in hundredths], [] when well), the seconds
 ## left of a rested morning (Vitals.rested), of a hearty table (Vitals.table), how many different
 ## dishes it counts (Vitals.table_dishes), the chill taken towards a cold (Vitals.damp, whole
-## seconds) and the chill illness held beside the other ([id, seconds left, degrees], [] none).
+## seconds), the chill illness held beside the other ([id, seconds left, degrees], [] none) and the seconds left of a scent
+## that hides one from beasts (Vitals.masked).
 ## Rounded, so it changes about once a second.
 func effects_now() -> Array:
 	var v := vitals
@@ -353,7 +355,7 @@ func effects_now() -> Array:
 		snappedf(v.sleep_rate, 0.1), weather, roundi(walk_toil * 100.0), sources.duplicate(),
 		[v.illness, ceili(v.sick), roundi(v.sick_hunger * 100.0), roundi(v.sick_effort * 100.0)] if v.sick > 0.0 else [],
 		ceili(v.rested), ceili(v.table), v.table_dishes, ceili(v.damp),
-		[v.cold_illness, ceili(v.cold_sick), roundi(v.sick_chill)] if v.cold_sick > 0.0 else []]
+		[v.cold_illness, ceili(v.cold_sick), roundi(v.sick_chill)] if v.cold_sick > 0.0 else [], ceili(v.masked)]
 
 
 ## Takes what effects_now gave (the client's copy): an entry of the wrong kind is left out.
@@ -405,6 +407,8 @@ func take_effects(a: Array) -> void:
 		v.cold_illness = cold[0]
 		v.cold_sick = clampf(float(cold[1]), 0.0, Vitals.SICK_MOST)
 		v.sick_chill = clampf(float(cold[2]), 0.0, 20.0)
+	var masked: Variant = a[18] if a.size() > 18 else 0
+	v.masked = clampf(float(masked), 0.0, Vitals.MASKED_MOST) if masked is int or masked is float else 0.0
 
 
 ## The death and this life's statistics, kept in the player's save (see SaveGame.track).

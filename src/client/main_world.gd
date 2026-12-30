@@ -408,6 +408,12 @@ func meteor_falls(at: Vector3, near: bool) -> void:
 		effects.meteor.begin(at, near)
 
 
+## A whale swims near on course `c` (Protocol.WHALE), or changes its mind.
+func whale_swims(c: Dictionary) -> void:
+	if effects != null and player != null:
+		effects.whales.take(c)
+
+
 ## A bell rang at `at` (Protocol.RANG): its peal heard as far as `reach` (world units), a mark at the
 ## screen's edge when it is off the screen, and its mark on the maps for `call` seconds when the
 ## player or a teammate rang it.

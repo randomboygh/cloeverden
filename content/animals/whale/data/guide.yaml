@@ -1,0 +1,8 @@
+# The knowledge book's article on whales, opened by the first one met (fields as for the core's guide.yaml).
+- id: whales
+  title: "[animals.guide.whales]"
+  description: "[animals.guide.whales.about]"
+  order: 63
+  opens: whale
+  item: ambergris
+  states: [masked]

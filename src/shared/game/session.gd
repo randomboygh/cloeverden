@@ -20,6 +20,7 @@ const Wildfire := preload("res://src/shared/game/nature/wildfire.gd")
 const Meteorites := preload("res://src/shared/game/nature/meteorites.gd")
 const Eclipses := preload("res://src/shared/game/nature/eclipses.gd")
 const Camps := preload("res://src/shared/game/placed/camps.gd")
+const Whales := preload("res://src/shared/game/nature/whales.gd")
 const Wrecks := preload("res://src/shared/game/placed/wrecks.gd")
 const Wildlife := preload("res://src/shared/game/beasts/wildlife.gd")
 const Teams := preload("res://src/shared/game/people/teams.gd")
@@ -148,6 +149,8 @@ var eclipses := Eclipses.new()
 var camps := Camps.new()
 ## The sunken boats with a chest, as far out and as seldom.
 var wrecks := Wrecks.new()
+## The whales, the rarest meeting out at sea.
+var whales := Whales.new()
 var wildlife: Wildlife
 ## The fishing lines cast (Fishing).
 var fishing := Fishing.new()
@@ -466,6 +469,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	eclipses.setup(self)
 	camps.setup(self)
 	wrecks.setup(self)
+	whales.setup(self)
+	whales.laid.connect(actions.drops_changed.emit)
 	# The animals and plants met go into the knowledge of the one who met them.
 	actions.met.connect(_on_met)
 	wildlife.bit.connect(_on_bit)
@@ -522,6 +527,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"meteorites": meteorites.to_saved(),
 		"eclipses": eclipses.to_saved(),
 		"camps": camps.to_saved(),
+		"whales": whales.to_saved(),
 		"wrecks": wrecks.to_saved(),
 		"ivy": ivy.to_saved(),
 		"gardens": gardens.to_saved(),
@@ -590,6 +596,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool, own := 0) -> v
 	eclipses.from_saved(meta.get("eclipses"))
 	camps.from_saved(meta.get("camps"))
 	wrecks.from_saved(meta.get("wrecks"))
+	whales.from_saved(meta.get("whales"))
 	ivy.from_saved(meta.get("ivy"))
 	gardens.from_saved(meta.get("gardens"))
 	drawings.from_saved(meta.get("drawings"))
@@ -966,12 +973,13 @@ func step_wildlife(delta: float) -> void:
 ## The wind around the players, one of them a tick (Storms.step_around), the bottles players sent by sea
 ## washed up in a storm now and then (SeaPost.step), the sky lanterns with notes come down (SkyLanterns.step), and what falls from the sky (Meteorites.step)
 ## and the eclipses (Eclipses.step), and the camp a traveller left, laid once in a long while far out (Camps.step), and the
-## sunken boat (Wrecks.step).
+## sunken boat (Wrecks.step), and the whales (Whales.step).
 func step_storms(delta: float) -> void:
 	meteorites.step(delta)
 	eclipses.step(delta)
 	camps.step(delta)
 	wrecks.step(delta)
+	whales.step(delta)
 	var around: Array = []
 	for who in players:
 		around.append(who.position)

@@ -1,0 +1,4 @@
+title: "[animals.whale.bundle]"
+# Whales come into the worlds already begun too: nothing of a saved world names one.
+joins: true
+requires: [animals/game, plants/beekeeping, plants/bouquets]

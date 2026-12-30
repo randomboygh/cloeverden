@@ -662,6 +662,7 @@ func update(delta: float) -> void:
 	if game.effects != null:
 		game.effects.tick_clock(delta)
 		game.effects.step_meteor(delta)
+		game.effects.step_whales(delta)
 	_slow_time += delta
 	_slow_in -= delta
 	var slow := _slow_in <= 0.0 or slow_due()

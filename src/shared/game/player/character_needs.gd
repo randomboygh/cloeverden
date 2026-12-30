@@ -12,6 +12,8 @@ const Dishes := preload("res://src/shared/content/dishes.gd")
 const Dew := preload("res://src/shared/game/nature/dew.gd")
 ## Walked at least this far (world units) between two looks, the feet are in the dew (_wade_dew); where they were then.
 const DEW_STEP := 0.1
+## A scent rubbed on (an item's `masks`) is rubbed on anew once no more than this share of it is left.
+const MASK_AGAIN := 0.5
 var _dew_at := Vector3.INF
 ## Under a tree crown the rain wets this share of what it does under the open sky.
 const CROWN_RAIN := 0.4
@@ -45,6 +47,8 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	# Sitting by a burning fire (the gesture «sit», on the ground or a seat): warmth and
 	# drying twice as fast, healing with any satiety (Vitals.fireside), golden health grows.
 	vitals.fireside = hearth > 0.0 and Gestures.now_of(self, Time.get_ticks_msec() / 1000.0) == "sit"
+	if vitals.asleep and not vitals.scented:
+		vitals.scented = Warmth.scented(placed, p)
 	# A lamp that warms a little (Warmth.lamp_heat) warms and dries as a weak fire does, but is no fireside.
 	var fire := maxf(hearth, Warmth.lamp_heat(placed, p))
 	var air := Warmth.air(world, clock, p, roofed)
@@ -315,6 +319,18 @@ func eat(i: int) -> bool:
 			say(Lang.line("[health]", [roundi(heal)]))
 		if cured:
 			say("[the_illness_eases]" if vitals.ill() else "[the_illness_is_gone]")
+		return true
+	var masks: float = Items.get_item(id).get("masks", 0.0)
+	if masks > 0.0:
+		# Rubbed on, over a bit that is left of the last.
+		var a_second: float = clock.days(1.0) if clock != null else 0.0
+		if a_second <= 0.0 or vitals.masked > MASK_AGAIN * masks / a_second:
+			nag("masked", "[the_scent_still_holds]")
+			return false
+		vitals.masked = minf(Vitals.MASKED_MOST, masks / a_second)
+		sources["masked"] = s[0]
+		inventory.use_slot(i, 1)
+		say("[beasts_do_not_scent_you]")
 		return true
 	if Items.holds(id) > 0 and Items.drink(id) > 0.0 and Items.calm(id) <= 0.0 and Items.fortify(id) <= 0.0:
 		return _drink_vessel(i)
