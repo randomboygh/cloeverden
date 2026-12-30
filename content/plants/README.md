@@ -146,6 +146,10 @@ content/plants/
                         level 1); apple juice into cider in 3, beer wort (grain boiled in a pot) into beer in 4, cider left on
                         into vinegar in 7, mushrooms pickled in vinegar (cooking level 2); cider and beer are `strong`; the
                         book's article «Fermenting» opens in the first autumn
+  grapes/               "Grapes" (requires: [fermenting]): the wild vine of the leafy woods and the floodplains, whose cuttings (`vine`)
+                        are planted at a trellis, a lattice on a wall (farming level 5) or an arbour (8; `trellis`,
+                        docs/systems/crafting/placed.md); dark, white and pink grapes, raisins of any three on the drying rack,
+                        red and white juice pressed by hand, into wine in the barrel in 5 days, into aged wine in 14 more
   beekeeping/           "Beekeeping": a log hive (a log, a plank, cord, an axe; crafting level 1) and a frame hive (planks,
                         branches, cord at the workbench, building level 2) settle by a swarm in spring and summer when
                         flowers and blooming trees (`nectar`) are near, then fill with honeycombs by the bloom around and the

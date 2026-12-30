@@ -1,0 +1,50 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/grapes/bundle.yaml
+"[plants.grapes.bundle]": "Виноград"
+
+# content/plants/grapes/data/items.yaml
+"[plants.items.grape]": "Тёмный виноград"
+"[plants.items.grape.about]": "Сладкий и сочный. На сушилке из него выходит изюм, а если отжать руками, красный сок для вина."
+"[plants.items.white_grape]": "Белый виноград"
+"[plants.items.white_grape.about]": "Светлый и медовый на вкус. Если отжать его руками, выйдет белый сок для вина."
+"[plants.items.pink_grape]": "Розовый виноград"
+"[plants.items.pink_grape.about]": "Терпкий и душистый. Даёт красный сок, как и тёмный."
+"[plants.items.grape_cutting]": "Черенок тёмного винограда"
+"[plants.items.grape_cutting.about]": "Посадите его у шпалеры, которая стоит на земле, в любое время, кроме зимы. Лоза вырастет за десять дней и будет плодоносить каждый год."
+"[plants.items.white_grape_cutting]": "Черенок белого винограда"
+"[plants.items.white_grape_cutting.about]": "Посадите его у шпалеры, которая стоит на земле, в любое время, кроме зимы. Лоза вырастет за десять дней и будет плодоносить каждый год."
+"[plants.items.pink_grape_cutting]": "Черенок розового винограда"
+"[plants.items.pink_grape_cutting.about]": "Посадите его у шпалеры, которая стоит на земле, в любое время, кроме зимы. Лоза вырастет за десять дней и будет плодоносить каждый год."
+"[plants.items.raisins]": "Изюм"
+"[plants.items.raisins.about]": "Виноград, высушенный на сушилке. Не портится: хорош и в дорогу, и на зиму."
+"[plants.items.grape_juice]": "Виноградный сок"
+"[plants.items.grape_juice.about]": "Красный сок, отжатый руками. В бочке для брожения за пять дней станет красным вином."
+"[plants.items.white_grape_juice]": "Белый виноградный сок"
+"[plants.items.white_grape_juice.about]": "Светлый сок, отжатый руками. В бочке для брожения за пять дней станет белым вином."
+"[plants.items.grape_wine]": "Красное вино"
+"[plants.items.grape_wine.about]": "Слегка пьянит. Если оставить его в бочке для брожения ещё на две недели, станет выдержанным."
+"[plants.items.white_wine]": "Белое вино"
+"[plants.items.white_wine.about]": "Слегка пьянит. Если оставить его в бочке для брожения ещё на две недели, станет выдержанным."
+"[plants.items.aged_wine]": "Выдержанное красное вино"
+"[plants.items.aged_wine.about]": "Густое и насыщенное после долгих дней в бочке. Сытнее молодого и не портится."
+"[plants.items.aged_white_wine]": "Выдержанное белое вино"
+"[plants.items.aged_white_wine.about]": "Золотистое после долгих дней в бочке. Сытнее молодого и не портится."
+"[plants.items.grape_trellis]": "Шпалера для винограда"
+"[plants.items.grape_trellis.about]": "Поставьте её на землю и посадите рядом черенок винограда. Несколько шпалер вплотную образуют ряд. Поливать лозу не нужно."
+"[plants.items.grape_lattice]": "Решётка для винограда"
+"[plants.items.grape_lattice.about]": "Вешается на стену над самой землёй. Черенок винограда, посаженный под ней, оплетёт стену."
+"[plants.items.grape_arbour]": "Виноградная арка"
+"[plants.items.grape_arbour.about]": "Под ней можно пройти в тени. Лозы растут с двух сторон и дают вдвое больше винограда, чем шпалера."
+
+# content/plants/grapes/data/plants.yaml
+"[plants.items.wild_grape]": "Дикий виноград"
+
+# content/plants/grapes/data/recipes.yaml
+"[plants.recipes.grape_trellis]": "Шпалера для винограда"
+"[plants.recipes.grape_lattice]": "Решётка для винограда"
+"[plants.recipes.grape_arbour]": "Виноградная арка"
+"[plants.recipes.raisins]": "Изюм"
+"[plants.recipes.grape_juice]": "Виноградный сок"
+"[plants.recipes.white_grape_juice]": "Белый виноградный сок"

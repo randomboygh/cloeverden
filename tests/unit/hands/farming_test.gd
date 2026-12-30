@@ -1133,7 +1133,7 @@ func _test_pumice() -> void:
 
 ## Every wild plant but the low grass, the ears, wild flax (sown already), the corals and the wild kin
 ## picked for a crop's seeds (wild pumpkin and sunflower: `gives` them) and two flowers of the steppe in bloom
-## (feather grass goes into a dry bouquet, a poppy's seeds into rolls) and ivy, whose cuttings are planted, now and then
+## (feather grass goes into a dry bouquet, a poppy's seeds into rolls) and ivy and the wild vine, whose cuttings are planted, now and then
 ## gives seeds or spores, sown into a crop of four stages that gives them back; a water
 ## lily's go on still water and a cactus's on bare ground, both growing unwatered, spores
 ## only in the shade of the crowns (ActionsFarm.sown_on).
@@ -1152,6 +1152,8 @@ func _test_sown_wild() -> void:
 			continue
 		if p.gives.keys().any(func(item: String) -> bool: return float(Items.get_item(item).get("climbs", 0.0)) > 0.0):
 			continue  # ivy is planted by its cuttings, at a wall
+		if p.gives.keys().any(func(item: String) -> bool: return Items.get_item(item).get("vine", "") != ""):
+			continue  # so is the wild vine, at a trellis
 		var seeds := ""
 		for item: String in p.get("finds", {}):
 			var crop: String = Items.get_item(item).get("crop", "")

@@ -26,6 +26,7 @@ const CardParty := preload("res://src/shared/game/people/card_party.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Marks := preload("res://src/shared/game/craft/marks.gd")
 const Ivy := preload("res://src/shared/game/placed/ivy.gd")
+const Vines := preload("res://src/shared/game/placed/vines.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -818,6 +819,9 @@ static func sign_text(item: String, text: String) -> String:
 	if Ivy.climbs(item) > 0.0:
 		# An ivy's text is the cells of its wall it was cut from.
 		return Ivy.clean(text)
+	if int(Items.get_item(item).get("trellis", 0)) > 0:
+		# A trellis's text is its vine.
+		return Vines.clean(text)
 	if Notes.is_note(item):
 		# A note's text is its writer and words (Notes.clean_text).
 		return Notes.clean_text(item, text)
@@ -1018,9 +1022,9 @@ static func in_reach(who, aim: Vector3i) -> bool:
 ## True for a thing moved and turned where it stands in the build mode (move): a station,
 ## a chest, furniture, a sign, a fireplace, a light set down, and a door, a window or a
 ## hatch along its wall (is_opening); not stairs, a fence, a wicket, a gate, a ladder, a
-## campfire, a cross, a ball, an ivy, a boundary post or a trap that went off.
+## campfire, a cross, a ball, an ivy, a trellis with a vine rooted at it, a boundary post or a trap that went off.
 static func movable(e: Dictionary) -> bool:
-	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_wreck(e) or is_ball(e) or Ivy.is_ivy(e) or is_fire(e) and not is_hearth(e):
+	if e.is_empty() or e.get("sprung", false) or is_grave(e) or is_lair(e) or is_wreck(e) or is_ball(e) or Ivy.is_ivy(e) or Vines.grape_on(e) != "" and Vines.is_trellis(e) or is_fire(e) and not is_hearth(e):
 		return false
 	if is_light(e) or is_opening(e.item):
 		return true

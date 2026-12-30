@@ -562,7 +562,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if range(e.get("top", []).size()).any(func(slot: int) -> bool: return is_music_box(e, slot)):
 		e.tunes = _tune_list(more.get("tunes", []), e)
 	if rec.get("sign_lines", 0) > 0 or Carvings.is_carved(item) or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
-			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or not Specimens.sizes(item).is_empty():
+			or rec.get("note", false) or rec.get("card", false) or Ivy.climbs(item) > 0.0 or int(rec.get("trellis", 0)) > 0 or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":

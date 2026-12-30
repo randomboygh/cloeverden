@@ -1,0 +1,54 @@
+# Recipes of the "Grapes" bundle: the trellises at the workbench, opened by farming (5, the arbour 8: comfort comes late, decision
+# 407), of planks, branches and cord ("Materials", "Resources"); raisins of any grapes on the drying rack ("Tools"); juice pressed by
+# hand, red of dark and pink grapes, white of white ones. What the juice turns into is in items.yaml (`ferments`).
+- id: grape_trellis
+  title: "[plants.recipes.grape_trellis]"
+  makes: grape_trellis
+  skill: farm
+  level: 5
+  needs: {materials:planks: 4, resources:branch: 4, materials:cord: 2}
+  at: tools:workbench
+  time: 8
+- id: grape_lattice
+  title: "[plants.recipes.grape_lattice]"
+  makes: grape_lattice
+  skill: farm
+  level: 5
+  needs: {resources:branch: 8, materials:planks: 2, materials:cord: 2}
+  at: tools:workbench
+  time: 8
+- id: grape_arbour
+  title: "[plants.recipes.grape_arbour]"
+  makes: grape_arbour
+  skill: farm
+  level: 8
+  needs: {materials:planks: 14, resources:branch: 8, materials:cord: 6}
+  at: tools:workbench
+  time: 16
+- id: raisins
+  title: "[plants.recipes.raisins]"
+  makes: raisins
+  level: 3
+  skill: cook
+  any: {grapes: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 8
+- id: grape_juice
+  title: "[plants.recipes.grape_juice]"
+  makes: grape_juice
+  count: 2
+  skill: cook
+  level: 5
+  any: {red_grapes: 4}
+  process: refine
+  time: 4
+- id: white_grape_juice
+  title: "[plants.recipes.white_grape_juice]"
+  makes: white_grape_juice
+  count: 2
+  skill: cook
+  level: 5
+  needs: {white_grape: 4}
+  process: refine
+  time: 4

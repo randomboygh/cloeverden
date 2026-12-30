@@ -1,0 +1,17 @@
+# The wild vine sprawling over the ground of the leafy woods and the floodplains (kind: custom, fields as for the fern): its
+# cuttings are planted at a trellis.
+- id: wild_grape
+  kind: custom
+  title: "[plants.items.wild_grape]"
+  sprite: wild_grape
+  frames: 4
+  across: 2
+  grows: shade
+  cover: 0.35
+  clumps: 0.12
+  clump_size: 5
+  sway: 0.4
+  gives: {grape_cutting: 1}
+  finds: {white_grape_cutting: 0.15, pink_grape_cutting: 0.15, grape: 0.25}
+  winter: false
+  biomes: [biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:floodplain]

@@ -111,6 +111,8 @@ func _go_to_place(shot: Dictionary) -> void:
 			shot.get("lamps", false), shot.get("door_first", false))
 	if shot.get("hung_room", false):
 		main.player.position = places.hung_room(main.world, main.player.position)
+	if shot.has("vineyard"):
+		main.player.position = places.vineyard(main.world, main.player.position, shot.vineyard)
 	if shot.has("flower_porch"):
 		main.player.position = places.flower_porch(main.world, main.player.position, shot.flower_porch[0], shot.flower_porch[1])
 	if shot.get("furniture", false):

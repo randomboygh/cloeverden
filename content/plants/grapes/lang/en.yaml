@@ -1,0 +1,50 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/grapes/bundle.yaml
+"[plants.grapes.bundle]": "Grapes"
+
+# content/plants/grapes/data/items.yaml
+"[plants.items.grape]": "Dark grapes"
+"[plants.items.grape.about]": "Sweet and juicy. Dried on a rack they make raisins, pressed by hand red juice for wine."
+"[plants.items.white_grape]": "White grapes"
+"[plants.items.white_grape.about]": "Light and honey-sweet. Pressed by hand they make white juice for wine."
+"[plants.items.pink_grape]": "Pink grapes"
+"[plants.items.pink_grape.about]": "Tart and fragrant. They give red juice as the dark ones do."
+"[plants.items.grape_cutting]": "Dark grape cutting"
+"[plants.items.grape_cutting.about]": "Plant it at a trellis standing on soil, any time but winter. The vine grows up in ten days and bears year after year."
+"[plants.items.white_grape_cutting]": "White grape cutting"
+"[plants.items.white_grape_cutting.about]": "Plant it at a trellis standing on soil, any time but winter. The vine grows up in ten days and bears year after year."
+"[plants.items.pink_grape_cutting]": "Pink grape cutting"
+"[plants.items.pink_grape_cutting.about]": "Plant it at a trellis standing on soil, any time but winter. The vine grows up in ten days and bears year after year."
+"[plants.items.raisins]": "Raisins"
+"[plants.items.raisins.about]": "Grapes dried on a rack. They never spoil: good for the road and for the winter."
+"[plants.items.grape_juice]": "Grape juice"
+"[plants.items.grape_juice.about]": "Red juice pressed by hand. In a fermenting barrel it turns to red wine in five days."
+"[plants.items.white_grape_juice]": "White grape juice"
+"[plants.items.white_grape_juice.about]": "Light juice pressed by hand. In a fermenting barrel it turns to white wine in five days."
+"[plants.items.grape_wine]": "Red wine"
+"[plants.items.grape_wine.about]": "It makes one a little tipsy. Left in the fermenting barrel for two weeks more it becomes aged wine."
+"[plants.items.white_wine]": "White wine"
+"[plants.items.white_wine.about]": "It makes one a little tipsy. Left in the fermenting barrel for two weeks more it becomes aged wine."
+"[plants.items.aged_wine]": "Aged red wine"
+"[plants.items.aged_wine.about]": "Thick and rich after long days in the barrel. More filling than young wine, and it never spoils."
+"[plants.items.aged_white_wine]": "Aged white wine"
+"[plants.items.aged_white_wine.about]": "Golden after long days in the barrel. More filling than young wine, and it never spoils."
+"[plants.items.grape_trellis]": "Grape trellis"
+"[plants.items.grape_trellis.about]": "Set it on soil and plant a grape cutting at it. Set side by side, trellises make a row. The vine needs no watering."
+"[plants.items.grape_lattice]": "Grape lattice"
+"[plants.items.grape_lattice.about]": "It hangs on a wall just above the soil. A grape cutting planted at it climbs the wall."
+"[plants.items.grape_arbour]": "Grape arbour"
+"[plants.items.grape_arbour.about]": "Walk under it into the shade. Vines grow up both sides and bear twice as many grapes as a trellis."
+
+# content/plants/grapes/data/plants.yaml
+"[plants.items.wild_grape]": "Wild vine"
+
+# content/plants/grapes/data/recipes.yaml
+"[plants.recipes.grape_trellis]": "Grape trellis"
+"[plants.recipes.grape_lattice]": "Grape lattice"
+"[plants.recipes.grape_arbour]": "Grape arbour"
+"[plants.recipes.raisins]": "Raisins"
+"[plants.recipes.grape_juice]": "Grape juice"
+"[plants.recipes.white_grape_juice]": "White grape juice"

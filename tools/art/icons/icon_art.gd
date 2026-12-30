@@ -41,6 +41,7 @@ const DenArt := preload("res://tools/art/icons/icon_den_art.gd")
 const DryArt := preload("res://tools/art/icons/icon_dry_art.gd")
 const BogArt := preload("res://tools/art/icons/icon_bog_art.gd")
 const WreckArt := preload("res://tools/art/icons/icon_wreck_art.gd")
+const GrapeArt := preload("res://tools/art/icons/icon_grape_art.gd")
 const LayerArt := preload("res://tools/art/icons/icon_layer_art.gd")
 const HighArt := preload("res://tools/art/icons/icon_high_art.gd")
 const TrophyArt := preload("res://tools/art/icons/icon_trophy_art.gd")
@@ -50,7 +51,7 @@ const CaveArt := preload("res://tools/art/icons/icon_cave_art.gd")
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour). LayerArt has also LAYERS, pictures
 ## laid of several drawings (see laid).
-const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, MosaicArt, PoleArt, CarvedArt, BoardArt, TankArt, StatueArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt]
+const PARTS := [LayerArt, NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, HorseArt, CartArt, FlockArt, PigArt, JungleArt, WickerArt, MosaicArt, PoleArt, CarvedArt, BoardArt, TankArt, StatueArt, GemArt, MeteorArt, ShieldArt, DenArt, DryArt, BogArt, HighArt, CaveArt, TrophyArt, WreckArt, GrapeArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -136,6 +137,19 @@ const RAMPS := {
 	"rubberboot": ["#101814", "#22302a", "#384a40", "#5a7062", "#9ab4a2"],
 	"mahogany": ["#2c0e0a", "#5c2216", "#8c3c28", "#ba6242", "#e49c74"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
+	# The grape vine, its leaves, the three grapes, raisins, the juice's jug and the wines (tools/art/icons/icon_grape_art.gd).
+	"vine": ["#3a2416", "#6b4428", "#9a6a3c", "#cda060", "#e8d4b7"],
+	"vineleaf": ["#1f3d1c", "#3a7030", "#5c9c3c", "#9ccc5a", "#d2e8b4"],
+	"grape": ["#241436", "#4a2f7a", "#7350a8", "#b69ae0", "#ded1f1"],
+	"white_grape": ["#4a5a18", "#8a9a38", "#bccc58", "#f0f49a", "#f8fad1"],
+	"pink_grape": ["#5a1830", "#a83a58", "#dc6474", "#fcb4ac", "#fdddd9"],
+	"juicejug": ["#4a1c14", "#944428", "#c06a40", "#e8a070", "#f4d4be"],
+	"winewood": ["#4a2c14", "#8a5a30", "#c08a4c", "#ecc684", "#f6e5c7"],
+	"raisin": ["#28101c", "#5a2430", "#8a3c40", "#c07060", "#e2beb7"],
+	"wine": ["#30081c", "#6c1434", "#a02848", "#dc6878", "#efbbc2"],
+	"white_wine": ["#4e3a0c", "#8e7424", "#c4a83c", "#e8d470", "#f8f0b8"],
+	"old_wine": ["#1e0612", "#420c22", "#6c1a30", "#98384a", "#c87c84"],
+	"old_white_wine": ["#3c2408", "#74480f", "#a87420", "#d0a040", "#ecd088"],
 	# A cabbage head's pale whitish green (plants/cabbage).
 	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],
 	"wheat": ["#5a3c0c", "#9a7020", "#d0a438", "#ecd064", "#fff4b0"],

@@ -170,6 +170,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				var e: Dictionary = _near(args[0])
 				if not e.is_empty() and Placed.is_cup(e):
 					return placed.take_sap(who, e)
+				if not e.is_empty() and Placed.Vines.is_trellis(e):
+					return Placed.Vines.tap(placed, who, e, session.clock)
 				return not e.is_empty() and Placed.is_target(e) and placed.pluck(who, e)
 		Protocol.PIN_TAP:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):

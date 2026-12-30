@@ -669,9 +669,11 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Roasted seeds | 12 | 1 | 0 | 0.10 | never | 5.0 | 120 |
 | Rose hip jam | 12 | 4 | 0 | 0.30 | never | 5.0 | 40 |
 | Sour turnip | 12 | 1 | 0 | 0.20 | 120.0 | 5.0 | 60 |
+| Aged red wine | 11 | 0 | 14 | 0.40 | never | 5.5 | 28 |
 | Rowan jam | 11 | 3 | 0 | 0.30 | never | 5.5 | 37 |
 | Sour beet | 11 | 1 | 0 | 0.20 | 120.0 | 5.5 | 55 |
 | Salted roe | 10 | 3 | 0 | 0.10 | 40.0 | 6.0 | 100 |
+| Aged white wine | 10 | 0 | 16 | 0.40 | never | 6.0 | 25 |
 | Baked potato | 10 | 0 | 0 | 0.15 | 3.0 | 6.0 | 67 |
 | Baked pumpkin | 10 | 1 | 0 | 0.30 | 3.0 | 6.0 | 33 |
 | Pickled mushrooms | 10 | 0 | 0 | 0.20 | 60.0 | 6.0 | 50 |
@@ -699,6 +701,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Honeycomb | 8 | 1 | 0 | 0.30 | never | 7.5 | 27 |
 | Hot cocoa | 8 | 0 | 15 | 0.30 | 2.0 | 7.5 | 27 |
 | Mead | 8 | 0 | 12 | 0.40 | 60.0 | 7.5 | 20 |
+| Raisins | 8 | 0 | 0 | 0.03 | never | 7.5 | 267 |
 | Berry ice | 8 | 0 | 10 | 0.40 | never | 7.5 | 20 |
 | Atlantic salmon with roe | 7 | 0 | 0 | 1.30 | 1.5 | 8.6 | 5 |
 | Pink salmon with roe | 7 | 0 | 0 | 0.90 | 1.5 | 8.6 | 8 |
@@ -725,15 +728,20 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Red roe | 5 | 0 | 0 | 0.10 | 1.5 | 12.0 | 50 |
 | Tench | 5 | 0 | 0 | 0.60 | 1.5 | 12.0 | 8 |
 | Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
+| Dark grapes | 5 | 0 | 0 | 0.10 | 6.0 | 12.0 | 50 |
+| Red wine | 5 | 0 | 12 | 0.40 | 40.0 | 12.0 | 13 |
 | Honey fungus | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Prunes | 5 | 1 | 0 | 0.03 | never | 12.0 | 167 |
+| White grapes | 5 | 0 | 0 | 0.10 | 6.0 | 12.0 | 50 |
+| White wine | 5 | 0 | 12 | 0.40 | 40.0 | 12.0 | 13 |
 | Boiled crayfish | 5 | 1 | 1 | 0.10 | 2.0 | 12.0 | 50 |
 | Egg | 4 | 0 | 0 | 0.06 | 30.0 | 15.0 | 67 |
 | Perch | 4 | 0 | 0 | 0.50 | 1.5 | 15.0 | 8 |
 | Blueberry | 4 | 0 | 0 | 0.10 | 3.0 | 15.0 | 40 |
 | Cider | 4 | 0 | 12 | 0.40 | 40.0 | 15.0 | 10 |
 | Frosted cranberries | 4 | 0 | 0 | 0.05 | 12.0 | 15.0 | 80 |
+| Pink grapes | 4 | 0 | 0 | 0.10 | 8.0 | 15.0 | 40 |
 | Potato | 4 | 0 | 0 | 0.15 | 60.0 | 15.0 | 27 |
 | Raspberry | 4 | 0 | 0 | 0.10 | 2.0 | 15.0 | 40 |
 | Frosted rose hips | 4 | 0 | 0 | 0.05 | 10.0 | 15.0 | 80 |
@@ -744,9 +752,11 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Pearl mussel | 3 | 0 | 0 | 0.15 | 1.5 | 20.0 | 20 |
 | Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
 | Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
+| Grape juice | 3 | 0 | 11 | 0.40 | 2.0 | 20.0 | 8 |
 | Kvass | 3 | 0 | 15 | 0.40 | 6.0 | 20.0 | 8 |
 | Onion | 3 | 0 | 1 | 0.10 | 60.0 | 20.0 | 30 |
 | Plums | 3 | 0 | 0 | 0.06 | 5.0 | 20.0 | 50 |
+| White grape juice | 3 | 0 | 11 | 0.40 | 2.0 | 20.0 | 8 |
 | Cloudberry | 3 | 0 | 0 | 0.05 | 30.0 | 20.0 | 60 |
 | Seaweed | 3 | 0 | 0 | 0.15 | 2.0 | 20.0 | 20 |
 | Apple juice | 2 | 0 | 10 | 0.40 | 2.0 | 30.0 | 5 |
