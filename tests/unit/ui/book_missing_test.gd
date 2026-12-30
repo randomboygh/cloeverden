@@ -82,8 +82,10 @@ func _test_who_asks() -> void:
 	var rock := _title("materials", "core:stone")
 	_check(not rock in bare and bare != "" and armed.begins_with(Lang.f("[way_dig_s]", [rock])),
 		"bare hands are sent to loose stone, one with a pickaxe to the rock: %s; %s" % [bare, armed])
-	var met := WayWords.hint("animals:hide", _who([], {"creatures": {"animals:bear": ["seen"]}}))
-	_check(met.begins_with(Lang.f("[way_hunt_s]", [_title("creatures", "animals:bear")])), "a beast met is named first: %s" % met)
+	var met := WayWords.hint("animals:hide", _who([], {"creatures": {"animals:wolf": ["seen"]}}))
+	_check(met.begins_with(Lang.f("[way_hunt_s]", [_title("creatures", "animals:wolf")])), "a beast met is named first: %s" % met)
+	var bear := WayWords.hint("animals:bear_hide", _who([]))
+	_check(_title("creatures", "animals:bear") in bear and not "," in bear.get_slice("(", 0), "a bear's hide is told to come off a bear: %s" % bear)
 
 
 func _test_lands() -> void:

@@ -19,7 +19,7 @@ const ToolArt := preload("res://tools/art/things/tool_art.gd")
 const ShieldArt := preload("res://tools/art/things/shield_art.gd")
 
 ## Clothes as worn on the figure, by the items' `look`: the shape (PlayerArt.SHAPES)
-## and its light, middle and dark colour, then the trim's light and dark (PlayerArt.painted).
+## and its light, middle and dark colour, then the trim's light and dark and what more a shape has (PlayerArt.painted).
 const WORN := {
 	"fiber_hat": ["brim_hat", "e0c878", "c4ac72", "94783e", "8a5a30", "5a3a20"],
 	"straw_hat": ["sun_hat", "f0dc90", "d8bc70", "b0903e", "b04434", "6e2a20"],
@@ -64,6 +64,8 @@ const WORN := {
 	"hair_feather": ["feather", "f0f0f0", "a0a8b0", "606870", "c8b890", "8a7a50"],
 	"poncho": ["poncho", "d9cfba", "b5aa92", "857a64", "7a5a3a", "4a3422"],
 	"tarred_cloak": ["cloak", "6e5c3c", "4e4028", "342a1a", "c8a868", "1a140c"],
+	"bear_cloak": ["bear_cloak", "8a5f38", "6a4529", "4a2f1e", "d8b888", "b58a58", "f4ece0", "1f1510"],
+	"bear_cloak_hood": ["bear_hood", "8a5f38", "6a4529", "4a2f1e", "d8b888", "b58a58", "f4ece0", "1f1510"],
 	"grass_cape": ["shirt", "8fb558", "78a048", "557a38"],
 	"leg_wraps": ["wraps", "c4ac72", "94783e", "6e5a2c"],
 	"bast_shoes": ["boots", "c4ac72", "94783e", "6e5a2c"],

@@ -8,5 +8,14 @@
 "[animals.creatures.bear]": "Медведь"
 "[animals.creatures.bear_cub]": "Медвежонок"
 
+# content/animals/bear/data/items.yaml
+"[animals.items.bear_carcass]": "Медвежья туша"
+"[animals.items.bear_carcass.about]": "Целый медведь. Разделывают ножом, с него снимают шкуру."
+"[animals.items.bear_hide]": "Медвежья шкура"
+"[animals.items.bear_hide.about]": "Густой тёмный мех, целиком, с головой и когтями. С каждого медведя одна."
+
+# content/animals/bear/data/recipes.yaml
+"[animals.recipes.raw_meat_from_bear_carcass]": "Сырое мясо (разделать медведя)"
+
 # content/animals/bear/data/sounds.yaml
 "[animals.sounds.bear]": "Рёв медведя"

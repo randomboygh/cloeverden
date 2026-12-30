@@ -29,6 +29,7 @@ content/animals/
     sounds/rabbit_1.wav ...       the voice files
   sparrow/                        the "Sparrow" bundle with a README on how to make a creature (the former "Birds" mod)
   fox/, boar/, bear/, hedgehog/   likewise; the boar and the fox are drawn by tools/art/make_sprites.gd from the user's references
+                                  the bear leaves a body of its own (`bear_carcass`), its hide goes into the bear cloak of "Tools"
   crow/, owl/, duck/, butterfly/  flyers (flies); how many frames of sitting, flapping, rest, hops (steps with `walks`) and death each has
                                   is in its data/creatures.yaml; the duck also swims
   grouse/                         the black grouse, a flyer drawn by tools/art/make_sprites.gd from the user's reference: it walks on the ground (`walks`: its four `hop` frames are steps), flies off low, roosts in crowns

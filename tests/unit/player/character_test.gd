@@ -24,6 +24,7 @@ func run() -> void:
 	_test_endless()
 	_test_snowshoes()
 	_test_tarred_cloak()
+	_test_bear_cloak()
 	_test_down_jacket()
 	_test_straw_hat()
 	_test_worn_glow()
@@ -366,6 +367,18 @@ func _test_tarred_cloak() -> void:
 		wet[worn] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * 0.15),
 		"a downpour wets through the tarred cloak 0.15 as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## The bear cloak is the warmest thing worn on the body, and no way of making it goes round a killed bear.
+func _test_bear_cloak() -> void:
+	var cloak: Dictionary = Items.get_item("tools:bear_cloak")
+	for item: Dictionary in Items.BY_ID.values():
+		if item.get("wear_on", "") == "body" and item.id != cloak.id:
+			_check(cloak.warmth > item.warmth, "the bear cloak is warmer than %s" % item.id)
+	var bear: Dictionary = AiRules.SPECIES["animals:bear"]
+	for r: Dictionary in Crafting.RECIPES:
+		var gives: bool = r.makes == "animals:bear_hide" or r.get("also", []).any(func(a) -> bool: return a.item == "animals:bear_hide")
+		_check(not gives or r.needs.has(bear.carcass), "a bear's hide comes off a bear alone: %s" % r.id)
 
 
 ## A down jacket worn takes up the rain (`rain_guard` below 0): the same downpour wets the body half as fast again; over it

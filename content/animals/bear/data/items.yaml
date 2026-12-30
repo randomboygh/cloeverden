@@ -1,0 +1,18 @@
+# Items of the "Bear" bundle: the body of a grown bear, apart from the other beasts' (its cub leaves a small one), and its hide.
+- id: bear_carcass
+  title: "[animals.items.bear_carcass]"
+  description: "[animals.items.bear_carcass.about]"
+  weight: 16.0
+  lures: meat
+  stack: 1
+  model: bear_carcass
+  icon: bear_carcass
+  gnawed: small_carcass
+# One from each bear; a cloak is sewn of two ("Bear cloak" of "Tools").
+- id: bear_hide
+  title: "[animals.items.bear_hide]"
+  description: "[animals.items.bear_hide.about]"
+  weight: 2.0
+  stack: 10
+  model: bear_hide
+  icon: bear_hide

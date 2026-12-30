@@ -64,6 +64,7 @@ content/tools/
   wicker_bag/ leather_bag/ canvas_backpack/
   quiver/                       three quivers: arrows go into them by themselves and take no room in the bag (`quiver_slots`)
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
+  bear_cloak/                   Hunting 8: the warmest thing worn on the body, of two bears' hides, the bear's head its hood (`<look>_hood.png`)
   bedding/                      a grass mat and a fur sleeping bag (`bedding`)
   tent/                         a hide tent and a canvas tent on 2×2 (`shelter`: a roof over the body in it, a bed on its hay, no respawn)
   waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)

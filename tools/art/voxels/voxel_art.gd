@@ -513,10 +513,14 @@ static func drop(model: String) -> VoxelModel:
 			return _carcass(Color(0.55, 0.45, 0.36), Vector3i(3, 2, 1))
 		"carcass":
 			return _carcass(Color(0.5, 0.36, 0.24), Vector3i(6, 3, 3))
+		"bear_carcass":
+			return _carcass(Color(0.38, 0.23, 0.14), Vector3i(7, 4, 4))
 		"raw_meat":
 			return _meat(Color(0.72, 0.2, 0.2), Color(0.92, 0.84, 0.8))
 		"roasted_meat":
 			return _meat(Color(0.48, 0.26, 0.12), Color(0.66, 0.42, 0.2))
+		"bear_hide":
+			return _hide(Color(0.42, 0.27, 0.16), true)
 		"hide":
 			return _hide(Color(0.56, 0.4, 0.26), true)
 		"leather":

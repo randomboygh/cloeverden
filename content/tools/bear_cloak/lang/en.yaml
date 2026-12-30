@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bear_cloak/bundle.yaml
+"[tools.bear_cloak.bundle]": "Bear cloak"
+
+# content/tools/bear_cloak/data/items.yaml
+"[tools.items.bear_cloak]": "Bear cloak"
+"[tools.items.bear_cloak.about]": "The warmest thing there is, sewn of two bears' hides. The bear's head goes over your own as a hood; put a hat on and it is down. The thick fur keeps off some of the rain and snow."
+
+# content/tools/bear_cloak/data/recipes.yaml
+"[tools.recipes.bear_cloak]": "Bear cloak"

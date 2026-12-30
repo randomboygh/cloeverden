@@ -46,7 +46,7 @@
   health: 50
   coat: fur
   track: bear
-  carcass: carcass
+  carcass: bear_carcass
   trophy: bear_claw
   # What brings it to a pit or a big snare ("Tools", content/tools/pit_trap, big_snare), the days a baited one far from
   # everybody waits for it, the days a snare holds it.

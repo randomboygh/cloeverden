@@ -270,6 +270,21 @@ const ART := {
 		"bbbbbaAaaaaa",
 		"............",
 	]],
+	# A cloak of a bear's whole hide, its head for a hood.
+	"bear_cloak": [["bearfur", "bone"], [
+		"..bb....bb..",
+		"..bdcccbdb..",
+		"...cccccb...",
+		"...AcfcAb...",
+		"...cfAfbb...",
+		"..dhfffhda..",
+		".cdfdhdfdba.",
+		".cbbbabbbba.",
+		"ccbababbabaa",
+		"cbbababbabba",
+		"cbbbbabbbbba",
+		"a.aa.a.aa.a.",
+	]],
 	"grass_cape": [["grasscape"], [
 		"............",
 		"....,AA,....",
