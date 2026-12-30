@@ -39,7 +39,7 @@ const INK := {
 	"=": "a8804f", "%": "8f6845", "!": "3e2a1c", "$": "84593a", "&": "a77850", "*": "5a3b22", "~": "e2dfc8", "^": "6b4a2c",
 	"?": "d9c79a", "(": "dbab4c", ")": "94601f",
 	# The shapes of clothes: the cloth's light, middle and dark, the trim's light and dark (painted).
-	"1": "c0c0c0", "2": "808080", "3": "404040", "4": "f0f0f0", "5": "202020",
+	"1": "c0c0c0", "2": "808080", "3": "404040", "4": "f0f0f0", "5": "202020", "6": "e0e0e0", "7": "101010",
 	# The face's options: stubble, a freckle, blush, a scar (made of the chosen skin and hair, Figure.MADE), war paint,
 	# gold, a dark lens, the frame of glasses or a patch.
 	"O": "906042", "F": "925333", "P": "e8867c", "X": "eaa590", "Q": "c42430", "Y": "f0c040", "Z": "4a4a5a", "G": "2a2a33",
@@ -104,6 +104,15 @@ const SLUNG := {
 		"ne": [3, ".....1.4", ".....141", ".....252"],
 		"n": [3, ".........1.4", ".........141", "........1252"],
 	},
+}
+## A cloak of a whole bear's hide (_cape), by direction as in the figure's box: the collar over the shoulders, the four rows of the
+## trunk, the ragged hem beside the feet. Tones past the fifth: a bone clasp, the dark of the opening.
+const CAPE := {
+	"s": ["...5.....5...", "..545464545..", "..124161423..", "..122373223..", "..122373223..", "..3.33.33.3.."],
+	"se": ["...5.....5...", "..54545645...", "..12241642...", "..12223723...", "..12223723...", "..3.333.33..."],
+	"e": ["...55........", "..5454545....", "..1222412....", "..1222223....", ".11222223....", ".3.33.3.3...."],
+	"ne": ["...5454545...", "..54545454...", "..11222222...", "..12232223...", "..12232223...", "..3.33.33.3.."],
+	"n": ["...5454545...", "..545454545..", "..112222223..", "..122323223..", "..122323223..", "..3.33.33.3.."],
 }
 
 static var _drawn := {}
@@ -280,7 +289,7 @@ static func marks() -> Image:
 static func painted(shape: String, colors: Array) -> Image:
 	var img: Image = layer("shapes/" + shape).duplicate()
 	var tones := {}
-	for i in 5:
+	for i in maxi(5, colors.size()):
 		tones[INK[str(i + 1)]] = Color.html(colors[i] if i < colors.size() else colors[i - 2])
 	for y in img.get_height():
 		for x in img.get_width():
@@ -391,6 +400,7 @@ static func _letters(dir: String, seen: String, c: Array) -> Dictionary:
 	var worn := _clothes(dir, trunk, feet, near, far, f.up)
 	for id: String in worn:
 		out["shapes/" + id] = _off(worn[id], head) if not id in ["sleeves", "jacket_sleeves", "bracelet", "ring"] else worn[id]
+	out["shapes/bear_cloak"] = _off(_cape(CAPE[dir], dir, f, shown_rows, feet), head)
 	for id: String in SLUNG:
 		out["shapes/" + id] = _slung(SLUNG[id].get(dir, []), f, trunk if id == "quiver_strap" else {})
 	out["shapes/quiver_strap"] = _off(out["shapes/quiver_strap"], head)
@@ -405,6 +415,33 @@ static func _slung(rows: Array, f: Dictionary, on: Dictionary) -> Dictionary:
 			var p := Vector2i(x + f.trunk, rows[0] + y - 1 - f.up)
 			if rows[y][x] != "." and (on.is_empty() or on.has(p)):
 				out[p] = rows[y][x]
+	return out
+
+
+## The rows of CAPE on the trunk of frame `f` (`shown_rows` of it there), as wide as the build; the feet stay before the hem.
+static func _cape(rows: Array, dir: String, f: Dictionary, shown_rows: Array, feet: Dictionary) -> Dictionary:
+	var out := {}
+	var wide: int = BUILDS[build]
+	for j in range(-1, 5):
+		if j in [0, 1, 2, 3] and not j in shown_rows:
+			continue
+		var y: int = TOP + (j if j < 0 else (shown_rows.size() if j > 3 else shown_rows.find(j))) - f.up
+		for x in 13:
+			var ch: String = rows[j + 1][x]
+			if ch == ".":
+				continue
+			# A build wider or thinner by a pixel each side, from the side only before.
+			var at := [x]
+			if dir == "e":
+				at = [x] if x < 7 else ([x, x + 1] if x == 7 and wide > 0 else [x + wide])
+			elif x < 5:
+				at = [x, x - 1] if x == 4 and wide > 0 else [x - wide]
+			elif x > 7:
+				at = [x, x + 1] if x == 8 and wide > 0 else [x + wide]
+			for to: int in at:
+				var p := Vector2i(to + (f.trunk if j < 3 else 0), y)
+				if y <= 14 and not feet.has(p):
+					out[p] = ch
 	return out
 
 

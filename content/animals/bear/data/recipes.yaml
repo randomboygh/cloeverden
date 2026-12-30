@@ -1,0 +1,14 @@
+# Recipes of the "Bear" bundle: a bear is butchered with a knife as any large beast, its own hide comes off it.
+- id: raw_meat_from_bear_carcass
+  title: "[animals.recipes.raw_meat_from_bear_carcass]"
+  makes: raw_meat
+  count: 5
+  needs: {bear_carcass: 1}
+  also:
+    - {item: bear_hide, count: 1}
+    - {item: bone, count: 3}
+    - {item: fat, count: 2}
+    - {item: tooth, count: 2}
+  tools: [knife]
+  wear: 2
+  time: 10

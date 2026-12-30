@@ -59,7 +59,7 @@ picture uses only its slot's keys and no other picture uses any). Icons are reco
 (`ItemIcons.dyed`: the icon's pixels of the cloth's three colours to the dye's, made once per thing and dye),
 so an icon of a dyeable thing is drawn in its `cloth` colours (`character_test`). The dyes of what others wear come as the 20th
 field of `PERSON` (index 5; index 19 of the entry `Mirror` makes for `Others`). The shapes of the body's clothes follow the rows of the trunk (`PlayerArt._clothes`; the sweater's and the
-jacket's sleeves are a picture of their own over the hands, `Figure.SLEEVES`; a quiver has three: `Figure.BEHIND` under all, `STRAP` over the clothes, the last over the hair, and the arrow's own `look` is the feathers out of it, `PlayerArt.SLUNG`); the hats that are more than the top of the hair (a brim, a dome, a
+jacket's sleeves are a picture of their own over the hands, `Figure.SLEEVES`; a quiver has three: `Figure.BEHIND` under all, `STRAP` over the clothes, the last over the hair, and the arrow's own `look` is the feathers out of it, `PlayerArt.SLUNG`; the bear cloak's hood, the bear's head, is one too, `Figure.HOOD`, over the hair while no hat is worn, and the cloak itself `PlayerArt.CAPE`); the hats that are more than the top of the hair (a brim, a dome, a
 wreath, a bandana, a hood) are drawn by way in `tools/art/player/player_wear_art.gd` and laid over the head as it bobs. What other players wear comes as the 14th field of `PEOPLE`, their
 looks as the 19th (index 18). The
 figure's layers and works — `content/core/sprites/player.yaml`, the tools' sheets in the hand —

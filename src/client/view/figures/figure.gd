@@ -302,11 +302,13 @@ const SLEEVES := "_sleeves"
 ## the arrow itself) have the first and the last.
 const BEHIND := "_behind"
 const STRAP := "_strap"
+## A cloak with a hood has a picture of it (`<look>_hood.png`), up over the head while no hat is worn.
+const HOOD := "_hood"
 
 
 ## The `look` of the item whose picture `picture` (without its ending) is one of.
 static func look_of(picture: String) -> String:
-	return picture.trim_suffix(SLEEVES).trim_suffix(BEHIND).trim_suffix(STRAP)
+	return picture.trim_suffix(SLEEVES).trim_suffix(BEHIND).trim_suffix(STRAP).trim_suffix(HOOD)
 
 
 ## The look of a figure wearing `gear` (Inventory.gear): the naked layers with the
@@ -322,6 +324,7 @@ static func dressed(gear: Dictionary, looks := {}) -> Array:
 	var naked: Array = data().get("naked", ["body", "hair"])
 	var f := form_for(looks)
 	var slung: Array = ["quiver", "shots"].map(func(on: String) -> String: return str(gear.get(on, "")))
+	var hood: Array = _worn_layer(str(gear.get("body", "")), f, HOOD) if str(gear.get("head", "")) == "" else []
 	var out: Array = _worn_layer(slung[0], f, BEHIND) + _worn_layer(slung[1], f, BEHIND)
 	out += naked.slice(0, naked.size() - 1).map(func(n: String) -> String: return in_form(n, f))
 	for on in UNDER:
@@ -333,10 +336,11 @@ static func dressed(gear: Dictionary, looks := {}) -> Array:
 		var look := Looks.clean(looks)
 		out += _look_layer("eyes/" + look.eye_gap)
 		for name: String in ["eyes/" + look.eye_shape, "face/" + look.face, "mouth/" + look.mouth, "beard/" + look.beard,
-				"hair/" + _hair_under(str(gear.get("head", "")), look.hair), "brows/" + look.brows, "face/" + look.on_face]:
+				"hair/" + _hair_under(str(gear.get("head" if hood.is_empty() else "body", "")), look.hair), "brows/" + look.brows, "face/" + look.on_face]:
 			# What lies at the eyes is drawn anew for eyes another way apart.
 			var other := _look_layer("%s_%s" % [name, look.eye_gap]) if not name.ends_with("/") else []
 			out += other if not other.is_empty() else _look_layer(name)
+	out += hood
 	for on in OVER:
 		out += _worn_layer(str(gear.get(on, "")), f)
 	out += _worn_layer(slung[0], f) + _worn_layer(slung[1], f)

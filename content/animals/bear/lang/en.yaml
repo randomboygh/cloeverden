@@ -8,5 +8,14 @@
 "[animals.creatures.bear]": "Bear"
 "[animals.creatures.bear_cub]": "Bear cub"
 
+# content/animals/bear/data/items.yaml
+"[animals.items.bear_carcass]": "Bear carcass"
+"[animals.items.bear_carcass.about]": "A whole bear. It is butchered with a knife and gives its hide."
+"[animals.items.bear_hide]": "Bear hide"
+"[animals.items.bear_hide.about]": "Thick dark fur, whole with the head and the claws. One comes off each bear."
+
+# content/animals/bear/data/recipes.yaml
+"[animals.recipes.raw_meat_from_bear_carcass]": "Raw meat (butcher a bear)"
+
 # content/animals/bear/data/sounds.yaml
 "[animals.sounds.bear]": "Bear roar"

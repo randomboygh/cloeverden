@@ -324,6 +324,14 @@ func _test_sprite_sheet_clothes() -> void:
 		"leather_quiver", "arrow_feathers"], "a quiver goes under all, its strap over the coat, and over the hair from behind: %s" % [of])
 	_check(not Figure.dressed({"quiver": "tools:leather_quiver"}).any(func(p: String) -> bool: return p.contains("feathers")),
 		"an empty quiver shows no feathers")
+	var hooded := Figure.dressed({"body": "tools:bear_cloak"})
+	_check(hooded.size() == 5 and hooded[3] == "hair" and hooded[4].ends_with("worn/bear_cloak_hood.png"),
+		"the bear's head lies over the hair: %s" % [hooded])
+	_check(not Figure.dressed({"body": "tools:bear_cloak", "head": "tools:fur_hat"}).any(func(p: String) -> bool: return p.contains("_hood")),
+		"a hat worn puts the bear's head down")
+	for b: String in ["thin", "stocky"]:
+		_check(Figure.dressed({"body": "tools:bear_cloak"}, {"build": b}).any(func(p: String) -> bool: return p.contains("bear_cloak_hood")),
+			"the hood shows on every build: %s" % b)
 	var coat := Figure.sheet(furs).texture.get_image()
 	var bare := Figure.sheet(naked).texture.get_image()
 	_check(coat.get_pixel(fw / 2, fh - 5) != bare.get_pixel(fw / 2, fh - 5), "the coat shows on the body")

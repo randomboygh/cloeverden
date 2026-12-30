@@ -183,6 +183,8 @@ const RAMPS := {
 	"salmonspots": ["#2c1810", "#4a1c16", "#3c3228", "#454c3c", "#5a6250"],
 	"roe": ["#5e1410", "#a82a18", "#d9481f", "#f2743a", "#ffd9b0"],
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
+	# A bear's fur (animals/bear, tools/bear_cloak).
+	"bearfur": ["#1f1510", "#4a2f1e", "#6a4529", "#8a5f38", "#b58a58"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
 	# What is knitted of it: greyer and a shade deeper, as on the figure the sun would melt the wool's own tones into the skin.

@@ -1,0 +1,13 @@
+# Items of the "Bear cloak" bundle: the warmest thing worn on the body, a cloak of whole bears' hides. The bear's head is its hood
+# (sprites/worn/bear_cloak_hood.png), down while a hat is worn (Figure.HOOD); the fur keeps off some of the rain and the snow.
+- id: bear_cloak
+  title: "[tools.items.bear_cloak]"
+  description: "[tools.items.bear_cloak.about]"
+  era: core:bone_leather
+  weight: 3.5
+  stack: 1
+  icon: bear_cloak
+  wear_on: body
+  look: bear_cloak
+  warmth: 16
+  rain_guard: 0.4

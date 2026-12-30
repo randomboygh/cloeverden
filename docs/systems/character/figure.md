@@ -98,7 +98,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `mouth/<mouth>.png`, `beard/<beard>.png`, `hair/<hair>.png` (none for bald), `brows/<brows>.png` and
   `face/<on_face>.png`, drawn by `tools/art/player/player_looks_art.gd` (`LAYERS`: a folder each); what lies at the eyes has a
   second picture for eyes set close (`<option>_close.png`). A hair style that would stand out of a hat is drawn as a flatter
-  one under it (`hair_in_hat`), but under a hat open above (`open_hats`). A look of before 2026-12-27 names its beard as
+  one under it (`hair_in_hat`), but under a hat open above (`open_hats`); the hood of a cloak (`Figure.HOOD`) counts as a hat. A look of before 2026-12-27 names its beard as
   `face`: `Looks.clean` reads it into `beard`. A look at random (`Looks.random`, the bots' and the button «Random») has a
   beard, marks and things worn on the face seldom (`RARELY`). A colour of its own for the beard has no room: the shader swaps
   12 colours, 11 are used. The colours are the

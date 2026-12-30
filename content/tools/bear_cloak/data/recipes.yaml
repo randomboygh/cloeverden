@@ -1,0 +1,12 @@
+# Recipes of the "Bear cloak" bundle: two bears' hides ("Bear", one from each bear) sewn with a needle at the workbench. A late
+# recipe (decision 409): nothing else needs it.
+- id: bear_cloak
+  title: "[tools.recipes.bear_cloak]"
+  makes: bear_cloak
+  skill: hunt
+  level: 8
+  needs: {animals:bear_hide: 2, materials:leather: 1, materials:cord: 2}
+  at: tools:workbench
+  tools: [needle]
+  wear: 3
+  time: 20
