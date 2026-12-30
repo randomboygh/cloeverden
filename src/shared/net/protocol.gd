@@ -76,7 +76,8 @@ extends RefCounted
 ## 56: music boxes (MUSIC_BOX_WIND, MUSIC_BOX_PUT, MUSIC_BOX_JOIN, a thing's `tunes`).
 ## 57: a quiver of its own for the arrows ("quiver" as the bag of BAG_PUT and the like, `shots` in the gear of a person).
 ## 58: outfits remembered and put on whole (OUTFIT_WEAR, OUTFIT_SAVE, OUTFIT_FORGET; `outfits` in the state of YOU).
-const VERSION := 58
+## 59: a dog is told to drive the herd home ("drive" of TEND).
+const VERSION := 59
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -176,7 +177,7 @@ const DASH := "dash"
 ## Lets go the weapon drawn (DRAW) toward a point: [aim] (shoot), as strong, far and true as long as it was drawn.
 const SHOOT := "shoot"
 ## Asks something of a tame animal: [its id, "stroke" | "stay" | "follow" | "take" (into the bag) |
-## "search" (a dog, for the nearest beast)] (ask).
+## "search" (a dog, for the nearest beast) | "drive" (a dog, the herd home)] (ask).
 const TEND := "tend"
 ## Names a tame animal of one's own or of the team's: [its id, the name as typed ("": another of those given)] (name_animal).
 const NAME_ANIMAL := "name_animal"

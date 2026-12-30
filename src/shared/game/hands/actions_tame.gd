@@ -338,11 +338,11 @@ func _take_off(who, a, id: String, n: int) -> void:
 
 
 ## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how
-## near (world units over the ground, past its body) it must be (`search`: a dog looks for a beast, WildlifeDog.seek): given what the hand holds or shorn or milked with it
+## near (world units over the ground, past its body) it must be (`search`: a dog looks for a beast, WildlifeDog.seek; `drive`: it drives the flock home, WildlifeDrive.drive): given what the hand holds or shorn or milked with it
 ## (by_hand; a tap on it, a wild one too), stroked or taken up by the hand, called or told to stay by the voice, got on, its
 ## bags or its saddle taken off (Riding).
 const ASKS := {"hand": TEND_REACH, "stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH,
-	"mount": TOUCH_REACH, "unsaddle": TOUCH_REACH, "search": VOICE_REACH}
+	"mount": TOUCH_REACH, "unsaddle": TOUCH_REACH, "search": VOICE_REACH, "drive": VOICE_REACH}
 const TOUCH_REACH := 2.0
 const VOICE_REACH := 12.0
 ## How near its owner (world units over the ground) an animal that follows is with them: a second whistle leaves it
@@ -392,6 +392,9 @@ func ask(who, id: int, what: String) -> Dictionary:
 				who.say(Lang.line("[dog_smells_nothing]", [Bonds.called(a)]))
 				return {}
 			who.say(Lang.line("[dog_took_a_trail]", [Bonds.called(a)]))
+		"drive":
+			if not _drive_home(who, a, spec):
+				return {}
 		"mount":
 			if riding == null or not riding.mount(who, a):
 				return {"swing": IDLE_SWING}
@@ -401,6 +404,39 @@ func ask(who, id: int, what: String) -> Dictionary:
 	if yard != null and not a.gone:
 		yard.tell(a)
 	return _work(spec.tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
+
+
+## Dog `a` is told by `who` to drive home their kept animals within its species' `drives` of it, following or grazing somewhere;
+## not those at home, ridden, in the shafts or on eggs. True when it sets off, else said why not.
+func _drive_home(who, a, spec: Dictionary) -> bool:
+	var reach := float(spec.drives)
+	if reach <= 0.0 or yard == null:
+		who.nag("tend", "[too_far]")
+		return false
+	if a.lies_till >= 0.0 or Yard.kept(a) and a.food <= 0.0:
+		who.nag("tend", Lang.line("[dog_will_not_drive]", [Bonds.called(a)]))
+		return false
+	var flock := {}
+	var homeless := 0
+	for b in wildlife.animals:
+		if b.owner != a.owner or b.gone or b.rider != 0 or b.brood != null or not Yard.kept(b) or AiRules.SPECIES[b.kind].heals_days > 0.0 \
+				or Tack.draws(b) or Vector2(b.pos.x - a.pos.x, b.pos.z - a.pos.z).length() > reach:
+			continue
+		var home: Vector3 = yard.home_of_kept(b, reach)
+		if not home.is_finite():
+			homeless += 1
+		elif not b.stay.is_finite() or Vector2(b.stay.x - home.x, b.stay.z - home.z).length() > Yard.REACH:
+			flock[b] = home
+	if flock.is_empty():
+		who.say("[no_yard_to_drive_to]" if homeless > 0 else Lang.line("[nobody_to_drive]", [Bonds.called(a)]))
+		return false
+	for b in flock:
+		_bid(b, "follow")
+	wildlife.drive(a, flock, who)
+	for b in flock:
+		yard.tell(b)
+	who.say(Lang.line("[dog_drives_home]", [Bonds.called(a), flock.size()]))
+	return true
 
 
 ## Tame animal `a` is told by `who` to stay where it is ("stay") or to follow its owner ("follow").
@@ -426,6 +462,7 @@ func name_animal(who, id: int, text: String) -> bool:
 
 
 func _bid(a, what: String) -> void:
+	wildlife.leave_drive(a)
 	a.stay = a.pos if what == "stay" else Vector3.INF
 	a.going = Vector3.INF
 	if companions != null:

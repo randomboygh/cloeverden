@@ -383,8 +383,8 @@ func tamed_list() -> Array:
 			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
 				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at, "bond": Bonds.to_data(a)}
-			if a.rider != 0:
-				# It waits where its rider left it.
+			if a.rider != 0 or a.drive != null and a.drive.dog != a:
+				# It waits where its rider left it, or where it was on its way home before a dog.
 				t.stay = t.at
 			if a.owner_name != "":
 				t.name = a.owner_name
@@ -405,6 +405,8 @@ func tamed_list() -> Array:
 					t.brood = [a.brood.x, a.brood.y, a.brood.z, a.brooded]
 				if a.coop != null:
 					t.coop = [a.coop.x, a.coop.y, a.coop.z]
+				if a.lived_at.is_finite():
+					t.lived_at = [a.lived_at.x, a.lived_at.y, a.lived_at.z]
 			t.merge(Tack.to_data(a))
 			t.merge(Companions.to_data(a))
 			t.merge(Dogs.to_data(a))
@@ -442,6 +444,8 @@ func add_tamed(list: Array) -> void:
 		Bonds.from_data(a, t.get("bond"), _now(), animals + housed)
 		var stay: Variant = _vector(t.get("stay"))
 		a.stay = stay if stay != null else Vector3.INF
+		var lived: Variant = _vector(t.get("lived_at"))
+		a.lived_at = lived if lived != null else Vector3.INF
 		a.fed_at = float(t.get("fed", -1.0))
 		a.shorn_at = float(t.get("shorn", 0.0))
 		# Kept ones (Yard); one of a save from before the yard starts full.
@@ -515,6 +519,7 @@ func grow_up(a: Animal, kind: String) -> Animal:
 	grown.facing = a.facing
 	grown.rough = a.rough
 	grown.hungry = a.hungry
+	grown.lived_at = a.lived_at
 	Bonds.grown(grown, a)
 	_remove(a)
 	return grown

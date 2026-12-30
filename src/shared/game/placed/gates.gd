@@ -36,6 +36,12 @@ func swung(_e: Dictionary) -> void:
 	_swung = true
 
 
+## A dog drove the flock of person number `by` through gate `e` (WildlifeDrive): it is theirs to shut, as if they had gone through.
+func behind(e: Dictionary, by: int) -> void:
+	if e.open:
+		passed[e.key] = {"e": e, "by": by, "waited": 0.0}
+
+
 func step(players: Array, seconds: float) -> void:
 	var here := {}
 	for who in players:

@@ -2186,9 +2186,9 @@ func _on_howled(a, on) -> void:
 			who.nag("howl", "[wolves_howl_near]")
 
 
-## Tame bird `a` warns of `beast` (Companions): its owner is told where the beast is, the others who see the bird that it cries.
+## Tame bird `a` warns of `beast` (Companions): its owner is told where the beast is, the others who see the bird that it cries; so is the owner of a dog that barks at no beast (null).
 func _on_warned(a, beast) -> void:
-	if a.owner == who.id:
+	if a.owner == who.id and beast != null:
 		_push(Protocol.WARNED, [a.id, beast.id, beast.kind, beast.pos])
 	elif _beasts.has(a.id) if send_world else a.near:
 		_push(Protocol.WARNED, [a.id, 0, "", a.pos])

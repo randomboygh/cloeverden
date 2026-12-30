@@ -400,6 +400,11 @@ class Animal:
 	var seeks: Animal = null
 	var seek_left := 0.0
 	var sat_for := 0.0
+	## The drive (Drive) it is in, as the dog or one of the flock (WildlifeDrive), null for none, whether it is at a gate now with the others; and where it last lived by a feeder
+	## (Yard.home_of_kept), INF not known.
+	var drive = null
+	var squeezes := false
+	var lived_at := Vector3.INF
 	## A house cat (WildlifeCats): the point over the floor it lies at, on a bed or by a fire (INF: it is on its feet), and where it
 	## stood on the floor before; its way (CatWay, null: straight on), and the place it found no way to, till when it does not look again.
 	var lies_on := Vector3.INF

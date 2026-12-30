@@ -4541,6 +4541,21 @@ const ICONS := {
 		".wwm..wm....",
 		".wm...wm....",
 	],
+	# A sheep: the dog drives the herd home.
+	"m_drive": [
+		"............",
+		"............",
+		"..www.ww....",
+		".wwwwwwww...",
+		"wwwwwwwwaaa.",
+		"wwwwwwwwaaao",
+		"wwwwwwwwaao.",
+		".mwwwwwmm...",
+		"..mmmmmm....",
+		"..aa..aa....",
+		"..ao..ao....",
+		"............",
+	],
 	# A whistle that calls them all.
 	"m_whistle": [
 		"............",

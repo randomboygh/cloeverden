@@ -1372,6 +1372,7 @@ const SCHEMAS := {
 		"guards": {"type": "float", "min": 0.0, "max": 40.0, "default": 0.0},
 		"dares": {"type": "float", "min": 0.0, "default": 0.0},
 		"searches": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
+		"drives": {"type": "float", "min": 0.0, "max": 60.0, "default": 0.0},
 		"fetches": {"type": "float", "min": 0.0, "default": 0.0},
 		"sits_up": {"type": "int", "min": 0, "default": 0},
 		"fetching": {"type": "int", "min": 0, "default": 0},

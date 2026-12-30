@@ -146,6 +146,8 @@ func _look(a) -> void:
 		Bonds.live(a, days, pace_of(a), now - a.stroked_at < STROKED_DAYS)
 	if kept(a):
 		a.going_left = maxf(0.0, a.going_left - EVERY)
+		if a.stay.is_finite() and a.stay != a.lived_at and _is_yard(a, a.stay):
+			a.lived_at = a.stay
 		if days > 0.0:
 			live(a, days)
 		if a.gone and a.coop == null:
