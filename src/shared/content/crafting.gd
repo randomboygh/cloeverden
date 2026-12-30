@@ -477,3 +477,15 @@ static func check() -> PackedStringArray:
 		if r.needs.is_empty() and r.any.is_empty():
 			out.append("recipes: %s: it uses up nothing (`needs` or `any`)" % r.id)
 	return out
+
+
+## Whether thing `id` in store `store` is one put there for it (put_ins): what ferments, bait, fresh or gone off,
+## the bees of a hive. What came of such a one is not, though it goes on there into another (cider into vinegar).
+static func put_there(store: String, id: String) -> bool:
+	var put := false
+	for r: Dictionary in PUTS if PUT_STORES.has(store) else []:
+		if r.at == store:
+			if r.shows == id and r.makes != id:
+				return false
+			put = put or r.makes == id or Items.rots_to(r.makes) == id
+	return put

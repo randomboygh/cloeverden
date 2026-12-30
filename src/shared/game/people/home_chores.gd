@@ -10,6 +10,7 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -172,7 +173,8 @@ static func _eggs() -> Dictionary:
 	return out
 
 
-## What station or barrel `e` made and is making.
+## What station or barrel `e` made and is making. What came of a thing put there is ready, though it goes on into another
+## (cider into vinegar).
 static func _station(placed, place: int, e: Dictionary, me: Vector3i, found: Dictionary) -> void:
 	var inv = e.items
 	var cold: bool = Placed.is_fire(e) and not e.lit
@@ -183,14 +185,14 @@ static func _station(placed, place: int, e: Dictionary, me: Vector3i, found: Dic
 		if slot == null:
 			continue
 		var share: float = inv.brewing(i)
-		if share < 0.0:
+		if not inv.works.has(i) and not Crafting.put_there(e.item, slot[0]):
 			_add(found, place, TAKE, "item", slot[0], slot[1], e.cell, me)
 		elif cold:
 			waits = true
 		elif inv.works.has(i):
 			var made: Array = inv.made_of(i)
 			_add(found, place, SOON, "item", made[0], made[1], e.cell, me, {"left": inv.work_left(i) / maxf(pace, 0.01), "share": share})
-		else:
+		elif share >= 0.0:
 			_add(found, place, SOON, "item", Items.ferments_to(slot[0]), slot[1], e.cell, me,
 				{"left": Items.ferments_at(inv.brews, slot[0]) * (1.0 - share), "share": share})
 	if waits:
