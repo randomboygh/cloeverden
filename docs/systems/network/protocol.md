@@ -58,8 +58,9 @@ put on a fire, `pot_cook` [cell, [item ids]]: version 46, [crafting/own-dish.md]
 [crafting/board-games.md](../crafting/board-games.md); what is drawn in chalk, `sketch` [way, cells, points] →
 `sketched` [chunk, bytes], with the chunk too: version 49, [crafting/drawings.md](../crafting/drawings.md); a picture of the photo mode put on a canvas,
 `photo_print` [the bag's cell, picture text]: version 50, [crafting/placed.md](../crafting/placed.md);
-a carved pole's beasts or a statue's, `carve` [cell, text]: version 52, [crafting/placed.md](../crafting/placed.md); cards, `card_begin` [cell, place, game, rule, seconds, chips], `card_join` [cell, place, chips],
-`card_act` [cell, place, change seen, word, card, card on the table], `card_hand` [cell, place] → [number, own cards], `card_bot` [cell, place] (a bot called by one who may cheat): version 53,
+a carved pole's beasts or a statue's, `carve` [cell, text]: version 52, [crafting/placed.md](../crafting/placed.md); a zip line, `zip_tap` [post], `zip_off`, `zip_take` [post] → `zip` [[where my rope is tied], [from, to, cells gone]], in
+`people` the flag `ZIPPING`: version 53, [crafting/zip-lines.md](../crafting/zip-lines.md); cards, `card_begin` [cell, place, game, rule, seconds, chips], `card_join` [cell, place, chips],
+`card_act` [cell, place, change seen, word, card, card on the table], `card_hand` [cell, place] → [number, own cards], `card_bot` [cell, place] (a bot called by one who may cheat): version 54,
 [crafting/card-games.md](../crafting/card-games.md);
 who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number

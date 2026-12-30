@@ -1,0 +1,50 @@
+# Items of the "Zip line" bundle of the "Tools and crafting" mod (backlog 2аг line 13, decision 401): three posts of one
+# use, set down in the build mode, their front turned along the rope as it is strung, and the rope between two of them.
+# `zip_high`: how high over the ground (voxels, 8 a cell) a post holds the rope; `zip`: the most cells the rope spans. In
+# the hand in use the rope is tied to a post by a tap and strung by a tap on another; a tap on a strung one rides it (Zips).
+# Fields are as for the core items (content/core/data/items.yaml).
+- id: zip_post
+  title: "[tools.items.zip_post]"
+  description: "[tools.items.zip_post.about]"
+  era: core:bronze
+  weight: 12.0
+  stack: 2
+  icon: zip_post
+  model: zip_post
+  prop: zip_post
+  arch: true
+  zip_high: 20
+- id: zip_trestle
+  title: "[tools.items.zip_trestle]"
+  description: "[tools.items.zip_trestle.about]"
+  era: core:bronze
+  weight: 14.0
+  stack: 2
+  icon: zip_trestle
+  model: zip_trestle
+  prop: zip_trestle
+  arch: true
+  zip_high: 20
+- id: zip_gate
+  title: "[tools.items.zip_gate]"
+  description: "[tools.items.zip_gate.about]"
+  era: core:bronze
+  weight: 20.0
+  stack: 2
+  icon: zip_gate
+  model: zip_gate
+  prop: zip_gate
+  arch: true
+  zip_high: 20
+- id: zip_rope
+  title: "[tools.items.zip_rope]"
+  description: "[tools.items.zip_rope.about]"
+  era: core:bronze
+  weight: 6.0
+  stack: 2
+  category: tools
+  icon: zip_rope
+  model: zip_rope
+  sprite: zip_rope_coil
+  anim: reach
+  zip: 48

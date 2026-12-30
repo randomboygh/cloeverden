@@ -68,6 +68,7 @@ const DARK := 90006
 ## at night.
 const FAR := Vector3i(6000, FEET, 6000)
 const NEAR := Vector3i(36, FEET, 16)
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const Dishes := preload("res://src/shared/content/dishes.gd")
 const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE_FLOAT, "TYPE_STRING": TYPE_STRING,
 	"TYPE_VECTOR2": TYPE_VECTOR2, "TYPE_VECTOR2I": TYPE_VECTOR2I, "TYPE_VECTOR3": TYPE_VECTOR3, "TYPE_VECTOR3I": TYPE_VECTOR3I,
@@ -79,11 +80,11 @@ const CARRIED := "card card place place crop crop tree plant sow fertilises ligh
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath shutters shutters canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sea_post opens_to treasure_map buries_to own_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
-	+ "rain_water fire trap refills_to ferments hive range laid laid"
+	+ "rain_water fire trap refills_to ferments hive range laid laid zip sticks_as"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
-	+ "door door window window window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
+	+ "door door window window window hatch hive trap trophy_board pins tank tank canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone"
+	+ "seat carvings board_game card_game card_game brews scares_birds light light light alone alone alone zip_high zip_high zip_high"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -118,6 +119,8 @@ const MEANT := {
 	Protocol.PROP_PUT_AT: [SET_DOWN, "id", "above", "turn", "yes?", "-1..3?"],
 	Protocol.LIGHT_PUT: ["light", "id", "above", "level", "turn?", "0..2?"],
 	Protocol.ROPE_THROW: ["rope", "cliff"],
+	Protocol.ZIP_TAP: ["zip", "thing:zip_high"],
+	Protocol.ZIP_TAKE: ["", "thing:zip_high"],
 	Protocol.PROP_TAKE: ["", "thing", "id?"],
 	Protocol.PROP_MOVE: ["", "thing", "above", "turn", "-1..3?"],
 	Protocol.PROP_FIRE: ["", "thing:fire light", "yes"],
@@ -138,7 +141,7 @@ const MEANT := {
 	Protocol.UNNAME_PLACE: ["", "land kind", "land middle"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
 	Protocol.PROP_PLUCK: ["", "thing:target taps"],
-	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board", "0..2?"],
+	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board tank", "0..2?"],
 	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror", "looks"],
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
 	Protocol.SIGN_TURN: ["", "thing:sign_lines note"],
@@ -1333,6 +1336,10 @@ func _census() -> Dictionary:
 		_count(out, written, e.get("books", []).size())
 		_count(out, note_written, e.get("notes", []).size() - e.get("notes", []).count(""))
 		_count_bag(out, e.get("items"))
+		if e.has("zip") and (ZipLine.tip(e) < ZipLine.tip(e) + e.zip or s.zips.other_end(e).is_empty()):
+			_count(out, _items_with("zip")[0], 1)
+	for shot: Array in s.actions._rope_shots:
+		_count(out, shot[2], 1)
 	for v: Dictionary in s.actions.vessels.list.values():
 		_count(out, v.item, 1)
 		_count_bag(out, v.get("items"))

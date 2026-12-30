@@ -20,6 +20,7 @@ const FlockArt := preload("res://tools/art/voxels/voxel_flock_art.gd")
 const GardenArt := preload("res://tools/art/voxels/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxels/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxels/voxel_insect_art.gd")
+const ZipArt := preload("res://tools/art/voxels/voxel_zip_art.gd")
 const TrainingArt := preload("res://tools/art/voxels/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxels/voxel_figurine_art.gd")
 const BasketArt := preload("res://tools/art/voxels/voxel_basket_art.gd")
@@ -29,6 +30,7 @@ const WickerArt := preload("res://tools/art/voxels/voxel_wicker_art.gd")
 const CarvedArt := preload("res://tools/art/voxels/voxel_carved_art.gd")
 const StatueModel := preload("res://src/client/view/models/statue_model.gd")
 const PoleArt := preload("res://tools/art/voxels/voxel_pole_art.gd")
+const TankArt := preload("res://tools/art/voxels/voxel_tank_art.gd")
 const JungleArt := preload("res://tools/art/voxels/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxels/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxels/voxel_bottle_art.gd")
@@ -104,6 +106,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		return BoardArt.prop(kind)
 	if kind.begins_with("wicker_"):
 		return WickerArt.prop(kind)
+	if kind in ["aquarium", "fish_bowl", "large_aquarium"]:
+		return TankArt.prop(kind)
 	match kind:
 		"obsidian":
 			return _obsidian()
@@ -159,6 +163,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return GardenArt.chime()
 		"sundial":
 			return GardenArt.sundial()
+		"zip_post", "zip_trestle", "zip_gate", "rope_arrow_stuck":
+			return ZipArt.prop(kind)
 		"target":
 			return TrainingArt.target()
 		"dummy":
@@ -300,6 +306,9 @@ static func drop(model: String) -> VoxelModel:
 	var basket = BasketArt.of_name(model)
 	if basket != null:
 		return basket
+	var zip = ZipArt.drop(model)
+	if zip != null:
+		return zip
 	var trophy = TrophyArt.drop(model)
 	if trophy != null:
 		return trophy
@@ -335,6 +344,12 @@ static func drop(model: String) -> VoxelModel:
 	if fallen != null:
 		return fallen
 	match model:
+		"fishing_net":
+			return fishing_net(7, Color(0.93, 0.91, 0.85), Color(0.66, 0.63, 0.57))
+		"small_fishing_net":
+			return fishing_net(5, Color(0.81, 0.68, 0.44), Color(0.52, 0.41, 0.24))
+		"big_fishing_net":
+			return fishing_net(8, Color(0.54, 0.4, 0.26), Color(0.32, 0.23, 0.16))
 		"net":
 			return InsectArt.net()
 		"vane_arrow":
@@ -2627,6 +2642,25 @@ static func _spear(tip: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(7, 0, -1), tip)
 	m.set_voxel(Vector3i(7, 0, 1), tip)
 	m.set_voxel(Vector3i(6, 0, 0), Color(0.8, 0.74, 0.6))
+	return m
+
+
+## A cast net lying in a heap (tools/fishing_net): `wide` voxels from its middle, folds of `cord` and
+## `dark` in the middle, its rim with the pebbles round them.
+static func fishing_net(wide: int, cord: Color, dark: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-wide, wide + 1):
+		for z in range(-wide, wide + 1):
+			var r := Vector2(x, z).length()
+			if r > wide + 0.2:
+				continue
+			if r > wide - 0.7:
+				m.set_voxel(Vector3i(x, 0, z), Color(0.6, 0.6, 0.64) if (x * 5 + z * 3) % 4 == 0 else dark)
+			elif (x + z) % 3 == 0 or (x - z) % 3 == 0:
+				m.set_voxel(Vector3i(x, 0, z), cord)
+			var high := int(0.5 * wide - r * 0.9 + 0.7 * sin(x * 2.1 + z * 1.3))
+			for y in range(1, high + 1):
+				m.set_voxel(Vector3i(x, y, z), cord if (x + z + y) % 2 == 0 else dark)
 	return m
 
 

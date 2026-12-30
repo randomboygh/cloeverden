@@ -1,0 +1,9 @@
+# Recipe of the "Rope arrow" bundle: stouter arrows with a long flint head and a loop of cord, at the workbench.
+- id: rope_arrow
+  title: "[tools.recipes.rope_arrow]"
+  makes: rope_arrow
+  count: 2
+  level: 4
+  needs: {arrow: 2, resources:flint: 1, materials:cord: 2}
+  at: workbench
+  time: 5

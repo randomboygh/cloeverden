@@ -5,6 +5,7 @@ extends "res://src/shared/game/placed/placed_kinds.gd"
 ## world and the free ground near a point.
 
 const Content := preload("res://src/shared/content/content.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Inventory := preload("res://src/shared/game/player/inventory.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -124,6 +125,8 @@ var nests: Array = []
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
+## The posts of zip lines and the rope arrows holding one (an item's `zip_high`), by the point their rope is tied at (ZipLine.tip).
+var posts := {}
 ## The cups for sap hung on trunks (an item's `taps`), which their step goes over (Taps).
 var cups: Array = []
 ## The ivies on walls (an item's `climbs`), which their step goes over (Ivy).
@@ -399,6 +402,8 @@ func _block(e: Dictionary) -> void:
 	if is_ladder(e):
 		for c: Vector3i in ladder_cells(e):
 			world.ladders[c] = e.get("turn", 0)
+			if is_rope(e):
+				world.slides[c] = true
 		return
 	if is_tile(e):
 		for c: Vector3i in cells_of(e):
@@ -418,6 +423,7 @@ func _unblock(e: Dictionary) -> void:
 	if is_ladder(e):
 		for c: Vector3i in ladder_cells(e):
 			world.ladders.erase(c)
+			world.slides.erase(c)
 		return
 	if is_tile(e):
 		for c: Vector3i in cells_of(e):
@@ -539,7 +545,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
-	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0:
+	if rec.get("tabletop", 0) > 0 or int(rec.get("pins", 0)) > 0 or int(rec.get("tank", 0)) > 0:
 		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)), more.get("top_since", []))
 	if rec.get("target", 0) > 0:
 		e.stuck = _stuck_list(more.get("stuck", []), rec.target)
@@ -599,6 +605,9 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if rec.get("rope", 0) > 0:
 		# A rope left hanging (Ropes): the cells it hangs, as many as its item's `rope` at most.
 		e.rope = clampi(int(more.get("rope", 1)), 1, int(rec.rope))
+	if int(rec.get("zip_high", 0)) > 0 and more.get("zip") is Array and _way_of(more.zip) != Vector3i.ZERO:
+		# A zip line's rope on it: the way to its other end (ZipLine).
+		e.zip = _way_of(more.zip)
 	if rec.get("melts", 0.0) > 0.0:
 		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
 	if rec.fire:
@@ -626,6 +635,18 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		if more.get("items") is Dictionary:
 			e.items.from_dict(more.items)
 	return e
+
+
+## The way of a zip line's rope as a record keeps it (`zip`: three whole numbers of voxels), ZERO for none or a wrong one.
+static func _way_of(list: Array) -> Vector3i:
+	var out := Vector3i.ZERO
+	if list.size() != 3:
+		return out
+	for i in 3:
+		if not (list[i] is int or list[i] is float and is_finite(list[i])) or absf(list[i]) > ZIP_MOST:
+			return Vector3i.ZERO
+		out[i] = int(list[i])
+	return out
 
 
 ## What sticks in a target holding `most` (Placed.stick): the ids of `list` that are items, canon, `most` at most.
@@ -670,15 +691,18 @@ static func _note_list(list: Variant, most: int) -> Array:
 
 ## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
 ## the lit ones `top_lit` (a bit a slot, only those with `top_light`), and `top_since` the game day each was set
-## there (-1 not known yet; Placed.wilt); a case for insects its insects.
+## there (-1 not known yet; Placed.wilt); a case for insects its insects, an aquarium its fish.
 func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) -> void:
 	var n := size_of(e.item)
 	# A case for insects (`pins`) holds insects in its places instead (Placed.tap_pin).
 	var pins := int(Items.get_item(e.item).get("pins", 0))
+	# An aquarium (`tank`) holds fish (Placed.tap_tank).
+	var tank := int(Items.get_item(e.item).get("tank", 0))
+	var places := pins if pins > 0 else (tank if tank > 0 else n * n * top_levels(e.item).size())
 	var things: Array = []
 	var stamps: Array = []
 	var lit := 0
-	for slot in (pins if pins > 0 else n * n * top_levels(e.item).size()):
+	for slot in places:
 		var id := ""
 		# (A fine insect is pinned with its size and its finder: Specimens.joined.)
 		var asked := Specimens.parted(top[slot] if top is Array and slot < top.size() and top[slot] is String else "")
@@ -686,6 +710,8 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 			var rec := Items.get_item(Items.canon(asked[0]))
 			if pins > 0:
 				id = Specimens.joined(rec.id, Specimens.clean(rec.id, asked[1])) if Specimens.pinned(rec.id) else ""
+			elif tank > 0:
+				id = rec.id if goes_in_tank(e.item, rec.id) else ""
 			elif rec.get("on_table", false):
 				id = rec.id
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:
@@ -777,6 +803,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.shutters = d.shutters
 	if d.get("sprung") is bool:
 		more.sprung = d.sprung
+	if d.get("zip") is Array:
+		more.zip = d.zip
 	if d.get("held") is Dictionary:
 		more.held = held_of(d.held)
 	more.lit = d.get("out", false) != true
@@ -1429,6 +1457,8 @@ func _index(e: Dictionary) -> void:
 		snows.append(e)
 	if e.has("rope"):
 		ropes.append(e)
+	if ZipLine.is_post(e):
+		posts[ZipLine.tip(e)] = e
 	if is_cup(e):
 		cups.append(e)
 	if Ivy.is_ivy(e):
@@ -1456,6 +1486,8 @@ func _unindex(e: Dictionary) -> void:
 		for c: Vector3i in cells_of(e):
 			if is_same(set_traps.get(Vector2i(c.x, c.z)), e):
 				set_traps.erase(Vector2i(c.x, c.z))
+	if not posts.is_empty() and is_same(posts.get(ZipLine.tip(e)), e):
+		posts.erase(ZipLine.tip(e))
 	if is_same(balls.get(e.cell), e):
 		balls.erase(e.cell)
 	for role: String in _role_chunks:
@@ -1483,6 +1515,7 @@ func _reindex() -> void:
 	nests = []
 	tables = []
 	ropes = []
+	posts = {}
 	cups = []
 	ivies = []
 	tiles = []

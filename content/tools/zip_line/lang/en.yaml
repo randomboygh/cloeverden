@@ -1,0 +1,28 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/zip_line/bundle.yaml
+"[tools.zip_line.bundle]": "Zip line"
+
+# content/tools/zip_line/data/items.yaml
+"[tools.items.zip_post]": "Zip line post"
+"[tools.items.zip_post.about]": "A stout post with a brace, set in stones. Put one on each side of a gorge, or at the top and the foot of a slope, and string a rope between them."
+"[tools.items.zip_trestle]": "Zip line trestle"
+"[tools.items.zip_trestle.about]": "Two crossed logs held back by a guy rope. Holds one end of a zip line, like any of its posts."
+"[tools.items.zip_gate]": "Zip line gate"
+"[tools.items.zip_gate.about]": "A gate of logs over a platform of planks. Holds one end of a zip line, like any of its posts."
+"[tools.items.zip_rope]": "Zip line rope"
+"[tools.items.zip_rope.about]": "A strong rope with a copper roller, up to 48 cells long. Take it in hand and tap a post to tie it, then walk to the other post and tap that one. Tap a post with a rope on it to ride."
+
+# content/tools/zip_line/data/recipes.yaml
+"[tools.recipes.zip_post]": "Zip line post"
+"[tools.recipes.zip_trestle]": "Zip line trestle"
+"[tools.recipes.zip_gate]": "Zip line gate"
+"[tools.recipes.zip_rope]": "Zip line rope"
+
+# content/tools/zip_line/data/guide.yaml
+"[tools.guide.zip_lines]": "Zip lines"
+"[tools.guide.zip_lines.about]": "A rope between two posts carries you over a gorge or down a mountain. Set down a post on each side, take the rope in hand, tap the first post, walk to the second and tap it. With a bow you need not walk: tie the rope to the post and shoot a rope arrow, held in the other hand, to the far side. If it falls short, it lies there with the rope. Tap a post to ride: downhill the roller flies by itself, on the level and slightly uphill you go hand over hand, and a steep rope only goes down. A jump lets go. Anyone may ride. To take the rope off, hold a finger on the post."
+
+# content/tools/zip_line/data/sounds.yaml
+"[tools.sounds.zip_roll]": "Zip line roller"

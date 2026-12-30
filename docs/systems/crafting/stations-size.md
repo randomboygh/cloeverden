@@ -88,7 +88,7 @@ thing with `rope` in its record (the cells it hangs, saved), its own cell the lo
 face: `Placed.is_rope`, its cells (`ladder_cells`) are `WorldData.ladders`, so it is climbed as a ladder; the
 copper hook lies on the top behind the edge (over `Ropes.edge_of`), drawn by `src/client/view/models/rope_model.gd`. A tap
 takes it back (`PROP_TAKE`; its thrower, `by`, or one who may build there); its edge dug away, it falls as a
-thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). A thing higher than a cell (a door) is placed
+thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). The long one, hung from the top alone (`rope_down`): [zip-lines.md](zip-lines.md). A thing higher than a cell (a door) is placed
 only if there is air above it. A thing that occupies only a row of its square (a door or a window wider than
 a cell, a fireplace) is placed into the cells right before the player (`_spot_in_front` aims at the middle of
 its cells), and is tapped there too: `Placed.center` — the middle of the occupied cells (`Placed.middles` by

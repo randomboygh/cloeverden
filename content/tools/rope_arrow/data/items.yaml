@@ -1,0 +1,27 @@
+# Items of the "Rope arrow" bundle (decision 401, the user's pick 3Б): an arrow that carries the end of a zip line's rope over
+# a gorge. A bow shoots it in place of a plain arrow (`stands_for`) while the other hand holds it and the rope is tied to a
+# post (Zips.stuck): where it comes down on firm ground with the way clear it stands as its `sticks_as` and holds the rope;
+# else it lies there with the rope, to be walked to. It hurts nobody.
+- id: rope_arrow
+  title: "[tools.items.rope_arrow]"
+  description: "[tools.items.rope_arrow.about]"
+  era: core:bronze
+  weight: 0.3
+  stack: 10
+  category: tools
+  model: rope_arrow
+  icon: rope_arrow
+  stands_for: arrow
+  sticks_as: rope_arrow_stuck
+- id: rope_arrow_stuck
+  title: "[tools.items.rope_arrow]"
+  description: "[tools.items.rope_arrow.about]"
+  era: core:bronze
+  weight: 0.3
+  stack: 1
+  icon: rope_arrow
+  model: rope_arrow_stuck
+  prop: rope_arrow_stuck
+  lies_as: rope_arrow
+  weathers: []
+  zip_high: 8

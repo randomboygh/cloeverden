@@ -60,6 +60,8 @@ var territory
 var people: Array = []
 ## The forest fire (Wildfire): what a burning shot sets alight.
 var wildfire
+## The zip lines (Zips), null for none: a rope arrow carries a rope tied to a post over (ActionsFight.shoot).
+var zips
 ## Players fighting players (Fights): for blows and shots at them (ActionsFight), and for a stranger's sack taken
 ## (ActionsGather._take); none in a copy.
 var fights

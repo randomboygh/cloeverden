@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/long_rope/bundle.yaml
+"[tools.long_rope.bundle]": "Длинная верёвка"
+
+# content/tools/long_rope/data/items.yaml
+"[tools.items.long_rope]": "Длинная верёвка"
+"[tools.items.long_rope.about]": "Верёвка с железным крюком, до 16 клеток. Встаньте у края обрыва, возьмите её в руку и коснитесь края: она повиснет вниз, и по ней можно быстро съехать. Вверх её не забросить. Она висит, пока её не снимут касанием."
+
+# content/tools/long_rope/data/recipes.yaml
+"[tools.recipes.long_rope]": "Длинная верёвка"

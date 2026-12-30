@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/rope_arrow/bundle.yaml
+"[tools.rope_arrow.bundle]": "Стрела с верёвкой"
+
+# content/tools/rope_arrow/data/items.yaml
+"[tools.items.rope_arrow]": "Стрела с верёвкой"
+"[tools.items.rope_arrow.about]": "Переносит конец каната через ущелье. Привяжите канат к столбу, возьмите в одну руку лук, в другую эту стрелу и стреляйте в другой край. Если промахнётесь, она упадёт вместе с канатом, и придётся идти."
+
+# content/tools/rope_arrow/data/recipes.yaml
+"[tools.recipes.rope_arrow]": "Стрела с верёвкой"

@@ -1,0 +1,30 @@
+# Recipes of the "Zip line" bundle, at the workbench: the posts of logs, stones and planks lashed with cord, and the long
+# rope with a copper roller. Crafting levels 3 to 5.
+- id: zip_post
+  title: "[tools.recipes.zip_post]"
+  makes: zip_post
+  level: 3
+  needs: {resources:log: 2, resources:stone: 6, materials:cord: 2}
+  at: workbench
+  time: 10
+- id: zip_trestle
+  title: "[tools.recipes.zip_trestle]"
+  makes: zip_trestle
+  level: 3
+  needs: {resources:log: 3, materials:cord: 4}
+  at: workbench
+  time: 10
+- id: zip_gate
+  title: "[tools.recipes.zip_gate]"
+  makes: zip_gate
+  level: 4
+  needs: {resources:log: 3, materials:planks: 4, materials:cord: 3}
+  at: workbench
+  time: 14
+- id: zip_rope
+  title: "[tools.recipes.zip_rope]"
+  makes: zip_rope
+  level: 4
+  needs: {materials:copper_bar: 1, materials:planks: 1, materials:cord: 16}
+  at: workbench
+  time: 14

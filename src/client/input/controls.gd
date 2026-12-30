@@ -391,6 +391,9 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_blow_bird_call()
 		"rope":
 			_throw_rope(pos)
+		"zip":
+			# Only a tap on a post does anything with it (Gathering.gather).
+			game.hud.toast(Lang.t("[post_wants_a_rope_tap]"))
 		"set":
 			_set_held(pos)
 		_:
@@ -567,6 +570,12 @@ func update(delta: float) -> void:
 			game.carry.put_down()
 		_action_was = true
 		_hold_off = true
+	elif act_down and game.zip != null and game.zip.riding():
+		# The action button lets go of the zip line, once a press.
+		if not covered and not _action_was:
+			game.zip.let_go()
+		_action_was = true
+		_hold_off = true
 	elif act_down and game.horseback != null and game.horseback.busy() and not game.horseback.eats():
 		# The action button gets off the horse, once a press.
 		if not covered and not _action_was:
@@ -596,7 +605,7 @@ func update(delta: float) -> void:
 			# at once: the server hears first the way the body turned.
 			if (aim.melee() or aim.strong()) and cooldown <= 0.0 and not aim.begin_blow():
 				game.mirror.send_input()
-		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record())) and not aim.drawing \
+		var acted := cooldown <= 0.0 and not (_action_was and (Tools.can_fish(tool_record()) or Tools.casts_net(tool_record()))) and not aim.drawing \
 			and not aim.charging
 		var body := front_body() if acted else ""
 		acted = acted and body != "falls" and not (held_on and body == "lies")

@@ -465,6 +465,11 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		who.nag("ammo", Lang.line("[nothing_to_shoot_needs]", [Items.title(ammo)]) if other == "" \
 				else Lang.line("[take_in_other_hand_to_shoot]", [Items.title(other)]))
 		return {"swing": IDLE_SWING}
+	# An arrow with the end of a zip line's rope: it hurts nobody and comes down where it was aimed.
+	var ropes: bool = shot_item.get("sticks_as", "") != ""
+	if ropes and (zips == null or not zips.ties(who)):
+		who.nag("ammo", "[tie_the_rope_first]")
+		return {"swing": IDLE_SWING}
 	if share < 0.0:
 		share = draw_share(who, item)
 	if "draw_from" in who:
@@ -487,15 +492,17 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var dir := aimed.rotated(spread(who, share) * (Dice.unit() + Dice.unit() - 1.0))
 	var reach := shot_reach(item, share)
 	var burns: bool = shot_item.get("burning_shot", 0.0) > 0.0
-	if burns and aim.is_finite():
+	if (burns or ropes) and aim.is_finite():
 		# A burning shot comes down where it was aimed (a press on the ground), not as far as it flies.
 		var off := Vector2(aim.x - at.x, aim.z - at.z).length()
 		if off > PLACED_FROM:
 			reach = minf(reach, off)
-	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE) if wildlife != null else null
+	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE) if wildlife != null and not ropes else null
 	# Another player whom one may hit, nearer than the animal, takes the shot.
 	var foe = null
-	if not plays:
+	if ropes:
+		pass
+	elif not plays:
 		foe = _foe_on_line(who, dir, reach)
 	elif fights != null:
 		foe = fights.on_line(who, people, dir, reach, SHOT_GRACE)
@@ -534,7 +541,7 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 			a = null
 			foe = null
 			break
-		var e: Dictionary = placed.training_at(c) if placed != null else {}
+		var e: Dictionary = placed.training_at(c) if placed != null and not ropes else {}
 		if not e.is_empty() and Placed.is_target(e):
 			end = from.lerp(to, float(i - 1) / steps)
 			target = e
@@ -555,6 +562,12 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		who.use_tool()
 	if plays:
 		return _burst_on(who, item, end, from, a, foe)
+	if ropes:
+		var down := fall_through(_cell_at(end))
+		var shot := _work(item.swing, "", end)
+		shot.shot = [ammo, from, down, from.distance_to(down) / SHOT_SPEED]
+		_rope_shots.append([float(shot.shot[3]), who, ammo, down])
+		return shot
 	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
 	var up: bool = a != null and a.aloft()
 	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
@@ -612,13 +625,18 @@ func _against_wall(from: Vector3, end: Vector3) -> bool:
 var _burning_shots: Array = []
 
 
+## The rope arrows still in the air: [seconds left to fly, who shot, the arrow's item, where it comes down] each. Not kept in
+## the save.
+var _rope_shots: Array = []
+
+
 ## The snowballs on their way to a player: [seconds left to fly, whom it hits, its item record, who threw it] each. Not
 ## kept in the save.
 var _snowballs: Array = []
 
 
 ## The shots that do something where they come down fly on for `delta` seconds: a burning one sets light to what is there
-## (_set_light), a snowball wets the one it hits (Character.pelted), as it is seen to get there, not as it is let go.
+## (_set_light), a rope arrow holds its rope or not (Zips.stuck), a snowball wets the one it hits (Character.pelted), as it is seen to get there, not as it is let go.
 func step_shots(delta: float) -> void:
 	for i in range(_snowballs.size() - 1, -1, -1):
 		var b: Array = _snowballs[i]
@@ -627,6 +645,12 @@ func step_shots(delta: float) -> void:
 			_snowballs.remove_at(i)
 			if not b[1].is_dead():
 				b[1].pelted(b[2], b[3])
+	for i in range(_rope_shots.size() - 1, -1, -1):
+		var r: Array = _rope_shots[i]
+		r[0] -= delta
+		if r[0] <= 0.0:
+			_rope_shots.remove_at(i)
+			zips.stuck(r[1], r[2], r[3])
 	for i in range(_burning_shots.size() - 1, -1, -1):
 		var s: Array = _burning_shots[i]
 		s[0] -= delta

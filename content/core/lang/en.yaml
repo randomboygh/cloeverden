@@ -609,6 +609,7 @@
 
 # content/tools/leister/data/items.yaml
 "[tool.leister]": "fish spear"
+"[tool.cast_net]": "fishing net"
 
 # content/animals/insects/data/items.yaml
 "[tool.net]": "insect net"
@@ -768,6 +769,8 @@
 "[set_on_the_table_n2]": "set on the table"
 "[pin_insect_n2]": "pin the insect"
 "[unpin_insect_n2]": "take the insect back"
+"[let_the_fish_in_n2]": "let the fish in"
+"[take_the_fish_out_n2]": "take the fish out"
 "[hang_trophy_n2]": "hang the trophy"
 "[take_trophy_n2]": "take the trophy down"
 "[caught_fish_weighs]": "%s, %.2f kg"
@@ -1898,6 +1901,10 @@
 "[field.items.hit_chills.about]": "How much warmth the player hit loses."
 "[field.items.lure]": "Lure"
 "[field.items.lure.about]": "How much likelier a fish bites"
+"[field.items.net_wide]": "Net width"
+"[field.items.net_wide.about]": "How many cells across a cast net opens"
+"[field.items.net_cord]": "Net colours"
+"[field.items.net_cord.about]": "A cast net's three colours: its cord in the light, in the shade, its rim"
 "[field.items.repair]": "Repaired with"
 "[field.items.repair.about]": "Items that mend it"
 "[field.items.sharpens]": "Sharpens"
@@ -2076,6 +2083,12 @@
 "[field.items.trophy.about]": "A fish: from this weight (kg) on a caught one is a trophy that keeps its weight and angler; 0 for none."
 "[field.items.trophy_board]": "Trophy board"
 "[field.items.trophy_board.about]": "A board on a wall that holds one trophy, a fish or a beast's, its size and finder shown over it."
+"[field.items.tank]": "Holds fish"
+"[field.items.tank.about]": "How many live fish may be let into this aquarium; 0 if it is none."
+"[field.items.tank_most]": "Heaviest fish"
+"[field.items.tank_most.about]": "The heaviest kind of fish the aquarium takes, in kilograms; 0 for any."
+"[field.items.tank_room]": "Room for the fish"
+"[field.items.tank_room.about]": "The box of the model the fish swim in, in its voxels: left, right, lowest, highest, back, front."
 "[field.items.mirror]": "Mirror glass"
 "[field.items.mirror.about]": "A mirror hung on a wall: its glass on the model's front face in voxels (left, bottom, width, height). A figure in front of it is seen there; a tap changes the hair and face."
 "[field.items.mirror_round]": "Oval glass"
@@ -2480,6 +2493,14 @@
 "[field.items.rope.about]": "A rope with a grappling hook: the most cells it hangs from a cliff's edge (0: not a rope)"
 "[field.items.rope_reach]": "Rope throw reach"
 "[field.items.rope_reach.about]": "How far across from the thrower the rope may hang, cells"
+"[field.items.rope_down]": "Hung from the top only"
+"[field.items.rope_down.about]": "This rope is hung from the edge one stands on and never thrown up"
+"[field.items.zip]": "Zip line length"
+"[field.items.zip.about]": "A rope for zip lines: the most cells it spans between two posts (0: not such a rope)"
+"[field.items.zip_high]": "Zip line post height"
+"[field.items.zip_high.about]": "A post that holds the end of a zip line: how high over the ground the rope is tied, voxels, 8 a cell (0: not a post)"
+"[field.items.sticks_as]": "Stands in the ground as"
+"[field.items.sticks_as.about]": "An arrow that carries the rope of a zip line: the thing it becomes where it comes down and holds"
 "[field.items.kite_trim]": "Kite trim"
 "[field.items.kite_trim.about]": "The colour of a kite's two panels that no dye takes"
 "[field.items.bird_call]": "Bird call"
@@ -6291,6 +6312,9 @@
 "[the_pond_fills_with_water]": "The pond fills with water"
 "[this_fish_lives_in_the_sea]": "This fish lives in the sea"
 "[this_fish_lives_in_fresh_water]": "This fish lives in fresh water"
+"[the_aquarium_is_full]": "The aquarium is full"
+"[the_fish_is_too_big_for_it]": "The fish is too big for it"
+"[a_trophy_is_not_let_in]": "A trophy fish is not let in"
 "[the_fish_is_no_longer_alive]": "The fish is no longer alive"
 "[swims_in_the_water_now]": "%s swims here now"
 "[eats_from_your_hand]": "%s eats from your hand: trust %d%%"
@@ -6406,6 +6430,8 @@
 "[sea_water_is_salty_you]": "Sea water is salty: you can't drink it"
 "[not_thirsty]": "Not thirsty"
 "[a_rod_is_cast_into]": "A rod is cast into water: come closer to it"
+"[a_net_is_cast_onto]": "A net is thrown onto open water: come closer to it"
+"[fish_in_the_net_n]": "Fish in the net: %d"
 "[a_fish_spear_is_thrust]": "A fish spear strikes fish in shallow water: come right up to it or wade in"
 "[the_fish_dodged]": "The fish dodged"
 "[no_fish_to_be_seen]": "No fish to be seen near the float"
@@ -6636,6 +6662,45 @@
 # src/shared/game/placed/ropes.gd
 "[rope_no_edge]": "The hook has no edge to catch on there"
 "[rope_too_high]": "Too high: the rope is shorter"
+"[rope_only_down]": "This rope is hung from the top: stand at the edge"
+
+# src/shared/game/people/zips.gd
+"[rope_tied]": "The rope is tied. Now go to the other post"
+"[rope_untied]": "The rope is untied"
+"[post_wants_a_rope]": "Take a zip line rope in hand to tie it here"
+"[post_has_a_rope]": "There is a rope on that post already"
+"[rope_too_short]": "The rope is too short"
+"[rope_way_blocked]": "Something is in the way of the rope"
+"[rope_strung]": "The zip line is ready. Tap a post to ride"
+"[rope_arrow_missed]": "The arrow did not hold: it lies there with the rope"
+"[rope_arrow_holds]": "The arrow holds the rope. Tap the post to ride"
+"[somebody_on_the_rope]": "Somebody is on the rope"
+"[rope_too_steep]": "Too steep: this rope only goes down"
+"[rope_came_off]": "The rope came off the post: you went too far"
+
+# src/shared/game/placed/placed_build.gd
+"[take_the_rope_off_first]": "Take the rope off first"
+
+# src/shared/game/hands/actions_fight.gd
+"[tie_the_rope_first]": "Tie the rope to a post first"
+
+# src/server/requests.gd
+"[hands_hold_the_rope]": "Your hands hold the rope"
+
+# src/client/game/gathering.gd
+"[ride_the_rope_n2]": "ride the rope"
+"[tie_the_rope_n2]": "tie the rope"
+"[string_the_rope_n2]": "string the rope"
+"[untie_the_rope_n2]": "untie the rope"
+
+# src/client/input/controls.gd
+"[post_wants_a_rope_tap]": "Tap a zip line post to tie the rope"
+
+# src/client/input/controls_tip.gd
+"[let_go_of_the_rope]": "Let go"
+
+# src/client/ui/bag/thing_menu.gd
+"[take_the_rope_off]": "Take the rope off"
 
 # src/shared/game/people/territory.gd
 "[walk]": "Walk"
@@ -6853,6 +6918,7 @@
 "[book_tool_scythe]": "Mows grass, knocks berries off bushes, reaps grain and flax."
 "[book_tool_rod]": "Cast the line into water and wait for a bite."
 "[book_tool_leister]": "Strikes fish in shallow water and as they leap: stand by the water, and the one in reach is outlined."
+"[book_tool_cast_net]": "Falls open on the water and brings in several fish at once: throw it from the shore or a boat over a shoal. The higher Fishing is, the fewer slip out."
 "[book_tool_hoe]": "Tills the ground into a bed for seeds."
 "[book_tool_sickle]": "Reaps any ripe crop."
 "[book_tool_can]": "Waters beds; fill it at water."

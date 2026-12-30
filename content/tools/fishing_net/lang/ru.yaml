@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fishing_net/bundle.yaml
+"[tools.fishing_net.bundle]": "Рыбацкие сети"
+
+# content/tools/fishing_net/data/items.yaml
+"[tools.items.small_fishing_net]": "Малая рыбацкая сеть"
+"[tools.items.small_fishing_net.about]": "Круглая верёвочная сеть с камешками по краю. Бросьте её с берега или с лодки на стаю: она раскроется на три клетки и принесёт сразу одну-две рыбы."
+"[tools.items.fishing_net]": "Рыбацкая сеть"
+"[tools.items.fishing_net.about]": "Сеть из белёного льна, шириной четыре клетки: накрывает половину стаи."
+"[tools.items.big_fishing_net]": "Большая рыбацкая сеть"
+"[tools.items.big_fishing_net.about]": "Тяжёлая смолёная сеть, шириной пять клеток: накрывает всю стаю и долго служит."
+
+# content/tools/fishing_net/data/recipes.yaml
+"[tools.recipes.small_fishing_net]": "Малая рыбацкая сеть"
+"[tools.recipes.fishing_net]": "Рыбацкая сеть"
+"[tools.recipes.big_fishing_net]": "Большая рыбацкая сеть"

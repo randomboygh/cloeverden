@@ -15,6 +15,7 @@ const Landforms := preload("res://src/shared/world/landforms.gd")
 const PlaceNames := preload("res://src/shared/game/people/place_names.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PhotoPrint := preload("res://src/shared/game/people/photo_print.gd")
+const ZipLine := preload("res://src/shared/game/placed/zip_line.gd")
 const CardThings := preload("res://src/shared/game/player/card_things.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -604,6 +605,7 @@ func _test_requests() -> void:
 	_test_requests_duel()
 	_test_requests_names()
 	_test_requests_carry()
+	_test_requests_zip()
 	_test_requests_thank()
 	_test_requests_board()
 	_test_requests_cards()
@@ -1086,6 +1088,15 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.CARVE, [statue.cell, "animals:owl|grey"]) == false and req._rule(Protocol.CARVE, [statue.cell, "res://x|moss"]) != null
 		and p[0].placed.at(statue.cell).get("text", "") == "", "a beast not met, or none at all, is not cut")
 	p[0].placed._remove(p[0].placed.at(statue.cell))
+	# The fish of an aquarium go the same way (Placed.tap_tank): only one in reach, only a place there is.
+	var near_tank: Dictionary = p[0].placed.put("tools:fish_bowl", Vector3i(4, 2, 10), {"top": ["animals:roach"]})
+	p[0].placed.put("tools:fish_bowl", Vector3i(28, 2, 26), {"top": ["animals:roach"]})
+	_check(req._rule(Protocol.PIN_TAP, [Vector3i(28, 2, 26), 0]) == false and req._rule(Protocol.PIN_TAP, [near_tank.cell, 1]) == false
+		and req._rule(Protocol.PIN_TAP, [near_tank.cell, -1]) == false and req._rule(Protocol.PIN_TAP, [near_tank.cell]) == false
+		and a.inventory.count("animals:roach") == 0, "no fish is taken out of reach, nor from a place there is not, nor let in out of nothing")
+	_check(req._rule(Protocol.PIN_TAP, [near_tank.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_tank.cell, 0]) == false
+		and a.inventory.count("animals:roach") == 1, "and once from one there is")
+	a.inventory.remove("animals:roach", 1)
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.
 	var mirror: Dictionary = p[0].placed.put("tools:mirror_glass", Vector3i(6, 2, 6))
@@ -1877,6 +1888,31 @@ func _poker_asked(e: Dictionary) -> void:
 		_check(req._rule(Protocol.CARD_ACT, [key, 0, p.n, what, 30, -1]) == false, "nobody speaks out of turn: %s" % what)
 	_check(Poker.total(placed.by_key(key).parties[0]) == 60, "and the chips are as many as before")
 	placed._remove(placed.by_key(key))
+
+
+## A zip line (Protocol.ZIP_TAP, ZIP_TAKE, ZIP_OFF, Zips): only a post within reach is tapped, a rope the bag has not is not tied,
+## and one who rides asks for nothing else with their hands.
+func _test_requests_zip() -> void:
+	var placed = p[0].placed
+	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	a.hands = ["tools:zip_rope", ""]
+	a.active = 0
+	var had: int = a.inventory.count("tools:zip_rope")
+	var e: Dictionary = placed.put("tools:rope_arrow_stuck", Vector3i(9, 2, 9), {"by": a.id})
+	var tip := ZipLine.tip(e)
+	for kind: String in [Protocol.ZIP_TAP, Protocol.ZIP_TAKE]:
+		_check(req._rule(kind, []) == null and req._rule(kind, [1]) == null and req._rule(kind, [[9, 2, 9]]) == null
+			and req._rule(kind, [e.key, 1]) == null, "a post that is no cell is no request")
+		_check(req._rule(kind, [Vector3i(1000000000, -5, 5)]) == false, "nor is one far off there")
+	_check(req._rule(Protocol.ZIP_TAP, [e.key]) == (had > 0), "a rope the bag has not is not tied")
+	_check(req._rule(Protocol.ZIP_TAKE, [e.key]) == false and req._rule(Protocol.ZIP_OFF, []) == false and req._rule(Protocol.ZIP_OFF, [1]) == null,
+		"no rope to take off, none to let go of")
+	a.zip = ZipLine.start(tip, tip + Vector3i(160, 0, 0))
+	_check(req.handle(Protocol.request(Protocol.GATHER, 999, [{"drop": [Vector2i.ZERO, 0]}]))[1] == null
+		or not a.zip.is_empty(), "one who rides does nothing else with their hands")
+	a.zip = {}
+	_check(req.PACED.has(Protocol.ZIP_TAKE), "taking a rope off takes the hands' time")
+	placed.take_away(e)
 
 
 ## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number

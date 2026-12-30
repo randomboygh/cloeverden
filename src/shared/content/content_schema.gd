@@ -506,6 +506,10 @@ const SCHEMAS := {
 		"insect_seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
 		"insect_time": {"type": "enum", "values": ["any", "day", "night"], "default": "day"},
 		"insect_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# A cast net (tool class cast_net): how many cells across it falls open on the water (ActionsNet), and the colours it is
+		# drawn in there: its cord in the light and in the shade, its rim (CastNet).
+		"net_wide": {"type": "int", "min": 1, "max": 9, "default": 3},
+		"net_cord": {"type": "list", "of": "color", "len": 3, "default": []},
 		# A case for insects hung on a wall (`wall`): `pins` places, `pins_across` of them in a row; a tap with
 		# an insect in the hand pins it in the first empty place, else takes the last one pinned back
 		# (Placed.tap_pin), kept in its record as `top` (InsectCase draws them).
@@ -519,6 +523,11 @@ const SCHEMAS := {
 		"catch_weight": {"type": "list", "of": "float", "len": 2, "min": 0.0, "default": []},
 		"trophy": {"type": "float", "min": 0.0, "max": 1000.0, "default": 0.0},
 		"trophy_board": {"type": "bool", "default": false},
+		# An aquarium (Placed.tap_tank): `tank` live fish, none heavier than `tank_most` kg (0 any), swim in `tank_room`, voxels
+		# of its model: [left, right, lowest, highest, back, front] (docs/systems/crafting/placed.md «Aquariums»).
+		"tank": {"type": "int", "min": 0, "max": 6, "default": 0},
+		"tank_most": {"type": "float", "min": 0.0, "default": 0.0},
+		"tank_room": {"type": "list", "of": "int", "len": 6, "min": 0, "max": 64, "default": []},
 		# A mirror hung on a wall (`wall`): the glass on its model's front face, in voxels [left, bottom, width,
 		# height]; a figure in front of it is seen there (WallMirrors), a tap opens the mirror's window (Looks.MIRROR).
 		# `mirror_round`: an oval glass; `mirror_tint`: the colour the glass tints what it shows.
@@ -1005,6 +1014,15 @@ const SCHEMAS := {
 		# ladder (Ropes); it hangs at most `rope_reach` cells across from the thrower.
 		"rope": {"type": "int", "min": 0, "max": 16, "default": 0},
 		"rope_reach": {"type": "float", "min": 0.0, "default": 3.0},
+		# One only hung down from the edge one stands on, never thrown up.
+		"rope_down": {"type": "bool", "default": false},
+		# Zip lines (backlog 2аг line 13, Zips): the rope, held in the hand at a post, spans at most `zip` cells between two
+		# posts (0: no such rope); a post set down holds its end `zip_high` voxels over the ground (8 a cell; 0: no post); an
+		# arrow that carries the rope's end over is shot from a bow (`stands_for` its ammo) and stands in the ground as its
+		# `sticks_as`, whose `lies_as` it is.
+		"zip": {"type": "int", "min": 0, "max": 64, "default": 0},
+		"zip_high": {"type": "int", "min": 0, "max": 40, "default": 0},
+		"sticks_as": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"kite_lift": {"type": "float", "min": 0.0, "default": 0.25},
 		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},

@@ -609,6 +609,7 @@
 
 # content/tools/leister/data/items.yaml
 "[tool.leister]": "острога"
+"[tool.cast_net]": "рыбацкая сеть"
 
 # content/animals/insects/data/items.yaml
 "[tool.net]": "сачок"
@@ -768,6 +769,8 @@
 "[set_on_the_table_n2]": "поставить на стол"
 "[pin_insect_n2]": "приколоть насекомое"
 "[unpin_insect_n2]": "снять насекомое"
+"[let_the_fish_in_n2]": "пустить рыбу"
+"[take_the_fish_out_n2]": "достать рыбу"
 "[hang_trophy_n2]": "повесить трофей"
 "[take_trophy_n2]": "снять трофей"
 "[caught_fish_weighs]": "%s, %.2f кг"
@@ -1898,6 +1901,10 @@
 "[field.items.hit_chills.about]": "Сколько тепла теряет игрок."
 "[field.items.lure]": "Приманка"
 "[field.items.lure.about]": "Во сколько раз охотнее клюёт рыба"
+"[field.items.net_wide]": "Ширина сети"
+"[field.items.net_wide.about]": "На сколько клеток раскрывается рыбацкая сеть"
+"[field.items.net_cord]": "Цвета сети"
+"[field.items.net_cord.about]": "Три цвета рыбацкой сети: верёвка на свету, в тени, край"
 "[field.items.repair]": "Чинится"
 "[field.items.repair.about]": "Чем чинится"
 "[field.items.sharpens]": "Точит"
@@ -2076,6 +2083,12 @@
 "[field.items.trophy.about]": "Рыба: с этого веса (кг) пойманная — трофей, который помнит вес и рыбака; 0, если не бывает."
 "[field.items.trophy_board]": "Доска для трофея"
 "[field.items.trophy_board.about]": "Доска на стене, на которую вешают один трофей, рыбу или звериный; над ним видны размер и добытчик."
+"[field.items.tank]": "Вмещает рыб"
+"[field.items.tank.about]": "Сколько живых рыб можно пустить в этот аквариум; 0, если это не аквариум."
+"[field.items.tank_most]": "Самая тяжёлая рыба"
+"[field.items.tank_most.about]": "Рыбу какого вида аквариум ещё вмещает, в килограммах; 0 — любую."
+"[field.items.tank_room]": "Место для рыб"
+"[field.items.tank_room.about]": "Часть модели, в которой плавают рыбы, в вокселях: слева, справа, снизу, сверху, сзади, спереди."
 "[field.items.mirror]": "Стекло зеркала"
 "[field.items.mirror.about]": "Зеркало на стене: его стекло на передней грани модели в вокселях (слева, снизу, ширина, высота). Стоящий перед ним виден в нём; нажатие меняет причёску и лицо."
 "[field.items.mirror_round]": "Овальное стекло"
@@ -2480,6 +2493,14 @@
 "[field.items.rope.about]": "Верёвка с крюком: сколько клеток она висит с края обрыва (0: не верёвка)"
 "[field.items.rope_reach]": "Дальность броска верёвки"
 "[field.items.rope_reach.about]": "Как далеко в сторону от бросающего может повиснуть верёвка, в клетках"
+"[field.items.rope_down]": "Только сверху"
+"[field.items.rope_down.about]": "Эту верёвку вешают с края, на котором стоят, вверх её не забросить"
+"[field.items.zip]": "Длина каната"
+"[field.items.zip.about]": "Канат для переправы: сколько клеток между двумя столбами он перекрывает (0: не канат)"
+"[field.items.zip_high]": "Высота столба переправы"
+"[field.items.zip_high.about]": "Столб, который держит конец переправы: как высоко над землёй привязан канат, в вокселях, 8 в клетке (0: не столб)"
+"[field.items.sticks_as]": "Торчит в земле как"
+"[field.items.sticks_as.about]": "Стрела, которая несёт канат переправы: чем она становится там, где упала и держит"
 "[field.items.kite_trim]": "Отделка змея"
 "[field.items.kite_trim.about]": "Цвет двух полотнищ змея, которые не красятся"
 "[field.items.bird_call]": "Манок"
@@ -6291,6 +6312,9 @@
 "[the_pond_fills_with_water]": "Пруд наполнился водой"
 "[this_fish_lives_in_the_sea]": "Эта рыба живёт в море"
 "[this_fish_lives_in_fresh_water]": "Эта рыба живёт в пресной воде"
+"[the_aquarium_is_full]": "В аквариуме нет места"
+"[the_fish_is_too_big_for_it]": "Рыба для него слишком велика"
+"[a_trophy_is_not_let_in]": "Трофейную рыбу сюда не пускают"
 "[the_fish_is_no_longer_alive]": "Рыба уже уснула"
 "[swims_in_the_water_now]": "%s теперь плавает здесь"
 "[eats_from_your_hand]": "%s ест с руки: доверие %d%%"
@@ -6406,6 +6430,8 @@
 "[sea_water_is_salty_you]": "Морская вода солёная: пить её нельзя"
 "[not_thirsty]": "Пить не хочется"
 "[a_rod_is_cast_into]": "Удочку закидывают в воду: подойдите к ней"
+"[a_net_is_cast_onto]": "Сеть бросают на открытую воду: подойдите к ней"
+"[fish_in_the_net_n]": "Рыбы в сети: %d"
 "[a_fish_spear_is_thrust]": "Острогой бьют рыбу на мелководье: подойдите к самой воде или зайдите в неё"
 "[the_fish_dodged]": "Рыба увернулась"
 "[no_fish_to_be_seen]": "Рядом с поплавком не видно рыбы"
@@ -6636,6 +6662,45 @@
 # src/shared/game/placed/ropes.gd
 "[rope_no_edge]": "Крюку там не за что зацепиться"
 "[rope_too_high]": "Слишком высоко: верёвка короче"
+"[rope_only_down]": "Эту верёвку вешают сверху: встаньте у края"
+
+# src/shared/game/people/zips.gd
+"[rope_tied]": "Канат привязан. Теперь идите ко второму столбу"
+"[rope_untied]": "Канат отвязан"
+"[post_wants_a_rope]": "Чтобы привязать канат, возьмите его в руку"
+"[post_has_a_rope]": "На этом столбе уже есть канат"
+"[rope_too_short]": "Канат слишком короткий"
+"[rope_way_blocked]": "Канату что-то мешает"
+"[rope_strung]": "Переправа готова. Нажмите на столб, чтобы поехать"
+"[rope_arrow_missed]": "Стрела не удержалась: она лежит там вместе с канатом"
+"[rope_arrow_holds]": "Стрела держит канат. Нажмите на столб, чтобы поехать"
+"[somebody_on_the_rope]": "На канате кто-то едет"
+"[rope_too_steep]": "Слишком круто: по этому канату только вниз"
+"[rope_came_off]": "Канат соскочил со столба: вы ушли слишком далеко"
+
+# src/shared/game/placed/placed_build.gd
+"[take_the_rope_off_first]": "Сначала снимите канат"
+
+# src/shared/game/hands/actions_fight.gd
+"[tie_the_rope_first]": "Сначала привяжите канат к столбу"
+
+# src/server/requests.gd
+"[hands_hold_the_rope]": "Руки держатся за канат"
+
+# src/client/game/gathering.gd
+"[ride_the_rope_n2]": "поехать по канату"
+"[tie_the_rope_n2]": "привязать канат"
+"[string_the_rope_n2]": "натянуть канат"
+"[untie_the_rope_n2]": "отвязать канат"
+
+# src/client/input/controls.gd
+"[post_wants_a_rope_tap]": "Нажмите на столб переправы, чтобы привязать канат"
+
+# src/client/input/controls_tip.gd
+"[let_go_of_the_rope]": "Отпустить"
+
+# src/client/ui/bag/thing_menu.gd
+"[take_the_rope_off]": "Снять канат"
 
 # src/shared/game/people/territory.gd
 "[walk]": "Ходить"
@@ -6853,6 +6918,7 @@
 "[book_tool_scythe]": "Косит траву, сбивает ягоды с кустов, жнёт зерно и лён."
 "[book_tool_rod]": "Закиньте леску в воду и ждите поклёвки."
 "[book_tool_leister]": "Бьёт рыбу на мелководье и в прыжке: встаньте у воды, и та, до которой достаёте, будет обведена."
+"[book_tool_cast_net]": "Раскрывается над водой и приносит сразу несколько рыб: бросайте её с берега или с лодки на стаю. Чем выше Рыбалка, тем меньше рыб выскользнет."
 "[book_tool_hoe]": "Вскапывает землю в грядку для семян."
 "[book_tool_sickle]": "Жнёт любой спелый урожай."
 "[book_tool_can]": "Поливает грядки; наполняется у воды."

@@ -147,7 +147,7 @@ func _init(g = null) -> void:
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:
-		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 32] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
+		if not e is Array or not e.size() in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 32, 33] or not e[0] is int or not e[2] is Vector3 or not e[3] is Vector2i \
 				or not e[4] is Array or e[4].size() != 2:
 			continue
 		var id: int = e[0]
@@ -594,10 +594,12 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	var rose: float = at.y - f.position.y
 	f.position = at
 	f.unseen = 1.0 - _shown(one, now)
-	var hands_key := "%s|%s|%s" % [e[4][0], e[4][1], e[5]]
+	var thrown: bool = f.net_away()
+	var hands_key := "%s|%s|%s|%s" % [e[4][0], e[4][1], e[5], thrown]
 	if hands_key != one.hands:
 		one.hands = hands_key
-		f.hold(game.hands.look(str(e[4][0])), game.hands.look(str(e[4][1])), "left" if e[5] == 0 else "right")
+		f.hold({} if thrown and e[5] == 0 else game.hands.look(str(e[4][0])), {} if thrown and e[5] != 0 else game.hands.look(str(e[4][1])),
+			"left" if e[5] == 0 else "right")
 		_take_lights(one, e[4])
 	# What they wear shows on them, over their looks (Looks, made sound by Figure).
 	var looks: Dictionary = e[18] if e.size() > 18 and e[18] is Dictionary else {}
@@ -610,6 +612,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 		f.paint(looks, e[13], dyes)
 	# Their fishing line in the water, its float where the server says, dipping while a fish bites.
 	f.line_at = e[15] if e.size() > 15 and e[15] is Vector3 else Vector3.INF
+	f.net_look = game.hands.net_look(str(e[4][0 if e[5] == 0 else 1])) if f.line_at.is_finite() else {}
 	f.line_bite = e.size() > 27 and e[27] is bool and e[27]
 	f.line_float = e[28] if e.size() > 28 and e[28] is int else 1
 	# On another's back (Carries): placed there once everybody is drawn (_seat_riders).
@@ -624,6 +627,8 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.draw_pose = 1.0 if e.size() > 25 and e[25] is bool and e[25] else -1.0
 	# A shield held up (Protocol.GUARDING), the way they face.
 	f.guarding = e.size() > 31 and e[31] is bool and e[31]
+	# On a zip line (Protocol.ZIPPING): hanging by the hands on the rope nearest to them.
+	f.hang_at = game.props.rope_over(at) if e.size() > 32 and e[32] is bool and e[32] and game.props != null else Vector3.INF
 	_load(one, e)
 	# The vessel they sit in, afloat.
 	f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""

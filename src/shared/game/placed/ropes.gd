@@ -7,7 +7,9 @@ extends RefCounted
 ## `rope` the cells it hangs, its own cell the lowest, turned with its back to the face) whose cells are
 ## WorldData.ladders, so a body climbs it as it climbs a ladder (Body). It stays hanging (any player may climb it)
 ## until a tap takes it back into the bag (Placed.take_up: its thrower, or one who may build there); it falls as
-## a thing to pick up when the cliff's edge under its hook is dug away (fall_loose).
+## a thing to pick up when the cliff's edge under its hook is dug away (fall_loose). One with `rope_down`
+## (content/tools/long_rope, decision 401) is only hung down from the edge one stands on. Down a rope a body slides fast
+## (WorldData.slides, Body).
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -55,18 +57,23 @@ static func spot(world, feet: Vector3, aim: Vector3i, id: String) -> Dictionary:
 	var hang := tapped
 	var found := false
 	var hook_y := top + 1
-	if hook_y > f.y:
+	# A rope only hung from the top takes an edge a level over or under the feet too: a cliff's brink is seldom level.
+	var by_edge: bool = item.get("rope_down", false) and absi(hook_y - f.y) == 1 and _drops(world, tapped, hook_y - 1)
+	if hook_y > f.y and item.get("rope_down", false) and not by_edge:
+		return {"why": "[rope_only_down]"}
+	if hook_y > f.y and not by_edge:
 		# Up: the hook onto the tapped cliff's top, the rope down its face on the side nearest the thrower.
 		for d: Vector2i in sides:
 			if _free(world, Vector3i(tapped.x + d.x, hook_y - 1, tapped.y + d.y)):
 				hang = tapped + d
 				found = true
 				break
-	elif hook_y == f.y:
+	elif hook_y == f.y or by_edge:
 		# Down from the edge tapped (its top or its face), the rope on its far side from the thrower.
 		for i in range(sides.size() - 1, -1, -1):
 			var d: Vector2i = sides[i]
-			if _free(world, Vector3i(tapped.x + d.x, hook_y - 1, tapped.y + d.y)):
+			if _free(world, Vector3i(tapped.x + d.x, hook_y - 1, tapped.y + d.y)) \
+					and (not by_edge or _free(world, Vector3i(tapped.x + d.x, hook_y - 2, tapped.y + d.y))):
 				hang = tapped + d
 				found = true
 				break
@@ -104,6 +111,14 @@ static func _sides(p: Vector2, c: Vector2i) -> Array[Vector2i]:
 	var at := func(d: Vector2i) -> float: return p.distance_squared_to(Vector2(c.x + d.x + 0.5, c.y + d.y + 0.5))
 	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return at.call(a) < at.call(b))
 	return out
+
+
+## Whether the ground beside column `c`, its top cell at level `y`, drops two cells or more on some side.
+static func _drops(world, c: Vector2i, y: int) -> bool:
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
+		if _free(world, Vector3i(c.x + d.x, y, c.y + d.y)) and _free(world, Vector3i(c.x + d.x, y - 1, c.y + d.y)):
+			return true
+	return false
 
 
 ## Whether a rope may hang in cell `c`: no solid ground, no thing set down, no ladder or rope.

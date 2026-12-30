@@ -478,6 +478,8 @@ const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "tu
 const FIRE_TIMES := ["lit_at", "out_at"]
 ## How deep (cells) the pit under a trap's cover is at least: no beast steps up two (Wildlife.MAX_STEP).
 const PIT_DEEP := 2
+## The longest way a zip line's rope may have along each axis, in voxels (`zip` of a post's record).
+const ZIP_MOST := 1024.0
 ## The voxel of the big snare's model (sprung) its rope goes from (tools/art/voxels/voxel_hunt_art.gd).
 const SNARE_TIP := Vector3i(5, 13, 5)
 
@@ -573,6 +575,8 @@ static func record(e: Dictionary) -> Dictionary:
 		d.text = e.text
 	if e.get("mark", "") != "":
 		d.mark = e.mark
+	if e.has("zip"):
+		d.zip = [e.zip.x, e.zip.y, e.zip.z]
 	if e.has("grave"):
 		d.grave = e.grave.duplicate(true)
 	if e.has("cut"):
@@ -609,6 +613,8 @@ static func far_record(e: Dictionary, own: bool) -> Dictionary:
 			d[k] = e[k]
 	if e.has("set_day"):
 		d.set_day = e.set_day
+	if e.has("zip"):
+		d.zip = [e.zip.x, e.zip.y, e.zip.z]
 	if is_fire(e):
 		d.out = true
 	if own and e.has("by"):
@@ -833,6 +839,22 @@ static func sign_text(item: String, text: String) -> String:
 ## (Specimens.of_beast), kept as its text (sign_text, Placed.tap_trophy).
 static func is_trophy_board(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.get("item", "")).get("trophy_board", false)
+
+
+## True for an aquarium (an item with `tank`, backlog 2ад item 9): live fish swim in it, kept as its `top` (Placed.tap_tank).
+static func is_tank(e: Dictionary) -> bool:
+	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("tank", 0)) > 0
+
+
+## Whether thing `id` is a fish an aquarium may hold: a swimming catch of the group `fish` (a crayfish is none).
+static func is_tank_fish(id: String) -> bool:
+	return Items.has(id) and Items.get_item(id).id in Items.in_group("fish") and Fishing.fish_kind(Items.get_item(id).id) != ""
+
+
+## Whether thing `fish` is a fish that aquarium `item` is large enough for (`tank_most`).
+static func goes_in_tank(item: String, fish: String) -> bool:
+	var most: float = Items.get_item(item).get("tank_most", 0.0)
+	return is_tank_fish(fish) and (most <= 0.0 or Items.weight(fish) <= most)
 
 
 ## True for a mirror hung on a wall (an item with `mirror`, the "Mirrors" bundle): a tap opens its window, where
