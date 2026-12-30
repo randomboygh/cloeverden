@@ -1370,6 +1370,8 @@ func _count_bag(out: Dictionary, bag) -> void:
 	if bag == null:
 		return
 	bag.slots.map(_count_slot.bind(out))
+	if bag.quiver != null:
+		bag.quiver.slots.map(_count_slot.bind(out))
 	for on: String in bag.gear:
 		_count(out, bag.gear[on], 1)
 	for work: Dictionary in bag.works.values():
