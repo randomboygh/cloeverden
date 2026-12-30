@@ -383,8 +383,8 @@ func tamed_list() -> Array:
 			var t := {"kind": a.kind, "at": [a.pos.x, a.pos.y, a.pos.z], "tint": a.tint, "owner": a.owner,
 				"stay": [a.stay.x, a.stay.y, a.stay.z] if a.stay.is_finite() else null,
 				"fed": maxf(a.fed_at, -1.0), "shorn": a.shorn_at, "bond": Bonds.to_data(a)}
-			if a.rider != 0:
-				# It waits where its rider left it.
+			if a.rider != 0 or a.drive != null and a.drive.dog != a:
+				# It waits where its rider left it, or where it was on its way home before a dog.
 				t.stay = t.at
 			if a.owner_name != "":
 				t.name = a.owner_name

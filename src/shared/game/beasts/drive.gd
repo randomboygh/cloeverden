@@ -4,6 +4,7 @@ extends RefCounted
 const DriveWay := preload("res://src/shared/game/beasts/drive_way.gd")
 
 var dog
+var who
 ## Those not home yet: animal -> [the spot it goes to live at, its DriveWay, its Lane (null: not begun)]; and those that got up already.
 var flock := {}
 var up := {}

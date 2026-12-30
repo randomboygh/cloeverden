@@ -10,6 +10,10 @@ const FEEDER := "animals:feeder"
 
 func run() -> void:
 	_test_drives_home()
+	_test_not_driven()
+	_test_foreign_gate()
+	_test_ended()
+	_test_driven_saved()
 
 
 ## A pen of 14 by 12 cells round its owner's yard, its wicket shut to the south, a feeder in it; the dog and six sheep out on the grass.
@@ -80,3 +84,58 @@ func _test_drives_home() -> void:
 	_run_farm(f, 12.0)
 	_check(not f.gate.open, "and it swung to behind the last")
 	_check(_off(f.dog, f.who) < 3.5, "the dog is back by its owner: %.1f" % _off(f.dog, f.who))
+
+
+## Hungry, or lying hurt, the dog does not go; nobody out, or nowhere to live, there is nobody to drive.
+func _test_not_driven() -> void:
+	var f := _farm()
+	f.dog.food = 0.0
+	_check(f.actions.ask(f.who, f.dog.id, "drive").is_empty() and f.dog.drive == null, "a hungry dog drives nobody")
+	f.dog.food = 1.0
+	_check(f.actions.ask(f.who, f.flock[0].id, "drive").is_empty(), "nor does a sheep")
+	for a in f.flock:
+		a.stay = f.home
+		a.pos = f.home
+	_check(f.actions.ask(f.who, f.dog.id, "drive").is_empty() and f.dog.drive == null, "with all at home there is nobody to drive")
+	for a in f.flock:
+		a.stay = f.who.position
+		a.pos = f.who.position
+	f.placed._remove(f.placed.feeders[0])
+	_check(f.actions.ask(f.who, f.dog.id, "drive").is_empty() and f.dog.drive == null, "nor with no feeder left to live by")
+
+
+## Another's gate is a fence to the dog: the flock stays where it was.
+func _test_foreign_gate() -> void:
+	var f := _farm()
+	f.gate.by = OWNER + 5
+	f.actions.ask(f.who, f.dog.id, "drive")
+	_run_farm(f, 30.0)
+	_check(not f.gate.open and f.dog.drive == null, "another's gate is not pushed, and the drive is over")
+	_check(f.flock.all(func(a) -> bool: return not _inside(f, a) and a.stay.is_finite() and a.drive == null), "they stay out")
+
+
+## Told to stay, or whistled for, they are driven no more; the dog called off leaves them where they stand.
+func _test_ended() -> void:
+	var f := _farm()
+	f.actions.ask(f.who, f.dog.id, "drive")
+	_run_farm(f, 5.0)
+	var one = f.flock[0]
+	f.actions._bid(one, "stay")
+	_check(one.drive == null and one.stay == one.pos and not f.dog.drive.flock.has(one), "one told to stay is driven no more")
+	f.actions._bid(f.dog, "follow")
+	_check(f.dog.drive == null and f.flock.all(func(a) -> bool: return a.drive == null and a.stay.is_finite()), "the dog called off, all stay where they are")
+
+
+## A save in the midst of a drive: they wait where they were, and still know their yard.
+func _test_driven_saved() -> void:
+	var f := _farm()
+	f.actions.ask(f.who, f.dog.id, "drive")
+	_run_farm(f, 5.0)
+	var made := _made()
+	var life: Wildlife = made[3]
+	life._started = true
+	var was: int = life.animals.size()
+	life.add_tamed(JSON.parse_string(JSON.stringify(f.life.tamed_list())))
+	var back := life.animals.slice(was).filter(func(a) -> bool: return a.kind == SHEEP)
+	_check(back.size() == 6 and back.all(func(a) -> bool: return a.stay.is_finite() and a.lived_at.distance_to(f.home) < 0.01), "kept in a save")
+	f.life.end_drive(f.dog)

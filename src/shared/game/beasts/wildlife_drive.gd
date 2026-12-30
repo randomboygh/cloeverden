@@ -22,6 +22,8 @@ const DRIVEN := 0.62
 const DRIVEN_ALONE := 0.4
 const DRIVEN_AHEAD := 0.22
 const AHEAD_BY := 3.5
+## Seconds between two thoughts of one that is driven, away from the gates.
+const DRIVEN_THINK := 0.3
 ## How far behind the last one the dog runs, how far to its sides, and the seconds from one side to the other.
 const BEHIND := 1.7
 const WEAVES := 1.6
@@ -48,17 +50,17 @@ signal drove_through(e: Dictionary, by: int)
 var _drives: Array[Drive] = []
 
 
-## Dog `a` drives home `flock`: animal -> the spot in its yard it is to live at.
-func drive(a: Animal, flock: Dictionary) -> void:
+## Dog `a` drives home `flock` for `who`: animal -> the spot in its yard it is to live at.
+func drive(a: Animal, flock: Dictionary, who) -> void:
 	end_drive(a)
 	var d := Drive.new()
 	d.dog = a
+	d.who = who
 	d.left = DRIVE_TIME
 	a.drive = d
 	a.seeks = null
 	a.way = null
 	a.think = 0.0
-	var owner: Variant = owner_of(a)
 	# One search for all that go to about the same place.
 	var yards := []
 	for b: Animal in flock:
@@ -73,7 +75,7 @@ func drive(a: Animal, flock: Dictionary) -> void:
 			yards.append(yard)
 		yard[1].append(b)
 	for y: Array in yards:
-		var way := DriveWay.new(self, AiRules.SPECIES[y[1][0].kind], y[0], y[1], owner)
+		var way := DriveWay.new(self, AiRules.SPECIES[y[1][0].kind], y[0], y[1], who)
 		d.ways.append(way)
 		for b: Animal in y[1]:
 			b.drive = d
@@ -97,7 +99,7 @@ func end_drive(a: Animal) -> void:
 		kept_otherwise.emit(b)
 	d.flock.clear()
 	for e: Dictionary in d.gates.values():
-		drove_through.emit(e, a.owner)
+		drove_through.emit(e, _number(d.who))
 
 
 ## Animal `b` is driven no more: told otherwise by its owner, or gone.
@@ -151,14 +153,14 @@ func _dog(a: Animal, spec: Dictionary) -> void:
 	if a.drive == null:
 		super(a, spec)
 		return
-	var owner: Variant = owner_of(a)
-	if Dogs.lies(a) or owner == null or owner.is_dead() or a.drive.left <= 0.0:
+	var who = a.drive.who
+	if Dogs.lies(a) or not who in people or who.is_dead() or a.drive.left <= 0.0:
 		_drive_over(a)
 		super(a, spec)
 		return
-	if _dog_fights(a, spec, owner):
+	if _dog_fights(a, spec, who):
 		return
-	_drive_on(a, owner)
+	_drive_on(a, who)
 
 
 func _live(a: Animal, spec: Dictionary, dt: float) -> void:
@@ -168,19 +170,19 @@ func _live(a: Animal, spec: Dictionary, dt: float) -> void:
 		a.drive.stalled += dt
 
 
-## Dog `a` tells its owner how it went and is through with it.
+## Dog `a` tells who sent it how it went and is through with it.
 func _drive_over(a: Animal) -> void:
 	var d: Drive = a.drive
 	var left: int = d.lost + d.flock.size()
 	end_drive(a)
 	if left > 0:
-		_say_owner(a, "[dog_drove_some]", [Bonds.called(a), d.home, left])
-	else:
-		_say_owner(a, "[dog_drove_home]", [Bonds.called(a), d.home])
+		d.who.say(Lang.line("[dog_drove_some]", [Bonds.called(a), d.home, left]))
+	elif d.home > 0:
+		d.who.say(Lang.line("[dog_drove_home]", [Bonds.called(a), d.home]))
 
 
 ## A thought of dog `a` at its drive.
-func _drive_on(a: Animal, owner) -> void:
+func _drive_on(a: Animal, who) -> void:
 	var d: Drive = a.drive
 	a.think = WAY_THINK
 	a.cause = "drive"
@@ -224,17 +226,17 @@ func _drive_on(a: Animal, owner) -> void:
 			d.side = 1.0 if rng.randf() < 0.5 else -1.0
 		d.last = next
 		d.last_far = most
-	if d.ready and _pushes_gate(a, d, owner):
+	if d.ready and _pushes_gate(a, d, who):
 		return
 	if d.ready and not d.gates.is_empty() and d.flock.values().all(func(f: Array) -> bool: return f[2].gates_ahead().is_empty()):
 		# The last is through the gate: it goes on by itself, and the dog to its owner before it swings to.
-		_heel(a, AiRules.SPECIES[a.kind], owner)
+		_heel(a, AiRules.SPECIES[a.kind], who)
 		return
 	_drives_behind(a, d)
 
 
 ## Dog `a` runs to a shut gate the first of its flock comes to and pushes it open: true while it does.
-func _pushes_gate(a: Animal, d: Drive, owner) -> bool:
+func _pushes_gate(a: Animal, d: Drive, who) -> bool:
 	if d.gate.is_empty():
 		for e: Dictionary in d.gates.values():
 			if e.open or not is_same(placed.by_key(e.key, e.item), e):
@@ -250,10 +252,10 @@ func _pushes_gate(a: Animal, d: Drive, owner) -> bool:
 		return false
 	var at := Placed.center(d.gate)
 	if _flat(a.pos, at) < PUSHES:
-		placed.swing(owner, d.gate)
+		placed.swing(who, d.gate)
 		_face_at(a, at)
 		if not d.gate.open:
-			# The land does not let its owner.
+			# The land does not let them.
 			d.gates.erase(d.gate.key)
 		d.gate = {}
 		return true
@@ -273,7 +275,7 @@ func _drives_behind(a: Animal, d: Drive) -> void:
 			o.think = 0.0
 	if off < PRESSES * 1.3 and a.bark_wait <= 0.0:
 		_bark(a, null)
-	var home: Vector3 = d.flock[b][2].next(b.pos, d.flock[b][0]) if d.flock[b][2] != null else d.flock[b][0]
+	var home: Vector3 = d.flock[b][2].heading() if d.flock[b][2] != null else d.flock[b][0]
 	var way := Vector2(home.x - b.pos.x, home.z - b.pos.z).normalized()
 	var across := Vector2(-way.y, way.x)
 	var from := Vector2(a.pos.x - b.pos.x, a.pos.z - b.pos.z)
@@ -323,7 +325,7 @@ func _keep_by_owner(a: Animal) -> void:
 			a.state = "wander"
 			a.target = a.pos
 			return
-	a.think = WAY_THINK
+	a.think = WAY_THINK if a.squeezes else DRIVEN_THINK
 	var off := _flat(dog.pos, a.pos)
 	if a.idle > 0.0:
 		if off > PRESSES:
@@ -348,7 +350,7 @@ func _keep_by_owner(a: Animal) -> void:
 		kept_otherwise.emit(a)
 		return
 	var ahead: float = d.last_far - f[1].far(a.pos)
-	if off > PRESSES * 1.5 and ahead > 1.0 and rng.randf() < WAY_THINK / DAWDLES:
+	if off > PRESSES * 1.5 and ahead > 1.0 and rng.randf() < DRIVEN_THINK / DAWDLES:
 		a.state = "wander"
 		a.idle = MOUTHFUL
 		a.target = a.pos

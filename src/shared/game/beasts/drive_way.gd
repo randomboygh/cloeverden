@@ -36,6 +36,10 @@ class Lane extends "res://src/shared/game/beasts/way_in.gd":
 	func anew(from: Vector3) -> void:
 		_begin(from)
 
+	## Where it goes now, asked by another: next() counts how often it is asked from one spot.
+	func heading() -> Vector3:
+		return _path[mini(_at, _path.size() - 1)] if not _path.is_empty() else _prey
+
 	func first() -> Vector3:
 		return _path[0]
 

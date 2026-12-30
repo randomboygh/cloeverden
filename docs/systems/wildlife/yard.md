@@ -117,6 +117,8 @@ where they are, so a second whistle leaves the flock. One on its eggs or shut in
 told how many come or stay, or that none hears; a whistle within the one going on (`whistling_until`) calls nobody. Its
 sound (`sound` of the gesture, bundle "Sounds" `player/`) is heard by the others near (`Sound.gesture`).
 
+**A dog drives them home** to where each last lived by a feeder: [dogs.md](dogs.md).
+
 **What the players see of it.** `Yard.shown` in `Protocol.TAME` (food, water, what it wants, stroked, how far what it
 gives has grown, how far its eggs are, in how many days it starves, what binds it to its owner), told when it changes and once it comes near; the client's copy keeps it
 (`RemoteWildlife.take_tame`, the signal `tended`). From it, the user's picks of 2026-12-22 (decision 251, 8А):

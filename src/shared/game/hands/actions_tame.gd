@@ -432,7 +432,7 @@ func _drive_home(who, a, spec: Dictionary) -> bool:
 		return false
 	for b in flock:
 		_bid(b, "follow")
-	wildlife.drive(a, flock)
+	wildlife.drive(a, flock, who)
 	for b in flock:
 		yard.tell(b)
 	who.say(Lang.line("[dog_drives_home]", [Bonds.called(a), flock.size()]))
