@@ -1062,6 +1062,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/net/protocol.gd`: What the client and the server say to each other (plan/architecture/server.md): the kinds of request the client makes of the rules and the shape of a message on the wire.
 - `src/shared/net/seal.gd`: The seal of a connection to a server (decision 245, docs/systems/network/identity.md).
 - `src/shared/net/server_facts.gd`: What a server tells of itself to a game that has not joined it: its name, the players in it, whether it asks a password, where players may fight and how long a newcomer is safe there.
+- `src/shared/net/typed_text.gd`: Text a player typed or pasted, made safe (Protocol.clean_text, which loads this as it is first asked: the menu's own scene compiles without it).
 
 ## src/shared/world
 

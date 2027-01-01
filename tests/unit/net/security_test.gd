@@ -41,6 +41,7 @@ const Presence := preload("res://src/shared/game/player/presence.gd")
 const Kites := preload("res://src/shared/game/hands/kites.gd")
 const ActionsFight := preload("res://src/shared/game/hands/actions_fight.gd")
 const Dashes := preload("res://src/shared/game/player/dashes.gd")
+const TypedText := preload("res://src/shared/net/typed_text.gd")
 const Teams := preload("res://src/shared/game/people/teams.gd")
 const Melody := preload("res://src/shared/game/people/melody.gd")
 const Music := preload("res://src/shared/game/people/music.gd")
@@ -280,7 +281,7 @@ func _test_text() -> void:
 		_check(Protocol.clean_text(blank, 24) == "", "a name that shows nothing is none (%04X)" % blank.unicode_at(0))
 		_check(Protocol.clean_text("Bob" + blank, 24).left(3) == "Bob" and (Protocol.clean_text("Bob" + blank, 24) == "Bob"
 			or blank in ["\uFE0F", "\u0301"]), "nor makes another's name look the same (%04X)" % blank.unicode_at(0))
-	_check(Protocol.clean_text("a" + "\u0301".repeat(60) + "b", 24) == "a" + "\u0301".repeat(Protocol.MARKS_MOST) + "b",
+	_check(Protocol.clean_text("a" + "\u0301".repeat(60) + "b", 24) == "a" + "\u0301".repeat(TypedText.MARKS_MOST) + "b",
 		"a heap of marks on a letter is cut")
 	for word: String in ["Ёжик, café!", "e\u0301te\u0301", "漢字 かな 한국어", "Việt", "☀\uFE0F 😀", "مرحبا", "İstanbul"]:
 		_check(Protocol.clean_text(word, 24) == word, "what people write stays: " + word)

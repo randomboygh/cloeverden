@@ -46,7 +46,7 @@ the way.
   type. The character's signature must be right for this connection (`holds`), else `CLOSE_SEAL` and an entry `code`: bytes
   that are no point of the curve are nobody's, quietly. What the player was known by before is looked through once a
   connection, only with the right password (`_come_over`); a code given up comes in no more (`WHY_CHANGED`, `retired`).
-- The name is cleaned by `Protocol.clean_text` (control characters, line breaks, direction marks, letters and spaces that
+- The name is cleaned by `Protocol.clean_text` (`typed_text.gd`: control characters, line breaks, direction marks, letters and spaces that
   show nothing, more than `MARKS_MOST` 4 accents on one letter: two names that look the same are the same), not empty (`WHY_NAME`), not from `RESERVED_NAMES`, not a phrase key (`[bag_is_full]`,
   which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
 - The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
