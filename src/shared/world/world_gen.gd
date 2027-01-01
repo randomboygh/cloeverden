@@ -1349,7 +1349,7 @@ const CROWD_TREES := 0.53
 
 
 ## Whether a tree at column x, z where one grows with chance `chance` is left out, standing too near another that stays
-## (decision 454: crowns grew through one another). Found from the columns' rolls alone, so it comes out the same from
+## (decision 455: crowns grew through one another). Found from the columns' rolls alone, so it comes out the same from
 ## any chunk; where few trees grow the places run out first, and hardly any goes.
 func _crowded(x: int, z: int, chance: float) -> bool:
 	# A place holds a tree if it rolled one and the two before it (west, north) did not.

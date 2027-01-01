@@ -369,7 +369,7 @@ A torch, a lantern or a fire
   (the row of all bushes, `FOOT` lines for setting them against `p3d_bush.py`'s frames; `-y` puts the player at the
   shrub, (n - 20) / 10 units south of its foot, with the window on; `-m<n>` walks north through it, n frames, `-d<n>`
   puts the player (n - 20) / 10 units west of it walking east, `-r` rain).
-- **Crowns do not stand in one another** (decision 454, 2027-01-02; how three rules share the work): the woods of new
+- **Crowns do not stand in one another** (decision 455, 2027-01-02; how three rules share the work): the woods of new
   land are planted a quarter thinner ([world-generation.md](../world-generation.md), `WorldGen._crowded`); each crown
   makes room for its neighbours (`src/client/world/crown_room.gd`); what still overlaps on the screen is one tree
   wholly before the other. *Making room*: `TreeVolumes.limits_at` asks the crowns within twice `CrownRoom.REACH` (10 cells), and

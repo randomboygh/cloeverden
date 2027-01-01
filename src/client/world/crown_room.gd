@@ -1,5 +1,5 @@
 extends RefCounted
-## Crowns make room for each other (decision 454): where the crowns of two trees would stand in one another, each is
+## Crowns make room for each other (decision 455): where the crowns of two trees would stand in one another, each is
 ## drawn in as far as the plane between them, so neither's leaves and boughs come out of the other. Only the drawing
 ## changes (TreeVolumes._lay): the crown's cells, its shade for the plants and its trunk are as they were.
 ##

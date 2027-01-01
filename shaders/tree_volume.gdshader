@@ -1172,7 +1172,7 @@ void vertex() {
 	vec4 seen = VIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.z += DEPTH_TIE * (0.1 + 0.9 * hash12(foot.xz * 3.7 + 11.0));
 	if (PROJECTION_MATRIX[3][3] > 0.5 && !bush && !falling && !(k == KIND_TUBE && mod(floor(bits / PIECE_BIT), 2.0) > 0.5)) {
-		// A tree is wholly in front of another or wholly behind it, as a picture (decision 454): its depth goes most of
+		// A tree is wholly in front of another or wholly behind it, as a picture (decision 455): its depth goes most of
 		// the way (FLAT) along the view's ray to the upright plane through its trunk that faces the camera, so the crowns
 		// of two trees do not come out of one another. Less near its ground, which would hide what went under it.
 		float back = dot(at - foot - shift, toward_h) / max(dot(toward, toward_h), 0.1);

@@ -285,7 +285,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   record, saved and sent with the chunk), which tells its stump's size. Under the open sky a tree needs room only for its
   trunk and the lowest leaves over it (`open_height`, a look's `room`): the rest of a crown rises over the world's
   ceiling, drawn whole, with no cells there.
-  A wood is planted a quarter thinner than its biome's chance says (`WorldGen._crowded`, decision 454): of two trees
+  A wood is planted a quarter thinner than its biome's chance says (`WorldGen._crowded`, decision 455): of two trees
   within 4 columns the one of the later roll is left out, the nearest places looked at first and only so many of them
   (`CROWD_TREES`) that woods of any thickness lose about a quarter, the closest pairs first. It reads the columns' rolls alone, so
   it comes out the same from any chunk.
