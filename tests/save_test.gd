@@ -1131,6 +1131,69 @@ func _home_page(main: Node) -> void:
 	s.territory.thing_gone(cell)
 
 
+## The list of needs on the page «Chores» (Errands): a thing and an errand in words added by its window, the line tapped
+## opens its own, where it is pinned in the corner under the state, ticked and taken off; a recipe's button asks for what
+## it lacks.
+func _errands(main: Node) -> void:
+	var hud = main.hud
+	main.host.player.inventory.add("materials:planks", 1)
+	hud.open_chores()
+	await _wait_ms(500)
+	var page = hud.bag.home_page
+	_check(page.visible and page.add_button.is_visible_in_tree(), "the page has its button to add")
+	page.ensure_control_visible(page.add_button)
+	await _frames(3)
+	_check(await _tap(page.add_button) and hud.sign_window != null, "it opens the window")
+	var window = hud.sign_window
+	window._show(true)
+	window.errand.text = "Feed the hens"
+	window._light()
+	await _frames(3)
+	_check(await _tap(window._done) and hud.sign_window == null, "said, it closes")
+	await _wait_ms(500)
+	hud.open_errand_ask()
+	window = hud.sign_window
+	await _frames(20)
+	_check(not window.cells.is_empty() and window.cells[0].visible, "the things had stand in it to pick from")
+	window._pick("materials:planks")
+	window._n = 40
+	window.save()
+	await _wait_ms(500)
+	_check(page.needs.size() == 2 and main.errands.lines[1].need == 40, "both stand on the page: %s" % [main.errands.lines])
+	if page.needs.size() != 2:
+		return
+	page.ensure_control_visible(page.needs[0])
+	await _frames(3)
+	_check(await _tap(page.needs[0]) and hud.sign_window != null, "a line opens its window")
+	hud.sign_window.close()
+	await _frames(3)
+	for l: Dictionary in main.errands.lines:
+		main.errands.pin(l.id, true)
+		hud.open_errand(l.id)
+		await _frames(3)
+		_check(hud.sign_window.is_visible_in_tree(), "a pinned line's window shows")
+		hud.sign_window.close()
+		await _frames(2)
+	hud.toggle_bag()
+	await _frames(6)
+	var corner: Rect2 = hud.pinned_errands.get_global_rect()
+	_check(hud.pinned_errands.visible and absf(corner.position.x - hud.vitals.get_global_rect().position.x) < 1.0,
+		"pinned they stand in the corner on the line of the state: %s" % [corner])
+	# (The server takes so many of such asks in two seconds: Requests.SPARING.)
+	await _wait_ms(2100)
+	for l: Dictionary in main.errands.lines.duplicate():
+		main.errands.pin(l.id, false)
+		main.errands.drop(l.id)
+	main.host.player.inventory.remove("materials:planks", 1)
+	# (The answer of a slow machine is waited for.)
+	for i in 20:
+		if not main.errands.lines.is_empty():
+			await _wait_ms(200)
+	_check(main.errands.lines.is_empty() and not hud.pinned_errands.visible, "taken off, they are gone: %s, %s" % [main.errands.lines, hud.pinned_errands.visible])
+	# The parts after this one open the bag on its own tab.
+	hud.bag.show_tab("bag")
+
+
 ## The way back to one's own sack (backlog 2р item 5; SackWay, WayMarks, WayCard): while it lies off the screen its
 ## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
 ## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
@@ -11327,6 +11390,7 @@ func _run_clear_data() -> void:
 	_sack_label(main)
 	await _sack_way(main)
 	await _home_page(main)
+	await _errands(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_menu(main)
