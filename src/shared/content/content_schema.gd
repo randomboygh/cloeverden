@@ -1,7 +1,7 @@
 extends RefCounted
 ## The first part of the mods' data (content.gd, which says how mods, bundles and their
 ## records are laid out and loaded): the schema of every kind of record (SCHEMAS), the
-## links a reference names (RELATIONS, ACTIONS), the fields every record and manifest
+## links a reference names (content_links.gd), the fields every record and manifest
 ## has, and the questions about a kind's fields: its whole schema, its reference fields,
 ## the kind a reference names, the ids a record names, a qualified id.
 ##
@@ -14,7 +14,7 @@ extends RefCounted
 ## a station's; a mod may bring a new one), color ("#rrggbb"), vec3 ([x, y, z]),
 ## enum (one of `values`), list (of `of`, with `len` or at `least` so many items),
 ## ref:<kind> (an id of a record of that kind; an empty default means none; `soft` when
-## the record lives without it; `rel` names the link and `via` the action, see RELATIONS),
+## the record lives without it; `rel` names the link and `via` the action, see content_links.gd),
 ## (any field) `way` {via, from, tool, act}: set (not its default), the record comes about by `via` (an action, or
 ## "wash", "net", "special"...) from what `from` names ("<kind>.<field>:<value>": every record of the kind with
 ## that value; "<kind>.@<field>": the one the record's own field names), with a tool of class `tool` in the bag
@@ -2543,44 +2543,6 @@ const SCHEMAS := {
 		"ore_depth": {"type": "int", "min": 1, "max": 32, "default": 8},
 	},
 }
-## The links a reference field names (`rel` in its spec), read from the record that has
-## the field to the record it names: what the content graph and its reports are made of.
-## The links of mechanics still to come (wearing, ammunition, power) are named before any
-## field has them; a field brings its link with it otherwise.
-const RELATIONS := {
-	"drops": "gives the named items when acted on (`via`)",
-	"becomes": "turns into the named record when acted on",
-	"builds": "puts the named cell into the world",
-	"grows_into": "planted, sown or grown up, turns into the named record",
-	"mates_with": "has its young with the named kind",
-	"bears": "brings the named kind into the world as its young",
-	"repaired_with": "is mended with the named items",
-	"feeds_on": "eats or seeks out the named records",
-	"caught_in": "is caught in the named trap",
-	"lives_in": "appears in the named biomes",
-	"spawns": "grows the named records over its land",
-	"brings": "brings the named creatures while it runs, the named things where it is laid",
-	"produces": "makes the named item",
-	"consumes": "uses the named items up",
-	"stands_for": "is shot in place of the named item",
-	"holds": "holds the named item alone",
-	"requires": "needs the named items in the bag and does not use them up",
-	"requires_station": "is made at the named station",
-	"serves": "does the work of the named stations: their recipes are made at it too",
-	"blows": "set down beside the named stations, makes their work faster and their fuel last longer",
-	"starts_with": "a new world starts with the named items, in the bag or set down by the spawn",
-	"equips": "is worn in the named place",
-	"ammo_for": "is shot by the named item",
-	"requires_power": "works only with power",
-	"powered_by": "runs on the named source of power",
-	"in_era": "opens the named era of progress (a label the content graph checks; it locks nothing in play)",
-	"pictures": "shows the named item's icon (a picture alone, nothing in play)",
-	"opened_by": "opens in the knowledge book when a character first meets one of the named phenomena",
-	"earned_by": "is a card whose parts are got for what one does with the named records (nothing in play)",
-}
-## The actions a link comes about by (`via`): the rules of the hands
-## (src/shared/game/hands/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "fly", "bury", "lay", "shed", "bring", "root", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

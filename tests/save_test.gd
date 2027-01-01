@@ -9350,9 +9350,104 @@ func _autopilot(main: Node) -> void:
 	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
 	c.bench_move = Vector2.ZERO
 	c.read_move()
+	await _autopilot_bag(main)
+	await _autopilot_thirst(main)
+	_autopilot_pit(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
+## A bag full of junk with no chest near is emptied and not filled with the same again (user 2026-12-31: it went round for good).
+func _autopilot_bag(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var kept := _bags_emptied(main)
+	var bag = main.host.player.inventory
+	var junk := ["plants:cactus_seeds", "plants:sedge_seeds", "plants:reeds_seeds", "materials:ochre", "plants:kapok", "plants:madder_root"]
+	pilot.turn(false)
+	for i in bag.slots.size():
+		bag.slots[i] = [junk[i % junk.size()], 1]
+	bag.changed.emit()
+	await _frames(4)
+	pilot.turn(true)
+	for e: Dictionary in main.placed.things:
+		pilot._leave_alone(e.cell)
+	await _until(func() -> bool: return bag.slots.count(null) >= pilot.FREE_WANTED, 20000)
+	_check(bag.slots.count(null) >= pilot.FREE_WANTED, "the autopilot makes room in a bag full of junk: %s" % [bag.slots])
+	_check(not pilot._spurned.is_empty() and pilot.spurned(64).size() <= 64, "it knows what it threw away")
+	# The same picked up again would fill the bag within a second or two.
+	var until := Time.get_ticks_msec() + 4000
+	var least: int = bag.slots.count(null)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+		for id: String in pilot._spurned:
+			if bag.count(id) > 0 and pilot._worth_taking(id):
+				least = -1
+	_check(least >= 0 and bag.slots.count(null) >= pilot.FREE_SLOTS, "what was thrown away stays on the ground: %s" % [bag.slots])
+	pilot.turn(false)
+	_check(pilot.spurned(64).is_empty(), "turned off it keeps nothing from the player's hands")
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(4)
+	pilot.turn(true)
+
+
+## With no water in sight it goes on into new land for it, its walk not broken off by the thirst itself.
+func _autopilot_thirst(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var vitals = main.host.player.vitals
+	var water: float = vitals.water
+	vitals.water = 20.0
+	await _until(func() -> bool: return main.character.vitals.water < 30.0, 5000)
+	pilot._done()
+	# The look round has come to its end with nothing found.
+	pilot._water_ring = pilot.WATER_FAR + 1
+	pilot._last_water = null
+	var v = main.character.vitals
+	v.water = 20.0
+	pilot._drinks(0.02)
+	_check(pilot._job.get("for_water", false), "no water near: it sets out for some: %s" % [pilot._job])
+	var job: Dictionary = pilot._job
+	for i in 10:
+		pilot._drinks(0.02)
+	_check(is_same(pilot._job, job) or pilot._job.is_empty(), "the thirst does not break off the way to water")
+	_check(pilot.doing == "[pilot_looks_for_water]", "and it says so: %s" % pilot.doing)
+	pilot._done()
+	vitals.water = water
+
+
+## The way out of a pit: a step up, else a wall within the hands' reach, else a niche in a higher one; a step that was not got
+## up is cut away.
+func _autopilot_pit(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var w = main.world
+	var at: Vector3i = main.controls.feet() + Vector3i(0, -4, 0)
+	var saved := {}
+	for x in range(at.x - 1, at.x + 2):
+		for z in range(at.z - 1, at.z + 2):
+			for y in range(at.y - 1, at.y + 8):
+				saved[Vector3i(x, y, z)] = [w.get_cell(x, y, z), w.is_natural(x, y, z)]
+				w.set_cell(x, y, z, Mat.DIRT if y < at.y or y < at.y + 4 and Vector2i(x, z) != Vector2i(at.x, at.z) else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	var way: Array = pilot._way_up(at, {})
+	_check(way[0].y == at.y + 2, "walls higher than the hands reach: a niche is cut (%s from %s)" % [way, at])
+	var east := Vector3i(at.x + 1, at.y, at.z)
+	w.set_cell(east.x, at.y + 3, east.z, Mat.AIR)
+	way = pilot._way_up(at, {})
+	_check(way[0] == east + Vector3i(0, 2, 0), "a lower wall is cut from its top: %s" % [way])
+	w.set_cell(east.x, at.y + 2, east.z, Mat.AIR)
+	w.set_cell(east.x, at.y + 1, east.z, Mat.AIR)
+	var step := east + Vector3i.UP
+	way = pilot._way_up(at, {step: 3})
+	_check(way == [step, 0], "the wall cut down is a step to go up: %s" % [way])
+	for c: Vector3i in saved:
+		if c.x != east.x or c.z != east.z:
+			w.set_cell(c.x, c.y, c.z, Mat.STONE if c.y < at.y + 4 and Vector2i(c.x, c.z) != Vector2i(at.x, at.z) else Mat.AIR)
+	way = pilot._way_up(at, {[step]: 1})
+	_check(way[0] == east, "a step not got up is cut away: %s" % [way])
+	for c: Vector3i in saved:
+		w.set_cell(c.x, c.y, c.z, saved[c][0])
+		w.set_natural(c.x, c.y, c.z, saved[c][1])
 
 
 func _work_by_itself(main: Node) -> void:

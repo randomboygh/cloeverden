@@ -1,4 +1,4 @@
-extends "res://src/client/input/pilot/pilot_house.gd"
+extends "res://src/client/input/pilot/pilot_bag.gd"
 ## The autopilot of the test page («Тестирование → Игрок»): the player plays by itself, the way a person would, till it is
 ## turned off: the milestones of the first day (FirstDay), food laid by, tools, a chest, a hut by the ready blueprint, then the
 ## nearest steps of the knowledge book (NearestSteps), and between them walks into new land. The stick pushed takes the body over
@@ -11,11 +11,15 @@ const NearestSteps := preload("res://src/shared/game/player/nearest_steps.gd")
 const YIELDS := 2.0
 ## How long an aim that cannot be come to is left alone, ms.
 const AIM_LEFT_MS := 300000
-## Food kept in the bag for the way, and the free slots under which the bag is emptied.
+## Food kept in the bag for the way.
 const FOOD_KEPT := 4
-const FREE_SLOTS := 2
 ## The longest one job goes on, seconds.
 const JOB_MOST := 200.0
+## How long one aim is worked at, seconds, before the next has its turn; how long nothing may come of anything, and how near one place
+## the body is then, cells (_stuck).
+const AIM_MOST := 420.0
+const STUCK_MOST := 75.0
+const STUCK_NEAR := 6.0
 ## How many seconds of work go by between two looks round for nothing.
 const IDLES := 45.0
 ## The kinds of tools it wants once the first day is done, in order.
@@ -25,6 +29,13 @@ var _yield := 0.0
 var _steps: Array = []
 var _steps_at := -1000000
 var _idle_in := IDLES
+## How long the present aim is worked at, and the blocks its house lacked then.
+var _aim_for := 0.0
+var _aim_left := 0
+## The watch over the body getting anywhere (_stuck): what it had come to and where it stood then, how long ago.
+var _got := 0
+var _got_at := Vector3.ZERO
+var _got_for := 0.0
 
 
 func turn(to: bool) -> void:
@@ -39,6 +50,15 @@ func turn(to: bool) -> void:
 	_sack = Vector3.INF
 	_water_ring = -1
 	_warming = false
+	_water_legs = 0
+	_no_water_until = 0
+	_bad_banks = []
+	_last_water = null
+	_spurned = {}
+	_heaps.clear()
+	_uses_until = 0
+	_emptying = false
+	_got_for = 0.0
 	on = to
 	goal = ""
 	doing = ""
@@ -79,6 +99,9 @@ func step(delta: float, playing: bool) -> void:
 		_yield -= delta
 		return
 	_spent += delta
+	_aim_for += delta
+	if _stuck(delta):
+		return
 	if not _job.is_empty() and _spent > JOB_MOST:
 		_give_up("it takes too long")
 		return
@@ -104,6 +127,48 @@ func step(delta: float, playing: bool) -> void:
 	_next()
 
 
+## Whether nothing has come of anything for STUCK_MOST seconds, the body about one place: nothing had or lost, no blow that told, no
+## need met. Whatever it was at is left then, and it goes somewhere else.
+func _stuck(delta: float) -> bool:
+	var v = _vitals()
+	var things: Array = game.placed.things
+	var got := hash([game.character.slots().map(func(s: Variant) -> Variant: return [s[0], s[1]] if s is Array else null), game.controls.works,
+		things.size(), _planned().size(), int(v.water / 4.0), int(v.warmth / 4.0), _queue().size()])
+	if got != _got or _flat(_feet(), _got_at) > STUCK_NEAR * CELL or _job.get("what", "") in ["craft", "cook"]:
+		_got = got
+		_got_at = _feet()
+		_got_for = 0.0
+		return false
+	_got_for += delta
+	if _got_for < STUCK_MOST:
+		return false
+	_got_for = 0.0
+	Journal.info("game", "autopilot: stuck at %s %s for %s" % [doing, doing_what, goal], true)
+	if not _job.is_empty():
+		_give_up("nothing comes of anything here")
+	if goal != "":
+		_leave_alone("aim " + goal, AIM_LEFT_MS)
+	_looking = {}
+	_water_ring = -1
+	_warming = false
+	_no_water_until = Time.get_ticks_msec() + 30000
+	_no_warmth_until = Time.get_ticks_msec() + 30000
+	_wander()
+	return true
+
+
+## Whether aim `id` is the house and it has more blocks than when it was last asked about: building goes on as long as it gets on.
+func _house_grows(id: String) -> bool:
+	if id != "[pilot_house]" or _site == null:
+		return false
+	var left := _ghosts().size()
+	if left == _aim_left:
+		return false
+	_aim_left = left
+	_aim_for = 0.0
+	return true
+
+
 ## A moment for nothing: the body looks another way.
 func _look_about() -> void:
 	var way := _rng.randf() * TAU
@@ -123,9 +188,11 @@ func _next() -> void:
 		# The look round goes on where it was.
 		_seek(_looking.ids)
 		return
+	var aims := _aims()
+	_ahead = (aims + _book_aims().slice(0, 3)).map(func(a: Array) -> String: return a[0]).filter(func(id: String) -> bool: return not id.begins_with("["))
 	if _sets_station() or _empties_bag() or _dresses():
 		return
-	if _comes_nearer(_aims()) or _comes_nearer(_book_aims()):
+	if _comes_nearer(aims) or _comes_nearer(_book_aims()):
 		return
 	if goal != "":
 		goal = ""
@@ -139,10 +206,18 @@ func _comes_nearer(aims: Array) -> bool:
 		var key: String = "aim " + aim[0]
 		if _left_alone(key):
 			continue
+		if goal == aim[0] and _aim_for > AIM_MOST and not _house_grows(aim[0]):
+			Journal.info("game", "autopilot: %s takes too long, left for a while" % aim[0], true)
+			_looking = {}
+			_aim_for = 0.0
+			_leave_alone(key, AIM_LEFT_MS)
+			continue
 		var how: String = aim[1].call()
 		if how == "busy":
 			if goal != aim[0]:
 				goal = aim[0]
+				_aim_for = 0.0
+				_aim_left = 0
 				changed.emit()
 			return true
 		_leave_alone(key, AIM_LEFT_MS if how == "no" else 3000)
@@ -222,7 +297,8 @@ func _littered() -> Dictionary:
 	var best_way := LITTER_FAR * CELL
 	for d: Array in game.world.drops_at(WorldData.chunk_key(_col().x, _col().y)):
 		var way := _flat(d[1], _feet())
-		if way < best_way and not _left_alone(d[1]) and not _left_alone("take " + _canon(d[0])) and absf(d[1].y - _feet().y) < 2.0 and _bag().room_for(d[0]) > 0:
+		if way < best_way and not _in_heap(d[1]) and not _left_alone(d[1]) and not _left_alone("take " + _canon(d[0])) and absf(d[1].y - _feet().y) < 2.0 and _bag().room_for(d[0]) > 0 \
+				and _worth_taking(_canon(d[0])):
 			best_way = way
 			best = {"what": "take", "at": d[1], "key": d[1], "cell": Vector3i((d[1] / CELL).floor()), "item": _canon(d[0])}
 	return best
@@ -234,7 +310,7 @@ func _sets_station() -> bool:
 		return false
 	_leave_alone("station", 3000)
 	var i := _slot(func(id: String) -> float:
-		return 1.0 if Crafting.works_at(id) and str(Items.get_item(id).get("prop", "")) != "" and _station(id).is_empty() else 0.0)
+		return 1.0 if Crafting.works_at(id) and _station(id).is_empty() else 0.0)
 	return i >= 0 and _set_down(game.character.slots()[i][0])
 
 
@@ -253,46 +329,12 @@ func _simplest_chest() -> String:
 	return best
 
 
-## The bag is nearly full or too heavy: what is no tool and no food goes into the chests by the camp; with none there the largest stack of
-## what the ground gives is thrown away.
-func _empties_bag() -> bool:
-	var slots: Array = game.character.slots()
-	if slots.count(null) >= FREE_SLOTS and not _bag().overloaded() or _left_alone("bag"):
-		return false
-	_leave_alone("bag", 20000)
-	var chest := _placed_near(func(e: Dictionary) -> bool: return str(Items.get_item(e.item).get("prop", "")) == "chest", STATION_FAR)
-	if not chest.is_empty():
-		var stays := []
-		for s: Variant in slots:
-			if s is Array and not stays.has(s[0]) and (Items.food(s[0]) > 0.0 or Items.get_item(s[0]).get("tool", "none") != "none" or str(Items.get_item(s[0]).get("prop", "")) != ""):
-				stays.append(s[0])
-		_take_up({"what": "stow", "at": Placed.center(chest), "cell": chest.cell, "stays": stays.slice(0, 16)})
-		return true
-	var worst := -1
-	var most := 0
-	for i in slots.size():
-		if slots[i] is Array and int(slots[i][1]) > most and sources(_canon(slots[i][0])).keys() == ["dig"]:
-			worst = i
-			most = int(slots[i][1])
-	if worst < 0:
-		return false
-	_tell("[pilot_throws]", slots[worst][0])
-	_leave_alone(_canon(slots[worst][0]), 1000)
-	game.net.request(Protocol.THROW, [worst, most])
-	_litter_until = 0
-	_wait = 1.0
-	return true
-
-
 ## Clothes of the bag go on where nothing is worn yet.
 func _dresses() -> bool:
 	if _left_alone("dress"):
 		return false
 	_leave_alone("dress", 5000)
-	var worn: Dictionary = _bag().gear
-	var i := _slot(func(id: String) -> float:
-		var on_what := Items.wear_on(id)
-		return 1.0 if on_what != "" and worn.get(on_what) == null and not _left_alone("wear " + id) else 0.0)
+	var i := _slot(func(id: String) -> float: return 1.0 if _wears(id) and not _left_alone("wear " + id) else 0.0)
 	if i < 0:
 		return false
 	var id: String = game.character.slots()[i][0]
