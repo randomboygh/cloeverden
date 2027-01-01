@@ -94,7 +94,7 @@ func _ready() -> void:
 	add_child(CodeReminder.new(self))
 	late = LateNotices.new(self)
 	add_child(late)
-	GlintLines.set_screen([_left] + fader.parts(), fader.others())
+	GlintLines.set_screen([_left] + fader.parts(), fader.others(), [vitals])
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.

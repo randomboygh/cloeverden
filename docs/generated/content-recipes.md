@@ -20,7 +20,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Crafting (`craft`) | 429 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 81 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 23 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 86 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 90 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -651,6 +651,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Slate dye `plants:dye_slate` | Slate dye ×2; by-product: Waterskin ×1 | Tinwort ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 6 | 8 | 3. Pottery and early metalworking | — |
 | Silver dye `plants:dye_silver` | Silver dye ×2; by-product: Waterskin ×1 | Silverweed ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 7 | 8 | 3. Pottery and early metalworking | — |
 | Gold dye `plants:dye_gold` | Gold dye ×2; by-product: Waterskin ×1 | Goldbloom ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 8 | 8 | 3. Pottery and early metalworking | — |
+| Apple pie `plants:apple_pie` | Apple pie ×2 | Flour ×4, Apple ×3, Honey ×1, Fat or butter ×1 | Kiln | — | 10 s | Cook 7 | 7 | 3. Pottery and early metalworking | — |
+| Berry pie `plants:berry_pie` | Berry pie ×2 | Flour ×4, Honey ×1, Fat or butter ×1, Berries (any) ×4 | Kiln | — | 10 s | Cook 7 | 7 | 3. Pottery and early metalworking | — |
+| Fish pie `plants:fish_pie` | Fish pie ×2 | Flour ×4, Fat or butter ×1, Fish (any) ×2 | Kiln | — | 10 s | Cook 8 | 4 | 3. Pottery and early metalworking | — |
+| Mushroom pie `plants:mushroom_pie` | Mushroom pie ×2 | Flour ×4, Fat or butter ×1, Mushrooms (any) ×6 | Kiln | — | 10 s | Cook 8 | 4 | 3. Pottery and early metalworking | — |
 | Rosehip tea `plants:rosehip_tea` | Rosehip tea ×2; by-product: Waterskin ×1 | Waterskin with water ×1, Rose hips (any) ×6 | Campfire (or Fireplace) | clay pot | 4 s | Herbalism 3 | 8 | 3. Pottery and early metalworking | — |
 | Vegetable stew `plants:vegetable_stew` | Vegetable stew ×2; by-product: Waterskin ×1 | Turnip ×1, Carrot ×1, Peas ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Mushroom stew `plants:mushroom_stew` | Mushroom stew ×2; by-product: Waterskin ×1 | Turnip ×1, Waterskin with water ×1, Mushrooms (any) ×4 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |

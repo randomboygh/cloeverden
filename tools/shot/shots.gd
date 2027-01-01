@@ -172,6 +172,12 @@ const SHOTS := {
 		"resources:stone"], "events": ["biomes:poppy_bloom"], "tab": "world", "card": ["guide", "biomes:steppe_bloom"]}},
 	# What it gives: the dry bouquet on a table beside a vase of fresh flowers, the things lying on the ground, the
 	# garden tulips' four stages in their four colours.
+	# The pies (plants/pies): on two tables and on the ground.
+	"pies": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "hud": false, "xray": false,
+		"settings": {"pixel_scale": 4}, "clear_trees": [-12, -14, 24, 28],
+		"put": [["tools:table", [-2.0, -3.0], {"top": ["", "", "plants:berry_pie", "plants:apple_pie"]}],
+			["tools:table", [1.0, -3.0], {"top": ["", "", "plants:fish_pie", "plants:mushroom_pie"]}]],
+		"drops": ["plants:berry_pie", "plants:apple_pie", "plants:fish_pie", "plants:mushroom_pie"]},
 	"steppe-gifts": {"time": 0.42, "season": 0, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
 		"put": [["tools:table", [-3.0, -3.0], {"top": ["biomes:dry_bouquet", "tools:table_cups", "tools:table_bread", ""]}],
 			["tools:stone_table", [1.5, -3.0], {"top": ["tools:table_vase", "biomes:dry_bouquet", "", "tools:table_jug"]}]],
