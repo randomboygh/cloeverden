@@ -175,7 +175,8 @@ func _process(delta: float) -> void:
 		return
 	if _announce > 0:
 		_announce -= 1
-		if _announce == 0 and page_now != "top" and _column.is_visible_in_tree():
+		# The first page is told of below, and anew once the developer mode changed it.
+		if _announce == 0 and (page_now != "top" or buttons.has("test")) and _column.is_visible_in_tree():
 			var rects := []
 			for k: String in _order:
 				rects.append("%s %s" % [k, buttons[k].get_global_rect()])

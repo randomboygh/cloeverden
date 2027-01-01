@@ -294,6 +294,17 @@ func _may() -> bool:
 	return game.settings.may_cheat()
 
 
+## Whether what is done to the world at once (its clock, a gift, a teleport) works: not from the main menu before a world
+## is begun, where the switches kept for it work already.
+func _may_now() -> bool:
+	return game.net != null and _may()
+
+
+## Whether a playtest pick of the hour works.
+func _may_hour() -> bool:
+	return _may_now() and _may_time()
+
+
 ## Whether a playtest switch of the clock works: cheats allowed and the clock not
 ## following the device's time.
 func _may_time() -> bool:
@@ -301,10 +312,11 @@ func _may_time() -> bool:
 
 
 ## On a server, over the switches of a tab: that it does not let the player cheat and who lets
-## (Settings.may_cheat), else `shared`, which of them change the world for everyone there.
+## (Settings.may_cheat), else `shared`, which of them change the world for everyone there. Before a world is begun, that
+## the faded ones wait for it.
 func _cheats_note(shared := "") -> Array:
 	if game.link.join_url == "":
-		return []
+		return [{"note": "[faded_ones_need_a_world]", "main": true}] if game.net == null else []
 	if not game.settings.may_cheat():
 		return [{"note": "[cheats_are_off_here]" if game.link.mine() != null else "[cheats_you_may_not]", "main": true}]
 	return [{"note": shared, "main": true}] if shared != "" else []
