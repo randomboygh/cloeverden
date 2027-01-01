@@ -50,6 +50,7 @@ var _room: MarginContainer
 
 func _init(drag: Node) -> void:
 	placeholder_text = "[search]"
+	max_length = Kit.FIELD_MOST
 	custom_minimum_size.y = Kit.FIELD_H
 	visible = false
 	clear_button_enabled = true

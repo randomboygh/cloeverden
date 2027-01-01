@@ -4519,6 +4519,7 @@ func _test_typed_coords() -> void:
 	_check(SettingsMenu.parse_coords("5", "") == null, "one number is not a place")
 	_check(SettingsMenu.parse_coords("", "abc") == null, "letters are not a place")
 	_check(SettingsMenu.parse_coords("99999999", "1") == null, "too far is refused")
+	_check(SettingsMenu.parse_coords("4294967301", "1") == null, "a number longer than a cell holds too")
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines
@@ -5164,6 +5165,7 @@ class _FadeHud extends Control:
 	var clock_panel
 	var quick
 	var pinned
+	var pinned_errands
 	var next_step
 	var work_panel
 	var pilot_panel

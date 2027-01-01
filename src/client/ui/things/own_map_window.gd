@@ -5,6 +5,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## the map says it. Anyone else reads it. Opened by Hud.open_treasure_map, as the chest is buried too; the cross or
 ## Escape closes it.
 
+const TextBox := preload("res://src/client/ui/kit/text_box.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -89,7 +90,7 @@ func _signature(author: String) -> Label:
 
 
 func _writing(m: Dictionary) -> void:
-	_hint = TextEdit.new()
+	_hint = TextBox.new(OwnTreasure.LETTERS)
 	_hint.text = m.hint
 	_hint.placeholder_text = Lang.t("[hint_hint]")
 	_hint.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY

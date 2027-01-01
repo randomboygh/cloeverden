@@ -10,6 +10,7 @@ extends RefCounted
 ## numbers of the players whose team (or lack of one) is now different.
 
 ## Seconds an invitation waits for an answer.
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const INVITE_TIME := 120.0
 ## Seconds after a player turned an invitation down before the same one may invite them
 ## again (an invitation reaches anyone in the world, the tab's list: no one is asked over
@@ -311,7 +312,7 @@ func share(id: int, list: Array) -> bool:
 
 ## Marker `m` as `shared` keeps it, [] when it is not [int x, int z, int colour, String
 ## picture, String name] with x and z within the world's reach: the colour clamped, the picture
-## id lower-case letters and "_" of MARK_ICON_MAX at most (else none), the name on one line of
+## id lower-case letters and "_" of MARK_ICON_MAX at most (else none), the name made safe (Protocol.clean_text),
 ## MARK_NAME_MAX letters.
 static func clean_mark(m: Variant) -> Array:
 	if not (m is Array and m.size() == 5 and m[0] is int and m[1] is int and m[2] is int \
@@ -322,10 +323,7 @@ static func clean_mark(m: Variant) -> Array:
 	var icon: String = m[3]
 	if icon.length() > MARK_ICON_MAX or not icon.is_valid_ascii_identifier() or icon.to_lower() != icon:
 		icon = ""
-	var name := ""
-	for ch in (m[4] as String).left(MARK_NAME_MAX * 2):
-		name += ch if ch.unicode_at(0) >= 32 and ch.unicode_at(0) != 127 else " "
-	return [m[0], m[1], clampi(m[2], 0, MARK_COLORS - 1), icon, name.strip_edges().left(MARK_NAME_MAX)]
+	return [m[0], m[1], clampi(m[2], 0, MARK_COLORS - 1), icon, Protocol.clean_text(m[4], MARK_NAME_MAX)]
 
 
 ## The markers the team of player `id` shows them, theirs left out: [[owner, owner's name,
