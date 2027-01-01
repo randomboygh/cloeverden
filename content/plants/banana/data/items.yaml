@@ -9,9 +9,7 @@
   model: banana
   icon: banana
   anim: eat
-  pot: core:berry
-  pot_look: round
-  pot_color: "#f0d458"
+  pot: {kind: core:berry, look: round, color: "#f0d458"}
 - id: banana_bush
   title: "[plants.items.banana_bush]"
   weight: 2.0

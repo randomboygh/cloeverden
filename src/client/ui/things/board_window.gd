@@ -1,7 +1,7 @@
 extends "res://src/client/ui/kit/window.gd"
 ## The window a tap on a board for draughts and chess opens (BoardGames, decision 403): the game table, or a board lying on a
 ## common table. Its pages by what stands on the board: none or one that is over, and «New game» was asked for: which game,
-## with what clock and which side, and sitting down to wait; one waiting: the empty seat taken by whoever comes; one that
+## against whom (a player who comes, or one of three bots where «Testing» lets them be called), with what clock and which side, and sitting down; one waiting: the empty seat taken by whoever comes; one that
 ## goes on or is over: the line of its moves on top (MovesLine; a tap on one, or its arrows, shows the board as it was then), the players'
 ## strips over and under the board (what each has taken, their clock), what happens now in words, giving up, offering a
 ## draw and answering one. Who does not play looks on. A party nobody moved in for BoardGames.STALE days anybody may close;
@@ -24,6 +24,8 @@ const MovesLine := preload("res://src/client/ui/things/moves_line.gd")
 
 const GAMES := {"chess": "[board_chess]", "russian": "[board_russian]", "english": "[board_english]"}
 const CLOCKS := {0: "[board_no_clock]", 5: "[board_5_minutes]", 10: "[board_10_minutes]", 30: "[board_30_minutes]"}
+## The rivals one sits down to play against: whoever comes, then the bots (BoardParty.BOTS).
+const RIVALS := ["[board_rival_player]", "[board_rival_easy]", "[board_rival_medium]", "[board_rival_strong]"]
 const SIDES := ["[board_light]", "[board_dark]", "[board_any_side]"]
 const ENDS := {"mate": "[board_end_mate]", "stalemate": "[board_end_stalemate]", "bare": "[board_end_bare]", "quiet": "[board_end_quiet]",
 	"repeated": "[board_end_repeated]", "no_moves": "[board_end_no_moves]", "resign": "[board_end_resign]", "time": "[board_end_time]",
@@ -39,6 +41,7 @@ const LOOK := 0.25
 static var _game := 0
 static var _mins := 0
 static var _side := 2
+static var _rival := 0
 
 signal closed
 
@@ -201,7 +204,7 @@ func _show() -> void:
 ## What happens now, in words.
 func _words(mine: int, n: int) -> String:
 	if _setting_up():
-		return Lang.t("[board_for_two]")
+		return Lang.t("[board_for_two]" if _level() == BoardGames.ANYBODY else "[board_with_bot]")
 	if _at >= 0:
 		return Lang.f("[board_looking_back]", [n, Party.moves(_p).size()])
 	if _p.end != "":
@@ -224,7 +227,7 @@ func _words(mine: int, n: int) -> String:
 
 ## The name of who plays side `side`.
 func _name(side: int) -> String:
-	return Protocol.clean_text(_p.names[side], Party.NAME_LONG)
+	return Party.name_of(_p, side)
 
 
 ## The buttons under it all, made anew only when they are to be others.
@@ -232,7 +235,7 @@ func _buttons(mine: int) -> void:
 	var on: bool = _on_table() and game.land.may_build_on(cell)
 	var free: bool = _setting_up() or _p.end != ""
 	var stale := not free and BoardGames.may_close(_p, mine, game.clock.now())
-	var for_what := str([_setting_up(), free, mine >= 0, Party.waiting(_p), _p.get("offer", -1) if mine >= 0 else -1, mine, stale, on])
+	var for_what := str([_setting_up(), free, mine >= 0, Party.waiting(_p), _p.get("offer", -1) if mine >= 0 else -1, mine, stale, on, _may_call_bots()])
 	if for_what == _made_for:
 		return
 	_made_for = for_what
@@ -291,6 +294,8 @@ func _rows_of_choices() -> void:
 	_choices = ChoiceRows.new(room - value - 2 * Kit.BUTTON_H - 6, value, Kit.BUTTON_H)
 	_choices.add(_foot, "[board_which_game]", Party.GAMES.map(func(g: String) -> String: return GAMES[g]), func() -> int: return _game,
 		func(i: int) -> void: _game = i)
+	if _may_call_bots():
+		_choices.add(_foot, "[board_rival]", RIVALS, func() -> int: return _rival, func(i: int) -> void: _rival = i)
 	_choices.add(_foot, "[board_clock]", Party.MINUTES.map(func(m: int) -> String: return CLOCKS[m]), func() -> int: return _mins,
 		func(i: int) -> void: _mins = i)
 	_choices.add(_foot, "[board_you_play]", SIDES, func() -> int: return _side, func(i: int) -> void: _side = i)
@@ -366,8 +371,18 @@ static func taken(of: String, s: Dictionary, side: int) -> Array[int]:
 	return out
 
 
+## Whether a bot may be picked for a rival: the switch of «Testing» is on, and the player may cheat here.
+func _may_call_bots() -> bool:
+	return game.settings != null and game.settings.card_bots and game.settings.may_cheat()
+
+
+## The bot picked for a rival (BoardParty.BOTS), BoardGames.ANYBODY for whoever comes.
+func _level() -> int:
+	return _rival - 1 if _may_call_bots() else BoardGames.ANYBODY
+
+
 func _begin() -> void:
-	game.net.request(Protocol.BOARD_BEGIN, [cell, slot, Party.GAMES[_game], Party.MINUTES[_mins], _side])
+	game.net.request(Protocol.BOARD_BEGIN, [cell, slot, Party.GAMES[_game], Party.MINUTES[_mins], _side, _level()])
 
 
 func _join() -> void:

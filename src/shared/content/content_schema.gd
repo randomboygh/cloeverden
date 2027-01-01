@@ -25,6 +25,10 @@ extends RefCounted
 ## `of`), entries (a list of mappings, each with the fields of `fields`, checked like a
 ## record's: the camp of a start). `min`/`max` bound numbers, in a list each item. A field
 ## without `default` is required. `id` and `title` are implied for every kind.
+## group (the fields of one mechanic together, `fields`, each with a default: `hive: {days: 0.5, reach: 16}`;
+## in a loaded record a dictionary of them all, one read-only for every record that writes none). Where a field
+## is named by one word (refs, patches, the editor, LINKS) one of a group is `group.field`: see fields, value.
+## `old`: the flat name it had before the groups, still read in a mod (grouped).
 const SCHEMAS := {
 	"materials": preload("res://src/shared/content/schema/materials_schema.gd").FIELDS,
 	"items": preload("res://src/shared/content/schema/items_schema.gd").FIELDS,
@@ -85,6 +89,10 @@ const BUNDLE_SCHEMA := {
 ## kind -> id -> the place of its record in `_kinds[kind]`, so `find` is a lookup.
 static var _at := {}
 static var _schemas := {}
+## fields by kind.
+static var _fields := {}
+## old_names by kind.
+static var _old := {}
 ## unwritten by kind.
 static var _unwritten := {}
 ## refs by kind.
@@ -93,7 +101,7 @@ static var _refs := {}
 
 ## The default of field `field` of records of `kind` (null for none).
 static func default_of(kind: String, field: String) -> Variant:
-	return schema(kind).get(field, {}).get("default")
+	return fields(kind).get(field, {}).get("default")
 
 
 ## The fields of a record of `kind`: its kind's and the COMMON ones.
@@ -103,6 +111,77 @@ static func schema(kind: String) -> Dictionary:
 		all.merge(COMMON)
 		_schemas[kind] = all
 	return _schemas[kind]
+
+
+## The fields of a record of `kind` one by one: as `schema`, but for a group each of its fields as `group.field`.
+static func fields(kind: String) -> Dictionary:
+	if not _fields.has(kind):
+		var all := {}
+		var of := schema(kind)
+		for key: String in of:
+			if of[key].type == "group":
+				for sub: String in of[key].fields:
+					all["%s.%s" % [key, sub]] = of[key].fields[sub]
+			else:
+				all[key] = of[key]
+		_fields[kind] = all
+	return _fields[kind]
+
+
+## The flat names the fields of the groups of `kind` had: old name -> [group, field].
+static func old_names(kind: String) -> Dictionary:
+	if not _old.has(kind):
+		var all := {}
+		for key: String in SCHEMAS[kind]:
+			if SCHEMAS[kind][key].type == "group":
+				for sub: String in SCHEMAS[kind][key].fields:
+					all[SCHEMAS[kind][key].fields[sub].old] = [key, sub]
+		_old[kind] = all
+	return _old[kind]
+
+
+## What record `r` has in field `key` ("weight", or "hive.reach" of a group), `or_else` when it does not say.
+static func value(r: Dictionary, key: String, or_else: Variant = null) -> Variant:
+	if not "." in key:
+		return r.get(key, or_else)
+	var group: Variant = r.get(key.get_slice(".", 0))
+	return group.get(key.get_slice(".", 1), or_else) if group is Dictionary else or_else
+
+
+## Writes `v` into field `key` (as `value` names it) of raw record `r`, making its group when it has none.
+static func put_value(r: Dictionary, key: String, v: Variant) -> void:
+	if not "." in key:
+		r[key] = v
+		return
+	var group := key.get_slice(".", 0)
+	r[group] = r[group].duplicate() if r.get(group) is Dictionary else {}
+	r[group][key.get_slice(".", 1)] = v
+
+
+## Raw record `r` of `kind` with the flat names its fields had before the groups (`old`) put into them, and a
+## group's name with one value (`hive: 0.5`) read as that old field; what it says the new way stays.
+static func grouped(r: Dictionary, kind: String) -> Dictionary:
+	var was := old_names(kind)
+	if was.is_empty():
+		return r
+	var of := schema(kind)
+	# Those that stand under a group's own name first: its other fields are put into what they become.
+	var keys := r.keys().filter(func(k: Variant) -> bool: return k is String and of.has(k.trim_suffix("+")))
+	for key: String in keys + r.keys().filter(func(k: Variant) -> bool: return k is String and not k in keys):
+		var name: String = key.trim_suffix("+")
+		if not was.has(name) or r[key] is Dictionary and of.get(name, {}).get("type") == "group":
+			continue
+		var v: Variant = r[key]
+		if v == null and of.has(name):
+			continue
+		r.erase(key)
+		var to: Array = was[name]
+		var sub: String = to[1] + ("+" if key.ends_with("+") else "")
+		if not r.get(to[0]) is Dictionary or not r[to[0]].has(sub):
+			put_value(r, "%s.%s" % [to[0], sub], v)
+	if r.get("provisional") is Array:
+		r.provisional = r.provisional.map(func(f: Variant) -> Variant: return ".".join(was[f]) if was.has(f) else f)
+	return r
 
 
 ## What a record of `kind` has in the fields it does not write (unwritten_in of its schema).
@@ -118,7 +197,10 @@ static func unwritten_in(schema: Dictionary) -> Array:
 	var defaults := {}
 	var must := []
 	for key: String in schema:
-		if schema[key].has("default"):
+		if schema[key].type == "group":
+			defaults[key] = unwritten_in(schema[key].fields)[0]
+			defaults[key].make_read_only()
+		elif schema[key].has("default"):
 			defaults[key] = schema[key].default
 		else:
 			must.append(key)
@@ -127,7 +209,7 @@ static func unwritten_in(schema: Dictionary) -> Array:
 
 ## The reference fields of records of `kind`, those of their entries too: [key, spec]
 ## each, `key` the field's name or "field.sub" for field `sub` of the entries of `field`
-## (see named), `spec` the reference's own (with its `rel`).
+## or of group `field` (see named), `spec` the reference's own (with its `rel`).
 static func refs(kind: String) -> Array:
 	# SCHEMAS is constant: worked out once a kind (every record of the start asks).
 	if _refs.has(kind):
@@ -135,7 +217,7 @@ static func refs(kind: String) -> Array:
 	var out := []
 	for key: String in SCHEMAS[kind]:
 		var spec: Dictionary = SCHEMAS[kind][key]
-		if spec.type == "entries":
+		if spec.type in ["entries", "group"]:
 			for sub: String in spec.fields:
 				if target(spec.fields[sub]) != "":
 					out.append(["%s.%s" % [key, sub], spec.fields[sub]])
@@ -155,14 +237,14 @@ static func target(spec: Dictionary) -> String:
 ## The ids record `r` names by its reference field `key` (see refs), "" left out.
 static func named(r: Dictionary, key: String) -> Array:
 	var values := []
-	if "." in key:
+	var top: Variant = r.get(key.get_slice(".", 0)) if "." in key else null
+	if top is Array:
 		var sub := key.get_slice(".", 1)
-		var entries: Variant = r.get(key.get_slice(".", 0))
-		for e: Variant in (entries if entries is Array else []):
+		for e: Variant in top:
 			if e is Dictionary:
 				values.append(e.get(sub))
 	else:
-		var v: Variant = r.get(key)
+		var v: Variant = value(r, key)
 		values = v.duplicate() if v is Array else (v.keys() if v is Dictionary else [v])
 	return values.filter(func(id: Variant) -> bool: return id is String and id != "")
 

@@ -149,13 +149,13 @@ static func _things(s, who, place: Array, me: Vector3i, found: Dictionary) -> vo
 			elif Placed.TubTrees.is_tub(e):
 				if Placed.TubTrees.stage_by(e, s.clock) == Placed.TubTrees.RIPE:
 					var fruit: String = Placed.TubTrees.fruit_on(e)
-					_add(found, place[2], TAKE, "item", fruit, int(Items.get_item(fruit).tub_gives[0]), e.cell, me)
+					_add(found, place[2], TAKE, "item", fruit, int(Items.get_item(fruit).tub.gives[0]), e.cell, me)
 			elif Placed.Vines.is_ripe(Placed.Vines.stage_by(e, s.clock)):
 				_add(found, place[2], TAKE, "item", Placed.Vines.grape_on(e), Placed.Vines.bears(e), e.cell, me)
 		elif Yard.is_nest(e) or Yard.is_coop(e):
 			_of_store(found, place[2], e, me, _eggs())
 		elif Hives.is_hive(e):
-			_of_store(found, place[2], e, me, {Items.get_item(e.item).get("hive_comb", ""): true})
+			_of_store(found, place[2], e, me, {Items.get_item(e.item).get("hive", {}).get("comb", ""): true})
 		elif StationLoads.takes(e) or e.items.brews != "":
 			_station(placed, place[2], e, me, found)
 

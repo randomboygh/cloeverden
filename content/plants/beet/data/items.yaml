@@ -21,5 +21,4 @@
   model: beet
   icon: beet
   anim: eat
-  pot: core:vegetable
-  pot_color: "#d03868"
+  pot: {kind: core:vegetable, color: "#d03868"}

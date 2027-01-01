@@ -255,7 +255,7 @@ func _test_streak() -> void:
 ## A shot that burns, whatever it is called.
 func _burning() -> String:
 	for id: String in Items.IDS:
-		if float(Items.get_item(id).get("burning_shot", 0.0)) > 0.0:
+		if float(Items.get_item(id).get("shot", {}).get("burning", 0.0)) > 0.0:
 			return id
 	return ""
 

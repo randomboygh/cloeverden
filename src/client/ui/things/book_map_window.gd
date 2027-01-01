@@ -1,6 +1,6 @@
 extends "res://src/client/ui/things/paint_window.gd"
 ## A book's cover drawn (backlog 2г item 27, user's picks 3В and 2026-12-17): the canvas painter (PaintWindow)
-## over the cover of the book's item (its `canvas_width` × `canvas_height`), opened from the book's window
+## over the cover of the book's item (its `canvas.width` × `canvas.height`), opened from the book's window
 ## (BookWindow) by its author. Where a canvas has its frame's colours, the cover has «Обложка»: its own leather
 ## and each dye of the game (free, as a painting's frame is), the frame round the grid in its colour.
 ## «Сохранить» hands the picture and the cover's dye to the book's window, which writes the whole book through the

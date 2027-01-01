@@ -82,8 +82,8 @@ so the limit needs no field of its own on the wire or in the save.
 Training things (backlog 2г item 13, the bundle `tools/training`): a blow of a weapon or the bare hand at a straw
 dummy (`ActionsFight._strike_dummy`, after no player or beast was in front; a tap on it, `WorldActions.dig_at`) and a
 shot that hits a straw target (`ActionsFight.shoot`: the first target on the shot's scattered way, `Placed.training_at`,
-missed as a beast is) teach the skill of their item's `trains` (Hunting) `train_share` (0.5) of the
-weapon's swing seconds, only while that skill is below level `train_until` (4) (`ActionsFight.train`). An arrow or a
+missed as a beast is) teach the skill of their item's `trains` (Hunting) `train.share` (0.5) of the
+weapon's swing seconds, only while that skill is below level `train.until` (4) (`ActionsFight.train`). An arrow or a
 stone sticks in the target (`Placed.stick`, its `stuck`, up to its item's `target`, saved and sent with it; drawn by
 `src/client/game/target_look.gd`); a thrown spear, or a shot at a full target, falls at its foot. A touch with no
 weapon that shoots takes them back into the bag (`Protocol.PROP_PLUCK`, `Placed.pluck`); taken up, the target gives

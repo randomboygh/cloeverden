@@ -470,10 +470,10 @@ func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vect
 # --- Gold panning ----------------------------------------------------------------------
 
 ## How far in front a pan reaches the river's water, cells; the side of a stretch of river
-## (cells, a square of the columns) that gives its pan's `pan_spot` of the lode a game day.
+## (cells, a square of the columns) that gives its pan's `pan.spot` of the lode a game day.
 const PAN_REACH := 2
 const PAN_STRETCH := 8
-## The lode's chance at the sea's level against the one where the water stands `pan_rise`
+## The lode's chance at the sea's level against the one where the water stands `pan.rise`
 ## over it (doubled there; between them it grows along a line, past it no more).
 const PAN_LOW := 0.5
 const PAN_HIGH := 2.0
@@ -524,7 +524,7 @@ func pan_wash(who, water := Vector3.INF) -> Dictionary:
 	var pan := Items.get_item(who.held())
 	var swing := skilled(who, "dig", float(pan.swing))
 	var found := []
-	for id: String in (pan.get("pans", {}) as Dictionary).keys():
+	for id: String in (pan.get("pan", {}).get("finds", {}) as Dictionary).keys():
 		if not who.finds.found(id, pan_chance(who, pan, id, water)):
 			continue
 		if who.give(id, 1) < 1:
@@ -533,7 +533,7 @@ func pan_wash(who, water := Vector3.INF) -> Dictionary:
 			break
 		found.append(id)
 		did.emit(who, "found", Items.get_item(id).get("id", id))
-		if id == pan.get("pan_lode", ""):
+		if id == pan.get("pan", {}).get("lode", ""):
 			var s := pan_stretch(water)
 			_pan_found[s] = int(_pan_found.get(s, 0)) + 1
 	who.use_tool()
@@ -546,20 +546,20 @@ func pan_wash(who, water := Vector3.INF) -> Dictionary:
 
 ## The chance a wash of pan record `pan` by `who` at world point `water` finds item `id` (one of
 ## its `pans`): its share, more with Digging's `yield` (SkillSet.extra_chance); for the pan's
-## `pan_lode` also by the water's height over the sea (PAN_LOW at it, PAN_HIGH at `pan_rise` over
-## it) and none once the stretch gave its `pan_spot` today.
+## `pan.lode` also by the water's height over the sea (PAN_LOW at it, PAN_HIGH at `pan.rise` over
+## it) and none once the stretch gave its `pan.spot` today.
 func pan_chance(who, pan: Dictionary, id: String, water: Vector3) -> float:
-	var p := float((pan.get("pans", {}) as Dictionary).get(id, 0.0))
+	var p := float((pan.get("pan", {}).get("finds", {}) as Dictionary).get(id, 0.0))
 	var sk = who.get("skills")
 	if sk != null:
 		p *= 1.0 + sk.extra_chance("dig")
-	if id != pan.get("pan_lode", ""):
+	if id != pan.get("pan", {}).get("lode", ""):
 		return p
 	_pan_turn_day()
-	if int(_pan_found.get(pan_stretch(water), 0)) >= int(pan.get("pan_spot", 3)):
+	if int(_pan_found.get(pan_stretch(water), 0)) >= int(pan.get("pan", {}).get("spot", 3)):
 		return 0.0
 	var rise := float(roundi(water.y / CELL) - 1 - (world.sea_level if "sea_level" in world else 0))
-	var k := clampf(rise / float(pan.get("pan_rise", 24)), 0.0, 1.0)
+	var k := clampf(rise / float(pan.get("pan", {}).get("rise", 24)), 0.0, 1.0)
 	return p * lerpf(PAN_LOW, PAN_HIGH, k)
 
 

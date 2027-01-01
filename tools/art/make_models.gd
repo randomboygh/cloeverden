@@ -60,10 +60,10 @@ func _init() -> void:
 			_save(VoxelArt.prop(prop, placed), placed_path, false)
 		# Parts drawn apart and moved by the view (a vane's arrow, a chime's tubes, a sundial's shadow).
 		var parts := PARTS.duplicate()
-		if not item.get("carvings", []).is_empty():
+		if not item.get("carvings", {}).get("list", []).is_empty():
 			# A carved pole's foot, its cap and each of its beasts, bare and painted (PoleModel).
 			parts.append_array(["_foot", "_cap"])
-			for beast: String in item.carvings:
+			for beast: String in item.carvings.list:
 				parts.append_array(["_" + beast, "_" + beast + "_painted"])
 		for suffix: String in parts:
 			var part := VoxelProps.model_path(item, name + suffix)
@@ -82,7 +82,7 @@ func _init() -> void:
 				if end != "" and not HandArt.kept(grown):
 					_save(VoxelArt.prop(prop, name + end), grown, false)
 		# Each fruit's little tree at each stage, to stand in whichever tub, beside the first tub's model (TubTrees.look).
-		if item.get("tub", false):
+		if item.get("tub", {}).get("here", false):
 			for end: String in TubTrees.looks():
 				var tree := VoxelProps.model_path(item, TubTrees.MODEL + end)
 				if not done.has(tree) and not HandArt.kept(tree):

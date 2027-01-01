@@ -10,7 +10,7 @@ same half-cell from the middle as `FIRE_BOXES`, plus the body's width) or bumped
 (`Body.bumped`): `Vitals.BURN_LOW`..`BURN_HIGH` by its fuel (`Placed.fuel_share`), the knock `Character.BURN_KNOCK`; one can warm up on the stones around; only
 the logs in the middle are solid, cell by cell, `Placed.FIRE_BOXES`, the ring of stones is passable; a fire
 with a model of its own is a hearth, `Placed.is_hearth`: the 2×1 fireplace of the bundle `tools/fireplace` is
-solid by its model, does not burn, is placed cold (`fuel_start` 0), an extinguished one is taken into the bag,
+solid by its model, does not burn, is placed cold (`fire.start` 0), an extinguished one is taken into the bag,
 the flame is drawn by `Effects.add_campfire(…, hearth)` in the middle of its cells, one cooks at it what one
 cooks at a campfire (`serves`)), `repairs` (tools are repaired at it: a workbench), `serves` (replaces the
 named stations: their recipes and repair), `place_tool` (placed only if the bag has a tool of this class).
@@ -84,7 +84,7 @@ link under it (`ON_LADDER`), a tap on a ladder with a ladder in build mode exten
 turn; climbing — `Body._climb` ([the body](../character/body.md), «Ladders»). In a building its back goes to a wall or to
 the earth, never to the room at its foot: there the joystick into the room would be up. **A rope with a grappling hook**
 (`tools/grapple`, backlog 2к item 10, decision 86) is an item with `rope` (the most cells it hangs) and
-`rope_reach`: in the hand in use a tap on a cliff throws it (`Tools.use_of` "rope", `Controls._throw_rope`, the
+`rope.reach`: in the hand in use a tap on a cliff throws it (`Tools.use_of` "rope", `Controls._throw_rope`, the
 request `ROPE_THROW` [cell], paced, `src/shared/game/placed/ropes.gd`: `Ropes.spot` finds the edge — up onto the top of the
 column tapped when it is over the feet, at most `rope` cells, down from the edge tapped at the feet's level or the
 edge beside the low ground tapped — and `Ropes.throw` hangs it where the thrower may build). Hung, it is a placed
@@ -92,7 +92,7 @@ thing with `rope` in its record (the cells it hangs, saved), its own cell the lo
 face: `Placed.is_rope`, its cells (`ladder_cells`) are `WorldData.ladders`, so it is climbed as a ladder; the
 copper hook lies on the top behind the edge (over `Ropes.edge_of`), drawn by `src/client/view/models/rope_model.gd`. A tap
 takes it back (`PROP_TAKE`; its thrower, `by`, or one who may build there); its edge dug away, it falls as a
-thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). The long one, hung from the top alone (`rope_down`): [zip-lines.md](zip-lines.md). A thing higher than a cell (a door) is placed
+thing to pick up (`Ropes.fall_loose`, a step of `Placed.step`). The long one, hung from the top alone (`rope.down`): [zip-lines.md](zip-lines.md). A thing higher than a cell (a door) is placed
 only if there is air above it. A thing that occupies only a row of its square (a door or a window wider than
 a cell, a fireplace) is placed into the cells right before the player (`_spot_in_front` aims at the middle of
 its cells), and is tapped there too: `Placed.center` — the middle of the occupied cells (`Placed.middles` by

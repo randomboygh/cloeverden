@@ -446,7 +446,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			main.session.placed.put(main.session.placed.CAMPFIRE, spot)
 		for e: Dictionary in main.session.placed.things:
 			if main.session.placed.is_fire(e):
-				e.fuel = Items.get_item(e.item).fuel_max * float(shot.fuel)
+				e.fuel = Items.get_item(e.item).fire.most * float(shot.fuel)
 				main.session.placed.fuel_changed.emit(e)
 		await create_timer(1.5).timeout
 	if shot.get("vane_toast", false):
@@ -792,8 +792,8 @@ func _hold_thing(shot: Dictionary) -> void:
 	var f := Vector3i((main.player.position / CELL).floor())
 	var at := Vector3.INF
 	var store = null
-	if Items.get_item(o[0]).get("vessel", 0.0) > 0.0:
-		var wide: float = Items.get_item(o[0]).hull[1] + 1.0
+	if Items.get_item(o[0]).get("vessel", {}).get("speed", 0.0) > 0.0:
+		var wide: float = Items.get_item(o[0]).vessel.hull[1] + 1.0
 		var best := Vector2.INF
 		for x in range(-14, 15):
 			for z in range(-14, 15):
