@@ -941,6 +941,12 @@ func choose_recipe(id: String) -> void:
 	_choose(id)
 
 
+## Lights the button that makes the chosen recipe for a moment, as if pressed (the autopilot's hand, PilotShow).
+func show_pressed() -> void:
+	UiStyle.arm(_make_one, true)
+	get_tree().create_timer(0.35).timeout.connect(func() -> void: UiStyle.arm(_make_one, false))
+
+
 func _start(n: int) -> void:
 	_ask_for(_chosen, n, _dye_chosen())
 

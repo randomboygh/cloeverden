@@ -9287,12 +9287,38 @@ func _autopilot(main: Node) -> void:
 	_check(pilot.doing == "[pilot_yields]", "the stick takes the body over")
 	c.bench_move = Vector2.ZERO
 	c.read_move()
+	await _autopilot_shows(main)
 	await _autopilot_bag(main)
 	await _autopilot_thirst(main)
 	_autopilot_pit(main)
 	main.settings.set_autopilot(false)
 	await _frames(2)
 	_check(not pilot.on and not main.hud.pilot_panel.visible and not c.tap_walk.walking(), "turned off it lets the body be")
+
+
+## What it makes is made before one's eyes: the bag opens on the recipe and is shut after; what it thinks is told on the panel.
+func _autopilot_shows(main: Node) -> void:
+	var pilot = main.controls.pilot
+	var kept := _bags_emptied(main)
+	main.host.player.inventory.add("resources:fiber", 6)
+	await _until(func() -> bool: return main.character.count("resources:fiber") >= 6, 5000)
+	pilot._done()
+	_check(pilot._get_thing("materials:cord", 1) == "busy" and pilot._job.get("what", "") == "craft", "with all there it makes it: %s" % [pilot._job])
+	await _until(func() -> bool: return main.hud.bag_open(), 5000)
+	_check(main.hud.bag_open() and main.hud.bag.craft.visible and main.hud.bag.craft._chosen == pilot._job.get("recipe", ""), "the bag is open on the recipe")
+	await _until(func() -> bool: return main.character.count("materials:cord") > 0, 20000)
+	_check(main.character.count("materials:cord") > 0, "it is made with the window open")
+	_check(pilot.thoughts.any(func(t: Array) -> bool: return t[0] == "[pilot_th_all]"), "it tells what it thinks: %s" % [pilot.thoughts])
+	pilot._shuts_bag(true)
+	_check(not main.hud.bag_open(), "its window is shut after")
+	main.hud.toggle_bag()
+	pilot._shuts_bag(true)
+	_check(main.hud.bag_open(), "a window of the player's own is left open")
+	main.hud.toggle_bag()
+	for held in kept:
+		held.from_dict(kept[held])
+	pilot._done()
+	await _frames(4)
 
 
 ## A bag full of junk with no chest near is emptied and not filled with the same again (user 2026-12-31: it went round for good).

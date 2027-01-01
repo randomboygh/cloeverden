@@ -1,5 +1,5 @@
 extends "res://src/client/input/pilot/pilot_hands.gd"
-## The fourth part of the autopilot: how a thing is come by (_get). It is worked out anew each time, from what the bag and
+## The fifth part of the autopilot: how a thing is come by (_get). It is worked out anew each time, from what the bag and
 ## the chests near hold: what can be made at once is made; what lacks is made first in its turn or looked for in the world,
 ## all the things that lack at once, the nearest first; a tool or a station it takes comes before it.
 
@@ -9,11 +9,15 @@ const FirstDay := preload("res://src/client/game/first_day.gd")
 const DEEP_MOST := 7
 ## How far a station set down is gone back to rather than another one made, cells.
 const STATION_FAR := 60.0
+## What is found nearer than this is told of as at hand, world units.
+const AT_HAND := 2.0
 
 ## The ids looked for in the world by the present plan, and what is not found round here: id -> till when (_leave_alone).
 var _wanted := {}
 ## The columns the house takes with two cells round it (PilotHouse): nothing is set down there.
 var _site_rect := Rect2i()
+## The recipe what is asked for now is made by (_plan), "" for a thing found.
+var _way_now := ""
 
 
 ## Works at having `n` of item `id` at hand: "have" when they are there, "busy" when a job was taken up or the look for it
@@ -41,6 +45,9 @@ func _seek(ids: Array) -> String:
 	if job == null:
 		return "busy"
 	if not job.is_empty():
+		if job.what != "take":
+			var far := _flat(job.at, _feet())
+			_think("[pilot_th_found]" if far > AT_HAND else "[pilot_th_at_hand]", [job.get("item", ids[0]), far] if far > AT_HAND else [job.get("item", ids[0])])
 		_take_up(job)
 		return "busy"
 	var to := _leg_end()
@@ -50,6 +57,7 @@ func _seek(ids: Array) -> String:
 			_leave_alone(id)
 		return "no"
 	_legs += 1
+	_think("[pilot_th_none]", [ids[0]])
 	_take_up({"what": "leg", "at": to, "cell": Vector3i((to / CELL).floor()), "item": ids[0], "reach": 3.0})
 	return "busy"
 
@@ -68,11 +76,14 @@ func _plan(id: String, n: int, stock, trail: Array) -> bool:
 			best_cost = cost
 	var there := not sources(id).is_empty() and not _left_alone(id)
 	# What only a making away is made; what the world gives is taken from it.
+	if trail.is_empty() and not best.is_empty():
+		_way_now = best.id
 	if not best.is_empty() and (best_cost <= 0.0 or not there):
 		return _make(best, n - stock.count(id), stock, trail + [id])
 	if there:
 		var tool := _tool_first(id)
 		if tool != "":
+			_think("[pilot_th_tool]", [id, tool])
 			return _plan(tool, 1, stock, trail + [id])
 		_wanted[id] = true
 	return false
@@ -109,6 +120,8 @@ func _make(r: Dictionary, n: int, stock, trail: Array) -> bool:
 	var kind := Crafting.lacks_tool(r, game.character.inventory)
 	if kind != "":
 		var tool := _simplest_tool(kind)
+		if tool != "":
+			_think("[pilot_th_tool]", [_canon(r.makes), tool])
 		return tool != "" and _plan(tool, 1, stock, trail)
 	var lacks := false
 	for key: String in Crafting.takes(r):
@@ -116,8 +129,10 @@ func _make(r: Dictionary, n: int, stock, trail: Array) -> bool:
 		var have: int = Crafting.group_count(r, key.trim_prefix(Crafting.GROUP), stock) if key.begins_with(Crafting.GROUP) else stock.count(key)
 		if have >= need:
 			continue
-		lacks = true
 		var ids: Array = Crafting.items_for(key).map(_canon)
+		if not lacks:
+			_think("[pilot_th_lacks]", [_canon(r.makes), ids[0], have, need])
+		lacks = true
 		# Of a group whatever the world gives nearest; else the first that can be made.
 		var wild := ids.filter(func(id: String) -> bool: return not sources(id).is_empty() and not _left_alone(id) and _tool_first(id) == "")
 		if ids.size() > 1 and not wild.is_empty():
@@ -162,6 +177,7 @@ func _by_station(id: String, stock, trail: Array) -> bool:
 	var e := _station(id)
 	if e.is_empty():
 		var have := _canon(id)
+		_think("[pilot_th_station]", [trail[-1] if not trail.is_empty() else have, have])
 		if _has(have) > 0:
 			_set_down(have)
 		else:
