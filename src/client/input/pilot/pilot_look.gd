@@ -30,7 +30,13 @@ const HARDY := 60
 ## The kinds of plants not picked: sown ones, and what grows on beds.
 const SOWN := ["crop", "giant", "weed", "sapling"]
 
+## How near the place where something was thrown away nothing is picked up by hand, world units, and how many such places are kept in mind.
+const HEAP_NEAR := 1.6
+const HEAPS := 16
+
 var search: WorkSearch
+## Where things were thrown away (PilotBag._empties_bag).
+var _heaps: Array[Vector3] = []
 ## Item id -> its sources (sources), for the content loaded.
 var _sources := {}
 var _sources_of: Array = []
@@ -138,6 +144,11 @@ func _read_sources() -> void:
 			_gives(spec.carcass, "beasts", kind)
 
 
+## Whether a thing lying at `at` lies by what was thrown away: a hand takes all that lies close together (ActionsGather.PILE).
+func _in_heap(at: Vector3) -> bool:
+	return _heaps.any(func(h: Vector3) -> bool: return _flat(h, at) < HEAP_NEAR)
+
+
 # --- The look round -----------------------------------------------------------------------
 
 
@@ -210,7 +221,7 @@ func _lying(ids: Array) -> Dictionary:
 			var key := home + Vector2i(dx, dz)
 			for d: Array in game.world.drops_at(key):
 				var way := _flat(d[1], _feet())
-				if way < best_way and _canon(d[0]) in ids and not _left_alone(d[1]) and not _left_alone("take " + _canon(d[0])) and _bag().room_for(d[0]) > 0 and absf(d[1].y - _feet().y) < 4.0:
+				if way < best_way and _canon(d[0]) in ids and not _in_heap(d[1]) and not _left_alone(d[1]) and not _left_alone("take " + _canon(d[0])) and _bag().room_for(d[0]) > 0 and absf(d[1].y - _feet().y) < 4.0:
 					best_way = way
 					best = {"what": "take", "at": d[1], "key": d[1], "cell": Vector3i((d[1] / CELL).floor()), "item": _canon(d[0])}
 	return best
