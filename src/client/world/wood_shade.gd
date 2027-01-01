@@ -29,6 +29,9 @@ const WALL := 7.0
 const REACH := 3
 ## The same of a lying piece, which goes out from its column (Growth.piece_reach, 13 at most); less than a chunk.
 const LYING_REACH := 14
+## The thickest trunk (texels at its foot) whose whole shadow lies within REACH; a great tree's thicker one has the shadow
+## of such a trunk, which its bark covers the darkest of, so it runs out before the columns looked at end.
+const MOST_R := (REACH + 1) * TEXELS_CELL - 4.0 - OUT
 const TEXELS_CELL := TreeLooks.TEXELS_CELL
 ## The code of a pillar of logs for the ground under it: over it, no radius; and that ground's mark.
 const PILLAR_CODE := 1 + 3 + 7 * 3
@@ -111,7 +114,7 @@ static func _wood_at(w: WorldData, col: Vector2i) -> Wood:
 	if not look.is_empty():
 		wood.rings = look.rings
 		wood.grown = Growth.own_scale(col) if look.get("grows", false) else 1.0
-		wood.r = TreeLooks.ring_at(wood.rings, 0.0).z * TEXELS_CELL * wood.grown
+		wood.r = minf(TreeLooks.ring_at(wood.rings, 0.0).z * TEXELS_CELL * wood.grown, MOST_R)
 	elif Trunks.young_3d.has(w.trees.get(col, -1)) and Growth.young_look(w, col, foot) >= 0:
 		wood.r = Trunks.young_3d[w.trees[col]] * Growth.own_scale(col)
 	else:

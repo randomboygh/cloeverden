@@ -39,6 +39,12 @@ young tree (`young`: the smallest tree's rule at the young one's size) and the s
 stands is `ref/sizes.json`, measured on the trees they took the place of, so the trunks' cells of log and the stumps'
 cuts still hold. The colours are data: the ramps of `look.yaml` (a tree) and of the bush's own `volume.yaml`.
 
+`src/grow_sizes.py` adds the sizes picked on 2027-01-01 to what `grow.py` wrote (idempotent, the rest of the file left
+as it is): the sapling's stages 2 and 3 (small trees by the young one's rule) and the great tree, size 1.50, with its
+stump: the thick variant 0's own growth set 1.45 times as large with as many more sprays, cones by their own rule. Of the
+oak and the birch, which `fill_shell` does not fill, `ended` takes off what hangs apart and ends every bough in leaves.
+`tree_fit.gd` is run twice for a new great stump: the first pass rounds its cut.
+
 What the user holds them to: no black in a crown, on a bough or a trunk (`SHADE_FLOOR` of `tree_volume.gdshader`), yet the
 shades keep their contrast and go to a dark hue of the tree's own leaves, not to blue and not to pale; the maple's leaves small;
 the pine's crown calm (cushions of needles, no lone strokes); no twig with a bright line of its own.
@@ -52,6 +58,7 @@ first once `setup.py` has run):
 
 ```
 (cd tools/art/trees/src && python3 grow.py ../../../.. oak,birch,...)   # the keys: export_p3d.KEYS
+(cd tools/art/trees/src && python3 grow_sizes.py ../../../.. oak,birch,...)   # always after grow.py
 (cd tools/art/trees/src && python3 grow_bush.py ../../../.. [raspberry,...])   # all bushes by default
 python3 tools/art/trees/src/export_shade.py [key,...]
 python3 tools/art/trees/src/order_crowns.py [key,...]
