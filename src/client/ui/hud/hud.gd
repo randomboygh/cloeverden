@@ -816,10 +816,12 @@ func _update_marks() -> void:
 		if _marks_of != null:
 			_marks_of.added.disconnect(_on_marks_changed)
 			_marks_of.removed.disconnect(_on_marks_changed)
+			_marks_of.removed.disconnect(_on_thing_gone)
 			_marks_of.renewed.disconnect(_on_renewed)
 		_marks_of = game.placed
 		_marks_of.added.connect(_on_marks_changed)
 		_marks_of.removed.connect(_on_marks_changed)
+		_marks_of.removed.connect(_on_thing_gone)
 		_marks_of.renewed.connect(_on_renewed)
 		_marks_dirty = true
 	# A compass in the bag keeps the player's own things at the minimap's edge.
@@ -874,6 +876,12 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## A thing taken away takes the name and the pin given it on the map with it; one only told anew (RemotePlaced.still) keeps them.
+func _on_thing_gone(e: Dictionary) -> void:
+	if not game.placed.get("still") and map_view != null and map_view.markers != null:
+		map_view.markers.forget_place(map_view.spots.pin_of({"item": e.item, "cell": Vector2i(e.cell.x + 1, e.cell.z + 1)}))
 
 
 ## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).

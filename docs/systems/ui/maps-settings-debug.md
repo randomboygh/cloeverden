@@ -94,6 +94,15 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   (`src/client/ui/map/map_search.gd`, `MapSearch`): deposits by kind with how many and how far the nearest is, the player's markers, places discovered, names
   of the land. A kind of deposit picked there (`Minimap.find`) shows alone, at any zoom, with the distances, over the markers (nameless meanwhile) and with no places discovered, on the minimap too, which
   shows no deposits else; the glass, lit, shows all again. Shots `ui-map-deposits`, `ui-map-search`, `ui-map-search-found` (shot keys `deposits`, `map_find`).
+  Every mark opens a window (`src/client/ui/map/map_spots.gd`, `MapSpots`): the things set down and the boats, the teammates, their calls,
+  markers and sacks, the bells, the treasure crosses, the phenomena. `under` finds them by the pictures drawn, `facts` says what the
+  client knows (whose it is, how full, how long a fire burns on; contents and fires only in the chunks it holds and only what may be
+  opened, else «As it was when you came by»), `acts` and `do` what can be done: what wants hands is walked up to
+  (`Controls.do_at`, within `TapWalk.MOST`), a teammate's marker is kept as one's own. A thing takes a name, drawn under its picture from
+  `NAME_ZOOM`, and the pin; both are kept as a place's are, by the kind `thing <item>` (`MapSpots.PIN`), and go with the thing
+  (`Hud._on_thing_gone`, `forget_gone` as the map opens). Several marks under one finger open a list (`map_pick.gd`, `MapPick`), whose
+  last row sets a new marker; any other window has the same as a button. A new marker's window tells of the ground (`ground`: the biome, the height, whose
+  land, with the rights of one's own). A new kind of mark gets its window there.
   What the maps show is the player's pick (backlog 2к item 6): the whole map's button «Show on the map» (icon
   `map_layers`, down the right) opens `src/client/ui/map/map_layers.gd`, a small window with a switch for each kind (in two columns
   where the screen is too low for one, `fit_in`) of `MapLayers.KINDS`, what matters most first (teammates with their calls «Сюда», sacks of the player and the team, markers
